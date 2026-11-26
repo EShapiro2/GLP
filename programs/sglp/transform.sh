@@ -80,6 +80,11 @@
 # those in <dir>.
 # The parts are written to <dir> and not beside the source, since a .glp in an
 # owner's directory is a module of the owner's program.
+# An item uses(Name) of such an S is replaced, before the session, by the items
+# of the library programs/sglp/<Name>/library.glp, which holds the declaration
+# exported procedure library(SglpTerms) and the unit clause library(L), L a
+# non-empty list of items in the term form; a library may itself use another,
+# and a source names each library once (programs/sglp/graphs/README.md).
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -126,6 +131,37 @@ source_of() {
     fi
     printf '%s' "$f"
 }
+# uses_of <S>: S, each item uses(Name) replaced by the items of the library
+# $HERE/<Name>/library.glp, the first such item each time round, until none is
+# left; exit 2, the fault named, for a library missing, not the declaration and
+# a non-empty clause library(L), or uses nested more than 16 deep.
+uses_of() {
+    local s="$1" name lib items n=0
+    while [[ "$s" =~ uses\(([a-z][a-z0-9_]*)\) ]]; do
+        n=$((n + 1))
+        if [ "$n" -gt 16 ]; then
+            echo "transform.sh: uses(...) nested more than 16 deep" >&2
+            return 2
+        fi
+        name="${BASH_REMATCH[1]}"
+        lib="$HERE/$name/library.glp"
+        if [ ! -f "$lib" ]; then
+            echo "transform.sh: uses($name): no library $lib" >&2
+            return 2
+        fi
+        items=$(term_of "$lib" library 1)
+        s=$(S="$s" USE="uses($name)" ITEMS="$items" perl -e '
+            my ($s, $u, $it) = @ENV{qw(S USE ITEMS)};
+            $it =~ s/^\s*\[\s*//; $it =~ s/\s*\]\s*$// or exit 3;
+            exit 3 if $it eq "";
+            substr($s, index($s, $u), length $u) = $it;
+            print $s;') || {
+            echo "transform.sh: $lib is not the declaration and a non-empty clause library(L)" >&2
+            return 2
+        }
+    done
+    printf '%s' "$s"
+}
 if [ $# -ge 1 ] && [ "$1" = "--interface" ]; then
     { { [ $# -eq 6 ] || { [ $# -eq 7 ] && [ "$7" = "--check" ]; }; } &&
       [ "$3" = "--source" ] && [ "$5" = "--out" ]; } || usage
@@ -146,6 +182,7 @@ if [ -n "$IFACE" ]; then
         echo "transform.sh: $SRCF is not the declaration and the clause source(S)" >&2
         exit 2
     fi
+    S=$(uses_of "$S") || exit 2
 fi
 if [ -n "$IFACE" ]; then
     :
