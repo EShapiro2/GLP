@@ -278,6 +278,15 @@
 #       run, a source with no environment/2 over that platform, and a platform
 #       whose agent is neither agent/5 nor agent/6 (cascade/Encounters,
 #       agent/8).
+# (xxiii) social graphs drawn by a census and built by the persons (graphs/;
+#       graphs/README.md): graphs/test_graphs.sh, each of its checks one of
+#       this script's: a source naming the library by uses(graphs)
+#       transforming and one naming no library refused; and runs over the
+#       canonical platform of Friendship of the grid, Kleinberg's grid,
+#       Watts-Strogatz and Barabasi-Albert, each graph built with the
+#       friendships its family gives, a run reproducible from its seed and
+#       another seed giving another graph, and a step proposed again only
+#       after a refusal.
 # And, unnumbered: the printer (each line one string, by GLP's string_concat/2
 # and term_to_string/2) and the seeds (tests/seeds, Appendix B, "Seeds").
 #
@@ -1422,6 +1431,18 @@ s2=$?
     [ "$s2" -eq 2 ] && grep -q "^run.sh: the platform's agent is agent/5 or agent/6, not 8$" "$WORK/env_eight.out" &&
     [ ! -e "$WORK/env_none.log" ] && [ ! -e "$WORK/env_eight.log" ]
 check "run.sh refuses, with exit 2 and nothing run, a source with no environment/2 over Local Overlay, and Encounters, whose agent is agent/8" $?
+
+echo "--- (xxiii) social graphs drawn by a census and built by the persons (graphs/test_graphs.sh)"
+bash "$HERE/graphs/test_graphs.sh" > "$WORK/graphs.out" 2>&1
+grep -q '^=== [0-9]* passed, [0-9]* failed ===$' "$WORK/graphs.out"
+check "graphs/test_graphs.sh ran to its summary" $?
+while IFS= read -r line; do
+    case "$line" in
+        "  PASS  "*) check "graphs: ${line#  PASS  }" 0 ;;
+        "  FAIL  "*) check "graphs: ${line#  FAIL  }" 1 ;;
+        "        "*) echo "$line" ;;
+    esac
+done < "$WORK/graphs.out"
 
 echo ""
 echo "=== $PASS passed, $FAIL failed ==="
