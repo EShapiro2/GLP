@@ -2,7 +2,7 @@
 
 Social graphs for any sGLP run over a canonical CVA platform extending Friendship, in GLP alone.  Yuval Lande, 2026-11-26.
 
-A run's census draws a graph of a chosen family from its seed, and its persons then build the graph by the platform's own acts, so the platform reaches it by its contract's rules and the log shows each step.  Another seed gives another graph of the family.  The families are four: the grid, which is fixed, and three drawn: Kleinberg's grid, Watts–Strogatz and Barabási–Albert.
+A run's census draws a graph of a chosen family from its seed, and its persons then build the graph by the platform's own acts, so the platform reaches it by its contract's rules and the log shows each step.  Another seed gives another graph of the family.  The families are five: the grid, which is fixed, and four drawn: Kleinberg's grid, Watts–Strogatz, Barabási–Albert and the expander, in which each person chooses its friends at random from everyone.
 
 Everything is an sGLP program in the term form (`programs/sglp/README.md`, "The term form"), shared by an include of the transformation: a source's item `uses(graphs)` is replaced by the items of `library.glp` (`transform.sh`, `--interface`).  It uses what sGLP's paper defines (Section 3, Definitions "Person Process", "Screen, Seen" and "Simulation Program", and the census; Section 4, "The transformation" and "The run"), and adds to sGLP only that include.
 
@@ -34,6 +34,7 @@ Each is a procedure of the library that a census calls, with its parameters, the
 | `graph_kleinberg(R, C, Q, X, Role, S, Ps)` | Kleinberg's small world: the grid, and Q long-range contacts for each agent u, each v drawn with probability proportional to d(u, v)^-X, d the grid's distance; a contact already a friend, or drawn again, adds nothing |
 | `graph_ws(N, K, B, Role, S, Ps)` | Watts–Strogatz: a ring, each agent the friend of the K/2 nearest on each side, K even and less than N; each friendship of an agent and the agent j after it moved with probability B to the agent and one drawn uniformly, as networkx's `watts_strogatz_graph` |
 | `graph_ba(N, M, Role, S, Ps)` | Barabási–Albert: a star of agent 1 and agents 2..M+1; then each later agent befriends M distinct earlier ones, each drawn with probability proportional to its friends, as networkx's `barabasi_albert_graph` |
+| `graph_expander(N, D, Role, S, Ps)` | the expander, a random D-out graph: each agent chooses D distinct friends, each drawn uniformly from all agents but itself and those it has chosen, D at least 3 and less than N; two who chose each other are one friendship, so each agent has at least D friends and about 2D on average |
 
 Parameters outside these bounds give no persons, and the run refuses a census that draws none.  A census of 32 agents on Watts–Strogatz, its role `agent`:
 
@@ -43,7 +44,7 @@ clause(my_census(var('S'), var('Ps?')), [], [graph_ws(32, 4, 0.1, agent, var('S?
 run(my_census, [mix(build, agent, [...]), ...], 4, day, 1)
 ```
 
-Each person is `person(Key, Role, [graph(I, Up, Down)])`: its key `p<I>`, zero-padded to the width of N, as `cva/run.sh` keys a run of N agents; its number I; and its friends of a higher number, Up, and of a lower, Down.
+Each person is `person(Key, Role, [graph(I, Up, Down)])`: its key `p<I>`, zero-padded to the width of N, as `cva/run.sh` keys a run of N agents; its number I; the friends it proposes to, Up; and those who propose to it, Down.  In the expander, Up are those it chose and Down those who chose it, and of two who chose each other the lower proposes; in the other families, Up are its friends of a higher number and Down those of a lower.
 
 ## How the graph is built
 
@@ -52,7 +53,7 @@ Each person is `person(Key, Role, [graph(I, Up, Down)])`: its key `p<I>`, zero-p
 3. `befriend` each of Up, done at `friend(b)`, needing `knows(b)`.
 4. Await `friend(b)` for each of Down, never proposed.
 
-The lower of a pair proposes, so no pair proposes twice; the higher approves and awaits the friendship, so the person is done only once all its friendships are there.  A person decides from the last view its screen showed (`seen/1`): the first step not done, not in flight and whose needs the view shows, and only while the view shows none of its own proposals in flight, since the platform queues an agent's next attempt invisibly while one is in flight.  An `acquaint` is refused while the other has not established, and is proposed again at the next wake; so a step is proposed again only after a refusal.  The approver says yes to its own attempts and to an acquaintance or a friendship that one of its Down proposes to it, and no to anything else.
+Each friendship is in one person's Up and the other's Down, so no pair proposes twice; the other approves and awaits the friendship, so the person is done only once all its friendships are there.  A person decides from the last view its screen showed (`seen/1`): the first step not done, not in flight and whose needs the view shows, and only while the view shows none of its own proposals in flight, since the platform queues an agent's next attempt invisibly while one is in flight.  An `acquaint` is refused while the other has not established, and is proposed again at the next wake; so a step is proposed again only after a refusal.  The approver says yes to its own attempts and to an acquaintance or a friendship that one of its Down proposes to it, and no to anything else.
 
 ## With one's own profiles
 
@@ -75,9 +76,10 @@ The library defines `Person`, so a source using it defines none.  Its profiles' 
 | Kleinberg's 4 x 4 grid, Q 1, X 2 | 31 | 15.8 h | 78 (0) |
 | Watts–Strogatz, K 4, B 0.2 | 32 | 16.1 h | 83 (3) |
 | Barabási–Albert, M 2 | 28 | 37.1 h | 74 (2) |
+| Expander, D 3 | 44 | 18.5 h | 106 (2) |
 
-A person proposes one step at a time, about an hour apart, and its approver answers within an hour, so building takes about 1 + 4h hours for a person with h friends in Up; agent 1 of Barabási–Albert, the hub, has the most.
+A person proposes one step at a time, about an hour apart, and its approver answers within an hour, so building takes about 1 + 4h hours for a person with h friends in Up; agent 1 of Barabási–Albert, the hub, has the most, and in the expander no person has more than D.
 
 ## Tests
 
-`bash programs/sglp/graphs/test_graphs.sh`, about 35 s: the include and its refusal, and a run of each family, each graph built with the friendships its family gives, reproducible from its seed.  It is test (xxiii) of `programs/sglp/test_sglp.sh`, Section SGLP of the suite.
+`bash programs/sglp/graphs/test_graphs.sh`, about a minute: the include and its refusal, and a run of each family, each graph built with the friendships its family gives, reproducible from its seed; the expander connected, no person proposing to more than the D it chose, and refused for D below 3.  It is test (xxiii) of `programs/sglp/test_sglp.sh`, Section SGLP of the suite.

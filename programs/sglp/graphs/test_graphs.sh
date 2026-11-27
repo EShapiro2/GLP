@@ -14,6 +14,10 @@
 #    1 again gives the same log, and seed 2 another graph;
 # 5. Barabasi-Albert, M = 2: 28 friendships, M for each agent after the first
 #    M + 1;
+# 6. the expander, D = 3: between 24 and 48 friendships, each agent with at
+#    least 3 friends, the graph connected, and no agent proposing a friendship
+#    to more than the 3 it chose; seed 2 another graph; D = 2 refused, the
+#    census drawing no one;
 # and in every run a step is proposed again only after a refusal of it.
 #
 # Prints one line per check and "=== P passed, F failed ==="; exits non-zero
@@ -32,10 +36,11 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 # The sources, one for each census, by the run declaration's census.
-for c in grid kleinberg ws ba; do
+for c in grid kleinberg ws ba expander; do
     sed "s/run(build_ws,/run(build_$c,/" "$HERE/build_sglp.glp" > "$WORK/build_$c.glp"
 done
 sed 's/uses(graphs)/uses(nosuch)/' "$HERE/build_sglp.glp" > "$WORK/nosuch.glp"
+sed 's/graph_expander(16, 3,/graph_expander(16, 2,/' "$WORK/build_expander.glp" > "$WORK/build_d2.glp"
 
 # 1. The include.
 mkdir -p "$WORK/out_ws" "$WORK/out_no"
@@ -52,6 +57,7 @@ run() {  # run <census> <seed> <name>
     echo $? > "$WORK/$3.st"
 }
 run grid 1 grid & run kleinberg 1 kl & run ws 1 ws1 & run ws 1 ws1b & run ws 2 ws2 & run ba 1 ba &
+run expander 1 ex1 & run expander 2 ex2 & run d2 1 d2 &
 wait
 ok() { [ "$(cat "$WORK/$1.st")" = 0 ] && grep -q '^friendships [0-9]*, shown by one side alone 0$' "$WORK/$1.out"; }
 count() { sed -n 's/^friendships \([0-9]*\),.*/\1/p' "$WORK/$1.out"; }
@@ -78,10 +84,25 @@ check "Watts-Strogatz: seed 1 again gives the same log, seed 2 another graph, an
 ok ba && [ "$(count ba)" = 28 ]
 check "Barabasi-Albert, M = 2: 28 friendships, M for each agent after the first 3, and the star's 2" $?
 
+# 6. The expander.
+lo() { sed -n 's/^friends per agent \([0-9]*\) to .*/\1/p' "$WORK/$1.out"; }
+components() { edges "$1" | awk 'function f(x) { while (par[x] != x) x = par[x]; return x }
+    { for (i = 2; i <= 3; i++) if (!($i in par)) par[$i] = $i; a = f($2); b = f($3); if (a != b) par[a] = b }
+    END { c = 0; m = 0; for (x in par) { m++; if (f(x) == x) c++ } print (m == 16 ? c : 0) }'; }
+chosen() { awk -F'\t' '$3 ~ /^Request/ && $4 ~ /befriend/ && !(($2, $4) in s) { s[$2, $4]; n[$2]++ } END { m = 0; for (a in n) if (n[a] > m) m = n[a]; print m }' "$WORK/$1.log"; }
+r=0
+for x in ex1 ex2; do
+    ok "$x" && [ "$(count "$x")" -ge 24 ] && [ "$(count "$x")" -le 48 ] && [ "$(lo "$x")" -ge 3 ] &&
+        [ "$(components "$x")" = 1 ] && [ "$(chosen "$x")" -le 3 ] || r=1
+done
+check "the expander, D = 3: 24 to 48 friendships ($(count ex1), $(count ex2)), each agent at least 3 friends, connected, each proposing to at most the 3 it chose, seeds 1 and 2" $r
+! cmp -s <(edges ex1) <(edges ex2) && [ "$(cat "$WORK/d2.st")" != 0 ] && grep -q '^draw none' "$WORK/d2.out"
+check "the expander: seed 2 another graph; D = 2 refused, the census drawing no one" $?
+
 # In every run a step is proposed again only after a refusal.
-r=0; for x in grid kl ws1 ws2 ba; do again "$x" || r=1; done
+r=0; for x in grid kl ws1 ws2 ba ex1 ex2; do again "$x" || r=1; done
 check "in every run a step is proposed again only after a refusal of it" $r
 
-for x in grid kl ws1 ws2 ba; do echo "        $x: $(grep -E '^(friendships|built at|proposals)' "$WORK/$x.out" | paste -sd ';' -)"; done
+for x in grid kl ws1 ws2 ba ex1 ex2; do echo "        $x: $(grep -E '^(friendships|built at|proposals)' "$WORK/$x.out" | paste -sd ';' -)"; done
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]

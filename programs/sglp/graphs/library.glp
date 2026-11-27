@@ -7,10 +7,13 @@
 %% The census.  Each family is a procedure an owner's census calls, its
 %% parameters and the census's seed in, the persons out, each
 %% person(Key, Role, [graph(I, Up, Down)]): its key p<I>, zero-padded to the
-%% width of N; the role given; I its number, 1..N; Up its friends of a higher
-%% number, which it proposes to, and Down those of a lower number, which
-%% propose to it, both in increasing order.  The draws are the census's, from
-%% its seed, by random/4, so another seed gives another graph of the family:
+%% width of N; the role given; I its number, 1..N; Up the friends it proposes
+%% to and Down those who propose to it, both in increasing order: in every
+%% family but the expander, Up are its friends of a higher number and Down
+%% those of a lower; in the expander, Up are those it chose and Down those who
+%% chose it, and of two who chose each other the lower proposes.  The draws
+%% are the census's, from its seed, by random/4, so another seed gives another
+%% graph of the family:
 %%   graph_grid(R?, C?, Role?, Ps): the R x C grid, each agent the friend of the
 %%     agents beside it, above and below it; no draw.
 %%   graph_kleinberg(R?, C?, Q?, X?, Role?, S?, Ps): Kleinberg's small world:
@@ -28,6 +31,10 @@
 %%     agents 2..M+1; then each agent i = M+2..N befriends M distinct earlier
 %%     agents, each drawn with probability proportional to its number of
 %%     friends (networkx's barabasi_albert_graph), M >= 1, N > M.
+%%   graph_expander(N?, D?, Role?, S?, Ps): a random D-out graph: each agent
+%%     chooses D distinct friends, each drawn uniformly from all agents but
+%%     itself and those it has chosen, D >= 3, N > D; two who chose each other
+%%     are one friendship, so an agent has at least D friends.
 %% Parameters outside these bounds give no persons, and the run refuses a
 %% census that draws none.
 %%
@@ -261,7 +268,56 @@ library([
    clause(graph_ba_t2(no, var('X'), var('M'), var('Rs'), var('L'), var('S'), var('Ts0'), var('Ts?'), var('S1?')), [],
           [':='(var('M1'), '-'(var('M?'), 1)), graph_ba_targets(var('M1?'), var('Rs?'), var('L?'), var('S?'), [var('X?') | var('Ts0?')], var('Ts'), var('S1'))]),
 
-   %% THE CENSUS of N agents from the edges Es, e(a, b) with a < b.
+   %% graph_expander(N?, D?, Role?, S?, Ps): agent i, for i = 1..N in turn,
+   %% draws D distinct others, each uniform over the agents not i and not
+   %% drawn already, and e(i, j) for each j drawn unless e(j, i) is there, j
+   %% having chosen i before: so the chooser proposes, and of a pair that chose
+   %% each other the lower.
+   decl(graph_expander(dual('Integer'), dual('Integer'), dual('Constant'), dual('Integer'), 'List'('Person'))),
+   clause(graph_expander(var('N'), var('D'), var('Ro'), var('S'), var('Ps?')), ['>='(var('D?'), 3), '>'(var('N?'), var('D?'))],
+          [graph_ex0(var('N?'), var('D?'), var('Ro?'), var('S?'), var('Ps'))]),
+   clause(graph_expander(var('_'), var('_'), var('_'), var('_'), []), [otherwise], [true]),
+   decl(graph_ex0(dual('Integer'), dual('Integer'), dual('Constant'), dual('Integer'), 'List'('Person'))),
+   clause(graph_ex0(var('N'), var('D'), var('Ro'), var('S'), var('Ps?')), [ground(var('N?'))],
+          [graph_ex(1, var('N?'), var('D?'), var('S?'), [], var('Es')), graph_census(var('N?'), var('Ro?'), var('Es?'), var('Ps'))]),
+   decl(graph_ex(dual('Integer'), dual('Integer'), dual('Integer'), dual('Integer'), dual('List'('GraphEdge')), 'List'('GraphEdge'))),
+   clause(graph_ex(var('I'), var('N'), var('_'), var('_'), var('Es'), var('Es?')), ['>'(var('I?'), var('N?'))], [true]),
+   clause(graph_ex(var('I'), var('N'), var('D'), var('S'), var('Es'), var('Es1?')), ['=<'(var('I?'), var('N?')), ground(var('D?'))],
+          [graph_ex_picks(var('D?'), var('I?'), var('N?'), var('S?'), [], var('Ts'), var('S1')),
+           graph_ex_link(var('Ts?'), var('I?'), var('Es?'), var('Es2')),
+           ':='(var('I1'), '+'(var('I?'), 1)), graph_ex(var('I1?'), var('N?'), var('D?'), var('S1?'), var('Es2?'), var('Es1'))]),
+   %% graph_ex_picks(D?, I?, N?, S?, Ts0?, Ts, S1): D more distinct draws of
+   %% 1..N other than I, added to Ts0; a draw of 1..N-1 at or above I is one up.
+   decl(graph_ex_picks(dual('Integer'), dual('Integer'), dual('Integer'), dual('Integer'), dual('List'('Integer')), 'List'('Integer'), 'Integer')),
+   clause(graph_ex_picks(var('D'), var('_'), var('_'), var('S'), var('Ts'), var('Ts?'), var('S?')), ['=<'(var('D?'), 0)], [true]),
+   clause(graph_ex_picks(var('D'), var('I'), var('N'), var('S'), var('Ts0'), var('Ts?'), var('S1?')), ['>'(var('D?'), 0), ground(var('I?')), ground(var('N?'))],
+          [':='(var('N1'), '-'(var('N?'), 1)), random(var('S?'), var('N1?'), var('R'), var('S2')),
+           graph_ex_other(var('R?'), var('I?'), var('J')),
+           graph_ex_p1(var('J?'), var('D?'), var('I?'), var('N?'), var('S2?'), var('Ts0?'), var('Ts'), var('S1'))]),
+   decl(graph_ex_other(dual('Integer'), dual('Integer'), 'Integer')),
+   clause(graph_ex_other(var('R'), var('I'), var('R?')), ['<'(var('R?'), var('I?'))], [true]),
+   clause(graph_ex_other(var('R'), var('I'), var('J?')), ['>='(var('R?'), var('I?'))], [':='(var('J'), '+'(var('R?'), 1))]),
+   decl(graph_ex_p1(dual('Integer'), dual('Integer'), dual('Integer'), dual('Integer'), dual('Integer'), dual('List'('Integer')), 'List'('Integer'), 'Integer')),
+   clause(graph_ex_p1(var('J'), var('D'), var('I'), var('N'), var('S'), var('Ts0'), var('Ts?'), var('S1?')), [ground(var('J?')), ground(var('Ts0?'))],
+          [graph_member(var('J?'), var('Ts0?'), var('Y')),
+           graph_ex_p2(var('Y?'), var('J?'), var('D?'), var('I?'), var('N?'), var('S?'), var('Ts0?'), var('Ts'), var('S1'))]),
+   decl(graph_ex_p2(dual('YesNo'), dual('Integer'), dual('Integer'), dual('Integer'), dual('Integer'), dual('Integer'), dual('List'('Integer')), 'List'('Integer'), 'Integer')),
+   clause(graph_ex_p2(yes, var('_'), var('D'), var('I'), var('N'), var('S'), var('Ts0'), var('Ts?'), var('S1?')), [],
+          [graph_ex_picks(var('D?'), var('I?'), var('N?'), var('S?'), var('Ts0?'), var('Ts'), var('S1'))]),
+   clause(graph_ex_p2(no, var('J'), var('D'), var('I'), var('N'), var('S'), var('Ts0'), var('Ts?'), var('S1?')), [],
+          [':='(var('D1'), '-'(var('D?'), 1)), graph_ex_picks(var('D1?'), var('I?'), var('N?'), var('S?'), [var('J?') | var('Ts0?')], var('Ts'), var('S1'))]),
+   %% graph_ex_link(Ts?, I?, Es?, Es1): Es with e(I, t) for each t of Ts but
+   %% those with e(t, I) in Es.
+   decl(graph_ex_link(dual('List'('Integer')), dual('Integer'), dual('List'('GraphEdge')), 'List'('GraphEdge'))),
+   clause(graph_ex_link([], var('_'), var('Es'), var('Es?')), [], []),
+   clause(graph_ex_link([var('T') | var('Ts')], var('I'), var('Es'), var('Es1?')), [ground(var('T?')), ground(var('I?')), ground(var('Es?'))],
+          [graph_in(var('T?'), var('I?'), var('Es?'), var('Y')), graph_ex_l1(var('Y?'), var('T?'), var('I?'), var('Es?'), var('Ts?'), var('Es1'))]),
+   decl(graph_ex_l1(dual('YesNo'), dual('Integer'), dual('Integer'), dual('List'('GraphEdge')), dual('List'('Integer')), 'List'('GraphEdge'))),
+   clause(graph_ex_l1(yes, var('_'), var('I'), var('Es'), var('Ts'), var('Es1?')), [], [graph_ex_link(var('Ts?'), var('I?'), var('Es?'), var('Es1'))]),
+   clause(graph_ex_l1(no, var('T'), var('I'), var('Es'), var('Ts'), var('Es1?')), [ground(var('I?'))],
+          [graph_ex_link(var('Ts?'), var('I?'), [e(var('I?'), var('T?')) | var('Es?')], var('Es1'))]),
+
+   %% THE CENSUS of N agents from the edges Es, e(a, b) with a proposing to b.
    decl(graph_census(dual('Integer'), dual('Constant'), dual('List'('GraphEdge')), 'List'('Person'))),
    clause(graph_census(var('N'), var('Ro'), var('Es'), var('Ps?')), [ground(var('N?'))],
           [graph_digits(var('N?'), var('W')), graph_persons(1, var('N?'), var('W?'), var('Ro?'), var('Es?'), var('Ps'))]),
