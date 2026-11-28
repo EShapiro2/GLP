@@ -25,6 +25,7 @@
 #   TY - The tight typing discipline: no untyped procedure and no open type off test/OPEN_TYPES
 #   NET - networking's own tests (GNA): flutter test in networking/ and networking/glue, dart test in networking/core, flutter test in servers/directory
 #   DL - the debugging log service of the phones (servers/debuglog): dart test there
+#   OR - Udi's rules kept (tools/myenglish/rules_guard.py) and check.py --test
 #
 # Every section runs unless GLP_SECTIONS names a subset ("Section selection"
 # below); test/run_fast.sh runs the fast tier.
@@ -67,8 +68,8 @@ MODED="$GLP_DIR/programs/tests/moded_types"
 # red nor a rot, and Section Q's rot guard reads only the KNOWN_RED entries of
 # the half that ran.  Every section stands alone: the REPL build below is made
 # for every run, and the asset step is QF's own.
-ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL"
-FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE"
+ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR"
+FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE OR"
 GLP_SECTIONS="${GLP_SECTIONS:-all}"
 RUN_FAST=0
 RUN_WANTED=" "
@@ -11769,6 +11770,26 @@ fi
 echo ""
 
 fi  # Section DL
+
+if _section OR; then
+# =============================================================================
+# Section OR: Udi's rules kept (organisation/claude.md, writing-style-guide.md, claudese.md)
+# =============================================================================
+#
+# Udi, 2026-11-28 22:42 UTC: no session deletes, shortens or rewords a rule of
+# his without his yes to the marked change; Coordination #19, 22:43 UTC, to Code:
+# a commit since the rule that removes or rewords a line of the three files
+# fails unless its message names his approval, "(Udi, <date> <time> UTC" or
+# "Udi approved" (tools/myenglish/rules_guard.py).  The text check's own tests,
+# check.py --test, run here too.
+echo "=== Section OR: Udi's rules kept, and the text check's tests ==="
+echo ""
+or_guard=$(cd "$GLP_DIR" && python3 -I tools/myenglish/rules_guard.py 2>&1; echo "exit $?")
+check "OR: no commit removes or rewords a line of Udi's rules without his approval" "^exit 0$" "$or_guard"
+or_test=$(cd "$GLP_DIR" && python3 -I tools/myenglish/check.py --test 2>&1; echo "exit $?")
+check "OR: check.py --test, every wrong text fails and every right text passes" "^exit 0$" "$or_test"
+echo ""
+fi  # Section OR
 
 # =============================================================================
 # SUMMARY
