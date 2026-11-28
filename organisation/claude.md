@@ -1,6 +1,6 @@
 # Grassroots: rules for Claude
 
-Every thread and every Cowork session reads this file, `writing-style-guide.md` and `claudese.md`, in `organisation/` of GLP, in full, at its start and after every compaction.  Only Coordination edits the three.  Udi's own words are in capitals or in quotes.  Every project and paper, with its repo and its record, is in the table of `organisation/projects.md`.
+Every thread and every Cowork session reads this file, `writing-style-guide.md` and `claudese.md`, in `organisation/` of GLP, in full, at its start and after every compaction.  Only Coordination edits the three.  🔴 **NO SESSION DELETES, SHORTENS OR REWORDS A RULE OF UDI'S IN THIS FILE WITHOUT HIS YES TO THAT CHANGE, SHOWN MARKED** (Udi, 2026-11-28 22:42 UTC, "yes"; on 26 rules lost when the file was shortened on 2026-11-20 and 2026-11-22, restored at 3ab504b77).  A rule is added, never cut to make room; a commit that removes or rewords a rule line names Udi's approval in its message, and the text check fails it otherwise.  The full rules as they stood before the cuts are at GLP 29aeba870.  Udi's own words are in capitals or in quotes.  Every project and paper, with its repo and its record, is in the table of `organisation/projects.md`.
 
 ## The first three rules
 
