@@ -169,6 +169,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Never change text Udi wrote or cut without his consent to that change.  A change to his text is made only as he approved it, marked.
 - Never write anything in Udi's name without his consent.
 - Edit a paper only when Udi asks; when he points out a fault, propose.
+- **"I AM DONE, PULL TO OVERLEAF."**  A session that revises a paper tells Udi exactly "I am done, pull to Overleaf.", and says it only when the work is done; until then it keeps working (Udi, 2026-11-28 22:05 UTC: "I am tired of pulling to Overleaf just to discover that more work is needed.  The sentence from the co-work session should be: I am done, pull to Overleaf. and be said only when done; if not done, keep working till done.").
 - **ALWAYS check that a paper is pushed in Overleaf before editing it on disc.**  Before a thread's first edit to a paper, ask Udi in one line to push it; then pull.
 - Udi edits papers only in Overleaf; "done" means the edit is there.
 - "Pull" means Udi has pushed: pull and re-read.  "I edited" locks the file until it is pulled.
