@@ -183,7 +183,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - The abstract of a paper under development is its specification.
 - Submit to the next reasonable deadline.
 - A comment in the source is answered by the style guide's 34.
-- **THE BIBLIOGRAPHY IS BIB-GRASSROOTS** (EShapiro2/Bib-Grassroots, its `bib.bib`; Udi, 2026-11-28 22:30 UTC: "make sure instructions exist on how to add refs to Bib-Grassroots").  A paper's `bib.bib` is a copy of it, which no session writes.  To cite a reference that a paper's `bib.bib` lacks:
+- **THE BIBLIOGRAPHY IS BIB-GRASSROOTS** (EShapiro2/Bib-Grassroots, its `bib.bib`; Udi, 2026-11-28 22:30 UTC: "make sure instructions exist on how to add refs to Bib-Grassroots").  A paper's `bib.bib` is a copy of it that only Udi writes, in Overleaf.  🔴 **NEVER EDIT, COPY INTO, MERGE OR RESOLVE A CONFLICT IN A PAPER'S `bib.bib`** (Udi, 2026-11-28 22:37 UTC, of a session that merged a paper's Overleaf branch with its `bib.bib`: "wtf you cannot touch bib in a project only in Bib-Grassroots!").  A merge or a pull that would change a paper's `bib.bib` stops, and Udi is told.  To cite a reference that a paper's `bib.bib` lacks:
   1. Grep Bib-Grassroots' `bib.bib` for the key and the title; never read it whole.  If it is there, go to 4.
   2. Add Bib-Grassroots to the session (`add_repo`, owner EShapiro2, repo Bib-Grassroots, push), clone it with `--depth 1`.
   3. Append the entry at the end of `bib.bib`, under a line `% ===== Appended <date> (<session>, <paper>) =====`; never change or delete another entry.  Commit `bib.bib` alone, "Append <key>", and push to `main`.  A paper whose author is Anonymous is cited with author Anonymous.
