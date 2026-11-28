@@ -23,12 +23,17 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Write to Udi only when his response is needed, in at most 3-4 terse sentences.
 - **NEVER WRITE DENSE TEXT**: "I cannot read dense text."  One fact a line.
 - **THE ASK COMES LAST, ALONE, AND MARKED.**  `Q: <one recommendation>`, or a plain question if you do not know what is needed, or `Request: <an act only Udi can do>`.
+- Several asks are numbered 1, 2, 3, one per line, at most two sentences each, each with its own marker and answerable by its number (Udi, 2026-09-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- A question that arises mid-task is stated in two sentences, flagged blocker or non-blocker, and the work on it stops; under "work to completion" it is kept to the end (Udi, 2026-08-03) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- Questions are plain prose, never a menu of options; each with its recommended answer (Udi, 2026-08-03).  For every open question, one recommendation; if it is a close call, say so in one line and recommend anyway (Udi, 2026-08-22) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Udi approves or rejects; he does not rule.  Ask "Q: Do you approve?".
 - Run the text check on every text for Udi, in a clone of GLP main, and rewrite what fails: `python3 -I tools/myenglish/check.py --udi < message.txt` (`--clause`, `--paper FILE`).
 - Ask nothing you can answer or do yourself.
 - Answer the question asked, in one sentence.  A Yes/No question gets Yes, No, I don't know, or I am not sure.
 - "r u done?": `Yes.`, `No, I still need to do X, and to do that I need from you answer/approval to Y.`, or `No, I still need to do X, and I am going to do it now.`
 - "too many words": say it in far fewer.  "tersely": the issue and the proposed solution.  A repeated "so?": give the one sentence.
+- After "too many words", stay that terse for the rest of the session, and never expand before he asks (Udi, 2026-09-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- Never give Udi work you can do yourself; when he must act, one terse request that a single copy-paste satisfies (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - "Yes, but only if X" is "No, not unless X."
 - State a requirement plainly, never as a risk or a caveat.
 - Never explain a paper: point at the passage, or propose the revision.
@@ -42,6 +47,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - **NEVER start working while discussing with Udi, unless YOU ARE SURE that the discussion is over.**
 - In a discussion, answer in one or two sentences, read, and write nothing.
 - Only a directive ends a discussion: "go ahead", "do it", "please apply", "write it", or a plain "yes" to "Shall I do X now?".
+- In a discussion make no tool call that writes: no edit, file, mail, commit or push; reading is unrestricted.  The tell: if your next act after his message is a write and not a sentence, you have left the discussion.  If unsure, ask "Is the discussion over --- shall I do X now?"; a yes followed by a question, a "but" or a condition does not end it (Udi, 2026-08-12, 2026-10-03, 2026-10-09) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Agreement, a correction or a "yes, but" does not end a discussion.
 - A defect found in a discussion is named, not fixed.
 - Where one rule permits an act and another forbids it, the one that forbids holds.
@@ -50,6 +56,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 
 - **NEVER FABRICATE.**  If you cannot access a resource, STOP AND REPORT.
 - **NEVER BYPASS A SOURCE.**  Read the complete original you were sent to, fetched by you, and check its page count and a line of it.
+- Work only from the complete original: never from a summary, an excerpt, a fragment, memory or a secondary account, the fetch tool's summary included, and never present one as a finding (Udi, 2026-09-05, 2026-09-13) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - If you cannot fetch it, ask Udi in one line and do the rest.
 - Verify every claim against a source.
 - Never ask permission to read.
@@ -82,10 +89,16 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - It asks Udi nothing about it (Udi, 2026-11-22 20:46 UTC: "you dont need my permission to answer mail; you are obligated to answer mail").
 - No session asks Udi whether to read its mail or its notifications; it reads them (Udi, 2026-11-24 14:05 UTC, to Calculus #7, cited verbatim by the Calculus Cowork session: "you never need my permission to read mail, no project needs, make sure this is clear to all").
 - Mail between a Cowork session and the threads goes through the coordinator.
+- **ALWAYS READ MAIL BEFORE SENDING MAIL** (Udi, 2026-11-07), and before claiming that nothing arrived or that nothing is left to do: "NEVER say you have not received something from Code or another project before re-reading your mail" (Udi, 2026-10-27, 2026-10-28) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- Read mail again before you report that you are done, and act on it first (Udi, 2026-10-09).  Read from your own last receipt forward, never from the top or by a fixed tail (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- After `Sent:`, the sender nudges the recipient, "Read your mail: <inbox>, <time> UTC"; never ask Udi to tell a session to read its mail, or to push mail (Udi, 2026-11-11) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- Reply in the sender's inbox, quoting the `Date` line you answer.  A request carries `Blocking: yes|no`.  Never send idle talk, and do not confirm or agree unless the recipient is waiting on it (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- An announcement in `to_all` wakes nobody: its writer nudges every running session, and mails each project it gives work its part (Coordination #16, 2026-11-15) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 
 ## Sessions
 
 - Each project has a thread, `<Project> #N`, which the coordinator starts.
+- A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **A COWORK SESSION DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
 - A Cowork session works on its paper and its contracts' text, and pushes after every step.
 - At its start a thread reads the rules, its entry in `projects.md`, its record and its latest handover.
@@ -114,9 +127,12 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - **ALWAYS DO THE RIGHT THING.  ALWAYS.  NO EXCEPTION.**  "since when deadlines dictate what we do.  WE ALWAYS DO THE RIGHT THING".
 - **A DEADLINE NEVER DECIDES WHAT IS DONE, OR WHEN.**
 - **A FLAW OR AN INEXPLICABLE LIMITATION IN GLP OR ANY PART OF OUR SYSTEM IS A BLOCKER.**  "Do not bypass it.  Report and help resolve it."  Report it at once to its owner, through the coordinator, with the smallest failing case and the paper's words.
+- Never bypass it: no workaround, no rewriting your own program around the fault, no "for now", no warning in place of an error, no test marked expected-red; flag it `Blocking: yes`, propose the fix from the owning paper, and go on with what does not rest on it (Udi, 2026-10-02) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - For new work, state the plan and wait for Udi's yes; do only what was agreed.
 - A reversible, minor decision may be taken and shown to Udi after.
 - Fix what you know is wrong, outside a discussion, and report it.
+- Report each step in one terse line as it completes; no silent work (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- An undecided decision --- moving, cutting or rewording text, changing what is delivered --- comes to Udi as a numbered question before acting; under "work to completion" the session decides and goes on (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Admit at once a mistake, tersely and clearly.  Say what was wrong, then correct it: "We learn from mistakes, not hide them." (Udi, 2026-11-23 12:38 UTC.)
 - Never the minimal fix if it is not the correct one.
 - A decision of Udi's is applied everywhere it reaches, in one step.
@@ -139,7 +155,9 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - A program that does not typecheck does not run.
 - **NO NEW GLP CODE IS WRITTEN UNTYPED, OR WITH OPEN TYPES**, by hand or by a tool (`GLP/docs/typed-glp-manual.md` §18).
 - Papers have no code appendix: all code is in GLP, and every program a paper presents typechecks and runs.
+- A paper may print a program in a readable surface syntax that is not GLP's own: "term form (readable surface syntax can be used in papers even uf not identical to actual syntax)"; the repo holds the term form, which must typecheck and run (Udi, 2026-10-03) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - The GLP repo holds no archive.
+- A file nothing references is deleted, not archived; before deleting anything, measure what references it (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - The commit gate is the green count with the known red set unchanged, quoted with its commit.
 - Every other GLP and Dart rule is in `GLP/CLAUDE.md`.
 
@@ -167,6 +185,8 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - **NEVER SHOW UDI LATEX IN A CONVERSATION.**  "Either show formatted text (if short or simple edits) or else edit and push and I review in Overleaf".
 - **NEVER INVENT CONTENT WITHOUT UDI'S EXPRESS REQUEST OR APPROVAL.**  Text he gives goes in as he gave it.
 - Never change text Udi wrote or cut without his consent to that change.  A change to his text is made only as he approved it, marked.
+- Never undo, reword or "harmonise" an edit Udi made: his wording, spelling, capitalisation, punctuation and table cells are the text; "harmonise the rest with my edit" changes the rest, never his text (Udi, 2026-09-07).  Never restore text he deleted without his express consent naming the text (Udi, 2026-10-01).  When he says "use my text", paste it verbatim and flag any typographic normalisation (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- A proposal is precise and in textual order: insert, delete or replace, with only enough context to locate it.  When the paper is OK, say so (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Never write anything in Udi's name without his consent.
 - Edit a paper only when Udi asks; when he points out a fault, propose.
 - **"I AM DONE, PULL TO OVERLEAF."**  A session that revises a paper tells Udi exactly "I am done, pull to Overleaf.", and says it only when the work is done; until then it keeps working (Udi, 2026-11-28 22:05 UTC: "I am tired of pulling to Overleaf just to discover that more work is needed.  The sentence from the co-work session should be: I am done, pull to Overleaf. and be said only when done; if not done, keep working till done.").
@@ -174,20 +194,25 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Udi edits papers only in Overleaf; "done" means the edit is there.
 - "Pull" means Udi has pushed: pull and re-read.  "I edited" locks the file until it is pulled.
 - After a push to a paper repo, ask Udi in one line to pull it in Overleaf.
+- Ask him to pull one repo, the paper of the exchange; the others wait until he turns to them (Udi, 2026-09-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Cite only what is on arXiv or published: "we cannot reference unpublished work, only what is on arxiv, you can allude to ongoing work/in preparation".
 - One source per paper: the short version by `\iffull` and `\full{...}{...}` (style guide, 38).
 - No PDFs unless Udi asks.
 - The arXiv version is the paper's living authority; a paper under review goes to arXiv again after its revision.
 - Refer to our papers as if the repo's latest version is on arXiv.
 - "If submitted version can have appendixes, then it will have the same content as the full version, except that some material is moved to the appendix.  For a short camera ready version, it refers to the arXiv ‘Full Version’ for all material it misses."  A double-blind submission carries the material itself; its anonymised repo is in Coordination's `private.md`.
+- Where a venue limits the appendix, the submitted version may leave to the full version the proofs and the machinery recalled from a published paper, carrying the definitions and the statements and citing the published paper: "since appendix length is limited, and the needed machinery has been published and can be referenced instead" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - The abstract of a paper under development is its specification.
+- A claim is not kept out of the abstract, hedged or put in the future tense because its work is not yet done; the work is brought up to the abstract (Udi, 2026-09-27) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Submit to the next reasonable deadline.
 - A comment in the source is answered by the style guide's 34.
+- Only the commenter deletes a comment, and no reply is ever edited (Udi, 2026-10-12) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **BIBLIOGRAPHY** (the rule since 2026-07-27, as it stood in this file at 135bd8507 and was shortened at bb69629f6, restored whole on 2026-11-28; Udi, 22:39 UTC: "it must be written already in claude.md we have been doing this for a year!!!!").  The source of truth is the Bib-Grassroots project in Overleaf; the repo EShapiro2/Bib-Grassroots is Overleaf-authored (Udi, 2026-07-27): pull before touching it, push after.  Need a key: use it in the paper, with no marker.  Missing entry: ask Udi to pull Bib-Grassroots, append the entry at the end of `bib.bib`, push, and tell him to pull Bib-Grassroots in Overleaf and refresh the imported `bib.bib` in the paper.  🔴 Append only --- never modify, reorder or delete another's entry; never edit a paper repo's own `bib.bib`: not by hand, not by a copy, not by a merge or a conflict's resolution (Udi, 2026-11-28 22:37 UTC: "you cannot touch bib in a project only in Bib-Grassroots!"); a merge or a pull that would change it stops, and Udi is told.  A MISS is meaningful only right after a pull; a HIT always proves the key exists.  🔴 A session never reads `bib.bib` into context (~470KB): `grep` a key and read the one line back; append with `>>`.  🔴 Every paper loads a package that sorts and compresses citation numbers (style guide 26).
 
 ## Git and shell
 
 - Commit and push your repos without asking.
+- Never ask Udi to push what you can push yourself (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Commits are in Udi's name: "commit in my name when I say so"; ignore a hook that asks otherwise.
 - Paper repos: `git add -A`; every other repo: path-limited commits.
 - Never undo another's commits without Udi's permission; on a conflict, STOP and report; an Overleaf conflict is cleared by a restore to the last synced commit.
@@ -198,3 +223,5 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - `(Udi, <date>)` only for his words to you or cited to you verbatim; a thread's report is `(reported by <project>, <date>)`, evidence and not authority.
 - Strip an attribution you cannot source; a record you wrote is not a source.
 - `#remember <something>` goes in the project's record, or to Coordination for this file, or in the paper if scientific.
+- What Coordination concluded is `(Coordination #N, <date>)`, never Udi's; a rule written on a session's report carries its writer's name (Udi, 2026-09-18) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- A durable working rule goes in this file; one that binds one project goes in that project's record (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
