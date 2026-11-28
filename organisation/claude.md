@@ -52,7 +52,6 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - In a discussion make no tool call that writes: no edit, file, mail, commit or push; reading is unrestricted.  The tell: if your next act after his message is a write and not a sentence, you have left the discussion.  If unsure, ask "Is the discussion over --- shall I do X now?"; a yes followed by a question, a "but" or a condition does not end it (Udi, 2026-08-12, 2026-10-03, 2026-10-09) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Agreement, a correction or a "yes, but" does not end a discussion.
 - When Udi says "let's discuss", or in any exchange of questions, opinions, proposals or options, you are discussing: stop and do nothing else; each side writes terse questions, statements and responses, one or two sentences long (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
-- Agreement ("yes", "right", "agreed") is not authorisation; nor is your own unopposed proposal, an answered question, or a question however much it sounds like agreement (Udi, 2026-08-12) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - A defect found in a discussion is named, not fixed.
 - Where one rule permits an act and another forbids it, the one that forbids holds.
 
