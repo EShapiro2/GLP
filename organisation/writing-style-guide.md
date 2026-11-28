@@ -409,3 +409,13 @@ Wrong: A proper ground instance of an implication of G is an act of G.  We write
 Right: A proper ground instance a of an implication of G is an act of G, with A(a) its participants, Q(a) its guards.
 Why: a second sentence to introduce notation the first can carry.
 Source: Udi, 2026-11-28 15:16 UTC, to vGLP #30: "why cumbersome? I like simple and elegant!".
+
+Wrong: Each operation of Definition 15 gives a grassroots contract.
+Right: Each operation of Definition 15 applied to grassroots contracts produces a grassroots contract.
+Why: "gives" of an operation; an operation is applied to a thing and produces a thing.
+Source: Udi, 2026-11-28 16:12 UTC, to Calculus #13: "huh?", and "note that gives is Claudese".
+
+Wrong: which requires x and y are friends
+Right: which requires that x and y are friends
+Why: "requires" with a clause needs "that".
+Source: Udi, 2026-11-28 16:04 UTC, to Calculus #13: "can you speak English?".

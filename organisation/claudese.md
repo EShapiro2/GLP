@@ -18,6 +18,7 @@ stand where X would --- My English: take the place of
 move (as in "one move") --- My English: name the construct, the component or the step
 read as (a metaphor for technical content) --- My English: holdings form a graph
 gives (in the sense of presents or explains, as "Section 4 gives the machine") --- My English: presents, explains
+gives (of an operation, a contract, a paper, a section or a clause producing or providing something: "Each operation of Definition 15 gives a grassroots contract.", "The social contract of this paper gives each of them") --- My English: "Each operation of Definition 15 applied to grassroots contracts produces a grassroots contract."; an operation is applied to a thing and produces a thing (Udi, 2026-11-28 16:12 UTC, to Calculus #13: "note that gives is Claudese"; 20:44 UTC, to CSSN #15: "Claudese, note it (but it is already noted, how come you dont see it?)")
 takes up (of a section: "Section 9 takes up the clauses") --- My English: say what the section does; "up to renaming" stands
 turns on (of what a fact depends on, or "the distinction the paper turns on") --- My English: "is subject to": "whether a bond is mature is subject to its issuer advancing its date"; or say the difference plainly
 leave (of what an act or a protocol produces: "the graph those acts leave", "what the run leaves") --- My English: name what is produced, with the plain verb
