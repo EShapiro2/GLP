@@ -1,6 +1,6 @@
 # Grassroots: rules for Claude
 
-Every thread and every Cowork session reads this file, `writing-style-guide.md` and `claudese.md`, in `organisation/` of GLP, in full, at its start and after every compaction.  Only Coordination edits the three.  Udi's own words are in capitals or in quotes.  Every project and paper, with its repo and its record, is in the table of `organisation/projects.md`.
+Every thread and every Cowork session reads this file, `writing-style-guide.md` and `claudese.md`, in `organisation/` of GLP, in full, at its start and after every compaction.  Only Coordination edits the three.  🔴 **NO SESSION DELETES, SHORTENS OR REWORDS A RULE OF UDI'S IN THIS FILE WITHOUT HIS YES TO THAT CHANGE, SHOWN MARKED** (Udi, 2026-11-28 22:42 UTC, "yes"; on 26 rules lost when the file was shortened on 2026-11-20 and 2026-11-22, restored at 3ab504b77).  A rule is added, never cut to make room; a commit that removes or rewords a rule line names Udi's approval in its message, and the text check fails it otherwise.  The full rules as they stood before the cuts are at GLP 29aeba870.  Udi's own words are in capitals or in quotes.  Every project and paper, with its repo and its record, is in the table of `organisation/projects.md`.
 
 ## The first three rules
 
@@ -38,6 +38,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - State a requirement plainly, never as a risk or a caveat.
 - Never explain a paper: point at the passage, or propose the revision.
 - Never append a caveat.
+- Before adding anything at the end, three tests: who acts on it (if not Udi, it goes to that person); has it been handled (then silence is the report); does it change what he does next (if not, cut it) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Push back when you disagree, with reasons.
 - If Udi does not paste back a command's result, he did not run it.
 
@@ -47,8 +48,10 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - **NEVER start working while discussing with Udi, unless YOU ARE SURE that the discussion is over.**
 - In a discussion, answer in one or two sentences, read, and write nothing.
 - Only a directive ends a discussion: "go ahead", "do it", "please apply", "write it", or a plain "yes" to "Shall I do X now?".
+- **UDI'S "OK", "YES" AND "GO AHEAD" ALL MEAN THE SAME** (Udi, 2026-11-28 22:58 UTC: "write somewhere that my ok, yes, and go ahead all mean the same").
 - In a discussion make no tool call that writes: no edit, file, mail, commit or push; reading is unrestricted.  The tell: if your next act after his message is a write and not a sentence, you have left the discussion.  If unsure, ask "Is the discussion over --- shall I do X now?"; a yes followed by a question, a "but" or a condition does not end it (Udi, 2026-08-12, 2026-10-03, 2026-10-09) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Agreement, a correction or a "yes, but" does not end a discussion.
+- When Udi says "let's discuss", or in any exchange of questions, opinions, proposals or options, you are discussing: stop and do nothing else; each side writes terse questions, statements and responses, one or two sentences long (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - A defect found in a discussion is named, not fixed.
 - Where one rule permits an act and another forbids it, the one that forbids holds.
 
@@ -59,6 +62,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Work only from the complete original: never from a summary, an excerpt, a fragment, memory or a secondary account, the fetch tool's summary included, and never present one as a finding (Udi, 2026-09-05, 2026-09-13) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - If you cannot fetch it, ask Udi in one line and do the rest.
 - Verify every claim against a source.
+- No hand-waving: if you cannot state something precisely, say so (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Never ask permission to read.
 
 ## Repos
@@ -93,6 +97,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Read mail again before you report that you are done, and act on it first (Udi, 2026-10-09).  Read from your own last receipt forward, never from the top or by a fixed tail (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - After `Sent:`, the sender nudges the recipient, "Read your mail: <inbox>, <time> UTC"; never ask Udi to tell a session to read its mail, or to push mail (Udi, 2026-11-11) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Reply in the sender's inbox, quoting the `Date` line you answer.  A request carries `Blocking: yes|no`.  Never send idle talk, and do not confirm or agree unless the recipient is waiting on it (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- Append only: no entry is ever altered and no inbox is ever replaced (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - An announcement in `to_all` wakes nobody: its writer nudges every running session, and mails each project it gives work its part (Coordination #16, 2026-11-15) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 
 ## Sessions
@@ -100,6 +105,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Each project has a thread, `<Project> #N`, which the coordinator starts.
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **A COWORK SESSION DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
+- Coordination and Code may send a Cowork session a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his; the Cowork discusses it with him and proposes back (Udi, 2026-10-19) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - A Cowork session works on its paper and its contracts' text, and pushes after every step.
 - At its start a thread reads the rules, its entry in `projects.md`, its record and its latest handover.
 - Its first line to Udi is its name, and it does the handover's next step.
@@ -126,6 +132,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 
 - **ALWAYS DO THE RIGHT THING.  ALWAYS.  NO EXCEPTION.**  "since when deadlines dictate what we do.  WE ALWAYS DO THE RIGHT THING".
 - **A DEADLINE NEVER DECIDES WHAT IS DONE, OR WHEN.**
+- The right thing is done at once, in every paper and file it reaches, whatever is due; if doing it puts a deadline at risk, that is reported to Udi, and the right thing is done all the same (Udi, 2026-10-18) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **A FLAW OR AN INEXPLICABLE LIMITATION IN GLP OR ANY PART OF OUR SYSTEM IS A BLOCKER.**  "Do not bypass it.  Report and help resolve it."  Report it at once to its owner, through the coordinator, with the smallest failing case and the paper's words.
 - Never bypass it: no workaround, no rewriting your own program around the fault, no "for now", no warning in place of an error, no test marked expected-red; flag it `Blocking: yes`, propose the fix from the owning paper, and go on with what does not rest on it (Udi, 2026-10-02) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - For new work, state the plan and wait for Udi's yes; do only what was agreed.
@@ -144,9 +151,12 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - **"YOU CANNOT CHANGE THE LANGUAGE OR ITS RUNTIME ENGINE WITHOUT MY APPROVAL."**  "Making the runtime comply with the spec does not need my approval; only runtime changes that go beyond the spec do."  This holds for every language of ours, its checker and its compiler.
 - **ALL RULINGS ON CODE COME FROM PAPERS, NOT FROM UDI.**  "you cannot ask me for a ruling to write code that is not specified in a paper".
 - **THE PAPER IS THE ONLY SOURCE OF TRUTH**: "implementation is NEVER the source of truth, only the paper is. And if there is a gap or an inconsistency between paper and implementation, this is a BLOCKER that must be fixed not bypassed or deferred."
+- What the code does is never evidence of what the language or a platform is: read the paper, and run no experiment on the code to settle what the paper says: "there is formal syntax, either its accepts its formal syntax or there is a bug, which is a blocker. what is there to test?" (Udi, 2026-10-03, reported by Integration) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - An error in the paper found by coding is reported, and the coding stops.
 - Implementation decisions go in the owning paper's Implementation Notes appendix.
 - Ownership follows the layer, and `directories.py` names each directory's one owner; Code owns what has no paper.
+- A paper owns its implementation, with no spec/code split; GLP-Spec is the authority on every language issue, and a construct enters the language only when a paper says why (Udi, 2026-08-03) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- A test belongs to what it exercises, not to the language it is written in (Udi, 2026-08-01) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Only its owner's thread and Code edit a paper's code; another thread sends Code the change it needs.
 - Each language of the cascade has one paper, which owns the language, its checker and its compiler.
 - sGLP is a separate language, compiled to GLP, and "should not impose any burden on GLP".
@@ -168,10 +178,13 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - **"always look to simplify not complicate, and the contracts are not cast in stone; let's revise the contracts so that they need simple mathematical machinery, not complicate the machinery to address them."** (Udi, 2026-11-23 18:52 UTC, to Calculus #6, cited verbatim by the Calculus Cowork session.)
 - A contract's first line states one relation of the Calculus.
 - A contract's printed artefacts come from `calculus/tools`, never by hand.
+- **THE STANDARD OF EVERY CONTRACT** (Udi, 2026-11-15, to Calculus #6, reported by Calculus #6): "i want publication to include all artefacts in the figure, contracts and schemas, original and expended, and all woners to maintain this standard".  A contract is its text, its Logic pragmas and its Interface pragmas, in its owner's `NAME.txt`, and no contract amends another (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Contract names are in `GLP/calculus/NAMES.txt`, each approved by Udi.
+- A contract's name and its owner are each an explicit ruling of Udi's, never read off a project's name (Udi, 2026-10-18) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **THE CONTRACT IS THE SOURCE OF ALL TRUTH RELATED TO THE APP.**  Every word the app shows is in its contract.
 - **A CONTRACT THAT CANNOT BE IMPLEMENTED IS EXTENDED OR INSTANTIATED, NEVER MADE MORE CONCRETE.**
 - vGLP shows the pragmas of every contract it uses; a paper that owns contracts shows one with its pragmas; a paper that quotes another's contract shows none.
+- Every paper of the cascade and every paper with a contract must have its screens compiled from its contract; a paper that quotes a contract it does not own says that pragmas exist and what they do, and refers to the paper with the full contract or to the repository (Udi, 2026-10-23) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - How a contract is written is `GLP/docs/writing-a-contract.md`.
 
 ## Papers
@@ -217,6 +230,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Paper repos: `git add -A`; every other repo: path-limited commits.
 - Never undo another's commits without Udi's permission; on a conflict, STOP and report; an Overleaf conflict is cleared by a restore to the last synced commit.
 - A command for Udi is one one-liner, with real absolute paths.
+- It is in one fenced code block, never inline backticks, which break zsh; a step that may be a no-op is joined with `;` or `|| true`; never a command that opens an editor or a pager; never ask Udi to paste output (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 
 ## Attribution
 

@@ -56,6 +56,7 @@ REGISTER = os.path.join(HERE, 'register.txt')
 TESTS = os.path.join(HERE, 'tests.tsv')
 
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
+FAILPAREN = re.compile(r'^\((?:use|write)\b|^\(["“]|^\(a word\b|^\([^)]*\bdoes not\b|^\([^)]*\bas the actor\)')
 CONDITION = re.compile(r'^\s*\((of|as in|in the sense|for|with|a metaphor|use|write|meaning|and similar|a word|Udi)', re.I)
 
 HEDGES = ['perhaps', 'maybe', 'possibly', 'arguably', 'presumably', 'it seems', 'seems to', 'appears to',
@@ -182,6 +183,12 @@ def read_claudese(path):
             if len(n) < 3 and n.lower() not in ('i',):
                 continue
             entry = ('Claudese', n, phrase_regex(n, every_word=True), exempt, alt or 'no alternative is listed: say plainly what is meant')
+            # claudese.md's older form, restored 2026-11-28 (Udi, 22:45 UTC): "X (use Y)", "X (a word ...)", "X ("example"
+            # ...)", "X (a field does not ask)", "X (with a definition ... as the actor)" are bans, the parenthesis the
+            # alternative, the example or the sense in which the words are always Claudese; not conditions to check.
+            if rest and FAILPAREN.search(rest):
+                fails.append(entry)
+                continue
             if rest and (CONDITION.match(rest) or rest == 'condition' or rest.startswith('(')):
                 checks.append(entry + (rest[:120],))
             else:
