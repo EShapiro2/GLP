@@ -3,8 +3,9 @@ Care inherits from Groups.
 A *circle* is a group for the care of a person, its *patient*. A *visit* is a time at which the patient needs a person with them.
 Alice, Bob and Carol are persons.
 1. ◆ Open: Alice may create a circle (Groups:2) for her own care, or for the care of Carol, attesting that Carol asked her to.
-2. ■ Ask: A member of a circle may post a visit to it.
+2. ○ Ask: A member of a circle may post a visit to it. She will see that it is taken in time, or tell the patient that it is not.
 3. ○ Take: Bob, a member of the circle, may take a posted visit. Bob will make the visit, or release it in time for another member to take it.
 4. ■ Release: Bob, the leader or the patient may release a visit Bob took; it is then posted again.
-5. ◆ Report. Made: Bob may attest to the circle that he made a visit he took. Missed: The leader or the patient may attest to the circle that a visit taken was missed.
-6. ■ End: The patient may close a circle for their care.
+5. ◆ Report. Made: Bob may attest to the circle that he made a visit he took. Missed: A member of the circle or the patient may attest to the circle that a visit taken was missed; it may then be posted again.
+6. ■ End: The patient may close a circle for their care. Its visits not made end with it.
+7. ○ Keep: The leader of a circle for the care of another will close it (Groups:2) only with the consent of its patient.

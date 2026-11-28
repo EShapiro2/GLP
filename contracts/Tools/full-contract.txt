@@ -27,6 +27,7 @@ Organisation:6. ○ Accountability. Orga will be accountable at law for its unde
 Booking:1, Tools:5. ■ Book: Alice, a participant of Orga with fewer outstanding bookings than the bound, may book any free slot of a resource of Orga, only if the tool is not withdrawn.
 Booking:2. ■ Cancel: Alice may cancel her booking.
 Tools:1. ◆ Hand over: Carol, an officer of Orga, and Alice, who booked a tool, may jointly attest that Alice took it for her slot, provided no one holds the tool and it is not withdrawn. Alice then holds it.
-Tools:2. ○ Return. Alice will return the tool to an officer of Orga by the end of her slot, as she took it.
+Tools:2. ○ Return. Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
 Tools:3. ◆ Take back: Carol, an officer of Orga, may attest that Alice returned the tool she holds.
-Tools:4. ■ Withdraw: Carol, an officer of Orga, may withdraw a tool. Restore: Carol may restore a withdrawn tool.
+Tools:4. ■ Withdraw: Carol, an officer of Orga, may withdraw a tool. Restore: Carol may restore a withdrawn tool. A booking of a withdrawn tool stays until Alice cancels it or its slot passes.
+Tools:6. ◆ Report: Alice may attest to Orga that a tool she holds is broken.

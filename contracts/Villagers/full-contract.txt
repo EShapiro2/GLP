@@ -137,13 +137,13 @@ Warnings:1. ■ Warn: Alice may warn Bob in Orga of an incident, provided Alice 
 Warnings:2. ■ Answer: Bob may answer a warning to him.
 Warnings:3. ■ Withdrawal. Withdraw: Alice may withdraw her warning. Annul: Those who decide for Orga may annul a warning.
 Warnings:4. ■ Expel: Organisation:3 Expel, only if Orga holds warnings to Bob of two persons, each given more than seven days before. Officer expel: Organisation:3 Officer expel, only if Orga holds warnings to Bob of two persons, each given more than seven days before.
-Works:1. ■ Approve: Those who decide for Orga may approve a work, with the consent of Bob, its contractor; its price is then locked.
+Works:1. ■ Approve: Alice, an officer of Orga, on the votes of Orga for it, may approve a work, with the consent of Bob, its contractor; its price is then locked.
 Works:2. ◆ Complete: Bob may attest that he completed an approved work.
 Works:3. ◆ Accept: Carol, the supervisor of an approved work, may attest that Bob, its contractor, completed it; its price is then released to Bob.
 Works:4. ■ Reject: Carol may reject a work that Bob attested he completed, giving her reason.
-Works:5. ■ Cancel: Those who decide for Orga may cancel an approved work, with the consent of Bob; its price is then released to Bob and to Orga as agreed.
-Works:6. ■ Supervise: Those who decide for Orga may make Carol, an officer of Orga, the supervisor of an approved work.
-Works:7. ■ Arbitration. Raise: Either Bob or those who decide for Orga may raise an approved work, not yet raised, to an arbiter, Dave. Arbitrate: Dave may then decide the release of its price to Bob and to Orga.
+Works:5. ■ Cancel: Alice, an officer of Orga, on the votes of Orga for it, may cancel an approved work, with the consent of Bob; its price is then released to Bob and to Orga as agreed.
+Works:6. ■ Supervise: Alice, an officer of Orga, on the votes of Orga for it, may make Carol, an officer of Orga, the supervisor of an approved work.
+Works:7. ■ Arbitration. Raise: Either Bob or Alice, an officer of Orga, on the votes of Orga for it, may raise an approved work, not yet raised, to an arbiter, Dave. Arbitrate: Dave may then decide the release of its price to Bob and to Orga.
 Mutual Credit:2. ■ Redeem member's coin: Bob, a member, may redeem an Alice-coin he holds against an Orga-coin, provided Alice is a member.
 Joint Accounts:1. ■ Open account: Alice and Bob, who know each other, may jointly open a joint account, under a new name of Alice's.
 Joint Accounts:2. ■ Account deposit: Either of them may move coins they hold into their joint account.
@@ -195,11 +195,12 @@ Library:2. ■ Lend: Alice may lend Bob a thing from her shelf until a day later
 Library:3. ■ Return: Bob may return a borrowed thing; it then goes back on Alice's shelf.
 Library:4. ○ On time. Bob will return a borrowed thing by the agreed day.
 Care:1. ◆ Open: Alice may create a circle (Groups:2) for her own care, or for the care of Carol, attesting that Carol asked her to.
-Care:2. ■ Ask: A member of a circle may post a visit to it.
+Care:2. ○ Ask: A member of a circle may post a visit to it. She will see that it is taken in time, or tell the patient that it is not.
 Care:3. ○ Take: Bob, a member of the circle, may take a posted visit. Bob will make the visit, or release it in time for another member to take it.
 Care:4. ■ Release: Bob, the leader or the patient may release a visit Bob took; it is then posted again.
-Care:5. ◆ Report. Made: Bob may attest to the circle that he made a visit he took. Missed: The leader or the patient may attest to the circle that a visit taken was missed.
-Care:6. ■ End: The patient may close a circle for their care.
+Care:5. ◆ Report. Made: Bob may attest to the circle that he made a visit he took. Missed: A member of the circle or the patient may attest to the circle that a visit taken was missed; it may then be posted again.
+Care:6. ■ End: The patient may close a circle for their care. Its visits not made end with it.
+Care:7. ○ Keep: The leader of a circle for the care of another will close it (Groups:2) only with the consent of its patient.
 Booking:1, Tools:5. ■ Book: Alice, a participant of Orga with fewer outstanding bookings than the bound, may book any free slot of a resource of Orga, only if the tool is not withdrawn.
 Booking:2. ■ Cancel: Alice may cancel her booking.
 Booking:1, Tennis Courts:1. ■ Book: Alice, a participant of Orga with fewer outstanding bookings than the bound, may book any free slot of a court of Orga, by Alice and Carol jointly, each a participant of the Club with fewer outstanding bookings than the bound; Carol is the partner of the booking.
@@ -210,6 +211,7 @@ Tennis Courts:5. ■ Partner: Alice and Carol may jointly make Carol the partner
 Booking:1. ■ Book: Alice, a participant of Orga with fewer outstanding bookings than the bound, may book any free slot of a room of Orga.
 Rehearsal Rooms:1. ■ Organisation and ward. Organisation ward acquaint: Orga, an organisation, and Wendy, a ward, may jointly come to know each other.
 Tools:1. ◆ Hand over: Carol, an officer of Orga, and Alice, who booked a tool, may jointly attest that Alice took it for her slot, provided no one holds the tool and it is not withdrawn. Alice then holds it.
-Tools:2. ○ Return. Alice will return the tool to an officer of Orga by the end of her slot, as she took it.
+Tools:2. ○ Return. Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
 Tools:3. ◆ Take back: Carol, an officer of Orga, may attest that Alice returned the tool she holds.
-Tools:4. ■ Withdraw: Carol, an officer of Orga, may withdraw a tool. Restore: Carol may restore a withdrawn tool.
+Tools:4. ■ Withdraw: Carol, an officer of Orga, may withdraw a tool. Restore: Carol may restore a withdrawn tool. A booking of a withdrawn tool stays until Alice cancels it or its slot passes.
+Tools:6. ◆ Report: Alice may attest to Orga that a tool she holds is broken.

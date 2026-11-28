@@ -51,8 +51,9 @@ Groups:2. ■ Group. Create: Alice may create a group, of which she is the leade
 Groups:3. ■ Joining and Leaving. Join: Alice, the leader of a group, may add her friend Bob to it, with the consent of Bob. Remove, Leave: Either Alice or Bob may then end Bob's membership in the group, which also ends when Alice and Bob cease to be friends.
 Groups:4. ■ Group messaging. Post: A member of a group may send a message to the group. Deliver: Its leader delivers it to every current member.
 Care:1. ◆ Open: Alice may create a circle (Groups:2) for her own care, or for the care of Carol, attesting that Carol asked her to.
-Care:2. ■ Ask: A member of a circle may post a visit to it.
+Care:2. ○ Ask: A member of a circle may post a visit to it. She will see that it is taken in time, or tell the patient that it is not.
 Care:3. ○ Take: Bob, a member of the circle, may take a posted visit. Bob will make the visit, or release it in time for another member to take it.
 Care:4. ■ Release: Bob, the leader or the patient may release a visit Bob took; it is then posted again.
-Care:5. ◆ Report. Made: Bob may attest to the circle that he made a visit he took. Missed: The leader or the patient may attest to the circle that a visit taken was missed.
-Care:6. ■ End: The patient may close a circle for their care.
+Care:5. ◆ Report. Made: Bob may attest to the circle that he made a visit he took. Missed: A member of the circle or the patient may attest to the circle that a visit taken was missed; it may then be posted again.
+Care:6. ■ End: The patient may close a circle for their care. Its visits not made end with it.
+Care:7. ○ Keep: The leader of a circle for the care of another will close it (Groups:2) only with the consent of its patient.
