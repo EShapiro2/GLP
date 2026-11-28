@@ -183,7 +183,11 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - The abstract of a paper under development is its specification.
 - Submit to the next reasonable deadline.
 - A comment in the source is answered by the style guide's 34.
-- The bibliography is Bib-Grassroots: append a missing entry at the end of `bib.bib`, push, and ask Udi to pull it; never change an entry or a paper's copy, and grep `bib.bib` for a key, never read it whole.
+- **THE BIBLIOGRAPHY IS BIB-GRASSROOTS** (EShapiro2/Bib-Grassroots, its `bib.bib`; Udi, 2026-11-28 22:30 UTC: "make sure instructions exist on how to add refs to Bib-Grassroots").  A paper's `bib.bib` is a copy of it, which no session writes.  To cite a reference that a paper's `bib.bib` lacks:
+  1. Grep Bib-Grassroots' `bib.bib` for the key and the title; never read it whole.  If it is there, go to 4.
+  2. Add Bib-Grassroots to the session (`add_repo`, owner EShapiro2, repo Bib-Grassroots, push), clone it with `--depth 1`.
+  3. Append the entry at the end of `bib.bib`, under a line `% ===== Appended <date> (<session>, <paper>) =====`; never change or delete another entry.  Commit `bib.bib` alone, "Append <key>", and push to `main`.  A paper whose author is Anonymous is cited with author Anonymous.
+  4. Ask Udi, as the last line of your message: "Request: refresh bib.bib in <paper>'s Overleaf project from Bib-Grassroots <commit> (new key <key>)."  He copies it there and pushes.  Pull, and check the key with `grep`, before you build.
 
 ## Git and shell
 
