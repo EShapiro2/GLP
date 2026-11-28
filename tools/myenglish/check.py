@@ -470,6 +470,13 @@ SYNTAX = [
      'put the kind in: "A proper ground instance a of an implication of G is an act of G" (Udi, 2026-11-28 15:06 UTC)'),
     ('notation in a sentence of its own', r"\b[Ww]e write [^.;]{1,30}?\bfor (?:the|a|an|its|their)\b",
      'name it in the sentence that defines it: "with A(a) its participants, Q(a) its guards" (Udi, 2026-11-28 15:16 UTC)'),
+    # Udi, 2026-11-28 16:04, 16:12 and 20:44 UTC, to Calculus #13: "note that gives is Claudese"; "can you speak English?"
+    ('"gives" of an operation, a contract, a paper, a section or a clause',
+     r"\b(?:operation|contract|paper|section|clause|definition|theorem|lemma|construction|rule|schema|procedure|program|appendix|chapter)s?(?:\s+\d+(?:\.\d+)*)?(?:\s+(?:of|in)\s+[^.;,]{1,40}?)?\s+gives?\b",
+     '"applied to grassroots contracts produces a grassroots contract"; a section presents or explains (claudese.md; Udi, 2026-11-28 16:12 UTC)'),
+    ('"requires" with a clause and no "that"',
+     r"\brequires?\s+(?!that\b)(?:(?!(?:that|how|what|which|who|whom|whether|where|when|if)\b)(?![\w-]+ing\b)[\w'-]+\s+){1,4}?(?:is|are|was|were|be|has|have|holds?|knows?)\b",
+     '"requires that x and y are friends" (Udi, 2026-11-28 16:04 UTC)'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]

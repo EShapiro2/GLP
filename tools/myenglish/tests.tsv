@@ -60,3 +60,9 @@ right	A proper ground instance a of an implication of G is an act of G.	Udi, 202
 wrong	A proper ground instance of an implication of G is an act of G.  We write A(a) for the participants of an act a, and Q(a) for its guards.	Udi, 2026-11-28 15:16 UTC, to vGLP #30, style guide 41
 right	A proper ground instance a of an implication of G is an act of G, with A(a) its participants, Q(a) its guards.	Udi, 2026-11-28 15:16 UTC, to vGLP #30, approved, style guide 41
 wrong	An act of G is an implication of G with a guard for each agent.	Udi, 2026-11-28 14:53 UTC, style guide 12: never "an x is so and so"
+wrong	Each operation of Definition 15 gives a grassroots contract.	Udi, 2026-11-28 16:12 UTC, to Calculus #13, style guide 41
+right	Each operation of Definition 15 applied to grassroots contracts produces a grassroots contract.	Udi, 2026-11-28 16:12 UTC, approved, style guide 41
+wrong	The social contract of this paper gives each of them a vote.	CSSN #15, 2026-11-28 20:45 UTC: check.py printed it as a note (claudese.md, gives)
+wrong	which requires x and y are friends	Udi, 2026-11-28 16:04 UTC, to Calculus #13, style guide 41
+right	which requires that x and y are friends	Udi, 2026-11-28 16:04 UTC, approved, style guide 41
+wrong	Section 4 gives the machine.	claudese.md, gives (presents)
