@@ -12,7 +12,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 identity
@@ -52,7 +52,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -71,7 +71,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -128,7 +128,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -165,15 +165,15 @@ identity
 }}
 ,
 \mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
 knows
 }}
 (
 \Bob
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \Alice
@@ -181,6 +181,10 @@ person
  \text{ and } 
 \mathit{\detokenize{
 identity
+}}
+,
+\mathit{\detokenize{
+person
 }}
 ,
 \mathit{\detokenize{
@@ -196,10 +200,6 @@ knows
 (
 \mathit{Carol}
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \Bob
@@ -238,7 +238,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -257,7 +257,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -274,15 +274,15 @@ identity
 }}
 ,
 \mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
 knows
 }}
 (
 \Bob
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \Alice
@@ -293,15 +293,15 @@ identity
 }}
 ,
 \mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
 knows
 }}
 (
 \Alice
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \Bob
@@ -440,7 +440,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 identity
@@ -494,8 +494,7 @@ has_participant
 \Bob
 )
 \}
-,\\
-&
+, \qquad 
 c'_
 {
 \Bob
@@ -505,7 +504,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 creator
@@ -550,20 +549,7 @@ participant
 (
 \Alice
 )
-\}
-,\\
-&
-c'_
-{
-\mathit{Carol}
-}
- := 
-c_
-{
-\mathit{Carol}
-}
- \uplus 
-\{
+,
 \mathit{\detokenize{
 founder
 }}
@@ -585,14 +571,6 @@ person
 {
 \Bob
 }
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
- \in c_
-{
-\mathit{Carol}
-}
 ,\\
 &
 \text{provided } 
@@ -605,45 +583,10 @@ identity
 }
 ,\\
 &
-\text{provided } 
-(
-\mathit{\detokenize{
-person
-}}
-(
-\mathit{Carol}
-)
-\lor
-(
-\mathit{\detokenize{
-organisation
-}}
-(
-\mathit{Carol}
-)
-\land
-\exists 
-G1
-\,(
-\mathit{\detokenize{
-has_officer
-}}
-(
-\mathit{Carol}
-,
-G1
-)
-)
-)
-)
-,\\
-&
 \text{guarded by } \{
 \Alice
 ,
 \Bob
-,
-\mathit{Carol}
 \}
 \end{align*}
 \iffalse
@@ -660,7 +603,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 officer
@@ -703,7 +646,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 has_officer
@@ -761,7 +704,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 has_officer
@@ -1045,7 +988,7 @@ has_officer
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -1064,7 +1007,7 @@ role
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -1167,7 +1110,7 @@ has_officer
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -1240,7 +1183,7 @@ has_officer
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -1313,7 +1256,7 @@ has_officer
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -1386,7 +1329,7 @@ has_officer
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -1706,7 +1649,7 @@ has_officer
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -1725,7 +1668,7 @@ role
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -1804,7 +1747,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -1823,7 +1766,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -1887,7 +1830,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -1906,7 +1849,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -2062,8 +2005,7 @@ friend
 \Bob
 )
 \}
-,\\
-&
+, \qquad 
 c'_
 {
 \Bob
@@ -2088,6 +2030,17 @@ friend
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+organisation
+}}
+,
+\mathit{\detokenize{
+has_officer
+}}
+(
+G1
+)
 ,
 \mathit{\detokenize{
 friend
@@ -2127,39 +2080,6 @@ has_officer
 {
 \Alice
 }
-,\\
-&
-\text{provided } 
-(
-\mathit{\detokenize{
-person
-}}
-(
-\Alice
-)
-\lor
-(
-\mathit{\detokenize{
-organisation
-}}
-(
-\Alice
-)
-\land
-\exists 
-G1
-\,(
-\mathit{\detokenize{
-has_officer
-}}
-(
-\Alice
-,
-G1
-)
-)
-)
-)
 ,\\
 &
 \text{guarded by } \{
@@ -2399,7 +2319,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -2418,7 +2338,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -2489,7 +2409,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -2508,7 +2428,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -2700,7 +2620,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -2719,7 +2639,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -2871,7 +2791,7 @@ c_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -2946,7 +2866,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -3044,7 +2964,7 @@ c_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -3119,7 +3039,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -3235,7 +3155,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -3310,7 +3230,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -3417,7 +3337,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -3492,7 +3412,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -3608,7 +3528,7 @@ officer
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -3683,7 +3603,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -3790,7 +3710,7 @@ officer
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -3865,7 +3785,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -3988,7 +3908,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -4063,7 +3983,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -4177,7 +4097,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -4252,7 +4172,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -4359,7 +4279,7 @@ c_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -4434,7 +4354,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -4532,7 +4452,7 @@ c_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -4607,7 +4527,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -4723,7 +4643,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -4798,7 +4718,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -4905,7 +4825,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -4980,7 +4900,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -5096,7 +5016,7 @@ officer
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -5171,7 +5091,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -5278,7 +5198,7 @@ officer
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -5353,7 +5273,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -5476,7 +5396,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -5551,7 +5471,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -5665,7 +5585,7 @@ friend
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 retired
@@ -5740,7 +5660,7 @@ has_role
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_officer
 }}
@@ -5947,7 +5867,7 @@ has_role
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -6117,7 +6037,7 @@ has_role
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -6237,7 +6157,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -6481,7 +6401,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -6725,7 +6645,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -6983,7 +6903,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -7209,7 +7129,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -7453,7 +7373,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -7697,7 +7617,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -7955,7 +7875,7 @@ q \neq
 q
  \text{ holds every atom of } c_
 q
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -8199,6 +8119,202 @@ retired
 \}
 \end{align*}
 \iffalse
+found_by_an_organisation
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+organisation
+}}
+,
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+first_officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+has_role
+}}
+(
+\Bob
+,
+Role
+)
+,
+\mathit{\detokenize{
+has_participant
+}}
+(
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+creator
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+role
+}}
+(
+\Alice
+,
+Role
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
+)
+\}
+, \qquad 
+c'_
+{
+\mathit{Carol}
+}
+ := 
+c_
+{
+\mathit{Carol}
+}
+ \cup 
+\{
+\mathit{\detokenize{
+founder
+}}
+(
+\Alice
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+organisation
+}}
+,
+\mathit{\detokenize{
+has_officer
+}}
+(
+G1
+)
+ \in c_
+{
+\mathit{Carol}
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \{
+\Alice
+,
+\Bob
+,
+\mathit{Carol}
+\}
+\end{align*}
+\iffalse
 propose
 \fi
 \begin{align*}
@@ -8212,7 +8328,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 proposed
@@ -8300,7 +8416,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote
@@ -8405,7 +8521,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 taken
@@ -8509,7 +8625,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 participant
@@ -8544,7 +8660,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 participant
@@ -8579,7 +8695,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 has_participant
@@ -8614,7 +8730,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 has_participant
@@ -8953,7 +9069,7 @@ has_officer
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -8972,7 +9088,7 @@ role
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -9376,7 +9492,7 @@ officer
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 role
 }}
@@ -9441,7 +9557,7 @@ has_officer
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -9521,7 +9637,7 @@ has_officer
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 has_role
 }}
@@ -9712,7 +9828,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 amended
@@ -9820,10 +9936,8 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -9833,6 +9947,8 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
@@ -9858,6 +9974,14 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 \}
@@ -9873,18 +9997,27 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
-{
-\Alice
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_issue_alice
+}}
+(
 Sum
-\cdot
+,
+Type
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
 \mathit{\detokenize{
 note
 }}
@@ -9894,6 +10027,8 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -9916,7 +10051,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_issue_alice
 }}
@@ -9943,6 +10078,15 @@ Dollar
 ,
 \mathit{\detokenize{
 decided_issue_alice
+}}
+(
+Sum
+,
+Type
+)
+,
+\mathit{\detokenize{
+proposed_issue_alice
 }}
 (
 Sum
@@ -9977,12 +10121,149 @@ Type
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_issue
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_issue_alice
+}}
+(
+Sum
+,
+Type
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_issue_alice
+}}
+(
+Sum
+,
+Type
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
 ,\\
 &
 \text{guarded by } \{
@@ -10003,7 +10284,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_issue_alice
@@ -10032,6 +10313,15 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_issue_alice
+}}
+(
+Sum
+,
+Type
+)
  \in c_
 {
 \Alice
@@ -10050,6 +10340,13 @@ voter_issue_alice
 Sum
 ,
 Type
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -10098,8 +10395,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10109,9 +10404,11 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -10120,8 +10417,6 @@ knows
 Dave
 )
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10131,6 +10426,8 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
 \}
 , \qquad 
@@ -10145,8 +10442,6 @@ c'_
 }
  \setminus 
 \{
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10156,9 +10451,11 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -10167,8 +10464,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10178,12 +10473,13 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -10199,8 +10495,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10210,14 +10504,14 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -10233,8 +10527,6 @@ knows
 person
 }}
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10244,12 +10536,27 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+\land
+|
+TotalSet
+|
+=
+Total
 ,\\
 &
 \text{guarded by } \{
@@ -10274,8 +10581,6 @@ c'_
 }
  \setminus 
 \{
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10285,9 +10590,11 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -10296,8 +10603,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10307,6 +10612,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -10322,8 +10629,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10333,13 +10638,34 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
 )
 \}
 ) \setminus K_
 {
 \Bob
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -10348,8 +10674,6 @@ knows
 Dave
 )
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10359,6 +10683,8 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
 \}
 , \qquad 
@@ -10381,7 +10707,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_swap_alice
 }}
@@ -10405,7 +10731,6 @@ Other
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -10421,8 +10746,6 @@ knows
 person
 }}
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10432,14 +10755,14 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -10470,8 +10793,6 @@ Dave
 Other
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10481,9 +10802,29 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+ \in c_
 {
 \Bob
 }
@@ -10542,6 +10883,13 @@ Other
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -10550,10 +10898,187 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+\land
+|
+TotalSet
+|
+=
+Total
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_swap
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -10570,7 +11095,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_swap_alice
@@ -10609,6 +11134,25 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
 ,
 \mathit{\detokenize{
 knows
@@ -10658,6 +11202,13 @@ Total
 Dave
 ,
 Other
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -10717,8 +11268,6 @@ c'_
 }
  \setminus 
 \{
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10728,13 +11277,34 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
+)
+,
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
 )
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -10743,8 +11313,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10754,6 +11322,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -10768,8 +11338,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10779,9 +11347,11 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -10790,8 +11360,6 @@ knows
 Dave
 )
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10801,6 +11369,8 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
 \}
 , \qquad 
@@ -10823,7 +11393,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_swap_bob
 }}
@@ -10847,7 +11417,6 @@ Other
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -10878,8 +11447,6 @@ Dave
 Other
 )
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10889,14 +11456,33 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+ \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -10912,8 +11498,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -10923,9 +11507,10 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -10984,6 +11569,13 @@ Other
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -10992,10 +11584,187 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+\land
+|
+TotalSet
+|
+=
+Total
+,\\
+&
 \text{guarded by } \{
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_bob_for_swap
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -11012,7 +11781,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_swap_bob
@@ -11051,6 +11820,25 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
 ,
 \mathit{\detokenize{
 knows
@@ -11100,6 +11888,13 @@ Total
 Dave
 ,
 Other
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -11159,8 +11954,6 @@ c'_
 }
  \setminus 
 \{
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11170,13 +11963,34 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
+)
+,
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
 )
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -11185,8 +11999,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11196,6 +12008,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -11211,8 +12025,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11222,13 +12034,34 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
 )
 \}
 ) \setminus K_
 {
 \Bob
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -11237,8 +12070,6 @@ knows
 Dave
 )
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11248,6 +12079,8 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
 \}
 , \qquad 
@@ -11280,7 +12113,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_swap_bob
 }}
@@ -11311,7 +12144,7 @@ Other
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_swap_alice
 }}
@@ -11335,7 +12168,6 @@ Other
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11366,8 +12198,6 @@ Dave
 Other
 )
 ,
-Total
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11377,14 +12207,33 @@ Dave
 Other
 ,
 Dollar
+,
+TotalSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_swap_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+ \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11415,8 +12264,6 @@ Dave
 Other
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11426,9 +12273,29 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_swap_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
+,
+Total
+,
+Dave
+,
+Other
+)
+ \in c_
 {
 \Bob
 }
@@ -11484,6 +12351,13 @@ Total
 Dave
 ,
 Other
+)
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Bob
 )
 ,
 \mathit{\detokenize{
@@ -11548,12 +12422,33 @@ Other
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Dave}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+\land
+|
+TotalSet
+|
+=
+Total
 ,\\
 &
 \text{guarded by } \{
@@ -11578,8 +12473,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11589,6 +12482,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -11601,7 +12496,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -11610,8 +12505,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11621,12 +12514,13 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11642,8 +12536,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11653,9 +12545,10 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -11671,6 +12564,14 @@ person
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -11695,8 +12596,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11706,6 +12605,8 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -11718,10 +12619,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11731,12 +12630,13 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11752,8 +12652,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11763,9 +12661,10 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -11777,6 +12676,14 @@ identity
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -11799,8 +12706,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11810,6 +12715,19 @@ note
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_pay_issuer_alice
+}}
+(
+\Bob
+,
+Sum
+,
+Type
 )
 \}
 ) \setminus K_
@@ -11826,10 +12744,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11839,6 +12755,8 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -11861,7 +12779,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_issuer_alice
 }}
@@ -11877,7 +12795,6 @@ Type
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11900,8 +12817,6 @@ Sum
 Type
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -11911,9 +12826,21 @@ note
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_pay_issuer_alice
+}}
+(
+\Bob
+,
+Sum
+,
+Type
+)
+ \in c_
 {
 \Alice
 }
@@ -11958,6 +12885,13 @@ Type
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -11966,12 +12900,20 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \mathit{Carol}
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_pay_issuer
+proposal_of_alice_for_pay_issuer
 \fi
 \begin{align*}
 &
@@ -11984,14 +12926,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_pay_issuer_alice
+proposed_pay_issuer_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Sum
@@ -11999,7 +12939,8 @@ Sum
 Type
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -12032,6 +12973,151 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_pay_issuer_alice
+}}
+(
+Bob
+,
+Sum
+,
+Type
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_pay_issuer
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_pay_issuer_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Sum
+,
+Type
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_pay_issuer_alice
+}}
+(
+Bob
+,
+Sum
+,
+Type
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_pay_issuer_alice
 }}
 (
@@ -12042,6 +13128,13 @@ Bob
 Sum
 ,
 Type
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -12090,7 +13183,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -12099,8 +13192,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12110,6 +13201,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -12124,8 +13217,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12135,6 +13226,21 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_pay_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
 )
 \}
 ) \setminus K_
@@ -12161,7 +13267,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_alice
 }}
@@ -12191,7 +13297,6 @@ person
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -12216,8 +13321,6 @@ Carol
 Type
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12227,9 +13330,23 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_pay_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
+)
+ \in c_
 {
 \Bob
 }
@@ -12275,12 +13392,27 @@ Type
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -12290,7 +13422,7 @@ person
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_pay
+proposal_of_alice_for_pay
 \fi
 \begin{align*}
 &
@@ -12303,14 +13435,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_pay_alice
+proposed_pay_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Sum
@@ -12320,7 +13450,8 @@ Carol
 Type
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -12360,6 +13491,164 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_pay_alice
+}}
+(
+Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_pay
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_pay_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_pay_alice
+}}
+(
+Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_pay_alice
 }}
 (
@@ -12372,6 +13661,13 @@ Sum
 Carol
 ,
 Type
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -12419,15 +13715,30 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
+ \setminus 
+\{
+\mathit{\detokenize{
+proposed_pay_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
+\}
+) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -12436,8 +13747,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12447,6 +13756,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -12461,8 +13772,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12472,6 +13781,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -12494,7 +13805,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_bob
 }}
@@ -12528,12 +13839,24 @@ Carol
 ,
 Type
 )
+,
+\mathit{\detokenize{
+proposed_pay_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
  \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -12549,8 +13872,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12560,9 +13881,10 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -12608,12 +13930,27 @@ Type
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -12623,7 +13960,7 @@ person
 \}
 \end{align*}
 \iffalse
-vote_of_bob_for_pay
+proposal_of_bob_for_pay
 \fi
 \begin{align*}
 &
@@ -12636,14 +13973,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_pay_bob
+proposed_pay_bob
 }}
 (
-\Bob
-,
 Alice
 ,
 Sum
@@ -12653,7 +13988,8 @@ Carol
 Type
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -12693,6 +14029,164 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_pay_bob
+}}
+(
+Alice
+,
+Sum
+,
+Carol
+,
+Type
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_bob_for_pay
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_pay_bob
+}}
+(
+\Bob
+,
+Alice
+,
+Sum
+,
+Carol
+,
+Type
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_pay_bob
+}}
+(
+Alice
+,
+Sum
+,
+Carol
+,
+Type
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_pay_bob
 }}
 (
@@ -12705,6 +14199,13 @@ Sum
 Carol
 ,
 Type
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -12752,15 +14253,30 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
+ \setminus 
+\{
+\mathit{\detokenize{
+proposed_pay_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
+\}
+) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -12769,8 +14285,6 @@ knows
 Carol
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12780,6 +14294,8 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -12794,8 +14310,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12805,6 +14319,21 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_pay_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
 )
 \}
 ) \setminus K_
@@ -12841,7 +14370,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_bob
 }}
@@ -12866,7 +14395,7 @@ Type
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_alice
 }}
@@ -12900,12 +14429,24 @@ Carol
 ,
 Type
 )
+,
+\mathit{\detokenize{
+proposed_pay_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Carol
+,
+Type
+)
  \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -12930,8 +14471,6 @@ Carol
 Type
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -12941,9 +14480,23 @@ Carol
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_pay_alice
+}}
+(
+\Alice
+,
+Sum
+,
+Carol
+,
+Type
+)
+ \in c_
 {
 \Bob
 }
@@ -12986,6 +14539,13 @@ Sum
 Carol
 ,
 Type
+)
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Bob
 )
 ,
 \mathit{\detokenize{
@@ -13037,12 +14597,27 @@ Type
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Dave}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -13067,8 +14642,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -13078,6 +14651,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -13090,10 +14665,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -13109,6 +14682,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -13127,7 +14702,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -13150,8 +14724,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -13161,9 +14733,10 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -13207,6 +14780,14 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
@@ -13229,8 +14810,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -13240,6 +14819,25 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -13256,10 +14854,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -13275,6 +14871,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -13310,7 +14908,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_alice
 }}
@@ -13332,7 +14930,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -13368,8 +14965,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -13379,9 +14974,27 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -13457,6 +15070,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -13484,10 +15104,177 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_deposit
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+Carol
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+Carol
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -13504,7 +15291,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_deposit_alice
@@ -13541,6 +15328,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+Carol
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -13588,6 +15392,13 @@ Carol
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -13644,8 +15455,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -13655,6 +15464,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -13664,18 +15475,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -13691,6 +15519,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -13726,7 +15556,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_carol
 }}
@@ -13748,7 +15578,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -13771,8 +15600,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -13782,9 +15609,10 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -13802,6 +15630,23 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_carol
 }}
 (
 \Alice
@@ -13873,6 +15718,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -13900,10 +15752,177 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_carol_for_deposit
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_deposit_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_deposit_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -13920,7 +15939,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_deposit_carol
@@ -13957,6 +15976,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_deposit_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -14004,6 +16040,13 @@ Type
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -14060,8 +16103,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -14071,6 +16112,25 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -14084,18 +16144,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -14111,6 +16188,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -14156,7 +16235,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_alice
 }}
@@ -14185,7 +16264,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_carol
 }}
@@ -14207,7 +16286,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -14243,8 +16321,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -14254,9 +16330,27 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_alice
+}}
+(
+Sum
+,
+Dave
+,
+Type
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -14274,6 +16368,23 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_carol
 }}
 (
 \Alice
@@ -14345,6 +16456,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -14404,6 +16522,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -14431,6 +16556,14 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \mathit{Carol}
 ,
@@ -14453,8 +16586,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -14470,6 +16601,8 @@ Alice
 \Bob
 ,
 Cond
+,
+SumSet
 )
 \}
 , \qquad 
@@ -14482,7 +16615,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -14491,8 +16624,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -14502,12 +16633,13 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -14523,8 +16655,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -14540,9 +16670,10 @@ Alice
 \Bob
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -14567,6 +16698,14 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
@@ -14587,7 +16726,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -14596,8 +16735,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -14607,6 +16744,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -14621,8 +16760,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -14636,6 +16773,25 @@ Dollar
 Alice
 ,
 \Alice
+,
+Cond
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
 ,
 Cond
 )
@@ -14664,7 +16820,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_release_carol
 }}
@@ -14705,7 +16861,6 @@ person
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -14734,8 +16889,6 @@ Alice
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -14751,9 +16904,27 @@ Alice
 \Alice
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+ \in c_
 {
 \Bob
 }
@@ -14810,6 +16981,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -14818,10 +16996,177 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_carol_for_release
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -14838,7 +17183,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_release_carol
@@ -14875,6 +17220,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -14922,6 +17284,13 @@ Type
 Alice
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -14973,15 +17342,34 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
+ \setminus 
+\{
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+\}
+) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -14990,8 +17378,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -15001,6 +17387,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -15015,8 +17403,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15032,6 +17418,8 @@ Alice
 \Alice
 ,
 Cond
+,
+SumSet
 )
 \}
 , \qquad 
@@ -15054,7 +17442,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_release_bob
 }}
@@ -15103,12 +17491,28 @@ Alice
 ,
 Cond
 )
+,
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
  \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -15124,8 +17528,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15141,9 +17543,10 @@ Alice
 \Alice
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -15200,6 +17603,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -15208,10 +17618,177 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_bob_for_release
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+Carol
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+Carol
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -15228,7 +17805,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_release_bob
@@ -15265,6 +17842,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+Carol
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -15312,6 +17906,13 @@ Type
 Alice
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -15363,15 +17964,34 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
+ \setminus 
+\{
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+\}
+) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -15380,8 +18000,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -15391,6 +18009,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -15405,8 +18025,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15420,6 +18038,25 @@ Dollar
 Alice
 ,
 \Alice
+,
+Cond
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
 ,
 Cond
 )
@@ -15458,7 +18095,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_release_bob
 }}
@@ -15487,7 +18124,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_release_carol
 }}
@@ -15536,12 +18173,28 @@ Alice
 ,
 Cond
 )
+,
+\mathit{\detokenize{
+proposed_release_bob
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
  \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -15570,8 +18223,6 @@ Alice
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15587,9 +18238,27 @@ Alice
 \Alice
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_release_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Alice
+,
+Cond
+)
+ \in c_
 {
 \Bob
 }
@@ -15646,6 +18315,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -15705,12 +18381,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Dave}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -15735,8 +18426,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15752,6 +18441,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 \}
 , \qquad 
@@ -15764,7 +18455,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -15773,8 +18464,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -15784,12 +18473,13 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -15805,8 +18495,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15822,9 +18510,10 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -15849,6 +18538,14 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
@@ -15869,7 +18566,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -15878,8 +18575,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -15889,6 +18584,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -15903,8 +18600,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -15916,6 +18611,25 @@ Type
 Dollar
 ,
 \Alice
+,
+Bob
+,
+Cond
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
 ,
 Bob
 ,
@@ -15946,7 +18660,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_return_carol
 }}
@@ -15987,7 +18701,6 @@ person
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -16016,8 +18729,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -16033,9 +18744,27 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Bob
 }
@@ -16092,6 +18821,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -16100,10 +18836,177 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_carol_for_return
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -16120,7 +19023,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_return_carol
@@ -16157,6 +19060,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -16204,6 +19124,13 @@ Type
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -16255,15 +19182,34 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
+ \setminus 
+\{
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -16272,8 +19218,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -16283,6 +19227,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -16297,8 +19243,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -16314,6 +19258,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 \}
 , \qquad 
@@ -16336,7 +19282,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_return_alice
 }}
@@ -16385,12 +19331,28 @@ Bob
 ,
 Cond
 )
+,
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
  \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -16406,8 +19368,6 @@ knows
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -16423,9 +19383,10 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -16482,6 +19443,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -16490,10 +19458,177 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_return
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+Carol
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+Carol
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -16510,7 +19645,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_return_alice
@@ -16547,6 +19682,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+Carol
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -16594,6 +19746,13 @@ Type
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -16645,15 +19804,34 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
+ \setminus 
+\{
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -16662,8 +19840,6 @@ knows
 Dave
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -16673,6 +19849,8 @@ Dave
 Type
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -16687,8 +19865,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -16700,6 +19876,25 @@ Type
 Dollar
 ,
 \Alice
+,
+Bob
+,
+Cond
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
 ,
 Bob
 ,
@@ -16740,7 +19935,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_return_alice
 }}
@@ -16769,7 +19964,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_return_carol
 }}
@@ -16818,12 +20013,28 @@ Bob
 ,
 Cond
 )
+,
+\mathit{\detokenize{
+proposed_return_alice
+}}
+(
+\Bob
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
  \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -16852,8 +20063,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -16869,9 +20078,27 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_return_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dave
+,
+Type
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Bob
 }
@@ -16928,6 +20155,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -16987,12 +20221,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Dave}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -17026,9 +20275,11 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -17046,6 +20297,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
 , \qquad 
@@ -17069,9 +20322,11 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17082,6 +20337,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 ,\\
@@ -17111,6 +20368,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
  \in c_
 {
@@ -17130,11 +20389,27 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
  \in c_
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+BobCoinDollar1Set
+|
+=
+1
+\land
+|
+CarolCoinDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -17167,13 +20442,24 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_alice
+}}
+(
+\Bob
+,
+Carol
 )
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -17191,6 +20477,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
 , \qquad 
@@ -17214,9 +20502,11 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17227,6 +20517,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 , \qquad 
@@ -17249,7 +20541,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_redeem_alice
 }}
@@ -17292,6 +20584,17 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_alice
+}}
+(
+\Bob
+,
+Carol
 )
  \in c_
 {
@@ -17311,6 +20614,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
  \in c_
 {
@@ -17354,6 +20659,13 @@ Carol
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -17362,12 +20674,26 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+BobCoinDollar1Set
+|
+=
+1
+\land
+|
+CarolCoinDollar1Set
+|
+=
+1
+,\\
+&
 \text{guarded by } \{
 \mathit{Carol}
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_redeem
+proposal_of_alice_for_redeem
 \fi
 \begin{align*}
 &
@@ -17380,20 +20706,19 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_redeem_alice
+proposed_redeem_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Carol
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -17433,6 +20758,152 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_redeem_alice
+}}
+(
+Bob
+,
+Carol
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_redeem
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_redeem_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Carol
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_redeem_alice
+}}
+(
+Bob
+,
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_redeem_alice
 }}
 (
@@ -17441,6 +20912,13 @@ voter_redeem_alice
 Bob
 ,
 Carol
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -17498,9 +20976,11 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17508,9 +20988,15 @@ note
 (
 Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+CarolBondDayDollar1Set
 )
 ,
 \mathit{\detokenize{
@@ -17538,12 +21024,18 @@ note
 (
 Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+CarolBondDayDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17554,6 +21046,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 ,\\
@@ -17583,6 +21077,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
  \in c_
 {
@@ -17599,14 +21095,34 @@ note
 (
 Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+CarolBondDayDollar1Set
 )
  \in c_
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+BobCoinDollar1Set
+|
+=
+1
+\land
+|
+CarolBondDayDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -17639,13 +21155,26 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_coin_against_bond_alice
+}}
+(
+\Bob
+,
+Carol
+,
+Day
 )
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17653,9 +21182,15 @@ note
 (
 Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+CarolBondDayDollar1Set
 )
 ,
 \mathit{\detokenize{
@@ -17683,12 +21218,18 @@ note
 (
 Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+CarolBondDayDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17699,6 +21240,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 , \qquad 
@@ -17721,7 +21264,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_redeem_coin_against_bond_alice
 }}
@@ -17768,6 +21311,19 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_coin_against_bond_alice
+}}
+(
+\Bob
+,
+Carol
+,
+Day
 )
  \in c_
 {
@@ -17784,9 +21340,15 @@ note
 (
 Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+CarolBondDayDollar1Set
 )
  \in c_
 {
@@ -17832,6 +21394,13 @@ Day
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -17840,12 +21409,26 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+BobCoinDollar1Set
+|
+=
+1
+\land
+|
+CarolBondDayDollar1Set
+|
+=
+1
+,\\
+&
 \text{guarded by } \{
 \mathit{Carol}
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_redeem_coin_against_bond
+proposal_of_alice_for_redeem_coin_against_bond
 \fi
 \begin{align*}
 &
@@ -17858,14 +21441,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_redeem_coin_against_bond_alice
+proposed_redeem_coin_against_bond_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Carol
@@ -17873,7 +21454,8 @@ Carol
 Day
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -17913,6 +21495,158 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_redeem_coin_against_bond_alice
+}}
+(
+Bob
+,
+Carol
+,
+Day
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_redeem_coin_against_bond
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_redeem_coin_against_bond_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Carol
+,
+Day
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_redeem_coin_against_bond_alice
+}}
+(
+Bob
+,
+Carol
+,
+Day
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_redeem_coin_against_bond_alice
 }}
 (
@@ -17923,6 +21657,13 @@ Bob
 Carol
 ,
 Day
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -17979,12 +21720,18 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -17995,6 +21742,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 ,
 \mathit{\detokenize{
@@ -18025,9 +21774,11 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18035,9 +21786,15 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
 \}
 ,\\
@@ -18064,9 +21821,15 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
  \in c_
 {
@@ -18093,6 +21856,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
  \in c_
 {
@@ -18104,6 +21869,18 @@ Dollar
 Day
 \le
 Today
+\land
+|
+BobBondDayDollar1Set
+|
+=
+1
+\land
+|
+CarolCoinDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -18133,16 +21910,33 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_bond_alice
+}}
+(
+\Bob
+,
+Day
+,
+Carol
 )
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18153,6 +21947,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 ,
 \mathit{\detokenize{
@@ -18183,9 +21979,11 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18193,9 +21991,15 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
 \}
 , \qquad 
@@ -18218,7 +22022,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_redeem_bond_alice
 }}
@@ -18262,9 +22066,26 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_bond_alice
+}}
+(
+\Bob
+,
+Day
+,
+Carol
 )
  \in c_
 {
@@ -18291,6 +22112,8 @@ Carol
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
  \in c_
 {
@@ -18336,6 +22159,13 @@ Carol
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -18348,6 +22178,18 @@ person
 Day
 \le
 Today
+\land
+|
+BobBondDayDollar1Set
+|
+=
+1
+\land
+|
+CarolCoinDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -18355,7 +22197,7 @@ Today
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_redeem_bond
+proposal_of_alice_for_redeem_bond
 \fi
 \begin{align*}
 &
@@ -18368,14 +22210,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_redeem_bond_alice
+proposed_redeem_bond_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Day
@@ -18383,7 +22223,8 @@ Day
 Carol
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -18423,6 +22264,158 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_redeem_bond_alice
+}}
+(
+Bob
+,
+Day
+,
+Carol
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_redeem_bond
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_redeem_bond_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Day
+,
+Carol
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_redeem_bond_alice
+}}
+(
+Bob
+,
+Day
+,
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_redeem_bond_alice
 }}
 (
@@ -18433,6 +22426,13 @@ Bob
 Day
 ,
 Carol
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -18489,12 +22489,18 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18502,9 +22508,15 @@ note
 (
 Carol
 ,
-bond(Term)
+\mathit{
+bond
+}(
+Term
+)
 ,
 Dollar
+,
+CarolBondTermDollar1Set
 )
 ,
 \mathit{\detokenize{
@@ -18532,12 +22544,18 @@ note
 (
 Carol
 ,
-bond(Term)
+\mathit{
+bond
+}(
+Term
+)
 ,
 Dollar
+,
+CarolBondTermDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18545,9 +22563,15 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
 \}
 ,\\
@@ -18574,9 +22598,15 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
  \in c_
 {
@@ -18600,9 +22630,15 @@ note
 (
 Carol
 ,
-bond(Term)
+\mathit{
+bond
+}(
+Term
+)
 ,
 Dollar
+,
+CarolBondTermDollar1Set
 )
  \in c_
 {
@@ -18614,6 +22650,18 @@ Dollar
 Day
 \le
 Today
+\land
+|
+BobBondDayDollar1Set
+|
+=
+1
+\land
+|
+CarolBondTermDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -18643,16 +22691,35 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_bond_against_bond_alice
+}}
+(
+\Bob
+,
+Day
+,
+Carol
+,
+Term
 )
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18660,9 +22727,15 @@ note
 (
 Carol
 ,
-bond(Term)
+\mathit{
+bond
+}(
+Term
+)
 ,
 Dollar
+,
+CarolBondTermDollar1Set
 )
 ,
 \mathit{\detokenize{
@@ -18690,12 +22763,18 @@ note
 (
 Carol
 ,
-bond(Term)
+\mathit{
+bond
+}(
+Term
+)
 ,
 Dollar
+,
+CarolBondTermDollar1Set
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -18703,9 +22782,15 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
 )
 \}
 , \qquad 
@@ -18728,7 +22813,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_redeem_bond_against_bond_alice
 }}
@@ -18776,9 +22861,28 @@ note
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+BobBondDayDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_redeem_bond_against_bond_alice
+}}
+(
+\Bob
+,
+Day
+,
+Carol
+,
+Term
 )
  \in c_
 {
@@ -18802,9 +22906,15 @@ note
 (
 Carol
 ,
-bond(Term)
+\mathit{
+bond
+}(
+Term
+)
 ,
 Dollar
+,
+CarolBondTermDollar1Set
 )
  \in c_
 {
@@ -18852,6 +22962,13 @@ Term
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -18864,6 +22981,18 @@ person
 Day
 \le
 Today
+\land
+|
+BobBondDayDollar1Set
+|
+=
+1
+\land
+|
+CarolBondTermDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -18871,7 +23000,7 @@ Today
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_redeem_bond_against_bond
+proposal_of_alice_for_redeem_bond_against_bond
 \fi
 \begin{align*}
 &
@@ -18884,14 +23013,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_redeem_bond_against_bond_alice
+proposed_redeem_bond_against_bond_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Day
@@ -18901,7 +23028,8 @@ Carol
 Term
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -18941,6 +23069,164 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_redeem_bond_against_bond_alice
+}}
+(
+Bob
+,
+Day
+,
+Carol
+,
+Term
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_redeem_bond_against_bond
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_redeem_bond_against_bond_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Day
+,
+Carol
+,
+Term
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_redeem_bond_against_bond_alice
+}}
+(
+Bob
+,
+Day
+,
+Carol
+,
+Term
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_redeem_bond_against_bond_alice
 }}
 (
@@ -18953,6 +23239,13 @@ Day
 Carol
 ,
 Term
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -19003,10 +23296,8 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -19016,6 +23307,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -19054,6 +23347,14 @@ issued_in
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 \}
@@ -19069,18 +23370,27 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
-{
-\Alice
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_first_issue_alice
+}}
+(
 Sum
-\cdot
+,
+Dollar
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
 \mathit{\detokenize{
 note
 }}
@@ -19090,6 +23400,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -19119,7 +23431,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_first_issue_alice
 }}
@@ -19139,6 +23451,15 @@ identity
 ,
 \mathit{\detokenize{
 decided_first_issue_alice
+}}
+(
+Sum
+,
+Dollar
+)
+,
+\mathit{\detokenize{
+proposed_first_issue_alice
 }}
 (
 Sum
@@ -19173,6 +23494,13 @@ Dollar
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -19194,6 +23522,136 @@ issued_in
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_first_issue
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_first_issue_alice
+}}
+(
+Sum
+,
+Dollar
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_first_issue_alice
+}}
+(
+Sum
+,
+Dollar
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
 \text{guarded by } \{
 \Bob
 \}
@@ -19212,7 +23670,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_first_issue_alice
@@ -19241,6 +23699,15 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_first_issue_alice
+}}
+(
+Sum
+,
+Dollar
+)
  \in c_
 {
 \Alice
@@ -19259,6 +23726,13 @@ voter_first_issue_alice
 Sum
 ,
 Dollar
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -19305,19 +23779,23 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -19356,6 +23834,12 @@ person
 Day
 >
 Today
+\land
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -19373,27 +23857,44 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
-{
-\Alice
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_issue_denominated_bond_alice
+}}
+(
 Sum
-\cdot
+,
+Dollar
+,
+Day
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -19425,7 +23926,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_issue_denominated_bond_alice
 }}
@@ -19454,6 +23955,17 @@ Today
 ,
 \mathit{\detokenize{
 decided_issue_denominated_bond_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Day
+)
+,
+\mathit{\detokenize{
+proposed_issue_denominated_bond_alice
 }}
 (
 Sum
@@ -19492,6 +24004,13 @@ Day
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -19504,6 +24023,138 @@ person
 Day
 >
 Today
+\land
+|
+SumSet
+|
+=
+Sum
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_issue_denominated_bond
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_issue_denominated_bond_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Day
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_issue_denominated_bond_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Day
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
 ,\\
 &
 \text{guarded by } \{
@@ -19524,7 +24175,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_issue_denominated_bond_alice
@@ -19555,6 +24206,17 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_issue_denominated_bond_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Day
+)
  \in c_
 {
 \Alice
@@ -19575,6 +24237,13 @@ Sum
 Dollar
 ,
 Day
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -19625,8 +24294,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -19636,6 +24303,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -19648,10 +24317,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -19667,6 +24334,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -19685,7 +24354,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -19708,8 +24376,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -19719,9 +24385,10 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -19765,6 +24432,14 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
@@ -19787,8 +24462,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -19798,6 +24471,25 @@ note
 coin
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -19814,10 +24506,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -19833,6 +24523,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -19868,7 +24560,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
 }}
@@ -19890,7 +24582,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -19926,8 +24617,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -19937,9 +24626,27 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -20008,6 +24715,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -20035,10 +24749,170 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_deposit_own_coins
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Carol
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Carol
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -20055,7 +24929,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
@@ -20092,6 +24966,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Carol
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -20132,6 +25023,13 @@ Carol
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -20188,8 +25086,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -20199,6 +25095,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -20208,18 +25106,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Alice
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -20235,6 +25150,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -20270,7 +25187,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
 }}
@@ -20292,7 +25209,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -20315,8 +25231,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -20326,9 +25240,10 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -20346,6 +25261,23 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_coins_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Alice
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
 }}
 (
 \Alice
@@ -20410,6 +25342,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -20437,10 +25376,170 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_carol_for_deposit_own_coins
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dollar
+,
+Alice
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dollar
+,
+Alice
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -20457,7 +25556,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
@@ -20494,6 +25593,23 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dollar
+,
+Alice
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -20534,6 +25650,13 @@ Alice
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -20590,8 +25713,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -20601,6 +25722,25 @@ note
 coin
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -20614,18 +25754,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Alice
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -20641,6 +25798,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -20686,7 +25845,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
 }}
@@ -20715,7 +25874,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
 }}
@@ -20737,7 +25896,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -20773,8 +25931,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -20784,9 +25940,27 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -20804,6 +25978,23 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_coins_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Alice
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
 }}
 (
 \Alice
@@ -20868,6 +26059,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -20920,6 +26118,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -20945,6 +26150,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -20969,8 +26182,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -20980,6 +26191,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -20992,10 +26205,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -21011,6 +26222,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -21029,7 +26242,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -21052,8 +26264,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21063,9 +26273,10 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -21107,6 +26318,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -21131,8 +26350,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21142,6 +26359,25 @@ note
 coin
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -21158,10 +26394,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -21177,6 +26411,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -21212,7 +26448,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
 }}
@@ -21234,7 +26470,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -21270,8 +26505,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21281,9 +26514,27 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -21352,6 +26603,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -21377,6 +26635,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -21401,8 +26667,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21412,6 +26676,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -21421,18 +26687,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -21448,6 +26731,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -21483,7 +26768,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
 }}
@@ -21505,7 +26790,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -21528,8 +26812,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21539,9 +26821,10 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -21559,6 +26842,23 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_coins_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
 }}
 (
 \Alice
@@ -21623,6 +26923,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -21648,6 +26955,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -21672,8 +26987,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21683,6 +26996,25 @@ note
 coin
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -21696,18 +27028,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -21723,6 +27072,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -21768,7 +27119,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
 }}
@@ -21797,7 +27148,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
 }}
@@ -21819,7 +27170,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -21855,8 +27205,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -21866,9 +27214,27 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -21886,6 +27252,23 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_coins_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
 }}
 (
 \Alice
@@ -21950,6 +27333,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -22002,6 +27392,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -22027,6 +27424,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -22051,8 +27456,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22062,6 +27465,8 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -22074,10 +27479,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -22093,6 +27496,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -22111,7 +27516,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -22134,8 +27538,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22145,9 +27547,10 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -22183,6 +27586,14 @@ person
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -22207,8 +27618,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22218,6 +27627,25 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -22234,10 +27662,8 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
@@ -22253,6 +27679,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -22288,7 +27716,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
 }}
@@ -22310,7 +27738,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -22346,8 +27773,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22357,9 +27782,27 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -22448,12 +27891,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -22478,8 +27936,6 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22489,6 +27945,8 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -22498,18 +27956,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+Dave
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -22525,6 +28000,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -22560,7 +28037,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
 }}
@@ -22582,7 +28059,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -22605,8 +28081,6 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22616,9 +28090,10 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -22649,6 +28124,23 @@ Dollar
 ,
 \mathit{\detokenize{
 decided_deposit_own_coins_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+Dave
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
 }}
 (
 \Alice
@@ -22720,12 +28212,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -22750,8 +28257,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22761,6 +28266,25 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -22774,18 +28298,35 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+Dave
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
@@ -22801,6 +28342,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -22846,7 +28389,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_alice
 }}
@@ -22875,7 +28418,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_coins_carol
 }}
@@ -22897,7 +28440,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -22933,8 +28475,6 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -22944,9 +28484,27 @@ Dave
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -22977,6 +28535,23 @@ Dollar
 ,
 \mathit{\detokenize{
 decided_deposit_own_coins_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+Dave
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_coins_carol
 }}
 (
 \Alice
@@ -23048,6 +28623,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -23107,12 +28689,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Dave}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -23137,17 +28734,21 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -23160,17 +28761,19 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -23179,6 +28782,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -23197,7 +28802,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -23220,20 +28824,23 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -23277,6 +28884,14 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
@@ -23299,17 +28914,40 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -23326,17 +28964,19 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -23345,6 +28985,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -23380,7 +29022,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
 }}
@@ -23404,7 +29046,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -23442,20 +29083,42 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -23526,6 +29189,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -23553,10 +29223,174 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_alice_for_deposit_own_bonds
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Carol
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Carol
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -23573,7 +29407,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
@@ -23612,6 +29446,25 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Carol
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -23654,6 +29507,13 @@ Carol
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -23712,17 +29572,21 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -23732,25 +29596,48 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -23759,6 +29646,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -23794,7 +29683,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
 }}
@@ -23818,7 +29707,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -23841,20 +29729,23 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -23872,6 +29763,25 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
 }}
 (
 \Alice
@@ -23940,6 +29850,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -23967,10 +29884,174 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \Alice
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+proposal_of_carol_for_deposit_own_bonds
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dollar
+,
+Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dollar
+,
+Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -23987,7 +30068,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
@@ -24026,6 +30107,25 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+Alice
+,
+Sum
+,
+Dollar
+,
+Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
 ,
 \mathit{\detokenize{
 knows
@@ -24068,6 +30168,13 @@ Day
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -24126,17 +30233,40 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -24150,25 +30280,48 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -24177,6 +30330,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -24222,7 +30377,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
 }}
@@ -24253,7 +30408,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
 }}
@@ -24277,7 +30432,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -24315,20 +30469,42 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Alice
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -24346,6 +30522,25 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Alice
+,
+Day
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
 }}
 (
 \Alice
@@ -24414,6 +30609,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -24468,6 +30670,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -24493,6 +30702,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -24517,17 +30734,21 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -24540,17 +30761,19 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -24559,6 +30782,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -24577,7 +30802,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -24600,20 +30824,23 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -24655,6 +30882,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -24679,17 +30914,40 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -24706,17 +30964,19 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -24725,6 +30985,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -24760,7 +31022,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
 }}
@@ -24784,7 +31046,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -24822,20 +31083,42 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -24906,6 +31189,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -24931,6 +31221,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -24955,17 +31253,21 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -24975,25 +31277,48 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -25002,6 +31327,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -25037,7 +31364,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
 }}
@@ -25061,7 +31388,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -25084,20 +31410,23 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -25115,6 +31444,25 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
 }}
 (
 \Alice
@@ -25183,6 +31531,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -25208,6 +31563,14 @@ Cond
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -25232,17 +31595,40 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -25256,25 +31642,48 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -25283,6 +31692,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -25328,7 +31739,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
 }}
@@ -25359,7 +31770,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
 }}
@@ -25383,7 +31794,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -25421,20 +31831,42 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 \Bob
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -25452,6 +31884,25 @@ knows
 ,
 \mathit{\detokenize{
 decided_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+\Bob
+,
+Day
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
 }}
 (
 \Alice
@@ -25520,6 +31971,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -25571,6 +32029,13 @@ Day
 Bob
 ,
 Cond
+)
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Bob
 )
 ,
 \mathit{\detokenize{
@@ -25601,6 +32066,14 @@ Cond
 }
 ,\\
 &
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
+,\\
+&
 \text{guarded by } \{
 \mathit{Carol}
 ,
@@ -25623,17 +32096,21 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -25646,17 +32123,19 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -25665,6 +32144,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -25683,7 +32164,6 @@ Dollar
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -25706,20 +32186,23 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -25755,6 +32238,14 @@ person
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -25779,17 +32270,40 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -25806,17 +32320,19 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 escrow_note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -25825,6 +32341,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -25860,7 +32378,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
 }}
@@ -25884,7 +32402,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -25922,20 +32439,42 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -26026,12 +32565,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -26056,17 +32610,21 @@ c_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -26076,25 +32634,48 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+Dave
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -26103,6 +32684,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -26138,7 +32721,7 @@ c_
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
 }}
@@ -26162,7 +32745,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -26185,20 +32767,23 @@ Bob
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -26229,6 +32814,25 @@ Dollar
 ,
 \mathit{\detokenize{
 decided_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+Dave
+,
+Day
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
 }}
 (
 \Alice
@@ -26304,12 +32908,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -26334,17 +32953,40 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
 )
 \}
 ) \setminus K_
@@ -26358,25 +33000,48 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Bob
 }
- \setminus K_
-{
-\Bob
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
 Sum
-\cdot
+,
+Dollar
+,
+Dave
+,
+Day
+,
+Bob
+,
+Cond
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
 \mathit{\detokenize{
 escrow_note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
 ,
@@ -26385,6 +33050,8 @@ Dollar
 Bob
 ,
 Cond
+,
+SumSet
 )
 ,
 \mathit{\detokenize{
@@ -26430,7 +33097,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_alice
 }}
@@ -26461,7 +33128,7 @@ Cond
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_deposit_own_bonds_carol
 }}
@@ -26485,7 +33152,6 @@ Cond
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -26523,20 +33189,42 @@ Bob
 Cond
 )
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
 (
 Dave
 ,
-bond(Day)
+\mathit{
+bond
+}(
+Day
+)
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_alice
+}}
+(
+Sum
+,
+Dollar
+,
+Dave
+,
+Day
+,
+\Bob
+,
+Bob
+,
+Cond
+)
+ \in c_
 {
 \Alice
 }
@@ -26567,6 +33255,25 @@ Dollar
 ,
 \mathit{\detokenize{
 decided_deposit_own_bonds_carol
+}}
+(
+\Alice
+,
+Sum
+,
+Dollar
+,
+Dave
+,
+Day
+,
+Bob
+,
+Cond
+)
+,
+\mathit{\detokenize{
+proposed_deposit_own_bonds_carol
 }}
 (
 \Alice
@@ -26642,6 +33349,13 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -26703,12 +33417,27 @@ Cond
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Dave}
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{
@@ -26731,10 +33460,8 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
-Limit
-\cdot
 \mathit{\detokenize{
 accepts
 }}
@@ -26742,6 +33469,8 @@ accepts
 Carol
 ,
 Dollar
+,
+LimitSet
 )
 \}
 ,\\
@@ -26760,6 +33489,8 @@ Carol
 coin
 ,
 Dollar
+,
+\ast
 )
 ,
 \mathit{\detokenize{
@@ -26769,6 +33500,14 @@ person
 {
 \Alice
 }
+,\\
+&
+\text{provided } 
+|
+LimitSet
+|
+=
+Limit
 ,\\
 &
 \text{guarded by } \{
@@ -26786,18 +33525,29 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
-{
-\Alice
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_accept_alice
+}}
+(
 Limit
-\cdot
+,
+Dollar
+,
+Carol
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
 \mathit{\detokenize{
 accepts
 }}
@@ -26805,6 +33555,8 @@ accepts
 Carol
 ,
 Dollar
+,
+LimitSet
 )
 \}
 , \qquad 
@@ -26827,7 +33579,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_accept_alice
 }}
@@ -26856,10 +33608,23 @@ Carol
 coin
 ,
 Dollar
+,
+\ast
 )
 ,
 \mathit{\detokenize{
 decided_accept_alice
+}}
+(
+Limit
+,
+Dollar
+,
+Carol
+)
+,
+\mathit{\detokenize{
+proposed_accept_alice
 }}
 (
 Limit
@@ -26905,6 +33670,13 @@ Carol
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -26913,12 +33685,20 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+LimitSet
+|
+=
+Limit
+,\\
+&
 \text{guarded by } \{
 \Bob
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_accept
+proposal_of_alice_for_accept
 \fi
 \begin{align*}
 &
@@ -26931,14 +33711,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_accept_alice
+proposed_accept_alice
 }}
 (
-\Bob
-,
 Limit
 ,
 Dollar
@@ -26946,7 +33724,8 @@ Dollar
 Carol
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -26979,6 +33758,151 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_accept_alice
+}}
+(
+Limit
+,
+Dollar
+,
+Carol
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_accept
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_accept_alice
+}}
+(
+\Bob
+,
+Limit
+,
+Dollar
+,
+Carol
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_accept_alice
+}}
+(
+Limit
+,
+Dollar
+,
+Carol
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_accept_alice
 }}
 (
@@ -26989,6 +33913,13 @@ Limit
 Dollar
 ,
 Carol
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -27037,29 +33968,19 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
-Limit
-\cdot
 \mathit{\detokenize{
 accepts
 }}
 (
-\Bob
+Carol
 ,
 Dollar
+,
+LimitSet
 )
 \}
-, \qquad 
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
 ,\\
 &
 \text{provided } 
@@ -27071,11 +33992,17 @@ identity
 note
 }}
 (
-\Bob
+Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+\ast
+)
 ,
 Dollar
+,
+\ast
 )
 ,
 \mathit{\detokenize{
@@ -27085,33 +34012,14 @@ person
 {
 \Alice
 }
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-issued_bond_in
-}}
-(
-Dollar
-,
-Due
-)
- \in c_
-{
-\Bob
-}
 ,\\
 &
 \text{provided } 
-Day
-\le
-Due
-\land
-Due
-\le
-Day
+|
+LimitSet
+|
+=
+Limit
 ,\\
 &
 \text{guarded by } \{
@@ -27129,25 +34037,38 @@ c'_
 }
  := 
 (
-c_
+(c_
 {
 \Alice
 }
- \setminus K_
-{
-\Alice
-}
-) \uplus 
+ \setminus 
 \{
+\mathit{\detokenize{
+proposed_accept_alice
+}}
+(
 Limit
-\cdot
+,
+Dollar
+,
+Carol
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
 \mathit{\detokenize{
 accepts
 }}
 (
-\Bob
+Carol
 ,
 Dollar
+,
+LimitSet
 )
 \}
 , \qquad 
@@ -27160,16 +34081,6 @@ c_
 {
 \Bob
 }
-, \qquad 
-c'_
-{
-\mathit{Carol}
-}
- := 
-c_
-{
-\mathit{Carol}
-}
 ,\\
 &
 \text{where } K_
@@ -27180,7 +34091,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_accept_alice
 }}
@@ -27191,7 +34102,7 @@ Limit
 ,
 Dollar
 ,
-\Bob
+Carol
 )
 ,\\
 &
@@ -27204,11 +34115,17 @@ identity
 note
 }}
 (
-\Bob
+Carol
 ,
-bond(Day)
+\mathit{
+bond
+}(
+\ast
+)
 ,
 Dollar
+,
+\ast
 )
 ,
 \mathit{\detokenize{
@@ -27219,28 +34136,22 @@ Limit
 ,
 Dollar
 ,
-\Bob
+Carol
 )
- \in c_
-{
-\Alice
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
 ,
 \mathit{\detokenize{
-issued_bond_in
+proposed_accept_alice
 }}
 (
+Limit
+,
 Dollar
 ,
-Due
+Carol
 )
  \in c_
 {
-\Bob
+\Alice
 }
  \text{ and } 
 \mathit{\detokenize{
@@ -27258,7 +34169,7 @@ knows
 knows
 }}
 (
-\Bob
+Carol
 )
 ,
 \mathit{\detokenize{
@@ -27271,7 +34182,14 @@ Limit
 ,
 Dollar
 ,
-\Bob
+Carol
+)
+,
+\mathit{\detokenize{
+officer
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -27279,22 +34197,20 @@ person
 }}
  \in c_
 {
-\mathit{Carol}
+\Bob
 }
 ,\\
 &
 \text{provided } 
-Day
-\le
-Due
-\land
-Due
-\le
-Day
+|
+LimitSet
+|
+=
+Limit
 ,\\
 &
 \text{guarded by } \{
-\mathit{Carol}
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -27322,6 +34238,8 @@ note
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
 , \qquad 
@@ -27345,7 +34263,7 @@ accepts
 Dollar
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -27356,6 +34274,8 @@ note
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
 , \qquad 
@@ -27395,6 +34315,8 @@ note
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
  \in c_
 {
@@ -27434,6 +34356,14 @@ Dollar
 }
 ,\\
 &
+\text{provided } 
+|
+CarolCoinDollar1Set
+|
+=
+1
+,\\
+&
 \text{guarded by } \{
 \Alice
 \}
@@ -27463,6 +34393,19 @@ note
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+\mathit{Carol}
+,
+Dollar
 )
 \}
 ) \setminus K_
@@ -27490,7 +34433,7 @@ accepts
 Dollar
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -27501,6 +34444,8 @@ note
 coin
 ,
 Dollar
+,
+CarolCoinDollar1Set
 )
 \}
 , \qquad 
@@ -27533,7 +34478,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_accepted_coins_alice
 }}
@@ -27578,6 +34523,19 @@ note
 \mathit{Carol}
 ,
 coin
+,
+Dollar
+,
+CarolCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+\mathit{Carol}
 ,
 Dollar
 )
@@ -27657,6 +34615,13 @@ Dollar
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
@@ -27665,12 +34630,20 @@ person
 }
 ,\\
 &
+\text{provided } 
+|
+CarolCoinDollar1Set
+|
+=
+1
+,\\
+&
 \text{guarded by } \{
 \mathit{Dave}
 \}
 \end{align*}
 \iffalse
-vote_of_alice_for_pay_accepted_coins
+proposal_of_alice_for_pay_accepted_coins
 \fi
 \begin{align*}
 &
@@ -27683,14 +34656,12 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
-vote_pay_accepted_coins_alice
+proposed_pay_accepted_coins_alice
 }}
 (
-\Bob
-,
 Bob
 ,
 Carol
@@ -27698,7 +34669,8 @@ Carol
 Dollar
 )
 \}
-, \qquad 
+,\\
+&
 c'_
 {
 \Bob
@@ -27738,6 +34710,158 @@ identity
 }}
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+proposer
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+Bob
+,
+Carol
+,
+Dollar
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+(
+\mathit{\detokenize{
+person
+}}
+(
+\Bob
+)
+\lor
+(
+\mathit{\detokenize{
+organisation
+}}
+(
+\Bob
+)
+\land
+\exists 
+G1
+\,(
+\mathit{\detokenize{
+has_officer
+}}
+(
+\Bob
+,
+G1
+)
+)
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+vote_of_alice_for_pay_accepted_coins
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+Bob
+,
+Carol
+,
+Dollar
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+Bob
+,
+Carol
+,
+Dollar
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Bob
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
 voter_pay_accepted_coins_alice
 }}
 (
@@ -27748,6 +34872,13 @@ Bob
 Carol
 ,
 Dollar
+)
+,
+\mathit{\detokenize{
+participant
+}}
+(
+\Alice
 )
 ,
 \mathit{\detokenize{
@@ -27807,6 +34938,8 @@ note
 coin
 ,
 Dollar
+,
+AliceCoinDollar1Set
 )
 \}
 , \qquad 
@@ -27830,7 +34963,7 @@ accepts
 Dollar
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -27841,6 +34974,8 @@ note
 coin
 ,
 Dollar
+,
+AliceCoinDollar1Set
 )
 \}
 ,\\
@@ -27877,6 +35012,8 @@ note
 coin
 ,
 Dollar
+,
+AliceCoinDollar1Set
 )
  \in c_
 {
@@ -27899,6 +35036,14 @@ Dollar
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+AliceCoinDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -27930,6 +35075,19 @@ note
 coin
 ,
 Dollar
+,
+AliceCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+\Alice
+,
+Dollar
 )
 \}
 ) \setminus K_
@@ -27957,7 +35115,7 @@ accepts
 Dollar
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -27968,6 +35126,8 @@ note
 coin
 ,
 Dollar
+,
+AliceCoinDollar1Set
 )
 \}
 , \qquad 
@@ -27990,7 +35150,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_accepted_coins_alice
 }}
@@ -28042,6 +35202,19 @@ note
 \Alice
 ,
 coin
+,
+Dollar
+,
+AliceCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+\Alice
 ,
 Dollar
 )
@@ -28099,12 +35272,27 @@ Dollar
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+AliceCoinDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -28136,6 +35324,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 , \qquad 
@@ -28159,7 +35349,7 @@ accepts
 Dollar
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -28170,6 +35360,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 ,\\
@@ -28199,6 +35391,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
  \in c_
 {
@@ -28230,6 +35424,14 @@ Dollar
 }
 ,\\
 &
+\text{provided } 
+|
+BobCoinDollar1Set
+|
+=
+1
+,\\
+&
 \text{guarded by } \{
 \Alice
 \}
@@ -28259,6 +35461,19 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+\Bob
+,
+Dollar
 )
 \}
 ) \setminus K_
@@ -28286,7 +35501,7 @@ accepts
 Dollar
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 note
@@ -28297,6 +35512,8 @@ note
 coin
 ,
 Dollar
+,
+BobCoinDollar1Set
 )
 \}
 , \qquad 
@@ -28319,7 +35536,7 @@ c_
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 vote_pay_accepted_coins_alice
 }}
@@ -28364,6 +35581,19 @@ note
 \Bob
 ,
 coin
+,
+Dollar
+,
+BobCoinDollar1Set
+)
+,
+\mathit{\detokenize{
+proposed_pay_accepted_coins_alice
+}}
+(
+\Bob
+,
+\Bob
 ,
 Dollar
 )
@@ -28428,12 +35658,27 @@ Dollar
 )
 ,
 \mathit{\detokenize{
+officer
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 person
 }}
  \in c_
 {
 \mathit{Carol}
 }
+,\\
+&
+\text{provided } 
+|
+BobCoinDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -28456,8 +35701,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -28467,12 +35710,12 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
-) \uplus 
+) \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -28482,6 +35725,8 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 , \qquad 
@@ -28496,8 +35741,6 @@ c'_
 }
  \setminus 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -28507,12 +35750,12 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
-) \uplus 
+) \cup 
 \{
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -28522,12 +35765,13 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
 \}
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -28545,8 +35789,6 @@ Treasurer
 person
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -28556,20 +35798,18 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
 ,
-Sum
-\cdot
 \mathit{\detokenize{
 note
 }}
@@ -28579,12 +35819,21 @@ note
 coin
 ,
 Dollar
+,
+SumSet
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+|
+SumSet
+|
+=
+Sum
 ,\\
 &
 \text{guarded by } \{

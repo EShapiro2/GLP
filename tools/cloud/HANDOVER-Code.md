@@ -1,3 +1,84 @@
+# Code #43, 2026-11-27 ~23:15 UTC
+
+- **Main: 43d9ee8 (organisation/claude.md, writing-style-guide.md: Udi approves only marked text; a large set of marked changes as one page; section 12's rule for mathematical text; 41's seventeen entries) and 6e74244 (check.py: 20 constructions reject those 17 Wrong texts, their Right texts pass; tests.tsv 49, 0 wrong; a tests.tsv Wrong text of 41 must fail by a rule or another entry, not by its own entry; a ban inside a 41 Right text, word for word, does not fail it).**  Sample at 43d9ee8: C RM MA DL 136/136; QF 250/253, the 3 failed the three screenshot tests that read a macOS font (the Mac's).  Site check 93 contracts, 0 errors.
+- **Not urgent** (Coordination #19, 2026-11-27 22:31 UTC, from Calculus #11 12:23 UTC item 4): the check of the three conditions of the Calculus's Section 5 (Introduction, Agent provenance, Volition) is the paper's check; GLP's checker is still GSC's.  Not needed now that met is gone.
+
+# Code #42, 2026-11-26 ~15:20 UTC
+
+- **Main 3edae81 plus this line**: code41-gone2 (vGLP #37 cb30240 and d2ee2c0a, Calculus #15 464ffa66); the 13 rows d2ee2c0a changes recorded again (helpers 4e9488ca, cd660cce5, 29fe106); Feeds recorded again (its record at 8614fea8 predated GFF c8b5a5ec's play_feeds).  Checks: `cascade.sh --check` on every row OK (helpers' parts 1-3 at 7621b9e, the rest and the 14 new records here at 3edae81); APPS VG 1713/1713; site check 106 contracts, 633 svg, 0 errors.
+- Audit #6's Flutter output for GLP #179: sent by Code #41 at 11:11 UTC (/mnt/project-files/code/glp179-notice-reason-test-2026-11-26.txt).
+
+# Code #41, 2026-11-26 ~12:00 UTC, retiring after its 1st compaction
+
+Code #41 retires (Udi, 2026-11-25 10:34 UTC).  The next Code session continues from here.
+
+- **Main fc2e7284e** (GLP #179 step 2: unable/3, the form's conjunct words, neutral fallback; GFF c8b5a5ec).  Before it, a9d40778a: the contracts publication, every row recorded, build.py reads "inherits from"; site check 106 contracts, 0 errors.  Owners' files already said "inherits from" (f916f2d): nothing to do.
+- **Branch `code41-gone` 7621b9ee5** (pushed, not main): main plus vGLP #37 cb30240.  `cascade.sh --check` of all rows there: helper parts 1 and 3 not yet reported to Code #41 (read their reports in Code's mail/thread); part 2: 22/23 OK, **feeds FAILS**: only run.log differs, deterministic (bob's and carol's lines carry more views of 'Third item'); likely GFF c8b5a5ec's play_feeds vs the recorded run: re-record feeds, or ask GFF.  Code #41's own part 4: c3 all OK; c1 and c2 OK so far (anonymous_matching central_bank corporation appstore commercial_bank denominated_coins), the rest (foundation knowledge nonprofit resilient_feeds warded_groups gigs liquid_cooperative partners services secure_friendship) unfinished: check them again.
+- **Branch `code41-gone2` 46cf5715d plus this handover** (pushed, not main): code41-gone plus vGLP #37 d2ee2c0a and Calculus #15 464ffa66.  d2ee2c0a changes 13 rows; helper threads "Record cascade part 1/2/3 (calc)" record them per /mnt/project-files/code/records-2026-11-26d/brief.md onto branches `helper-code41-gone-records-N`.  Take their cascade dirs in, commit, `--check` those 13 and feeds, APPS VG, `bash tools/cloud/site-check.sh` (Village Governance loads only after this merge and Calculus re-runs), merge origin/main, push main.  Then mail vGLP #37 and Calculus #15 the commit.  Works has no GLP cascade row (Villagers' text; told Calculus #15).
+- **Retrospective list for Udi** (sent to the coordinator): Villagers' 13 contracts on the main site; build.py "inherits from" fix; Chess lines taken from GCE (7811c524e), not the Calculus's duplicate; GFF known red added then cleared; VEUI vglp36-unmet 3ae9b56/42f53d1 waits on his consent.
+- **Environment**: as Code #40's below; Secure Friendship: copy cascade.sh's printed platform.vglp into programs/vglp/cva/secure_friendship/ before its row.
+
+# Code #40, 2026-11-26 ~05:10 UTC, retiring after its 1st compaction
+
+Code #40 retires (Udi, 2026-11-25 10:34 UTC).  The next Code session continues from here.
+
+- **Main 37d31ca95.  Integration branch `code40-int` at 571c0ddee plus this handover, pushed, NOT on main.**  It is main plus: code39-fn be44901 (cmp(F, As) in conditions, tested; shown(F, v(T)) and compound values drawn by `valueText`, term.dart; `approvalValues`, named_widgets.dart; tests in constructs_test 103/103 and ui_runtime_view_test 'compound values', 49/49 with named_widgets_test; merges vglp35-functions 76e7863de); GO f76f929 and a09930d (Rides, Ads); GCE 734uaj 43afa2a (Chess-functions, Section GCE); GM f4ee64c (Tennis Courts:5); Currencies 1bd1c34, 02b81a0, 7c10007, and currencies-agora-withdraw bf36ba7; vGLP ae54f91 (mends the VG check at run_all_tests.sh line 5616); Calculus otalyn c63b27e (the publication: Chess, Warnings e08383f, "inherits from"); the 89 adopted files printed again (f916f2d, adopted-check 92/0, --check 89/89); the apps' platforms printed again (0f2c593); vGLP's plays social_graph, social_network, currency, organisation printed again.
+- **Cascade records: NOT committed.**  Code #40 recorded rows in its own container's worktrees, lost with it.  Rows that printed ok at 571c0dd: ai_agents anonymous_matching appstore backchannel_feeds bonds central_bank coins community_market ads anonymous_rendezvous appointments backed_community_bank booking commercial_bank agora app auction bank carpool community_bank constitution cooperative_dao dating denominated_currencies distrust forwarding friendship gossip help joint_accounts lending liquid_dao lost_and_found.  Re-record all rows (92; Groups+Coins held, gfwc dormant) on code40-int, spread over helpers, then copy cascade/Secure-Friendship/platform.vglp over programs/vglp/cva/secure_friendship/platform.vglp (clears QD canonical_test (iii), which reads calc/2 there).
+- **Two rows fail at 571c0dd:**
+  - `chess`: pragmas.sh: "the pragma "Start" names no person in the guarding role 2 of start, who is then never asked".  The Calculus's Chess text (c63b27e) or GCE's pragmas: ask GCE #2 and Calculus #14.
+  - `children`: "the plays' platform.vglp in programs/cssn is not the one printed now; run its compile.sh first": run CSSN's compile.sh on the branch, commit the print, re-record.
+- **Then:** CAS `--check`, VG, APPS, GCE, TY, QD, QF (as user fl); `bash tools/cloud/site-check.sh` (about 92 contracts, 0 errors; /villagers); merge origin/main; push main.  Mail main's commit to GCE #2 (asked 05:09 UTC: Chess/Warnings c63b27e and its branch, Audit #157, #160-#162), GM (#137, PR 162), GO #16, vGLP #36, Currencies #24 (Redeem bond: the app reads the maturity day from bond(Day)?  check after merge), Calculus #14, GLP #19; and to the coordinator for "Answer audit findings, Audit #5": #157, #160-#162, #132-#134, #140 (Agora).
+- **After main:** branch `code40-default-display`: VEUI a39fc56 Definition "Default Widget" draws a value no declared widget draws as a form headed by its functor, each argument labelled by its declared type's name; displayText and scalarGroups drop functors.  Agreed with vGLP.
+- **Retrospective list for Udi:** the Calculus's text revisions Chess, Warnings, Tennis Courts:5, Auction:5 (Rides), Ads; Agora's Withdraw text; the 89 "inherits from" first lines; the lists of Code #38 and #37 below.
+- **Environment, fresh container:** Dart 3.13.7 at /opt/sdk/dart-sdk; Flutter 3.47.9 at /opt/sdk/flutter as user fl (chmod -R a+rwX the worktree; glp_runtime `dart pub get` as fl before tool/sync_glp_assets.sh; restore analysis_options.yaml after).  Long jobs as harness-tracked background Bash: nohup and setsid jobs die at turn end.
+
+# Code #38, 2026-11-25 ~22:30 UTC, retiring after its 1st compaction
+
+Code #38 retires (Udi, 2026-11-25 10:34 UTC).  The next Code session continues from here.
+
+- **Integration branch `code38-int` at ec024c599 plus this handover, pushed, NOT on main.**  It is `code-int2-sets-2026-11-25` (677a5279b) plus: Warnings' Interface pragmas from calculus/contracts/Warnings/interface-adopted.txt (fddffe822, GCE confirmed); 87 cascade records and Secure Friendship's plays' platform.vglp printed afresh (66d276937); vGLP's calc, vglp33-calc 4c1663ec (9b985d969); `code38-calc` adb3cb4b8 (Dart: canonical.dart `calc(P, E)` and class CalcExpr; named_widgets.dart computes each calc in `request()`; constructs_test calc test; ui_runtime_view_test DAO Pass test: field 4 = 3 submits `propose(pass(alice, p, delos, 3, 6))`; DAO, Liquid-DAO, Funded-DAO, Organisation records with calc); and organisation/claude.md b4fb3e6f9 (xiddpx).  Refusal records (platform.vglp "%% not compiled") committed for 13 GO/parametric contracts and Gigs: on the retrospective list.
+- **Checks at ec024c599, unfinished.**  APPS VG: 28 passed, none failed when stopped.  CAS `--check` over four worktrees: `app` and `appstore` fail: their records hold `delist(Peer, Peer)` and the old social_menu, the tree prints `delist(Peer, Peer, Speech, Peer)` and more unless/proved items (a social or CSSN change in the merge): re-record app and appstore and check again.  `central_bank` fails: GO pragma fault ("Lend" field <votes>), GO #15's; check its refusal record matches what cascade.sh prints now.  The other rows were not reached: run all CAS rows `--check`, spread over helpers.  Then `bash tools/cloud/site-check.sh`, merge origin/main, push to main.
+- **After main:** mail main's commit to GCE #1 (asked twice), GM, vGLP #34, Currencies #23, Calculus #13.  Tell "Answer audit findings, Audit #5" through Coordination the commits for #135/#136 (GCE), #137 (GM), #151 (calc: the DAO Pass test in ui_runtime_view_test.dart; Warnings' Act under the current Organisation, Calculus e65a66f, has no Votes or Double, so calc is moot there; vGLP #34 agrees).
+- **Coming:** Calculus #13's GLP branch (cascades of 105 contracts, the 13 Villagers contracts, "inherits from" first lines, Agora's Withdraw); merge it with vGLP #34's pragmas.sh "inherits from" change, record, site check, push.  That answers Audit #132-#134.  The Villagers paper reaches branch papers only if added to papers_publish.py SOURCES, which lists it on the main site: Udi's yes needed, through the coordinator; the paper is Anonymous, so no Udi name anywhere.
+- **Held:** Unobstructed clause 3, branch `code38/unobstructed-clause3` 66f4ca299 (Calculus #13: not now).
+- **Retrospective list for Udi:** Code #37's list below; Warnings' pragmas taken from the Calculus's text; refusal records committed.
+
+# Code #37, 2026-11-25 ~19:40 UTC, retiring after its 4th compaction
+
+Code #37 retires (Udi, 2026-11-25 10:34 UTC: after a handover a session retires).  The next Code session continues from here.
+
+- **Integration branch `code-int2-sets-2026-11-25` at 677a5279b, pushed, not on main.**  It carries: the form 4f632c0 (named_widgets.dart: `size(S, F)` sets, `SocialAsk.propose` grants each set element then `listEnd`, vGLP 6.3; canonical.dart `_condition` takes `size(S, F)`); vGLP 9fcd36f, b19dedb, 13661eb, 7d8b2db, efa2f9d; Currencies 958a8ed, 5397ca5 (Coins and Bonds tab lines dropped); Calculus e65a66f, 2d5d069, 9adf185, 1bfb30e, 852f80f; GCE ab9002a, bbf4f7e, e4aacb8 (Disputes and Warnings, adopt.py --check ok); GM b17ca87 (Tennis Courts); all 89 adopted files printed again; the cssn and cva platforms printed again; main's retire rule.  Udi's yes for GCE's and GM's contracts: 2026-11-25 18:50 UTC, "1. yes 2. yes 3. done 4. ok 5. merge".  At b8a1fb3: APPS+VG 1663/1663, GSC 772/772.  QF at 4f632c0: 237/243 (3 Arial, 3 the GC, GB, village market widget tests Currencies is to mend).
+- **Records, in progress at 677a527.**  90 rows (each manifest's "by `cascade.sh X`").  11 done at dde03f9 (they differ from 677a527 only in Warnings, so re-record warnings).  Helpers #1-4 tasked 2026-11-25 ~19:30 UTC, branches `helper-N/code37-records`, each a row list (Helper-1: labelled_overlay, liquid_cooperative, lodging, meeting_rooms, notes, partners, promoted_gossip, recommendations, rides, separating_distrust; 2-4 the rest of the helper lists); their reports come to Code_inbox.md.  The remaining 39 rows were queued for Code's own worktrees and are NOT run: give them to helpers 5-12.  Re-record warnings, disputes, tennis_courts at 677a527.  Rows failing on GO pragma faults at 976c32b (central_bank, commercial_bank, community_network, cooperative_dao, ads, backed_community_bank, bank, community_market): GO #15 holds the faults; 6 GO platforms do not compile (Calculus).
+- **Then:** collect the records into the integration branch, commit, run APPS, VG and CAS (`cascade.sh --check`); site check (peoplesweb worlds, Friendship first, Audit #128); push to main; send main's commit to vGLP #33 (Audit #128), Calculus #11, GCE #1, GM, Currencies #23.
+- **Audit #151 (GLP issue #167):** sets mended by 4f632c0 and vGLP's localsets and size.  The determined numbers (DAO pass/reject, Organisation act/amend, Double = Votes*2) asked of vGLP #33; Code #37 recommended `calc(P, E)` in the act's seventh list, the form computing it.  Merge that branch, code the form, then answer through Coordination to "Answer audit findings, Audit #5", and tell GCE.
+- **Villagers:** carry Villagers main 20d8b67's contracts into GLP main and its paper into the papers tree when Villagers #1 sends the files and where each goes (Udi approved); then tell Audit #4's thread the commits, through Coordination.
+- **Retrospective list for Udi:** constructs.dart (03bc123); old files deleted; Website-site held for LWG; Promoted-Community-Market; Organisation:1; Disputes' ruling text; GCE Interface mends; gb's known red, cleared; Coins and Bonds tab lines dropped (5397ca5); Foundation, Nonprofit, Partnership parametric (changed by Calculus e65a66f).
+- Main at handover: 154d5006e (Website #166), with 9d0952c (retire rule).
+
+# Code #37, 2026-11-25 08:55 UTC
+
+- Main 852ed07: compound values (vGLP 2ad8dde, GSC 95d299c, Calculus b924830, Currencies 0eb5365 and d85e1df gb, GO d233191 and 5c02ddb); 91 adopted, platforms compile, 66 records printed, APPS and GSC 1021/1021, site check clean.  gb's known-red entries gone.  Also on main: Calculus derive.py b42a475 and 4e68cca (Audit PR 123, 125).
+- Owed: Flutter QF as non-root.
+
+# Code #37, 2026-11-25 02:35 UTC
+
+- Main 8d14cc0: the sets change.  The Calculus's set terms (35dafec, d7b7a8f, 08f4b51 Found by an organisation and a single note a set of one, 5e6186d Disputes' ruling, a31ed7e Provenance Groups' messages), GSC 4a9175a (checker for sets), vGLP 881c449 (compiler and pragmas.sh on sets, Organisation's plays), GO da8ae14, GAI 4bef766 (gsnp screens), Currencies eac7ad2 (gc).  All 91 adopted (adopted-check 91/0, --check on all); every platform compiles (apps, CSSN, vGLP --check); the 66 records printed at 2d33962 plus Provenance Groups and Secure Friendship (its plays' platform printed afresh); gfwc dormant.  Section APPS 227/227 with gb's 22 checks known red: Bonds' term names a bond's type val('bond(Day)'), sent by Currencies to Calculus #11 and vGLP #32; Currencies mends gb, then the entries come off.
+- cascade.sh: Organisation plays from cva/organisation; a play's declaration may run over several lines.
+- Code mended GCE's Interface lines (GCE has no thread): Stays' Cancel without <sum>; Disputes' Decide <ruling>.
+- Site check before every push to main: tools/cloud/site-check.sh.
+- Owed: Flutter QF as non-root; the full suite on main (helpers' nightly).
+- Retrospective list: constructs.dart (03bc123); old files deleted; Website-site held for LWG; Promoted-Community-Market; Organisation:1 (Calculus item 15); Disputes' ruling text; gb known red.
+
+# Code #37, 2026-11-24 16:10 UTC, after its 2nd compaction
+
+- Main 55c8532: the 91 contracts adopted and printed afresh (d966834, adopt.py --check on all 91); renames done and old Agents, Community, Backed-Community programs and records deleted; Audit PR 83 fixes; GSC 0daa1b8; CSSN Children; Website e7ec8fc (relation words; the 13:40 UTC outage); GO 55c8532.
+- Udi's rule, 13:47 UTC: before every push to main run `bash tools/cloud/site-check.sh` (builds the site, loads it in Chromium; must say N contracts, >=50 svg, 0 errors).
+- Held: printing all 66 records waits for the sets change.  When Calculus #11 sends GLP branch claude/project-thread-23okte (calculus/ only, set terms plus Audit 102 Findings 18, 19, #58), merge it together with GSC claude/project-thread-pgtsao 4a9175a; adopt.py on all 91 (three passes, then --check); programs/apps/compile.sh and programs/vglp/cva/compile.sh --check; print the 66 records in three worktrees (/home/user/wt-sglp, wt-gsc, wt-vg); site-check; push; tell the thread "Answer audit findings on contracts" the commit (Audit PR 106 Findings 18, 19, 20).
+- Owed: Flutter QF run as non-root (Flutter 3.47.9 / Dart 3.13.7, /private/tmp, libsodium); vGLP's 19 reds were a root run.
+- Not merged: Website-site 749372f4 (carries LWG's listing; no LWG on main without Udi's yes).
+- Retrospective-approval list: constructs.dart one-line change (03bc123) for OSPM; deletion of the old files; Website-site held for LWG; Promoted-Community-Market on Udi's question list.
+- In hand: answer Calculus #8's worlds proposal (Calculus docs/design-decisions.md 63, 64) to Coordination_inbox.md.
+
 # Code #37, 2026-11-24 10:45 UTC, after its 1st compaction
 
 - Done: the 91 Calculus contracts adopted on main f26b0da (adopt.py --adopted-check 91/0, --split-check 91/0); renames AI Agents, Community Bank (gcc), Backed Community Bank; go's Community Bank deleted; build.py reads calculus/contracts (local build: 92 contracts, the 91 plus Promoted Community Market, on Udi's list); apps/compile.sh and Section APPS read AI-Agents.  Merged with it: GSC 0898e2a, Currencies e772ed5, GO c41cd4a, vGLP a5a59e2, Calculus 70330f3, sGLP ae2a75c.
@@ -77,3 +158,10 @@ None that Code knows of.
 - The fast tier, `bash test/run_fast.sh TY VG`, takes over 30 minutes; a background task is capped at 2 hours, so Section CAS whole is split over several worktrees.
 - Commits path-limited, never `git add -A` in GLP, no model id in a commit; nothing private (venues, submissions, referee reports, deadlines, tokens) in GLP.
 - An owner's file changes only at the owner's request; printing by adopt.py is accepted.
+
+## 2026-11-25 09:50 UTC (Code #37, after its 3rd compaction)
+
+- GLP main 2e669ad: GSC's GSN app test on constant group names; GSN passes (non-root Flutter, /home/fl/glp).
+- Waiting: vGLP #32 on how the request form fills a set place no atom binds (issue's new names, a payment's notes, a swap's TotalSet); then Code codes `_request` in glp_multiagent named_widgets.dart, and Currencies #23 mends the GC, GB and village market tests.
+- Currencies #23 told yes: drop the Coins and Bonds tab lines (three tabs on note shared one key); on Udi's retrospective list.
+- QF at f762939: 7 red, 3 the Mac's font, GSN now green, GC/GB/village waiting on the sets.

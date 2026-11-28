@@ -12,7 +12,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 identity
@@ -52,7 +52,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -71,7 +71,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -128,7 +128,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -238,7 +238,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -257,7 +257,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -440,7 +440,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 points_to
@@ -531,7 +531,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 points_to
@@ -728,7 +728,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 open_call
@@ -791,7 +791,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 sent_call
@@ -812,7 +812,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 call
@@ -868,6 +868,19 @@ identity
 &
 \text{provided } 
 \mathit{\detokenize{
+sent_call
+}}
+(
+\Bob
+,
+Trip
+)
+ \notin c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
 call
 }}
 (
@@ -897,7 +910,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 forwarded
@@ -920,7 +933,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 call
@@ -982,6 +995,19 @@ Trip
 {
 \Alice
 }
+ \text{ and } 
+\mathit{\detokenize{
+call
+}}
+(
+Alice
+,
+Trip
+)
+ \notin c_
+{
+\Bob
+}
 ,\\
 &
 \text{guarded by } \emptyset
@@ -1000,7 +1026,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 bid
@@ -1094,7 +1120,7 @@ open_call
 Trip
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 ride
@@ -1121,7 +1147,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 ride
@@ -1303,7 +1329,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 pickup
@@ -1322,7 +1348,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 pickup
@@ -1449,7 +1475,7 @@ rides_with
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 released
@@ -1490,7 +1516,7 @@ rides_with
 {
 \Bob
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 released
@@ -1509,7 +1535,7 @@ released
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 pickup
 }}
@@ -1526,7 +1552,7 @@ pickup
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 pickup
 }}
@@ -1604,10 +1630,12 @@ rides_with
 }
 ,\\
 &
-\text{guarded by } \emptyset
+\text{guarded by } \{
+\Alice
+\}
 \end{align*}
 \iffalse
-cancel
+driver_arrive
 \fi
 \begin{align*}
 &
@@ -1642,7 +1670,7 @@ rides_with
 {
 \Alice
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 released
@@ -1683,7 +1711,7 @@ rides_with
 {
 \Bob
 }
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 released
@@ -1702,7 +1730,7 @@ released
 {
 \Alice
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
 \mathit{\detokenize{
 pickup
 }}
@@ -1719,7 +1747,202 @@ pickup
 {
 \Bob
 }
- \text{, with its multiplicity, that matches } 
+ \text{ that matches } 
+\mathit{\detokenize{
+pickup
+}}
+(
+\ast
+)
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+at_destination
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+refund
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+fare_locked
+}}
+,
+\mathit{\detokenize{
+ride
+}}
+,
+\mathit{\detokenize{
+rides_with
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+at_destination
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+deposit_locked
+}}
+,
+\mathit{\detokenize{
+ride
+}}
+,
+\mathit{\detokenize{
+rides_with
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+cancel
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+fare_locked
+}}
+,
+\mathit{\detokenize{
+ride
+}}
+,
+\mathit{\detokenize{
+rides_with
+}}
+(
+\Bob
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+released
+}}
+(
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+(
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+deposit_locked
+}}
+,
+\mathit{\detokenize{
+ride
+}}
+,
+\mathit{\detokenize{
+rides_with
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+) \cup 
+\{
+\mathit{\detokenize{
+released
+}}
+(
+\Alice
+)
+\}
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+pickup
+}}
+(
+\ast
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
 \mathit{\detokenize{
 pickup
 }}

@@ -98,7 +98,10 @@ sub local_vars {
             }
         }
         for my $k (1 .. $#p) {
-            for my $x (var_tokens($p[$k])) {
+            # A cleared atom, its wildcard among its arguments, requires nothing, so names no variable local to the role (GSC, Definition "Speech-act schema"; Calculus #11, vGLP_inbox.md, 2026-11-24 18:42 UTC: Commercial Bank\x27s Loan clears every vote_lend(Orga, _, Bob, Sum, Day) "and it requires none; so it binds neither Sum nor Day").
+            my $pk = $p[$k];
+            if ($k == 2) { (my $dl = $pk) =~ s/^\[//; $dl =~ s/\]$//; $pk = join(", ", grep { !/\bany\b|\bext_any\(/ } top_args($dl)) }
+            for my $x (var_tokens($pk)) {
                 if ($k == 2 || $k == 3) { $at{$x}{$r} = 1 }
                 if ($k == 2) { $del{$x} = 1 }
                 if ($k == 1) { $add{$x}{$r} = 1 }
@@ -235,7 +238,9 @@ sub find_schemas {
                         listed => ((defined $kind && ($kind->[0] eq "listed" || $kind->[0] eq "qlisted")) ? 1 : 0),
                         comps => [ map { [ map { [ $_->[1][0][0], $_->[1][1][1] ] } @{ $_->[1] } ] } @c ],
                         # The same lists as parsed terms, an atom with a multiplicity, times(K, A), read as its atom A, its multiplicity K not an argument of it (GSC, Appendix "Numbers": "a multiplicity k.phi is k copies of phi").
-                        atoms => [ map { [ map { $_->[0] eq "times" ? $_->[1][1] : $_ } @{ $_->[1] } ] } @c ] };
+                        atoms => [ map { [ map { $_->[0] eq "times" ? $_->[1][1] : $_ } @{ $_->[1] } ] } @c ],
+                        # The multiplicities, which name their variables at the role (det, below).
+                        mults => [ map { $_->[1][0] } grep { $_->[0] eq "times" } map { @{ $_->[1] } } @c ] };
         }
         $roles{$n} = \@rs;
         # The names after those of the roles are the marks of the schema\x27s agent variables that are no roles, one(Name, Other) (programs/gsc/self.glp, as_read, GLP GSC-marks f3314f4e): no role is named by one, and a role\x27s or a variable\x27s mark whose Other is no role, a variable or \x27_\x27, is $vmarks{S}, each [key, key], a key "r<i>" of the role i, "v<Name>" of the variable or "_" (vGLP, Section 5.4: "and persons of different names to different persons but for two the clause names as possibly one person").
@@ -274,12 +279,17 @@ for my $n (keys %cons) {
     my $r = 0;
     for my $rs (@{ $roles{$n} }) {
         $r++;
-        for my $k (0 .. 3) { for my $a (@{ $rs->{atoms}[$k] }) { $named_at{$_}{$r} = 1 for atom_keys($a) } }
+        for my $k (0 .. 3) { for my $a (@{ $rs->{atoms}[$k] }) { next if $k == 1 && cleared($a); $named_at{$_}{$r} = 1 for atom_keys($a) } }
+        # The variable of a multiplicity is named at its role, as k of cmint (local.glp, det_pick).
+        for my $m (@{ $rs->{mults} || [] }) { $named_at{$_}{$r} = 1 for atom_keys($m) }
     }
     for my $x (keys %{ $locals{$n} || {} }) { my @rr = keys %{ $named_at{"v$x"} || {} }; $role_of{"v$x"} = $rr[0] if @rr == 1 }
     # The variables of the atoms the schema deletes, at any role, which the constraint never determines (local.glp, dels_name; Grassroots-Audit, cvac.glp.md, Finding 2).
     my %deleted;
-    for my $rs (@{ $roles{$n} }) { for my $a (@{ $rs->{atoms}[1] }) { $deleted{$_} = 1 for atom_keys($a) } }
+    for my $rs (@{ $roles{$n} }) { for my $a (@{ $rs->{atoms}[1] }) { next if cleared($a); $deleted{$_} = 1 for atom_keys($a) } }
+    # The variables of a cleared atom, which the request names, never local and never determined (OSPM, act-schemas-local, VEUI vglp33-determined: "a cleared atom being neither"), as Sum of Central Bank\x27s Lend, so that Interest = Sum * Rate is determined at Orga, Rate local there (local.glp, occ_roles).
+    my %clr;
+    for my $rs (@{ $roles{$n} }) { for my $a (@{ $rs->{atoms}[1] }) { next unless cleared($a); $clr{$_} = 1 for atom_keys($a) } }
     my $more = 1;
     while ($more) { $more = 0;
     for my $c (con_conjs($cons{$n})) {
@@ -288,11 +298,12 @@ for my $n (keys %cons) {
         my @nl = grep { !$role_of{$_} } keys %vs;
         my %lr = map { $role_of{$_} => 1 } grep { $role_of{$_} } keys %vs;
         # Of two variables or more local to no role, the one no atom names, the others bound by the schema-binding (local.glp, det_pick).
-        @nl = grep { !%{ $named_at{$_} || {} } } @nl if @nl > 1;
+        @nl = grep { !%{ $named_at{$_} || {} } && !$clr{$_} } @nl if @nl > 1;
         next unless @nl == 1 && keys %lr == 1;
         my ($v) = @nl; my ($i) = keys %lr;
         next unless lin_coef(["minus", [$c->[1][0], $c->[1][1]]], $v) != 0;
         next if $deleted{$v};
+        next if $clr{$v};
         # Named by the atoms of that role, or by none, as Rides\x27 Top = S + Total (local.glp, det_ok; vGLP #32, a5ea6b25).
         my @at = keys %{ $named_at{$v} || {} };
         next unless @at == 0 || (@at == 1 && $at[0] == $i);
@@ -544,7 +555,8 @@ sub relation_names {
     # relaxes, the sixth relation of the Calculus (calculus/PARTS.txt, 2: "a relaxing citation ... adds the relaxed act and keeps the act cited"), as "GC relaxes and extends GN." (Code #33, vGLP_inbox.md, 2026-11-16 16:50 UTC).
     # weakens, a relation of the Calculus (calculus/tools/adopt.py, written_from), as "Feeds extends Labelled Overlay, and weakens it." (Code #37, 2026-11-24).
     # renames, lifts and unites, relations of the Calculus, read as instantiates, extends and extends (calculus/tools/relations.py, new_verbs: "weakens as restricts, amends as restricts and strengthens, unites and lifts as extends, and renames as instantiates with the words of gr/n\x27s pragma \x27Renaming of B: an organisation for a ward.\x27"), as "Children renames Warded Groups, and extends and weakens it." and "App unites Encounters, AppStore and Directory."; "the union" what the line has named before; and a contract named as "a weakening of", "a strengthening of", "an amendment of", "a renaming of" or "a lift of" it, the contract itself, as "Provenance Groups unites Groups and a strengthening of AI Agents" (calculus/tools/relations.py: "\x27a weakening of a lift of Bonds\x27: Bonds"; Code #37, 2026-11-24).  augments, read as restricts and strengthens (relations.py, new_verbs: "augments as restricts and strengthens"), and a contract named as "an augmentation of" it, as "Rides unites Community Network and Second-Score Auction, and extends and augments the union" (Calculus 1724963; CSSN #19 and Code #37, 2026-11-24).
-    my $rel = qr/(?:amends|extends|instantiates|implements|restricts|strengthens|relaxes|weakens|composes|renames|lifts|unites|augments)\b/;
+    # inherits from, the Calculus\x27s one first line, "NAME inherits from A, B and C.", the contracts after it read as those of extends, the words of a renaming from its pragma "Renaming of B: ..." (Calculus calc11-no-parameters fe486d2, record item 71; Code #38, 2026-11-25).
+    my $rel = qr/(?:amends|extends|instantiates|implements|restricts|strengthens|relaxes|weakens|composes|renames|lifts|unites|augments|inherits\s+from)\b/;
     my $back = qr/(?:it|them|the instance|the composition|the union)/;
     my $of = qr/(?:an?\s+(?:weakening|strengthening|amendment|renaming|lift|augmentation)\s+of\s+)*/;
     # The words of a renaming, the contract\x27s pragma "Renaming of B: a child for a ward and a parent for a guardian.", as an instantiation\x27s.
@@ -1075,6 +1087,8 @@ sub field_keys3 {
         next unless !$b{$k} && ($_->[0] eq "role" || $_->[0] eq "pvar" || $fills{ $_->[2] });
         if ($_->[0] eq "num" && $cons{$S}) {
             my %known = (%b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") => 1 } @out);
+            # A set variable is never known: the proposer chooses its size, a field, and the platform takes the set of that size, new names for an issue and the notes the proposer holds for a payment (Calculus #11, vGLP_inbox.md, 2026-11-24 18:12 UTC: "So Sum is a field in every case; SumSet is never one"), so size(SumSet) = Sum determines no Sum.
+            for my $h (@{ $head{$S} }) { if ($h->[0] eq "set") { (my $x = $h->[1][0][0] // "") =~ s/^\x27|\x27$//g; delete $known{"v$x"} } }
             my %d = map { $_ => 1 } det_closure($cons{$S}, \%known);
             next if $d{$k};
         }
@@ -1084,7 +1098,7 @@ sub field_keys3 {
 }
 # The numeric variables a constraint gives finitely many values once those of %$known are bound, taken again with each it gives, as local.glp’s con_det and determined decide it: succ(X, Y) gives Y once X is bound and X once Y is; eq(X, Y) its one numeric variable not bound, where its coefficient in X - Y is not 0; and(C1, C2) what either gives; or(C1, C2) what both give; the rest give none.
 sub nvar_key { my ($e) = @_; return undef unless @$e == 2 && $e->[0] eq "num"; my $x = $e->[1][0][0]; return undef if $x =~ /^-?\d+$/; $x =~ s/^\x27|\x27$//g; return "v$x" }
-sub expr_nvars { my ($e) = @_; return () if @$e == 1; my $v = nvar_key($e); return ($v) if defined $v; return () if $e->[0] eq "num"; return map { expr_nvars($_) } @{ $e->[1] } if $e->[0] =~ /^(plus|minus|mul)$/; return () }
+sub expr_nvars { my ($e) = @_; return () if @$e == 1; my $v = nvar_key($e); return ($v) if defined $v; return () if $e->[0] eq "num"; return map { expr_nvars($_) } @{ $e->[1] } if $e->[0] =~ /^(plus|minus|mul)$/; return map { expr_nvars($_) } @{ $e->[1][1][1] } if $e->[0] eq "fn" && @{ $e->[1] } == 2 && $e->[1][1][0] eq "[]"; return () }
 sub const_of { my ($e) = @_; return 0 if @$e == 1; return $e->[1][0][0] + 0 if $e->[0] eq "num" && $e->[1][0][0] =~ /^-?\d+$/; my ($a, $b) = @{ $e->[1] }; return const_of($a) + const_of($b) if $e->[0] eq "plus"; return const_of($a) - const_of($b) if $e->[0] eq "minus"; return const_of($a) * const_of($b) if $e->[0] eq "mul"; return 0 }
 sub lin_coef {
     my ($e, $v) = @_;
@@ -1174,9 +1188,10 @@ for my $i (0 .. $#pending) {
     for my $S (@real) {
         my %mine = map { $_->[2] => 1 } field_keys3($S, $pd->{pl}{$S});
         my @sl = field_slots($S);
-        my @own = map { $mine{ $_->[2] } ? $fname{ $_->[2] } : "" } @sl;
+        # Each field at its place in the request, a set variable, which is no field, keeping its place (vGLP #32, 2026-11-24: the swap of Coins, its sets before its amounts).
+        my @own; for my $sl (@sl) { $own[$sl->[1] - 1] = $mine{ $sl->[2] } ? $fname{ $sl->[2] } : "" } @own = map { $_ // "" } @own;
         # The type of each field for a speech-act variable the schema types, typed(T, x), ft(K, T) for its K-th field, as a seventh argument of the act where it has one, the compiler printing T as the field\x27s kind (vGLP 37fe038, Section 5.4: "a text by the type its variable carries in the schema where it carries one").
-        my @ft = map { ($mine{ $sl[$_][2] } && $sl[$_][0] eq "svar" && $ftype{$S}{ $sl[$_][2] }) ? "ft(" . ($_ + 1) . ", " . q_atom($ftype{$S}{ $sl[$_][2] }) . ")" : () } 0 .. $#sl;
+        my @ft = map { ($mine{ $sl[$_][2] } && $sl[$_][0] eq "svar" && $ftype{$S}{ $sl[$_][2] }) ? "ft(" . $sl[$_][1] . ", " . q_atom($ftype{$S}{ $sl[$_][2] }) . ")" : () } 0 .. $#sl;
         push @ft, map { "consents($_)" } @{ $consent_of{$S} // [] };
         pop @own while @own && $own[-1] eq "";
         my $button = (grep { grep { $_ eq $S } @{ $pd->{reals}{$_} } } @{ $pd->{buttons} })[0];
@@ -1277,5 +1292,31 @@ pop @cl while @cl && $cl[-1] !~ /\S/;
 my $tx = join("\n", @cl);
 $tx =~ s/\\/\\\\/g; $tx =~ s/"/\\"/g; $tx =~ s/\n/\\n/g;
 # A contract the phone finds a fact for carries a seventh argument, the predicates found, so that every other contract prints the term it printed before.
-print "pragmas([" . join(", ", @lists) . "], [" . join(", ", @acts) . "], [" . join(", ", @stands) . "], $lk, $vn, " . q_atom("\"$tx\"") . (@found ? ", [" . join(", ", @found) . "]" : "") . ")\n";
+# The functions of the contract\x27s value types that their owner gives as typed GLP procedures (vGLP, Section 5.4, "Speech-act schemas as local specifications": "any other relation or function of a value type, which the owner of the type gives as a typed GLP procedure that decides the relation or computes the function, and which the platform the compiler prints calls"): the file NAME-functions.glp beside the NAME.txt of the contract or of a contract it extends, each procedure it declares a function, fn(Name, Kinds, Kind), the kinds of its arguments and of its value, its last argument, by their declared types, and its lines, which the platform carries, the eighth argument fns(Fns, Lines); none where no such file is.
+my (@fns, @fn_lines, %fn_seen);
+for my $f (@order) {
+    (my $ff = $f) =~ s/\.txt$/-functions.glp/;
+    next unless -f $ff;
+    open(my $h, "<", $ff) or die "pragmas.sh: cannot read $ff\n";
+    my @fl = <$h>; close $h; chomp @fl;
+    # A file that exports a procedure gives as functions only the procedures it exports, the others being their helpers; one that exports none gives every procedure it declares.  The lines are carried without the word exported, the platform exporting what it exports.
+    my $exp = grep { /^exported\s+procedure\s/ } @fl;
+    for my $x (@fl) {
+        my $e = ($x =~ s/^exported\s+(procedure\s)/$1/);
+        if ($x =~ /^procedure\s+([a-z]\w*)\((.*)\)\.\s*$/ && ($e || !$exp)) {
+            my ($n, $a) = ($1, $2);
+            my ($d, $cur, @ts) = (0, "");
+            for my $ch (split //, $a) { $d++ if $ch eq "(" || $ch eq "["; $d-- if $ch eq ")" || $ch eq "]"; if ($ch eq "," && $d == 0) { push @ts, $cur; $cur = "" } else { $cur .= $ch } }
+            push @ts, $cur;
+            # The kind of each place, by its declared type: a number (Integer, Number), a constant (Constant, String), or other, which the compiler does not take.
+            my @k = map { (my $t = $_) =~ s/^\s+|\s+$//g; $t =~ s/\?$//; $t =~ /^(Integer|Number)$/ ? "num" : $t =~ /^(Constant|String)$/ ? "const" : "other" } @ts;
+            my $v = pop @k;
+            die "pragmas.sh: $ff: the function $n is declared twice\n" if $fn_seen{$n}++;
+            push @fns, "fn($n, [" . join(", ", @k) . "], $v)";
+        }
+        push @fn_lines, q_atom($x);
+    }
+}
+my $fn_arg = @fns ? ", fns([" . join(", ", @fns) . "], [" . join(", ", @fn_lines) . "])" : "";
+print "pragmas([" . join(", ", @lists) . "], [" . join(", ", @acts) . "], [" . join(", ", @stands) . "], $lk, $vn, " . q_atom("\"$tx\"") . (@found || @fns ? ", [" . join(", ", @found) . "]" : "") . $fn_arg . ")\n";
 ' "$1" "$PROGRAMS" "${2:-}" "$FROM"

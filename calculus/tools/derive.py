@@ -104,8 +104,11 @@ def tmpl(a):
     return NAMEW.sub("\0", a), names
 
 
+GO_PART = ("participant", "officer", "proposer")      # GO's participation and entitlement to propose, which an act compiled on votes requires (gcsas.py GO_PART)
+
+
 def compiled(c):
-    return c["taken"] or c["name"].startswith("Vote of ")
+    return c["taken"] or c["name"].startswith(("Vote of ", "Proposal of "))
 
 
 class Pair:
@@ -209,6 +212,14 @@ class Deriver:
         if n not in self.full:
             self.full[n] = read(self.path(n, "sasx"))
         return self.full[n]
+
+    def own_sas(self, n):
+        """n's own schemas, as its Logic pragmas compile them (sas/), before the operations of its first line."""
+        if not hasattr(self, "ownsas"):
+            self.ownsas = {}
+        if n not in self.ownsas:
+            self.ownsas[n] = read(self.path(n, "sas"))
+        return self.ownsas[n]
 
     def first_line(self, n):
         if n not in self.first:
@@ -369,10 +380,18 @@ class Deriver:
             if not srcs:
                 if own(d) and not compiled(d):
                     self.rel["own"].add("e")
-                    continue        # added by n
+                    # added by n: as n's own clause writes it, no literal more or fewer (Audit PR 102, Finding 18)
+                    # (a clause written by citation is checked where it cites; a lifted or renamed predicate under the
+                    # maps of the first line's contracts)
+                    ownc = [c for c in self.own_sas(n) if c["lab"] in d["lab"].split("+") and c["H"] and not re.search(r": [A-Z][A-Za-z' -]*:\d", c["raw"])]
+                    sig = lambda x, k: sorted((l[0], l[1]) for l in x[k])      # by predicate: a lift adds a place, a kind refines a word
+                    same = lambda c: all(sig(c, k) == sig(d, k) for k in "HB")
+                    if ownc and not any(same(c) for c in ownc):
+                        diffs.append(("a clause of %s that is not as its own clause writes it" % n, ownc[0], d))
+                    continue
                 if compiled(d):
                     self.rel["own"].add("e")
-                    base = self.base_of(d, mine)
+                    base = self.base_of(d, mine, n)
                     if base is None:
                         diffs.append(("an act compiled from no act of %s" % n, None, d))
                     continue
@@ -451,7 +470,7 @@ class Deriver:
         line = "%s unites %s" % (n, andl([noun(p) for p in ps]))
         return line + (", and %s the union." % andl(own) if own else ".")
 
-    GEN = ("vote_", "voter_", "taker_", "decided_")      # the states of a vote, compiled for an act decided on votes
+    GEN = ("vote_", "voter_", "taker_", "decided_", "proposed_")      # the states of a vote, compiled for an act decided on votes
 
     def said(self, n, d):
         """The labels of n's clauses that d's label names, and the predicates and guards their schemas write."""
@@ -475,13 +494,49 @@ class Deriver:
             return True     # a guard: the names are the clause's, under the map of names
         return p in said[1] or p.split("(")[0] in said[1]
 
-    def base_of(self, d, mine):
+    def base_of(self, d, mine, n=None):
         """The act d is compiled from: 'Pay for Alice' from Pay, 'Vote of Alice for Pay' from Pay; its conclusions
         and conditions are in d."""
+        if d["name"].startswith("Proposal of "):
+            # GO:2's Propose of the act: it adds the one proposal atom the act requires and clears, on the proposer's
+            # office and the bylaws' entitlement to propose, the proposal not yet made, and the agents the act names known
+            m = re.match(r"Proposal of (.+?) for (.+)$", d["name"])
+            if not m or len(d["H"]) != 1 or d["H"][0][0] or not d["H"][0][1].startswith("proposed_"):
+                return None
+            v = d["H"][0][1]
+            if not all(l[1] in GO_PART + ("knows",) and not l[0] or l[0] and l[1] == v for l in d["B"]):
+                return None
+            for c in mine:
+                if c["name"] in (m.group(2), "%s for %s" % (m.group(2), m.group(1))) and v in {l[1] for l in c["B"]} and v in {l[1] for l in c["H"] if l[0]}:
+                    return c
+            return None
         if d["name"].startswith("Vote of "):
             m = re.match(r"Vote of (.+?) for (.+)$", d["name"])
             bn = m.group(2) if m else None
-            return next((c for c in mine if c["name"] in (bn, "%s for %s" % (bn, m.group(1)) if m else "")), None)
+            # the act it is compiled from reads the vote it adds, or clears it when it is taken: a vote no act counts is no vote of the contract
+            # (Audit PR 123 on Finding 18: Library with a vote for Lend that Lend does not count)
+            # and the vote is all it does: it adds the one vote atom and deletes nothing, on the voter's atom, the vote
+            # not yet cast and conditions the act it is compiled from has (Audit PR 125 on Finding 18: a vote with an
+            # effect more)
+            if len(d["H"]) != 1 or d["H"][0][0]:
+                return None
+            v = d["H"][0][1]
+            voter = "voter_" + v[len("vote_"):] if v.startswith("vote_") else None
+            prop = "proposed_" + v[len("vote_"):] if v.startswith("vote_") else None
+            for c in mine:
+                if c["name"] not in (bn, "%s for %s" % (bn, m.group(1)) if m else ""):
+                    continue
+                if v not in {l[1] for l in c["B"] + [x for x in c["H"] if x[0]]}:
+                    continue
+                theirs = {(l[0], l[1]) for l in c["B"]}
+                # and the conditions the contract's own clause writes for its vote (Constitution: the one who votes
+                # is a participant)
+                theirs |= {(l[0], l[1]) for o in (self.own_sas(n) if n else []) if o["name"] == d["name"]
+                           and sorted((x[0], x[1]) for x in o["H"]) == sorted((x[0], x[1]) for x in d["H"]) for l in o["B"]}
+                if all((not l[0] and l[1] in (voter, prop) + GO_PART) or (l[0] and l[1] == v) or (l[0], l[1]) in theirs for l in d["B"]) \
+                        and sum(1 for l in d["B"] if not l[0] and l[1] == voter) == 1:
+                    return c
+            return None
         bn = re.sub(r" for [A-Z][A-Za-z]*(?: and [A-Z][A-Za-z]*)*$", "", d["name"])
         for c in mine:
             if c is d or c["name"] != bn or c["first"] != d["first"]:

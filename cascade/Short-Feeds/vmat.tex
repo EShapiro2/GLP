@@ -12,7 +12,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 identity
@@ -52,7 +52,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -71,7 +71,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -128,7 +128,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 knows
@@ -238,7 +238,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -266,7 +266,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 friend
@@ -494,7 +494,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 points_to
@@ -578,7 +578,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 points_to
@@ -715,7 +715,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 pointer
@@ -812,7 +812,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 pointer
@@ -936,7 +936,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 pointer
@@ -1178,7 +1178,7 @@ c_
 {
 \Alice
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 item
@@ -1234,6 +1234,19 @@ c_
 {
 \Alice
 }
+ \cup 
+\{
+\mathit{\detokenize{
+delivered
+}}
+(
+Item
+,
+Carol
+,
+\Bob
+)
+\}
 , \qquad 
 c'_
 {
@@ -1244,7 +1257,7 @@ c_
 {
 \Bob
 }
- \uplus 
+ \cup 
 \{
 \mathit{\detokenize{
 item
@@ -1256,7 +1269,7 @@ Carol
 )
 ,
 \mathit{\detokenize{
-received
+item_from
 }}
 (
 Item
@@ -1312,6 +1325,21 @@ Carol
 ,\\
 &
 \text{provided } 
+\mathit{\detokenize{
+delivered
+}}
+(
+Item
+,
+Carol
+,
+\Bob
+)
+ \notin c_
+{
+\Alice
+}
+ \text{ and } 
 \mathit{\detokenize{
 item
 }}
@@ -1353,7 +1381,7 @@ pointer
 Dave
 )
 \}
-) \uplus 
+) \cup 
 \{
 \mathit{\detokenize{
 pointer
@@ -1374,6 +1402,17 @@ c_
 {
 \Bob
 }
+ \cup 
+\{
+\mathit{\detokenize{
+pointed
+}}
+(
+\Alice
+,
+Dave
+)
+\}
 , \qquad 
 c'_
 {
@@ -1384,6 +1423,17 @@ c_
 {
 \mathit{Carol}
 }
+ \cup 
+\{
+\mathit{\detokenize{
+unpointed
+}}
+(
+\Alice
+,
+Dave
+)
+\}
 ,\\
 &
 \text{provided } 
@@ -1456,6 +1506,32 @@ Dave
  \notin c_
 {
 \Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+pointed
+}}
+(
+\Alice
+,
+Dave
+)
+ \notin c_
+{
+\Bob
+}
+ \text{ and } 
+\mathit{\detokenize{
+unpointed
+}}
+(
+\Alice
+,
+Dave
+)
+ \notin c_
+{
+\mathit{Carol}
 }
 ,\\
 &

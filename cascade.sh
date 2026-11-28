@@ -246,7 +246,7 @@ case "$1" in
     lodging) FILE=Lodging; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     community_market) FILE=Community-Market; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     community_network) FILE=Community-Network; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
-    organisation) FILE=Organisation; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
+    organisation) FILE=Organisation; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="organisation" ;;
     mutual_credit) FILE=Mutual-Credit; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     rides) FILE=Rides; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     notes) FILE=Notes; OWNER="programs/gsc"; PAPER="/Users/udi/Grassroots/GSC"; PLAYDIR="" ;;   # the notes, GSC's (the Calculus's publication of 2026-11-16)
@@ -659,11 +659,13 @@ if [ "$COMPILED" = 1 ]; then
             exit 1
         fi
         # One goal per play the plays export, a fresh variable per argument.
-        GOALS=$(perl -ne '
-            next unless /^exported procedure (play_[a-z0-9_]*)\((.*)\)\.\s*$/;
+        # A declaration may run over several lines.
+        GOALS=$(perl -0777 -ne '
+            while (/^exported procedure (play_[a-z0-9_]*)\((.*?)\)\.[ \t]*$/msg) {
             my ($p, $args) = ($1, $2); my $d = 0; my $n = 1;
             for my $ch (split //, $args) { $d++ if $ch eq "("; $d-- if $ch eq ")"; $n++ if $ch eq "," && $d == 0 }
             print "$p(", join(", ", map { "V$_" } 1 .. $n), ").\n";
+            }
         ' "$PLAYS/self.glp")
         if [ -z "$GOALS" ]; then
             NOTE+=("run: $PLAYS/self.glp exports no play")
