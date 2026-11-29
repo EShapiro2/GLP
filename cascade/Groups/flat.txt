@@ -17,7 +17,7 @@ Groups:0 - | A *message* is what a person sends.
 Groups:0 - | Bob and Carol are possibly Alice or one person.
 Groups:1 ■ Message: Alice may Bob has the message Text from Alice, provided Alice counts Bob as a friend and Bob counts Alice as a friend. Possibly one: Alice=Bob.
 Groups:2 ■ | Group.
-Groups:2 ■ Create: Alice may Alice is the leader of Grupo, Alice is a member of the group Grupo of Alice and Alice has Alice as a member of the group Grupo, provided not Alice is the leader of Grupo.
+Groups:2 ■ Create: Alice may Alice has named a group Grupo, Alice is the leader of Grupo, Alice is a member of the group Grupo of Alice and Alice has Alice as a member of the group Grupo, provided not Alice has named a group Grupo.
 Groups:2 ■ | Alice is then its leader and first member.
 Groups:2 ■ Close: Alice may no longer Alice is the leader of Grupo, no longer Alice has anyone as a member of the group Grupo and no longer anyone is a member of the group Grupo of Alice.
 Groups:3 ■ | Joining and Leaving.
