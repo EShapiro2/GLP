@@ -1,0 +1,116 @@
+%% ---------------------------------------------------------------------------
+%% The plays of the canonical CVA platform of Single-Person Company, GO's
+%% contract (programs/go/Single-Person-Company.txt and .glp, which restricts
+%% Corporation), platform.vglp, which programs/vglp/cva/compile.sh prints from
+%% it: its founding and its admission, Single-Person Company:1, "Join:
+%% Organisation:3, only if Bob is the first officer of Orga" (GO #17,
+%% 2026-11-29, for Grassroots-Audit #61, Contracts Finding 4).  Each play runs
+%% four agents, the persons alice and bob and the organisations o1 and o2,
+%% their persons scripted and paced on their screens (../self.glp).  The
+%% classes, as the platform names them: found(Orga, Alice, Role), Alice founds
+%% Orga, its first officer, its participant, in the role Role, guarded by Alice
+%% and Orga; organisation_acquaint(Orga, Bob, Alice), Orga and Bob come to know
+%% each other, guarded by both; join(Bob, Orga, Decider, Codeciders), Bob
+%% becomes a participant of Orga, guarded by Bob and its admitters, required at
+%% Orga that Bob is its first officer; appoint(Bob, Orga, Decider, Codeciders),
+%% Bob becomes an officer, required at Bob that he is a participant.
+%%
+%% play_found_admit: alice founds o1 by found(o1, alice, chair), and it
+%%   commits: alice is the first officer and the one participant of o1.  This
+%%   is the admission the contract permits.
+%% play_join_refused: alice founds o1 as above; bob comes to know alice by
+%%   acquaint(alice, bob) and o1 by organisation_acquaint(o1, bob); bob
+%%   requests join(bob, o1, alice), alice's person ready to answer yes; bob is
+%%   not the first officer of o1, so no attempt commits and bob is not a
+%%   participant of o1.
+%% play_appoint_refused: as play_join_refused, bob and alice also friends by
+%%   befriend(bob, alice), so that Appoint lacks only participation; bob requests
+%%   appoint(bob, o1, alice, chair), alice ready to answer yes; bob is not a
+%%   participant of o1, so no attempt commits and bob is not an officer.
+%%
+%% The types of platform.vglp, written again for the declarations of the
+%% procedures imported from its compiled module.
+%% ---------------------------------------------------------------------------
+
+
+%% The scripted person's steps and log on this platform (../self.glp): the grants of its Drawn, an approval step naming a class, the atoms of its machine state, the approvals pending and the reasons of its views, and its tabs.
+ScriptSteps ::= Steps(Drawn, Class, Atom, Approved, Reason).
+ScriptLog   ::= Logged(Class, Drawn, Atom, Approved, Reason, Tab).
+
+imported procedure platform#agent(Peer?, Stream(Net)?, Stream(Net),
+    Stream(Output), List(Atom)?, Stream(Ask(Question))).
+imported procedure platform#dispatch(Stream(Ask(Question))?,
+    PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
+
+exported procedure play_found_admit(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_found_admit(LA?, LB?, LC?, LD?, N?) :-
+    four([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1)))],
+         [],
+         [approval(found(o1, alice, chair), yes)],
+         [],
+         LA, LB, LC, LD, N).
+
+exported procedure play_join_refused(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_join_refused(LA?, LB?, LC?, LD?, N?) :-
+    four([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes),
+          approval(join(bob, o1, alice, [alice]), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          own([B3], propose(organisation_acquaint(o1, B3?))), wait(holds(knows(o1))),
+          own([B4], propose(join(B4?, o1, alice)))],
+         [approval(found(o1, alice, chair), yes),
+          approval(organisation_acquaint(o1, bob), yes),
+          approval(join(bob, o1, alice, [alice]), yes)],
+         [],
+         LA, LB, LC, LD, N).
+
+exported procedure play_appoint_refused(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_appoint_refused(LA?, LB?, LC?, LD?, N?) :-
+    four([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes),
+          approval(befriend(bob, alice), yes),
+          approval(appoint(bob, o1, alice, [alice], chair), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          own([B5], propose(befriend(B5?, alice))), wait(holds(friend(alice))),
+          own([B3], propose(organisation_acquaint(o1, B3?))), wait(holds(knows(o1))),
+          own([B4], propose(appoint(B4?, o1, alice, chair)))],
+         [approval(found(o1, alice, chair), yes),
+          approval(organisation_acquaint(o1, bob), yes),
+          approval(appoint(bob, o1, alice, [alice], chair), yes)],
+         [],
+         LA, LB, LC, LD, N).
+
+%% alice, bob, o1 and o2, each with its dispatcher and scripted person, their
+%% networks joined; each agent given no environment atom, Found requiring none
+%% (Single-Person Company's Environment: the bylaws' entitlements and decisions).
+procedure four(ScriptSteps?, ScriptSteps?, ScriptSteps?, ScriptSteps?, Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(ScriptLog), Stream(Sent(Cargo))).
+four(SA, SB, SC, SD, LA?, LB?, LC?, LD?, N?) :-
+    platform # agent(alice, InA?, OutA, TA, [], AsA),
+    platform # dispatch(AsA?, ch(GA?, DA), MA),
+    to_person(MA?, TA?),
+    person(DA?, GA, ps(nosess, [], [], SA?), LA),
+    platform # agent(bob, InB?, OutB, TB, [], AsB),
+    platform # dispatch(AsB?, ch(GB?, DB), MB),
+    to_person(MB?, TB?),
+    person(DB?, GB, ps(nosess, [], [], SB?), LB),
+    platform # agent(o1, InC?, OutC, TC, [], AsC),
+    platform # dispatch(AsC?, ch(GC?, DC), MC),
+    to_person(MC?, TC?),
+    person(DC?, GC, ps(nosess, [], [], SC?), LC),
+    platform # agent(o2, InD?, OutD, TD, [], AsD),
+    platform # dispatch(AsD?, ch(GD?, DD), MD),
+    to_person(MD?, TD?),
+    person(DD?, GD, ps(nosess, [], [], SD?), LD),
+    merge(OutA?, OutB?, Net1),
+    merge(OutC?, OutD?, Net2),
+    merge(Net1?, Net2?, Net),
+    route4(Net?, alice, InA, bob, InB, o1, InC, o2, InD, N).

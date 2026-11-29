@@ -6477,6 +6477,91 @@ check "CVA organisation retired gov: ... o1 retired, with no officer" "C = \[.*v
 check "CVA organisation retired gov: alice requests found_by_an_organisation(o2, alice, o1, board), o2 unknown, and it stays pending" "A = \[.*view(alice, \[creator(o1), knows(o1), participant(o1), founder(o1), identity, person\], \[o1\], \[found_by_an_organisation(o2, alice, o1, board)\]" "$cva_org_retired"
 check "CVA organisation retired gov: o1's machine, its state lacking has_officer, votes no, unable, and it is refused" "sent(o1, alice, vote(attempt(alice, [0-9]*, [0-9]*, found_by_an_organisation(o2, alice, o1, board), none), no(unable(" "$cva_org_retired"
 
+# The plays of Single-Person Company (programs/go/Single-Person-Company.txt and .glp, GO's; single_person_company/self.glp beside the platform; GO #17, 2026-11-29, for Grassroots-Audit #61, Contracts Finding 4): Single-Person Company:1, "Join: Organisation:3, only if Bob is the first officer of Orga".  Found admits the first officer; Join of anyone else is refused at Orga, the officer consenting; Appoint of a person who is not a participant is refused at his own machine.
+cva_spc_load=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company: the platform and its plays load, compiled by the canonical compilation" "Loaded program: .*cva/single_person_company" "$cva_spc_load"
+check_not "CVA single-person company: no type errors" "Type checking failed" "$cva_spc_load"
+cva_spc_found=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_found_admit(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company found: alice founds o1, and it commits" "sent(alice, o1, outcome(attempt(alice, 4, 4, found(o1, alice, chair), none), commit(\[\])))" "$cva_spc_found"
+check "CVA single-person company found: ... o1 has alice as its first officer and its one participant" "C = \[.*view(o1, \[identity, organisation, has_officer(alice), knows(alice), friend(alice), first_officer(alice), has_role(alice, chair), has_participant(alice)\], \[alice\], \[\]" "$cva_spc_found"
+cva_spc_join=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_join_refused(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company join: bob, knowing alice and o1, requests join(bob, o1, alice), a Request to o1" "sent(bob, o1, request(rho(join(bob, o1, alice)), [0-9]*))" "$cva_spc_join"
+check "CVA single-person company join: o1, its state lacking first_officer(bob), aborts the attempt as unable, told to bob and to alice" "sent(o1, bob, outcome(attempt(o1, [0-9]*, [0-9]*, join(bob, o1, alice, \[alice\]), request(rho(join(bob, o1, alice)), [0-9]*)), abort(o1, unable(\[first_officer(bob)\], \[\], \[\])))), sent(o1, alice, outcome(attempt(o1, [0-9]*, [0-9]*, join(bob, o1, alice, \[alice\]), request(rho(join(bob, o1, alice)), [0-9]*)), abort(o1, unable(\[first_officer(bob)\], \[\], \[\]))))" "$cva_spc_join"
+check "CVA single-person company join: ... bob's screen shows the refusal" "refused(join(bob, o1, alice), o1, unable(\[first_officer(bob)\], \[\], \[\]))" "$cva_spc_join"
+check_not "CVA single-person company join: bob does not become a participant of o1" "B = \[.*participant(o1)\|has_participant(bob)" "$cva_spc_join"
+cva_spc_appoint=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_appoint_refused(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company appoint: bob, a friend of alice who knows o1 and is not its participant, requests appoint(bob, o1, alice, chair), refused at his machine as unable" "refused(appoint(bob, o1, alice, chair), bob, unable)" "$cva_spc_appoint"
+check_not "CVA single-person company appoint: bob does not become an officer of o1" "B = \[.*officer(o1)\|has_officer(bob)" "$cva_spc_appoint"
+
+# The plays of Liquid Cooperative (programs/go/Liquid-Cooperative.txt and .glp, GO's; liquid_cooperative/self.glp beside the platform; GO #17, 2026-11-29, for Grassroots-Audit #63, Contracts Finding 6): Join (Organisation:3+Constitution:1) requires the votes of more than half the participants, and Count join (Liquid Cooperative:2, Calculus #28, GLP 80e4c783f) counts a member who delegated as voting as their delegate did.  Three participants, alice voting on dave and carol delegating to alice: dave's Join commits on two votes; with no delegation it does not.
+cva_lc_load=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative: the platform and its plays load, compiled by the canonical compilation" "Loaded program: .*cva/liquid_cooperative" "$cva_lc_load"
+check_not "CVA liquid cooperative: no type errors" "Type checking failed" "$cva_lc_load"
+cva_lc_admit=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_admit(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative admit: bob joins o1 on alice's vote, one participant" "join(bob, o1, alice, \[alice\], 1, 2), request(rho(join(bob, o1, alice, 1, 2)), [0-9]*)), commit(\[\]))" "$cva_lc_admit"
+check "CVA liquid cooperative admit: carol joins o1 on alice's and bob's votes, two participants" "join(carol, o1, alice, \[alice\], 2, 4), request(rho(join(carol, o1, alice, 2, 4)), [0-9]*)), commit(\[\]))" "$cva_lc_admit"
+cva_lc_deleg=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_delegated_join(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative delegated: carol delegates to alice" "outcome(attempt(carol, [0-9]*, [0-9]*, delegate(carol, o1, alice), none), commit(\[\]))" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: o1 counts carol as voting on dave as alice did, by Count join" "outcome(attempt(o1, [0-9]*, [0-9]*, count_join(o1, carol, dave), none), commit(\[\]))" "$cva_lc_deleg"
+check_not "CVA liquid cooperative delegated: bob and carol cast no vote on dave" "vote_of_orga_for_join(o1, bob, dave)\|vote_of_orga_for_join(o1, carol, dave)" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: dave's Join commits on alice's vote and carol's counted one, three participants" "join(dave, o1, alice, \[alice\], 2, 4), request(rho(join(dave, o1, alice, 2, 4)), [0-9]*)), commit(\[\]))" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: ... o1 has dave as a participant" "view(o1, \[has_participant(dave), delegation(carol, alice)" "$cva_lc_deleg"
+cva_lc_undeleg=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_undelegated_join(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative undelegated: with no delegation o1 holds one vote on dave and refuses his Join as unable, the count of votes short" "refused(join(dave, o1, alice, 2, 4), o1, unable(\[\], \[\], \['ge(cardinality(" "$cva_lc_undeleg"
+check_not "CVA liquid cooperative undelegated: dave does not become a participant" "has_participant(dave)" "$cva_lc_undeleg"
+cva_lc_req=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_join_request(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative join request: bob's Request reaches o1, which refuses it as unable, lacking proposed_join_orga(bob)" "refused(join(bob, o1, alice, 1, 2), o1, unable(\[proposed_join_orga(bob)\], \[\], \[\]))" "$cva_lc_req"
+
 # An unguarded part proposed again only on the refuser's ready (vGLP 76db5e0, Definition "Proposing", Propose: "if [t]_j is unguarded, p is ready for [t]_j, and, where another participant q refused p's last attempt beta of [t]_j as unable, p has recorded ready(beta, q)"; Udi, 2026-11-15; GFF #6, 2026-11-15 21:54 UTC: GFF's Deliver, whose opener's state it does not change, was proposed again without end).  vGLP's contract feeds (programs/vglp/cva/contracts.glp) and its play (feeds/self.glp).
 cva_feeds=$("$REPL_RUN" <<HEREDOC
 $CVA/feeds/

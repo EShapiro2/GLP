@@ -1,0 +1,282 @@
+%% ---------------------------------------------------------------------------
+%% The plays of the canonical CVA platform of Liquid Cooperative, GO's
+%% contract (programs/go/Liquid-Cooperative.txt and .glp, which extends
+%% Cooperative DAO), platform.vglp, copied from
+%% cascade/Liquid-Cooperative/platform.vglp, which programs/vglp/cva/compile.sh
+%% prints from it: Join (Organisation:3+Constitution:1) and Delegate (Liquid
+%% Cooperative:1), for Grassroots-Audit #63, Contracts Finding 6 (GO #17,
+%% 2026-11-29).  Join of Bob requires at Orga the votes vote_join_orga of more
+%% than half its participants, product(Double, Votes, 2), has_participant(Orga,
+%% <Double); Liquid Cooperative:2 has Count acts that copy a delegate's vote to
+%% a member who delegated, for vote, vote_expel_orga, vote_officer_expel_orga
+%% and vote_amend_orga, and none for vote_join_orga.
+%%
+%% Each play runs five agents, the persons alice, bob, carol and dave and the
+%% organisation o1, their persons scripted and paced on their screens
+%% (../self.glp).  The classes, as the platform names them:
+%% found(Orga, Alice, Role); organisation_acquaint(Orga, Bob), guarded by both;
+%% acquaint(Alice, Bob), befriend(Alice, Bob) and introduce(Bob, Alice, Carol), Alice introducing Bob to Carol,
+%% the last guarded by Alice and Bob; proposal_of_orga_for_join(Orga, Proposer,
+%% Bob), guarded by Proposer, an officer with proposer(Orga) in its environment;
+%% vote_of_orga_for_join(Orga, Carol, Bob), guarded by Carol, a participant
+%% with voter_join_orga(Orga, Bob) in its environment; join(Bob, Orga, Decider,
+%% Codeciders, Votes, Double), guarded by Bob and the officers of Orga, required
+%% at Orga that it holds decided_join_orga(Bob), at least Votes votes on Bob,
+%% Double = 2 * Votes and fewer than Double participants; delegate(Bob, Orga,
+%% Carol), guarded by Bob.  The environment (Organisation:0, "the bylaws of z
+%% entitle x to propose motions; ... to vote on m; the votes decide m
+%% according to the bylaws of z"): alice proposer(o1) and voter_join_orga(o1,
+%% X) for bob, carol and dave; bob voter_join_orga for carol and dave; carol
+%% voter_join_orga for dave; o1 decided_join_orga of bob, carol and dave.
+%%
+%% The persons pace one another by what their screens show: each request that
+%% an earlier act must precede waits on a view, the earlier act's agent
+%% signalling by an acquaint, befriend or introduce the next agent sees.
+%%
+%% play_admit: alice founds o1; bob meets o1 and alice, alice proposes and
+%%   votes on bob, and bob requests join(bob, o1, alice, 1, 2), which commits
+%%   (one vote, one participant, 1 < 2); carol meets alice and o1, alice and
+%%   bob vote on carol, and carol requests join(carol, o1, alice, 2, 4), which
+%%   commits (two votes, two participants, 2 < 4).  o1 has three
+%%   participants.
+%% play_delegated_join: as play_admit, and then carol delegates to alice by
+%%   delegate(carol, o1, alice); dave meets alice and o1, alice proposes and
+%%   votes on dave, and dave requests join(dave, o1, alice, 2, 4).  o1 counts
+%%   carol as voting as alice did by Count join (Liquid Cooperative:2),
+%%   count_join(o1, carol, dave), and holds two votes on dave with three
+%%   participants (3 < 4): the Join commits.  bob does not vote on dave.
+%% play_undelegated_join: as play_delegated_join with no delegation: o1 holds
+%%   alice's vote alone, and the Join of dave does not commit.
+%% play_join_request: alice founds o1; o1 and bob come to know each other by
+%%   organisation_acquaint(o1, bob), and bob and alice by acquaint(bob,
+%%   alice); bob requests join(bob, o1, alice, 1, 2) with no vote cast, and
+%%   o1 refuses it, lacking proposed_join_orga(bob).
+%%
+%% The types of platform.vglp, written again for the declarations of the
+%% procedures imported from its compiled module.
+%% ---------------------------------------------------------------------------
+
+
+%% The scripted person's steps and log on this platform (../self.glp): the grants of its Drawn, an approval step naming a class, the atoms of its machine state, the approvals pending and the reasons of its views, and its tabs.
+ScriptSteps ::= Steps(Drawn, Class, Atom, Approved, Reason).
+ScriptLog   ::= Logged(Class, Drawn, Atom, Approved, Reason, Tab).
+
+imported procedure platform#agent(Peer?, Stream(Net)?, Stream(Net),
+    Stream(Output), List(Atom)?, Stream(Ask(Question))).
+imported procedure platform#dispatch(Stream(Ask(Question))?,
+    PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
+
+exported procedure play_admit(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(Sent(Cargo))).
+play_admit(LA?, LB?, LC?, LD?, LO?, N?) :-
+    five([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes),
+          own([A3], propose(proposal_of_orga_for_join(o1, A3?, bob))),
+          own([A4], propose(vote_of_orga_for_join(o1, A4?, bob))),
+          own([A5], propose(befriend(A5?, bob))), wait(holds(friend(bob))),
+          approval(join(bob, o1, alice, [alice], 1, 2), yes),
+          approval(acquaint(carol, alice), yes), wait(holds(knows(carol))),
+          own([A6], propose(proposal_of_orga_for_join(o1, A6?, carol))),
+          own([A7], propose(vote_of_orga_for_join(o1, A7?, carol))),
+          own([A8], propose(introduce(bob, A8?, carol))),
+          approval(join(carol, o1, alice, [alice], 2, 4), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
+          own([B3], propose(join(B3?, o1, alice, 1, 2))), wait(holds(participant(o1))),
+          approval(introduce(bob, alice, carol), yes), wait(holds(knows(carol))),
+          own([B4], propose(vote_of_orga_for_join(o1, B4?, carol))),
+          own([B5], propose(acquaint(B5?, carol)))],
+         [own([C1], propose(establish(C1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, carol), yes), wait(holds(knows(o1))),
+          own([C2], propose(acquaint(C2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(bob, carol), yes), wait(holds(knows(bob))),
+          own([C3], propose(join(C3?, o1, alice, 2, 4))), wait(holds(participant(o1)))],
+         [own([D1], propose(establish(D1?))), wait(holds(identity))],
+         [approval(found(o1, alice, chair), yes), wait(holds(organisation)),
+          own([O1], propose(organisation_acquaint(O1?, bob))), wait(holds(knows(bob))),
+          wait(holds(has_participant(bob))),
+          own([O2], propose(organisation_acquaint(O2?, carol))), wait(holds(knows(carol))),
+          wait(holds(has_participant(carol)))],
+         LA, LB, LC, LD, LO, N).
+
+exported procedure play_delegated_join(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(Sent(Cargo))).
+play_delegated_join(LA?, LB?, LC?, LD?, LO?, N?) :-
+    five([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes),
+          own([A3], propose(proposal_of_orga_for_join(o1, A3?, bob))),
+          own([A4], propose(vote_of_orga_for_join(o1, A4?, bob))),
+          own([A5], propose(befriend(A5?, bob))), wait(holds(friend(bob))),
+          approval(join(bob, o1, alice, [alice], 1, 2), yes),
+          approval(acquaint(carol, alice), yes), wait(holds(knows(carol))),
+          own([A6], propose(proposal_of_orga_for_join(o1, A6?, carol))),
+          own([A7], propose(vote_of_orga_for_join(o1, A7?, carol))),
+          own([A8], propose(introduce(bob, A8?, carol))),
+          approval(join(carol, o1, alice, [alice], 2, 4), yes),
+          approval(acquaint(dave, alice), yes), wait(holds(knows(dave))),
+          own([A9], propose(proposal_of_orga_for_join(o1, A9?, dave))),
+          own([A10], propose(vote_of_orga_for_join(o1, A10?, dave))),
+          own([A11], propose(introduce(carol, A11?, dave))),
+          approval(join(dave, o1, alice, [alice], 2, 4), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
+          own([B3], propose(join(B3?, o1, alice, 1, 2))), wait(holds(participant(o1))),
+          approval(introduce(bob, alice, carol), yes), wait(holds(knows(carol))),
+          own([B4], propose(vote_of_orga_for_join(o1, B4?, carol))),
+          own([B5], propose(acquaint(B5?, carol)))],
+         [own([C1], propose(establish(C1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, carol), yes), wait(holds(knows(o1))),
+          own([C2], propose(acquaint(C2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(bob, carol), yes), wait(holds(knows(bob))),
+          own([C3], propose(join(C3?, o1, alice, 2, 4))), wait(holds(participant(o1))),
+          own([C4], propose(delegate(C4?, o1, alice))), wait(holds(delegating(o1))),
+          approval(introduce(carol, alice, dave), yes), wait(holds(knows(dave))),
+          own([C5], propose(acquaint(C5?, dave)))],
+         [own([D1], propose(establish(D1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, dave), yes), wait(holds(knows(o1))),
+          own([D2], propose(acquaint(D2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(carol, dave), yes), wait(holds(knows(carol))),
+          own([D3], propose(join(D3?, o1, alice, 2, 4))), wait(holds(participant(o1)))],
+         [approval(found(o1, alice, chair), yes), wait(holds(organisation)),
+          own([O1], propose(organisation_acquaint(O1?, bob))), wait(holds(knows(bob))),
+          wait(holds(has_participant(bob))),
+          own([O2], propose(organisation_acquaint(O2?, carol))), wait(holds(knows(carol))),
+          wait(holds(has_participant(carol))),
+          own([O3], propose(organisation_acquaint(O3?, dave))), wait(holds(knows(dave)))],
+         LA, LB, LC, LD, LO, N).
+
+exported procedure play_undelegated_join(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(Sent(Cargo))).
+play_undelegated_join(LA?, LB?, LC?, LD?, LO?, N?) :-
+    five([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes),
+          own([A3], propose(proposal_of_orga_for_join(o1, A3?, bob))),
+          own([A4], propose(vote_of_orga_for_join(o1, A4?, bob))),
+          own([A5], propose(befriend(A5?, bob))), wait(holds(friend(bob))),
+          approval(join(bob, o1, alice, [alice], 1, 2), yes),
+          approval(acquaint(carol, alice), yes), wait(holds(knows(carol))),
+          own([A6], propose(proposal_of_orga_for_join(o1, A6?, carol))),
+          own([A7], propose(vote_of_orga_for_join(o1, A7?, carol))),
+          own([A8], propose(introduce(bob, A8?, carol))),
+          approval(join(carol, o1, alice, [alice], 2, 4), yes),
+          approval(acquaint(dave, alice), yes), wait(holds(knows(dave))),
+          own([A9], propose(proposal_of_orga_for_join(o1, A9?, dave))),
+          own([A10], propose(vote_of_orga_for_join(o1, A10?, dave))),
+          own([A11], propose(introduce(carol, A11?, dave))),
+          approval(join(dave, o1, alice, [alice], 2, 4), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
+          own([B3], propose(join(B3?, o1, alice, 1, 2))), wait(holds(participant(o1))),
+          approval(introduce(bob, alice, carol), yes), wait(holds(knows(carol))),
+          own([B4], propose(vote_of_orga_for_join(o1, B4?, carol))),
+          own([B5], propose(acquaint(B5?, carol)))],
+         [own([C1], propose(establish(C1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, carol), yes), wait(holds(knows(o1))),
+          own([C2], propose(acquaint(C2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(bob, carol), yes), wait(holds(knows(bob))),
+          own([C3], propose(join(C3?, o1, alice, 2, 4))), wait(holds(participant(o1))),
+          approval(introduce(carol, alice, dave), yes), wait(holds(knows(dave))),
+          own([C5], propose(acquaint(C5?, dave)))],
+         [own([D1], propose(establish(D1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, dave), yes), wait(holds(knows(o1))),
+          own([D2], propose(acquaint(D2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(carol, dave), yes), wait(holds(knows(carol))),
+          own([D3], propose(join(D3?, o1, alice, 2, 4))), wait(holds(participant(o1)))],
+         [approval(found(o1, alice, chair), yes), wait(holds(organisation)),
+          own([O1], propose(organisation_acquaint(O1?, bob))), wait(holds(knows(bob))),
+          wait(holds(has_participant(bob))),
+          own([O2], propose(organisation_acquaint(O2?, carol))), wait(holds(knows(carol))),
+          wait(holds(has_participant(carol))),
+          own([O3], propose(organisation_acquaint(O3?, dave))), wait(holds(knows(dave)))],
+         LA, LB, LC, LD, LO, N).
+
+exported procedure play_join_request(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(Sent(Cargo))).
+play_join_request(LA?, LB?, LC?, LD?, LO?, N?) :-
+    five([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          own([B3], propose(join(B3?, o1, alice, 1, 2)))],
+         [], [],
+         [approval(found(o1, alice, chair), yes), wait(holds(organisation)),
+          own([O1], propose(organisation_acquaint(O1?, bob))), wait(holds(knows(bob)))],
+         LA, LB, LC, LD, LO, N).
+
+%% alice, bob, carol, dave and o1, each with its dispatcher and scripted
+%% person, their networks joined; each given the environment atoms the bylaws
+%% grant it (Organisation:0, Environment): alice the entitlements to propose
+%% motions of o1 and to vote on the Join of bob, carol and dave; bob to vote
+%% on the Join of carol and dave; carol on the Join of dave; o1 the decisions
+%% of the Join of bob, carol and dave.
+procedure five(ScriptSteps?, ScriptSteps?, ScriptSteps?, ScriptSteps?, ScriptSteps?,
+    Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+five(SA, SB, SC, SD, SO, LA?, LB?, LC?, LD?, LO?, N?) :-
+    platform # agent(alice, InA?, OutA, TA,
+        [proposer(o1), voter_join_orga(o1, bob), voter_join_orga(o1, carol), voter_join_orga(o1, dave)], AsA),
+    platform # dispatch(AsA?, ch(GA?, DA), MA),
+    to_person(MA?, TA?),
+    person(DA?, GA, ps(nosess, [], [], SA?), LA),
+    platform # agent(bob, InB?, OutB, TB,
+        [voter_join_orga(o1, carol), voter_join_orga(o1, dave)], AsB),
+    platform # dispatch(AsB?, ch(GB?, DB), MB),
+    to_person(MB?, TB?),
+    person(DB?, GB, ps(nosess, [], [], SB?), LB),
+    platform # agent(carol, InC?, OutC, TC, [voter_join_orga(o1, dave)], AsC),
+    platform # dispatch(AsC?, ch(GC?, DC), MC),
+    to_person(MC?, TC?),
+    person(DC?, GC, ps(nosess, [], [], SC?), LC),
+    platform # agent(dave, InD?, OutD, TD, [], AsD),
+    platform # dispatch(AsD?, ch(GD?, DD), MD),
+    to_person(MD?, TD?),
+    person(DD?, GD, ps(nosess, [], [], SD?), LD),
+    platform # agent(o1, InO?, OutO, TO,
+        [decided_join_orga(bob), decided_join_orga(carol), decided_join_orga(dave)], AsO),
+    platform # dispatch(AsO?, ch(GO?, DO), MO),
+    to_person(MO?, TO?),
+    person(DO?, GO, ps(nosess, [], [], SO?), LO),
+    merge(OutA?, OutB?, Net1),
+    merge(OutC?, OutD?, Net2),
+    merge(Net1?, Net2?, Net3),
+    merge(Net3?, OutO?, Net),
+    route5(Net?, alice, InA, bob, InB, carol, InC, dave, InD, o1, InO, N).
+
+%% The network between five agents A, B, C, D and E: each message to its
+%% recipient, each cargo logged (../self.glp, route4/10, note/4).
+procedure(X, R) route5(Stream(Msg(X, R))?, Peer?, Stream(Msg(X, R)), Peer?, Stream(Msg(X, R)),
+    Peer?, Stream(Msg(X, R)), Peer?, Stream(Msg(X, R)), Peer?, Stream(Msg(X, R)), Stream(Sent(X))).
+route5([msg(To, M)|Ms], A, [msg(To?, M?)|OA?], B, OB?, C, OC?, D, OD?, E, OE?, Log?) :-
+    ground(To?), ground(M?), ground(A?), ground(B?), ground(C?), ground(D?), ground(E?), To? =?= A? |
+    note(M?, To?, Log, Log1?),
+    route5(Ms?, A?, OA, B?, OB, C?, OC, D?, OD, E?, OE, Log1).
+route5([msg(To, M)|Ms], A, OA?, B, [msg(To?, M?)|OB?], C, OC?, D, OD?, E, OE?, Log?) :-
+    ground(To?), ground(M?), ground(A?), ground(B?), ground(C?), ground(D?), ground(E?), To? =?= B? |
+    note(M?, To?, Log, Log1?),
+    route5(Ms?, A?, OA, B?, OB, C?, OC, D?, OD, E?, OE, Log1).
+route5([msg(To, M)|Ms], A, OA?, B, OB?, C, [msg(To?, M?)|OC?], D, OD?, E, OE?, Log?) :-
+    ground(To?), ground(M?), ground(A?), ground(B?), ground(C?), ground(D?), ground(E?), To? =?= C? |
+    note(M?, To?, Log, Log1?),
+    route5(Ms?, A?, OA, B?, OB, C?, OC, D?, OD, E?, OE, Log1).
+route5([msg(To, M)|Ms], A, OA?, B, OB?, C, OC?, D, [msg(To?, M?)|OD?], E, OE?, Log?) :-
+    ground(To?), ground(M?), ground(A?), ground(B?), ground(C?), ground(D?), ground(E?), To? =?= D? |
+    note(M?, To?, Log, Log1?),
+    route5(Ms?, A?, OA, B?, OB, C?, OC, D?, OD, E?, OE, Log1).
+route5([msg(To, M)|Ms], A, OA?, B, OB?, C, OC?, D, OD?, E, [msg(To?, M?)|OE?], Log?) :-
+    ground(To?), ground(M?), ground(A?), ground(B?), ground(C?), ground(D?), ground(E?), To? =?= E? |
+    note(M?, To?, Log, Log1?),
+    route5(Ms?, A?, OA, B?, OB, C?, OC, D?, OD, E?, OE, Log1).
+route5([msg(_, _)|Ms], A, OA?, B, OB?, C, OC?, D, OD?, E, OE?, Log?) :- otherwise |
+    route5(Ms?, A?, OA, B?, OB, C?, OC, D?, OD, E?, OE, Log).
+route5([], _, [], _, [], _, [], _, [], _, [], []).
