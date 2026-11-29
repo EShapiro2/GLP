@@ -47,18 +47,26 @@ TEST = os.environ.get('SITE_TEST') == '1'                             # the test
 # villagers ... I want to see a complete website in the morning /children"),
 # is built the same way from EShapiro2/Children, CHILDREN_DIR naming its
 # contracts/.  SUB is the site's name, VILLAGERS the contracts/ it is built from.
+# Each site is a sphere, and is named by its sphere's name, SPHERE: the heading
+# above its contracts, its pages' titles and its link preview (Udi, 2026-11-29
+# 09:42 UTC: "i want the title of the spheres on the webpage that is now:
+# Grassroots Contracts to be Grassroots Sphere Villagers Sphere Childhood
+# Sphere etc in the future").  The main site's is MAIN_SPHERE; a site below it
+# names its own in 'sphere', and one that names none is '<SUB> Sphere'.
+MAIN_SPHERE = 'Grassroots Sphere'
 SUBSITES = {
-    'Villagers': {'env': 'VILLAGERS_DIR', 'path': 'villagers', 'south': 'Villagers',
+    'Villagers': {'env': 'VILLAGERS_DIR', 'path': 'villagers', 'south': 'Villagers', 'sphere': 'Villagers Sphere',
                   'line': 'A grassroots contract for village digital life: the Villagers contract and every contract it extends.',
                   'alt': 'The Villagers contract and the contracts it extends on a sphere, Villagers at the south pole'},
     # Named the Childhood Sphere, at /childhood (Udi, 2026-11-29 09:03 UTC: "i would like the website name be Childhood
     # Sphere and address changed to /childhood"); /children redirects there (deploy/subsite.sh).
-    'Children': {'env': 'CHILDREN_DIR', 'path': 'childhood', 'south': '', 'siteName': 'Childhood Sphere',
+    'Children': {'env': 'CHILDREN_DIR', 'path': 'childhood', 'south': '', 'sphere': 'Childhood Sphere',
                  'line': 'Grassroots contracts for children, Child Rights by Design: the Children contracts and every contract they extend.',
                  'alt': 'The Children contracts and the contracts they extend on a sphere, {SOUTH} at the south pole'},
 }
 SUB = next((k for k, v in SUBSITES.items() if os.environ.get(v['env'])), '')
 VILLAGERS = os.environ.get(SUBSITES[SUB]['env']) if SUB else ''
+SPHERE = (SUBSITES[SUB].get('sphere') or f'{SUB} Sphere') if SUB else MAIN_SPHERE
 if VILLAGERS:
     TEST = True
 WORLDS, WWW = os.path.join(GLP, 'programs', 'vglp', 'cva', 'web_worlds'), os.path.join(BUILD, 'www')
@@ -779,29 +787,40 @@ for f in os.listdir(WWW):
         if VILLAGERS and f == f"og-{SUBSITES[SUB]['path']}.jpg":
             shutil.copy(os.path.join(WWW, f), os.path.join(WWW, 'og.jpg'))
         os.remove(os.path.join(WWW, f))
+# The heading above the contracts is the sphere's name, SPHERE.
+t = read(os.path.join(WWW, 'index.html'))
+if '<h2 id="sphere">Grassroots Sphere</h2>' not in t:
+    raise SystemExit('index.html has no <h2 id="sphere">Grassroots Sphere</h2>')
+with open(os.path.join(WWW, 'index.html'), 'w', encoding='utf-8') as f:
+    f.write(t.replace('<h2 id="sphere">Grassroots Sphere</h2>', f'<h2 id="sphere">{SPHERE}</h2>'))
 if VILLAGERS:
     LINE, PATH = SUBSITES[SUB]['line'], SUBSITES[SUB]['path']
-    TITLE = (cite_of(SUB, served, paper_state) or {}).get('title') or SUB
     t = read(os.path.join(WWW, 'index.html'))
     for old, new in [('<meta name="description" content="Social contracts that run: apps owned and run by the people who use them, on their own phones.">', f'<meta name="description" content="{LINE}">'),
-                     ('<meta property="og:title" content="The Grassroots Sphere">', f'<meta property="og:title" content="{TITLE}">'),
+                     ('<meta property="og:title" content="The Grassroots Sphere">', f'<meta property="og:title" content="{SPHERE}">'),
                      ('<meta property="og:description" content="Social contracts that run: apps owned and run by the people who use them, on their own phones.">', f'<meta property="og:description" content="{LINE}">'),
                      ('<meta property="og:url" content="https://peoplesweb.org/">', f'<meta property="og:url" content="https://peoplesweb.org/{PATH}/">'),
                      ('<meta property="og:image" content="https://peoplesweb.org/og.jpg">', f'<meta property="og:image" content="https://peoplesweb.org/{PATH}/og.jpg">'),
                      ('<meta property="og:image:alt" content="The grassroots contracts on a sphere, beside the name of the Grassroots Sphere">', '<meta property="og:image:alt" content="' + SUBSITES[SUB]['alt'].replace('{SOUTH}', SOUTH) + '">'),
-                     ('<title>The Grassroots Sphere</title>', f'<title>{SUB} · The Grassroots Sphere</title>')]:
+                     ('<title>The Grassroots Sphere</title>', f'<title>{SPHERE}</title>')]:
         if old not in t:
             raise SystemExit(SUB.lower() + ': index.html has no ' + old)
         t = t.replace(old, new)
     with open(os.path.join(WWW, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(t)
-    # A site named on its own, the Childhood Sphere, is so named in each page's title and site name.
-    NAME = SUBSITES[SUB].get('siteName')
+    # The site's sphere names the bar (web/nav.js, OWN).
+    t = read(os.path.join(WWW, 'nav.js'))
+    if "const OWN = ''," not in t:
+        raise SystemExit("nav.js has no const OWN = '',")
+    with open(os.path.join(WWW, 'nav.js'), 'w', encoding='utf-8') as f:
+        f.write(t.replace("const OWN = '',", 'const OWN = ' + json.dumps(SPHERE) + ','))
+    # The site's sphere names each page's title and its site name.
+    NAME = SPHERE
     if NAME:
         for f in os.listdir(WWW):
             if f.endswith('.html'):
                 t = read(os.path.join(WWW, f))
-                t = re.sub(r'<title>([^<]* · )?The Grassroots Sphere</title>', lambda m: '<title>' + (m.group(1) or '').replace(f'{SUB} · ', '') + NAME + '</title>', t)
+                t = re.sub(r'<title>([^<]* · )?The Grassroots Sphere</title>', lambda m: '<title>' + (m.group(1) or '') + NAME + '</title>', t)
                 t = t.replace('<meta property="og:site_name" content="The Grassroots Sphere">', f'<meta property="og:site_name" content="{NAME}">')
                 t = re.sub(r'(<meta property="og:title" content="[^"]*?)The Grassroots Sphere"', lambda m: m.group(1) + NAME + '"', t)
                 with open(os.path.join(WWW, f), 'w', encoding='utf-8') as g:

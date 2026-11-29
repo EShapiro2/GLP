@@ -13,10 +13,9 @@
   const TABS = [['home', 'Home', './'], ['contracts', 'Contracts', './#contracts'], ['papers', 'Papers', './#papers'],
                 ['projects', 'Projects', './#projects'], ['how', 'How it works', 'how.html'], ['feedback', 'Feedback', 'feedback.html']];
   const TEST = /\/next\//.test(location.pathname);
-  // The Villagers site, under /villagers (tools/build.py, VILLAGERS_DIR), which the bar names.
-  // The Children site, under /children, is built the same way (CHILDREN_DIR).
-  // The Children site is the Childhood Sphere, at /childhood (Udi, 2026-11-29), named on its own in the bar.
-  const SUBM = location.pathname.match(/\/(villagers|children|childhood)\//), OWN = SUBM && SUBM[1] === 'childhood' ? 'Childhood Sphere' : '', VILL = SUBM && !OWN ? SUBM[1][0].toUpperCase() + SUBM[1].slice(1) : '';
+  // A site below the root, the Villagers Sphere at /villagers or the Childhood Sphere at /childhood, is named in the bar
+  // by its sphere's name, which tools/build.py writes into OWN from its SUBSITES (Udi, 2026-11-29).
+  const OWN = '', VILL = '';
   document.head.insertAdjacentHTML('beforeend', `<style>
 #bar{position:sticky;top:0;z-index:10;background:rgba(245,245,247,.82);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid rgba(0,0,0,.06);font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .bar-in{max-width:1120px;margin:0 auto;padding:8px 24px;display:flex;align-items:center;gap:6px 18px}
