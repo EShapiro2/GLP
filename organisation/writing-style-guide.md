@@ -656,3 +656,8 @@ Wrong: which requires x and y are friends
 Right: which requires that x and y are friends
 Why: "requires" with a clause needs "that".
 Source: Udi, 2026-11-28 16:04 UTC, to Calculus #13: "can you speak English?".
+
+Wrong: Join: Alice and Bob may jointly Bob is a member of the group Grupo of Alice and Alice has Bob as a member of the group Grupo, provided Alice is the leader of Grupo, Alice counts Bob as a friend, Bob counts Alice as a friend and not Bob is a member of the group Grupo of anyone.
+Right: Join: Alice may add Bob to Grupo, with the consent of Bob, provided Alice is the leader of Grupo, Alice and Bob are friends, and Bob is not a member of Grupo.
+Why: "expansion is terrible english"; a schema shown to a reader keeps its defined phrases and its act phrases.
+Source: Udi, 2026-11-29 15:29 and 15:30 UTC, to vGLP #33: "New English is fine, record it and make sure it is used and not the previous bad English."
