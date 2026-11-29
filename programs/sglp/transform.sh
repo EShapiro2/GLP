@@ -80,7 +80,9 @@
 # those in <dir>.
 # The parts are written to <dir> and not beside the source, since a .glp in an
 # owner's directory is a module of the owner's program.
-# An item uses(Name) of such an S is replaced, before the session, by the items
+# An item uses(Name) of such an S, at the list's top level (a term uses(Name)
+# inside an item, or inside a quoted atom, is no item), is replaced, before
+# the session, by the items
 # of the library programs/sglp/<Name>/library.glp, which holds the declaration
 # exported procedure library(SglpTerms) and the unit clause library(L), L a
 # non-empty list of items in the term form; a library may itself use another,
@@ -131,30 +133,61 @@ source_of() {
     fi
     printf '%s' "$f"
 }
-# uses_of <S>: S, each item uses(Name) replaced by the items of the library
-# $HERE/<Name>/library.glp, the first such item each time round, until none is
-# left; exit 2, the fault named, for a library missing, not the declaration and
-# a non-empty clause library(L), or uses nested more than 16 deep.
+# first_use <S>: "<Name> <start> <length>" for the first item of the list S,
+# at its top level, that is uses(Name), its place in S by characters; nothing
+# if there is none, or S is not a list.  An item is what lies between the
+# list's commas at depth 0, quoted atoms and strings taken whole, so a term
+# uses(Name) inside an item, or inside a quoted atom, is no item.
+first_use() {
+    S="$1" perl -e '
+        my $s = $ENV{S};
+        my $q = qr/\x27(?:[^\x27\\]|\\.)*\x27|"(?:[^"\\]|\\.)*"/;
+        $s =~ /^(\s*\[)/ or exit 0;
+        pos($s) = length $1;
+        my ($d, $b) = (0, pos($s));
+        my $item = sub {
+            my ($from, $to) = @_;
+            my $t = substr($s, $from, $to - $from);
+            my ($l) = $t =~ /^(\s*)/; $t =~ s/^\s+//; $t =~ s/\s+$//;
+            if ($t =~ /^uses\(([a-z][a-z0-9_]*)\)$/) { print "$1 ", $from + length $l, " ", length $t; exit 0 }
+        };
+        while ($s =~ /\G($q|[^,()\[\]{}\x27"]+|[(\[{]|[)\]}]|,|.)/gcs) {
+            my $t = $1;
+            if ($t =~ /^[(\[{]$/) { $d++ }
+            elsif ($t =~ /^[)\]}]$/) {
+                if ($d == 0) { $item->($b, pos($s) - 1); exit 0 }
+                $d--;
+            }
+            elsif ($t eq "," && $d == 0) { $item->($b, pos($s) - 1); $b = pos($s) }
+        }'
+}
+# uses_of <S>: S, each item uses(Name) of the list S, at its top level,
+# replaced by the items of the library $HERE/<Name>/library.glp, the first
+# such item each time round, until none is left; exit 2, the fault named, for
+# a library missing, not the declaration and a non-empty clause library(L), or
+# uses nested more than 16 deep.  A library's items take the item's place in
+# S, so an item uses(Name) of the library is an item of S's top level too.
 uses_of() {
-    local s="$1" name lib items n=0
-    while [[ "$s" =~ uses\(([a-z][a-z0-9_]*)\) ]]; do
+    local s="$1" name lib items at n=0
+    while at=$(first_use "$s") && [ -n "$at" ]; do
         n=$((n + 1))
         if [ "$n" -gt 16 ]; then
             echo "transform.sh: uses(...) nested more than 16 deep" >&2
             return 2
         fi
-        name="${BASH_REMATCH[1]}"
+        name="${at%% *}"
         lib="$HERE/$name/library.glp"
         if [ ! -f "$lib" ]; then
             echo "transform.sh: uses($name): no library $lib" >&2
             return 2
         fi
         items=$(term_of "$lib" library 1)
-        s=$(S="$s" USE="uses($name)" ITEMS="$items" perl -e '
-            my ($s, $u, $it) = @ENV{qw(S USE ITEMS)};
+        s=$(S="$s" AT="${at#* }" ITEMS="$items" perl -e '
+            my ($s, $at, $it) = @ENV{qw(S AT ITEMS)};
+            my ($from, $len) = split / /, $at;
             $it =~ s/^\s*\[\s*//; $it =~ s/\s*\]\s*$// or exit 3;
             exit 3 if $it eq "";
-            substr($s, index($s, $u), length $u) = $it;
+            substr($s, $from, $len) = $it;
             print $s;') || {
             echo "transform.sh: $lib is not the declaration and a non-empty clause library(L)" >&2
             return 2

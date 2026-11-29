@@ -19,8 +19,10 @@
 # whose size is written as a number gets the size given.  graph_ws, graph_ba
 # and graph_expander get N, or R * C; graph_grid and graph_kleinberg get R and
 # C, or, for N, R = C = the square root of N, and an N that is no square is
-# refused.  The source itself is not changed: the run is of a copy.  A census
-# that calls no family with a size written as a number is refused.
+# refused.  The source itself is not changed: the run is of a copy, written
+# beside the log as <log>.source.glp and kept, so that the run can be made
+# again from what it leaves.  A census that calls no family with a size
+# written as a number is refused, and no copy is written.
 #
 # It transforms the source against the platform's interface
 # (programs/sglp/transform.sh --interface), runs it (programs/sglp/cva/run.sh,
@@ -63,8 +65,11 @@ if [ -n "$N" ]; then
     # The copy: the source, its comments dropped and its whitespace one space,
     # quoted atoms and strings kept as written (transform.sh's term_of), each
     # clause of the census the run declaration names with its family's size
-    # set.  Prints the census and its size; exit 2, the fault named, otherwise.
-    SRC="$OUT/source.glp"
+    # set, written beside the log as <log>.source.glp, a copy of an earlier
+    # run removed first.  Prints the census and its size; exit 2, the fault
+    # named, otherwise.
+    SRC="$5.source.glp"
+    rm -f "$SRC"
     SIZE_N="$N" SIZE_R="$R" SIZE_C="$C" SOURCE="$2" COPY="$SRC" perl -0777 -ne '
         my ($n, $r, $c, $f) = @ENV{qw(SIZE_N SIZE_R SIZE_C SOURCE)};
         my $q = qr/\x27(?:[^\x27\\]|\\.)*\x27|"(?:[^"\\]|\\.)*"/;

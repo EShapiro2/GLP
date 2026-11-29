@@ -6,7 +6,8 @@
 #
 # 1. the include: build_sglp.glp, which names the library by uses(graphs),
 #    transforms; a source naming a library there is not is refused, the
-#    library named;
+#    library named; a term uses(nosuch) that is no item of the source's list,
+#    inside a quoted atom, is not replaced and the source transforms;
 # 2. the grid, 4 x 4: its 24 friendships are the grid's, each shown by both
 #    sides, and each step is proposed once;
 # 3. Kleinberg's grid, 4 x 4, a long-range contact each, X = 2: every friendship
@@ -23,7 +24,8 @@
 #    friendships; the grid at 3x5, the 3 x 5 grid's 22 friendships, and at 9
 #    the 3 x 3 grid's 12; refused, before any run, are a grid at 10, which is
 #    no square, an <agents> that is neither N nor RxC, and a census whose
-#    family's size is not written as a number;
+#    family's size is not written as a number; the copy run is kept beside
+#    the log, <log>.source.glp, with the size given, and none for a refusal;
 # and in every run a step is proposed again only after a refusal of it.
 #
 # Prints one line per check and "=== P passed, F failed ==="; exits non-zero
@@ -46,17 +48,21 @@ for c in grid kleinberg ws ba expander; do
     sed "s/run(build_ws,/run(build_$c,/" "$HERE/build_sglp.glp" > "$WORK/build_$c.glp"
 done
 sed 's/uses(graphs)/uses(nosuch)/' "$HERE/build_sglp.glp" > "$WORK/nosuch.glp"
+sed "s/ agent,/ 'uses(nosuch)',/g" "$HERE/build_sglp.glp" > "$WORK/quoted.glp"
 sed 's/graph_expander(16, 3,/graph_expander(16, 2,/' "$WORK/build_expander.glp" > "$WORK/build_d2.glp"
 sed "s/graph_ws(16,/graph_ws(var('N?'),/" "$HERE/build_sglp.glp" > "$WORK/build_var.glp"
 
 # 1. The include.
-mkdir -p "$WORK/out_ws" "$WORK/out_no"
+mkdir -p "$WORK/out_ws" "$WORK/out_no" "$WORK/out_qu"
 bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/build_ws.glp" --out "$WORK/out_ws" > "$WORK/tr_ws.txt" 2>&1 &&
     [ -s "$WORK/out_ws/profiles.glp" ] && grep -q '^graph_ws(' "$WORK/out_ws/profiles.glp"
 check "a source naming the library by uses(graphs) transforms, the library's procedures among the profiles" $?
 bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/nosuch.glp" --out "$WORK/out_no" > "$WORK/tr_no.txt" 2>&1
 [ $? -eq 2 ] && grep -q 'uses(nosuch): no library .*programs/sglp/nosuch/library.glp' "$WORK/tr_no.txt"
 check "a source naming a library there is not, uses(nosuch), is refused, the library named" $?
+bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/quoted.glp" --out "$WORK/out_qu" > "$WORK/tr_qu.txt" 2>&1 &&
+    grep -q '^graph_ws(' "$WORK/out_qu/profiles.glp" && grep -q "'uses(nosuch)'" "$WORK/out_qu/population.glp"
+check "a term uses(nosuch) inside a quoted atom, no item of the source's list, is left as it is, and the source transforms" $?
 
 # The runs, side by side.
 run() {  # run <census> <seed> <name> [<agents>]
@@ -114,6 +120,10 @@ ok ws24 && grep -q '^agents 24$' "$WORK/ws24.out" && [ "$(count ws24)" = 48 ] &&
     ok g3x5 && grep -q '^agents 15$' "$WORK/g3x5.out" && edges g3x5 | cmp -s - "$WORK/g3x5.want" &&
     ok g9 && grep -q '^agents 9$' "$WORK/g9.out" && [ "$(count g9)" = 12 ]
 check "the number of agents: Watts-Strogatz at 24, 48 friendships; the grid at 3x5, the 3 x 5 grid's 22; at 9, the 3 x 3 grid's 12" $?
+grep -q 'run(build_ws,' "$WORK/ws24.log.source.glp" && grep -q 'graph_ws(24,' "$WORK/ws24.log.source.glp" &&
+    grep -q 'graph_grid(3, 5,' "$WORK/g3x5.log.source.glp" && grep -q 'graph_grid(3, 3,' "$WORK/g9.log.source.glp" &&
+    [ ! -f "$WORK/ws1.log.source.glp" ] && [ ! -f "$WORK/g10.log.source.glp" ] && [ ! -f "$WORK/var.log.source.glp" ]
+check "the copy run at a number of agents is kept beside the log, <log>.source.glp, its size given; none without <agents> or for a refusal" $?
 [ "$(cat "$WORK/g10.st")" = 2 ] && grep -q 'no square: give RxC' "$WORK/g10.out" &&
     [ "$(cat "$WORK/bad.st")" = 2 ] && grep -q '<agents> is a number of agents N or rows and columns RxC' "$WORK/bad.out" &&
     [ "$(cat "$WORK/var.st")" = 2 ] && grep -q 'calls no family with its size written as a number' "$WORK/var.out" &&

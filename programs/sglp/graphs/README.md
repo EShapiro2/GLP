@@ -4,7 +4,7 @@ Social graphs for any sGLP run over a canonical CVA platform extending Friendshi
 
 A run's census draws a graph of a chosen family from its seed, and its persons then build the graph by the platform's own acts, so the platform reaches it by its contract's rules and the log shows each step.  Another seed gives another graph of the family.  The families are five: the grid, which is fixed, and four drawn: Kleinberg's grid, Watts–Strogatz, Barabási–Albert and the expander, in which each person chooses its friends at random from everyone.
 
-Everything is an sGLP program in the term form (`programs/sglp/README.md`, "The term form"), shared by an include of the transformation: a source's item `uses(graphs)` is replaced by the items of `library.glp` (`transform.sh`, `--interface`).  It uses what sGLP's paper defines (Section 3, Definitions "Person Process", "Screen, Seen" and "Simulation Program", and the census; Section 4, "The transformation" and "The run"), and adds to sGLP only that include.
+Everything is an sGLP program in the term form (`programs/sglp/README.md`, "The term form"), shared by an include of the transformation: a source's item `uses(graphs)`, an item of its list at the top level, is replaced by the items of `library.glp` (a term `uses(...)` inside an item, or inside a quoted atom, is left as it is) (`transform.sh`, `--interface`).  It uses what sGLP's paper defines (Section 3, Definitions "Person Process", "Screen, Seen" and "Simulation Program", and the census; Section 4, "The transformation" and "The run"), and adds to sGLP only that include.
 
 ## A run
 
@@ -32,7 +32,7 @@ A census's one input is the seed (sGLP's paper, Section 3, Definition "Person, C
 bash programs/sglp/graphs/run.sh Friendship programs/sglp/graphs/build_sglp.glp '3 days' 1 ws.log 100
 ```
 
-`<agents>` is N or `RxC`, R rows and C columns.  In each clause of the census the run declaration names, a call of a family whose size is written as a number gets the size given: `graph_ws`, `graph_ba` and `graph_expander` get N, or R × C; `graph_grid` and `graph_kleinberg` get R and C, or for N the square root of N on each side, and an N that is no square is refused.  The run is of a copy; the source is not changed.  `run.sh` prints the census and its size, `census build_ws: 100 agents`, and refuses, before any run, a census that calls no family with its size written as a number.  The family's other parameters (K, B, M, D, Q, X) stay as the source writes them.
+`<agents>` is N or `RxC`, R rows and C columns.  In each clause of the census the run declaration names, a call of a family whose size is written as a number gets the size given: `graph_ws`, `graph_ba` and `graph_expander` get N, or R × C; `graph_grid` and `graph_kleinberg` get R and C, or for N the square root of N on each side, and an N that is no square is refused.  The run is of a copy, written beside the log as `<log>.source.glp` and kept, so the run can be made again from it; the source is not changed.  `run.sh` prints the census and its size, `census build_ws: 100 agents`, and refuses, before any run, a census that calls no family with its size written as a number.  The family's other parameters (K, B, M, D, Q, X) stay as the source writes them.
 
 ## The families
 
