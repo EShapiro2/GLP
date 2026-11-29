@@ -4,4 +4,7 @@ Nonprofit:0 - | A *nonprofit* is a corporation that pays none of its coins, note
 Nonprofit:0 - | Alice and Bob are parties, Orga a nonprofit.
 Nonprofit:1 ■ | Nondistribution.
 Nonprofit:1 ■ Pay: Notes:3 Pay <- ~officer(Bob,Alice).
-Nonprofit:1 ■ Pay issuer: Notes:3 Pay issuer <- ~officer(Bob,Alice).
+Nonprofit:1 ■ Pay issuer: Coins:1 Pay issuer <- ~officer(Bob,Alice).
+Nonprofit:1 ■ Pay accepted coins: Denominated Currencies:4 Pay accepted coins <- ~officer(Bob,Alice).
+Nonprofit:1 ■ Pay own accepted coins: Denominated Currencies:4 Pay own accepted coins <- ~officer(Bob,Alice).
+Nonprofit:1 ■ Pay accepted coins to the issuer: Denominated Currencies:4 Pay accepted coins to the issuer <- ~officer(Bob,Alice).
