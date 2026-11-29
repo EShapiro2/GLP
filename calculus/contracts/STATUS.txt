@@ -1,6 +1,6 @@
 AI-Agents  certified; VMAT 23 displays; platform.vglp 7920 lines; platform.glp 5351 lines
 Ads        certified; VMAT 158 displays; platform.vglp 14798 lines; platform.glp 8536 lines
-Agora      certified; VMAT 31 displays; platform.vglp 8597 lines; platform.glp 5825 lines
+Agora      certified; VMAT 32 displays; platform.vglp 8627 lines; platform.glp 5832 lines
 Anonymous-Matching certified; VMAT 31 displays; platform.vglp 8270 lines; platform.glp 5471 lines
 Anonymous-Rendezvous certified; VMAT 27 displays; platform.vglp 8090 lines; platform.glp 5398 lines
 App        certified; VMAT 51 displays; platform.vglp 8900 lines; platform.glp 5814 lines
@@ -37,7 +37,7 @@ Distrust   certified; VMAT 9 displays; platform.vglp 7310 lines; platform.glp 50
 Encounters certified; VMAT 6 displays; platform.vglp 7233 lines; platform.glp 5051 lines
 Feeds      certified; VMAT 15 displays; platform.vglp 7512 lines; platform.glp 5207 lines
 Forwarding certified; VMAT 7 displays; platform.vglp 7254 lines; platform.glp 5089 lines
-Foundation certified; VMAT 147 displays; platform.vglp 14414 lines; platform.glp 8374 lines
+Foundation certified; VMAT 147 displays; platform.vglp 14472 lines; platform.glp 8391 lines
 Free-Matching certified; VMAT 31 displays; platform.vglp 8270 lines; platform.glp 5471 lines
 Friendship certified; VMAT 5 displays; platform.vglp 7192 lines; platform.glp 5027 lines
 Funded-DAO certified; VMAT 28 displays; platform.vglp 8295 lines; platform.glp 5651 lines
@@ -61,7 +61,7 @@ Lost-and-Found certified; VMAT 31 displays; platform.vglp 8270 lines; platform.g
 Matching   certified; VMAT 9 displays; platform.vglp 7400 lines; platform.glp 5127 lines
 Meeting-Rooms certified; VMAT 31 displays; platform.vglp 8354 lines; platform.glp 5538 lines
 Mutual-Credit certified; VMAT 148 displays; platform.vglp 14450 lines; platform.glp 8394 lines
-Nonprofit  certified; VMAT 147 displays; platform.vglp 14400 lines; platform.glp 8371 lines
+Nonprofit  certified; VMAT 147 displays; platform.vglp 14458 lines; platform.glp 8388 lines
 Notes      certified; VMAT 9 displays; platform.vglp 7626 lines; platform.glp 5373 lines
 Organisation certified; VMAT 29 displays; platform.vglp 8270 lines; platform.glp 5500 lines
 Overlay    certified; VMAT 8 displays; platform.vglp 7282 lines; platform.glp 5071 lines
