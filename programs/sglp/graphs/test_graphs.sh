@@ -17,16 +17,24 @@
 #    1 again gives the same log, and seed 2 another graph;
 # 5. Barabasi-Albert, M = 2: 28 friendships, M for each agent after the first
 #    M + 1;
-# 6. the expander, D = 3: between 24 and 48 friendships, each agent with at
-#    least 3 friends, the graph connected, and no agent proposing a friendship
-#    to more than the 3 it chose; seed 2 another graph; D = 2 refused, the
-#    census drawing no one;
+# 6. the random out-graph, D = 3: between 24 and 48 friendships, each agent
+#    with at least 3 friends, the graph connected, and no agent proposing a
+#    friendship to more than the 3 it chose; seed 2 another graph; D = 2
+#    refused, the census drawing no one;
+# 6a. who proposes: no agent proposes a friendship to more than its family's
+#    parameters give, 2 in the grid, 2 + Q = 3 in Kleinberg's, K/2 = 2 in
+#    Watts-Strogatz and M = 2 in Barabasi-Albert; Watts-Strogatz with B = 1.5,
+#    outside 0 =< B =< 1, is refused, the census drawing no one;
 # 7. the number of agents, run.sh's <agents>: Watts-Strogatz at 24, its 48
 #    friendships; the grid at 3x5, the 3 x 5 grid's 22 friendships, and at 9
 #    the 3 x 3 grid's 12; refused, before any run, are a grid at 10, which is
 #    no square, an <agents> that is neither N nor RxC, and a census whose
 #    family's size is not written as a number; the copy run is kept beside
 #    the log, <log>.source.glp, with the size given, and none for a refusal;
+# 8. the drawn graph, run.sh's <log>.graph: in every run of every family the
+#    friendships built are the friendships drawn, and the befriends proposed
+#    are the drawn graph's, each by the agent the census drew proposing it;
+#    none for a census that draws no one;
 # and in every run a step is proposed again only after a refusal of it.
 #
 # Prints one line per check and "=== P passed, F failed ==="; exits non-zero
@@ -45,13 +53,14 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 # The sources, one for each census, by the run declaration's census.
-for c in grid kleinberg ws ba expander; do
+for c in grid kleinberg ws ba out; do
     sed "s/run(build_ws,/run(build_$c,/" "$HERE/build_sglp.glp" > "$WORK/build_$c.glp"
 done
 sed 's/uses(graphs)/uses(nosuch)/' "$HERE/build_sglp.glp" > "$WORK/nosuch.glp"
 sed "s/ agent,/ 'uses(nosuch)',/g" "$HERE/build_sglp.glp" > "$WORK/quoted.glp"
 sed "s/^\( *\)uses(graphs),/\1uses(graphs), type('Unused', [uses(nosuch)]),/" "$HERE/build_sglp.glp" > "$WORK/inner.glp"
-sed 's/graph_expander(16, 3,/graph_expander(16, 2,/' "$WORK/build_expander.glp" > "$WORK/build_d2.glp"
+sed 's/graph_out(16, 3,/graph_out(16, 2,/' "$WORK/build_out.glp" > "$WORK/build_d2.glp"
+sed 's/graph_ws(16, 4, 0.2,/graph_ws(16, 4, 1.5,/' "$WORK/build_ws.glp" > "$WORK/build_b15.glp"
 sed "s/graph_ws(16,/graph_ws(var('N?'),/" "$HERE/build_sglp.glp" > "$WORK/build_var.glp"
 
 # 1. The include.
@@ -76,7 +85,7 @@ run() {  # run <census> <seed> <name> [<agents>]
     echo $? > "$WORK/$3.st"
 }
 run grid 1 grid & run kleinberg 1 kl & run ws 1 ws1 & run ws 1 ws1b & run ws 2 ws2 & run ba 1 ba &
-run expander 1 ex1 & run expander 2 ex2 & run d2 1 d2 &
+run out 1 ex1 & run out 2 ex2 & run d2 1 d2 & run b15 1 b15 &
 run ws 1 ws24 24 & run grid 1 g3x5 3x5 & run grid 1 g9 9 &
 run grid 1 g10 10 & run ws 1 bad abc & run var 1 var 20 &
 wait
@@ -105,7 +114,7 @@ check "Watts-Strogatz: seed 1 again gives the same log, seed 2 another graph, an
 ok ba && [ "$(count ba)" = 28 ]
 check "Barabasi-Albert, M = 2: 28 friendships, M for each agent after the first 3, and the star's 2" $?
 
-# 6. The expander.
+# 6. The random out-graph.
 lo() { sed -n 's/^friends per agent \([0-9]*\) to .*/\1/p' "$WORK/$1.out"; }
 components() { edges "$1" | awk 'function f(x) { while (par[x] != x) x = par[x]; return x }
     { for (i = 2; i <= 3; i++) if (!($i in par)) par[$i] = $i; a = f($2); b = f($3); if (a != b) par[a] = b }
@@ -116,9 +125,15 @@ for x in ex1 ex2; do
     ok "$x" && [ "$(count "$x")" -ge 24 ] && [ "$(count "$x")" -le 48 ] && [ "$(lo "$x")" -ge 3 ] &&
         [ "$(components "$x")" = 1 ] && [ "$(chosen "$x")" -le 3 ] || r=1
 done
-check "the expander, D = 3: 24 to 48 friendships ($(count ex1), $(count ex2)), each agent at least 3 friends, connected, each proposing to at most the 3 it chose, seeds 1 and 2" $r
+check "the random out-graph, D = 3: 24 to 48 friendships ($(count ex1), $(count ex2)), each agent at least 3 friends, connected, each proposing to at most the 3 it chose, seeds 1 and 2" $r
 ! cmp -s <(edges ex1) <(edges ex2) && [ "$(cat "$WORK/d2.st")" != 0 ] && grep -q '^draw none' "$WORK/d2.out"
-check "the expander: seed 2 another graph; D = 2 refused, the census drawing no one" $?
+check "the random out-graph: seed 2 another graph; D = 2 refused, the census drawing no one" $?
+
+# 6a. Who proposes, and the bounds of B.
+[ "$(chosen grid)" -le 2 ] && [ "$(chosen kl)" -le 3 ] && [ "$(chosen ws1)" -le 2 ] && [ "$(chosen ws2)" -le 2 ] && [ "$(chosen ba)" -le 2 ]
+check "who proposes: no agent proposes to more than 2 in the grid ($(chosen grid)), 3 in Kleinberg's ($(chosen kl)), 2 in Watts-Strogatz ($(chosen ws1), $(chosen ws2)) and 2 in Barabasi-Albert ($(chosen ba))" $?
+[ "$(cat "$WORK/b15.st")" != 0 ] && grep -q '^draw none' "$WORK/b15.out"
+check "Watts-Strogatz with B = 1.5 refused, the census drawing no one" $?
 
 # 7. The number of agents.
 awk 'BEGIN { for (i = 1; i <= 15; i++) { if (i % 5) print "friend", i, i + 1; if (i + 5 <= 15) print "friend", i, i + 5 } }' | sort > "$WORK/g3x5.want"
@@ -135,6 +150,22 @@ check "the copy run at a number of agents is kept beside the log, <log>.source.g
     [ "$(cat "$WORK/var.st")" = 2 ] && grep -q 'calls no family with its size written as a number' "$WORK/var.out" &&
     [ ! -f "$WORK/g10.log" ] && [ ! -f "$WORK/bad.log" ] && [ ! -f "$WORK/var.log" ]
 check "the number of agents refused before any run: a grid at 10, no square; abc; a census whose size is not a number" $?
+
+# 8. The drawn graph: the friendships built, each a pair a < b, against the
+# drawn graph's, ordered so; the befriends proposed, the proposer's number and
+# the number of the key it proposed to (a key p<I> being agent I's), against
+# the drawn graph's lines as they are.
+drawn() { awk '{ print "friend", ($2 < $3 ? $2 : $3), ($2 < $3 ? $3 : $2) }' "$WORK/$1.log.graph" | sort; }
+proposed() { awk -F'\t' '$3 ~ /^Request/ && $4 ~ /^propose\(befriend\(/ { t = $4; sub(/^propose\(befriend\(/, "", t); sub(/\).*/, "", t)
+    gsub(/[" ]/, "", t); split(t, k, ","); print "friend", $2 + 0, substr(k[2], 2) + 0 }' "$WORK/$1.log" | sort -u; }
+r=0; nd=""
+for x in grid kl ws1 ws2 ba ex1 ex2 ws24 g3x5 g9; do
+    [ -s "$WORK/$x.log.graph" ] && cmp -s <(drawn "$x") <(edges "$x") && cmp -s <(sort "$WORK/$x.log.graph") <(proposed "$x") &&
+        grep -q "^drawn $(count "$x") friendships, .*: built as drawn$" "$WORK/$x.out" || r=1
+    nd="$nd $(wc -l < "$WORK/$x.log.graph" 2>/dev/null | tr -d ' ')"
+done
+[ ! -f "$WORK/d2.log.graph" ] && [ ! -f "$WORK/b15.log.graph" ] || r=1
+check "the drawn graph, <log>.graph: in each of the 10 runs the friendships built are those drawn ($nd ) and each was proposed by the agent drawn proposing it; none where the census draws no one" $r
 
 # In every run a step is proposed again only after a refusal.
 r=0; for x in grid kl ws1 ws2 ba ex1 ex2 ws24 g3x5 g9; do again "$x" || r=1; done

@@ -5,20 +5,23 @@
 %%
 %%   bash programs/sglp/graphs/run.sh Friendship programs/sglp/graphs/build_sglp.glp '3 days' 1 ws.log
 %%
-%% Its persons are the library's two profiles, graph_builder and
-%% graph_approver, one dimension each.  Its five censuses are one of each
-%% family, of 16 agents, all of role agent; the run declaration names one, and
-%% another is run by naming it there.  run.sh's sixth argument runs it at
+%% It defines the two types the library needs of a source, Attr and Person,
+%% its persons having no attribute but the graph's.  Its persons are the
+%% library's two profiles, graph_builder and graph_approver, one dimension
+%% each.  Its five censuses are one of each family, of 16 agents, all of role
+%% agent; the run declaration names one, and another is run by naming it there.  run.sh's sixth argument runs it at
 %% another number of agents, as 100 or 10x10 (README.md, "The number of
 %% agents"):
 %%   build_grid: the 4 x 4 grid;
 %%   build_kleinberg: the 4 x 4 grid and a long-range contact each, X = 2;
 %%   build_ws: Watts-Strogatz, K = 4, B = 0.2;
 %%   build_ba: Barabasi-Albert, M = 2;
-%%   build_expander: the expander, each agent choosing D = 3.
+%%   build_out: the random out-graph, each agent choosing D = 3.
 
 exported procedure source(SglpTerms).
 source([
+   type('Attr', [graph('Integer', 'List'('Key'), 'List'('Key'))]),
+   type('Person', [person('Key', 'Constant', 'List'('Attr'))]),
    uses(graphs),
    person(graph_builder),
    binds('Request', graph_request),
@@ -32,6 +35,6 @@ source([
    clause(build_ws(var('S'), var('Ps?')), [], [graph_ws(16, 4, 0.2, agent, var('S?'), var('Ps'))]),
    decl(build_ba(dual('Integer'), 'List'('Person'))),
    clause(build_ba(var('S'), var('Ps?')), [], [graph_ba(16, 2, agent, var('S?'), var('Ps'))]),
-   decl(build_expander(dual('Integer'), 'List'('Person'))),
-   clause(build_expander(var('S'), var('Ps?')), [], [graph_expander(16, 3, agent, var('S?'), var('Ps'))]),
+   decl(build_out(dual('Integer'), 'List'('Person'))),
+   clause(build_out(var('S'), var('Ps?')), [], [graph_out(16, 3, agent, var('S?'), var('Ps'))]),
    run(build_ws, [mix(build, agent, [share(graph_builder, 1.0)]), mix(answer, agent, [share(graph_approver, 1.0)])], 3, day, 1)]).

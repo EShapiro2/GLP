@@ -283,12 +283,15 @@
 #       this script's: a source naming the library by uses(graphs)
 #       transforming and one naming no library refused; and runs over the
 #       canonical platform of Friendship of the grid, Kleinberg's grid,
-#       Watts-Strogatz, Barabasi-Albert and the expander, each graph built
+#       Watts-Strogatz, Barabasi-Albert and the random out-graph, each graph built
 #       with the friendships its family gives, a run reproducible from its
-#       seed and another seed giving another graph, the expander connected
+#       seed and another seed giving another graph, the random out-graph connected
 #       and refused below 3 choices, runs at a number of agents given to
-#       graphs/run.sh, N or RxC, and its refusals, and a step proposed again
-#       only after a refusal.
+#       graphs/run.sh, N or RxC, and its refusals, no agent proposing more
+#       than its family's parameters give, in every run the friendships built
+#       those graphs/run.sh drew beside the log, <log>.graph, each proposed by
+#       the agent drawn proposing it, and a step proposed again only after a
+#       refusal.
 # And, unnumbered: the printer (each line one string, by GLP's string_concat/2
 # and term_to_string/2) and the seeds (tests/seeds, Appendix B, "Seeds").
 #

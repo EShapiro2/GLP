@@ -17,7 +17,7 @@
 # With <agents>, the source is run with the size of its census's family set:
 # in each clause of the census its run declaration names, a call of a family
 # whose size is written as a number gets the size given.  graph_ws, graph_ba
-# and graph_expander get N, or R * C; graph_grid and graph_kleinberg get R and
+# and graph_out get N, or R * C; graph_grid and graph_kleinberg get R and
 # C, or, for N, R = C = the square root of N, and an N that is no square is
 # refused.  The source itself is not changed: the run is of a copy, written
 # beside the log as <log>.source.glp and kept, so that the run can be made
@@ -25,10 +25,21 @@
 # written as a number is refused, and no copy is written.
 #
 # It transforms the source against the platform's interface
-# (programs/sglp/transform.sh --interface), runs it (programs/sglp/cva/run.sh,
-# its agents the census's), and prints friendships.awk's summary of the log.
-# Exits as cva/run.sh does, or 2 for a fault of its arguments or of the
-# transformation, whose output it then prints.
+# (programs/sglp/transform.sh --interface), writes the drawn graph beside the
+# log, runs the source (programs/sglp/cva/run.sh, its agents the census's),
+# and prints friendships.awk's summary of the log and whether the run built
+# the friendships drawn.  Exits as cva/run.sh does, or 2 for a fault of its
+# arguments or of the transformation, whose output it then prints.
+#
+# The drawn graph, <log>.graph: the persons the census draws for the run's
+# seed, drawn without the run in a REPL session of their own, whose directory,
+# programs/sglp/runs/graph_<pid>/, holds the platform, the two printed modules
+# and census.glp.in as its self.glp, the census's seed split from the run's as
+# the harness splits it; one line "friend a b" for each friendship, a the
+# agent who proposes it and b the one it is proposed to, each agent by its
+# number, its place in the census's order, as in the log; a's lines in the
+# order of a, and of a's Up.  None where the census draws no person, an
+# earlier one removed first.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 GLP_DIR="$(cd "$HERE/../../.." && pwd)"
@@ -59,7 +70,8 @@ if [ $# -eq 6 ]; then
     fi
 fi
 OUT=$(mktemp -d)
-trap 'rm -rf "$OUT"' EXIT
+CENSUS="$GLP_DIR/programs/sglp/runs/graph_$$"
+trap 'rm -rf "$OUT" "$CENSUS"' EXIT
 SRC="$2"
 if [ -n "$N" ]; then
     # The copy: the source, its comments dropped and its whitespace one space,
@@ -82,7 +94,7 @@ if [ -n "$N" ]; then
             my $t = $1;
             if ($t =~ /^clause\(\s*\Q$w\E\(/) {
                 $k++;
-                $g += ($t =~ s/\bgraph_(ws|ba|expander)\(\s*\d+\s*,/graph_$1($n,/g);
+                $g += ($t =~ s/\bgraph_(ws|ba|out)\(\s*\d+\s*,/graph_$1($n,/g);
                 if ($r ne "") { $g += ($t =~ s/\bgraph_(grid|kleinberg)\(\s*\d+\s*,\s*\d+\s*,/graph_$1($r, $c,/g) }
                 elsif ($t =~ /\bgraph_(?:grid|kleinberg)\(\s*\d+\s*,\s*\d+\s*,/) { $sq = 1 }
             }
@@ -101,7 +113,64 @@ if ! bash "$GLP_DIR/programs/sglp/transform.sh" --interface "$P/interface.glp" -
     cat "$OUT/transform.txt" >&2
     exit 2
 fi
+# The drawn graph, before the run: census(Seed, Ps) answered once, its
+# persons read in order, each person's key and the Up of its first
+# graph(I, Up, Down).  An answer that is not the whole list, or whose Up
+# names a key of no person, writes nothing.
+GRAPH="$5.graph"
+rm -f "$GRAPH"
+if [[ "$4" =~ ^[0-9]+$ ]]; then
+    mkdir -p "$CENSUS" && cp "$HERE/census.glp.in" "$CENSUS/self.glp" &&
+        cp "$P/platform.glp" "$OUT/profiles.glp" "$OUT/population.glp" "$CENSUS/" || exit 2
+    printf ':limit 1000000000000000\n%s\ncensus(%s, Ps).\n:quit\n' "$CENSUS" "$4" |
+        (cd "$GLP_DIR/glp_runtime" && bin/glpc 2>&1) | awk -v graphf="$GRAPH" '
+        { sub(/^(GLP> )+/, "") }
+        /^Ps = \[person\(/ && !done {
+            done = 1
+            s = substr($0, 6)
+            if (substr(s, length(s)) != "]") exit
+            n = 0
+            while (match(s, /person\(/)) {
+                s = substr(s, RSTART + RLENGTH)
+                n++
+                k = substr(s, 1, index(s, ",") - 1); gsub(/"/, "", k); key[n] = k; num[k] = n
+                rest[n] = s
+            }
+            m = 0
+            for (a = 1; a <= n; a++) {
+                t = rest[a]
+                if (a < n) t = substr(t, 1, length(t) - length(rest[a + 1]))
+                if (!match(t, /[[ ]graph\([0-9]+, \[[^]]*\]/)) exit
+                u = substr(t, RSTART, RLENGTH); sub(/^.*, \[/, "", u); sub(/\]$/, "", u); gsub(/[" ]/, "", u)
+                c = split(u, us, ",")
+                for (j = 1; j <= c; j++) {
+                    if (!(us[j] in num)) exit
+                    line[++m] = "friend " a " " num[us[j]]
+                }
+            }
+            for (i = 1; i <= m; i++) print line[i] > graphf
+            if (!m) printf "" > graphf
+            close(graphf)
+        }'
+    rm -rf "$CENSUS"
+fi
 bash "$GLP_DIR/programs/sglp/cva/run.sh" "$P/platform.glp" "$OUT" census "$3" "$4" "$5"
 st=$?
 [ -f "$5" ] && awk -f "$HERE/friendships.awk" "$5"
+# Whether the run built the friendships drawn: the log's friendships, each a
+# pair a < b, against the drawn graph's, each pair ordered so.
+if [ -f "$GRAPH" ]; then
+    awk '{ print "friend", ($2 < $3 ? $2 : $3), ($2 < $3 ? $3 : $2) }' "$GRAPH" | sort > "$OUT/drawn"
+    { [ -f "$5" ] && awk -v edges=1 -f "$HERE/friendships.awk" "$5" | grep '^friend '; } | sort > "$OUT/built"
+    nd=$(wc -l < "$OUT/drawn" | tr -d ' ')
+    missing=$(comm -23 "$OUT/drawn" "$OUT/built" | wc -l | tr -d ' ')
+    extra=$(comm -13 "$OUT/drawn" "$OUT/built" | wc -l | tr -d ' ')
+    if [ "$missing" = 0 ] && [ "$extra" = 0 ]; then
+        echo "drawn $nd friendships, $GRAPH: built as drawn"
+    else
+        echo "drawn $nd friendships, $GRAPH: not built as drawn, $missing drawn and not built, $extra built and not drawn"
+    fi
+else
+    echo "drawn none: the census drew no person, or its persons were not printed"
+fi
 exit $st
