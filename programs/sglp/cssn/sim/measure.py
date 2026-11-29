@@ -371,9 +371,12 @@ def main():
         guards = guards_of(sch, env, snap)
         why = []
         if r["I"] not in guards: why.append("initiator %s is not a guard" % r["I"])
+        # A guard's request or yes counts only between the request and its commit, r["t"] <= ta <= t (Audit #235):
+        # a yes to an earlier act of the same part, as the first friendship of two children before an unfriending,
+        # is no approval of this one.
         missing = [g for g in guards
-                   if not (any(ta <= t for ta in asked_at[(g, r["C"])])
-                           or any(g2 == g and C2 == r["C"] and yn == "yes" and ta <= t for ta, g2, C2, yn in approvals))]
+                   if not (any(r["t"] <= ta <= t for ta in asked_at[(g, r["C"])])
+                           or any(g2 == g and C2 == r["C"] and yn == "yes" and r["t"] <= ta <= t for ta, g2, C2, yn in approvals))]
         if missing: why.append("%s neither requested %s nor answered yes to an attempt or hello of it" % (", ".join(missing), r["C"]))
         why += check_pre(sch, env, snap, REFL)
         if why: exceptions.append({"t": t, "class": r["C"], "why": why})

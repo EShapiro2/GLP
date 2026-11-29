@@ -1,3 +1,17 @@
+# Code #45, 2026-11-29 ~06:00 UTC
+
+- **Main = code44 f5150fadf plus this line**: the checker fix (GLP claude/project-thread-t5cvy3 58f14ed) and the Calculus's emphasis tools (GCC calc20-t5 db36260, 64c8c2b).  Checks: Code #44's (cascade.sh --check 91/91; every section through OR as the nightly, the 32 SGLP CSSN records); QF NET DL at f5150fa: 1146/1154, the 8 failures the 3 macOS-font screenshot tests, the 4 IPv6-loopback tests (Mac only), and networking/glue rendezvous_server_test, which fails the same on main 39985b9 (directory.glp's report/1 type check: E, N, V not dual): pre-existing, not the checker fix's.  Site check 93 contracts, 553 svg, 0 errors.
+- Environment, fresh container: Flutter 3.47.9 tarball from storage.googleapis.com into /home/user/sdk, user fl, apt xxd libsodium-dev.
+
+# Code #44, 2026-11-29 ~04:00 UTC, retiring after its 1st compaction
+
+Code #44 retires (Udi, 2026-11-25 10:34 UTC).  The next Code session continues from here.
+
+- **Main a59b3d321**, as the entry below.
+- **The checker fix, NOT on main** (coordinator 03:08 UTC, Udi asked: "Run the full suite, merge to main, and report").  Branch `code44` 757990af2, pushed: 235186786 (main plus GLP claude/project-thread-t5cvy3 58f14ed: runner.dart `_readersOfGoal` skips ground-marked structures; prov.glp, self.glp, unobstructed.glp, wards.glp), fe4f702fe (calculus/tools from GCC calc20-t5 db36260: emph.py, style guide 36 in revtex.py, pragtex.py, expand.py, adopt.py; tests.py 65/0), 757990af2 (emph.py from GCC 64c8c2b: "Remove, Leave:" bolded).
+- **Suite on code44 so far** (in /home/user/wt-k at 0d7c8c996, before 757990af2, which touches only calculus/tools): `cascade.sh --check` 91/91 OK at 235186786; the sections before SL, 2785 passed, none failed; SL MA RV SG APPS GF GSC CALC GCE SGLP QD OR: 4826, 4794 passed, 32 failed, every one SGLP's CSSN eight simulation records (four checks each), the nightly's known 32.  **Owed:** QF, NET and DL (Flutter 3.47.9 at /home/user/sdk/flutter, QF and NET as user fl; restore the files pub get rewrites), not with the suite at once.  Then `bash tools/cloud/site-check.sh`, merge origin/main, push main; mail the checker-fix thread ("Fix Calculus checker timing out"), Calculus #23 and Coordination the commit; report to the coordinator.
+- Section SL needs `xxd` (apt-get install xxd).
+
 # Code #44, 2026-11-29 01:25 UTC
 
 - **Main 9b82a635f**: the CSSN village fix (vGLP 5c843e9b via code43-k), the CVA plays' platforms printed again, all 91 cascade rows recorded again (helpers' parts 1-6; Secure Friendship's plays' platform from part 1), Website #6's Website-emph 5fa2f27f (style guide 36 on the site).  Checks: K VG APPS 1846/1847 at 025b9b4 (APPS gai cleared by the AI-Agents record), APPS 249/249 and VG 1464/1464 and canonical_test 54/54 at 9b82a635f; cascade.sh --check 91/91 OK (/mnt/project-files/code/check-2026-11-29/); site check 93 contracts, 0 errors.  Mailed vGLP, CSSN, Coordination, Website.

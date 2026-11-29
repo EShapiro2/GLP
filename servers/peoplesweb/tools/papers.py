@@ -40,6 +40,10 @@ BY_DIR = {
     # LWG, Nimrod Talmon's project and paper, in preparation, no PDF served
     # yet (Udi, 2026-11-19: Nimrod owns a paper as Udi does).
     'LWG': {'title': 'From Laws and Whitepapers to GrassApps', 'authors': 'Nimrod Talmon'},
+    # The one paper of the Children site, peoplesweb.org/children (deploy/subsite.sh
+    # Children; Udi, 2026-11-29), written by the CSSN Cowork session; its title is
+    # its main file's, which tools/papers_sync.py records, this one standing until then.
+    'Children': {'title': 'Children: Grassroots Contracts for Child Rights by Design', 'authors': 'Anonymous', 'pdf': 'Children'},
 }
 
 # Where each paper's source is, this file being the one record of it: its repository under EShapiro2 on GitHub, the one Overleaf syncs with, and its main file.  tools/papers_sync.py builds each from there; a paper on arXiv gets a PDF too, served as Updated while its repository is ahead of its latest arXiv version.
@@ -59,7 +63,7 @@ SOURCES = {
     'GO': {'repo': 'GO-Grassroots-Organisations', 'main': 'main_characterisation_ArXiv.tex'},
 }
 # Papers built only when asked by name (tools/papers_sync.py, PAPERS_ONLY), not by the hourly sweep of the live site's papers: the Villagers paper, which deploy/villagers.sh builds for peoplesweb.org/villagers.
-ONLY_SOURCES = {'Villagers': {'repo': 'Villagers', 'main': 'main.tex'}}
+ONLY_SOURCES = {'Villagers': {'repo': 'Villagers', 'main': 'main.tex'}, 'Children': {'repo': 'Children', 'main': 'main.tex'}}
 # Built from a copy with these replacements, the repository left as it is:
 # acmart wants a country in every affiliation, which Overleaf forgives
 # (Udi, 2026-11-07: not to be fixed in GFF's repository).
@@ -185,6 +189,9 @@ def cite_of(d, served_pdfs=(), state=None):
     v = dict(BY_DIR[d])
     st = (state or {}).get(d, {})
     anonymous(v, st)
+    # A paper of ONLY_SOURCES is titled as its main file is, where papers_sync recorded it.
+    if d in ONLY_SOURCES and st.get('title'):
+        v['title'] = st['title']
     name = v.pop('pdf', None)
     served = name is not None and name in served_pdfs
     if 'arxiv' in v:
