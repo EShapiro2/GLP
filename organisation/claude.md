@@ -117,7 +117,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
 - Each thread pushes its own repos to main; only Code merges to GLP main.
 - Code prints the records once a day, when Udi goes to sleep.
-- **A SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES** (Udi, 2026-11-25 10:34 UTC, to Calculus #8, cited verbatim by the Calculus Cowork session: "you write you handover, meaning you retire not continuing to work! please update instructions to make sure this happens ALWAYS").  It does no more work, answers no mail and writes to no project.
+- **A COWORK SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES** (Udi, 2026-11-25 10:34 UTC, to Calculus #8, cited verbatim by the Calculus Cowork session: "you write you handover, meaning you retire not continuing to work! please update instructions to make sure this happens ALWAYS").  It does no more work, answers no mail and writes to no project.
 - The next session does the handover's next step; the coordinator starts it at once.
 - A thread that compacts stays (Udi, 2026-11-29 18:33 UTC: "No, let threads keep going, they are designed to compact along the way, we cannot restart them every secondd").  Its first line to Udi is `I have emerged from my <nth> compaction`; it writes its handover into its repo's `docs/` and pushes.  Then it reads afresh in full the rules, its project's entry and record, and its handover, and goes on with its work; the coordinator does not restart it.
 - This outranks the runtime's instruction to resume without a word.
