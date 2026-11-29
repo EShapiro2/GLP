@@ -28,6 +28,7 @@ import sys
 import unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
+import emph             # the two levels of emphasis of a clause (style guide 36)
 
 MARKS = {'■': r'\enf', '◆': r'\att', '○': r'\und'}
 END_BOX = ('Interface pragmas', 'Implementation pragmas', 'Pragmas', 'Logic pragmas')
@@ -633,7 +634,7 @@ def clauses_tex(rev, orig):
     for i, (n, mark, toks) in enumerate(rev):
         if i not in pairs:
             items.append(r'\item[%s]\setcounter{enumi}{%d} %s%s'
-                         % (label(None, n), n, mark_tex(None, mark), inserted(toks)))
+                         % (label(None, n), n, mark_tex(None, mark), emph.clause_tex(inserted(toks))))
         else:
             on, omark, otoks = orig[pairs[i]]
             if on != n:
@@ -644,7 +645,7 @@ def clauses_tex(rev, orig):
             else:
                 head = r'\item '
             blocks = [['chg', list(otoks), list(toks)]] if i in whole else diff(otoks, toks)
-            items.append(head + mark_tex(omark, mark) + emit(title_apart(blocks)))
+            items.append(head + mark_tex(omark, mark) + emph.clause_tex(emit(title_apart(blocks))))
         counter = n
         gone(i)
     if not items:
