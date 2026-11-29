@@ -27,7 +27,7 @@ Vocabulary: z has the policy rate for e at the number n = policy_rate(z,e,n); z 
 Roles: the governors of z = governors(z), listed by z has y in the role Governor and y holds the role Governor in z; the committee members of z = committee_members(z).
 x is a governor of z: x holds the role Governor in z.
 x is a committee member of z: x holds the role Committee in z.
-y is a counterparty of z: y is a participant of z and y holds no role in z.
+y is a counterparty of z: y is a participant of z and y is not an officer of z.
 the earlier policy rate of z for e has ended: z has the policy rate for e at no number.
 After v votes to set the policy rate of z for e at n, which requires z does not hold v's vote to set the policy rate for e at n: z holds v's vote to set the policy rate for e at n.
 After x sets the policy rate of z for e at n: the earlier policy rate of z for e has ended, z has the policy rate for e at the number n and z holds no one's vote to set the policy rate for e at n.
