@@ -37843,6 +37843,105 @@ Motion
 \text{guarded by } \emptyset
 \end{align*}
 \iffalse
+count_join
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+vote_join_orga
+}}
+(
+\Bob
+,
+Dave
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+delegation
+}}
+(
+\Bob
+,
+Carol
+)
+,
+\mathit{\detokenize{
+vote_join_orga
+}}
+(
+Carol
+,
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+voter_join_orga
+}}
+(
+\Alice
+,
+Dave
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+vote_join_orga
+}}
+(
+\Bob
+,
+Dave
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \emptyset
+\end{align*}
+\iffalse
 count_expel
 \fi
 \begin{align*}
