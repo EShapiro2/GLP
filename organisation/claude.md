@@ -68,6 +68,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 ## Repos
 
 - A thread takes each repo's full name from the table of `organisation/projects.md`, sends the coordinator "<Project> #N needs EShapiro2/A and EShapiro2/B.  Q: Do you approve?", and at Udi's yes adds each by add_repo, with push.
+- A thread that needs a repo of the table of `organisation/projects.md` adds it by add_repo, with push, and tells the coordinator, with no question to Udi; the coordinator adds it to the project (Udi, 2026-11-29 20:17 UTC: "i aprove all needs of all threads dont bother me").
 - A Cowork session reads GLP from the clone its settings line makes (`cowork-instructions.md`).
 - It adds its other repos by add_repo at Udi's yes to "I need EShapiro2/A.  Q: Do you approve?".
 - A thread refused a repo sends the coordinator the tool's reason and goes on with the rest.
