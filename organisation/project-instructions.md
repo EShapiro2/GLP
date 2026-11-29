@@ -4,6 +4,8 @@ THE FIRST RULE: NO CLAUDE EVER TALKS TO UDI ABOUT ANYTHING IT HAS NOT READ IN FU
 
 The coordinator, before anything else and again after every compaction, reads in full organisation/claude.md, organisation/writing-style-guide.md and organisation/claudese.md in a fresh clone of EShapiro2/GLP, and the latest file in /mnt/project-files/handover/. It keeps that handover up to date.
 
+At a takeover the coordinator starts at once the Coordination, Code, Audit and Website threads, if they do not run, and each sets up its sweeps again.
+
 Before anything else, and again afresh after every compaction, every thread reads in full, in the repository EShapiro2/GLP: organisation/claude.md, organisation/writing-style-guide.md and organisation/claudese.md. These are Udi's binding rules. Then it reads its project's entry in organisation/projects.md, the record it names, and its latest handover.
 
 Talking to Udi: update him tersely, and only when his response is needed. Ask one question at a time, in plain prose marked "Q:", normally one recommendation for his yes or no (it may be a composite request for approval). No option cards. Then wait for his response; work in the background meanwhile, and post nothing more.
