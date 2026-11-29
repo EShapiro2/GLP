@@ -1,10 +1,9 @@
 Agora
 Agora extends Bonds.
 Vocabulary: x has made i = made(x,i); x holds the item i = item(x,i); x is the keeper of m = keeper(x,m); x is a member of the market m of y = member(x,m,y); x has y as a member of m = has_member(x,y,m); y has posted i to m = posted(y,i,m); x sees y's post of i on the wall of m = post(x,y,i,m); x has delivered y's post of i in m to z = delivered_post(x,y,i,m,z); z holds the item i in escrow from x for y on k = escrow_item(z,i,x,y,k).
-x is a member of m: x is a member of the market m of someone.
 After x makes the item i, which requires x has not made i: x has made i and x holds the item i.
 After x opens m under a new name of x's, which requires x is not the keeper of m: x is the keeper of m, x is a member of the market m of x and x has x as a member of m.
-After x admits y to m, which requires y is not a member of m: y is a member of the market m of x and x has y as a member of m.
+After x admits y to m, which requires y is not a member of the market m of x: y is a member of the market m of x and x has y as a member of m.
 After y posts i to the wall of x's m, which requires y has not posted i to m: y has posted i to m and x sees y's post of i on the wall of m.
 After x delivers y's post of i in m to z, which requires x has not delivered y's post of i in m to z and z does not see y's post of i on the wall of m: x has delivered y's post of i in m to z, z sees y's post of i on the wall of m and z knows y.
 After x delivers y's post of i in m back to y, which requires x has not delivered y's post of i in m to y and y does not see y's post of i on the wall of m: x has delivered y's post of i in m to y and y sees y's post of i on the wall of m.
@@ -19,7 +18,7 @@ Agora:0 - | An *item* is a one-of-a-kind thing named by its maker.
 Agora:0 - | Alice, Bob, Carol and Dave are persons, Item and Thing items, Wish something wanted, Mart a market, Day a maturity date, Cond a condition Alice, Bob and Carol agree, Sum a number; in clauses 4 and 5 Carol is possibly Alice, and in clause 6 Dave is possibly Alice or Bob.
 Agora:1 ■ Make: made(Alice,Item), item(Alice,Item) <- ~made(Alice,Item) guarded by Alice.
 Agora:2 ■ Open: keeper(Alice,Mart), member(Alice,Mart,Alice), has_member(Alice,Alice,Mart) <- ~keeper(Alice,Mart) guarded by Alice.
-Agora:3 ■ Join: member(Bob,Mart,Alice), has_member(Alice,Bob,Mart) <- keeper(Alice,Mart), knows(Alice,Bob), ~member(Bob,Mart,_) guarded by Alice, Bob.
+Agora:3 ■ Join: member(Bob,Mart,Alice), has_member(Alice,Bob,Mart) <- keeper(Alice,Mart), knows(Alice,Bob), ~member(Bob,Mart,Alice) guarded by Alice, Bob.
 Agora:4 ■ | Posting.
 Agora:4 ■ Offer: posted(Carol,Item,Mart), post(Alice,Carol,Item,Mart) <- member(Carol,Mart,Alice), keeper(Alice,Mart), item(Carol,Item), ~posted(Carol,Item,Mart) guarded by Carol possibly Alice=Carol.
 Agora:4 ■ Offer own: posted(Alice,Item,Mart), post(Alice,Alice,Item,Mart) <- member(Alice,Mart,Alice), keeper(Alice,Mart), item(Alice,Item), ~posted(Alice,Item,Mart) guarded by Alice.
