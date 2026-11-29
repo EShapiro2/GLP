@@ -1750,8 +1750,6 @@ step_pv(no, V, X, [step_not_pv(X?, V?)]).
 % malformed contract has neither.
 procedure pv_ok(Verdict?, Ans).
 pv_ok(syntactically_grassroots, yes).
-pv_ok(grassroots_with_wards(_, _, _, _, _), yes).
-pv_ok(syntactically_grassroots_with_wards(_, _, _, _, _), yes).
 pv_ok(malformed(_), no).
 pv_ok(not_grassroots(Fs), R?) :- ground(Fs?) | intro_faults_only(Fs?, R).
 

@@ -1,65 +1,39 @@
 % ---------------------------------------------------------------------------
 % The verdict.
 %
-% A contract is decided by def:syntactically-grassroots of /Grassroots/GSC,
-% Section 3.6, one definition for a contract of agent roles and listed roles
-% (GSC ac7ad63): it passes when it has an unobstructed introductory act
-% (def:introduction, def:unobstructed, unobstructed.glp), when the set of
-% predicates occurring in it has traceable provenance (def:grounded,
-% prov.glp), and when it satisfies volition (def:volition, volition.glp);
-% the faults of the three conjuncts are reported together, in that order.
-% The second conjunct is decided from the largest set of predicates having
-% traceable provenance, which traceable_of gives: the fault names the
-% predicates of the contract outside it, and volition is decided over that
-% set.  A schema may carry values (the appendix "Values in Speech-Act Schemas"):
-% the first conjunct is decided on the contract as written, an introduction
-% choosing its own values (unobstructed.glp), and the other two on its plain
-% form, a value naming no agent.
+% A contract is decided by the Calculus paper, GCC-Grassroots-Contracts-Calculus
+% main 4481ede: Theorem Grassroots, Section 5, is of a grassroots contract, a
+% contract of Section 3.1 with an introductory implication (Definition
+% Introductory implication), and asks nothing of wards.  So the first conjunct
+% is that the contract has an introductory schema (intro_faults); the other
+% two are GSC's traceable provenance (def:grounded, prov.glp) and volition
+% (def:volition, volition.glp); the faults of the three are reported
+% together, in that order.  The second is decided from the largest set of
+% predicates having traceable provenance, which traceable_of gives: the fault
+% names the predicates of the contract outside it, and volition is decided
+% over that set.  A schema may carry values (the appendix "Values in
+% Speech-Act Schemas"): the first conjunct is decided on the contract as
+% written, a multiplicity or a constraint making no introductory schema, and
+% the other two on its plain form, a value naming no agent.
 %
 % A schema is a speech-act schema only when it is formed as def:role and
 % def:schema require: its name terms over its agent variables, its listed
 % roles of its agent roles, and +(i) u -(i) nonempty at some role, a role
 % that is not a guarding role and adds and deletes nothing being a reading
-% role, which def:volition decides (def:schema; GSC 0380a8a).  Definition
-% Denotation's proviso that what is added at an agent is disjoint from what
-% is deleted there is decided at a transaction, and is no condition on the
-% text (GSC f5b3f06).  A contract with a schema formed otherwise is malformed: it is
-% refused, its verdict malformed(Faults), and no condition is decided for
-% it.
-%
-% GAI's extension of the language (GAI's appendix "Contracts with Wards"):
-% a contract may declare predicates of arity one reflexive, and then no
-% schema of it adds or deletes, at a role, the atom of a reflexive predicate
-% naming that role.  A contract in which one does is malformed too, the
-% verdict naming each such schema, role and atom.  So is a contract with a
-% schema whose signed term violates what GAI's Definition Speech-act schema
-% requires of it -- that it occur only in an atom marked +, and that its
-% speech-act variable occur in an atom its role requires -- or whose role is
-% not an agent role.
-%
-% A contract whose first conjunct fails, and whose other two hold, may be
-% grassroots with wards.  One with no community roles (self.glp) is decided
-% by GSC's Section 8, "Contracts with Wards" (GSC 7e00aba): when it has an
-% introduction with wards (def:introduction-wards), the protocol realising it
-% is volitionally grassroots (thm:grassroots-wards), and its verdict names
-% the introductory act, the ward marks M, their guardianships, the relay acts
-% the search found and [iota, f] of its kinds (iota, f, M) (def:kinds).  One
-% with community roles is decided by def:sg-wards of CSSN's paper, which
-% composes Section 8 with GSC's conditions: an agent-named contract with an
-% introduction with wards meeting it is
-% syntactically_grassroots_with_wards(Act, Marks, Guardianships, Relays,
-% [Iota, F]).  Otherwise the faults are reported as before.
+% role, which def:volition decides (def:schema; GSC 0380a8a).  A contract
+% with a schema formed otherwise is malformed: it is refused, its verdict
+% malformed(Faults), and no condition is decided for it.  A contract may
+% declare predicates of arity one reflexive, and then no schema of it adds or
+% deletes, at a role, the atom of a reflexive predicate naming that role
+% (Section 3.1: "no implication has it in its head"); a contract in which one
+% does is malformed too.  So is a contract with a schema whose signed term
+% violates what GAI's Definition Speech-act schema requires of it.
 % ---------------------------------------------------------------------------
 
-imported procedure unobstructed#intro_result_env(NContract?, Preds?, Preds?, Faults).
-imported procedure unobstructed#intro_acts(NContract?, Preds?, IntroActs).
 imported procedure prov#traceable_c(Contract?, Constraints?, Preds).
 imported procedure prov#traceable_env(Contract?, Constraints?, Preds?, Preds).
 imported procedure prov#all_preds(Contract?, Preds).
 imported procedure volition#volition_faults(Contract?, NContract?, Preds?, Faults).
-imported procedure wards#wards(Contract?, Preds?, Wards).
-imported procedure wards#guardianships_for(Contract?, Preds?, Preds?, Guardianships).
-imported procedure wards#relay_h_for(Contract?, Preds?, Wards?, RelayHs).
 imported procedure contracts#contract(Constant?, NDeclared).
 imported procedure contracts#variant(Constant?, WContract?, WDeclared).
 
@@ -75,56 +49,101 @@ procedure untraceable_faults(Preds?, Faults).
 untraceable_faults([], []).
 untraceable_faults([P|Ps], [untraceable([P?|Ps?])]).
 
-procedure check_contract(Contract?, NContract?, Preds?, Preds?, Verdict).
-check_contract(C, NC, Rf, Ev, V?) :- ground(C?), ground(NC?), ground(Rf?), ground(Ev?) |
+procedure check_contract(Contract?, NContract?, Preds?, Verdict).
+check_contract(C, NC, Ev, V?) :- ground(C?), ground(NC?), ground(Ev?) |
     ncontract_constraints(NC?, Cns),
     prov # traceable_env(C?, Cns?, Ev?, E),
-    contract_verdict(C?, NC?, Rf?, Ev?, E?, V).
+    contract_verdict(C?, NC?, Ev?, E?, V).
 
 % E is read by two conjuncts, so it is taken ground in a head of its own.
-% The first conjunct, def:unobstructed, is decided on the contract as
-% written, NC (unobstructed.glp), the other two on its plain form, C.
-procedure contract_verdict(Contract?, NContract?, Preds?, Preds?, Preds?, Verdict).
-contract_verdict(C, NC, Rf, Ev, E, V?) :- ground(C?), ground(NC?), ground(Rf?), ground(Ev?), ground(E?) |
+procedure contract_verdict(Contract?, NContract?, Preds?, Preds?, Verdict).
+contract_verdict(C, NC, Ev, E, V?) :- ground(C?), ground(NC?), ground(Ev?), ground(E?) |
     prov # all_preds(C?, Ps),
     preds_diff(Ps?, Ev?, Ps1),
     preds_diff(Ps1?, E?, Missing),
     untraceable_faults(Missing?, FT),
-    unobstructed # intro_result_env(NC?, Rf?, Ev?, F1),
+    intro_faults(NC?, F1),
     volition # volition_faults(C?, NC?, E?, F2),
     faults_app(FT?, F2?, F23),
-    wards_verdict(F1?, F23?, C?, Rf?, V).
+    faults_app(F1?, F23?, F),
+    verdict(F?, V).
 
-% The first conjunct failing and the other two holding, the wards are tried
-% (GAI's appendix "Contracts with Wards"; CSSN's def:sg-wards for a contract
-% with community roles); otherwise the faults of the three conjuncts are
-% reported, in their order.
-procedure wards_verdict(Faults?, Faults?, Contract?, Preds?, Verdict).
-wards_verdict([], F23, _, _, V?) :- ground(F23?) | verdict(F23?, V).
-wards_verdict([F|Fs], [], C, Rf, V?) :-
-    ground(F?), ground(Fs?), ground(C?), ground(Rf?) |
-    wards_verdict2([F?|Fs?], C?, Rf?, V).
-wards_verdict([F|Fs], [G|Gs], _, _, V?) :-
-    ground(F?), ground(Fs?), ground(G?), ground(Gs?) |
-    faults_app([F?|Fs?], [G?|Gs?], FF),
-    verdict(FF?, V).
+% --- the introductory schema (Definition Introductory implication) ---------
+% The Calculus paper, Section 3.1: an implication is introductory if its
+% agents are x and y, both are its guards, its body is x:person, y:person,
+% and its head has only atoms, with y in each head atom of x and x in each
+% head atom of y.  In the term form a schema of two agent roles, both
+% guarded, adding atoms each naming the other role, deleting, clearing and
+% forbidding nothing, and requiring person at each role; the atom identity
+% that toglp.py writes at each role of a schema is the term form's mark of a
+% party (calculus/tools/toglp.py: "A party to a contract is whoever has an
+% identity", Knowledge:0), so a role may require it beside person.
+procedure intro_faults(NContract?, Faults).
+intro_faults(NC, F?) :- ground(NC?) |
+    intro_acts_of(NC?, Ns),
+    intro_none(Ns?, F).
 
-procedure wards_verdict2(Faults?, Contract?, Preds?, Verdict).
-wards_verdict2(F, C, Rf, V?) :- ground(F?), ground(C?), ground(Rf?) |
-    has_community(C?, A),
-    wards # wards(C?, Rf?, W),
-    wards_verdict1(A?, W?, F?, V).
+procedure intro_none(Preds?, Faults).
+intro_none([], [no_introductory_act]).
+intro_none([_|_], []).
 
-% A contract with no community roles that has an introduction with wards is
-% grassroots with wards (GAI's appendix); one with community roles is
-% syntactically grassroots with wards (CSSN's def:sg-wards, whose clauses 1
-% and 2 the search of wards asks).
-procedure wards_verdict1(Ans?, Wards?, Faults?, Verdict).
-wards_verdict1(no, introduction_with_wards(Nm, M, Gs, Rs, Lv), _,
-               grassroots_with_wards(Nm?, M?, Gs?, Rs?, Lv?)).
-wards_verdict1(yes, introduction_with_wards(Nm, M, Gs, Rs, Lv), _,
-               syntactically_grassroots_with_wards(Nm?, M?, Gs?, Rs?, Lv?)).
-wards_verdict1(_, no_introduction_with_wards, F, not_grassroots(F?)).
+% The introductory schemas of NC, by name, in its order.
+procedure intro_acts_of(NContract?, Preds).
+intro_acts_of([], []).
+intro_acts_of([S|Ss], R?) :- ground(S?), ground(Ss?) |
+    introductory(S?, A),
+    nsch_name(S?, Nm),
+    intro_acts_of(Ss?, R1),
+    intro_cons(A?, Nm?, R1?, R).
+
+procedure intro_cons(Ans?, Constant?, Preds?, Preds).
+intro_cons(yes, Nm, R1, [Nm?|R1?]).
+intro_cons(no, _, R1, R1?).
+
+procedure introductory(NSchema?, Ans).
+introductory(schema(_, _, [rs(guarded, A1, [], R1, []), rs(guarded, A2, [], R2, [])]), R?) :-
+    ground(A1?), ground(R1?), ground(A2?), ground(R2?) |
+    adds_naming(A1?, 2, B1),
+    adds_naming(A2?, 1, B2),
+    body_person(R1?, C1),
+    body_person(R2?, C2),
+    some_add(A1?, A2?, D),
+    both_yes(B1?, B2?, B),
+    both_yes(C1?, C2?, C),
+    both_yes(B?, C?, BC),
+    both_yes(BC?, D?, R).
+introductory(_, no) :- otherwise | true.
+
+% Each atom of Ms is an atom with no multiplicity naming role J.
+procedure adds_naming(Mults?, Integer?, Ans).
+adds_naming([], _, yes).
+adds_naming([atom(_, Xs)|Ms], J, R?) :- ground(Xs?), ground(Ms?), integer(J?) |
+    args_name_role(Xs?, J?, A),
+    adds_naming1(A?, Ms?, J?, R).
+adds_naming(Ms, _, no) :- otherwise, ground(Ms?) | true.
+
+procedure adds_naming1(Ans?, Mults?, Integer?, Ans).
+adds_naming1(yes, Ms, J, R?) :- ground(Ms?), integer(J?) | adds_naming(Ms?, J?, R).
+adds_naming1(no, _, _, no).
+
+procedure some_add(Mults?, Mults?, Ans).
+some_add([], [], no).
+some_add(_, _, yes) :- otherwise | true.
+
+% The role requires person, and identity besides or not.
+procedure body_person(Mults?, Ans).
+body_person(Ms, R?) :- ground(Ms?) |
+    drop_identity(Ms?, Ms1),
+    is_person(Ms1?, R).
+
+procedure drop_identity(Mults?, Mults).
+drop_identity([], []).
+drop_identity([atom(identity, [])|Ms], R?) :- drop_identity(Ms?, R).
+drop_identity([M|Ms], [M?|R?]) :- otherwise, ground(M?) | drop_identity(Ms?, R).
+
+procedure is_person(Mults?, Ans).
+is_person([atom(person, [])], yes).
+is_person(_, no) :- otherwise | true.
 
 % --- the name terms of a schema (def:role) ---------------------------------
 % A name term of a schema is <pi> for an agent variable pi of it, or sigma.y
@@ -1135,12 +1154,12 @@ sup_schemas(C, Rf, Ev, Pm, R?) :- ground(C?), ground(Rf?), ground(Ev?), ground(P
 % the reflexive predicates, the signed terms, what the contract does not
 % supply.  The head and the numbers are
 % decided on the contract as written, the rest on its plain form (self.glp,
-% plain_decl), and so are traceable provenance and volition;
-% def:unobstructed is decided on the contract as written (unobstructed.glp).
-procedure check_formed(Faults?, Contract?, NContract?, Preds?, Preds?, Verdict).
-check_formed([], C, NC, Rf, Ev, V?) :- ground(C?), ground(NC?), ground(Rf?), ground(Ev?) |
-    check_contract(C?, NC?, Rf?, Ev?, V).
-check_formed([F|Fs], _, _, _, _, malformed([F?|Fs?])).
+% plain_decl), and so are traceable provenance and volition; the
+% introductory schema is sought on the contract as written (intro_faults).
+procedure check_formed(Faults?, Contract?, NContract?, Preds?, Verdict).
+check_formed([], C, NC, Ev, V?) :- ground(C?), ground(NC?), ground(Ev?) |
+    check_contract(C?, NC?, Ev?, V).
+check_formed([F|Fs], _, _, _, malformed([F?|Fs?])).
 
 procedure check_decl(Contract?, NContract?, Preds?, Preds?, SParams?, Faults?, Verdict).
 check_decl(C, NC, Rf, Ev, Pm, MHN, V?) :-
@@ -1157,7 +1176,7 @@ check_decl(C, NC, Rf, Ev, Pm, MHN, V?) :-
     faults_app(MT?, ML0?, MT0),
     faults_app(MHN?, MT0?, MH0),
     faults_app(MH0?, M12?, M),
-    check_formed(M?, C?, NC?, Rf?, Ev?, V).
+    check_formed(M?, C?, NC?, Ev?, V).
 
 procedure check_ndecl(NContract?, Preds?, Preds?, SParams?, Verdict).
 check_ndecl(NC, Rf, Ev, Pm, V?) :- ground(NC?), ground(Rf?), ground(Ev?), ground(Pm?) |
@@ -1185,7 +1204,7 @@ check_env_params(D, Ev, Pm, V?) :- ground(D?), ground(Ev?), ground(Pm?) |
     ndecl_reflexive(D?, Rf),
     check_ndecl(NC?, Rf?, Ev?, Pm?, V).
 
-% The verdict on a contract naming environment predicates Ev (GSC 25b6b3c, the appendix "Values in Speech-Act Schemas": "an unobstructed introductory act requires no environment atom, clause 1 of Definition unobstructed admitting only atoms a schema adds, and forbids none"): an introductory act requiring or forbidding an atom of one is obstructed (unobstructed.glp, intro_result_env).
+% The verdict on a contract naming environment predicates Ev (GSC 25b6b3c).
 exported procedure check_env(NDeclared?, Preds?, Verdict).
 check_env(D, Ev, V?) :- ground(D?), ground(Ev?) |
     ndecl_schemas(D?, NC),
@@ -1235,86 +1254,16 @@ traceable_variant(Nm, B, E?) :- ground(Nm?), ground(B?) |
     unnamed(W?, D),
     traceable_preds(D?, E).
 
-% The introductory acts of a contract, for inspection (def:introduction,
-% def:unobstructed): each schema that is an introductory act, in the order of
-% the contract, unobstructed, or obstructed with the faults of its first
-% introduction.  The verdict says that some introductory act is
-% unobstructed; this says which.
-exported procedure intro_acts(NDeclared?, IntroActs).
+% The introductory schemas of a contract, by name, in its order, for
+% inspection (intro_faults).
+exported procedure intro_acts(NDeclared?, Preds).
 intro_acts(D, A?) :- ground(D?) |
     ndecl_schemas(D?, NC),
-    ndecl_reflexive(D?, Rf),
-    unobstructed # intro_acts(NC?, Rf?, A).
+    intro_acts_of(NC?, A).
 
-exported procedure intro_acts_variant(Constant?, WContract?, IntroActs).
+exported procedure intro_acts_variant(Constant?, WContract?, Preds).
 intro_acts_variant(Nm, B, A?) :- ground(Nm?), ground(B?) |
     contracts # variant(Nm?, B?, W),
     unnamed(W?, D),
     intro_acts(D?, A).
-
-% The introduction with wards (GAI's appendix "Contracts with Wards"), for
-% inspection, searched for whatever the verdict: what it found, or
-% no_introduction_with_wards.  A contract with a name term not based on an
-% agent role, which def:role admits not and check refuses, has none, GAI's
-% appendix being written over the schemas of agent roles and def:sg-wards
-% over those of an agent-named contract (CSSN's def:agent-named).
-procedure wards2(Ans?, Contract?, Preds?, Wards).
-wards2(yes, C, Rf, W?) :- ground(C?), ground(Rf?) | wards # wards(C?, Rf?, W).
-wards2(no, _, _, no_introduction_with_wards).
-
-procedure wards_in(Contract?, Preds?, Wards).
-wards_in(C, Rf, W?) :- ground(C?), ground(Rf?) |
-    agent_named(C?, A),
-    wards2(A?, C?, Rf?, W).
-
-exported procedure wards(NDeclared?, Wards).
-wards(D, W?) :- ground(D?) |
-    plain_decl(D?, PD),
-    wards_pd(PD?, W).
-
-procedure wards_pd(Declared?, Wards).
-wards_pd(D, W?) :- ground(D?) |
-    decl_schemas(D?, C),
-    decl_reflexive(D?, Rf),
-    wards_in(C?, Rf?, W).
-
-exported procedure wards_of(Constant?, Wards).
-wards_of(Nm, W?) :- ground(Nm?) |
-    contracts # contract(Nm?, D),
-    wards(D?, W).
-
-exported procedure wards_variant(Constant?, WContract?, Wards).
-wards_variant(Nm, B, W?) :- ground(Nm?), ground(B?) |
-    contracts # variant(Nm?, B?, WD),
-    unnamed(WD?, D),
-    wards(D?, W).
-
-% The atoms the relay acts of the introduction with wards require at their ward roles as atoms of a predicate h, admitted by that alternative of clause 2 of def:relay and by no other (GSC 410a440), each h(Schema, Role, H), for inspection: [] where there is no introduction with wards.
-procedure relay_h1(Contract?, Preds?, RelayHs).
-relay_h1(C, Rf, H?) :- ground(C?), ground(Rf?) |
-    wards_in(C?, Rf?, W),
-    wards # relay_h_for(C?, Rf?, W?, H).
-
-exported procedure relay_h(NDeclared?, RelayHs).
-relay_h(D, H?) :- ground(D?) |
-    plain_decl(D?, PD),
-    relay_h_pd(PD?, H).
-
-procedure relay_h_pd(Declared?, RelayHs).
-relay_h_pd(D, H?) :- ground(D?) |
-    decl_schemas(D?, C),
-    decl_reflexive(D?, Rf),
-    relay_h1(C?, Rf?, H).
-
-% The guardianships for the kinds [iota, f] and a set of marks M
-% (def:kinds, def:guardianship), every one of each mark, for inspection.
-exported procedure guardianships(NDeclared?, Preds?, Preds?, Guardianships).
-guardianships(D, K, M, G?) :- ground(D?), ground(K?), ground(M?) |
-    plain_decl(D?, PD),
-    guardianships_pd(PD?, K?, M?, G).
-
-procedure guardianships_pd(Declared?, Preds?, Preds?, Guardianships).
-guardianships_pd(D, K, M, G?) :- ground(D?), ground(K?), ground(M?) |
-    decl_schemas(D?, C),
-    wards # guardianships_for(C?, K?, M?, G).
 

@@ -1,29 +1,18 @@
 % ---------------------------------------------------------------------------
 % GSC: the syntactically-grassroots checker.
 %
-% Decides def:syntactically-grassroots of /Grassroots/GSC, Section 3, one
-% definition for a contract of agent roles and listed roles (GSC ac7ad63),
-% with the values of its appendix "Values in Speech-Act Schemas" (app:numbers).
-% The signed term (Section 3.2, GSC 6927e49), reflexive predicates and
-% contracts with wards (Section 8, "Contracts with Wards", since 2026-11-10)
-% are GSC's language; GAI's from 2026-10-20 to 2026-11-10.  The papers are the specification
-% and no definition of them is restated here; each procedure names the
+% Decides whether a contract is grassroots by the Calculus paper,
+% GCC-Grassroots-Contracts-Calculus main 4481ede, Sections 3.1 and 5, with
+% GSC's traceable provenance and volition (check.glp, the header), and the
+% values of GSC's appendix "Values in Speech-Act Schemas" (app:numbers).
+% The papers are the specification and no definition of them is restated
+% here; each procedure names the
 % definition it decides.  README.md maps the two.
 %
 % This file is the directory's shared scope: the representation of a contract,
 % the substitution and matching machinery every condition needs, and the
 % directory's entry points.
-%
-% The condition on a contract with wards is GSC's (servers/peoplesweb/tools/directories.py;
-% Udi, 2026-11-10, to GSC #14) and lives in the child directory wards/, entered through
-% its self.glp by the qualifier wards (TGLP, Section "Module System",
-% "Cross-module type checking": a qualifier is a child directory or module
-% file of the caller's directory).  It reads the introductions of a schema,
-% intro_act_bindings/2 of unobstructed.glp, which this file exposes to its
-% subtree (TGLP, "The -expose directive").
 % ---------------------------------------------------------------------------
-
--expose(unobstructed).
 
 % --- The syntax of a schema (def:role, def:schema) -------------------------
 % A name term (def:role, GSC f5b3f06: "<pi> for an agent variable pi of it"):
@@ -2432,45 +2421,6 @@ Faults  ::= [] ; [Fault | Faults].
 SigCtx  ::= sig(Ints, Conjuncts, Preds, Preds, Preds, Preds).
 SigBases ::= sb(Ans, Bases).
 
-% --- What an introduction with wards is made of (GSC's Section 8, "Contracts with Wards", 070c5d1)
-% guardianship(M, V, U) is the guardianship (m, v, u) of def:guardianship,
-% v and u the records of a guardian at him and at the ward;
-% a party of a relay act (def:relay) is a ward role,
-% ward(Role, Mark, Guardian), Guardian its guardian role, guardian(Role), or
-% no_guardian, a ward role having at most one guardian role (GAI 6b64d3d,
-% def:relay, clause 1: "with at most one other role sigma of chi, its guardian
-% role"; GnW:3 and GnW:4, agent_acquaint and agents_acquaint, have none), or a
-% free role, free(Role); a relay act is named with its two parties.  An introduction with wards
-% (def:introduction-wards) names the introductory act unobstructed among the
-% free, the set M of ward marks, the guardianship of each and the relay acts
-% found: for each mark that is not passive one with a free role, and for each
-% pair of them, in the order of the set, one with a ward role of each; and
-% [iota, f] of the kinds (iota, f, M) of the contract (def:kinds), in the
-% place the leaving marks held until GSC 7e00aba removed them.
-Guardianship  ::= guardianship(Constant, Constant, Constant).
-Guardianships ::= [] ; [Guardianship | Guardianships].
-Guardian ::= guardian(Integer) ; no_guardian.
-Party  ::= ward(Integer, Constant, Guardian) ; free(Integer).
-Parties ::= [] ; [Party | Parties].
-Relay  ::= relay(Constant, Party, Party).
-Relays ::= [] ; [Relay | Relays].
-Wards  ::= introduction_with_wards(Constant, Preds, Guardianships, Relays, Preds)
-         ; no_introduction_with_wards.
-% h(Schema, Role, H): the relay act Schema requires at its ward role Role an atom of the predicate H that clause 2 of def:relay admits as an atom of h and as nothing else (GSC 410a440).
-RelayH  ::= h(Constant, Integer, Constant).
-RelayHs ::= [] ; [RelayH | RelayHs].
-
-% What the search of wards.glp carries: the sets of marks it tries, the
-% guardianship candidates of each mark of a set, the kind of each role of a
-% schema put to def:relay -- a ward role of a mark with its guardian role, a
-% free role, a guardian role, or none of these -- the kind of party sought,
-% and an introductory act unobstructed but for the marks with its predicate e.
-PredSets   ::= [] ; [Preds | PredSets].
-GuardLists ::= [] ; [Guardianships | GuardLists].
-RK   ::= rk_ward(Constant, Guardian) ; rk_free ; rk_guard ; rk_other.
-RKs  ::= [] ; [RK | RKs].
-Kind ::= free_party ; ward_party(Constant).
-IntroE ::= intro(Constant, Constant) ; no_intro.
 % The faults of an instance's bindings (instance_faults), and the parts of a
 % contract in the clause syntax: its reflexive and environment predicates and
 % its schemas (add_sdecl).
@@ -2494,55 +2444,11 @@ XUsed   ::= xu(PNames, Names, SArgs).
 InstFaults ::= [] ; [InstFault | InstFaults].
 SParts     ::= sp(Preds, Preds, SContract).
 InstParts  ::= ip(SParams, SDeclared, SContract).
-% What a guarding role is held to (def:guardianship, GSC 0a30d52): iota, f, the
-% guardianship of each mark and the marks of M that are not passive.
-GuardParts ::= gp(Constant, Constant, Guardianships, Preds).
 
-% syntactically_grassroots is the verdict on a contract that is so by
-% def:syntactically-grassroots, of agent roles and listed roles alike (GSC
-% ac7ad63).  grassroots_with_wards is the verdict on a contract with no
-% listed role and no name term that is grassroots with wards by GAI's
-% appendix "Contracts with Wards", and syntactically_grassroots_with_wards
-% the verdict on one with them that is syntactically grassroots with wards by
-% def:sg-wards of CSSN's paper, naming what grassroots_with_wards names.
+% syntactically_grassroots is the verdict on a contract that is grassroots by
+% the Calculus paper (check.glp, the header).
 Verdict ::= syntactically_grassroots ; not_grassroots(Faults)
-          ; syntactically_grassroots_with_wards(Constant, Preds, Guardianships, Relays, Preds)
-          ; grassroots_with_wards(Constant, Preds, Guardianships, Relays, Preds)
           ; malformed(Faults).
-
-% The introductory acts of a contract, for inspection (def:introduction,
-% def:unobstructed): intro_act(Schema, Status), each schema that is an
-% introductory act, Status unobstructed where some introduction of it meets
-% def:unobstructed, and obstructed(Faults) otherwise, the faults of its first
-% introduction.
-IntroStatus ::= unobstructed ; obstructed(Faults).
-IntroAct    ::= intro_act(Constant, IntroStatus).
-IntroActs   ::= [] ; [IntroAct | IntroActs].
-
-% What an introduction is decided by (unobstructed.glp): an introduction
-% meeting def:unobstructed (t_ok), the faults where none does (t_bad), or
-% none at all (t_none); the act, its plain form, the contract as written and
-% plain, and its reflexive predicates (IntroCtx); and each condition the
-% clauses put to its values, with the fault it is where no choice of them
-% meets it (Item): an atom required at a role, with the formula saying that
-% a schema of arity one supplies it; an atom forbidden at a role, with the
-% bindings of other schemas adding it (Blk, each the formula saying where
-% it adds it) and the formula saying that none does; or a fault the values
-% do not touch.
-Try      ::= t_ok ; t_bad(Faults) ; t_none.
-IntroCtx ::= ic(Schema, NSchema, NContract, Contract, Preds).
-Blk      ::= blk(Constant, Integer, Atom, DNF).
-Blks     ::= [] ; [Blk | Blks].
-Item     ::= it_req(Integer, Atom, DNF) ; it_forb(Integer, Atom, Blks, DNF)
-           ; it_fault(Fault).
-Items    ::= [] ; [Item | Items].
-% How the value variables of another schema's binding are named: those of a
-% schema of arity one supplying the atom Is names, or those of a schema
-% whose bindings are eliminated (Name, below).  Two images are equal where
-% the atoms of a conjunction hold, or never (eqr_no).
-Tg       ::= tg_sv(Ints) ; tg_bv.
-EqR      ::= eqr(Conj) ; eqr_no.
-Cand    ::= none ; some(Faults).
 Missing ::= missing(Integer) ; all_reached.
 
 % --- Linear arithmetic over the values (linear.glp) ------------------------
@@ -5658,39 +5564,14 @@ imported procedure restrict#stronger_body(WSchema?, WSchema?, SB).
 exported procedure stronger_body(WSchema?, WSchema?, SB).
 stronger_body(S, T, V?) :- restrict # stronger_body(S?, T?, V).
 
-% The introductory acts of a contract, for inspection (def:introduction,
-% def:unobstructed): each unobstructed, or obstructed with its faults.
-imported procedure check#intro_acts(NDeclared?, IntroActs).
-exported procedure intro_acts(WDeclared?, IntroActs).
+% The introductory schemas of a contract, for inspection.
+imported procedure check#intro_acts(NDeclared?, Preds).
+exported procedure intro_acts(WDeclared?, Preds).
 intro_acts(D, A?) :- unnamed(D?, D0), check # intro_acts(D0?, A).
 
-imported procedure check#intro_acts_variant(Constant?, WContract?, IntroActs).
-exported procedure intro_acts_variant(Constant?, WContract?, IntroActs).
+imported procedure check#intro_acts_variant(Constant?, WContract?, Preds).
+exported procedure intro_acts_variant(Constant?, WContract?, Preds).
 intro_acts_variant(Nm, B, A?) :- check # intro_acts_variant(Nm?, B?, A).
-
-% The introduction with wards (GSC's Section 8, "Contracts with Wards"), for
-% inspection: what the search found, or that there is none; and the
-% guardianships for kinds [iota, f] and a set of marks.
-imported procedure check#wards_of(Constant?, Wards).
-exported procedure wards_of(Constant?, Wards).
-wards_of(Nm, W?) :- check # wards_of(Nm?, W).
-
-imported procedure check#wards(NDeclared?, Wards).
-exported procedure wards(WDeclared?, Wards).
-wards(D, W?) :- unnamed(D?, D0), check # wards(D0?, W).
-
-imported procedure check#wards_variant(Constant?, WContract?, Wards).
-exported procedure wards_variant(Constant?, WContract?, Wards).
-wards_variant(Nm, B, W?) :- check # wards_variant(Nm?, B?, W).
-
-imported procedure check#guardianships(NDeclared?, Preds?, Preds?, Guardianships).
-exported procedure guardianships(WDeclared?, Preds?, Preds?, Guardianships).
-guardianships(D, K, M, G?) :- unnamed(D?, D0), check # guardianships(D0?, K?, M?, G).
-
-% The atoms the relay acts of the introduction with wards require at their ward roles as atoms of h, by clause 2 of def:relay and by none of its other alternatives (GSC 410a440), of a contract given as a term.
-imported procedure check#relay_h(NDeclared?, RelayHs).
-exported procedure relay_h(WDeclared?, RelayHs).
-relay_h(D, H?) :- unnamed(D?, D0), check # relay_h(D0?, H).
 
 imported procedure contracts#contract(Constant?, NDeclared).
 exported procedure contract_named(Constant?, NDeclared).

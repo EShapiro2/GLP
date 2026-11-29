@@ -1216,28 +1216,24 @@ procedure latex_schema1(Ans?, NSchema?, Chunks?, Chunks).
 latex_schema1(yes, Sc, T, R?) :- ground(Sc?), ground(T?) | latex_schema_s3(Sc?, T?, R).
 latex_schema1(no, Sc, T, R?) :- ground(Sc?), ground(T?) | latex_schema_app(Sc?, T?, R).
 
-procedure latex_schema(Ans?, NSchema?, Chunks?, Chunks).
-latex_schema(_, Sc, T, R?) :- ground(Sc?), ground(T?) |
+procedure latex_schema(NSchema?, Chunks?, Chunks).
+latex_schema(Sc, T, R?) :- ground(Sc?), ground(T?) |
     s3_form(Sc?, A),
     latex_schema1(A?, Sc?, T?, R).
 
 % A schema's name is no part of its compiled form, so it is carried in a
 % conditional TeX skips, and the whole output is pasted as it stands.
-procedure latex_contract(Ans?, NContract?, Chunks?, Chunks).
-latex_contract(_, [], T, T?).
-latex_contract(K, [S|Ss], T, ['\\iffalse', Nm?, '\\fi'|R?]) :-
-    ground(K?), ground(S?), ground(Ss?), ground(T?) |
+procedure latex_contract(NContract?, Chunks?, Chunks).
+latex_contract([], T, T?).
+latex_contract([S|Ss], T, ['\\iffalse', Nm?, '\\fi'|R?]) :-
+    ground(S?), ground(Ss?), ground(T?) |
     nsch_name(S?, Nm),
-    latex_contract(K?, Ss?, T?, R1),
-    latex_schema(K?, S?, R1?, R).
+    latex_contract(Ss?, T?, R1),
+    latex_schema(S?, R1?, R).
 
 % --- Entry points ----------------------------------------------------------
 % The checker first: a contract that is malformed, that is not syntactically
-% grassroots (def:syntactically-grassroots) is not compiled at all.  A contract
-% grassroots with wards is compiled as a syntactically grassroots one: the
-% compilation of Section 5 uses nothing of the introductory act, and its
-% realisation is taken as GSC's (GAI's appendix "Contracts with Wards", the
-% paragraph after Definition Compilation).  A contract's reflexive
+% grassroots (check.glp, the header) is not compiled at all.  A contract's reflexive
 % predicates are no part of its compiled form, which is its schemas'.
 
 % A schema of a contract as written, found by its name, or none.
@@ -1254,11 +1250,11 @@ find_schema([S|Ss], Sn, R?) :- ground(S?), ground(Ss?), ground(Sn?) |
     nsch_name(S?, Nm),
     find_schema1(Nm?, Sn?, S?, Ss?, R).
 
-procedure emit_schema(NFoundS?, Ans?, Constant?).
-emit_schema(found(S), K, _) :- ground(S?), ground(K?) |
-    latex_schema(K?, S?, [], L),
+procedure emit_schema(NFoundS?, Constant?).
+emit_schema(found(S), _) :- ground(S?) |
+    latex_schema(S?, [], L),
     send_to_user(L?).
-emit_schema(not_found, _, Sn) :- ground(Sn?) |
+emit_schema(not_found, Sn) :- ground(Sn?) |
     send_to_user(['% no schema named', Sn?, 'in this contract.']).
 
 procedure not_compiled(Constant?).
@@ -1394,13 +1390,7 @@ not_compiled_malformed(Nm, Fs) :- ground(Nm?), ground(Fs?) |
 
 procedure compile_on(Verdict?, Constant?, NContract?).
 compile_on(syntactically_grassroots, _, C) :- ground(C?) |
-    latex_contract(no, C?, [], L),
-    send_to_user(L?).
-compile_on(grassroots_with_wards(_, _, _, _, _), _, C) :- ground(C?) |
-    latex_contract(no, C?, [], L),
-    send_to_user(L?).
-compile_on(syntactically_grassroots_with_wards(_, _, _, _, _), _, C) :- ground(C?) |
-    latex_contract(yes, C?, [], L),
+    latex_contract(C?, [], L),
     send_to_user(L?).
 compile_on(not_grassroots(_), Nm, _) :- ground(Nm?) | not_compiled(Nm?).
 compile_on(malformed(Fs), Nm, _) :- ground(Nm?), ground(Fs?) | not_compiled_malformed(Nm?, Fs?).
@@ -1449,14 +1439,7 @@ compile_variant(Nm, B) :- ground(Nm?), ground(B?) |
 procedure compile_s_on(Verdict?, Constant?, Constant?, NContract?).
 compile_s_on(syntactically_grassroots, _, Sn, C) :- ground(Sn?), ground(C?) |
     find_schema(C?, Sn?, S),
-    emit_schema(S?, no, Sn?).
-compile_s_on(grassroots_with_wards(_, _, _, _, _), _, Sn, C) :- ground(Sn?), ground(C?) |
-    find_schema(C?, Sn?, S),
-    emit_schema(S?, no, Sn?).
-compile_s_on(syntactically_grassroots_with_wards(_, _, _, _, _), _, Sn, C) :-
-    ground(Sn?), ground(C?) |
-    find_schema(C?, Sn?, S),
-    emit_schema(S?, yes, Sn?).
+    emit_schema(S?, Sn?).
 compile_s_on(not_grassroots(_), Nm, _, _) :- ground(Nm?) | not_compiled(Nm?).
 compile_s_on(malformed(Fs), Nm, _, _) :- ground(Nm?), ground(Fs?) | not_compiled_malformed(Nm?, Fs?).
 
