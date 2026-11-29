@@ -104,6 +104,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 ## Sessions
 
 - Each project has a thread, `<Project> #N`, which the coordinator starts.
+- At a takeover the coordinator starts at once the Coordination, Code, Audit and Website threads, if they do not run, and each sets up its sweeps again (Udi, 2026-11-29 19:07 UTC: "no, i agree, i thought i agreed to this once; do it").
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **A COWORK SESSION DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
 - Coordination and Code may send a Cowork session a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his; the Cowork discusses it with him and proposes back (Udi, 2026-10-19) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
