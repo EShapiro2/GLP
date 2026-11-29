@@ -72,7 +72,8 @@
 # interface the cascade prints beside the platform's .vglp
 # (programs/sglp/cva/interface.sh), holding the declaration exported procedure
 # interface(SglpTerms) and the unit clause interface(V); in one REPL session it
-# calls transform_terms(V, S, Part) for Part cva_profiles and cva_population,
+# calls transform_uses(V, S, Ls, Part) for Part cva_profiles and cva_population,
+# transform_terms(V, S, Part) with S's items uses(Name) replaced (below),
 # the profiles and the population of a canonical platform, whose keys are its
 # Key, the population with the run's entries of one arity that the harness of
 # every canonical platform calls (programs/sglp/cva/), and writes the two parts to
@@ -81,9 +82,10 @@
 # The parts are written to <dir> and not beside the source, since a .glp in an
 # owner's directory is a module of the owner's program.
 # An item uses(Name) of such an S, at the list's top level (a term uses(Name)
-# inside an item, or inside a quoted atom, is no item), is replaced, before
-# the session, by the items
-# of the library programs/sglp/<Name>/library.glp, which holds the declaration
+# inside an item, or inside a quoted atom, is no item), is replaced by the
+# transformation, transform_uses/4 of transform.glp, by the items of the
+# library programs/sglp/<Name>/library.glp, which this script reads and
+# passes to it, Ls, as it reads the source; the library holds the declaration
 # exported procedure library(SglpTerms) and the unit clause library(L), L a
 # non-empty list of items in the term form; a library may itself use another,
 # and a source names each library once (programs/sglp/graphs/README.md).
@@ -133,67 +135,36 @@ source_of() {
     fi
     printf '%s' "$f"
 }
-# first_use <S>: "<Name> <start> <length>" for the first item of the list S,
-# at its top level, that is uses(Name), its place in S by characters; nothing
-# if there is none, or S is not a list.  An item is what lies between the
-# list's commas at depth 0, quoted atoms and strings taken whole, so a term
-# uses(Name) inside an item, or inside a quoted atom, is no item.
-first_use() {
-    S="$1" perl -e '
-        my $s = $ENV{S};
-        my $q = qr/\x27(?:[^\x27\\]|\\.)*\x27|"(?:[^"\\]|\\.)*"/;
-        $s =~ /^(\s*\[)/ or exit 0;
-        pos($s) = length $1;
-        my ($d, $b) = (0, pos($s));
-        my $item = sub {
-            my ($from, $to) = @_;
-            my $t = substr($s, $from, $to - $from);
-            my ($l) = $t =~ /^(\s*)/; $t =~ s/^\s+//; $t =~ s/\s+$//;
-            if ($t =~ /^uses\(([a-z][a-z0-9_]*)\)$/) { print "$1 ", $from + length $l, " ", length $t; exit 0 }
-        };
-        while ($s =~ /\G($q|[^,()\[\]{}\x27"]+|[(\[{]|[)\]}]|,|.)/gcs) {
-            my $t = $1;
-            if ($t =~ /^[(\[{]$/) { $d++ }
-            elsif ($t =~ /^[)\]}]$/) {
-                if ($d == 0) { $item->($b, pos($s) - 1); exit 0 }
-                $d--;
-            }
-            elsif ($t eq "," && $d == 0) { $item->($b, pos($s) - 1); $b = pos($s) }
-        }'
-}
-# uses_of <S>: S, each item uses(Name) of the list S, at its top level,
-# replaced by the items of the library $HERE/<Name>/library.glp, the first
-# such item each time round, until none is left; exit 2, the fault named, for
-# a library missing, not the declaration and a non-empty clause library(L), or
-# uses nested more than 16 deep.  A library's items take the item's place in
-# S, so an item uses(Name) of the library is an item of S's top level too.
-uses_of() {
-    local s="$1" name lib items at n=0
-    while at=$(first_use "$s") && [ -n "$at" ]; do
-        n=$((n + 1))
-        if [ "$n" -gt 16 ]; then
-            echo "transform.sh: uses(...) nested more than 16 deep" >&2
-            return 2
-        fi
-        name="${at%% *}"
-        lib="$HERE/$name/library.glp"
-        if [ ! -f "$lib" ]; then
-            echo "transform.sh: uses($name): no library $lib" >&2
-            return 2
-        fi
-        items=$(term_of "$lib" library 1)
-        s=$(S="$s" AT="${at#* }" ITEMS="$items" perl -e '
-            my ($s, $at, $it) = @ENV{qw(S AT ITEMS)};
-            my ($from, $len) = split / /, $at;
-            $it =~ s/^\s*\[\s*//; $it =~ s/\s*\]\s*$// or exit 3;
-            exit 3 if $it eq "";
-            substr($s, $from, $len) = $it;
-            print $s;') || {
-            echo "transform.sh: $lib is not the declaration and a non-empty clause library(L)" >&2
-            return 2
-        }
+# libraries_of <S>: the list [library(Name, L), ...] that the transformation's
+# transform_uses/4 takes, one library for each Name that a text uses(Name) of
+# S, or of a library so read, names and whose file $HERE/<Name>/library.glp is
+# there, L its items, each library once.  Which items are replaced is the
+# transformation's (transform.glp, use_items/5), an item of the list at its
+# top level: a text uses(Name) here only names a file to read, and one with no
+# file is passed over, the transformation faulting an item uses(Name) that
+# names no library.  Exit 2, the fault named, for a library there that is not
+# the declaration and a clause library(L), L a non-empty list.
+libraries_of() {
+    local s="$1" seen=" " out= more name lib items t
+    while [ -n "$s" ]; do
+        more=
+        for name in $(printf '%s' "$s" | grep -oE 'uses\([a-z][a-z0-9_]*\)' | sed 's/^uses(//; s/)$//' | sort -u); do
+            case "$seen" in *" $name "*) continue ;; esac
+            seen="$seen$name "
+            lib="$HERE/$name/library.glp"
+            [ -f "$lib" ] || continue
+            items=$(term_of "$lib" library 1)
+            t=$(printf "%s" "$items" | tr -d "[:space:]")
+            if [ "${t:0:1}" != "[" ] || [ "${t: -1}" != "]" ] || [ "$t" = "[]" ]; then
+                echo "transform.sh: $lib is not the declaration and a clause library(L), L a non-empty list" >&2
+                return 2
+            fi
+            out="$out${out:+, }library($name, $items)"
+            more="$more $items"
+        done
+        s="$more"
     done
-    printf '%s' "$s"
+    printf '[%s]' "$out"
 }
 if [ $# -ge 1 ] && [ "$1" = "--interface" ]; then
     { { [ $# -eq 6 ] || { [ $# -eq 7 ] && [ "$7" = "--check" ]; }; } &&
@@ -215,7 +186,7 @@ if [ -n "$IFACE" ]; then
         echo "transform.sh: $SRCF is not the declaration and the clause source(S)" >&2
         exit 2
     fi
-    S=$(uses_of "$S") || exit 2
+    LIBS=$(libraries_of "$S") || exit 2
 fi
 if [ -n "$IFACE" ]; then
     :
@@ -238,8 +209,8 @@ if [ -n "$IFACE" ]; then
     {
         echo ':limit 1000000000000000'
         echo "$HERE/transform"
-        echo "transform_terms($V, $S, cva_profiles)."
-        echo "transform_terms($V, $S, cva_population)."
+        echo "transform_uses($V, $S, $LIBS, cva_profiles)."
+        echo "transform_uses($V, $S, $LIBS, cva_population)."
         echo ':quit'
     } > "$WORK/input"
 elif [ -n "$SRC" ]; then

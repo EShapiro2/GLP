@@ -4,10 +4,11 @@
 # Friendship, 16 agents but where run.sh's <agents> sets another number, three
 # simulated days:
 #
-# 1. the include: build_sglp.glp, which names the library by uses(graphs),
-#    transforms; a source naming a library there is not is refused, the
-#    library named; a term uses(nosuch) that is no item of the source's list,
-#    inside a quoted atom, is not replaced and the source transforms;
+# 1. the include, the transformation's transform_uses/4: build_sglp.glp, which
+#    names the library by uses(graphs), transforms; a source whose item
+#    uses(nosuch) names no library is a fault of the transformation, the item
+#    named; a term uses(nosuch) that is no item of the source's list, inside a
+#    quoted atom or inside an item, is not replaced and the source transforms;
 # 2. the grid, 4 x 4: its 24 friendships are the grid's, each shown by both
 #    sides, and each step is proposed once;
 # 3. Kleinberg's grid, 4 x 4, a long-range contact each, X = 2: every friendship
@@ -49,20 +50,25 @@ for c in grid kleinberg ws ba expander; do
 done
 sed 's/uses(graphs)/uses(nosuch)/' "$HERE/build_sglp.glp" > "$WORK/nosuch.glp"
 sed "s/ agent,/ 'uses(nosuch)',/g" "$HERE/build_sglp.glp" > "$WORK/quoted.glp"
+sed "s/^\( *\)uses(graphs),/\1uses(graphs), type('Unused', [uses(nosuch)]),/" "$HERE/build_sglp.glp" > "$WORK/inner.glp"
 sed 's/graph_expander(16, 3,/graph_expander(16, 2,/' "$WORK/build_expander.glp" > "$WORK/build_d2.glp"
 sed "s/graph_ws(16,/graph_ws(var('N?'),/" "$HERE/build_sglp.glp" > "$WORK/build_var.glp"
 
 # 1. The include.
-mkdir -p "$WORK/out_ws" "$WORK/out_no" "$WORK/out_qu"
+mkdir -p "$WORK/out_ws" "$WORK/out_no" "$WORK/out_qu" "$WORK/out_in"
 bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/build_ws.glp" --out "$WORK/out_ws" > "$WORK/tr_ws.txt" 2>&1 &&
     [ -s "$WORK/out_ws/profiles.glp" ] && grep -q '^graph_ws(' "$WORK/out_ws/profiles.glp"
 check "a source naming the library by uses(graphs) transforms, the library's procedures among the profiles" $?
 bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/nosuch.glp" --out "$WORK/out_no" > "$WORK/tr_no.txt" 2>&1
-[ $? -eq 2 ] && grep -q 'uses(nosuch): no library .*programs/sglp/nosuch/library.glp' "$WORK/tr_no.txt"
-check "a source naming a library there is not, uses(nosuch), is refused, the library named" $?
+[ $? -eq 1 ] && grep -q '^fault profiles: %% not transformed: no library for the item(uses(nosuch))$' "$WORK/tr_no.txt" &&
+    grep -q '^fault population: %% not transformed: no library for the item(uses(nosuch))$' "$WORK/tr_no.txt"
+check "a source whose item uses(nosuch) names no library is a fault of the transformation, the item named" $?
 bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/quoted.glp" --out "$WORK/out_qu" > "$WORK/tr_qu.txt" 2>&1 &&
     grep -q '^graph_ws(' "$WORK/out_qu/profiles.glp" && grep -q "'uses(nosuch)'" "$WORK/out_qu/population.glp"
 check "a term uses(nosuch) inside a quoted atom, no item of the source's list, is left as it is, and the source transforms" $?
+bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/inner.glp" --out "$WORK/out_in" > "$WORK/tr_in.txt" 2>&1 &&
+    grep -q '^graph_ws(' "$WORK/out_in/profiles.glp" && grep -q '^Unused ::= uses(nosuch)\.$' "$WORK/out_in/profiles.glp"
+check "a term uses(nosuch) inside an item, type('Unused', [uses(nosuch)]), no item of the source's list, is left as it is, and the source transforms" $?
 
 # The runs, side by side.
 run() {  # run <census> <seed> <name> [<agents>]
