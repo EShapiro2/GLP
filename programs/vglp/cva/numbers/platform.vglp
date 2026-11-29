@@ -4173,7 +4173,8 @@ procedure lacks_of(RoleSpecs?, Binding?, GAtoms?, GAtoms).
 lacks_of([], _, _, []).
 lacks_of([R|Rs], Bn, Sh, L?) :- ground(R?), ground(Bn?), ground(Sh?) |
     rs_req(R?, Q),
-    img_atoms(Q?, Bn?, G),
+    img_atoms(Q?, Bn?, G0),
+    dedup(G0?, G),
     ms_diff(G?, Sh?, L1),
     lacks_of(Rs?, Bn?, Sh?, L2),
     ms_max(L1?, L2?, L).
@@ -4462,14 +4463,16 @@ all_hold1(yes, Bs, F, Gs, Sh, R?) :- all_hold(Bs?, F?, Gs?, Sh?, R).
 procedure reqs_of(RoleSpecs?, SAtoms).
 reqs_of([], []).
 reqs_of([R|Rs], Q?) :- ground(R?) | rs_req(R?, Q1), reqs_of(Rs?, Q2), app(Q1?, Q2?, Q).
-%% Each role's required atoms, as a multiset, in the state, and no forbidden
+%% Each role's required atoms in the state, an atom required twice being required once, and no forbidden
 %% atom whose variables are all bound in it; one with a variable free is met
 %% by a binding sending it to a person or speech act the state does not name.
+%% A local state is a set, and a state is in the domain of the effect where each body literal of the role is true in it (Compiling GC 40f18b6, Definition "Local state, configuration": "A local state is a finite set of ground primitive atoms"; Definition "Act, Effect, Initiator": "each body literal of a of p is true in it"): so the images of the required atoms are taken as a set, as the guardianship child(Wendy), has_parent(Wendy, G1) repeats child(Wendy) in each act a ward guards (CSSN, Children.glp).
 procedure cand_ok(RoleSpecs?, Binding?, GAtoms?, YesNo).
 cand_ok([], _, _, yes).
 cand_ok([R|Rs], B, Sh, Out?) :- ground(R?), ground(B?), ground(Sh?) |
     rs_req(R?, Q),
-    img_atoms(Q?, B?, G),
+    img_atoms(Q?, B?, G0),
+    dedup(G0?, G),
     ms_sub(G?, Sh?, B1),
     rs_forb(R?, F),
     forb_ok(F?, B?, Sh?, B2),

@@ -1244,11 +1244,19 @@ const detail = c => DETAIL[c.id] || (DETAIL[c.id] = fetch(`detail/${encodeURICom
 // Website #2): bold in the definitions, which are in italics, and in
 // italics in a clause.
 const term = s => esc(s).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+// Two levels of emphasis in a contract (Udi, 2026-11-28 23:20 UTC: "How
+// about the first bold italics and the second bold?", and "yes"; style guide
+// 36): a clause's title, ended by a full stop, in bold italics, and the name
+// of each act, ended by a colon, in bold, at the clause's start or after a
+// full stop; a citation, Guardians:1, is not an act's name.
+const actName = /(^|[.;] )([A-Z][A-Za-z'\u2019-]*(?: [A-Za-z'\u2019-]+){0,4}(?:, [A-Z][A-Za-z'\u2019-]*(?: [A-Za-z'\u2019-]+){0,4})*):(?= )/g;
+const clauseText = t => term(t).replace(actName, (_, pre, nm) => `${pre}<b>${nm}:</b>`);
+const clauseHead = cl => (cl.sep || '.') === ':' ? `<b>${esc(cl.name)}:</b>` : `<b><i>${esc(cl.name)}.</i></b>`;
 function boxHtml(c, full){
   const x = full || c;
   return `${!full && c.noteBefore ? `<p class="note">${esc(c.noteBefore)}</p>` : ''}
       <div class="pre">${term(x.preamble)}</div>
-      <ol class="cl${full ? ' full' : ''}">${x.clauses.map(cl => `<li><span class="n">${cl.n}</span><span title="${({'■':'enforced','◆':'attested','○':'undertaken'})[cl.mod]}">${cl.mod}</span><span><b>${esc(cl.name)}${cl.sep || '.'}</b> ${term(cl.text)}</span></li>`).join('')}</ol>`;
+      <ol class="cl${full ? ' full' : ''}">${x.clauses.map(cl => `<li><span class="n">${cl.n}</span><span title="${({'■':'enforced','◆':'attested','○':'undertaken'})[cl.mod]}">${cl.mod}</span><span>${clauseHead(cl)} ${clauseText(cl.text)}</span></li>`).join('')}</ol>`;
 }
 function calcHtml(c){
   const k = c.calculus; if (!k) return '';
