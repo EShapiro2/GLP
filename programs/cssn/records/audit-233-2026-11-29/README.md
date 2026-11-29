@@ -53,3 +53,28 @@ Different between the two commits, with the same results:
 | calculus/tools, tree | a0ccc0ea7bbf80d7cdae608c0065095d2e747ead | 4ca5e3825aa53e62109f72d419cd537e725f6ae7 |
 
 `git rev-parse <commit>:<path>` prints each.
+
+## After the Groups correction, GLP main 48335af95
+
+CSSN T20 (CSSN #20 until 20:16 UTC), 2026-11-29 20:24 UTC, the same two commands in a worktree detached at 48335af95.  The Groups correction (GCC d67cbea; Grassroots-Audit #245) adds the atom group_named to the acts that create a group, so Groups, Children and Warded Groups were adopted again and CSSN's platform printed again (GLP 0d8d33040 and 819d5704a).
+
+| Commit | Section K | File | Village trace |
+|---|---|---|---|
+| 48335af95 | 134 passed, 0 failed | `section-k-48335af95.txt` | `village-trace-48335af95.txt` |
+
+The 134 check lines are the same as at 9b82a635f, line for line.  The trace differs from the earlier two only in that each group's creator now holds group_named(G) beside leader(G), and in the names of unbound variables.
+
+The inputs that changed:
+
+| Path | Git object at 48335af95 |
+|---|---|
+| programs/cssn/Children.glp (its term) | e03ef7f32c82b3613647131e477926deadba054a |
+| programs/cssn/Warded-Groups.glp | 3efd79fc19578ba92b2a3726d424be663fd219a0 |
+| programs/cssn/platform.vglp (the compiled platform) | 0bad39f673407228bb45b4fbfcc1623b80bfd442 |
+| programs/gsc/Groups.txt | 04234f8e8054fbdac1996f91a132378744af9f21 |
+| programs/vglp (the compiler), tree | 2177da4385bf12aac52e9284f368254e4c883ebf |
+| glp_runtime/lib, tree | 6ef05f5c6a9a6176560a906b045737cfd5b75254 |
+| programs/gsc (the checker), tree | 0a74568094017dc1084951ee7dc8a0e8f2391d2d |
+| calculus/tools, tree | 4418b158e864d28109dada5dbceda21e64254f59 |
+
+The contract Children.txt, the play plays.glp, the persons person.glp, miniapp.glp and glp_runtime/bin are as in the table above.
