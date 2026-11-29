@@ -111,6 +111,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - A Cowork session works on its paper and its contracts' text, and pushes after every step.
 - At its start a thread reads the rules, its entry in `projects.md`, its record and its latest handover.
 - Its first line to Udi is its name, and it does the handover's next step.
+- Every starting session, a thread or a Cowork session, says first to Udi its name as `<Project> #N`, as `Calculus #29` (Udi, 2026-11-29 20:00 UTC: "make sure a starting project tell me its name:number", and "name # number").
 - A thread reads a paper in full before it discusses or revises it or its contracts, and reads no paper it does not need.
 - If its project has several papers, a thread asks Udi which it works on.
 - Threads run on Opus.
