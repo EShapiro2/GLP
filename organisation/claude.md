@@ -104,6 +104,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 ## Sessions
 
 - Each project has a thread, `<Project> #N`, which the coordinator starts.
+- A thread is named `<Project> Tn`, as `Coordination T21`, and a Cowork session `<Project> #n`, as `Calculus #17`; each kind keeps its own count, and a thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn` (Udi, 2026-11-29 20:16 UTC: "Your naming and numbering of threads conflicts with co-work sessions, number your threads  Name Txx not Name #xx ok?").
 - At a takeover the coordinator starts at once the Coordination, Code, Audit and Website threads, if they do not run, and each sets up its sweeps again (Udi, 2026-11-29 19:07 UTC: "no, i agree, i thought i agreed to this once; do it").
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **A COWORK SESSION DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
