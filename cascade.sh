@@ -255,7 +255,7 @@ case "$1" in
     shares) FILE=Shares; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;   # the shares, GO's (the Calculus's publication of 2026-11-16)
     shareholding_corporation) FILE=Shareholding-Corporation; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     central_bank) FILE=Central-Bank; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
-    single_person_company) FILE=Single-Person-Company; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
+    single_person_company) FILE=Single-Person-Company; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="single_person_company" ;;
     trading_company) FILE=Trading-Company; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     workers_cooperative) FILE=Workers-Cooperative; OWNER="programs/go"; PAPER="/Users/udi/Grassroots/GO"; PLAYDIR="" ;;
     local_overlay) FILE=Local-Overlay; OWNER="programs/lbm"; PAPER="/Users/udi/Grassroots/GRH"; PLAYDIR="" ;;
