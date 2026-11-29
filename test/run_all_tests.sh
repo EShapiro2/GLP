@@ -11486,6 +11486,16 @@ if [ "$CALC_CASES" -eq 0 ]; then
     _check_fail "CALC: calculus/tests has cases" "none found under $GLP_DIR/calculus/tests"
 fi
 check "CALC: tests.py exits 0" "^exit 0\$" "$CALC_OUT"
+# The controls of Grassroots-Audit Finding 18 (#95) on calculus/tools/derive.py (calculus/tools/derive-controls.sh):
+# Library from calculus/contracts is derived; with the conclusion shelf(Alice,Tome) dropped from its Return, with a
+# vote "Vote of Alice for Lend" added whose conclusion no act of Library has, and with Knowledge's Introduce dropped,
+# it is not derived; and every contract of calculus/contracts is derived.
+CALC_DER=$(cd "$GLP_DIR" && bash calculus/tools/derive-controls.sh 2>&1)
+check "CALC derive: Library as published is derived" "^base derived\$" "$CALC_DER"
+check "CALC derive: Library with Return's shelf conclusion dropped is not derived" "^noshelf not derived\$" "$CALC_DER"
+check "CALC derive: Library with an unrelated vote for Lend added is not derived" "^vote not derived\$" "$CALC_DER"
+check "CALC derive: Library with Introduce dropped is not derived" "^nointroduce not derived\$" "$CALC_DER"
+check "CALC derive: every contract of calculus/contracts is derived" "^baseline [0-9][0-9]* of [0-9][0-9]* derived\$" "$CALC_DER"
 echo ""
 fi  # Section CALC
 
