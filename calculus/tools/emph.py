@@ -10,7 +10,7 @@ up to a colon and a space, of at most eight words; "Groups:2" is a citation, its
 """
 import re
 
-NAME = r"[A-Z][A-Za-z'’\- ]{0,60}?"
+NAME = r"[A-Z][A-Za-z'’\-, ]{0,60}?"
 ACT = re.compile(r"(^|(?<=\. ))(%s):(?= )" % NAME)
 VERBS = re.compile(r"\b(may|will|must|shall)\b")
 
