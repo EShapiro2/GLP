@@ -2688,22 +2688,15 @@ echo ""
 CSSN_DIR="$GLP_DIR/programs/cssn"
 
 # The contract's act schemas (CSSN Appendix C.2), programs/cssn/Children.glp,
-# in the term form programs/gsc reads, printed by calculus/tools/adopt.py: GSC's verdict on it, by the conditions for a
-# contract with wards (GAI ddf0a33, sections/wards.tex; CSSN, Appendix B.4):
-# "The marks are child, its guardianship (child, identity, parent,
-# parenting), its leaving mark retired, the introductory act acquaint, which
-# adds knows, and the relay acts child_acquaint and child_acquaint_2, by which GSC's
-# checker certifies the contract syntactically grassroots with wards"
-# (CSSN, Appendix B.4), with traceable provenance and volition.  The platform committed
+# in the term form programs/gsc reads, printed by calculus/tools/adopt.py: GSC's checker's verdict on it,
+# grassroots by the Calculus paper (GCC main 4481ede, Sections 3.1 and 5: acquaint its introductory implication),
+# with traceable provenance and volition.  The platform committed
 # in programs/cssn is what the compiler prints from it (compile.sh --check)
 # and the platform of the record of the cascade on Children.
 echo "--- Children contract, GSC's verdict, the platform ---"
 k_contract=$(bash "$CSSN_DIR/compile.sh" --check 2>&1; echo "exit $?")
 check "Children contract: GSC gives a verdict" "verdict: " "$k_contract"
-check "Children contract: syntactically grassroots with wards, acquaint the introductory act, child the mark, its guardianship" "verdict: syntactically_grassroots_with_wards(acquaint, \[child\], \[guardianship(child, parent, has_parent)\], " "$k_contract"
-check "Children contract: ... child_acquaint a relay act" "verdict: syntactically_grassroots_with_wards(.*relay(child_acquaint, " "$k_contract"
-check "Children contract: ... children_acquaint a relay act" "verdict: syntactically_grassroots_with_wards(.*relay(children_acquaint, " "$k_contract"
-check "Children contract: ... identity and person the atoms its introductory act requires" "verdict: syntactically_grassroots_with_wards(.*, \[identity, person\])$" "$k_contract"
+check "Children contract: syntactically grassroots, acquaint its introductory implication" "^verdict: syntactically_grassroots$" "$k_contract"
 check_not "Children contract: its predicates have traceable provenance" "untraceable(" "$k_contract"
 check_not "Children contract: it satisfies volition" "volition(" "$k_contract"
 check_not "Children contract: it is not malformed" "malformed(" "$k_contract"

@@ -118,17 +118,17 @@ echo "=== gsc: the syntactically-grassroots checker ==="
 asread() { run "as_read($1, R)." | sed -e 's/^\(GLP> \)*//' | grep -E '^R = ' | head -1 | sed -e 's/^R = //'; }
 GKKT=$(term "$GLP_DIR/programs/gsc/gkk_fixture.glp" gkk_fixture)   # the tests' fixture, a plain list of GKK's schemas; the adopted GKK.glp, which declares knows reflexive, is checked at the end of this script
 check "GKK's contract is read from programs/gsc/GKK.glp, in the clause syntax, establish first" \
-      "[sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], " "$GKKT"
+      "[sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], " "$GKKT"
 GKKV=$(asread "$GKKT")
 check "GKK as the checker reads it: establish forbidding the identity it adds, then acquaint and introduce, each naming its roles" \
-      "[schema(establish, ['Alice'], [], [rs(guarded, [atom(identity, []), atom(knows, [role(1)])], [], [], [atom(identity, [])])]), schema(acquaint, ['Alice', 'Bob'], [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, [])], [])]), schema(introduce, ['Bob', 'Alice'], [pvar('Carol')], " "$GKKV"
+      "[schema(establish, ['Alice'], [], [rs(guarded, [atom(identity, []), atom(knows, [role(1)]), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, ['Alice', 'Bob'], [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, ['Bob', 'Alice'], [pvar('Carol')], " "$GKKV"
 GKK_SCHEMAS="${GKKT%]}"
 GSGT=$(term "$GLP_DIR/programs/gsc/gsg_fixture.glp" gsg_fixture)   # the tests' fixture, as gkk_fixture.glp
 check "GSG's contract is read from programs/gsc/GSG.glp, GKK's schemas first" "$GKK_SCHEMAS" "$GSGT"
 GSNT=$(term "$GLP_DIR/programs/gsc/gsn_fixture.glp" gsn_fixture)   # GSN as GSC wrote it by hand until its adoption (2026-11-15), the tests' fixture; GSN.glp is printed from GSN.txt
 # The fixture gsn_fixture.glp writes GKK's schemas as GSC wrote them by hand, establish adding identity alone; the adopted GSN.glp, which begins with the adopted GKK's schemas, is checked at the end of this script.
 check "GSN's contract as GSC wrote it by hand, the network without provenance, is read from programs/gsc/gsn_fixture.glp, GKK's schemas first" \
-      "[sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob']), sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'], " "$GSNT"
+      "[sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']), sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'], " "$GSNT"
 GSGV=$(asread "$GSGT")
 GSNV=$(asread "$GSNT")
 # as_read takes a contract in either wrapped form, reflexive(Preds,
@@ -153,10 +153,10 @@ check "GSNP's contract is reflexive, in the clause syntax" "reflexive([knows], [
 GSNPV=$(asread "$GSNPT")
 check "as_read gives GSNP its wrapper, each schema in the checker's form" "reflexive([knows], [schema(" "$GSNPV"
 check "and reads the author of its message, author(Text) = a role" "eq(author_of(svar('Text')), role(" "$GSNPV"
-# A ward role has at most one guardian role (GSC a885275, def:relay, clause 1: "with at most one other role sigma of chi, its guardian role"): GAI's agent_acquaint, a ward role and a free role, and agents_acquaint, two ward roles, have none (GnW:3 and GnW:4, GLP 2e8797b8), and the checker finds them as the relay acts of GAI's introduction with wards, a ward party with no guardian role written ward(Role, Mark, no_guardian) (programs/gsc/wards, Cloud #12, 2026-11-09).
+# GAI's contract, adopted from the Calculus (2026-11-15).
 GAIT=$(contract_term "$GLP_DIR/programs/gai" GAI)
-check "GAI's contract is grassroots with wards, its relay acts agent_acquaint, a ward role and a free role, and agents_acquaint, two ward roles, each ward role with no guardian role" \
-      "V = syntactically_grassroots_with_wards(acquaint, [ai_agent], [guardianship(ai_agent, guardian, has_guardian)], [relay(ai_agent_acquaint, ward(1, ai_agent, no_guardian), free(2)), relay(ai_agents_acquaint, ward(1, ai_agent, no_guardian), ward(2, ai_agent, no_guardian))], [identity, person])" \
+check "GAI's contract is syntactically grassroots, acquaint its introductory implication" \
+      "V = syntactically_grassroots" \
       "$(run "check($GAIT, V).")"
 DGCT=$(contract_term "$GLP_DIR/programs/currencies/sovereign" DGC)
 # DGC is adopted from the Calculus by Currencies (2026-11-15), its environment today alone since the batch const (the coin carries its denomination): DGC.glp is the full schemas in the clause syntax, an environment declaration over them; as_read gives it in the checker's form, and gives a contract in the checker's form as it is.
@@ -175,26 +175,13 @@ check "GSN's close as the checker reads it deletes member(<Alice>.n) at Alice, a
 # name for the member (GSC 7324ec7, Section 2): close's Bob, not its base
 # Alice; vGLP's pragma reader maps a pragma's name to its role by these.
 check_not "GSN's close names its listed role by its base no more" "cschema(close, ['Alice', 'Alice']" "$GSNV"
-# GSG: befriend is an introductory act and meet too; meet is unobstructed,
-# identity being added by establish, of arity one, guarded, requiring
-# nothing and forbidding only the identity it adds, which meet requires once
-# at each role (def:unobstructed, clause 1), and meet forbidding nothing
-# (clause 2); identity, knows and friend have traceable provenance
-# (def:grounded); unfriend's role Alice requires friend(Bob) (def:volition);
-# so it is syntactically grassroots (def:syntactically-grassroots).  GSN
-# (GSN.glp at 542ec8ca): a group is the community name <a>.n and close takes
-# the listed role a[listed(*, n)], every member a lists (GSC 8064cfb,
-# def:role), every name term based on the agent role a.  One definition
-# decides it (GSC ac7ad63): meet is unobstructed, and close's listed role
-# adds no atom of a predicate meet forbids, meet forbidding none (clause 2);
-# its message, group and delivery schemas add atoms whose arguments are
-# roles, the name <a>.n and speech-act variables no role requires or that an
-# atom required at an agent role carries (def:grounded); and every role
-# graph is connected or has a guarding agent role in each component, close's
-# two roles sharing the base a, the base of a listed role being its agent
-# role (def:volition).  So it is syntactically grassroots (Theorem
-# "Grassroots realisation"), and not malformed: message's and post's guarding
-# role adds and deletes nothing, which def:schema admits.
+# GSG and GSN extend GKK, whose acquaint is their introductory implication
+# (the Calculus paper, GCC main 4481ede, Section 3.1); identity, person, knows
+# and friend have traceable provenance (def:grounded); every role graph is
+# connected or has a guarding agent role in each component, close's two
+# roles sharing the base a (def:volition).  So each is syntactically
+# grassroots, and GSN is not malformed: message's and post's guarding role
+# adds and deletes nothing, which def:schema admits.
 out=$(run "check($GSGT, V).")
 check "GSG is syntactically grassroots" "V = syntactically_grassroots" "$out"
 out=$(run "check($GSNT, V).")
@@ -205,37 +192,21 @@ check "GSN, with the listed role of close, is syntactically grassroots by the on
 check_not "GSN's message and post, guarded at a role that adds and deletes nothing, are admitted" \
           "malformed(" "$out"
 
-# GKK (programs/gsc/GKK.glp; GSC, Section 2.1, its schemas in Section 3.3's
-# table, certified with GSN in Section 7.1).  Meet is its introductory act,
-# unobstructed: guarded in both roles, it adds knows of the other at each,
-# and it requires identity once at each role, which establish adds, of arity
-# one, guarded, requiring nothing and forbidding only that atom, and forbids
-# nothing (def:introduction, def:unobstructed, its clause 1 at GSC b2bb8be;
-# Section 7.1); introduce is no introductory act, adding at Alice no
-# atom naming Bob.  knows has traceable provenance: meet adds at each role an
-# atom naming the other role, and introduce adds knows(c) at Bob, c an
-# argument of knows(c), which Alice requires (def:grounded).  Volition holds:
-# meet and introduce are guarded in both roles, and introduce's roles are
-# joined besides by knows(Bob) at Alice, an atom of traceable provenance
-# naming the other role (def:volition).  intro_acts/2 names each
-# introductory act and whether it is unobstructed; the verdict says only that
-# one is.
+# GKK: acquaint is its introductory implication, guarded in both roles,
+# adding knows of the other at each and requiring person at each
+# (Definition Introductory implication); introduce is not, adding at Alice no
+# atom naming Bob.  knows has traceable provenance, and volition holds.
 out=$(run "check($GKKT, V)." "intro_acts($GKKT, A)." "traceable_preds($GKKT, E).")
 check "GKK is syntactically grassroots" "V = syntactically_grassroots" "$out"
-check "GKK: acquaint is its one introductory act, and unobstructed" \
-      "A = [intro_act(acquaint, unobstructed)]" "$out"
-check "GKK: knows has traceable provenance, with identity" "E = [identity, knows]" "$out"
-# In GSG befriend is an introductory act too, but obstructed: it requires
-# knows of the other, which no schema of arity one adds (GSC, Section 3.6,
-# the example after def:introduction); meet is unobstructed, so GSG is
-# syntactically grassroots.  GSN likewise.
+check "GKK: acquaint is its one introductory schema" "A = [acquaint]" "$out"
+check "GKK: knows has traceable provenance, with identity and person" "E = [identity, knows, person]" "$out"
+# Befriend of GSG and GSN is no introductory schema: it requires knows of
+# the other and forbids friend.
 out=$(run "intro_acts($GSGT, A)." "traceable_preds($GSGT, E).")
-check "GSG: acquaint unobstructed, befriend an introductory act obstructed by the knows of the other it requires at each role, which no schema of arity one adds" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable)]))]" "$out"
-check "GSG: identity, knows and friend have traceable provenance" "E = [identity, knows, friend]" "$out"
+check "GSG: acquaint its one introductory schema, befriend not" "A = [acquaint]" "$out"
+check "GSG: identity, knows, person and friend have traceable provenance" "E = [identity, knows, person, friend]" "$out"
 out=$(run "intro_acts($GSNT, A).")
-check "GSN: acquaint unobstructed, befriend obstructed" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable)]))]" "$out"
+check "GSN: acquaint its one introductory schema" "A = [acquaint]" "$out"
 # Introduce's roles joined by knows(Bob) at Alice: with Bob not guarding and
 # requiring no knows(Alice), the role graph still joins them, and volition
 # holds (gkk_intro_joined); with Alice requiring no knows(Bob) besides,
@@ -252,42 +223,7 @@ check "GKK, ... and Alice requiring no knows(Bob): nothing joins introduce's rol
 out=$(run "check_variant(gkk_intro_loose, $GKKV, V)." "traceable_variant(gkk_intro_loose, $GKKV, E).")
 check "GKK, knows(c) added at Bob and c required at neither role: knows is untraceable" \
       "V = not_grassroots([untraceable([knows])])" "$out"
-check "GKK, ... and identity alone has traceable provenance" "E = [identity]" "$out"
-# Clause 2 of def:unobstructed asks the other agent of the introduction to be
-# in a role that is not a reading role (GSC 0380a8a): acquaint forbidding
-# blocked(Bob) at Alice, which block adds there with Bob in a reading role,
-# is obstructed (gkk_block_reading); with Bob adding blocked_by(Alice) it is
-# excused, and the contract is syntactically grassroots (gkk_block_changing).
-out=$(run "check_variant(gkk_block_reading, $GKKV, V).")
-check "GKK, acquaint forbidding an atom a schema adds with the other agent in a reading role: obstructed (clause 2)" \
-      "V = not_grassroots([obstructed(acquaint, 1, atom(blocked, [role(2)]), blocked_by(block, 1, atom(blocked, [role(2)])))])" "$out"
-out=$(run "check_variant(gkk_block_changing, $GKKV, V).")
-check "GKK, ... and with the other agent changing state there: excused, syntactically grassroots" \
-      "V = syntactically_grassroots" "$out"
-
-# Clause 1 of def:unobstructed (GSC, Section 3.6, at GSC b2bb8be): the schema
-# of arity one adding an atom the introductory act requires may require
-# nothing and forbid nothing or only that atom, the act then requiring that
-# atom once at the role.  GKK's establish forbids the identity it adds, and
-# meet requires it once at each role (above).  uo_twice's meet requires
-# identity twice at Alice, which establish, forbidding it, does not supply,
-# a fault for each copy; uo_twice_free's establish forbids nothing and
-# supplies it however many times it is required; uo_other's establish
-# forbids an atom other than the one it adds and supplies nothing; nm_once's
-# score forbids only the score it adds at the binding sending both its
-# value variables to the number meet requires once at each role.
-out=$(run 'check_named(uo_twice, V).' 'check_named(uo_twice_free, V).' \
-          'check_named(uo_other, V).' 'check_named(nm_once, V).')
-uov() { printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^V = ' | sed -n "$1p"; }
-check_eq "an atom required twice is not supplied by a schema of arity one forbidding it" \
-         "V = not_grassroots([obstructed(meet, 1, atom(identity, []), unobtainable), obstructed(meet, 1, atom(identity, []), unobtainable)])" "$(uov 1)"
-check_eq "an atom required twice is supplied by a schema of arity one forbidding nothing" \
-         "V = syntactically_grassroots" "$(uov 2)"
-check_eq "a schema of arity one forbidding an atom other than the one it adds supplies nothing" \
-         "V = not_grassroots([obstructed(meet, 1, atom(identity, []), unobtainable), obstructed(meet, 2, atom(identity, []), unobtainable)])" "$(uov 3)"
-check_eq "a number required once is supplied by a schema of arity one forbidding only the atom it adds, at a binding the match extends" \
-         "V = syntactically_grassroots" "$(uov 4)"
-
+check "GKK, ... and identity and person alone have traceable provenance" "E = [identity, person]" "$out"
 # Befriend guarded in one role only: nothing is an introductory act, and
 # befriend fails volition as well.
 out=$(run 'check_named(sg_unguarded, V).')
@@ -297,39 +233,21 @@ check "one guard dropped: befriend fails volition" \
       "volition(befriend, 1, 2)" "$out"
 
 # The variants below are made on GSG, a contract of agent roles.  An act
-# that adds the forbidden atom while giving the other party a role, and
-# naming it in what it adds, is excused by clause 2 of def:unobstructed; what
-# rejects it is volition.
+# that adds friend while giving the other party a role, and naming it in
+# what it adds, is rejected by volition.
 out=$(run "check_variant(sg_imposed, $GSGV, V).")
-check "impose is rejected by volition, not by clause 2" \
+check "impose is rejected by volition" \
       "V = not_grassroots([volition(impose, 1, 2)])" "$out"
-check_not "impose does not obstruct befriend" "obstructed" "$out"
-
-# An act that adds it while sending no role to the other party is not excused:
-# p is left holding friend(q) with q taking no part.  On GSG, which extends
-# GKK, meet stays an unobstructed introductory act, so the contract is
-# syntactically grassroots, and befriend's obstructions are read off
-# intro_acts.
-out=$(run "check_variant(sg_gossip, $GSGV, V)." "intro_acts_variant(sg_gossip, $GSGV, A).")
-check "on GSG with gossip acquaint is unobstructed, and the contract is syntactically grassroots" \
+# An act that adds friend while sending no role to the other party, gossip,
+# leaves GSG and GSN syntactically grassroots: acquaint stays their
+# introductory implication, and gossip satisfies volition.
+out=$(run "check_variant(sg_gossip, $GSGV, V).")
+check "on GSG with gossip, the contract is syntactically grassroots" \
       "V = syntactically_grassroots" "$out"
-check "gossip blocks befriend at role 1" \
-      "obstructed(befriend, 1, atom(friend, [role(2)]), blocked_by(gossip, 1," "$out"
-check "gossip blocks befriend at role 2" \
-      "obstructed(befriend, 2, atom(friend, [role(1)]), blocked_by(gossip, 1," "$out"
-check_not "befriend is not blocked by itself" \
-      "blocked_by(befriend" "$out"
 check_not "gossip itself satisfies volition" "volition(gossip" "$out"
-# The same on GSN, a contract with a listed role, the second part of
-# clause 2 of def:unobstructed asked of the agent roles.  GSN extends GKK, so
-# acquaint stays an unobstructed introductory act there too, and befriend's
-# obstructions are read off intro_acts.
-out=$(run "check_variant(sg_gossip, $GSNV, V)." "intro_acts_variant(sg_gossip, $GSNV, A).")
-check "on GSN with gossip acquaint is unobstructed, and the contract is syntactically grassroots" \
+out=$(run "check_variant(sg_gossip, $GSNV, V).")
+check "on GSN with gossip, the contract is syntactically grassroots" \
       "V = syntactically_grassroots" "$out"
-check "on GSN gossip blocks befriend at both roles" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 1, atom(friend, [role(2)]), blocked_by(gossip, 1, atom(friend, [pvar(u)]))), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable), obstructed(befriend, 2, atom(friend, [role(1)]), blocked_by(gossip, 1, atom(friend, [pvar(u)])))]))]" \
-      "$out"
 
 # Volition above arity two is connectedness of the role graph, or a guarding
 # role in every connected component of it, not a test on every pair: a schema
@@ -879,286 +797,6 @@ check "a signed speech act from an untraceable record: only friend keeps provena
 check "and the verdict is the second conjunct alone" \
       "V = not_grassroots([untraceable([item, sent, tagged])])" "$out"
 
-# --- contracts with wards (GSC's Section 8, "Contracts with Wards", GSC 070c5d1)
-# wd, children and their parents, stated positively (GSC 7e00aba): not
-# syntactically grassroots, and grassroots with wards (def:introduction-wards,
-# thm:grassroots-wards) through befriend, the kinds (identity, person,
-# {child}), the guardianship (child, parenting, parent), child_adult_befriend
-# and child_befriend; the verdict names [identity, person] last, where the
-# leaving marks stood until GSC 7e00aba.  wards_of gives what the search
-# found, whatever the verdict, and guardianships the guardianships for the
-# kinds [iota, f] and a set of marks.
-wd_found="introduction_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])"
-out=$(run 'check_named(wd, V).' 'wards_of(wd, W).' 'contract_named(wd, C), guardianships(C?, [identity, person], [child], G).')
-check "wd is grassroots with wards, its kinds identity and person" \
-      "V = grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" \
-      "$out"
-check "wards_of gives its introduction with wards" "W = $wd_found" "$out"
-check "guardianships gives child's" \
-      "G = [guardianship(child, parenting, parent)]" "$out"
-out=$(run 'compile_named(wd).')
-check_eq "a contract grassroots with wards is compiled, wd to eight displays" "8" \
-         "$(printf '%s' "$out" | grep -c 'begin{align')"
-
-# def:kinds and def:guardianship, one fixture per clause: each leaves child
-# no guardianship, and the verdict is that of Section 3, the introductory act
-# enter obstructed.
-no_guardianship() { # no_guardianship <fixture> <what it breaks>
-  out=$(run "check_named($1, V)." "wards_of($1, W)." "contract_named($1, C), guardianships(C?, [identity, person], [child], G).")
-  check "$1: $2, so child has no guardianship" "G = []" "$out"
-  check "$1: and no introduction with wards" "W = no_introduction_with_wards" "$out"
-  check "$1: and the verdict is Section 3's" "V = not_grassroots([obstructed(enter, " "$out"
-}
-no_guardianship wd_iota_deleted "a schema deletes identity (def:kinds, clause 1)"
-no_guardianship wd_no_iota      "adopt adds child without adding and forbidding identity (def:kinds, clause 2)"
-no_guardianship wd_no_g         "enter adds parenting(r) at p and no parent(p) at r, v with no u (def:guardianship, clause 3)"
-no_guardianship wd_no_w         "enter adds parent(p) at r and no parenting(r) at p, u with no v (def:guardianship, clause 3)"
-no_guardianship wd_sigma_marked "enter's parent does not require person (def:guardianship, clause 3)"
-no_guardianship wd_del_half     "of_age deletes parent(p) and not parenting(r) (def:guardianship, clause 4)"
-
-# def:unobstructed-marks and def:relay, one fixture per clause: the
-# guardianship stands and the introduction with wards fails.
-no_wards() { # no_wards <fixture> <what it breaks>
-  out=$(run "check_named($1, V)." "wards_of($1, W)." "contract_named($1, C), guardianships(C?, [identity, person], [child], G).")
-  check "$1: child keeps its guardianship" "G = [guardianship(child, parenting, parent)]" "$out"
-  check "$1: $2, so no introduction with wards" "W = no_introduction_with_wards" "$out"
-  check "$1: and the verdict is Section 3's" "V = not_grassroots([obstructed(enter, " "$out"
-  check_not "$1: no fault but the introductory act's" "volition(" "$out"
-}
-no_wards wd_req_unsupplied    "befriend requires vetted, which vet adds requiring approval besides identity and person (def:unobstructed-marks)"
-no_wards wd_forb_other        "befriend forbids blocked of the other, and it forbids nothing (def:unobstructed-marks, GSC 7e00aba)"
-no_wards wd_forb_added        "befriend forbids the friend atom it adds, and it forbids nothing (def:unobstructed-marks, GSC 7e00aba)"
-no_wards wd_two_atoms         "befriend adds two atoms at a role (def:unobstructed-marks)"
-no_wards wd_no_adult_relay    "no relay act with a ward role of child and a free role (def:introduction-wards)"
-no_wards wd_no_child_relay    "no relay act with two ward roles of child (def:introduction-wards)"
-no_wards wd_relay_extra_role  "a role of the relay act is neither a party nor a guardian role (def:relay, clause 1)"
-no_wards wd_relay_guard_names "a guardian role adds an atom naming the other guardian role (def:relay, clause 1)"
-no_wards wd_relay_req         "a free role requires parent(p) (def:relay, clause 2)"
-no_wards wd_relay_forb        "a guardian role forbids friend(a), and a relay act forbids nothing (def:relay, GSC 7e00aba)"
-no_wards wd_relay_forb_ward   "a ward role forbids friend of the other related role, and a relay act forbids nothing (def:relay, GSC 7e00aba)"
-no_wards wd_relay_forb_free   "a free role forbids friend of the ward, and a relay act forbids nothing (def:relay, GSC 7e00aba)"
-no_wards wd_relay_unguarded   "the adult's role does not guard, so the two are no parties (def:relay)"
-
-# def:unobstructed-marks has no clause on the symmetry of e (GSC a885275):
-# a schema adding friend of one role only, and one adding friend of
-# an agent variable at a role that requires person, are admitted, and each
-# contract is grassroots with wards as wd is.
-admitted_wards() { # admitted_wards <fixture> <what it adds>
-  out=$(run "check_named($1, V).")
-  check "$1: $2, and it is grassroots with wards" \
-        "V = grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" \
-        "$out"
-}
-admitted_wards wd_asymmetric "follow adds friend(q) at p and no friend(p) at q"
-admitted_wards wd_introduce  "introduce adds friend(c) at q, c an agent variable, at a role that requires person"
-
-# wd2, children and AI agents: two marks, a guardianship for each, befriend
-# unobstructed but for both, and the relay acts of every pair -- child with a
-# free role, child with child, child with agent, agent with a free role,
-# agent with agent -- in the order of the set.
-out=$(run 'check_named(wd2, V).')
-check "wd2 is grassroots with wards for the two marks child and agent" \
-      "V = grassroots_with_wards(befriend, [child, agent], [guardianship(child, parenting, parent), guardianship(agent, principal_of, principal)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4))), relay(child_agent_befriend, ward(1, child, guardian(3)), ward(2, agent, guardian(4))), relay(agent_person_befriend, ward(1, agent, guardian(3)), free(2)), relay(agents_befriend, ward(1, agent, guardian(3)), ward(2, agent, guardian(4)))], [identity, person])" \
-      "$out"
-
-# wd_two_marks adds a schema adding child and agent at one role: no kinds
-# (identity, person, {child, agent}), the role adding two of person and the
-# marks of M (def:kinds, clause 2); none with {child} alone either,
-# enter_agent adding identity with agent and none of person and child; so no
-# guardianship, and no introduction with wards.
-out=$(run 'contract_named(wd_two_marks, C), guardianships(C?, [identity, person], [child, agent], G).' \
-          'contract_named(wd_two_marks, C), guardianships(C?, [identity, person], [child], G).' \
-          'wards_of(wd_two_marks, W).')
-check "two marks added at one role: no guardianship for the pair" \
-      "G = []" "$out"
-check "and child alone has none, enter_agent adding identity with neither person nor child (def:kinds, clause 2)" \
-      "G = []" "$out"
-check "and there is no introduction with wards" \
-      "W = no_introduction_with_wards" "$out"
-
-# The atom of h of clause 2 of def:relay, on wd_attest: wd2 with the AI agent's attestation, enter_agent adding attestation(sgn(x, p)) at the agent, the one schema adding agent, and no schema deleting one, and every relay act with a ward role of agent requiring attestation(y) there, y in no other atom it requires.  Clause 2 at GSC a885275 admits an atom of h only where every schema that adds m at rho adds the record h'(rho, args) at the role at which it adds w(rho), principal_of here; enter_agent adds no record, so clause 2 admits no attestation, the relay acts with a ward role of agent fail, and wd_attest has no introduction with wards.  wr below adds the record at every guardian and is certified.
-out=$(run 'check_named(wd_attest, V).' 'wards_of(wd_attest, W).' 'contract_named(wd_attest, C), relay_h(C?, H).')
-check "wd_attest, enter_agent adding no record of the attestation at the principal, has no introduction with wards (def:relay, clause 2, GSC a885275)" \
-      "W = no_introduction_with_wards" "$out"
-check "and no atom of h" "H = []" "$out"
-out=$(run 'check_named(wd2, V).' 'contract_named(wd2, C), relay_h(C?, H).')
-check "wd2's relay acts require no atom of h" "H = []" "$out"
-
-# One fixture per condition of that alternative: the guardianships stand, a relay act requires an attestation clause 2 does not admit, and there is no introduction with wards.
-no_attest() { # no_attest <fixture> <what it breaks>
-  out=$(run "check_named($1, V)." "wards_of($1, W)." "contract_named($1, C), guardianships(C?, [identity, person], [child, agent], G)." "contract_named($1, C), relay_h(C?, H).")
-  check "$1: child and agent keep their guardianships" \
-        "G = [guardianship(child, parenting, parent), guardianship(agent, principal_of, principal)]" "$out"
-  check "$1: $2, so no introduction with wards" "W = no_introduction_with_wards" "$out"
-  check "$1: and no atom of h" "H = []" "$out"
-  check "$1: and the verdict is Section 3's" "V = not_grassroots([obstructed(enter, " "$out"
-  check_not "$1: no fault but the introductory act's" "volition(" "$out"
-  check_not "$1: and every predicate has traceable provenance" "untraceable(" "$out"
-}
-no_attest wd_attest_unadded "adopt_agent adds agent and no attestation (every schema that adds m adds an atom of h)"
-no_attest wd_attest_deleted "revoke deletes an attestation (no schema deletes an atom of h)"
-no_attest wd_attest_shared  "agents_befriend requires attestation(y) at both agents (a variable in no other atom it requires)"
-no_attest wd_attest_role    "agent_person_befriend requires attestation(p) (arguments speech-act variables)"
-no_attest wd_attest_child   "child_adult_befriend requires an attestation of the child, and enter adds none (a ward role of m)"
-no_attest wd_attest_free    "agent_person_befriend requires an attestation of the person (a ward role)"
-
-# Retiring, on wd_leaving: wd with retire(p?, r), which ends the guardianship
-# of p over r, deleting friend(r) and parenting(r) at p and friend(p),
-# parent(p) and child at r, adding person and retired at r.  Leaving marks
-# are gone at GSC 7e00aba: retired is a record, which no definition asks to
-# be forbidden, and wd_leaving is grassroots with wards as wd is.
-# wd_leaving_forbidden forbids retired at every guarding role, as def:leaving
-# had it: befriend forbids it then, and an introductory act unobstructed
-# among the free forbids nothing, so there is no introduction with wards.
-wl_found="introduction_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])"
-out=$(run 'check_named(wd_leaving, V).' 'wards_of(wd_leaving, W).' 'wards_of(wd_leaving_forbidden, W).')
-check "wd_leaving is grassroots with wards, retired a record" \
-      "V = grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" \
-      "$out"
-check "wards_of gives its introduction with wards" "W = $wl_found" "$out"
-check "wd_leaving_forbidden, retired forbidden at every guarding role, has no introduction with wards (def:unobstructed-marks, GSC 7e00aba)" \
-      "W = no_introduction_with_wards" "$out"
-out=$(run 'compile_named(wd_leaving).')
-check_eq "and wd_leaving is compiled, to nine displays" "9" \
-         "$(printf '%s' "$out" | grep -c 'begin{align')"
-
-# The fixtures that each failed a clause of def:leaving until GSC 7e00aba:
-# with retired a record, each is grassroots with wards as wd_leaving is.
-admitted_leaving() { # admitted_leaving <fixture> <what it does with retired>
-  out=$(run "wards_of($1, W)." "check_named($1, V)." \
-            "contract_named($1, C), guardianships(C?, [identity, person], [child], G).")
-  check "$1: $2, and it is grassroots with wards" \
-        "V = grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" "$out"
-  check "$1: child keeps its guardianship" "G = [guardianship(child, parenting, parent)]" "$out"
-}
-admitted_leaving wd_leave_unforbidden "retire's guarding role does not forbid retired"
-admitted_leaving wd_leave_deleted     "revive deletes retired"
-admitted_leaving wd_leave_unmarked    "quit adds retired at a person's role"
-admitted_leaving wd_leave_guardian    "adopt adds parent(p) at r and does not forbid retired at p"
-
-# --- agent-named contracts with wards (def:sg-wards, CSSN's paper) ---------
-# wd_leaving with gather(p?, p[club(*, n)] ; n), whose listed role is the
-# agents p lists and requires child: an agent-named contract with wards.
-# wd_listed's listed role adds noted, no mark in M, friend atom or atom of
-# g or w, so it meets clause 2 of def:sg-wards, and clauses 1 and 3 as
-# wd_leaving does: syntactically grassroots with wards.  wd_listed_leaving's
-# adds retired, a leaving mark until GSC 7e00aba, and a record since, so it
-# is syntactically grassroots with wards as well; GSC 070c5d1's guardianship
-# has no g or w, and clause 2 of def:sg-wards asks of a listed role then
-# only that it add or delete no mark in M and no atom of e.
-out=$(run 'check_named(wd_listed, V).')
-check "a listed role adding no mark, leaving mark, friend or guardianship atom: syntactically grassroots with wards" \
-      "V = syntactically_grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" \
-      "$out"
-out=$(run 'check_named(wd_listed_leaving, V).' 'wards_of(wd_listed_leaving, W).')
-check "a listed role adding retired, a record, is syntactically grassroots with wards (GSC 7e00aba)" \
-      "V = syntactically_grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" \
-      "$out"
-
-# --- contracts with wards, GSC a885275 (sections/07c-wards.tex) -------------
-# A schema deletes an atom at a role if the role deletes it, marking it -, or
-# clears an atom it matches; clause 1 of def:guardianship asks that no schema add
-# or delete a mark in M at more than one role; and clause 2 of def:relay
-# admits, in a relay act with two ward roles, e of the other ward role at the
-# guardian role of one (GnW:4), and an atom of h at a ward role only where
-# every schema adding v(rho) at a role adds there the record h'(rho, args),
-# and adds the atom of h at rho or requires the record at a role requiring
-# w(rho).  A leaving mark, a mark, has no argument, and a cleared atom
-# carries the wildcard as one, so no cleared atom deletes a leaving mark.
-out=$(run 'check_named(wd_ward_e, V).')
-check "wd_ward_e: each parent of child_befriend requires friend of the other child, e of the other ward role (def:relay, clause 2, GnW:4): grassroots with wards" \
-      "V = grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" \
-      "$out"
-no_wards wd_ward_e_own         "a parent of child_befriend requires friend of their own child, e of no other ward role (def:relay, clause 2)"
-no_wards wd_relay_guard_clears "a parent of child_befriend clears friend(*), deleting an atom naming the other guardian role (def:relay, clause 1)"
-no_guardianship wd_twins       "twins adds child at two roles (def:kinds, clause 2)"
-no_guardianship wd_clear_g     "drop clears parent(*), an atom of u, with no listed role over it (def:guardianship, clause 4)"
-
-# A guarding role that can act (GSC 0a30d52, def:guardianship): sign(p? ; y),
-# an act for any agent who can act, with person(p) or child(p) and parent of
-# someone in its body: certified as wd is; with no such formula, or with
-# person(p) alone, sign's guarding role is held to nothing it meets, and
-# there is no introduction with wards.
-out=$(run 'check_named(wd_can_act, V).' 'wards_of(wd_cannot_act, W).' 'wards_of(wd_can_act_f, W).')
-check "wd_can_act: sign's role can act, and the contract is certified as wd is" \
-      "V = syntactically_grassroots_with_wards(befriend, [child], [guardianship(child, parenting, parent)], [relay(child_adult_befriend, ward(1, child, guardian(3)), free(2)), relay(child_befriend, ward(1, child, guardian(3)), ward(2, child, guardian(4)))], [identity, person])" "$out"
-check_eq "wd_cannot_act: sign requires identity alone, so no introduction with wards" \
-      "W = no_introduction_with_wards" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^W = ' | sed -n 1p)"
-check_eq "wd_can_act_f: person(p) alone in sign's body is not that p can act" \
-      "W = no_introduction_with_wards" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^W = ' | sed -n 2p)"
-
-# wr: AI agents, every guardian holding the record of the agent's
-# attestation, added by enter_agent at the creator and by make_guardian at
-# the guardian it makes, who copies it from a guardian; guardian_of and
-# guarded_by the v and u of agent's guardianship (GSC 070c5d1).
-wr_found="introduction_with_wards(befriend, [agent], [guardianship(agent, guardian_of, guarded_by)], [relay(agent_person_befriend, ward(1, agent, guardian(3)), free(2)), relay(agents_befriend, ward(1, agent, guardian(3)), ward(2, agent, guardian(4)))], [identity, person])"
-out=$(run 'check_named(wr, V).' 'wards_of(wr, W).' 'contract_named(wr, C), relay_h(C?, H).')
-check "wr: the record at every guardian, the attestation an atom of h: grassroots with wards" \
-      "V = grassroots_with_wards(befriend, [agent], [guardianship(agent, guardian_of, guarded_by)], [relay(agent_person_befriend, ward(1, agent, guardian(3)), free(2)), relay(agents_befriend, ward(1, agent, guardian(3)), ward(2, agent, guardian(4)))], [identity, person])" \
-      "$out"
-check "wards_of gives its introduction with wards" "W = $wr_found" "$out"
-check "relay_h names the attestation at each ward role" \
-      "H = [h(agent_person_befriend, 1, attestation), h(agents_befriend, 1, attestation), h(agents_befriend, 2, attestation)]" "$out"
-out=$(run 'contract_named(wr, C), guardianships(C?, [identity, person], [agent], G).')
-check "wr: (agent, guardian_of, guarded_by) a guardianship for agent" \
-      "guardianship(agent, guardian_of, guarded_by)" "$out"
-
-no_record() { # no_record <fixture> <what it breaks>
-  out=$(run "check_named($1, V)." "wards_of($1, W)." "contract_named($1, C), relay_h(C?, H).")
-  check "$1: $2, so no introduction with wards" "W = no_introduction_with_wards" "$out"
-  check "$1: and no atom of h" "H = []" "$out"
-  check "$1: and the verdict is Section 3's" "V = not_grassroots([obstructed(befriend, " "$out"
-}
-no_record wr_rec_creator    "make_guardian adds guardian_of(r) and no record at the guardian (def:relay, clause 2)"
-no_record wr_rec_unrequired "make_guardian adds the record at the guardian, adding no attestation at r and requiring the record at no role requiring guardian_of(r) (def:relay, clause 2)"
-no_record wr_clear_h        "wipe clears attestation(*), deleting atoms of h (def:relay, clause 2)"
-no_record wr_clear_v        "quit clears guardian_of(*), an atom of v (def:guardianship, clause 1, GSC a885275)"
-out=$(run 'contract_named(wr_clear_v, C), guardianships(C?, [identity, person], [agent], G).')
-check "wr_clear_v: guardian_of is a v of no guardianship for agent" \
-      "G = [guardianship(agent, principal_of, principal)]" "$out"
-
-# GSC a885275 (sections/07c-wards.tex): clause 1 of def:guardianship asks
-# that no schema clear an atom of g, of w or of v; and clause 2 of def:relay that
-# a schema adding m at rho add the record at the role at which it adds
-# w(rho), and that every other schema adding v(rho) require a record at a
-# role requiring w(rho) and add it where it adds v(rho).
-out=$(run "check_named(wr_clear_w, V)." "wards_of(wr_clear_w, W)." "contract_named(wr_clear_w, C), guardianships(C?, [identity, person], [agent], G).")
-check "wr_clear_w: drop deletes agent requiring no guarded_by, and clears principal_of(*), an atom of v (def:guardianship, clauses 2 and 1), so agent has no guardianship" "G = []" "$out"
-check "wr_clear_w: and no introduction with wards" "W = no_introduction_with_wards" "$out"
-check "wr_clear_w: and the verdict is Section 3's" "V = not_grassroots([obstructed(befriend, " "$out"
-no_record wr_rec_h_added "make_guardian adds the attestation at r and the record at q, adds no agent, and requires no record (def:relay, clause 2)"
-no_record wr_rec_third "enter_agent adds guardian_of(r) at a third role with no record, the record being asked at every role at which it adds an atom of v naming r (def:relay, clause 2, GSC 070c5d1)"
-
-# GSC a885275 (sections/07c-wards.tex): clause 1 of def:guardianship asks
-# that no schema clear an atom of g, of w or of v; and clause 5 that a
-# schema deleting, at a role, v(u) for a role or an agent variable u delete
-# or forbid w(u) there.
-no_record wr_quit "quit(q?) clears guardian_of(*), an atom of v, and adds resigned, deleting v(u) for no role and no agent variable u (def:guardianship, clause 1)"
-out=$(run 'contract_named(wr_quit, C), guardianships(C?, [identity, person], [agent], G).')
-check "wr_quit: guardian_of is a v of no guardianship for agent" \
-      "G = [guardianship(agent, principal_of, principal)]" "$out"
-no_record wr_release "release deletes guardian_of(x), x an agent variable and no role of it, deleting no guarded_by at a role (def:guardianship, clause 4, GSC 070c5d1)"
-no_record wr_release_kept "release deletes guardian_of(x), x an agent variable, and neither deletes nor forbids principal_of(x) (def:guardianship, clause 5)"
-out=$(run 'contract_named(wr_release_kept, C), guardianships(C?, [identity, person], [agent], G).')
-check_not "wr_release_kept: guardian_of is no v of a guardianship for agent" \
-      "guardianship(agent, guardian_of, guarded_by)" "$out"
-check "wr_release_kept: principal_of the v of its one guardianship" \
-      "guardianship(agent, principal_of, principal)" "$out"
-
-# GSC a885275 (sections/07c-wards.tex, Definition Relay act, clause 2): where
-# a relay act has two ward roles, the guardian role of one may require e of
-# the other ward role and its record; and a relay act adds at a free role
-# the record of each ward role.  wr's agent_person_befriend adds at Bob the
-# record agent_of(role(1), y), as GAI's agent_acquaint does.
-no_record wr_free_unrecorded "agent_person_befriend adds at its free role no record of the agent (def:relay, clause 2, GSC a885275)"
-out=$(run 'check_named(wr_rec_other, V).' 'contract_named(wr_rec_other, C), relay_h(C?, H).')
-check "wr_rec_other: a guardian role of agents_befriend requires the record of the other ward, agent_of(role(2), z) (def:relay, clause 2, GSC a885275; GnW:4): grassroots with wards as wr is" \
-      "V = grassroots_with_wards(befriend, [agent], [guardianship(agent, guardian_of, guarded_by)], [relay(agent_person_befriend, ward(1, agent, guardian(3)), free(2)), relay(agents_befriend, ward(1, agent, guardian(3)), ward(2, agent, guardian(4)))], [identity, person])" \
-      "$out"
-check "wr_rec_other: relay_h names the attestation at each ward role" \
-      "H = [h(agent_person_befriend, 1, attestation), h(agents_befriend, 1, attestation), h(agents_befriend, 2, attestation)]" "$out"
-no_record wr_rec_other_w "a guardian role of agents_befriend requires principal_of(role(2)), w of the other ward role, which clause 2 admits only at its own guardian role (def:relay, clause 2, GSC a885275)"
-
 # --- listed roles and name terms (def:role, def:introduction, def:unobstructed)
 # GSN with one schema more, each failing one condition, and two contracts
 # that stand on their own, failing def:introduction and clause 1 of
@@ -1607,7 +1245,7 @@ check "and the speech-act fault named" \
 # anchors, or holding a literal outside its quantifier (def:role); a guard no
 # agent variable of the schema (def:schema).  A bound variable holding an atom
 # need not be among the names.
-SAS_EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
+SAS_EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
 SAS_CREATE="sas(create, ['Alice'], [n], [atom(listed, ['Alice', 'Alice', n]), atom(member, ['Alice', ext(own('Alice'), n)])], [atom(identity, ['Alice'])], true, ['Alice'])"   # adds listed and member, which close requires (GSC, Section 3.2, "A contract is required to supply what its acts require")
 sas_close() { # sas_close <names> <head conjunct cond> <body conjunct cond> <body conjunct lits> <more body>
   printf "[%s, $SAS_CREATE, sas(close, %s, [n], [atom(closed, ['Alice', n]), forall('Bob', %s, [not(atom(member, ['Bob', ext(own('Alice'), n)]))])], [atom(identity, ['Alice'])%s, forall('Bob', %s, [%s])], true, ['Alice'])]" \
@@ -1624,7 +1262,7 @@ out=$(run "check([sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [no
           "check($(sas_close "['Alice', 'Bob']" "$LC" "$LC" "$MB, atom(identity, ['Alice'])" ""), V)." \
           "check($(sas_close "['Alice', 'Bob']" "$LC" "$LC" "$MB" ", atom(identity, ['Bob'])"), V)." \
           "check($(sas_close "['Alice']" "$LC" "$LC" "$MB" ""), V)." \
-          "check([sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice', 'Bob'])], V)." \
+          "check([sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice', 'Bob'])], V)." \
           "check([$SAS_EST, sas(hoard, ['Alice'], [k], [atom(coin, ['Alice', 'Alice'])], [atom(identity, ['Alice']), not(times(num(k), atom(coin, ['Alice', 'Alice'])))], true, ['Alice'])], V)." \
           "compile_contract(unf, [sas(unfriend, ['Alice', 'Bob'], [], [not(atom(friend, ['Alice', 'Bob']))], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice'])]).")
 sv() { printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^V = ' | sed -n "$1p"; }
@@ -1767,7 +1405,7 @@ WILD_REQ=$(gkk_with "$CLS, sas(any_lead, ['Alice'], [], [atom(leader, ['Alice'])
 FEWER=$(gkk_with "$CLS, sas(cap, ['Alice'], [n, k], [atom(leads, ['Alice', n])], [atom(identity, ['Alice']), not(times(num(k), atom(leads, ['Alice', n])))], true, ['Alice'])")
 CARD=$(gkk_with "$CLS, $ADD1, sas(room, ['Alice'], [n, d], [atom(has_room, ['Alice', n])], [atom(leads, ['Alice', n])], lt(cardinality(['Bob'], atom(listed, ['Alice', 'Bob', n]), true), num(d)), ['Alice'])")
 # The introductory act and clause 1's schemas have literals for body and head.
-INTRO_F="[sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), or(atom(identity, ['Bob']), atom(identity, ['Alice']))], true, ['Alice', 'Bob'])]"
+INTRO_F="[sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), or(atom(identity, ['Bob']), atom(identity, ['Alice']))], true, ['Alice', 'Bob'])]"
 # The faults.
 F_ANCHOR=$(gkk_with "sas(bad, ['Alice', 'Bob'], [], [atom(x, ['Alice'])], [atom(identity, ['Alice']), exists(['Bob'], atom(knows, ['Alice', 'Alice']), true)], true, ['Alice'])")
 F_TWO=$(gkk_with "sas(bad, ['Alice', 'Bob'], [], [atom(x, ['Alice'])], [forall(['Bob'], atom(knows, ['Alice', 'Bob']), true, [atom(identity, ['Bob'])]), forall(['Bob'], atom(friend, ['Alice', 'Bob']), true, [atom(identity, ['Bob'])])], true, ['Alice'])")
@@ -2292,8 +1930,8 @@ check_eq "a constant written val(blue) is read" "V = syntactically_grassroots" "
 # unguarded nudge strengthened, by (c), under an invariant; a step of (a) in a
 # contract whose unguarded poke has no atom naming both its roles, no simple
 # unguarded classes; and the base against its restriction, no step.
-EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
-ACQ="sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob'])"
+EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
+ACQ="sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob'])"
 INTRO="sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol']), atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
 INTRO_D="sas(introduce, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(knows, ['Bob', 'Dave'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Dave']), atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
 BF="sas(befriend, ['Alice', 'Bob'], [], [atom(friend, ['Alice', 'Bob']), atom(friend, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), not(atom(friend, ['Alice', 'Bob'])), atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice']), not(atom(friend, ['Bob', 'Alice']))], true, ['Alice', 'Bob'])"
@@ -2592,7 +2230,7 @@ AU_INST="$GKK_SCHEMAS, $AU_SIGN, sas(install, ['Alice'], [y], [atom(installed, [
 AU_UNREQ="$GKK_SCHEMAS, sas(keep, ['Alice'], [x], [atom(item, ['Alice', x]), atom(kept, ['Alice', item_of(x)])], [atom(identity, ['Alice']), not(atom(item, ['Alice', x]))], true, ['Alice'])]"
 AU_ROLE="$GKK_SCHEMAS, $AU_SIGN, sas(keep, ['Alice', 'Bob'], [x], [atom(kept, ['Alice', item_of('Bob')])], [atom(identity, ['Alice']), atom(item, ['Alice', x]), atom(knows, ['Alice', 'Bob']), atom(identity, ['Bob'])], true, ['Alice'])]"
 AU_NOVAR="$GKK_SCHEMAS, $AU_SIGN, sas(keep, ['Alice'], [x], [atom(kept, ['Alice', item_of(z)])], [atom(identity, ['Alice']), atom(item, ['Alice', x])], true, ['Alice'])]"
-AU_EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
+AU_EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
 AU_SIGN0="sas(sign, ['Alice'], [x], [atom(item, ['Alice', x])], [not(atom(item, ['Alice', x]))], true, ['Alice'])"
 AU_MEET="sas(meet, ['Alice', 'Bob'], [x], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(item, ['Alice', x]), not(atom(seen, ['Alice', item_of(x)])), atom(identity, ['Bob'])], true, ['Alice', 'Bob'])"
 AU_SHOWI="sas(show, ['Alice', 'Bob'], [y], [atom(seen, ['Alice', item_of(y)])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(item, ['Bob', y])], true, ['Bob'])"
@@ -2667,7 +2305,7 @@ check "a type no act adds, an environment predicate, is no type of ward: the ins
       "V = syntactically_grassroots_with_wards(acquaint, [child], [guardianship(child, parenting, parent_of)]" "$out"
 
 # A signed term whose signer is no role of its schema (reported by Helper #1 for Calculus #6, 2026-11-15: check/2 failed, with no verdict): resign adds item(sgn(Item, Bob)) at Alice, Bob an agent variable holding no atom and no guard; the paper's Definition Speech-act schema has the signer an agent role, so the contract is malformed, the fault not_agent_role, and not_required as no role of the signer requires an atom with Item.
-SGB="sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob']), sas(sign, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item']))], true, ['Alice'])"
+SGB="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']), sas(sign, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item']))], true, ['Alice'])"
 RESIGN="sas(resign, ['Alice', 'Bob'], ['Bob', 'Item'], [atom(item, ['Alice', sgn('Item', 'Bob')])], [atom(identity, ['Alice']), atom(item, ['Alice', 'Item'])], true, ['Alice'])"
 out=$(run "check([$SGB], V1)." "check([$SGB, $RESIGN], V2).")
 check "a contract whose items are signed by their role is certified" "V1 = syntactically_grassroots" "$out"
@@ -2737,7 +2375,7 @@ check "and the inequality of two" \
       "identity(Bob),role(Bob,Alice,Role),Role!=NewguardedbyAlice,Bob" "$(printf '%s' "$out" | sed 's/GLP>//' | squash)"
 check "the compilation prints the variable over constants by its name" \
       'c'"'"'_{\Bob}:=(c_{\Bob}\setminus\{\mathit{\detokenize{role}}(\Alice,Role)\})\cup\{\mathit{\detokenize{role}}(\Alice,New)\}' "$(printf '%s' "$out" | sed 's/GLP>//' | squash)"
-C_EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
+C_EST="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
 c_supply() { # c_supply <type> ; acquaint requires tag(Alice, val(member)), which tag, of arity one, adds with a variable of the type
   printf '%s' "[$C_EST, sas(tag, ['Alice'], ['T'], [atom(tag, ['Alice', $1('T')])], [], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(tag, ['Alice', val(member)])], true, ['Alice', 'Bob'])]"
 }
@@ -2760,7 +2398,7 @@ check "it is certified with wards, its guardianship the office" \
       "V = syntactically_grassroots_with_wards(acquaint, [org], [guardianship(org, officer_of, officer)]" "$out"
 check "its atoms of the office carry the variable over constants" "atom(officer_of, ['Bob', 'Carol', const(iv" "$out"
 # A contract supplies what its acts require (GSC, Section 3.2, the paragraph before Proposition Turing completeness): "the predicate of every atom that a role of a schema requires, the anchor of a quantifier among them, or that occurs in a safe formula of a body, is the predicate of an atom that some schema of the contract adds, an environment predicate, a predicate the contract declares reflexive (Section 8) or a parameter of it (Section 9) ... the checker refuses it".  GKK's three schemas with note(Alice), which adds noted(Alice) and requires besides identity one thing more: an atom of badge, which nothing adds, refused, unsupplied(note, badge); the same with badge an environment predicate, with an act award adding badge, with badge a parameter of the contract, and with self(Alice, Alice) required and self declared reflexive, each certified; a constant parameter val(badge) is no predicate; an atom forbidden is not required, a negated literal of the body, an atom negated in a safe formula of the body, under an odd number of its negations, and a negated literal of the conclusion of a quantified conjunct of the body, which a listed role forbids, alike (GSC #17, 2026-11-15: "occurs unnegated in a safe formula of a body"), an atom under two negations being unnegated; and a predicate only in a safe formula of the body, only the anchor of a quantifier of the body, and only the anchor of a quantified conjunct of the head, each refused, a conditional atom of a quantified conjunct of a head counting as added; the faults in the order of the schemas and of first occurrence, a predicate once a schema.
-SUPK="sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob']), sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol']), atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
+SUPK="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']), sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol']), atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
 supnote() { # supnote <body items after identity> [<head items after noted>] ; the act note
   echo "sas(note, ['Alice'], [], [atom(noted, ['Alice'])${2:+, $2}], [atom(identity, ['Alice']), $1], true, ['Alice'])"
 }

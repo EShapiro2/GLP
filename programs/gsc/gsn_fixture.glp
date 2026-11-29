@@ -1,4 +1,4 @@
-%% gsn_fixture.glp --- a fixture of the checker's tests (programs/gsc/test_gsc.sh): GSN as GSC wrote it by hand until its adoption from the Calculus on 2026-11-15, a group named by the community name of its leader and a speech act, close with its listed role, unfriend clearing every membership between the two (GSC's paper, Section 3).  It is no contract in force: the contract is GSN.txt, and GSN.glp is printed from it.  The tests of name terms, listed roles and cleared atoms read it.
+%% gsn_fixture.glp --- a fixture of the checker's tests (programs/gsc/test_gsc.sh): GSN as GSC wrote it by hand until its adoption from the Calculus on 2026-11-15, with person added by establish and required by acquaint, as the Calculus's Knowledge has it since, a group named by the community name of its leader and a speech act, close with its listed role, unfriend clearing every membership between the two (GSC's paper, Section 3).  It is no contract in force: the contract is GSN.txt, and GSN.glp is printed from it.  The tests of name terms, listed roles and cleared atoms read it.
 %% ---------------------------------------------------------------------------
 %% GSN.glp --- the grassroots social network contract, GSC's, extending GSG, in the clause syntax
 %% of GSC's paper, Section 3.2 (Udi, 2026-11-04, to GSC #11; the form is described in GKK.glp).
@@ -13,11 +13,11 @@
 procedure contract_named(Constant?, SContract).
 contract_named(gsn_fixture,
    [sas(establish, ['Alice'], [],
-       [atom(identity, ['Alice'])],
+       [atom(identity, ['Alice']), atom(person, ['Alice'])],
        [not(atom(identity, ['Alice']))], true, ['Alice']),
     sas(acquaint, ['Alice', 'Bob'], [],
        [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])],
-       [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob']),
+       [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
     sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'],
        [atom(knows, ['Bob', 'Carol'])],
        [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol']),

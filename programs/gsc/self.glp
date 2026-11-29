@@ -461,9 +461,6 @@ procedure sas_qapp(SQLits?, SQLits?, SQLits).
 sas_qapp([], T, T?).
 sas_qapp([L|Ls], T, [L?|R?]) :- sas_qapp(Ls?, T?, R).
 
-procedure sas_aapp(SAtoms?, SAtoms?, SAtoms).
-sas_aapp([], T, T?).
-sas_aapp([A|As], T, [A?|R?]) :- sas_aapp(As?, T?, R).
 
 % The literals of a list, its quantified conjuncts q(Xs, A, Phi, Lits), and
 % its other safe formulas.
@@ -2597,10 +2594,6 @@ nt_member([], _, no).
 nt_member([N|_], M, yes) :- N? =?= M? | true.
 nt_member([_|Ns], M, R?) :- otherwise | nt_member(Ns?, M?, R).
 
-procedure vals_member(Vals?, Val?, Ans).
-vals_member([], _, no).
-vals_member([V|_], W, yes) :- V? =?= W? | true.
-vals_member([_|Vs], W, R?) :- otherwise | vals_member(Vs?, W?, R).
 
 procedure ints_member(Ints?, Integer?, Ans).
 ints_member([], _, no).
@@ -2650,9 +2643,6 @@ subst_lookup([], _, free).
 subst_lookup([bind(A, V)|_], B, bound(V?)) :- A? =?= B? | true.
 subst_lookup([bind(_, _)|S], B, R?) :- otherwise | subst_lookup(S?, B?, R).
 
-procedure subst_app(Subst?, Subst?, Subst).
-subst_app([], T, T?).
-subst_app([B|Bs], T, [B?|R?]) :- subst_app(Bs?, T?, R).
 
 procedure unwrap_val(Found?, Val).
 unwrap_val(bound(V), V?).
@@ -3058,17 +3048,7 @@ match_item1(free, Y, B, S, E, Rs, R?) :- ground(Y?), ground(B?), ground(S?), gro
     match_one(Y?, B?, S?, E?, Rs?, R).
 
 
-procedure split_items(Args?, Vals?, Args, Vals, Args, Vals).
-split_items([], [], [], [], [], []).
-split_items([item_of(Y)|As], [V|Vs], NA?, NV?, [item_of(Y?)|IA?], [V?|IV?]) :-
-    split_items(As?, Vs?, NA, NV, IA, IV).
-split_items([A|As], [V|Vs], [A?|NA?], [V?|NV?], IA?, IV?) :- otherwise |
-    split_items(As?, Vs?, NA, NV, IA, IV).
-split_items(As, Vs, As?, Vs?, [], []) :- otherwise | true.
 
-procedure vals_app(Vals?, Vals?, Vals).
-vals_app([], T, T?).
-vals_app([V|Vs], T, [V?|R?]) :- vals_app(Vs?, T?, R).
 
 
 % ---------------------------------------------------------------------------
@@ -3276,12 +3256,6 @@ filter_nvars([A|As], R?) :- otherwise, ground(A?), ground(As?) | filter_nvars(As
 
 
 
-% role_args(I, K, R): role(I) .. role(K).
-procedure role_args(Integer?, Integer?, Args).
-role_args(I, K, []) :- I? > K? | true.
-role_args(I, K, [role(I?)|R?]) :- I? =< K?, integer(I?), integer(K?) |
-    I1 := I? + 1,
-    role_args(I1?, K?, R).
 
 
 % ---------------------------------------------------------------------------
@@ -3323,9 +3297,6 @@ complete_vars([A|As], S, N, R?) :- ground(A?), ground(As?), ground(S?), integer(
 
 
 
-procedure args_len(Args?, Integer).
-args_len([], 0).
-args_len([_|As], N?) :- args_len(As?, M), N := M? + 1.
 
 % ---------------------------------------------------------------------------
 % Atoms a role requires (def:schema: the atoms =(i) and -(i))
