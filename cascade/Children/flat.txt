@@ -17,7 +17,7 @@ Groups:0 - | A *message* is what a person sends.
 Groups:0 - | Bob and Carol are possibly Alice or one person.
 Groups:1+Warded Groups:1 ■ Message: Alice may Bob has the message Text from Alice, provided Alice counts Bob as a friend, Bob counts Alice as a friend and Alice is a person. Possibly one: Alice=Bob.
 Groups:2 ■ | Group.
-Groups:2+Warded Groups:2 ■ Create: Alice may Alice is the leader of Grupo, Alice is a member of the group Grupo of Alice and Alice has Alice as a member of the group Grupo, provided not Alice is the leader of Grupo and Alice is a person.
+Groups:2+Warded Groups:2 ■ Create: Alice may Alice has named a group Grupo, Alice is the leader of Grupo, Alice is a member of the group Grupo of Alice and Alice has Alice as a member of the group Grupo, provided not Alice has named a group Grupo and Alice is a person.
 Groups:2 ■ | Alice is then its leader and first member.
 Groups:2+Warded Groups:2 ■ Close: Alice may no longer Alice is the leader of Grupo, no longer Alice has anyone as a member of the group Grupo and no longer anyone is a member of the group Grupo of Alice, provided Alice is a person.
 Groups:3 ■ | Joining and Leaving.
@@ -57,7 +57,7 @@ Warded Groups:1 ■ Child message: Wendy may Bob has the message Text from Wendy
 Warded Groups:1 ■ Child post: Wendy may Alice has the post Text of Wendy in Grupo, provided Wendy is a child, not Wendy is retired, Wendy is a member of the group Grupo of Alice and not Alice has the post Text of Wendy in Grupo. Possibly one: Alice=Wendy.
 Warded Groups:1 ■ Child post own: Wendy may Wendy has the post Text of Wendy in Grupo, provided Wendy is a child, not Wendy is retired, Wendy is a member of the group Grupo of Wendy and not Wendy has the post Text of Wendy in Grupo.
 Warded Groups:2 ■ | A child's group.
-Warded Groups:2+Children:3 ■ Child create: Wendy and Alice may jointly Wendy is the leader of Grupo, Wendy is a member of the group Grupo of Wendy and Wendy has Wendy as a member of the group Grupo, provided Wendy is a child, not Wendy is retired, not Wendy is the leader of Grupo and Wendy has Alice as a parent.
+Warded Groups:2+Children:3 ■ Child create: Wendy and Alice may jointly Wendy has named a group Grupo, Wendy is the leader of Grupo, Wendy is a member of the group Grupo of Wendy and Wendy has Wendy as a member of the group Grupo, provided Wendy is a child, not Wendy is retired, not Wendy has named a group Grupo and Wendy has Alice as a parent.
 Warded Groups:2 ■ Child close: Wendy may no longer Wendy is the leader of Grupo, no longer Wendy has anyone as a member of the group Grupo and no longer anyone is a member of the group Grupo of Wendy, provided Wendy is a child and not Wendy is retired.
 Warded Groups:2 ■ Parent close: Alice may no longer Wendy is the leader of Grupo, no longer Wendy has anyone as a member of the group Grupo and no longer anyone is a member of the group Grupo of Wendy, provided Alice is a parent of Wendy.
 Warded Groups:3 ■ Child join: Bob, Wendy and Alice may jointly Wendy is a member of the group Grupo of Bob and Bob has Wendy as a member of the group Grupo, provided Bob is the leader of Grupo, Bob is a person, Bob counts Wendy as a friend, Wendy counts Bob as a friend, Wendy has Alice as a parent, Alice is a parent of Wendy, Alice counts Bob as a friend, Bob counts Alice as a friend and not Wendy is a member of the group Grupo of anyone.

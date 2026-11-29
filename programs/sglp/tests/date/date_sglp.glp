@@ -1,0 +1,68 @@
+%% The sGLP source of the test of a date-enabled canonical CVA platform run
+%% across a simulated day boundary (Audit #4, Grassroots-Audit
+%% programs/sglp/cva/harness.glp.in.md, Finding 2; Grassroots-Audit issue
+%% 110), in the term form the transformation reads (programs/sglp/README.md,
+%% "The term form"), over the canonical platform of Library (cascade/Library).
+%% Library's Lend requires that the day of the loan, Day, is more than the
+%% current date, Today, which the platform reads by now/1 at each step
+%% (dated/2, today(D), D the day since 1970-01-01); the monitor sets the
+%% machine's clock to the simulated clock, from 0, so the run's first
+%% simulated day is day 0 and its second day 1.  Its surface form:
+%%
+%%   Person ::= person(Key, Constant, List(Constant)).
+%%   procedure pair(Integer?, List(Person)).
+%%   pair(_, [person(p1, agent, [p2]), person(p2, agent, [p1])]).
+%%
+%%   person reader.
+%%   Request =::= script_request.
+%%   Approval =::= agree.
+%%   script_request(R?, person(p1, _, _), S) :-
+%%       random(S?, 5, K, _), act(K?, p1, p2, R) @ 1 per hour.
+%%   script_request(R?, person(p2, _, _), S) :-
+%%       random(S?, 3, K, _), act(K?, p2, p1, R) @ 4 per hour.
+%%   act(1, Me, _, propose(establish(Me?))).
+%%   act(2, Me, Q, propose(acquaint(Me?, Q?))).
+%%   act(3, Me, Q, propose(return(Me?, Q?, book, 1))).   (p2's third)
+%%   ... (the clauses below, in the term form)
+%%   agree(approval(_, _, A?), _, _) :- say_yes(A) @ 4 per hour.
+%%   say_yes(yes).
+%%
+%%   run pair [all ~ (reader : 1.0)] until 2 days seed 1.
+%%
+%% p1 asks at random to establish, to acquaint p2, to shelve book, to lend
+%% book to p2 until day 1, and to lend book to p2 until day 3; p2 asks at
+%% random to establish, to acquaint p1, and to return book.  A loan until day
+%% 1 may commit on day 0 and never on day 1; a loan until day 3 may commit
+%% on both days.
+
+exported procedure source(SglpTerms).
+source([
+   type('Person', [person('Key', 'Constant', 'List'('Constant'))]),
+   decl(pair(dual('Integer'), 'List'('Person'))),
+   clause(pair(var('_'), [person(p1, agent, [p2]), person(p2, agent, [p1])]), [], []),
+
+   person(reader),
+   binds('Request', script_request),
+   binds('Approval', agree),
+   decl(script_request('Request', dual('Person'), dual('Integer'))),
+   clause(script_request(var('R?'), person(p1, var('_'), var('_')), var('S')), [],
+          [random(var('S?'), 5, var('K'), var('_')), rated(lender(var('K?'), slot(var('R'))), rate(1, hour))]),
+   clause(script_request(var('R?'), person(p2, var('_'), var('_')), var('S')), [],
+          [random(var('S?'), 4, var('K'), var('_')), rated(borrower(var('K?'), slot(var('R'))), rate(4, hour))]),
+   decl(lender(dual('Integer'), dual('Slot'('Request')))),
+   clause(lender(1, slot(propose(establish(p1)))), [], []),
+   clause(lender(2, slot(propose(acquaint(p1, p2)))), [], []),
+   clause(lender(3, slot(propose(shelve(p1, book)))), [], []),
+   clause(lender(4, slot(propose(lend(p1, p2, book, 1)))), [], []),
+   clause(lender(5, slot(propose(lend(p1, p2, book, 3)))), [], []),
+   decl(borrower(dual('Integer'), dual('Slot'('Request')))),
+   clause(borrower(1, slot(propose(establish(p2)))), [], []),
+   clause(borrower(2, slot(propose(acquaint(p2, p1)))), [], []),
+   clause(borrower(3, slot(propose(return(p2, p1, book, 1)))), [], []),
+   clause(borrower(4, slot(propose(return(p2, p1, book, 3)))), [], []),
+   decl(agree(dual('Approval'), dual('Person'), dual('Integer'))),
+   clause(agree(approval(var('_'), var('_'), var('A?')), var('_'), var('_')), [], [rated(say_yes(slot(var('A'))), rate(4, hour))]),
+   decl(say_yes(dual('Slot'('YesNo')))),
+   clause(say_yes(slot(yes)), [], []),
+
+   run(pair, [mix(all, agent, [share(reader, 1.0)])], 2, day, 1)]).

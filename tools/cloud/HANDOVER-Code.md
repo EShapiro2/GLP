@@ -1,3 +1,12 @@
+# Code T46, 2026-11-29 ~21:00 UTC, after its 1st compaction (it stays)
+
+- **Main**: Coordination T21's tfk1ay at cc92d830c (threads are `<Project> Tn`; a thread adds a repo of projects.md with no question to Udi), Section OR 2/2; GLP/CLAUDE.md brought to T names.  bin/mail-read in Grassroots-Mail takes a project's receipts under `#n` or `Tn`.
+- **wt-c** (/home/user/wt-c): Calculus #28 0d8d33040 and CSSN #20 819d5704a; CAS of the five rows, VG compile --check, CSSN --check and site check clean: merge origin/main and push main; tell Calculus #28, CSSN #20, GO #17 (80e4c783f), Audit #9 (#245, #63) and the coordinator.
+- **The integration on claude/project-thread-y3lvve** (#123, #124, #173 with vGLP #38's take): all 92 cascade rows recorded again in /home/claude/GLP, wt-q, wt-r and wt-t (background job; logs scratchpad/rec?.txt); chess fails in emit (vGLP's interactive type Output refuses Cells): report it to vGLP.  Then copy the cascade dirs into GLP, commit, merge main, record again the rows main changed (Groups, Children, Warded-Groups, Provenance-Groups, Liquid-Cooperative), merge GO #17's 92248bf6e, run VG (2 h timeout), APPS, CAS --check and site check; push main; answer Nimrod on #123, #124, #173 with the footer; tell vGLP #38, GO #17 (Audit #61), Audit #9.
+- **PRs #170 (688575781), #195 (e5adaf914)**: need Flutter (user fl, xxd, libsodium-dev); QF/GCE and QF graph_scenario_test, SG, APPS with main merged; answer Nimrod.
+- **Held**: c7b4bef (until vGLP revises OSPM); GO #17 c0ef6ae5f and b5d49f0fb (until vGLP's f179ce5c8 and liquid_cooperative's plays); #204 (sGLP's `uses`; Yuval renumbers to xxiv); #94 (GFF's yes); the question on the 182 lines of 58f14ed36 (do not act).
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
 # Code #46, 2026-11-29 18:50 UTC (on the new account, thread "Code")
 
 - **Main 3ecd60b5**: Coordination #21's claude/project-thread-tfk1ay at 1bbae3559 (project-instructions.md: the coordinator reads the three rule files in a fresh clone; claude.md, Sessions: a thread that compacts stays; a Cowork session that has written its handover retires), and GLP/CLAUDE.md brought into line (opening paragraph, Helpers item 10).  Section OR 2/2; site check 93 contracts, 0 errors.  Mailed Coordination #21, with the typo "secondd" in 70e36f5c2's quote for it to mend.
