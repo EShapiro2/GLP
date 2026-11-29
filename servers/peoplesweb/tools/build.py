@@ -51,7 +51,9 @@ SUBSITES = {
     'Villagers': {'env': 'VILLAGERS_DIR', 'path': 'villagers', 'south': 'Villagers',
                   'line': 'A grassroots contract for village digital life: the Villagers contract and every contract it extends.',
                   'alt': 'The Villagers contract and the contracts it extends on a sphere, Villagers at the south pole'},
-    'Children': {'env': 'CHILDREN_DIR', 'path': 'children', 'south': '',
+    # Named the Childhood Sphere, at /childhood (Udi, 2026-11-29 09:03 UTC: "i would like the website name be Childhood
+    # Sphere and address changed to /childhood"); /children redirects there (deploy/subsite.sh).
+    'Children': {'env': 'CHILDREN_DIR', 'path': 'childhood', 'south': '', 'siteName': 'Childhood Sphere',
                  'line': 'Grassroots contracts for children, Child Rights by Design: the Children contracts and every contract they extend.',
                  'alt': 'The Children contracts and the contracts they extend on a sphere, {SOUTH} at the south pole'},
 }
@@ -793,6 +795,17 @@ if VILLAGERS:
         t = t.replace(old, new)
     with open(os.path.join(WWW, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(t)
+    # A site named on its own, the Childhood Sphere, is so named in each page's title and site name.
+    NAME = SUBSITES[SUB].get('siteName')
+    if NAME:
+        for f in os.listdir(WWW):
+            if f.endswith('.html'):
+                t = read(os.path.join(WWW, f))
+                t = re.sub(r'<title>([^<]* · )?The Grassroots Sphere</title>', lambda m: '<title>' + (m.group(1) or '').replace(f'{SUB} · ', '') + NAME + '</title>', t)
+                t = t.replace('<meta property="og:site_name" content="The Grassroots Sphere">', f'<meta property="og:site_name" content="{NAME}">')
+                t = re.sub(r'(<meta property="og:title" content="[^"]*?)The Grassroots Sphere"', lambda m: m.group(1) + NAME + '"', t)
+                with open(os.path.join(WWW, f), 'w', encoding='utf-8') as g:
+                    g.write(t)
 if served:
     os.makedirs(os.path.join(WWW, 'papers'), exist_ok=True)
     for f, path in pdfs.items():
