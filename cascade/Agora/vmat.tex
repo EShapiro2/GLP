@@ -2438,6 +2438,158 @@ Mart
 \Alice
 }
  \text{ and } 
+\{
+\mathit{\detokenize{
+post
+}}
+(
+Carol
+,
+Item
+,
+Mart
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+\}
+ \cap c_
+{
+\Bob
+}
+ = \emptyset
+,\\
+&
+\text{guarded by } \emptyset
+\end{align*}
+\iffalse
+deliver_to_an_acquaintance
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+delivered_post
+}}
+(
+Carol
+,
+Item
+,
+Mart
+,
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+post
+}}
+(
+Carol
+,
+Item
+,
+Mart
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+keeper
+}}
+(
+Mart
+)
+,
+\mathit{\detokenize{
+post
+}}
+(
+Carol
+,
+Item
+,
+Mart
+)
+,
+\mathit{\detokenize{
+has_member
+}}
+(
+\Bob
+,
+Mart
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Carol
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+delivered_post
+}}
+(
+Carol
+,
+Item
+,
+Mart
+,
+\Bob
+)
+ \notin c_
+{
+\Alice
+}
+ \text{ and } 
 \mathit{\detokenize{
 post
 }}
