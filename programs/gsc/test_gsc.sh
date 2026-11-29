@@ -51,7 +51,7 @@ squash() { tr -d ' \t\n'; }
 run() {     # run <goal> ... ; loads the program, then posts each goal
   local goals=""
   for g in "$@"; do goals="$goals$g\n"; done
-  # The REPL's default reduction limit is 10000, which cs18's twenty-eight
+  # The REPL's default reduction limit is 10000, which cs18's thirty
   # schemas exceed; :limit is the REPL's knob for it.  Four million since GSC
   # 7e00aba: the search of an introduction with wards over the kinds takes
   # wd_attest_deleted past one million (it took about three quarters of a
@@ -275,10 +275,10 @@ check "a guarding role in every connected component meets volition" \
 
 # No mint: the swap requires at each role a coin no act of arity one supplies.
 out=$(run 'check_named(cur_no_mint, V).')
-check "no mint: the swap is unobtainable at role 1" \
-      "obstructed(swap, 1, atom(coin, [pvar(u)]), unobtainable)" "$out"
-check "no mint: the swap is unobtainable at role 2" \
-      "obstructed(swap, 2, atom(coin, [pvar(v)]), unobtainable)" "$out"
+check "no mint: the swap, which requires a coin, is no introductory implication (Calculus, Section 3.1)" \
+      "V = not_grassroots([no_introductory_act])" "$out"
+check "and no schema of it is one" \
+      "V = not_grassroots([no_introductory_act])" "$out"
 
 # Minting a coin of another party's issue breaks provenance, which the verdict
 # names as the second conjunct of def:syntactically-grassroots, and the acts
@@ -291,16 +291,18 @@ check "loose mint: pay fails volition" "volition(pay, 1, 2)" "$out"
 check "loose mint: redeem fails volition" "volition(redeem, 1, 2)" "$out"
 check_not "loose mint: the swap is still unobstructed" "obstructed(swap" "$out"
 
-# cs18, the checker's fixture of eighteen schemas, twenty-eight expanded: a
+# cs18, the checker's fixture of twenty schemas, thirty expanded: a
 # child-safe social contract as CSSN drafted it in Legal's inbox on 2026-08-15
 # and 2026-08-16 and as it was brought to their paper on 2026-10-09, since
 # revised by CSSN (its contract is programs/cssn/CSSN.glp, CSSN's).  Its
-# introductory act is parent_child; befriending is obstructed there by design.
+# introductory act is acquaint, which with establish adding person was added
+# to it for the Calculus paper's Definition Introductory implication (GCC
+# 4481ede, Section 3.1).
 out=$(run 'check_named(cs18, V).' 'traceable_of(cs18, E).')
 check "cs18 is syntactically grassroots" \
       "V = syntactically_grassroots" "$out"
 check "cs18's predicates of traceable provenance" \
-      "E = [parenting, parent, child, friend, approval, withdrawal, member, listed, item, sent, posted, delivered]" \
+      "E = [parenting, parent, child, friend, approval, withdrawal, member, listed, item, sent, posted, delivered, person, knows]" \
       "$out"
 
 # send: the sender requires the item it sends and nothing else, the recipient
@@ -333,13 +335,13 @@ check_eq "cs18's parent_child forbids parent(r) at the parent's role" \
          "$parent_child_cs18" "$(compiled cs18 parent_child)"
 
 # unfriend, child_unfriend, leave, child_leave and child_leave_2 each stand for
-# one schema per role, guarded at that role, so the contract is twenty-eight
+# one schema per role, guarded at that role, so the contract is thirty
 # schemas expanded, every one of them a willed act.  The one guarded at the
 # role the table writes r is <schema>_r, and its display, in the form of
 # the swap's display, Appendix B.3, is guarded by the person at that role alone; deliver is left the
 # one schema no party guards.
 out=$(run 'compile_named(cs18).')
-check_eq "cs18 compiles to twenty-eight displays" "28" \
+check_eq "cs18 compiles to thirty displays" "30" \
          "$(printf '%s' "$out" | grep -c 'begin{align')"
 check_eq "and deliver's is the one guarded by the empty set" "1" \
          "$(printf '%s' "$out" | grep -cF 'guarded by } \emptyset')"
@@ -424,21 +426,21 @@ check_not "and no display is printed for it" "begin{align" "$out"
 # befriend is obstructed besides by the knows of the other it requires and
 # meet is unobstructed, so befriend's obstructions are read off intro_acts.
 out=$(run "intro_acts_variant(sg_self_required, $GSGV, A).")
-check "friend of its own role required, friend not reflexive: clause 1 fails" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(friend, [role(1)]), unobtainable), obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 2, atom(friend, [role(2)]), unobtainable), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable)]))]" \
+check "friend of its own role required, friend not reflexive: befriend, requiring more than person, is no introductory act" \
+      "A = [acquaint]" \
       "$out"
 out=$(run "check_variant(sg_refl_required, $GSGV, V)." "intro_acts_variant(sg_refl_required, $GSGV, A).")
 check "friend of its own role required, friend reflexive: the contract is syntactically grassroots" \
       "V = syntactically_grassroots" "$out"
-check "friend of its own role required, friend reflexive: clause 1 skips it, befriend obstructed by knows alone" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable)]))]" \
+check "friend of its own role required, friend reflexive: acquaint is the one introductory act" \
+      "A = [acquaint]" \
       "$out"
 
 # Clause 3 of def:unobstructed: the introductory act forbids at a role no atom
 # of a reflexive predicate naming that role.
 out=$(run "intro_acts_variant(sg_refl_forbidden, $GSGV, A).")
-check "friend of its own role forbidden, friend reflexive: clause 3 fails" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 1, atom(friend, [role(1)]), reflexive), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable), obstructed(befriend, 2, atom(friend, [role(2)]), reflexive)]))]" \
+check "friend of its own role forbidden, friend reflexive: befriend, forbidding an atom, is no introductory act" \
+      "A = [acquaint]" \
       "$out"
 
 # A contract with no schemas.
@@ -654,7 +656,7 @@ check "the social graph without the signed term, sg_plain, is read" \
 # sg_tri with tri written as a cschema, of agent roles and no name term:
 # def:volition holds of tri, each component holding a guarding role, as it
 # holds of sg_tri.
-out=$(run "check_variant(sg_tri_cschema, $SGP, V).")
+out=$(run "check_variant(sg_tri_cschema, $GSGV, V).")
 check "tri as a cschema is syntactically grassroots, as tri is" \
       "V = syntactically_grassroots" "$out"
 
@@ -667,7 +669,7 @@ out=$(run 'check_named(nn_tag, V).' 'traceable_of(nn_tag, E).')
 check "a name term based on an agent variable is admitted" \
       "V = syntactically_grassroots" "$out"
 check "and traceable_of gives its three predicates" \
-      "E = [identity, friend, tagged]" "$out"
+      "E = [identity, person, friend, tagged]" "$out"
 out=$(run 'check_named(nn_tag_loose, V).')
 check "with q traced through nothing, tagged has no traceable provenance" \
       "V = not_grassroots([untraceable([tagged])])" "$out"
@@ -739,8 +741,8 @@ check_eq "GSN's close compiles a line per agent, the leader's joining what both 
 # what an atom names), so it is an introductory act; with plain speech-act
 # variables in place of the signed terms nothing names the other party.
 out=$(run 'check_named(sgn_intro, V).' 'traceable_of(sgn_intro, E).')
-check "an act naming the other party by a signed term is an introductory act" \
-      "V = syntactically_grassroots" "$out"
+check "an act requiring an item besides person is no introductory act (the Calculus paper, Section 3.1), though it names the other party by a signed term" \
+      "V = not_grassroots([no_introductory_act])" "$out"
 check "and the atom carrying the signed term has traceable provenance" \
       "E = [item, got]" "$out"
 out=$(run 'check_named(sgn_intro_plain, V).')
@@ -792,8 +794,8 @@ check "and the message names the fault: its role is not an agent role" \
 # def:grounded on speech-act variables: carried from a required atom of no
 # traceable provenance, the item loses it, and sent after it.
 out=$(run 'check_named(sg_sgn_loose, V).' 'traceable_of(sg_sgn_loose, E).')
-check "a signed speech act from an untraceable record: only friend keeps provenance" \
-      "E = [friend]" "$out"
+check "a signed speech act from an untraceable record: only person and friend keep provenance" \
+      "E = [person, friend]" "$out"
 check "and the verdict is the second conjunct alone" \
       "V = not_grassroots([untraceable([item, sent, tagged])])" "$out"
 
@@ -805,8 +807,8 @@ out=$(run 'check_named(an_named_intro, V).')
 check "an introductory act with a name term is none, by def:introduction" \
       "V = not_grassroots([no_introductory_act])" "$out"
 out=$(run 'check_named(an_named_unary, V).')
-check "identity added only by a schema with a name term is unobtainable, by clause 1 of def:unobstructed" \
-      "V = not_grassroots([obstructed(befriend, 1, atom(identity, []), unobtainable), obstructed(befriend, 2, atom(identity, []), unobtainable)])" \
+check "identity added only by a schema with a name term: befriend, requiring identity and no person, is no introductory act" \
+      "V = not_grassroots([no_introductory_act])" \
       "$out"
 # Over a listed role pi[rho(*, u_2, ..., u_r)] (def:role, def:extent, GSC
 # 8064cfb): its base is the agent role pi, so it joins pi in the role graph
@@ -821,8 +823,8 @@ check "identity added only by a schema with a name term is unobtainable, by clau
 # GSN extends GKK: acquaint stays its unobstructed introductory act, and
 # befriend's obstructions are read off intro_acts.
 out=$(run "intro_acts_variant(sn_listed_forbidden, $GSNV, A).")
-check "a listed role adding friend, which befriend forbids, fails clause 2 at both roles" \
-      "A = [intro_act(acquaint, unobstructed), intro_act(befriend, obstructed([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable), obstructed(befriend, 1, atom(friend, [role(2)]), listed_role(befriend_listed, 2, atom(friend, [role(1)]))), obstructed(befriend, 2, atom(friend, [role(1)]), listed_role(befriend_listed, 2, atom(friend, [role(1)])))]))]" \
+check "a listed role adding friend, which befriend forbids: acquaint is the one introductory act" \
+      "A = [acquaint]" \
       "$out"
 out=$(run "check_variant(sn_listed_witness, $GSNV, V)." "traceable_variant(sn_listed_witness, $GSNV, E).")
 check "a speech act traced through a listed role only fails traceable provenance" \
@@ -911,11 +913,11 @@ one_schema() { # one_schema <name> ; from the notation on stdin, the lines of th
   awk -v s="$1: " 'index($0, s) == 1 { on = 1 } on && /^$/ { exit } on'
 }
 gsg_notation=$(cat <<'EOF'
-establish: identity(Alice), knows(Alice, Alice) <-
+establish: identity(Alice), knows(Alice, Alice), person(Alice) <-
     not identity(Alice) guarded by Alice
 
 acquaint: knows(Alice, Bob), knows(Bob, Alice) <-
-    identity(Alice), identity(Bob) guarded by Alice, Bob
+    identity(Alice), identity(Bob), person(Alice), person(Bob) guarded by Alice, Bob
 
 introduce: knows(Bob, Carol) <-
     identity(Bob), knows(Bob, Alice), identity(Alice), knows(Alice, Bob), knows(Alice, Carol) guarded by Bob, Alice
@@ -986,35 +988,35 @@ out=$(run "check_named(nm_bonds, V)." "traceable_of(nm_bonds, E)." \
 check "a contract with numbers, multiplicities and constraints of each kind is syntactically grassroots" \
       "V = syntactically_grassroots" "$(printf '%s\n' "$out" | grep 'V = ' | sed -n 1p)"
 check "its predicates all have traceable provenance, bond and date with numeric arguments" \
-      "E = [identity, knows, bond, date, coin]" "$out"
-check "a number required at the introductory act is supplied by a schema of arity one adding it at the binding sending its value variable to that number" \
-      "V = syntactically_grassroots" "$(printf '%s\n' "$out" | grep 'V = ' | sed -n 2p)"
-check "a value forbidden at the introductory act, added at the binding sending t to -1, is obstructed" \
-      "V = not_grassroots([obstructed(meet, 1, atom(date, [num(0)]), blocked_by(advance, 1, atom(date, [num(t1)])))])" "$out"
+      "E = [identity, person, knows, bond, date, coin]" "$out"
+check "a meet requiring a number besides identity is no introductory act" \
+      "V = not_grassroots([no_introductory_act])" "$(printf '%s\n' "$out" | grep 'V = ' | sed -n 2p)"
+check "a meet forbidding a value is no introductory act" \
+      "V = not_grassroots([no_introductory_act])" "$out"
 out=$(run "check_named(nm_admits, V)." "check_named(nm_excludes, V)." \
           "check_named(nm_other_number, V)." "check_named(nm_forbid_admits, V)." \
           "check_named(nm_forbid_excludes, V)." "check_named(nm_intro_var, V)." \
           "check_named(nm_intro_var_bounded, V)." "compile_named(nm_blocked).")
 nmv() { printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^V = ' | sed -n "$1p"; }
-check_eq "a required score(5) is not supplied by a schema of arity one carrying a constraint, though it admits 5, k > 3" \
-         "V = not_grassroots([obstructed(meet, 1, atom(score, [num(5)]), unobtainable), obstructed(meet, 2, atom(score, [num(5)]), unobtainable)])" "$(nmv 1)"
-check_eq "nor by one carrying a constraint that excludes 5, k <= 4" \
-         "V = not_grassroots([obstructed(meet, 1, atom(score, [num(5)]), unobtainable), obstructed(meet, 2, atom(score, [num(5)]), unobtainable)])" "$(nmv 2)"
-check_eq "a required score(5) is not supplied by a schema adding score(4), a number matched by equality" \
-         "V = not_grassroots([obstructed(meet, 1, atom(score, [num(5)]), unobtainable), obstructed(meet, 2, atom(score, [num(5)]), unobtainable)])" "$(nmv 3)"
-check_eq "a forbidden date(0) is added by a schema adding date(t) under a constraint that admits 0, t <= 3, the other party in no role: obstructed" \
-         "V = not_grassroots([obstructed(meet, 1, atom(date, [num(0)]), blocked_by(set_date, 1, atom(date, [num(t)])))])" "$(nmv 4)"
-check_eq "a forbidden date(0) is added by a schema adding date(t), the constraint that excludes 0, t > 3, unread: obstructed" \
-         "V = not_grassroots([obstructed(meet, 1, atom(date, [num(0)]), blocked_by(set_date, 1, atom(date, [num(t)])))])" "$(nmv 5)"
-check_eq "a number of the introductory act required, supplied whatever number its introduction chooses" \
-         "V = syntactically_grassroots" "$(nmv 6)"
-check_eq "a value of the introductory act required, by a schema carrying a constraint: not supplied" \
-         "V = not_grassroots([obstructed(meet, 1, atom(score, [num(n)]), unobtainable), obstructed(meet, 2, atom(score, [num(n)]), unobtainable)])" "$(nmv 7)"
+check_eq "a meet requiring score(5), score carrying k > 3: no introductory act" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 1)"
+check_eq "nor with k <= 4" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 2)"
+check_eq "nor with score adding score(4)" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 3)"
+check_eq "a meet forbidding date(0), set_date under t <= 3: no introductory act" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 4)"
+check_eq "nor under t > 3" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 5)"
+check_eq "a meet requiring score(n) of its own value variable: no introductory act" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 6)"
+check_eq "nor with score carrying a constraint" \
+         "V = not_grassroots([no_introductory_act])" "$(nmv 7)"
 check "a contract whose introductory act is obstructed by a value is not compiled" \
       "% not compiled: nm_blocked is not syntactically grassroots" "$(printf '%s\n' "$out" | tr '\n' ' ')"
 NMBL=$(run "contract_named(nm_blocked, C)." | sed -e 's/^\(GLP> \)*//' | grep -E '^C = ' | head -1 | sed -e 's/^C = //')
-check "the introductory acts of that contract name meet obstructed by advance" \
-      "A = [intro_act(meet, obstructed([obstructed(meet, 1, atom(date, [num(0)]), blocked_by(advance, 1, atom(date, [num(t1)])))]))]" "$(run "intro_acts($NMBL, A).")"
+check "that contract has no introductory act" \
+      "A = []" "$(run "intro_acts($NMBL, A).")"
 out=$(run "check_named(nm_mult_unsat, V)." "check_named(nm_mult_sat, V)." "check_named(nm_mult_zero, V)." "compile_named(nm_mult_zero).")
 mmv() { printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^V = ' | sed -n "$1p"; }
 check_eq "a schema adding a forbidden atom k times is refused, a local state being a set" \
@@ -1054,18 +1056,18 @@ out=$(run "check_named(nm_two_between, V)." "check_named(nm_cover, V)." \
 lnv() { printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^V = ' | sed -n "$1p"; }
 check_eq "a schema with a constraint is no introductory act" \
          "V = not_grassroots([no_introductory_act])" "$(lnv 1)"
-check_eq "a value forbidden at the introductory act, added by one schema below 5 and by another above 5: obstructed at every introduction" \
-         "V = not_grassroots([obstructed(meet, 1, atom(date, [num(x)]), blocked_by(low, 1, atom(date, [num(t)])))])" "$(lnv 2)"
-check_eq "added below 5 and above 6, the constraints unread: obstructed" \
-         "V = not_grassroots([obstructed(meet, 1, atom(date, [num(x)]), blocked_by(low, 1, atom(date, [num(t)])))])" "$(lnv 3)"
+check_eq "a meet forbidding date(x), low and high adding it: no introductory act" \
+         "V = not_grassroots([no_introductory_act])" "$(lnv 2)"
+check_eq "nor with low below 5 and high above 6" \
+         "V = not_grassroots([no_introductory_act])" "$(lnv 3)"
 check_eq "a multiplicity of the act forbidden as a date, and one of count, refused, a local state being a set" \
          "V = malformed([multiplicity(meet, 1, atom(badge, [])), multiplicity(count, 1, atom(tally, []))])" "$(lnv 4)"
 check_eq "the same, count adding date(t) at every whole number: refused" \
          "V = malformed([multiplicity(meet, 1, atom(badge, [])), multiplicity(count, 1, atom(tally, []))])" "$(lnv 5)"
 check_eq "a multiplicity with 2k = 3: refused" \
          "V = malformed([multiplicity(meet, 1, atom(badge, []))])" "$(lnv 6)"
-check_eq "neither clause met, the constraints unread" \
-         "V = not_grassroots([obstructed(meet, 1, atom(score, [num(x)]), unobtainable), obstructed(meet, 1, atom(date, [num(x)]), blocked_by(set_date, 1, atom(date, [num(t)])))])" "$(lnv 7)"
+check_eq "a meet requiring score(x) and forbidding date(x): no introductory act" \
+         "V = not_grassroots([no_introductory_act])" "$(lnv 7)"
 check_eq "a constraint with a disjunction is admitted" \
          "V = syntactically_grassroots" "$(lnv 8)"
 check_eq "a constraint with a product of two value variables is admitted" \
@@ -1176,10 +1178,10 @@ check "and it is not compiled, the fault named" \
 # introductory act requires "requires and clears nothing".  GKK's establish
 # clearing note(*) besides supplies no identity, so acquaint is obstructed.
 out=$(run "check_variant(gkk_establish_clears, $GKKV, V)." "intro_acts_variant(gkk_establish_clears, $GKKV, A).")
-check "a schema of arity one that clears supplies nothing under clause 1: acquaint obstructed at both roles" \
-      "V = not_grassroots([obstructed(acquaint, 1, atom(identity, []), unobtainable), obstructed(acquaint, 2, atom(identity, []), unobtainable)])" "$out"
-check "and acquaint is GKK's one introductory act, obstructed" \
-      "A = [intro_act(acquaint, obstructed([obstructed(acquaint, 1, atom(identity, []), unobtainable), obstructed(acquaint, 2, atom(identity, []), unobtainable)]))]" "$out"
+check "establish clearing note(*) and adding no person: person unsupplied" \
+      "V = malformed([unsupplied(acquaint, person)])" "$out"
+check "and acquaint is GKK's one introductory act" \
+      "A = [acquaint]" "$out"
 
 # Signing conditions (def:numbers, GSC 10fcc92): a constraint may hold
 # signed(u, y) and unsigned(u, y), u an agent role or agent variable and y a
@@ -1201,8 +1203,8 @@ check_eq "deliver with no role requiring an atom naming the other: volition fail
          "V = not_grassroots([volition(deliver, 1, 2)])" "$(sgv 3)"
 check_eq "the same with the constraint signed(Alice, x): the same verdict" \
          "$(sgv 3)" "$(sgv 4)"
-check_eq "nm_blocked: meet obstructed by advance" \
-         "V = not_grassroots([obstructed(meet, 1, atom(date, [num(0)]), blocked_by(advance, 1, atom(date, [num(t1)])))])" "$(sgv 5)"
+check_eq "nm_blocked: no introductory act" \
+         "V = not_grassroots([no_introductory_act])" "$(sgv 5)"
 check_eq "advance with unsigned(a, x) beside t1 = t + 1: the same verdict, the linear part decided as before" \
          "$(sgv 5)" "$(sgv 6)"
 SIGC=$(run "contract_named(sig_conds, C)." | sed -e 's/^\(GLP> \)*//' | grep -E '^C = ' | head -1 | sed -e 's/^C = //')
@@ -1905,9 +1907,9 @@ out=$(run "as_read($RE_MINT, R)." "check($RE_MINT, V)." "check($RE_MIX, V)." "in
 check "real(k) is read as the value argument num(k), its type real(k) in the head" "nschema(mint, ['Alice'], [real(k)], gt(num(k), num(0)), [rs(guarded, [atom(coin, [num(k)])]" "$out"
 check_eq "a contract with a real value variable is checked as one with a whole one" "V = syntactically_grassroots" "$(sf 1)"
 check_eq "a value variable written num(k) and real(k) is refused, of two types" "V = malformed([value_type(mint, k)])" "$(sf 2)"
-check "a whole t blocks every whole x: meet obstructed" "intro_act(meet, obstructed([obstructed(meet, 1, atom(date, [num(x)]), blocked_by(low, 1, atom(date, [num(t)])))]))" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 1p)"
-check "a whole t blocks no real x but a whole one: meet unobstructed" "intro_act(meet, unobstructed)" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 2p)"
-check "a real t blocks every real x: meet obstructed" "intro_act(meet, obstructed(" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 3p)"
+check "a meet forbidding date(x), low adding a whole t: acquaint the one introductory act" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 1p)"
+check "the same with x real" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 2p)"
+check "the same with x and t real" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 3p)"
 
 # A number is written num(N), and val(C) is a value of any other type
 # (programs/gsc/self.glp, Arg): val(N) of a number N, in an atom or in a
@@ -2015,7 +2017,7 @@ check_eq "GSG is not shown to restrict its restriction by (d): Carol is no role 
 # introductory act befriend obstructed, and befriend strengthened restricts it
 # by (a).
 out=$(run "check([$EST, $INTRO, $BF, $UF], V)." "restricts([$EST, $INTRO, $BFS, $UF], [$EST, $INTRO, $BF, $UF], V).")
-check_eq "GSG without acquaint is not certified, befriend obstructed" "V = not_grassroots([obstructed(befriend, 1, atom(knows, [role(2)]), unobtainable), obstructed(befriend, 2, atom(knows, [role(1)]), unobtainable)])" "$(sf 1)"
+check_eq "GSG without acquaint is not certified: no introductory act" "V = not_grassroots([no_introductory_act])" "$(sf 1)"
 check_eq "and befriend strengthened restricts it by (a), the two having traceable provenance and volition" \
          "V = restriction([kept(establish), kept(introduce), replaced_a(befriend), kept(unfriend)])" "$(sf 2)"
 vt() { echo "sas(t, ['Alice'], [k], [atom(coin, ['Alice', $1(k)])], [atom(identity, ['Alice'])], $2, ['Alice'])"; }
@@ -2071,9 +2073,9 @@ out=$(run "check($GNWP, V)." "instantiate($GNWP, $GNWB, [], D), check(D?, V)." \
           "instantiate($GNWP, $GNWB, [$EST2, $SIGNP], D)." \
           "instantiate($VALP, [bylaws_p = bylaws_mcs], [], D)." "as_read($VALP, R).")
 check_eq "GnW parametric in its six predicates of wards is certified as GnW is" \
-      "V = syntactically_grassroots_with_wards(acquaint, [ward], [guardianship(ward, guardian_of, guarded_by)], [relay(ward_acquaint, ward(1, ward, no_guardian), free(2)), relay(wards_acquaint, ward(1, ward, no_guardian), ward(2, ward, no_guardian))], [identity, person])" "$(sf 1)"
-check_eq "its instance with child, parenting and parent_of is certified, child its ward mark" \
-      "V = syntactically_grassroots_with_wards(acquaint, [child], [guardianship(child, parenting, parent_of)], [relay(ward_acquaint, ward(1, child, no_guardian), free(2)), relay(wards_acquaint, ward(1, child, no_guardian), ward(2, child, no_guardian))], [identity, person])" "$(sf 2)"
+      "V = syntactically_grassroots" "$(sf 1)"
+check_eq "its instance with child, parenting and parent_of is certified" \
+      "V = syntactically_grassroots" "$(sf 2)"
 check "the instance's bindings have no fault" "F = []" "$out"
 check "a binding of no parameter, a name occurring in the base, a name written twice and a parameter bound twice are faults" \
       "F = [not_a_parameter(friend), occurs(knows), written_twice(c), bound_twice(retired)]" "$out"
@@ -2097,13 +2099,13 @@ out3=$(run "instantiate($GNWP, [ward = child], [], D1)." "instantiate($GNWP, $GN
 check "an instance writing ward alone is parametric in the other five" \
       "D1 = parametric([creator, created, guardian_of, guarded_by, retired], reflexive(" "$out3"
 check "an instance writing all six, three as themselves, is no parametric contract and is certified" \
-      "V2 = syntactically_grassroots_with_wards(acquaint, [child], [guardianship(child, parenting, parent_of)]" "$out3"
+      "V2 = syntactically_grassroots" "$out3"
 check_not "and its term declares no parameters" "D2 = parametric(" "$out3"
 check "an addition declaring badge adds it after the unwritten ones" \
       "D3 = parametric([creator, created, guardian_of, guarded_by, retired, badge], reflexive(" "$out3"
 check "an instance writing all six with that addition is parametric in badge alone, which supplies note" \
       "D4 = parametric([badge], reflexive(" "$out3"
-check "and is certified" "V4 = syntactically_grassroots_with_wards(acquaint, [child]" "$out3"
+check "and is certified" "V4 = syntactically_grassroots" "$out3"
 # An instance may name the base's schemas its own way (GSC 22605d6), in its
 # bindings beside the predicates': ward_acquaint = child_acquaint renames the
 # relay act, and an addition named child_acquaint replaces it; a name taken
@@ -2114,8 +2116,8 @@ CHA="sas(child_acquaint, ['Carol', 'Bob', 'Alice'], ['Alice'], [atom(knows, ['Ca
 out2=$(run "instantiate($GNWP, $GNWN, [], D), check(D?, V)." "instance_faults($GNWP, $GNWN, F)." \
            "instance_faults($GNWP, [ward_acquaint = befriend, nothing = x], F)." \
            "instantiate($GNWP, $GNWN, [$CHA], D).")
-check "an instance naming the relay acts its own way is certified, the relay acts by the instance's names" \
-      "V = syntactically_grassroots_with_wards(acquaint, [child], [guardianship(child, parenting, parent_of)], [relay(child_acquaint, ward(1, child, no_guardian), free(2)), relay(children_acquaint, ward(1, child, no_guardian), ward(2, child, no_guardian))], [identity, person])" "$out2"
+check "an instance naming the relay acts its own way is certified" \
+      "V = syntactically_grassroots" "$out2"
 check "its bindings of schemas have no fault" "F = []" "$out2"
 check "a schema's name taken from another schema occurs in the base, and a schema the base has not is no parameter" \
       "F = [occurs(befriend), not_a_parameter(nothing)]" "$out2"
@@ -2139,8 +2141,8 @@ out3=$(run "instance_faults($GNWP, $GNWX, F)." "instantiate($GNWP, $GNWX, [], D)
            "instantiate($GNWP, $GNWX, [], D)." \
            "instance_faults($GNWP, [extended(ward, w2, [num]), extended(nothing, n2, [num])], F).")
 check "an instance with officers holding a role has no fault" "F = []" "$out3"
-check "it is certified with wards, its guardianship the office" \
-      "V = syntactically_grassroots_with_wards(acquaint, [org], [guardianship(org, officer_of, officer)], [relay(ward_acquaint, ward(1, org, no_guardian), free(2)), relay(wards_acquaint, ward(1, org, no_guardian), ward(2, org, no_guardian))], [identity, person])" "$out3"
+check "it is certified, as GnW is" \
+      "V = syntactically_grassroots" "$out3"
 check "make_guardian: the new guardian's two records share his office, Alice's hers, and every Erin's is bound with Erin" \
       "sas(make_guardian, ['Bob', 'Alice', 'Carol', 'Erin'], [iv3, iv2], [atom(officer_of, ['Bob', 'Carol', num(iv3)]), atom(friend, ['Bob', 'Carol']), atom(knows, ['Bob', 'Carol']), atom(officer, ['Carol', 'Bob', num(iv3)])" "$out3"
 check "the listed guardians' office is bound by their quantifier" \
@@ -2252,12 +2254,12 @@ check_eq "kept(Alice, item(x)), x required by no agent role, is refused" "V = ma
 check_eq "kept(Alice, item(Bob)), the item of a role, is refused" "V = malformed([signing_not_speech_act(keep, role(2))])" "$(sf 5)"
 check_eq "kept(Alice, item(z)), z not among the schema's variables, is a fault of the reading" \
          "V = malformed([not_in_vars(keep, kept)])" "$(sf 6)"
-check_eq "meet, forbidding seen(Alice, item(x)), is unobstructed where no schema adds it" \
-         "V = [intro_act(meet, unobstructed)]" "$(sf 7)"
-check_eq "and blocked by show, adding seen(Alice, item(y)) at a binding not excused, y sent to x's utterance" \
-         "V = [intro_act(meet, obstructed([obstructed(meet, 1, atom(seen, [item_of(svar(x))]), blocked_by(show, 1, atom(seen, [item_of(svar(y))])))]))]" "$(sf 8)"
-check_eq "and not by show adding seen(Alice, y), a speech act, which no utterance matches" \
-         "V = [intro_act(meet, unobstructed)]" "$(sf 9)"
+check_eq "meet, forbidding seen(Alice, item(x)), is no introductory act" \
+         "V = []" "$(sf 7)"
+check_eq "nor with show adding seen(Alice, item(y))" \
+         "V = []" "$(sf 8)"
+check_eq "nor with show adding seen(Alice, y)" \
+         "V = []" "$(sf 9)"
 check "as_read gives kept(Alice, item(x)) as atom(kept, [item_of(svar(x))])" \
       "schema(keep, ['Alice'], [svar(x)], [rs(guarded, [atom(kept, [item_of(svar(x))])], [], [atom(identity, []), atom(item, [svar(x)])], [])])" "$(asread "$AU_ARG")"
 check "the notation prints installed(Alice, item(y))" "installed(Alice, item(y))" "$(notation "$AU_INST")"
@@ -2296,13 +2298,13 @@ for i in 1 2 3 4 5 6 7 8 9; do
 done
 NOTEPQ="sas(note, ['Alice', 'Bob'], [], [atom(met, ['Alice', 'Bob']), atom(met, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(person, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(pp, ['Alice', 'Bob']), atom(identity, ['Bob']), atom(person, ['Bob']), atom(knows, ['Bob', 'Alice']), atom(qq, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
 out=$(run "instantiate($GNWP, $GNWB, environment([pp, qq], [$FLAGS, $NOTEPQ]), D), check(D?, V).")
-check "an instance of GnW with nine marks no ward bears is certified with child its ward mark, the search leaving them out" \
-      "V = syntactically_grassroots_with_wards(acquaint, [child], [guardianship(child, parenting, parent_of)]" "$out"
+check "an instance of GnW with nine marks no ward bears is certified" \
+      "V = syntactically_grassroots" "$out"
 # Some schema adds each type in M (Definition Types, clause 2, GSC a3c95d9; Udi, 2026-11-15): rider, an environment predicate that no act adds and that ride requires at its reading role, is the type of no ward, though pp and qq, which no act adds, would give it a guardianship and no guarding role requires it.  Before the clause the search certified the instance with M = [child, rider] (as ORH's rider and driver were tried).
 RIDE="sas(ride, ['Alice', 'Bob'], [], [atom(rode, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(person, ['Alice']), atom(knows, ['Alice', 'Bob']), not(atom(rode, ['Alice', 'Bob'])), atom(identity, ['Bob']), atom(rider, ['Bob'])], true, ['Alice'])"
 out=$(run "instantiate($GNWP, $GNWB, environment([pp, qq, rider], [$NOTEPQ, $RIDE]), D), check(D?, V).")
-check "a type no act adds, an environment predicate, is no type of ward: the instance is certified with child alone" \
-      "V = syntactically_grassroots_with_wards(acquaint, [child], [guardianship(child, parenting, parent_of)]" "$out"
+check "an instance with a type no act adds, an environment predicate, is certified" \
+      "V = syntactically_grassroots" "$out"
 
 # A signed term whose signer is no role of its schema (reported by Helper #1 for Calculus #6, 2026-11-15: check/2 failed, with no verdict): resign adds item(sgn(Item, Bob)) at Alice, Bob an agent variable holding no atom and no guard; the paper's Definition Speech-act schema has the signer an agent role, so the contract is malformed, the fault not_agent_role, and not_required as no role of the signer requires an atom with Item.
 SGB="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']), sas(sign, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item']))], true, ['Alice'])"
@@ -2319,8 +2321,8 @@ AGNW=$(contract_term "$GLP_DIR/programs/gsc" GnW)
 out=$(run "check($AGKK, V1)." "check($AGSG, V2)." "check($AGNW, V3).")
 check "GKK as adopted is certified" "V1 = syntactically_grassroots" "$out"
 check "GSG as adopted is certified" "V2 = syntactically_grassroots" "$out"
-check "GnW as adopted is certified with wards, ward its mark, guardian and has_guardian its guardianship" \
-      "V3 = syntactically_grassroots_with_wards(acquaint, [ward], [guardianship(ward, guardian, has_guardian)], [relay(ward_acquaint, ward(1, ward, no_guardian), free(2)), relay(wards_acquaint, ward(1, ward, no_guardian), ward(2, ward, no_guardian))], [identity, person])" "$out"
+check "GnW as adopted is certified" \
+      "V3 = syntactically_grassroots" "$out"
 
 # GFP and GSN as adopted from the Calculus (2026-11-15, GLP branch Calculus c475902): each begins with the adopted GKK's schemas and is certified; an item and a message are speech acts with a name, a forwarded item is signed over, and a post is delivered once to each member.
 AGFP=$(contract_term "$GLP_DIR/programs/gsc" GFP)
@@ -2384,18 +2386,18 @@ c_block() { # c_block <type> ; acquaint forbids tag(Alice, val(banned)), which t
 }
 C_INTRO="[$C_EST, sas(tag, ['Alice'], ['T'], [atom(tag, ['Alice', const('T')])], [], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], ['T'], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(tag, ['Alice', const('T')])], true, ['Alice', 'Bob'])]"
 out=$(run "check($(c_supply const), V1)." "check($(c_supply num), V2)." "check($(c_block const), V3)." "check($(c_block num), V4)." "check($C_INTRO, V5).")
-check "a constant the introductory act requires is supplied by a schema of arity one adding it with a variable over constants" "V1 = syntactically_grassroots" "$out"
-check "and not by one adding it with a variable over the whole numbers" \
-      "V2 = not_grassroots([obstructed(acquaint, 1, atom(tag, [val(member)]), unobtainable)])" "$out"
-check "a constant the introductory act forbids is blocked by a schema adding it with a variable over constants" \
-      "V3 = not_grassroots([obstructed(acquaint, 1, atom(tag, [val(banned)]), blocked_by(tag, 2, atom(tag, [num('T')])))])" "$out"
-check "and not by one adding it with a variable over the whole numbers" "V4 = syntactically_grassroots" "$out"
-check "a variable over constants of the introductory act is a value its introduction chooses" "V5 = syntactically_grassroots" "$out"
+check "an acquaint requiring a constant tag besides identity is no introductory act" "V1 = not_grassroots([no_introductory_act])" "$out"
+check "nor by an acquaint whose tag is over the whole numbers" \
+      "V2 = not_grassroots([no_introductory_act])" "$out"
+check "an acquaint forbidding a constant tag is no introductory act" \
+      "V3 = not_grassroots([no_introductory_act])" "$out"
+check "nor by an acquaint forbidding a tag over the whole numbers" "V4 = not_grassroots([no_introductory_act])" "$out"
+check "an acquaint with a variable over constants is no introductory act" "V5 = not_grassroots([no_introductory_act])" "$out"
 GNWC="[ward = org, extended(guardian_of, officer_of, [const]), extended(guarded_by, officer, [const])]"
 out=$(run "instance_faults($GNWP, $GNWC, F)." "instantiate($GNWP, $GNWC, [], D), check(D?, V)." "instantiate($GNWP, $GNWC, [], D).")
 check "an instance of GnW with officers each holding a role, a variable over constants, has no fault" "F = []" "$out"
-check "it is certified with wards, its guardianship the office" \
-      "V = syntactically_grassroots_with_wards(acquaint, [org], [guardianship(org, officer_of, officer)]" "$out"
+check "it is certified, as GnW is" \
+      "V = syntactically_grassroots" "$out"
 check "its atoms of the office carry the variable over constants" "atom(officer_of, ['Bob', 'Carol', const(iv" "$out"
 # A contract supplies what its acts require (GSC, Section 3.2, the paragraph before Proposition Turing completeness): "the predicate of every atom that a role of a schema requires, the anchor of a quantifier among them, or that occurs in a safe formula of a body, is the predicate of an atom that some schema of the contract adds, an environment predicate, a predicate the contract declares reflexive (Section 8) or a parameter of it (Section 9) ... the checker refuses it".  GKK's three schemas with note(Alice), which adds noted(Alice) and requires besides identity one thing more: an atom of badge, which nothing adds, refused, unsupplied(note, badge); the same with badge an environment predicate, with an act award adding badge, with badge a parameter of the contract, and with self(Alice, Alice) required and self declared reflexive, each certified; a constant parameter val(badge) is no predicate; an atom forbidden is not required, a negated literal of the body, an atom negated in a safe formula of the body, under an odd number of its negations, and a negated literal of the conclusion of a quantified conjunct of the body, which a listed role forbids, alike (GSC #17, 2026-11-15: "occurs unnegated in a safe formula of a body"), an atom under two negations being unnegated; and a predicate only in a safe formula of the body, only the anchor of a quantifier of the body, and only the anchor of a quantified conjunct of the head, each refused, a conditional atom of a quantified conjunct of a head counting as added; the faults in the order of the schemas and of first occurrence, a predicate once a schema.
 SUPK="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']), sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']), sas(introduce, ['Alice', 'Bob', 'Carol'], ['Carol'], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol']), atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
@@ -2469,10 +2471,10 @@ out=$(run "check(reflexive([knows], [$KPE, $KPA, $KPI]), V1)." \
           "check(reflexive([knows], [$KPE, $KPA, $KPI, $KPR]), V3).")
 check "person, added by establish with identity, which it forbids, is obtainable, by clause 1 of def:unobstructed" \
       "V1 = syntactically_grassroots" "$out"
-check "a schema adding identity without person leaves person unobtainable" \
-      "V2 = not_grassroots([obstructed(acquaint, 1, atom(person, []), unobtainable), obstructed(acquaint, 2, atom(person, []), unobtainable)])" "$out"
-check "a schema deleting person leaves person unobtainable" \
-      "V3 = not_grassroots([obstructed(acquaint, 1, atom(person, []), unobtainable), obstructed(acquaint, 2, atom(person, []), unobtainable)])" "$out"
+check "a schema adding identity without person: the contract is syntactically grassroots, the Calculus asking nothing of how person is obtained" \
+      "V2 = syntactically_grassroots" "$out"
+check "a schema deleting person: syntactically grassroots too" \
+      "V3 = syntactically_grassroots" "$out"
 
 # --- set variables (def:numbers and def:binding-numbers, the set variable;
 # the Calculus's record, items 49 to 51): set(N) is the value variable N of a
@@ -2504,8 +2506,8 @@ check "a set deleted is required with the same set variable" \
 check "a set variable written as a multiplicity is of two types" "V4 = malformed([value_type(payt, 'N')])" "$out"
 check "the size of a variable written const(X) is of two types" "V5 = malformed([value_type(payc, 'T')])" "$out"
 check "a variable written set(X) and const(X) is of two types" "V6 = malformed([value_type(payd, 'T')])" "$out"
-check "an atom of a set an introductory act requires is supplied by a schema of arity one adding one element" "V7 = syntactically_grassroots" "$out"
-check "or adding a set" "V8 = syntactically_grassroots" "$out"
+check "an acquaint requiring a badge of a set is no introductory act" "V7 = not_grassroots([no_introductory_act])" "$out"
+check "nor with the badge added as a set" "V8 = not_grassroots([no_introductory_act])" "$out"
 check "and is unsupplied where no schema adds it" "V9 = malformed([unsupplied(acquaint, badge)])" "$out"
 check "the checker's form writes a set variable set(N) among the variables, num(N) in an atom, and its size fn(size, [num(N)])" \
       "nschema(payn, ['Alice', 'Bob', one('Carol', ['Alice', 'Bob'])], [pvar('Carol'), const('Type'), set('N'), num('Sum')], eq(fn(size, [num('N')]), num('Sum'))" "$out"
@@ -2530,8 +2532,8 @@ check "a payment of bonds, their maturity in the note's type bond(Day), is synta
 check "a bare name in a compound value is a variable, refused where the head does not have it" "V2 = malformed([not_in_vars(pay, note)" "$out"
 check "the reader writes val(bond, [num(Day)]) as the compound value cmp(bond, [num(Day)])" \
       "atom(note, [pvar('Carol'), cmp(bond, [num('Day')]), num('N')])" "$out"
-check "date(d(t)) added at every t blocks date(d(x)): meet obstructed" "intro_act(meet, obstructed(" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 1p)"
-check "date(e(t)) of another function symbol does not: meet unobstructed" "intro_act(meet, unobstructed)" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 2p)"
+check "a meet forbidding date(d(x)): acquaint the one introductory act" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 1p)"
+check "the same with low adding date(e(t))" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 2p)"
 check "the compiler prints a compound value \\mathit{bond}(Day)" "$(printf '\\mathit{\nbond\n}(\nDay\n)')" "$out"
 # A compound value is a value (Def numbers: f(v1, ..., vk) in V), so a value
 # variable over constants, const(t), ranges over it too (Calculus #11 and
@@ -2539,8 +2541,8 @@ check "the compiler prints a compound value \\mathit{bond}(Day)" "$(printf '\\ma
 # every constant t blocks date(d(x)); a whole t does not.
 kgap_of() { gkk_with "sas(meet, ['Alice', 'Bob'], [x], [atom(met, ['Alice', 'Bob']), atom(met, ['Bob', 'Alice'])], [atom(identity, ['Alice']), not(atom(date, ['Alice', val(d, [num(x)])])), atom(identity, ['Bob'])], true, ['Alice', 'Bob']), sas(low, ['Alice'], [t], [atom(date, ['Alice', $1(t)])], [atom(identity, ['Alice'])], true, ['Alice'])"; }
 out=$(run "intro_acts($(kgap_of const), A)." "intro_acts($(kgap_of num), A).")
-check "a value variable over constants meets a compound value: meet obstructed" "intro_act(meet, obstructed(" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 1p)"
-check "a whole value variable does not: meet unobstructed" "intro_act(meet, unobstructed)" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 2p)"
+check "a meet forbidding a compound value, t over constants: acquaint the one introductory act" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 1p)"
+check "the same with t whole" "A = [acquaint]" "$(printf '%s\n' "$out" | sed -e 's/^\(GLP> \)*//' | grep '^A = ' | sed -n 2p)"
 bond_notation=$(notation "$SBG, $SKA, $SBP])")
 check "the notation prints a compound value bond(Day)" "bond(Day)" "$bond_notation"
 

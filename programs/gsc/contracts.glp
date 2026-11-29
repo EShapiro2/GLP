@@ -533,11 +533,12 @@ sg_refl_required(S, reflexive([friend], C?)) :- sg_self_required(S?, C).
 procedure sg_refl_forbidden(WContract?, WDeclared).
 sg_refl_forbidden(S, reflexive([friend], C?)) :- befriend_own(own_forb, S?, C).
 
-% --- cs18: a child-safe social contract of eighteen schemas ----------------
+% --- cs18: a child-safe social contract of twenty schemas ------------------
 % The checker's fixture for expanded schemas, four-party schemas, speech-act
-% variables and a schema no party guards, in one contract: eighteen schemas,
-% twenty-eight expanded, syntactically grassroots, its introductory act
-% parent_child.  It is the child-safe social network's contract as CSSN
+% variables and a schema no party guards, in one contract: twenty schemas,
+% thirty expanded, syntactically grassroots, its introductory act acquaint,
+% which with establish adding person is added for the Calculus paper's
+% Definition Introductory implication (GCC 4481ede, Section 3.1).  It is the child-safe social network's contract as CSSN
 % drafted it in Legal's inbox on 2026-08-15 and 2026-08-16 and as it was
 % brought to their paper on 2026-10-09 (send, parent_child, friend reflexive,
 % the five expanded schemas); CSSN has since revised the contract, and the
@@ -693,7 +694,12 @@ cs18_schemas([schema(parent_child, [],
      schema(post_own, [svar(x), svar(n), pvar(b), pvar(f)],
        [rs(guarded, [atom(posted, [svar(x), svar(n)])], [],
                     [atom(item, [svar(x), pvar(b), pvar(f)]),
-                     atom(listed, [role(1), svar(n)])], [])])]).
+                     atom(listed, [role(1), svar(n)])], [])]),
+     % establish and acquaint: person, and the introductory schema of the Calculus paper (GCC 4481ede, Section 3.1).
+     schema(establish, [], [rs(guarded, [atom(person, [])], [], [], [])]),
+     schema(acquaint, [],
+       [rs(guarded, [atom(knows, [role(2)])], [], [atom(person, [])], []),
+        rs(guarded, [atom(knows, [role(1)])], [], [atom(person, [])], [])])]).
 
 % ===========================================================================
 % Listed roles and name terms (def:role, def:introduction, def:unobstructed,
@@ -1198,14 +1204,15 @@ gkk_establish_clears(S, C?) :-
 % fixtures are the checker's and certify nothing of GB, Currencies'
 % (programs/currencies/bonds/GB.glp).
 %
-% establish(Alice?) : +identity
-% meet(Alice?, Bob?) : identity, +knows(Bob)    identity, +knows(Alice)
+% establish(Alice?) : +identity, +person
+% meet(Alice?, Bob?) : identity, person, +knows(Bob)    identity, person, +knows(Alice)
+% meet is introductory (the Calculus paper, GCC 4481ede, Section 3.1).
 procedure nm_base(NContract).
 nm_base([schema(establish, [],
-       [rs(guarded, [atom(identity, [])], [], [], [])]),
+       [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [])]),
     schema(meet, [],
-       [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, [])], []),
-        rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, [])], [])])]).
+       [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []),
+        rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])])]).
 
 procedure ncontract_app(NContract?, NContract?, NContract).
 ncontract_app([], T, T?).
@@ -1998,18 +2005,18 @@ sv_in_name_carried([cschema(found, [svar(x)], [],
 % ===========================================================================
 % A name term based on an agent variable, which def:role does not admit
 % ===========================================================================
-% establish(p?) : +identity
-% befriend(p?, q?) : identity, not friend(q), +friend(q)   identity, not friend(p), +friend(p)
+% establish(p?) : +identity, +person
+% befriend(p?, q?) : identity, person, +friend(q)   identity, person, +friend(p), introductory (GCC 4481ede, Section 3.1)
 % tag(p? ; q, y) : identity, friend(q), +tagged(<q>.y)
 % <q>.y is based on the agent variable q, no agent role of tag, so it is no
 % name term of def:role and the contract is malformed:
 % name_term_base(tag, ext(own_var(q), y)).  nn_tag_loose is the same with tag
 % requiring no friend(q), and is malformed alike.
 procedure nn_social(Contract).
-nn_social([schema(establish, [], [rs(guarded, [atom(identity, [])], [], [], [])]),
+nn_social([schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [])]),
     schema(befriend, [],
-       [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, [])], [atom(friend, [role(2)])]),
-        rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, [])], [atom(friend, [role(1)])])])]).
+       [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, []), atom(person, [])], []),
+        rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, []), atom(person, [])], [])])]).
 
 procedure nn_tag(Contract).
 nn_tag(C?) :-
@@ -2039,9 +2046,10 @@ nn_tag_loose(C?) :-
 % sg_sgn_loose below; the network with provenance is GSNP, GAI's contract,
 % programs/gai/Provenance-Groups.glp, which test_gsc.sh reads.
 procedure sg_items(Contract).
-sg_items([schema(befriend, [],
-       [rs(guarded, [atom(friend, [role(2)])], [], [], [atom(friend, [role(2)])]),
-        rs(guarded, [atom(friend, [role(1)])], [], [], [atom(friend, [role(1)])])]),
+sg_items([schema(establish, [], [rs(guarded, [atom(person, [])], [], [], [])]),
+    schema(befriend, [],
+       [rs(guarded, [atom(friend, [role(2)])], [], [atom(person, [])], []),
+        rs(guarded, [atom(friend, [role(1)])], [], [atom(person, [])], [])]),
     schema(unfriend, [],
        [rs(guarded,   [], [atom(friend, [role(2)])], [], []),
         rs(unguarded, [], [atom(friend, [role(1)])], [], [])]),
