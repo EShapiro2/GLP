@@ -278,6 +278,16 @@
 #       run, a source with no environment/2 over that platform, and a platform
 #       whose agent is neither agent/5 nor agent/6 (cascade/Encounters,
 #       agent/8).
+# (xxiii) a platform that reads the date, across a simulated day boundary
+#       (Audit #4, Finding 2; Grassroots-Audit issue 110):
+#       tests/date/date_sglp.glp over the canonical platform of Library
+#       (cascade/Library), whose Lend requires that the day of the loan is
+#       more than the current date, which the platform reads by now/1
+#       (dated/2); two persons for two simulated days (cva/run.sh), p1 asking
+#       at random to lend a book to p2 until day 1 or until day 3, and p2 to
+#       return it.  The run's first simulated day is day 0: a loan until day 1
+#       commits on day 0 and never on day 1, where it is refused with the book
+#       on the shelf, and a loan until day 3 commits on day 1.
 # And, unnumbered: the printer (each line one string, by GLP's string_concat/2
 # and term_to_string/2) and the seeds (tests/seeds, Appendix B, "Seeds").
 #
@@ -1422,6 +1432,34 @@ s2=$?
     [ "$s2" -eq 2 ] && grep -q "^run.sh: the platform's agent is agent/5 or agent/6, not 8$" "$WORK/env_eight.out" &&
     [ ! -e "$WORK/env_none.log" ] && [ ! -e "$WORK/env_eight.log" ]
 check "run.sh refuses, with exit 2 and nothing run, a source with no environment/2 over Local Overlay, and Encounters, whose agent is agent/8" $?
+
+echo "--- (xxiii) a platform that reads the date, across a simulated day boundary"
+DATED="$WORK/date"; mkdir -p "$DATED"
+bash "$HERE/transform.sh" --interface "$GLP_DIR/cascade/Library/interface.glp" --source "$HERE/tests/date/date_sglp.glp" --out "$DATED" > "$WORK/date_tx.out" 2>&1
+st=$?
+[ "$st" -eq 0 ] && grep -q '^dated(St, St1?) :- ground(St?) | now(T), ' "$GLP_DIR/cascade/Library/platform.glp"
+check "the source over Library's interface transformed, and Library's platform reads the date by now/1" $?
+[ "$st" -eq 0 ] || sed 's/^/        /' "$WORK/date_tx.out"
+bash "$HERE/cva/run.sh" "$GLP_DIR/cascade/Library/platform.glp" "$DATED" census '2 days' 1 "$WORK/date.log" > "$WORK/date_run.out" 2>&1
+st=$?
+[ "$st" -eq 0 ] && awk -F'\t' '
+    $2 == 2 && $3 == "output" && $4 ~ /^view\(p2, / {
+        a = substr($4, 1, index($4, "], ["))
+        h1 = index(a, "borrowed(book, p1, 1)") > 0; h3 = index(a, "borrowed(book, p1, 3)") > 0
+        d = int($1 / 86400)
+        if (h1 && !p1h) c1[d]++
+        if (h3 && !p3h) c3[d]++
+        p1h = h1; p3h = h3
+    }
+    $2 == 1 && $3 == "output" && $4 ~ /^view\(p1, / { shelf = index(substr($4, 1, index($4, "], [")), "shelf(book)") > 0 }
+    $2 == 1 && $3 == "Request?" && $4 == "propose(lend(p1, p2, book, 1))" && $1 >= 86400 { pend = shelf; asked = 1 }
+    $2 == 1 && $3 == "output" && $4 == "refused(lend(p1, p2, book, 1), p1, unable)" && asked { if (pend) r1++; asked = 0 }
+    END {
+        printf "        day 0: %d loans until day 1 and %d until day 3 committed; day 1: %d until day 1 and %d until day 3; %d loans until day 1 asked on day 1 with the book on the shelf, refused\n", c1[0], c3[0], c1[1], c3[1], r1
+        exit !(c1[0] >= 1 && c1[1] == 0 && c3[1] >= 1 && r1 >= 1)
+    }' "$WORK/date.log"
+check "two persons of Library for two simulated days (cva/run.sh): a loan until day 1 commits on day 0 and never on day 1, where it is refused with the book on the shelf, and a loan until day 3 commits on day 1" $?
+[ "$st" -eq 0 ] || sed 's/^/        /' "$WORK/date_run.out"
 
 echo ""
 echo "=== $PASS passed, $FAIL failed ==="
