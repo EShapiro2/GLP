@@ -20,6 +20,8 @@ shown).
   act by its schema, each place by its number in the act's request, the proposer's place the platform's.  Edit
   the `.ui` or the `.style` and print it again:
   `node tools/uic.js CONTRACT.json Friendship.ui cascade/Friendship/platform.vglp --style Friendship.style`.
+  `bash tools/reprint.sh` prints App, Friendship and Groups again from the current contracts; `--check` only
+  compares, and Section GCE of `test/run_all_tests.sh` runs it.
 
 ## Important acts, the way to them, and THEN IT
 

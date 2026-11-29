@@ -1672,11 +1672,23 @@
      "then": null,
      "thenIt": null,
      "me": 2,
-     "arity": 2,
+     "arity": 4,
      "places": {
       "1": {
        "from": "guardian",
        "name": "Dave"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Prog"
+      },
+      "4": {
+       "typed": true,
+       "look": {
+        "as": "scanned"
+       },
+       "name": "Bob"
       }
      },
      "covers": true,
@@ -2463,8 +2475,6 @@
   "ward_acquaint: Alice is no place of the request",
   "wards_acquaint: Alice is no place of the request",
   "wards_acquaint: Bob is no place of the request",
-  "delist: Bob is no place of the request",
-  "delist: Prog is no place of the request",
   "leave: Carol is no place of the request",
   "ward_end: G1 is no place of the request",
   "retire: Codecider is no place of the request"

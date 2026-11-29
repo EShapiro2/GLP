@@ -11641,6 +11641,13 @@ check "GCE: chessboard gives no move for one square tapped twice" "Vsame = none$
 check "GCE: chessboard gives e2-e4 from e2 and e4" "Ve4 = value('mv(12, 28, 0)')$" "$gce_board"
 check "GCE: chessboard promotes a pawn reaching the last rank to a queen" "Vpromo = value('mv(48, 56, 5)')$" "$gce_board"
 check "GCE: the move chessboard gives is legal by Chess's function legal" "Xe4 = 1$" "$gce_out"
+# The UI descriptions GCE commits (programs/gce/ui/App, Friendship and Groups .ui.json), which the described
+# screens load, are printed by uic.js; each is printed again from the current contracts and must be the
+# committed file byte for byte (programs/gce/ui/tools/reprint.sh --check; EShapiro2/GLP#170).
+gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "exit $?")
+for gce_n in App Friendship Groups; do
+    check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
+done
 echo ""
 fi  # Section GCE
 
