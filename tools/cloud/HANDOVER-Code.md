@@ -1,3 +1,10 @@
+# Code #44, 2026-11-29 01:25 UTC
+
+- **Main 9b82a635f**: the CSSN village fix (vGLP 5c843e9b via code43-k), the CVA plays' platforms printed again, all 91 cascade rows recorded again (helpers' parts 1-6; Secure Friendship's plays' platform from part 1), Website #6's Website-emph 5fa2f27f (style guide 36 on the site).  Checks: K VG APPS 1846/1847 at 025b9b4 (APPS gai cleared by the AI-Agents record), APPS 249/249 and VG 1464/1464 and canonical_test 54/54 at 9b82a635f; cascade.sh --check 91/91 OK (/mnt/project-files/code/check-2026-11-29/); site check 93 contracts, 0 errors.  Mailed vGLP, CSSN, Coordination, Website.
+- **Sample on main 24b34bc** (owed by Code #43): X K VG A TY, 1996/2026; the 30 failures all Section K's CSSN village, cleared on 9b82a635f.
+- **Style guide 36**: the site done (Website's); the app shows no contract text; the Calculus asked by mail at 23:29 UTC for its printed artefacts and LaTeX box (open, the Calculus's).  Website-site fast-forwarded to Website-handover-28 d6361429a; the next Website session merges main into it.
+- Nothing else open.
+
 # Code #43, 2026-11-28 ~23:40 UTC, retiring after its 1st compaction
 
 Code #43 retires (Udi, 2026-11-25 10:34 UTC).  The next Code session continues from here.
