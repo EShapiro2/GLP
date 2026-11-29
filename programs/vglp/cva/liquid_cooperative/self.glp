@@ -15,7 +15,7 @@
 %% organisation o1, their persons scripted and paced on their screens
 %% (../self.glp).  The classes, as the platform names them:
 %% found(Orga, Alice, Role); organisation_acquaint(Orga, Bob), guarded by both;
-%% acquaint(Alice, Bob), befriend(Alice, Bob) and introduce(Alice, Bob, Carol),
+%% acquaint(Alice, Bob), befriend(Alice, Bob) and introduce(Bob, Alice, Carol), Alice introducing Bob to Carol,
 %% the last guarded by Alice and Bob; proposal_of_orga_for_join(Orga, Proposer,
 %% Bob), guarded by Proposer, an officer with proposer(Orga) in its environment;
 %% vote_of_orga_for_join(Orga, Carol, Bob), guarded by Carol, a participant
@@ -41,27 +41,16 @@
 %%   participants.
 %% play_delegated_join: as play_admit, and then carol delegates to alice by
 %%   delegate(carol, o1, alice); dave meets alice and o1, alice proposes and
-%%   votes on dave, and dave requests join(dave, o1, alice, 2, 4).  o1 holds
-%%   one vote on dave, alice's, and three participants: Join requires two
-%%   votes (3 < 4), and with no Count act for vote_join_orga carol's
-%%   delegation adds none, so o1 refuses it as unable.  With the act "Count
-%%   join", vote_join_orga(Orga, Bob, Dave) <- voter_join_orga(Bob, Orga,
-%%   Dave), delegation(Orga, Bob, Carol), vote_join_orga(Orga, Carol, Dave),
-%%   ~vote_join_orga(Orga, Bob, Dave), o1 would hold carol's vote too and the
-%%   Join would commit.
-%%
+%%   votes on dave, and dave requests join(dave, o1, alice, 2, 4).  o1 counts
+%%   carol as voting as alice did by Count join (Liquid Cooperative:2),
+%%   count_join(o1, carol, dave), and holds two votes on dave with three
+%%   participants (3 < 4): the Join commits.  bob does not vote on dave.
+%% play_undelegated_join: as play_delegated_join with no delegation: o1 holds
+%%   alice's vote alone, and the Join of dave does not commit.
 %% play_join_request: alice founds o1; o1 and bob come to know each other by
 %%   organisation_acquaint(o1, bob), and bob and alice by acquaint(bob,
-%%   alice); bob requests join(bob, o1, alice, 1, 2) with no vote cast.
-%%
-%% On the platform as printed (cascade/Liquid-Cooperative/platform.vglp) every
-%% one of these Join requests is refused at the requester's own machine,
-%% refused(join(..), bob, unable), before any Request reaches o1: the class
-%% the term join(Bob, Orga, Decider, Codeciders, Votes, Double) names has no
-%% schema-binding (its Mates and its Parts are empty), Votes and Double being
-%% named by no deleted or added atom and the constraint local to every role,
-%% Double = Votes * 2, giving neither a value.  So the plays stop at bob's
-%% Join, and the scenario of Contracts Finding 6 is not reached.
+%%   alice); bob requests join(bob, o1, alice, 1, 2) with no vote cast, and
+%%   o1 refuses it, lacking proposed_join_orga(bob).
 %%
 %% The types of platform.vglp, written again for the declarations of the
 %% procedures imported from its compiled module.
@@ -87,17 +76,17 @@ play_admit(LA?, LB?, LC?, LD?, LO?, N?) :-
           own([A4], propose(vote_of_orga_for_join(o1, A4?, bob))),
           own([A5], propose(befriend(A5?, bob))), wait(holds(friend(bob))),
           approval(join(bob, o1, alice, [alice], 1, 2), yes),
-          approval(acquaint(carol, alice), yes),
+          approval(acquaint(carol, alice), yes), wait(holds(knows(carol))),
           own([A6], propose(proposal_of_orga_for_join(o1, A6?, carol))),
           own([A7], propose(vote_of_orga_for_join(o1, A7?, carol))),
-          own([A8], propose(introduce(A8?, bob, carol))),
+          own([A8], propose(introduce(bob, A8?, carol))),
           approval(join(carol, o1, alice, [alice], 2, 4), yes)],
          [own([B1], propose(establish(B1?))), wait(holds(identity)),
           approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
           own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
           approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
           own([B3], propose(join(B3?, o1, alice, 1, 2))), wait(holds(participant(o1))),
-          approval(introduce(alice, bob, carol), yes), wait(holds(knows(carol))),
+          approval(introduce(bob, alice, carol), yes), wait(holds(knows(carol))),
           own([B4], propose(vote_of_orga_for_join(o1, B4?, carol))),
           own([B5], propose(acquaint(B5?, carol)))],
          [own([C1], propose(establish(C1?))), wait(holds(identity)),
@@ -123,22 +112,22 @@ play_delegated_join(LA?, LB?, LC?, LD?, LO?, N?) :-
           own([A4], propose(vote_of_orga_for_join(o1, A4?, bob))),
           own([A5], propose(befriend(A5?, bob))), wait(holds(friend(bob))),
           approval(join(bob, o1, alice, [alice], 1, 2), yes),
-          approval(acquaint(carol, alice), yes),
+          approval(acquaint(carol, alice), yes), wait(holds(knows(carol))),
           own([A6], propose(proposal_of_orga_for_join(o1, A6?, carol))),
           own([A7], propose(vote_of_orga_for_join(o1, A7?, carol))),
-          own([A8], propose(introduce(A8?, bob, carol))),
+          own([A8], propose(introduce(bob, A8?, carol))),
           approval(join(carol, o1, alice, [alice], 2, 4), yes),
-          approval(acquaint(dave, alice), yes),
+          approval(acquaint(dave, alice), yes), wait(holds(knows(dave))),
           own([A9], propose(proposal_of_orga_for_join(o1, A9?, dave))),
           own([A10], propose(vote_of_orga_for_join(o1, A10?, dave))),
-          own([A11], propose(introduce(A11?, carol, dave))),
+          own([A11], propose(introduce(carol, A11?, dave))),
           approval(join(dave, o1, alice, [alice], 2, 4), yes)],
          [own([B1], propose(establish(B1?))), wait(holds(identity)),
           approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
           own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
           approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
           own([B3], propose(join(B3?, o1, alice, 1, 2))), wait(holds(participant(o1))),
-          approval(introduce(alice, bob, carol), yes), wait(holds(knows(carol))),
+          approval(introduce(bob, alice, carol), yes), wait(holds(knows(carol))),
           own([B4], propose(vote_of_orga_for_join(o1, B4?, carol))),
           own([B5], propose(acquaint(B5?, carol)))],
          [own([C1], propose(establish(C1?))), wait(holds(identity)),
@@ -147,7 +136,55 @@ play_delegated_join(LA?, LB?, LC?, LD?, LO?, N?) :-
           approval(acquaint(bob, carol), yes), wait(holds(knows(bob))),
           own([C3], propose(join(C3?, o1, alice, 2, 4))), wait(holds(participant(o1))),
           own([C4], propose(delegate(C4?, o1, alice))), wait(holds(delegating(o1))),
-          approval(introduce(alice, carol, dave), yes), wait(holds(knows(dave))),
+          approval(introduce(carol, alice, dave), yes), wait(holds(knows(dave))),
+          own([C5], propose(acquaint(C5?, dave)))],
+         [own([D1], propose(establish(D1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, dave), yes), wait(holds(knows(o1))),
+          own([D2], propose(acquaint(D2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(carol, dave), yes), wait(holds(knows(carol))),
+          own([D3], propose(join(D3?, o1, alice, 2, 4))), wait(holds(participant(o1)))],
+         [approval(found(o1, alice, chair), yes), wait(holds(organisation)),
+          own([O1], propose(organisation_acquaint(O1?, bob))), wait(holds(knows(bob))),
+          wait(holds(has_participant(bob))),
+          own([O2], propose(organisation_acquaint(O2?, carol))), wait(holds(knows(carol))),
+          wait(holds(has_participant(carol))),
+          own([O3], propose(organisation_acquaint(O3?, dave))), wait(holds(knows(dave)))],
+         LA, LB, LC, LD, LO, N).
+
+exported procedure play_undelegated_join(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(Sent(Cargo))).
+play_undelegated_join(LA?, LB?, LC?, LD?, LO?, N?) :-
+    five([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(found(o1, A2?, chair))), wait(holds(officer(o1))),
+          approval(acquaint(bob, alice), yes),
+          own([A3], propose(proposal_of_orga_for_join(o1, A3?, bob))),
+          own([A4], propose(vote_of_orga_for_join(o1, A4?, bob))),
+          own([A5], propose(befriend(A5?, bob))), wait(holds(friend(bob))),
+          approval(join(bob, o1, alice, [alice], 1, 2), yes),
+          approval(acquaint(carol, alice), yes), wait(holds(knows(carol))),
+          own([A6], propose(proposal_of_orga_for_join(o1, A6?, carol))),
+          own([A7], propose(vote_of_orga_for_join(o1, A7?, carol))),
+          own([A8], propose(introduce(bob, A8?, carol))),
+          approval(join(carol, o1, alice, [alice], 2, 4), yes),
+          approval(acquaint(dave, alice), yes), wait(holds(knows(dave))),
+          own([A9], propose(proposal_of_orga_for_join(o1, A9?, dave))),
+          own([A10], propose(vote_of_orga_for_join(o1, A10?, dave))),
+          own([A11], propose(introduce(carol, A11?, dave))),
+          approval(join(dave, o1, alice, [alice], 2, 4), yes)],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, bob), yes), wait(holds(knows(o1))),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
+          own([B3], propose(join(B3?, o1, alice, 1, 2))), wait(holds(participant(o1))),
+          approval(introduce(bob, alice, carol), yes), wait(holds(knows(carol))),
+          own([B4], propose(vote_of_orga_for_join(o1, B4?, carol))),
+          own([B5], propose(acquaint(B5?, carol)))],
+         [own([C1], propose(establish(C1?))), wait(holds(identity)),
+          approval(organisation_acquaint(o1, carol), yes), wait(holds(knows(o1))),
+          own([C2], propose(acquaint(C2?, alice))), wait(holds(knows(alice))),
+          approval(acquaint(bob, carol), yes), wait(holds(knows(bob))),
+          own([C3], propose(join(C3?, o1, alice, 2, 4))), wait(holds(participant(o1))),
+          approval(introduce(carol, alice, dave), yes), wait(holds(knows(dave))),
           own([C5], propose(acquaint(C5?, dave)))],
          [own([D1], propose(establish(D1?))), wait(holds(identity)),
           approval(organisation_acquaint(o1, dave), yes), wait(holds(knows(o1))),
