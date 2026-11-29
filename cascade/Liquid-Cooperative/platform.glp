@@ -6104,6 +6104,10 @@ kind_ok(num(_), n(_), yes).
 kind_ok(num(_), r(_), yes).
 kind_ok(num(_), lv(_, _), yes).
 kind_ok(num(_), v(_), yes).
+kind_ok(role(_), v(_), no).
+kind_ok(pvar(_), v(_), no).
+kind_ok(svar(_), v(_), no).
+kind_ok(sgn(_, _), v(_), no).
 kind_ok(num(_), p(_), no).
 kind_ok(num(_), s(_), no).
 kind_ok(num(_), c(_), no).

@@ -5922,7 +5922,14 @@ class_mates(Nm, B, Ms, Q, Rf, Cls?) :- ground(Nm?), ground(B?), ground(Ms?) |
     bound_spec(Nm?, B?, Rs),
     mate_of(yes, B?, Nm?, Rs?, M0),
     grow(M0?, Ms?, Q?, Rf?, [], In),
-    keep_mates(Ms?, In?, Cls).
+    keep_mates(Ms?, In?, Cls0),
+    bound_spec(Nm?, B?, Rs1),
+    mate_of(yes, B?, Nm?, Rs1?, M1),
+    own_class(Cls0?, M1?, Cls).
+%% The class holds the schema-binding of its term: where no schema-binding found by matching the class's deleted and added atoms is joined to it, as where the request names a number no atom names and the constraint does not determine, the class is that schema-binding (vGLP, Section 5.4, "Act schemas as local specifications": "A variable the constraint determines from the variables the schema-binding binds is bound by the schema-binding to the value the constraint gives it, which the proposer's machine computes and the request names, as d = 2v where an act requires the votes of at least v persons and fewer than d persons in a role"; GO #17, Constitution:1 Join).
+procedure own_class(Mates?, Mates?, Mates).
+own_class([], M1, M1?).
+own_class([M|Ms], _, [M?|Ms?]).
 %% grow(Front, Rest, Q, Rf, Done, Out): Out is Done, Front and every schema-binding of Rest that a chain through those of Front reaches; one of Front is moved to Done once those of Rest linked to it have joined Front.
 procedure grow(Mates?, Mates?, Peers?, Preds?, Mates?, Mates).
 grow([], _, _, _, Done, Done?).
