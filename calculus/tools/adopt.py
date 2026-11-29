@@ -274,7 +274,7 @@ def written_from(name, ps):
             die('%s, which a contract compiled is written from, is not among the contracts found' % n)
         out[n] = texts(n, ps[n])
         ls = lines(out[n][0])
-        if len(ls) > 1 and re.match(re.escape(n) + r' (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b', ls[1]):
+        if len(ls) > 1 and re.match(re.escape(n) + r' (inherits|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b', ls[1]):
             first = re.sub(r' \([^()]*\)', '', ls[1])
             todo += [w for _, _, w in NM.find(first[len(n):], ps)]      # the known names, longest first (tools/names.py)
     return out
@@ -300,7 +300,7 @@ def compile_tree(name, texts):
             for d, t in (('rev', rev), ('gr', gr)):
                 with open(os.path.join(tmp, d, NM.file_of(n) + '.txt'), 'w', encoding='utf-8', newline='') as f:
                     f.write(t)
-        for t in ('gcsas.py', 'toglp.py', 'expand.py', 'revtex.py', 'names.py', 'nameslines.py'):
+        for t in ('gcsas.py', 'toglp.py', 'expand.py', 'revtex.py', 'names.py', 'nameslines.py', 'emph.py'):
             shutil.copy(os.path.join(TOOLS, t), os.path.join(tmp, 'tools', t))
         shutil.copy(os.path.join(TOOLS, '..', 'NAMES.txt'), os.path.join(tmp, 'NAMES.txt'))      # the names (tools/names.py)
         run = lambda *a: subprocess.run([sys.executable] + list(a), cwd=tmp, capture_output=True, text=True)

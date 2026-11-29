@@ -42,7 +42,31 @@ TEST = os.environ.get('SITE_TEST') == '1'                             # the test
 # the site shows those contracts alone, the globe upside down with the
 # contract built on all the others at the south pole, and the Villagers paper
 # alone.  It is served one level below the site's root, as the test site is.
-VILLAGERS = os.environ.get('VILLAGERS_DIR') or ''
+# The Children site, peoplesweb.org/children (deploy/subsite.sh Children; Udi,
+# 2026-11-29 01:16 UTC: "a children app at the south pole similar to
+# villagers ... I want to see a complete website in the morning /children"),
+# is built the same way from EShapiro2/Children, CHILDREN_DIR naming its
+# contracts/.  SUB is the site's name, VILLAGERS the contracts/ it is built from.
+# Each site is a sphere, and is named by its sphere's name, SPHERE: the heading
+# above its contracts, its pages' titles and its link preview (Udi, 2026-11-29
+# 09:42 UTC: "i want the title of the spheres on the webpage that is now:
+# Grassroots Contracts to be Grassroots Sphere Villagers Sphere Childhood
+# Sphere etc in the future").  The main site's is MAIN_SPHERE; a site below it
+# names its own in 'sphere', and one that names none is '<SUB> Sphere'.
+MAIN_SPHERE = 'Grassroots Sphere'
+SUBSITES = {
+    'Villagers': {'env': 'VILLAGERS_DIR', 'path': 'villagers', 'south': 'Villagers', 'sphere': 'Villagers Sphere',
+                  'line': 'A grassroots contract for village digital life: the Villagers contract and every contract it extends.',
+                  'alt': 'The Villagers contract and the contracts it extends on a sphere, Villagers at the south pole'},
+    # Named the Childhood Sphere, at /childhood (Udi, 2026-11-29 09:03 UTC: "i would like the website name be Childhood
+    # Sphere and address changed to /childhood"); /children redirects there (deploy/subsite.sh).
+    'Children': {'env': 'CHILDREN_DIR', 'path': 'childhood', 'south': '', 'sphere': 'Childhood Sphere',
+                 'line': 'Grassroots contracts for children, Child Rights by Design: the Children contracts and every contract they extend.',
+                 'alt': 'The Children contracts and the contracts they extend on a sphere, {SOUTH} at the south pole'},
+}
+SUB = next((k for k, v in SUBSITES.items() if os.environ.get(v['env'])), '')
+VILLAGERS = os.environ.get(SUBSITES[SUB]['env']) if SUB else ''
+SPHERE = (SUBSITES[SUB].get('sphere') or f'{SUB} Sphere') if SUB else MAIN_SPHERE
 if VILLAGERS:
     TEST = True
 WORLDS, WWW = os.path.join(GLP, 'programs', 'vglp', 'cva', 'web_worlds'), os.path.join(BUILD, 'www')
@@ -111,7 +135,7 @@ def parse_rules(text):
             cur = {'name': m.group(1), 'head': f"{m.group(1)}: {m.group(2)}", 'form': 'rule',
                    'adds': [h for h in heads if not h.startswith('not ')],
                    'removes': [h[4:] for h in heads if h.startswith('not ')],
-                   'body': '', 'needs': [], 'guarded': []}
+                   'body': '', 'needs': [], 'guarded': [], 'guard': ''}
             out.append(cur)
         elif cur is not None and line.startswith(' '):
             cur['body'] += ' ' + line.strip()
@@ -120,6 +144,7 @@ def parse_rules(text):
                 body, g = cur['body'].strip(), ''
             cur['needs'] = split_top(body)
             cur['guarded'] = [x.strip() for x in g.split(',') if x.strip()]
+            cur['guard'] = g.strip()
         else:
             header.append(line.strip())
     return header, out
@@ -164,7 +189,7 @@ def parse_calculus(text):
                     'adds': [h for h in heads if not h.startswith('~')],
                     'removes': [h[1:] for h in heads if h.startswith('~')],
                     'body': body.strip(), 'needs': ['not ' + n[1:] if n.startswith('~') else n for n in needs],
-                    'guarded': [x.strip() for x in g.split(',') if x.strip()]})
+                    'guarded': [x.strip() for x in g.split(',') if x.strip()], 'guard': g.strip()})
     return header, out
 
 
@@ -291,10 +316,16 @@ RELATIONS = ('extends', 'restricts', 'strengthens', 'relaxes', 'amends', 'implem
              # 'Villagers inherits from Village Life and ...' (the Villagers
              # repository since 2026-11-24, Calculus item 71).
              'inherits')
-# The Calculus's operations, in its order, read from the Calculus itself
-# (calculus/tools/expand.py, VERBS), so the globe's key never falls behind it
-# (Udi, 2026-11-25: "what about the arrow legend bottom left? it is dated").
-OPERATIONS = list(ast.literal_eval(re.search(r'^VERBS = (\([^)]*\))', open(os.path.join(GLP, 'calculus', 'tools', 'expand.py')).read(), re.M).group(1)))
+# The Calculus's operations: of its verbs (calculus/tools/expand.py, VERBS),
+# in their order, those the Calculus's own contracts state in their first
+# lines (calculus/contracts/NAME/contract.txt, line 2), so the globe's key is
+# the Calculus's and never falls behind it (Udi, 2026-11-25: "arrow legends in
+# the globes not aligned with operations in Calculus, please revise").
+_VERBS = ast.literal_eval(re.search(r'^VERBS = (\([^)]*\))', open(os.path.join(GLP, 'calculus', 'tools', 'expand.py')).read(), re.M).group(1))
+_FIRST = ' '.join((open(os.path.join(GLP, 'calculus', 'contracts', d, 'contract.txt')).read().split('\n') + ['', ''])[1]
+                  for d in sorted(os.listdir(os.path.join(GLP, 'calculus', 'contracts')))
+                  if os.path.exists(os.path.join(GLP, 'calculus', 'contracts', d, 'contract.txt')))
+OPERATIONS = [v for v in _VERBS if re.search(r'\b' + v + r'\b', _FIRST)]
 
 
 NAMEID, NAMES_RE = {}, [None]
@@ -396,7 +427,7 @@ for c in cat.values():
     own = next((l for l in c['meta'] if l.startswith('% Owner:')), '% Owner: ')
     c['owner'] = re.sub(r'[^A-Za-z].*$', '', own[len('% Owner:'):].strip()) or owners.get(c['id'], '')
     if c['id'] in VILL:
-        c['owner'] = 'Villagers'
+        c['owner'] = SUB
     c['source'] = 'example' if c['meta'] and re.search(r'an (example|experimental) contract', c['meta'][0]) else 'paper'
 
 def has_platform(n):
@@ -418,6 +449,15 @@ def ancestors0(cid, seen=None):
     return seen
 
 
+# The south pole of a site of a repository's contracts: the one SUBSITES
+# names, else the repository's contract that no other of its contracts
+# extends, the one with the most ancestors where there are several.
+SOUTH = ''
+if VILLAGERS:
+    SOUTH = SUBSITES[SUB]['south'] if SUBSITES[SUB]['south'] in VILL else ''
+    if not SOUTH:
+        tops = [v for v in sorted(VILL) if not any(v in cat[w]['extends'] for w in VILL if w != v)]
+        SOUTH = max(tops or sorted(VILL), key=lambda v: len(ancestors0(v) & VILL))
 # The Villagers site keeps the Villagers repository's contracts and every
 # contract they inherit from, directly or through others (Udi, 2026-11-25
 # 01:07 UTC: "it should include all contracts villagers inherit from, and show
@@ -509,7 +549,7 @@ def villagers_of(n):
     fc = os.path.join(VILLAGERS, n, 'full-contract.txt')
     if not os.path.exists(fc):
         return None
-    return full_of({'owner': 'Villagers', 'certified': False, 'compiled': False, 'adopted': True}, n, fc)
+    return full_of({'owner': SUB, 'certified': False, 'compiled': False, 'adopted': True}, n, fc)
 
 
 def full_of(v, n, fc):
@@ -600,7 +640,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     c['label'] = f"{c['name']}: {t}" if t != c['name'] else c['name'] 
     c['cascade'] = n in compiled
     c['dir'] = os.path.relpath(os.path.dirname(texts[n]), GLP) if n in texts and n not in VILL else ''
-    c['paper'] = cite_of('Villagers', served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
+    c['paper'] = cite_of(SUB, served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
     c['paperKey'] = key_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''))
     c['schemaHeader'], c['schemas'] = parse_schemas(os.path.join(d, 'schemas.txt'))
     c['verdict'] = read(os.path.join(d, 'verdict.txt')).strip() if os.path.exists(os.path.join(d, 'verdict.txt')) else ''
@@ -699,14 +739,30 @@ with open(os.path.join(WWW, 'relations.json'), 'w', encoding='utf-8') as f:
 # A contract the Calculus has and its owner has not written, SGSG today: listed
 # from the Calculus with its proposed text and nothing in force, until its
 # owner adopts it (calculus/MIGRATION.md, Website, item 2).
-for n in sorted(set(calc_state) - set(cat) if not VILLAGERS else []):
+# A contract of the Calculus with no owner ('none' in calculus/contracts/STATE.txt),
+# the Villagers repository's thirteen today, is not on the main globe: the
+# Villagers contracts stay on the Villagers site (Udi, 2026-11-26 16:48 UTC:
+# "villagers-specific contracts stay there and not imported back to the main
+# globe").
+calc_only = [n for n in sorted(set(calc_state) - set(cat) if not VILLAGERS else []) if calc_state[n]['owner'] != 'none' and 'proposed' in (calculus_of(n) or {})]
+for n in calc_only:
     v = calculus_of(n)
     if not v or 'proposed' not in v:
         continue
     lines = v['proposed'].split('\n')
     title = lines[0].split(': ', 1)[1] if ': ' in lines[0] else n
-    m = next((re.match(re.escape(n) + r' extends ([^.]+)\.', l) for l in lines if l.startswith(n + ' extends ')), None)
-    ext = [x for x in re.findall(r'[A-Z][A-Za-z]*(?:-[A-Z][A-Za-z]*)*', m.group(1)) if x in cat] if m else []
+    # The first line names what it builds on: 'X extends Y.' before
+    # 2026-11-26, 'X inherits from Y, Z and W.' since the Calculus's first
+    # lines (c63b27e), X its title; each name, as the title lines spell it
+    # ('Lost and Found'), found longest first, a contract of the Calculus
+    # alone that it builds on being one of them too.
+    m = next((re.match(re.escape(t) + r' (?:extends|inherits from) ([^.]+)\.', l) for l in lines for t in (title, n, lines[0].strip()) if l.startswith((t + ' extends ', t + ' inherits from '))), None)
+    known = {**{k: v for k, v in NAMEID.items() if v in cat}, **{x.replace('-', ' '): x for x in calc_only}}
+    ext, rest = [], m.group(1) if m else ''
+    for k in sorted(known, key=len, reverse=True):
+        if re.search(r'\b' + re.escape(k) + r'\b', rest):
+            rest = re.sub(r'\b' + re.escape(k) + r'\b', ' ', rest)
+            ext.append(known[k])
     _a = about.get(n, ['📄', 'other', ''])
     contracts.append({'id': n, 'title': title, 'label': f'{n}: {title}', 'preamble': '', 'clauses': [], 'pragmas': [],
                       'extends': ext, 'rels': {x: 'extends' for x in ext}, 'relation': 'extends', 'owner': '' if v['owner'] == 'none' else v['owner'],
@@ -726,23 +782,49 @@ for d in ('i', '.well-known', 'katex'):
 # The Villagers site's link preview says what it is (Udi, 2026-11-25: "link
 # preview of villagers should reflect what it is"): its title, line, address
 # and picture, web/og-villagers.jpg (tools/og.js, OG_URL, OG_TITLE, OG_LINE).
+for f in os.listdir(WWW):
+    if re.fullmatch(r'og-[a-z]+\.jpg', f):
+        if VILLAGERS and f == f"og-{SUBSITES[SUB]['path']}.jpg":
+            shutil.copy(os.path.join(WWW, f), os.path.join(WWW, 'og.jpg'))
+        os.remove(os.path.join(WWW, f))
+# The heading above the contracts is the sphere's name, SPHERE.
+t = read(os.path.join(WWW, 'index.html'))
+if '<h2 id="sphere">Grassroots Sphere</h2>' not in t:
+    raise SystemExit('index.html has no <h2 id="sphere">Grassroots Sphere</h2>')
+with open(os.path.join(WWW, 'index.html'), 'w', encoding='utf-8') as f:
+    f.write(t.replace('<h2 id="sphere">Grassroots Sphere</h2>', f'<h2 id="sphere">{SPHERE}</h2>'))
 if VILLAGERS:
-    shutil.copy(os.path.join(HERE, 'web', 'og-villagers.jpg'), os.path.join(WWW, 'og.jpg'))
-    os.remove(os.path.join(WWW, 'og-villagers.jpg'))
-    LINE = 'A grassroots contract for village digital life: the Villagers contract and every contract it inherits from.'
+    LINE, PATH = SUBSITES[SUB]['line'], SUBSITES[SUB]['path']
     t = read(os.path.join(WWW, 'index.html'))
     for old, new in [('<meta name="description" content="Social contracts that run: apps owned and run by the people who use them, on their own phones.">', f'<meta name="description" content="{LINE}">'),
-                     ('<meta property="og:title" content="The Grassroots Project">', '<meta property="og:title" content="Villagers: A Grassroots Contract for Village Digital Life">'),
+                     ('<meta property="og:title" content="The Grassroots Sphere">', f'<meta property="og:title" content="{SPHERE}">'),
                      ('<meta property="og:description" content="Social contracts that run: apps owned and run by the people who use them, on their own phones.">', f'<meta property="og:description" content="{LINE}">'),
-                     ('<meta property="og:url" content="https://peoplesweb.org/">', '<meta property="og:url" content="https://peoplesweb.org/villagers/">'),
-                     ('<meta property="og:image" content="https://peoplesweb.org/og.jpg">', '<meta property="og:image" content="https://peoplesweb.org/villagers/og.jpg">'),
-                     ('<meta property="og:image:alt" content="The grassroots contracts on a globe, beside the name of the Grassroots Project">', '<meta property="og:image:alt" content="The Villagers contract and the contracts it inherits from on a globe, Villagers at the south pole">'),
-                     ('<title>The Grassroots Project</title>', '<title>Villagers · The Grassroots Project</title>')]:
+                     ('<meta property="og:url" content="https://peoplesweb.org/">', f'<meta property="og:url" content="https://peoplesweb.org/{PATH}/">'),
+                     ('<meta property="og:image" content="https://peoplesweb.org/og.jpg">', f'<meta property="og:image" content="https://peoplesweb.org/{PATH}/og.jpg">'),
+                     ('<meta property="og:image:alt" content="The grassroots contracts on a sphere, beside the name of the Grassroots Sphere">', '<meta property="og:image:alt" content="' + SUBSITES[SUB]['alt'].replace('{SOUTH}', SOUTH) + '">'),
+                     ('<title>The Grassroots Sphere</title>', f'<title>{SPHERE}</title>')]:
         if old not in t:
-            raise SystemExit('villagers: index.html has no ' + old)
+            raise SystemExit(SUB.lower() + ': index.html has no ' + old)
         t = t.replace(old, new)
     with open(os.path.join(WWW, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(t)
+    # The site's sphere names the bar (web/nav.js, OWN).
+    t = read(os.path.join(WWW, 'nav.js'))
+    if "const OWN = ''," not in t:
+        raise SystemExit("nav.js has no const OWN = '',")
+    with open(os.path.join(WWW, 'nav.js'), 'w', encoding='utf-8') as f:
+        f.write(t.replace("const OWN = '',", 'const OWN = ' + json.dumps(SPHERE) + ','))
+    # The site's sphere names each page's title and its site name.
+    NAME = SPHERE
+    if NAME:
+        for f in os.listdir(WWW):
+            if f.endswith('.html'):
+                t = read(os.path.join(WWW, f))
+                t = re.sub(r'<title>([^<]* · )?The Grassroots Sphere</title>', lambda m: '<title>' + (m.group(1) or '') + NAME + '</title>', t)
+                t = t.replace('<meta property="og:site_name" content="The Grassroots Sphere">', f'<meta property="og:site_name" content="{NAME}">')
+                t = re.sub(r'(<meta property="og:title" content="[^"]*?)The Grassroots Sphere"', lambda m: m.group(1) + NAME + '"', t)
+                with open(os.path.join(WWW, f), 'w', encoding='utf-8') as g:
+                    g.write(t)
 if served:
     os.makedirs(os.path.join(WWW, 'papers'), exist_ok=True)
     for f, path in pdfs.items():
@@ -754,8 +836,8 @@ if served:
 # papers no project holds.  What no entry covers, and what does not fit the
 # tree, the build prints and the page shows, so that every directory is
 # accounted for.
-projects, code, faults = ([{'id': 'Villagers', 'name': cite_of('Villagers')['title'], 'dirs': [],
-                             'papers': [{'key': 'Villagers', 'dirs': [], 'contracts': [{'id': c['id'], 'items': []} for c in contracts if c['id'] in VILL]}]}], [], []) if VILLAGERS else directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), c.pop('paperKey')) for c in contracts if c['id'] in texts])
+projects, code, faults = ([{'id': SUB, 'name': (cite_of(SUB, served, paper_state) or {}).get('title', SUB), 'dirs': [],
+                             'papers': [{'key': SUB, 'dirs': [], 'contracts': [{'id': c['id'], 'items': []} for c in contracts if c['id'] in VILL]}]}], [], []) if VILLAGERS else directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), c.pop('paperKey')) for c in contracts if c['id'] in texts])
 for p in projects:
     for q in p['papers']:
         q['cite'] = cite_of(q['key'], served, paper_state) or {}
@@ -795,7 +877,7 @@ with open(os.path.join(WWW, 'data.js'), 'w', encoding='utf-8') as f:
     if VILLAGERS:
         # The globe upside down: the contract built on all the others at the
         # south pole (web/index.html, D.flip).
-        data['south'], data['site'] = 'Villagers', 'villagers'
+        data['south'], data['site'] = SOUTH, SUBSITES[SUB]['path']
         data['villagersCommit'] = subprocess.run(['git', '-C', os.path.dirname(VILLAGERS.rstrip('/')), 'log', '-1', '--format=%H %cs'], capture_output=True, text=True).stdout.split()
     f.write('window.DATA = ' + json.dumps(data, ensure_ascii=False) + ';\n')
 print(len(contracts), 'contracts:', ' '.join(c['id'] for c in contracts))

@@ -9,6 +9,7 @@ import names as NM      # the names of the contracts and their files (tools/name
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import table
+import emph             # the two levels of emphasis of a clause (style guide 36)
 MARKS = {'■': r'\enf', '◆': r'\att', '○': r'\und'}
 UNI = {'τ': r'$\tau$', '−': r'$-$', '₀': r'$_0$', '₂': r'$_2$', '≥': r'$\geq$', '≤': r'$\leq$', 'λ': r'$\lambda$', 'δ': r'$\delta$'}
 
@@ -32,7 +33,7 @@ def box(name):
             if not items:
                 out.append(r'\begin{enumerate}[label=\arabic*.]')
                 items = True
-            out.append(r'\setcounter{enumi}{%d}\item %s~%s' % (int(m.group(1)) - 1, MARKS[m.group(2)], tex(m.group(3))))
+            out.append(r'\setcounter{enumi}{%d}\item %s~%s' % (int(m.group(1)) - 1, MARKS[m.group(2)], emph.clause_tex(tex(m.group(3)))))
             continue
         if items:
             out.append(r'\end{enumerate}')

@@ -1,0 +1,10 @@
+# The Children site, peoplesweb.org/children, on each push to EShapiro2/Children (Udi, 2026-11-29).  Each minute it runs peoplesweb-children.service, which builds the site only if the repository has moved.  Installed and enabled by deploy/sweep.sh.
+[Unit]
+Description=peoplesweb.org/children on each push to EShapiro2/Children
+
+[Timer]
+OnCalendar=*-*-* *:*:15
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

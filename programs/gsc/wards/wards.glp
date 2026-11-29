@@ -978,62 +978,113 @@ preds_within([P|Ps], Ws, R?) :- ground(P?), ground(Ps?), ground(Ws?) |
 % passive; that C has guardianships is decided on the choice of one
 % guardianship per mark (guards_ok_k, try_combos).
 
-% us_ok(C, Us, Pa, Mk, F, V, T, R): the guardianships (Mk, V, U) for U among
-% Us, before T.
-procedure us_ok1(Ans?, Constant?, Preds?, Contract?, Ans?, Constant?, Constant?, Constant?,
+% us_ok(Ix, Pa, Mk, F, V, CV, T, R): the guardianships (Mk, V, U) for U among
+% the predicates of Ix, before T, CV the schemas with a role adding, deleting
+% or clearing an atom of V.  Clauses 1 (second part) and 2 read u and the
+% mark and not v, so they are decided once for each u, in Ix (u_index);
+% clauses 3 and 4 hold of every schema with no role adding, deleting or
+% clearing an atom of u or of v (u_adds_ok, v_adds_ok, uv_dels_ok,
+% clears_u_ok each read only such atoms), so they are decided on those that
+% have one, and only where clauses 1 and 2 hold.  Until 2026-11-28 the four
+% were each decided on every schema of C for each pair (v, u), and a
+% contract of 565 schemas ran past an hour here.
+procedure us_ok1(Ans?, Constant?, UIndex?, Ans?, Constant?, Constant?, Constant?, Contract?,
                  Guardianships?, Guardianships).
-us_ok1(yes, U, Us, C, Pa, Mk, F, V, T, [guardianship(Mk?, V?, U?)|R?]) :-
-    ground(U?), ground(Us?), ground(C?), ground(Pa?), ground(Mk?), ground(F?), ground(V?),
+us_ok1(yes, U, Ix, Pa, Mk, F, V, CV, T, [guardianship(Mk?, V?, U?)|R?]) :-
+    ground(U?), ground(Ix?), ground(Pa?), ground(Mk?), ground(F?), ground(V?), ground(CV?),
     ground(T?) |
-    us_ok(C?, Us?, Pa?, Mk?, F?, V?, T?, R).
-us_ok1(no, _, Us, C, Pa, Mk, F, V, T, R?) :-
-    ground(Us?), ground(C?), ground(Pa?), ground(Mk?), ground(F?), ground(V?), ground(T?) |
-    us_ok(C?, Us?, Pa?, Mk?, F?, V?, T?, R).
+    us_ok(Ix?, Pa?, Mk?, F?, V?, CV?, T?, R).
+us_ok1(no, _, Ix, Pa, Mk, F, V, CV, T, R?) :-
+    ground(Ix?), ground(Pa?), ground(Mk?), ground(F?), ground(V?), ground(CV?), ground(T?) |
+    us_ok(Ix?, Pa?, Mk?, F?, V?, CV?, T?, R).
 
-procedure us_ok(Contract?, Preds?, Ans?, Constant?, Constant?, Constant?, Guardianships?,
+procedure us_ok2(Ans?, Contract?, Ans?, Constant?, Constant?, Constant?, Constant?, Ans).
+us_ok2(no, _, _, _, _, _, _, no).
+us_ok2(yes, CUV, Pa, Mk, F, V, U, A?) :-
+    ground(CUV?), ground(Pa?), ground(Mk?), ground(F?), ground(V?), ground(U?) |
+    uv_added_ok(CUV?, Pa?, F?, Mk?, V?, U?, A3),
+    uv_deleted_ok(CUV?, V?, U?, A4),
+    both_yes(A3?, A4?, A).
+
+procedure us_ok(UIndex?, Ans?, Constant?, Constant?, Constant?, Contract?, Guardianships?,
                 Guardianships).
-us_ok(_, [], _, _, _, _, T, T?).
-us_ok(C, [U|Us], Pa, Mk, F, V, T, R?) :-
-    ground(C?), ground(U?), ground(Us?), ground(Pa?), ground(Mk?), ground(F?), ground(V?),
-    ground(T?) |
-    u_clear_ok(C?, U?, A1),
-    del_m_req_u(C?, Mk?, U?, A2),
-    uv_added_ok(C?, Pa?, F?, Mk?, V?, U?, A3),
-    uv_deleted_ok(C?, V?, U?, A4),
-    both_yes(A1?, A2?, A12),
-    both_yes(A3?, A4?, A34),
-    both_yes(A12?, A34?, A),
-    us_ok1(A?, U?, Us?, C?, Pa?, Mk?, F?, V?, T?, R).
+us_ok([], _, _, _, _, _, T, T?).
+us_ok([uix(U, A12, CU)|Ix], Pa, Mk, F, V, CV, T, R?) :-
+    ground(U?), ground(A12?), ground(CU?), ground(Ix?), ground(Pa?), ground(Mk?), ground(F?),
+    ground(V?), ground(CV?), ground(T?) |
+    contract_app(CU?, CV?, CUV),
+    us_ok2(A12?, CUV?, Pa?, Mk?, F?, V?, U?, A),
+    us_ok1(A?, U?, Ix?, Pa?, Mk?, F?, V?, CV?, T?, R).
 
-% vs_ok(C, Vs, AF, Pa, Mk, F, T, R): over the vs Vs, AF being every predicate
-% of C with an agent first (preds_agent_first), among which the us are
-% sought.
-procedure vs_ok1(Ans?, Constant?, Preds?, Contract?, Preds?, Ans?, Constant?, Constant?,
+% vs_ok(C, Vs, Ix, Pa, Mk, F, T, R): over the vs Vs, Ix holding every
+% predicate of C with an agent first (preds_agent_first), among which the us
+% are sought.
+procedure vs_ok1(Ans?, Constant?, Preds?, Contract?, UIndex?, Ans?, Constant?, Constant?,
                  Guardianships?, Guardianships).
-vs_ok1(yes, V, Vs, C, AF, Pa, Mk, F, T, R?) :-
-    ground(V?), ground(Vs?), ground(C?), ground(AF?), ground(Pa?), ground(Mk?), ground(F?),
+vs_ok1(yes, V, Vs, C, Ix, Pa, Mk, F, T, R?) :-
+    ground(V?), ground(Vs?), ground(C?), ground(Ix?), ground(Pa?), ground(Mk?), ground(F?),
     ground(T?) |
-    vs_ok(C?, Vs?, AF?, Pa?, Mk?, F?, T?, R1),
-    us_ok(C?, AF?, Pa?, Mk?, F?, V?, R1?, R).
-vs_ok1(no, _, Vs, C, AF, Pa, Mk, F, T, R?) :-
-    ground(Vs?), ground(C?), ground(AF?), ground(Pa?), ground(Mk?), ground(F?), ground(T?) |
-    vs_ok(C?, Vs?, AF?, Pa?, Mk?, F?, T?, R).
+    vs_ok(C?, Vs?, Ix?, Pa?, Mk?, F?, T?, R1),
+    mention_schemas(C?, V?, CV),
+    us_ok(Ix?, Pa?, Mk?, F?, V?, CV?, R1?, R).
+vs_ok1(no, _, Vs, C, Ix, Pa, Mk, F, T, R?) :-
+    ground(Vs?), ground(C?), ground(Ix?), ground(Pa?), ground(Mk?), ground(F?), ground(T?) |
+    vs_ok(C?, Vs?, Ix?, Pa?, Mk?, F?, T?, R).
 
-procedure vs_ok(Contract?, Preds?, Preds?, Ans?, Constant?, Constant?, Guardianships?,
+procedure vs_ok(Contract?, Preds?, UIndex?, Ans?, Constant?, Constant?, Guardianships?,
                 Guardianships).
 vs_ok(_, [], _, _, _, _, T, T?).
-vs_ok(C, [V|Vs], AF, Pa, Mk, F, T, R?) :-
-    ground(C?), ground(V?), ground(Vs?), ground(AF?), ground(Pa?), ground(Mk?), ground(F?),
+vs_ok(C, [V|Vs], Ix, Pa, Mk, F, T, R?) :-
+    ground(C?), ground(V?), ground(Vs?), ground(Ix?), ground(Pa?), ground(Mk?), ground(F?),
     ground(T?) |
     never_cleared(C?, V?, A),
-    vs_ok1(A?, V?, Vs?, C?, AF?, Pa?, Mk?, F?, T?, R).
+    vs_ok1(A?, V?, Vs?, C?, Ix?, Pa?, Mk?, F?, T?, R).
+
+% u_index(Us, C, Mk, Ix): for each u of Us, in order, whether clauses 1
+% (second part) and 2 hold of it and the mark Mk, and the schemas of C with a
+% role adding, deleting or clearing an atom of it.
+procedure u_index(Preds?, Contract?, Constant?, UIndex).
+u_index([], _, _, []).
+u_index([U|Us], C, Mk, [uix(U?, A?, CU?)|R?]) :- ground(U?), ground(Us?), ground(C?), ground(Mk?) |
+    u_clear_ok(C?, U?, A1),
+    del_m_req_u(C?, Mk?, U?, A2),
+    both_yes(A1?, A2?, A),
+    mention_schemas(C?, U?, CU),
+    u_index(Us?, C?, Mk?, R).
+
+% The schemas of C with a role adding, deleting or clearing an atom of P.
+procedure mention_schemas(Contract?, Constant?, Contract).
+mention_schemas([], _, []).
+mention_schemas([S|Ss], P, R?) :- ground(S?), ground(Ss?), ground(P?) |
+    sch_roles(S?, Rs),
+    roles_mention(Rs?, P?, A),
+    mention_schemas1(A?, S?, Ss?, P?, R).
+
+procedure mention_schemas1(Ans?, Schema?, Contract?, Constant?, Contract).
+mention_schemas1(yes, S, Ss, P, [S?|R?]) :- ground(Ss?), ground(P?) | mention_schemas(Ss?, P?, R).
+mention_schemas1(no, _, Ss, P, R?) :- ground(Ss?), ground(P?) | mention_schemas(Ss?, P?, R).
+
+procedure roles_mention(RoleSpecs?, Constant?, Ans).
+roles_mention([], _, no).
+roles_mention([RS|Rs], P, R?) :- ground(RS?), ground(Rs?), ground(P?) |
+    rs_add(RS?, Ad),
+    rs_del(RS?, D),
+    rs_clear(RS?, K),
+    has_pred(Ad?, P?, A1),
+    has_pred(D?, P?, A2),
+    has_pred(K?, P?, A3),
+    roles_mention(Rs?, P?, A4),
+    or_yes(A1?, A2?, A12),
+    or_yes(A3?, A4?, A34),
+    or_yes(A12?, A34?, R).
 
 % cands_for(C, AF, F, Mk, Gs): every guardianship (Mk, v, u) of the mark Mk in
 % C for the mark f F, v and u among AF.
 procedure cands_for(Contract?, Preds?, Constant?, Constant?, Guardianships).
 cands_for(C, AF, F, Mk, Gs?) :- ground(C?), ground(AF?), ground(F?), ground(Mk?) |
     passive_mark(C?, Mk?, Pa),
-    vs_ok(C?, AF?, AF?, Pa?, Mk?, F?, [], Gs).
+    u_index(AF?, C?, Mk?, Ix),
+    vs_ok(C?, AF?, Ix?, Pa?, Mk?, F?, [], Gs).
 
 procedure guardianships_marks(Contract?, Preds?, Constant?, Preds?, Guardianships).
 guardianships_marks(_, _, _, [], []).
