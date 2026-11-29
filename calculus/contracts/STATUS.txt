@@ -53,7 +53,7 @@ Knowledge  certified; VMAT 3 displays; platform.vglp 7122 lines; platform.glp 49
 Labelled-Overlay certified; VMAT 13 displays; platform.vglp 7444 lines; platform.glp 5151 lines
 Lending    certified; VMAT 31 displays; platform.vglp 8270 lines; platform.glp 5471 lines
 Library    certified; VMAT 6 displays; platform.vglp 7272 lines; platform.glp 5080 lines
-Liquid-Cooperative certified; VMAT 161 displays; platform.vglp 14937 lines; platform.glp 8593 lines
+Liquid-Cooperative certified; VMAT 162 displays; platform.vglp 15037 lines; platform.glp 8638 lines
 Liquid-DAO certified; VMAT 27 displays; platform.vglp 7930 lines; platform.glp 5368 lines
 Local-Overlay certified; VMAT 8 displays; platform.vglp 7317 lines; platform.glp 5086 lines
 Lodging    certified; VMAT 179 displays; platform.vglp 15755 lines; platform.glp 8980 lines
