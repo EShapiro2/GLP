@@ -2703,9 +2703,6 @@ apply_args(S, [A|As], [V?|Vs?]) :- ground(S?), ground(A?), ground(As?) |
     apply_arg(S?, A?, V),
     apply_args(S?, As?, Vs).
 
-procedure apply_atom(Subst?, Atom?, GAtom).
-apply_atom(S, atom(P, As), gatom(P?, Vs?)) :- ground(S?), ground(P?), ground(As?) |
-    apply_args(S?, As?, Vs).
 
 % ---------------------------------------------------------------------------
 % Matching a schema's atom against a ground one
@@ -3060,14 +3057,6 @@ match_item1(bound(W), _, B, S, E, _, R?) :- ground(W?), ground(B?), ground(S?), 
 match_item1(free, Y, B, S, E, Rs, R?) :- ground(Y?), ground(B?), ground(S?), ground(E?), ground(Rs?) |
     match_one(Y?, B?, S?, E?, Rs?, R).
 
-% The arguments of an atom with their values, the items last, so that a
-% speech-act variable the atom carries is bound before its item is matched
-% (match_item).
-procedure items_last(Args?, Vals?, Args, Vals).
-items_last(As, Vs, A1?, V1?) :- ground(As?), ground(Vs?) |
-    split_items(As?, Vs?, NA, NV, IA, IV),
-    args_app(NA?, IA?, A1),
-    vals_app(NV?, IV?, V1).
 
 procedure split_items(Args?, Vals?, Args, Vals, Args, Vals).
 split_items([], [], [], [], [], []).
@@ -3081,14 +3070,6 @@ procedure vals_app(Vals?, Vals?, Vals).
 vals_app([], T, T?).
 vals_app([V|Vs], T, [V?|R?]) :- vals_app(Vs?, T?, R).
 
-% match_atom(Psi, G, Rs, S, E, R): the match of Psi against G extending the
-% binding S and the equations E, its items matched last (items_last).
-procedure match_atom(Atom?, GAtom?, RoleSpecs?, Subst?, Eqs?, MatchRes).
-match_atom(atom(P, As), gatom(Q, Vs), Rs, S, E, R?) :-
-    P? =?= Q?, ground(As?), ground(Vs?), ground(Rs?), ground(S?), ground(E?) |
-    items_last(As?, Vs?, As1, Vs1),
-    match_args(As1?, Vs1?, S?, E?, Rs?, R).
-match_atom(atom(_, _), gatom(_, _), _, _, _, nomatch) :- otherwise | true.
 
 % ---------------------------------------------------------------------------
 % The variables of a schema
@@ -3293,17 +3274,7 @@ filter_nvars([num(X)|As], [num(X?)|R?]) :- otherwise, ground(X?), ground(As?) |
     filter_nvars(As?, R).
 filter_nvars([A|As], R?) :- otherwise, ground(A?), ground(As?) | filter_nvars(As?, R).
 
-procedure schema_pvars(Schema?, Args).
-schema_pvars(Sc, R?) :- ground(Sc?) |
-    schema_args(Sc?, As),
-    filter_pvars(As?, Ps),
-    args_dedup(Ps?, R).
 
-procedure schema_svars(Schema?, Args).
-schema_svars(Sc, R?) :- ground(Sc?) |
-    schema_args(Sc?, As),
-    filter_svars(As?, Ss),
-    args_dedup(Ss?, R).
 
 % role_args(I, K, R): role(I) .. role(K).
 procedure role_args(Integer?, Integer?, Args).
@@ -3312,18 +3283,6 @@ role_args(I, K, [role(I?)|R?]) :- I? =< K?, integer(I?), integer(K?) |
     I1 := I? + 1,
     role_args(I1?, K?, R).
 
-% Every variable of a schema: its roles, then its party and speech-act
-% variables in order of first occurrence.
-procedure schema_vars(Schema?, Args).
-schema_vars(Sc, R?) :- ground(Sc?) |
-    sch_roles(Sc?, Rs),
-    roles_len(Rs?, K),
-    role_args(1, K?, RA),
-    schema_pvars(Sc?, PV),
-    schema_svars(Sc?, SV),
-    args_app(SV?, [], SV1),
-    args_app(PV?, SV1?, PS),
-    args_app(RA?, PS?, R).
 
 % ---------------------------------------------------------------------------
 % Completing a partial substitution with fresh names
@@ -3362,18 +3321,7 @@ complete_vars([A|As], S, N, R?) :- ground(A?), ground(As?), ground(S?), integer(
     subst_lookup(S?, A?, F),
     complete1(F?, A?, As?, S?, N?, R).
 
-procedure complete(Schema?, Subst?, Integer?, Subst).
-complete(Sc, S, N, R?) :- ground(Sc?), ground(S?), integer(N?) |
-    schema_vars(Sc?, Vs),
-    complete_vars(Vs?, S?, N?, R).
 
-% The first name index no binding of the introductory act uses: person(0) and
-% person(1) are its two people and speech(0)..speech(m-1) its speech acts.
-procedure fresh_base(Schema?, Integer).
-fresh_base(Sc, N?) :- ground(Sc?) |
-    schema_svars(Sc?, SV),
-    args_len(SV?, M),
-    N := M? + 2.
 
 procedure args_len(Args?, Integer).
 args_len([], 0).
@@ -3460,11 +3408,6 @@ guard_marked(unguarded, no).
 % Reflexive predicates (GAI's appendix "Contracts with Wards")
 % ---------------------------------------------------------------------------
 
-% The predicates a contract declares reflexive, and its schemas.
-procedure decl_reflexive(Declared?, Preds).
-decl_reflexive([], []).
-decl_reflexive([_|_], []).
-decl_reflexive(reflexive(Rf, _), Rf?).
 
 procedure decl_schemas(Declared?, Contract).
 decl_schemas([], []).
@@ -3540,17 +3483,7 @@ nsch_bound(cschema(_, _, _, _), []).
 nsch_bound(nschema(_, _, _, _), []).
 nsch_bound(qschema(_, _, Bd, _, _, _, _), Bd?).
 
-% A schema has literals for its body and head, no conjunct and no formula, a
-% listed role's being crs (def:introduction, def:unobstructed).
-procedure nsch_literal(NSchema?, Ans).
-nsch_literal(qschema(_, _, _, _, _, _, _), no).
-nsch_literal(_, yes) :- otherwise | true.
 
-% The variables of a schema, in the order of its head.
-procedure sch_vars(Schema?, Args).
-sch_vars(schema(_, Vs, _), Vs?).
-sch_vars(cschema(_, Vs, _, _), Vs?).
-sch_vars(qschema(_, Vs, _, _, _, _, _), Vs?).
 
 procedure sch_roles(Schema?, RoleSpecs).
 sch_roles(schema(_, _, Rs), Rs?).
@@ -3578,11 +3511,6 @@ rs_del(RS, R?) :- ground(RS?) |
     rs_marked_del(RS?, M),
     atoms_cleared(M?, no, R).
 
-% *(i): the role's cleared atoms, marked - with a wildcard.
-procedure rs_clear(RoleSpec?, Atoms).
-rs_clear(RS, R?) :- ground(RS?) |
-    rs_marked_del(RS?, M),
-    atoms_cleared(M?, yes, R).
 
 % Whether an atom carries the wildcard: among its arguments, or in place of
 % the speech-act variable of a name term among them (def:schema).

@@ -158,9 +158,6 @@ terms_split([], [], []).
 terms_split([t(z(N), K)|Ts], [t(z(N?), K?)|I?], Q?) :- terms_split(Ts?, I, Q).
 terms_split([t(q(N), K)|Ts], I?, [t(q(N?), K?)|Q?]) :- terms_split(Ts?, I, Q).
 
-procedure lin_has_terms(Lin?, Ans).
-lin_has_terms(lin([], _), no).
-lin_has_terms(lin([_|_], _), yes).
 
 % The sums of the negative and of the positive coefficients.
 procedure terms_range(LinTerms?, Integer?, Integer?, Integer, Integer).
