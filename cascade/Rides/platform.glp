@@ -4327,7 +4327,7 @@ first_or([], B, B?).
 
 procedure lacks_of(RoleSpecs?, Binding?, GAtoms?, GAtoms).
 lacks_of([], _, _, []).
-lacks_of([R | Rs], Bn, Sh, L?) :- ground(R?), ground(Bn?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, Bn?, G), ms_diff(G?, Sh?, L1), lacks_of(Rs?, Bn?, Sh?, L2), ms_max(L1?, L2?, L).
+lacks_of([R | Rs], Bn, Sh, L?) :- ground(R?), ground(Bn?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, Bn?, G0), dedup(G0?, G), ms_diff(G?, Sh?, L1), lacks_of(Rs?, Bn?, Sh?, L2), ms_max(L1?, L2?, L).
 
 procedure ms_max(GAtoms?, GAtoms?, GAtoms).
 ms_max(L1, L2, L?) :- ground(L1?), ground(L2?) | ms_diff(L2?, L1?, D), app(L1?, D?, L).
@@ -4556,7 +4556,7 @@ reqs_of([R | Rs], Q?) :- ground(R?) | rs_req(R?, Q1), reqs_of(Rs?, Q2), app(Q1?,
 
 procedure cand_ok(RoleSpecs?, Binding?, GAtoms?, YesNo).
 cand_ok([], _, _, yes).
-cand_ok([R | Rs], B, Sh, Out?) :- ground(R?), ground(B?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, B?, G), ms_sub(G?, Sh?, B1), rs_forb(R?, F), forb_ok(F?, B?, Sh?, B2), and(B1?, B2?, B3), cand_ok1(B3?, Rs?, B?, Sh?, Out).
+cand_ok([R | Rs], B, Sh, Out?) :- ground(R?), ground(B?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, B?, G0), dedup(G0?, G), ms_sub(G?, Sh?, B1), rs_forb(R?, F), forb_ok(F?, B?, Sh?, B2), and(B1?, B2?, B3), cand_ok1(B3?, Rs?, B?, Sh?, Out).
 
 procedure cand_ok1(YesNo?, RoleSpecs?, Binding?, GAtoms?, YesNo).
 cand_ok1(no, _, _, _, no).
