@@ -1,7 +1,8 @@
 #!/bin/bash
 # Tests of programs/sglp/graphs (programs/sglp/graphs/README.md), each run of
 # build_sglp.glp over the canonical platform of the cascade's record
-# Friendship, 16 agents, three simulated days:
+# Friendship, 16 agents but where run.sh's <agents> sets another number, three
+# simulated days:
 #
 # 1. the include: build_sglp.glp, which names the library by uses(graphs),
 #    transforms; a source naming a library there is not is refused, the
@@ -18,6 +19,11 @@
 #    least 3 friends, the graph connected, and no agent proposing a friendship
 #    to more than the 3 it chose; seed 2 another graph; D = 2 refused, the
 #    census drawing no one;
+# 7. the number of agents, run.sh's <agents>: Watts-Strogatz at 24, its 48
+#    friendships; the grid at 3x5, the 3 x 5 grid's 22 friendships, and at 9
+#    the 3 x 3 grid's 12; refused, before any run, are a grid at 10, which is
+#    no square, an <agents> that is neither N nor RxC, and a census whose
+#    family's size is not written as a number;
 # and in every run a step is proposed again only after a refusal of it.
 #
 # Prints one line per check and "=== P passed, F failed ==="; exits non-zero
@@ -41,6 +47,7 @@ for c in grid kleinberg ws ba expander; do
 done
 sed 's/uses(graphs)/uses(nosuch)/' "$HERE/build_sglp.glp" > "$WORK/nosuch.glp"
 sed 's/graph_expander(16, 3,/graph_expander(16, 2,/' "$WORK/build_expander.glp" > "$WORK/build_d2.glp"
+sed "s/graph_ws(16,/graph_ws(var('N?'),/" "$HERE/build_sglp.glp" > "$WORK/build_var.glp"
 
 # 1. The include.
 mkdir -p "$WORK/out_ws" "$WORK/out_no"
@@ -52,12 +59,14 @@ bash "$SGLP/transform.sh" --interface "$PLAT/interface.glp" --source "$WORK/nosu
 check "a source naming a library there is not, uses(nosuch), is refused, the library named" $?
 
 # The runs, side by side.
-run() {  # run <census> <seed> <name>
-    bash "$HERE/run.sh" "$PLAT" "$WORK/build_$1.glp" '3 days' "$2" "$WORK/$3.log" > "$WORK/$3.out" 2>&1
+run() {  # run <census> <seed> <name> [<agents>]
+    bash "$HERE/run.sh" "$PLAT" "$WORK/build_$1.glp" '3 days' "$2" "$WORK/$3.log" ${4:+"$4"} > "$WORK/$3.out" 2>&1
     echo $? > "$WORK/$3.st"
 }
 run grid 1 grid & run kleinberg 1 kl & run ws 1 ws1 & run ws 1 ws1b & run ws 2 ws2 & run ba 1 ba &
 run expander 1 ex1 & run expander 2 ex2 & run d2 1 d2 &
+run ws 1 ws24 24 & run grid 1 g3x5 3x5 & run grid 1 g9 9 &
+run grid 1 g10 10 & run ws 1 bad abc & run var 1 var 20 &
 wait
 ok() { [ "$(cat "$WORK/$1.st")" = 0 ] && grep -q '^friendships [0-9]*, shown by one side alone 0$' "$WORK/$1.out"; }
 count() { sed -n 's/^friendships \([0-9]*\),.*/\1/p' "$WORK/$1.out"; }
@@ -99,10 +108,22 @@ check "the expander, D = 3: 24 to 48 friendships ($(count ex1), $(count ex2)), e
 ! cmp -s <(edges ex1) <(edges ex2) && [ "$(cat "$WORK/d2.st")" != 0 ] && grep -q '^draw none' "$WORK/d2.out"
 check "the expander: seed 2 another graph; D = 2 refused, the census drawing no one" $?
 
+# 7. The number of agents.
+awk 'BEGIN { for (i = 1; i <= 15; i++) { if (i % 5) print "friend", i, i + 1; if (i + 5 <= 15) print "friend", i, i + 5 } }' | sort > "$WORK/g3x5.want"
+ok ws24 && grep -q '^agents 24$' "$WORK/ws24.out" && [ "$(count ws24)" = 48 ] &&
+    ok g3x5 && grep -q '^agents 15$' "$WORK/g3x5.out" && edges g3x5 | cmp -s - "$WORK/g3x5.want" &&
+    ok g9 && grep -q '^agents 9$' "$WORK/g9.out" && [ "$(count g9)" = 12 ]
+check "the number of agents: Watts-Strogatz at 24, 48 friendships; the grid at 3x5, the 3 x 5 grid's 22; at 9, the 3 x 3 grid's 12" $?
+[ "$(cat "$WORK/g10.st")" = 2 ] && grep -q 'no square: give RxC' "$WORK/g10.out" &&
+    [ "$(cat "$WORK/bad.st")" = 2 ] && grep -q '<agents> is a number of agents N or rows and columns RxC' "$WORK/bad.out" &&
+    [ "$(cat "$WORK/var.st")" = 2 ] && grep -q 'calls no family with its size written as a number' "$WORK/var.out" &&
+    [ ! -f "$WORK/g10.log" ] && [ ! -f "$WORK/bad.log" ] && [ ! -f "$WORK/var.log" ]
+check "the number of agents refused before any run: a grid at 10, no square; abc; a census whose size is not a number" $?
+
 # In every run a step is proposed again only after a refusal.
-r=0; for x in grid kl ws1 ws2 ba ex1 ex2; do again "$x" || r=1; done
+r=0; for x in grid kl ws1 ws2 ba ex1 ex2 ws24 g3x5 g9; do again "$x" || r=1; done
 check "in every run a step is proposed again only after a refusal of it" $r
 
-for x in grid kl ws1 ws2 ba ex1 ex2; do echo "        $x: $(grep -E '^(friendships|built at|proposals)' "$WORK/$x.out" | paste -sd ';' -)"; done
+for x in grid kl ws1 ws2 ba ex1 ex2 ws24 g3x5 g9; do echo "        $x: $(grep -E '^(friendships|built at|proposals)' "$WORK/$x.out" | paste -sd ';' -)"; done
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]

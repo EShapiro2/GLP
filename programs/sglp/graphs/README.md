@@ -12,7 +12,7 @@ Everything is an sGLP program in the term form (`programs/sglp/README.md`, "The 
 bash programs/sglp/graphs/run.sh Friendship programs/sglp/graphs/build_sglp.glp '3 days' 1 ws.log
 ```
 
-`run.sh <platform> <source> <until> <seed> <log>` transforms the source against the platform's interface (`transform.sh --interface`), runs it with the census's agents (`cva/run.sh ... census ...`) and prints what `friendships.awk` reads from the log:
+`run.sh <platform> <source> <until> <seed> <log> [<agents>]` transforms the source against the platform's interface (`transform.sh --interface`), runs it with the census's agents (`cva/run.sh ... census ...`) and prints what `friendships.awk` reads from the log:
 
 ```
 agents 16
@@ -22,7 +22,17 @@ friends per agent 2 to 5
 proposals 83, proposed again 3, own refused 3
 ```
 
-`<platform>` is a record under `cascade/` or a directory holding `platform.glp` and `interface.glp`.  `build_sglp.glp` is a source whose persons only build the graph: the library's two profiles, `graph_builder` and `graph_approver`, and a census of each family; its run declaration names one, and another runs by naming it there.
+`<platform>` is a record under `cascade/` or a directory holding `platform.glp` and `interface.glp`.  `build_sglp.glp` is a source whose persons only build the graph: the library's two profiles, `graph_builder` and `graph_approver`, and a census of each family, of 16 agents; its run declaration names one, and another runs by naming it there.
+
+### The number of agents
+
+A census's one input is the seed (sGLP's paper, Section 3, Definition "Person, Census"), so the number of agents is written in the census, as the size of the family it calls.  `run.sh`'s optional sixth argument, `<agents>`, sets it for one run:
+
+```bash
+bash programs/sglp/graphs/run.sh Friendship programs/sglp/graphs/build_sglp.glp '3 days' 1 ws.log 100
+```
+
+`<agents>` is N or `RxC`, R rows and C columns.  In each clause of the census the run declaration names, a call of a family whose size is written as a number gets the size given: `graph_ws`, `graph_ba` and `graph_expander` get N, or R × C; `graph_grid` and `graph_kleinberg` get R and C, or for N the square root of N on each side, and an N that is no square is refused.  The run is of a copy; the source is not changed.  `run.sh` prints the census and its size, `census build_ws: 100 agents`, and refuses, before any run, a census that calls no family with its size written as a number.  The family's other parameters (K, B, M, D, Q, X) stay as the source writes them.
 
 ## The families
 
@@ -82,4 +92,4 @@ A person proposes one step at a time, about an hour apart, and its approver answ
 
 ## Tests
 
-`bash programs/sglp/graphs/test_graphs.sh`, about a minute: the include and its refusal, and a run of each family, each graph built with the friendships its family gives, reproducible from its seed; the expander connected, no person proposing to more than the D it chose, and refused for D below 3.  It is test (xxiii) of `programs/sglp/test_sglp.sh`, Section SGLP of the suite.
+`bash programs/sglp/graphs/test_graphs.sh`, about a minute: the include and its refusal, and a run of each family, each graph built with the friendships its family gives, reproducible from its seed; the expander connected, no person proposing to more than the D it chose, and refused for D below 3; and runs at a number of agents given, N and `RxC`, with the refusals of `<agents>`.  It is test (xxiii) of `programs/sglp/test_sglp.sh`, Section SGLP of the suite.

@@ -286,8 +286,9 @@
 #       Watts-Strogatz, Barabasi-Albert and the expander, each graph built
 #       with the friendships its family gives, a run reproducible from its
 #       seed and another seed giving another graph, the expander connected
-#       and refused below 3 choices, and a step proposed again only after a
-#       refusal.
+#       and refused below 3 choices, runs at a number of agents given to
+#       graphs/run.sh, N or RxC, and its refusals, and a step proposed again
+#       only after a refusal.
 # And, unnumbered: the printer (each line one string, by GLP's string_concat/2
 # and term_to_string/2) and the seeds (tests/seeds, Appendix B, "Seeds").
 #
