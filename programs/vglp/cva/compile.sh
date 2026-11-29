@@ -169,10 +169,13 @@ for c in $CONTRACTS; do
     vt=""
     if [ -n "$ct" ]; then
         # The REPL stops a goal at 10000 reductions unless told otherwise; the
-        # checker takes more.
-        printf '%s\n:limit 10000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$ct" > "$WORK/v.in"
+        # checker takes more, on a contract as large as Liquid Cooperative more
+        # than 10000000, so the limit is cascade.sh's.  A verdict left unbound,
+        # the run stopped by the limit, is no verdict (GO #17, vGLP_inbox.md,
+        # 2026-11-29 20:11 UTC).
+        printf '%s\n:limit 1000000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$ct" > "$WORK/v.in"
         repl "$WORK/v.in" "$WORK/$c.v.out"
-        vt=$(grep -E '^V = ' "$WORK/$c.v.out" | head -1 | sed -e 's/^V = //')
+        vt=$(grep -E '^V = ' "$WORK/$c.v.out" | head -1 | sed -e 's/^V = //' | grep -v '^<unbound>$')
     fi
     if [ -z "$ct" ] || [ -z "$rd" ] || [ -z "$vt" ] || [ -z "$it" ]; then
         echo "missing $d: no contract, no verdict or no introduction predicate from $src" >> "$WORK/status"
