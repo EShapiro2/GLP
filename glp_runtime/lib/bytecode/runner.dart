@@ -1221,7 +1221,12 @@ Set<Object> _readersOfGoal(RunnerContext cx, Set<Object> variables) {
         pending.add(end);
       }
     } else if (t is StructTerm) {
-      if (seenStructs.add(t)) pending.addAll(t.args);
+      // A structure carrying the ground mark ([_termVariables]) holds no
+      // variable, so its arguments are not searched.  Until 2026-11-28 they
+      // were: a goal waiting on a ground guard over a term in the making
+      // searched the whole of its arguments at each try, and the checker of
+      // speech-act schemas ran past an hour on a contract of 550 schemas.
+      if (!t.groundMark && seenStructs.add(t)) pending.addAll(t.args);
     }
   }
   return found;

@@ -56,7 +56,8 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import revtex  # noqa: E402
+import revtex
+import emph             # the two levels of emphasis of a clause (style guide 36)  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
 import nameslines       # the one names line of a full contract (tools/nameslines.py)
@@ -778,7 +779,7 @@ def box_of(c, raw, exp):
         out.append(r'\begin{description}[style=unboxed,leftmargin=1.2em,labelindent=0pt,labelsep=0.45em,itemsep=1pt,font=\normalfont\bfseries]')
         for cl in exp.clauses:
             mark = revtex.MARKS[cl.mark] + '~' if cl.mark else ''
-            out.append(r'\item[%s] %s%s' % (tex(cl.label()), mark, tex(cl.body())))
+            out.append(r'\item[%s] %s%s' % (tex(cl.label()), mark, emph.clause_tex(tex(cl.body()))))
         out.append(r'\end{description}')
     elif out[-1].endswith(r'\par'):
         out[-1] = out[-1][:-4]
