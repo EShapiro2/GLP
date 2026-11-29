@@ -1,8 +1,8 @@
-# Builds the Children site, peoplesweb.org/children, when EShapiro2/Children has moved (deploy/subsite-watch.sh Children).  Run each minute by peoplesweb-children.timer.  When the sweep holds the lock, this run is skipped and ends cleanly, the sweep building the site itself.
+# Builds the Children site, peoplesweb.org/childhood (the Childhood Sphere, once /children), when EShapiro2/Children has moved (deploy/subsite-watch.sh Children).  Run each minute by peoplesweb-children.timer.  When the sweep holds the lock, this run is skipped and ends cleanly, the sweep building the site itself.
 [Unit]
 Description=peoplesweb.org/children on each push to EShapiro2/Children
 
 [Service]
 Type=oneshot
 User=root
-ExecStart=/usr/bin/flock -n -E 0 /run/peoplesweb-sweep.lock sh /srv/glp/servers/peoplesweb/deploy/subsite-watch.sh Children
+ExecStart=/usr/bin/flock -n -E 0 /run/peoplesweb-sweep.lock sh /srv/glp/servers/peoplesweb/deploy/subsite-watch.sh Children childhood children

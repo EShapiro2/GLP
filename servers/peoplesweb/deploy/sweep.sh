@@ -66,7 +66,7 @@ sudo -u glp env PAPERS_DIR=/var/lib/glp/papers python3 -I servers/peoplesweb/too
 # delete (deploy/test.sh).  Until 2026-11-17 it was under /test, which this
 # copy now removes.
 # The Villagers site under /villagers is not the live build's to delete either (deploy/villagers.sh), nor the Children site under /children (deploy/subsite.sh Children).
-rsync -a --delete --exclude /next/ --exclude /villagers/ --exclude /children/ servers/peoplesweb/build/www/ /var/www/peoplesweb.org/
+rsync -a --delete --exclude /next/ --exclude /villagers/ --exclude /children/ --exclude /childhood/ servers/peoplesweb/build/www/ /var/www/peoplesweb.org/
 [ "$old" = "$new" ] || systemctl restart peoplesweb
 # The test site, peoplesweb.org/next: the site as the branch Website-site has it,
 # over the repository as main has it.  Last, so that a failure there leaves
@@ -75,8 +75,8 @@ sh servers/peoplesweb/deploy/test.sh || echo "sweep: the test site, peoplesweb.o
 # The Villagers site, peoplesweb.org/villagers (deploy/villagers.sh), after the
 # test site, so that a failure there leaves both published.
 sh servers/peoplesweb/deploy/villagers.sh || echo "sweep: the Villagers site, peoplesweb.org/villagers, was not built" >&2
-# The Children site, peoplesweb.org/children (deploy/subsite.sh Children; Udi, 2026-11-29), the same way.
-sh servers/peoplesweb/deploy/subsite.sh Children || echo "sweep: the Children site, peoplesweb.org/children, was not built" >&2
+# The Children site, the Childhood Sphere, peoplesweb.org/childhood, /children sending its visitors there (deploy/subsite.sh; Udi, 2026-11-29), the same way.
+sh servers/peoplesweb/deploy/subsite.sh Children childhood children || echo "sweep: the Children site, peoplesweb.org/children, was not built" >&2
 # Until 2026-11-17 a second site, built by a script of its own, showed at
 # /next the contracts' new names before they were made on main; what it left
 # on the server is removed.
