@@ -78,3 +78,26 @@ The inputs that changed:
 | calculus/tools, tree | 4418b158e864d28109dada5dbceda21e64254f59 |
 
 The contract Children.txt, the play plays.glp, the persons person.glp, miniapp.glp and glp_runtime/bin are as in the table above.
+
+## After Monotonic #3's Logic pragmas, GLP main faf51b30f
+
+CSSN T20, 2026-11-30 03:45 UTC, the same two commands in a worktree detached at faf51b30f, the merge of Monotonic #3's batch (Code T46).  Groups' Logic pragmas changed again, so Groups, Children and Warded Groups were adopted again and CSSN's platform printed again (GLP a38f34dc1 among them).
+
+| Commit | Section K | File | Village trace |
+|---|---|---|---|
+| faf51b30f | 134 passed, 0 failed | `section-k-faf51b30f.txt` | `village-trace-faf51b30f.txt` |
+
+The 134 check lines are the same as at 9b82a635f, line for line.  The trace is the same as at 48335af95 but for the build line, the worktree's path and the names of unbound variables.
+
+The inputs that changed since 48335af95:
+
+| Path | Git object at faf51b30f |
+|---|---|
+| programs/cssn/Children.glp (its term) | 8ff386735766bd5daf138bb309de1c23b6a59b72 |
+| programs/cssn/Warded-Groups.glp | 9bf59d92f88b6c8629729a6ae6fd60bcee987858 |
+| programs/cssn/platform.vglp (the compiled platform) | 7d52e2cc0c29cfdf96f7118074d990ab1096787d |
+| programs/gsc/Groups.txt | 6921a0abd21a43420ea80489df622d6980dc11d5 |
+| programs/vglp (the compiler), tree | 68a4b939905e58a290c7a80b1ae4a726cf2820cd |
+| programs/gsc (the checker), tree | d7ebc9f608db00aae1d358cd7e4cb16003842c45 |
+
+The contract Children.txt, the play plays.glp, the persons person.glp, glp_runtime and calculus/tools are as at 48335af95.
