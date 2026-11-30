@@ -25,6 +25,7 @@
 #   TY - The tight typing discipline: no untyped procedure and no open type off test/OPEN_TYPES
 #   NET - networking's own tests (GNA): flutter test in networking/ and networking/glue, dart test in networking/core, flutter test in servers/directory
 #   DL - the debugging log service of the phones (servers/debuglog): dart test there
+#   OR - Udi's rules kept (tools/myenglish/rules_guard.py) and check.py --test
 #
 # Every section runs unless GLP_SECTIONS names a subset ("Section selection"
 # below); test/run_fast.sh runs the fast tier.
@@ -67,8 +68,8 @@ MODED="$GLP_DIR/programs/tests/moded_types"
 # red nor a rot, and Section Q's rot guard reads only the KNOWN_RED entries of
 # the half that ran.  Every section stands alone: the REPL build below is made
 # for every run, and the asset step is QF's own.
-ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL"
-FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE"
+ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR"
+FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE OR"
 GLP_SECTIONS="${GLP_SECTIONS:-all}"
 RUN_FAST=0
 RUN_WANTED=" "
@@ -1686,6 +1687,25 @@ check "tree: from_list" "R5 = ok" "$a43"
 check "tree: member" "R6 = ok" "$a43"
 check "tree: kth at every index" "R7 = ok" "$a43"
 check "tree: union" "R8 = ok" "$a43"
+
+# --- A43b: The numbers library, programs/lib/numbers ---
+# Functions of whole numbers, exact and the same on every machine, which a
+# platform carries where its contract applies one (GLP #120, #123): root, the
+# whole square root rounded down, against K * K =< M < (K + 1) * (K + 1) for
+# each M below 3000; distance, the Manhattan distance of two lists of whole
+# numbers (#124).  numbers_test.glp's header names the checks.
+echo "--- A43b: lib/numbers ---"
+a43b=$("$REPL_RUN" <<HEREDOC
+:limit 100000000
+$GLP_DIR/programs/lib/numbers/
+test_root(3000, R1).
+test_distance(300, R2).
+:quit
+HEREDOC
+2>&1)
+check "numbers: the library and its tests load" "Loaded program: .*lib/numbers" "$a43b"
+check "numbers: root of each whole number below 3000" "R1 = ok" "$a43b"
+check "numbers: distance between [I, 0, 2I] and [I, I, I], and of a point to itself, for each I below 300" "R2 = ok" "$a43b"
 
 # --- A44: Circular terms, the step cGLP does not have ---
 # GLP-Spec glp.tex, "Circular terms" (GLP-ICLP-2026 main 9d2dedb; Audit
@@ -4102,6 +4122,9 @@ check "CVA compiler: vGLP's days, an advance that requires the day, today(d), co
 check "CVA compiler: vGLP's linear, constraints of a linear equality and an inequality in GSC's form, compiled to the platform it prints (GSC bcc1891)" "linear/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's forms, a safe formula in a schema's body local to its role, in GSC's term form qschema, compiled to the platform it prints (vGLP bcb2726)" "forms/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's shares, a quantified conjunct whose instances the attempt names, certified by GSC's check/2, compiled to the platform it prints (vGLP 9ee6f87)" "shares/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's roots, a constraint with root, a function of the compiler's library, certified by GSC's check/2, compiled to the platform it prints (#120)" "roots/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's distances, a constraint with distance, a function of the compiler's library, certified by GSC's check/2, compiled to the platform it prints (#120)" "distances/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's nearer, a count whose condition holds distance, certified by GSC's check/2, compiled to the platform it prints (#120)" "nearer/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's published, a program condition in a constraint, program(item_of(x)), certified by GSC's check/2, compiled to the platform it prints (vGLP b413fe1)" "published/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's leaves, a listed role at the third argument of its anchor, certified by GSC's check/2, compiled to the platform it prints (vGLP b413fe1)" "leaves/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's readings, variables read at a role and a condition across roles, certified by GSC's check/2, compiled to the platform it prints (vGLP 566c186, 6abbed9, 7892aeb)" "readings/platform.vglp: as printed" "$cva_print"
@@ -5387,6 +5410,79 @@ check "CVA counts: fill taken until the count of tok(x) reaches cap's 3, each in
 check_not "CVA counts: ... and no fourth tok" "view(alice, \[tok(3)\|view(alice, \[[a-z(), 0-9]*tok(3)" "$cva_cnt"
 check "CVA counts: with the weights 4 and 1, three tok and no heavy" "view(bob, \[tok(2), tok(1), tok(0), cap(3), wt(4), wt(1)\]" "$cva_cnt"
 check_not "CVA counts: ... heavy not taken, the sum 5 below 6" "view(bob, \[[a-z(), 0-9]*heavy" "$cva_cnt"
+# A function of the standard library, root, the whole square root rounded down, which programs/lib/numbers gives as a typed GLP procedure and the platform carries and calls as a function the owner of a value type gives (#120, #123; vGLP Section 5.4; compiler/README.md, item 47): vGLP's roots, its agent run with no person and given at deployment area(a) and side(s); fence, whose constraint is s =< root(a), is taken where the side is at most the whole square root of the area: with area 10, root 3, at side 3 and not at side 4; and with area 99999999999, root 316227, at side 316227.  A platform whose contract applies none of the library's functions carries none of it.
+cva_rt_dir="$GLP_DIR/programs/tests/vg_roots_$$"
+mkdir -p "$cva_rt_dir" && cp "$CVA/roots/platform.vglp" "$cva_rt_dir/platform.vglp"
+cva_rt_emit=$(printf ':emit %s\n:quit\n' "$cva_rt_dir" | "$REPL_RUN" 2>&1)
+cva_rt=$("$REPL_RUN" <<HEREDOC
+$cva_rt_dir/platform.glp
+:limit 2000000
+agent(alice, [], N, O, [area(10), side(3)], A).
+agent(bob, [], N, O, [area(10), side(4)], A).
+agent(carol, [], N, O, [area(99999999999), side(316227)], A).
+:quit
+HEREDOC
+2>&1)
+rm -rf "${cva_rt_dir:?}"
+check "CVA roots: the platform emitted to GLP, the library's root carried in it" "wrote .*vg_roots_.*platform.glp" "$cva_rt_emit"
+check "CVA roots: fence taken at side 3, the whole square root of 10 being 3" "view(alice, \[fenced, area(10), side(3)\]" "$cva_rt"
+check_not "CVA roots: ... and not at side 4" "view(bob, \[fenced" "$cva_rt"
+check "CVA roots: ... and taken at side 316227, the whole square root of 99999999999, exact on whole numbers" "view(carol, \[fenced, area(99999999999), side(316227)\]" "$cva_rt"
+check "CVA roots: the platform calls the library's root, a function the owner of the whole numbers gives (owner_val, owner_root)" "^owner_root(num_is(X1), num_is(R?)) :- integer(X1?) | root(X1?, R)\.$" "$(cat "$CVA/roots/platform.vglp")"
+check "CVA roots: ... and carries programs/lib/numbers/numbers.glp, its root" "^root(N, R?) :- N? > 0 | root_step(N?, N?, R)\.$" "$(cat "$CVA/roots/platform.vglp")"
+check_not "CVA roots: ... and a platform whose contract applies none of the library's functions carries none of it" "root_step" "$(cat "$CVA/counts/platform.vglp")"
+cva_lf_t=$(mktemp)
+printf '%s\n' "[nschema(fence, [num(a), num(s)], le(num(s), fn(root, [num(a)])), [])]" > "$cva_lf_t"
+cva_lf=$(bash "$CVA/compiler/libfns.sh" "@$cva_lf_t")
+printf '%s\n' "[nschema(fence, [num(a), num(s)], le(num(s), fn(floor, [num(a)])), [])]" > "$cva_lf_t"
+cva_lf_no=$(bash "$CVA/compiler/libfns.sh" "@$cva_lf_t")
+rm -f "$cva_lf_t"
+check "CVA roots: libfns.sh gives the library's functions where the reading applies one, as pragmas.sh gives an owner's (fns), distance's places lists of whole numbers (nums)" "^fns(\[fn(root, \[num\], num), fn(distance, \[nums, nums\], num)\], \['%% numbers.glp" "$cva_lf"
+check_not "CVA roots: ... and nothing where it applies none" "fns(" "$cva_lf_no"
+# A second function of the standard library, distance, given by programs/lib/numbers on two lists of whole numbers, the first half of the arguments the contract applies it to one point and the second half the other (#120, #124; compiler/README.md, item 48), the Manhattan distance between two points of as many numbers each (#120): vGLP's distances, its agent run with no person and given at deployment home(x, y) and shop(u, v); visit, whose constraint is distance(x, y, u, v) =< 3, is taken with home (1, 1) and shop (3, 2), at distance 3, and not with shop (3, 3), at distance 4.
+cva_ds_dir="$GLP_DIR/programs/tests/vg_distances_$$"
+mkdir -p "$cva_ds_dir" && cp "$CVA/distances/platform.vglp" "$cva_ds_dir/platform.vglp"
+cva_ds_emit=$(printf ':emit %s\n:quit\n' "$cva_ds_dir" | "$REPL_RUN" 2>&1)
+cva_ds=$("$REPL_RUN" <<HEREDOC
+$cva_ds_dir/platform.glp
+:limit 2000000
+agent(alice, [], N, O, [home(1, 1), shop(3, 2)], A).
+agent(bob, [], N, O, [home(1, 1), shop(3, 3)], A).
+:quit
+HEREDOC
+2>&1)
+rm -rf "${cva_ds_dir:?}"
+check "CVA distances: the platform emitted to GLP, the library's distance carried in it" "wrote .*vg_distances_.*platform.glp" "$cva_ds_emit"
+check "CVA distances: visit taken with the shop at distance 3 from home" "view(alice, \[visited, home(1, 1), shop(3, 2)\]" "$cva_ds"
+check "CVA distances: ... and not at distance 4, bob's first view" "view(bob, \[home(1, 1), shop(3, 3)\]" "$cva_ds"
+check_not "CVA distances: ... bob never visits" "view(bob, \[visited" "$cva_ds"
+check "CVA distances: the platform calls the library's distance on two lists of whole numbers, the arguments in two halves (owner_val, ints_parts, owner_distance)" "^owner_distance(parts(\[X1, X2\]), num_is(R?)) :- ground(X1?), ground(X2?) | distance(X1?, X2?, R)\.$" "$(cat "$CVA/distances/platform.vglp")"
+# A count whose condition applies a function of the standard library, as a governance contract counts the members nearer to a proposal than to the status quo (#120): vGLP's nearer, its agent run with no person and given at deployment the ideal points (1, 1), (2, 2) and (5, 5), the status quo (0, 0), the proposal (2, 2) and need(k); pass counts the ideal points strictly nearer to the proposal than to the status quo in the Manhattan distance, (2, 2) and (5, 5), two, and is taken where k is 2 and not where k is 3.
+cva_nr_dir="$GLP_DIR/programs/tests/vg_nearer_$$"
+mkdir -p "$cva_nr_dir" && cp "$CVA/nearer/platform.vglp" "$cva_nr_dir/platform.vglp"
+cva_nr_emit=$(printf ':emit %s\n:quit\n' "$cva_nr_dir" | "$REPL_RUN" 2>&1)
+cva_nr=$("$REPL_RUN" <<HEREDOC
+$cva_nr_dir/platform.glp
+:limit 5000000
+agent(alice, [], N, O, [ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(2)], A).
+agent(bob, [], N, O, [ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(3)], A).
+:quit
+HEREDOC
+2>&1)
+rm -rf "${cva_nr_dir:?}"
+check "CVA nearer: the platform emitted to GLP" "wrote .*vg_nearer_.*platform.glp" "$cva_nr_emit"
+check "CVA nearer: pass taken, two ideal points nearer to the proposal than to the status quo and two needed" "view(alice, \[passed, ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(2)\]" "$cva_nr"
+check "CVA nearer: ... bob's first view, three needed" "view(bob, \[ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(3)\]" "$cva_nr"
+check_not "CVA nearer: ... and not taken where three are needed" "view(bob, \[passed" "$cva_nr"
+# A function whose places are lists of whole numbers is applied to a positive multiple of their number of arguments, and refused otherwise (compiler/README.md, item 48): distance applied to three numbers.
+cva_odd=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/vglp/cva/compiler/
+:limit 1000000000
+compile(odd, [nschema(go, [num(x), num(y), num(u)], le(fn(distance, [num(x), num(y), num(u)]), num(3)), [rs(guarded, [atom(went, [num(x), num(y), num(u)])], [], [], [])])], not_grassroots([no_introductory_act]), no_introduction, pragmas([list('"Went"', [went])], [act(go, '"Go"', ['""', '"x"', '"y"', '"u"'], none, '"Went"', by([1]))], [], nolook, version(1, 1), '""', [], fns([fn(distance, [nums, nums], num)], ['procedure distance(List(Integer)?, List(Integer)?, Integer).', 'distance(_, _, 0).']))).
+:quit
+HEREDOC
+2>&1)
+check "CVA distances: distance applied to three numbers, an odd number, is refused, with the line saying why" "it has a relation or a function other than min and floor" "$cva_odd"
 # The values the developer gives (vGLP 922ac53, Section 5.4, "Speech-act schemas as local specifications": "A platform is deployed when its developer compiles it, giving the compiler the values; the program carries them, so every participant of one of its instances holds the same values"): counts compiled with counts/values, cap(3), wt(4) and wt(2), prints developer_values and an agent of four arguments that starts the agent of five with them, which a mini-app calls; run with no person, its first view shows them, held from startup (devvalues).
 cva_dv_dir="$GLP_DIR/programs/tests/vg_devvalues_$$"
 mkdir -p "$cva_dv_dir" && cp "$CVA/counts/platform.vglp" "$cva_dv_dir/platform.vglp"
@@ -6380,6 +6476,91 @@ check "CVA organisation retired gov: alice retires o1, a Request of rho_N to o1,
 check "CVA organisation retired gov: ... o1 retired, with no officer" "C = \[.*view(o1, \[retired, identity, organisation, knows(alice), first_officer(alice), has_participant(alice)\], \[alice\], \[\]" "$cva_org_retired"
 check "CVA organisation retired gov: alice requests found_by_an_organisation(o2, alice, o1, board), o2 unknown, and it stays pending" "A = \[.*view(alice, \[creator(o1), knows(o1), participant(o1), founder(o1), identity, person\], \[o1\], \[found_by_an_organisation(o2, alice, o1, board)\]" "$cva_org_retired"
 check "CVA organisation retired gov: o1's machine, its state lacking has_officer, votes no, unable, and it is refused" "sent(o1, alice, vote(attempt(alice, [0-9]*, [0-9]*, found_by_an_organisation(o2, alice, o1, board), none), no(unable(" "$cva_org_retired"
+
+# The plays of Single-Person Company (programs/go/Single-Person-Company.txt and .glp, GO's; single_person_company/self.glp beside the platform; GO #17, 2026-11-29, for Grassroots-Audit #61, Contracts Finding 4): Single-Person Company:1, "Join: Organisation:3, only if Bob is the first officer of Orga".  Found admits the first officer; Join of anyone else is refused at Orga, the officer consenting; Appoint of a person who is not a participant is refused at his own machine.
+cva_spc_load=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company: the platform and its plays load, compiled by the canonical compilation" "Loaded program: .*cva/single_person_company" "$cva_spc_load"
+check_not "CVA single-person company: no type errors" "Type checking failed" "$cva_spc_load"
+cva_spc_found=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_found_admit(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company found: alice founds o1, and it commits" "sent(alice, o1, outcome(attempt(alice, 4, 4, found(o1, alice, chair), none), commit(\[\])))" "$cva_spc_found"
+check "CVA single-person company found: ... o1 has alice as its first officer and its one participant" "C = \[.*view(o1, \[identity, organisation, has_officer(alice), knows(alice), friend(alice), first_officer(alice), has_role(alice, chair), has_participant(alice)\], \[alice\], \[\]" "$cva_spc_found"
+cva_spc_join=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_join_refused(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company join: bob, knowing alice and o1, requests join(bob, o1, alice), a Request to o1" "sent(bob, o1, request(rho(join(bob, o1, alice)), [0-9]*))" "$cva_spc_join"
+check "CVA single-person company join: o1, its state lacking first_officer(bob), aborts the attempt as unable, told to bob and to alice" "sent(o1, bob, outcome(attempt(o1, [0-9]*, [0-9]*, join(bob, o1, alice, \[alice\]), request(rho(join(bob, o1, alice)), [0-9]*)), abort(o1, unable(\[first_officer(bob)\], \[\], \[\])))), sent(o1, alice, outcome(attempt(o1, [0-9]*, [0-9]*, join(bob, o1, alice, \[alice\]), request(rho(join(bob, o1, alice)), [0-9]*)), abort(o1, unable(\[first_officer(bob)\], \[\], \[\]))))" "$cva_spc_join"
+check "CVA single-person company join: ... bob's screen shows the refusal" "refused(join(bob, o1, alice), o1, unable(\[first_officer(bob)\], \[\], \[\]))" "$cva_spc_join"
+check_not "CVA single-person company join: bob does not become a participant of o1" "B = \[.*participant(o1)\|has_participant(bob)" "$cva_spc_join"
+cva_spc_appoint=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_appoint_refused(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company appoint: bob, a friend of alice who knows o1 and is not its participant, requests appoint(bob, o1, alice, chair), refused at his machine as unable" "refused(appoint(bob, o1, alice, chair), bob, unable)" "$cva_spc_appoint"
+check_not "CVA single-person company appoint: bob does not become an officer of o1" "B = \[.*officer(o1)\|has_officer(bob)" "$cva_spc_appoint"
+
+# The plays of Liquid Cooperative (programs/go/Liquid-Cooperative.txt and .glp, GO's; liquid_cooperative/self.glp beside the platform; GO #17, 2026-11-29, for Grassroots-Audit #63, Contracts Finding 6): Join (Organisation:3+Constitution:1) requires the votes of more than half the participants, and Count join (Liquid Cooperative:2, Calculus #28, GLP 80e4c783f) counts a member who delegated as voting as their delegate did.  Three participants, alice voting on dave and carol delegating to alice: dave's Join commits on two votes; with no delegation it does not.
+cva_lc_load=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative: the platform and its plays load, compiled by the canonical compilation" "Loaded program: .*cva/liquid_cooperative" "$cva_lc_load"
+check_not "CVA liquid cooperative: no type errors" "Type checking failed" "$cva_lc_load"
+cva_lc_admit=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_admit(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative admit: bob joins o1 on alice's vote, one participant" "join(bob, o1, alice, \[alice\], 1, 2), request(rho(join(bob, o1, alice, 1, 2)), [0-9]*)), commit(\[\]))" "$cva_lc_admit"
+check "CVA liquid cooperative admit: carol joins o1 on alice's and bob's votes, two participants" "join(carol, o1, alice, \[alice\], 2, 4), request(rho(join(carol, o1, alice, 2, 4)), [0-9]*)), commit(\[\]))" "$cva_lc_admit"
+cva_lc_deleg=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_delegated_join(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative delegated: carol delegates to alice" "outcome(attempt(carol, [0-9]*, [0-9]*, delegate(carol, o1, alice), none), commit(\[\]))" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: o1 counts carol as voting on dave as alice did, by Count join" "outcome(attempt(o1, [0-9]*, [0-9]*, count_join(o1, carol, dave), none), commit(\[\]))" "$cva_lc_deleg"
+check_not "CVA liquid cooperative delegated: bob and carol cast no vote on dave" "vote_of_orga_for_join(o1, bob, dave)\|vote_of_orga_for_join(o1, carol, dave)" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: dave's Join commits on alice's vote and carol's counted one, three participants" "join(dave, o1, alice, \[alice\], 2, 4), request(rho(join(dave, o1, alice, 2, 4)), [0-9]*)), commit(\[\]))" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: ... o1 has dave as a participant" "view(o1, \[has_participant(dave), delegation(carol, alice)" "$cva_lc_deleg"
+cva_lc_undeleg=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_undelegated_join(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative undelegated: with no delegation o1 holds one vote on dave and refuses his Join as unable, the count of votes short" "refused(join(dave, o1, alice, 2, 4), o1, unable(\[\], \[\], \['ge(cardinality(" "$cva_lc_undeleg"
+check_not "CVA liquid cooperative undelegated: dave does not become a participant" "has_participant(dave)" "$cva_lc_undeleg"
+cva_lc_req=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_join_request(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative join request: bob's Request reaches o1, which refuses it as unable, lacking proposed_join_orga(bob)" "refused(join(bob, o1, alice, 1, 2), o1, unable(\[proposed_join_orga(bob)\], \[\], \[\]))" "$cva_lc_req"
 
 # An unguarded part proposed again only on the refuser's ready (vGLP 76db5e0, Definition "Proposing", Propose: "if [t]_j is unguarded, p is ready for [t]_j, and, where another participant q refused p's last attempt beta of [t]_j as unable, p has recorded ready(beta, q)"; Udi, 2026-11-15; GFF #6, 2026-11-15 21:54 UTC: GFF's Deliver, whose opener's state it does not change, was proposed again without end).  vGLP's contract feeds (programs/vglp/cva/contracts.glp) and its play (feeds/self.glp).
 cva_feeds=$("$REPL_RUN" <<HEREDOC
@@ -9832,7 +10013,7 @@ HEREDOC
 rm -rf "$APPS_ART"
 check "APPS gsn: the mini-app's artefact is certified" "gsn.glpw --- certified under" "$apps_gsn"
 check "APPS gsn loads" "Loaded program: .*programs/apps/gsn$" "$apps_gsn"
-apps_line "APPS gsn network: alice's screen, each request pending, by its request name, until its transaction is taken" "A = [view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]) | _]" "$apps_gsn"
+apps_line "APPS gsn network: alice's screen, each request pending, by its request name, until its transaction is taken" "A = [view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]) | _]" "$apps_gsn"
 apps_line "APPS gsn network: bob's screen, each request pending, by its request name, until its transaction is taken" "B = [view(bob, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [], [], [establish(bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(acquaint(alice, bob), yes), view(bob, [identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [alice], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(befriend(alice, bob), yes), view(bob, [knows(alice), identity, person], [alice], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(join(bob, alice, friends), yes), view(bob, [friend(alice), knows(alice), identity, person], [alice], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [post(alice, bob, speech(utterance('Hi all'), bob), friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [leave(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]) | _]" "$apps_gsn"
 # GSN's contract (programs/gsc/GSN.glp at GLP 542ec8ca), compiled with its listed role and its name terms (vGLP f5f1644 and c649c0d, Section 5.4, "Act schemas as local specifications"): close's part carries the list of the people of its listed role, its request name not; a class's arguments in the order of the schema's names and then its values, post of Alice, Bob and Text, Grupo as post(Alice, Bob, Text, Grupo); the adopted GSN (2026-11-15) writes no name term, and member(x, g, y), x a member of the group g of y, holds at x the group's name and its leader, member(g, y), where member(<a>.n) held the community name of the group, one argument; the platform prints the type CName still.
 apps_gsn_text=$(cat "$GLP_DIR/programs/apps/gsn/platform.vglp")
@@ -10099,7 +10280,7 @@ rm -f "$APPS_CORE/gsn.glpw"
 check "APPS gsn on two smartphones: the mini-app's artefact is certified" "gsn.glpw --- certified under" "$apps_gsn_boot"
 check "APPS gsn on two smartphones: the boot settles" "Boot settled: 2 agents (alice, bob)" "$apps_gsn_boot"
 check_not "APPS gsn on two smartphones: no event stopped at the cap" "did not quiesce" "$apps_gsn_boot"
-apps_same "APPS gsn on two smartphones: alice's lines" "[sg(connected(bob)), view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)])]" "$(apps_person alice "$apps_gsn_boot")"
+apps_same "APPS gsn on two smartphones: alice's lines" "[sg(connected(bob)), view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)])]" "$(apps_person alice "$apps_gsn_boot")"
 apps_same "APPS gsn on two smartphones: bob's lines" "[sg(befriend(alice)), sg(connected(alice)), view(bob, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [], [], [establish(bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(acquaint(alice, bob), yes), view(bob, [identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [alice], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(befriend(alice, bob), yes), view(bob, [knows(alice), identity, person], [alice], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(join(bob, alice, friends), yes), view(bob, [friend(alice), knows(alice), identity, person], [alice], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [post(alice, bob, speech(utterance('Hi all'), bob), friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [leave(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)])]" "$(apps_person bob "$apps_gsn_boot")"
 
 # GSNP's app on five smartphones (programs/apps/gsnp_boot.glp): dan connects to eve, and once connected eve connects to carol, carol to bob and bob to fay; each pair befriends in the super-app's social graph; once connected to the next, each invites them to gsnp; and the steps of play_provenance run over the four conversations.  Each person's super-app lines, sg(...), and their mini-app screen are each held exactly, in order: across the isolates a person's super-app events and their mini-app's are not ordered against each other.
@@ -11485,6 +11666,16 @@ if [ "$CALC_CASES" -eq 0 ]; then
     _check_fail "CALC: calculus/tests has cases" "none found under $GLP_DIR/calculus/tests"
 fi
 check "CALC: tests.py exits 0" "^exit 0\$" "$CALC_OUT"
+# The controls of Grassroots-Audit Finding 18 (#95) on calculus/tools/derive.py (calculus/tools/derive-controls.sh):
+# Library from calculus/contracts is derived; with the conclusion shelf(Alice,Tome) dropped from its Return, with a
+# vote "Vote of Alice for Lend" added whose conclusion no act of Library has, and with Knowledge's Introduce dropped,
+# it is not derived; and every contract of calculus/contracts is derived.
+CALC_DER=$(cd "$GLP_DIR" && bash calculus/tools/derive-controls.sh 2>&1)
+check "CALC derive: Library as published is derived" "^base derived\$" "$CALC_DER"
+check "CALC derive: Library with Return's shelf conclusion dropped is not derived" "^noshelf not derived\$" "$CALC_DER"
+check "CALC derive: Library with an unrelated vote for Lend added is not derived" "^vote not derived\$" "$CALC_DER"
+check "CALC derive: Library with Introduce dropped is not derived" "^nointroduce not derived\$" "$CALC_DER"
+check "CALC derive: every contract of calculus/contracts is derived" "^baseline [0-9][0-9]* of [0-9][0-9]* derived\$" "$CALC_DER"
 echo ""
 fi  # Section CALC
 
@@ -11597,6 +11788,46 @@ for gce_c in "two arbiters raised at once, one case" "both parties raise at once
 done
 check "GCE: Disputes, every run: one case, one arbiter, at most one ruling" "^every run of the village: one case, one arbiter, at most one ruling (37 configurations) ok$" "$gce_dc"
 check "GCE: Disputes concurrency_control.py exits 0" "^exit 0$" "$gce_dc"
+# The drawing programs of the UI layer (programs/gce/ui/pictures; The Grassroots UI Layer, "The UI Style"):
+# a UI style names one to draw a value as a picture of cells, or to give a value by taps on it.  tens draws an
+# amount as ten coins and gives the worth of the coin tapped; chessboard draws a position of Chess, rank 8 at
+# the top, and gives a move from two taps, the square from and the square to.
+gce_tens=$("$REPL_RUN" <<HEREDOC
+load ../programs/gce/ui/pictures/tens.glp
+draw(40, Ptens).
+pick([30], 0, Vtens).
+pick([], 0, Vnone).
+:quit
+HEREDOC
+2>&1)
+check_not "GCE: tens.glp type-checks" "Type checking failed" "$gce_tens"
+check "GCE: tens draws 40 as four coins lit" "Ptens = grid(10, \[cell('10', on, 10), cell('20', on, 20), cell('30', on, 30), cell('40', on, 40), cell('50', off, 50)" "$gce_tens"
+check "GCE: tens gives the worth of the coin tapped" "Vtens = value(30)$" "$gce_tens"
+check "GCE: tens waits for a tap" "Vnone = more$" "$gce_tens"
+gce_board=$("$REPL_RUN" <<HEREDOC
+load ../programs/gce/ui/pictures/chessboard.glp
+draw('pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Pb).
+pick([12], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Vone).
+pick([12, 12], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Vsame).
+pick([12, 28], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Ve4).
+pick([48, 56], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vpromo).
+:quit
+HEREDOC
+2>&1)
+check_not "GCE: chessboard.glp type-checks" "Type checking failed" "$gce_board"
+check "GCE: chessboard draws a8 first, a black rook on a light square" "Pb = grid(8, \[cell('♜', light, 56), cell('♞', dark, 57)" "$gce_board"
+check "GCE: chessboard waits for the second tap" "Vone = more$" "$gce_board"
+check "GCE: chessboard gives no move for one square tapped twice" "Vsame = none$" "$gce_board"
+check "GCE: chessboard gives e2-e4 from e2 and e4" "Ve4 = value('mv(12, 28, 0)')$" "$gce_board"
+check "GCE: chessboard promotes a pawn reaching the last rank to a queen" "Vpromo = value('mv(48, 56, 5)')$" "$gce_board"
+check "GCE: the move chessboard gives is legal by Chess's function legal" "Xe4 = 1$" "$gce_out"
+# The UI descriptions GCE commits (programs/gce/ui/App, Friendship and Groups .ui.json), which the described
+# screens load, are printed by uic.js; each is printed again from the current contracts and must be the
+# committed file byte for byte (programs/gce/ui/tools/reprint.sh --check; EShapiro2/GLP#170).
+gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "exit $?")
+for gce_n in App Friendship Groups; do
+    check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
+done
 echo ""
 fi  # Section GCE
 
@@ -11769,6 +12000,26 @@ fi
 echo ""
 
 fi  # Section DL
+
+if _section OR; then
+# =============================================================================
+# Section OR: Udi's rules kept (organisation/claude.md, writing-style-guide.md, claudese.md)
+# =============================================================================
+#
+# Udi, 2026-11-28 22:42 UTC: no session deletes, shortens or rewords a rule of
+# his without his yes to the marked change; Coordination #19, 22:43 UTC, to Code:
+# a commit since the rule that removes or rewords a line of the three files
+# fails unless its message names his approval, "(Udi, <date> <time> UTC" or
+# "Udi approved" (tools/myenglish/rules_guard.py).  The text check's own tests,
+# check.py --test, run here too.
+echo "=== Section OR: Udi's rules kept, and the text check's tests ==="
+echo ""
+or_guard=$(cd "$GLP_DIR" && python3 -I tools/myenglish/rules_guard.py 2>&1; echo "exit $?")
+check "OR: no commit removes or rewords a line of Udi's rules without his approval" "^exit 0$" "$or_guard"
+or_test=$(cd "$GLP_DIR" && python3 -I tools/myenglish/check.py --test 2>&1; echo "exit $?")
+check "OR: check.py --test, every wrong text fails and every right text passes" "^exit 0$" "$or_test"
+echo ""
+fi  # Section OR
 
 # =============================================================================
 # SUMMARY

@@ -47,6 +47,7 @@ import 'superapp_apps.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
 import 'ui_runtime/look.dart';
+import 'ui_runtime/plain_look.dart';
 
 /// The persona's name in the seed of the agent's key pair, made once at the
 /// first start (IGLP, Implementation Notes, "Boot").
@@ -54,6 +55,9 @@ const String _persona = 'person';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // The app opens with the program's names in words; the bar's button shows
+  // them as the program writes them (ui_runtime/plain_look.dart).
+  plainLook.value = true;
   // Before runApp, so that the addresses the phone hands the app reach the
   // links before the app's navigator (invitation_link.dart, [InvitationLinks.listen]).
   runApp(GrassrootsApp(links: InvitationLinks.listen()));
@@ -156,7 +160,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
   }
 
   Future<void> _start() async {
-    if (debugLogOn) {
+    if (debugLogOn && _reporter == null) {      // made once, so a second _start does not open a second reporter
       final reporter = await startDebugReporter();
       if (reporter != null) {
         _reporter = reporter;

@@ -151,6 +151,10 @@ def main():
                     tex = f.read()
             except OSError:
                 tex = ''
+            # The title, \title[short]{Title}, plain text, for a paper of ONLY_SOURCES (tools/papers.py, cite_of).
+            m = re.search(r'^\\title(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}', tex, re.M)
+            if m:
+                st['title'] = re.sub(r'\s+', ' ', re.sub(r'\\[a-zA-Z]+\s*|[{}~]', lambda x: ' ' if x.group(0) == '~' else '', m.group(1))).strip()
             st['anonymous'] = bool(re.search(r'\\documentclass\[[^\]]*\banonymous\b', tex) or re.search(r'\\author\{\s*Anonymous', tex))
             head = run(['git', 'rev-parse', 'HEAD'], cwd=path).stdout.strip()
             changed = run(['git', 'log', '-1', '--format=%cI'], cwd=path).stdout.strip()

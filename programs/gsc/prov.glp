@@ -388,9 +388,116 @@ tp_loop1(E1, E, C, Cns, R?) :- ground(E1?), ground(E?), ground(C?), ground(Cns?)
     preds_len(E?, L2),
     tp_loop2(L1?, L2?, E1?, C?, Cns?, R).
 
+% One round of the fixpoint, E1 the predicates of E that no schema rejects
+% against E.  The context of a schema, what its added atoms are read against
+% (prov_pred_roles), depends on E and not on the predicate decided, so each
+% schema's is made once a round and every added atom of it is read against it;
+% a predicate is dropped when some added atom of it fails.  This is tp_filter's
+% answer: prov_pred(P, ...) is no exactly when an atom of P added in some
+% schema fails, and tp_round collects the predicates of such atoms.  Until
+% 2026-11-28 the round was tp_filter, which made every schema's context once
+% for each predicate of E, a cost in |E| x |schemas| x |context| a round, and
+% a contract of some 550 schemas and 200 predicates ran past an hour.
+procedure tp_round(Preds?, Contract?, Constraints?, Preds).
+tp_round(E, C, Cns, E1?) :- ground(E?), ground(C?), ground(Cns?) |
+    rej_schemas(C?, Cns?, E?, [], F),
+    preds_diff(E?, F?, E1).
+
+procedure rej_schemas(Contract?, Constraints?, Preds?, Preds?, Preds).
+rej_schemas([], _, _, T, T?).
+rej_schemas([S|Ss], [Cn|Cns], E, T, R?) :-
+    ground(S?), ground(Ss?), ground(Cn?), ground(Cns?), ground(E?), ground(T?) |
+    sch_roles(S?, Rs),
+    sch_conjs(S?, Cj),
+    sch_forms(S?, Fs),
+    rej_w(Rs?, Cj?, Fs?, Cn?, E?, T?, T1),
+    rej_schemas(Ss?, Cns?, E?, T1?, R).
+rej_schemas([S|Ss], [], E, T, R?) :- ground(S?), ground(Ss?), ground(E?), ground(T?) |
+    rej_schemas([S?|Ss?], [true], E?, T?, R).
+
+procedure rej_w(RoleSpecs?, Conjuncts?, Forms?, Constraint?, Preds?, Preds?, Preds).
+rej_w(Rs, Cj, Fs, Cn, E, T, R?) :-
+    ground(Rs?), ground(Cj?), ground(Fs?), ground(Cn?), ground(E?), ground(T?) |
+    agent_roles(Rs?, Ws),
+    body_names(Rs?, Fs?, Cn?, E?, N),
+    rej_roles_cx(Rs?, Ws?, N?, Cj?, E?, T?, R).
+
+% The context of prov_pred_roles, made once for the schema.
+procedure rej_roles_cx(RoleSpecs?, RoleSpecs?, Bases?, Conjuncts?, Preds?, Preds?, Preds).
+rej_roles_cx(Rs, Ws, N, Cj, E, T, R?) :-
+    ground(Rs?), ground(Ws?), ground(N?), ground(Cj?), ground(E?), ground(T?) |
+    role_bases(Rs?, 1, RBs),
+    req_bases(Ws?, E?, N?, QBs),
+    req_phi_svars(Ws?, E?, QSV0),
+    named_svars(N?, NS),
+    args_app(NS?, QSV0?, QSV),
+    req_svars(Rs?, SV),
+    rej_cx(pctx(RBs?, QBs?, QSV?, SV?), Rs?, Cj?, E?, T?, R).
+
+procedure rej_cx(PCtx?, RoleSpecs?, Conjuncts?, Preds?, Preds?, Preds).
+rej_cx(Cx, Rs, Cj, E, T, R?) :-
+    ground(Cx?), ground(Rs?), ground(Cj?), ground(E?), ground(T?) |
+    rej_roles(Rs?, 1, Cx?, E?, T?, T1),
+    rej_conjs(Cj?, Cx?, E?, T1?, R).
+
+% prov_roles, for every predicate at once.
+procedure rej_roles(RoleSpecs?, Integer?, PCtx?, Preds?, Preds?, Preds).
+rej_roles([], _, _, _, T, T?).
+rej_roles([RS|Rs], I, Cx, E, T, R?) :-
+    ground(RS?), ground(Rs?), integer(I?), ground(Cx?), ground(E?), ground(T?) |
+    rs_add(RS?, P),
+    role_base(RS?, I?, RB),
+    role_cx(RS?, I?, Cx?, E?, Cx1),
+    rej_plus(P?, RB?, Cx1?, E?, T?, T1),
+    I1 := I? + 1,
+    rej_roles(Rs?, I1?, Cx?, E?, T1?, R).
+
+% prov_conjs, for every predicate at once.
+procedure rej_conjs(Conjuncts?, PCtx?, Preds?, Preds?, Preds).
+rej_conjs([], _, _, T, T?).
+rej_conjs([conjunct(_, _, A, _, P, _, _)|Cs], Cx, E, T, R?) :-
+    ground(A?), ground(P?), ground(Cs?), ground(Cx?), ground(E?), ground(T?) |
+    anchored_cx(A?, Cx?, E?, Cx1),
+    rej_hms(P?, Cx1?, E?, T?, T1),
+    rej_conjs(Cs?, Cx?, E?, T1?, R).
+
+procedure rej_hms(HMults?, PCtx?, Preds?, Preds?, Preds).
+rej_hms([], _, _, T, T?).
+rej_hms([hm(J, M)|Ms], Cx, E, T, R?) :-
+    integer(J?), ground(M?), ground(Ms?), ground(Cx?), ground(E?), ground(T?) |
+    plain_mult(M?, A),
+    rej_plus([A?], b_role(J?), Cx?, E?, T?, T1),
+    rej_hms(Ms?, Cx?, E?, T1?, R).
+
+% The predicates of E of the added atoms Xs that fail, at a role of base RB,
+% added to T; an atom of a predicate not in E, or of one already in T, is not
+% read, as prov_pred reads only the predicates of E and one failing atom
+% drops its predicate.
+procedure rej_plus(Atoms?, Base?, PCtx?, Preds?, Preds?, Preds).
+rej_plus([], _, _, _, T, T?).
+rej_plus([atom(Q, As)|Xs], RB, Cx, E, T, R?) :-
+    ground(Q?), ground(As?), ground(Xs?), ground(RB?), ground(Cx?), ground(E?), ground(T?) |
+    pred_member(Q?, E?, M1),
+    pred_member(Q?, T?, M2),
+    flip(M2?, M3),
+    both_yes(M1?, M3?, M),
+    rej_atom(M?, Q?, As?, RB?, Cx?, T?, T1),
+    rej_plus(Xs?, RB?, Cx?, E?, T1?, R).
+
+procedure rej_atom(Ans?, Constant?, Args?, Base?, PCtx?, Preds?, Preds).
+rej_atom(no, _, _, _, _, T, T?).
+rej_atom(yes, Q, As, RB, Cx, T, R?) :-
+    ground(Q?), ground(As?), ground(RB?), ground(Cx?), ground(T?) |
+    prov_atom(As?, RB?, Cx?, A),
+    rej_add(A?, Q?, T?, R).
+
+procedure rej_add(Ans?, Constant?, Preds?, Preds).
+rej_add(yes, _, T, T?).
+rej_add(no, Q, T, [Q?|T?]).
+
 procedure tp_loop(Contract?, Constraints?, Preds?, Preds).
 tp_loop(C, Cns, E, R?) :- ground(C?), ground(Cns?), ground(E?) |
-    tp_filter(E?, C?, Cns?, E?, E1),
+    tp_round(E?, C?, Cns?, E1),
     tp_loop1(E1?, E?, C?, Cns?, R).
 
 % The largest set of predicates of the contract having traceable provenance,

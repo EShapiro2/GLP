@@ -22,7 +22,7 @@ Alice, Bob, Carol, Dave and Erin are persons, Dave possibly Bob, Orga a commerci
 4. ■ Set lending limit: Alice may set the lending limit of Carol in Orga at Limit, provided Alice is a director of Orga, Orga holds the votes of at least Votes persons to set the lending limit of Carol at Limit, Double is Votes times 2, Orga has fewer than Double persons in the role Director and Orga has Carol in the role Lender. Vote on lending limit: Erin may vote to set the lending limit of Carol in Orga at Limit, provided Erin is a director of Orga and Orga has Carol in the role Lender.
 Logic pragmas.
 Vocabulary: z has the lending limit of x at the number n = lending_limit(z,x,n); z holds v's vote to set the lending limit of x at n = vote_limit(z,v,x,n); z holds v's vote to lend y n z-coins due e = vote_lend(z,v,y,n,e).
-y is a customer of z: y is a participant of z and y holds no role in z.
+y is a customer of z: y is a participant of z and y is not an officer of z.
 x is a loan officer of z: x holds the role Lender in z and z has x in the role Lender.
 Roles: the directors of z = directors(z), listed by z has y in the role Director and y holds the role Director in z; those who decide the loan for z = loan_deciders(z).
 x is a director of z: x holds the role Director in z.
