@@ -1234,19 +1234,22 @@ void appsScreens(Screens screens) {
     expect(alice.atoms, isNot(contains('leader($friends)')));
     expect(alice.atoms, isNot(contains('listed(bob, $friends)')));
 
-    // The leader's own message (GSN:4, "Bob and Carol possibly Alice"): Alice creates the group again and posts Welcome to it by Post own (GSN:4, "Post own"), beside the group in her Groups; her agent delivers it to her.
-    await run.type(alice, run.control(alice, 'field:create::2'), 'friends');
+    // The leader's own message (GSN:4, "Bob and Carol possibly Alice"): Alice creates a group of a new name, club, since she has named friends already (Groups:2, Create requires that she has not named a group of that name, and Close keeps the name), and posts Welcome to it by Post own (GSN:4, "Post own"), beside the group in her Groups; her agent delivers it to her.
+    expect(alice.atoms, contains('group_named($friends)'));
+    const club = 'club';
+    const clubGroup = 'member($club, alice)';
+    await run.type(alice, run.control(alice, 'field:create::2'), club);
     await run.tap(alice, run.control(alice, 'send:create:'));
-    expect(alice.atoms, contains('leader($friends)'));
+    expect(alice.atoms, contains('leader($club)'));
     await run.list(alice, 'member');
-    await run.tap(alice, run.control(alice, 'act:post_own:$group'));
+    await run.tap(alice, run.control(alice, 'act:post_own:$clubGroup'));
     await run.type(
-        alice, run.control(alice, 'field:post_own:$group:2'), 'Welcome');
-    await run.tap(alice, run.control(alice, 'send:post_own:$group'));
+        alice, run.control(alice, 'field:post_own:$clubGroup:2'), 'Welcome');
+    await run.tap(alice, run.control(alice, 'send:post_own:$clubGroup'));
     const welcome = "speech(utterance('Welcome'), alice)";
-    expect(alice.atoms, contains('posted($welcome, alice, $friends)'));
+    expect(alice.atoms, contains('posted($welcome, alice, $club)'));
     expect(alice.atoms,
-        contains('group_message(alice, $welcome, $friends, alice)'));
+        contains('group_message(alice, $welcome, $club, alice)'));
 
     run.finish();
   }, timeout: Timeout.none);
