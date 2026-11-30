@@ -4,7 +4,7 @@
 /// app_screens/1; [SuperAppHost.apps]).  The person moves between them by the row on top, which
 /// says where she is; opening a mini-app whose screen is still empty begins it, with her alone
 /// (activate).  Installing a mini-app, inviting a friend to one and answering a friend's
-/// invitation are home's own request and cards (home.vglp: install_carried, invite_card/4,
+/// invitation are home's own requests and cards (home.vglp: trust and install, invite_card/4,
 /// respond_invite/4), drawn with the rest of home.
 library;
 
@@ -13,8 +13,8 @@ import 'package:flutter/material.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
 
-/// The mini-apps the app carries, by the name home installs them under (home.vglp, Carried),
-/// and the name the person reads.
+/// The mini-apps the app carries, by the name the person installs them under (home.vglp,
+/// install), and the name the person reads.
 const Map<String, String> carriedTitles = {'friendship': 'Friendship', 'groups': 'Groups', 'coins': 'Coins'};
 
 /// How a mini-app's screen is drawn: its surface, which a host may wrap, as with a description of

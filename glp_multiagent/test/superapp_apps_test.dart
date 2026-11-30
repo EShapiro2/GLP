@@ -22,6 +22,7 @@ import 'package:glp_multiagent/ui_runtime/runtime.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
+import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
 import 'helpers/air.dart';
 import 'programs_dir.dart';
@@ -261,10 +262,16 @@ void main() {
 
   test('each installs Friendship and Alice invites Bob: his home asks him on a card of its own, he says '
       'yes, and each phone shows the mini-app\'s screen, under its name, its view its person\'s own', () async {
-    // Each installs it by home's request, picking it among the apps the phone carries: no key typed
-    // and no file named (home.vglp, install_carried).
+    // Each installs it by home's requests, as the SG plays do: trust the compiler's key its
+    // certificate carries, then install the artefact under the name friendship (GSG Programs:4;
+    // home.vglp, trust and install).
+    final compiler = Artefact.certifiedFromBytes(
+            File('$programs/social/graph/core/gsg.glpw').readAsBytesSync())!
+        .compilerKey!
+        .hex;
     for (final p in [alice, bob]) {
-      p.request(const GStruct('install_carried', [GAtom('friendship')]));
+      p.request(GStruct('trust', [GAtom(compiler)]));
+      p.request(const GStruct('install', [GAtom('friendship'), GString('gsg.glpw')]));
     }
     await alice.until(() => alice.host.apps.containsKey('friendship'));
     await bob.until(() => bob.host.apps.containsKey('friendship'));

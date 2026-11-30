@@ -69,7 +69,7 @@ DirName    ::= name(String) ; none.
 %% currency does with its screen; home reads the same stream, each message
 %% whole, for a friend's request to connect and an introduction.  The draws leave by send_to_user/1, and the network
 %% stream by send_to_net/1.
-imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Ask(Question))).
+imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
@@ -79,11 +79,9 @@ superapp(Id, Known, Services, Grants, NetIn) :-
 
 %% shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn):
 %% the super-app, the person's end of each mini-app she installs shown to
-%% her.  home installs a mini-app with a fresh person channel whose person's
-%% end it holds "until there is a screen to show it on" (home.vglp,
-%% install_act/7); here, between home and the agent, each install is given a
-%% person channel of its own instead (shown_installs/3): the person is told
-%% of the mini-app, opened(App), its draws go to her under its name,
+%% her.  home installs a mini-app with a fresh person channel and hands the
+%% person's end to the screen, opened(App, End) (home.vglp, install_act/8):
+%% the person is told of the mini-app, opened(App), its draws go to her under its name,
 %% app(App, Draw), and her grants that carry that name, app(App, Input), go
 %% to it (app_screens/1).  The screen draws each installed mini-app's
 %% constructs apart from home's, under its name, and the person's opening of
@@ -99,11 +97,11 @@ shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn) :-
     place # os_phone(Id?, Known?, Servers?, Dir?, Cmds1?, NetIn?, Outs, NetOut),
     send_to_net(NetOut?),
     split_out(Outs?, Shown, Seen),
-    home # home(Id?, Seen?, Cmds, Asks),
+    home # home(Id?, Seen?, Cmds, Opened, Asks),
     app_acts(Id?, AppActs?, Acts),
-    merge(Cmds?, Acts?, Cmds0),
-    shown_installs(Cmds0?, Cmds1, Opened),
-    merge(Opened?, AppGrants?, Events),
+    merge(Cmds?, Acts?, Cmds1),
+    opened_events(Opened?, Opened1),
+    merge(Opened1?, AppGrants?, Events),
     app_screens(Events?),
     home # dispatch(Asks?, ch(Grants?, Draws), MCh),
     show_notices(MCh?, Shown?),
@@ -118,20 +116,21 @@ AppEvent ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque)))
 %% each of its draws under its name.
 AppDraw  ::= opened(Constant) ; app(Constant, Draw(Opaque)).
 
-%% shown_installs(Cmds, Cmds1, Opened): home's acts on to the agent, each
-%% install with a person channel of its own, the person's end of which is
-%% opened to the screen; home's end of the one it made is left, its draws
-%% never written.
-procedure shown_installs(UserInStream?, UserInStream, Stream(AppEvent)).
-shown_installs([msg(person, Id, install(App, M, CSig, _)) | Cs],
-               [msg(person, Id?, install(App?, M?, CSig?, Ui?)) | Cs1?],
-               [opened(App1?, Person?) | Os?]) :-
-    ground(App?) |
-    new_channel(Ui, Person),
-    App1 = App?,
-    shown_installs(Cs?, Cs1, Os).
-shown_installs([C | Cs], [C? | Cs1?], Os?) :- otherwise | shown_installs(Cs?, Cs1, Os).
-shown_installs([], [], []).
+%% A mini-app home installed, opened(App, End) (home.vglp, Opened).
+Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
+
+%% opened_events(Os, Es): each mini-app home installed, an event of the screen.
+procedure opened_events(Stream(Opened)?, Stream(AppEvent)).
+opened_events([opened(App, P) | Os], [opened(App1?, P?) | Es?]) :-
+    ground(App?) | App1 = App?, opened_events(Os?, Es).
+opened_events([], []).
+
+%% hold_opened(Os): where no screen shows the mini-apps home installs (the
+%% scripted homes of the plays), the person's end of each is held for good,
+%% as hold_person/1 holds a person channel.
+procedure hold_opened(Stream(Opened)?).
+hold_opened([opened(_, P) | Os]) :- hold_person(P?), hold_opened(Os?).
+hold_opened([]).
 
 %% app_screens(Events): each mini-app opened, its draws sent to the person
 %% under its name, and the grants after it under that name taken off the
@@ -237,7 +236,8 @@ exported procedure scripted_home(Key?, AgentToUserStream?, Stream(Output), UserI
 scripted_home(Id, Out, Notices?, ScriptCmds, In?) :-
     ground(Id?) |
     split_out(Out?, Notices, Seen),
-    home # home(Id?, Seen?, Home, Asks),
+    home # home(Id?, Seen?, Home, Opened, Asks),
+    hold_opened(Opened?),
     home # dispatch(Asks?, ch(Grants?, Draws), MCh),
     hold_output(MCh?),
     yes_person(Draws?, Grants),
@@ -273,7 +273,8 @@ exported procedure picking_home(Key?, PickMode?, AgentToUserStream?, Stream(Outp
 picking_home(Id, Pick, Out, Notices?, ScriptCmds, In?) :-
     ground(Id?) |
     split_out(Out?, Notices, Seen),
-    home # home(Id?, Seen?, Home, Asks),
+    home # home(Id?, Seen?, Home, Opened, Asks),
+    hold_opened(Opened?),
     home # dispatch(Asks?, ch(Grants?, Draws), MCh),
     hold_output(MCh?),
     picking_person(Pick?, Draws?, Grants),
@@ -293,7 +294,7 @@ picking_person(introduce, [draw(N, _, introduction_w(introduction(_, _, input(Q)
     ground(N?), ground(Q?) | picking_person(none, Ds?, Gs).
 picking_person(P, [_ | Ds], Gs?) :- otherwise | picking_person(P?, Ds?, Gs).
 
-%% play_home(Id?, Answer?, Notices?, Cmds, Log): home/4 on the agent's notices,
+%% play_home(Id?, Answer?, Notices?, Cmds, Log): home/5 on the agent's notices,
 %% with its dispatcher, and a person who answers each card, a friend's request
 %% to connect or an introduction, with Answer once it is drawn, or, where
 %% Answer is befriend, picks befriend on each card of a person nearby, or,
@@ -305,7 +306,8 @@ picking_person(P, [_ | Ds], Gs?) :- otherwise | picking_person(P?, Ds?, Gs).
 exported procedure play_home(Key?, Drawn?, AgentToUserStream?, Stream(UserInMsg), Stream(Answered)).
 play_home(Id, Ans, Notices, Cmds?, Log?) :-
     ground(Id?) |
-    home # home(Id?, Notices?, Cmds, Asks),
+    home # home(Id?, Notices?, Cmds, Opened, Asks),
+    hold_opened(Opened?),
     home # dispatch(Asks?, ch(Grants?, Draws), _),
     answering(Ans?, Draws?, Grants, Log).
 
