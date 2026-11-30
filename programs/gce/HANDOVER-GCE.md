@@ -20,3 +20,9 @@ e08383fdd: Chess #160 (Move / Drawing move by autodraw, Claim draw by the player
 - #151 Warnings act/amend: answered See:, waits on Code/vGLP compiler (vGLP 33f81f6); give Audit #5 the main commit.
 - #157 Chess (0ec40a3): Findings 2-4 corrected, 1 and 5 See:.  Calculus asked to publish; Chess.glp not printed again yet.  Finding 1 is functions.glp above.
 - Udi's retrospective yes on items 6-9 of the marked list.
+
+## Done by GCE T4 (2026-11-29)
+
+Calculus T28's task (GCE_inbox.md 2026-11-29 22:08 UTC): Nonprofit and Foundation adopted from its GLP 9b446d08f (branch claude/project-thread-x5e5eq) by calculus/tools/adopt.py, on GLP claude/project-thread-uietyz 8f1b329cc.  Nonprofit:1 is the text Udi approved at 21:13 UTC (GLP PR #198, Nimrod's): Pay, Pay issuer, Pay accepted coins of Notes:3, Coins:1 and Denominated Currencies:4.  Foundation's text is unchanged; its Foundation.glp and cascade/ are printed again.  adopt.py --check passes for both.  Sent to Code to merge after 9b446d08f; no Dart in the container, so Section CAS is Code's to run.
+
+Next: Code's main commit, then tell Calculus T28.

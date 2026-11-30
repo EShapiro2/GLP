@@ -42,4 +42,4 @@ Denominated Coins:2. ○ Denomination. A Dollar-denominated Alice-coin is due no
 Denominated Coins:3. ○ Pricing. Alice will accept Dollar-denominated Alice-coins in payment for her offerings at one Dollar each.
 Denominated Currencies:1. ■ Issue denominated bond: Alice may issue Alice-bonds denominated by a fiat currency, of a maturity later than the current date.
 Denominated Currencies:3. ■ Accept: Alice may accept Dollar-denominated Carol-coins in payment up to a limit of her choosing, if she holds a Dollar-denominated Carol-coin or Carol-bond; each such coin paid to Alice counts against the limit, and Alice may accept again.
-Denominated Currencies:4. ■ Pay accepted coins: Alice may pay Bob, whom she knows, coins she holds that Bob accepts.
+Denominated Currencies:4, Nonprofit:1. ■ Pay accepted coins: Alice may pay Bob, whom she knows, coins she holds that Bob accepts, only if Bob is not an officer of Alice.
