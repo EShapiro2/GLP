@@ -18,7 +18,7 @@
 %% keys from its person (IGLP, Implementation Notes, "Boot"), and a play or a
 %% boot is given them by the goal that starts it.
 
-%% The types of the super-app's own person interface (home.vglp), as its compilation home.glp forms them (vGLP, Definition "Canonical Compilation"): Question, the union of home's questions, of which the asks on its ask stream are made, and Drawn, the type its person channel carries.  They are written into this module, with the types they name, by the linker, from the imported declarations below that name them (vGLP, Section 6.3), so no copy of them is written here; Ask(Q) is the root's, as home.glp's own, and the person channel's types the root's.
+%% The types of the super-app's own person interface (home.vglp), as its compilation home.glp forms them (vGLP, Definition "Canonical Compilation"): Question, the union of home's questions, of which the asks on its ask stream are made, Drawn, the type its person channel carries, and Opened, a mini-app home installed with the person's end of its person channel.  They are written into this module, with the types they name, by the linker, from the imported declarations below that name them (vGLP, Section 6.3), so no copy of them is written here; Ask(Q) is the root's, as home.glp's own, and the person channel's types the root's.
 
 %% A rendezvous server the person's first act names, by its key and its
 %% address (GSA paper, Appendix "The Operating System", "Boot"), and the
@@ -115,9 +115,6 @@ AppEvent ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque)))
 %% What the person is shown of her mini-apps: one installed, opened(App), and
 %% each of its draws under its name.
 AppDraw  ::= opened(Constant) ; app(Constant, Draw(Opaque)).
-
-%% A mini-app home installed, opened(App, End) (home.vglp, Opened).
-Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
 
 %% opened_events(Os, Es): each mini-app home installed, an event of the screen.
 procedure opened_events(Stream(Opened)?, Stream(AppEvent)).

@@ -267,6 +267,7 @@ void main() {
     // home.vglp, trust and install).
     final compiler = Artefact.certifiedFromBytes(
             File('$programs/social/graph/core/gsg.glpw').readAsBytesSync())!
+        .certificate
         .compilerKey!
         .hex;
     for (final p in [alice, bob]) {
