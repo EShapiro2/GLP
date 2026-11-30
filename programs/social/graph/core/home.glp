@@ -14,7 +14,8 @@ Invite ::= invite.
 Invitation ::= invitation(Friend, MiniApp, Invite?).
 FriendRequest ::= from(Friend, Decision?).
 MiniApp ::= Constant.
-InviteRequest ::= invited(Friend, MiniApp, Decision?).
+InviteParties ::= invited(Friend, MiniApp).
+InviteRequest ::= approval(InviteParties, List(Word), Decision?).
 Introducer ::= Key.
 Other ::= Key.
 Word ::= text(String) ; person(Key).
@@ -43,7 +44,7 @@ procedure respond_invite(Key?, Key?, Constant?, Stream(UserInMsg), Stream(Ask(Qu
 respond_invite(S1, S2, S3, S4?, [ask('InviteRequest', inviteRequest_w(X?)) | D?]) :- respond_invite1(S1?, S2?, S3?, S4, X, D).
 
 procedure respond_invite1(Key?, Key?, Constant?, Stream(UserInMsg), InviteRequest, Stream(Ask(Question))).
-respond_invite1(Id, From, App, Cmds?, invited(From?, App?, Answer), []) :- ground(Id?), ground(From?), ground(App?) | decide_invite(Answer?, Id?, From?, App?, Cmds).
+respond_invite1(Id, From, App, Cmds?, approval(invited(From?, App?), [person(From?), text(' invites you to join her in a program.')], Answer), []) :- ground(Id?), ground(From?), ground(App?) | decide_invite(Answer?, Id?, From?, App?, Cmds).
 
 procedure decide_invite(Decision?, Key?, Key?, Constant?, Stream(UserInMsg)).
 decide_invite(yes, Id, From, App, [msg(person, Id?, accept_invite(App?, From?))]).
@@ -274,7 +275,7 @@ constructs([]).
 
 procedure construct(Integer?, Question?, Inputs(Drawn)?, Stream(Draw(Drawn))).
 construct(Id, friendRequest_w(X), Gs, Ds?) :- present_friendRequest([], X?, Gs1?, _, Vs, Done), run_friendRequest_w(Id?, form(from, [field('Friend', shown), field('Decision', buttons([yes, no]))]), Vs?, Done?, Gs?, Gs1, Ds).
-construct(Id, inviteRequest_w(X), Gs, Ds?) :- present_inviteRequest([], X?, Gs1?, _, Vs, Done), run_inviteRequest_w(Id?, form(invited, [field('Friend', shown), field('MiniApp', shown), field('Decision', buttons([yes, no]))]), Vs?, Done?, Gs?, Gs1, Ds).
+construct(Id, inviteRequest_w(X), Gs, Ds?) :- present_inviteRequest([], X?, Gs1?, _, Vs, Done), run_inviteRequest_w(Id?, named(approval_sentence, form(approval, [field('InviteParties', form(invited, [field('Friend', shown), field('MiniApp', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, invitation_w(X), Gs, Ds?) :- present_invitation([], X?, Gs1?, _, Vs, Done), run_invitation_w(Id?, form(invitation, [field('Friend', shown), field('MiniApp', shown), field('Invite', button(invite))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, introRequest_w(X), Gs, Ds?) :- present_introRequest([], X?, Gs1?, _, Vs, Done), run_introRequest_w(Id?, named(approval_sentence, form(approval, [field('IntroParties', form(intro, [field('Introducer', shown), field('Other', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, nearbyPerson_w(X), Gs, Ds?) :- present_nearbyPerson([], X?, Gs1?, _, Vs, Done), run_nearbyPerson_w(Id?, form(nearby, [field('Friend', shown), field('Befriend', button(befriend))]), Vs?, Done?, Gs?, Gs1, Ds).
@@ -338,9 +339,9 @@ procedure run_friendRequest_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
 run_friendRequest_w_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?]) :- run_friendRequest_w_grants(Gs?, Gs1).
 run_friendRequest_w_grants([refresh | Gs], Gs1?) :- run_friendRequest_w_grants(Gs?, Gs1).
 
-View_inviteRequest ::= invited(Friend, MiniApp, Questioned(Decision)).
+View_inviteRequest ::= approval(InviteParties, List(Word), Questioned(Decision)).
 procedure present_inviteRequest(Path?, InviteRequest?, Inputs(Drawn)?, Inputs(Drawn), Stream(View_inviteRequest), Done).
-present_inviteRequest(P, invited(H1, H2, H3?), Gs, Gs1?, [invited(H1?, H2?, input(M3?))], D3?) :- ground(P?), ground(H1?), ground(H2?) | path(P?, 3, M3), path(P?, 3, Q3), answer_decision(Q3?, H3, Gs?, Gs1, D3).
+present_inviteRequest(P, approval(H1, H2, H3?), Gs, Gs1?, [approval(H1?, H2?, input(M3?))], D3?) :- ground(P?), ground(H1?), ground(H2?) | path(P?, 3, M3), path(P?, 3, Q3), answer_decision(Q3?, H3, Gs?, Gs1, D3).
 
 procedure run_inviteRequest_w(Integer?, Widget(Drawn)?, Stream(View_inviteRequest)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_inviteRequest_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, inviteRequest_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_inviteRequest_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
