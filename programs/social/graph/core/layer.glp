@@ -4,10 +4,12 @@
 %%
 %% The seam predicates and the layer functions behind them are GLP-Networking-API's Section "The Seam: Layer Functions behind the System Predicates", and their declarations the root's (programs/self.glp, "Networking seam").  The acts:
 %%
-%% forget(K): remove(peer(K)), which takes K, and any address recorded for it, off the layer's known peers, removeKnownPeer(pk); the person is told forgotten(K).
+%% forget(K): remove(peer(K)), which takes K, and any address recorded for it, off the layer's known peers, removeKnownPeer(pk); the person is told forgotten(K).  The removal ends the standing declaration peer(K), and nothing else makes it again: the place still holds K among the persons the person knows, so neither an encounter, a befriending nor an introduction declares K again (place.glp, know_step/4), and at a restart the runtime makes again only the declarations that stand (IGLP, Implementation Notes, "Persistence").  So K stays forgotten, across restarts, until remember(K).
+%% remember(K): declare(peer(K)), which gives the layer K as a known peer again, putKnownPeer(pk), and makes the declaration stand again; the person is told remembered(K).
 %% peer_address(K): peer_address(K, A), the address at which the layer observes K, observedPeerAddress(pk); the person is told peer_address(K, A), A address(S) or none.
 %% my_address: declare(public_address(S)) and declare(network(N)), whose streams begin with the layer's present value, getPublicAddress() and networkIdentity(); the person is told the first of each, my_address(A, W), A address(S) or none and W attached(F) or none, and both declarations are then removed, closing their streams.
 %% remove_rendezvous(K): remove(rendezvous(K)), removeRendezvousServer(pk); the person is told rendezvous_removed(K).
+%% declare_place(Name, Radius) and remove_place(Name) with the empty name are refused, and the person is told the reason, rejected(declare_place) or rejected(remove_place), as the links process refuses an act it cannot do (links.glp, rejected(Reason)).
 %% declare_place(Name, Radius): declare(place(Name, Radius, E)), declarePlace(place, centre, radius), the place of Radius metres about the device's location; the person is told place_declared(Name, Radius), then each event the layer reports on E, onPlaceEvent(place, event), as place_event(Name, Event), Event entered, exited, unobservable or observable, and place_closed(Name) when E closes, at the place's removal or a further declaration of it.
 %% remove_place(Name): remove(place(Name)), removePlace(place); the person is told place_removed(Name).
 %% reachability(K): peer_reachable(K, R) and peer_underlays(K, Us), isPeerReachable(pk) and peerUnderlays(pk); the person is told reachability(K, R, Us), R reachable or unreachable and Us a list of pan, lan and wan.
@@ -22,6 +24,12 @@ exported procedure layer(Stream(LayerAct)?, AgentToUserStream).
 layer([forget(K) | As], [msg(agent, person, forgotten(K?)) | Out?]) :-
     ground(K?) |
     remove(peer(K?)),
+    layer(As?, Out).
+
+%% remember(K): K given to the layer as a known peer again.
+layer([remember(K) | As], [msg(agent, person, remembered(K?)) | Out?]) :-
+    ground(K?) |
+    declare(peer(K?)),
     layer(As?, Out).
 
 %% peer_address(K): the address at which the layer observes K, or none.
@@ -46,9 +54,15 @@ layer([remove_rendezvous(K) | As], [msg(agent, person, rendezvous_removed(K?)) |
     remove(rendezvous(K?)),
     layer(As?, Out).
 
+%% declare_place and remove_place with the empty name: refused, and told the reason.
+layer([declare_place("", _) | As], [msg(agent, person, rejected(declare_place)) | Out?]) :-
+    layer(As?, Out).
+layer([remove_place("") | As], [msg(agent, person, rejected(remove_place)) | Out?]) :-
+    layer(As?, Out).
+
 %% declare_place(Name, Radius): the place declared, and each of its events told as it comes.
 layer([declare_place(P, R) | As], [msg(agent, person, place_declared(P?, R?)) | Out?]) :-
-    ground(P?), number(R?) |
+    otherwise, ground(P?), number(R?) |
     declare(place(P?, R?, E)),
     place_events(P?, E?, Out1),
     merge(Out1?, Out2?, Out),
@@ -56,7 +70,7 @@ layer([declare_place(P, R) | As], [msg(agent, person, place_declared(P?, R?)) | 
 
 %% remove_place(Name): the place removed, its stream closed.
 layer([remove_place(P) | As], [msg(agent, person, place_removed(P?)) | Out?]) :-
-    ground(P?) |
+    otherwise, ground(P?) |
     remove(place(P?)),
     layer(As?, Out).
 

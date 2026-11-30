@@ -7,6 +7,8 @@
 /// it finds, as a notice on the screen:
 ///
 /// - Forget, `remove(peer(K))`, removeKnownPeer: `forgotten(K)`.
+/// - Remember, `declare(peer(K))`, putKnownPeer: `remembered(K)`, undoing
+///   Forget, which nothing else undoes.
 /// - Peer address, `peer_address(K, A)`, observedPeerAddress:
 ///   `peer_address(K, address(S))` or `peer_address(K, none)`.
 /// - My address, `declare(public_address(S))` and `declare(network(N))`,
@@ -17,6 +19,8 @@
 ///   `place_declared(P, R)`, then `place_event(P, Event)` for each event,
 ///   and `place_closed(P)` when the stream closes.
 /// - Remove place, `remove(place(P))`, removePlace: `place_removed(P)`.
+/// - Declare place and Remove place with the empty name: refused,
+///   `rejected(declare_place)` and `rejected(remove_place)`.
 /// - Reachability, `peer_reachable(K, R)` and `peer_underlays(K, Us)`,
 ///   isPeerReachable and peerUnderlays: `reachability(K, R, Us)`.
 /// - Scan, `discovered_peers(pan, Ps)` and `discovered_peers(lan, Ls)`,
@@ -138,7 +142,7 @@ void main() {
 
   tearDownAll(() => alice.host.dispose());
 
-  test('home offers the acts on the networking layer: Forget, Peer address, '
+  test('home offers the acts on the networking layer: Forget, Remember, Peer address, '
       'My address, Remove rendezvous, Declare place, Remove place, '
       'Reachability and Scan',
       () {
@@ -146,6 +150,7 @@ void main() {
         formatTerm(alice.form()!.widget),
         endsWith("button(unlist), "
             "form(forget, [field('PeerKey', peer)]), "
+            "form(remember, [field('PeerKey', peer)]), "
             "form(peer_address, [field('PeerKey', peer)]), "
             'button(my_address), '
             "form(remove_rendezvous, [field('ServerKey', peer)]), "
@@ -160,6 +165,15 @@ void main() {
     alice.request(GStruct('forget', [GString(peer)]));
     await alice.until(() => alice.notices().contains('forgotten($peer)'));
     expect(alice.net.forgotten, [peer]);
+    expect(alice.errors, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('Remember: the peer is a known peer again, putKnownPeer, and the '
+      'person is told remembered(K)', () async {
+    expect(alice.net.known, isNot(contains(peer)));
+    alice.request(GStruct('remember', [GString(peer)]));
+    await alice.until(() => alice.notices().contains('remembered($peer)'));
+    await alice.until(() => alice.net.known.contains(peer));
     expect(alice.errors, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
@@ -244,6 +258,22 @@ void main() {
         .until(() => alice.notices().contains('scanned(pan, [${near.hex}])'));
     await alice.until(() => alice.notices()
         .contains('scanned(lan, [${far.hex}, ${near.hex}])'));
+    expect(alice.errors, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('Declare place and Remove place refuse the empty name, and the layer '
+      'is not asked', () async {
+    final declared = alice.net.placesDeclared.length;
+    final removed = alice.net.placesRemoved.length;
+    alice.request(GStruct('declare_place', [GString(''), GInt(50)]));
+    await alice
+        .until(() => alice.notices().contains('rejected(declare_place)'));
+    alice.request(GStruct('remove_place', [GString('')]));
+    await alice.until(() => alice.notices().contains('rejected(remove_place)'));
+    expect(alice.notices(), isNot(contains('place_declared(, 50)')));
+    expect(alice.notices(), isNot(contains('place_removed()')));
+    expect(alice.net.placesDeclared, hasLength(declared));
+    expect(alice.net.placesRemoved, hasLength(removed));
     expect(alice.errors, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

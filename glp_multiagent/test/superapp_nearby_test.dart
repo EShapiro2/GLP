@@ -246,6 +246,7 @@ void main() {
               // The acts on the networking layer, for a tester on the phones
               // (layer.glp; superapp_layer_acts_test.dart).
               "form(forget, [field('PeerKey', peer)]), "
+              "form(remember, [field('PeerKey', peer)]), "
               "form(peer_address, [field('PeerKey', peer)]), "
               'button(my_address), '
               "form(remove_rendezvous, [field('ServerKey', peer)]), "

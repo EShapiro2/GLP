@@ -29,6 +29,7 @@ const _requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]),
     "form(list_unlisted, [field('Email', text), field('Name', text)]), "
     "button(unlist), "
     "form(forget, [field('PeerKey', peer)]), "
+    "form(remember, [field('PeerKey', peer)]), "
     "form(peer_address, [field('PeerKey', peer)]), "
     "button(my_address), "
     "form(remove_rendezvous, [field('ServerKey', peer)]), "

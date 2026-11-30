@@ -13,7 +13,7 @@ PeerKey ::= Key.
 ServerKey ::= Key.
 PlaceName ::= String.
 Radius ::= Number.
-Request ::= trust(CompilerKey) ; install(AppName, Artefact) ; invite(AppName, Friend) ; open_place ; close_place ; invite_link ; open_link(Link) ; list(Email, Name) ; list_unlisted(Email, Name) ; unlist ; forget(PeerKey) ; peer_address(PeerKey) ; my_address ; remove_rendezvous(ServerKey) ; declare_place(PlaceName, Radius) ; remove_place(PlaceName) ; reachability(PeerKey) ; scan.
+Request ::= trust(CompilerKey) ; install(AppName, Artefact) ; invite(AppName, Friend) ; open_place ; close_place ; invite_link ; open_link(Link) ; list(Email, Name) ; list_unlisted(Email, Name) ; unlist ; forget(PeerKey) ; remember(PeerKey) ; peer_address(PeerKey) ; my_address ; remove_rendezvous(ServerKey) ; declare_place(PlaceName, Radius) ; remove_place(PlaceName) ; reachability(PeerKey) ; scan.
 Invite ::= invite.
 Invitation ::= invitation(Friend, MiniApp, Invite?).
 FriendRequest ::= from(Friend, Decision?).
@@ -172,6 +172,7 @@ serve([list(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(
 serve([list_unlisted(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(E?), ground(N?) | place_act(list_unlisted(E?, N?), Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 serve([unlist | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?) | place_act(unlist, Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 serve([forget(K) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(K?) | place_act(forget(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
+serve([remember(K) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(K?) | place_act(remember(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 serve([peer_address(K) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(K?) | place_act(peer_address(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 serve([my_address | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?) | place_act(my_address, Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 serve([remove_rendezvous(K) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(K?) | place_act(remove_rendezvous(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
@@ -283,7 +284,7 @@ form_number(_, refused) :- otherwise | true.
 Drawn ::= friendRequest_w(View_friendRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Befriend ; Introduce ; Request ; approval_sentence.
 
 exported procedure dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
-dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(forgotten, [field('Key', shown)]), form(peer_address, [field('Key', shown), field('PeerAddress', menu([form(address, [field('String', shown)]), shown]))]), form(my_address, [field('PeerAddress', menu([form(address, [field('String', shown)]), shown])), field('Network', menu([form(attached, [field('String', shown)]), shown]))]), form(rendezvous_removed, [field('Key', shown)]), form(place_declared, [field('String', shown), field('Number', shown)]), form(place_event, [field('String', shown), field('PlaceEvent', shown)]), form(place_closed, [field('String', shown)]), form(place_removed, [field('String', shown)]), form(reachability, [field('Key', shown), field('Reachability', shown), field('List(PeerUnderlay)', thread)]), form(scanned, [field('ProximityUnderlay', shown), field('List(Key)', thread)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
+dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(forgotten, [field('Key', shown)]), form(remembered, [field('Key', shown)]), form(peer_address, [field('Key', shown), field('PeerAddress', menu([form(address, [field('String', shown)]), shown]))]), form(my_address, [field('PeerAddress', menu([form(address, [field('String', shown)]), shown])), field('Network', menu([form(attached, [field('String', shown)]), shown]))]), form(rendezvous_removed, [field('Key', shown)]), form(place_declared, [field('String', shown), field('Number', shown)]), form(place_event, [field('String', shown), field('PlaceEvent', shown)]), form(place_closed, [field('String', shown)]), form(place_removed, [field('String', shown)]), form(reachability, [field('Key', shown), field('Reachability', shown), field('List(PeerUnderlay)', thread)]), form(scanned, [field('ProximityUnderlay', shown), field('List(Key)', thread)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
 
 procedure constructs(Stream(Spawn(Question, Drawn))?).
 constructs([spawn(Id, Q, Gs, Ds?) | Ss]) :- construct(Id?, Q?, Gs?, Ds), constructs(Ss?).
@@ -296,7 +297,7 @@ construct(Id, invitation_w(X), Gs, Ds?) :- present_invitation([], X?, Gs1?, _, V
 construct(Id, introRequest_w(X), Gs, Ds?) :- present_introRequest([], X?, Gs1?, _, Vs, Done), run_introRequest_w(Id?, named(approval_sentence, form(approval, [field('IntroParties', form(intro, [field('Introducer', shown), field('Other', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, nearbyPerson_w(X), Gs, Ds?) :- present_nearbyPerson([], X?, Gs1?, _, Vs, Done), run_nearbyPerson_w(Id?, form(nearby, [field('Friend', shown), field('Befriend', button(befriend))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, introduction_w(X), Gs, Ds?) :- present_introduction([], X?, Gs1?, _, Vs, Done), run_introduction_w(Id?, form(introduction, [field('Friend', shown), field('Other', shown), field('Introduce', button(introduce))]), Vs?, Done?, Gs?, Gs1, Ds).
-construct(Id, stream_request_r(X?), Gs, Ds?) :- answer_stream_request([], X, Gs1?, _, Done), run_stream_request_r(Id?, input_box(menu([form(trust, [field('CompilerKey', peer)]), form(install, [field('AppName', text), field('Artefact', text)]), form(invite, [field('AppName', text), field('Friend', peer)]), button(open_place), button(close_place), button(invite_link), form(open_link, [field('Link', text)]), form(list, [field('Email', text), field('Name', text)]), form(list_unlisted, [field('Email', text), field('Name', text)]), button(unlist), form(forget, [field('PeerKey', peer)]), form(peer_address, [field('PeerKey', peer)]), button(my_address), form(remove_rendezvous, [field('ServerKey', peer)]), form(declare_place, [field('PlaceName', text), field('Radius', number)]), form(remove_place, [field('PlaceName', text)]), form(reachability, [field('PeerKey', peer)]), button(scan)])), [input([])], Done?, Gs?, Gs1, Ds).
+construct(Id, stream_request_r(X?), Gs, Ds?) :- answer_stream_request([], X, Gs1?, _, Done), run_stream_request_r(Id?, input_box(menu([form(trust, [field('CompilerKey', peer)]), form(install, [field('AppName', text), field('Artefact', text)]), form(invite, [field('AppName', text), field('Friend', peer)]), button(open_place), button(close_place), button(invite_link), form(open_link, [field('Link', text)]), form(list, [field('Email', text), field('Name', text)]), form(list_unlisted, [field('Email', text), field('Name', text)]), button(unlist), form(forget, [field('PeerKey', peer)]), form(remember, [field('PeerKey', peer)]), form(peer_address, [field('PeerKey', peer)]), button(my_address), form(remove_rendezvous, [field('ServerKey', peer)]), form(declare_place, [field('PlaceName', text), field('Radius', number)]), form(remove_place, [field('PlaceName', text)]), form(reachability, [field('PeerKey', peer)]), button(scan)])), [input([])], Done?, Gs?, Gs1, Ds).
 
 procedure output(Widget(Drawn)?, Stream(Output)?, Inputs(Drawn)?, Stream(Draw(Drawn))).
 output(W, Ms, Gs, [draw(0, W?, output([])) | Ds?]) :- ground(W?) | output_more(W?, Ms?, [], Gs?, Ds).
@@ -543,6 +544,10 @@ procedure join_request_forget_1(Formed(PeerKey)?, Formed(Request)).
 join_request_forget_1(formed(X1), formed(forget(X1?))).
 join_request_forget_1(refused, refused).
 
+procedure join_request_remember_1(Formed(PeerKey)?, Formed(Request)).
+join_request_remember_1(formed(X1), formed(remember(X1?))).
+join_request_remember_1(refused, refused).
+
 procedure join_request_peer_address_1(Formed(PeerKey)?, Formed(Request)).
 join_request_peer_address_1(formed(X1), formed(peer_address(X1?))).
 join_request_peer_address_1(refused, refused).
@@ -576,6 +581,7 @@ form_request(list(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?, F2), jo
 form_request(list_unlisted(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?, F2), join_request_list_unlisted_2(F1?, F2?, F).
 form_request(unlist, formed(unlist)).
 form_request(forget(R1), F?) :- form_string(R1?, F1), join_request_forget_1(F1?, F).
+form_request(remember(R1), F?) :- form_string(R1?, F1), join_request_remember_1(F1?, F).
 form_request(peer_address(R1), F?) :- form_string(R1?, F1), join_request_peer_address_1(F1?, F).
 form_request(my_address, formed(my_address)).
 form_request(remove_rendezvous(R1), F?) :- form_string(R1?, F1), join_request_remove_rendezvous_1(F1?, F).

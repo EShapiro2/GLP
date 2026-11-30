@@ -99,6 +99,8 @@ UserContent ::= connect(Key)
               %% declarePlace, onPlaceEvent and removePlace; reachability:
               %% isPeerReachable and peerUnderlays; scan: {pan,lan}.getPeers().
               ; forget(Key)
+              %% remember: declare(peer(K)), putKnownPeer, undoing forget.
+              ; remember(Key)
               ; peer_address(Key)
               ; my_address
               ; remove_rendezvous(Key)
@@ -150,6 +152,7 @@ AgentContent ::= befriend(Key, PendingValue)
                %% which underlays; and the agents nearby the layer finds on
                %% each proximity underlay.
                ; forgotten(Key)
+               ; remembered(Key)
                ; peer_address(Key, PeerAddress)
                ; my_address(PeerAddress, Network)
                ; rendezvous_removed(Key)

@@ -45,12 +45,12 @@ Visibility ::= listed ; unlisted.
 DirName    ::= name(String) ; none.
 
 %% The person's acts on the networking layer, for a tester on the phones,
-%% which the operating system does (core/layer.glp): forget a peer, ask the
+%% which the operating system does (core/layer.glp): forget a peer and remember it again, ask the
 %% address at which the layer observes a peer, ask the agent's own public
 %% address and local network, remove a rendezvous server, declare and remove
 %% a place, ask whether and over which underlays the layer reaches a peer,
 %% and ask the agents nearby the layer finds.
-LayerAct ::= forget(Key) ; peer_address(Key) ; my_address
+LayerAct ::= forget(Key) ; remember(Key) ; peer_address(Key) ; my_address
            ; remove_rendezvous(Key) ; declare_place(String, Number)
            ; remove_place(String) ; reachability(Key) ; scan.
 
@@ -363,6 +363,7 @@ NoticeContent ::= befriend(Key)
                 ; not_a_friend(Key)
                 ; nearby(List(Key))
                 ; forgotten(Key)
+                ; remembered(Key)
                 ; peer_address(Key, PeerAddress)
                 ; my_address(PeerAddress, Network)
                 ; rendezvous_removed(Key)
@@ -421,6 +422,8 @@ notice(msg(A, P, listed(E)), msg(A?, P?, listed(E?)), msg(A?, P?, listed(E?))) :
 %% What the operating system finds on the person's acts on the networking
 %% layer (layer.glp), shown as it is told.
 notice(msg(A, P, forgotten(K)), msg(A?, P?, forgotten(K?)), msg(A?, P?, forgotten(K?))) :-
+    ground(A?), ground(P?), ground(K?) | true.
+notice(msg(A, P, remembered(K)), msg(A?, P?, remembered(K?)), msg(A?, P?, remembered(K?))) :-
     ground(A?), ground(P?), ground(K?) | true.
 notice(msg(A, P, peer_address(K, S)), msg(A?, P?, peer_address(K?, S?)), msg(A?, P?, peer_address(K?, S?))) :-
     ground(A?), ground(P?), ground(K?), ground(S?) | true.
