@@ -124,10 +124,17 @@ FriendRequest ::= from(Friend, Decision?).
 
 %% The card of a friend's invitation to a mini-app the person installed, an
 %% offer that waits for the person (agent.glp, offer_consent/10): the friend
-%% and the mini-app, which the program writes for the person to see, and the
-%% person's answer, yes or no.
+%% and the mini-app, invited(F, A), the words GPD's interface pragma Invite
+%% puts to the person, "Bob: Alice invites you to join her in a program."
+%% (programs/social/graph/Programs.txt, Programs:5), which the program writes
+%% for the person to see, and the person's answer, yes or no (GSA paper,
+%% Appendix A, "Invitation": "only then does the platform ask Bob, who reads
+%% the contract, and Bob answers").  It is drawn by the widget
+%% approval_sentence, as the card of an introduction is.
 MiniApp       ::= Constant.
-InviteRequest ::= invited(Friend, MiniApp, Decision?).
+InviteParties ::= invited(Friend, MiniApp).
+InviteRequest ::= approval(InviteParties, List(Word), Decision?).
+InviteRequest =::= approval_sentence.
 
 %% The card of an introduction: the introducer and the other party, intro(I,
 %% O), the words GKK's pragma Introduction puts to the person, which the
@@ -176,10 +183,10 @@ decide_friend(no, Id, From, P, [msg(person, Id?, decision(no, From?, P?))]).
 %% The person's answer to a friend's invitation.
 %% =============================================================================
 
-%% Show the person the friend and the mini-app, and pass their answer on: yes
-%% consents to the offer, which joins it, and no declines it.
+%% Ask the person in GPD's words, the inviter filled in, and pass their answer
+%% on: yes consents to the offer, which joins it, and no declines it.
 procedure (InviteRequest)*respond_invite(Key?, Key?, Constant?, Stream(UserInMsg)).
-(invited(From?, App?, Answer))*respond_invite(Id, From, App, Cmds?) :-
+(approval(invited(From?, App?), [person(From?), text(" invites you to join her in a program.")], Answer))*respond_invite(Id, From, App, Cmds?) :-
     ground(Id?), ground(From?), ground(App?) |
     decide_invite(Answer?, Id?, From?, App?, Cmds).
 

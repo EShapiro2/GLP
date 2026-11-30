@@ -293,9 +293,10 @@ picking_person(P, [_ | Ds], Gs?) :- otherwise | picking_person(P?, Ds?, Gs).
 
 %% play_home(Id?, Answer?, Notices?, Cmds, Log): home/5 on the agent's notices,
 %% with its dispatcher, and a person who answers each card, a friend's request
-%% to connect or an introduction, with Answer once it is drawn, or, where
-%% Answer is befriend, picks befriend on each card of a person nearby, or,
-%% where Answer is introduce, introduce on each card of two friends, logging
+%% to connect, an introduction or a friend's invitation, with Answer once it
+%% is drawn, or, where Answer is befriend, picks befriend on each card of a
+%% person nearby, or, where Answer is introduce, introduce on each card of two
+%% friends, logging
 %% the card it answered; the commands home writes to the agent come out on Cmds.
 %% The person grants only on a card drawn: the dispatcher takes the asks, the
 %% grants and the draws in turn (programs/vglp/dispatcher.glp, fair/5), and a
@@ -310,13 +311,16 @@ play_home(Id, Ans, Notices, Cmds?, Log?) :-
 
 %% What the person of play_home/5 answered, in the order answered: a friend's
 %% request by the friend, an introduction by its introducer and the other party,
-%% a person nearby, and two friends introduced.
-Answered ::= card(Key) ; card(Key, Key) ; nearby(Key) ; introduction(Key, Key).
+%% a friend's invitation by the friend, the mini-app and the words the card
+%% asks the person in, a person nearby, and two friends introduced.
+Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key).
 procedure answering(Drawn?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Answered)).
 answering(A, [draw(N, _, friendRequest_w(from(F, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
     ground(A?), ground(N?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
 answering(A, [draw(N, _, introRequest_w(approval(intro(I, F), _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(I?, F?) | Log?]) :-
     ground(A?), ground(N?), ground(I?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
+answering(A, [draw(N, _, inviteRequest_w(approval(invited(F, P), Ws, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [invited(F?, P?, Ws?) | Log?]) :-
+    ground(A?), ground(N?), ground(F?), ground(P?), ground(Q?) | answering(A?, Ds?, Gs, Log).
 answering(befriend, [draw(N, _, nearbyPerson_w(nearby(F, input(Q)))) | Ds], [input(N?, Q?, befriend) | Gs?], [nearby(F?) | Log?]) :-
     ground(N?), ground(F?), ground(Q?) | answering(befriend, Ds?, Gs, Log).
 answering(introduce, [draw(N, _, introduction_w(introduction(P, K, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?], [introduction(P?, K?) | Log?]) :-
