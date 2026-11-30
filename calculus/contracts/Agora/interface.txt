@@ -21,15 +21,16 @@ Agora
 20. ■ Want.  A member of a market may post to its wall an item they hold, or something they want, each once; its keeper sees the post on their own wall.
 21. ■ Want own.  A member of a market may post to its wall an item they hold, or something they want, each once; its keeper sees the post on their own wall.
 22. ■ Deliver.  The keeper delivers it to every member but the keeper, the poster included; each member then knows its poster.
-23. ■ Deliver to poster.  The keeper delivers it to every member but the keeper, the poster included; each member then knows its poster.
-24. ■ Withdraw.  A member may withdraw a post of theirs; the keeper removes it from their own wall and from the wall of every member it was delivered to, and the member may not post it to that market again.
-25. ■ Withdraw own.  A member may withdraw a post of theirs; the keeper removes it from their own wall and from the wall of every member it was delivered to, and the member may not post it to that market again.
-26. ○ Swap item for coin.  Alice and Bob may jointly swap the item Item for Sum Dave-coins, provided Alice and Bob know each other.
-27. ○ Swap item for bond.  Alice and Bob may jointly swap the item Item for Sum Dave-bonds due Day, provided Alice and Bob know each other.
-28. ○ Swap items.  Notes:2 and Notes:4 apply to items as to notes.
-29. ○ Deposit item.  Notes:2 and Notes:4 apply to items as to notes.
-30. ○ Release item.  Notes:2 and Notes:4 apply to items as to notes.
-31. ○ Return item.  Notes:2 and Notes:4 apply to items as to notes.
+23. ■ Deliver to an acquaintance.  The keeper delivers it to every member but the keeper, the poster included; each member then knows its poster.
+24. ■ Deliver to poster.  The keeper delivers it to every member but the keeper, the poster included; each member then knows its poster.
+25. ■ Withdraw.  A member may withdraw a post of theirs; the keeper removes it from their own wall and from the wall of every member it was delivered to, and the member may not post it to that market again.
+26. ■ Withdraw own.  A member may withdraw a post of theirs; the keeper removes it from their own wall and from the wall of every member it was delivered to, and the member may not post it to that market again.
+27. ○ Swap item for coin.  Alice and Bob may jointly swap the item Item for Sum Dave-coins, provided Alice and Bob know each other.
+28. ○ Swap item for bond.  Alice and Bob may jointly swap the item Item for Sum Dave-bonds due Day, provided Alice and Bob know each other.
+29. ○ Swap items.  Notes:2 and Notes:4 apply to items as to notes.
+30. ○ Deposit item.  Notes:2 and Notes:4 apply to items as to notes.
+31. ○ Release item.  Notes:2 and Notes:4 apply to items as to notes.
+32. ○ Return item.  Notes:2 and Notes:4 apply to items as to notes.
 Pragmas
 Establish: Alice [Establish]
 Acquaint: Alice [Acquaint] <bob>

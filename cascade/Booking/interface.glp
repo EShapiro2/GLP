@@ -1008,6 +1008,7 @@ interface([
   compiled(linked_any, 6),
   compiled(linked_any1, 7),
   compiled(class_mates, 6),
+  compiled(own_class, 3),
   compiled(grow, 6),
   compiled(split_linked, 7),
   compiled(split_one, 6),
