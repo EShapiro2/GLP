@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coins market — the simulation, replayed</title>
+<style>
+:root{--bg:#fafaf7;--surface:#ffffff;--ink:#191919;--ink2:#666666;--rule:#e5e7eb;--faint:#f3f4f6;--sel:#eef2ff;
+--c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac;--c5:#008a17;--c6:#6a4ce2;--c7:#ec4647;--knows:#d1d5db;--critical:#dc3c3d}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--bg:#111111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--rule:#333333;--faint:#222222;--sel:#232a44;
+--c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b;--c5:#0aac23;--c6:#9887ef;--c7:#eb6263;--knows:#3a3a3a}}
+:root[data-theme=dark]{--bg:#111111;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--rule:#333333;--faint:#222222;--sel:#232a44;
+--c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b;--c5:#0aac23;--c6:#9887ef;--c7:#eb6263;--knows:#3a3a3a}
+:root[data-theme=light]{--bg:#fafaf7;--surface:#ffffff;--ink:#191919;--ink2:#666666;--rule:#e5e7eb;--faint:#f3f4f6;--sel:#eef2ff;
+--c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac;--c5:#008a17;--c6:#6a4ce2;--c7:#ec4647;--knows:#d1d5db}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 4px}h3{font-size:14px;margin:14px 0 4px}
+.sub{color:var(--ink2);font-size:13px;margin:0 0 10px;max-width:940px}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px;max-width:1150px}
+.step{flex:1 1 210px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px}.step b{display:block;margin-bottom:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+select,button{font:inherit;padding:4px 8px;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:6px}button{cursor:pointer}
+input[type=range]{flex:1;min-width:220px;max-width:640px}#time{font-variant-numeric:tabular-nums;min-width:200px}
+.wrap{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+svg#map{width:min(92vw,680px);height:auto;background:var(--surface);border:1px solid var(--rule);border-radius:8px;display:block}
+.side{flex:1 1 360px;max-width:560px;min-width:0;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.kpi{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:6px 8px}.kpi .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.kpi .l{color:var(--ink2);font-size:12px}
+.ev{margin-top:6px;max-height:40vh;overflow:auto;border-top:1px solid var(--rule)}
+.ev div{padding:3px 0;border-bottom:1px solid var(--faint)}.ev .t{color:var(--ink2);font-variant-numeric:tabular-nums;display:inline-block;width:44px}
+.ev .bad{color:var(--ink2)}.ev .bad::after{content:"  refused";color:var(--critical);font-size:12px}.ev .give{font-weight:600}.ev .cur{background:var(--sel)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--ink2);font-size:12px;margin-top:6px;max-width:680px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:4px}.legend .sw{width:20px;height:0;border-radius:0;border-top:2px solid}
+.sum{max-width:940px;font-size:14px;line-height:1.55}.sum p{margin:6px 0}
+table{border-collapse:collapse;font-size:13px;margin-top:6px}th,td{border-bottom:1px solid var(--rule);padding:4px 7px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{color:var(--ink2);font-weight:600}td:first-child,th:first-child{text-align:left}tr.sel td{background:var(--sel);font-weight:600}#all tbody tr{cursor:pointer}
+.chart{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:8px;max-width:1000px}.chart svg{width:100%;height:auto;display:block}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;z-index:10;max-width:300px}
+dl{max-width:940px;font-size:13px}dt{font-weight:600;margin-top:6px}dd{margin:0 0 0 14px;color:var(--ink2)}code{font-size:12px}
+</style></head><body>
+<h1>A market on Coins — the simulation, replayed</h1>
+<p class="sub">People trade with nothing but the <b>Coins</b> contract (<code>programs/currencies/coins/Coins.txt</code>): everyone issues their own coins, prices what they sell in them, and is paid in them. Every act the contract allows is used. Replayed from the sGLP records <code>simulation/Coins/</code>, run on the contract's own platform, <code>cascade/Coins</code>; nobody fails.</p>
+<div class="steps">
+<div class="step"><b>1 · Getting to know people</b>Establish an identity, acquaint the next person round the ring, then meet others (Acquaint) and introduce friends to friends (Introduce).</div>
+<div class="step"><b>2 · Issue</b>Each issues 20 coins of their own, and 10 more whenever they hold fewer than 3 of their own (Issue); every coin has its own number.</div>
+<div class="step"><b>3 · Shop</b>Each sells one good, priced in their own coins (Pricing): <span id="shop"></span>.</div>
+<div class="step"><b>4 · Buy</b>The buyer pays the seller the price in the seller's coins (Pay issuer) and the seller gives the good — or deposits them in escrow with a friend who releases them to the seller (Deposit, Release; now and then Return). Short of the seller's coins: swap for them (Swap) or redeem a third person's coin against one of the seller's (Redeem). Friends also give each other coins (Pay).</div>
+</div>
+<div class="row"><label>Run <select id="run"></select></label><button id="play">▶ Play</button><button id="stop">■ Stop</button><button id="prev" title="previous act (←)">◀ Previous</button><button id="next" title="next act (→)">Next ▶</button>
+<label>Speed <select id="speed"><option value="15">slow</option><option value="45" selected>normal</option><option value="120">fast</option></select></label>
+<input type="range" id="t" min="0" max="1000" value="0" aria-label="time"><span id="time"></span></div>
+<div id="now" class="sub" style="min-height:20px;margin:-2px 0 8px;color:var(--ink)"></div>
+<div class="wrap">
+<div><svg id="map" viewBox="0 0 680 660" role="img" aria-label="The persons, their wallets and their acts"></svg>
+<div class="legend" id="legend"></div>
+<div class="legend"><span><i class="sw" style="border-color:var(--knows)"></i>know each other (dashed: one knows the other)</span><span><i class="sw" style="border-color:var(--ink2)"></i>purchase, arrow to the seller</span><span><i class="sw" style="border-color:var(--ink2);border-top-style:dotted"></i>escrow deposit / release</span><span><i class="sw" style="border-color:var(--c6);border-top-style:dashed"></i>swap</span><span><i class="sw" style="border-color:var(--ink)"></i>redeem</span><span><i class="sw" style="border-color:var(--critical);border-top-style:dashed"></i>refused</span></div>
+<p class="sub" style="margin-top:6px">A dot is a coin held, in its issuer's colour; a square is a coin held in escrow for someone. Hover a person for their wallet in numbers.</p></div>
+<div class="side">
+<div class="kpis" id="kpis"></div>
+<h3>People</h3>
+<div style="overflow:auto"><table id="ppl"></table></div>
+<h3>What just happened</h3>
+<div class="ev" id="ev"></div>
+</div></div>
+
+<h2>Minute by minute</h2>
+<p class="sub">Goods given per minute, paid directly or through escrow (top); acts carried out and refused per minute (bottom). Hover for the numbers; click to jump there.</p>
+<div class="chart" id="c1"></div>
+<div class="chart" id="c2" style="margin-top:10px"></div>
+
+<h2>What this run shows</h2>
+<div class="sum" id="sum"></div>
+
+<h2>The three runs</h2>
+<p class="sub">Each run is 30 simulated minutes, seed 1. Click a row to replay it.</p>
+<div style="overflow:auto"><table id="all"></table></div>
+
+<h2>The contract, act by act</h2>
+<dl>
+<dt>Knowledge:1 Establish</dt><dd>Make an identity. Everyone's first act.</dd>
+<dt>Knowledge:2 Acquaint</dt><dd>Two people come to know each other, both consenting: the ring at the start, new contacts later.</dd>
+<dt>Knowledge:3 Introduce</dt><dd>Alice introduces Carol to Bob, Bob consenting: Bob comes to know Carol (not the other way round). That is how buyers reach sellers they have not met.</dd>
+<dt>Notes:1 Issue</dt><dd>Anyone may issue notes of their own; here coins, each with its own identifier.</dd>
+<dt>Notes:2 Swap</dt><dd>Two who know each other exchange coins, both consenting: a buyer short of the seller's coins swaps own coins for them.</dd>
+<dt>Notes:3 Pay</dt><dd>Pay coins one holds to someone one knows, with their consent: friends hand each other coins of third people.</dd>
+<dt>Notes:4 Escrow</dt><dd>Deposit coins with a third person for someone, on a condition (“the goods are delivered”); the third person releases them to the beneficiary, or returns them to the depositor.</dd>
+<dt>Coins:1 Pay issuer</dt><dd>Paying Bob in Bob-coins needs no consent: the purchase itself.</dd>
+<dt>Coins:2 Redeem</dt><dd>Hand Bob back a Bob-coin and take any coin Bob holds — here, one of the seller's.</dd>
+<dt>Coins:3 Pricing</dt><dd>Each prices in their own coins and accepts them at those prices — the persons' policy. Handing over the good is not an act of the contract; only the simulation records it.</dd>
+</dl>
+<h2>What is and isn't simulated</h2>
+<p class="sub">Simulated: the contract's platform as the cascade compiled it; one random profile (a decision every ~10 s: escrow duty first, then buy half the time, introduce, pay a friend, meet someone, or idle); every approval yes. A refused act is one the platform turned down — most often a guess that failed (redeeming against a coin the issuer did not hold), a contact missing, or an act on an outdated view. Not simulated: the goods themselves, prices that change, people who refuse or cheat, failures.</p>
+<div id="tip"></div>
+<script>
+const RUNS=__RUNS__;
+const $=id=>document.getElementById(id);
+const sel=$('run'),slider=$('t'),svg=$('map'),tip=$('tip');
+RUNS.forEach((r,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${r.names.length} persons`;sel.appendChild(o)});
+let R,IX,T=0,playing=false,last=null,POS=[],stepped=false;
+const col=i=>`var(--c${i%8})`;
+function dot(q,cx,cy,r,sq,dim){const c=col(q),hollow=q>=8;const op=dim?0.5:1;
+ if(sq)return `<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" rx="1" fill="${hollow?'var(--surface)':c}" stroke="${c}" stroke-width="${hollow?1.6:0}" opacity="${op}"/>`;
+ return `<circle cx="${cx}" cy="${cy}" r="${hollow?r-0.8:r}" fill="${hollow?'var(--surface)':c}" stroke="${c}" stroke-width="${hollow?1.6:0}" opacity="${op}"/>`}
+function snapAt(i,t){const s=R.snaps[i];let lo=0,hi=s.length-1,b=-1;while(lo<=hi){const m=(lo+hi)>>1;if(s[m][0]<=t){b=m;lo=m+1}else hi=m-1}return b<0?[0,{},{},[]]:s[b]}
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const nm=p=>`<b>${p}</b>`;
+function goodOf(p){return R.goods_table[p]}
+function describe(e){const k=e.k;
+ if(k==='acquaint')return `${nm(e.a)} and ${nm(e.b)} get to know each other`;
+ if(k==='introduce')return `${nm(e.a)} introduces ${nm(e.c)} to ${nm(e.b)}`;
+ if(k==='issue')return `${nm(e.a)} issues ${e.n} ${e.a}-coins`;
+ if(k==='swap')return `${nm(e.a)} swaps ${e.n} of own coins for ${e.n} ${e.b}-coins with ${nm(e.b)}`;
+ if(k==='pay')return `${nm(e.a)} hands ${nm(e.b)} a ${e.c}-coin (Pay)`;
+ if(k==='pay_issuer')return `${nm(e.a)} pays ${nm(e.b)} ${e.n} ${e.b}-coin${e.n>1?'s':''}`;
+ if(k==='deposit')return `${nm(e.a)} deposits ${e.n} ${e.b}-coin${e.n>1?'s':''} with ${nm(e.e)} in escrow for ${nm(e.b)}`;
+ if(k==='release')return `${nm(e.e)} releases a ${e.b}-coin from escrow to ${nm(e.b)}`;
+ if(k==='return')return `${nm(e.e)} returns an escrowed ${e.b}-coin to ${nm(e.a)}`;
+ if(k==='redeem')return `${nm(e.a)} redeems a ${e.b}-coin against a ${e.c}-coin ${e.b} holds`;
+ return k}
+function layout(){const n=R.names.length,rad=n<=3?180:n<=6?220:240;POS=R.names.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return{x:340+rad*Math.cos(a),y:335+rad*Math.sin(a)}})}
+function draw(){const t=T,n=R.names.length,RR=n>6?44:52;let out='';
+ const S=R.names.map((_,i)=>snapAt(i,t));
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=S[i][3].includes(R.names[j]),b=S[j][3].includes(R.names[i]);if(a||b)out+=`<line x1="${POS[i].x}" y1="${POS[i].y}" x2="${POS[j].x}" y2="${POS[j].y}" stroke="var(--knows)" stroke-width="1.2" ${a&&b?'':'stroke-dasharray="4 4"'}/>`}
+ const win=Math.max(6,+$('speed').value/5);
+ const arrow=(p,q,c,dash,w,op)=>{if(p===q||IX[p]===undefined||IX[q]===undefined)return '';const A=POS[IX[p]],B=POS[IX[q]],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,s=RR+4;
+  return `<line x1="${A.x+ux*s}" y1="${A.y+uy*s}" x2="${B.x-ux*s}" y2="${B.y-uy*s}" stroke="${c}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''} marker-end="url(#ah)" opacity="${op}"/>`};
+ for(const e of R.ev){if(e.t>t)break;if(e.t<=t-win)continue;const op=(1-(t-e.t)/win).toFixed(2),k=e.k;
+  if(!e.ok){const tgt={pay_issuer:e.b,swap:e.b,redeem:e.b,pay:e.b,deposit:e.e,introduce:e.b,acquaint:e.b}[k];if(tgt)out+=arrow(e.a,tgt,'var(--critical)','5 4',1.5,op);continue}
+  if(k==='pay_issuer')out+=arrow(e.a,e.b,col(IX[e.b]),'',2.5,op);
+  else if(k==='deposit')out+=arrow(e.a,e.e,col(IX[e.b]),'2 3',2.5,op);
+  else if(k==='release')out+=arrow(e.e,e.b,col(IX[e.b]),'2 3',2.5,op);
+  else if(k==='return')out+=arrow(e.e,e.a,col(IX[e.b]),'2 3',2.5,op);
+  else if(k==='swap'){out+=arrow(e.a,e.b,'var(--c6)','6 4',2,op);out+=arrow(e.b,e.a,'var(--c6)','6 4',2,op)}
+  else if(k==='pay')out+=arrow(e.a,e.b,col(IX[e.c]),'',1.6,op);
+  else if(k==='redeem'){out+=arrow(e.a,e.b,'var(--ink)','',2.2,op);out+=arrow(e.b,e.a,col(IX[e.c]),'',1.6,op)}
+  else if(k==='introduce'||k==='acquaint')out+=arrow(e.a,e.b,'var(--ink2)','1 3',1.2,op)}
+ // goods just given
+ const gw=Math.max(6,win);
+ for(const g of R.goods){if(g.t>t)break;if(g.t<=t-gw)continue;const P=POS[IX[g.seller]],Q=POS[IX[g.buyer]],f=(t-g.t)/gw,x=P.x+(Q.x-P.x)*f,y=P.y+(Q.y-P.y)*f;
+  out+=`<g opacity="${(1-f).toFixed(2)}"><rect x="${x-26}" y="${y-9}" width="52" height="18" rx="9" fill="var(--surface)" stroke="${col(IX[g.seller])}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="var(--ink)">${g.good}</text></g>`}
+ for(let i=0;i<n;i++){const P=POS[i],p=R.names[i],[,c,esc]=S[i];
+  out+=`<g class="person" data-i="${i}"><circle cx="${P.x}" cy="${P.y}" r="${RR}" fill="var(--surface)" stroke="${col(i)}" stroke-width="${i>=8?2:3}" ${i>=8?'stroke-dasharray="7 3"':''}/>`;
+  const coins=[];R.names.forEach((q,j)=>{for(let k=0;k<(c[q]||0);k++)coins.push([j,false])});R.names.forEach((q,j)=>{for(let k=0;k<(esc[q]||0);k++)coins.push([j,true])});
+  const cols=n>6?7:8,gap=n>6?8.5:9,r=n>6?3.2:3.6,rows=Math.ceil(coins.length/cols),x0=P.x-(cols-1)*gap/2,y0=P.y-Math.min(rows-1,7)*gap/2;
+  coins.forEach(([j,sq],k)=>{const cx=x0+(k%cols)*gap,cy=y0+Math.floor(k/cols)*gap;if(Math.hypot(cx-P.x,cy-P.y)<RR-4)out+=dot(j,cx,cy,r,sq)});
+  const [g,pr]=goodOf(p),up=P.y<335,ly=up?P.y-RR-22:P.y+RR+16;
+  out+=`<text x="${P.x}" y="${ly}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${p}</text><text x="${P.x}" y="${ly+14}" text-anchor="middle" font-size="11" fill="var(--ink2)">${g} for ${pr} · holds ${coins.length}</text>`;
+  out+=`<circle cx="${P.x}" cy="${P.y}" r="${RR+6}" fill="transparent"/></g>`}
+ svg.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`+out;
+ // side
+ $('time').textContent=`minute ${fmt(t)}${stepped?'.'+Math.floor((t*10)%10):''} of ${Math.round(R.end/60)}`;
+ if(stepped){const at=R.ev.filter(e=>Math.abs(Math.round(e.t*10)/10+0.02-t)<0.01),ga=R.goods.filter(g=>Math.abs(Math.round(g.t*10)/10+0.02-t)<0.01);
+  $('now').innerHTML='<b>Now:</b> '+[...at.map(e=>describe(e)+(e.ok?'':' <span style="color:var(--critical)">— refused</span>')),...ga.map(g=>`${nm(g.seller)} gives ${nm(g.buyer)} ${g.good}`)].join(' · ')}
+ else $('now').innerHTML=playing?'':'<span style="color:var(--ink2)">Use Next / Previous (or the arrow keys) to go act by act.</span>';
+ const done=R.ev.filter(e=>e.t<=t),cnt=(k)=>done.filter(e=>e.k===k&&e.ok).length,gd=R.goods.filter(g=>g.t<=t);
+ $('kpis').innerHTML=[[gd.length,'goods given'],[gd.filter(g=>g.how==='escrow').length,'of them via escrow'],[cnt('swap'),'swaps'],[cnt('redeem'),'redemptions'],
+  [cnt('pay'),'coins given (Pay)'],[cnt('introduce'),'introductions'],[cnt('return'),'escrow coins returned'],[done.filter(e=>!e.ok).length,'refused acts']].map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+ const rows=R.names.map((p,i)=>{const c=S[i][1];const out_=R.names.reduce((a,q,j)=>a+(j!==i?(S[j][1][p]||0)+(S[j][2][p]||0):0),0);
+  const others=R.names.reduce((a,q)=>a+(q!==p?(c[q]||0):0),0);
+  return `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:5px;background:${i>=8?'var(--surface)':col(i)};border:${i>=8?`2px solid ${col(i)}`:'0'};margin-right:5px"></span>${p}</td><td>${gd.filter(g=>g.seller===p).length}</td><td>${gd.filter(g=>g.buyer===p).length}</td><td>${c[p]||0}</td><td>${out_}</td><td>${others}</td><td>${S[i][3].length}</td></tr>`}).join('');
+ $('ppl').innerHTML=`<thead><tr><th>Person</th><th>Sold</th><th>Bought</th><th>Own held</th><th>Own out</th><th>Others'</th><th>Knows</th></tr></thead><tbody>${rows}</tbody>`;
+ const feed=[...done.slice(-80).map(e=>({t:e.t,h:describe(e),c:e.ok?'':'bad'})),...gd.slice(-30).map(g=>({t:g.t+0.01,h:`${nm(g.seller)} gives ${nm(g.buyer)} ${g.good}`+(g.how==='escrow'?' (paid through escrow)':''),c:'give'}))].sort((a,b)=>b.t-a.t).slice(0,80);
+ $('ev').innerHTML=feed.map((f,j)=>`<div class="${f.c}${j===0&&stepped?' cur':''}"><span class="t">${fmt(f.t)}</span>${f.h}</div>`).join('');
+ slider.value=Math.round(1000*t/R.end);markT(t)}
+function barChart(el,series,h){const W=1000,H=h,ml=40,mr=10,mt=10,mb=24,n=series[0].v.length,bw=(W-ml-mr)/n;
+ const mx=Math.max(1,...series[0].v.map((_,i)=>series.reduce((a,s)=>a+s.v[i],0))),step=Math.max(1,Math.ceil(mx/4)),top=step*Math.ceil(mx/step),y=v=>mt+(H-mt-mb)*(1-v/top);
+ let g='';for(let v=0;v<=top;v+=step)g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${v}</text>`;
+ for(let i=0;i<n;i++){let b=0;series.forEach(s=>{const v=s.v[i];if(v>0){const y1=y(b+v),y0=y(b);g+=`<rect x="${ml+i*bw+1}" y="${y1+(b>0?1:0)}" width="${Math.max(1,bw-2)}" height="${Math.max(0,y0-y1-(b>0?1:0))}" rx="2" fill="${s.c}"/>`}b+=v});
+  g+=`<rect class="hit" data-i="${i}" x="${ml+i*bw}" y="${mt}" width="${bw}" height="${H-mt-mb}" fill="transparent"/>`}
+ for(let m=0;m<=n;m+=5)g+=`<text x="${ml+m*bw}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink2)">${m} min</text>`;
+ g+=`<line class="now" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ el.innerHTML=`<div class="legend" style="margin:0 0 4px">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.name}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+ el.querySelectorAll('.hit').forEach(hh=>{hh.onmousemove=ev=>{const i=+hh.dataset.i;tip.style.display='block';tip.style.left=(ev.clientX+12)+'px';tip.style.top=(ev.clientY+12)+'px';tip.innerHTML=`minute ${i}–${i+1}<br>`+series.map(s=>`${s.name}: <b>${s.v[i]}</b>`).join('<br>')};hh.onmouseleave=()=>tip.style.display='none';hh.onclick=()=>{T=+hh.dataset.i*60+59;draw()}});
+ el._x=t=>ml+(t/60)*bw}
+function markT(t){['c1','c2'].forEach(id=>{const el=$(id),l=el.querySelector('.now');if(l&&el._x){const x=el._x(t);l.setAttribute('x1',x);l.setAttribute('x2',x)}})}
+function charts(){const n=Math.ceil(R.end/60),per=f=>{const v=new Array(n).fill(0);f(i=>v[Math.min(n-1,Math.floor(i/60))]++);return v};
+ barChart($('c1'),[{name:'goods paid directly (Pay issuer)',v:per(a=>R.goods.forEach(g=>g.how==='paid'&&a(g.t))),c:'var(--c0)'},{name:'goods paid through escrow',v:per(a=>R.goods.forEach(g=>g.how==='escrow'&&a(g.t))),c:'var(--c3)'}],160);
+ barChart($('c2'),[{name:'acts carried out',v:per(a=>R.ev.forEach(e=>e.ok&&a(e.t))),c:'var(--c5)'},{name:'acts refused',v:per(a=>R.ev.forEach(e=>!e.ok&&a(e.t))),c:'var(--c7)'}],150)}
+function summary(){const m=R.m,e=m.effect,rf=m.refused,tot=Object.values(e).reduce((a,b)=>a+b,0),bad=Object.values(rf).reduce((a,b)=>a+b,0);
+ const by=Object.keys(e).sort((a,b)=>e[b]-e[a]).map(k=>`${k.replace('_',' ')} ${e[k]}${rf[k]?` (${rf[k]} refused)`:''}`).join(', ');
+ return `<p>${R.names.length} persons, ${Math.round(R.end/60)} minutes. <b>${m.goods}</b> goods changed hands, ${m.goods_escrow} of them paid through escrow (${m.deals} deposits: ${m.deals_released} released in full, ${m.deals_returned} returned at least in part). ${tot} acts took effect and ${bad} were refused: ${by}.</p>
+ <p>${m.issued} coins were issued; at the end all ${m.held_end} are in someone's wallet or in escrow. Prices are in the seller's own coins, so a seller's coins come home with every sale: sellers rarely run short of their own coins, and buyers spend most of their effort getting hold of the seller's — by swapping their own for them, redeeming a third person's coin, or receiving them as a gift.</p>`}
+function table(){$('all').innerHTML=`<thead><tr><th>Run</th><th>Minutes</th><th>Goods</th><th>Via escrow</th><th>Swaps</th><th>Redeems</th><th>Pays</th><th>Introductions</th><th>Refused</th><th>Coins issued</th></tr></thead><tbody>`+RUNS.map((r,i)=>{const e=r.m.effect;return `<tr data-i="${i}" class="${r===R?'sel':''}"><td>${r.names.length} persons</td><td>${Math.round(r.end/60)}</td><td>${r.m.goods}</td><td>${r.m.goods_escrow}</td><td>${e.swap||0}</td><td>${e.redeem||0}</td><td>${e.pay||0}</td><td>${e.introduce||0}</td><td>${Object.values(r.m.refused).reduce((a,b)=>a+b,0)}</td><td>${r.m.issued}</td></tr>`}).join('')+'</tbody>';
+ $('all').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>{sel.value=tr.dataset.i;load();window.scrollTo({top:0,behavior:'smooth'})})}
+function load(){R=RUNS[+sel.value];IX={};R.names.forEach((p,i)=>IX[p]=i);layout();T=Math.min(R.end,600);
+ $('shop').textContent=R.names.map(p=>`${p} ${R.goods_table[p][0]} for ${R.goods_table[p][1]}`).join(', ');
+ $('legend').innerHTML=R.names.map((p,i)=>`<span><i style="background:${i>=8?'var(--surface)':col(i)};${i>=8?`border:2px solid ${col(i)};width:10px;height:10px`:''}"></i>${p}-coin</span>`).join('');
+ charts();table();$('sum').innerHTML=summary();draw()}
+sel.onchange=load;
+function stopPlay(){playing=false;$('play').textContent='▶ Play'}
+function times(){if(!R._times){R._times=[...new Set([...R.ev.map(e=>Math.round(e.t*10)/10+0.02),...R.goods.map(g=>Math.round(g.t*10)/10+0.02)])].sort((a,b)=>a-b)}return R._times}
+function goNext(){stopPlay();const ts=times();const nx=ts.find(x=>x>T+1e-6);if(nx!==undefined){T=nx;stepped=true;draw();stepped=false}}
+function goPrev(){stopPlay();const ts=times();let pv;for(const x of ts){if(x<T-1e-6)pv=x;else break}if(pv!==undefined){T=pv;stepped=true;draw();stepped=false}}
+$('stop').onclick=()=>{stopPlay();draw()};
+$('next').onclick=goNext;$('prev').onclick=goPrev;
+document.addEventListener('keydown',ev=>{if(ev.target.tagName==='SELECT'||ev.target.tagName==='INPUT')return;if(ev.key==='ArrowRight'){ev.preventDefault();goNext()}else if(ev.key==='ArrowLeft'){ev.preventDefault();goPrev()}else if(ev.key===' '){ev.preventDefault();$('play').click()}});slider.oninput=()=>{T=R.end*slider.value/1000;draw()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ Pause':'▶ Play';if(playing&&T>=R.end-1)T=0;last=null;if(playing)requestAnimationFrame(step)};
+function step(ts){if(!playing)return;if(last!==null)T=Math.min(R.end,T+(ts-last)/1000*+$('speed').value);last=ts;draw();if(T>=R.end){playing=false;$('play').textContent='▶ Play';return}requestAnimationFrame(step)}
+svg.addEventListener('mousemove',ev=>{const g=ev.target.closest('.person');if(!g){tip.style.display='none';return}const i=+g.dataset.i,[,c,esc,kn]=snapAt(i,T),p=R.names[i];
+ tip.style.display='block';tip.style.left=(ev.clientX+12)+'px';tip.style.top=(ev.clientY+12)+'px';
+ tip.innerHTML=`<b>${p}</b> — sells ${R.goods_table[p][0]} for ${R.goods_table[p][1]} ${p}-coins<br>`+R.names.map(q=>c[q]?`${q}-coins: <b>${c[q]}</b>`:'').filter(Boolean).join('<br>')+(Object.keys(esc).length?'<br>in escrow: '+Object.entries(esc).map(([q,v])=>`${v} ${q}`).join(', '):'')+`<br>knows: ${kn.join(', ')||'nobody yet'}`});
+svg.addEventListener('mouseleave',()=>tip.style.display='none');
+load();
+</script></body></html>
