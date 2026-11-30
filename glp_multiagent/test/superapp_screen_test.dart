@@ -175,7 +175,9 @@ void main() {
     // by link (GRV:2) a button, and the opening of a link a form with the
     // link's text (GDS's implementation pragma Contact), and List and List
     // unlisted forms with the email address and the name, and Unlist a
-    // button (GDS's interface pragma Listing).  No
+    // button (GDS's interface pragma Listing), and the acts on the networking
+    // layer for a tester, Forget, Peer address, My address, Remove
+    // rendezvous, Declare place and Remove place (layer.glp).  No
     // form connects with a person by a key typed: a person is befriended by
     // picking them in Nearby (GSA #2, 2026-11-08 08:07 UTC, item 2).
     const requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]), "
@@ -187,7 +189,13 @@ void main() {
         "form(open_link, [field('Link', text)]), "
         "form(list, [field('Email', text), field('Name', text)]), "
         "form(list_unlisted, [field('Email', text), field('Name', text)]), "
-        "button(unlist)]))";
+        "button(unlist), "
+        "form(forget, [field('PeerKey', peer)]), "
+        "form(peer_address, [field('PeerKey', peer)]), "
+        "button(my_address), "
+        "form(remove_rendezvous, [field('ServerKey', peer)]), "
+        "form(declare_place, [field('PlaceName', text), field('Radius', number)]), "
+        "form(remove_place, [field('PlaceName', text)])]))";
     // What the super-app tells its person reaches her only as the thread of
     // construct 0, each notice by the widget of the reserved type Output ::=
     // Notice; the questions are numbered from 1 (vGLP 169b008, Definition

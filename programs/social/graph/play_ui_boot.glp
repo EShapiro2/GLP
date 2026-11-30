@@ -42,7 +42,15 @@ ActorNoticeContent ::= befriend(Key)
                      ; received(Key, Constant)
                      ; invited(Key, Constant)
                      ; not_a_friend(Key)
-                     ; nearby(List(Key)).
+                     ; nearby(List(Key))
+                     ; forgotten(Key)
+                     ; peer_address(Key, PeerAddress)
+                     ; my_address(PeerAddress, Network)
+                     ; rendezvous_removed(Key)
+                     ; place_declared(String, Number)
+                     ; place_event(String, PlaceEvent)
+                     ; place_closed(String)
+                     ; place_removed(String).
 ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).
 imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNotice), UserInStream?, UserInStream).
 

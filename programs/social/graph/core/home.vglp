@@ -93,10 +93,16 @@ Artefact    ::= String.
 Link        ::= String.
 Email       ::= String.
 Name        ::= String.
+PeerKey     ::= Key.
+ServerKey   ::= Key.
+PlaceName   ::= String.
+Radius      ::= Number.
 
 %% A request: one alternative per request clause of serve --- trust, install,
 %% invite, Open place, Close place, Invite by link, the opening of a link,
-%% List, List unlisted and Unlist --- with the arguments its clause reads.
+%% List, List unlisted and Unlist, and the acts on the networking layer for a
+%% tester, Forget, Peer address, My address, Remove rendezvous, Declare place
+%% and Remove place --- with the arguments its clause reads.
 %% No request connects with a person by a key typed: no act of the paper
 %% takes one, a person coming to be known by an encounter, a link or an
 %% introduction, and befriended by picking them in Nearby (befriend_card/3;
@@ -110,7 +116,13 @@ Request ::= trust(CompilerKey)
           ; open_link(Link)
           ; list(Email, Name)
           ; list_unlisted(Email, Name)
-          ; unlist.
+          ; unlist
+          ; forget(PeerKey)
+          ; peer_address(PeerKey)
+          ; my_address
+          ; remove_rendezvous(ServerKey)
+          ; declare_place(PlaceName, Radius)
+          ; remove_place(PlaceName).
 
 %% The card of a friend and a mini-app the person installed: the two, which
 %% the program writes for the person to see, and the button invite, which the
@@ -503,6 +515,30 @@ serve([list_unlisted(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
 serve([unlist | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?) |
     place_act(unlist, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+
+%% The acts on the networking layer, for a tester on the phones: Forget, Peer
+%% address, My address, Remove rendezvous, Declare place and Remove place,
+%% each reaching a function of the GLP Networking API through a seam
+%% predicate.  The operating system does them and tells the person what it
+%% finds (layer.glp).
+serve([forget(K) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(K?) |
+    place_act(forget(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([peer_address(K) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(K?) |
+    place_act(peer_address(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([my_address | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?) |
+    place_act(my_address, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([remove_rendezvous(K) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(K?) |
+    place_act(remove_rendezvous(K?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([declare_place(P, R) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(P?), ground(R?) |
+    place_act(declare_place(P?, R?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([remove_place(P) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(P?) |
+    place_act(remove_place(P?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% The willed acts, each the command it puts on the person's stream.
 procedure trust_act(String?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).

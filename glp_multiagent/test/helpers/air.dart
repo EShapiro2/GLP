@@ -76,6 +76,32 @@ class AirNetwork extends GlpNetwork {
   /// The known peers the program declared, `declare(peer(K))`, by key hex.
   final Set<String> known = {};
 
+  /// The known peers the program removed, `remove(peer(K))`, in order, by
+  /// key hex.
+  final List<String> forgotten = [];
+
+  /// The addresses at which this layer observes its peers, by key hex,
+  /// `observedPeerAddress(pk)`; none where a key is not here.
+  final Map<String, String> observed = {};
+
+  /// The agent's own public address and the fingerprint of its local
+  /// network, `getPublicAddress()` and `networkIdentity()`; null where none.
+  String? publicAddress;
+  String? networkId;
+
+  /// The rendezvous servers the program removed, `remove(rendezvous(K))`, in
+  /// order, by key hex.
+  final List<String> serversRemoved = [];
+
+  /// The places the program declared, with their radii, and those it
+  /// removed, in order.
+  final List<(String, double)> placesDeclared = [];
+  final List<String> placesRemoved = [];
+
+  /// The layer reports [event] of [place], as the platform's geofencing does.
+  void placeEvent(String place, PlaceEvent event) =>
+      onPlaceEvent?.call(place, event);
+
   AirNetwork(this.keyPair, this.air) {
     air._at[keyPair.pub.hex] = this;
   }
@@ -108,7 +134,10 @@ class AirNetwork extends GlpNetwork {
   @override
   void putKnownPeer(PubKey pk) => known.add(pk.hex);
   @override
-  void removeKnownPeer(PubKey pk) => known.remove(pk.hex);
+  void removeKnownPeer(PubKey pk) {
+    known.remove(pk.hex);
+    forgotten.add(pk.hex);
+  }
   @override
   bool isPeerReachable(PubKey pk) => air._at.containsKey(pk.hex);
   @override
@@ -125,24 +154,33 @@ class AirNetwork extends GlpNetwork {
   @override
   List<DiscoveredPeer> getPeers() => const [];
   @override
-  String? getPublicAddress() => null;
+  String? getPublicAddress() => publicAddress;
   @override
-  String? networkIdentity() => null;
+  String? networkIdentity() => networkId;
   @override
   void putPeerAddress(PubKey pk, String address) {}
   @override
-  String? observedPeerAddress(PubKey pk) => null;
+  String? observedPeerAddress(PubKey pk) => observed[pk.hex];
   @override
   void punchUdp(String address) {}
   @override
   void putRendezvousServer(PubKey pk, String address) {}
   @override
-  void removeRendezvousServer(PubKey pk) {}
+  void removeRendezvousServer(PubKey pk) => serversRemoved.add(pk.hex);
   @override
+  // The place is registered about the centre given, or about where the
+  // device is, here the origin, where none is given.
   Future<PlaceCentre?> declarePlace(
-          String place, PlaceCentre? centre, double radiusMetres) =>
-      Future.value(null);
+      String place, PlaceCentre? centre, double radiusMetres) {
+    placesDeclared.add((place, radiusMetres));
+    return Future.value(
+        centre ?? const PlaceCentre(latitude: 0, longitude: 0));
+  }
+
   @override
-  Future<void> removePlace(String place) => Future.value();
+  Future<void> removePlace(String place) {
+    placesRemoved.add(place);
+    return Future.value();
+  }
 }
 

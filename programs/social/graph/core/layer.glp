@@ -1,0 +1,82 @@
+%% layer.glp --- the operating system's acts on the networking layer, for a tester on the phones: each act of the person reaches a function of the GLP Networking API through a seam predicate, and the operating system tells the person what it finds, as text on the screen, so that a tester can read it in the screen log.  It stands beside the place (place.glp) and the invitation links (links.glp), around today's social-graph agent (agent.glp, agent/4).
+%%
+%% The operating system, not the agent, calls the seam: agent/4 must hold a certificate to serve in the plays as its own certified mini-app, and a program that calls the seam is refused one (agent.glp, the comment on Reconnection; links.glp).
+%%
+%% The seam predicates and the layer functions behind them are GLP-Networking-API's Section "The Seam: Layer Functions behind the System Predicates", and their declarations the root's (programs/self.glp, "Networking seam").  The acts:
+%%
+%% forget(K): remove(peer(K)), which takes K, and any address recorded for it, off the layer's known peers, removeKnownPeer(pk); the person is told forgotten(K).
+%% peer_address(K): peer_address(K, A), the address at which the layer observes K, observedPeerAddress(pk); the person is told peer_address(K, A), A address(S) or none.
+%% my_address: declare(public_address(S)) and declare(network(N)), whose streams begin with the layer's present value, getPublicAddress() and networkIdentity(); the person is told the first of each, my_address(A, W), A address(S) or none and W attached(F) or none, and both declarations are then removed, closing their streams.
+%% remove_rendezvous(K): remove(rendezvous(K)), removeRendezvousServer(pk); the person is told rendezvous_removed(K).
+%% declare_place(Name, Radius): declare(place(Name, Radius, E)), declarePlace(place, centre, radius), the place of Radius metres about the device's location; the person is told place_declared(Name, Radius), then each event the layer reports on E, onPlaceEvent(place, event), as place_event(Name, Event), Event entered, exited, unobservable or observable, and place_closed(Name) when E closes, at the place's removal or a further declaration of it.
+%% remove_place(Name): remove(place(Name)), removePlace(place); the person is told place_removed(Name).
+
+%% layer(Acts, Out): each of the person's acts on the networking layer, Acts, done, and what the operating system finds told the person on Out.
+exported procedure layer(Stream(LayerAct)?, AgentToUserStream).
+
+%% forget(K): K, and any address recorded for it, taken off the layer's known peers.
+layer([forget(K) | As], [msg(agent, person, forgotten(K?)) | Out?]) :-
+    ground(K?) |
+    remove(peer(K?)),
+    layer(As?, Out).
+
+%% peer_address(K): the address at which the layer observes K, or none.
+layer([peer_address(K) | As], [msg(agent, person, peer_address(K?, A?)) | Out?]) :-
+    ground(K?) |
+    peer_address(K?, A),
+    layer(As?, Out).
+
+%% my_address: the agent's own public address and the local network it is attached to, the first element of each declaration's stream.
+layer([my_address | As], Out?) :-
+    declare(public_address(S)),
+    declare(network(N)),
+    first_address(S?, A),
+    first_network(N?, W),
+    first_told(A?, W?, Out1),
+    merge(Out1?, Out2?, Out),
+    layer(As?, Out2).
+
+%% remove_rendezvous(K): the rendezvous server of key K removed.
+layer([remove_rendezvous(K) | As], [msg(agent, person, rendezvous_removed(K?)) | Out?]) :-
+    ground(K?) |
+    remove(rendezvous(K?)),
+    layer(As?, Out).
+
+%% declare_place(Name, Radius): the place declared, and each of its events told as it comes.
+layer([declare_place(P, R) | As], [msg(agent, person, place_declared(P?, R?)) | Out?]) :-
+    ground(P?), number(R?) |
+    declare(place(P?, R?, E)),
+    place_events(P?, E?, Out1),
+    merge(Out1?, Out2?, Out),
+    layer(As?, Out2).
+
+%% remove_place(Name): the place removed, its stream closed.
+layer([remove_place(P) | As], [msg(agent, person, place_removed(P?)) | Out?]) :-
+    ground(P?) |
+    remove(place(P?)),
+    layer(As?, Out).
+
+layer([], []).
+
+%% first_address(S, A) and first_network(N, W): the first element of each stream, the layer's present value when the declaration was made, or none where the stream closed with none, which a further declaration made at once does.
+procedure first_address(Stream(PeerAddress)?, PeerAddress).
+first_address([A | _], A?).
+first_address([], none).
+
+procedure first_network(Stream(Network)?, Network).
+first_network([W | _], W?).
+first_network([], none).
+
+%% first_told(A, W, Out): the agent's public address A and its local network W told the person, my_address(A, W), and then both declarations removed, which closes the two streams.
+procedure first_told(PeerAddress?, Network?, AgentToUserStream).
+first_told(A, W, [msg(agent, person, my_address(A?, W?))]) :-
+    ground(A?), ground(W?) |
+    remove(public_address),
+    remove(network).
+
+%% place_events(P, E, Out): each event of the place P told the person as it comes, place_event(P, Event), and place_closed(P) when its stream closes.
+procedure place_events(String?, Stream(PlaceEvent)?, AgentToUserStream).
+place_events(P, [E | Es], [msg(agent, person, place_event(P?, E?)) | Out?]) :-
+    ground(P?) |
+    place_events(P?, Es?, Out).
+place_events(P, [], [msg(agent, person, place_closed(P?))]).

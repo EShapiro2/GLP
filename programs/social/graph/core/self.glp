@@ -44,6 +44,15 @@ Directory  ::= directory(Key, String) ; none.
 Visibility ::= listed ; unlisted.
 DirName    ::= name(String) ; none.
 
+%% The person's acts on the networking layer, for a tester on the phones,
+%% which the operating system does (core/layer.glp): forget a peer, ask the
+%% address at which the layer observes a peer, ask the agent's own public
+%% address and local network, remove a rendezvous server, and declare and
+%% remove a place.
+LayerAct ::= forget(Key) ; peer_address(Key) ; my_address
+           ; remove_rendezvous(Key) ; declare_place(String, Number)
+           ; remove_place(String).
+
 %% The super-app (GSA paper, Section 4.1 and Appendix "The Operating System"),
 %% the entry the person's first act names (Appendix, "Boot": "the person's
 %% first act names the entry, with the person's key, the keys of the persons
@@ -351,7 +360,15 @@ NoticeContent ::= befriend(Key)
                 ; received(Key, Constant)
                 ; invited(Key, Constant)
                 ; not_a_friend(Key)
-                ; nearby(List(Key)).
+                ; nearby(List(Key))
+                ; forgotten(Key)
+                ; peer_address(Key, PeerAddress)
+                ; my_address(PeerAddress, Network)
+                ; rendezvous_removed(Key)
+                ; place_declared(String, Number)
+                ; place_event(String, PlaceEvent)
+                ; place_closed(String)
+                ; place_removed(String).
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
@@ -398,6 +415,24 @@ notice(msg(A, P, verify(E)), msg(A?, P?, verify(E?)), msg(A?, P?, verify(E?))) :
     ground(A?), ground(P?), ground(E?) | true.
 notice(msg(A, P, listed(E)), msg(A?, P?, listed(E?)), msg(A?, P?, listed(E?))) :-
     ground(A?), ground(P?), ground(E?) | true.
+%% What the operating system finds on the person's acts on the networking
+%% layer (layer.glp), shown as it is told.
+notice(msg(A, P, forgotten(K)), msg(A?, P?, forgotten(K?)), msg(A?, P?, forgotten(K?))) :-
+    ground(A?), ground(P?), ground(K?) | true.
+notice(msg(A, P, peer_address(K, S)), msg(A?, P?, peer_address(K?, S?)), msg(A?, P?, peer_address(K?, S?))) :-
+    ground(A?), ground(P?), ground(K?), ground(S?) | true.
+notice(msg(A, P, my_address(S, N)), msg(A?, P?, my_address(S?, N?)), msg(A?, P?, my_address(S?, N?))) :-
+    ground(A?), ground(P?), ground(S?), ground(N?) | true.
+notice(msg(A, P, rendezvous_removed(K)), msg(A?, P?, rendezvous_removed(K?)), msg(A?, P?, rendezvous_removed(K?))) :-
+    ground(A?), ground(P?), ground(K?) | true.
+notice(msg(A, P, place_declared(N, R)), msg(A?, P?, place_declared(N?, R?)), msg(A?, P?, place_declared(N?, R?))) :-
+    ground(A?), ground(P?), ground(N?), ground(R?) | true.
+notice(msg(A, P, place_event(N, E)), msg(A?, P?, place_event(N?, E?)), msg(A?, P?, place_event(N?, E?))) :-
+    ground(A?), ground(P?), ground(N?), ground(E?) | true.
+notice(msg(A, P, place_closed(N)), msg(A?, P?, place_closed(N?)), msg(A?, P?, place_closed(N?))) :-
+    ground(A?), ground(P?), ground(N?) | true.
+notice(msg(A, P, place_removed(N)), msg(A?, P?, place_removed(N?)), msg(A?, P?, place_removed(N?))) :-
+    ground(A?), ground(P?), ground(N?) | true.
 
 %% The person's end of a mini-app's person channel that no screen shows ---
 %% a re-idled mini-app's fresh one (agent.glp, app_idle/3), or one a play

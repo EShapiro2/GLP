@@ -7,9 +7,12 @@
 %% The layer's streams of the agents nearby are taken in os_phone/8; a play in one heap gives os_agent/10 its own.
 %%
 %% The rendezvous servers the person's first act names (GSA paper, Appendix "The Operating System", "Boot": "the rendezvous servers the app is configured with, each by key and address") are declared to the layer at start, declare(rendezvous(K, A)) (Appendix, "Nearby": "At start the operating system declares its rendezvous servers"), and the person's acts on invitation links, Invite by link and the opening of a link, and on a directory, List, List unlisted and Unlist, go to the links process (links.glp), with the servers and the directory, directory(Key, Address) or none (GNA Section 7).
+%%
+%% The person's acts on the networking layer, for a tester on the phones --- forget, peer_address, my_address, remove_rendezvous, declare_place and remove_place, each reaching a function of the GLP Networking API through a seam predicate --- go to the layer process (layer.glp), which tells the person what it finds.
 
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure links#links(Key?, List(RvServer)?, Directory?, Integer?, Stream(LinkAct)?, AgentToUserStream, NetOutStream, UserInStream).
+imported procedure layer#layer(Stream(LayerAct)?, AgentToUserStream).
 
 %% An agent nearby, by the proximity underlay over which the layer reports it.
 Near ::= near(ProximityUnderlay, Key).
@@ -27,13 +30,15 @@ PlaceState ::= st(TrustLevel, List(Key), List(Near), List(Key), List(Key)).
 %% The agent with the operating system's Nearby around it
 %% =============================================================================
 
-%% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; everything else to the agent, as it does today.
+%% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; the acts on the networking layer to the layer process (layer.glp); everything else to the agent, as it does today.
 exported procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, AgentToUserStream, NetOutStream).
 os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Out?, NetOut?) :-
     ground(Id?), ground(Known?), ground(Servers?), ground(Dir?) |
-    split_acts(Id?, UserIn?, AIn, Acts, LActs),
+    split_layer(Id?, UserIn?, UserIn1, YActs),
+    split_acts(Id?, UserIn1?, AIn, Acts, LActs),
     split_net(NetIn?, ANet, Asks),
     links # links(Id?, Servers?, Dir?, 0, LActs?, LOut, LNet, LCmds),
+    layer # layer(YActs?, YOut),
     merge(AIn?, LCmds?, AIn1),
     agent # agent(Id?, AIn1?, ANet?, [user_output(AOut), net_output(ANetOut)]),
     peek(AOut?, AOut1, Friends),
@@ -43,7 +48,8 @@ os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Out?, NetOut?) :-
     sort_keys(Known?, Known1),
     place(Id?, st(closed, Known1?, [], [], []), Acts?, Asks?, Friends?, Pres?, POut, PNet),
     merge(AOut1?, POut?, Out0),
-    merge(Out0?, LOut?, Out),
+    merge(Out0?, LOut?, Out1),
+    merge(Out1?, YOut?, Out),
     merge(ANetOut?, PNet?, NetOut0),
     merge(NetOut0?, LNet?, NetOut).
 
@@ -93,6 +99,24 @@ split_acts(Id, [msg(person, I, unlist) | Ms], As?, Ps?, [unlist | Ls?]) :-
 split_acts(Id, [M | Ms], [M? | As?], Ps?, Ls?) :-
     otherwise | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(_, [], [], [], []).
+
+%% The person's acts on the networking layer, for a tester on the phones --- forget, peer_address, my_address, remove_rendezvous, declare_place and remove_place --- go to the layer process (layer.glp); every other act on, to split_acts/5.
+procedure split_layer(Key?, UserInStream?, UserInStream, Stream(LayerAct)).
+split_layer(Id, [msg(person, I, forget(K)) | Ms], As?, [forget(K?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, peer_address(K)) | Ms], As?, [peer_address(K?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, my_address) | Ms], As?, [my_address | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, remove_rendezvous(K)) | Ms], As?, [remove_rendezvous(K?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, declare_place(P, R)) | Ms], As?, [declare_place(P?, R?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, remove_place(P)) | Ms], As?, [remove_place(P?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [M | Ms], [M? | As?], Ys?) :-
+    otherwise | split_layer(Id?, Ms?, As, Ys).
+split_layer(_, [], [], []).
 
 %% An encounter put to this agent goes to the place; every other message to the agent.
 procedure split_net(NetInStream?, NetInStream, NetInStream).
