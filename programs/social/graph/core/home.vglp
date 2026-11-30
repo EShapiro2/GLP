@@ -112,9 +112,29 @@ Request ::= trust(CompilerKey)
           ; list_unlisted(Email, Name)
           ; unlist.
 
+%% The card of a friend and a mini-app the person installed: the two, which
+%% the program writes for the person to see, and the button invite, which the
+%% person picks: her invitation of the friend to the mini-app, GSA's invite.
+Invite     ::= invite.
+Invitation ::= invitation(Friend, MiniApp, Invite?).
+
 %% The card of a friend who asks to connect: the friend, which the program
 %% writes for the person to see, and the person's answer, yes or no.
 FriendRequest ::= from(Friend, Decision?).
+
+%% The card of a friend's invitation to a mini-app the person installed, an
+%% offer that waits for the person (agent.glp, offer_consent/10): the friend
+%% and the mini-app, invited(F, A), the words GPD's interface pragma Invite
+%% puts to the person, "Bob: Alice invites you to join her in a program."
+%% (programs/social/graph/Programs.txt, Programs:5), which the program writes
+%% for the person to see, and the person's answer, yes or no (GSA paper,
+%% Appendix A, "Invitation": "only then does the platform ask Bob, who reads
+%% the contract, and Bob answers").  It is drawn by the widget
+%% approval_sentence, as the card of an introduction is.
+MiniApp       ::= Constant.
+InviteParties ::= invited(Friend, MiniApp).
+InviteRequest ::= approval(InviteParties, List(Word), Decision?).
+InviteRequest =::= approval_sentence.
 
 %% The card of an introduction: the introducer and the other party, intro(I,
 %% O), the words GKK's pragma Introduction puts to the person, which the
@@ -158,6 +178,88 @@ procedure (FriendRequest)*respond_friend(Key?, Key?, PendingValue?, Stream(UserI
 procedure decide_friend(Decision?, Key?, Key?, PendingValue?, Stream(UserInMsg)).
 decide_friend(yes, Id, From, P, [msg(person, Id?, decision(yes, From?, P?))]).
 decide_friend(no, Id, From, P, [msg(person, Id?, decision(no, From?, P?))]).
+
+%% =============================================================================
+%% The person's answer to a friend's invitation.
+%% =============================================================================
+
+%% Ask the person in GPD's words, the inviter filled in, and pass their answer
+%% on: yes consents to the offer, which joins it, and no declines it.
+procedure (InviteRequest)*respond_invite(Key?, Key?, Constant?, Stream(UserInMsg)).
+(approval(invited(From?, App?), [person(From?), text(" invites you to join her in a program.")], Answer))*respond_invite(Id, From, App, Cmds?) :-
+    ground(Id?), ground(From?), ground(App?) |
+    decide_invite(Answer?, Id?, From?, App?, Cmds).
+
+procedure decide_invite(Decision?, Key?, Key?, Constant?, Stream(UserInMsg)).
+decide_invite(yes, Id, From, App, [msg(person, Id?, accept_invite(App?, From?))]).
+decide_invite(no, Id, From, App, [msg(person, Id?, decline_invite(App?, From?))]).
+
+%% =============================================================================
+%% Inviting a friend to a mini-app by picking them.
+%% =============================================================================
+
+%% Show the person a friend and a mini-app she installed, and, on invite,
+%% invite the friend to it.
+procedure (Invitation)*invite_card(Key?, Key?, Constant?, Stream(UserInMsg)).
+(invitation(K?, App?, I))*invite_card(Id, K, App, Cmds?) :-
+    ground(Id?), ground(K?), ground(App?) |
+    invite_pick(I?, Id?, K?, App?, Cmds).
+
+procedure invite_pick(Invite?, Key?, Key?, Constant?, Stream(UserInMsg)).
+invite_pick(invite, Id, K, App, [msg(person, Id?, invite(App?, K?))]).
+
+%% A friend made or a mini-app installed, in the order they come.
+Made ::= friend(Key) ; installed(Constant).
+
+%% made(Cmds, Cmds1, Ms): the person's commands passed on whole, each install
+%% of hers, installed(App), on Ms as well.
+procedure made(Stream(UserInMsg)?, Stream(UserInMsg), Stream(Made)).
+made([msg(person, Id, install(App, M, CSig, Ui)) | Cs], [msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cs1?], [installed(App2?) | Ms?]) :-
+    ground(App?) | App1 = App?, App2 = App?, made(Cs?, Cs1, Ms).
+made([C | Cs], [C? | Cs1?], Ms?) :- otherwise | made(Cs?, Cs1, Ms).
+made([], [], []).
+
+%% friends_made(Ks, Ms): each friend as made(Ms).
+procedure friends_made(Stream(Key)?, Stream(Made)).
+friends_made([K | Ks], [friend(K?) | Ms?]) :- friends_made(Ks?, Ms).
+friends_made([], []).
+
+%% copy_keys(Ks, Ks1, Ks2): the friends, twice.
+procedure copy_keys(Stream(Key)?, Stream(Key), Stream(Key)).
+copy_keys([K | Ks], [K1? | Ks1?], [K2? | Ks2?]) :- ground(K?) | K1 = K?, K2 = K?, copy_keys(Ks?, Ks1, Ks2).
+copy_keys([], [], []).
+
+%% invitations(Id, Fs, As, Ms, Cmds): for each friend made, a card with each
+%% mini-app installed, and for each mini-app installed, a card with each
+%% friend; Fs and As those made before.
+procedure invitations(Key?, List(Key)?, List(Constant)?, Stream(Made)?, Stream(UserInMsg)).
+invitations(Id, Fs, As, [friend(K) | Ms], Cmds?) :-
+    ground(Id?), ground(Fs?), ground(As?), ground(K?) |
+    friend_cards(Id?, K?, As?, C1),
+    invitations(Id?, [K? | Fs?], As?, Ms?, C2),
+    merge(C1?, C2?, Cmds).
+invitations(Id, Fs, As, [installed(A) | Ms], Cmds?) :-
+    ground(Id?), ground(Fs?), ground(As?), ground(A?) |
+    app_cards(Id?, A?, Fs?, C1),
+    invitations(Id?, Fs?, [A? | As?], Ms?, C2),
+    merge(C1?, C2?, Cmds).
+invitations(_, _, _, [], []).
+
+procedure friend_cards(Key?, Key?, List(Constant)?, Stream(UserInMsg)).
+friend_cards(Id, K, [A | As], Cmds?) :-
+    ground(Id?), ground(K?), ground(A?) |
+    invite_card(Id?, K?, A?, C1),
+    friend_cards(Id?, K?, As?, C2),
+    merge(C1?, C2?, Cmds).
+friend_cards(_, _, [], []).
+
+procedure app_cards(Key?, Constant?, List(Key)?, Stream(UserInMsg)).
+app_cards(Id, A, [K | Ks], Cmds?) :-
+    ground(Id?), ground(K?), ground(A?) |
+    invite_card(Id?, K?, A?, C1),
+    app_cards(Id?, A?, Ks?, C2),
+    merge(C1?, C2?, Cmds).
+app_cards(_, _, [], []).
 
 %% =============================================================================
 %% The person's answer to an introduction.
@@ -270,63 +372,83 @@ in_keys(_, [], no).
 %% The person's own acts on their super-app
 %% =============================================================================
 
-%% home(Id, Outs, Cmds): the person's commands to their super-app, willed as
-%% the requests of its question; Outs is what the super-app tells the person,
-%% on which a friend's request to connect and an introduction raise their
-%% cards.
-exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(UserInMsg)).
+%% A mini-app installed, opened(App, End): its name and the person's end of
+%% its person channel, handed to the screen that shows it (install_act/8).
+Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
+
+%% home(Id, Outs, Cmds, Os): the person's commands to their super-app, willed
+%% as the requests of its question; Outs is what the super-app tells the
+%% person, on which a friend's request to connect and an introduction raise
+%% their cards; Os each mini-app installed, opened with the person's end of
+%% its person channel.
+exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 
 %% Ask the person for their requests, once, and serve them.
-(Reqs)*home(Id, Outs, Cmds?) :-
+(Reqs)*home(Id, Outs, Cmds?, Os?) :-
     ground(Id?) |
     friends_told(Outs?, Outs1, Friends),
-    serve(Reqs?, Id?, [], Outs1?, Cmds1),
-    introductions(Id?, [], Friends?, Cmds2),
-    merge(Cmds1?, Cmds2?, Cmds).
+    copy_keys(Friends?, Fr1, Fr2),
+    serve(Reqs?, Id?, [], Outs1?, Cmds0, Os),
+    made(Cmds0?, Cmds1, Installed),
+    introductions(Id?, [], Fr1?, Cmds2),
+    friends_made(Fr2?, Befriended),
+    merge(Befriended?, Installed?, Made),
+    invitations(Id?, [], [], Made?, Cmds3),
+    merge(Cmds1?, Cmds2?, Cmds12),
+    merge(Cmds12?, Cmds3?, Cmds).
 
-%% serve(Reqs, Id, Cd, Outs, Cmds): home, with the rest of the person's
-%% requests, Cd the persons nearby offered a card or friends.
-procedure serve(Stream(Request)?, Key?, List(Key)?, AgentToUserStream?, Stream(UserInMsg)).
+%% serve(Reqs, Id, Cd, Outs, Cmds, Os): home, with the rest of the person's
+%% requests, Cd the persons nearby offered a card or friends, Os the mini-apps
+%% installed.
+procedure serve(Stream(Request)?, Key?, List(Key)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 
 %% A friend asks to connect: the person answers on a card of their own.
-serve(Reqs, Id, Cd, [msg(agent, person, befriend(From, P)) | Outs], Cmds?) :-
+serve(Reqs, Id, Cd, [msg(agent, person, befriend(From, P)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(From?) |
     respond_friend(Id?, From?, P?, Answer),
     merge(Answer?, Cmds1?, Cmds),
-    serve(Reqs?, Id?, Cd?, Outs?, Cmds1).
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
 
 %% A friend introduces the person to another: the person answers on a card of
 %% their own.
-serve(Reqs, Id, Cd, [msg(agent, person, befriend_intro(From, Other, P)) | Outs], Cmds?) :-
+serve(Reqs, Id, Cd, [msg(agent, person, befriend_intro(From, Other, P)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(From?), ground(Other?) |
     respond_intro(Id?, From?, Other?, P?, Answer),
     merge(Answer?, Cmds1?, Cmds),
-    serve(Reqs?, Id?, Cd?, Outs?, Cmds1).
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
+
+%% A friend invites the person to a mini-app she installed: the person answers
+%% on a card of their own.
+serve(Reqs, Id, Cd, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(From?), ground(App?) |
+    respond_invite(Id?, From?, App?, Answer),
+    merge(Answer?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
 
 %% The persons nearby whom the person knows (GPE's interface pragma Nearby):
 %% a card with befriend for each not offered before and not a friend.
-serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?) :-
+serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(Ks?), ground(Cd?) |
     offer(Ks?, Id?, Cd?, Cd1, Picks),
     merge(Picks?, Cmds1?, Cmds),
-    serve(Reqs?, Id?, Cd1?, Outs?, Cmds1).
+    serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os).
 
 %% A friend: offered no card from now on.
-serve(Reqs, Id, Cd, [msg(agent, person, connected(K)) | Outs], Cmds?) :-
+serve(Reqs, Id, Cd, [msg(agent, person, connected(K)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(K?), ground(Cd?) |
-    serve(Reqs?, Id?, [K? | Cd?], Outs?, Cmds).
+    serve(Reqs?, Id?, [K? | Cd?], Outs?, Cmds, Os).
 
 %% Anything else the super-app says is the person's to see, not an ask.
-serve(Reqs, Id, Cd, [_ | Outs], Cmds?) :-
+serve(Reqs, Id, Cd, [_ | Outs], Cmds?, Os?) :-
     ground(Id?), otherwise |
-    serve(Reqs?, Id?, Cd?, Outs?, Cmds).
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
-serve(_, _, _, [], []).
+serve(_, _, _, [], [], []).
 
 %% Trust a compiler's key: what its certificate signs is then installable.
-serve([trust(Key) | Reqs], Id, Cd, Outs, Cmds?) :-
+serve([trust(Key) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?), ground(Key?) |
-    trust_act(Key?, Id?, Cd?, Reqs?, Outs?, Cmds).
+    trust_act(Key?, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% Install a certified mini-app: the artefact beside this program is read,
 %% published by the person, GPD:1, and installed as their own, GPD:4, under
@@ -334,26 +456,26 @@ serve([trust(Key) | Reqs], Id, Cd, Outs, Cmds?) :-
 %% it will show its person its own screen.  The compiled home separates
 %% Publish from Install (docs/compiled-home.md in GSA's repository); this
 %% hand-written home has the one request for both.
-serve([install(App, Name) | Reqs], Id, Cd, Outs, Cmds?) :-
+serve([install(App, Name) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?), ground(App?), ground(Name?) |
     load_file(Name?, C),
-    install_act(C?, App?, Id?, Cd?, Reqs?, Outs?, Cmds).
+    install_act(C?, App?, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% Invite a friend to a mini-app installed here.
-serve([invite(App, Friend) | Reqs], Id, Cd, Outs, Cmds?) :-
+serve([invite(App, Friend) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?), ground(App?), ground(Friend?) |
-    invite_act(App?, Friend?, Id?, Cd?, Reqs?, Outs?, Cmds).
+    invite_act(App?, Friend?, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% Open place and Close place (GPE:1; GSA paper, Section 4, the box GPE, its
 %% interface pragma Open Place, "Alice [Open place] [Close place]"): the
 %% operating system declares the trust of Bluetooth and of the local network
 %% open while the place is open (place.glp).
-serve([open_place | Reqs], Id, Cd, Outs, Cmds?) :-
+serve([open_place | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?) |
-    place_act(open_place, Id?, Cd?, Reqs?, Outs?, Cmds).
-serve([close_place | Reqs], Id, Cd, Outs, Cmds?) :-
+    place_act(open_place, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([close_place | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?) |
-    place_act(close_place, Id?, Cd?, Reqs?, Outs?, Cmds).
+    place_act(close_place, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% Invite by link (GRV:2; GNA, Section 6, the box GRV, its interface pragma
 %% Registration, "Alice [Invite by link]"): the operating system makes a link,
@@ -361,56 +483,57 @@ serve([close_place | Reqs], Id, Cd, Outs, Cmds?) :-
 %% a link the person was sent, its text (GDS's implementation pragma Contact:
 %% "the link is given as text, to open in a Grassroots App, which redeems
 %% it"): the operating system redeems it (GRV:3).
-serve([invite_link | Reqs], Id, Cd, Outs, Cmds?) :-
+serve([invite_link | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?) |
-    place_act(invite_link, Id?, Cd?, Reqs?, Outs?, Cmds).
-serve([open_link(L) | Reqs], Id, Cd, Outs, Cmds?) :-
+    place_act(invite_link, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([open_link(L) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?), ground(L?) |
-    place_act(open_link(L?), Id?, Cd?, Reqs?, Outs?, Cmds).
+    place_act(open_link(L?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% List, List unlisted and Unlist (GDS:2; GNA, Section 7, the box GDS, its
 %% interface pragma Listing, "Alice [List] <email> <name> [List unlisted]
 %% <email> <name> [Unlist]"): the operating system lists the person with its
 %% directory, and unlists them (links.glp).
-serve([list(E, N) | Reqs], Id, Cd, Outs, Cmds?) :-
+serve([list(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?), ground(E?), ground(N?) |
-    place_act(list(E?, N?), Id?, Cd?, Reqs?, Outs?, Cmds).
-serve([list_unlisted(E, N) | Reqs], Id, Cd, Outs, Cmds?) :-
+    place_act(list(E?, N?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([list_unlisted(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?), ground(E?), ground(N?) |
-    place_act(list_unlisted(E?, N?), Id?, Cd?, Reqs?, Outs?, Cmds).
-serve([unlist | Reqs], Id, Cd, Outs, Cmds?) :-
+    place_act(list_unlisted(E?, N?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+serve([unlist | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?) |
-    place_act(unlist, Id?, Cd?, Reqs?, Outs?, Cmds).
+    place_act(unlist, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% The willed acts, each the command it puts on the person's stream.
-procedure trust_act(String?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg)).
-trust_act(Key, Id, Cd, Reqs, Outs, [msg(person, Id?, trust(Key?)) | Cmds?]) :-
-    ground(Key?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds).
+procedure trust_act(String?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+trust_act(Key, Id, Cd, Reqs, Outs, [msg(person, Id?, trust(Key?)) | Cmds?], Os?) :-
+    ground(Key?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
-procedure invite_act(Constant?, Key?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg)).
-invite_act(App, Friend, Id, Cd, Reqs, Outs, [msg(person, Id?, invite(App?, Friend?)) | Cmds?]) :-
-    ground(App?), ground(Friend?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds).
+procedure invite_act(Constant?, Key?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+invite_act(App, Friend, Id, Cd, Reqs, Outs, [msg(person, Id?, invite(App?, Friend?)) | Cmds?], Os?) :-
+    ground(App?), ground(Friend?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
-procedure place_act(UserContent?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg)).
-place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?]) :-
-    ground(Id?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds).
+procedure place_act(UserContent?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?) :-
+    ground(Id?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
-%% install_act(Content, App, Id, Reqs, Outs, Cmds): a certified artefact is
-%% installed under the person's name for it, with the mini-app's end of a
-%% fresh person channel, at Opaque, the super-app holding no declaration of a
-%% mini-app's types (GSG paper, Section 3, "What the super-app grants a
-%% mini-app"); anything else is not installed, and the person's stream
+%% install_act(Content, App, Id, Cd, Reqs, Outs, Cmds, Os): a certified
+%% artefact is installed under the person's name for it, with the mini-app's
+%% end of a fresh person channel, at Opaque, the super-app holding no
+%% declaration of a mini-app's types (GSG paper, Section 3, "What the
+%% super-app grants a mini-app"), and the person's end handed to the screen,
+%% opened(App, End); anything else is not installed, and the person's stream
 %% carries on.
-procedure install_act(Content?, Constant?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg)).
-install_act(M, App, Id, Cd, Reqs, Outs, [msg(person, Id?, install(App?, M?, CSig?, Ui?)) | Cmds?]) :-
-    module(M?) |
+procedure install_act(Content?, Constant?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+install_act(M, App, Id, Cd, Reqs, Outs, [msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?], [opened(App2?, Person?) | Os?]) :-
+    module(M?), ground(App?) |
+    App1 = App?, App2 = App?,
     publication(M?, CSig),
     new_channel(Ui, Person),
-    hold_person(Person?),
-    serve(Reqs?, Id?, Cd?, Outs?, Cmds).
-install_act(S, _, Id, Cd, Reqs, Outs, Cmds?) :-
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
+install_act(S, _, Id, Cd, Reqs, Outs, Cmds?, Os?) :-
     string(S?) |
-    serve(Reqs?, Id?, Cd?, Outs?, Cmds).
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
 %% The person's publication, GPD:1: publish(Src, Cmp), the program's source
 %% and compiled identities, signed with sign/3 under the person's key, the
@@ -423,8 +546,3 @@ publication(M, W?) :-
     decompose_module(M?, _, Src, Cmp),
     self_key(K),
     sign(publish(Src?, Cmp?), K?, W).
-
-%% The person's end of the mini-app's person channel is held by hold_person/1
-%% (self.glp) until there is a screen to show it on, its draws read to their
-%% close, which the mini-app's execution writes, or the super-app's
-%% close_apps/1 where the mini-app is never activated.

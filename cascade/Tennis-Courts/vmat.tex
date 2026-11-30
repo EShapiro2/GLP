@@ -10081,6 +10081,7 @@ person
 ,\\
 &
 \text{provided } 
+\{
 \mathit{\detokenize{
 booked
 }}
@@ -10091,10 +10092,23 @@ Slot
 ,
 \ast
 )
- \notin c_
+,
+\mathit{\detokenize{
+partnered
+}}
+(
+Court
+,
+Slot
+,
+\ast
+)
+\}
+ \cap c_
 {
 \Bob
 }
+ = \emptyset
 ,\\
 &
 \text{guarded by } \{

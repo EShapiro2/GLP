@@ -66,3 +66,5 @@ wrong	The social contract of this paper gives each of them a vote.	CSSN #15, 202
 wrong	which requires x and y are friends	Udi, 2026-11-28 16:04 UTC, to Calculus #13, style guide 41
 right	which requires that x and y are friends	Udi, 2026-11-28 16:04 UTC, approved, style guide 41
 wrong	Section 4 gives the machine.	claudese.md, gives (presents)
+right	We thank the authors of the two papers.	Monotonic T1, 2026-11-29 22:53 UTC: "the authors" was flagged with the alternative "the authors"
+wrong	We thank the author of the paper.	style guide, 8: "the authors", never "the author"

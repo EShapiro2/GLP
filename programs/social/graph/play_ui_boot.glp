@@ -40,6 +40,7 @@ ActorNoticeContent ::= befriend(Key)
                      ; rejected(Constant)
                      ; unfriended(Constant)
                      ; received(Key, Constant)
+                     ; invited(Key, Constant)
                      ; not_a_friend(Key)
                      ; nearby(List(Key)).
 ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).

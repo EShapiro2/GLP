@@ -4,7 +4,7 @@ Vocabulary: z has the policy rate for e at the number n = policy_rate(z,e,n); z 
 Roles: the governors of z = governors(z), listed by z has y in the role Governor and y holds the role Governor in z; the committee members of z = committee_members(z).
 x is a governor of z: x holds the role Governor in z.
 x is a committee member of z: x holds the role Committee in z.
-y is a counterparty of z: y is a participant of z and y holds no role in z.
+y is a counterparty of z: y is a participant of z and y is not an officer of z.
 the earlier policy rate of z for e has ended: z has the policy rate for e at no number.
 After v votes to set the policy rate of z for e at n, which requires z does not hold v's vote to set the policy rate for e at n: z holds v's vote to set the policy rate for e at n.
 After x sets the policy rate of z for e at n: the earlier policy rate of z for e has ended, z has the policy rate for e at the number n and z holds no one's vote to set the policy rate for e at n.
@@ -18,7 +18,7 @@ Central Bank:1 ■ Expel: Organisation:3 Expel <- organisation(Orga) guarded by 
 Central Bank:1 ■ Officer expel: Organisation:3 Officer expel <- organisation(Orga) guarded by Bob, governors(Orga).
 Central Bank:2 ■ Set policy rate: ~policy_rate(Orga,Term,_), policy_rate(Orga,Term,Rate), ~vote_rate(Orga,_,Term,Rate) <- role(Alice,Orga,Committee), vote_rate(Orga,>=Votes,Term,Rate), product(Double,Votes,2), has_role(Orga,<Double,Committee) guarded by Alice.
 Central Bank:2 ■ Vote on policy rate: vote_rate(Orga,Carol,Term,Rate) <- role(Carol,Orga,Committee), ~vote_rate(Orga,Carol,Term,Rate) guarded by Carol.
-Central Bank:3 ■ Lend: ~note(Orga,Orga,coin,*Sum), note(Bob,Orga,coin,*Sum), ~note(Bob,Bob,bond(Term),*Total), note(Orga,Bob,bond(Term),*Total), ~vote_lend(Orga,_,Bob,Sum,Term) <- role(Alice,Orga,Governor), vote_lend(Orga,>=Votes,Bob,Sum,Term), product(Double,Votes,2), has_role(Orga,<Double,Governor), participant(Bob,Orga), ~role(Bob,Orga,_), policy_rate(Orga,Term,Rate), product(Interest,Sum,Rate), sum(Total,Sum,Interest), note(Orga,Orga,coin,*Sum), note(Bob,Bob,bond(Term),*Total) guarded by Alice, Bob.
+Central Bank:3 ■ Lend: ~note(Orga,Orga,coin,*Sum), note(Bob,Orga,coin,*Sum), ~note(Bob,Bob,bond(Term),*Total), note(Orga,Bob,bond(Term),*Total), ~vote_lend(Orga,_,Bob,Sum,Term) <- role(Alice,Orga,Governor), vote_lend(Orga,>=Votes,Bob,Sum,Term), product(Double,Votes,2), has_role(Orga,<Double,Governor), participant(Bob,Orga), ~officer(Bob,Orga), policy_rate(Orga,Term,Rate), product(Interest,Sum,Rate), sum(Total,Sum,Interest), note(Orga,Orga,coin,*Sum), note(Bob,Bob,bond(Term),*Total) guarded by Alice, Bob.
 Central Bank:3 ■ | Bob and Orga swap as many bonds as the coins and the interest on them at the policy rate for that term.
 Central Bank:3 ■ Vote to lend: vote_lend(Orga,Carol,Bob,Sum,Term) <- role(Carol,Orga,Governor), has_participant(Orga,Bob), ~vote_lend(Orga,Carol,Bob,Sum,Term) guarded by Carol.
 Central Bank:4 ■ | Open market.

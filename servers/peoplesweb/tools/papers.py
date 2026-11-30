@@ -41,6 +41,11 @@ BY_DIR = {
     # Children; Udi, 2026-11-29), written by the CSSN Cowork session; its title is
     # its main file's, which tools/papers_sync.py records, this one standing until then.
     'Children': {'title': 'Children: Grassroots Contracts for Child Rights by Design', 'authors': 'Anonymous', 'pdf': 'Children'},
+    # GUI's contracts (programs/gce/chess) and the UI structures and styles
+    # of the apps (programs/gce/ui), in preparation; title and author as its
+    # main file has them.  No source in SOURCES yet: its Overleaf project has
+    # no GitHub copy, so the site lists it with no PDF.
+    'GUI': {'title': 'The Grassroots UI Layer', 'authors': 'Nimrod Talmon', 'pdf': 'GUI'},
 }
 
 # Where each paper's source is, this file being the one record of it: its repository under EShapiro2 on GitHub, the one Overleaf syncs with, and its main file.  tools/papers_sync.py builds each from there; a paper on arXiv gets a PDF too, served as Updated while its repository is ahead of its latest arXiv version.

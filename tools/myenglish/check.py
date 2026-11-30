@@ -544,7 +544,8 @@ def check(text, mode, fails, checks):
                 out_fail.append((no, 'hedge or apology', m.group(0), 'state what is (style guide, 8 and 17)'))
         for w, alt in WORDS.items():
             for m in phrase_regex(w).finditer(line):
-                out_fail.append((no, 'banned word', m.group(0), alt))
+                if not alt.lower().startswith(m.group(0).lower() + ' '):
+                    out_fail.append((no, 'banned word', m.group(0), alt))
         if mode in ('paper', 'clause'):
             for w in FIRST_PERSON:
                 for m in re.finditer(r'(?<![\w-])' + w + r'(?![\w-])', line, re.I if w != 'i' else 0):
