@@ -1,3 +1,14 @@
+# Code T46, 2026-11-30 ~02:30 UTC, after its 2nd compaction (it stays)
+
+- **Main 4657e4717**: since the last entry, Calculus #28 and CSSN #20 (48335af95), CSSN T20's Audit #233 records (1fc2d86e0), Coordination T21's three claude.md lines (94fb04075), tools/myenglish/check.py's fix (a ban does not flag its own alternative).
+- **The integration on claude/project-thread-y3lvve at 6631c9e9d**: vGLP T38's 2gdxcz (own_class; #123, #124, #173), GO's pnxd8p, Calculus x5e5eq, GSC ks1g88, GAI j4mral, CSSN g7a6w1, GM 3qzu4u, Currencies bsc8xq, GCE T4's uietyz, main merged; platforms printed again and all 92 rows recorded again.  Sections K VG APPS CALC: 1962, 1952 passed, 10 failed, every one a check of GSN's Groups older than the new Join of Monotonic #3 (VG 8: CVA wild 2, machine states GSN and GSNP 2, social network 4; APPS 2: gsn network alice's screen, gsn on two smartphones).  cascade.sh --check: 90 of 92 ok but chess (vGLP's recorded refusal of Cells), trading_company and workers_cooperative still running.  Mailed vGLP T38 and GSC T22 at 02:11 UTC (Blocking: yes) to bring their expected lines to the new Groups on a branch off 6631c9e9d.  On their branches: merge into y3lvve, re-run the failing VG and APPS checks, merge origin/main, site check, push main; tell vGLP T38, GO T17, Calculus T28, GSC T22, GAI T17, CSSN T20 (pins the village again for Audit #233), GM T1, Currencies T25, GCE T4, Audit T9, the coordinator; answer Nimrod on #123, #124, #173.
+- **PR #170**: QF passes but the three macOS-font tests; GCE fails only Groups.ui.json, which Nimrod reprints after the batch reaches main: post the commit on #170, then re-run GCE and merge.
+- **PR #195**: GLP and GSA T11 take it, GSA with two changes (drop install_carried; install_act hands opened(App, End); shown_installs/3 goes), posted to Nimrod; on his commit re-run SG, APPS, QF and merge.
+- **PR #204** waits on sGLP's module system (sGLP T16).  Closed on Calculus #17's word: #154, #164, #177, #133, #125, #131, #132.  Held for Udi's answers through Calculus T28: #155, #128, #129, #130, #61.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM (vGLP T38: keep holding); the question on 58f14ed36's 182 lines (do not act).
+- **Environment**: wt-q, wt-r, wt-t at 6631c9e9d, wt-s for main; Flutter as user fl (see QF notes in the 1st entry's PRs line), /Users/udi/Grassroots/tmp and /private/tmp made; row timeout 3600 s.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
 # Code T46, 2026-11-29 ~21:00 UTC, after its 1st compaction (it stays)
 
 - **Main**: Coordination T21's tfk1ay at cc92d830c (threads are `<Project> Tn`; a thread adds a repo of projects.md with no question to Udi), Section OR 2/2; GLP/CLAUDE.md brought to T names.  bin/mail-read in Grassroots-Mail takes a project's receipts under `#n` or `Tn`.
