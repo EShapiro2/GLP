@@ -48,6 +48,7 @@
   "create": {
    "button": "Create",
    "adds": [
+    "group_named",
     "leader",
     "member",
     "listed"
@@ -137,6 +138,13 @@
     "mine": false
    }
   ],
+  "group_named": [
+   {
+    "schema": "create",
+    "button": "Create",
+    "mine": true
+   }
+  ],
   "leader": [
    {
     "schema": "create",
@@ -214,6 +222,13 @@
     "y",
     "x",
     "t"
+   ]
+  },
+  "group_named": {
+   "phrase": "x has named a group g",
+   "vars": [
+    "x",
+    "g"
    ]
   },
   "leader": {
