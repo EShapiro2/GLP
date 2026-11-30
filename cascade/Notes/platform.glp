@@ -3481,7 +3481,11 @@ linked_any1(yes, _, _, _, _, _, yes).
 linked_any1(no, Ms, Rs, B, Q, Rf, L?) :- linked_any(Ms?, Rs?, B?, Q?, Rf?, L).
 
 procedure class_mates(Constant?, Binding?, Mates?, Peers?, Preds?, Mates).
-class_mates(Nm, B, Ms, Q, Rf, Cls?) :- ground(Nm?), ground(B?), ground(Ms?) | bound_spec(Nm?, B?, Rs), mate_of(yes, B?, Nm?, Rs?, M0), grow(M0?, Ms?, Q?, Rf?, [], In), keep_mates(Ms?, In?, Cls).
+class_mates(Nm, B, Ms, Q, Rf, Cls?) :- ground(Nm?), ground(B?), ground(Ms?) | bound_spec(Nm?, B?, Rs), mate_of(yes, B?, Nm?, Rs?, M0), grow(M0?, Ms?, Q?, Rf?, [], In), keep_mates(Ms?, In?, Cls0), bound_spec(Nm?, B?, Rs1), mate_of(yes, B?, Nm?, Rs1?, M1), own_class(Cls0?, M1?, Cls).
+
+procedure own_class(Mates?, Mates?, Mates).
+own_class([], M1, M1?).
+own_class([M | Ms], _, [M? | Ms?]).
 
 procedure grow(Mates?, Mates?, Peers?, Preds?, Mates?, Mates).
 grow([], _, _, _, Done, Done?).
@@ -4364,6 +4368,10 @@ kind_ok(num(_), n(_), yes).
 kind_ok(num(_), r(_), yes).
 kind_ok(num(_), lv(_, _), yes).
 kind_ok(num(_), v(_), yes).
+kind_ok(role(_), v(_), no).
+kind_ok(pvar(_), v(_), no).
+kind_ok(svar(_), v(_), no).
+kind_ok(sgn(_, _), v(_), no).
 kind_ok(num(_), p(_), no).
 kind_ok(num(_), s(_), no).
 kind_ok(num(_), c(_), no).

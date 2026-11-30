@@ -67,7 +67,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 
 ## Repos
 
-- A thread takes each repo's full name from the table of `organisation/projects.md`, sends the coordinator "<Project> #N needs EShapiro2/A and EShapiro2/B.  Q: Do you approve?", and at Udi's yes adds each by add_repo, with push.
+- A thread that needs a repo of the table of `organisation/projects.md` adds it by add_repo, with push, and tells the coordinator, with no question to Udi; the coordinator adds it to the project (Udi, 2026-11-29 20:17 UTC: "i aprove all needs of all threads dont bother me").
 - A Cowork session reads GLP from the clone its settings line makes (`cowork-instructions.md`).
 - It adds its other repos by add_repo at Udi's yes to "I need EShapiro2/A.  Q: Do you approve?".
 - A thread refused a repo sends the coordinator the tool's reason and goes on with the rest.
@@ -103,13 +103,16 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 
 ## Sessions
 
-- Each project has a thread, `<Project> #N`, which the coordinator starts.
+- Each project has a thread, `<Project> TN`, which the coordinator starts.
+- A thread is named `<Project> Tn`, as `Coordination T21`, and a Cowork session `<Project> #n`, as `Calculus #17`; each kind keeps its own count, and a thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn` (Udi, 2026-11-29 20:16 UTC: "Your naming and numbering of threads conflicts with co-work sessions, number your threads  Name Txx not Name #xx ok?").
+- At a takeover the coordinator starts at once the Coordination, Code, Audit and Website threads, if they do not run, and each sets up its sweeps again (Udi, 2026-11-29 19:07 UTC: "no, i agree, i thought i agreed to this once; do it").
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - **A COWORK SESSION DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
 - Coordination and Code may send a Cowork session a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his; the Cowork discusses it with him and proposes back (Udi, 2026-10-19) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - A Cowork session works on its paper and its contracts' text, and pushes after every step.
 - At its start a thread reads the rules, its entry in `projects.md`, its record and its latest handover.
 - Its first line to Udi is its name, and it does the handover's next step.
+- Every starting session, a thread or a Cowork session, says first to Udi its name, a thread's as `<Project> TN`, as `Calculus T29`, and a Cowork session's as `<Project> #N`, as `Calculus #17` (Udi, 2026-11-29 20:00 UTC: "make sure a starting project tell me its name:number", and "name # number").
 - A thread reads a paper in full before it discusses or revises it or its contracts, and reads no paper it does not need.
 - If its project has several papers, a thread asks Udi which it works on.
 - Threads run on Opus.

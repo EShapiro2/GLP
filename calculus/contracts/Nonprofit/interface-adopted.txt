@@ -9,3 +9,9 @@ Nondistribution: Alice [Pay] <sum>
   BobOfficer: Alice asks for your consent to pay for bob.
   AliceOfficer [Pay for Alice and Bob] <bobofficer> <dollar>
   BobOfficer: AliceOfficer asks for your consent to pay for alice and bob.
+  Alice [Pay accepted coins]
+  AliceOfficer [Pay accepted coins for Alice]
+  Alice [Pay own accepted coins]
+  AliceOfficer [Pay own accepted coins for Alice]
+  Alice [Pay accepted coins to the issuer]
+  AliceOfficer [Pay accepted coins to the issuer for Alice]
