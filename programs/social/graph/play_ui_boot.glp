@@ -50,7 +50,9 @@ ActorNoticeContent ::= befriend(Key)
                      ; place_declared(String, Number)
                      ; place_event(String, PlaceEvent)
                      ; place_closed(String)
-                     ; place_removed(String).
+                     ; place_removed(String)
+                     ; reachability(Key, Reachability, List(PeerUnderlay))
+                     ; scanned(ProximityUnderlay, List(Key)).
 ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).
 imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNotice), UserInStream?, UserInStream).
 

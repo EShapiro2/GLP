@@ -10,6 +10,10 @@
 %% remove_rendezvous(K): remove(rendezvous(K)), removeRendezvousServer(pk); the person is told rendezvous_removed(K).
 %% declare_place(Name, Radius): declare(place(Name, Radius, E)), declarePlace(place, centre, radius), the place of Radius metres about the device's location; the person is told place_declared(Name, Radius), then each event the layer reports on E, onPlaceEvent(place, event), as place_event(Name, Event), Event entered, exited, unobservable or observable, and place_closed(Name) when E closes, at the place's removal or a further declaration of it.
 %% remove_place(Name): remove(place(Name)), removePlace(place); the person is told place_removed(Name).
+%% reachability(K): peer_reachable(K, R) and peer_underlays(K, Us), isPeerReachable(pk) and peerUnderlays(pk); the person is told reachability(K, R, Us), R reachable or unreachable and Us a list of pan, lan and wan.
+%% scan: discovered_peers(pan, Ps) and discovered_peers(lan, Ls), {pan,lan}.getPeers(); the person is told scanned(pan, Ps) and scanned(lan, Ls), each a list of keys.
+%%
+%% NOT IN THE PAPERS: peer_reachable/2, peer_underlays/2 and discovered_peers/2, behind reachability and scan, are not system predicates of GLP-Spec's appendix-guards nor of GLP-Networking-API's Section "The Seam", which name five; they are added for a tester on the phones (phones/networking-acts) and wait on the papers' owners (programs/self.glp).
 
 %% layer(Acts, Out): each of the person's acts on the networking layer, Acts, done, and what the operating system finds told the person on Out.
 exported procedure layer(Stream(LayerAct)?, AgentToUserStream).
@@ -56,9 +60,22 @@ layer([remove_place(P) | As], [msg(agent, person, place_removed(P?)) | Out?]) :-
     remove(place(P?)),
     layer(As?, Out).
 
+%% reachability(K): whether the layer reaches K, and over which underlays.
+layer([reachability(K) | As], [msg(agent, person, reachability(K?, R?, Us?)) | Out?]) :-
+    ground(K?) |
+    peer_reachable(K?, R),
+    peer_underlays(K?, Us),
+    layer(As?, Out).
+
+%% scan: the agents nearby the layer finds on each proximity underlay.
+layer([scan | As], [msg(agent, person, scanned(pan, Ps?)), msg(agent, person, scanned(lan, Ls?)) | Out?]) :-
+    discovered_peers(pan, Ps),
+    discovered_peers(lan, Ls),
+    layer(As?, Out).
+
 layer([], []).
 
-%% first_address(S, A) and first_network(N, W): the first element of each stream, the layer's present value when the declaration was made, or none where the stream closed with none, which a further declaration made at once does.
+%% first_address(S, A) and first_network(N, W): the first element of each stream, the layer's present value when the declaration was made, or none where the stream is closed before it carries one.
 procedure first_address(Stream(PeerAddress)?, PeerAddress).
 first_address([A | _], A?).
 first_address([], none).

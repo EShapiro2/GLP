@@ -30,7 +30,14 @@ import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 import 'package:glp_runtime/multiagent/mad_helpers.dart' show GlobalName;
 import 'package:glp_runtime/multiagent/glp_network.dart'
-    show Application, GlpNetwork, ProximityUnderlay, PubKey, TrustLevel;
+    show
+        Application,
+        DiscoveredPeer,
+        GlpNetwork,
+        ProximityUnderlay,
+        PubKey,
+        TrustLevel,
+        Underlay;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show SimulationNetworkClient;
 import 'package:glp_runtime/multiagent/identity.dart'
@@ -156,6 +163,11 @@ void registerStandardBodyKernels(BodyKernelRegistry registry) {
   registry.register('_punch_udp', 1, punchUdpKernel);
   registry.register('_declare', 1, declareKernel);
   registry.register('_remove', 1, removeKernel);
+  // Not in GLP-Spec's table (phones/networking-acts): isPeerReachable,
+  // peerUnderlays and {pan,lan}.getPeers() behind three seam predicates.
+  registry.register('_peer_reachable', 2, peerReachableKernel);
+  registry.register('_peer_underlays', 2, peerUnderlaysKernel);
+  registry.register('_discovered_peers', 2, discoveredPeersKernel);
 
   // Module-as-value: producer half. (`_run`/2 — the consumer — is registered by
   // the engine from engine_v2/module_kernels.dart, where CodeImage is in scope.)
@@ -1567,6 +1579,117 @@ BodyKernelResult punchUdpKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] \'_punch_udp\'/1: ${e.message}');
   }
   return BodyKernelResult.success;
+}
+
+/// '_peer_reachable'(P?, R) — assign R `reachable` where the layer reaches
+/// peer P over any underlay now, and `unreachable` otherwise:
+/// `isPeerReachable(pk) → bool` (GLP-Networking-API, Section "Complete API
+/// Summary", Connection & Reachability).  NOT IN THE PAPERS: neither
+/// GLP-Spec's appendix-guards nor GLP-Networking-API's Section "The Seam"
+/// puts this function behind a system predicate; the kernel is added for a
+/// tester on the phones (phones/networking-acts) and waits on the papers'
+/// owners.  P is the peer's name as for peer_app/2 ([_peerKey]).  Where no
+/// layer is bound, R is `unreachable`: a layer that observes nothing reaches
+/// no peer.
+BodyKernelResult peerReachableKernel(GlpRuntime rt, List<Object?> args) {
+  const who = "'_peer_reachable'/2";
+  if (args.length != 2) {
+    return kernelAbort('[ABORT] $who: expected 2 arguments, got ${args.length}');
+  }
+  final name = _groundString(rt, args[0]);
+  if (name == null) {
+    return kernelAbort('[ABORT] $who: first argument (P) must be a ground '
+        'constant naming a peer, got ${_deref(rt, args[0])}');
+  }
+  final seam = _seamLayer(rt);
+  if (seam == null) return bindResult(rt, args[1], ConstTerm('unreachable'));
+  final pk = _peerKey(seam.network, name);
+  if (pk == null) {
+    return kernelAbort('[ABORT] $who: $name names no peer: neither a '
+        '64-character hex public key nor an agent the layer names');
+  }
+  final bool reachable;
+  try {
+    reachable = seam.network.isPeerReachable(pk);
+  } on UnsupportedError catch (e) {
+    return kernelAbort('[ABORT] $who: ${e.message}');
+  }
+  return bindResult(
+      rt, args[1], ConstTerm(reachable ? 'reachable' : 'unreachable'));
+}
+
+/// '_peer_underlays'(P?, Us) — assign Us the list of the underlays over which
+/// the layer reaches peer P now, each `pan`, `lan` or `wan`, `[]` where it
+/// reaches P over none: `peerUnderlays(pk) → List<Underlay>`
+/// (GLP-Networking-API, Section "Complete API Summary", Connection &
+/// Reachability).  NOT IN THE PAPERS, as '_peer_reachable'.  Where no layer
+/// is bound, Us is `[]`.
+BodyKernelResult peerUnderlaysKernel(GlpRuntime rt, List<Object?> args) {
+  const who = "'_peer_underlays'/2";
+  if (args.length != 2) {
+    return kernelAbort('[ABORT] $who: expected 2 arguments, got ${args.length}');
+  }
+  final name = _groundString(rt, args[0]);
+  if (name == null) {
+    return kernelAbort('[ABORT] $who: first argument (P) must be a ground '
+        'constant naming a peer, got ${_deref(rt, args[0])}');
+  }
+  final seam = _seamLayer(rt);
+  if (seam == null) return bindResult(rt, args[1], _dartListToGlpList(const []));
+  final pk = _peerKey(seam.network, name);
+  if (pk == null) {
+    return kernelAbort('[ABORT] $who: $name names no peer: neither a '
+        '64-character hex public key nor an agent the layer names');
+  }
+  final List<Underlay> underlays;
+  try {
+    underlays = seam.network.peerUnderlays(pk);
+  } on UnsupportedError catch (e) {
+    return kernelAbort('[ABORT] $who: ${e.message}');
+  }
+  return bindResult(rt, args[1],
+      _dartListToGlpList([for (final u in underlays) ConstTerm(u.name)]));
+}
+
+/// '_discovered_peers'(U?, Ks) — assign Ks the keys of the agents nearby
+/// that the layer finds on proximity underlay U, `pan` or `lan`, each once,
+/// in the order the layer gives them: `{pan,lan}.getPeers()`
+/// (GLP-Networking-API, Section "Complete API Summary", Proximity underlays),
+/// which the interface gives whole, each with the underlay of its discovery
+/// ([GlpNetwork.getPeers]).  A key is as a program names the agent, its key
+/// over a real network and in a simulation the readable name standing for it,
+/// as in `seen(K)` of a nearby stream.  NOT IN THE PAPERS, as
+/// '_peer_reachable'.  An underlay other than pan or lan is a violated
+/// precondition, and so an abort.  Where no layer is bound, Ks is `[]`.
+BodyKernelResult discoveredPeersKernel(GlpRuntime rt, List<Object?> args) {
+  const who = "'_discovered_peers'/2";
+  if (args.length != 2) {
+    return kernelAbort('[ABORT] $who: expected 2 arguments, got ${args.length}');
+  }
+  final underlay = switch (_groundString(rt, args[0])) {
+    'pan' => ProximityUnderlay.pan,
+    'lan' => ProximityUnderlay.lan,
+    _ => null,
+  };
+  if (underlay == null) {
+    return kernelAbort('[ABORT] $who: the underlay (U) must be pan or lan, '
+        'got ${_deref(rt, args[0])}');
+  }
+  final seam = _seamLayer(rt);
+  if (seam == null) return bindResult(rt, args[1], _dartListToGlpList(const []));
+  final List<DiscoveredPeer> peers;
+  try {
+    peers = seam.network.getPeers();
+  } on UnsupportedError catch (e) {
+    return kernelAbort('[ABORT] $who: ${e.message}');
+  }
+  final seen = <String>{};
+  final keys = <Object?>[
+    for (final p in peers)
+      if (p.underlay == underlay && seen.add(p.pk.hex))
+        ConstTerm(rt.keyName(p.pk.hex)),
+  ];
+  return bindResult(rt, args[1], _dartListToGlpList(keys));
 }
 
 /// The key of the peer a program names in a seam predicate's `Key` argument

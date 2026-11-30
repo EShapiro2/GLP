@@ -80,6 +80,10 @@ Reach ::= connected(Key) ; lost(Key).
 % What network(S)'s stream carries (the GLP paper f265fec, "Networking seam"): attached(N), N an opaque fingerprint of the local network the agent is attached to, or none where it is attached to none or the platform makes the fingerprint unreadable; public_address(S)'s stream carries a PeerAddress, address(A) or none.
 Network ::= attached(String) ; none.
 
+% What peer_reachable/2, peer_underlays/2 and discovered_peers/2 assign (GLP-Networking-API, Section "Complete API Summary": isPeerReachable(pk), peerUnderlays(pk) and {pan,lan}.getPeers()): reachable or unreachable, whether the layer reaches a peer over any underlay now; the underlays over which it reaches the peer now, each pan, lan or wan, PeerUnderlay, GNA's Underlay, "one of PAN, LAN or WAN; a peer may be reachable over more than one underlay at a time", named PeerUnderlay since the root's Underlay was renamed ProximityUnderlay on 2026-11-10; and the keys of the agents nearby found on a proximity underlay.  NOT IN THE PAPERS: GLP-Spec's appendix-guards and GLP-Networking-API's Section "The Seam" put none of these three functions behind a system predicate; the three predicates are added for a tester on the phones (phones/networking-acts), and wait on the papers' owners.
+Reachability ::= reachable ; unreachable.
+PeerUnderlay ::= pan ; lan ; wan.
+
 % The global name of a link end, which the runtime reports when it holds a link
 % and authorise_link/2 answers (GLP-Spec appendix-guards, "Held links"): the
 % reader or writer end anchored at the agent named by Key, at an index.  Root
@@ -527,6 +531,11 @@ procedure '_self_app'(App, App).
 procedure '_punch_udp'(String?).
 procedure '_declare'(Declaration?).
 procedure '_remove'(Removal?).
+% Not in GLP-Spec's table: the kernels of peer_reachable/2, peer_underlays/2
+% and discovered_peers/2, below (phones/networking-acts).
+procedure '_peer_reachable'(Key?, Reachability).
+procedure '_peer_underlays'(Key?, List(PeerUnderlay)).
+procedure '_discovered_peers'(ProximityUnderlay?, List(Key)).
 
 % Signature (GLP-Spec appendix-guards, the Signature kernel rows)
 procedure '_self_key'(Key).
@@ -1149,6 +1158,26 @@ peer_app(P, A?) :- ground(P?) | '_peer_app'(P?, A).
 %% Predicates").
 procedure self_app(App, App).
 self_app(R?, I?) :- '_self_app'(R, I).
+
+%% peer_reachable/2 - assign R reachable where the layer reaches peer P over
+%% any underlay now, isPeerReachable(pk), and unreachable otherwise.
+%% peer_underlays/2 - assign Us the underlays over which the layer reaches peer
+%% P now, peerUnderlays(pk), each pan, lan or wan, [] where it reaches P over
+%% none.  discovered_peers/2 - assign Ks the keys of the agents nearby the
+%% layer finds on proximity underlay U, U.getPeers().  Where no layer is
+%% bound, a layer that observes nothing: unreachable, [] and [].  NOT IN THE
+%% PAPERS: no system predicate of GLP-Spec's appendix-guards or of
+%% GLP-Networking-API's Section "The Seam" stands behind these three layer
+%% functions; the three are added for a tester on the phones
+%% (phones/networking-acts) and wait on the papers' owners.
+procedure peer_reachable(Key?, Reachability).
+peer_reachable(P, R?) :- ground(P?) | '_peer_reachable'(P?, R).
+
+procedure peer_underlays(Key?, List(PeerUnderlay)).
+peer_underlays(P, Us?) :- ground(P?) | '_peer_underlays'(P?, Us).
+
+procedure discovered_peers(ProximityUnderlay?, List(Key)).
+discovered_peers(U, Ks?) :- ground(U?) | '_discovered_peers'(U?, Ks).
 
 %% punch_udp/1 - open a path to address A; assigns nothing.
 procedure punch_udp(String?).

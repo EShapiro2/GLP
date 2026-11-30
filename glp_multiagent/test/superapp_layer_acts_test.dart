@@ -17,6 +17,13 @@
 ///   `place_declared(P, R)`, then `place_event(P, Event)` for each event,
 ///   and `place_closed(P)` when the stream closes.
 /// - Remove place, `remove(place(P))`, removePlace: `place_removed(P)`.
+/// - Reachability, `peer_reachable(K, R)` and `peer_underlays(K, Us)`,
+///   isPeerReachable and peerUnderlays: `reachability(K, R, Us)`.
+/// - Scan, `discovered_peers(pan, Ps)` and `discovered_peers(lan, Ls)`,
+///   {pan,lan}.getPeers(): `scanned(pan, Ps)` and `scanned(lan, Ls)`.
+///
+/// peer_reachable/2, peer_underlays/2 and discovered_peers/2 are not in the
+/// papers (programs/self.glp); they are added for a tester on the phones.
 library;
 
 import 'dart:async';
@@ -132,7 +139,8 @@ void main() {
   tearDownAll(() => alice.host.dispose());
 
   test('home offers the acts on the networking layer: Forget, Peer address, '
-      'My address, Remove rendezvous, Declare place and Remove place',
+      'My address, Remove rendezvous, Declare place, Remove place, '
+      'Reachability and Scan',
       () {
     expect(
         formatTerm(alice.form()!.widget),
@@ -142,7 +150,9 @@ void main() {
             'button(my_address), '
             "form(remove_rendezvous, [field('ServerKey', peer)]), "
             "form(declare_place, [field('PlaceName', text), field('Radius', number)]), "
-            "form(remove_place, [field('PlaceName', text)])]))"));
+            "form(remove_place, [field('PlaceName', text)]), "
+            "form(reachability, [field('PeerKey', peer)]), "
+            'button(scan)]))'));
   });
 
   test('Forget: the peer is taken off the known peers, removeKnownPeer, and '
@@ -200,6 +210,40 @@ void main() {
     await alice.until(() => alice.notices().contains('place_removed(home)'));
     await alice.until(() => alice.notices().contains('place_closed(home)'));
     expect(alice.net.placesRemoved, ['home']);
+    expect(alice.errors, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('Reachability: whether the layer reaches the peer, isPeerReachable, '
+      'and over which underlays, peerUnderlays', () async {
+    alice.request(GStruct('reachability', [GString(peer)]));
+    await alice.until(() =>
+        alice.notices().contains('reachability($peer, unreachable, [])'));
+    // A phone in the air is reached over the PAN.
+    final bob = AirNetwork(generateKeyPair(), alice.net.air);
+    final b = bob.keyPair.pub.hex;
+    alice.request(GStruct('reachability', [GString(b)]));
+    await alice
+        .until(() => alice.notices().contains('reachability($b, reachable, [pan])'));
+    bob.leave();
+    expect(alice.errors, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('Scan: the agents nearby the layer finds on each proximity underlay, '
+      '{pan,lan}.getPeers()', () async {
+    alice.request(const GAtom('scan'));
+    await alice.until(() => alice.notices().contains('scanned(pan, [])'));
+    await alice.until(() => alice.notices().contains('scanned(lan, [])'));
+    final near = generateKeyPair().pub;
+    final far = generateKeyPair().pub;
+    alice.net.discovered
+      ..add(DiscoveredPeer(near, ProximityUnderlay.pan))
+      ..add(DiscoveredPeer(far, ProximityUnderlay.lan))
+      ..add(DiscoveredPeer(near, ProximityUnderlay.lan));
+    alice.request(const GAtom('scan'));
+    await alice
+        .until(() => alice.notices().contains('scanned(pan, [${near.hex}])'));
+    await alice.until(() => alice.notices()
+        .contains('scanned(lan, [${far.hex}, ${near.hex}])'));
     expect(alice.errors, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

@@ -250,7 +250,9 @@ void main() {
               'button(my_address), '
               "form(remove_rendezvous, [field('ServerKey', peer)]), "
               "form(declare_place, [field('PlaceName', text), field('Radius', number)]), "
-              "form(remove_place, [field('PlaceName', text)])]))"));
+              "form(remove_place, [field('PlaceName', text)]), "
+              "form(reachability, [field('PeerKey', peer)]), "
+              'button(scan)]))'));
       await p.host.idle;
       expect(p.net.declared, ['pan closed', 'lan closed'],
           reason: 'both trusts are declared closed at start, and stay so '

@@ -96,13 +96,16 @@ UserContent ::= connect(Key)
               %% observedPeerAddress; my_address: getPublicAddress and
               %% networkIdentity; remove_rendezvous: remove(rendezvous(K)),
               %% removeRendezvousServer; declare_place and remove_place:
-              %% declarePlace, onPlaceEvent and removePlace.
+              %% declarePlace, onPlaceEvent and removePlace; reachability:
+              %% isPeerReachable and peerUnderlays; scan: {pan,lan}.getPeers().
               ; forget(Key)
               ; peer_address(Key)
               ; my_address
               ; remove_rendezvous(Key)
               ; declare_place(String, Number)
-              ; remove_place(String).
+              ; remove_place(String)
+              ; reachability(Key)
+              ; scan.
 
 %% Content carried inside agent-to-user messages (msg(agent, person, Content)).
 %% befriend and befriend_intro carry the pending value, which the person's
@@ -143,7 +146,9 @@ AgentContent ::= befriend(Key, PendingValue)
                %% and the local network it is attached to, attached(N) or
                %% none; the rendezvous server removed; a place declared, each
                %% event of it as the layer reports it, its stream closed, and
-               %% the place removed.
+               %% the place removed; whether the layer reaches a peer and over
+               %% which underlays; and the agents nearby the layer finds on
+               %% each proximity underlay.
                ; forgotten(Key)
                ; peer_address(Key, PeerAddress)
                ; my_address(PeerAddress, Network)
@@ -151,7 +156,9 @@ AgentContent ::= befriend(Key, PendingValue)
                ; place_declared(String, Number)
                ; place_event(String, PlaceEvent)
                ; place_closed(String)
-               ; place_removed(String).
+               ; place_removed(String)
+               ; reachability(Key, Reachability, List(PeerUnderlay))
+               ; scanned(ProximityUnderlay, List(Key)).
 
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the

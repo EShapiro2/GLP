@@ -33,7 +33,9 @@ const _requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]),
     "button(my_address), "
     "form(remove_rendezvous, [field('ServerKey', peer)]), "
     "form(declare_place, [field('PlaceName', text), field('Radius', number)]), "
-    "form(remove_place, [field('PlaceName', text)])]))";
+    "form(remove_place, [field('PlaceName', text)]), "
+    "form(reachability, [field('PeerKey', peer)]), "
+    "button(scan)]))";
 
 /// A link's text with the characters a term's text carries: spaces, quotes,
 /// parentheses, commas, a colon and a dot.

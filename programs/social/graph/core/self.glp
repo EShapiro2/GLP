@@ -47,11 +47,12 @@ DirName    ::= name(String) ; none.
 %% The person's acts on the networking layer, for a tester on the phones,
 %% which the operating system does (core/layer.glp): forget a peer, ask the
 %% address at which the layer observes a peer, ask the agent's own public
-%% address and local network, remove a rendezvous server, and declare and
-%% remove a place.
+%% address and local network, remove a rendezvous server, declare and remove
+%% a place, ask whether and over which underlays the layer reaches a peer,
+%% and ask the agents nearby the layer finds.
 LayerAct ::= forget(Key) ; peer_address(Key) ; my_address
            ; remove_rendezvous(Key) ; declare_place(String, Number)
-           ; remove_place(String).
+           ; remove_place(String) ; reachability(Key) ; scan.
 
 %% The super-app (GSA paper, Section 4.1 and Appendix "The Operating System"),
 %% the entry the person's first act names (Appendix, "Boot": "the person's
@@ -368,7 +369,9 @@ NoticeContent ::= befriend(Key)
                 ; place_declared(String, Number)
                 ; place_event(String, PlaceEvent)
                 ; place_closed(String)
-                ; place_removed(String).
+                ; place_removed(String)
+                ; reachability(Key, Reachability, List(PeerUnderlay))
+                ; scanned(ProximityUnderlay, List(Key)).
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
@@ -433,6 +436,10 @@ notice(msg(A, P, place_closed(N)), msg(A?, P?, place_closed(N?)), msg(A?, P?, pl
     ground(A?), ground(P?), ground(N?) | true.
 notice(msg(A, P, place_removed(N)), msg(A?, P?, place_removed(N?)), msg(A?, P?, place_removed(N?))) :-
     ground(A?), ground(P?), ground(N?) | true.
+notice(msg(A, P, reachability(K, R, Us)), msg(A?, P?, reachability(K?, R?, Us?)), msg(A?, P?, reachability(K?, R?, Us?))) :-
+    ground(A?), ground(P?), ground(K?), ground(R?), ground(Us?) | true.
+notice(msg(A, P, scanned(U, Ks)), msg(A?, P?, scanned(U?, Ks?)), msg(A?, P?, scanned(U?, Ks?))) :-
+    ground(A?), ground(P?), ground(U?), ground(Ks?) | true.
 
 %% The person's end of a mini-app's person channel that no screen shows ---
 %% a re-idled mini-app's fresh one (agent.glp, app_idle/3), or one a play

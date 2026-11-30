@@ -140,8 +140,10 @@ class AirNetwork extends GlpNetwork {
   }
   @override
   bool isPeerReachable(PubKey pk) => air._at.containsKey(pk.hex);
+  // The air reaches a phone in it over the PAN, and no other.
   @override
-  List<Underlay> peerUnderlays(PubKey pk) => const [Underlay.pan];
+  List<Underlay> peerUnderlays(PubKey pk) =>
+      isPeerReachable(pk) ? const [Underlay.pan] : const [];
   @override
   // The layer holds the private key and signs: the runtime signs by it, for
   // the certificate its compiler writes and sign/3 (the GLP paper f265fec,
@@ -151,8 +153,12 @@ class AirNetwork extends GlpNetwork {
   @override
   bool verify(PubKey signer, Uint8List message, Uint8List signature) =>
       PersonIdentity.verify(signer, message, signature);
+  /// The agents nearby the layer finds, `{pan,lan}.getPeers()`, each with
+  /// the proximity underlay of its discovery.
+  final List<DiscoveredPeer> discovered = [];
+
   @override
-  List<DiscoveredPeer> getPeers() => const [];
+  List<DiscoveredPeer> getPeers() => List.of(discovered);
   @override
   String? getPublicAddress() => publicAddress;
   @override

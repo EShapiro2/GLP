@@ -8,7 +8,7 @@
 %%
 %% The rendezvous servers the person's first act names (GSA paper, Appendix "The Operating System", "Boot": "the rendezvous servers the app is configured with, each by key and address") are declared to the layer at start, declare(rendezvous(K, A)) (Appendix, "Nearby": "At start the operating system declares its rendezvous servers"), and the person's acts on invitation links, Invite by link and the opening of a link, and on a directory, List, List unlisted and Unlist, go to the links process (links.glp), with the servers and the directory, directory(Key, Address) or none (GNA Section 7).
 %%
-%% The person's acts on the networking layer, for a tester on the phones --- forget, peer_address, my_address, remove_rendezvous, declare_place and remove_place, each reaching a function of the GLP Networking API through a seam predicate --- go to the layer process (layer.glp), which tells the person what it finds.
+%% The person's acts on the networking layer, for a tester on the phones --- forget, peer_address, my_address, remove_rendezvous, declare_place, remove_place, reachability and scan, each reaching a function of the GLP Networking API through a seam predicate --- go to the layer process (layer.glp), which tells the person what it finds.
 
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure links#links(Key?, List(RvServer)?, Directory?, Integer?, Stream(LinkAct)?, AgentToUserStream, NetOutStream, UserInStream).
@@ -100,7 +100,7 @@ split_acts(Id, [M | Ms], [M? | As?], Ps?, Ls?) :-
     otherwise | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(_, [], [], [], []).
 
-%% The person's acts on the networking layer, for a tester on the phones --- forget, peer_address, my_address, remove_rendezvous, declare_place and remove_place --- go to the layer process (layer.glp); every other act on, to split_acts/5.
+%% The person's acts on the networking layer, for a tester on the phones --- forget, peer_address, my_address, remove_rendezvous, declare_place, remove_place, reachability and scan --- go to the layer process (layer.glp); every other act on, to split_acts/5.
 procedure split_layer(Key?, UserInStream?, UserInStream, Stream(LayerAct)).
 split_layer(Id, [msg(person, I, forget(K)) | Ms], As?, [forget(K?) | Ys?]) :-
     Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
@@ -113,6 +113,10 @@ split_layer(Id, [msg(person, I, remove_rendezvous(K)) | Ms], As?, [remove_rendez
 split_layer(Id, [msg(person, I, declare_place(P, R)) | Ms], As?, [declare_place(P?, R?) | Ys?]) :-
     Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
 split_layer(Id, [msg(person, I, remove_place(P)) | Ms], As?, [remove_place(P?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, reachability(K)) | Ms], As?, [reachability(K?) | Ys?]) :-
+    Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
+split_layer(Id, [msg(person, I, scan) | Ms], As?, [scan | Ys?]) :-
     Id? =?= I? | split_layer(Id?, Ms?, As, Ys).
 split_layer(Id, [M | Ms], [M? | As?], Ys?) :-
     otherwise | split_layer(Id?, Ms?, As, Ys).
