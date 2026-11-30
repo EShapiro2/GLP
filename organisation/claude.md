@@ -64,6 +64,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Verify every claim against a source.
 - No hand-waving: if you cannot state something precisely, say so (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - Never ask permission to read.
+- The library of source papers is the private repo `EShapiro2/Grassroots-Sources`, each paper `sources/<key>.pdf` by its Bib-Grassroots key; a session adds it by add_repo and reads the paper there (on the Mac, `/Users/udi/Grassroots/Sources`) (Udi, 2026-11-30 08:11 UTC: "add to claude.md").
 
 ## Repos
 

@@ -124,10 +124,17 @@ class _Phone {
   }
 
   /// The card home draws of a friend's invitation to a mini-app installed here, where one is open:
-  /// `form(invited, ...)`, the friend, the mini-app and the answer (home.vglp, respond_invite/4).
+  /// `approval(invited(Friend, MiniApp), Words, Decision?)`, drawn by the widget approval_sentence,
+  /// `named(approval_sentence, form(approval, ...))`, in Programs:5's words (home.vglp, InviteRequest,
+  /// respond_invite/4).
   OpenConstruct? inviteCard() {
     for (final c in ui.bridge.constructs) {
-      if (c.id != 0 && formatTerm(c.widget).startsWith('form(invited,') && _questionIn(c.view) != null) return c;
+      if (c.id != 0 &&
+          formatTerm(c.widget).startsWith('named(approval_sentence,') &&
+          formatTerm(c.view).startsWith('approval(invited(') &&
+          _questionIn(c.view) != null) {
+        return c;
+      }
     }
     return null;
   }
