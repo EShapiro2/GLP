@@ -1234,19 +1234,24 @@ void appsScreens(Screens screens) {
     expect(alice.atoms, isNot(contains('leader($friends)')));
     expect(alice.atoms, isNot(contains('listed(bob, $friends)')));
 
-    // The leader's own message (GSN:4, "Bob and Carol possibly Alice"): Alice creates the group again and posts Welcome to it by Post own (GSN:4, "Post own"), beside the group in her Groups; her agent delivers it to her.
-    await run.type(alice, run.control(alice, 'field:create::2'), 'friends');
+    // She keeps that she has named the group friends: Create requires that she has not named a group of that name (Groups, Logic pragmas: "After x creates g, which requires x has not named a group g"), so she may not create friends again.
+    expect(alice.atoms, contains('group_named($friends)'));
+
+    // The leader's own message (GSN:4, "Bob and Carol possibly Alice"): Alice creates a new group, family, and posts Welcome to it by Post own (GSN:4, "Post own"), beside the group in her Groups; her agent delivers it to her.
+    const family = 'family';
+    const familyRow = 'member($family, alice)';
+    await run.type(alice, run.control(alice, 'field:create::2'), family);
     await run.tap(alice, run.control(alice, 'send:create:'));
-    expect(alice.atoms, contains('leader($friends)'));
+    expect(alice.atoms, contains('leader($family)'));
     await run.list(alice, 'member');
-    await run.tap(alice, run.control(alice, 'act:post_own:$group'));
+    await run.tap(alice, run.control(alice, 'act:post_own:$familyRow'));
     await run.type(
-        alice, run.control(alice, 'field:post_own:$group:2'), 'Welcome');
-    await run.tap(alice, run.control(alice, 'send:post_own:$group'));
+        alice, run.control(alice, 'field:post_own:$familyRow:2'), 'Welcome');
+    await run.tap(alice, run.control(alice, 'send:post_own:$familyRow'));
     const welcome = "speech(utterance('Welcome'), alice)";
-    expect(alice.atoms, contains('posted($welcome, alice, $friends)'));
+    expect(alice.atoms, contains('posted($welcome, alice, $family)'));
     expect(alice.atoms,
-        contains('group_message(alice, $welcome, $friends, alice)'));
+        contains('group_message(alice, $welcome, $family, alice)'));
 
     run.finish();
   }, timeout: Timeout.none);
