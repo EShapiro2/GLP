@@ -3,7 +3,7 @@
 %% transform(given, cva_population)
 
 %% The run declaration of the source:
-%% (run(mk_town6, [mix(tempo, [share(trader, 1.0)])], 30, minute, 1))
+%% (run(mk_town6, [mix(tempo, [share(trader, 1.0)])], 20, minute, 1))
 
 Profiles ::= agent(Dimension1).
 Dimension1 ::= trader.
@@ -102,7 +102,7 @@ start_screen(A, O, Mon, Log, Scr?) :- allocate_mutual_reference(Scr, Rs), screen
 
 %% The run declaration: its persons, horizon, seed and thresholds.
 exported procedure declaration(Constant, Number, Span, Integer).
-declaration(mk_town6, 30, minute, 1)
+declaration(mk_town6, 20, minute, 1)
 .
 
 %% The persons of the run, drawn by its census (sGLP's paper, Section 3, Definition "Person, Census", and after Definition "Well-Formed"; Appendix B).
@@ -144,7 +144,7 @@ tempo(_, trader)
 
 %% The run's entries of one arity, for the harness of every canonical CVA platform (programs/sglp/cva/).
 exported procedure run_declaration(Constant, Number, Span, Integer).
-run_declaration(mk_town6, 30, minute, 1)
+run_declaration(mk_town6, 20, minute, 1)
 .
 
 %% An agent's seat on the platform: its key, and the writers of its ask stream and of the program's output to its person, which its initial goal writes.

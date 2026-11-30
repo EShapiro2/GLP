@@ -45,12 +45,14 @@ L.append('''%% -----------------------------------------------------------------
 %% Issue: %d coins of one's own when holding no coin at all, %d more whenever
 %% one holds fewer than 3 of one's own; a coin's identifier is a number: a
 %% hundred times a draw of 1..9999999 from the tick's seed, plus 1, 2, ...
-%% Every ~10 s a person: hands on coins held in escrow (Release; 1 in 10 Acquaint
-%% the beneficiary, whom Release needs it to know; 1 in 10 Return);
+%% Every ~10 s a person: hands on coins held in escrow (Release, or Acquaint the
+%% beneficiary where a Release to it was refused; 1 in 10 Return);
 %% else buys (half the ticks) from a person it knows: Pay issuer of the price in
 %% the seller's coins, or 1 in 5 by Deposit with a third person for the seller;
 %% short of the seller's coins it swaps its own for them with the seller (Swap)
-%% or redeems a third person's coin against the seller's (Redeem); or introduces
+%% or redeems a third person's coin against the seller's (Redeem), not asking
+%% again a person whose refusal showed it held none; a refused Swap or Deposit
+%% makes it acquaint the other first (Introduce is one way); or introduces
 %% a friend to a friend (Introduce), pays a friend a coin it holds (Pay),
 %% acquaints someone new (Acquaint), or idles.  Every approval is yes.
 %% ---------------------------------------------------------------------------
@@ -136,6 +138,33 @@ decl("mk_pick(dual('List'('Key')), dual('Integer'), 'MkPick')")
 cl("mk_pick([], _, nothing)")
 cl("mk_pick([X|Xs], S, P?)","ground(X?), ground(Xs?)","mk_len([X?|Xs?], N), random(S?, N?, K, _), mk_nth(K?, [X?|Xs?], P)")
 
+comment("What the person's refusals tell it: mk_rs(K?, Rs), the proposals refused among the last K outputs to the person (seen).  A refused Swap, Deposit or Release says the other does not know the person, and the person acquaints them (Introduce makes knowing one way; Acquaint makes it both ways, Knowledge:2 and 3); a refused Redeem of an X-coin against a B-coin says X held no B-coin, as X's disclosure would (GC, The Graph of Holdings), and the person does not ask X again while it remembers.")
+decl("mk_rs(dual('Integer'), 'List'('Proposal'))")
+cl("mk_rs(K, Rs?)","","seen(L), mk_refs(L?, K?, Rs)")
+decl("mk_refs(dual('List'('Output')), dual('Integer'), 'List'('Proposal'))")
+cl("mk_refs([], _, [])")
+cl("mk_refs(_, 0, [])")
+cl("mk_refs([refused(P, _, _)|L], K, [P?|Ps?])","'>'(K?, 0)","':='(K1, '-'(K?, 1)), mk_refs(L?, K1?, Ps)")
+cl("mk_refs([_|L], K, Ps?)","otherwise, '>'(K?, 0)","':='(K1, '-'(K?, 1)), mk_refs(L?, K1?, Ps)")
+comment("mk_ref(Rs?, Kind?, Me?, Q?, R): yes if Rs holds Me's refused Swap with Q, Deposit with Q as escrow holder, or Release to Q, as Kind is swap, deposit or release.")
+decl("mk_ref(dual('List'('Proposal')), dual('Constant'), dual('Key'), dual('Key'), 'Constant')")
+cl("mk_ref([], _, _, _, no)")
+cl("mk_ref([swap(M, Q1, _, _, _, _, _, _, _)|_], swap, Me, Q, yes)","'=?='(M?, Me?), '=?='(Q1?, Q?)","true")
+cl("mk_ref([deposit(M, Q1, _, _, _, _, _, _)|_], deposit, Me, Q, yes)","'=?='(M?, Me?), '=?='(Q1?, Q?)","true")
+cl("mk_ref([release(M, Q1, _, _, _, _, _, _)|_], release, Me, Q, yes)","'=?='(M?, Me?), '=?='(Q1?, Q?)","true")
+cl("mk_ref([_|Rs], K, Me, Q, R?)","otherwise","mk_ref(Rs?, K?, Me?, Q?, R)")
+comment("mk_badx(Rs?, Me?, B?, Xs): the X whose coins Me's refused Redeems in Rs asked to redeem against a B-coin.")
+decl("mk_badx(dual('List'('Proposal')), dual('Key'), dual('Key'), 'List'('Key'))")
+cl("mk_badx([], _, _, [])")
+cl("mk_badx([redeem(M, X, _, B1)|Rs], Me, B, [X?|Xs?])","'=?='(M?, Me?), '=?='(B1?, B?), ground(Me?), ground(B?)","mk_badx(Rs?, Me?, B?, Xs)")
+cl("mk_badx([_|Rs], Me, B, Xs?)","otherwise","mk_badx(Rs?, Me?, B?, Xs)")
+decl("mk_minus(dual('List'('Key')), dual('List'('Key')), 'List'('Key'))")
+cl("mk_minus([], _, [])")
+cl("mk_minus([X|Xs], Ys, Zs?)","ground(X?), ground(Ys?)","mk_mem(X?, Ys?, In), mk_minus1(In?, X?, Xs?, Ys?, Zs)")
+decl("mk_minus1(dual('Constant'), dual('Key'), dual('List'('Key')), dual('List'('Key')), 'List'('Key'))")
+cl("mk_minus1(yes, _, Xs, Ys, Zs?)","","mk_minus(Xs?, Ys?, Zs)")
+cl("mk_minus1(no, X, Xs, Ys, [X?|Zs?])","","mk_minus(Xs?, Ys?, Zs)")
+
 comment("THE PROFILE.  One profile, a tick every ten seconds on average; every approval yes.")
 raw("person(trader)"); raw("binds('Request', trader_request)"); raw("binds('Approval', trader_approval)")
 decl("trader_request('Request', dual('Person'), dual('Integer'))")
@@ -162,14 +191,16 @@ decl("mk_d3(dual('Integer'), dual('Constant'), %s)"%sig)
 cl("mk_d3(_, no, _, Me, _, S, slot(propose(issue(Me?, coin, Is?, %d))))"%FIRST,"integer(S?)","random(S?, 9999999, K, _), ':='(B, '*'(K?, 100)), mk_range(B?, %d, Is)"%FIRST)
 cl("mk_d3(Own, yes, _, Me, _, S, slot(propose(issue(Me?, coin, Is?, %d))))"%BATCH,"'<'(Own?, 3), integer(S?)","random(S?, 9999999, K, _), ':='(B, '*'(K?, 100)), mk_range(B?, %d, Is)"%BATCH)
 cl("mk_d3(_, _, A, Me, As, S, slot(W?))","otherwise, ground(A?), ground(S?)","':='(S0, '+'(S?, 7919)), mk_escrow(A?, E), mk_d4(E?, S0?, A?, Me?, As?, S?, slot(W))")
-comment("Escrow first: release a coin held in escrow to its beneficiary; 1 in 10 acquaint the beneficiary (Release needs the two to know each other, and a deposit does not); 1 in 10 return it to its depositor.")
+comment("Escrow first: release a coin held in escrow to its beneficiary, or acquaint the beneficiary first where a Release to it was refused (Release needs the two to know each other, and a deposit does not); 1 in 10 return it to its depositor.")
 decl("mk_d4(dual('MkEsc'), dual('Integer'), %s)"%sig)
 cl("mk_d4(esc(D, Al, Bo, Co, I), S0, _, Me, _, _, slot(W?))","ground(S0?)","random(S0?, 10, R, _), mk_esc(R?, D?, Al?, Bo?, Co?, I?, Me?, slot(W))")
 cl("mk_d4(none, S0, A, Me, As, _, slot(W?))","ground(S0?), ground(A?), ground(Me?)","random(S0?, 10, R, _), mk_knows(A?, Kn0), mk_without(Kn0?, Me?, Kn), mk_act(R?, Kn?, A?, Me?, As?, S0?, slot(W))")
 decl("mk_esc(dual('Integer'), dual('Key'), dual('Key'), dual('Key'), dual('Speech'), dual('Constant'), dual('Key'), %s)"%SL)
-cl("mk_esc(R, D, Al, Bo, Co, I, Me, slot(propose(release(Me?, Bo?, D?, coin, Al?, Co?, [I?], 1))))","'<'(R?, 9)","true")
-cl("mk_esc(9, _, _, Bo, _, _, Me, slot(propose(acquaint(Me?, Bo?))))")
+cl("mk_esc(R, D, Al, Bo, Co, I, Me, slot(W?))","'<'(R?, 10), ground(Me?), ground(Bo?)","mk_rs(12, Rs), mk_ref(Rs?, release, Me?, Bo?, F), mk_rel(F?, D?, Al?, Bo?, Co?, I?, Me?, slot(W))")
 cl("mk_esc(10, D, Al, Bo, Co, I, Me, slot(propose(return(Me?, Al?, D?, coin, Bo?, Co?, [I?], 1))))")
+decl("mk_rel(dual('Constant'), dual('Key'), dual('Key'), dual('Key'), dual('Speech'), dual('Constant'), dual('Key'), %s)"%SL)
+cl("mk_rel(no, D, Al, Bo, Co, I, Me, slot(propose(release(Me?, Bo?, D?, coin, Al?, Co?, [I?], 1))))")
+cl("mk_rel(yes, _, _, Bo, _, _, Me, slot(propose(acquaint(Me?, Bo?))))")
 comment("The everyday act: 1-5 buy, 6 introduce, 7 pay a friend, 8 acquaint someone new, 9-10 idle.")
 asig="dual('Integer'), dual('List'('Key')), dual('List'('Atom')), dual('Key'), dual('List'('MkAttr')), dual('Integer'), "+SL
 decl("mk_act(%s)"%asig)
@@ -203,14 +234,20 @@ cl("mk_buy1(N, P, B, R, _, A, Me, _, slot(propose(pay_issuer(Me?, B?, coin, Ids?
 cl("mk_buy1(N, P, B, 5, Kn, A, Me, S0, slot(W?))","'>='(N?, P?), ground(B?), ground(P?), ground(A?), ground(S0?)","mk_without(Kn?, B?, Kn2), ':='(S4, '+'(S0?, 41)), mk_pick(Kn2?, S4?, E), mk_take(A?, B?, P?, Ids), mk_dep(E?, B?, P?, Ids?, Me?, slot(W))")
 cl("mk_buy1(N, P, B, _, _, A, Me, S0, slot(W?))","'<'(N?, P?), ground(B?), ground(P?), ground(A?), ground(S0?), ground(Me?)","':='(S5, '+'(S0?, 53)), random(S5?, 2, R2, _), mk_short(R2?, P?, B?, A?, Me?, S0?, slot(W))")
 decl("mk_dep(dual('MkPick'), dual('Key'), dual('Integer'), dual('List'('Constant')), dual('Key'), %s)"%SL)
-cl("mk_dep(pick(E), B, P, Ids, Me, slot(propose(deposit(Me?, E?, B?, coin, Ids?, P?, B?, speech(utterance('the goods are delivered'), Me?)))))","ground(B?), ground(Me?)","true")
+cl("mk_dep(pick(E), B, P, Ids, Me, slot(W?))","ground(Me?), ground(E?)","mk_rs(12, Rs), mk_ref(Rs?, deposit, Me?, E?, F), mk_dep1(F?, E?, B?, P?, Ids?, Me?, slot(W))")
 cl("mk_dep(nothing, B, P, Ids, Me, slot(propose(pay_issuer(Me?, B?, coin, Ids?, P?))))")
+decl("mk_dep1(dual('Constant'), dual('Key'), dual('Key'), dual('Integer'), dual('List'('Constant')), dual('Key'), %s)"%SL)
+cl("mk_dep1(no, E, B, P, Ids, Me, slot(propose(deposit(Me?, E?, B?, coin, Ids?, P?, B?, speech(utterance('the goods are delivered'), Me?)))))","ground(B?), ground(Me?)","true")
+cl("mk_dep1(yes, E, _, _, _, Me, slot(propose(acquaint(Me?, E?))))")
 decl("mk_short(dual('Integer'), dual('Integer'), dual('Key'), dual('List'('Atom')), dual('Key'), dual('Integer'), %s)"%SL)
-cl("mk_short(1, P, B, A, Me, _, slot(propose(swap(Me?, B?, Me?, coin, Ids?, P?, B?, coin, P?))))","ground(Me?), ground(B?), ground(P?), ground(A?)","mk_take(A?, Me?, P?, Ids)")
-cl("mk_short(2, P, B, A, Me, S0, slot(W?))","ground(Me?), ground(B?), ground(A?), ground(S0?), ground(P?)","mk_issuers(A?, [Me?, B?], Is), ':='(S6, '+'(S0?, 67)), mk_pick(Is?, S6?, X), mk_redeem(X?, P?, B?, A?, Me?, slot(W))")
+cl("mk_short(1, P, B, A, Me, _, slot(W?))","ground(Me?), ground(B?)","mk_rs(12, Rs), mk_ref(Rs?, swap, Me?, B?, F), mk_swap(F?, P?, B?, A?, Me?, slot(W))")
+cl("mk_short(2, P, B, A, Me, S0, slot(W?))","ground(Me?), ground(B?), ground(A?), ground(S0?), ground(P?)","mk_issuers(A?, [Me?, B?], Is0), mk_rs(60, Rs), mk_badx(Rs?, Me?, B?, Bad), mk_minus(Is0?, Bad?, Is), ':='(S6, '+'(S0?, 67)), mk_pick(Is?, S6?, X), mk_redeem(X?, P?, B?, A?, Me?, slot(W))")
+decl("mk_swap(dual('Constant'), dual('Integer'), dual('Key'), dual('List'('Atom')), dual('Key'), %s)"%SL)
+cl("mk_swap(no, P, B, A, Me, slot(propose(swap(Me?, B?, Me?, coin, Ids?, P?, B?, coin, P?))))","ground(Me?), ground(B?), ground(P?), ground(A?)","mk_take(A?, Me?, P?, Ids)")
+cl("mk_swap(yes, _, B, _, Me, slot(propose(acquaint(Me?, B?))))")
 decl("mk_redeem(dual('MkPick'), dual('Integer'), dual('Key'), dual('List'('Atom')), dual('Key'), %s)"%SL)
 cl("mk_redeem(pick(X), _, B, A, Me, slot(propose(redeem(Me?, X?, Ids?, B?))))","ground(X?)","mk_take(A?, X?, 1, Ids)")
-cl("mk_redeem(nothing, P, B, A, Me, slot(propose(swap(Me?, B?, Me?, coin, Ids?, P?, B?, coin, P?))))","ground(Me?), ground(P?), ground(B?)","mk_take(A?, Me?, P?, Ids)")
+cl("mk_redeem(nothing, P, B, A, Me, slot(W?))","ground(Me?), ground(B?)","mk_rs(12, Rs), mk_ref(Rs?, swap, Me?, B?, F), mk_swap(F?, P?, B?, A?, Me?, slot(W))")
 raw("run(mk_town%d, [mix(tempo, [share(trader, 1.0)])], %d, minute, 1)"%(N,H))
 L[-1]=L[-1].rstrip(',')
 L.append("]).")

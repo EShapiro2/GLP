@@ -21,9 +21,13 @@ def parse_act(act):
     flat=[x.strip() for x in re.sub(r'speech\(.*?\), \w+\)','COND',re.sub(r'\[[^\]]*\]','L',body)).split(',')]
     return k,flat,ids
 def cause(k,f,who,why):
-    """The cause of a refusal, from the act, who refused it and the reason."""
+    """The cause of a refusal, a classification from the act, who refused it and the reason: a Redeem
+    refused with no atom missing at the issuer is a guess at a coin the issuer did not hold; an act refused
+    for a missing knows(...), and a Release (refused with no reason given; the holder's view lacks knowing
+    the beneficiary), is missing knowing; a Swap refused by the other side is that side short of its own
+    coins; the rest are too early or on an out-of-date view."""
     if k=='redeem' and why.startswith('unable([], [], [])'): return 'redeem guessed wrong'
-    if 'knows(' in why or k=='release': return 'knowing one way'
+    if 'knows(' in why or k=='release': return 'missing knowing'
     if k=='acquaint': return 'too early or out of date'
     if k=='swap' and who!=f[0]: return 'partner short'
     return 'too early or out of date'
