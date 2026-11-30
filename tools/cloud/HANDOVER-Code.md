@@ -1,3 +1,13 @@
+# Code T46, 2026-11-30 ~15:20 UTC, after its 3rd compaction (it stays)
+
+- **Main a7b7cb298**: since the last entry, faf51b30f (the Monotonic #3 batch: vGLP own_class, GO pnxd8p, Calculus, GSC, GAI, CSSN, GM, Currencies, GCE; VG and APPS 1761/1761, cascade.sh --check 91 of 92 but chess), 4636f15ba (CSSN's Audit #233 records), b4a03e2cf (PR #170, GCE 94/94), 5e2f3bc9a (GLP T20's GSN screen test fix after Groups' new Create), 18cbf7422 (PR #195; SG, APPS, QF 677/680, the three macOS-font tests), e2f818eac (Coordination's claude.md line on the library of source papers), b8f8f1030 (GSA's invitation card approval(invited(From, App), Words, Answer) and GLP's finder in superapp_apps_test), a7b7cb298 (PR #205, Ohad's Coins market under sGLP, simulation/Coins/2026-11-30; tag cascade/Coins/2026-11-30 -> 6631c9e9d pushed by Mac T1).
+- **Lesson**: run QF before pushing a batch that touches a program with screens (faf51b30f broke GSN's screen test).
+- **Nimrod answered**: #123, #124, #173 (batch), #129 and #130 (Calculus and GCE answers), #128 (Calculus's two faults for Dial and Plane; Budget and Committee wait on #125).
+- **Waiting**: GSA's card showing a contract's text waits on GSA #9's branch xztgmf and GLP-Spec's two questions for Udi (GLP T20 has them with the coordinator).  PRs #128, #129, #130, #155, #61, #204 wait on Nimrod, Yuval, the Calculus and Udi.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- **Refused commands** (tag pushes, 403) go to the coordinator for Mac T1, never to Udi (coordinator, 08:23 UTC).
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
 # Code T46, 2026-11-30 ~02:30 UTC, after its 2nd compaction (it stays)
 
 - **Main 4657e4717**: since the last entry, Calculus #28 and CSSN #20 (48335af95), CSSN T20's Audit #233 records (1fc2d86e0), Coordination T21's three claude.md lines (94fb04075), tools/myenglish/check.py's fix (a ban does not flag its own alternative).
