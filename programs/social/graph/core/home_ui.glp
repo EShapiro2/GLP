@@ -37,7 +37,7 @@
 %% superapp_ui/4 is the harness of the app, not part of the super-app's
 %% contract; superapp/4 is the super-app.
 
-imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Ask(Question))).
+imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure place#os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, AgentToUserStream, NetOutStream).
@@ -48,7 +48,8 @@ superapp_ui(Id, Peers, Grants, _) :-
     place # os_agent(Id?, Peers?, [], none, Cmds?, NetIn?, Pan?, [], Outs, NetOut),
     seen_all(Peers?, Pan),
     split_out(Outs?, Shown, Seen),
-    home # home(Id?, Seen?, Cmds, Asks),
+    home # home(Id?, Seen?, Cmds, Opened, Asks),
+    hold_opened(Opened?),
     home # dispatch(Asks?, ch(Grants?, Draws), MCh),
     show_notices(MCh?, Shown?),
     send_to_user(Draws?),
