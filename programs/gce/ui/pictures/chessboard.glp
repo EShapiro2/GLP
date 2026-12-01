@@ -1,71 +1,138 @@
-%% chessboard.glp --- a drawing program (The Grassroots UI Layer, "The UI Style"): a position of Chess
-%% (programs/gce/chess, Chess-functions.glp: a constant, the text of pos(Cells, Side, ...), the 64 cells a1 to
-%% h8, 0 empty, else colour times 10 plus kind) drawn as a board, rank 8 at the top; and a move given by two
-%% taps, the square from and then the square to (a constant, the text of mv(From, To, Promotion), a pawn
-%% reaching the last rank promoted to a queen).  A UI style names it: Board IS DRAWN BY chessboard. and
-%% Move IS PICKED ON chessboard FROM Board.  The program decides nothing: the contract's function legal does.
-%%   draw(B?, Picture)            the picture of the position B; the text of no position draws an empty board
-%%   pick(Taps?, B?, Picked)      the value the taps on the picture of B give
+%% chessboard.glp --- the drawing program chessboard of the UI language (paper The Grassroots UI Layer, "Drawing
+%% programs"; programs/gce/ui/tools/pictures.js, its page's twin): how a UI style draws a position, "Board IS DRAWN
+%% BY chessboard", and how a person gives one by tapping, "Next IS PICKED ON chessboard FROM Board".
+%% uses: ../../chess/Chess-functions.glp
+%%
+%% A program knows nothing of the app and decides nothing of the contract; it answers two questions:
+%%   draw(V, Taps, P)    the picture of the value V, the taps so far on it marked: picture(Cols, Cells, Caption), the
+%%                       cells row by row from the top, each cell(Symbol, Shade, Tap): the text drawn, its shade (light,
+%%                       dark, on for the square tapped, hint for a square it may go to) and what a tap on it gives;
+%%                       and a line said with it, here who is to move, or how the game ended
+%%   pick(Taps, V, R)    for the taps so far on the picture of V: value(W) where they give a value, more where one
+%%                       more tap is needed, none where they give nothing (the taps then start again)
+%% A position is the text of its term as Chess-functions.glp writes it, with white at the bottom of the picture.
+%% A tap gives its square, rank * 8 + file (a1 = 0, h8 = 63); a piece of the side to move and then a square it may
+%% go to give the position after that move, a pawn reaching the last rank made a queen.  Whether the move is legal
+%% is the contract's to say again: the picture only offers it.
 
-Shade ::= light ; dark ; on ; off.
-Cell ::= cell(String, Shade, Integer).
-Cells ::= [] ; [Cell | Cells].
-Picture ::= grid(Integer, Cells).
-Taps ::= [] ; [Integer | Taps].
-Picked ::= value(String) ; more ; none.
-Squares ::= [] ; [Integer | Squares].
-Move ::= mv(Integer, Integer, Integer).
+PCell ::= cell(String, Constant, Integer).
+PCells ::= [] ; [PCell | PCells].
+Picture ::= picture(Integer, PCells, String).
+Picked ::= value(Constant) ; more ; none.
 
-exported procedure draw(String?, Picture).
-draw(B, grid(8, Cs?)) :- string(B?) | string_to_term(B?, T), squares(T?, Sq), rows(7, Sq?, Cs).
+%% ---------------------------------------------------------------- draw
 
-%% the 64 cells of a position, or 64 empty ones for the text of no position
-procedure squares(Term?, Squares).
-squares(pos(Cs, _, _, _, _, _, _), Sq?) :- ground(Cs?) | ints(Cs?, 64, Sq).
-squares(_, Sq?) :- otherwise | empty(64, Sq).
+exported procedure draw(Constant?, Cells?, Picture).
+draw(V, Ts, P?) :- string(V?) | string_to_term(V?, T), term_pos(T?, R), draw_r(R?, Ts?, P).
+draw(_, _, P?) :- otherwise | blank(P).
 
-procedure ints(Term?, Integer?, Squares).
-ints([X | Xs], K, [X? | Ys?]) :- integer(X?), K? > 0 | K1 := K? - 1, ints(Xs?, K1?, Ys).
-ints([], 0, []).
-ints(_, K, Ys?) :- otherwise | empty(K?, Ys).
+procedure draw_r(PosRead?, Cells?, Picture).
+draw_r(read(Pos), Ts, picture(8, Cs?, L?)) :- ground(Pos?), ground(Ts?) |
+    tapped(Ts?, F), pic_rows(7, read(Pos?), F?, [], Cs), caption(Pos?, L).
+draw_r(none, _, P?) :- blank(P).
 
-procedure empty(Integer?, Squares).
-empty(0, []).
-empty(K, [0 | Ys?]) :- K? > 0 | K1 := K? - 1, empty(K1?, Ys).
+procedure blank(Picture).
+blank(picture(8, Cs?, "")) :- pic_rows(7, none, -1, [], Cs).
 
-%% the cells drawn row by row, rank 8 first, each row from file a to file h
-procedure rows(Integer?, Squares?, Cells).
-rows(R, _, []) :- R? < 0 | true.
-rows(R, Sq, Cs?) :- R? >= 0, ground(Sq?) | row(R?, 0, Sq?, Cs, Rest?), R1 := R? - 1, rows(R1?, Sq?, Rest).
+%% Who is to move, at which move; or, the game over on the board, how.
+procedure caption(Position?, String).
+caption(Pos, L?) :- ground(Pos?) |
+    side_pos(Pos?, S), mate_pos(Pos?, M), autodraw_pos(Pos?, D), plies_pos(Pos?, N), K := N? // 2 + 1,
+    term_to_string(K?, KS), said(M?, D?, S?, KS?, L).
 
-procedure row(Integer?, Integer?, Squares?, Cells, Cells?).
-row(_, F, _, Rest?, Rest) :- F? > 7 | true.
-row(R, F, Sq, [C? | Cs?], Rest) :- F? =< 7, integer(R?), ground(Sq?) |
-    I := R? * 8 + F?, at(I?, Sq?, X), square(I?, R?, F?, X?, C), F1 := F? + 1, row(R?, F1?, Sq?, Cs, Rest?).
+procedure said(Integer?, Integer?, Integer?, String?, String).
+said(1, _, 1, _, "Checkmate: Black wins").
+said(1, _, 2, _, "Checkmate: White wins").
+said(0, 1, _, _, "Drawn").
+said(0, 0, 1, K, L?) :- string_concat(["White to move · move ", K?], L).
+said(0, 0, 2, K, L?) :- string_concat(["Black to move · move ", K?], L).
+said(_, _, _, _, "") :- otherwise | true.
 
-procedure at(Integer?, Squares?, Integer).
-at(0, [X | _], X?).
-at(I, [_ | Xs], X?) :- I? > 0 | I1 := I? - 1, at(I1?, Xs?, X).
-at(_, [], 0).
+%% The square tapped so far, or -1.
+procedure tapped(Cells?, Integer).
+tapped([F], F?) :- integer(F?) | true.
+tapped(_, -1) :- otherwise | true.
 
-procedure square(Integer?, Integer?, Integer?, Integer?, Cell).
-square(I, R, F, X, cell(S?, dark, I?)) :- integer(R?), integer(F?), (R? + F?) mod 2 =:= 0 | piece(X?, S).
-square(I, R, F, X, cell(S?, light, I?)) :- integer(R?), integer(F?), (R? + F?) mod 2 =:= 1 | piece(X?, S).
+%% The rows from rank R down to rank 1, the cells of each from file a, before the tail T.
+procedure pic_rows(Integer?, Board?, Integer?, PCells?, PCells).
+pic_rows(R, Pos, F, T, Cs?) :- R? >= 0, integer(F?), ground(Pos?), ground(T?) |
+    R1 := R? - 1, pic_rows(R1?, Pos?, F?, T?, Rest), pic_cols(R?, 0, Pos?, F?, Rest?, Cs).
+pic_rows(R, _, _, T, T?) :- R? < 0 | true.
 
-procedure piece(Integer?, String).
-piece(0, '').
-piece(11, '♙'). piece(12, '♘'). piece(13, '♗'). piece(14, '♖'). piece(15, '♕'). piece(16, '♔').
-piece(21, '♟'). piece(22, '♞'). piece(23, '♝'). piece(24, '♜'). piece(25, '♛'). piece(26, '♚').
+procedure pic_cols(Integer?, Integer?, Board?, Integer?, PCells?, PCells).
+pic_cols(_, 8, _, _, T, T?).
+pic_cols(R, C, Pos, F, T, [X? | Cs?]) :- C? < 8, integer(R?), integer(F?), ground(Pos?) |
+    Sq := R? * 8 + C?, C1 := C? + 1,
+    pic_cell(Sq?, R?, C?, Pos?, F?, X),
+    pic_cols(R?, C1?, Pos?, F?, T?, Cs).
 
-%% two taps make a move; one is not yet one; the same square twice is none
-exported procedure pick(Taps?, String?, Picked).
-pick([_], B, more) :- string(B?) | true.
-pick([F, T], B, none) :- integer(F?), integer(T?), F? =:= T?, string(B?) | true.
-pick([F, T], B, value(M?)) :- integer(F?), integer(T?), F? =\= T? |
-    string_to_term(B?, Tb), squares(Tb?, Sq), at(F?, Sq?, X), promotion(X?, T?, P), term_to_string(mv(F?, T?, P?), M).
+Board ::= read(Position) ; none.
+
+procedure pic_cell(Integer?, Integer?, Integer?, Board?, Integer?, PCell).
+pic_cell(Sq, R, C, read(Pos), F, cell(S?, Sh?, Sq?)) :- ground(Pos?), integer(Sq?) |
+    board(Pos?, B), cell(Sq?, B?, X), glyph(X?, S),
+    base_shade(R?, C?, Sh0), mark(Sq?, F?, Pos?, Sh0?, Sh).
+pic_cell(Sq, R, C, none, _, cell("", Sh?, Sq?)) :- integer(Sq?) | base_shade(R?, C?, Sh).
+
+%% a1 is dark.
+procedure base_shade(Integer?, Integer?, Constant).
+base_shade(R, C, dark) :- (R? + C?) mod 2 =:= 0 | true.
+base_shade(R, C, light) :- (R? + C?) mod 2 =:= 1 | true.
+
+%% The square tapped is on; a square the piece there may legally go to is a hint.
+procedure mark(Integer?, Integer?, Position?, Constant?, Constant).
+mark(Sq, F, _, _, on) :- Sq? =:= F? | true.
+mark(_, F, _, Sh, Sh?) :- F? < 0 | true.
+mark(Sq, F, Pos, Sh, R?) :- F? >= 0, Sq? =\= F?, ground(Pos?) |
+    promo_of(F?, Sq?, Pos?, Pr), legal_pos(mv(F?, Sq?, Pr?), Pos?, V), hinted(V?, Sh?, R).
+
+procedure hinted(Integer?, Constant?, Constant).
+hinted(1, _, hint).
+hinted(0, Sh, Sh?).
+
+procedure glyph(Integer?, String).
+glyph(0, "").
+glyph(11, "♙").
+glyph(12, "♘").
+glyph(13, "♗").
+glyph(14, "♖").
+glyph(15, "♕").
+glyph(16, "♔").
+glyph(21, "♟").
+glyph(22, "♞").
+glyph(23, "♝").
+glyph(24, "♜").
+glyph(25, "♛").
+glyph(26, "♚").
+glyph(_, "?") :- otherwise | true.
+
+%% ---------------------------------------------------------------- pick
+
+exported procedure pick(Cells?, Constant?, Picked).
+pick(Ts, V, R?) :- string(V?), ground(Ts?) | string_to_term(V?, T), term_pos(T?, P), pick_r(Ts?, P?, R).
 pick(_, _, none) :- otherwise | true.
 
-procedure promotion(Integer?, Integer?, Integer).
-promotion(X, T, 5) :- X? mod 10 =:= 1, T? // 8 =:= 7 | true.
-promotion(X, T, 5) :- X? mod 10 =:= 1, T? // 8 =:= 0 | true.
-promotion(_, _, 0) :- otherwise | true.
+procedure pick_r(Cells?, PosRead?, Picked).
+pick_r([F], read(Pos), R?) :- integer(F?), ground(Pos?) |
+    board(Pos?, B), cell(F?, B?, X), side_pos(Pos?, S), own(X?, S?, R).
+pick_r([F, T], read(Pos), R?) :- integer(F?), integer(T?), ground(Pos?) |
+    promo_of(F?, T?, Pos?, Pr), legal_pos(mv(F?, T?, Pr?), Pos?, V), moved(V?, mv(F?, T?, Pr?), Pos?, R).
+pick_r(_, _, none) :- otherwise | true.
+
+%% A piece of the side to move: one more tap, the square it goes to.
+procedure own(Integer?, Integer?, Picked).
+own(X, S, more) :- X? =\= 0, X? // 10 =:= S? | true.
+own(_, _, none) :- otherwise | true.
+
+procedure moved(Integer?, Move?, Position?, Picked).
+moved(1, M, Pos, value(C?)) :- after_pos(M?, Pos?, Q), term_to_string(Q?, S), as_constant(S?, C).
+moved(0, _, _, none).
+
+%% A pawn to the last rank is made a queen (5); every other move promotes nothing (0).
+procedure promo_of(Integer?, Integer?, Position?, Integer).
+promo_of(F, T, Pos, Pr?) :- ground(Pos?) | board(Pos?, B), cell(F?, B?, X), promo_kind(X?, T?, Pr).
+
+procedure promo_kind(Integer?, Integer?, Integer).
+promo_kind(X, T, 5) :- X? mod 10 =:= 1, T? < 8 | true.
+promo_kind(X, T, 5) :- X? mod 10 =:= 1, T? > 55 | true.
+promo_kind(_, _, 0) :- otherwise | true.

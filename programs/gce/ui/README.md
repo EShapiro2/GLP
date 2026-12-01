@@ -12,16 +12,37 @@ shown).
   refuses a UI style that loses an option the contract allows, such as a slider narrower than the values allowed.
 - `Groups.ui`, `Groups.style` and `Groups.ui.json`: Groups (GSN's app, `programs/apps/gsn`), conversations first:
   the person's groups and contacts on the start screen, a chat with each contact, a screen for each group.
+- `tools/reprint.sh` prints App, Friendship, Groups, Chess and Chat again (`--check`: compares); GCE's own contracts
+  (Chess, Chat) are read from their files under `programs/gce`, which their platforms were printed from.
 - `App.ui`, `App.style` and `App.ui.json`: the Grassroots App's own screens, home, from its contract App
-  (`programs/social/graph/App.txt`, platform `cascade/App/platform.vglp`): apps, people and stores on the start
-  screen, a screen for each, Nearby and links; the rarer acts on More, a landmark: a second screen about the
-  person herself, reached from every screen.
+  (`programs/social/graph/App.txt`, platform `cascade/App/platform.vglp`), laid out as a phone: the start screen
+  the person's apps as icons, each started with a tap (`LIST Apps: ... STARTS App OPENS App`) and its sheet (invite
+  a friend, send to a friend, remove) reached by holding it or from the app's share button; People, the Store and
+  Settings landmarks, drawn as icons in a dock at the foot of the start screen (`LANDMARKS ARE ICONS.`).
 - `Friendship.ui.json`: the UI structure and the UI style, compiled with the contract into what the app reads: each
   act by its schema, each place by its number in the act's request, the proposer's place the platform's.  Edit
   the `.ui` or the `.style` and print it again:
   `node tools/uic.js CONTRACT.json Friendship.ui cascade/Friendship/platform.vglp --style Friendship.style`.
   `bash tools/reprint.sh` prints App, Friendship and Groups again from the current contracts; `--check` only
   compares, and Section GCE of `test/run_all_tests.sh` runs it.
+
+## A phone's home: STARTS, ICONS, A SHEET, UNDER, EMPTY AS
+
+- `LIST L: "fact" STARTS X OPENS S` (UI structure): each item names a program by its place X, and a tap on the item
+  starts that program (the device does: the super-app opens the app full screen, and Back on its start screen
+  comes home); holding the item opens the screen S about it.
+- `L ARE ICONS.` (UI style): the list drawn as a phone's icons, in rows of four, each with its mark and how many
+  questions wait in it.  `LANDMARKS ARE ICONS.`: the landmarks in a dock at the foot of the start screen, with the
+  device's own programs (System).
+- `S IS A SHEET.`: the screen S drawn over the screen it was opened from, as a sheet from the bottom.
+- `X IS UNDER "heading".`: the action X drawn as a row under that heading; actions are rows, those that end
+  something last and red, and the one PRIMARY action is the screen's big button at its foot.
+- `L ARE EMPTY AS "text".`: what an empty list says.
+- `S IS MARKED "👥".`: the symbol of the screen S where it is drawn as an icon (a landmark among icons); with none,
+  its initial.  An app's icon is its contract's symbol, from its `Look:` line, in its family's colour.
+- An act that only removes facts, by the contract's effects, is drawn red and last, and taken on a second tap; no
+  word of its label decides it.
+- `f IS CALLED "words".` names a fact the screen shows.
 
 ## Important acts, the way to them, and THEN IT
 

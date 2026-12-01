@@ -3,6 +3,8 @@
  "look": {
   "theme": "fresh"
  },
+ "pictures": {},
+ "dates": [],
  "effects": {
   "establish": {
    "button": "Establish",
@@ -311,6 +313,8 @@
      },
      "with": [],
      "opens": "Group",
+     "starts": null,
+     "empty": null,
      "look": "grid",
      "order": null,
      "told": false
@@ -326,6 +330,8 @@
       "friend"
      ],
      "opens": "Chat",
+     "starts": null,
+     "empty": null,
      "look": null,
      "order": null,
      "told": false
@@ -343,6 +349,7 @@
      "covers": true,
      "where": null,
      "label": "Set up my identity",
+     "under": null,
      "important": false
     },
     {
@@ -366,6 +373,7 @@
      "covers": true,
      "where": null,
      "label": "Add a contact",
+     "under": null,
      "important": false
     },
     {
@@ -397,6 +405,7 @@
      "covers": true,
      "where": null,
      "label": "New group",
+     "under": null,
      "important": false
     },
     {
@@ -417,9 +426,12 @@
      "covers": true,
      "where": "menu",
      "label": "Close a group",
+     "under": null,
      "important": false
     }
-   ]
+   ],
+   "look": null,
+   "mark": null
   },
   "Chat": {
    "about": {
@@ -462,6 +474,7 @@
      "covers": true,
      "where": "primary",
      "label": "Make friends",
+     "under": null,
      "important": false
     },
     {
@@ -482,6 +495,7 @@
      "covers": true,
      "where": "menu",
      "label": null,
+     "under": null,
      "important": false
     },
     {
@@ -506,6 +520,7 @@
      "covers": true,
      "where": null,
      "label": "Introduce to a contact",
+     "under": null,
      "important": false
     },
     {
@@ -530,6 +545,7 @@
      "covers": true,
      "where": null,
      "label": "Introduce to a contact",
+     "under": null,
      "important": false
     },
     {
@@ -554,6 +570,7 @@
      "covers": true,
      "where": "bar",
      "label": "Add to a group of mine",
+     "under": null,
      "important": false
     },
     {
@@ -578,6 +595,7 @@
      "covers": true,
      "where": "menu",
      "label": "Remove from the group",
+     "under": null,
      "important": false
     },
     {
@@ -605,13 +623,20 @@
      "covers": true,
      "where": null,
      "label": "Write",
+     "under": null,
      "important": false
     }
-   ]
+   ],
+   "look": null,
+   "mark": null
   },
   "Group": {
    "about": {
-    "fact": "member"
+    "fact": "member",
+    "names": {
+     "Hikers": 1,
+     "Bob": 2
+    }
    },
    "components": [
     {
@@ -657,6 +682,7 @@
      "covers": false,
      "where": "bar",
      "label": "Add to group",
+     "under": null,
      "important": false
     },
     {
@@ -681,6 +707,7 @@
      "covers": true,
      "where": "menu",
      "label": "Leave the group",
+     "under": null,
      "important": false
     },
     {
@@ -712,6 +739,7 @@
      "covers": true,
      "where": null,
      "label": "Post",
+     "under": null,
      "important": true
     },
     {
@@ -739,9 +767,12 @@
      "covers": true,
      "where": null,
      "label": "Post",
+     "under": null,
      "important": false
     }
-   ]
+   ],
+   "look": null,
+   "mark": null
   }
  },
  "personPos": {

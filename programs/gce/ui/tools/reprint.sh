@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Print the committed UI descriptions (App, Friendship, Groups .ui.json) again from the current contracts.
+# Print the committed UI descriptions (App, Friendship, Groups, Chess, Chat .ui.json) again from the current contracts.
 #
 #     bash programs/gce/ui/tools/reprint.sh           write each NAME.ui.json
 #     bash programs/gce/ui/tools/reprint.sh --check   write nothing; print "NAME same" or "NAME differs" for each
@@ -19,8 +19,17 @@ for d in "$TMP"/calc/contracts/*/; do
   [ -f "$d/logic-pragmas.txt" ] && cp "$d/logic-pragmas.txt" "$TMP/calc/gr/$n.txt"
   [ -f "$d/contract.txt" ] && cp "$d/contract.txt" "$TMP/calc/rev/$n.txt"
 done
+# GCE's own contracts are read from their files under programs/gce (NAME.txt: the contract, then its Logic pragmas,
+# then its Interface pragmas), which the app's platforms were printed from, not from the Calculus's copies.
+for f in "$GLP"/programs/gce/*/*.txt; do
+  n=$(basename "$f" .txt)
+  grep -q '^% Owner: GCE' "$f" && grep -qx 'Logic pragmas' "$f" || continue
+  awk '!/^%/ && /^Logic pragmas$/ {exit} !/^%/' "$f" > "$TMP/calc/rev/$n.txt"
+  { echo "$n"; awk 'f && /^Interface pragmas$/ {exit} f {print} /^Logic pragmas$/ {f=1}' "$f"; } > "$TMP/calc/gr/$n.txt"
+  grep -q "| $n |" "$TMP/calc/NAMES.txt" || echo "GCE | $n | $n | $(echo "$n" | tr 'A-Z' 'a-z') | $(echo "$n" | tr 'A-Z' 'a-z')" >> "$TMP/calc/NAMES.txt"
+done
 rc=0
-for n in App Friendship Groups; do
+for n in App Friendship Groups Chess Chat; do
   ( cd "$TMP/calc" && python3 tools/gcsas.py "$n" && python3 tools/toglp.py "$n" ) >/dev/null 2>&1
   if ! python3 "$UI/tools/build.py" "$TMP/calc" "$n" "$TMP/out/$n.json" "$GLP" >/dev/null 2>"$TMP/out/$n.err" \
      || ! ( cd "$GLP" && node "$UI/tools/uic.js" "$TMP/out/$n.json" "$UI/$n.ui" "cascade/$n/platform.vglp" \

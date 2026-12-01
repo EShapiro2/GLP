@@ -56,18 +56,31 @@ function compile(sim, text, platformText, lookText) {
         /* the name the sentence gives the place, which the steps of a chain share */
         if (places[k]) places[k].name = (c.names || {})[r] || r;
       }
-      return {kind: 'action', schema: a.name, button: c.button, sentence: c.said || (C.components.find(x => x.act === c.act && x.said) || {}).said || null, then: c.then || null, thenIt: c.thenIt ? {screen: c.thenIt.screen, pred: c.thenIt.pred, of: c.thenIt.of, from: c.thenIt.from} : null, me, arity, places, covers: !!(R.comps[c.id] && R.comps[c.id].ok), where: (lookOf(c.button) || {}).as || null, label: (lookOf(c.button) || {}).label || null, important: !!(lookOf(c.button) || {}).important};
+      /* a place no source fills that the act reads off the proposer's environment (today(Alice, Today)): the app
+         gives it, as the platform reads it, from the device (the date in UTC, in whole days) */
+      const sch = (sim.schemas || []).find(s => s.name === a.name), who = a.names[a.me - 1];
+      for (let k = 1; k <= arity; k++) {
+        if (k === me || places[k]) continue;
+        const nm = pa ? pa.names[k - 1] : a.names[k - 1];
+        const e = sch && (sch.pre || []).find(x => (sim.env || []).includes(x.p) && !x.neg && x.args[0] === who && x.args.slice(1).includes(nm));
+        if (e) places[k] = {env: e.p, name: nm};
+      }
+      return {kind: 'action', schema: a.name, button: c.button, sentence: c.said || (C.components.find(x => x.act === c.act && x.said) || {}).said || null, then: c.then || null, thenIt: c.thenIt ? {screen: c.thenIt.screen, pred: c.thenIt.pred, of: c.thenIt.of, from: c.thenIt.from} : null, me, arity, places, covers: !!(R.comps[c.id] && R.comps[c.id].ok), where: (lookOf(c.button) || {}).as || null, label: (lookOf(c.button) || {}).label || null, under: (lookOf(c.button) || {}).under || null, important: !!(lookOf(c.button) || {}).important};
     };
     for (const c of C.components) {
       if (c.hidden) continue;
       if (c.kind === 'inbox') comps.push({kind: 'questions'});
-      else if (c.kind === 'details') comps.push({kind: 'show', of: c.about, pos: c.pos, preds: c.shows});
+      else if (c.kind === 'details') {
+        /* a fact's words where the UI style gives them (open_place IS CALLED "...") */
+        const labels = Object.fromEntries(c.shows.filter(p => (LK.of[p] || {}).label).map(p => [p, LK.of[p].label]));
+        comps.push({kind: 'show', of: c.about, pos: c.pos, preds: c.shows, ...(Object.keys(labels).length ? {labels} : {})});
+      }
       else if (c.kind === 'thread') comps.push({kind: 'thread', preds: c.shows});
-      else if (c.kind === 'list') comps.push({kind: 'list', title: c.title, items: c.items.named ? {everyone: true} : c.items.pred ? {from: c.items.pred} : {facts: c.items.atoms, keep: c.items.within ? c.items.within.pos : null}, with: c.shows || [], opens: c.opens || null, look: (lookOf(c.title) || {}).as || null, order: (lookOf(c.title) || {}).order || null, told: !!(lookOf(c.title) || {}).told});
-      else if (c.kind === 'chain') comps.push({kind: 'chain', button: c.button, label: (lookOf(c.button) || {}).label || null, steps: (c.stepIds || []).map(id => action(C.components.find(x => x.id === id))), then: c.then || null, thenIt: c.thenIt ? {screen: c.thenIt.screen, pred: c.thenIt.pred, of: c.thenIt.of, from: c.thenIt.from} : null, important: !!(lookOf(c.button) || {}).important, where: (lookOf(c.button) || {}).as || null, places: action(C.components.find(x => x.id === c.stepIds[0])).places});
+      else if (c.kind === 'list') comps.push({kind: 'list', title: c.title, items: c.items.named ? {everyone: true} : c.items.pred ? {from: c.items.pred} : {facts: c.items.atoms, keep: c.items.within ? c.items.within.pos : null}, with: c.shows || [], opens: c.opens || null, starts: c.startsAt || null, empty: (lookOf(c.title) || {}).empty || null, look: (lookOf(c.title) || {}).as || null, order: (lookOf(c.title) || {}).order || null, told: !!(lookOf(c.title) || {}).told});
+      else if (c.kind === 'chain') comps.push({kind: 'chain', button: c.button, label: (lookOf(c.button) || {}).label || null, steps: (c.stepIds || []).map(id => action(C.components.find(x => x.id === id))), then: c.then || null, thenIt: c.thenIt ? {screen: c.thenIt.screen, pred: c.thenIt.pred, of: c.thenIt.of, from: c.thenIt.from} : null, important: !!(lookOf(c.button) || {}).important, where: (lookOf(c.button) || {}).as || null, under: (lookOf(c.button) || {}).under || null, places: action(C.components.find(x => x.id === c.stepIds[0])).places});
       else if (c.kind === 'action' && c.act) comps.push(action(c));
     }
-    screens[name] = {about: C.aboutPred ? {fact: C.aboutPred} : C.aboutName ? {name: C.aboutName} : null, components: comps};
+    screens[name] = {about: C.aboutPred ? {fact: C.aboutPred, names: C.names} : C.aboutName ? {name: C.aboutName} : null, components: comps, look: (LK.of[name] || {}).as === 'sheet' ? 'sheet' : null, mark: (LK.of[name] || {}).mark || null};
   }
   /* the contract's acts as operators on predicates, for the way to an important act: what each adds and removes
      for the person who takes it, and, for each predicate, the acts that add it, by her or by someone else */
@@ -78,7 +91,11 @@ function compile(sim, text, platformText, lookText) {
   }
   /* the contract's phrase of each predicate, its first variable the holder: how the app says a fact in words */
   const vocab = Object.fromEntries(Object.entries(spec.vocab || {}).filter(([, v]) => v && v.phrase).map(([p, v]) => [p, {phrase: v.phrase, vars: v.vars}]));
-  return {version: 1, look: LK.global, effects, addedBy, vocab, start: P.ui.start, landmarks: P.ui.landmarks || [], screens, personPos: Object.fromEntries(Object.entries(personPos).map(([p, s]) => [p, [...s].sort()])), complete: R.complete, visible: R.visible, warnings: [...new Set(warnings)]};
+  /* the values the UI style draws as pictures, by name: "Board IS DRAWN BY chessboard" */
+  const pictures = Object.fromEntries(Object.entries(LK.of || {}).filter(([, v]) => v && v.as === 'drawn').map(([n, v]) => [n, v.by]));
+  /* the values the UI style shows as dates, by name: "Day IS A DATE" */
+  const dates = Object.keys(LK.of || {}).filter(n => LK.of[n] && LK.of[n].as === 'date');
+  return {version: 1, look: LK.global, pictures, dates, effects, addedBy, vocab, start: P.ui.start, landmarks: P.ui.landmarks || [], screens, personPos: Object.fromEntries(Object.entries(personPos).map(([p, s]) => [p, [...s].sort()])), complete: R.complete, visible: R.visible, warnings: [...new Set(warnings)]};
 }
 module.exports = compile;
 if (require.main === module) {

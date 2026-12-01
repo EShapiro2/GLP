@@ -8,6 +8,8 @@
 %%   v is the mate of b                    mate(B?, V)          V is 1 or 0
 %%   v is the draw of b                    draw(B?, V)          V is 1 or 0, a draw the player to move may claim
 %%   v is the automatic draw of b          autodraw(B?, V)      V is 1 or 0, a draw that ends the game
+%%   v is the legality of c after b        follows(C?, B?, V)   V is 1 where some legal move on b gives c, else 0
+%%   v is the maturity of b                mature(B?, V)        V is 1 where more than one move was made on b
 %%   n is the moves made on b              plies(B?, N)
 %% A position and a move are constants, the text term_to_string prints of the position's term and the
 %% move's term below; each function reads its arguments by string_to_term and prints its value by
@@ -26,85 +28,184 @@
 
 Cells ::= [] ; [Integer | Cells].
 Castling ::= cas(Integer, Integer, Integer, Integer).
-Key ::= key(Cells, Integer, Castling, Integer).
-Keys ::= [] ; [Key | Keys].
-Position ::= pos(Cells, Integer, Castling, Integer, Integer, Keys, Integer).
+PosKey ::= key(Cells, Integer, Castling, Integer).
+PosKeys ::= [] ; [PosKey | PosKeys].
+Position ::= pos(Cells, Integer, Castling, Integer, Integer, PosKeys, Integer).
 Move ::= mv(Integer, Integer, Integer).
 
 %% ---------------------------------------------------------------- the six functions, over constants
 
 %% A constant that is the text of no position, or of no move, is read as none: the move is not legal,
 %% the position after it is the position given, and side, mate and draw are 0.
-Read ::= read(Position) ; none.
-ReadMove ::= read(Move) ; none.
+PosRead ::= read(Position) ; none.
+MoveRead ::= read(Move) ; none.
 
-exported procedure first(String).
-first(S?) :- first_pos(P), term_to_string(P?, S).
+exported procedure first(Constant).
+first(S?) :- first_s(T), as_constant(T?, S).
 
-exported procedure side(String?, Integer).
-side(B, S?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), side_r(R?, S).
+procedure first_s(String).
+first_s(S?) :- first_pos(P), term_to_string(P?, S).
 
-exported procedure legal(String?, String?, Integer).
-legal(M, B, V?) :- string(M?), string(B?) |
+%% A string as a constant (the platform's values are constants).
+procedure as_constant(String?, Constant).
+as_constant(S, S?) :- string(S?) | true.
+
+procedure side_s(String?, Integer).
+side_s(B, S?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), side_r(R?, S).
+
+procedure legal_s(String?, String?, Integer).
+legal_s(M, B, V?) :- string(M?), string(B?) |
     string_to_term(M?, Tm), string_to_term(B?, Tb), term_move(Tm?, Rm), term_pos(Tb?, R), legal_r(Rm?, R?, V).
 
-exported procedure after(String?, String?, String).
-after(M, B, C?) :- string(M?), string(B?) |
+procedure after_s(String?, String?, String).
+after_s(M, B, C?) :- string(M?), string(B?) |
     string_to_term(M?, Tm), string_to_term(B?, Tb), term_move(Tm?, Rm), term_pos(Tb?, R), after_r(Rm?, R?, B?, C).
 
-exported procedure mate(String?, Integer).
-mate(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), mate_r(R?, V).
+procedure mate_s(String?, Integer).
+mate_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), mate_r(R?, V).
 
-exported procedure draw(String?, Integer).
-draw(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), draw_r(R?, V).
+procedure draw_s(String?, Integer).
+draw_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), draw_r(R?, V).
 
-exported procedure autodraw(String?, Integer).
-autodraw(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), autodraw_r(R?, V).
+procedure autodraw_s(String?, Integer).
+autodraw_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), autodraw_r(R?, V).
 
-exported procedure plies(String?, Integer).
-plies(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), plies_r(R?, V).
+procedure plies_s(String?, Integer).
+plies_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), plies_r(R?, V).
 
-procedure side_r(Read?, Integer).
+%% The six functions over constants, as the platform calls them: a constant that is a string is the text of a
+%% position or a move; any other constant is the text of none.
+exported procedure side(Constant?, Integer).
+side(B, S?) :- string(B?) | side_s(B?, S).
+side(_, 0) :- otherwise | true.
+
+exported procedure legal(Constant?, Constant?, Integer).
+legal(M, B, V?) :- string(M?), string(B?) | legal_s(M?, B?, V).
+legal(_, _, 0) :- otherwise | true.
+
+exported procedure after(Constant?, Constant?, Constant).
+after(M, B, C?) :- string(M?), string(B?) | after_s(M?, B?, S), as_constant(S?, C).
+after(_, B, B?) :- otherwise | true.
+
+exported procedure mate(Constant?, Integer).
+mate(B, V?) :- string(B?) | mate_s(B?, V).
+mate(_, 0) :- otherwise | true.
+
+exported procedure draw(Constant?, Integer).
+draw(B, V?) :- string(B?) | draw_s(B?, V).
+draw(_, 0) :- otherwise | true.
+
+exported procedure autodraw(Constant?, Integer).
+autodraw(B, V?) :- string(B?) | autodraw_s(B?, V).
+autodraw(_, 0) :- otherwise | true.
+
+exported procedure plies(Constant?, Integer).
+plies(B, V?) :- string(B?) | plies_s(B?, V).
+plies(_, 0) :- otherwise | true.
+
+exported procedure follows(Constant?, Constant?, Integer).
+follows(C, B, V?) :- string(C?), string(B?) | follows_s(C?, B?, V).
+follows(_, _, 0) :- otherwise | true.
+
+exported procedure mature(Constant?, Integer).
+mature(B, V?) :- string(B?) | plies_s(B?, N), mature_n(N?, V).
+mature(_, 0) :- otherwise | true.
+
+procedure mature_n(Integer?, Integer).
+mature_n(N, 1) :- N? > 1 | true.
+mature_n(N, 0) :- N? =< 1 | true.
+
+procedure follows_s(String?, String?, Integer).
+follows_s(C, B, V?) :- string(C?), string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), follows_r(R?, C?, V).
+
+procedure follows_r(PosRead?, String?, Integer).
+follows_r(read(P), C, V?) :- fl_from(P?, C?, 0, V).
+follows_r(none, _, 0).
+
+%% Some legal move from the side to move's square F or a later one gives the position whose text is C.
+procedure fl_from(Position?, String?, Integer?, Integer).
+fl_from(_, _, 64, 0).
+fl_from(P, C, F, V?) :- ground(P?), F? < 64 |
+    board(P?, B), side_pos(P?, S), cell(F?, B?, X), fl_own(X?, S?, P?, C?, F?, V).
+
+procedure fl_own(Integer?, Integer?, Position?, String?, Integer?, Integer).
+fl_own(X, S, P, C, F, V?) :- ground(P?), ground(C?), X? // 10 =:= S? | fl_to(X?, P?, C?, F?, 0, A), fl_next(A?, P?, C?, F?, V).
+fl_own(X, S, P, C, F, V?) :- X? // 10 =\= S? | F1 := F? + 1, fl_from(P?, C?, F1?, V).
+
+procedure fl_next(Integer?, Position?, String?, Integer?, Integer).
+fl_next(1, _, _, _, 1).
+fl_next(0, P, C, F, V?) :- F1 := F? + 1, fl_from(P?, C?, F1?, V).
+
+%% Some legal move of the piece X from F to T or a later square gives C; a pawn to the last rank tries each promotion.
+procedure fl_to(Integer?, Position?, String?, Integer?, Integer?, Integer).
+fl_to(_, _, _, _, 64, 0).
+fl_to(X, P, C, F, T, V?) :- ground(P?), ground(C?), T? < 64 |
+    fl_prs(X?, T?, Prs), fl_pr(P?, C?, F?, T?, Prs?, A), fl_tnext(A?, X?, P?, C?, F?, T?, V).
+
+procedure fl_tnext(Integer?, Integer?, Position?, String?, Integer?, Integer?, Integer).
+fl_tnext(1, _, _, _, _, _, 1).
+fl_tnext(0, X, P, C, F, T, V?) :- T1 := T? + 1, fl_to(X?, P?, C?, F?, T1?, V).
+
+procedure fl_prs(Integer?, Integer?, Cells).
+fl_prs(X, T, [5, 4, 3, 2]) :- X? mod 10 =:= 1, T? < 8 | true.
+fl_prs(X, T, [5, 4, 3, 2]) :- X? mod 10 =:= 1, T? > 55 | true.
+fl_prs(_, _, [0]) :- otherwise | true.
+
+procedure fl_pr(Position?, String?, Integer?, Integer?, Cells?, Integer).
+fl_pr(_, _, _, _, [], 0).
+fl_pr(P, C, F, T, [Pr|Prs], V?) :- ground(P?), integer(Pr?) |
+    legal_pos(mv(F?, T?, Pr?), P?, A), fl_chk(A?, P?, C?, F?, T?, Pr?, Prs?, V).
+
+procedure fl_chk(Integer?, Position?, String?, Integer?, Integer?, Integer?, Cells?, Integer).
+fl_chk(1, P, C, F, T, Pr, Prs, V?) :- ground(P?), ground(Prs?) |
+    after_pos(mv(F?, T?, Pr?), P?, Q), term_to_string(Q?, S), fl_same(S?, C?, P?, F?, T?, Prs?, V).
+fl_chk(0, P, C, F, T, _, Prs, V?) :- fl_pr(P?, C?, F?, T?, Prs?, V).
+
+procedure fl_same(String?, String?, Position?, Integer?, Integer?, Cells?, Integer).
+fl_same(S, C, _, _, _, _, 1) :- S? =?= C? | true.
+fl_same(_, C, P, F, T, Prs, V?) :- otherwise | fl_pr(P?, C?, F?, T?, Prs?, V).
+
+procedure side_r(PosRead?, Integer).
 side_r(read(P), S?) :- side_pos(P?, S).
 side_r(none, 0).
 
-procedure legal_r(ReadMove?, Read?, Integer).
+procedure legal_r(MoveRead?, PosRead?, Integer).
 legal_r(read(M), read(P), V?) :- legal_pos(M?, P?, V).
 legal_r(_, _, 0) :- otherwise | true.
 
-procedure after_r(ReadMove?, Read?, String?, String).
+procedure after_r(MoveRead?, PosRead?, String?, String).
 after_r(read(M), read(P), _, C?) :- after_pos(M?, P?, Q), term_to_string(Q?, C).
 after_r(_, _, B, B?) :- otherwise | true.
 
-procedure mate_r(Read?, Integer).
+procedure mate_r(PosRead?, Integer).
 mate_r(read(P), V?) :- mate_pos(P?, V).
 mate_r(none, 0).
 
-procedure draw_r(Read?, Integer).
+procedure draw_r(PosRead?, Integer).
 draw_r(read(P), V?) :- draw_pos(P?, V).
 draw_r(none, 0).
 
-procedure autodraw_r(Read?, Integer).
+procedure autodraw_r(PosRead?, Integer).
 autodraw_r(read(P), V?) :- autodraw_pos(P?, V).
 autodraw_r(none, 0).
 
-procedure plies_r(Read?, Integer).
+procedure plies_r(PosRead?, Integer).
 plies_r(read(P), V?) :- plies_pos(P?, V).
 plies_r(none, 0).
 
 %% the term read from a constant, checked to be a position or a move
-procedure term_pos(Term?, Read).
+procedure term_pos(Term?, PosRead).
 term_pos(pos(Cs, S, cas(A, B, C, D), E, H, Ks, N), R?) :-
     integer(S?), integer(A?), integer(B?), integer(C?), integer(D?), integer(E?), integer(H?), integer(N?) |
     term_cells(Cs?, K1, Cs1), term_keys(Ks?, K2, Ks1),
     pos_ok(K1?, K2?, pos(Cs1?, S?, cas(A?, B?, C?, D?), E?, H?, Ks1?, N?), R).
 term_pos(_, none) :- otherwise | true.
 
-procedure pos_ok(Integer?, Integer?, Position?, Read).
+procedure pos_ok(Integer?, Integer?, Position?, PosRead).
 pos_ok(1, 1, P, read(P?)).
 pos_ok(_, _, _, none) :- otherwise | true.
 
-procedure term_move(Term?, ReadMove).
+procedure term_move(Term?, MoveRead).
 term_move(mv(F, T, P), read(mv(F?, T?, P?))) :- integer(F?), integer(T?), integer(P?) | true.
 term_move(_, none) :- otherwise | true.
 
@@ -114,7 +215,7 @@ term_cells([], 1, []).
 term_cells([X | Xs], K?, [X? | Ys?]) :- integer(X?) | term_cells(Xs?, K, Ys).
 term_cells(_, 0, []) :- otherwise | true.
 
-procedure term_keys(Term?, Integer, Keys).
+procedure term_keys(Term?, Integer, PosKeys).
 term_keys([], 1, []).
 term_keys([key(Cs, S, cas(A, B, C, D), E) | Ks], K?, [key(Cs1?, S?, cas(A?, B?, C?, D?), E?) | Ks1?]) :-
     integer(S?), integer(A?), integer(B?), integer(C?), integer(D?), integer(E?) |
@@ -379,7 +480,7 @@ half(_, Q, _, 1, 0) :- Q? =\= 0 | true.
 half(_, _, H, 0, H2?) :- otherwise | H2 := H? + 1.
 
 %% the earlier positions: none after an irreversible move, else the position left added
-procedure hist(Integer?, Cells?, Integer?, Castling?, Integer?, Keys?, Keys).
+procedure hist(Integer?, Cells?, Integer?, Castling?, Integer?, PosKeys?, PosKeys).
 hist(1, _, _, _, _, _, []).
 hist(0, B, S, C, E, Ks, [key(B?, S?, C?, E?) | Ks?]).
 
@@ -407,7 +508,7 @@ seventyfive(pos(_, _, _, _, H, _, _), 0) :- H? < 150 | true.
 procedure reps(Position?, Integer).
 reps(pos(B, S, C, E, _, Ks, _), N?) :- count(key(B?, S?, C?, E?), Ks?, 0, N).
 
-procedure count(Key?, Keys?, Integer?, Integer).
+procedure count(PosKey?, PosKeys?, Integer?, Integer).
 count(_, [], N, N?).
 count(K, [K1 | Ks], N, M?) :- ground(K?), K? =?= K1? | N1 := N? + 1, count(K?, Ks?, N1?, M).
 count(K, [_ | Ks], N, M?) :- otherwise | count(K?, Ks?, N?, M).

@@ -1,0 +1,7 @@
+Chat
+Chat extends Friendship.
+Vocabulary: y has the message t from x as n = message(y,x,t,n); x has sent t to y as n = sent(x,y,t,n).
+After x sends t to y as n: y has the message t from x as n and x has sent t to y as n.
+Chat:0 - | A *message* is what a person writes to another. Each message a person sends has a name of its own, chosen by the person, so that the same words sent twice are two messages.
+Chat:0 - | Alice and Bob are persons, Text a message, Note a name.
+Chat:1 ■ Message: message(Bob,Alice,Text,Note), sent(Alice,Bob,Text,Note) <- friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.

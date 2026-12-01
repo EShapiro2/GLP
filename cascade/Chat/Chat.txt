@@ -1,0 +1,23 @@
+% Chat --- an example contract by Nimrod Talmon with Claude, 2026-11-30: messages between friends, each kept by both, the one who sent it and the one who has it, so that a conversation shows both sides.
+% Owner: GCE, Grassroots Contract Examples, Nimrod Talmon's.
+% Paper: The Grassroots UI Layer, in preparation
+% Extends: Friendship, GSC's (programs/gsc).  It cites no clause of it.
+% Defines: a message, and its name, which the one who sends it chooses, so that the same words sent twice are two messages.
+% Schemas: Chat.glp beside this file, as calculus/tools/adopt.py prints it.
+Chat
+Chat inherits from Friendship.
+A *message* is what a person writes to another. Each message a person sends has a name of its own, chosen by the person, so that the same words sent twice are two messages.
+Alice and Bob are persons.
+1. ■ Message: Alice may send a message to her friend Bob; Bob then has the message, and Alice has it as sent.
+Logic pragmas
+Chat extends Friendship.
+A *message* is what a person writes to another. Each message a person sends has a name of its own, chosen by the person, so that the same words sent twice are two messages.
+Alice and Bob are persons, Text a message, Note a name.
+1. ■ Message: Alice may send Text to Bob as Note, provided Alice and Bob are friends.
+Logic pragmas.
+Vocabulary: y has the message t from x as n = message(y,x,t,n); x has sent t to y as n = sent(x,y,t,n).
+After x sends t to y as n: y has the message t from x as n and x has sent t to y as n.
+Interface pragmas
+Messages: the messages Alice received.
+Sent: what Alice has sent.
+Message: Alice [Message] <text> <note>
