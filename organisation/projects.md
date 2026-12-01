@@ -54,5 +54,6 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Audit | the audit | udi-shapiro/Grassroots-Audit, branch Claude | | | CLAUDE.md; docs/handover-2026-11-20.md |
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
+| Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.
