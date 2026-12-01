@@ -6,7 +6,8 @@
 %%
 %%   App is installed at the first start; a mini-app App says is installed (installed(P, D)) is installed by home,
 %%   the phone carrying it; App's place, open or closed, is the phone's (Nearby), and while it is open each person
-%%   found nearby is connected with, so that App reaches them; a card of home's inviting a friend to App, or
+%%   found nearby is connected with, and the request to connect of one found so answered yes, so that App reaches
+%%   them; a card of home's inviting a friend to App, or
 %%   answering a friend's invitation to App, is answered as App is home; a card inviting a friend to a mini-app, or
 %%   answering a friend's invitation to one, is answered only where App says the two are in it together
 %%   (participant(P, R, F)), the person having invited or joined there herself.
@@ -20,7 +21,8 @@ Facts ::= [] ; [Fact | Facts].
 AppSeen ::= no_app ; app(Facts).
 With ::= with(Constant, Constant).
 Withs ::= [] ; [With | Withs].
-%% A card of home's: its construct, its kind (invitation, invited, nearby), the mini-app it is about, and the person.
+%% A card of home's: its construct, its kind (invitation, invited, nearby, request), the mini-app it is about, and the
+%% person.
 Card ::= card(Integer, Constant, Constant, Constant).
 Cards ::= [] ; [Card | Cards].
 Act ::= install(Constant, Constant) ; place(Constant) ; answer(Integer, Constant).
@@ -125,7 +127,8 @@ holds(_, [], no).
 holds(P, [fact(P1, []) | _], yes) :- P? =?= P1? | true.
 holds(P, [_ | Fs], Y?) :- otherwise | holds(P?, Fs?, Y).
 
-%% Home's cards: a person found nearby, while the place is open, connected with; an invitation of a friend to App,
+%% Home's cards: a person found nearby, while the place is open, connected with, and her request to connect, yes; an
+%% invitation of a friend to App,
 %% invite, and a friend's invitation to App, yes, App being home; an invitation to a mini-app, or a friend's
 %% invitation to one, answered only where App says the two are in it together.
 procedure cards(Cards?, AppSeen?, Flag?, Acts).
@@ -135,6 +138,7 @@ cards([card(I, K, P, F) | Cs], A, Placed, Acts?) :- ground(A?), integer(I?), con
 
 procedure card(Constant?, Integer?, Constant?, Constant?, AppSeen?, Flag?, Acts).
 card(nearby, I, _, _, _, yes, [answer(I?, befriend)]).
+card(request, I, _, _, _, yes, [answer(I?, yes)]).
 card(invitation, I, app, _, _, _, [answer(I?, invite)]).
 card(invited, I, app, _, _, _, [answer(I?, yes)]).
 card(invitation, I, P, F, A, _, Acts?) :- P? =?\= app, ground(A?) | together(P?, F?, A?, Y), when(Y?, answer(I?, invite), Acts).
