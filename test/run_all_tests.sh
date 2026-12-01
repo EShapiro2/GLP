@@ -9607,6 +9607,37 @@ check "SG links: a link made and opened is redeemed at the server it names" "^N4
 check "SG links: a link whose expiry has passed is refused and told" "O5 = \[msg(agent, person, rejected(open_link))\]$" "$sg_links"
 check_not "SG links: no failed goal" "→ failed" "$sg_links"
 
+# The operating system's reconnection of a friend channel through a
+# rendezvous server (core/reconnect.glp; GSA paper, Section 4.2,
+# "Reconnection"; Rendezvous:4, Present; GNA Section 6, "Reconnection"),
+# under the plain REPL, no layer bound, the seam doing nothing.  The layer
+# loses a friend over the WAN, lost(K): the signature the friend gave over
+# attest(PkA, PkB) is presented to the first rendezvous server the person's
+# first act names, present(Me, K, Sig, Reply), the reply awaiting the
+# friend's present; a peer lost whose signature is not held, and a peer
+# connected, do nothing; with no server named nothing is sent; a friend's
+# later signature replaces the earlier.  On the server's answer, punch(K,
+# Addr), the address is declared to the layer and punched towards, no
+# volition elicited.  The two friends' presents matched by the server are
+# Section RV's (programs/examples/rendezvous, tests 3, 4, 16 and 21); the
+# path through the layer on two phones is Phones' p2-two-phones-wan.
+sg_rc=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sig_b"), connected(bob), lost(carol), lost(bob)], N1).
+play_reconnect([], [sig(bob, "sig_b"), lost(bob)], N2).
+play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "s1"), sig(bob, "s2"), lost(bob)], N3).
+:trace
+play_reconnect_answered.
+:quit
+HEREDOC
+2>&1)
+check "SG reconnect: a friend lost over the WAN, its signature is presented to the first server named, the reply awaited, and nothing for a peer connected or a peer whose signature is not held" "^GLP> N1 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sig_b, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: with no rendezvous server named, nothing is sent" "^GLP> N2 = \[\]$" "$sg_rc"
+check "SG reconnect: a friend's later signature replaces the earlier" "^GLP> N3 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, s2, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address(bob, 1.2.3.4:5)) :- true$" "$sg_rc"
+check "SG reconnect: and punched towards (Rendezvous's implementation pragma, Reconnection)" "^:punch_udp(1.2.3.4:5) :- true$" "$sg_rc"
+check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
+
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
 # messages", 2ce8e10), under the plain REPL: List with a directory and a
 # rendezvous server sends list(A, Signed, Supply, Reply) to the directory,

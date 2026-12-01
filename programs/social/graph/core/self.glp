@@ -27,6 +27,17 @@
 %% sent, its text.
 RvServer ::= rendezvous(Key, String).
 
+%% The reconnection of a friend channel through a rendezvous server
+%% (reconnect.glp; GSA paper, Section 4.2, "Reconnection"): a friend's
+%% signature over attest(PkA, PkB), which the operating system keeps,
+%% sig(Friend, Sig); what the reconnection process reads, each friend's
+%% signature as it is given and the peers the layer connects to and loses
+%% over the WAN, connected(K) and lost(K) (the root's Reach); and the
+%% signature held for a friend, found(Sig), or none.
+FriendSig ::= sig(Key, SignedTerm).
+RcEvent   ::= sig(Key, SignedTerm) ; Reach.
+SigLookup ::= found(SignedTerm) ; none.
+
 %% A service the app is configured with, which the person's first act names
 %% (GSA paper, Appendix "The Operating System", "Boot", 1d430b6: "the
 %% services the app is configured with, its rendezvous servers and its
@@ -496,6 +507,33 @@ play_link_expired(Out?) :-
     E := T? - 1,
     expired_link(K?, E?, L),
     open_made(L?, Out, _).
+
+%% The plays of the operating system's reconnection (reconnect.glp) under the
+%% plain REPL, no layer bound, the seam doing nothing (IGLP, "One
+%% interface"): play_reconnect/3 runs the reconnection process on the events
+%% Es with the servers Ss; play_reconnect_answered/0 has the server answer
+%% the present with the friend's key and address, on which the process
+%% declares the address and punches towards it.
+imported procedure reconnect#reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
+exported procedure play_reconnect(List(RvServer)?, Stream(RcEvent)?, NetOutStream).
+play_reconnect(Ss, Es, Net?) :-
+    self_key(K),
+    reconnect # reconnect(K?, Ss?, [], Es?, Net).
+
+exported procedure play_reconnect_answered.
+play_reconnect_answered :-
+    self_key(K),
+    reconnect # reconnect(K?, [rendezvous(rv, rv_addr)], [], [sig(bob, "sig_b"), lost(bob)], Net),
+    answer_present(Net?).
+
+%% answer_present(Net): the server's answer to the one present on Net, the friend's key and an address.
+procedure answer_present(NetOutStream?).
+answer_present([msg(_, present(_, B, _, R?)) | _]) :- ground(B?) | punch_reply(B?, R).
+answer_present([_ | _]) :- otherwise | true.
+answer_present([]).
+
+procedure punch_reply(Key?, RvReply).
+punch_reply(B, punch(B?, "1.2.3.4:5")).
 
 %% The link the person is told, invitation(L); where the person is told none,
 %% the empty text, which signature/2 reports unsigned.

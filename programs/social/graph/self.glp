@@ -139,6 +139,13 @@ NetColdCall ::= befriend_propose(Key, AcceptorConsent, ProposerConsent(FriendCha
               %% other's key and address, or rejected.
               ; register(Key, SignedTerm, RvReply?)
               ; redeem(Key, SignedTerm, RvReply?)
+              %% Rendezvous:4, Present, the cold call of the reconnection
+              %% (GSA, Section 4.2, "Reconnection"; GNA Section 6,
+              %% "Reconnection"; core/reconnect.glp): A presents to the
+              %% server B's signature over attest(PkA, PkB), present(A, B,
+              %% SigB, Reply); the server answers with B's key and address
+              %% once B has presented A's, or rejected.
+              ; present(Key, Key, SignedTerm, RvReply?)
               %% GDS:2, the cold calls to a directory (GNA Section 7, "The
               %% messages"; core/links.glp): the person lists, list(A, Signed,
               %% Supply, Reply), Signed the term listing(A, Email, Name,
