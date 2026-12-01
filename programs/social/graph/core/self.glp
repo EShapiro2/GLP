@@ -776,3 +776,86 @@ app_acts(_, [], []).
 
 procedure hold_grants(Channel(PersonOut(Drawn), PersonIn(Drawn))?, Channel(PersonIn(Drawn), PersonOut(Drawn))?, PersonIn(Drawn)).
 hold_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_grants(ch(Ds?, Gs), B?, Ps).
+
+%% A scripted person's smartphone under the operating system (place.glp,
+%% os_phone/8, with no rendezvous server and no directory), for the boots of
+%% programs/social, programs/currencies and programs/apps: scripted_os(Me, Ks,
+%% NetIn, Cmds, Out), the agent of the person of key Me, who knows the persons
+%% Ks at the start, on the network NetIn, the messages to the network sent by
+%% send_to_net/1, what the agent tells the person on Out, and the person's
+%% acts Cmds, each act to connect with a person, connect(Q), held until the
+%% agent tells the person known(Q), the channel to Q open, every other act
+%% passed on as it comes: Befriend runs over the channel between two who know
+%% each other (GSA paper, Section 4; Appendix "The Operating System", "The
+%% channel to a person one knows"), as a person picks only one whom Nearby
+%% shows ("Nearby").  superapp_plays.glp and the phones of the boots reach it
+%% by scope.
+exported procedure scripted_os(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
+scripted_os(Me, Ks, NetIn, Cmds, Out?) :-
+    ground(Me?) |
+    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out0, NetOut),
+    send_to_net(NetOut?),
+    split_known(Out0?, Out, Knowns),
+    os_tag_acts(Cmds?, T1),
+    os_tag_known(Knowns?, T2),
+    merge(T1?, T2?, Evs),
+    os_gate(Evs?, [], [], In).
+
+%% split_known(Out, Out1, Ks): what the agent tells the person, passed on
+%% whole, each person it tells known(K) on Ks as well.
+procedure split_known(AgentToUserStream?, AgentToUserStream, Stream(Key)).
+split_known([msg(A, P, known(K)) | Ms], [msg(A?, P?, known(K?)) | Os?], [K? | Ks?]) :-
+    ground(K?) | split_known(Ms?, Os, Ks).
+split_known([M | Ms], [M? | Os?], Ks?) :- otherwise | split_known(Ms?, Os, Ks).
+split_known([], [], []).
+
+%% What the gate reads: the person's acts and the persons the agent tells
+%% her it knows; a connect held, by the person acting and the person to
+%% connect with.
+GateEv  ::= act(UserInMsg) ; known(Key).
+Held    ::= held(Key, Key).
+HeldList ::= [] ; [Held | HeldList].
+
+procedure os_tag_acts(UserInStream?, Stream(GateEv)).
+os_tag_acts([C | Cs], [act(C?) | Ts?]) :- os_tag_acts(Cs?, Ts).
+os_tag_acts([], []).
+
+procedure os_tag_known(Stream(Key)?, Stream(GateEv)).
+os_tag_known([K | Ks], [known(K?) | Ts?]) :- os_tag_known(Ks?, Ts).
+os_tag_known([], []).
+
+%% os_gate(Evs, Kn, Hs, In): Kn the persons known so far and Hs the connects
+%% held; a connect(Q) passed on where Q is known and held otherwise, until
+%% Q is; every other act passed on.
+procedure os_gate(Stream(GateEv)?, List(Key)?, HeldList?, UserInStream).
+os_gate([act(msg(person, I, connect(Q))) | Es], Kn, Hs, In?) :-
+    ground(Q?), ground(Kn?) |
+    os_known_in(Q?, Kn?, D),
+    os_connect(D?, I?, Q?, Es?, Kn?, Hs?, In).
+os_gate([act(C) | Es], Kn, Hs, [C? | In?]) :- otherwise | os_gate(Es?, Kn?, Hs?, In).
+os_gate([known(K) | Es], Kn, Hs, In?) :-
+    ground(K?), ground(Hs?) |
+    os_release(K?, Hs?, Hs1, In, In1?),
+    os_gate(Es?, [K? | Kn?], Hs1?, In1).
+os_gate([], _, _, []).
+
+procedure os_connect(Decision?, Key?, Key?, Stream(GateEv)?, List(Key)?, HeldList?, UserInStream).
+os_connect(yes, I, Q, Es, Kn, Hs, [msg(person, I?, connect(Q?)) | In?]) :-
+    os_gate(Es?, Kn?, Hs?, In).
+os_connect(no, I, Q, Es, Kn, Hs, In?) :-
+    os_gate(Es?, Kn?, [held(I?, Q?) | Hs?], In).
+
+%% os_release(K, Hs, Hs1, In, In1): each connect held to K passed on, the rest
+%% kept.
+procedure os_release(Key?, HeldList?, HeldList, UserInStream, UserInStream?).
+os_release(K, [held(I, Q) | Hs], Hs1?, [msg(person, I?, connect(Q?)) | In?], In1) :-
+    K? =?= Q? | os_release(K?, Hs?, Hs1, In, In1?).
+os_release(K, [H | Hs], [H? | Hs1?], In?, In1) :-
+    otherwise | os_release(K?, Hs?, Hs1, In, In1?).
+os_release(_, [], [], In1?, In1).
+
+%% os_known_in(K, Ks, D): yes where K is one of Ks, no otherwise.
+procedure os_known_in(Key?, List(Key)?, Decision).
+os_known_in(K, [K1 | _], yes) :- K? =?= K1? | true.
+os_known_in(K, [_ | Ks], D?) :- otherwise | os_known_in(K?, Ks?, D).
+os_known_in(_, [], no).

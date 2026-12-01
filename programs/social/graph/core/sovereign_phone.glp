@@ -1,6 +1,5 @@
 %% sovereign_phone.glp --- one smartphone of the boots of the denominated program's plays (programs/currencies/sovereign_swap_boot.glp, sovereign_ui_boot.glp): the super-app's agent on the isolate's network under the person's own key, the mini-app, programs/currencies/sovereign/denominated, read from its certified artefact beside this program and installed, and the person's acts by their part in the boot's script, toward the peers whose keys the person told the agent.  The boot defines no agent/2: graph/core's agent/2 (self.glp) answers the initial goal and starts sovereign_phone/4, the entry the person goal's first act names (IGLP 30c04c5, Implementation Notes, "Boot"); so the phone is a module of the program the boot loads, as gc_phone.glp is (Currencies #15, Code_inbox 2026-11-05 07:26 UTC, Udi approving).  The script, the mini-app and its contract are Currencies'.
 
-imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 
 %% The roles of the denominated program's plays (programs/currencies/sovereign/denominated/plays.glp, miniapp_person/5): alice and bob, play_swap, alice calling and inviting bob, who consents in advance; cb, diana and frank, the sovereign market of sovereign/play_ui.glp with the central bank scripted as play_sovereign_ui scripts it, the central bank calling and inviting both and diana calling and inviting frank, each consenting in advance to those who call them.  The request to connect is answered by the scripted home (core/self.glp, scripted_home/5).
 exported procedure sovereign_phone(Constant?, Key?, List(Key)?, NetInStream?).
@@ -23,8 +22,8 @@ sovereign_phone(_, _, _, _) :- otherwise | true.
 %% person_sovereign(Me, Role, Ps, Calls, Accepts, NetIn): one person's smartphone: the super-app's agent on the isolate's network under the person's own key, its home answering the requests to connect (core/self.glp, scripted_home/5), the mini-app installed from its artefact, and the person's acts toward the peers Ps they know, Calls those they connect to and invite and Accepts those whose invitation they consent to in advance; the mini-app's scripted person runs under the role with the peers' keys, by which the script names them (programs/currencies/sovereign/denominated/plays.glp, miniapp_person/5).
 procedure person_sovereign(Key?, Constant?, List(Key)?, List(Key)?, List(Key)?, NetInStream?).
 person_sovereign(Me, Role, Ps, Calls, Accepts, NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    ground(Ps?) |
+    scripted_os(Me?, Ps?, NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("denominated.glpw", C),
     certified(C?, CK, CSig),
@@ -36,8 +35,7 @@ person_sovereign(Me, Role, Ps, Calls, Accepts, NetIn) :-
 %% person_alone(Me, NetIn): one person's smartphone, the person alone: the super-app's agent on the isolate's network under the person's own key, its home answering what the agent tells the person (core/self.glp, scripted_home/5), the mini-app installed from its artefact and activated by the person with no invitation and no peer, and its scripted person under the role mint, knowing no peer (programs/currencies/sovereign/denominated/plays.glp, miniapp_person/5).
 procedure person_alone(Key?, NetInStream?).
 person_alone(Me, NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [], NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("denominated.glpw", C),
     certified(C?, CK, CSig),

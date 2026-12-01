@@ -1568,37 +1568,10 @@ bob_sv_run(_, _, [], []).
 %% the operating system around it (place.glp, os_phone/8), who knows the
 %% persons Ks at the start, with no rendezvous server and no directory, its
 %% network the isolate's; the person's script Cmds, each connect(Q) held
-%% until the agent tells her known(Q), the channel to Q open (gate/3), so that
+%% until the agent tells her known(Q), the channel to Q open (scripted_os/5, self.glp), so that
 %% Befriend runs over it; what the agent tells the person on Out.
 procedure os_boot(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
-os_boot(Me, Ks, NetIn, Cmds, Out?) :-
-    ground(Me?) |
-    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out0, NetOut),
-    send_to_net(NetOut?),
-    split_known(Out0?, Out, Knowns),
-    gate(Cmds?, Knowns?, In).
-
-%% What the agent tells the person, whole; each person known it tells of,
-%% known(K), on Ks as well.
-procedure split_known(AgentToUserStream?, AgentToUserStream, Stream(Key)).
-split_known([msg(A, P, known(K)) | Ms], [msg(A?, P?, known(K?)) | Os?], [K? | Ks?]) :-
-    ground(K?) | split_known(Ms?, Os, Ks).
-split_known([M | Ms], [M? | Os?], Ks?) :- otherwise | split_known(Ms?, Os, Ks).
-split_known([], [], []).
-
-%% gate(Cmds, Ks, In): the person's acts in their order, a connect(Q) held,
-%% with every act after it, until Q is among the persons known, Ks.
-procedure gate(UserInStream?, Stream(Key)?, UserInStream).
-gate([msg(person, I, connect(Q)) | Cs], Ks, In?) :-
-    ground(Q?) | gate_known(I?, Q?, Cs?, Ks?, In).
-gate([C | Cs], Ks, [C? | In?]) :- otherwise | gate(Cs?, Ks?, In).
-gate([], _, []).
-
-procedure gate_known(Key?, Key?, UserInStream?, Stream(Key)?, UserInStream).
-gate_known(I, Q, Cs, [K | Ks], [msg(person, I?, connect(Q?)) | In?]) :-
-    K? =?= Q? | gate(Cs?, Ks?, In).
-gate_known(I, Q, Cs, [_ | Ks], In?) :- otherwise | gate_known(I?, Q?, Cs?, Ks?, In).
-gate_known(_, _, _, [], []).
+os_boot(Me, Ks, NetIn, Cmds, Out?) :- scripted_os(Me?, Ks?, NetIn?, Cmds?, Out).
 
 %% trusting(Me, CK, Cmds, In): the person trusts the compiler's key CK, and
 %% then acts by Cmds: on a smartphone of its own the artefact's compiler is
