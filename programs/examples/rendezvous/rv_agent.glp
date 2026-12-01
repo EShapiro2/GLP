@@ -1,11 +1,12 @@
 %% rv_agent.glp - Rendezvous Agent
 %%
-%% A minimal GLP agent that coordinates reconnection between agents
-%% that lost connectivity due to IP address changes, and the redemption of
-%% an invitation link (GNA Section 6, "The rendezvous agent").
+%% A minimal GLP agent that coordinates the reconnection of two friends who
+%% have lost the path between them, and the redemption of an invitation link
+%% (GNA Section 6, "The rendezvous agent"; the contract Rendezvous,
+%% Rendezvous.txt beside this file).
 %%
 %% - Accepts cold-calls from any agent (no friends list, no social graph)
-%% - Verifies each party's reconnection attestation with the language's
+%% - Verifies each friend's presented signature with the language's
 %%   signature/2
 %% - Learns each party's current public address via peer_address (reading
 %%   the address at which the networking layer observes it), and refuses
@@ -13,51 +14,56 @@
 %% - Relays to each the address it observes for the other, to coordinate
 %%   hole-punching
 %%
-%% Protocol:
-%%   1. A detects IP change, cold-calls:
-%%      reconnect(A_pk, B_pk, SigB, ReplyA)
-%%   2. B detects A went silent, cold-calls:
-%%      available(B_pk, A_pk, SigA, ReplyB)
-%%   3. The RV agent reads each one's address from the networking layer via
-%%      peer_address(Pk?, PeerAddress) --- address(Addr), or none, on which
-%%      it refuses --- matches the two requests, and tells each the key and
-%%      the address of the other via its Reply: A gets punch(B_pk, AddrB),
-%%      B punch(A_pk, AddrA) (GNA Section 6, "Reconnection")
+%% Reconnection (Rendezvous:4, "Present: Alice and Bob, who are friends, may
+%% each present to Dave the other's signature over their friendship.  Match:
+%% Dave then gives each the address of the other"; GNA Section 6,
+%% "Reconnection": "an agent that has lost the path to a friend sends the
+%% rendezvous agent ... a reconnection request naming the friend and carrying
+%% the friend's signature; the friend, having lost the path, does likewise
+%% with the requester's.  The rendezvous agent matches the pair"):
+%%   one request, Present, from either friend:
+%%      present(A_pk, B_pk, SigB, ReplyA)
+%%   SigB B's signature over the pair attest(PkA, PkB), PkA @< PkB.  The
+%%   first of the two is held as presented(A_pk, B_pk, AddrA, ReplyA) until
+%%   the other's, present(B_pk, A_pk, SigA, ReplyB), arrives; the agent then
+%%   tells each the key and the address of the other via its Reply: A gets
+%%   punch(B_pk, AddrB), B punch(A_pk, AddrA).  A second present of A's for
+%%   B while A's first is held is refused, the first standing (Rendezvous's
+%%   Logic pragma: Present "requires d does not have the signature of y over
+%%   the friendship of x and y presented").  Each then punches towards the
+%%   other by punch_udp/1, and the smaller key initiates (Rendezvous's
+%%   implementation pragma, Reconnection).
 %%
-%% Admission by key (GSA, Section "The Secure Grassroots Social Graph",
-%% "Distribution and Activation", paragraph "Reconnection": "the rendezvous
+%% Admission by key (GSA, Section 4.2, "Reconnection": "the rendezvous
 %% agent checks that each request is signed by the key it names and that the
 %% two signatures are the two friends' over their pair ... The rendezvous
 %% agent checks keys, so an update of the Grassroots App leaves the
-%% signatures friends hold good"; GSA #2's task of 2026-11-07: "No version
-%% numbers and no source identities"; GNA Section 6, "Reconnection"):
+%% signatures friends hold good"; GNA Section 6, "Versions"):
 %%   on befriending, each friend signs the one pair attest(PkA, PkB), PkA
 %%   being the lexicographically smaller key --- PkA @< PkB, the standard
 %%   order of constants (GLP-Spec appendix-guards) --- and gives the
-%%   signature to the other.  A reconnection request from A for B carries
-%%   B's signature over the pair; B's availability for A carries A's,
-%%   over the same pair; neither names a separate signer.  The agent takes
-%%   each signature apart with signature/2, which assigns
-%%   signed(Key, Hash, Term) --- the signer's key, the source identity of
-%%   the signing program and the term signed --- where it verifies, and
-%%   unsigned where it does not; admit_reconnect/6 and admit_available/6
-%%   dispatch on that:
+%%   signature to the other.  A present from A for B carries B's signature
+%%   over the pair, and names no separate signer.  The agent takes the
+%%   signature apart with signature/2, which assigns signed(Key, Hash, Term)
+%%   --- the signer's key, the source identity of the signing program and
+%%   the term signed --- where it verifies, and unsigned where it does not;
+%%   admit_present/6 dispatches on that:
 %%
-%%       reconnect from A for B:   signed(B, _, attest(PkA, PkB))   admits
-%%       available from B for A:   signed(A, _, attest(PkA, PkB))   admits
+%%       present from A for B:   signed(B, _, attest(PkA, PkB))   admits
 %%
 %%   the signer being the other party the request names and {PkA, PkB} =
-%%   {A, B} with PkA @< PkB.  The source identity Hash is not read: the agent
-%%   checks keys and no program identity, so a signature made under an
-%%   earlier version of the Grassroots App stays good, and the two of a pair
-%%   may have been made under different ones.  Anything else --- unsigned,
-%%   another signer, another term, or the pair out of that order --- is
-%%   refused with rejected.
+%%   {A, B} with PkA @< PkB.  So the two presents of a match carry the two
+%%   friends' signatures over their pair.  The source identity Hash is not
+%%   read: the agent checks keys and no program identity, so a signature
+%%   made under an earlier version of the Grassroots App stays good, and the
+%%   two of a pair may have been made under different ones.  Anything else
+%%   --- unsigned, another signer, another term, or the pair out of that
+%%   order --- is refused with rejected.
 %%
 %%   Under the plain REPL the tests present no verified signature but their
 %%   own: through the agent they exercise the reject path, but for tests 22
 %%   and 25, whose test program signs the pair under its own key: its
-%%   available is admitted and reaches peer_address/2, which with no
+%%   present is admitted and reaches peer_address/2, which with no
 %%   networking layer bound assigns none (IGLP, "One interface"), and is
 %%   refused there.  The dispatch on what signature/2 reports, and on what
 %%   peer_address/2 reports, is given their answers directly.
@@ -122,12 +128,10 @@
 SignalReply ::= punch(Key, String) ; rejected.
 
 %% Messages arriving via cold-call on the agent's input stream
-SignalMsg ::= reconnect(Key, Key, SignedTerm, SignalReply?)
-              %% reconnect(A_pk, B_pk, SigB, ReplyA) — SigB is B's
+SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
+              %% present(A_pk, B_pk, SigB, ReplyA) — A presents SigB, B's
               %% signature over the pair attest(PkA, PkB), PkA @< PkB
-            ; available(Key, Key, SignedTerm, SignalReply?)
-              %% available(B_pk, A_pk, SigA, ReplyB) — SigA is A's
-              %% signature over the same pair
+              %% (Rendezvous:4, Present)
             ; register(Key, SignedTerm, SignalReply?)
               %% register(I_pk, Link, ReplyI) — the inviter I registers the
               %% serial of its invitation link Link as unused; ReplyI is
@@ -139,10 +143,9 @@ SignalMsg ::= reconnect(Key, Key, SignedTerm, SignalReply?)
               %% punch(I_pk, AddrI), or rejected
 
 %% Pending entries awaiting a match
-PendingEntry ::= needs(Key, Key, String, SignalReply?)
-                 %% needs(A_pk, B_pk, AddrA, ReplyA?) — A wants to reconnect to B
-               ; ready(Key, Key, String, SignalReply?)
-                 %% ready(B_pk, A_pk, AddrB, ReplyB?) — B is available for A
+PendingEntry ::= presented(Key, Key, String, SignalReply?)
+                 %% presented(A_pk, B_pk, AddrA, ReplyA?) — A has presented
+                 %% B's signature, and awaits B's present
                ; invited(Key, Integer, SignalReply?)
                  %% invited(I_pk, Serial, ReplyI?) — I's serial, unused
                ; used(Key, Integer, Integer).
@@ -205,23 +208,14 @@ rv_agent(_, [], _).
 %% The guard grounds T.
 procedure rv_request(Key?, SignalMsg?, Integer?, PendingList?, PendingList).
 
-%% A requests reconnection to B, presenting SigB, B's signature over the
-%% pair.  signature/2 takes it apart and admit_reconnect/6 dispatches on
-%% what it reports.
-rv_request(_, reconnect(A, B, Sig, ReplyA?), T, Pending, Pending1?) :-
+%% A presents SigB, B's signature over the pair (Rendezvous:4, Present).
+%% signature/2 takes it apart and admit_present/6 dispatches on what it
+%% reports.
+rv_request(_, present(A, B, Sig, ReplyA?), T, Pending, Pending1?) :-
     integer(T?) |
     prune_used(T?, Pending?, Pending0),
     signature(Sig?, S),
-    admit_reconnect(A?, B?, S?, ReplyA, Pending0?, Pending1).
-
-%% B is available for reconnection from A, presenting SigA, A's signature
-%% over the same pair; verified as the reconnect request is, by
-%% admit_available/6.
-rv_request(_, available(B, A, Sig, ReplyB?), T, Pending, Pending1?) :-
-    integer(T?) |
-    prune_used(T?, Pending?, Pending0),
-    signature(Sig?, S),
-    admit_available(B?, A?, S?, ReplyB, Pending0?, Pending1).
+    admit_present(A?, B?, S?, ReplyA, Pending0?, Pending1).
 
 %% The inviter I registers the serial of its invitation link, over its
 %% session with this server; the link carries what is checked.  Whether the
@@ -266,64 +260,35 @@ prune_used(T, [P|Ps], [P?|Ps1?]) :-
 prune_used(_, [], []).
 
 %% =============================================================================
-%% admit_reconnect: dispatch on what signature/2 reports for A's request
+%% admit_present: dispatch on what signature/2 reports for A's present
 %% =============================================================================
 
-exported procedure admit_reconnect(Key?, Key?, Signature?, SignalReply,
-                                   PendingList?, PendingList).
+exported procedure admit_present(Key?, Key?, Signature?, SignalReply,
+                                 PendingList?, PendingList).
 
 %% B signed the pair, A's key the smaller: admitted, under whatever program
 %% B signed it.  Only then does the RV agent read A's address from the
 %% networking layer via the root's peer_address (so A does not need to
-%% self-report its address), and match_reconnect/6 dispatches on what it
+%% self-report its address), and match_present/6 dispatches on what it
 %% reports.  The guard grounds A and B.
-admit_reconnect(A, B, signed(K, _, attest(P1, P2)), ReplyA?,
-                Pending, Pending1?) :-
+admit_present(A, B, signed(K, _, attest(P1, P2)), ReplyA?,
+              Pending, Pending1?) :-
     K? =?= B?, A? @< B?, P1? =?= A?, P2? =?= B? |
     peer_address(A?, PeerAddressA),
-    match_reconnect(A?, B?, PeerAddressA?, ReplyA, Pending?, Pending1).
+    match_present(A?, B?, PeerAddressA?, ReplyA, Pending?, Pending1).
 
 %% B signed the pair, B's key the smaller: admitted, as above.
-admit_reconnect(A, B, signed(K, _, attest(P1, P2)), ReplyA?,
-                Pending, Pending1?) :-
+admit_present(A, B, signed(K, _, attest(P1, P2)), ReplyA?,
+              Pending, Pending1?) :-
     K? =?= B?, B? @< A?, P1? =?= B?, P2? =?= A? |
     peer_address(A?, PeerAddressA),
-    match_reconnect(A?, B?, PeerAddressA?, ReplyA, Pending?, Pending1).
+    match_present(A?, B?, PeerAddressA?, ReplyA, Pending?, Pending1).
 
 %% unsigned, another signer, another term or the pair out of order: the
-%% reply is bound to `rejected` and the request is not added to the pending
+%% reply is bound to `rejected` and the present is not added to the pending
 %% list.  That the signature verifies, and who made it, is signature/2's;
 %% what the binding authorizes is this agent's logic.
-admit_reconnect(_, _, _, rejected, Pending, Pending?) :-
-    otherwise | true.
-
-%% =============================================================================
-%% admit_available: dispatch on what signature/2 reports for B's request
-%% =============================================================================
-
-exported procedure admit_available(Key?, Key?, Signature?, SignalReply,
-                                   PendingList?, PendingList).
-
-%% A signed the pair, A's key the smaller: admitted, under whatever program
-%% A signed it.  Only then does the RV agent read B's address via
-%% peer_address, and match_available/6 dispatches on what it reports.  The
-%% guard grounds A and B.
-admit_available(B, A, signed(K, _, attest(P1, P2)), ReplyB?,
-                Pending, Pending1?) :-
-    K? =?= A?, A? @< B?, P1? =?= A?, P2? =?= B? |
-    peer_address(B?, PeerAddressB),
-    match_available(B?, A?, PeerAddressB?, ReplyB, Pending?, Pending1).
-
-%% A signed the pair, B's key the smaller: admitted, as above.
-admit_available(B, A, signed(K, _, attest(P1, P2)), ReplyB?,
-                Pending, Pending1?) :-
-    K? =?= A?, B? @< A?, P1? =?= B?, P2? =?= A? |
-    peer_address(B?, PeerAddressB),
-    match_available(B?, A?, PeerAddressB?, ReplyB, Pending?, Pending1).
-
-%% unsigned, another signer, another term or the pair out of order:
-%% refused, as admit_reconnect/6 refuses.
-admit_available(_, _, _, rejected, Pending, Pending?) :-
+admit_present(_, _, _, rejected, Pending, Pending?) :-
     otherwise | true.
 
 %% =============================================================================
@@ -479,75 +444,49 @@ find_invited(I, R, S, E, AddrI, AddrR, ReplyR?, [P|Ps], [P?|Ps1?]) :-
 find_invited(_, _, _, _, _, _, rejected, [], []).
 
 %% =============================================================================
-%% match_reconnect: dispatch on what peer_address/2 reports for A
+%% match_present: dispatch on what peer_address/2 reports for A
 %% =============================================================================
 
-exported procedure match_reconnect(Key?, Key?, PeerAddress?, SignalReply,
-                                   PendingList?, PendingList).
+exported procedure match_present(Key?, Key?, PeerAddress?, SignalReply,
+                                 PendingList?, PendingList).
 
-%% The layer observes A at AddrA: look for a waiting B.
-match_reconnect(A, B, address(AddrA), ReplyA?, Pending, Pending1?) :-
-    find_ready(A?, B?, AddrA?, ReplyA, Pending?, Pending1).
+%% The layer observes A at AddrA: look for B's present.
+match_present(A, B, address(AddrA), ReplyA?, Pending, Pending1?) :-
+    find_presented(A?, B?, AddrA?, ReplyA, Pending?, Pending1).
 
 %% The layer observes no address for A: there is none to relay, so the
-%% request is refused and not added to the pending list.
-match_reconnect(_, _, none, rejected, Pending, Pending?).
+%% present is refused and not added to the pending list.
+match_present(_, _, none, rejected, Pending, Pending?).
 
 %% =============================================================================
-%% match_available: dispatch on what peer_address/2 reports for B
+%% find_presented: A presented, search pending for B's present for A
 %% =============================================================================
 
-exported procedure match_available(Key?, Key?, PeerAddress?, SignalReply,
-                                   PendingList?, PendingList).
+%% find_presented(A, B, AddrA, ReplyA, Pending, Pending1): A's present for
+%% B, the layer observing A at AddrA, against the presents held.
+exported procedure find_presented(Key?, Key?, String?, SignalReply,
+                                  PendingList?, PendingList).
 
-%% The layer observes B at AddrB: look for a waiting A.
-match_available(B, A, address(AddrB), ReplyB?, Pending, Pending1?) :-
-    find_needs(A?, B?, AddrB?, ReplyB, Pending?, Pending1).
-
-%% The layer observes no address for B: refused, and not stored.
-match_available(_, _, none, rejected, Pending, Pending?).
-
-%% =============================================================================
-%% find_ready: A arrived, search pending for a matching
-%% ready(B, A, AddrB, ReplyB)
-%% =============================================================================
-
-exported procedure find_ready(Key?, Key?, String?, SignalReply,
-                              PendingList?, PendingList).
-
-%% Match found: B was waiting — assign replies
-find_ready(A, B, AddrA, ReplyA?, [ready(B2, A2, AddrB, ReplyB?)|Ps], Ps?) :-
+%% Match: B's present for A is held --- Dave matches the two, and each is
+%% given the address of the other (Rendezvous:4, Match).
+find_presented(A, B, AddrA, ReplyA?, [presented(B2, A2, AddrB, ReplyB?)|Ps], Ps?) :-
     A? =?= A2?, B? =?= B2? |
     complete_rendezvous(A?, AddrA?, B?, AddrB?, ReplyA, ReplyB).
 
-%% No match at this entry, keep searching
-find_ready(A, B, AddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
-    otherwise |
-    find_ready(A?, B?, AddrA?, ReplyA, Ps?, Ps1).
-
-%% End of list, no match: store A's request in pending
-find_ready(A, B, AddrA, ReplyA?, [], [needs(A?, B?, AddrA?, ReplyA)]).
-
-%% =============================================================================
-%% find_needs: B arrived, search pending for a matching
-%% needs(A, B, AddrA, ReplyA)
-%% =============================================================================
-
-exported procedure find_needs(Key?, Key?, String?, SignalReply,
-                              PendingList?, PendingList).
-
-%% Match found: A was waiting — assign replies
-find_needs(A, B, AddrB, ReplyB?, [needs(A2, B2, AddrA, ReplyA?)|Ps], Ps?) :-
-    A? =?= A2?, B? =?= B2? |
-    complete_rendezvous(A?, AddrA?, B?, AddrB?, ReplyA, ReplyB).
+%% A's present for B is held already: refused, the first standing
+%% (Rendezvous's Logic pragma, Present "requires d does not have the
+%% signature of y over the friendship of x and y presented").
+find_presented(A, B, _, rejected, [presented(A2, B2, Addr2, Reply2?)|Ps],
+               [presented(A2?, B2?, Addr2?, Reply2)|Ps?]) :-
+    A? =?= A2?, B? =?= B2? | true.
 
 %% No match at this entry, keep searching
-find_needs(A, B, AddrB, ReplyB?, [P|Ps], [P?|Ps1?]) :-
+find_presented(A, B, AddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
     otherwise |
-    find_needs(A?, B?, AddrB?, ReplyB, Ps?, Ps1).
+    find_presented(A?, B?, AddrA?, ReplyA, Ps?, Ps1).
 
-%% End of list, no match: store B's availability in pending
-find_needs(A, B, AddrB, ReplyB?, [], [ready(B?, A?, AddrB?, ReplyB)]).
+%% End of list, no match: A's present is held until B's arrives
+find_presented(A, B, AddrA, ReplyA?, [], [presented(A?, B?, AddrA?, ReplyA)]).
 
 %% =============================================================================
 %% complete_rendezvous: Both sides matched — relay to each the key of the

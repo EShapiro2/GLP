@@ -5,40 +5,29 @@
 %% Local type redeclarations (structural identity allows sharing across modules)
 SignalReply ::= punch(Key, String) ; rejected.
 
-PendingEntry ::= needs(Key, Key, String, SignalReply?)
-               ; ready(Key, Key, String, SignalReply?)
+PendingEntry ::= presented(Key, Key, String, SignalReply?)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
 
-SignalMsg ::= reconnect(Key, Key, SignedTerm, SignalReply?)
-            ; available(Key, Key, SignedTerm, SignalReply?)
+SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
 RvNetMsg ::= msg(Key, SignalMsg).
 RvNetIn ::= [] ; [RvNetMsg | RvNetIn].
 
-imported procedure rv_agent#find_ready(Key?, Key?, String?,
-                                        SignalReply,
-                                        PendingList?, PendingList).
-imported procedure rv_agent#find_needs(Key?, Key?, String?,
-                                        SignalReply,
-                                        PendingList?, PendingList).
+imported procedure rv_agent#find_presented(Key?, Key?, String?,
+                                            SignalReply,
+                                            PendingList?, PendingList).
 imported procedure rv_agent#rv_agent(Key?, Stream(SignalMsg)?, PendingList?).
 imported procedure rv_agent#rv_server(Key?, RvNetIn?).
-imported procedure rv_agent#admit_reconnect(Key?, Key?, Signature?,
-                                             SignalReply,
-                                             PendingList?, PendingList).
-imported procedure rv_agent#admit_available(Key?, Key?, Signature?,
-                                             SignalReply,
-                                             PendingList?, PendingList).
-imported procedure rv_agent#match_reconnect(Key?, Key?, PeerAddress?,
-                                             SignalReply,
-                                             PendingList?, PendingList).
-imported procedure rv_agent#match_available(Key?, Key?, PeerAddress?,
-                                             SignalReply,
-                                             PendingList?, PendingList).
+imported procedure rv_agent#admit_present(Key?, Key?, Signature?,
+                                           SignalReply,
+                                           PendingList?, PendingList).
+imported procedure rv_agent#match_present(Key?, Key?, PeerAddress?,
+                                           SignalReply,
+                                           PendingList?, PendingList).
 imported procedure rv_agent#admit_register(Key?, Signature?, SignalReply,
                                             PendingList?, PendingList).
 imported procedure rv_agent#register_serial(Key?, Integer?, SignalReply,
@@ -58,325 +47,327 @@ imported procedure rv_agent#find_invited(Key?, Key?, Integer?, Integer?, String?
 imported procedure rv_agent#prune_used(Integer?, PendingList?, PendingList).
 
 %% In every test below alice @< bob and carol @< dave, so the pair of alice
-%% and bob in the fixed order is attest(alice, bob).  The agent admits by
-%% key and reads no source identity (GSA, "Distribution and Activation",
-%% "Reconnection"): graph_hash, hash_v1 and hash_v2 stand for the source
-%% identities of programs a signature may have been made under, and no test
-%% gives the agent one.
+%% and bob in the fixed order is attest(alice, bob).  Reconnection is one
+%% request, present(A, B, SigB, ReplyA), A presenting B's signature over the
+%% pair, the same from either friend (Rendezvous:4, Present; GNA Section 6,
+%% "Reconnection").  The agent admits by key and reads no source identity
+%% (GSA, Section 4.2, "Reconnection"): graph_hash, hash_v1 and hash_v2 stand
+%% for the source identities of programs a signature may have been made
+%% under, and no test gives the agent one.
 
 %% =============================================================================
-%% Test 1: A arrives first, no B waiting → entry stored in pending
+%% Test 1: A presents first, B's present not held → A's is held
 %% =============================================================================
 
-exported procedure test1_needs_stored(PendingList).
-test1_needs_stored(Pending1?) :-
-    rv_agent # find_ready(alice, bob, addr_a, _, [], Pending1).
+exported procedure test1_presented_stored(PendingList).
+test1_presented_stored(Pending1?) :-
+    rv_agent # find_presented(alice, bob, addr_a, _, [], Pending1).
 
-%% Expected: Pending1 = [needs(alice, bob, addr_a, _)]
-
-%% =============================================================================
-%% Test 2: B arrives first, no A waiting → entry stored in pending
-%% =============================================================================
-
-exported procedure test2_ready_stored(PendingList).
-test2_ready_stored(Pending1?) :-
-    rv_agent # find_needs(alice, bob, addr_b, _, [], Pending1).
-
-%% Expected: Pending1 = [ready(bob, alice, addr_b, _)]
+%% Expected: Pending1 = [presented(alice, bob, addr_a, _)]
 
 %% =============================================================================
-%% Test 3: A arrives after B is waiting → match, both told to punch
+%% Test 2: B presents first, A's present not held → B's is held
 %% =============================================================================
 
-exported procedure test3_match_find_ready(SignalReply, SignalReply, PendingList).
-test3_match_find_ready(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # find_ready(alice, bob, addr_a, ReplyA,
-                           [ready(bob, alice, addr_b, ReplyB)], Pending1).
+exported procedure test2_other_presented_stored(PendingList).
+test2_other_presented_stored(Pending1?) :-
+    rv_agent # find_presented(bob, alice, addr_b, _, [], Pending1).
+
+%% Expected: Pending1 = [presented(bob, alice, addr_b, _)]
+
+%% =============================================================================
+%% Test 3: A presents after B → match, both told to punch
+%% =============================================================================
+
+exported procedure test3_match_a_second(SignalReply, SignalReply, PendingList).
+test3_match_a_second(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # find_presented(alice, bob, addr_a, ReplyA,
+                               [presented(bob, alice, addr_b, ReplyB)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
 %% =============================================================================
-%% Test 4: B arrives after A is waiting → match, both told to punch
+%% Test 4: B presents after A → match, both told to punch
 %% =============================================================================
 
-exported procedure test4_match_find_needs(SignalReply, SignalReply, PendingList).
-test4_match_find_needs(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # find_needs(alice, bob, addr_b, ReplyB,
-                           [needs(alice, bob, addr_a, ReplyA)], Pending1).
+exported procedure test4_match_b_second(SignalReply, SignalReply, PendingList).
+test4_match_b_second(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # find_presented(bob, alice, addr_b, ReplyB,
+                               [presented(alice, bob, addr_a, ReplyA)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
 %% =============================================================================
-%% Test 5: find_ready with non-matching ready entry → pass-through, store needs
+%% Test 5: another pair's present held → passed, A's held after it
 %% =============================================================================
 
-exported procedure test5_find_ready_no_match(PendingList).
-test5_find_ready_no_match(Pending1?) :-
-    rv_agent # find_ready(alice, bob, addr_a, _,
-                           [ready(carol, dave, addr_c, _)], Pending1).
+exported procedure test5_find_presented_no_match(PendingList).
+test5_find_presented_no_match(Pending1?) :-
+    rv_agent # find_presented(alice, bob, addr_a, _,
+                               [presented(carol, dave, addr_c, _)], Pending1).
 
-%% Expected: Pending1 = [ready(carol, dave, addr_c, _),
-%%                       needs(alice, bob, addr_a, _)]
+%% Expected: Pending1 = [presented(carol, dave, addr_c, _),
+%%                       presented(alice, bob, addr_a, _)]
 
 %% =============================================================================
-%% Test 6: find_ready with multiple entries, one matches
+%% Test 6: past another pair's present, B's present matched
 %% =============================================================================
 
-exported procedure test6_find_ready_skip_then_match(SignalReply, SignalReply, PendingList).
-test6_find_ready_skip_then_match(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # find_ready(alice, bob, addr_a, ReplyA,
-                           [ready(carol, dave, addr_c, _),
-                            ready(bob, alice, addr_b, ReplyB)], Pending1).
+exported procedure test6_find_presented_skip_then_match(SignalReply, SignalReply, PendingList).
+test6_find_presented_skip_then_match(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # find_presented(alice, bob, addr_a, ReplyA,
+                               [presented(carol, dave, addr_c, _),
+                                presented(bob, alice, addr_b, ReplyB)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a),
-%%           Pending1 = [ready(carol, dave, addr_c, _)]
+%%           Pending1 = [presented(carol, dave, addr_c, _)]
 
 %% =============================================================================
-%% Test 7: Run rv_agent on a single reconnect message
+%% Test 7: Run rv_agent on a single present
 %% =============================================================================
 %%
-%% Every request below is rejected: its Sig is no signed term, so
-%% signature/2 assigns unsigned and admit_reconnect/6 or admit_available/6
-%% refuses it.  These tests present no signature that verifies, so they
-%% exercise the reject path and the pending list around it.
+%% Every present in tests 7 to 12 is rejected: its Sig is no signed term, so
+%% signature/2 assigns unsigned and admit_present/6 refuses it.  These tests
+%% present no signature that verifies, so they exercise the reject path and
+%% the pending list around it.
 
-exported procedure test7_agent_single_reconnect(SignalReply).
-test7_agent_single_reconnect(ReplyA?) :-
+exported procedure test7_agent_single_present(SignalReply).
+test7_agent_single_present(ReplyA?) :-
     rv_agent # rv_agent(rv,
-        [reconnect(alice, bob, sig_ab, ReplyA)], []).
+        [present(alice, bob, sig_ab, ReplyA)], []).
 
 %% Expected: ReplyA = rejected, agent terminates on empty stream
 
 %% =============================================================================
-%% Test 8: Run rv_agent with available then reconnect (B first, A second)
+%% Test 8: Run rv_agent with B's present then A's
 %% =============================================================================
 %%
-%% B's availability carries no signature of A's, so it is rejected and not
-%% stored; A's reconnect is then rejected in its turn.
+%% B's present carries no signature of A's, so it is rejected and not held;
+%% A's is then rejected in its turn.
 
-exported procedure test8_available_then_reconnect_rejected(SignalReply, SignalReply).
-test8_available_then_reconnect_rejected(ReplyA?, ReplyB?) :-
+exported procedure test8_b_then_a_rejected(SignalReply, SignalReply).
+test8_b_then_a_rejected(ReplyA?, ReplyB?) :-
     rv_agent # rv_agent(rv,
-        [available(bob, alice, sig_ba, ReplyB),
-         reconnect(alice, bob, sig_ab, ReplyA)], []).
+        [present(bob, alice, sig_ba, ReplyB),
+         present(alice, bob, sig_ab, ReplyA)], []).
 
 %% Expected: ReplyA = rejected, ReplyB = rejected
 
 %% =============================================================================
-%% Test 9: Two reconnect messages for unrelated pairs → both rejected
+%% Test 9: Two presents for unrelated pairs → both rejected
 %% =============================================================================
 %%
-%% Neither is stored: a rejected reconnect leaves the pending list untouched.
+%% Neither is held: a rejected present leaves the pending list untouched.
 
-exported procedure test9_two_reconnects_rejected(SignalReply, SignalReply).
-test9_two_reconnects_rejected(RA1?, RA2?) :-
+exported procedure test9_two_presents_rejected(SignalReply, SignalReply).
+test9_two_presents_rejected(RA1?, RA2?) :-
     rv_agent # rv_agent(rv,
-        [reconnect(alice, bob, sig_ab, RA1),
-         reconnect(carol, dave, sig_cd, RA2)], []).
+        [present(alice, bob, sig_ab, RA1),
+         present(carol, dave, sig_cd, RA2)], []).
 
 %% Expected: RA1 = rejected, RA2 = rejected
 
 %% =============================================================================
-%% Test 10: reconnect, then available for same pair → both rejected
+%% Test 10: A's present, then B's for the same pair → both rejected
 %% =============================================================================
 %%
-%% The reconnect is rejected before it can be stored, and B's availability,
-%% carrying no signature of A's, is rejected in its turn.
+%% A's present is rejected before it can be held, and B's, carrying no
+%% signature of A's, is rejected in its turn.
 
-exported procedure test10_reconnect_then_available(SignalReply, SignalReply).
-test10_reconnect_then_available(RA?, RB?) :-
+exported procedure test10_a_then_b_rejected(SignalReply, SignalReply).
+test10_a_then_b_rejected(RA?, RB?) :-
     rv_agent # rv_agent(rv,
-        [reconnect(alice, bob, sig_ab, RA),
-         available(bob, alice, sig_ba, RB)], []).
+        [present(alice, bob, sig_ab, RA),
+         present(bob, alice, sig_ba, RB)], []).
 
 %% Expected: RA = rejected, RB = rejected
 
 %% =============================================================================
-%% Test 11: reconnect with an invalid signature → reply is rejected
+%% Test 11: a present with an invalid signature → reply is rejected
 %% =============================================================================
 %%
 %% bad_sig is not bob's signature over attest(alice, bob): it is no signed
-%% term at all, so signature/2 assigns unsigned and admit_reconnect/7
+%% term at all, so signature/2 assigns unsigned and admit_present/6
 %% refuses it.
 
-exported procedure test11_reconnect_rejected(SignalReply).
-test11_reconnect_rejected(RA?) :-
+exported procedure test11_present_rejected(SignalReply).
+test11_present_rejected(RA?) :-
     rv_agent # rv_agent(rv,
-        [reconnect(alice, bob, bad_sig, RA)], []).
+        [present(alice, bob, bad_sig, RA)], []).
 
 %% Expected: RA = rejected
 
 %% =============================================================================
-%% Test 12: a rejected reconnect does not block the rest of the stream
+%% Test 12: a rejected present does not block the rest of the stream
 %% =============================================================================
 %%
-%% The first reconnect is rejected; the available behind it is still
-%% consumed, and rejected; the third message is rejected in its turn.  All
-%% are rejected alike: neither bad_sig nor good_sig is a signed term, so
-%% signature/2 assigns unsigned to each.
+%% The first present is rejected; B's behind it is still consumed, and
+%% rejected; the third is rejected in its turn.  All are rejected alike:
+%% neither bad_sig nor good_sig is a signed term, so signature/2 assigns
+%% unsigned to each.
 
 exported procedure test12_rejected_does_not_block_stream(SignalReply, SignalReply, SignalReply).
 test12_rejected_does_not_block_stream(RA1?, RA2?, RB?) :-
     rv_agent # rv_agent(rv,
-        [reconnect(alice, bob, bad_sig, RA1),
-         available(bob, alice, bad_sig, RB),
-         reconnect(alice, bob, good_sig, RA2)], []).
+        [present(alice, bob, bad_sig, RA1),
+         present(bob, alice, bad_sig, RB),
+         present(alice, bob, good_sig, RA2)], []).
 
 %% Expected: RA1 = rejected, RA2 = rejected, RB = rejected
 
 %% =============================================================================
-%% Test 13: admit_reconnect refuses every Signature but B's over the pair
+%% Test 13: admit_present refuses every Signature but B's over the pair
 %% =============================================================================
 %%
 %% The dispatch on what signature/2 reports, given each refused form
-%% directly: unsigned; carol's signature where the request names bob;
+%% directly: unsigned; carol's signature where the present names bob;
 %% bob's over another term; and alice's own over attest(alice, bob), the
-%% requester's where the request needs bob's.
+%% presenter's where the present needs bob's.
 
 exported procedure test13_dispatch_refuses(SignalReply, SignalReply,
                                            SignalReply, SignalReply).
 test13_dispatch_refuses(R1?, R2?, R3?, R4?) :-
-    rv_agent # admit_reconnect(alice, bob, unsigned, R1, [], _),
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob, unsigned, R1, [], _),
+    rv_agent # admit_present(alice, bob,
         signed(carol, graph_hash, attest(alice, bob)), R2, [], _),
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob,
         signed(bob, graph_hash, attest(alice, carol)), R3, [], _),
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob,
         signed(alice, graph_hash, attest(alice, bob)), R4, [], _).
 
 %% Expected: R1 = R2 = R3 = R4 = rejected
 
 %% =============================================================================
-%% Test 14: a verified signature of the requester's own is rejected
+%% Test 14: a verified signature of the presenter's own is rejected
 %% =============================================================================
 %%
 %% This test program signs the pair of K and alice, in the fixed order,
-%% under the person's own key K, and presents it with K's reconnection
-%% request for alice.  signature/2 verifies it and reports signed(K, H,
-%% Pair), the term the pair the request names; but the request needs
-%% alice's signature, the other party's, and carries K's own, so it is
-%% refused, whatever program H names.
+%% under the person's own key K, and presents it with K's present for
+%% alice.  signature/2 verifies it and reports signed(K, H, Pair), the term
+%% the pair the present names; but the present needs alice's signature, the
+%% other party's, and carries K's own, so it is refused, whatever program H
+%% names.
 
 exported procedure test14_own_signature_rejected(SignalReply).
 test14_own_signature_rejected(RA?) :-
     self_key(K),
     sign_own_pair(K?, alice, Sig),
-    rv_agent # rv_agent(rv, [reconnect(K?, alice, Sig?, RA)], []).
+    rv_agent # rv_agent(rv, [present(K?, alice, Sig?, RA)], []).
 
 %% Expected: RA = rejected
 
 %% =============================================================================
-%% Test 15: an admitted reconnect for which the layer observes no address
+%% Test 15: an admitted present for which the layer observes no address
 %% =============================================================================
 %%
-%% match_reconnect/6 is given directly what peer_address/2 reports where the
+%% match_present/6 is given directly what peer_address/2 reports where the
 %% networking layer observes no address for A: none.  There is no address
-%% to relay, so the request is refused and not stored, and bob's waiting
-%% entry is left as it was.
+%% to relay, so the present is refused and not held, and bob's held present
+%% is left as it was.
 
 exported procedure test15_match_on_none(SignalReply, PendingList).
 test15_match_on_none(ReplyA?, Pending1?) :-
-    rv_agent # match_reconnect(alice, bob, none, ReplyA,
-                                [ready(bob, alice, addr_b, _)], Pending1).
+    rv_agent # match_present(alice, bob, none, ReplyA,
+                              [presented(bob, alice, addr_b, _)], Pending1).
 
-%% Expected: ReplyA = rejected, Pending1 = [ready(bob, alice, addr_b, _)]
+%% Expected: ReplyA = rejected, Pending1 = [presented(bob, alice, addr_b, _)]
 
 %% =============================================================================
-%% Test 16: an admitted reconnect for which the layer observes an address
+%% Test 16: an admitted present for which the layer observes an address
 %% =============================================================================
 %%
-%% match_reconnect/6 is given address(addr_a), what peer_address/2 reports
-%% where the layer observes A at addr_a: bob's waiting entry is matched, and
+%% match_present/6 is given address(addr_a), what peer_address/2 reports
+%% where the layer observes A at addr_a: bob's held present is matched, and
 %% each is told to punch to the other's address.
 
 exported procedure test16_match_on_address(SignalReply, SignalReply,
                                            PendingList).
 test16_match_on_address(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # match_reconnect(alice, bob, address(addr_a), ReplyA,
-                                [ready(bob, alice, addr_b, ReplyB)], Pending1).
+    rv_agent # match_present(alice, bob, address(addr_a), ReplyA,
+                              [presented(bob, alice, addr_b, ReplyB)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
 %% =============================================================================
-%% Test 17: admit_available refuses every Signature but A's over the pair
+%% Test 17: B's present: admit_present refuses every Signature but A's
 %% =============================================================================
 %%
-%% B's availability for A verified as the reconnect request is, given each
-%% refused form directly: unsigned; bob's own signature where the request
-%% needs alice's; alice's over the pair out of the fixed order,
-%% attest(bob, alice); and carol's over attest(alice, bob), a third party's
-%% where the request needs alice's.
+%% B's present for A verified as A's is, given each refused form directly:
+%% unsigned; bob's own signature where the present needs alice's; alice's
+%% over the pair out of the fixed order, attest(bob, alice); and carol's
+%% over attest(alice, bob), a third party's where the present needs
+%% alice's.
 
-exported procedure test17_available_dispatch_refuses(SignalReply, SignalReply,
-                                                     SignalReply, SignalReply).
-test17_available_dispatch_refuses(R1?, R2?, R3?, R4?) :-
-    rv_agent # admit_available(bob, alice, unsigned, R1, [], _),
-    rv_agent # admit_available(bob, alice,
+exported procedure test17_other_dispatch_refuses(SignalReply, SignalReply,
+                                                 SignalReply, SignalReply).
+test17_other_dispatch_refuses(R1?, R2?, R3?, R4?) :-
+    rv_agent # admit_present(bob, alice, unsigned, R1, [], _),
+    rv_agent # admit_present(bob, alice,
         signed(bob, graph_hash, attest(alice, bob)), R2, [], _),
-    rv_agent # admit_available(bob, alice,
+    rv_agent # admit_present(bob, alice,
         signed(alice, graph_hash, attest(bob, alice)), R3, [], _),
-    rv_agent # admit_available(bob, alice,
+    rv_agent # admit_present(bob, alice,
         signed(carol, graph_hash, attest(alice, bob)), R4, [], _).
 
 %% Expected: R1 = R2 = R3 = R4 = rejected
 
 %% =============================================================================
-%% Test 18: an unverified available is not matched with a waiting A
+%% Test 18: an unverified present is not matched with A's held one
 %% =============================================================================
 %%
-%% alice's request is waiting in the pending list; bob's availability for
-%% her carries no signature of hers, so it is rejected, and alice is told
-%% nothing: an unverified available never learns A's address.
+%% alice's present is held; bob's for her carries no signature of hers, so
+%% it is rejected, and alice is told nothing: an unverified present never
+%% learns A's address.
 
-exported procedure test18_unverified_available_not_matched(SignalReply,
-                                                           SignalReply).
-test18_unverified_available_not_matched(ReplyB?, ReplyA?) :-
+exported procedure test18_unverified_present_not_matched(SignalReply,
+                                                         SignalReply).
+test18_unverified_present_not_matched(ReplyB?, ReplyA?) :-
     rv_agent # rv_agent(rv,
-        [available(bob, alice, bad_sig, ReplyB)],
-        [needs(alice, bob, addr_a, ReplyA)]).
+        [present(bob, alice, bad_sig, ReplyB)],
+        [presented(alice, bob, addr_a, ReplyA)]).
 
 %% Expected: ReplyB = rejected, ReplyA unbound
 
 %% =============================================================================
-%% Test 19: a reconnect carrying the pair out of the fixed order is refused
+%% Test 19: a present carrying the pair out of the fixed order is refused
 %% =============================================================================
 %%
 %% bob's signature over attest(bob, alice): the signer is right, but the
 %% pair is not in the fixed order, alice being the smaller key.
 
-exported procedure test19_reconnect_pair_out_of_order(SignalReply).
-test19_reconnect_pair_out_of_order(R?) :-
-    rv_agent # admit_reconnect(alice, bob,
+exported procedure test19_present_pair_out_of_order(SignalReply).
+test19_present_pair_out_of_order(R?) :-
+    rv_agent # admit_present(alice, bob,
         signed(bob, graph_hash, attest(bob, alice)), R, [], _).
 
 %% Expected: R = rejected
 
 %% =============================================================================
-%% Test 20: an admitted available for which the layer observes no address
+%% Test 20: B's admitted present, the layer observing no address for B
 %% =============================================================================
 %%
-%% match_available/6 is given none for B: refused and not stored, and
-%% alice's waiting entry is left as it was.
+%% match_present/6 is given none for B: refused and not held, and alice's
+%% held present is left as it was.
 
-exported procedure test20_match_available_on_none(SignalReply, PendingList).
-test20_match_available_on_none(ReplyB?, Pending1?) :-
-    rv_agent # match_available(bob, alice, none, ReplyB,
-                                [needs(alice, bob, addr_a, _)], Pending1).
+exported procedure test20_match_other_on_none(SignalReply, PendingList).
+test20_match_other_on_none(ReplyB?, Pending1?) :-
+    rv_agent # match_present(bob, alice, none, ReplyB,
+                              [presented(alice, bob, addr_a, _)], Pending1).
 
-%% Expected: ReplyB = rejected, Pending1 = [needs(alice, bob, addr_a, _)]
+%% Expected: ReplyB = rejected, Pending1 = [presented(alice, bob, addr_a, _)]
 
 %% =============================================================================
-%% Test 21: an admitted available for which the layer observes an address
+%% Test 21: B's admitted present, the layer observing B's address
 %% =============================================================================
 %%
-%% match_available/6 is given address(addr_b): alice's waiting entry is
+%% match_present/6 is given address(addr_b): alice's held present is
 %% matched, and each is told to punch to the other's address.
 
-exported procedure test21_match_available_on_address(SignalReply, SignalReply,
-                                                     PendingList).
-test21_match_available_on_address(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # match_available(bob, alice, address(addr_b), ReplyB,
-                                [needs(alice, bob, addr_a, ReplyA)], Pending1).
+exported procedure test21_match_other_on_address(SignalReply, SignalReply,
+                                                 PendingList).
+test21_match_other_on_address(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # match_present(bob, alice, address(addr_b), ReplyB,
+                              [presented(alice, bob, addr_a, ReplyA)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
@@ -384,29 +375,29 @@ test21_match_available_on_address(ReplyA?, ReplyB?, Pending1?) :-
 %% Test 22: the admitting path under the plain REPL
 %% =============================================================================
 %%
-%% An available whose signature verifies, taken through the agent to the
+%% A present whose signature verifies, taken through the agent to the
 %% networking layer.  This test program stands in for the social graph: it
 %% signs the pair of the person's own key K and bob, in the fixed order,
-%% under K --- K being A, whose signature B's availability carries --- and
-%% the agent, given no program identity, takes the signature apart, finds it
-%% A's over the pair, and admits the availability under this test program,
-%% which is no social graph's; it then reads B's address through the root's
-%% peer_address/2.  Under the plain REPL no networking layer is bound, and
-%% the runtime stands in for a layer that observes nothing (IGLP, "One
-%% interface"): peer_address/2 assigns none, and match_available/6 refuses.
-%% So B is rejected and A, waiting, is told nothing --- test 18's outcome,
-%% reached here through the admission and the layer and not through the
-%% signature.  The two punches, which follow only where the layer observes
-%% an address, are tests 16 and 21, given address(S) directly.
+%% under K --- K being A, whose signature B's present carries --- and the
+%% agent, given no program identity, takes the signature apart, finds it
+%% A's over the pair, and admits B's present under this test program; it
+%% then reads B's address through the root's peer_address/2.  Under the
+%% plain REPL no networking layer is bound, and the runtime stands in for a
+%% layer that observes nothing (IGLP, "One interface"): peer_address/2
+%% assigns none, and match_present/6 refuses.  So B is rejected and A, whose
+%% present is held, is told nothing --- test 18's outcome, reached here
+%% through the admission and the layer and not through the signature.  The
+%% two punches, which follow only where the layer observes an address, are
+%% tests 16 and 21, given address(S) directly.
 %%
 %% Report is what signature/2 reports for the signature presented.
 
-exported procedure test22_available_admitted_no_layer(Signature, SignalReply,
-                                                      SignalReply).
-test22_available_admitted_no_layer(Report?, ReplyB?, ReplyA?) :-
+exported procedure test22_present_admitted_no_layer(Signature, SignalReply,
+                                                    SignalReply).
+test22_present_admitted_no_layer(Report?, ReplyB?, ReplyA?) :-
     self_key(K),
     sign_own_pair(K?, bob, Sig),
-    present_signed_available(K?, bob, Sig?, Report, ReplyB, ReplyA).
+    present_signed_pair(K?, bob, Sig?, Report, ReplyB, ReplyA).
 
 %% A signs the pair of A and B, in the fixed order, under A's own key.
 procedure sign_own_pair(Key?, Key?, SignedTerm).
@@ -417,14 +408,14 @@ sign_own_pair(A, B, Sig?) :-
     ground(A?), ground(B?), B? @< A? |
     sign(attest(B?, A?), A?, Sig).
 
-%% B's availability for A carries A's signature Sig, A's request waiting.
-procedure present_signed_available(Key?, Key?, SignedTerm?, Signature,
-                                   SignalReply, SignalReply).
-present_signed_available(A, B, Sig, Report?, ReplyB?, ReplyA?) :-
+%% B's present for A carries A's signature Sig, A's present held.
+procedure present_signed_pair(Key?, Key?, SignedTerm?, Signature,
+                         SignalReply, SignalReply).
+present_signed_pair(A, B, Sig, Report?, ReplyB?, ReplyA?) :-
     ground(A?), ground(B?), ground(Sig?) |
     signature(Sig?, Report),
-    rv_agent # rv_agent(rv, [available(B?, A?, Sig?, ReplyB)],
-                        [needs(A?, B?, addr_a, ReplyA)]).
+    rv_agent # rv_agent(rv, [present(B?, A?, Sig?, ReplyB)],
+                        [presented(A?, B?, addr_a, ReplyA)]).
 
 %% Expected: Report = signed(K, H, attest(..)), K self_key's answer and the
 %%           pair K's and bob's in the fixed order;
@@ -435,25 +426,24 @@ present_signed_available(A, B, Sig, Report?, ReplyB?, ReplyA?) :-
 %% are each admitted
 %% =============================================================================
 %%
-%% GSA, "Distribution and Activation", "Reconnection": the agent "checks
-%% that each request is signed by the key it names and that the two
-%% signatures are the two friends' over their pair", and checks keys and no
-%% program identity, so a signature made under an earlier version of the
-%% Grassroots App stays good.  alice's reconnect for bob carries bob's
-%% signature over attest(alice, bob) made under hash_v1, and bob's available
-%% for alice carries alice's over the same pair made under hash_v2; the
-%% dispatch on what signature/2 reports is given each directly.  Both are
-%% admitted: each reads its requester's address through peer_address/2,
-%% which with no networking layer bound assigns none, so each is then
-%% rejected there.  Posted under :trace, the suite finds the two
-%% peer_address/2 calls, alice's and bob's.
+%% GSA, Section 4.2, "Reconnection": the agent "checks that each request is
+%% signed by the key it names and that the two signatures are the two
+%% friends' over their pair", and checks keys and no program identity, so a
+%% signature made under an earlier version of the Grassroots App stays good.
+%% alice's present for bob carries bob's signature over attest(alice, bob)
+%% made under hash_v1, and bob's present for alice carries alice's over the
+%% same pair made under hash_v2; the dispatch on what signature/2 reports is
+%% given each directly.  Both are admitted: each reads its presenter's
+%% address through peer_address/2, which with no networking layer bound
+%% assigns none, so each is then rejected there.  Posted under :trace, the
+%% suite finds the two peer_address/2 calls, alice's and bob's.
 
 exported procedure test23_admitted_under_any_program(SignalReply,
                                                      SignalReply).
 test23_admitted_under_any_program(RA?, RB?) :-
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob,
         signed(bob, hash_v1, attest(alice, bob)), RA, [], P1),
-    rv_agent # admit_available(bob, alice,
+    rv_agent # admit_present(bob, alice,
         signed(alice, hash_v2, attest(alice, bob)), RB, P1?, _).
 
 %% Expected: RA = RB = rejected; peer_address(alice, none) and
@@ -463,45 +453,45 @@ test23_admitted_under_any_program(RA?, RB?) :-
 %% Test 24: every other Signature is refused before the layer is asked
 %% =============================================================================
 %%
-%% The four refused forms, each on a reconnect from alice for bob and on an
-%% available from bob for alice: unsigned; a signature by another key,
-%% carol's; the signer's over another term; and the signer's over the pair
-%% out of the fixed order.  None is admitted, so none reads an address:
-%% posted under :trace, the suite finds no peer_address/2 call.
+%% The four refused forms, each on a present from alice for bob and on one
+%% from bob for alice: unsigned; a signature by another key, carol's; the
+%% signer's over another term; and the signer's over the pair out of the
+%% fixed order.  None is admitted, so none reads an address: posted under
+%% :trace, the suite finds no peer_address/2 call.
 
 exported procedure test24_refused(SignalReply, SignalReply, SignalReply,
                                   SignalReply, SignalReply, SignalReply,
                                   SignalReply, SignalReply).
 test24_refused(R1?, R2?, R3?, R4?, R5?, R6?, R7?, R8?) :-
-    rv_agent # admit_reconnect(alice, bob, unsigned, R1, [], _),
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob, unsigned, R1, [], _),
+    rv_agent # admit_present(alice, bob,
         signed(carol, hash_v1, attest(alice, bob)), R2, [], _),
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob,
         signed(bob, hash_v1, attest(alice, carol)), R3, [], _),
-    rv_agent # admit_reconnect(alice, bob,
+    rv_agent # admit_present(alice, bob,
         signed(bob, hash_v1, attest(bob, alice)), R4, [], _),
-    rv_agent # admit_available(bob, alice, unsigned, R5, [], _),
-    rv_agent # admit_available(bob, alice,
+    rv_agent # admit_present(bob, alice, unsigned, R5, [], _),
+    rv_agent # admit_present(bob, alice,
         signed(carol, hash_v2, attest(alice, bob)), R6, [], _),
-    rv_agent # admit_available(bob, alice,
+    rv_agent # admit_present(bob, alice,
         signed(alice, hash_v2, attest(alice, carol)), R7, [], _),
-    rv_agent # admit_available(bob, alice,
+    rv_agent # admit_present(bob, alice,
         signed(alice, hash_v2, attest(bob, alice)), R8, [], _).
 
 %% Expected: R1 = ... = R8 = rejected; no peer_address/2 call
 
 %% =============================================================================
 %% Test 25: through the server's entry, a verified signature is admitted by
-%% its key, and the requester's own refused
+%% its key, and the presenter's own refused
 %% =============================================================================
 %%
 %% rv_server/2, the entry the rendezvous server boots the agent on, is given
-%% no program identity and a network input of two envelopes: bob's
-%% available for K, carrying K's verified signature over their pair, made
-%% under this test program, which is admitted and reads bob's address; and
-%% K's reconnect for bob, carrying the same signature, K's own where it
-%% needs bob's, which is refused without reading an address.  Posted under
-%% :trace, the suite finds one peer_address/2 call, bob's.
+%% no program identity and a network input of two envelopes: bob's present
+%% for K, carrying K's verified signature over their pair, made under this
+%% test program, which is admitted and reads bob's address; and K's present
+%% for bob, carrying the same signature, K's own where it needs bob's,
+%% which is refused without reading an address.  Posted under :trace, the
+%% suite finds one peer_address/2 call, bob's.
 
 exported procedure test25_server_admits_by_key(SignalReply, SignalReply).
 test25_server_admits_by_key(Admitted?, Refused?) :-
@@ -513,8 +503,8 @@ procedure present_to_server(Key?, Key?, SignedTerm?, SignalReply,
                             SignalReply).
 present_to_server(A, B, Sig, Admitted?, Refused?) :-
     ground(A?), ground(B?), ground(Sig?) |
-    rv_agent # rv_server(rv, [msg(rv, available(B?, A?, Sig?, Admitted)),
-                              msg(rv, reconnect(A?, B?, Sig?, Refused))]).
+    rv_agent # rv_server(rv, [msg(rv, present(B?, A?, Sig?, Admitted)),
+                              msg(rv, present(A?, B?, Sig?, Refused))]).
 
 %% Expected: Admitted = rejected (after peer_address(bob, none)),
 %%           Refused = rejected (with no peer_address call)
@@ -596,18 +586,18 @@ test28_register_once(R0?, R1?, R2?, R3?, P1?, P2?, P3?) :-
 %% =============================================================================
 %%
 %% The layer observes alice at addr_a and bob at addr_b; alice's serial 7 is
-%% registered and unused, behind another pair's reconnection entry.  The
+%% registered and unused, behind another pair's held present.  The
 %% serial is marked used, alice is told bob's address and bob alice's; the
 %% other entry is left pending.
 
 exported procedure test29_redeem(SignalReply, SignalReply, PendingList).
 test29_redeem(ReplyI?, ReplyR?, Pending1?) :-
     rv_agent # redeem_addresses(alice, bob, 7, 1000, address(addr_a),
-        address(addr_b), ReplyR, [ready(carol, dave, addr_c, _), invited(alice, 7, ReplyI)],
+        address(addr_b), ReplyR, [presented(carol, dave, addr_c, _), invited(alice, 7, ReplyI)],
         Pending1).
 
 %% Expected: ReplyI = punch(bob, addr_b), ReplyR = punch(alice, addr_a),
-%%           Pending1 = [ready(carol, dave, addr_c, _), used(alice, 7, 1000)]
+%%           Pending1 = [presented(carol, dave, addr_c, _), used(alice, 7, 1000)]
 
 %% =============================================================================
 %% Test 30: a redemption where the layer observes no address
@@ -888,12 +878,12 @@ present_to_server_links(I, L10, L11, S10, S11, ReplyI10?, ReplyR10?,
 exported procedure test40_prune_used(SignalReply, PendingList, PendingList).
 test40_prune_used(ReplyI?, P1?, P2?) :-
     rv_agent # prune_used(1000,
-        [used(alice, 7, 1000), ready(carol, dave, addr_c, _),
+        [used(alice, 7, 1000), presented(carol, dave, addr_c, _),
          used(alice, 8, 1001), invited(alice, 9, ReplyI),
          used(carol, 7, 999)], P1),
     rv_agent # prune_used(999, [used(alice, 7, 1000)], P2).
 
-%% Expected: P1 = [ready(carol, dave, addr_c, _), used(alice, 8, 1001),
+%% Expected: P1 = [presented(carol, dave, addr_c, _), used(alice, 8, 1001),
 %%                 invited(alice, 9, ReplyI)], ReplyI unbound;
 %%           P2 = [used(alice, 7, 1000)]
 
@@ -990,3 +980,21 @@ test43_redeemer_refused(R1?, R2?, R3?, R4?, R5?, ReplyI?, P5?) :-
 
 %% Expected: R1 = R2 = R3 = R4 = R5 = rejected, ReplyI unbound,
 %%           P5 = [invited(alice, 7, ReplyI)]; no peer_address/2 call
+
+%% =============================================================================
+%% Test 44: a second present of A's for B while A's first is held is refused
+%% =============================================================================
+%%
+%% Rendezvous's Logic pragma: Present "requires d does not have the
+%% signature of y over the friendship of x and y presented".  alice's
+%% present for bob is held; find_presented/6, given her second, binds its
+%% reply to rejected and leaves the first standing, its reply unbound.
+
+exported procedure test44_present_twice_refused(SignalReply, SignalReply,
+                                                PendingList).
+test44_present_twice_refused(R2?, R1?, Pending1?) :-
+    rv_agent # find_presented(alice, bob, addr_a2, R2,
+                               [presented(alice, bob, addr_a, R1)], Pending1).
+
+%% Expected: R2 = rejected, R1 unbound,
+%%           Pending1 = [presented(alice, bob, addr_a, R1)]
