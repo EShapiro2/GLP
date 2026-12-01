@@ -2666,7 +2666,7 @@ first_or([], B, B?).
 
 procedure lacks_of(RoleSpecs?, Binding?, GAtoms?, GAtoms).
 lacks_of([], _, _, []).
-lacks_of([R | Rs], Bn, Sh, L?) :- ground(R?), ground(Bn?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, Bn?, G), ms_diff(G?, Sh?, L1), lacks_of(Rs?, Bn?, Sh?, L2), ms_max(L1?, L2?, L).
+lacks_of([R | Rs], Bn, Sh, L?) :- ground(R?), ground(Bn?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, Bn?, G0), dedup(G0?, G), ms_diff(G?, Sh?, L1), lacks_of(Rs?, Bn?, Sh?, L2), ms_max(L1?, L2?, L).
 
 procedure ms_max(GAtoms?, GAtoms?, GAtoms).
 ms_max(L1, L2, L?) :- ground(L1?), ground(L2?) | ms_diff(L2?, L1?, D), app(L1?, D?, L).
@@ -2895,7 +2895,7 @@ reqs_of([R | Rs], Q?) :- ground(R?) | rs_req(R?, Q1), reqs_of(Rs?, Q2), app(Q1?,
 
 procedure cand_ok(RoleSpecs?, Binding?, GAtoms?, YesNo).
 cand_ok([], _, _, yes).
-cand_ok([R | Rs], B, Sh, Out?) :- ground(R?), ground(B?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, B?, G), ms_sub(G?, Sh?, B1), rs_forb(R?, F), forb_ok(F?, B?, Sh?, B2), and(B1?, B2?, B3), cand_ok1(B3?, Rs?, B?, Sh?, Out).
+cand_ok([R | Rs], B, Sh, Out?) :- ground(R?), ground(B?), ground(Sh?) | rs_req(R?, Q), img_atoms(Q?, B?, G0), dedup(G0?, G), ms_sub(G?, Sh?, B1), rs_forb(R?, F), forb_ok(F?, B?, Sh?, B2), and(B1?, B2?, B3), cand_ok1(B3?, Rs?, B?, Sh?, Out).
 
 procedure cand_ok1(YesNo?, RoleSpecs?, Binding?, GAtoms?, YesNo).
 cand_ok1(no, _, _, _, no).
@@ -3672,7 +3672,11 @@ linked_any1(yes, _, _, _, _, _, yes).
 linked_any1(no, Ms, Rs, B, Q, Rf, L?) :- linked_any(Ms?, Rs?, B?, Q?, Rf?, L).
 
 procedure class_mates(Constant?, Binding?, Mates?, Peers?, Preds?, Mates).
-class_mates(Nm, B, Ms, Q, Rf, Cls?) :- ground(Nm?), ground(B?), ground(Ms?) | bound_spec(Nm?, B?, Rs), mate_of(yes, B?, Nm?, Rs?, M0), grow(M0?, Ms?, Q?, Rf?, [], In), keep_mates(Ms?, In?, Cls).
+class_mates(Nm, B, Ms, Q, Rf, Cls?) :- ground(Nm?), ground(B?), ground(Ms?) | bound_spec(Nm?, B?, Rs), mate_of(yes, B?, Nm?, Rs?, M0), grow(M0?, Ms?, Q?, Rf?, [], In), keep_mates(Ms?, In?, Cls0), bound_spec(Nm?, B?, Rs1), mate_of(yes, B?, Nm?, Rs1?, M1), own_class(Cls0?, M1?, Cls).
+
+procedure own_class(Mates?, Mates?, Mates).
+own_class([], M1, M1?).
+own_class([M | Ms], _, [M? | Ms?]).
 
 procedure grow(Mates?, Mates?, Peers?, Preds?, Mates?, Mates).
 grow([], _, _, _, Done, Done?).
@@ -4555,6 +4559,10 @@ kind_ok(num(_), n(_), yes).
 kind_ok(num(_), r(_), yes).
 kind_ok(num(_), lv(_, _), yes).
 kind_ok(num(_), v(_), yes).
+kind_ok(role(_), v(_), no).
+kind_ok(pvar(_), v(_), no).
+kind_ok(svar(_), v(_), no).
+kind_ok(sgn(_, _), v(_), no).
 kind_ok(num(_), p(_), no).
 kind_ok(num(_), s(_), no).
 kind_ok(num(_), c(_), no).

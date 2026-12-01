@@ -17,11 +17,11 @@ Groups:0 - | A *message* is what a person sends.
 Groups:0 - | Bob and Carol are possibly Alice or one person.
 Groups:1 ■ Message: Alice may Bob has the message Text from Alice, provided Alice counts Bob as a friend and Bob counts Alice as a friend. Possibly one: Alice=Bob.
 Groups:2 ■ | Group.
-Groups:2 ■ Create: Alice may Alice is the leader of Grupo, Alice is a member of the group Grupo of Alice and Alice has Alice as a member of the group Grupo, provided not Alice is the leader of Grupo.
+Groups:2 ■ Create: Alice may Alice has named a group Grupo, Alice is the leader of Grupo, Alice is a member of the group Grupo of Alice and Alice has Alice as a member of the group Grupo, provided not Alice has named a group Grupo.
 Groups:2 ■ | Alice is then its leader and first member.
 Groups:2 ■ Close: Alice may no longer Alice is the leader of Grupo, no longer Alice has anyone as a member of the group Grupo and no longer anyone is a member of the group Grupo of Alice.
 Groups:3 ■ | Joining and Leaving.
-Groups:3 ■ Join: Alice and Bob may jointly Bob is a member of the group Grupo of Alice and Alice has Bob as a member of the group Grupo, provided Alice is the leader of Grupo, Alice counts Bob as a friend, Bob counts Alice as a friend and not Bob is a member of the group Grupo of anyone. Possibly one: Alice=Bob.
+Groups:3 ■ Join: Alice and Bob may jointly Bob is a member of the group Grupo of Alice and Alice has Bob as a member of the group Grupo, provided Alice is the leader of Grupo, Alice counts Bob as a friend, Bob counts Alice as a friend and not Bob is a member of the group Grupo of Alice. Possibly one: Alice=Bob.
 Groups:3 ■ Remove: Alice may no longer Bob is a member of the group Grupo of Alice and no longer Alice has Bob as a member of the group Grupo, provided Alice is the leader of Grupo. Possibly one: Alice=Bob.
 Groups:3 ■ Leave: Bob may no longer Bob is a member of the group Grupo of Alice and no longer Alice has Bob as a member of the group Grupo. Possibly one: Alice=Bob.
 Groups:4 ■ | Group messaging.

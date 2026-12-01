@@ -13,10 +13,10 @@
 # programs/gsc/Groups.glp, the checker's groups, the social network) and Coins
 # (Currencies', programs/currencies/coins/Coins.glp, the checker's coins; Section
 # 3.4) and Organisation (GO's, programs/go/Organisation.glp, the checker's
-# organisation; GO #15, 2026-11-24 21:22 UTC, for Audit PR 108, Finding 19), each the one copy in its owner's file (claude.md "Sessions", the
+# organisation; GO #15, 2026-11-24 21:22 UTC, for Audit PR 108, Finding 19) and Single-Person Company (GO's, programs/go/Single-Person-Company.glp; GO #17, 2026-11-29, for Grassroots-Audit #61), each the one copy in its owner's file (claude.md "Sessions", the
 # cascade rule; Coordination Appendix C), its file and the name its file gives
 # it found by the table of the contracts' names, calculus/NAMES.txt, and nudge, introduce, gnudge,
-# childsafe, link, friends, waves, parts, opens, groups, counter, pokes, merges, coins, wardclose, numbers, bonds, intros, days, linear, forms, counts and shares, vGLP's, which contracts.glp beside the compiler
+# childsafe, link, friends, waves, parts, opens, groups, counter, pokes, merges, coins, wardclose, numbers, bonds, intros, days, linear, forms, counts, shares, roots, distances and nearer, vGLP's, which contracts.glp beside the compiler
 # holds, with the introduction predicate each names, introduction_named/2, or
 # none (GSC's, Currencies' and GO's name none).  A contract is checked before it is compiled
 # (GSC, Section 5): for each contract, a REPL session on its owner's file, or
@@ -43,8 +43,8 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 GLP_DIR="$(cd "$HERE/../../.." && pwd)"
 RT="$GLP_DIR/glp_runtime"
-THEIRS="social_graph social_network currency organisation"
-OURS="nudge introduce gnudge childsafe link friends waves parts opens groups counter pokes merges coins wardclose numbers bonds intros days linear forms counts shares published leaves readings backed consts roles wild wards feeds cvalues holds"
+THEIRS="social_graph social_network currency organisation single_person_company"
+OURS="nudge introduce gnudge childsafe link friends waves parts opens groups counter pokes merges coins wardclose numbers bonds intros days linear forms counts shares roots distances nearer published leaves readings backed consts roles wild wards feeds cvalues holds"
 CONTRACTS="$THEIRS $OURS"
 
 # The contract of each of GSC's and Currencies' rows, by its name in the table
@@ -60,6 +60,7 @@ contract_name() {
         social_network) echo Groups ;;
         currency)       echo Coins ;;
         organisation)   echo Organisation ;;
+        single_person_company) echo "Single-Person Company" ;;
     esac
 }
 # The table, calculus/NAMES.txt, or the file CONTRACT_NAMES names, a table of
@@ -88,13 +89,13 @@ row_file() { # row_file <row> ; "<file>|<atom>"
 }
 contract_file() { # contract_file <contract> ; the file that holds it, its owner's
     case "$1" in
-        social_graph|social_network|currency|organisation) row_file "$1" | cut -d'|' -f1 ;;
+        social_graph|social_network|currency|organisation|single_person_company) row_file "$1" | cut -d'|' -f1 ;;
         *)   echo "$HERE/contracts.glp" ;;
     esac
 }
 name_in() { # name_in <contract> ; the name its file gives it, contract_named/2
     case "$1" in
-        social_graph|social_network|currency|organisation) row_file "$1" | cut -d'|' -f2 ;;
+        social_graph|social_network|currency|organisation|single_person_company) row_file "$1" | cut -d'|' -f2 ;;
         *)  echo "$1" ;;
     esac
 }
@@ -157,6 +158,10 @@ for c in $CONTRACTS; do
         repl "$WORK/pn.in" "$WORK/$c.pn.out"
         pr=$(grep -E '^P = ' "$WORK/$c.pn.out" | head -1 | sed -e 's/^P = //')
         [ -n "$pr" ] || pr=no_pragmas
+        # And the functions of the standard library its constraints apply, with_fns(Pragmas, Fns) (compiler/libfns.sh; compiler/README.md, item 47).
+        printf '%s\n' "$rd" > "$WORK/$c.rd"
+        lf=$(bash "$HERE/compiler/libfns.sh" "@$WORK/$c.rd")
+        [ -z "$lf" ] || [ "$pr" = no_pragmas ] || pr="with_fns($pr, $lf)"
     elif [ -f "${src%.glp}.txt" ] \
         && ! pr=$(printf '%s\n' "$rd" > "$WORK/$c.rd" && bash "$HERE/compiler/pragmas.sh" "${src%.glp}.txt" "@$WORK/$c.rd" 2> "$WORK/$c.pr.err"); then
         echo "missing $d: its pragmas were not read: $(head -1 "$WORK/$c.pr.err")" >> "$WORK/status"
@@ -165,10 +170,13 @@ for c in $CONTRACTS; do
     vt=""
     if [ -n "$ct" ]; then
         # The REPL stops a goal at 10000 reductions unless told otherwise; the
-        # checker takes more.
-        printf '%s\n:limit 10000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$ct" > "$WORK/v.in"
+        # checker takes more, on a contract as large as Liquid Cooperative more
+        # than 10000000, so the limit is cascade.sh's.  A verdict left unbound,
+        # the run stopped by the limit, is no verdict (GO #17, vGLP_inbox.md,
+        # 2026-11-29 20:11 UTC).
+        printf '%s\n:limit 1000000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$ct" > "$WORK/v.in"
         repl "$WORK/v.in" "$WORK/$c.v.out"
-        vt=$(grep -E '^V = ' "$WORK/$c.v.out" | head -1 | sed -e 's/^V = //')
+        vt=$(grep -E '^V = ' "$WORK/$c.v.out" | head -1 | sed -e 's/^V = //' | grep -v '^<unbound>$')
     fi
     if [ -z "$ct" ] || [ -z "$rd" ] || [ -z "$vt" ] || [ -z "$it" ]; then
         echo "missing $d: no contract, no verdict or no introduction predicate from $src" >> "$WORK/status"

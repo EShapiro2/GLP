@@ -574,22 +574,40 @@ unary_supplies2(yes, Sc, NSc, PC, G, V, O, Tg, PwI, R?) :-
     nsch_roles(NSc?, NRs),
     unary_supplies1(Rs?, Ns?, NRs?, PC?, NSc?, G?, V?, O?, Tg?, PwI?, R).
 
-% obtainable(NC, G, V, O, Tg, PwI, D): D says that some schema of arity one
-% of the contract supplies G to V.
-procedure obtainable(NContract?, GAtom?, Val?, DNF?, Tg?, Args?, DNF).
-obtainable(NC, G, V, O, Tg, PwI, R?) :-
-    ground(NC?), ground(G?), ground(V?), ground(O?), ground(Tg?), ground(PwI?) |
-    plain_contract(NC?, PC),
+% obtainable(NC, PC, G, V, O, Tg, PwI, D): D says that some schema of arity
+% one of the contract supplies G to V, PC the plain form of NC, which the
+% caller has (intro_items, C).  Until 2026-11-28 obtainable made PC itself,
+% once for each atom an introduction requires, and put every schema of NC to
+% unary_supplies0; a schema whose roles as written are not one guarded role
+% requiring and forbidding nothing supplies nothing there (unary_supplies1),
+% and is now passed by before its plain form is made.
+procedure obtainable(NContract?, Contract?, GAtom?, Val?, DNF?, Tg?, Args?, DNF).
+obtainable(NC, PC, G, V, O, Tg, PwI, R?) :-
+    ground(NC?), ground(PC?), ground(G?), ground(V?), ground(O?), ground(Tg?), ground(PwI?) |
     obtainable1(NC?, PC?, G?, V?, O?, Tg?, PwI?, R).
 
 procedure obtainable1(NContract?, Contract?, GAtom?, Val?, DNF?, Tg?, Args?, DNF).
 obtainable1([], _, _, _, _, _, _, []).
 obtainable1([S|Ss], PC, G, V, O, Tg, PwI, R?) :-
     ground(S?), ground(Ss?), ground(PC?), ground(G?), ground(V?), ground(O?), ground(Tg?), ground(PwI?) |
-    plain_schema(S?, Sc),
-    unary_supplies0(Sc?, S?, PC?, G?, V?, O?, Tg?, PwI?, D1),
+    nsch_roles(S?, NRs),
+    one_unary(NRs?, A),
+    obtainable2(A?, S?, PC?, G?, V?, O?, Tg?, PwI?, D1),
     obtainable1(Ss?, PC?, G?, V?, O?, Tg?, PwI?, D2),
     linear # dnf_app(D1?, D2?, R).
+
+procedure obtainable2(Ans?, NSchema?, Contract?, GAtom?, Val?, DNF?, Tg?, Args?, DNF).
+obtainable2(no, _, _, _, _, _, _, _, []).
+obtainable2(yes, S, PC, G, V, O, Tg, PwI, R?) :-
+    ground(S?), ground(PC?), ground(G?), ground(V?), ground(O?), ground(Tg?), ground(PwI?) |
+    plain_schema(S?, Sc),
+    unary_supplies0(Sc?, S?, PC?, G?, V?, O?, Tg?, PwI?, R).
+
+% The roles of a schema as written that unary_supplies1 can match: one
+% guarded role requiring and forbidding nothing.
+procedure one_unary(NRoleSpecs?, Ans).
+one_unary([rs(guarded, _, [], [], _)], yes).
+one_unary(_, no) :- otherwise | true.
 
 % once_dnf(All, M, G, B, PwI, D): the act requires the atom G once at its
 % role at the introduction B -- the images under B of the atoms All the
@@ -917,31 +935,31 @@ faults_items([F|Fs], [it_fault(F?)|R?]) :- faults_items(Fs?, R).
 % formula saying that no block of Bs adds it.  Clause 3's faults touch no
 % value.
 
-procedure unob_req2(GAtom?, Mult?, Mults?, Integer?, Val?, Integer?, Subst?, NContract?, Args?, DNF).
-unob_req2(G, M, All, J, V, I, B, NC, PwI, D?) :-
+procedure unob_req2(GAtom?, Mult?, Mults?, Integer?, Val?, Integer?, Subst?, NContract?, Contract?, Args?, DNF).
+unob_req2(G, M, All, J, V, I, B, NC, C, PwI, D?) :-
     ground(G?), ground(M?), ground(All?), integer(J?), ground(V?), integer(I?), ground(B?),
-    ground(NC?), ground(PwI?) |
+    ground(NC?), ground(C?), ground(PwI?) |
     once_dnf(All?, M?, G?, B?, PwI?, O),
-    obtainable(NC?, G?, V?, O?, tg_sv([I?, J?]), PwI?, D).
+    obtainable(NC?, C?, G?, V?, O?, tg_sv([I?, J?]), PwI?, D).
 
-procedure unob_req1(Atom?, Mult?, Mults?, Mults?, Integer?, Val?, Integer?, Subst?, NContract?, Args?, Items).
-unob_req1(A, M, Ms, All, J, V, I, B, NC, PwI, [it_req(I?, A?, D?)|R?]) :-
+procedure unob_req1(Atom?, Mult?, Mults?, Mults?, Integer?, Val?, Integer?, Subst?, NContract?, Contract?, Args?, Items).
+unob_req1(A, M, Ms, All, J, V, I, B, NC, C, PwI, [it_req(I?, A?, D?)|R?]) :-
     ground(A?), ground(M?), ground(Ms?), ground(All?), integer(J?), ground(V?), integer(I?),
-    ground(B?), ground(NC?), ground(PwI?) |
+    ground(B?), ground(NC?), ground(C?), ground(PwI?) |
     apply_atom(B?, A?, G),
-    unob_req2(G?, M?, All?, J?, V?, I?, B?, NC?, PwI?, D),
+    unob_req2(G?, M?, All?, J?, V?, I?, B?, NC?, C?, PwI?, D),
     J1 := J? + 1,
-    unob_req(Ms?, All?, J1?, V?, I?, B?, NC?, PwI?, R).
+    unob_req(Ms?, All?, J1?, V?, I?, B?, NC?, C?, PwI?, R).
 
-% unob_req(Req, All, J, V, I, B, NC, PwI, Its): All is every atom the role
-% requires, which once_dnf counts.
-procedure unob_req(Mults?, Mults?, Integer?, Val?, Integer?, Subst?, NContract?, Args?, Items).
-unob_req([], _, _, _, _, _, _, _, []).
-unob_req([M|Ms], All, J, V, I, B, NC, PwI, R?) :-
+% unob_req(Req, All, J, V, I, B, NC, C, PwI, Its): All is every atom the role
+% requires, which once_dnf counts; C is the plain form of NC.
+procedure unob_req(Mults?, Mults?, Integer?, Val?, Integer?, Subst?, NContract?, Contract?, Args?, Items).
+unob_req([], _, _, _, _, _, _, _, _, []).
+unob_req([M|Ms], All, J, V, I, B, NC, C, PwI, R?) :-
     ground(M?), ground(Ms?), ground(All?), integer(J?), ground(V?), integer(I?), ground(B?),
-    ground(NC?), ground(PwI?) |
+    ground(NC?), ground(C?), ground(PwI?) |
     plain_mult(M?, A),
-    unob_req1(A?, M?, Ms?, All?, J?, V?, I?, B?, NC?, PwI?, R).
+    unob_req1(A?, M?, Ms?, All?, J?, V?, I?, B?, NC?, C?, PwI?, R).
 
 procedure unob_forb1(Atom?, Mults?, Val?, Integer?, Subst?, NContract?, Ctx?, Args?, Items).
 unob_forb1(A, Ms, V, I, B, NC, Cx, PwI, [it_forb(I?, A?, Bl?, N?)|R?]) :-
@@ -963,12 +981,12 @@ unob_forb([M|Ms], V, I, B, NC, Cx, PwI, R?) :-
 % The person in the role is produced by the body, so the three clauses of
 % def:unobstructed are put to it through one call that can guard on it.
 % Clause 1 skips a required atom of a reflexive predicate naming the role.
-procedure unob_role1(Val?, Mults?, Mults?, Integer?, Constant?, Subst?, NContract?, Ctx?, Preds?, Args?, Items).
-unob_role1(V, Req, Forb, I, Nm, B, NC, Cx, Rf, PwI, R?) :-
+procedure unob_role1(Val?, Mults?, Mults?, Integer?, Constant?, Subst?, NContract?, Contract?, Ctx?, Preds?, Args?, Items).
+unob_role1(V, Req, Forb, I, Nm, B, NC, C, Cx, Rf, PwI, R?) :-
     ground(V?), ground(Req?), ground(Forb?), integer(I?), ground(Nm?),
-    ground(B?), ground(NC?), ground(Cx?), ground(Rf?), ground(PwI?) |
+    ground(B?), ground(NC?), ground(C?), ground(Cx?), ground(Rf?), ground(PwI?) |
     n_refl_drop(Req?, I?, Rf?, Req1),
-    unob_req(Req1?, Req?, 1, V?, I?, B?, NC?, PwI?, F1),
+    unob_req(Req1?, Req?, 1, V?, I?, B?, NC?, C?, PwI?, F1),
     unob_forb(Forb?, V?, I?, B?, NC?, Cx?, PwI?, F2),
     plain_mults(Forb?, ForbA),
     refl_keep(ForbA?, I?, Rf?, yes, Own),
@@ -978,19 +996,19 @@ unob_role1(V, Req, Forb, I, Nm, B, NC, Cx, Rf, PwI, R?) :-
 
 % An introductory act has two roles (def:introduction), so the other role of
 % the one at I is 3 - I, and clause 2 is decided against the party there.
-procedure unob_roles(NRoleSpecs?, Integer?, Constant?, Subst?, NContract?, Integer?, Preds?, Args?, Items).
-unob_roles([], _, _, _, _, _, _, _, []).
-unob_roles([RS|Rs], I, Nm, B, NC, Fb, Rf, PwI, R?) :-
-    ground(RS?), ground(Rs?), integer(I?), ground(Nm?), ground(B?), ground(NC?), integer(Fb?),
+procedure unob_roles(NRoleSpecs?, Integer?, Constant?, Subst?, NContract?, Contract?, Integer?, Preds?, Args?, Items).
+unob_roles([], _, _, _, _, _, _, _, _, []).
+unob_roles([RS|Rs], I, Nm, B, NC, C, Fb, Rf, PwI, R?) :-
+    ground(RS?), ground(Rs?), integer(I?), ground(Nm?), ground(B?), ground(NC?), ground(C?), integer(Fb?),
     ground(Rf?), ground(PwI?) |
     nrs_req(RS?, Req),
     nrs_forb(RS?, N),
     apply_arg(B?, role(I?), V),
     O := 3 - I?,
     apply_arg(B?, role(O?), OV),
-    unob_role1(V?, Req?, N?, I?, Nm?, B?, NC?, ctx(OV?, Fb?), Rf?, PwI?, F1),
+    unob_role1(V?, Req?, N?, I?, Nm?, B?, NC?, C?, ctx(OV?, Fb?), Rf?, PwI?, F1),
     I1 := I? + 1,
-    unob_roles(Rs?, I1?, Nm?, B?, NC?, Fb?, Rf?, PwI?, F2),
+    unob_roles(Rs?, I1?, Nm?, B?, NC?, C?, Fb?, Rf?, PwI?, F2),
     items_app(F1?, F2?, R).
 
 % --- clause 2 of def:unobstructed, its first part: the listed roles --------
@@ -1210,7 +1228,7 @@ procedure intro_items1(NRoleSpecs?, RoleSpecs?, Constant?, Subst?, NContract?, C
 intro_items1(NRs, Rs, Nm, B, NC, C, N, Rf, PwI, R?) :-
     ground(NRs?), ground(Rs?), ground(Nm?), ground(B?), ground(NC?), ground(C?),
     integer(N?), ground(Rf?), ground(PwI?) |
-    unob_roles(NRs?, 1, Nm?, B?, NC?, N?, Rf?, PwI?, F1),
+    unob_roles(NRs?, 1, Nm?, B?, NC?, C?, N?, Rf?, PwI?, F1),
     listed_faults(Rs?, 1, Nm?, C?, F2),
     faults_items(F2?, I2),
     items_app(F1?, I2?, R).

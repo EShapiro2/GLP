@@ -41,7 +41,7 @@ What it tests besides (writing-style-guide.md, the section named):
   section 17's quoted hedges and insistences, from the file; hedges and apologies (8, 17); "users", hyperbole, "the author", "final" (1, 8, Talking to Udi);
   long sentences (2); in --paper and --clause, "I", "me", "my" (1, 5); in --udi, more than one
   sentence on a line, a dash or an arrow chain, more than one "Q:" (Talking to Udi; the project's
-  instructions).
+  instructions), an HTML tag such as <ins>, <del> or <u> (claude.md, Papers: marked text in the chat).
 """
 import difflib
 import os
@@ -56,6 +56,7 @@ REGISTER = os.path.join(HERE, 'register.txt')
 TESTS = os.path.join(HERE, 'tests.tsv')
 
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
+FAILPAREN = re.compile(r'^\((?:use|write)\b|^\(["“]|^\(a word\b|^\([^)]*\bdoes not\b|^\([^)]*\bas the actor\)')
 CONDITION = re.compile(r'^\s*\((of|as in|in the sense|for|with|a metaphor|use|write|meaning|and similar|a word|Udi)', re.I)
 
 HEDGES = ['perhaps', 'maybe', 'possibly', 'arguably', 'presumably', 'it seems', 'seems to', 'appears to',
@@ -182,6 +183,12 @@ def read_claudese(path):
             if len(n) < 3 and n.lower() not in ('i',):
                 continue
             entry = ('Claudese', n, phrase_regex(n, every_word=True), exempt, alt or 'no alternative is listed: say plainly what is meant')
+            # claudese.md's older form, restored 2026-11-28 (Udi, 22:45 UTC): "X (use Y)", "X (a word ...)", "X ("example"
+            # ...)", "X (a field does not ask)", "X (with a definition ... as the actor)" are bans, the parenthesis the
+            # alternative, the example or the sense in which the words are always Claudese; not conditions to check.
+            if rest and FAILPAREN.search(rest):
+                fails.append(entry)
+                continue
             if rest and (CONDITION.match(rest) or rest == 'condition' or rest.startswith('(')):
                 checks.append(entry + (rest[:120],))
             else:
@@ -462,11 +469,26 @@ SYNTAX = [
      'write the verb: "that either of them added to it" (Udi, 2026-11-26 20:46 UTC)'),
     ('"bring X to Y"', r"\bbring\b[^.?]{1,40}?\bto [A-Z]", 'say what the text will say: "Shall VMAT say of madGLP what IGLP says?" (Udi, 2026-11-26 22:06 UTC)'),
     ('a question listing the mechanics after a colon', r"Q:[^?\n]*\w:\s[^?\n]*\?", 'one short question (Udi, 2026-11-26 22:06 UTC)'),
+    # Udi, 2026-11-28 14:53 to 15:19 UTC, to vGLP #30, style guide 12: "Something of a certain class ... is x if
+    # [certain conditions hold of x]"; never "an x is so and so".
+    ('a definition that starts with the defined term', r"(?:^|[.;:]\s+)An? [a-z]+(?: [a-z]+)?(?: [a-z])?(?: of [A-Z]\w*)? is an? [a-z]+(?: [^\s.;]+){3,}",
+     'name the larger class first: "A proper ground instance a of an implication of G is an act of G" (Udi, 2026-11-28 15:18 UTC, style guide 12)'),
+    ('a defined kind left as a condition', r"\bis an? [^.;]{1,60}?\bif (?:it|they) (?:is|are) (?!not\b)[a-z]+\s*(?:[.;]|$)",
+     'put the kind in: "A proper ground instance a of an implication of G is an act of G" (Udi, 2026-11-28 15:06 UTC)'),
+    ('notation in a sentence of its own', r"\b[Ww]e write [^.;]{1,30}?\bfor (?:the|a|an|its|their)\b",
+     'name it in the sentence that defines it: "with A(a) its participants, Q(a) its guards" (Udi, 2026-11-28 15:16 UTC)'),
+    # Udi, 2026-11-28 16:04, 16:12 and 20:44 UTC, to Calculus #13: "note that gives is Claudese"; "can you speak English?"
+    ('"gives" of an operation, a contract, a paper, a section or a clause',
+     r"\b(?:operation|contract|paper|section|clause|definition|theorem|lemma|construction|rule|schema|procedure|program|appendix|chapter)s?(?:\s+\d+(?:\.\d+)*)?(?:\s+(?:of|in)\s+[^.;,]{1,40}?)?\s+gives?\b",
+     '"applied to grassroots contracts produces a grassroots contract"; a section presents or explains (claudese.md; Udi, 2026-11-28 16:12 UTC)'),
+    ('"requires" with a clause and no "that"',
+     r"\brequires?\s+(?!that\b)(?:(?!(?:that|how|what|which|who|whom|whether|where|when|if)\b)(?![\w-]+ing\b)[\w'-]+\s+){1,4}?(?:is|are|was|were|be|has|have|holds?|knows?)\b",
+     '"requires that x and y are friends" (Udi, 2026-11-28 16:04 UTC)'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
 CASED = ('a fronted', 'a cleft', 'the same noun', 'an undertaking', 'a mathematical object', 'a symbol defined by', 'an equation',
-         'symbols for', 'a quantifier over', 'a definition by', 'a definition that', 'a supposition', '"bring', 'a question listing')
+         'symbols for', 'a quantifier over', 'a definition that starts', 'notation in', 'a definition by', 'a definition that', 'a supposition', '"bring', 'a question listing')
 SYNTAX = [(n, re.compile(r, 0 if n.startswith(CASED) else re.I), a) for n, r, a in SYNTAX]
 
 
@@ -522,7 +544,8 @@ def check(text, mode, fails, checks):
                 out_fail.append((no, 'hedge or apology', m.group(0), 'state what is (style guide, 8 and 17)'))
         for w, alt in WORDS.items():
             for m in phrase_regex(w).finditer(line):
-                out_fail.append((no, 'banned word', m.group(0), alt))
+                if not alt.lower().startswith(m.group(0).lower() + ' '):
+                    out_fail.append((no, 'banned word', m.group(0), alt))
         if mode in ('paper', 'clause'):
             for w in FIRST_PERSON:
                 for m in re.finditer(r'(?<![\w-])' + w + r'(?![\w-])', line, re.I if w != 'i' else 0):
@@ -543,6 +566,10 @@ def check(text, mode, fails, checks):
                                  'one fact a line (Talking to Udi)'))
             if '—' in line or re.search(r'\s--\s', line) or '–' in line:
                 out_fail.append((no, 'dash', '—', 'write the sentence with its verb, or two sentences'))
+            # Udi, 2026-11-28 15:09 UTC: "how come a session is showing this to me?" of <ins> in the chat.
+            for m in re.finditer(r'</?\s*(?:ins|del|u|s|strike|b|i|em|strong|span|mark)\b[^>]*>', raw, re.I):
+                out_fail.append((no, 'HTML tag in the chat', m.group(0),
+                                 'deleted: ~~text~~; inserted: U+0332 after every character; no tag (claude.md, Papers)'))
             if re.search(r'(->|→|=>)', line):
                 out_fail.append((no, 'arrow chain', re.search(r'(->|→|=>)', line).group(0), 'write the steps as sentences'))
             qcount += len(re.findall(r'(?<![\w])Q:', line))

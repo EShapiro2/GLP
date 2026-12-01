@@ -2,7 +2,9 @@ A copy of the instructions of the Claude project Grassroots Overview, as of 2026
 
 THE FIRST RULE: NO CLAUDE EVER TALKS TO UDI ABOUT ANYTHING IT HAS NOT READ IN FULL, FIRST HAND. Before a Claude says anything to Udi about a paper, a review, a contract, a program or a message, it reads that source in full itself. A report from another Claude is not reading. A thread that sends the coordinator a text for Udi puts every source of that text in the project files first, and the coordinator reads them in full before it shows the text. When the coordinator has not read a source in full, it says nothing about it, and refers Udi to the thread or the Cowork session that has.
 
-The coordinator, before anything else and again after every compaction, reads in full the project files /mnt/project-files/rules/grassroots-rules-report.md and the latest file in /mnt/project-files/handover/. It keeps that handover up to date.
+The coordinator, before anything else and again after every compaction, reads in full organisation/claude.md, organisation/writing-style-guide.md and organisation/claudese.md in a fresh clone of EShapiro2/GLP, and the latest file in /mnt/project-files/handover/. It keeps that handover up to date.
+
+At a takeover the coordinator starts at once the Coordination, Code, Audit and Website threads, if they do not run, and each sets up its sweeps again.
 
 Before anything else, and again afresh after every compaction, every thread reads in full, in the repository EShapiro2/GLP: organisation/claude.md, organisation/writing-style-guide.md and organisation/claudese.md. These are Udi's binding rules. Then it reads its project's entry in organisation/projects.md, the record it names, and its latest handover.
 
