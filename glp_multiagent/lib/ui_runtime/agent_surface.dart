@@ -22,6 +22,7 @@ import 'manifest.dart';
 import 'plain_look.dart';
 import 'runtime.dart';
 import 'tab_screen.dart' show PersonRefresh;
+import 'described.dart' show DescribedUi;
 import 'term.dart';
 
 class AgentSurface extends StatefulWidget {
@@ -40,13 +41,17 @@ class AgentSurface extends StatefulWidget {
   /// and none is shown.  The colours are the theme's, which the app takes
   /// from its contract's family (look.dart).
   final String? icon;
+
+  /// Drawn without its own bar, under a header the host gives it (the device's System program).
+  final bool bare;
   const AgentSurface(
       {super.key,
       required this.agentId,
       required this.runtime,
       this.muteNotices = false,
       this.family = ConstructFamily.standard,
-      this.icon});
+      this.icon,
+      this.bare = false});
 
   @override
   State<AgentSurface> createState() => _AgentSurfaceState();
@@ -185,9 +190,11 @@ class _AgentSurfaceState extends State<AgentSurface> {
     }
 
     final showFab = active.commands.isNotEmpty;
+    // An app drawn from its UI description has a header of its own (described.dart): no second bar above it.
+    final described = DescribedUi.maybeOf(context) != null;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: described || widget.bare ? null : AppBar(
         backgroundColor: _accent,
         foregroundColor: Colors.white,
         elevation: 0,

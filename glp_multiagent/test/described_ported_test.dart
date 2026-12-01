@@ -19,6 +19,7 @@ import 'package:glp_multiagent/isolate_protocol.dart' show runtimeTermOf, screen
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
 import 'package:glp_multiagent/ui_runtime/bridge.dart';
 import 'package:glp_multiagent/ui_runtime/construct_family.dart';
+import 'package:glp_multiagent/ui_runtime/routing.dart';
 import 'package:glp_multiagent/ui_runtime/described.dart';
 import 'package:glp_multiagent/ui_runtime/look.dart';
 import 'package:glp_multiagent/ui_runtime/manifest.dart';
@@ -53,7 +54,7 @@ class _Person {
   final HeapCell draws;
   final GlobalKey shot = GlobalKey();
   final List<GTerm> unsent = [];
-  final ValueNotifier<Map<String, bool>> rules = ValueNotifier({});
+  final RoutingRules rules = RoutingRules();
   int fed = 0;
   late final UiRuntime ui = UiRuntime(
       manifest: const Manifest(title: 'app', panels: [Panel(id: 'app', name: 'app', constructs: true)], activity: []),
@@ -341,19 +342,15 @@ void main() {
 
     // Unfriend only removes a fact: shown in its words, taken on a second tap.
     await t.tap(alice, t.on(alice, find.byKey(describedKey('row:bob'))));
-    // Where she is: the super-app, the app, this screen; the app's name a tap back to its start.
-    expect(t.on(alice, find.byKey(describedKey('where'))), findsOneWidget);
-    expect(t.texts(alice), contains('Grassroots'));
-    expect(t.texts(alice), contains('Person'));
-    await t.tap(alice, t.on(alice, find.byKey(describedKey('menu'))));
-    await t.tap(alice, find.text('Unfriend').last);
+    // Where she is: Bob's screen, a tap back to the app's start; its acts are rows, the ending one last.
+    expect(t.on(alice, find.byKey(describedKey('back'))), findsOneWidget);
+    await t.tap(alice, t.on(alice, find.text('Unfriend')).last);
     expect(find.byKey(describedKey('ending:unfriend')), findsOneWidget);
     expect(alice.atoms, contains('friend(bob)'), reason: 'not yet taken');
     await t.snap('ending');
     await t.tap(alice, find.byKey(describedKey('cancel')));
     expect(alice.atoms, contains('friend(bob)'));
-    await t.tap(alice, t.on(alice, find.byKey(describedKey('menu'))));
-    await t.tap(alice, find.text('Unfriend').last);
+    await t.tap(alice, t.on(alice, find.text('Unfriend')).last);
     await t.tap(alice, find.byKey(describedKey('confirm')));
     for (var i = 0; i < 3 && bob.approvals.isNotEmpty; i++) {
       await t.yes(bob);
@@ -374,7 +371,7 @@ void main() {
     final alice = t.alice;
     await t.tap(alice, t.on(alice, find.byKey(describedKey('act:establish'))));
     // Groups is empty: how its items come.
-    expect(t.texts(alice), contains('None yet. They come with “New group”, “Join” (by someone else).'));
+    expect(t.texts(alice), contains('None yet.'));
     await t.snap('empty');
     await t.tap(alice, t.on(alice, find.byKey(describedKey('act:create'))));
     expect(find.widgetWithText(TextField, 'Group name'), findsOneWidget);

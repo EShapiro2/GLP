@@ -1,0 +1,211 @@
+%% bot.glp --- what the Grassroots Bot says and how it plays: a person like any other on the network, whose
+%% choices are this program's (glp_multiagent/lib/app_bot.dart reads its screens and gives its answers).
+%% uses: ../chess/Chess-functions.glp
+%%
+%%   reply(Name?, Text?, Reply)   its answer, Reply, to Text, written to it in Chat by the person named Name
+%%   hello(Name?, Text)           what it writes first to a new friend in Chat
+%%   choose(Board?, Next)         its move in a game of Chess at Board, the position after it, or "" with none
+%%   policy(Me?, Titles?, Published?, Installed?, Friends?, Knows?, Trusted?, Acts)
+%%                                what it does in App: says yes to every question and to whoever asks to connect;
+%%                                publishes each app it offers (Titles) and installs it itself; offers each to each
+%%                                friend; trusts as a developer everyone it knows
+%% A position is the text Chess-functions.glp reads and writes.  It answers a few words as they are written, and
+%% everything else in general; it plays a mate where it sees one, else the move that wins the most and leaves the
+%% piece it moves least exposed, the rest a little at random.
+
+%% ---------------------------------------------------------------- App
+
+Names ::= [] ; [Constant | Names].
+BAct ::= yes_all ; publish(Constant) ; install_own(Constant) ; offer(Constant, Constant) ; trust(Constant).
+BActs ::= [] ; [BAct | BActs].
+Flag ::= yes ; no.
+
+exported procedure policy(Constant?, Names?, Names?, Names?, Names?, Names?, Names?, BActs).
+policy(_, Ts, Ps, Is, Fs, Ks, Tr, [yes_all | Acts?]) :- ground(Ts?), ground(Ps?), ground(Is?), ground(Fs?), ground(Ks?), ground(Tr?) |
+    publishing(Ts?, Ps?, Is?, A1), offering(Fs?, Ts?, A2), trusting(Ks?, Tr?, A3), cat(A2?, A3?, A23), cat(A1?, A23?, Acts).
+
+%% Each app it offers: published, then installed by itself.
+procedure publishing(Names?, Names?, Names?, BActs).
+publishing([], _, _, []).
+publishing([T | Ts], Ps, Is, Acts?) :- constant(T?), ground(Ps?), ground(Is?) |
+    in(T?, Ps?, P), in(T?, Is?, I), publish1(P?, I?, T?, A1), publishing(Ts?, Ps?, Is?, A2), cat(A1?, A2?, Acts).
+
+procedure publish1(Flag?, Flag?, Constant?, BActs).
+publish1(no, _, T, [publish(T?)]).
+publish1(yes, no, T, [install_own(T?)]).
+publish1(yes, yes, _, []).
+
+%% Each app it offers, to each friend.
+procedure offering(Names?, Names?, BActs).
+offering([], _, []).
+offering([F | Fs], Ts, Acts?) :- constant(F?), ground(Ts?) | offer_to(Ts?, F?, A1), offering(Fs?, Ts?, A2), cat(A1?, A2?, Acts).
+
+procedure offer_to(Names?, Constant?, BActs).
+offer_to([], _, []).
+offer_to([T | Ts], F, [offer(F?, T?) | Acts?]) :- constant(F?) | offer_to(Ts?, F?, Acts).
+
+%% Everyone it knows, trusted as a developer.
+procedure trusting(Names?, Names?, BActs).
+trusting([], _, []).
+trusting([K | Ks], Tr, Acts?) :- constant(K?), ground(Tr?) | in(K?, Tr?, Y), trust1(Y?, K?, A1), trusting(Ks?, Tr?, A2), cat(A1?, A2?, Acts).
+
+procedure trust1(Flag?, Constant?, BActs).
+trust1(no, K, [trust(K?)]).
+trust1(yes, _, []).
+
+procedure in(Constant?, Names?, Flag).
+in(_, [], no).
+in(X, [Y | _], yes) :- X? =?= Y? | true.
+in(X, [Y | Ys], R?) :- constant(X?), X? =?\= Y? | in(X?, Ys?, R).
+
+procedure cat(BActs?, BActs?, BActs).
+cat([], Ys, Ys?).
+cat([X | Xs], Ys, [X? | Zs?]) :- cat(Xs?, Ys?, Zs).
+
+%% ---------------------------------------------------------------- Chat
+
+Said ::= greeting ; chess ; joke ; time ; who ; help ; thanks ; other.
+
+exported procedure hello(String?, String).
+hello(N, R?) :- string(N?) |
+    string_concat(["Hi ", N?, ", welcome! I am the Grassroots Bot. Write \"chess\" for a game, \"joke\" for a joke, \"time\" for my time, or just chat."], R).
+
+exported procedure reply(String?, String?, String).
+reply(N, T, R?) :- string(N?), string(T?) | said(T?, K), answer(K?, N?, T?, R).
+
+procedure said(String?, Said).
+said(T, greeting) :- T? =?= "hi" | true.
+said(T, greeting) :- T? =?= "Hi" | true.
+said(T, greeting) :- T? =?= "hi!" | true.
+said(T, greeting) :- T? =?= "Hi!" | true.
+said(T, greeting) :- T? =?= "hello" | true.
+said(T, greeting) :- T? =?= "Hello" | true.
+said(T, greeting) :- T? =?= "Hi bot!" | true.
+said(T, greeting) :- T? =?= "Hi bot" | true.
+said(T, greeting) :- T? =?= "hey" | true.
+said(T, greeting) :- T? =?= "Hey" | true.
+said(T, greeting) :- T? =?= "shalom" | true.
+said(T, greeting) :- T? =?= "Shalom" | true.
+said(T, chess) :- T? =?= "chess" | true.
+said(T, chess) :- T? =?= "Chess" | true.
+said(T, chess) :- T? =?= "play" | true.
+said(T, chess) :- T? =?= "Play" | true.
+said(T, joke) :- T? =?= "joke" | true.
+said(T, joke) :- T? =?= "Joke" | true.
+said(T, joke) :- T? =?= "Tell me a joke" | true.
+said(T, time) :- T? =?= "time" | true.
+said(T, time) :- T? =?= "Time" | true.
+said(T, who) :- T? =?= "who are you?" | true.
+said(T, who) :- T? =?= "Who are you?" | true.
+said(T, who) :- T? =?= "who" | true.
+said(T, help) :- T? =?= "help" | true.
+said(T, help) :- T? =?= "Help" | true.
+said(T, thanks) :- T? =?= "thanks" | true.
+said(T, thanks) :- T? =?= "Thanks" | true.
+said(T, thanks) :- T? =?= "thank you" | true.
+said(T, thanks) :- T? =?= "Thank you" | true.
+said(_, other) :- otherwise | true.
+
+procedure answer(Said?, String?, String?, String).
+answer(greeting, N, _, R?) :-
+    string_concat(["Hi ", N?, "! I am the Grassroots Bot, a person on the network like you. Write \"chess\" to play, \"joke\" for a joke, or anything at all."], R).
+answer(chess, _, _, "Gladly. Open Chess and start a new game with me: I answer every move.").
+answer(joke, _, _, R?) :- now(T), J := T? mod 5, joke(J?, R).
+answer(time, _, _, R?) :- now(T), clock(T?, R).
+answer(who, _, _, "I am a Grassroots App agent like yours: the same program, my own key and my own state. Only my person is a program.").
+answer(help, _, _, "Try \"chess\", \"joke\", \"time\" or \"who are you?\". Or tell me about your day.").
+answer(thanks, N, _, R?) :- string_concat(["You are welcome, ", N?, "."], R).
+answer(other, _, T, R?) :- now(X), K := X? mod 4, echo(K?, E), string_concat(["You wrote \"", T?, "\". ", E?], R).
+
+procedure echo(Integer?, String).
+echo(0, "Tell me more.").
+echo(1, "Interesting!").
+echo(2, "I hear you.").
+echo(_, "Nice. Want a game of chess? Open Chess.") :- otherwise | true.
+
+procedure joke(Integer?, String).
+joke(0, "Why did the grassroots network cross the road? There was no central server telling it not to.").
+joke(1, "I would tell you a UDP joke, but you might not get it.").
+joke(2, "My favourite chess opening? The one where you resign before I find a good move.").
+joke(3, "There are 10 kinds of agents: those who read binary, and those who wait for a commit.").
+joke(_, "I asked the relay for a date. It held my message until the other side fetched it.") :- otherwise | true.
+
+%% The time of day in UTC, from milliseconds since 1970.
+procedure clock(Integer?, String).
+clock(T, R?) :- integer(T?) |
+    H := (T? // 3600000) mod 24, M := (T? // 60000) mod 60,
+    term_to_string(H?, HS), two(M?, MS),
+    string_concat(["It is ", HS?, ":", MS?, " UTC here."], R).
+
+procedure two(Integer?, String).
+two(M, S?) :- M? < 10 | term_to_string(M?, D), string_concat(["0", D?], S).
+two(M, S?) :- M? >= 10 | term_to_string(M?, S).
+
+%% ---------------------------------------------------------------- Chess
+
+Best ::= none ; best(Integer, Move).
+
+exported procedure choose(Constant?, String).
+choose(B, N?) :- string(B?) | string_to_term(B?, T), term_pos(T?, R), choose_r(R?, N).
+choose(_, "") :- otherwise | true.
+
+procedure choose_r(PosRead?, String).
+choose_r(read(P), N?) :- ground(P?) |
+    now(T), side_pos(P?, S), board(P?, Cs), from_sq(0, P?, Cs?, S?, T?, none, Best), best_next(Best?, P?, N).
+choose_r(none, "").
+
+procedure best_next(Best?, Position?, String).
+best_next(best(_, M), P, N?) :- after_pos(M?, P?, Q), term_to_string(Q?, N).
+best_next(none, _, "").
+
+%% Each square F from 64 down: the moves of a piece of the side to move there.
+procedure from_sq(Integer?, Position?, Cells?, Integer?, Integer?, Best?, Best).
+from_sq(64, _, _, _, _, B, B?).
+from_sq(F, P, Cs, S, T, B0, B?) :- F? < 64, ground(P?), ground(Cs?), integer(S?), integer(T?), ground(B0?) |
+    cell(F?, Cs?, X), F1 := F? + 1, own_from(X?, F?, P?, Cs?, S?, T?, B0?, B1), from_sq(F1?, P?, Cs?, S?, T?, B1?, B).
+
+procedure own_from(Integer?, Integer?, Position?, Cells?, Integer?, Integer?, Best?, Best).
+own_from(X, F, P, Cs, S, T, B0, B?) :- X? =\= 0, X? // 10 =:= S? | to_sq(0, X?, F?, P?, Cs?, S?, T?, B0?, B).
+own_from(_, _, _, _, _, _, B0, B0?) :- otherwise | true.
+
+procedure to_sq(Integer?, Integer?, Integer?, Position?, Cells?, Integer?, Integer?, Best?, Best).
+to_sq(64, _, _, _, _, _, _, B, B?).
+to_sq(D, X, F, P, Cs, S, T, B0, B?) :- D? < 64, integer(X?), integer(F?), ground(P?), ground(Cs?), integer(S?), integer(T?) |
+    promo(X?, D?, Pr), legal_pos(mv(F?, D?, Pr?), P?, V),
+    scored(V?, mv(F?, D?, Pr?), X?, P?, Cs?, S?, T?, B0?, B1),
+    D1 := D? + 1, to_sq(D1?, X?, F?, P?, Cs?, S?, T?, B1?, B).
+
+procedure promo(Integer?, Integer?, Integer).
+promo(X, D, 5) :- X? mod 10 =:= 1, D? < 8 | true.
+promo(X, D, 5) :- X? mod 10 =:= 1, D? > 55 | true.
+promo(_, _, 0) :- otherwise | true.
+
+%% A legal move scored: a mate first; the piece it takes, worth ten times; the piece it moves, if attacked where
+%% it lands, lost; and a little at random.
+procedure scored(Integer?, Move?, Integer?, Position?, Cells?, Integer?, Integer?, Best?, Best).
+scored(0, _, _, _, _, _, _, B0, B0?).
+scored(1, mv(F, D, Pr), X, P, Cs, S, T, B0, B?) :- integer(F?), integer(D?), integer(Pr?), ground(P?), integer(S?) |
+    after_pos(mv(F?, D?, Pr?), P?, Q), score_of(Q?, mv(F?, D?, Pr?), X?, Cs?, S?, T?, Sc), better(Sc?, mv(F?, D?, Pr?), B0?, B).
+
+procedure score_of(Position?, Move?, Integer?, Cells?, Integer?, Integer?, Integer).
+score_of(Q, mv(F, D, _), X, Cs, S, T, Sc?) :- ground(Q?), integer(D?), integer(F?) |
+    mate_pos(Q?, Mt), cell(D?, Cs?, Y), worth(Y?, G), board(Q?, Cs2), O := 3 - S?, attacked(Cs2?, D?, O?, A),
+    worth(X?, W), N := (F? * 7 + D? * 13 + T?) mod 7,
+    Sc := Mt? * 100000 + G? * 10 - A? * W? * 9 + N?.
+
+procedure worth(Integer?, Integer).
+worth(0, 0).
+worth(X, V?) :- X? =\= 0 | K := X? mod 10, kind_worth(K?, V).
+
+procedure kind_worth(Integer?, Integer).
+kind_worth(1, 1).
+kind_worth(2, 3).
+kind_worth(3, 3).
+kind_worth(4, 5).
+kind_worth(5, 9).
+kind_worth(_, 100) :- otherwise | true.
+
+procedure better(Integer?, Move?, Best?, Best).
+better(Sc, M, none, best(Sc?, M?)).
+better(Sc, M, best(Sc0, _), best(Sc?, M?)) :- Sc? > Sc0? | true.
+better(Sc, _, best(Sc0, M0), best(Sc0?, M0?)) :- Sc? =< Sc0? | true.

@@ -195,7 +195,14 @@ List<String> scalarsOf(GTerm t) => switch (t) {
 /// apart. A scalar is itself; a string is its text, not the print
 /// [formatTerm] writes for its identity.
 String displayText(GTerm t) =>
-    scalarGroups(t).map((row) => row.join(' ')).join(', ');
+    scalarGroups(t).map((row) => row.map(_named).join(' ')).join(', ');
+
+/// How a person's key is read where the app shows a value in one line of text: set by the app (main_superapp.dart)
+/// to the person's name ([PersonNames]); null, and the key itself.
+String Function(String key)? keyName;
+
+final _hexKey = RegExp(r'^[0-9a-f]{64}$');
+String _named(String s) => keyName != null && _hexKey.hasMatch(s) ? keyName!(s) : s;
 
 /// An argument of an atom, or a value of a field, drawn as one value: a compound value `f(v1, ..., vk)` as its functor with its arguments, `bond(5)`, each argument drawn the same way, and any other value by [displayText].  VEUI a39fc56, sections/elicitation.tex, Definition "Default Widget": "a tuple: a form headed by its functor, with one field per argument", and "a value the program writes: shown and not edited" (vGLP #35, Code_inbox.md, 2026-11-26 01:20 and 01:32 UTC; GSC, Definition "Schema with values": f(v1, ..., vk) in V).
 String valueText(GTerm t) => switch (t) {

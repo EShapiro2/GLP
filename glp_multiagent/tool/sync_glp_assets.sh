@@ -64,6 +64,21 @@ done
 # configuration is a file of the repository the app reads when it is built"),
 # beside the program; SuperAppHost reads it (readServices).
 stage social/graph/core/services.json
+# Chess's declared functions, which the drawing program chessboard and the bot's program use.
+stage gce/chess/Chess-functions.glp
+# The drawing programs of the UI language (lib/ui_runtime/pictures.dart): GLP programs the device runs
+# for a screen.
+for f in "$SRC"/gce/ui/pictures/*.glp; do
+  [ -f "$f" ] && stage "${f#"$SRC"/}"
+done
+# The operating system's part of App (lib/app_home.dart).
+stage gce/app/os.glp
+# The UI structures and styles of the mini-apps the phone carries (programs/gce/ui), compiled,
+# with their index by the name each is installed under (apps.json); the super-app draws an
+# installed mini-app from its description (superapp_described.dart).
+for f in "$SRC"/gce/ui/*.ui.json "$SRC"/gce/ui/apps.json; do
+  [ -f "$f" ] && stage "${f#"$SRC"/}"
+done
 # The look of each app, read where the site's build reads it
 # (lib/ui_runtime/look.dart; GSA #2, 2026-11-09): each family's colours,
 # apps/look.json; each contract's NAME.txt, whose interface pragmas open with
@@ -96,7 +111,10 @@ fi
                                    ../programs/currencies/sovereign/denominated \
                                    ../programs/currencies/bonds/dated \
                                    ../programs/apps/gsg \
-                                   ../programs/apps/gsn; do
+                                   ../programs/apps/gsn \
+                                   ../programs/apps/app \
+                                   ../programs/apps/chess \
+                                   ../programs/apps/chat; do
     printf ':artefact %s %s\n:quit\n' \
       "$prog" "../glp_multiagent/$DST/social/graph/core" | bin/glpc
   done ) | grep -E '(✓ Wrote|Artefact failed|Error:)' || true
@@ -113,7 +131,7 @@ while read -r p; do
   printf '%s\t%s\n' "$name" "$p" >> "$OUT/manifest.txt"
 done < <(cd "$OUT" && find programs servers -type f | sort)
 
-for a in pingapp currency denominated dated gsg gsn; do
+for a in pingapp currency denominated dated gsg gsn app chess chat; do
   test -s "$DST/social/graph/core/$a.glpw" \
     || { echo "sync_glp_assets: $a.glpw was not written" >&2; exit 1; }
 done

@@ -146,6 +146,18 @@ void main() {
       }
     }
     expected.add('servers/peoplesweb/web/about.json');
+    // The files of the carried apps the phone reads beside the trees (tool/sync_glp_assets.sh, its `stage` lines):
+    // Chess's functions and drawing programs, the OS part of App, and the
+    // compiled UI structures with their index.
+    expected.addAll([
+      'programs/gce/chess/Chess-functions.glp',
+      'programs/gce/app/os.glp',
+      'programs/gce/ui/apps.json',
+      for (final f in Directory('$programs/gce/ui/pictures').listSync().whereType<File>())
+        if (f.path.endsWith('.glp')) rel(f.path),
+      for (final f in Directory('$programs/gce/ui').listSync().whereType<File>())
+        if (f.path.endsWith('.ui.json')) rel(f.path),
+    ]);
     final sources = bundled.keys.where((p) => !p.endsWith('.glpw')).toSet();
     expect(sources, contains('programs/social/graph/ui/self.glp'));
     expect(sources.difference(expected), isEmpty,

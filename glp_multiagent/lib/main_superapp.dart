@@ -32,6 +32,8 @@
 /// `main_superapp_ui.dart`.
 library;
 
+import 'dart:io';
+
 import 'app_identity.dart' show installedApp;
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
@@ -43,10 +45,15 @@ import 'invitation_link.dart';
 import 'manifests/superapp_ui.dart';
 import 'phone_network.dart';
 import 'scripted_person.dart';
-import 'superapp_apps.dart';
+import 'app_home.dart';
+import 'grassroots_shell.dart';
+import 'ui_runtime/term.dart' show keyName;
+import 'ui_runtime/described_names.dart';
+import 'superapp_described.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
 import 'ui_runtime/look.dart';
+import 'ui_runtime/routing.dart';
 import 'ui_runtime/plain_look.dart';
 
 /// The persona's name in the seed of the agent's key pair, made once at the
@@ -120,6 +127,19 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
 
   /// The look of the Grassroots App's contract, once read; null until then.
   ContractLook? _look;
+  Looks? _looks;
+
+  /// The UI descriptions of the mini-apps the phone carries (superapp_described.dart).
+  CarriedDescriptions _described = CarriedDescriptions.none;
+
+  /// Home as App's own app, and the acts of App the system carries out (app_home.dart).
+  AppHome? _appHome;
+
+  /// The person's routing rules (ui_runtime/routing.dart).
+  RoutingRules _rules = RoutingRules();
+
+  /// Chess's declared functions, computed on the phone; the chat lines it keeps (apps/).
+
 
   /// The app's own line, reported in a debuggable build.
   void _setStatus(String status) {
@@ -144,12 +164,15 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
   @override
   void initState() {
     super.initState();
+    // Keys read as names on every screen, the System program's too.
+    keyName = personName;
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   @override
   void dispose() {
     _background?.dispose();
+    _appHome?.dispose();
     _host?.dispose();
     _net?.dispose();
     if (debugLogOn) {
@@ -180,7 +203,13 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       // ([superappContract]); a fault in reading it leaves the screen in the
       // plain theme and is reported, and the agent starts all the same.
       try {
-        _look = (await Looks.read(glp.rootSelfGlp)).of(superappContract);
+        _looks = await Looks.read(glp.rootSelfGlp);
+        _look = _looks!.of(superappContract);
+      } catch (e, stack) {
+        _caught(e, stack);
+      }
+      try {
+        _described = CarriedDescriptions.read(File(glp.rootSelfGlp).parent.path);
       } catch (e, stack) {
         _caught(e, stack);
       }
@@ -203,13 +232,14 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       // The app installed, as the platform names it, which the runtime keeps
       // with the program and self_app/2 assigns (app_identity.dart).
       final installed = await installedApp();
+      final network = net.network;
       final host = SuperAppHost(
         agentId: _persona,
         program: glp.coreDir,
         rootSelfGlpPath: glp.rootSelfGlp,
         network: debugLogOn && reporter != null
-            ? ReportingGlpNetwork(net.network, reporter)
-            : net.network,
+            ? ReportingGlpNetwork(network, reporter)
+            : network,
         manifest: superappManifest,
         services: readServices(glp.coreDir),
         firstAct: script?.firstAct,
@@ -235,6 +265,17 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
           setState(() => _setStatus(line));
         }
       };
+      // The person's routing rules, kept beside the agent's state, and the script that follows them in the apps
+      // she opens (ui_runtime/routing.dart); nothing is taken for her unless she chose it.
+      final rulesFile = File('${support.path}/agents/$kept.rules');
+      _rules = RoutingRules.fromJson(rulesFile.existsSync() ? rulesFile.readAsStringSync() : null)
+          .keptBy(rulesFile.writeAsStringSync);
+      final routing = RoutingScript(_rules);
+      _appHome = AppHome(host)
+        ..afterTick = () {
+          routing.runAll(host.apps, _described.byApp, together: _appHome?.together);
+        }
+        ..start();
       setState(() {
         _host = host;
         _setStatus(net.transports
@@ -301,16 +342,17 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
                       key: _surface,
                       // Home, and each mini-app the person installed on a screen of its own
                       // (superapp_apps.dart).
-                      child: SuperAppScreens(
+                      // The device: home is App's start screen, each installed app opened full screen from
+                      // it, and the super-app's own screen the System program (grassroots_shell.dart).
+                      child: GrassrootsShell(
                         host: host,
-                        home: _look == null
-                            ? AgentSurface(agentId: _persona, runtime: host.ui)
-                            : Theme(
-                                data: _look!.theme(),
-                                child: AgentSurface(
-                                    agentId: _persona,
-                                    runtime: host.ui,
-                                    icon: _look!.icon)),
+                        described: _described,
+                        rules: _rules,
+                        appHome: _appHome != null,
+                        looks: _looks,
+                        system: _look == null
+                            ? AgentSurface(agentId: _persona, runtime: host.ui, bare: true)
+                            : Theme(data: _look!.theme(), child: AgentSurface(agentId: _persona, runtime: host.ui, bare: true)),
                       ),
                     ),
                   ),
