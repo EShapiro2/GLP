@@ -191,13 +191,16 @@ class AppHome {
 
   /// What a card of home's is about, read from its view as home.vglp writes it: its kind, the mini-app and the
   /// person.  A friend and a mini-app she installed, invitation(Friend, MiniApp, Invite?); a friend's invitation,
-  /// approval(invited(Friend, MiniApp), Words, Decision?); a person nearby, nearby(Friend, Befriend?).  Null where
+  /// approval(invited(Friend, MiniApp), Words, Decision?); a person nearby, nearby(Friend, Befriend?); a person's
+  /// request to be friends, from(Friend, Decision?).  Null where
   /// the view is none of these.
   static ({String kind, String app, String who})? cardOf(GTerm v) {
     if (v is GStruct) {
       if (v.functor == 'invitation' && v.args.length == 3) return (kind: 'invitation', app: _key(v.args[1]), who: _key(v.args[0]));
       if (v.functor == 'invited' && v.args.length == 2) return (kind: 'invited', app: _key(v.args[1]), who: _key(v.args[0]));
       if (v.functor == 'nearby' && v.args.length == 2) return (kind: 'nearby', app: 'none', who: _key(v.args[0]));
+      // A person's request to be friends, from(Friend, Decision?) (home.vglp, respond_friend).
+      if (v.functor == 'from' && v.args.length == 2) return (kind: 'request', app: 'none', who: _key(v.args[0]));
     }
     final kids = v is GStruct ? v.args : v is GList ? v.items : const <GTerm>[];
     for (final k in kids) {

@@ -289,10 +289,12 @@ void main() {
     expect(find.descendant(of: hint, matching: find.byKey(describedKey('act:establish'))), findsOneWidget);
     expect(t.on(alice, find.text('Nothing here yet. Start with “Set up my identity”.')), findsOneWidget);
 
-    // Her code, for another phone to scan: the start screen offers it, the contacts being scanned.
+    // Her code, for another phone to scan, and as text to copy: the start screen offers it, the contacts being scanned.
     await t.tap(alice, t.on(alice, find.byKey(describedKey('mycode'))));
     expect(find.byKey(describedKey('mycode:sheet')), findsOneWidget);
-    expect(find.text('Another phone scans it to give your key.'), findsOneWidget);
+    expect(find.byKey(describedKey('mycode:copy')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(describedKey('mycode:text')), matching: find.byType(SelectableText)), findsNothing);
+    expect((tester.widget(find.byKey(describedKey('mycode:text'))) as SelectableText).data, isNotEmpty);
     await t.snap('mycode');
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();

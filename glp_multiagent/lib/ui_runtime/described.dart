@@ -19,6 +19,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:glp_runtime/vglp/canonical.dart' show ActCondition, DeclaredAct, DeclaredField;
 
 import 'named_widgets.dart';
@@ -1056,20 +1057,45 @@ class _DescribedScreenState extends State<DescribedScreen> {
   /// The label of the action a hint sent the person to this screen for, drawn lit.
   String? _glow;
 
-  /// The person's code, for another phone to scan: her key, as the app says it.
-  void _myCode() => showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => Padding(
-            key: describedKey('mycode:sheet'),
-            padding: const EdgeInsets.all(20),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('My code', style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: 12),
-              QrView(widget.state.me is GAtom ? (widget.state.me as GAtom).name : formatTerm(widget.state.me)),
-              const SizedBox(height: 8),
-              Text('Another phone scans it to give your key.', style: TextStyle(color: Colors.grey.shade700)),
-            ]),
-          ));
+  /// The person's code, for another phone to scan, and as text to copy and send: her key, as the app says it.
+  void _myCode() {
+    final code = widget.state.me is GAtom ? (widget.state.me as GAtom).name : formatTerm(widget.state.me);
+    showModalBottomSheet<void>(
+        context: context,
+        builder: (ctx) => Padding(
+              key: describedKey('mycode:sheet'),
+              padding: const EdgeInsets.all(20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('My code', style: Theme.of(ctx).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                QrView(code),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+                  child: Row(children: [
+                    Expanded(
+                        child: SelectableText(code,
+                            key: describedKey('mycode:text'),
+                            maxLines: 2,
+                            style: const TextStyle(fontFamily: 'monospace', fontSize: 12))),
+                    TextButton.icon(
+                      key: describedKey('mycode:copy'),
+                      icon: const Icon(Icons.copy, size: 18),
+                      label: const Text('Copy'),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: code));
+                        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(const SnackBar(content: Text('Copied'), duration: Duration(seconds: 2)));
+                      },
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+                Text('Another phone scans it, or you send the text and they paste it in Add someone by their code.',
+                    textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+              ]),
+            ));
+  }
 
   /// [button] lit, where a hint sent the person here for the action [label].
   Widget _lit(String label, Widget button) => label != _glow
