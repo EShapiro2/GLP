@@ -21,9 +21,10 @@ import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 /// Two friends, each a madGLP agent over its own headless layer in this
 /// process, each declaring the server to its layer (GNA Section 4.2,
 /// "Rendezvous servers"), hold each other's signature over the pair `attest(PkA, PkB)`
-/// (GNA Section 6, "Reconnection").  The one sends the server a reconnection
-/// request naming the other and carrying the other's signature, the other an
-/// availability notice carrying the first's; the agent verifies each
+/// (GNA Section 6, "Reconnection").  Each presents to the server the other's
+/// signature, one request, present, the same from either friend
+/// (Rendezvous:4, Present); the agent holds the first until the other's
+/// arrives, verifies each
 /// signature as the other party's by `signature/2`, reads each one's address
 /// from the layer by `peer_address/2`, and relays to each the address it
 /// observes for the other, whereupon each declares it (`declare(address(P, A))`)
@@ -71,10 +72,8 @@ void main() {
   //                           smaller first, and report attestation(F, Sig,
   //                           Graph), Graph the program identity signature/2
   //                           reports for it
-  //   reconnect(Rv, F, Sig)   send the server Rv a reconnection request
-  //                           naming F and carrying Sig, F's signature
-  //   available(Rv, F, Sig)   send Rv an availability notice for F, carrying
-  //                           Sig, F's signature
+  //   present(Rv, F, Sig)     present to the server Rv Sig, F's signature
+  //                           over the pair, naming F (Rendezvous:4)
   //   invite(Rv, RvAddr, Serial, Expiry)
   //                           sign invitation(Me, Rv, RvAddr, Serial, Expiry),
   //                           register it with Rv and report link(L)
@@ -95,8 +94,7 @@ void main() {
   // rejected(F).
   const friendProgram = r'''
 FriendAct ::= attest(Key)
-            ; reconnect(Key, Key, SignedTerm)
-            ; available(Key, Key, SignedTerm)
+            ; present(Key, Key, SignedTerm)
             ; invite(Key, String, Integer, Integer)
             ; register_again(Key, SignedTerm)
             ; redeem_link(Key, SignedTerm).
@@ -111,12 +109,8 @@ acts(Me, [attest(F) | In]) :- ground(Me?) |
     self_key(K),
     attest_pair(K?, F?),
     acts(Me?, In?).
-acts(Me, [reconnect(Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
-    send_to_net([msg(Rv?, reconnect(Me?, F?, Sig?, Reply))]),
-    on_reply(F?, Reply?),
-    acts(Me?, In?).
-acts(Me, [available(Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
-    send_to_net([msg(Rv?, available(Me?, F?, Sig?, Reply))]),
+acts(Me, [present(Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
+    send_to_net([msg(Rv?, present(Me?, F?, Sig?, Reply))]),
     on_reply(F?, Reply?),
     acts(Me?, In?).
 acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In]) :- ground(Me?) |
@@ -461,11 +455,11 @@ friend_version(2).
     final (:rvKey, :a, :b, :sigA, :sigB, :serverLines) =
         await standUp(0x7e, 0x3a, 0x4b);
 
-    // A requests reconnection to B with B's signature; B notices A with A's.
+    // A presents B's signature; B presents A's.
     await a.agent.injectUserInput(
-        _struct('reconnect', [_const(rvKey.hex), _const(b.key.hex), sigB]));
+        _struct('present', [_const(rvKey.hex), _const(b.key.hex), sigB]));
     await b.agent.injectUserInput(
-        _struct('available', [_const(rvKey.hex), _const(a.key.hex), sigA]));
+        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigA]));
 
     // Each is told the address the server observes for the other: the port
     // the other's layer is bound to, on the loopback.
@@ -486,7 +480,7 @@ friend_version(2).
     // A request carrying the requester's own signature, not the other
     // party's, is refused: the server verifies the signer by signature/2.
     await b.agent.injectUserInput(
-        _struct('reconnect', [_const(rvKey.hex), _const(a.key.hex), sigB]));
+        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigB]));
     final rejected = await b.saidOne('rejected');
     expect(_value(rejected.args[0]), a.key.hex);
 
@@ -537,13 +531,12 @@ friend_version(2).
     final newPort = a.layer.boundPort!;
     expect(newPort, isNot(oldPort));
 
-    // A asks the server to reconnect it to B with B's signature; B, which
-    // A's move cost its path, tells the server it is available to A with
-    // A's.
+    // A presents B's signature to the server; B, which A's move cost its
+    // path, presents A's.
     await a.agent.injectUserInput(
-        _struct('reconnect', [_const(rvKey.hex), _const(b.key.hex), sigB]));
+        _struct('present', [_const(rvKey.hex), _const(b.key.hex), sigB]));
     await b.agent.injectUserInput(
-        _struct('available', [_const(rvKey.hex), _const(a.key.hex), sigA]));
+        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigA]));
 
     // Both admitted, so both signatures verified; each told the address the
     // server observes for the other: B's unchanged, and A's new.
@@ -587,9 +580,9 @@ friend_version(2).
         await standUp(0x7c, 0x3e, 0x4f, bProgram: laterFriendPath);
 
     await a.agent.injectUserInput(
-        _struct('reconnect', [_const(rvKey.hex), _const(b.key.hex), sigB]));
+        _struct('present', [_const(rvKey.hex), _const(b.key.hex), sigB]));
     await b.agent.injectUserInput(
-        _struct('available', [_const(rvKey.hex), _const(a.key.hex), sigA]));
+        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigA]));
 
     final punchedA = await a.saidOne('punched');
     final punchedB = await b.saidOne('punched');

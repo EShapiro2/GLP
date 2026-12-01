@@ -1,0 +1,18 @@
+%% naf_boot.glp --- a message to someone who is not a friend, on two smartphones (GSG Section 5.1; play_not_a_friend under the operating system): alice sends bob a message before they are friends and is told not_a_friend(bob); bob asks alice to befriend him and sends her a message before her answer, and is told not_a_friend(alice); alice consents, each is told connected, and bob's next message reaches her.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/naf_boot.glp programs/social/graph/core
+%% Expected: [alice] not_a_friend(bob), [alice] connected(bob), [alice] received(bob, hello); [bob] not_a_friend(alice), [bob] connected(alice).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, naf_alice, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, naf_bob, [alice], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

@@ -93,10 +93,15 @@ Artefact    ::= String.
 Link        ::= String.
 Email       ::= String.
 Name        ::= String.
+Person      ::= Key.
 
 %% A request: one alternative per request clause of serve --- trust, install,
 %% invite, Open place, Close place, Invite by link, the opening of a link,
-%% List, List unlisted and Unlist --- with the arguments its clause reads.
+%% List, List unlisted, Unlist and Acquaint --- with the arguments its clause
+%% reads.  Acquaint is Knowledge:2's interface pragma as it stands, "Acquaint:
+%% Alice [Acquaint] <person>" (programs/gsc/Knowledge.txt; GSA, Code_inbox.md
+%% 2026-12-01 08:13 UTC, item 2), the person's request to come to know the
+%% person she names.
 %% No request connects with a person by a key typed: no act of the paper
 %% takes one, a person coming to be known by an encounter, a link or an
 %% introduction, and befriended by picking them in Nearby (befriend_card/3;
@@ -110,7 +115,8 @@ Request ::= trust(CompilerKey)
           ; open_link(Link)
           ; list(Email, Name)
           ; list_unlisted(Email, Name)
-          ; unlist.
+          ; unlist
+          ; acquaint(Person).
 
 %% The card of a friend and a mini-app the person installed: the two, which
 %% the program writes for the person to see, and the button invite, which the
@@ -135,6 +141,16 @@ MiniApp       ::= Constant.
 InviteParties ::= invited(Friend, MiniApp).
 InviteRequest ::= approval(InviteParties, List(Word), Decision?).
 InviteRequest =::= approval_sentence.
+
+%% The card of a person who wishes that the two know each other, Knowledge:2
+%% at the person asked: the person, the words Knowledge's interface pragma
+%% Acquaint puts to her, "Bob: Alice wishes that you know each other."
+%% (programs/gsc/Knowledge.txt), which the program writes for the person to
+%% see, and her answer, yes or no.  It is drawn by the widget
+%% approval_sentence, as the card of an introduction is.
+AcquaintParties ::= acquaint(Person).
+AcquaintRequest ::= approval(AcquaintParties, List(Word), Decision?).
+AcquaintRequest =::= approval_sentence.
 
 %% The card of an introduction: the introducer and the other party, intro(I,
 %% O), the words GKK's pragma Introduction puts to the person, which the
@@ -178,6 +194,17 @@ procedure (FriendRequest)*respond_friend(Key?, Key?, PendingValue?, Stream(UserI
 procedure decide_friend(Decision?, Key?, Key?, PendingValue?, Stream(UserInMsg)).
 decide_friend(yes, Id, From, P, [msg(person, Id?, decision(yes, From?, P?))]).
 decide_friend(no, Id, From, P, [msg(person, Id?, decision(no, From?, P?))]).
+
+%% =============================================================================
+%% The person's answer to a person who wishes that the two know each other.
+%% =============================================================================
+
+%% Ask the person in Knowledge's words, the other filled in, and pass her
+%% answer on with the pending value as it came, as decide_friend does.
+procedure (AcquaintRequest)*respond_acquaint(Key?, Key?, PendingValue?, Stream(UserInMsg)).
+(approval(acquaint(From?), [person(From?), text(" wishes that you know each other.")], Answer))*respond_acquaint(Id, From, P, Cmds?) :-
+    ground(Id?), ground(From?) |
+    decide_friend(Answer?, Id?, From?, P?, Cmds).
 
 %% =============================================================================
 %% The person's answer to a friend's invitation.
@@ -409,6 +436,14 @@ serve(Reqs, Id, Cd, [msg(agent, person, befriend(From, P)) | Outs], Cmds?, Os?) 
     merge(Answer?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
 
+%% A person wishes that the two know each other, Knowledge:2: the person
+%% answers on a card of their own.
+serve(Reqs, Id, Cd, [msg(agent, person, acquaint(From, P)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(From?) |
+    respond_acquaint(Id?, From?, P?, Answer),
+    merge(Answer?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
+
 %% A friend introduces the person to another: the person answers on a card of
 %% their own.
 serve(Reqs, Id, Cd, [msg(agent, person, befriend_intro(From, Other, P)) | Outs], Cmds?, Os?) :-
@@ -503,6 +538,12 @@ serve([list_unlisted(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
 serve([unlist | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     ground(Id?) |
     place_act(unlist, Id?, Cd?, Reqs?, Outs?, Cmds, Os).
+
+%% Acquaint (Knowledge:2, its interface pragma "Acquaint: Alice [Acquaint]
+%% <person>"): the person's request to come to know the person she names.
+serve([acquaint(P) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(P?) |
+    place_act(acquaint(P?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% The willed acts, each the command it puts on the person's stream.
 procedure trust_act(String?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).

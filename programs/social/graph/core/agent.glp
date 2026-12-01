@@ -32,52 +32,108 @@
 procedure close_outputs(OutputsList?).
 close_outputs([user_output([])|Outs]) :- close_outputs(Outs?).
 close_outputs([net_output([])|Outs]) :- close_outputs(Outs?).
+close_outputs([os_output([])|Outs]) :- close_outputs(Outs?).
 close_outputs([friend_output(_, [])|Outs]) :- close_outputs(Outs?).
 close_outputs([]).
 
 %% =============================================================================
-%% BEFRIENDING (GSG paper, Sections 5.1 and 5.2, app:code) --- the awaits
-%% await_consent and await_conveyance are lib/routing/intro.glp's, and
-%% already_friend, convey and adopt lib/routing/befriend.glp's, exposed from
-%% the root self.glp and resolved here unqualified.
+%% KNOWING AND BEFRIENDING (GSA paper, Section 4, the boxes Knowledge and
+%% Friendship; Appendix "The Operating System", "Messages" and "The channel to
+%% a person one knows")
 %% =============================================================================
 
-%% The cold call (app:code): the person's connect(Target) is the person's
-%% consent, so the agent sends the target its consent and a fresh variable for
-%% the target's, and awaits the target's consent on its own input stream.  The
-%% agent with the smaller identity proposes: its consent carries the reader of
-%% the conveyance variable it will write, and it awaits the other's consent;
-%% the agent with the larger identity accepts, and awaits the proposer's
-%% consent and then the conveyance.
-procedure cold_call(Key?, Key?, UserInStream?, UserInStream, OutputsList?, OutputsList).
-cold_call(Id, Target, UserIn, UserIn1?, Outs, Outs1?) :-
-    Id? @< Target? |
-    send_net(msg(Target?,
-        befriend_accept(Id?, yes(Conveyance?), Theirs)),
-        Outs?, Outs1),
-    await_consent(Target?, Theirs?, Conveyance,
-                  UserIn?, UserIn1).
-cold_call(Id, Target, UserIn, UserIn1?, Outs, Outs1?) :-
-    otherwise |
-    send_net(msg(Target?,
-        befriend_propose(Id?, yes, Theirs)),
-        Outs?, Outs1),
-    await_conveyance(Target?, Theirs?, UserIn?, UserIn1).
+%% The agent writes its messages by key, msg(Q, C), to the operating system,
+%% which carries them over the channel to Q where it holds one and as a cold
+%% call otherwise (core/channels.glp); and it tells the operating system of
+%% the commits on which it makes a channel or signs, known(Q), via(Q, V) and
+%% friend(Q).  The agent holds no channel and signs nothing (Appendix, "The
+%% program": "a channel and a signature never pass through it").
+procedure send_os(OsMsg?, OutputsList?, OutputsList).
+send_os(M, [os_output([M?|O1?])|Rest], [os_output(O1)|Rest?]).
+send_os(M, [E|Rest], [E?|Rest1?]) :- otherwise | send_os(M?, Rest?, Rest1).
+send_os(_, [], []).
 
-%% consented(Other, Conveyance), at the proposer: the other has consented.
-%% Already a friend, the conveyance is already_friends; otherwise convey/7
-%% mints the friend channel, and the befriending mints the reconnection
-%% attestation of Section 5.5, the signature of attest(Id, Other) under the
-%% person's key, into which the runtime puts this program's source identity,
-%% so no mini-app can mint one.
-procedure consented_step(Decision?, Key?, Key?, Conveyance(FriendChannel), OutputsList?, OutputsList, NetInStream?, NetInStream, AttestList?, AttestList, PendingInv?, PendingInv).
-consented_step(yes, _, Other, Conv?, Outs, Outs1?, NetIn, NetIn1?, Atts, Atts?, Pend, Pend?) :-
-    convey(yes, Other?, Conv, Outs?, Outs1, NetIn?, NetIn1).
-consented_step(no, Id, Other, Conv?, Outs, Outs1?, NetIn, NetIn1?, Atts, [att(Other?, S?) | Atts?], Pend, Pend?) :-
-    ground(Id?), ground(Other?) |
-    convey(no, Other?, Conv, Outs?, Outs1, NetIn?, NetIn1),
-    self_key(K),
-    sign(attest(Id?, Other?), K?, S).
+%% Kin: who the person is to the person of key K --- a friend, known (the
+%% operating system holds a channel to them), or a stranger.
+Tie ::= friend ; known ; stranger.
+
+procedure tie(Key?, Kin?, Tie).
+tie(K, kin(Kn, Fs), T?) :-
+    ground(K?), ground(Kn?), ground(Fs?) |
+    member_key(K?, Fs?, F),
+    member_key(K?, Kn?, N),
+    tie_of(F?, N?, T).
+
+procedure tie_of(Decision?, Decision?, Tie).
+tie_of(yes, _, friend).
+tie_of(no, yes, known).
+tie_of(no, no, stranger).
+
+procedure member_key(Key?, List(Key)?, Decision).
+member_key(K, [K1 | _], yes) :- K? =?= K1? | true.
+member_key(K, [_ | Ks], D?) :- otherwise | member_key(K?, Ks?, D).
+member_key(_, [], no).
+
+procedure add_key(Key?, List(Key)?, List(Key)).
+add_key(K, Ks, Ks1?) :-
+    ground(K?), ground(Ks?) |
+    member_key(K?, Ks?, D),
+    add_key_step(D?, K?, Ks?, Ks1).
+
+procedure add_key_step(Decision?, Key?, List(Key)?, List(Key)).
+add_key_step(yes, _, Ks, Ks?).
+add_key_step(no, K, Ks, [K? | Ks?]).
+
+procedure drop_key(Key?, List(Key)?, List(Key)).
+drop_key(K, [K1 | Ks], Ks1?) :- K? =?= K1? | drop_key(K?, Ks?, Ks1).
+drop_key(K, [K1 | Ks], [K1? | Ks1?]) :- otherwise | drop_key(K?, Ks?, Ks1).
+drop_key(_, [], []).
+
+%% connect(Target), the person's request: Knowledge:2, Acquaint, by cold call
+%% where the person does not know Target, its answer awaited; Friendship:1,
+%% Befriend, over the channel where she does (GSA paper, Section 4: "Two who
+%% know each other befriend by Friendship:1 over the channel between them"),
+%% its answer awaited; nothing where they are friends.
+procedure connect_step(Tie?, Key?, Key?, UserInStream?, UserInStream, OutputsList?, OutputsList).
+connect_step(stranger, Id, T, UserIn, UserIn1?, Outs, Outs1?) :-
+    ground(T?) |
+    send_os(msg(T?, acquaint(Id?, Theirs)), Outs?, Outs1),
+    await_answer(knows, T?, Theirs?, UserIn?, UserIn1).
+connect_step(known, Id, T, UserIn, UserIn1?, Outs, Outs1?) :-
+    ground(T?) |
+    send_os(msg(T?, befriend_ask(Id?, Theirs)), Outs?, Outs1),
+    await_answer(friends, T?, Theirs?, UserIn?, UserIn1).
+connect_step(friend, _, _, UserIn, UserIn?, Outs, Outs?).
+
+%% acquaint_tie(T, T1): Acquaint asks a stranger only; to a person known or a
+%% friend it is nothing (connect_step's friend clause).
+procedure acquaint_tie(Tie?, Tie).
+acquaint_tie(stranger, stranger).
+acquaint_tie(known, friend).
+acquaint_tie(friend, friend).
+
+%% await_answer(Kind, K, D, Us, Us1): the other's answer to the request of
+%% Kind put to K, injected into the agent's input once it is known.
+procedure await_answer(Constant?, Key?, Decision?, UserInStream?, UserInStream).
+await_answer(W, K, yes, Us, [answered(W?, K?, yes) | Us?]).
+await_answer(W, K, no, Us, [answered(W?, K?, no) | Us?]).
+await_answer(W, K, D, [U | Us], [U? | Us1?]) :- await_answer(W?, K?, D?, Us?, Us1).
+await_answer(_, _, _, [], []).
+
+%% await_intro(Other, Via, D, Us, Us1): the other's consent to the
+%% introduction Via made, injected once it is known.
+procedure await_intro(Key?, AnchorFriend?, Decision?, UserInStream?, UserInStream).
+await_intro(O, V, yes, Us, [introduced(O?, V?, yes) | Us?]).
+await_intro(O, V, no, Us, [introduced(O?, V?, no) | Us?]).
+await_intro(O, V, D, [U | Us], [U? | Us1?]) :- await_intro(O?, V?, D?, Us?, Us1).
+await_intro(_, _, _, [], []).
+
+%% The commit of an introduction both consented to (Knowledge:3): the
+%% operating system told, via(Other, V) with the introducer V, over whose
+%% channels the end goes (Appendix, "The channel to a person one knows").
+procedure intro_commit(Key?, AnchorFriend?, OutputsList?, OutputsList).
+intro_commit(O, found(V), Outs, Outs1?) :- send_os(via(O?, V?), Outs?, Outs1).
+intro_commit(O, none, Outs, Outs1?) :- send_os(known(O?), Outs?, Outs1).
 
 %% =============================================================================
 %% AGENT/4
@@ -86,46 +142,61 @@ consented_step(no, Id, Other, Conv?, Outs, Outs1?, NetIn, NetIn1?, Atts, [att(Ot
 exported procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 
 %% The social graph as the super-app (SGSG paper, Section 3): agent/4 enters
-%% agent/5 with the host state --- no mini-app, no attestation, no pending
+%% agent/5 with the host state --- no mini-app, no person known, no pending
 %% invitation, and the person's own key as the one trusted compiler key, the
 %% compiler bundled with the super-app being trusted by installing it.
 agent(Id, UserIn, NetIn, Outs) :-
     self_key(K),
-    agent(Id?, UserIn?, NetIn?, Outs?, host([], [], [], trust([K?], []))).
+    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], []), [], trust([K?], []))).
 
 procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 
 %% --- User messages ---
 
-%% The person's request to connect: the cold call (app:code).
+%% The person's request to connect (connect_step/7): Knowledge:2 to a
+%% stranger, Friendship:1 to a person she knows.
 agent(Id, [msg(person, Id1, connect(Target))|UserIn],
-      NetIn, Outs, Host) :-
-    Id? =?= Id1?, ground(Target?) |
-    cold_call(Id?, Target?, UserIn?, UserIn1, Outs?, Outs1),
-    agent(Id?, UserIn1?, NetIn?, Outs1?, Host?).
+      NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(Target?), ground(Kin?) |
+    tie(Target?, Kin?, T),
+    connect_step(T?, Id?, Target?, UserIn?, UserIn1, Outs?, Outs1),
+    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
 
-%% The person's answer to a befriending, the pending value passed back as it
-%% came, by this agent's role.  On consent, the proposer binds its consent to
-%% yes(Conveyance?) and awaits the other's; the acceptor binds its consent to
-%% yes and awaits the proposer's.  Declining is not an act but the absence of
-%% the will to befriend (Section 5.2): the agent binds its consent to no all
-%% the same, so that nobody waits on an answer that will not come.
-agent(Id, [msg(person, Id1, decision(yes, From, propose(yes(C?), Theirs)))|UserIn],
+%% The person's request to come to know a person, Acquaint (Knowledge:2):
+%% by cold call where she does not know them, nothing where she does.
+agent(Id, [msg(person, Id1, acquaint(Target))|UserIn],
+      NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(Target?), ground(Kin?) |
+    tie(Target?, Kin?, T),
+    acquaint_tie(T?, T1),
+    connect_step(T1?, Id?, Target?, UserIn?, UserIn1, Outs?, Outs1),
+    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
+
+%% The person's answer to a request put to her, the pending value passed back
+%% as it came, her answer written into it: Knowledge:2, on whose yes the two
+%% know each other and the operating system is told, known(From); Friendship:1,
+%% on whose yes the two are friends, the person told connected(From) and the
+%% operating system friend(From).  A no is the absence of the will (Section
+%% 5.2), written all the same so that nobody waits on an answer that will not
+%% come.
+agent(Id, [msg(person, Id1, decision(yes, From, knows(yes)))|UserIn],
       NetIn, Outs, Host) :-
-    Id? =?= Id1? |
-    await_consent(From?, Theirs?, C, UserIn?, UserIn1),
-    agent(Id?, UserIn1?, NetIn?, Outs?, Host?).
-agent(Id, [msg(person, Id1, decision(yes, From, accept(yes, Theirs)))|UserIn],
-      NetIn, Outs, Host) :-
-    Id? =?= Id1? |
-    await_conveyance(From?, Theirs?, UserIn?, UserIn1),
-    agent(Id?, UserIn1?, NetIn?, Outs?, Host?).
-agent(Id, [msg(person, Id1, decision(no, _, propose(no, _)))|UserIn],
+    Id? =?= Id1?, ground(From?) |
+    send_os(known(From?), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+agent(Id, [msg(person, Id1, decision(yes, From, friends(yes)))|UserIn],
+      NetIn, Outs, host(Apps, kin(Kn, Fs), Pend, Trusted)) :-
+    Id? =?= Id1?, ground(From?) |
+    add_key(From?, Fs?, Fs1),
+    send_os(friend(From?), Outs?, Outs1),
+    send_user(msg(agent, person, connected(From?)), Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?), Pend?, Trusted?)).
+agent(Id, [msg(person, Id1, decision(no, _, knows(no)))|UserIn],
       NetIn, Outs, Host) :-
     Id? =?= Id1? |
     send_user(msg(agent, person, rejected), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
-agent(Id, [msg(person, Id1, decision(no, _, accept(no, _)))|UserIn],
+agent(Id, [msg(person, Id1, decision(no, _, friends(no)))|UserIn],
       NetIn, Outs, Host) :-
     Id? =?= Id1? |
     send_user(msg(agent, person, rejected), Outs?, Outs1),
@@ -133,101 +204,93 @@ agent(Id, [msg(person, Id1, decision(no, _, accept(no, _)))|UserIn],
 
 %% The person sends a message (Section 5.1): a message the person addresses to
 %% someone who is not their friend is not sent, and the agent tells the person
-%% so.  Whether Target has a friend output entry is a procedure over the
-%% outputs list, which no guard admits, so it is a body goal and send_step/6
-%% dispatches on its answer, as introduce_step/9 does (app:code).
-agent(Id, [msg(person, Id1, send(Target, Text))|UserIn], NetIn, Outs, Host) :-
-    Id? =?= Id1?, ground(Target?) |
-    anchor_friend(Target?, Outs?, Outs1, F),
-    send_step(F?, Id?, Target?, Text?, Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
+%% so.  Whether Target is a friend is a procedure over the agent's own friend
+%% list, so it is a body goal and send_step/6 dispatches on its answer, as
+%% introduce_step/9 does (app:code).
+agent(Id, [msg(person, Id1, send(Target, Text))|UserIn], NetIn, Outs,
+      host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(Target?), ground(Kin?) |
+    is_friend(Target?, Kin?, F),
+    send_step(F?, Id?, Target?, Text?, Outs?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, Kin?, Pend?, Trusted?)).
 
-%% User unfriends Target — notify the peer on the friend channel, tear down,
-%% and tell the person the friend is gone.
+%% User unfriends Target --- Friendship:2: unfriend sent on the channel, which
+%% stays, Target known and no longer a friend (GSA, Code_inbox.md 2026-12-01
+%% 08:13 UTC, item 3; Appendix A, "Leaving"), and the person told.
 %% Guarded by either party (SGSG Section 3, "The Grassroots Social Graph as a
 %% Grassroots Social Contract": befriending is guarded by both parties and
 %% unfriending by either), so one-way: no ack, no decline.
-%% Idempotent: if Target is not a friend, send_friend and close_friend are no-ops.
-agent(Id, [msg(person, Id1, unfriend(Target))|UserIn], NetIn, Outs, Host) :-
-    Id? =?= Id1?, ground(Target?) |
-    send_friend(Target?, msg(Id?, Target?, unfriend), Outs?, Outs1),
-    close_friend(Target?, Outs1?, Outs2),
-    send_user(msg(agent, person, unfriended(Target?)), Outs2?, Outs3),
-    agent(Id?, UserIn?, NetIn?, Outs3?, Host?).
+%% Idempotent: if Target is not a friend, nothing is sent.
+agent(Id, [msg(person, Id1, unfriend(Target))|UserIn], NetIn, Outs,
+      host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(Target?), ground(Kin?) |
+    tie(Target?, Kin?, T),
+    unfriend_step(T?, Target?, Kin?, Kin1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
 
-%% The introduction via a mutual friend (app:code): the mutual friend
-%% introduces only where each party has a friend output entry, having a friend
-%% channel to each (Section 5.2); that test is a procedure over the outputs
-%% list, which no guard admits, so it is two body goals and introduce_step/9
-%% dispatches on their answers, minting the two consent variables and sending
-%% each party an introduction to the other by its role, the smaller identity
-%% proposing.
+%% The introduction via a mutual friend (Knowledge:3): the mutual friend
+%% introduces only two of its friends; introduce_step/9 mints the two consent
+%% variables and sends each party an introduction to the other, with its own
+%% consent to write and the other's to read.
 agent(Id, [msg(person, Id1, introduce(P, Q))|UserIn],
-      NetIn, Outs, Host) :-
-    Id? =?= Id1?, ground(P?), ground(Q?), P? =?\= Q? |
-    anchor_friend(P?, Outs?, Outs1, FP),
-    anchor_friend(Q?, Outs1?, Outs2, FQ),
+      NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(P?), ground(Q?), P? =?\= Q?, ground(Kin?) |
+    is_friend(P?, Kin?, FP),
+    is_friend(Q?, Kin?, FQ),
     introduce_step(FP?, FQ?, Id?, P?, Q?, UserIn?, NetIn?,
-                   Outs2?, Host?).
+                   Outs?, host(Apps?, Kin?, Pend?, Trusted?)).
 
-%% The person accepts an introduction, by this agent's role, as it answers a
-%% cold call.  The consent is kept: the consent variables are the
-%% introducer's, so the links of the befriending reach this agent through the
-%% introducer and are held at both ends until each end's own person's volition
-%% is found (IGLP, madglp-spec, Held Links), and this is that volition.
-agent(Id, [msg(person, Id1, accept_intro(Other, propose(yes(C?), Theirs)))|UserIn], NetIn, Outs,
-      host(Apps, Atts, Pend, Trusted)) :-
+%% The person accepts an introduction: her consent written, the other's
+%% awaited, with who introduced the other.  The consent is kept: the consent
+%% variables are the introducer's, so the links of the introduction reach this
+%% agent through the introducer and are held at both ends until each end's own
+%% person's volition is found (IGLP, madglp-spec, Held Links), and this is that
+%% volition.
+agent(Id, [msg(person, Id1, accept_intro(Other, intro(yes, Theirs)))|UserIn], NetIn, Outs,
+      host(Apps, Kin, Pend, Trusted)) :-
     Id? =?= Id1?, ground(Other?) |
-    await_consent(Other?, Theirs?, C, UserIn?, UserIn1),
     take_intro_via(Other?, Pend?, Pend1, Via),
     release_by_sender(Via?, Pend1?, Pend2, Via1),
-    accepted_intro(Via1?, Other?, Pend2?, Pend3),
+    keep_via(Via1?, Via2, Via3),
+    accepted_intro(Via2?, Other?, Pend2?, Pend3),
+    await_intro(Other?, Via3?, Theirs?, UserIn?, UserIn1),
     agent(Id?, UserIn1?, NetIn?, Outs?,
-          host(Apps?, Atts?, Pend3?, Trusted?)).
-agent(Id, [msg(person, Id1, accept_intro(Other, accept(yes, Theirs)))|UserIn], NetIn, Outs,
-      host(Apps, Atts, Pend, Trusted)) :-
-    Id? =?= Id1?, ground(Other?) |
-    await_conveyance(Other?, Theirs?, UserIn?, UserIn1),
-    take_intro_via(Other?, Pend?, Pend1, Via),
-    release_by_sender(Via?, Pend1?, Pend2, Via1),
-    accepted_intro(Via1?, Other?, Pend2?, Pend3),
-    agent(Id?, UserIn1?, NetIn?, Outs?,
-          host(Apps?, Atts?, Pend3?, Trusted?)).
+          host(Apps?, Kin?, Pend3?, Trusted?)).
 
-%% The person declines an introduction: the consent bound to no, by role, and
-%% the person told, as for a cold call.
-agent(Id, [msg(person, Id1, reject_intro(_, propose(no, _)))|UserIn], NetIn, Outs, Host) :-
-    Id? =?= Id1? |
-    send_user(msg(agent, person, rejected), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
-agent(Id, [msg(person, Id1, reject_intro(_, accept(no, _)))|UserIn], NetIn, Outs, Host) :-
+%% The person declines an introduction: her consent written no, and the
+%% person told, as for a cold call.
+agent(Id, [msg(person, Id1, reject_intro(_, intro(no, _)))|UserIn], NetIn, Outs, Host) :-
     Id? =?= Id1? |
     send_user(msg(agent, person, rejected), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
-%% The other consented (injected by await_consent), at the proposer: test
-%% already_friend and convey (consented_step/12), the pending list passed
-%% through: it holds the ends of root channels kept for a handshake, so it is
-%% not ground, and is read once.
-agent(Id, [consented(Other, Conv?)|UserIn], NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
-    ground(Id?), ground(Other?) |
-    already_friend(Other?, Outs?, Outs1, D),
-    consented_step(D?, Id?, Other?, Conv, Outs1?, Outs2, NetIn?, NetIn1, Atts?, Atts1, Pend?, Pend1),
-    agent(Id?, UserIn?, NetIn1?, Outs2?, host(Apps?, Atts1?, Pend1?, Trusted?)).
-
-%% The friend channel conveyed (injected by await_conveyance), at the
-%% acceptor: install it and mint the attestation, as the proposer does.
-agent(Id, [adopt(Other, Ch)|UserIn], NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
-    ground(Id?), ground(Other?) |
-    adopt(Other?, Ch?, Outs?, Outs1, NetIn?, NetIn1),
-    self_key(K),
-    sign(attest(Id?, Other?), K?, S),
-    agent(Id?, UserIn?, NetIn1?, Outs1?, host(Apps?, [att(Other?, S?) | Atts?], Pend?, Trusted?)).
-
-%% The other declined (injected by either await): tell the person.
-agent(Id, [declined(Other)|UserIn], NetIn, Outs, Host) :-
+%% The other's answer to Knowledge:2, at the requester: on yes the two know
+%% each other, and the operating system is told, known(K).
+agent(Id, [answered(knows, K, yes)|UserIn], NetIn, Outs, Host) :-
+    ground(Id?), ground(K?) |
+    send_os(known(K?), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+%% The other's answer to Friendship:1, at the requester: on yes the two are
+%% friends, the person told connected(K) and the operating system friend(K).
+agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs), Pend, Trusted)) :-
+    ground(Id?), ground(K?) |
+    add_key(K?, Fs?, Fs1),
+    send_os(friend(K?), Outs?, Outs1),
+    send_user(msg(agent, person, connected(K?)), Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?), Pend?, Trusted?)).
+%% The other declined: tell the person.
+agent(Id, [answered(_, K, no)|UserIn], NetIn, Outs, Host) :-
     ground(Id?) |
-    send_user(msg(agent, person, rejected(Other?)), Outs?, Outs1),
+    send_user(msg(agent, person, rejected(K?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+%% An introduction both consented to: Knowledge:3 commits.
+agent(Id, [introduced(O, V, yes)|UserIn], NetIn, Outs, Host) :-
+    ground(Id?), ground(O?) |
+    intro_commit(O?, V?, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+agent(Id, [introduced(O, _, no)|UserIn], NetIn, Outs, Host) :-
+    ground(Id?) |
+    send_user(msg(agent, person, rejected(O?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% --- The super-app (SGSG paper, Section 3): install, invite, consent,
@@ -291,12 +354,8 @@ agent(Id, [msg(person, Id1, decline_invite(App, From))|UserIn], NetIn, Outs,
     decline_lookup(L?, Id?, From?, UserIn?, NetIn?, Outs?,
                    host(Apps1?, Atts?, Pend?, Trusted?)).
 
-%% Reconnection (Section 5.5) is not here: the social graph would call the
-%% layer's peer_address/2 and punch_udp/1 under the attestation minted at
-%% commit, but the seam takes no attestation --- presenting it at the
-%% rendezvous server is the layer's --- and a program that calls the seam is
-%% refused a certificate, which this program must hold to serve, in the plays,
-%% as its own certified mini-app.
+%% Reconnection (GSA paper, Section 4.2) is the operating system's
+%% (core/reconnect.glp, core/channels.glp), not the agent's.
 
 %% The person trusts a compiler's key: a certificate under it is accepted.
 agent(Id, [msg(person, Id1, trust(K))|UserIn], NetIn, Outs,
@@ -318,13 +377,6 @@ agent(Id, [msg(person, Id1, installed(Names?))|UserIn], NetIn, Outs,
     app_names(Apps?, Apps1, Names),
     agent(Id?, UserIn?, NetIn?, Outs?, host(Apps1?, Atts?, Pend?, Trusted?)).
 
-%% The attestation held for a friend, for a play to read back.
-agent(Id, [msg(person, Id1, attestation(Friend, S?))|UserIn], NetIn, Outs,
-      host(Apps, Atts, Pend, Trusted)) :-
-    Id? =?= Id1?, ground(Friend?) |
-    lookup_att(Friend?, Atts?, Atts1, S),
-    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, Atts1?, Pend?, Trusted?)).
-
 %% A mini-app's execution has ended.  Its entry in the registry returns from
 %% running to idle, so that the next invitation activates the mini-app afresh
 %% by run/3 instead of handing the new conversation's root channel to an
@@ -343,18 +395,32 @@ agent(Id, [_|UserIn], NetIn, Outs, Host) :-
 
 %% --- Network messages ---
 
-%% A cold call from the network: the call is presented to the person with the
-%% pending value by this agent's role, which is the opposite of the message's
-%% name --- befriend_propose asks this agent to propose, befriend_accept to
-%% accept.
-agent(Id, UserIn, [msg(Id1, befriend_propose(From, yes, Mine?))|NetIn], Outs, Host) :-
+%% Knowledge:2 by cold call: the request presented to the person, with the
+%% pending value holding the agent's consent for her answer to write.
+agent(Id, UserIn, [msg(Id1, acquaint(From, Mine?))|NetIn], Outs, Host) :-
     Id? =?= Id1? |
-    send_user(msg(agent, person, befriend(From?, propose(Mine, yes))), Outs?, Outs1),
+    send_user(msg(agent, person, acquaint(From?, knows(Mine))), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
-agent(Id, UserIn, [msg(Id1, befriend_accept(From, yes(C), Mine?))|NetIn], Outs, Host) :-
+
+%% Friendship:1 over the channel: the request presented to the person.
+agent(Id, UserIn, [msg(From, Id1, befriend_ask(_, Mine?))|NetIn], Outs, Host) :-
     Id? =?= Id1? |
-    send_user(msg(agent, person, befriend(From?, accept(Mine, yes(C?)))), Outs?, Outs1),
+    send_user(msg(agent, person, befriend(From?, friends(Mine))), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+
+%% The operating system's notice that the channel to K is open: the two know
+%% each other, and the person is told.
+agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs), Pend, Trusted)) :-
+    ground(Id?), ground(K?) |
+    add_key(K?, Kn?, Kn1),
+    send_user(msg(agent, person, known(K?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn1?, Fs?), Pend?, Trusted?)).
+%% ... and that it is gone: K is neither known nor a friend.
+agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs), Pend, Trusted)) :-
+    ground(Id?), ground(K?) |
+    drop_key(K?, Kn?, Kn1),
+    drop_key(K?, Fs?, Fs1),
+    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn1?, Fs1?), Pend?, Trusted?)).
 
 %% Text from friend
 agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
@@ -362,33 +428,27 @@ agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
     send_user(msg(agent, person, received(From?, Text?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
-%% Unfriended by From — comply (SGSG Section 3, "The Grassroots Social Graph as
-%% a Grassroots Social Contract": unfriending is guarded by either): tear down my
-%% side and notify the user.  close_friend is a no-op if From is already gone,
-%% so a simultaneous unfriend from both sides cannot error or double-tear.
-agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, Host) :-
+%% Unfriended by From --- comply (SGSG Section 3: unfriending is guarded by
+%% either): From is no longer a friend and stays known, and the person is
+%% told.  The channel stays.
+agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs), Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?) |
-    close_friend(From?, Outs?, Outs1),
-    send_user(msg(agent, person, unfriended(From?)), Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
+    drop_key(From?, Fs?, Fs1),
+    send_user(msg(agent, person, unfriended(From?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs1?), Pend?, Trusted?)).
 
-%% Introduction from a friend --- the two consents go to the person by this
-%% agent's role, and who introduced whom is remembered: the consent variables
-%% are the introducer's, so the links they bring are anchored at the
-%% introducer, and it is the introducer that the person's consent must be
-%% matched against when they are released.
-agent(Id, UserIn, [msg(From, Id1, introduce_propose(Other, Mine?, Theirs))|NetIn], Outs,
-      host(Apps, Atts, Pend, Trusted)) :-
+%% Introduction from a friend (Knowledge:3): presented to the person with the
+%% pending value, her consent to write and the other's to read; who
+%% introduced whom is remembered: the consent variables are the introducer's,
+%% so the links they bring are anchored at the introducer, and it is the
+%% introducer that the person's consent must be matched against when they are
+%% released, and over whose channels the operating system passes the end.
+agent(Id, UserIn, [msg(From, Id1, introduce(Other, Mine?, Theirs))|NetIn], Outs,
+      host(Apps, Kin, Pend, Trusted)) :-
     Id? =?= Id1?, ground(Other?), ground(From?) |
-    send_user(msg(agent, person, befriend_intro(From?, Other?, propose(Mine, Theirs?))), Outs?, Outs1),
+    send_user(msg(agent, person, befriend_intro(From?, Other?, intro(Mine, Theirs?))), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
-          host(Apps?, Atts?, [intro_via(Other?, From?) | Pend?], Trusted?)).
-agent(Id, UserIn, [msg(From, Id1, introduce_accept(Other, Mine?, Theirs))|NetIn], Outs,
-      host(Apps, Atts, Pend, Trusted)) :-
-    Id? =?= Id1?, ground(Other?), ground(From?) |
-    send_user(msg(agent, person, befriend_intro(From?, Other?, accept(Mine, Theirs?))), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?,
-          host(Apps?, Atts?, [intro_via(Other?, From?) | Pend?], Trusted?)).
+          host(Apps?, Kin?, [intro_via(Other?, From?) | Pend?], Trusted?)).
 
 %% --- The invitation and the handshake over the friend channel (Section 3,
 %% "Distribution with an invitation" and "Activation and joining"; Section 6,
@@ -580,7 +640,7 @@ invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pen
     new_channel(Mine, Theirs),
     self_key(K),
     sign(invitation(Src?, Friend?), K?, InvSig),
-    send_friend(Friend?, msg(Id?, Friend?, invite(Src?, InvSig?, Theirs?)), Outs?, Outs1),
+    send_os(msg(Friend?, invite(Src?, InvSig?, Theirs?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
           host(Apps?, Atts?, [invited(App?, Friend?, Src?, Mine?) | Pend?], Trusted?)).
 invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
@@ -658,7 +718,7 @@ procedure decline_step(Offer?, Key?, Key?, String?, UserInStream?, NetInStream?,
 decline_step(none, Id, _, _, UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 decline_step(offer(ch(_, [])), Id, From, Src, UserIn, NetIn, Outs, Host) :-
-    send_friend(From?, msg(Id?, From?, decline(Src?)), Outs?, Outs1),
+    send_os(msg(From?, decline(Src?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% invite_signed(Sg, ...): the invitation taken apart.  Where it verifies it
@@ -735,11 +795,11 @@ procedure join_step(Joined?, Key?, Constant?, Key?, String?, RootChannel(Opaque)
 join_step(ok(T), Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
     self_key(K),
     sign(undertaking(Src?), K?, U),
-    send_friend(From?, msg(Id?, From?, join(Src?, T?, U?)), Outs?, Outs1),
+    send_os(msg(From?, join(Src?, T?, U?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
           host(Apps?, Atts?, [joining(App?, From?, Src?, End?) | Pend?], Trusted?)).
 join_step(refused, Id, _, From, Src, ch(_, []), UserIn, NetIn, Outs, Host) :-
-    send_friend(From?, msg(Id?, From?, decline(Src?)), Outs?, Outs1),
+    send_os(msg(From?, decline(Src?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% join_verify(L, Src, Ok): the mini-app installed here, of source identity
@@ -804,7 +864,7 @@ identity_match(_, _, _, _, _, refused) :- otherwise | true.
 %% mini-app installed here, and the conversation opens; where it is unsigned
 %% --- a forgery --- the join is refused, the end kept closed, and no
 %% conversation opens (Section 6.1).
-procedure join_signed(Signature?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, AttestList?, PendingInv?, Trust?).
+procedure join_signed(Signature?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 join_signed(Sg, Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     undertaking_check(Sg?, Src?, Ok0),
     take_invited(From?, Src?, Pend?, Pend1, I),
@@ -812,11 +872,11 @@ join_signed(Sg, Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted
     root_step(Ok?, I1?, Id?, From?, Src?, T?, UserIn?, NetIn?, Outs?,
               Apps1?, Atts?, Pend1?, Trusted?).
 
-procedure root_step(Verdict?, Kept?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, AttestList?, PendingInv?, Trust?).
+procedure root_step(Verdict?, Kept?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 root_step(ok(M), kept(App, Mine), Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     self_key(K),
     sign(undertaking(Src?), K?, Up),
-    send_friend(From?, msg(Id?, From?, root(Src?, T?, Up?)), Outs?, Outs1),
+    send_os(msg(From?, root(Src?, T?, Up?)), Outs?, Outs1),
     deliver(App?, From?, Mine?, Id?, M?, Apps?, Apps1, UserIn?, UserIn1),
     agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps1?, Atts?, Pend?, Trusted?)).
 %% A handshake that failed closes the end kept for it.
@@ -832,7 +892,7 @@ root_step(_, I, Id, _, _, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
 %% mini-app installed here and the end the invitation carried is accepted;
 %% where it is unsigned --- a forgery --- no end is accepted, the end is
 %% closed, and nothing is delivered (Section 6.1).
-procedure root_signed(Signature?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, AttestList?, PendingInv?, Trust?).
+procedure root_signed(Signature?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 root_signed(Sg, Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     undertaking_check(Sg?, Src?, Ok0),
     take_joining(From?, Src?, Pend?, Pend1, I),
@@ -840,7 +900,7 @@ root_signed(Sg, Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted
     accept_root_step(Ok?, I1?, Id?, From?, UserIn?, NetIn?, Outs?,
                      Apps1?, Atts?, Pend1?, Trusted?).
 
-procedure accept_root_step(Verdict?, Kept?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, AppList?, AttestList?, PendingInv?, Trust?).
+procedure accept_root_step(Verdict?, Kept?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 accept_root_step(ok(M), kept(App, End), Id, From, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     ground(App?) |
     deliver(App?, From?, End?, Id?, M?, Apps?, Apps1, UserIn?, UserIn1),
@@ -927,13 +987,6 @@ inject_requests(App, [], Ys, [app_ended(App?) | Ys?]) :- ground(App?) | true.
 %% open_conv(Friend, End, Sg, Sg1): Sg := [conversation(Friend, End) | Sg1].
 procedure open_conv(Key?, RootChannel(Opaque)?, Stream(SgToApp(Opaque)), Stream(SgToApp(Opaque))?).
 open_conv(Friend, End, [conversation(Friend?, End?) | Sg1?], Sg1).
-
-%% --- Attestations (Section 5.5) ---
-
-procedure lookup_att(Constant?, AttestList?, AttestList, String).
-lookup_att(F, [att(F1, S) | Rest], [att(F1?, S?) | Rest?], S?) :- F? =?= F1? | true.
-lookup_att(F, [E | Rest], [E? | Rest1?], S?) :- otherwise | lookup_att(F?, Rest?, Rest1, S).
-lookup_att(_, [], [], none).
 
 %% --- Termination: the mini-apps' streams close with the agent's ---
 
@@ -1051,7 +1104,7 @@ rbs(_, [], []).
 %% consent variables and each of the two it introduces receives them FROM the
 %% introducer, so both ends are held; the consent to the introduction is what
 %% releases them, and it is kept, since one introduction holds several links.
-procedure pending_step(Constant?, GlobalName?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, AppList?, AttestList?, PendingInv?, Trust?).
+procedure pending_step(Constant?, GlobalName?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 pending_step(true, Name, _, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     authorise_link(Name?, authorise),
     agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, Atts?, Pend?, Trusted?)).
@@ -1082,14 +1135,36 @@ push_down(Msg, [Msg? | Sg1?], Sg1).
 
 %% --- at the forwarding friend ---
 
-%% anchor_friend(Parts, Outs, Outs1, F): the friend whose identity the name's
-%% anchor is, the outputs passed through.
-procedure anchor_friend(Constant?, OutputsList?, OutputsList, AnchorFriend).
-anchor_friend(Anchor, [friend_output(K, Out?) | Rest], [friend_output(K?, Out) | Rest?], found(K?)) :-
-    Anchor? =?= K? | true.
-anchor_friend(Anchor, [E | Rest], [E? | Rest1?], F?) :-
-    otherwise | anchor_friend(Anchor?, Rest?, Rest1, F).
-anchor_friend(_, [], [], none).
+%% is_friend(K, Kin, F): found(K) where K is the person's friend, by the
+%% agent's own friend list; none otherwise.
+procedure is_friend(Key?, Kin?, AnchorFriend).
+is_friend(K, kin(_, Fs), F?) :-
+    ground(K?), ground(Fs?) |
+    member_key(K?, Fs?, D),
+    found_if(D?, K?, F).
+
+procedure found_if(Decision?, Key?, AnchorFriend).
+found_if(yes, K, found(K?)).
+found_if(no, _, none).
+
+%% keep_via(Via, Via1, Via2): Via handed on twice, a reader of a type that is
+%% not constant being read once.
+procedure keep_via(AnchorFriend?, AnchorFriend, AnchorFriend).
+keep_via(found(V), found(V?), found(V?)) :- ground(V?) | true.
+keep_via(none, none, none).
+
+%% unfriend_step(T, Target, Kin, Kin1, Outs, Outs1): Friendship:2 at the
+%% person who ends it, where Target is a friend: unfriend sent on the channel,
+%% which stays, Target known and no longer a friend, and the person told.
+procedure unfriend_step(Tie?, Key?, Kin?, Kin, OutputsList?, OutputsList).
+unfriend_step(friend, T, kin(Kn, Fs), kin(Kn?, Fs1?), Outs, Outs2?) :-
+    ground(T?) |
+    drop_key(T?, Fs?, Fs1),
+    send_os(msg(T?, unfriend), Outs?, Outs1),
+    send_user(msg(agent, person, unfriended(T?)), Outs1?, Outs2).
+unfriend_step(_, T, Kin, Kin?, Outs, Outs1?) :-
+    otherwise |
+    send_user(msg(agent, person, unfriended(T?)), Outs?, Outs1).
 
 %% =============================================================================
 %% THE INTRODUCTION VIA A MUTUAL FRIEND (Section 5.2)
@@ -1105,22 +1180,10 @@ anchor_friend(_, [], [], none).
 procedure introduce_step(AnchorFriend?, AnchorFriend?, Key?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 introduce_step(found(_), found(_), Id, P, Q, UserIn, NetIn,
                Outs, Host) :-
-    P? @< Q? |
-    send_friend(P?,
-        msg(Id?, P?, introduce_propose(Q?, PSay, QSay?)),
+    ground(P?), ground(Q?) |
+    send_os(msg(P?, introduce(Q?, PSay, QSay?)),
         Outs?, Outs1),
-    send_friend(Q?,
-        msg(Id?, Q?, introduce_accept(P?, QSay, PSay?)),
-        Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
-introduce_step(found(_), found(_), Id, P, Q, UserIn, NetIn,
-               Outs, Host) :-
-    otherwise |
-    send_friend(Q?,
-        msg(Id?, Q?, introduce_propose(P?, QSay, PSay?)),
-        Outs?, Outs1),
-    send_friend(P?,
-        msg(Id?, P?, introduce_accept(Q?, PSay, QSay?)),
+    send_os(msg(Q?, introduce(P?, QSay, PSay?)),
         Outs1?, Outs2),
     agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
 introduce_step(_, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
@@ -1136,7 +1199,7 @@ introduce_step(_, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %% person is told not_a_friend(Target) --- a send between the person's
 %% acceptance and the conveyance being such a message.
 procedure send_step(AnchorFriend?, Key?, Key?, Constant?, OutputsList?, OutputsList).
-send_step(found(_), Id, Target, Text, Outs, Outs1?) :-
-    send_friend(Target?, msg(Id?, Target?, text(Text?)), Outs?, Outs1).
+send_step(found(_), _, Target, Text, Outs, Outs1?) :-
+    send_os(msg(Target?, text(Text?)), Outs?, Outs1).
 send_step(none, _, Target, _, Outs, Outs1?) :-
     send_user(msg(agent, person, not_a_friend(Target?)), Outs?, Outs1).

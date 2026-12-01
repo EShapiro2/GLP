@@ -1,12 +1,10 @@
 %% gsnp_phone.glp --- one smartphone of programs/apps/gsnp_boot.glp: the super-app's agent on the isolate's network under the person's own key, the mini-app read from its certified artefact beside this program and installed, and the person's acts by their part in the boot's script, toward the peers whose keys the person told the agent.  The boot defines no agent/2: graph/core's agent/2 (self.glp) answers the initial goal and starts gsnp_phone/4, the entry the person goal's first act names (IGLP 0e1c9e0, Implementation Notes, "Boot"); so the phone is a module of the program the boot loads, moved here from the boot file on 2026-11-03 (GLP's ruling, Code_inbox 2026-11-03 14:58 UTC).  The script, the mini-app and its contract are the app's owner's (programs/apps/gsnp).
 
-imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, the mini-app read from its artefact beside the program and installed, and the person's acts by role over the peers the person knows along the chain, the previous one and the next: dan knows eve; eve dan and carol; carol eve and bob; bob carol and fay; fay bob.  The mini-app's scripted person is activated under the role, which chooses its script, with the keys the person knows, by which the script names its peers (programs/self.glp, the template miniapp_person/5).
 exported procedure gsnp_phone(Constant?, Key?, List(Key)?, NetInStream?).
 gsnp_phone(dan, Me, [Q], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -14,8 +12,7 @@ gsnp_phone(dan, Me, [Q], NetIn) :-
     miniapp_person_run(C?, Me?, dan, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 gsnp_phone(eve, Me, [P, Q], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -23,8 +20,7 @@ gsnp_phone(eve, Me, [P, Q], NetIn) :-
     miniapp_person_run(C?, Me?, eve, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 gsnp_phone(carol, Me, [P, Q], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -32,8 +28,7 @@ gsnp_phone(carol, Me, [P, Q], NetIn) :-
     miniapp_person_run(C?, Me?, carol, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 gsnp_phone(bob, Me, [P, Q], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -41,8 +36,7 @@ gsnp_phone(bob, Me, [P, Q], NetIn) :-
     miniapp_person_run(C?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 gsnp_phone(fay, Me, [P], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [P?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),

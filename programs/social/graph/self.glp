@@ -33,12 +33,24 @@ Decision ::= yes ; no.
 %% answered, by role: its own consent, to write, and the other's, to read.
 PendingValue ::= propose(ProposerConsent(FriendChannel)?, AcceptorConsent)
                ; accept(AcceptorConsent?, ProposerConsent(FriendChannel))
+               %% The agent's own consent to a request put to its person, to
+               %% write, by the person's answer: to know the requester,
+               %% Knowledge:2 (knows), to befriend them, Friendship:1
+               %% (friends), and to know the person a friend introduces,
+               %% Knowledge:3 (intro, with the reader of the other's consent).
+               ; knows(Decision?)
+               ; friends(Decision?)
+               ; intro(Decision?, Decision)
                ; error.
 
 %% --- Content types for messages ---
 
 %% Content carried inside user-to-agent messages (msg(person, Id, Content))
 UserContent ::= connect(Key)
+              %% Knowledge:2, Acquaint, the person's request to come to know
+              %% the person she names (Knowledge's interface pragma, "Acquaint:
+              %% Alice [Acquaint] <person>").
+              ; acquaint(Key)
               ; decision(Decision, Key, PendingValue)
               ; send(Key, Constant)
               ; introduce(Key, Key)
@@ -93,6 +105,14 @@ UserContent ::= connect(Key)
 %% befriend and befriend_intro carry the pending value, which the person's
 %% answer passes back as it came.
 AgentContent ::= befriend(Key, PendingValue)
+               %% Knowledge:2, Acquaint, at the person asked: "Alice wishes
+               %% that you know each other" (GSA paper, Section 4, the box
+               %% Knowledge, its interface pragma).
+               ; acquaint(Key, PendingValue)
+               %% The channel to a person the person knows is open (GSA paper,
+               %% Appendix "The Operating System", "The channel to a person
+               %% one knows"): the two know each other.
+               ; known(Key)
                ; befriend_intro(Key, Key, PendingValue)
                ; connected(Key)
                ; rejected
@@ -139,6 +159,13 @@ NetColdCall ::= befriend_propose(Key, AcceptorConsent, ProposerConsent(FriendCha
               %% other's key and address, or rejected.
               ; register(Key, SignedTerm, RvReply?)
               ; redeem(Key, SignedTerm, RvReply?)
+              %% Rendezvous:4, Present, the cold call of the reconnection
+              %% (GSA, Section 4.2, "Reconnection"; GNA Section 6,
+              %% "Reconnection"; core/reconnect.glp): A presents to the
+              %% server B's signature over attest(PkA, PkB), present(A, B,
+              %% SigB, Reply); the server answers with B's key and address
+              %% once B has presented A's, or rejected.
+              ; present(Key, Key, SignedTerm, RvReply?)
               %% GDS:2, the cold calls to a directory (GNA Section 7, "The
               %% messages"; core/links.glp): the person lists, list(A, Signed,
               %% Supply, Reply), Signed the term listing(A, Email, Name,
@@ -148,7 +175,17 @@ NetColdCall ::= befriend_propose(Key, AcceptorConsent, ProposerConsent(FriendCha
               %% Signed, Reply), Signed the term unlist(A) signed by A.
               ; list(Key, SignedTerm, Stream(SupplyAsk)?, ListReply?)
               ; supply(Key, List(SignedTerm))
-              ; unlist(Key, SignedTerm, UnlistReply?).
+              ; unlist(Key, SignedTerm, UnlistReply?)
+              %% Knowledge:2, Acquaint, by cold call (GSA paper, Appendix "The
+              %% Operating System", "Messages"): the requester and the
+              %% consent of the person asked, for that person's agent to
+              %% write.
+              ; acquaint(Key, Decision?)
+              %% The channel to a person one knows (Appendix, "The channel to
+              %% a person one knows"): the party with the smaller key sends
+              %% the other one end, as a cold call where the two share no
+              %% variable (core/channels.glp).
+              ; channel(Key, KnownChannel).
 
 %% The rendezvous server's answer (GNA Section 6: "answers each with
 %% punch(Key, Address), the key and the address of the other").
@@ -166,8 +203,16 @@ SupplyAsk ::= more(Integer).
 %% for it to write, and the reader of the other's, by the recipient's role.
 FriendContent ::= text(Constant)
                 ; unfriend
-                ; introduce_propose(Key, ProposerConsent(FriendChannel)?, AcceptorConsent)
-                ; introduce_accept(Key, AcceptorConsent?, ProposerConsent(FriendChannel))
+                %% Friendship:1, Befriend, over the channel between two who
+                %% know each other (GSA paper, Section 4: "Two who know each
+                %% other befriend by Friendship:1 over the channel between
+                %% them"): the requester and the consent of the person asked,
+                %% for that person's agent to write.
+                ; befriend_ask(Key, Decision?)
+                %% Knowledge:3, an introduction by a mutual friend: the other
+                %% party, the recipient's own consent, for it to write, and the
+                %% reader of the other's.
+                ; introduce(Key, Decision?, Decision)
                 %% Distribution with an invitation and the handshake (GSG
                 %% paper, Sections 3 and 6): the offer carries the mini-app's
                 %% source identity and one end of the root channel, at
@@ -192,6 +237,31 @@ FriendChannel ::= ch(FriendStream, FriendStream?).
 %% Network output stream — cold calls the agent emits on its '_net' entry.
 NetOutMsg    ::= msg(Key, NetColdCall).
 NetOutStream ::= [] ; [NetOutMsg | NetOutStream].
+
+%% What the agent writes to the operating system (GSA paper, Appendix "The
+%% Operating System", "Messages" and "The channel to a person one knows";
+%% core/channels.glp): its messages by key, msg(Q, C), which the operating
+%% system carries over the channel to Q where it holds one and as a cold call
+%% otherwise; and the commits the operating system acts on --- Knowledge:2
+%% with Q, known(Q), Knowledge:3 with Q introduced by the friend V, via(Q, V),
+%% and Friendship:1 with Q, friend(Q), on which it signs attest(PkA, PkB).
+PeerContent ::= NetColdCall ; FriendContent.
+OsMsg    ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ; friend(Key).
+OsStream ::= [] ; [OsMsg | OsStream].
+
+%% The channel to a person one knows, which the operating system makes, adopts
+%% and holds (Appendix, "The channel to a person one knows"): first the
+%% earliest version of the Grassroots App the sender is compatible with,
+%% version(E); then the platform's messages, msg(C); the signature of
+%% attest(PkA, PkB) on Friendship:1, attest(S); the sender's new public
+%% address, address(A) (GSA paper, Section 4.2, "Reconnection"); and, at an
+%% introduction, an end of a channel to the person introduced, which the
+%% introducer passes on, relay(Q, End) to the introducer and relayed(P, End)
+%% from it.
+KnownMsg ::= version(Integer) ; msg(PeerContent) ; attest(SignedTerm)
+           ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel).
+KnownStream  ::= [] ; [KnownMsg | KnownStream].
+KnownChannel ::= ch(KnownStream, KnownStream?).
 
 %% =============================================================================
 %% THE SUPER-APP (SGSG paper, Section 3): what a mini-app is granted, and the
@@ -230,8 +300,11 @@ AppStatus ::= idle(PersonChannel(Opaque))
             ; running(Stream(SgToApp(Opaque))?).
 App       ::= app(Constant, Module, String, AppStatus).
 AppList   ::= [] ; [App | AppList].
-Attest     ::= att(Key, String).
-AttestList ::= [] ; [Attest | AttestList].
+%% The persons the person knows, by the channels the operating system holds,
+%% and the person's friends, the agent's own list (GSA paper, Appendix "The
+%% Operating System", "The program": the platform knows persons by their
+%% keys).
+Kin ::= kin(List(Key), List(Key)).
 %% A pending invitation, at the inviter: the mini-app's name here, the
 %% friend invited, its source identity and the end of the root channel kept
 %% for this side's execution until the handshake; at the invitee: the offer
@@ -253,7 +326,7 @@ Pending      ::= invited(Constant, Key, String, RootChannel(Opaque))
                ; held(GlobalName, Constant).
 PendingInv   ::= [] ; [Pending | PendingInv].
 Trust ::= trust(Stream(String), List(Key)).
-Host ::= host(AppList, AttestList, PendingInv, Trust).
+Host ::= host(AppList, Kin, PendingInv, Trust).
 %% The name a mini-app is installed under, found by its source identity, or none.
 Named ::= named(Constant) ; none.
 
@@ -268,6 +341,7 @@ Ask(Q)   ::= ask(Constant, Q).
 %% against the mediator's AgentToUserStream channel.
 OutputEntry ::= user_output(AgentToUserStream?)
               ; net_output(NetOutStream?)
+              ; os_output(OsStream?)
               ; friend_output(Key, FriendStream?).
 OutputsList ::= [] ; [OutputEntry | OutputsList].
 
@@ -294,7 +368,13 @@ UserNotify ::= befriend(Key, ReqId)
              ; rejected(Constant)
              ; received(Key, Constant)
              ; unfriended(Constant)
-             ; not_a_friend(Key).
+             ; not_a_friend(Key)
+             %% The operating system's: the channel to a person open, the two
+             %% knowing each other, and the persons known nearby (GSA paper,
+             %% Appendix "The Operating System", "The channel to a person one
+             %% knows" and "Nearby").
+             ; known(Key)
+             ; nearby(List(Key)).
 
 %% User ↔ mediator streams and channels
 UserCmdStream    ::= [] ; [UserCmd | UserCmdStream].
@@ -318,6 +398,13 @@ UserInMsg    ::= msg(Constant, Key, UserContent)
                ; consented(Key, Conveyance(FriendChannel)?)
                ; adopt(Key, FriendChannel)
                ; declined(Key)
+               %% The other's answer to a request this agent put to it,
+               %% injected once it is known (core/agent.glp, await_answer/5):
+               %% knows, Knowledge:2; friends, Friendship:1.  And an
+               %% introduction both consented to, with who introduced the
+               %% other, found(V) or none.
+               ; answered(Constant, Key, Decision)
+               ; introduced(Key, AnchorFriend, Decision)
                %% A running mini-app's request up its social-graph channel.
                ; app_request(Constant, AppToSg)
                %% A mini-app's execution has ended: the stream it writes up to
@@ -327,9 +414,13 @@ UserInMsg    ::= msg(Constant, Key, UserContent)
 UserInStream ::= [] ; [UserInMsg | UserInStream].
 
 NetInMsg     ::= msg(Key, NetColdCall)
-               ; msg(Key, Key, FriendContent)
+               ; msg(Key, Key, PeerContent)
                %% The runtime's report of a held link (Section 5.2; madGLP).
-               ; pending_link(GlobalName, Key).
+               ; pending_link(GlobalName, Key)
+               %% The operating system's notice that the channel to K is open,
+               %% and that it is gone (core/channels.glp).
+               ; known(Key)
+               ; unknown(Key).
 NetInStream  ::= [] ; [NetInMsg | NetInStream].
 
 %% Pending entries
@@ -374,7 +465,8 @@ play_introduce_neither(A, B, C, D) :- boot # play_introduce_neither(A?, B?, C?, 
 %% those of the peers they know (IGLP, Implementation Notes, "Boot": "An
 %% agent learns the keys of its peers from its person"; Remark "Agent
 %% Names").
-Told ::= told(Key, List(Key)).
+%% An actor's smartphone is told its part as well, actor(Part, Key, Keys).
+Told ::= told(Key, List(Key)) ; actor(Constant, Key, List(Key)).
 
 %% Live-UI boot (play_ui_boot.glp, a UIVE UI module).  The agent's initial
 %% goal, every agent's, agent(ch(_?,_),ch(_?,_)) (GLP-Spec maglp.tex,
@@ -385,13 +477,15 @@ Told ::= told(Key, List(Key)).
 %% (GLP-Spec appendix-guards.tex, "Identity and signature"); the person's
 %% first act tells the agent its key and the keys of the peers the person
 %% knows, and the person's acts after it are the agent's input, by which
-%% agent/2 starts the scenario, play_ui_boot.glp's scenario/4, on the network
+%% agent/2 starts the scenario, play_ui_boot.glp's scenario/4, or an actor's smartphone, actor/4, on the network
 %% input.
 ScenarioIn ::= [Told | UserCmdStream].
 imported procedure play_ui_boot#scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?).
+imported procedure play_ui_boot#actor(Constant?, Key?, List(Key)?, NetInStream?).
 exported procedure agent(Channel(ScenarioIn, Stream(Constant))?, Channel(NetInStream, NetOutStream)?).
 agent(ch(In, []), ch(N, [])) :- self_key(_), scenario_start(In?, N?).
 
 %% The scenario, by the keys the person tells the agent.
 procedure scenario_start(ScenarioIn?, NetInStream?).
 scenario_start([told(P, Qs) | Cs], N) :- play_ui_boot # scenario(P?, Qs?, Cs?, N?).
+scenario_start([actor(R, P, Qs) | _], N) :- play_ui_boot # actor(R?, P?, Qs?, N?).
