@@ -6,7 +6,7 @@
 %%   A message msg(Q, C) of a cold call's kind --- Knowledge:2's acquaint, the place's encounter --- goes to the network; any other goes over the open link to Q, and where there is none it is not sent (the agent writes a friend's message only to a friend, whose channel is open).  unfriend leaves the link as it is, the person known and no longer a friend.
 %%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).
 %%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.
-%%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  The other half of the intersection, E2 at or below this side's version, is K's own check of the same kind, against this side's attestation, and K closes the channel where it fails.
+%%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
 %%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
 %%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
 
@@ -17,6 +17,8 @@ LinkList ::= [] ; [Link | LinkList].
 
 %% What peer_app/2 assigns (the root's App, programs/self.glp; the parent's App, the super-app's installed program, shadowing its name here).
 PeerApp ::= app(String, String, Integer) ; unattested ; none.
+%% This side's range: its program's earliest compatible version, a constant of the program, and the app self_app/2 gives, its version this side's own.
+Range ::= range(Integer, PeerApp).
 
 %% What channels/9 reads.
 ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
@@ -33,7 +35,8 @@ channels(Me, E, Known, Os, NetIn, Pub, A?, N?, S?) :-
     merge(T1?, T2?, T12),
     merge(T12?, T3?, Evs0),
     knowing(Known?, Evs0?, Evs),
-    chans(Me?, E?, [], [], Evs?, A, N, S).
+    self_app(Own, _),
+    chans(Me?, range(E?, Own?), [], [], Evs?, A, N, S).
 
 %% knowing(Known, Evs, Evs1): the persons known at the start, each as if known(K) had been written.
 procedure knowing(List(Key)?, Stream(ChanEv)?, Stream(ChanEv)).
@@ -62,7 +65,7 @@ tag_from(K, [], [closed(K?)]).
 %% =============================================================================
 
 %% chans(Me, E, Ls, Fs, Evs, A, N, S): the links Ls, the friends Fs.
-procedure chans(Key?, Integer?, LinkList?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
+procedure chans(Key?, Range?, LinkList?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The agent's and the place's messages of a cold call's kind: to the network.
 chans(Me, E, Ls, Fs, [os(msg(Q, acquaint(F, D?))) | Evs], A?, [msg(Q?, acquaint(F?, D)) | N?], S?) :-
@@ -123,16 +126,16 @@ chans(Me, E, Ls, Fs, [pub(none) | Evs], A?, N?, S?) :-
 
 %% An end to adopt, with what peer_app/2 reported of its peer.
 chans(Me, E, Ls, Fs, [adopt(K, App, End) | Evs], A?, N?, S?) :-
-    ground(K?) |
+    ground(K?), ground(E?) |
     link_has(K?, Ls?, Ls1, D),
     adopt_step(D?, App?, K?, E?, End?, Ls1?, Ls2, Evs?, Evs1),
     chans(Me?, E?, Ls2?, Fs?, Evs1?, A, N, S).
 
-%% K's version message: the link opens where the two ranges intersect at this side.
-chans(Me, E, Ls, Fs, [from(K, version(_)) | Evs], A?, N?, S?) :-
-    ground(K?) |
+%% K's version message, K's earliest compatible version E2: the link opens where the two ranges intersect, each side checking both halves (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
+chans(Me, E, Ls, Fs, [from(K, version(E2)) | Evs], A?, N?, S?) :-
+    ground(K?), ground(E?) |
     take_link(K?, Ls?, Ls1, L),
-    version_step(L?, K?, E?, Ls1?, Ls2, A, A1?),
+    version_step(L?, K?, E?, E2?, Ls1?, Ls2, A, A1?),
     chans(Me?, E?, Ls2?, Fs?, Evs?, A1, N, S).
 %% Friendship:2 from K: unfriend to the agent; the link stays, K known and no longer a friend.
 chans(Me, E, Ls, Fs, [from(K, msg(unfriend)) | Evs], [msg(K?, Me?, unfriend) | A?], N?, S?) :-
@@ -215,8 +218,8 @@ await_app(K, none, End, Evs, [adopt(K?, none, End?) | Evs?]).
 await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, Evs?, Evs1).
 
 %% adopt_step(D, App, K, E, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed.
-procedure adopt_step(Decision?, PeerApp?, Key?, Integer?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-adopt_step(no, app(_, _, V), K, E, ch(In, [version(E?) | Out?]), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
+procedure adopt_step(Decision?, PeerApp?, Key?, Range?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+adopt_step(no, app(_, _, V), K, range(E, _), ch(In, [version(E?) | Out?]), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
     ground(K?) |
     tag_from(K?, In?, T),
     merge(Evs?, T?, Evs1).
@@ -224,13 +227,13 @@ adopt_step(no, unattested, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
 adopt_step(no, none, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
 adopt_step(yes, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
 
-%% version_step(L, K, E, Ls, Ls1, A, A1): K's version message on the link L taken out.  In state wait(V): where E =< V the link opens and the agent is told known(K); otherwise it is closed.  No such link, or one open already: nothing.
-procedure version_step(LinkFound?, Key?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).
-version_step(found(Out?, wait(V)), K, E, Ls, [link(K?, Out, open) | Ls?], [known(K?) | A1?], A1) :-
-    E? =< V?, ground(K?) | true.
-version_step(found([], wait(_)), _, _, Ls, Ls?, A1?, A1) :- otherwise | true.
-version_step(found(Out?, open), K, _, Ls, [link(K?, Out, open) | Ls?], A1?, A1) :- ground(K?) | true.
-version_step(none, _, _, Ls, Ls?, A1?, A1).
+%% version_step(L, K, R, E2, Ls, Ls1, A, A1): K's version message, its earliest compatible version E2, on the link L taken out.  In state wait(V), R this side's range(E, App): where K's earliest is at or below this side's version, E2 =< W, App being app(_, _, W) by self_app/2, and this side's earliest at or below K's version, E =< V, by peer_app/2, the link opens and the agent is told known(K); otherwise it is closed.  No such link, or one open already: nothing.
+procedure version_step(LinkFound?, Key?, Range?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).
+version_step(found(Out?, wait(V)), K, range(E, app(_, _, W)), E2, Ls, [link(K?, Out, open) | Ls?], [known(K?) | A1?], A1) :-
+    E? =< V?, E2? =< W?, ground(K?) | true.
+version_step(found([], wait(_)), _, _, _, Ls, Ls?, A1?, A1) :- otherwise | true.
+version_step(found(Out?, open), K, _, _, Ls, [link(K?, Out, open) | Ls?], A1?, A1) :- ground(K?) | true.
+version_step(none, _, _, _, Ls, Ls?, A1?, A1).
 
 %% =============================================================================
 %% The links
