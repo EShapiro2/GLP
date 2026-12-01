@@ -18,6 +18,7 @@ Logic pragmas.
 Vocabulary: y has the message t from x as n = message(y,x,t,n); x has sent t to y as n = sent(x,y,t,n).
 After x sends t to y as n: y has the message t from x as n and x has sent t to y as n.
 Interface pragmas
+Look: 💬, social
 Messages: the messages Alice received.
 Sent: what Alice has sent.
 Message: Alice [Message] <text> <note>
