@@ -280,6 +280,9 @@ void main() {
     await shot('the bot\'s page');
     await tap(text('Trust their apps'), 'Trust their apps');
     await shot('trusts the bot\'s apps');
+    // Trust is hers alone, not taken with the bot: no rule is offered for it.
+    await settle(5);
+    expect(seen(key('rule')), isFalse);
 
     await tap(key('back'), 'back');
     await tap(key('back'), 'back home');

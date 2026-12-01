@@ -127,8 +127,8 @@ class UiScreen {
 }
 
 /// What an act does to the facts of the persons it binds, from the contract's effects: the predicates of the facts
-/// it adds and of those it removes.
-typedef UiEffect = ({String button, List<String> adds, List<String> removes});
+/// it adds and of those it removes; [joint], whether two persons take it together (as becoming friends).
+typedef UiEffect = ({String button, List<String> adds, List<String> removes, bool joint});
 
 /// An act that adds a fact of a predicate, and whether it adds it to the person who takes it ([UiEffect]).
 typedef UiAdder = ({String schema, String button, bool mine});
@@ -193,6 +193,7 @@ class UiDescription {
           button: (e.value as Map<String, dynamic>)['button'] as String,
           adds: [for (final x in (e.value['adds'] ?? const []) as List) x as String],
           removes: [for (final x in (e.value['removes'] ?? const []) as List) x as String],
+          joint: (e.value as Map<String, dynamic>)['joint'] == true,
         )
     }, {
       for (final e in ((j['addedBy'] ?? const <String, dynamic>{}) as Map<String, dynamic>).entries)
@@ -963,12 +964,12 @@ class DescribedCore {
         others.every((a) => a.pre.any((c) => c.kind == 'req' && adds.contains(c.pred)));
   }
 
-  /// The request [req] is of a joint act: of two persons, herself and one other, adding a fact another act the
-  /// person may take requires (as becoming friends).
+  /// The request [req] is of a joint act: taken by two persons together, herself and one other (the contract's
+  /// effects, [UiEffect.joint]), adding a fact another act the person may take requires (as becoming friends).
   bool jointNeeded(GTerm req) {
-    final schema = pred(req), adds = ui.effects[schema]?.adds ?? const [];
+    final schema = pred(req), e = ui.effects[schema], adds = e?.adds ?? const [];
     final act = declared.where((a) => a.schema == schema).firstOrNull;
-    if (act == null || act.roles.length != 2 || adds.isEmpty) return false;
+    if (act == null || e == null || !e.joint || act.roles.length != 2 || adds.isEmpty) return false;
     return declared.any((a) => a.schema != schema && a.pre.any((c) => c.kind == 'req' && adds.contains(c.pred)));
   }
 
