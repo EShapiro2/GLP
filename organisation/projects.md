@@ -55,5 +55,6 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
+| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui and programs/gce/chess | | | programs/gce/ui/docs/decisions.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.
