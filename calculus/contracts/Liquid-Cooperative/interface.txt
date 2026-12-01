@@ -157,9 +157,10 @@ Liquid Cooperative
 156. ■ Delegate.  Bob, a member, may make Carol, a member he knows, his delegate, one at a time.
 157. ■ Revoke.  Bob may revoke it.
 158. ■ Count.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
-159. ■ Count expel.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
-160. ■ Count officer expel.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
-161. ■ Count amend.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
+159. ■ Count join.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
+160. ■ Count expel.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
+161. ■ Count officer expel.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
+162. ■ Count amend.  A member who has not voted on a proposal counts as voting as their delegate did, down a chain of delegates, and can no longer vote on it.
 Pragmas
 Establish: Alice [Establish]
 Acquaint: Alice [Acquaint] <bob>

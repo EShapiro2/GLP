@@ -2336,6 +2336,12 @@ Ctx ::= ctx(Val, Integer).
 
 % --- Verdicts --------------------------------------------------------------
 Ans   ::= yes ; no.
+% What the search for guardianships (wards/wards.glp, cands_for) reads of a
+% predicate u once for a mark: uix(U, A, Ss), A whether clauses 1 (second
+% part) and 2 hold of u, and Ss the schemas with a role adding, deleting or
+% clearing an atom of u.
+UEntry ::= uix(Constant, Ans, Contract).
+UIndex ::= [] ; [UEntry | UIndex].
 Ints  ::= [] ; [Integer | Ints].
 % listed_role(Schema, Role, Atom) is the first part of clause 2 of
 % def:unobstructed: the listed role Role of Schema adds Atom, of the
@@ -2714,7 +2720,7 @@ preds_remove([Q|Ps], P, [Q?|R?]) :- otherwise, ground(Q?) | preds_remove(Ps?, P?
 
 procedure preds_dedup(Preds?, Preds).
 preds_dedup([], []).
-preds_dedup([P|Ps], [P?|R?]) :- ground(P?), ground(Ps?) |
+preds_dedup([P|Ps], [P?|R?]) :- ground(P?) |
     preds_remove(Ps?, P?, Ps1),
     preds_dedup(Ps1?, R).
 
