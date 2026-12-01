@@ -83,10 +83,11 @@ function compile(sim, text, platformText, lookText) {
     screens[name] = {about: C.aboutPred ? {fact: C.aboutPred, names: C.names} : C.aboutName ? {name: C.aboutName} : null, components: comps, look: (LK.of[name] || {}).as === 'sheet' ? 'sheet' : null, mark: (LK.of[name] || {}).mark || null};
   }
   /* the contract's acts as operators on predicates, for the way to an important act: what each adds and removes
-     for the person who takes it, and, for each predicate, the acts that add it, by her or by someone else */
+     for the person who takes it, whether two persons take it together (joint), and, for each predicate, the acts that
+     add it, by her or by someone else */
   const effects = {}, addedBy = {};
   for (const a of spec.acts) {
-    effects[a.name] = {button: a.button, adds: a.adds, removes: a.removes};
+    effects[a.name] = {button: a.button, adds: a.adds, removes: a.removes, ...(a.parties > 1 ? {joint: true} : {})};
     for (const pr of a.addsAny) (addedBy[pr] = addedBy[pr] || []).push({schema: a.name, button: a.button, mine: a.adds.includes(pr)});
   }
   /* the contract's phrase of each predicate, its first variable the holder: how the app says a fact in words */

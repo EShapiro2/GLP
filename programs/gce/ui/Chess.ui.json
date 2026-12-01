@@ -23,19 +23,22 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "introduce": {
    "button": "Introduce",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "befriend": {
    "button": "Befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "unfriend": {
    "button": "Unfriend",
@@ -52,7 +55,8 @@
     "colour",
     "limit"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "start_as_black": {
    "button": "Start as black",
@@ -62,7 +66,8 @@
     "colour",
     "limit"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "move": {
    "button": "Move",
@@ -114,7 +119,8 @@
    ],
    "removes": [
     "at"
-   ]
+   ],
+   "joint": true
   },
   "claim_draw": {
    "button": "Claim draw",

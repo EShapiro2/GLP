@@ -19,19 +19,22 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "introduce": {
    "button": "Introduce",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "befriend": {
    "button": "Befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "unfriend": {
    "button": "Unfriend",
