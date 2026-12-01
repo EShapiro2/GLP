@@ -29,6 +29,7 @@ imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
+imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The network between the two agents of a play, A and B: their network
 %% outputs merged, and each message delivered to the agent its destination
@@ -426,10 +427,23 @@ opened_at([], _, 0).
 procedure alice_person_boot(Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
 alice_person_boot(Me, Q, M, CK, CSig, Ui, Outs, Seen,
                   [msg(person, Me?, trust(CK?)),
-                   msg(person, Me?, install(ping, M?, CSig?, Ui?)),
-                   msg(person, Me?, connect(Q?)) | Cmds?]) :-
+                   msg(person, Me?, install(ping, M?, CSig?, Ui?)) | Cmds?]) :-
     ground(Me?), ground(Q?) |
-    alice_wait(Me?, Q?, yes, Outs?, Seen?, Cmds).
+    alice_boot_wait(Me?, Q?, Outs?, Seen?, Cmds).
+
+%% Under the operating system (place.glp, os_phone/8), the two persons know
+%% each other at the start, and the operating system with the smaller key
+%% makes the channel between them (channels.glp; GSA paper, Appendix "The
+%% Operating System", "The channel to a person one knows"); once the agent
+%% tells her the two know each other, known(Q), Alice befriends Q over it,
+%% connect(Q) (Friendship:1), and once they are friends, connected(Q),
+%% invites Q; then she waits for the mini-app's screen to close.
+procedure alice_boot_wait(Key?, Key?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
+alice_boot_wait(Me, Q, [msg(agent, person, known(F)) | Outs], Seen,
+                [msg(person, Me?, connect(Q?)) | Cmds?]) :-
+    F? =?= Q?, ground(Me?), ground(Q?) | alice_wait(Me?, Q?, yes, Outs?, Seen?, Cmds).
+alice_boot_wait(Me, Q, [_ | Outs], Seen, Cmds?) :- otherwise | alice_boot_wait(Me?, Q?, Outs?, Seen?, Cmds).
+alice_boot_wait(_, _, [], _, []).
 
 procedure bob_person_boot(Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
 bob_person_boot(Me, Q, M, CK, CSig, Ui, Outs, Seen,
@@ -673,7 +687,7 @@ root_end(E?) :- new_channel(E, _) | true.
 exported procedure sg_init(Key?, Constant?, List(Key)?, NetInStream?).
 sg_init(Me, invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
+    place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
     send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
@@ -684,7 +698,7 @@ sg_init(Me, invite, [Q], NetIn) :-
     alice_person_boot(Me?, Q?, C?, CK?, CSig?, App?, Out?, Seen?, In).
 sg_init(Me, consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
+    place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
     send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
@@ -702,8 +716,7 @@ sg_init(Me, consent, [Q], NetIn) :-
 %% the person, printed by the harness.
 sg_init(Me, coins_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -712,8 +725,7 @@ sg_init(Me, coins_invite, [Q], NetIn) :-
     send_to_user(Screen?).
 sg_init(Me, coins_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -788,8 +800,7 @@ sg_init(Me, both_consent, [Q], NetIn) :-
 %% she invites.
 sg_init(Me, warm_anchor, [F, H], NetIn) :-
     ground(Me?), ground(F?), ground(H?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [F?], NetIn?, In?, Out),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(App, Person),
@@ -799,8 +810,7 @@ sg_init(Me, warm_anchor, [F, H], NetIn) :-
     alice_warm(Me?, F?, H?, C?, CK?, CSig?, App?, Script?, ScriptCmds).
 sg_init(Me, warm_holder, [F, A], NetIn) :-
     ground(Me?), ground(F?), ground(A?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [F?], NetIn?, In?, Out),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(App, Person),
@@ -810,8 +820,7 @@ sg_init(Me, warm_holder, [F, A], NetIn) :-
     bob_warm(Me?, F?, A?, C?, CK?, CSig?, App?, Script?, ScriptCmds).
 sg_init(Me, warm_friend, [A, H], NetIn) :-
     ground(Me?), ground(A?), ground(H?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [A?, H?], NetIn?, In?, Out),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(App, Person),
@@ -819,6 +828,102 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
     send_to_user(Screen?),
     scripted_home(Me?, Out?, Script, ScriptCmds?, In),
     carol_warm(Me?, A?, H?, C?, CK?, CSig?, App?, Script?, ScriptCmds).
+%% The plays of two persons under the operating system, one smartphone each
+%% (GSA's ruling A, 2026-12-01 07:35 UTC: "the plays and Section SG run each
+%% Grassroots App in an isolate of its own over the layer's simulation"; GSA
+%% paper, Appendix "The Operating System", "Boot"), each the one-heap play of
+%% the same scenario brought to the operating system (os_boot/5): the two know
+%% each other at the start, the channel between them made by the one with the
+%% smaller key, and a person's connect(Q), Friendship:1 over it, made once the
+%% agent tells her known(Q).  What each person is shown goes to her, printed
+%% by the harness as [agent] term.
+%%   attest_alice, attest_bob: the channels alone (channels.glp), each side
+%% committing Friendship:1 once the channel is open; the friend's signature of
+%% attest(PkA, PkB) is taken apart and shown, attestation(T, K).
+%%   naf_alice, naf_bob: play_not_a_friend's two persons.
+%%   reinvite_alice, reinvite_bob: play_reinvite's, endapp; alice invites bob
+%% again once her execution has ended, and her stream stays open.
+%%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
+%%   activate_alice, activate_bob: play_activate's, the currency activated alone.
+sg_init(Me, attest, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], ToAgent, Net, Sigs),
+    send_to_net(Net?),
+    friend_on_known(Q?, ToAgent?, Os),
+    attest_shown(Sigs?, Shown),
+    send_to_user(Shown?).
+sg_init(Me, naf_alice, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    naf_alice(Me?, Q?, Out?, told, Seen, In),
+    send_to_user(Seen?).
+sg_init(Me, naf_bob, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    naf_bob(Me?, Q?, Out?, Seen, _, In),
+    send_to_user(Seen?).
+sg_init(Me, reinvite_alice, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("endapp.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(App, Person),
+    miniapp_person_run(C?, Me?, greet, [Q?], Person?, Screen),
+    tee(Screen?, Show, Seen),
+    send_to_user(Show?),
+    alice_reinvite_boot(Me?, Q?, C?, CSig?, App?, Out?, Seen?, Cmds),
+    trusting(Me?, CK?, Cmds?, In).
+sg_init(Me, reinvite_bob, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("endapp.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(App, Person),
+    miniapp_person_run(C?, Me?, watch, [Q?], Person?, Screen),
+    send_to_user(Screen?),
+    bob_reinvite(Me?, Q?, C?, CSig?, App?, Out?, Cmds),
+    trusting(Me?, CK?, Cmds?, In).
+sg_init(Me, sv_invite, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("denominated.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(AppEnd, PersonEnd),
+    alice_sv_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Cmds),
+    trusting(Me?, CK?, Cmds?, In),
+    miniapp_person_run(C?, Me?, watch, [Q?], PersonEnd?, Screen),
+    send_to_user(Screen?).
+sg_init(Me, sv_consent, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("denominated.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(AppEnd, PersonEnd),
+    bob_sv_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Cmds),
+    trusting(Me?, CK?, Cmds?, In),
+    miniapp_person_run(C?, Me?, watch, [Q?], PersonEnd?, Screen),
+    send_to_user(Screen?).
+sg_init(Me, activate_alice, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("currency.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(AppEnd, PersonEnd),
+    miniapp_person_run(C?, Me?, mint, [Q?], PersonEnd?, Shown),
+    tee(Shown?, Screen, Seen),
+    send_to_user(Screen?),
+    alice_alone_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Seen?, Cmds),
+    trusting(Me?, CK?, Cmds?, In).
+sg_init(Me, activate_bob, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("currency.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(AppEnd, PersonEnd),
+    bob_coins_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Cmds),
+    trusting(Me?, CK?, Cmds?, In),
+    miniapp_person_run(C?, Me?, watch, [Q?], PersonEnd?, Screen),
+    send_to_user(Screen?).
 %% Physical encounters (GSA paper, Section 4, the box GPE; Appendix "The
 %% Operating System", "Nearby"; ../../nearby_boot.glp, ../../nearby3_boot.glp):
 %% the social graph's agent with the operating system's Nearby around it,
@@ -1454,3 +1559,69 @@ bob_sv_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
     bob_sv_run(Me?, Q?, Outs?, Cmds).
 bob_sv_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | bob_sv_run(Me?, Q?, Outs?, Cmds).
 bob_sv_run(_, _, [], []).
+
+%% =============================================================================
+%% The operating system under a boot's person
+%% =============================================================================
+
+%% os_boot(Me, Ks, NetIn, Cmds, Out): the agent of the person of key Me with
+%% the operating system around it (place.glp, os_phone/8), who knows the
+%% persons Ks at the start, with no rendezvous server and no directory, its
+%% network the isolate's; the person's script Cmds, each connect(Q) held
+%% until the agent tells her known(Q), the channel to Q open (scripted_os/5, self.glp), so that
+%% Befriend runs over it; what the agent tells the person on Out.
+procedure os_boot(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
+os_boot(Me, Ks, NetIn, Cmds, Out?) :- scripted_os(Me?, Ks?, NetIn?, Cmds?, Out).
+
+%% trusting(Me, CK, Cmds, In): the person trusts the compiler's key CK, and
+%% then acts by Cmds: on a smartphone of its own the artefact's compiler is
+%% not the person's (the one-heap plays sign with the one key of the heap).
+procedure trusting(Key?, String?, UserInStream?, UserInStream).
+trusting(Me, CK, Cmds, [msg(person, Me?, trust(CK?)) | Cmds?]).
+
+%% friend_on_known(Q, ToAgent, Os): Friendship:1 with Q committed to the
+%% channels once the channel to Q is open, known(Q); the stream to the
+%% channels then stays open, as the agent's does.
+procedure friend_on_known(Key?, NetInStream?, OsStream).
+friend_on_known(Q, [known(K) | Ms], [friend(Q?) | Os?]) :- K? =?= Q? | open_until(Ms?, Os).
+friend_on_known(Q, [_ | Ms], Os?) :- otherwise | friend_on_known(Q?, Ms?, Os).
+friend_on_known(_, [], []).
+
+procedure open_until(NetInStream?, OsStream).
+open_until([_ | Ms], Os?) :- open_until(Ms?, Os).
+open_until([], []).
+
+%% attest_shown(Sigs, Shown): the friend's signature of attest(PkA, PkB), as
+%% the channels give it to the reconnection, taken apart: the pair signed and
+%% the key that signed it, attestation(T, K).
+AttestShown ::= attestation(Attestation, String).
+procedure attest_shown(Stream(RcEvent)?, Stream(AttestShown)).
+attest_shown([sig(_, S) | _], [attestation(T?, K?)]) :-
+    signature(S?, Sg),
+    attested(Sg?, K, _, T).
+attest_shown([_ | Es], Shown?) :- otherwise | attest_shown(Es?, Shown).
+attest_shown([], []).
+
+%% Alice's person of play_reinvite on a smartphone: install the mini-app,
+%% befriend Q and invite Q once connected; once her execution has ended of its
+%% own accord, its screen closed, invite Q again; her stream stays open.
+procedure alice_reinvite_boot(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
+alice_reinvite_boot(Me, Q, M, CSig, Ui, Outs, Seen,
+                    [msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+                     msg(person, Me?, connect(Q?)) | Cmds?]) :-
+    ground(Me?), ground(Q?) |
+    reinvite_boot_wait(Me?, Q?, Outs?, Seen?, Cmds).
+
+procedure reinvite_boot_wait(Key?, Key?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
+reinvite_boot_wait(Me, Q, [msg(agent, person, connected(F)) | Outs], Seen,
+                   [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :-
+    F? =?= Q?, ground(Me?), ground(Q?) |
+    again_after_end(Me?, Q?, Seen?, Outs?, Cmds).
+reinvite_boot_wait(Me, Q, [_ | Outs], Seen, Cmds?) :-
+    otherwise | reinvite_boot_wait(Me?, Q?, Outs?, Seen?, Cmds).
+reinvite_boot_wait(_, _, [], _, []).
+
+%% Her stream stays open until the agent's stream to her closes.
+procedure again_after_end(Key?, Key?, Stream(Opaque)?, AgentToUserStream?, UserInStream).
+again_after_end(Me, Q, [], Outs, [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :- bob_until_closed(Outs?, Cmds).
+again_after_end(Me, Q, [_ | Seen], Outs, Cmds?) :- again_after_end(Me?, Q?, Seen?, Outs?, Cmds).

@@ -1,0 +1,19 @@
+%% home_boot.glp --- the super-app's own person interface on two smartphones (GSG paper, Section 3; GSA paper, Appendix "The Operating System", "Nearby": "the persons nearby the person knows are in the platform's view, and the person befriends one by picking them there"): under the boot harness, one isolate per person, each running superapp/5 of graph/core, home/3 and its dispatcher between the person and the agent; the two know each other at the start, the operating system with the smaller key makes the channel between them and the other adopts it, each peer attested with the app the harness names (:app), and each, seen nearby, is shown the other, nearby([K]), and home draws a card for the other with the button befriend.  The person scripted at each agent names the entry and closes the stream of grants.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/home_boot.glp programs/social/graph/core
+%% Expected: [alice] draw(0, thread(...), output([msg(agent, person, nearby([bob]))])), [alice] draw(2, form(nearby, ...), nearbyPerson_w(nearby(bob, input([2])))), and the same at bob for alice.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, [alice], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, superapp/3, with its own key, the keys of the persons it knows and no services (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), grants nothing, and reads nothing.
+NoService ::= [].
+SayAct ::= superapp(Key, List(Key), NoService).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, Qs, ch(_, [superapp(P?, Qs?, [])])).

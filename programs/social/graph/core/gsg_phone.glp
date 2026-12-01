@@ -1,12 +1,10 @@
 %% gsg_phone.glp --- one smartphone of programs/apps/gsg_boot.glp: the super-app's agent on the isolate's network under the person's own key, the mini-app read from its certified artefact beside this program and installed, and the person's acts by their part in the boot's script, toward the peers whose keys the person told the agent.  The boot defines no agent/2: graph/core's agent/2 (self.glp) answers the initial goal and starts gsg_phone/4, the entry the person goal's first act names (IGLP 0e1c9e0, Implementation Notes, "Boot"); so the phone is a module of the program the boot loads, moved here from the boot file on 2026-11-03 (GLP's ruling, Code_inbox 2026-11-03 14:58 UTC).  The script, the mini-app and its contract are the app's owner's (programs/apps/gsg).
 
-imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, the mini-app read from its artefact beside the program and installed, and the person's acts by role, over the one peer the person knows.  The mini-app's scripted person is activated under the role, which chooses its script, with the key the person knows, by which the script names its peer (programs/self.glp, the template miniapp_person/5: "a role choosing the script among the mini-app's own plays").
 exported procedure gsg_phone(Constant?, Key?, List(Key)?, NetInStream?).
 gsg_phone(alice, Me, [Q], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [Q?], NetIn?, In?, Out),
     load_file("gsg.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
@@ -14,8 +12,7 @@ gsg_phone(alice, Me, [Q], NetIn) :-
     miniapp_person_run(C?, Me?, alice, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 gsg_phone(bob, Me, [P], NetIn) :-
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    scripted_os(Me?, [P?], NetIn?, In?, Out),
     load_file("gsg.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),

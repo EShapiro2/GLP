@@ -7,6 +7,18 @@
 /// handshake with any unknown contact"; "Closed: The agent answers only an IK
 /// handshake from a known key"), and then each is told the other,
 /// `onPeerDiscovered(pk)` on that underlay (GNA, Section "Proximity").
+///
+/// Every phone in the air is reachable from every other ([AirNetwork.
+/// isPeerReachable]), so each is reported connected to each, over the PAN,
+/// `onPeerConnected(pk, underlay, application?)` (GNA api.tex, Section 2.3),
+/// attested with the app the air is given, its developer, its name and its
+/// version, as the simulation's router reports every peer attested with the
+/// app the harness names (IGLP, Implementation Notes, "Simulation
+/// realisation"); and each is reported disconnected from the others when it
+/// leaves.  The host of each phone is given the same app as the app installed
+/// ([airApp]), so `self_app/2` gives it and `peer_app/2` gives it of every
+/// peer, as the operating system needs before it adopts a channel (GSA paper,
+/// Appendix "The Operating System", "The channel to a person one knows").
 library;
 
 import 'dart:async';
@@ -17,12 +29,39 @@ import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 
 typedef AirKeyPair = ({PubKey pub, Uint8List priv});
 
+/// The app a test's air attests and its hosts are given installed: version 1,
+/// the earliest version the Grassroots App is compatible with
+/// (programs/social/graph/core/place.glp, earliest/1).
+const Application airApp =
+    Application(developer: 'TEAM', name: 'app.grassroots', version: 1);
+
 /// Carries payloads between the [AirNetwork]s joined to it, by key, each
 /// delivery in a later turn of the event loop, as a layer delivers; and
 /// tells two phones of each other once both have opened the trust of a
 /// proximity underlay.
 class Air {
+  Air({this.application = airApp});
+
+  /// The app every phone in the air is attested with; null, unattested.
+  final Application? application;
+
   final Map<String, AirNetwork> _at = {};
+
+  /// [n] joined: it and every phone in the air are told of each other.
+  void _joined(AirNetwork n) {
+    for (final o in _at.values) {
+      if (identical(o, n)) continue;
+      o._connect(n.keyPair.pub);
+      n._connect(o.keyPair.pub);
+    }
+  }
+
+  /// [n] left: every phone in the air is told it is gone.
+  void _left(AirNetwork n) {
+    for (final o in _at.values) {
+      o._disconnect(n.keyPair.pub);
+    }
+  }
   int _next = 0;
 
   /// The pairs told of each other, per underlay: `<underlay> <hex> <hex>`.
@@ -78,6 +117,40 @@ class AirNetwork extends GlpNetwork {
 
   AirNetwork(this.keyPair, this.air) {
     air._at[keyPair.pub.hex] = this;
+    air._joined(this);
+  }
+
+  /// The peers reported connected, by key hex, in order.
+  final Map<String, PubKey> _connected = {};
+
+  void Function(PubKey pk, Underlay underlay, Application? application)?
+      _onConnected;
+
+  /// Set by the runtime once it binds the layer: told at once every peer
+  /// connected before, then each as it connects.
+  @override
+  void Function(PubKey pk, Underlay underlay, Application? application)?
+      get onPeerConnected => _onConnected;
+  @override
+  set onPeerConnected(
+      void Function(PubKey pk, Underlay underlay, Application? application)?
+          cb) {
+    _onConnected = cb;
+    if (cb == null) return;
+    for (final pk in _connected.values) {
+      cb(pk, Underlay.pan, air.application);
+    }
+  }
+
+  void _connect(PubKey pk) {
+    if (_connected.containsKey(pk.hex)) return;
+    _connected[pk.hex] = pk;
+    _onConnected?.call(pk, Underlay.pan, air.application);
+  }
+
+  void _disconnect(PubKey pk) {
+    if (_connected.remove(pk.hex) == null) return;
+    onPeerDisconnected?.call(pk, Underlay.pan);
   }
 
   /// This phone leaves the air, as a phone whose app is terminated: nothing
@@ -85,6 +158,7 @@ class AirNetwork extends GlpNetwork {
   void leave() {
     if (identical(air._at[keyPair.pub.hex], this)) {
       air._at.remove(keyPair.pub.hex);
+      air._left(this);
     }
   }
 

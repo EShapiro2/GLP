@@ -27,6 +27,17 @@
 %% sent, its text.
 RvServer ::= rendezvous(Key, String).
 
+%% The reconnection of a friend channel through a rendezvous server
+%% (reconnect.glp; GSA paper, Section 4.2, "Reconnection"): a friend's
+%% signature over attest(PkA, PkB), which the operating system keeps,
+%% sig(Friend, Sig); what the reconnection process reads, each friend's
+%% signature as it is given and the peers the layer connects to and loses
+%% over the WAN, connected(K) and lost(K) (the root's Reach); and the
+%% signature held for a friend, found(Sig), or none.
+FriendSig ::= sig(Key, SignedTerm).
+RcEvent   ::= sig(Key, SignedTerm) ; Reach.
+SigLookup ::= found(SignedTerm) ; none.
+
 %% A service the app is configured with, which the person's first act names
 %% (GSA paper, Appendix "The Operating System", "Boot", 1d430b6: "the
 %% services the app is configured with, its rendezvous servers and its
@@ -340,6 +351,8 @@ answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
 %% (GSG, 2026-10-14 09:24 UTC, item 1).
 Notice ::= msg(Constant, Constant, NoticeContent).
 NoticeContent ::= befriend(Key)
+                ; acquaint(Key)
+                ; known(Key)
                 ; befriend_intro(Key, Key)
                 ; invitation(SignedTerm)
                 ; verify(String)
@@ -371,6 +384,10 @@ notice(msg(A, P, befriend(K, V)), msg(A?, P?, befriend(K?)), msg(A?, P?, befrien
     ground(A?), ground(P?), ground(K?) | true.
 notice(msg(A, P, befriend_intro(C, K, V)), msg(A?, P?, befriend_intro(C?, K?)), msg(A?, P?, befriend_intro(C?, K?, V?))) :-
     ground(A?), ground(P?), ground(C?), ground(K?) | true.
+notice(msg(A, P, acquaint(K, V)), msg(A?, P?, acquaint(K?)), msg(A?, P?, acquaint(K?, V?))) :-
+    ground(A?), ground(P?), ground(K?) | true.
+notice(msg(A, P, known(C)), msg(A?, P?, known(C?)), msg(A?, P?, known(C?))) :-
+    ground(A?), ground(P?), ground(C?) | true.
 notice(msg(A, P, connected(C)), msg(A?, P?, connected(C?)), msg(A?, P?, connected(C?))) :-
     ground(A?), ground(P?), ground(C?) | true.
 notice(msg(A, P, rejected), msg(A?, P?, rejected), msg(A?, P?, rejected)) :-
@@ -496,6 +513,33 @@ play_link_expired(Out?) :-
     E := T? - 1,
     expired_link(K?, E?, L),
     open_made(L?, Out, _).
+
+%% The plays of the operating system's reconnection (reconnect.glp) under the
+%% plain REPL, no layer bound, the seam doing nothing (IGLP, "One
+%% interface"): play_reconnect/3 runs the reconnection process on the events
+%% Es with the servers Ss; play_reconnect_answered/0 has the server answer
+%% the present with the friend's key and address, on which the process
+%% declares the address and punches towards it.
+imported procedure reconnect#reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
+exported procedure play_reconnect(List(RvServer)?, Stream(RcEvent)?, NetOutStream).
+play_reconnect(Ss, Es, Net?) :-
+    self_key(K),
+    reconnect # reconnect(K?, Ss?, [], Es?, Net).
+
+exported procedure play_reconnect_answered.
+play_reconnect_answered :-
+    self_key(K),
+    reconnect # reconnect(K?, [rendezvous(rv, rv_addr)], [], [sig(bob, "sig_b"), lost(bob)], Net),
+    answer_present(Net?).
+
+%% answer_present(Net): the server's answer to the one present on Net, the friend's key and an address.
+procedure answer_present(NetOutStream?).
+answer_present([msg(_, present(_, B, _, R?)) | _]) :- ground(B?) | punch_reply(B?, R).
+answer_present([_ | _]) :- otherwise | true.
+answer_present([]).
+
+procedure punch_reply(Key?, RvReply).
+punch_reply(B, punch(B?, "1.2.3.4:5")).
 
 %% The link the person is told, invitation(L); where the person is told none,
 %% the empty text, which signature/2 reports unsigned.
@@ -732,3 +776,86 @@ app_acts(_, [], []).
 
 procedure hold_grants(Channel(PersonOut(Drawn), PersonIn(Drawn))?, Channel(PersonIn(Drawn), PersonOut(Drawn))?, PersonIn(Drawn)).
 hold_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_grants(ch(Ds?, Gs), B?, Ps).
+
+%% A scripted person's smartphone under the operating system (place.glp,
+%% os_phone/8, with no rendezvous server and no directory), for the boots of
+%% programs/social, programs/currencies and programs/apps: scripted_os(Me, Ks,
+%% NetIn, Cmds, Out), the agent of the person of key Me, who knows the persons
+%% Ks at the start, on the network NetIn, the messages to the network sent by
+%% send_to_net/1, what the agent tells the person on Out, and the person's
+%% acts Cmds, each act to connect with a person, connect(Q), held until the
+%% agent tells the person known(Q), the channel to Q open, every other act
+%% passed on as it comes: Befriend runs over the channel between two who know
+%% each other (GSA paper, Section 4; Appendix "The Operating System", "The
+%% channel to a person one knows"), as a person picks only one whom Nearby
+%% shows ("Nearby").  superapp_plays.glp and the phones of the boots reach it
+%% by scope.
+exported procedure scripted_os(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
+scripted_os(Me, Ks, NetIn, Cmds, Out?) :-
+    ground(Me?) |
+    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out0, NetOut),
+    send_to_net(NetOut?),
+    split_known(Out0?, Out, Knowns),
+    os_tag_acts(Cmds?, T1),
+    os_tag_known(Knowns?, T2),
+    merge(T1?, T2?, Evs),
+    os_gate(Evs?, [], [], In).
+
+%% split_known(Out, Out1, Ks): what the agent tells the person, passed on
+%% whole, each person it tells known(K) on Ks as well.
+procedure split_known(AgentToUserStream?, AgentToUserStream, Stream(Key)).
+split_known([msg(A, P, known(K)) | Ms], [msg(A?, P?, known(K?)) | Os?], [K? | Ks?]) :-
+    ground(K?) | split_known(Ms?, Os, Ks).
+split_known([M | Ms], [M? | Os?], Ks?) :- otherwise | split_known(Ms?, Os, Ks).
+split_known([], [], []).
+
+%% What the gate reads: the person's acts and the persons the agent tells
+%% her it knows; a connect held, by the person acting and the person to
+%% connect with.
+GateEv  ::= act(UserInMsg) ; known(Key).
+Held    ::= held(Key, Key).
+HeldList ::= [] ; [Held | HeldList].
+
+procedure os_tag_acts(UserInStream?, Stream(GateEv)).
+os_tag_acts([C | Cs], [act(C?) | Ts?]) :- os_tag_acts(Cs?, Ts).
+os_tag_acts([], []).
+
+procedure os_tag_known(Stream(Key)?, Stream(GateEv)).
+os_tag_known([K | Ks], [known(K?) | Ts?]) :- os_tag_known(Ks?, Ts).
+os_tag_known([], []).
+
+%% os_gate(Evs, Kn, Hs, In): Kn the persons known so far and Hs the connects
+%% held; a connect(Q) passed on where Q is known and held otherwise, until
+%% Q is; every other act passed on.
+procedure os_gate(Stream(GateEv)?, List(Key)?, HeldList?, UserInStream).
+os_gate([act(msg(person, I, connect(Q))) | Es], Kn, Hs, In?) :-
+    ground(Q?), ground(Kn?) |
+    os_known_in(Q?, Kn?, D),
+    os_connect(D?, I?, Q?, Es?, Kn?, Hs?, In).
+os_gate([act(C) | Es], Kn, Hs, [C? | In?]) :- otherwise | os_gate(Es?, Kn?, Hs?, In).
+os_gate([known(K) | Es], Kn, Hs, In?) :-
+    ground(K?), ground(Hs?) |
+    os_release(K?, Hs?, Hs1, In, In1?),
+    os_gate(Es?, [K? | Kn?], Hs1?, In1).
+os_gate([], _, _, []).
+
+procedure os_connect(Decision?, Key?, Key?, Stream(GateEv)?, List(Key)?, HeldList?, UserInStream).
+os_connect(yes, I, Q, Es, Kn, Hs, [msg(person, I?, connect(Q?)) | In?]) :-
+    os_gate(Es?, Kn?, Hs?, In).
+os_connect(no, I, Q, Es, Kn, Hs, In?) :-
+    os_gate(Es?, Kn?, [held(I?, Q?) | Hs?], In).
+
+%% os_release(K, Hs, Hs1, In, In1): each connect held to K passed on, the rest
+%% kept.
+procedure os_release(Key?, HeldList?, HeldList, UserInStream, UserInStream?).
+os_release(K, [held(I, Q) | Hs], Hs1?, [msg(person, I?, connect(Q?)) | In?], In1) :-
+    K? =?= Q? | os_release(K?, Hs?, Hs1, In, In1?).
+os_release(K, [H | Hs], [H? | Hs1?], In?, In1) :-
+    otherwise | os_release(K?, Hs?, Hs1, In, In1?).
+os_release(_, [], [], In1?, In1).
+
+%% os_known_in(K, Ks, D): yes where K is one of Ks, no otherwise.
+procedure os_known_in(Key?, List(Key)?, Decision).
+os_known_in(K, [K1 | _], yes) :- K? =?= K1? | true.
+os_known_in(K, [_ | Ks], D?) :- otherwise | os_known_in(K?, Ks?, D).
+os_known_in(_, [], no).

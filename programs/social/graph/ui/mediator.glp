@@ -81,6 +81,20 @@ ui_mediator(Id, ch([msg(agent, person, not_a_friend(Who))|AgentIn], AgentOut?),
     send(not_a_friend(Who?), UserCh?, UserCh1),
     ui_mediator(Id?, ch(AgentIn?, AgentOut), UserCh1?, Ps?, N?).
 
+%% --- Agent-to-user: the operating system's notices (pass through) ---
+
+ui_mediator(Id, ch([msg(agent, person, known(Who))|AgentIn], AgentOut?),
+            UserCh, Ps, N) :-
+    ground(Who?) |
+    send(known(Who?), UserCh?, UserCh1),
+    ui_mediator(Id?, ch(AgentIn?, AgentOut), UserCh1?, Ps?, N?).
+
+ui_mediator(Id, ch([msg(agent, person, nearby(Ks))|AgentIn], AgentOut?),
+            UserCh, Ps, N) :-
+    ground(Ks?) |
+    send(nearby(Ks?), UserCh?, UserCh1),
+    ui_mediator(Id?, ch(AgentIn?, AgentOut), UserCh1?, Ps?, N?).
+
 %% --- User-to-agent: decision (cold-call response) ---
 
 ui_mediator(Id, AgentCh, ch([decision(Dec, From, ReqId)|UserIn], UserOut?),
