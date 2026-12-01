@@ -1,0 +1,15 @@
+%% self_app/self.glp --- the agents' program of ../self_app_boot.glp.  See
+%% ../self_app_boot.glp for what it exercises.
+
+SaMsg ::= poke.
+
+%% What alice tells her person: the app she runs and the app installed.
+SaReport ::= running(App) ; installed(App).
+
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(SaMsg)), Stream(NetMsg(SaMsg)))?).
+agent(ch(In, []), ch(_, [])) :- start(In?).
+
+procedure start(Stream(Constant)?).
+start([alice | _]) :- self_app(R, I), send_to_user([running(R?), installed(I?)]).
+start([bob | _]).
+start([]).

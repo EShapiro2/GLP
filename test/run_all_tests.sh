@@ -8843,6 +8843,21 @@ check "MB7 peer_app assigns the app the harness names for a connected peer" "\[a
 check "MB7 with no app named, peer_app assigns unattested for a connected peer" "\[alice\] unattested$" "$mb7"
 check_not "MB7 no failed goal" "→ failed" "$mb7"
 
+# MB7S: self_app/2 under :boot, the app the harness names (IGLP e70723b, Definition "Seam Predicates": "self_app assigns R app(D, N, V) for the app whose program the agent runs, which is the app the layer attests to the agent's peers, and I the same for the app installed on the device"; Implementation Notes, "Simulation realisation": the router attests every peer with the app the harness names).  With an app named alice's self_app assigns it for both; with none each is none.
+mb7s=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/tests/multiagent/self_app_boot.glp
+:app none
+:boot $GLP_DIR/programs/tests/multiagent/self_app_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "MB7S self_app assigns the app the harness names as the app alice runs" "\[alice\] running(app('TEAM', 'app.grassroots', 7))$" "$mb7s"
+check "MB7S self_app assigns the app the harness names as the app installed" "\[alice\] installed(app('TEAM', 'app.grassroots', 7))$" "$mb7s"
+check "MB7S with no app named, self_app assigns none for the app alice runs" "\[alice\] running(none)$" "$mb7s"
+check "MB7S with no app named, self_app assigns none for the app installed" "\[alice\] installed(none)$" "$mb7s"
+check_not "MB7S no failed goal" "→ failed" "$mb7s"
+
 # MB8: declare(nearby(pan, S)) under :boot (GLP-Spec 210cee1, appendix-guards, "Networking seam": nearby(U, S) assigns S a stream of the agents nearby over the proximity underlay U, seen(K) and gone(K), and remove(nearby(U)) ends the declaration and closes its stream; IGLP 45fabfc, Implementation Notes, "Simulation realisation": "A nearby declaration on the PAN is given seen for an adjacent agent the declaring agent has declared a peer, and for any other adjacent agent once the PAN trust levels of both are open"; "The harness sets no trust level at spawn").  The adjacency is total from the boot and alice declares bob a peer, so her declaration at her start is given seen(bob); she tells her person, removes the declaration, and tells her person the stream is closed.
 mb8=$("$REPL_RUN" <<HEREDOC
 :boot $GLP_DIR/programs/tests/multiagent/nearby_boot.glp

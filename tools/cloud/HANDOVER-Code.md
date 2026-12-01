@@ -1,3 +1,13 @@
+# Code T46, 2026-12-01, after its 4th compaction (it stays)
+
+- **Main d9da83507**: since the last entry, b56b24869 (Coordination's Phones row), 4806e2dee (vGLP's 13208cd0d, VG Groups checks, left off the Monotonic #3 batch by Code's mistake), d9da83507 (the daily print of 2026-11-30: 91 rows, each --check ok, chess not recorded; VG 1512/1512).
+- **Merged**: GLP T20's e6fb311e3 (self_app/2 under :boot), MB SG N2 APPS 490/490, glp_runtime dart test all passed.
+- **Reconnection for GSA** (branch claude/project-thread-y3lvve): d7c76b594 (steps 1 and 2, SG TY RV G 390/390), f7de3cdc6 (the rendezvous server takes one present(A,B,SigB,Reply) from either friend; GSA took it) and 6b26f293f (core/reconnect.glp, 5 SG checks); step 1 (connect is Knowledge:2's acquaint by cold call; core/channels.glp; os_agent/12) and step 2 (the one-heap plays under :boot with :app) in progress; step 3 the phone modules and the `:app TEAM app.grassroots 7` lines before the :boot lines in N2, N3, N4 and APPS.  Still sending the old rendezvous requests: programs/tests/live/rv_live_client.glp (GLP's) and tools/live/bin/live_rv.dart.  Checks of items 3 and 5 on two isolates wait on GLP T20's IGLP revision.
+- **Pull requests**: #225 (Dan) answered in full, waits on his split PR; #228 (Ohad, Denominated Coins market) merges once its records are made again over a cascade/Denominated-Coins tag with the source committed; #128, #129, #130, #204, #226 wait.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- **Section VG** now takes 50 to 90 minutes: give it timeout 6600; never move HEAD while a run is on it.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
 # Code T46, 2026-11-30 ~15:20 UTC, after its 3rd compaction (it stays)
 
 - **Main a7b7cb298**: since the last entry, faf51b30f (the Monotonic #3 batch: vGLP own_class, GO pnxd8p, Calculus, GSC, GAI, CSSN, GM, Currencies, GCE; VG and APPS 1761/1761, cascade.sh --check 91 of 92 but chess), 4636f15ba (CSSN's Audit #233 records), b4a03e2cf (PR #170, GCE 94/94), 5e2f3bc9a (GLP T20's GSN screen test fix after Groups' new Create), 18cbf7422 (PR #195; SG, APPS, QF 677/680, the three macOS-font tests), e2f818eac (Coordination's claude.md line on the library of source papers), b8f8f1030 (GSA's invitation card approval(invited(From, App), Words, Answer) and GLP's finder in superapp_apps_test), a7b7cb298 (PR #205, Ohad's Coins market under sGLP, simulation/Coins/2026-11-30; tag cascade/Coins/2026-11-30 -> 6631c9e9d pushed by Mac T1).

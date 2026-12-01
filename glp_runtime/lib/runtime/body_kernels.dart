@@ -1523,11 +1523,14 @@ BodyKernelResult peerAppKernel(GlpRuntime rt, List<Object?> args) {
 /// `self_app(R?, I?) :- '_self_app'(R, I)`).  The kernel reads what the host
 /// gave the runtime ([GlpRuntime.selfApps]): the app the store keeps with the
 /// program where the update was refused, and the installed app otherwise.
-/// Where the host gave no app, as the REPL, the simulation and a headless
-/// server give none, each is `none`: "where the runtime is given no app, as
-/// in a simulation or on a headless server, each is none" (the GLP paper
-/// f265fec, appendix-guards, "Networking seam"; IGLP 07a2b00, Definition
-/// "Seam Predicates").
+/// The simulation gives each agent the app the harness names, `:app` in the
+/// REPL, the app its router attests to the agent's peers
+/// (AgentConfig.application, isolate_manager.dart).  Where the host gave no
+/// app, as the plain REPL, a simulation with no app named and a headless
+/// server give none, each is `none`: "where the runtime is given no app, as in a simulation or
+/// on a headless server, each is none" (the GLP paper f265fec,
+/// appendix-guards, "Networking seam"; IGLP 07a2b00, Definition "Seam
+/// Predicates").
 BodyKernelResult selfAppKernel(GlpRuntime rt, List<Object?> args) {
   if (args.length != 2) {
     return kernelAbort(

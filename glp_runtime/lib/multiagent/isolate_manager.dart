@@ -218,6 +218,16 @@ class AgentConfig {
   final SendPort mainPort;
   final TraceConfig traceConfig;
 
+  /// The app the harness names (the REPL's `:app`), which the router attests
+  /// to the agent's peers; null where it names none.  The agent's runtime is
+  /// given it as the app it runs and the app installed, so self_app/2 assigns
+  /// app(D, N, V) for both: "self_app assigns R app(D, N, V) for the app whose
+  /// program the agent runs, which is the app the layer attests to the agent's
+  /// peers, and I the same for the app installed on the device" (IGLP e70723b,
+  /// Definition "Seam Predicates"; the GLP paper 207ed98, appendix-guards,
+  /// "Networking seam").  Where it names none, each is `none`.
+  final Application? application;
+
   AgentConfig({
     required this.agentId,
     this.person,
@@ -229,6 +239,7 @@ class AgentConfig {
     this.bootPath,
     required this.mainPort,
     this.traceConfig = const TraceConfig(),
+    this.application,
   });
 }
 
@@ -536,6 +547,7 @@ class IsolateManager {
         bootPath: config.bootPath,
         mainPort: _mainPort.sendPort,
         traceConfig: traceConfig,
+        application: application,
       );
 
       // An uncaught asynchronous error, and an exit, both bypass the isolate's
@@ -708,6 +720,10 @@ void _agentIsolateEntry(AgentConfig config) async {
   final ctx = engine.madContext!;
   final runtime = engine.runtime;
   final network = _bindSimulation(simulation, config, ctx, directory, log);
+  // The app the harness names is the app the agent runs and the app
+  // installed ([AgentConfig.application]); none where it names none.
+  final app = config.application;
+  if (app != null) runtime.selfApps = (running: app, installed: app);
 
   if (!_loadProgram(engine, config, log)) return;
   engine.debugTrace = tc.glp;  // Enable GLP trace only when requested

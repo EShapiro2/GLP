@@ -1,0 +1,21 @@
+%% self_app_boot.glp --- self_app/2 under :boot, the app the harness names.
+%
+% IGLP e70723b, Definition "Seam Predicates": "self_app assigns R app(D, N, V)
+% for the app whose program the agent runs, which is the app the layer attests
+% to the agent's peers, and I the same for the app installed on the device".
+% Under :boot the layer is the simulation's router, which attests every peer
+% with the app the harness names (Implementation Notes, "Simulation
+% realisation"), so with an app named self_app assigns it for both, and with
+% none each is none (the GLP paper 207ed98, appendix-guards, "Networking
+% seam").  alice asks self_app at her start and tells her person the answer.
+% Section MB, MB7S, runs it with an app named and with none.
+%
+%% The agents' program is the program directory self_app/ beside this file
+%% (TGLP 6ce148a, modules.tex, "Entry and the absence of a boot module").
+
+procedure boot.
+boot :- agent(ch(_?, _), ch(_?, _))@alice, say(alice, ch(_?, _))@alice, agent(ch(_?, _), ch(_?, _))@bob, say(bob, ch(_?, _))@bob.
+
+%% The person at each agent tells it its name, and reads nothing.
+exported procedure say(Constant?, Channel(Stream(Constant), Stream(Constant))?).
+say(P, ch(_, [P?])).
