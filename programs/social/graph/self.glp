@@ -368,7 +368,13 @@ UserNotify ::= befriend(Key, ReqId)
              ; rejected(Constant)
              ; received(Key, Constant)
              ; unfriended(Constant)
-             ; not_a_friend(Key).
+             ; not_a_friend(Key)
+             %% The operating system's: the channel to a person open, the two
+             %% knowing each other, and the persons known nearby (GSA paper,
+             %% Appendix "The Operating System", "The channel to a person one
+             %% knows" and "Nearby").
+             ; known(Key)
+             ; nearby(List(Key)).
 
 %% User ↔ mediator streams and channels
 UserCmdStream    ::= [] ; [UserCmd | UserCmdStream].
@@ -459,7 +465,8 @@ play_introduce_neither(A, B, C, D) :- boot # play_introduce_neither(A?, B?, C?, 
 %% those of the peers they know (IGLP, Implementation Notes, "Boot": "An
 %% agent learns the keys of its peers from its person"; Remark "Agent
 %% Names").
-Told ::= told(Key, List(Key)).
+%% An actor's smartphone is told its part as well, actor(Part, Key, Keys).
+Told ::= told(Key, List(Key)) ; actor(Constant, Key, List(Key)).
 
 %% Live-UI boot (play_ui_boot.glp, a UIVE UI module).  The agent's initial
 %% goal, every agent's, agent(ch(_?,_),ch(_?,_)) (GLP-Spec maglp.tex,
@@ -470,13 +477,15 @@ Told ::= told(Key, List(Key)).
 %% (GLP-Spec appendix-guards.tex, "Identity and signature"); the person's
 %% first act tells the agent its key and the keys of the peers the person
 %% knows, and the person's acts after it are the agent's input, by which
-%% agent/2 starts the scenario, play_ui_boot.glp's scenario/4, on the network
+%% agent/2 starts the scenario, play_ui_boot.glp's scenario/4, or an actor's smartphone, actor/4, on the network
 %% input.
 ScenarioIn ::= [Told | UserCmdStream].
 imported procedure play_ui_boot#scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?).
+imported procedure play_ui_boot#actor(Constant?, Key?, List(Key)?, NetInStream?).
 exported procedure agent(Channel(ScenarioIn, Stream(Constant))?, Channel(NetInStream, NetOutStream)?).
 agent(ch(In, []), ch(N, [])) :- self_key(_), scenario_start(In?, N?).
 
 %% The scenario, by the keys the person tells the agent.
 procedure scenario_start(ScenarioIn?, NetInStream?).
 scenario_start([told(P, Qs) | Cs], N) :- play_ui_boot # scenario(P?, Qs?, Cs?, N?).
+scenario_start([actor(R, P, Qs) | _], N) :- play_ui_boot # actor(R?, P?, Qs?, N?).
