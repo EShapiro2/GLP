@@ -1,0 +1,29 @@
+% Consensus DAO --- an example contract by Nimrod Talmon with Claude, 2026-12-01: the members of a DAO change its decision rule, by a passed proposal, between a majority and consensus (EShapiro2/GLP#106, Ostrom's third design principle).  Clauses 7 and 8 of #129 as a contract of their own, as the Calculus read #129 on 2026-11-29; DAO stays as approved.
+% Owner: GCE, Grassroots Contract Examples, Nimrod Talmon's.
+% Restricts and extends: DAO, GCE's (programs/gce/dao).  Its Pass and Reject hold only while the DAO decides by a majority.
+% Defines: decision rule, consensus.  Unanimity is written with a count of agents, as Charter:1 (#130) and Resilient Feeds write theirs: the votes of at least Votes persons for the proposal, and at most Votes members.
+% Schemas: left to the Calculus to print (CONTRIBUTING, Contracts 2).
+Consensus DAO
+Consensus DAO restricts DAO and extends it.
+A DAO's *decision rule* is a majority or *consensus*; it is a majority until a passed proposal asks for consensus, and then consensus until a passed proposal asks for a majority again.
+Alice is a person.
+1. ■ Majority. Pass, Reject: The steward may pass or reject a proposal as DAO:5 and DAO:6 say only while the DAO decides by a majority.
+2. ■ Consensus. Pass by consensus, Reject by consensus: While the DAO decides by consensus, the steward may pass a proposal only if every member at that time has voted for it, and may reject it once any member has voted against it.
+3. ■ Amending. Decide by consensus, Decide by a majority: The steward may change the DAO's decision rule from a majority to consensus, or back, once a proposal asking for that change has passed.
+Logic pragmas
+Consensus DAO restricts DAO and extends it.
+A DAO's *decision rule* is a majority or *consensus*; it is a majority until a passed proposal asks for consensus, and then consensus until a passed proposal asks for a majority again.
+Alice is a person, Delos a DAO and Prop a proposal, Votes a number.
+1. ■ Majority. Pass: DAO:5 Pass, only if Alice does not hold Delos as deciding by consensus. Reject: DAO:5 Reject, only if Alice does not hold Delos as deciding by consensus.
+2. ■ Consensus. Pass by consensus: Alice may pass Prop of Delos, provided Alice is the steward of Delos, Alice holds Prop of Delos, Alice holds Delos as deciding by consensus, Alice holds the votes of at least Votes persons for Prop of Delos and Alice has at most Votes persons as a member of Delos. Reject by consensus: Alice may reject Prop of Delos, provided Alice is the steward of Delos, Alice holds Prop of Delos, Alice holds Delos as deciding by consensus and Alice holds the votes of more than 0 persons against Prop of Delos.
+3. ■ Amending. Decide by consensus: Alice may make Delos decide by consensus, provided Alice is the steward of Delos, Alice holds Prop of Delos as passed and Prop asks Alice's Delos to decide by consensus. Decide by a majority: Alice may make Delos decide by a majority, provided Alice is the steward of Delos, Alice holds Prop of Delos as passed and Prop asks Alice's Delos to decide by a majority.
+Logic pragmas.
+Vocabulary: x holds d as deciding by consensus = consensus(x,d); p asks x's d to decide by consensus = asks_consensus(x,p,d); p asks x's d to decide by a majority = asks_majority(x,p,d).
+After x makes d decide by consensus, which requires x does not hold d as deciding by consensus: x holds d as deciding by consensus.
+After x makes d decide by a majority: no longer x holds d as deciding by consensus.
+Environment: p asks x's d to decide by consensus; p asks x's d to decide by a majority.
+Interface pragmas
+Rule: whether Alice holds a DAO as deciding by consensus.
+Deciding: Alice [Pass] <votes> [Reject] <votes>
+Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]
+Amending: Alice [Decide by consensus] [Decide by a majority]

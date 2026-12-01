@@ -134,3 +134,4 @@ Village Money | Village Money | Village-Money | village_money | village_money
 Village Services | Village Services | Village-Services | village_services | village_services
 Villagers | Villagers | Villagers | villagers | villagers
 Chess | Chess | Chess | chess | chess
+Consensus DAO | Consensus DAO | Consensus-DAO | consensus_dao | consensus_dao
