@@ -27,15 +27,23 @@ imported procedure core#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 %% UNFRIEND — agent-level tests (GSG-only; the mediated UI path is UIVE's)
 %% =============================================================================
 
+%% The agent writes to the operating system, on its os_output entry, what it
+%% sends a person (GSA paper, Appendix "The Operating System", "Messages": a
+%% message the platform sends to a friend goes over the friend channel, which
+%% the operating system holds).  A play makes B a friend of the agent's as
+%% Friendship:1 commits at the requester, answered(friends, B, yes) (agent.glp),
+%% and reports what went to B as the message from the agent to B,
+%% msg(A, B, C), with an introduction's consents left out (report_os/3).
+
 %% Initiator: alice (friend of bob) unfriends bob.  Expect the teardown message
-%% msg(alice, bob, unfriend) written to the friend channel, and nothing to alice's
-%% own user output (one-way: the initiator does not notify itself).
+%% msg(alice, bob, unfriend) sent on the channel to bob, which stays, bob known
+%% and no longer a friend (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 3).
 exported procedure play_unfriend_send(Key?, Key?).
 play_unfriend_send(A, B) :-
     ground(A?), ground(B?) |
-    core # agent(A?, [msg(person, A?, unfriend(B?))], [],
-                  [friend_output(B?, ToBob), user_output(AliceOut)]),
-    send_to_user(ToBob?),
+    core # agent(A?, [answered(friends, B?, yes), msg(person, A?, unfriend(B?))], NetIn?,
+                  [os_output(Os), user_output(AliceOut)]),
+    report_os(A?, [], Os?, NetIn),
     send_to_user(AliceOut?).
 
 %% Recipient: bob (friend of alice) receives an unfriend.  Expect bob to tear down
@@ -43,48 +51,72 @@ play_unfriend_send(A, B) :-
 exported procedure play_unfriend_recv(Key?, Key?).
 play_unfriend_recv(A, B) :-
     ground(A?), ground(B?) |
-    core # agent(B?, [], [msg(A?, B?, unfriend)],
-                  [friend_output(A?, _), user_output(BobOut)]),
+    core # agent(B?, [answered(friends, A?, yes)], [msg(A?, B?, unfriend)],
+                  [os_output(_), user_output(BobOut)]),
     send_to_user(BobOut?).
 
-%% Idempotent: alice unfriends carol, who is not a friend.  send_friend and
-%% close_friend are no-ops; nothing is written and the friend(bob) entry is
-%% untouched.  Covers simultaneous unfriend (the second arrival finds no edge).
+%% Idempotent: alice unfriends carol, who is not a friend; nothing is sent and
+%% bob stays a friend.  Covers simultaneous unfriend (the second arrival finds
+%% no edge).
 exported procedure play_unfriend_absent(Key?, Key?, Key?).
 play_unfriend_absent(A, B, C) :-
-    ground(A?) |
-    core # agent(A?, [msg(person, A?, unfriend(C?))], [],
-                  [friend_output(B?, _), user_output(AliceOut)]),
+    ground(A?), ground(B?) |
+    core # agent(A?, [answered(friends, B?, yes), msg(person, A?, unfriend(C?))], NetIn?,
+                  [os_output(Os), user_output(AliceOut)]),
+    report_os(A?, [], Os?, NetIn),
     send_to_user(AliceOut?).
 
 %% =============================================================================
 %% INTRODUCTION — the mutual friend's two friend channels (paper Section 5.2)
 %% =============================================================================
 
-%% report_intro(Tag, Stream): what reached a friend's channel, reported without
-%% the consents --- send_to_user prints a ground term and the consent variables
-%% the introducer mints are unbound at this end.  The recipient's own consent,
-%% which the clause holds, it binds to no, as a person who does not answer.
-procedure report_intro(Constant?, FriendStream?).
-report_intro(Tag, [msg(From, To, introduce_propose(Other, no, _)) | _]) :-
-    send_to_user([intro_sent(Tag?, From?, To?, Other?)]).
-report_intro(Tag, [msg(From, To, introduce_accept(Other, no, _)) | _]) :-
-    send_to_user([intro_sent(Tag?, From?, To?, Other?)]).
-report_intro(Tag, [_ | _]) :-
-    otherwise | send_to_user([other_msg(Tag?)]).
-report_intro(Tag, []) :-
-    send_to_user([no_intro(Tag?)]).
+%% A tag of the report and the key whose channel it names.
+Tagged   ::= tag(Constant, Key).
+TagList  ::= [] ; [Tagged | TagList].
+
+%% report_os(A, Ts, Os): what agent A wrote to the operating system for a
+%% person, reported: unfriend as msg(A, Q, unfriend); an introduction to Q as
+%% intro_sent(T, A, Q, Other), T Q's tag in Ts, reported without the consents
+%% --- send_to_user prints a ground term and the consent variables the
+%% introducer mints are unbound at this end --- and the recipient's own
+%% consent, which the clause holds, bound to no, as a person who does not
+%% answer; at the end of the stream, no_intro(T) for each tag of Ts no
+%% introduction went to.  NetIn, the agent's network input, which no message
+%% reaches, is closed only then, so that the agent ends with the person's
+%% stream, having taken every act on it, and not with the network's.
+procedure report_os(Key?, TagList?, OsStream?, NetInStream).
+report_os(A, Ts, [msg(Q, unfriend) | Os], NetIn?) :-
+    ground(A?), ground(Q?) |
+    send_to_user([msg(A?, Q?, unfriend)]),
+    report_os(A?, Ts?, Os?, NetIn).
+report_os(A, Ts, [msg(Q, introduce(Other, no, _)) | Os], NetIn?) :-
+    ground(A?), ground(Q?), ground(Ts?) |
+    tag_of(Q?, Ts?, T, Ts1),
+    send_to_user([intro_sent(T?, A?, Q?, Other?)]),
+    report_os(A?, Ts1?, Os?, NetIn).
+report_os(A, Ts, [_ | Os], NetIn?) :-
+    otherwise | report_os(A?, Ts?, Os?, NetIn).
+report_os(_, Ts, [], []) :- no_intros(Ts?).
+
+%% tag_of(Q, Ts, T, Ts1): T the tag of Q in Ts, and Ts1 the rest.
+procedure tag_of(Key?, TagList?, Constant, TagList).
+tag_of(Q, [tag(T, K) | Ts], T?, Ts?) :- Q? =?= K? | true.
+tag_of(Q, [tag(T, K) | Ts], T1?, [tag(T?, K?) | Ts1?]) :- otherwise | tag_of(Q?, Ts?, T1, Ts1).
+tag_of(_, [], untagged, []).
+
+procedure no_intros(TagList?).
+no_intros([tag(T, _) | Ts]) :- send_to_user([no_intro(T?)]), no_intros(Ts?).
+no_intros([]).
 
 %% Both introduced parties are friends of alice: the introduction goes out on
 %% both friend channels, each tagged with the other's identity.
 exported procedure play_introduce_both(Key?, Key?, Key?).
 play_introduce_both(A, B, C) :-
     ground(A?), ground(B?), ground(C?) |
-    core # agent(A?, [msg(person, A?, introduce(B?, C?))], [],
-                  [friend_output(B?, ToBob), friend_output(C?, ToCarol),
-                   user_output(AliceOut)]),
-    report_intro(to_bob, ToBob?),
-    report_intro(to_carol, ToCarol?),
+    core # agent(A?, [answered(friends, B?, yes), answered(friends, C?, yes),
+                      msg(person, A?, introduce(B?, C?))], NetIn?,
+                  [os_output(Os), user_output(AliceOut)]),
+    report_os(A?, [tag(to_bob, B?), tag(to_carol, C?)], Os?, NetIn),
     send_to_user(AliceOut?).
 
 %% Only bob is a friend: "the mutual friend vouches for the identities of both,
@@ -93,25 +125,26 @@ play_introduce_both(A, B, C) :-
 exported procedure play_introduce_one(Key?, Key?, Key?).
 play_introduce_one(A, B, C) :-
     ground(A?), ground(B?) |
-    core # agent(A?, [msg(person, A?, introduce(B?, C?))], [],
-                  [friend_output(B?, ToBob), user_output(AliceOut)]),
-    report_intro(to_bob, ToBob?),
+    core # agent(A?, [answered(friends, B?, yes), msg(person, A?, introduce(B?, C?))], NetIn?,
+                  [os_output(Os), user_output(AliceOut)]),
+    report_os(A?, [tag(to_bob, B?)], Os?, NetIn),
     send_to_user(AliceOut?).
 
 %% Only carol is a friend: the same, and nothing is written on carol's channel.
 exported procedure play_introduce_other(Key?, Key?, Key?).
 play_introduce_other(A, B, C) :-
     ground(A?), ground(C?) |
-    core # agent(A?, [msg(person, A?, introduce(B?, C?))], [],
-                  [friend_output(C?, ToCarol), user_output(AliceOut)]),
-    report_intro(to_carol, ToCarol?),
+    core # agent(A?, [answered(friends, C?, yes), msg(person, A?, introduce(B?, C?))], NetIn?,
+                  [os_output(Os), user_output(AliceOut)]),
+    report_os(A?, [tag(to_carol, C?)], Os?, NetIn),
     send_to_user(AliceOut?).
 
-%% Neither is a friend: no introduction, and dave's channel is untouched.
+%% Neither is a friend, dave being one: no introduction, and dave's channel is
+%% untouched.
 exported procedure play_introduce_neither(Key?, Key?, Key?, Key?).
 play_introduce_neither(A, B, C, D) :-
-    ground(A?) |
-    core # agent(A?, [msg(person, A?, introduce(B?, C?))], [],
-                  [friend_output(D?, ToDave), user_output(AliceOut)]),
-    report_intro(to_dave, ToDave?),
+    ground(A?), ground(D?) |
+    core # agent(A?, [answered(friends, D?, yes), msg(person, A?, introduce(B?, C?))], NetIn?,
+                  [os_output(Os), user_output(AliceOut)]),
+    report_os(A?, [tag(to_dave, D?)], Os?, NetIn),
     send_to_user(AliceOut?).

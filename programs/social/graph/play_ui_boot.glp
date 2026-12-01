@@ -31,6 +31,8 @@ imported procedure core#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 %% as core/self.glp declares them (Notice), structurally: types are not
 %% exported (TGLP, "Cross-module type checking").
 ActorNoticeContent ::= befriend(Key)
+                     ; acquaint(Key)
+                     ; known(Key)
                      ; befriend_intro(Key, Key)
                      ; invitation(SignedTerm)
                      ; verify(String)

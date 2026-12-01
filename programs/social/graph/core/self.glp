@@ -351,6 +351,8 @@ answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
 %% (GSG, 2026-10-14 09:24 UTC, item 1).
 Notice ::= msg(Constant, Constant, NoticeContent).
 NoticeContent ::= befriend(Key)
+                ; acquaint(Key)
+                ; known(Key)
                 ; befriend_intro(Key, Key)
                 ; invitation(SignedTerm)
                 ; verify(String)
@@ -382,6 +384,10 @@ notice(msg(A, P, befriend(K, V)), msg(A?, P?, befriend(K?)), msg(A?, P?, befrien
     ground(A?), ground(P?), ground(K?) | true.
 notice(msg(A, P, befriend_intro(C, K, V)), msg(A?, P?, befriend_intro(C?, K?)), msg(A?, P?, befriend_intro(C?, K?, V?))) :-
     ground(A?), ground(P?), ground(C?), ground(K?) | true.
+notice(msg(A, P, acquaint(K, V)), msg(A?, P?, acquaint(K?)), msg(A?, P?, acquaint(K?, V?))) :-
+    ground(A?), ground(P?), ground(K?) | true.
+notice(msg(A, P, known(C)), msg(A?, P?, known(C?)), msg(A?, P?, known(C?))) :-
+    ground(A?), ground(P?), ground(C?) | true.
 notice(msg(A, P, connected(C)), msg(A?, P?, connected(C?)), msg(A?, P?, connected(C?))) :-
     ground(A?), ground(P?), ground(C?) | true.
 notice(msg(A, P, rejected), msg(A?, P?, rejected), msg(A?, P?, rejected)) :-

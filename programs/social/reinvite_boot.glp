@@ -1,0 +1,18 @@
+%% reinvite_boot.glp --- the registry on two smartphones (play_reinvite under the operating system; SGSG paper, Section 3, "Activation and joining"): alice invites bob to endapp, whose execution at alice ends of its own accord after the greeting, its entry returning to idle; she invites him again, and the second invitation activates it afresh.  Needs endapp.glpw beside graph/core (:artefact programs/social/graph/endapp programs/social/graph/core).  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/reinvite_boot.glp programs/social/graph/core
+%% Expected: [alice] opened(bob), [alice] greeted(bob); [bob] opened(alice), [bob] greeted(alice), [bob] opened(alice), [bob] greeted(alice).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, reinvite_alice, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, reinvite_bob, [alice], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
