@@ -10011,6 +10011,30 @@ boot_same "SG nearby on three smartphones: carol knows bob by the encounter, bef
 check "SG nearby on three smartphones: carol knows alice by the introduction, not by an encounter" "nearby(\[bob\])), msg(agent, person, connected(bob)), msg(agent, person, befriend_intro(bob, alice)), .*nearby(\[alice, bob\]))" "$(boot_person carol "$sg_nearby3")"
 check "SG nearby on three smartphones: alice knows carol by the introduction" "befriend_intro(bob, carol)), .*nearby(\[bob, carol\]))" "$(boot_person alice "$sg_nearby3")"
 
+# The social-graph scenario of graph/play_ui_boot.glp on three smartphones
+# (graph_ui_boot.glp), each agent under the operating system (core/self.glp,
+# scripted_os/5), each peer attested with the app the harness names (:app):
+# bob knows alice and charlie, and each of them bob; the operating system
+# with the smaller key makes the channel between two who know each other
+# (GSA paper, Appendix "The Operating System", "The channel to a person one
+# knows"), bob's screen shows each known and nearby, and each actor's
+# connect(B) reaches bob over the channel as Befriend, a card on his screen
+# from each, by the mediator (graph/ui/mediator.glp).  The cards come in
+# either order, so their request numbers are not held; graph_scenario_test
+# (glp_multiagent) answers them with bob's person live.
+sg_graph_ui=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/graph_ui_boot.glp $GLP_DIR/programs/social/graph
+:quit
+HEREDOC
+2>&1)
+check "SG graph scenario on three smartphones: the boot settles" "Boot settled: 3 agents (bob, alice, charlie)" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob knows alice, the channel between them open" "\[bob\] known(alice)" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob knows charlie, the channel between them open" "\[bob\] known(charlie)" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob's Nearby shows both" "\[bob\] nearby(\[alice, charlie\])" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: alice's connect reaches bob over the channel, a befriend card on his screen" "\[bob\] befriend(alice, req(" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: charlie's connect reaches bob over the channel, a befriend card on his screen" "\[bob\] befriend(charlie, req(" "$sg_graph_ui"
+
 sg_budget=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/social/graph/budget
 :limit 1000000
