@@ -186,7 +186,8 @@ class AppBot {
         formatTerm(a.args[2]).replaceAll("'", '') == f);
     for (final f in _persons('friend')) {
       for (final t in _titles('installed')) {
-        if (offered || together(t, f) || pending.any((p) => formatTerm(p).contains(f))) continue;
+        // Only to a friend here now (present): an invitation waits for her answer, and the bot's next act for it.
+        if (offered || together(t, f) || (present != null && !present!(f)) || pending.any((p) => formatTerm(p).contains(f))) continue;
         offered = _propose('app', GStruct('invite', [GAtom(f), GAtom(me), _speech(t), GAtom(me)]), 'invite $t $f');
       }
     }
