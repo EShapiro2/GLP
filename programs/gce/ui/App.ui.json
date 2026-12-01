@@ -21,12 +21,14 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "introduce": {
    "button": "Introduce",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "open_place": {
    "button": "Open place",
@@ -47,14 +49,16 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "befriend": {
    "button": "Befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "person_unfriend": {
    "button": "Person unfriend",
@@ -120,7 +124,8 @@
    "adds": [
     "participant"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "leave": {
    "button": "Leave",
@@ -138,7 +143,8 @@
     "knows",
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "make_guardian": {
    "button": "Make guardian",
@@ -147,7 +153,8 @@
     "knows",
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "resign": {
    "button": "Resign",
@@ -159,7 +166,8 @@
   "end_guardian": {
    "button": "End guardian",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "guardian_unfriend": {
    "button": "Guardian unfriend",
@@ -174,14 +182,16 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "ward_befriend": {
    "button": "Ward befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "ward_end": {
    "button": "Ward end",
@@ -207,26 +217,30 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "wards_befriend": {
    "button": "Wards befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "wards_of_one_guardian_befriend": {
    "button": "Wards of one guardian befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "retire": {
    "button": "Retire",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "open_store": {
    "button": "Open store",
@@ -302,12 +316,14 @@
   "list_me": {
    "button": "List me",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "list_me_unshown": {
    "button": "List me unshown",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "delist_me": {
    "button": "Delist me",
