@@ -180,9 +180,13 @@ class AppBot {
     }
     // Each friend invited to each app it installed, a few times, one at a time (App: Invite); the friend says yes
     // or no on her phone.
+    // Each friend not yet in the app with it (App's participant(Prog, Developer, Friend)).
+    bool together(String t, String f) => _atoms.any((a) =>
+        a is GStruct && a.functor == 'participant' && a.args.length == 3 && formatTerm(a.args[0]).contains("'$t'") &&
+        formatTerm(a.args[2]).replaceAll("'", '') == f);
     for (final f in _persons('friend')) {
       for (final t in _titles('installed')) {
-        if (offered || pending.any((p) => formatTerm(p).contains(f))) continue;
+        if (offered || together(t, f) || pending.any((p) => formatTerm(p).contains(f))) continue;
         offered = _propose('app', GStruct('invite', [GAtom(f), GAtom(me), _speech(t), GAtom(me)]), 'invite $t $f');
       }
     }
