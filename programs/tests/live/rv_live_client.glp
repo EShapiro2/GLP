@@ -14,8 +14,9 @@
 %% Acts (the test injects each as the person's act):
 %%   attest(F)                          sign attest(PkA, PkB), the smaller key
 %%                                      first, and report attestation(F, Sig)
-%%   reconnect(Tag, Rv, F, Sig)         send Rv reconnect(Me, F, Sig, Reply)
-%%   available(Tag, Rv, F, Sig)         send Rv available(Me, F, Sig, Reply)
+%%   present(Tag, Rv, F, Sig)           send Rv present(Me, F, Sig, Reply),
+%%                                      Sig F's signature over the pair
+%%                                      (Rendezvous:4, Present)
 %%   make_link(Tag, Rv, RvAddr, Serial, Offset)
 %%                                      sign invitation(Me, Rv, RvAddr,
 %%                                      Serial, now + Offset) and report
@@ -31,24 +32,23 @@
 %%                                      agent's own key, R another's, and
 %%                                      send Rv redeem(R, Signed, Reply)
 %%
-%% Replies: punch(Address), the form the agent answers today, or
-%% punch(Key, Address), the form GNA Section 6 gives at 2ce8e10; or rejected.
-%% Each is reported as reply(Tag, Reply).
+%% Replies: punch(Key, Address), the other's key and the address the server
+%% observes (GNA, Section "Rendezvous Server"), or rejected, as
+%% programs/examples/rendezvous/rv_agent.glp answers.  Each is reported as
+%% reply(Tag, Reply).
 
 %% =============================================================================
 %% TYPE DEFINITIONS
 %% =============================================================================
 
-SignalReply ::= punch(String) ; punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; rejected.
 
-SignalMsg ::= reconnect(Key, Key, SignedTerm, SignalReply?)
-            ; available(Key, Key, SignedTerm, SignalReply?)
+SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
 LiveAct ::= attest(Key)
-          ; reconnect(Integer, Key, Key, SignedTerm)
-          ; available(Integer, Key, Key, SignedTerm)
+          ; present(Integer, Key, Key, SignedTerm)
           ; make_link(Integer, Key, String, Integer, Integer)
           ; forge_link(Integer, Key, Key, String, Integer, Integer)
           ; register(Integer, Key, SignedTerm)
@@ -76,13 +76,9 @@ procedure acts(Key?, Stream(LiveAct)?).
 acts(Me, [attest(F) | In]) :- ground(Me?), ground(F?) |
     attest_pair(Me?, F?),
     acts(Me?, In?).
-acts(Me, [reconnect(Tag, Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
-    send_to_net([msg(Rv?, reconnect(Me?, F?, Sig?, Reply))]),
-    on_reply(Tag?, F?, Reply?),
-    acts(Me?, In?).
-acts(Me, [available(Tag, Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
-    send_to_net([msg(Rv?, available(Me?, F?, Sig?, Reply))]),
-    on_reply(Tag?, F?, Reply?),
+acts(Me, [present(Tag, Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
+    send_to_net([msg(Rv?, present(Me?, F?, Sig?, Reply))]),
+    on_reply(Tag?, Reply?),
     acts(Me?, In?).
 acts(Me, [make_link(Tag, Rv, RvAddr, Serial, Offset) | In]) :- ground(Me?) |
     sign_link(Tag?, Me?, Me?, Rv?, RvAddr?, Serial?, Offset?),
@@ -92,17 +88,17 @@ acts(Me, [forge_link(Tag, I, Rv, RvAddr, Serial, Offset) | In]) :- ground(Me?) |
     acts(Me?, In?).
 acts(Me, [register(Tag, Rv, Link) | In]) :- ground(Me?) |
     send_to_net([msg(Rv?, register(Me?, Link?, Reply))]),
-    on_register(Tag?, Reply?),
+    on_reply(Tag?, Reply?),
     acts(Me?, In?).
-acts(Me, [redeem(Tag, Rv, I, Link) | In]) :- ground(Me?), ground(Link?) |
+acts(Me, [redeem(Tag, Rv, _, Link) | In]) :- ground(Me?), ground(Link?) |
     sign(redeem(Me?, Link?), Me?, Signed),
     send_redeem(Rv?, Me?, Signed?, Reply),
-    on_reply(Tag?, I?, Reply?),
+    on_reply(Tag?, Reply?),
     acts(Me?, In?).
 acts(Me, [redeem_as(Tag, Rv, R, Link) | In]) :- ground(Me?), ground(R?), ground(Link?) |
     sign(redeem(R?, Link?), Me?, Signed),
     send_redeem(Rv?, R?, Signed?, Reply),
-    on_register(Tag?, Reply?),
+    on_reply(Tag?, Reply?),
     acts(Me?, In?).
 acts(_, []).
 
@@ -137,29 +133,12 @@ procedure send_redeem(Key?, Key?, SignedTerm?, SignalReply).
 send_redeem(Rv, R, Signed, Reply?) :- ground(Signed?) |
     send_to_net([msg(Rv?, redeem(R?, Signed?, Reply))]).
 
-%% on_reply(Tag, F, Reply): F the peer's key, known to the sender.  On a
-%% punch the address is declared as F's and punched towards.
-procedure on_reply(Integer?, Key?, SignalReply?).
-on_reply(Tag, F, punch(Addr)) :- ground(F?), ground(Addr?) |
-    declare(address(F?, Addr?)),
-    punch_udp(Addr?),
-    send_to_user([reply(Tag?, punch(Addr?))]).
-on_reply(Tag, _, punch(K, Addr)) :- ground(K?), ground(Addr?) |
+%% on_reply(Tag, Reply): on a punch, the other's key and address, the
+%% address is declared as that key's and punched towards.
+procedure on_reply(Integer?, SignalReply?).
+on_reply(Tag, punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(address(K?, Addr?)),
     punch_udp(Addr?),
     send_to_user([reply(Tag?, punch(K?, Addr?))]).
-on_reply(Tag, _, rejected) :-
-    send_to_user([reply(Tag?, rejected)]).
-
-%% on_register(Tag, Reply): the peer's key unknown to the sender; a punch
-%% carrying it is declared, one carrying the address alone is punched to.
-procedure on_register(Integer?, SignalReply?).
-on_register(Tag, punch(Addr)) :- ground(Addr?) |
-    punch_udp(Addr?),
-    send_to_user([reply(Tag?, punch(Addr?))]).
-on_register(Tag, punch(K, Addr)) :- ground(K?), ground(Addr?) |
-    declare(address(K?, Addr?)),
-    punch_udp(Addr?),
-    send_to_user([reply(Tag?, punch(K?, Addr?))]).
-on_register(Tag, rejected) :-
+on_reply(Tag, rejected) :-
     send_to_user([reply(Tag?, rejected)]).

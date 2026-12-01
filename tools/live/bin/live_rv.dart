@@ -130,15 +130,15 @@ Future<void> main(List<String> argv) async {
     exit(1);
   }
 
-  // 1.1  Reconnection (GRV:4) at the protocol level: alice asks for bob with
-  // bob's signature, bob is available to alice with alice's; the server
-  // verifies each, relays each the key and the address of the other, each
-  // declares it and punches.  What triggers the request, the layer's
+  // 1.1  Reconnection (Rendezvous:4) at the protocol level: each friend
+  // presents the other's signature over the pair, present/4; the server holds
+  // the first until the other's arrives, verifies each, relays each the key
+  // and the address of the other, each declares it and punches.  What triggers the request, the layer's
   // reachable stream (connected(K), lost(K)), is not yet in the seam.
   var tag = 0;
   final tRec = ++tag, tAv = ++tag;
-  await a.act('reconnect', [_i(tRec), _c(rvHex), _c(b.key.hex), sigB]);
-  await b.act('available', [_i(tAv), _c(rvHex), _c(a.key.hex), sigA]);
+  await a.act('present', [_i(tRec), _c(rvHex), _c(b.key.hex), sigB]);
+  await b.act('present', [_i(tAv), _c(rvHex), _c(a.key.hex), sigA]);
   final rA = await a.reply(tRec, wait);
   final rB = await b.reply(tAv, wait);
   _judgePunch('1.1-reconnect', 'reconnection', rA, rB, a, b, pubA, pubB);
@@ -163,7 +163,7 @@ Future<void> main(List<String> argv) async {
 
   // 1.2  A request carrying the requester's own signature is refused.
   final tBad = ++tag;
-  await b.act('reconnect', [_i(tBad), _c(rvHex), _c(a.key.hex), sigB]);
+  await b.act('present', [_i(tBad), _c(rvHex), _c(a.key.hex), sigB]);
   final rBad = await b.reply(tBad, wait);
   result('1.2-reconnect-own-signature',
       rBad != null && _is(rBad, 'rejected') ? 'PASS' : 'FAIL',

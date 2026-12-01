@@ -237,6 +237,7 @@ void main() {
       rootSelfGlpPath: '$programs/self.glp',
       network: net,
       manifest: superappManifest,
+      installedApp: air.application,
     );
     final p = _Phone(name, host, net);
     host.onAppsChange = p._changed;

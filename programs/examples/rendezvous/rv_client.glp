@@ -1,40 +1,34 @@
 %% rv_client.glp — Client-Side Rendezvous Protocol
 %%
-%% Companion to rv_agent.glp.  Demonstrates how a pair of friends use an
-%% RV agent to re-establish a direct connection after one of them (A) has
-%% changed IP address.
+%% Companion to rv_agent.glp.  Shows how a pair of friends use an RV agent
+%% to re-establish a direct connection after they lost the path between
+%% them (Rendezvous:4, "Present: Alice and Bob, who are friends, may each
+%% present to Dave the other's signature over their friendship.  Match: Dave
+%% then gives each the address of the other"; GNA Section 6,
+%% "Reconnection").
 %%
-%% Model (simplified for the paper):
-%%   - Each agent has exactly one RV agent, identified by a known address.
-%%   - While connected, friends share their RV agent address via rv_info
-%%     messages (so each agent's friends list entry for a friend includes
-%%     the friend's RV agent address).
-%%   - When A's IP changes, A sends a reconnect cold-call to its own RV
-%%     agent S.  When B detects that A went silent, B sends an available
-%%     cold-call to A's RV agent S (which B learned while connected).
-%%   - Both sides converge on the same RV agent S (A's own), which matches
-%%     them and binds each one's reply variable to `punch(Key, Addr)`, the
-%%     key of the other and the address S observes for it: A's to B's key
-%%     and address, B's to A's (GNA Section 6).
+%%   - Each friend that has lost the path to the other presents to the RV
+%%     agent the other's signature over their friendship, one request,
+%%     present, the same from either side.
+%%   - The RV agent holds the first until the other's arrives, matches
+%%     them, and binds each one's reply variable to `punch(Key, Addr)`, the
+%%     key of the other and the address it observes for it (GNA Section 6).
 %%
 %% This module provides the client-side building blocks used by a real
 %% agent loop:
-%%   make_reconnect/5 — build a reconnect cold-call message + reply
-%%   make_available/5 — build an available cold-call message + reply
-%%   handle_reply/1   — dispatch on reply: punch(Key, Addr) → declare the
-%%                      peer at the address, then punch_udp(Addr)
+%%   make_present/5  — build a present cold-call message + reply
+%%   handle_reply/1  — dispatch on reply: punch(Key, Addr) → declare the
+%%                     peer at the address, then punch_udp(Addr)
 %%
-%% Note: neither cold-call carries its sender's address.  The RV agent
+%% Note: the present does not carry its sender's address.  The RV agent
 %% discovers each one's current address from the networking layer via
-%% peer_address (a system predicate on the server side).  Each carries a
-%% reconnection attestation instead, minted on befriending: on befriending
-%% each friend signs the one pair attest(PkA, PkB), PkA being the
-%% lexicographically smaller key (PkA @< PkB), and gives the signature to
-%% the other.  A's reconnect carries B's signature over the pair, B's
-%% available A's, and neither names a separate signer.  The RV agent takes
-%% each apart with signature/2 and admits it only where the signer is the
-%% other party, the signing program the social graph, and the term the
-%% pair in that order.
+%% peer_address (a system predicate on the server side).  It carries the
+%% friend's signature instead, minted on befriending: each friend signs the
+%% one pair attest(PkA, PkB), PkA being the lexicographically smaller key
+%% (PkA @< PkB), and gives the signature to the other.  A's present for B
+%% carries B's signature over the pair, and names no separate signer.  The
+%% RV agent takes it apart with signature/2 and admits it only where the
+%% signer is the other party and the term the pair in that order.
 %%
 %% The tests wire these together with rv_agent to show the full end-to-end
 %% scenario in a single process.
@@ -54,12 +48,9 @@
 SignalReply ::= punch(Key, String) ; rejected.
 
 %% Messages sent to the RV agent as cold-calls
-SignalMsg ::= reconnect(Key, Key, SignedTerm, SignalReply?)
-              %% reconnect(A_pk, B_pk, SigB, Reply) — SigB is B's
+SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
+              %% present(A_pk, B_pk, SigB, Reply) — SigB is B's
               %% signature over the pair attest(PkA, PkB), PkA @< PkB
-            ; available(Key, Key, SignedTerm, SignalReply?)
-              %% available(B_pk, A_pk, SigA, Reply) — SigA is A's
-              %% signature over the same pair
             ; register(Key, SignedTerm, SignalReply?)
               %% register(I_pk, Link, Reply) — the inviter registers its
               %% invitation link's serial (rv_agent.glp)
@@ -67,48 +58,28 @@ SignalMsg ::= reconnect(Key, Key, SignedTerm, SignalReply?)
               %% redeem(R_pk, Link, Reply) — the recipient redeems the link
 
 %% =============================================================================
-%% make_reconnect: build a reconnect cold-call message
+%% make_present: build a present cold-call message
 %% =============================================================================
 %%
-%% Called by agent A when its own IP changes.  Produces (Msg, Reply):
-%%   Msg is a reconnect(A, B, Sig, _) message ready to be sent to A's own
-%%   RV agent, with a fresh reply variable embedded.  Sig is the
-%%   reconnection attestation — B's signature over the pair of A's and B's
-%%   keys in the fixed order, which B gave A on befriending — which the RV
-%%   agent takes apart with signature/2 before coordinating.  The RV agent
-%%   will read A's current address from the networking layer.
+%% Called by agent A when it has lost the path to its friend B.  Produces
+%% (Msg, Reply):
+%%   Msg is a present(A, B, Sig, _) message ready to be sent to the RV
+%%   agent, with a fresh reply variable embedded.  Sig is B's signature over
+%%   the pair of A's and B's keys in the fixed order, which B gave A on
+%%   befriending; the RV agent takes it apart with signature/2 before
+%%   matching.  The RV agent will read A's current address from the
+%%   networking layer.
 %%   Reply is the paired reader that A uses to observe the RV agent's
-%%   response: punch(B, AddrB) means bob is waiting and A should
-%%   hole-punch to AddrB; rejected means the request was refused: the attestation
-%%   unsigned, or not B's signature over the pair under the social graph,
-%%   or no address observed for A.
+%%   response: punch(B, AddrB) means B has presented too and A should
+%%   hole-punch to AddrB; rejected means the request was refused: the
+%%   signature unsigned, or not B's over the pair, no address observed for
+%%   A, or A's present for B held already.
 
-exported procedure make_reconnect(Key?, Key?, SignedTerm?,
-                                  SignalMsg, SignalReply).
-make_reconnect(A, B, Sig,
-               reconnect(A?, B?, Sig?, Reply),
-               Reply?).
-
-%% =============================================================================
-%% make_available: build an available cold-call message
-%% =============================================================================
-%%
-%% Called by agent B when the networking layer reports that friend A went
-%% silent.  Produces (Msg, Reply):
-%%   Msg is an available(B, A, Sig, _) message ready to be sent to A's RV
-%%   agent (which B knows from its friends list entry for A).  Sig is A's
-%%   signature over the same pair, which A gave B on befriending; the RV
-%%   agent verifies it as it verifies the reconnect request.
-%%   Reply is the paired reader that B uses to observe the RV agent's
-%%   response: punch(A, AddrA) means A is reconnecting and B should
-%%   hole-punch to AddrA; rejected means the request was refused, as a
-%%   reconnect is.
-
-exported procedure make_available(Key?, Key?, SignedTerm?,
-                                  SignalMsg, SignalReply).
-make_available(B, A, Sig,
-               available(B?, A?, Sig?, Reply),
-               Reply?).
+exported procedure make_present(Key?, Key?, SignedTerm?,
+                                SignalMsg, SignalReply).
+make_present(A, B, Sig,
+             present(A?, B?, Sig?, Reply),
+             Reply?).
 
 %% =============================================================================
 %% handle_reply: dispatch on the RV agent's reply

@@ -1,23 +1,30 @@
-%% play_ui_boot.glp — single-isolate social-graph scenario (live UI).
+%% play_ui_boot.glp — the social-graph scenario (live UI), one smartphone per
+%% person.
 %%
 %% Bob is the live-UI agent: his UserCmd stream comes from the person through
 %% the Dart bridge (scenario/4's UserIn) and his UserNotify stream returns to
-%% the person through send_to_user.  Alice and Charlie are actors, each on the
-%% super-app's person interface (core # scripted_home/5), consenting on its
-%% cards: each
-%% cold-calls Bob and, once he accepts, messages him; Charlie then unfriends
-%% him, so Bob's screen shows the Integrate-unfriend path.  An in-heap crossbar
-%% routes '_net' cold calls by addressee; friend channels are in-heap.  The
-%% three are keys, which the person tells the agent (self.glp, agent/2): Bob's
-%% own, and the two peers he knows, the first playing Alice's part and the
-%% second Charlie's.  No clause here names a peer by an atom: an agent is its
-%% public key, and a readable name is a variable standing for a key (IGLP,
+%% the person through send_to_user.  Alice and Charlie are actors, each on
+%% the super-app's person interface (core # scripted_home/5), consenting on
+%% its cards: each asks Bob to befriend them and, once he accepts, messages
+%% him; Charlie then unfriends him, so Bob's screen shows the
+%% Integrate-unfriend path.  Each runs on its own smartphone, its agent under
+%% the operating system as Section SG's plays run it (core # scripted_os/5;
+%% core/place.glp, os_phone/8): the three know each other at the start, Bob
+%% knowing the two and each of them Bob, the operating system with the smaller
+%% key makes the channel between two who know each other, each peer attested,
+%% and connect(B) reaches Bob over it as Befriend (GSA paper, Section 4;
+%% Appendix "The Operating System", "The channel to a person one knows";
+%% GSA, 2026-12-01 10:10 UTC).  The three are keys, which the person tells
+%% the agent (self.glp, agent/2): Bob's own and the two peers he knows, the
+%% first playing Alice's part and the second Charlie's; and an actor's own,
+%% its part and Bob's.  No clause here names a peer by an atom: an agent is
+%% its public key, and a readable name a variable standing for a key (IGLP,
 %% Remark "Agent Names"; Implementation Notes, "Boot": "An agent learns the
 %% keys of its peers from its person").
 %%
 %% The play wires the canonical compiled pair of this platform — core/agent.glp
 %% and ui/mediator.glp — to the Dart bridge: the code that runs under the live UI
-%% is the code the fplays test.
+%% is the code the plays test.
 
 %% =============================================================================
 %% IMPORTED PROCEDURES — Cross-module dependencies
@@ -26,11 +33,13 @@
 %% From core/, its self.glp forwarding to core/agent.glp (TGLP, Section
 %% "Module System": a qualifier names a child directory of the caller's,
 %% entered through its self.glp)
-imported procedure core#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
+imported procedure core#scripted_os(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
 %% The notices core # scripted_home/5 gives an actor's script, declared here
 %% as core/self.glp declares them (Notice), structurally: types are not
 %% exported (TGLP, "Cross-module type checking").
 ActorNoticeContent ::= befriend(Key)
+                     ; acquaint(Key)
+                     ; known(Key)
                      ; befriend_intro(Key, Key)
                      ; invitation(SignedTerm)
                      ; verify(String)
@@ -50,28 +59,7 @@ imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNoti
 imported procedure ui#ui_mediator(Key?, AgentChannel?, UserChannel?, PendingList?, Integer?).
 
 %% =============================================================================
-%% IN-HEAP CROSSBAR — route '_net' cold calls by addressee
-%% =============================================================================
-
-procedure crossbar(Key?, Key?, Key?, NetOutStream?, NetOutStream?, NetOutStream?,
-                   NetInStream, NetInStream, NetInStream).
-crossbar(A, B, C, AOut, BOut, COut, AIn?, BIn?, CIn?) :-
-    merge(AOut?, BOut?, AB),
-    merge(AB?, COut?, All),
-    route(A?, B?, C?, All?, AIn, BIn, CIn).
-
-%% Each message to the agent its destination names, by key.
-procedure route(Key?, Key?, Key?, NetOutStream?, NetInStream, NetInStream, NetInStream).
-route(A, B, C, [msg(D, M) | Rest], [msg(D?, M?) | As?], Bs?, Cs?) :-
-    D? =?= A? | route(A?, B?, C?, Rest?, As, Bs, Cs).
-route(A, B, C, [msg(D, M) | Rest], As?, [msg(D?, M?) | Bs?], Cs?) :-
-    D? =?= B? | route(A?, B?, C?, Rest?, As, Bs, Cs).
-route(A, B, C, [msg(D, M) | Rest], As?, Bs?, [msg(D?, M?) | Cs?]) :-
-    D? =?= C? | route(A?, B?, C?, Rest?, As, Bs, Cs).
-route(_, _, _, [], [], [], []).
-
-%% =============================================================================
-%% ACTORS — cold-call Bob; consent on their super-apps' cards
+%% ACTORS — ask Bob to befriend them; consent on their super-apps' cards
 %% =============================================================================
 
 %% Alice and Charlie each run the super-app's person interface (home.vglp)
@@ -80,7 +68,7 @@ route(_, _, _, [], [], [], []).
 %% read the notices, which inform, and answer none (GSG, 2026-10-14 11:38
 %% UTC).
 
-%% Alice, Me: cold-call Bob, B; once connected, message him.
+%% Alice, Me: ask Bob, B, to befriend her; once connected, message him.
 procedure ui_alice(Key?, Key?, Stream(ActorNotice)?, UserInStream).
 ui_alice(Me, B, Ns, [msg(person, Me?, connect(B?)) | Cs?]) :-
     ground(Me?), ground(B?) | ui_alice_run(Me?, B?, Ns?, Cs).
@@ -92,7 +80,7 @@ ui_alice_run(Me, B, [msg(agent, person, connected(F)) | Ns], [msg(person, Me?, s
 ui_alice_run(Me, B, [_ | Ns], Cs?) :- otherwise | ui_alice_run(Me?, B?, Ns?, Cs).
 ui_alice_run(_, _, [], []).
 
-%% Charlie, Me: cold-call Bob, B; once connected, message him and then
+%% Charlie, Me: ask Bob, B, to befriend him; once connected, message him and then
 %% unfriend him (End friend at the peer; Bob's screen shows unfriended(Me)
 %% via the Integrate-unfriend path).
 procedure ui_charlie(Key?, Key?, Stream(ActorNotice)?, UserInStream).
@@ -118,26 +106,35 @@ ui_drain(Me, R, [_ | Ns], Cs?) :- ground(Me?), otherwise | ui_drain(Me?, R?, Ns?
 ui_drain(_, _, [], []).
 
 %% =============================================================================
-%% SCENARIO BOOT (entered from agent/2, self.glp's, with Bob's key, the keys
-%% of the two peers he knows and his person's acts after the first)
+%% THE SMARTPHONES (entered from agent/2, self.glp's, with the keys the
+%% person tells the agent in the first act and the person's acts after it)
 %% =============================================================================
 
+%% Bob's smartphone: his agent under the operating system, knowing the two,
+%% A playing Alice's part and C Charlie's, his person live through the
+%% mediator.
 exported procedure scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?).
-scenario(B, [A, C], UserIn, _) :-
+scenario(B, [A, C], UserIn, NetIn) :-
     ground(B?), ground(A?), ground(C?) |
-    core # agent(B?, BAgentIn?, BNetIn?,
-          [user_output(BA2U), net_output(BNetOut)]),
+    core # scripted_os(B?, [A?, C?], NetIn?, BAgentIn?, BA2U),
     ui # ui_mediator(B?, ch(BA2U?, BAgentIn),
                 ch(UserIn?, BUserOut), [], 1),
-    send_to_user(BUserOut?),
-    core # agent(A?, AAgentIn?, ANetIn?,
-          [user_output(AA2U), net_output(ANetOut)]),
-    core # scripted_home(A?, AA2U?, ANotices, ACmds?, AAgentIn),
-    ui_alice(A?, B?, ANotices?, ACmds),
-    core # agent(C?, CAgentIn?, CNetIn?,
-          [user_output(CA2U), net_output(CNetOut)]),
-    core # scripted_home(C?, CA2U?, CNotices, CCmds?, CAgentIn),
-    ui_charlie(C?, B?, CNotices?, CCmds),
-    crossbar(A?, B?, C?, ANetOut?, BNetOut?, CNetOut?, ANetIn, BNetIn, CNetIn).
+    send_to_user(BUserOut?).
 %% A list of peers other than two starts nothing.
 scenario(_, _, _, _) :- otherwise | true.
+
+%% An actor's smartphone: its agent under the operating system, knowing Bob,
+%% B, its person scripted by its part on the super-app's person interface.
+exported procedure actor(Constant?, Key?, List(Key)?, NetInStream?).
+actor(alice, A, [B], NetIn) :-
+    ground(A?), ground(B?) |
+    core # scripted_os(A?, [B?], NetIn?, In?, Out),
+    core # scripted_home(A?, Out?, Notices, Cmds?, In),
+    ui_alice(A?, B?, Notices?, Cmds).
+actor(charlie, C, [B], NetIn) :-
+    ground(C?), ground(B?) |
+    core # scripted_os(C?, [B?], NetIn?, In?, Out),
+    core # scripted_home(C?, Out?, Notices, Cmds?, In),
+    ui_charlie(C?, B?, Notices?, Cmds).
+%% Another part, or a list of peers other than Bob alone, starts nothing.
+actor(_, _, _, _) :- otherwise | true.

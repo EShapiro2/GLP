@@ -1,0 +1,18 @@
+%% activate_boot.glp --- activation alone on two smartphones (play_activate under the operating system; GSA paper, Section 3, "A grassroots program instance"): alice activates the currency with no invitation and no peer, mints 3, then befriends bob and invites him; the conversation opens on her running execution.  Needs currency.glpw beside graph/core.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/activate_boot.glp programs/social/graph/core
+%% Expected: [alice] minted(3), [alice] holdings([lot(alice, 3)]), [alice] opened(bob); [bob] opened(alice).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, activate_alice, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, activate_bob, [alice], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
