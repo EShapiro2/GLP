@@ -27,7 +27,16 @@ const _requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]),
     "form(open_link, [field('Link', text)]), "
     "form(list, [field('Email', text), field('Name', text)]), "
     "form(list_unlisted, [field('Email', text), field('Name', text)]), "
-    "button(unlist)]))";
+    "button(unlist), "
+    "form(forget, [field('PeerKey', peer)]), "
+    "form(remember, [field('PeerKey', peer)]), "
+    "form(peer_address, [field('PeerKey', peer)]), "
+    "button(my_address), "
+    "form(remove_rendezvous, [field('ServerKey', peer)]), "
+    "form(declare_place, [field('PlaceName', text), field('Radius', number)]), "
+    "form(remove_place, [field('PlaceName', text)]), "
+    "form(reachability, [field('PeerKey', peer)]), "
+    "button(scan)]))";
 
 /// A link's text with the characters a term's text carries: spaces, quotes,
 /// parentheses, commas, a colon and a dot.

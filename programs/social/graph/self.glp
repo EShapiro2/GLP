@@ -87,7 +87,27 @@ UserContent ::= connect(Key)
               %% box GDS; core/links.glp).
               ; list(String, String)
               ; list_unlisted(String, String)
-              ; unlist.
+              ; unlist
+              %% The person's acts on the networking layer, for a tester on
+              %% the phones: each reaches a function of the GLP Networking
+              %% API through a seam predicate, and is done by the operating
+              %% system, which tells the person what it finds (core/layer.glp).
+              %% forget: remove(peer(K)), removeKnownPeer; peer_address:
+              %% observedPeerAddress; my_address: getPublicAddress and
+              %% networkIdentity; remove_rendezvous: remove(rendezvous(K)),
+              %% removeRendezvousServer; declare_place and remove_place:
+              %% declarePlace, onPlaceEvent and removePlace; reachability:
+              %% isPeerReachable and peerUnderlays; scan: {pan,lan}.getPeers().
+              ; forget(Key)
+              %% remember: declare(peer(K)), putKnownPeer, undoing forget.
+              ; remember(Key)
+              ; peer_address(Key)
+              ; my_address
+              ; remove_rendezvous(Key)
+              ; declare_place(String, Number)
+              ; remove_place(String)
+              ; reachability(Key)
+              ; scan.
 
 %% Content carried inside agent-to-user messages (msg(agent, person, Content)).
 %% befriend and befriend_intro carry the pending value, which the person's
@@ -120,7 +140,28 @@ AgentContent ::= befriend(Key, PendingValue)
                ; verify(String)
                %% List again, for an address the directory already holds
                %% verified for the person: the listing replaced, no mail sent.
-               ; listed(String).
+               ; listed(String)
+               %% What the operating system finds on the person's acts on the
+               %% networking layer (core/layer.glp): the peer forgotten; the
+               %% address at which the layer observes a peer, address(A) or
+               %% none; the agent's own public address, address(A) or none,
+               %% and the local network it is attached to, attached(N) or
+               %% none; the rendezvous server removed; a place declared, each
+               %% event of it as the layer reports it, its stream closed, and
+               %% the place removed; whether the layer reaches a peer and over
+               %% which underlays; and the agents nearby the layer finds on
+               %% each proximity underlay.
+               ; forgotten(Key)
+               ; remembered(Key)
+               ; peer_address(Key, PeerAddress)
+               ; my_address(PeerAddress, Network)
+               ; rendezvous_removed(Key)
+               ; place_declared(String, Number)
+               ; place_event(String, PlaceEvent)
+               ; place_closed(String)
+               ; place_removed(String)
+               ; reachability(Key, Reachability, List(PeerUnderlay))
+               ; scanned(ProximityUnderlay, List(Key)).
 
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the

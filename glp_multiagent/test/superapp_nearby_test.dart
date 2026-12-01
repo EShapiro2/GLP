@@ -242,7 +242,18 @@ void main() {
               "button(invite_link), form(open_link, [field('Link', text)]), "
               "form(list, [field('Email', text), field('Name', text)]), "
               "form(list_unlisted, [field('Email', text), field('Name', text)]), "
-              'button(unlist)]))'));
+              'button(unlist), '
+              // The acts on the networking layer, for a tester on the phones
+              // (layer.glp; superapp_layer_acts_test.dart).
+              "form(forget, [field('PeerKey', peer)]), "
+              "form(remember, [field('PeerKey', peer)]), "
+              "form(peer_address, [field('PeerKey', peer)]), "
+              'button(my_address), '
+              "form(remove_rendezvous, [field('ServerKey', peer)]), "
+              "form(declare_place, [field('PlaceName', text), field('Radius', number)]), "
+              "form(remove_place, [field('PlaceName', text)]), "
+              "form(reachability, [field('PeerKey', peer)]), "
+              'button(scan)]))'));
       await p.host.idle;
       expect(p.net.declared, ['pan closed', 'lan closed'],
           reason: 'both trusts are declared closed at start, and stay so '

@@ -31,6 +31,11 @@ const Set<String> privilegedKernels = {
   '_peer_app/2',
   '_self_app/2',
   '_punch_udp/1',
+  // Not in GLP-Spec's table (phones/networking-acts): the kernels of three
+  // seam predicates over the networking layer, OS-privileged as the others.
+  '_peer_reachable/2',
+  '_peer_underlays/2',
+  '_discovered_peers/2',
   '_declare/1',
   '_remove/1',
   '_authorise_link/2',
@@ -51,6 +56,9 @@ const Set<String> privilegedPredicates = {
   'peer_app/2',
   'self_app/2',
   'punch_udp/1',
+  'peer_reachable/2',
+  'peer_underlays/2',
+  'discovered_peers/2',
   'declare/1',
   'remove/1',
   'authorise_link/2',

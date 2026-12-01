@@ -162,6 +162,13 @@ const Set<String> builtinProcedures = {
   '_peer_app/2',
   '_self_app/2',
   '_punch_udp/1',
+  // Not in GLP-Spec's table: the kernels of peer_reachable/2,
+  // peer_underlays/2 and discovered_peers/2, isPeerReachable, peerUnderlays
+  // and {pan,lan}.getPeers() of GLP-Networking-API, for a tester on the phones
+  // (phones/networking-acts), waiting on the papers' owners.
+  '_peer_reachable/2',
+  '_peer_underlays/2',
+  '_discovered_peers/2',
   '_declare/1',
   '_remove/1',
   // Signature
