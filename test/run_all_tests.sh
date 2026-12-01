@@ -3134,6 +3134,7 @@ echo ""
 # the coins program's play_swap on two smartphones (programs/currencies/coins_swap_boot.glp): the super-app of programs/social/graph/core on two isolates, each person with its own key pair, hosting the coins mini-app from its certified artefact currency.glpw, which :artefact writes beside the super-app and load_file/2 reads there; alice connects to bob, who consents, and once connected invites him to the mini-app, which he has consented to in advance; the handshake opens their conversation, and each person's script, waiting for it to open, then runs play_swap's steps over it.  Each person's lines, play_swap's screen, are held exactly, in order (Currencies #15, Code_inbox 2026-11-05 07:26 UTC, Udi approving: the plays' persons as mini-apps the super-app hosts).
 n2_coins_swap=$("$REPL_RUN" <<HEREDOC
 :artefact $COINS/currency $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/coins_swap_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3148,6 +3149,7 @@ boot_same "N2 coins swap on smartphones: bob's lines" "[opened(alice), minted(2)
 # the coins program's play_same on two smartphones (coins_same_boot.glp): play_swap, after which alice asks for the two acts that change no state, each refused at her before anything is sent, her screen saying so and bob's showing nothing of either.
 n2_coins_same=$("$REPL_RUN" <<HEREDOC
 :artefact $COINS/currency $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/coins_same_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3162,6 +3164,7 @@ boot_same "N2 coins same on smartphones: bob's lines" "[opened(alice), minted(2)
 # the coins mini-app of coins/play_ui.glp on two smartphones (coins_ui_boot.glp), the live person scripted: alice mints 2 and proposes to bob the swap of her 2 for his 2; bob mints 2, accepts, and proposes the reverse swap, his 2 alice-coins for her 2 bob-coins, which alice accepts, as the harness describes her acts.
 n2_coins_ui=$("$REPL_RUN" <<HEREDOC
 :artefact $COINS/currency $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/coins_ui_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3604,6 +3607,7 @@ echo ""
 # the bonds program's play_swap on two smartphones (programs/currencies/dated_swap_boot.glp), as the coins program's in Section N2: the super-app on two isolates hosting the bonds mini-app from its certified artefact dated.glpw; alice mints 2 coins and bob 2 bonds maturing day 30, alice offers her 2 coins for bob's 2 bonds and bob accepts, each person's lines play_swap's screen, held exactly, in order (Currencies #15, Code_inbox 2026-11-05 07:26 UTC).
 n3_dated_swap=$("$REPL_RUN" <<HEREDOC
 :artefact $BONDS/dated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/dated_swap_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3618,6 +3622,7 @@ boot_same "N3 dated swap on smartphones: bob's lines" "[opened(alice), date(1), 
 # the bonds program's play_same on two smartphones (dated_same_boot.glp): play_swap, after which alice asks for the two acts that change no state, each refused at her, her screen saying so.
 n3_dated_same=$("$REPL_RUN" <<HEREDOC
 :artefact $BONDS/dated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/dated_same_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3878,6 +3883,7 @@ echo ""
 # the denominated program's play_swap on two smartphones (programs/currencies/sovereign_swap_boot.glp), as the coins program's in Section N2: the super-app on two isolates hosting the denominated mini-app from its certified artefact denominated.glpw; each mints 2 in usd, alice offers her 2 for bob's 2 and bob accepts, each person's lines play_swap's screen, held exactly, in order (Currencies #15, Code_inbox 2026-11-05 07:26 UTC).
 n4_sovereign_swap=$("$REPL_RUN" <<HEREDOC
 :artefact $SOV/denominated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/sovereign_swap_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3892,6 +3898,7 @@ boot_same "N4 sovereign swap on smartphones: bob's lines" "[opened(alice), minte
 # the sovereign market of sovereign/play_ui.glp on three smartphones (sovereign_ui_boot.glp), the central bank scripted as play_sovereign_ui scripts it: cb, diana and frank over the three conversations their acts need, the central bank calling and inviting both and diana calling and inviting frank; each person's lines are play_sovereign_ui's for them, frank's without the date_advanced lines of the single-engine play, whose advance(28) stands in for the day, which on a phone the device gives (Currencies #15, Code_inbox 2026-11-05 07:26 UTC: under the boot every person's date advances alike with the day the device gives); each person's lines are held as a set, sorted, since IGLP's Contract makes delivery unordered and the program does not fix their order (Currencies #17, Code_inbox 2026-11-09 08:12 UTC, item 3; diana's so since her two conversations open in the order the isolates run).
 n4_sovereign_ui=$("$REPL_RUN" <<HEREDOC
 :artefact $SOV/denominated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/sovereign_ui_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -10383,6 +10390,7 @@ apps_same_either() { # apps_same_either <name> <expected> <other expected> <actu
 APPS_CORE="$GLP_DIR/programs/social/graph/core"
 apps_gsg_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gsg $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gsg_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10396,6 +10404,7 @@ apps_same "APPS gsg on two smartphones: bob's lines" "[sg(befriend(alice)), sg(c
 
 apps_gsn_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gsn $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gsn_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10445,6 +10454,7 @@ apps_person_sg_sorted() { # apps_person_sg_sorted <person> <output>: the person'
 # GKK's app on three smartphones (programs/apps/gkk_boot.glp): the super-app of programs/social/graph/core on three isolates, each person with its own key pair, hosting the base mini-app from its certified artefact gkk.glpw.  alice connects to bob and to carol, invites each once connected, and once both are her friends introduces them to each other in the social graph, the cards answered by the scripted home; carol invites bob once connected to him; and play_keys's steps run over the three conversations.  Each person's mini-app screen is held to the screen play_keys holds for them, exactly, in order; their super-app lines, sg(connected(...)), are held in either order, the isolates running in either.
 apps_gkk_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gkk $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gkk_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10461,6 +10471,7 @@ apps_same "APPS gkk on three smartphones: bob's screen is play_keys's" "[view(bo
 apps_same "APPS gkk on three smartphones: carol's screen is play_keys's" "[view(carol, [], [], [], [tab('Contacts', knows)]), view(carol, [], [], [establish(carol)], [tab('Contacts', knows)]), view(carol, [identity, person], [], [], [tab('Contacts', knows)]), gave(acquaint(alice, carol), yes), view(carol, [identity, person], [alice], [], [tab('Contacts', knows)]), view(carol, [identity, person], [alice], [acquaint(alice, carol)], [tab('Contacts', knows)]), view(carol, [knows(alice), identity, person], [alice], [], [tab('Contacts', knows)]), view(carol, [knows(alice), identity, person], [alice, bob], [], [tab('Contacts', knows)]), gave(acquaint(bob, carol), yes), view(carol, [knows(alice), identity, person], [alice, bob], [acquaint(bob, carol)], [tab('Contacts', knows)]), view(carol, [knows(bob), knows(alice), identity, person], [alice, bob], [], [tab('Contacts', knows)])]" "$(apps_person_screen carol "$apps_gkk_boot")"
 apps_gsnp_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gsnp $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gsnp_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10483,6 +10494,7 @@ apps_same "APPS gsnp on five smartphones: fay's screen" "[view(fay, [], [], [], 
 # GAI's app on three smartphones (programs/apps/gai_boot.glp), alf, alice's AI agent, on a smartphone of its own: alice connects to alf, and once connected alf connects to bob and bob to alice; each pair befriends in the super-app's social graph; once connected to the next, each invites them to gai; and the steps of play_agents run over the three conversations, in the paper's order, to alice's retire of alf.  Each agent's super-app lines, sg(...), and their mini-app screen are each held exactly, in order; across the isolates alf's and bob's machines may write the persons they know a view later than in play_agents.
 apps_gai_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gai $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gai_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10501,6 +10513,7 @@ apps_same "APPS gai on three smartphones: bob's screen" "[view(bob, [], [], [], 
 # GC's app on two smartphones (programs/apps/gc_boot.glp), as GSG's: the super-app of programs/social/graph/core on two isolates, alice and bob befriending in its social graph, over which it carries a mini-app's messages, and the steps of play_coins over their conversation.
 apps_gc_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gc $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gc_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10515,6 +10528,7 @@ apps_same "APPS gc on two smartphones: bob's lines" "[sg(befriend(alice)), sg(co
 # GC's village market on six smartphones (programs/apps/gc_village_boot.glp): the super-app of programs/social/graph/core on six isolates, the villagers of play_village under its roles, the earlier of each two who transact connecting to the later and inviting them once connected, the later having consented in advance, eight conversations; the six operations of GC's paper's village market run over them.  The isolates order a villager's views against their answers and against each other's attempts as the conversations open and the attempts arrive, which varies from run to run for a villager with three or four peers; so what is held of each villager is what the script and the end state fix: their answers and looks, gave(...) and menu(...), in order, the number of lines of their screen, and their last view, each play_village's; and the super-app's lines, one connection each, as a set.
 apps_gc_village_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gc $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gc_village_boot.glp $APPS_CORE
 :quit
 HEREDOC
