@@ -20,7 +20,7 @@ Alice is a person, Delos a DAO and Prop a proposal, Votes a number.
 Logic pragmas.
 Vocabulary: x holds d as deciding by consensus = consensus(x,d); p asks x's d to decide by consensus = asks_consensus(x,p,d); p asks x's d to decide by a majority = asks_majority(x,p,d).
 After x makes d decide by consensus, which requires x does not hold d as deciding by consensus: x holds d as deciding by consensus.
-After x makes d decide by a majority: no longer x holds d as deciding by consensus.
+After x makes d decide by a majority, which requires that x holds d as deciding by consensus: no longer x holds d as deciding by consensus.
 Environment: p asks x's d to decide by consensus; p asks x's d to decide by a majority.
 Interface pragmas
 Rule: whether Alice holds a DAO as deciding by consensus.
