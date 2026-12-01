@@ -1,3 +1,12 @@
+# Code T46, 2026-12-01, after its 5th compaction (it stays)
+
+- **Main 4067fec6d**: since the last entry, 6abf696f9 (GLP's e6fb311e3, self_app/2 under :boot), beb37c454 (the reconnection branch y3lvve: channels.glp, Knowledge:2 acquaint by cold call, plays under :boot with :app, both halves of the version check, scripted_os/5, the `:app TEAM app.grassroots 7` lines, the owners' phone commits of GSC, GAI and Currencies, GLP's air.dart and graph_scenario_test, vGLP's mediator clauses for known and nearby; VG 1512/1512, the fast sections 563/563, SL MA RV SG APPS 654/654, dart test passed, QF +277 -3, main's three known reds), a2afc2293 (GLP's rv_live_client.glp on present/4; live_rv.dart's acts are 'present'), 4067fec6d (Coordination's GUI row, OR 2/2).
+- **Pull requests**: #228 waits on the tag cascade/Denominated-Coins/2026-11-30 on 6631c9e9d, which waits on Udi's yes in Mac T1's thread; then the re-records, `record.sh --check`, merge, tell Ohad.  #229 waits on GUI (chessboard.glp loads on its own; Section GCE's checks for draw/3 and pick) and on Udi's approval of Chat's name, then the Calculus.  #230 waits on Udi's answer to Audit#262 (question with the coordinator since 18:49 UTC; send the answer to Audit T9).  #231 declined by GSA and GLP, posted.  #129: Calculus yes, waits on Udi's approval of name and owner.  #128: one fault left (Lead has no initiator), posted.
+- **unfriended(Key)**: GSA's item 4 is with Udi; on his yes GLP adds it to SgToApp and Code codes the super-app's side.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- **Environment**: /usr/local/bin/xxd is a Python shim (Section SL), container only; Flutter in wt-c as user fl.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
 # Code T46, 2026-12-01, after its 4th compaction (it stays)
 
 - **Main d9da83507**: since the last entry, b56b24869 (Coordination's Phones row), 4806e2dee (vGLP's 13208cd0d, VG Groups checks, left off the Monotonic #3 batch by Code's mistake), d9da83507 (the daily print of 2026-11-30: 91 rows, each --check ok, chess not recorded; VG 1512/1512).
