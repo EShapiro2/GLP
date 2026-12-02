@@ -12015,11 +12015,11 @@ check "GCE: chessboard promotes to the rook tapped" "Vr = value('pos(\[.*, 14, 0
 check "GCE: chessboard promotes to the bishop tapped" "Vb = value('pos(\[.*, 13, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
 check "GCE: chessboard gives nothing for a third tap off the pieces offered" "Vx = none$" "$gce_board"
 check "GCE: the position chessboard gives after e2-e4 follows the first by Chess's function follows" "Xf1 = 1$" "$gce_out"
-# The UI descriptions GCE commits (programs/gce/ui/App, Friendship and Groups .ui.json), which the described
+# The UI descriptions GCE commits (programs/gce/ui/App, Friendship, Groups and Chess .ui.json), which the described
 # screens load, are printed by uic.js; each is printed again from the current contracts and must be the
 # committed file byte for byte (programs/gce/ui/tools/reprint.sh --check; EShapiro2/GLP#170).
 gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "exit $?")
-for gce_n in App Friendship Groups; do
+for gce_n in App Friendship Groups Chess; do
     check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
 done
 echo ""
