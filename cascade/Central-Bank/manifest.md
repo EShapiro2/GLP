@@ -1,10 +1,10 @@
 # A run of the cascade on Central-Bank
 
-- Contract: `Central-Bank` (`central_bank` to the checker), its owner's two files `programs/go/Central-Bank.txt` and `programs/go/Central-Bank.glp`, copied here as they stood at `6b437d72`.
+- Contract: `Central-Bank` (`central_bank` to the checker), its owner's two files `programs/go/Central-Bank.txt` and `programs/go/Central-Bank.glp`, copied here as they stood at `c751b2ef`.
 - The paper: `/Users/udi/Grassroots/GO (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/go/Central-Bank.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/go/Central-Bank.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-11-30 22:16 UTC by `cascade.sh central_bank`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `6b437d72`; each artefact's source and tool:
+- Run on 2026-12-01 22:32 UTC by `cascade.sh central_bank`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `c751b2ef`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|
