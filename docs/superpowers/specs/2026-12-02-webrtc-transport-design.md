@@ -1,6 +1,6 @@
 # WebRTC transport for browsers: design
 
-2026-12-02.  Status: for Dan's approval.  Branch `webrtc-transport` of EShapiro2/GLP, from `b2b73a039`.
+2026-12-02.  Status: approved by Dan, 2026-12-02.  Branch `webrtc-transport` of EShapiro2/GLP, from `b2b73a039`.
 
 ## Terms
 
@@ -113,7 +113,7 @@ This is a change to GLP-Spec's catalogue, IGLP's seam predicates and GNA's Secti
 <!-- Superseded 2026-12-02 by Dan ("let's do websockets"): - **Before building: a second spike.**  One report says WebRTC Direct dials fail in Firefox (js-waku issue 20, undated); none found for Safari.  A throwaway fixed-card endpoint dialled from Chrome, Firefox and Safari settles it before the design is built on. -->
 - **A browser connection: a WebSocket over TLS** (Dan).  Inside it, the same packets as over UDP: the Noise IK handshake to the server's key, then the session.  TLS only gets the page past the browser's rules (a page served over https may open only `wss://`); the key is authenticated by Noise.  The WebSocket carries only the browser's own session with the server, the browser being a client of the rendezvous service and nothing else: never another peer's traffic.  Dart's standard library serves WebSockets, so the server stays pure Dart.
 - **Port.**  My call: TCP 443, behind the VPS's Caddy (`servers/peoplesweb/deploy/Caddyfile`), which terminates TLS and passes the path `/rv` to the rendezvous process: `wss://162.35.126.126/rv`.  443 passes networks that block other ports (corporate and hotel Wi-Fi, some carriers).  The browser derives the URL from the server's declared `ip:port`, the host and the path being fixed by the protocol, so `services.json` and links are unchanged.
-- **Address and certificate.**  For now the server keeps its IP address, `162.35.126.126:9516` (Dan: "by name eventually, but for now IP"), and TLS uses a Let's Encrypt certificate for that IP address: issued since 2026-01-15, valid about six days, renewed automatically over http-01 or tls-alpn-01.  Going by name later is a certificate swap, plus GNA's "fixed public ip:port" (rendezvous.tex:11) and the layer resolving names; not a change to the browser protocol.
+- **Address and certificate.**  For now the server keeps its IP address, `162.35.126.126:9516` (Dan: "by name eventually, but for now IP"), and TLS uses a Let's Encrypt certificate for that IP address: issued since 2026-01-15, valid about six days, renewed automatically over http-01 or tls-alpn-01.  Going by name later is a certificate swap and the layer resolving names; it is not a change to GNA (Dan: a host name in place of the static ip:port "does not count as a change to GNA"), nor to the browser protocol.
 - **Mobile browsers.**  Every mobile browser supports it.  A page in the background or on a locked phone, iOS above all, has its connections closed, WebSocket and WebRTC alike; the browser leaves the server and its peers until the page is in front again.  Only the installed app keeps running in the background.
 
 ### 4. The layer
@@ -142,7 +142,7 @@ A change for Udi, proposed in the GNA repo (EShapiro2/GLP-Networking-API), GLP-S
 ## Tests
 
 - Unit: STUN demultiplexing and the Binding answer; the card's cut and synthesized answer; `rv_agent_test.glp` with a `webrtc` party in register/redeem and in present/present.
-- Browser to browser: the spike's three engines against a staging rendezvous server under its own key and port (my call: on Dan's own server, not Udi's VPS, until the seam changes merge), on one network and on two.
+- Browser to browser: the spike's three engines against a staging rendezvous server under its own key and port (on a server Dan provides, not Udi's VPS, until the seam changes merge), on one network and on two.
 - The web build: the app built for the web loads, boots its agent under a key kept across reloads, and runs `links.glp` (an Invite by link registered at the staging server).
 - Browser to phone: a new play under `phones/plays/`, a browser on one network redeeming a phone's link on another, with the same STUN check of each network as `p2-two-phones-wan.md`.
 
