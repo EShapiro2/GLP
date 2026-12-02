@@ -784,8 +784,8 @@ owner_mature(_, no_num) :- otherwise | true.
 %%   v is the legality of c after b        follows(C?, B?, V)   V is 1 where some legal move on b gives c, else 0
 %%   v is the maturity of b                mature(B?, V)        V is 1 where more than one move was made on b
 %% These seven are exported, as Chess.txt's Functions line names them.  legal(M?, B?, V), after(M?, B?, C) and
-%% plies(B?, N), the legality of a move, the position after it and the moves made, are local: follows and
-%% mature are written with them, and Section GCE checks them.
+%% plies(B?, N), the legality of a move, the position after it and the moves made, are local, and Section GCE
+%% checks them.  follows is written with legal_pos and after_pos, and mature with plies_s (below).
 %% A position and a move are constants, the text term_to_string prints of the position's term and the
 %% move's term below; each function reads its arguments by string_to_term and prints its value by
 %% term_to_string (Udi, 2026-11-25, approving string_to_term; vGLP #34, 22:38 UTC), so the request carries
