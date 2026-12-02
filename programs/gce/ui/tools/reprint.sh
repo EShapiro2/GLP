@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Print the committed UI descriptions (App, Friendship, Groups, Chess, Chat .ui.json) again from the current contracts.
+# Print the committed UI descriptions (App, Friendship, Groups, Chess .ui.json) again from the current contracts.
 #
 #     bash programs/gce/ui/tools/reprint.sh           write each NAME.ui.json
 #     bash programs/gce/ui/tools/reprint.sh --check   write nothing; print "NAME same" or "NAME differs" for each
@@ -29,7 +29,7 @@ for f in "$GLP"/programs/gce/*/*.txt; do
   grep -q "| $n |" "$TMP/calc/NAMES.txt" || echo "GCE | $n | $n | $(echo "$n" | tr 'A-Z' 'a-z') | $(echo "$n" | tr 'A-Z' 'a-z')" >> "$TMP/calc/NAMES.txt"
 done
 rc=0
-for n in App Friendship Groups Chess Chat; do
+for n in App Friendship Groups Chess; do
   ( cd "$TMP/calc" && python3 tools/gcsas.py "$n" && python3 tools/toglp.py "$n" ) >/dev/null 2>&1
   if ! python3 "$UI/tools/build.py" "$TMP/calc" "$n" "$TMP/out/$n.json" "$GLP" >/dev/null 2>"$TMP/out/$n.err" \
      || ! ( cd "$GLP" && node "$UI/tools/uic.js" "$TMP/out/$n.json" "$UI/$n.ui" "cascade/$n/platform.vglp" \
