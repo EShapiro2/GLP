@@ -1,0 +1,305 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:sodium/sodium_sumo.dart';
+import 'package:test/test.dart';
+
+import 'package:grassroots_networking_core/grassroots_networking_core.dart';
+
+/// The headless layer holds its sessions over WebSockets beside UDP (WebRTC
+/// transport design, Section 3): a rendezvous server given a WebSocket port
+/// accepts a browser's session there beside its UDP ones, and an agent whose
+/// WAN carrier is the WebSocket holds its session with each declared
+/// rendezvous server over a WebSocket to the URL derived from the server's
+/// declared address, binding no UDP socket.  Inside, the same packets as over
+/// UDP: the Noise IK handshake to the server's key, then the session.
+///
+/// Every wait is on the event it tests, with no clock (networking/CLAUDE.md,
+/// rule 4).  Needs a native libsodium, as `headless_api_test.dart` does;
+/// self-skips when absent.
+void main() {
+  SodiumSumo? sodium;
+  String? sodiumUnavailable;
+
+  setUpAll(() async {
+    try {
+      sodium = await initHeadlessSodium();
+    } on Object catch (e) {
+      sodiumUnavailable = 'libsodium unavailable, skipping: $e';
+    }
+  });
+
+  bool skipped() {
+    if (sodiumUnavailable == null) return false;
+    markTestSkipped(sodiumUnavailable!);
+    return true;
+  }
+
+  Future<GrassrootsIdentity> identityFromSeed(int fill) async =>
+      GrassrootsIdentity.create(
+        keyPair: await Ed25519()
+            .newKeyPairFromSeed(Uint8List.fromList(List.filled(32, fill))),
+      );
+
+  /// A UDP port nothing listens on.
+  Future<int> freeUdpPort() async {
+    final socket =
+        await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = socket.port;
+    socket.close();
+    return port;
+  }
+
+  /// A rendezvous server listening for WebSockets on an ephemeral port beside
+  /// its UDP port, started.
+  Future<(HeadlessGrassrootsNetwork, _Events)> rendezvousServer(
+      int fill) async {
+    final port = await freeUdpPort();
+    final server = HeadlessGrassrootsNetwork(
+      identity: await identityFromSeed(fill),
+      serverAddress:
+          ServerAddress(listenPort: port, publicAddress: '127.0.0.1:$port'),
+      rendezvousServer: true,
+      webSocketPort: 0,
+      sodium: sodium!,
+      outboundQueueStore: MemoryOutboundQueueStore(),
+    );
+    addTearDown(server.dispose);
+    final events = _Events(server);
+    expect(await server.start(), isTrue);
+    expect(server.webSocketBoundPort, isNotNull);
+    return (server, events);
+  }
+
+  /// An agent whose WAN carrier is the WebSocket, dialing [server] at its
+  /// loopback WebSocket port, started, with [server] declared.
+  Future<(HeadlessGrassrootsNetwork, _Events)> webSocketClient(
+      int fill, HeadlessGrassrootsNetwork server) async {
+    final client = HeadlessGrassrootsNetwork(
+      identity: await identityFromSeed(fill),
+      wanCarrier: WanCarrier.websocket,
+      rendezvousUrl: (_) =>
+          Uri.parse('ws://127.0.0.1:${server.webSocketBoundPort}/rv'),
+      sodium: sodium!,
+      outboundQueueStore: MemoryOutboundQueueStore(),
+    );
+    addTearDown(client.dispose);
+    final events = _Events(client);
+    expect(await client.start(), isTrue);
+    client.wan.putRendezvousServer(
+        server.getIdentity(), '127.0.0.1:${server.boundPort}');
+    return (client, events);
+  }
+
+  /// An agent over UDP, started, with [server] declared.
+  Future<(HeadlessGrassrootsNetwork, _Events)> udpClient(
+      int fill, HeadlessGrassrootsNetwork server) async {
+    final client = HeadlessGrassrootsNetwork(
+      identity: await identityFromSeed(fill),
+      sodium: sodium!,
+      outboundQueueStore: MemoryOutboundQueueStore(),
+    );
+    addTearDown(client.dispose);
+    final events = _Events(client);
+    expect(await client.start(), isTrue);
+    client.wan.putRendezvousServer(
+        server.getIdentity(), '127.0.0.1:${server.boundPort}');
+    return (client, events);
+  }
+
+  test('a WebSocket client and the server each report the other connected',
+      () async {
+    if (skipped()) return;
+    final (server, serverEvents) = await rendezvousServer(0xc1);
+    final (client, clientEvents) = await webSocketClient(0xc2, server);
+
+    expect(await clientEvents.connected(server.getIdentity()), Underlay.wan);
+    expect(await serverEvents.connected(client.getIdentity()), Underlay.wan);
+    expect(client.isPeerReachable(server.getIdentity()), isTrue);
+    expect(server.isPeerReachable(client.getIdentity()), isTrue);
+    expect(client.boundPort, isNull,
+        reason: 'a WebSocket client binds no UDP socket');
+  }, timeout: Timeout.none);
+
+  test('a message crosses both ways', () async {
+    if (skipped()) return;
+    final (server, serverEvents) = await rendezvousServer(0xc3);
+    final (client, clientEvents) = await webSocketClient(0xc4, server);
+    await clientEvents.connected(server.getIdentity());
+    await serverEvents.connected(client.getIdentity());
+
+    final up = Uint8List.fromList([1, 2, 3]);
+    final down = Uint8List.fromList([4, 5, 6]);
+    final upArrived = serverEvents.received(client.getIdentity(), up);
+    final downArrived = clientEvents.received(server.getIdentity(), down);
+    expect(await client.send(server.getIdentity(), up), isNotNull);
+    expect(await server.send(client.getIdentity(), down), isNotNull);
+
+    expect(await upArrived, Underlay.wan);
+    expect(await downArrived, Underlay.wan);
+  }, timeout: Timeout.none);
+
+  test('the server observes no address for a WebSocket client', () async {
+    if (skipped()) return;
+    final (server, serverEvents) = await rendezvousServer(0xc5);
+    final (client, _) = await webSocketClient(0xc6, server);
+    await serverEvents.connected(client.getIdentity());
+
+    expect(server.isPeerReachable(client.getIdentity()), isTrue);
+    expect(server.wan.observedPeerAddress(client.getIdentity()), isNull);
+  }, timeout: Timeout.none);
+
+  test("the client's close is reported by the server", () async {
+    if (skipped()) return;
+    final (server, serverEvents) = await rendezvousServer(0xc7);
+    final (client, _) = await webSocketClient(0xc8, server);
+    await serverEvents.connected(client.getIdentity());
+
+    final gone = serverEvents.nextDisconnect(client.getIdentity());
+    await client.dispose();
+
+    expect(await gone, Underlay.wan);
+    expect(server.isPeerReachable(client.getIdentity()), isFalse);
+  }, timeout: Timeout.none);
+
+  test(
+      'a UDP client and a WebSocket client hold sessions with one server at '
+      'once', () async {
+    if (skipped()) return;
+    final (server, serverEvents) = await rendezvousServer(0xc9);
+    final (overWs, wsEvents) = await webSocketClient(0xca, server);
+    final (overUdp, udpEvents) = await udpClient(0xcb, server);
+    await serverEvents.connected(overWs.getIdentity());
+    await serverEvents.connected(overUdp.getIdentity());
+    await wsEvents.connected(server.getIdentity());
+    await udpEvents.connected(server.getIdentity());
+
+    // Each exchanges a message with the server.
+    final fromWs = Uint8List.fromList([0x57, 0x53]);
+    final fromUdp = Uint8List.fromList([0x55, 0x44, 0x50]);
+    final toWs = Uint8List.fromList([0x10]);
+    final toUdp = Uint8List.fromList([0x20]);
+    final arrivals = [
+      serverEvents.received(overWs.getIdentity(), fromWs),
+      serverEvents.received(overUdp.getIdentity(), fromUdp),
+      wsEvents.received(server.getIdentity(), toWs),
+      udpEvents.received(server.getIdentity(), toUdp),
+    ];
+    await overWs.send(server.getIdentity(), fromWs);
+    await overUdp.send(server.getIdentity(), fromUdp);
+    await server.send(overWs.getIdentity(), toWs);
+    await server.send(overUdp.getIdentity(), toUdp);
+    expect(await Future.wait(arrivals), everyElement(Underlay.wan));
+
+    // Disposing the WebSocket client leaves the UDP client connected.
+    final wsGone = serverEvents.nextDisconnect(overWs.getIdentity());
+    await overWs.dispose();
+    await wsGone;
+    expect(server.isPeerReachable(overUdp.getIdentity()), isTrue);
+    expect(overUdp.isPeerReachable(server.getIdentity()), isTrue);
+    final again = Uint8List.fromList([0x21]);
+    final againArrived = udpEvents.received(server.getIdentity(), again);
+    await server.send(overUdp.getIdentity(), again);
+    expect(await againArrived, Underlay.wan);
+  }, timeout: Timeout.none);
+
+  test('defaultRendezvousUrl derives wss://<ip>/rv from the declared address',
+      () {
+    expect(defaultRendezvousUrl('162.35.126.126:9516').toString(),
+        'wss://162.35.126.126/rv');
+    expect(defaultRendezvousUrl('[2001:db8::1]:9516').toString(),
+        'wss://[2001:db8::1]/rv');
+  });
+
+  test('webSocketPort on an agent that is not a rendezvous server throws '
+      'ArgumentError', () async {
+    if (skipped()) return;
+    final identity = await identityFromSeed(0xcc);
+    expect(
+      () => HeadlessGrassrootsNetwork(
+        identity: identity,
+        webSocketPort: 0,
+        sodium: sodium!,
+        outboundQueueStore: MemoryOutboundQueueStore(),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('the WebSocket carrier on an agent with a server address throws '
+      'ArgumentError', () async {
+    if (skipped()) return;
+    final identity = await identityFromSeed(0xcd);
+    expect(
+      () => HeadlessGrassrootsNetwork(
+        identity: identity,
+        serverAddress:
+            ServerAddress(listenPort: 9516, publicAddress: '127.0.0.1:9516'),
+        wanCarrier: WanCarrier.websocket,
+        sodium: sodium!,
+        outboundQueueStore: MemoryOutboundQueueStore(),
+      ),
+      throwsArgumentError,
+    );
+  });
+}
+
+/// What a layer reports, each awaited as the event it is: the first
+/// connection of a peer, the next disconnection of a peer, and the arrival of
+/// a payload from a peer.
+class _Events {
+  _Events(HeadlessGrassrootsNetwork layer) {
+    layer.onPeerConnected = (pk, underlay, _) {
+      final done = _connected.putIfAbsent(_hex(pk), Completer.new);
+      if (!done.isCompleted) done.complete(underlay);
+    };
+    layer.onPeerDisconnected = (pk, underlay) {
+      for (final done in _disconnects.remove(_hex(pk)) ?? const []) {
+        done.complete(underlay);
+      }
+    };
+    layer.onMessageReceived = (sender, payload, id, senderId, underlay) {
+      _messages.add((_hex(sender), _hex(payload), underlay));
+      for (final wait in _messageWaits.toList()) {
+        if (wait.$1 == _hex(sender) && wait.$2 == _hex(payload)) {
+          _messageWaits.remove(wait);
+          wait.$3.complete(underlay);
+        }
+      }
+    };
+  }
+
+  final Map<String, Completer<Underlay>> _connected = {};
+  final Map<String, List<Completer<Underlay>>> _disconnects = {};
+  final List<(String, String, Underlay)> _messages = [];
+  final List<(String, String, Completer<Underlay>)> _messageWaits = [];
+
+  /// The underlay [pk] was first reported connected over.
+  Future<Underlay> connected(Uint8List pk) =>
+      _connected.putIfAbsent(_hex(pk), Completer.new).future;
+
+  /// The underlay of the first disconnection of [pk] reported after this
+  /// call.
+  Future<Underlay> nextDisconnect(Uint8List pk) {
+    final done = Completer<Underlay>();
+    _disconnects.putIfAbsent(_hex(pk), () => []).add(done);
+    return done.future;
+  }
+
+  /// The underlay [payload] from [sender] arrived over, once it has.
+  Future<Underlay> received(Uint8List sender, Uint8List payload) {
+    for (final message in _messages) {
+      if (message.$1 == _hex(sender) && message.$2 == _hex(payload)) {
+        return Future.value(message.$3);
+      }
+    }
+    final done = Completer<Underlay>();
+    _messageWaits.add((_hex(sender), _hex(payload), done));
+    return done.future;
+  }
+}
+
+String _hex(Uint8List bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

@@ -27,6 +27,8 @@ import '../transport/address_utils.dart';
 import '../transport/hole_punch_service.dart';
 import '../transport/local_network.dart';
 import '../transport/udp_transport_service.dart';
+import '../transport/websocket_client_carrier.dart';
+import '../transport/websocket_server_carrier.dart';
 import 'known_peers_persistence.dart';
 
 /// A server's listen port and static public `ip:port`, one optional pair (GNA
@@ -63,6 +65,31 @@ class ServerAddress {
   }
 }
 
+/// What carries an agent's WAN sessions (WebRTC transport design, Section 3).
+enum WanCarrier {
+  /// UDP datagrams, hole punching included: a phone's or a server's.
+  udp,
+
+  /// A WebSocket to each declared rendezvous server, and nothing else: a
+  /// browser's, which cannot send UDP.  The session with a server is held over
+  /// a WebSocket to the URL its declared address gives ([rendezvousUrl]); no
+  /// UDP socket is bound, and no peer is dialed by address.
+  websocket,
+}
+
+/// The URL of a rendezvous server's WebSocket endpoint, derived from its
+/// declared `ip:port` (WebRTC transport design, Section 3: "the host and the
+/// path being fixed by the protocol"): `wss://<ip>/rv`, the port being TCP
+/// 443 behind the server's reverse proxy, an IPv6 address bracketed.  Throws
+/// [ArgumentError] on an unparseable address.
+Uri defaultRendezvousUrl(String address) {
+  final parsed = parseAddressString(address);
+  if (parsed == null) {
+    throw ArgumentError.value(address, 'address', 'not a valid ip:port');
+  }
+  return Uri(scheme: 'wss', host: parsed.ip.address, path: '/rv');
+}
+
 /// Pure-Dart, IP-only server profile of the Grassroots networking layer
 /// (spec `GLP_Networking_API`; GPW cross-project request, Answer 2).
 ///
@@ -81,6 +108,13 @@ class ServerAddress {
 /// realizes the WAN underlay alone, headless, with proximity discovery
 /// absent"), so every callback reports [Underlay.wan]: no BLE, no mDNS, no
 /// connectivity plugin.
+///
+/// Its WAN sessions are carried over UDP, or, with the [wanCarrier]
+/// [WanCarrier.websocket], over a WebSocket to each declared rendezvous server
+/// (WebRTC transport design, Section 3: a browser cannot send UDP); a
+/// rendezvous server given a [webSocketPort] accepts those WebSockets beside
+/// its UDP port.  Inside either, the same packets: the Noise IK handshake to
+/// the server's key, then the session.
 ///
 /// Instantiation (GNA §2.2): the key pair, the attestation, a server's listen
 /// port and static public address as one optional pair ([ServerAddress]), and
@@ -123,6 +157,9 @@ class HeadlessGrassrootsNetwork {
     required this.sodium,
     HeadlessKnownPeersStore? knownPeersStore,
     required OutboundQueueStore outboundQueueStore,
+    this.wanCarrier = WanCarrier.udp,
+    this.rendezvousUrl = defaultRendezvousUrl,
+    this.webSocketPort,
   }) : _identity = identity,
        _knownPeersStore = knownPeersStore ?? MemoryKnownPeersStore() {
     _persistedQueue = PersistentOutboundQueue(
@@ -134,6 +171,15 @@ class HeadlessGrassrootsNetwork {
     if (rendezvousServer && serverAddress == null) {
       throw ArgumentError.value(rendezvousServer, 'rendezvousServer',
           'a rendezvous server has a server address, and none was given');
+    }
+    if (webSocketPort != null && !rendezvousServer) {
+      throw ArgumentError.value(webSocketPort, 'webSocketPort',
+          'a rendezvous server\'s only, and this agent is none');
+    }
+    if (wanCarrier == WanCarrier.websocket && serverAddress != null) {
+      throw ArgumentError.value(wanCarrier, 'wanCarrier',
+          'the WebSocket carrier is a client\'s only, and binds no UDP port '
+          'for a server address');
     }
     store = Store<AppState>(appReducer, initialState: const AppState());
     _protocolHandler = ProtocolHandler(identity: _identity, sodium: sodium);
@@ -181,12 +227,40 @@ class HeadlessGrassrootsNetwork {
   /// default; the default still verifies what a peer offers.
   final PlatformAttestation attestation;
 
+  /// What carries this agent's WAN sessions: UDP, or, on a browser, a
+  /// WebSocket to each declared rendezvous server (WebRTC transport design,
+  /// Section 3).  The WebSocket carrier is a client's only.
+  final WanCarrier wanCarrier;
+
+  /// The WebSocket URL of a rendezvous server declared at an `ip:port`, which
+  /// the [WanCarrier.websocket] carrier dials; [defaultRendezvousUrl] unless a
+  /// test points it elsewhere.
+  final Uri Function(String address) rendezvousUrl;
+
+  /// The TCP port a rendezvous server accepts browsers' WebSockets on, beside
+  /// its UDP port, or null for none (WebRTC transport design, Section 3: TLS is
+  /// terminated by the reverse proxy in front, so the carrier listens plain on
+  /// loopback); 0 binds an ephemeral one.  A rendezvous server's only.
+  final int? webSocketPort;
+
   late final Store<AppState> store;
   late final ProtocolHandler _protocolHandler;
   late final FragmentHandler _fragmentHandler;
   late final NoiseSessionManager _noiseSessions;
   late final MessageRouter _messageRouter;
   UdpTransportService? _udpService;
+
+  /// A rendezvous server's carrier of browsers' sessions, beside UDP, while
+  /// the layer runs with a [webSocketPort].
+  WebSocketServerCarrier? _webSocketServer;
+
+  /// The [WanCarrier.websocket] carrier of the sessions with the declared
+  /// rendezvous servers, while the layer runs.
+  WebSocketClientCarrier? _webSocketClient;
+
+  /// Whether the layer runs: between [start] and [stop], one carrier of WAN
+  /// sessions stands, UDP or the WebSocket client's.
+  bool get _started => _udpService != null || _webSocketClient != null;
 
   /// The IP carrier of the shared message transport (spec §Message
   /// Transport): fragments sized to a datagram, per-fragment ACK,
@@ -196,8 +270,7 @@ class HeadlessGrassrootsNetwork {
     sendPacket: (peerHex, packet) async {
       final bytes = await _sessionPacketBytes(packet, _bytes(peerHex));
       if (bytes == null) return false;
-      return await _udpService?.sendToPeer(_pathOfHex(peerHex), bytes) ??
-          false;
+      return await _sendRaw(_pathOfHex(peerHex), bytes);
     },
     // A message's attempts ran out on the session: tear that session down, as
     // the silence sweep does, so reachability is reported. The message stays
@@ -398,8 +471,12 @@ class HeadlessGrassrootsNetwork {
   /// source address of its live session — or null when it is not connected
   /// (spec §Connectivity and Address, `observedPeerAddress(pk)`); behind
   /// [WanApi.observedPeerAddress].
+  ///
+  /// A session over a WebSocket has no address the layer observes: the
+  /// browser's connection reaches this process through the reverse proxy.
   String? _observedPeerAddress(Uint8List pubkey) {
     if (!isPeerReachable(pubkey)) return null;
+    if (_webSocketServer?.hasPath(_path(pubkey)) ?? false) return null;
     final udp = _udpService;
     final peerId = udp?.pathIdFor(PeerTransport.wan, _hex(pubkey));
     if (udp == null || peerId == null) return null;
@@ -548,7 +625,7 @@ class HeadlessGrassrootsNetwork {
         pubkey,
       );
       if (bytes == null) return;
-      await _udpService?.sendToPeer(_path(pubkey), bytes);
+      await _sendRaw(_path(pubkey), bytes);
     }());
   }
 
@@ -556,16 +633,13 @@ class HeadlessGrassrootsNetwork {
   /// for tests that stand a rendezvous server up on a headless layer.
   @visibleForTesting
   Future<bool> debugSendSignaling(Uint8List pubkey, Uint8List payload) async {
-    final udp = _udpService;
-    if (udp == null || !udp.hasPath(PeerTransport.wan, _hex(pubkey))) {
-      return false;
-    }
+    if (!_hasPath(_hex(pubkey))) return false;
     final bytes = await _sessionPacketBytes(
       GrassrootsPacket(type: PacketType.signaling, payload: payload),
       pubkey,
     );
     if (bytes == null) return false;
-    return udp.sendToPeer(_path(pubkey), bytes);
+    return _sendRaw(_path(pubkey), bytes);
   }
 
   /// Read the attached local network and, if it differs from the held one,
@@ -584,6 +658,10 @@ class HeadlessGrassrootsNetwork {
   int? get boundPort =>
       _udpService?.localPortForAddressType(InternetAddressType.IPv4) ??
       _udpService?.localPortForAddressType(InternetAddressType.IPv6);
+
+  /// The actually bound WebSocket port of a rendezvous server given a
+  /// [webSocketPort] (after [start]), or null.
+  int? get webSocketBoundPort => _webSocketServer?.boundPort;
 
   /// Supply a peer's public key: the peer joins the known set, which Closed
   /// trust recognizes (spec §Known Peers).
@@ -622,7 +700,7 @@ class HeadlessGrassrootsNetwork {
       underlay: Underlay.wan,
       connected: false,
     ));
-    unawaited(_udpService?.disconnectFromPeer(_pathOfHex(hex)));
+    unawaited(_disconnect(_pathOfHex(hex)));
     if (_reachablePeers.remove(hex)) {
       onPeerDisconnected?.call(pubkey, Underlay.wan);
     }
@@ -693,30 +771,51 @@ class HeadlessGrassrootsNetwork {
   // ===== Lifecycle =====
 
   /// Bind the UDP socket(s) (on the [serverAddress]'s listen port, or an
-  /// ephemeral one) and start accepting and dialing; dial each declared
-  /// rendezvous server. Returns false when no socket could be bound. The persisted
-  /// queue is read back first, and the heartbeat replays it; a queue that
-  /// cannot be read is thrown.
+  /// ephemeral one), and with a [webSocketPort] the WebSocket listener beside
+  /// them, and start accepting and dialing; dial each declared rendezvous
+  /// server. With the [WanCarrier.websocket] carrier nothing is bound: each
+  /// declared rendezvous server is dialed over a WebSocket. Returns false when
+  /// no socket could be bound. The persisted queue is read back first, and the
+  /// heartbeat replays it; a queue that cannot be read is thrown.
   Future<bool> start() async {
     await _persistedQueue.restored;
-    if (_udpService != null) return true;
-    final udp = UdpTransportService(
-      identity: _identity,
-      store: store,
-      protocolHandler: _protocolHandler,
-      // The WAN alone (decision 18): every path is a WAN session's.
-      sessionOf: (_) => PeerTransport.wan,
-      listenPort: serverAddress?.listenPort ?? 0,
-      answerStun: rendezvousServer,
-    );
-    if (!await udp.initialize()) {
-      return false;
-    }
-    _udpService = udp;
-    _setupUdpCallbacks(udp);
-    await udp.start();
-    for (final entry in udp.rawSocketsByType.entries) {
-      _holePunchServices[entry.key] = HolePunchService(socket: entry.value);
+    if (_started) return true;
+    if (wanCarrier == WanCarrier.websocket) {
+      _webSocketClient = WebSocketClientCarrier()
+        ..onData = ((peerId, data) =>
+            _receivePacket(PeerTransport.wan, peerId, data))
+        ..onClosed = _onWanPathClosed;
+    } else {
+      final udp = UdpTransportService(
+        identity: _identity,
+        store: store,
+        protocolHandler: _protocolHandler,
+        // The WAN alone (decision 18): every path is a WAN session's.
+        sessionOf: (_) => PeerTransport.wan,
+        listenPort: serverAddress?.listenPort ?? 0,
+        answerStun: rendezvousServer,
+      );
+      if (!await udp.initialize()) {
+        return false;
+      }
+      final port = webSocketPort;
+      if (port != null) {
+        final carrier = WebSocketServerCarrier(port: port)
+          ..onData = ((peerId, data) =>
+              _receivePacket(PeerTransport.wan, peerId, data))
+          ..onClosed = _onWanPathClosed;
+        if (!await carrier.start()) {
+          await udp.dispose();
+          return false;
+        }
+        _webSocketServer = carrier;
+      }
+      _udpService = udp;
+      _setupUdpCallbacks(udp);
+      await udp.start();
+      for (final entry in udp.rawSocketsByType.entries) {
+        _holePunchServices[entry.key] = HolePunchService(socket: entry.value);
+      }
     }
     _heartbeatTimer = Timer.periodic(heartbeatInterval, (_) {
       _announceOnLiveSessions();
@@ -732,7 +831,12 @@ class HeadlessGrassrootsNetwork {
     // address, or none.
     wan.onConnectivityStatusChanged?.call(null, _publicAddress());
     await _refreshLocalNetwork();
-    debugPrint('[headless] listening on UDP port $boundPort '
+    final listening = wanCarrier == WanCarrier.websocket
+        ? 'over WebSockets to its rendezvous servers'
+        : 'listening on UDP port $boundPort'
+            '${webSocketPort == null ? '' : ', WebSocket port '
+                '$webSocketBoundPort'}';
+    debugPrint('[headless] $listening '
         '(${_hex(_identity.publicKey).substring(0, 8)}…)');
     _holdRendezvousSessions();
     return true;
@@ -743,7 +847,7 @@ class HeadlessGrassrootsNetwork {
   /// periodically ... on every live connection of every underlay"), which is
   /// the floor of authenticated traffic an idle session has.
   void _announceOnLiveSessions() {
-    if (_udpService == null) return;
+    if (!_started) return;
     for (final pubkey in _noiseSessions.sessionPeers(PeerTransport.wan)) {
       unawaited(_announceInSession(pubkey));
     }
@@ -751,14 +855,12 @@ class HeadlessGrassrootsNetwork {
 
   /// Send our ANNOUNCE inside the session with [pubkey] (GNA §2.5).
   Future<void> _announceInSession(Uint8List pubkey) async {
-    final udp = _udpService;
-    if (udp == null ||
-        !_noiseSessions.hasSession(PeerTransport.wan, pubkey)) {
+    if (!_started || !_noiseSessions.hasSession(PeerTransport.wan, pubkey)) {
       return;
     }
     final bytes = await _sessionPacketBytes(_announcePacket(), pubkey);
     if (bytes == null) return;
-    await udp.sendToPeer(_path(pubkey), bytes);
+    await _sendRaw(_path(pubkey), bytes);
   }
 
   /// Tear down each session silent for two consecutive intervals (spec
@@ -783,6 +885,7 @@ class HeadlessGrassrootsNetwork {
   /// the known peers and the declared rendezvous servers"; §ANNOUNCE and
   /// Liveness, Heartbeat: the tick "drives reconnection attempts towards
   /// unreachable known peers").
+  /// A peer is dialed by address over UDP alone: with no UDP, none is.
   void _sweepKnownPeers() {
     if (_udpService == null) return;
     for (final entry in store.state.knownPeers.known.entries) {
@@ -823,8 +926,7 @@ class HeadlessGrassrootsNetwork {
   /// server by (GNA §2.6).  A server removed while its dial ran has its
   /// session ended.
   void _holdRendezvousSessions() {
-    final udp = _udpService;
-    if (udp == null) return;
+    if (!_started) return;
     for (final server in _rendezvousServers.values.toList()) {
       if (_noiseSessions.hasSession(PeerTransport.wan, server.publicKey)) {
         continue;
@@ -833,7 +935,7 @@ class HeadlessGrassrootsNetwork {
       if (_connecting.containsKey(hex)) continue;
       _connecting[hex] = () async {
         try {
-          if (!udp.hasPath(PeerTransport.wan, hex) &&
+          if (!_hasPath(hex) &&
               !await _dial(server.publicKey, server.address)) {
             debugPrint('[headless][rendezvous] could not dial $server');
             return;
@@ -849,10 +951,16 @@ class HeadlessGrassrootsNetwork {
     }
   }
 
-  /// Open a UDP path to [pubkey] at [address]. The handshake follows on it,
-  /// Noise IK with [pubkey] as the expected key (GNA §2.6: "a WAN connection
-  /// is initiated by address with the peer's key already expected").
+  /// Open a UDP path to [pubkey] at [address], or with the
+  /// [WanCarrier.websocket] carrier a WebSocket to the URL [address] gives
+  /// ([rendezvousUrl]). The handshake follows on it, Noise IK with [pubkey]
+  /// as the expected key (GNA §2.6: "a WAN connection is initiated by address
+  /// with the peer's key already expected").
   Future<bool> _dial(Uint8List pubkey, String address) async {
+    final client = _webSocketClient;
+    if (client != null) {
+      return client.connect(_hex(pubkey), rendezvousUrl(address));
+    }
     final udp = _udpService;
     if (udp == null) return false;
     final parsed = parseAddressString(address);
@@ -864,6 +972,14 @@ class HeadlessGrassrootsNetwork {
   Future<void> stop() async {
     final udp = _udpService;
     _udpService = null;
+    final webSocketServer = _webSocketServer
+      ?..onData = null
+      ..onClosed = null;
+    _webSocketServer = null;
+    final webSocketClient = _webSocketClient
+      ?..onData = null
+      ..onClosed = null;
+    _webSocketClient = null;
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
     for (final service in _holePunchServices.values) {
@@ -890,6 +1006,8 @@ class HeadlessGrassrootsNetwork {
     }
     _attestationDeadlines.clear();
     await udp?.dispose();
+    await webSocketServer?.stop();
+    await webSocketClient?.dispose();
   }
 
   /// Stop, and wait for every save of the queue begun so far, so that a layer
@@ -948,8 +1066,7 @@ class HeadlessGrassrootsNetwork {
     Uint8List payload,
     String messageId,
   ) async {
-    final udp = _udpService;
-    if (udp == null) return false;
+    if (!_started) return false;
     final hex = _hex(recipientPubkey);
 
     if (!_reachablePeers.contains(hex)) {
@@ -1017,10 +1134,7 @@ class HeadlessGrassrootsNetwork {
     if (_noiseSessions.hasSession(PeerTransport.wan, recipientPubkey)) {
       return true;
     }
-    if (!(_udpService?.hasPath(PeerTransport.wan, _hex(recipientPubkey)) ??
-        false)) {
-      return false;
-    }
+    if (!_hasPath(_hex(recipientPubkey))) return false;
     final sent = await _serializedHandshake(_handshakeChain, () async {
       final payload = await _noiseSessions.startHandshake(
         PeerTransport.wan,
@@ -1033,11 +1147,7 @@ class HeadlessGrassrootsNetwork {
         type: PacketType.noiseHandshake,
         payload: payload,
       ).serialize();
-      if (!await (_udpService?.sendToPeer(
-                _path(recipientPubkey),
-                handshakeBytes,
-              ) ??
-              Future.value(false))) {
+      if (!await _sendRaw(_path(recipientPubkey), handshakeBytes)) {
         _noiseSessions.reset(PeerTransport.wan, recipientPubkey);
         return false;
       }
@@ -1062,9 +1172,10 @@ class HeadlessGrassrootsNetwork {
     final inFlight = _connecting[hex];
     if (inFlight != null) return inFlight;
     final connecting = () async {
-      final udp = _udpService;
-      if (udp == null) return;
-      if (!udp.hasPath(PeerTransport.wan, hex)) {
+      if (!_started) return;
+      if (!_hasPath(hex)) {
+        // A peer is dialed by address over UDP alone.
+        if (_udpService == null) return;
         final address =
             store.state.peers.getPeerByPubkeyHex(hex)?.udpAddress ??
                 store.state.knownPeers.known[hex];
@@ -1144,16 +1255,18 @@ class HeadlessGrassrootsNetwork {
 
     _messageRouter.onUdpAnnounceRejected = (senderPubkey, udpPeerId) {
       if (udpPeerId == null) return;
-      final carrier = _udpService?.getPubkeyForPeerId(udpPeerId);
+      final carrier = UdpTransportService.parsePathId(udpPeerId);
       if (carrier != null &&
-          _noiseSessions.hasSession(PeerTransport.wan, carrier)) {
+          _hasPathId(udpPeerId) &&
+          _noiseSessions.hasSession(
+              PeerTransport.wan, _bytes(carrier.pubkeyHex))) {
         return;
       }
-      unawaited(_udpService?.disconnectFromPeer(udpPeerId));
+      unawaited(_disconnect(udpPeerId));
     };
 
     _messageRouter.onUdpPeerIdentified = (senderPubkey, udpPeerId) {
-      _udpService?.mapIncomingConnectionToPubkey(udpPeerId, _hex(senderPubkey));
+      _mapIncoming(udpPeerId, _hex(senderPubkey));
       _recordObservedWanAddress(senderPubkey);
     };
 
@@ -1185,19 +1298,13 @@ class HeadlessGrassrootsNetwork {
                 type: PacketType.noiseHandshake,
                 payload: payload,
               ).serialize();
-              await _udpService?.sendToPeer(
-                peerId ?? _path(remotePubkey),
-                bytes,
-              );
+              await _sendRaw(peerId ?? _path(remotePubkey), bytes);
             },
           ),
         );
         if (result.sessionEstablished) {
           if (peerId != null) {
-            _udpService?.mapIncomingConnectionToPubkey(
-              peerId,
-              _hex(result.remotePubkey),
-            );
+            _mapIncoming(peerId, _hex(result.remotePubkey));
           }
           if (result.replacedSession) _onSessionReplaced(result.remotePubkey);
           _onSessionEstablished(result.remotePubkey);
@@ -1214,9 +1321,7 @@ class HeadlessGrassrootsNetwork {
     // initiator's first packet opens under it, and only then ends the
     // standing session (GNA §2.6).
     _noiseSessions.onSessionCompleted = (transport, pubkey, peerId) {
-      if (peerId != null) {
-        _udpService?.mapIncomingConnectionToPubkey(peerId, _hex(pubkey));
-      }
+      if (peerId != null) _mapIncoming(peerId, _hex(pubkey));
       _onSessionReplaced(pubkey);
       _onSessionEstablished(pubkey);
     };
@@ -1276,7 +1381,7 @@ class HeadlessGrassrootsNetwork {
         _bytes(identified.pubkeyHex),
       );
       if (bytes != null) {
-        await _udpService?.sendToPeer(peerId, bytes);
+        await _sendRaw(peerId, bytes);
       }
     };
   }
@@ -1329,36 +1434,102 @@ class HeadlessGrassrootsNetwork {
   }
 
   void _setupUdpCallbacks(UdpTransportService udp) {
-    udp.onUdpDataReceived = (session, peerId, data) {
-      _enqueueRx(peerId, () async {
-        try {
-          final packet = GrassrootsPacket.deserialize(data);
-          await _messageRouter.processPacket(
-            packet,
-            transport: session,
-            udpPeerId: peerId,
-          );
-        } catch (e) {
-          debugPrint(
-              '[headless] Failed to process packet from $peerId: $e');
-        }
-      });
-    };
+    udp.onUdpDataReceived = _receivePacket;
 
     _connectionSub = udp.connectionStream.listen((event) {
-      if (!event.connected) {
-        final identified = UdpTransportService.parsePathId(event.peerId);
-        if (identified != null) {
-          final pubkey = _bytes(identified.pubkeyHex);
-          final standing = _rendezvousSessionStands();
-          _noiseSessions.reset(PeerTransport.wan, pubkey);
-          if (_reachablePeers.remove(identified.pubkeyHex)) {
-            onPeerDisconnected?.call(pubkey, Underlay.wan);
-          }
-          _onRendezvousSessionsEnded(standing);
-        }
+      if (!event.connected) _onWanPathClosed(event.peerId);
+    });
+  }
+
+  /// A packet arrived on the path [peerId] of any carrier: processed in the
+  /// path's arrival order ([_enqueueRx]).
+  void _receivePacket(PeerTransport session, String peerId, Uint8List data) {
+    _enqueueRx(peerId, () async {
+      try {
+        final packet = GrassrootsPacket.deserialize(data);
+        await _messageRouter.processPacket(
+          packet,
+          transport: session,
+          udpPeerId: peerId,
+        );
+      } catch (e) {
+        debugPrint('[headless] Failed to process packet from $peerId: $e');
       }
     });
+  }
+
+  /// The path [peerId] of any carrier is gone, a UDP path dropped or a
+  /// WebSocket closed: an identified path's session is reset and its peer
+  /// reported unreachable now (WebRTC transport design, Section 3: a
+  /// browser's close is reported from the close, not from the silence
+  /// sweep).  A temp path names no peer, and nothing is reported.
+  void _onWanPathClosed(String peerId) {
+    final identified = UdpTransportService.parsePathId(peerId);
+    if (identified == null) return;
+    final pubkey = _bytes(identified.pubkeyHex);
+    final standing = _rendezvousSessionStands();
+    _noiseSessions.reset(PeerTransport.wan, pubkey);
+    if (_reachablePeers.remove(identified.pubkeyHex)) {
+      onPeerDisconnected?.call(pubkey, Underlay.wan);
+    }
+    _onRendezvousSessionsEnded(standing);
+  }
+
+  /// Send one framed packet on the path [peerId]: over the WebSocket server
+  /// carrier if it holds the path, else the WebSocket client carrier if it
+  /// does, else over UDP.  False when no carrier holds it.
+  Future<bool> _sendRaw(String peerId, Uint8List bytes) {
+    final server = _webSocketServer;
+    if (server != null && server.hasPath(peerId)) {
+      return server.sendToPeer(peerId, bytes);
+    }
+    final client = _webSocketClient;
+    if (client != null && client.hasPath(peerId)) {
+      return client.sendToPeer(peerId, bytes);
+    }
+    return _udpService?.sendToPeer(peerId, bytes) ?? Future.value(false);
+  }
+
+  /// Key the incoming path [peerId] by [pubkeyHex], on the carrier that holds
+  /// it: the WebSocket server carrier's temp `ws:<n>`, or UDP's.  A
+  /// WebSocket client's paths are keyed by the server's key from the dial.
+  void _mapIncoming(String peerId, String pubkeyHex) {
+    final server = _webSocketServer;
+    if (server != null && server.hasPath(peerId)) {
+      server.mapIncomingConnectionToPubkey(peerId, pubkeyHex);
+      return;
+    }
+    _udpService?.mapIncomingConnectionToPubkey(peerId, pubkeyHex);
+  }
+
+  /// Whether a carrier holds the path [peerId].
+  bool _hasPathId(String peerId) =>
+      (_webSocketServer?.hasPath(peerId) ?? false) ||
+      (_webSocketClient?.hasPath(peerId) ?? false) ||
+      (_udpService?.sessionOfPath(peerId) != null);
+
+  /// Whether a carrier holds an identified WAN path to the peer [pubkeyHex].
+  bool _hasPath(String pubkeyHex) => _hasPathId(_pathOfHex(pubkeyHex));
+
+  /// Drop the path [peerId].  A UDP path is dropped by the UDP service, whose
+  /// disconnect event reports it ([_onWanPathClosed]).  A WebSocket client's
+  /// connection is closed, which its carrier does not report, so it is
+  /// reported here.  The WebSocket server carrier has no means to close one
+  /// connection: its session is reported ended here, and the connection
+  /// stays until the browser closes it or runs a new handshake on it.
+  Future<void> _disconnect(String peerId) async {
+    final client = _webSocketClient;
+    if (client != null && client.hasPath(peerId)) {
+      final closing = client.close(peerId);
+      _onWanPathClosed(peerId);
+      await closing;
+      return;
+    }
+    if (_webSocketServer?.hasPath(peerId) ?? false) {
+      _onWanPathClosed(peerId);
+      return;
+    }
+    await _udpService?.disconnectFromPeer(peerId);
   }
 
   /// The retransmission timer of each pair's handshake, by pubkey hex: one at
@@ -1376,11 +1547,11 @@ class HeadlessGrassrootsNetwork {
       _handshakeRetransmits.remove(hex);
       final payload = _noiseSessions.handshakeRetransmitPayload(
           PeerTransport.wan, pubkey);
-      if (payload == null || attempt >= 5 || _udpService == null) return;
+      if (payload == null || attempt >= 5 || !_started) return;
       attempt++;
       debugPrint('[headless][noise] Retransmitting handshake to '
           '${hex.substring(0, 8)} (attempt $attempt)');
-      unawaited(_udpService?.sendToPeer(
+      unawaited(_sendRaw(
         peerId ?? _path(pubkey),
         GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
             .serialize(),
@@ -1405,8 +1576,7 @@ class HeadlessGrassrootsNetwork {
     var interval = const Duration(milliseconds: 800);
     void tick() {
       _handshakeRetransmits.remove(hex);
-      final udp = _udpService;
-      if (udp == null || !_isCurrentSession(pubkey, hash)) return;
+      if (!_started || !_isCurrentSession(pubkey, hash)) return;
       if (_sameBytes(_attestationArrivedOn[hex], hash)) return;
       if (window.elapsed > _udpMessageSender.attemptWindow) return;
       final payload =
@@ -1414,7 +1584,7 @@ class HeadlessGrassrootsNetwork {
       if (payload == null) return;
       debugPrint('[headless][noise] Retransmitting the final handshake '
           'message to ${hex.substring(0, 8)}: no attestation yet');
-      unawaited(udp.sendToPeer(
+      unawaited(_sendRaw(
         _path(pubkey),
         GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
             .serialize(),
@@ -1483,7 +1653,7 @@ class HeadlessGrassrootsNetwork {
         if (identical(_attestationDeadlines[hex], deadline)) {
           _attestationDeadlines.remove(hex);
         }
-        if (_udpService == null || !_isCurrentSession(pubkey, hash)) return;
+        if (!_started || !_isCurrentSession(pubkey, hash)) return;
         if (_sameBytes(_attestedOn[hex], hash)) return;
         debugPrint('[headless][attest] No attestation from '
             '${hex.substring(0, 8)} within the sender\'s attempts; tearing '
@@ -1565,8 +1735,7 @@ class HeadlessGrassrootsNetwork {
       _uuid.v4(),
       encodeAttestationPayload(evidence),
       fragmentType: PacketType.attestationFragment,
-      isCurrent: () =>
-          _udpService != null && _isCurrentSession(pubkey, handshakeHash),
+      isCurrent: () => _started && _isCurrentSession(pubkey, handshakeHash),
     );
     if (delivered || !_isCurrentSession(pubkey, handshakeHash)) return;
     debugPrint('[headless][attest] Our attestation to ${hex.substring(0, 8)} '
@@ -1602,7 +1771,7 @@ class HeadlessGrassrootsNetwork {
       underlay: Underlay.wan,
       connected: false,
     ));
-    unawaited(_udpService?.disconnectFromPeer(_path(pubkey)));
+    unawaited(_disconnect(_path(pubkey)));
     _onRendezvousSessionsEnded(standing);
   }
 
