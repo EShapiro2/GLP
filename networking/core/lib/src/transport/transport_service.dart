@@ -8,6 +8,9 @@ enum TransportType {
 
   /// UDP datagram transport, for the LAN and the WAN
   udp,
+
+  /// A layer session with a rendezvous server over a WebSocket, for browsers
+  websocket,
 }
 
 /// Transport connection state
