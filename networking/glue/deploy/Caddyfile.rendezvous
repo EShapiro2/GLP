@@ -1,8 +1,16 @@
-# UNVERIFIED until the staging server: this block was written from Caddy's
-# documented syntax and has not been run.  Whether Caddy obtains a certificate
-# for an IP address from Let's Encrypt as written (the `acme_ca` and the
-# `profile` of the issuer, and the Caddy version that supports them) is checked
-# only when it is deployed there (WebRTC transport plan, Task 5, step 7).
+# UNVERIFIED until the staging server: these blocks were written from Caddy's
+# documented syntax and have not been run.  Whether Caddy obtains a certificate
+# for an IP address from Let's Encrypt as written (the issuer's `dir` and
+# `profile`, and the Caddy version that supports them), and whether
+# `default_sni` is needed and suffices, are checked only when it is deployed
+# there (WebRTC transport plan, Task 5, step 7).
+#
+# `default_sni`: a browser sends no SNI when it connects to a bare IP address,
+# and Caddy then picks the certificate by the connection's local address,
+# which fails on a host whose public IP is not on an interface (1:1 NAT); the
+# global option names the certificate to use instead.  A Caddyfile has at most
+# one global options block, and it comes first: merge this one into the
+# server's if it has one.
 #
 # The site block that terminates TLS for the rendezvous server's browsers
 # (WebRTC transport design, Section 3): a browser opens only `wss://`, and a
@@ -13,8 +21,12 @@
 # 127.0.0.1:9517, so `rendezvous.service` must pass `--websocket-port 9517`;
 # Caddy proxies the WebSocket upgrade as it does any request.
 #
-# To be added to the server's Caddyfile; replace 203.0.113.7 with the
-# server's IP address.  Not for servers/peoplesweb/deploy/Caddyfile.
+# To be added to the server's Caddyfile; replace 203.0.113.7, in both blocks,
+# with the server's IP address.  Not for servers/peoplesweb/deploy/Caddyfile.
+{
+	default_sni 203.0.113.7
+}
+
 203.0.113.7 {
 	tls {
 		issuer acme {
