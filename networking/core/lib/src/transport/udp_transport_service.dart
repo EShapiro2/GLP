@@ -250,13 +250,20 @@ class UdpTransportService extends TransportService {
       final family = entry.key;
       if (_socketSubs.containsKey(family)) continue;
       final socket = entry.value;
-      _socketSubs[family] = socket.listen((event) {
-        if (event != RawSocketEvent.read) return;
-        Datagram? datagram;
-        while ((datagram = socket.receive()) != null) {
-          _handleDatagram(datagram!);
-        }
-      });
+      _socketSubs[family] = socket.listen(
+        (event) {
+          if (event != RawSocketEvent.read) return;
+          Datagram? datagram;
+          while ((datagram = socket.receive()) != null) {
+            _handleDatagram(datagram!);
+          }
+        },
+        // dart:io reports a send the OS refused on the socket's stream, not
+        // from send(), and then closes the socket; unhandled, the error would
+        // end the process.  What cannot be answered is not sent
+        // ([_handleDatagram] drops source port 0).
+        onError: (Object e) => debugPrint('UDP socket error: $e'),
+      );
     }
     _tempPathSweepTimer ??= Timer.periodic(
       const Duration(seconds: 30),
@@ -606,7 +613,18 @@ class UdpTransportService extends TransportService {
     }
   }
 
+  /// Handle [datagram] as if the socket had received it, for tests: a
+  /// datagram from source port 0 cannot be sent from a test without a raw
+  /// socket.
+  @visibleForTesting
+  void debugReceiveDatagram(Datagram datagram) => _handleDatagram(datagram);
+
   void _handleDatagram(Datagram datagram) {
+    // Source port 0 means no reply is expected (RFC 768), and none can be
+    // sent: the OS refuses a send to port 0, and dart:io closes a socket on
+    // any error it reports.  Answered, one such datagram — a STUN request
+    // needs no session — would close the socket.
+    if (datagram.port == 0) return;
     final data = datagram.data;
     if (answerStun && StunBinding.isRequest(data)) {
       _rawSockets[datagram.address.type]?.send(

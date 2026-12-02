@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:redux/redux.dart';
 import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 
@@ -109,6 +110,65 @@ void main() {
 
     expect(data.sublist(8, 20), List.filled(12, 7));
     expect(mapped(data), (InternetAddress.loopbackIPv4, socket.port));
+  }, timeout: Timeout.none);
+
+  /// A started rendezvous server's UDP service, and the future of the first
+  /// UDP socket error it logs.
+  Future<(UdpTransportService, Future<String>)> stunService(int fill) async {
+    final identity = await identityFromSeed(fill);
+    final udp = UdpTransportService(
+      identity: identity,
+      store: Store<AppState>(appReducer, initialState: const AppState()),
+      protocolHandler: ProtocolHandler(identity: identity, sodium: sodium!),
+      sessionOf: (_) => PeerTransport.wan,
+      answerStun: true,
+    );
+    expect(await udp.initialize(), isTrue);
+    addTearDown(udp.dispose);
+    final socketError = Completer<String>();
+    final print = debugPrint;
+    addTearDown(() => debugPrint = print);
+    debugPrint = (message, {wrapWidth}) {
+      if (message != null &&
+          message.startsWith('UDP socket error') &&
+          !socketError.isCompleted) {
+        socketError.complete(message);
+      }
+      print(message, wrapWidth: wrapWidth);
+    };
+    await udp.start();
+    return (udp, socketError.future);
+  }
+
+  test('a send the OS refuses is logged, and does not escape', () async {
+    if (skipped()) return;
+    // dart:io reports a refused send on the socket's stream, not from
+    // send(): a send to port 0 is refused.
+    final (udp, socketError) = await stunService(0xb4);
+    final portZero = AddressInfo(InternetAddress.loopbackIPv4, 0);
+    expect(await udp.connectToAddress(portZero), isTrue);
+    await udp.sendToPeer(portZero.toAddressString(), Uint8List(1));
+    expect(await socketError, contains('Send failed'));
+  }, timeout: Timeout.none);
+
+  test(
+      'a STUN request from source port 0 is not answered, and the socket '
+      'keeps answering', () async {
+    if (skipped()) return;
+    final (udp, socketError) = await stunService(0xb5);
+    // An answer to port 0 would be refused by the OS, and dart:io closes a
+    // socket on any error it reports.
+    udp.debugReceiveDatagram(
+        Datagram(bindingRequest(8), InternetAddress.loopbackIPv4, 0));
+
+    final (socket, response) = await client();
+    socket.send(bindingRequest(9), InternetAddress.loopbackIPv4,
+        udp.localPortForAddressType(InternetAddressType.IPv4)!);
+    final data = await Future.any([
+      response,
+      socketError.then<Uint8List>((e) => fail('the socket failed: $e')),
+    ]);
+    expect(data.sublist(8, 20), List.filled(12, 9));
   }, timeout: Timeout.none);
 
   test('an agent that is not a rendezvous server does not answer STUN',
