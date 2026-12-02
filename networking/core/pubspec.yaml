@@ -43,6 +43,11 @@ dependencies:
   pointycastle: ^3.9.0   # RSA and ECDSA verification over the chain
   cbor: ^6.2.0           # iOS: the App Attest attestation object
 
+  # The browser's session with its rendezvous servers (WebRTC transport design,
+  # Section 3): a WebSocket client that, unlike dart:io's, also runs in the
+  # browser.
+  web_socket_channel: ^3.0.0
+
   args: ^2.4.0
   meta: ^1.11.0
   collection: ^1.18.0

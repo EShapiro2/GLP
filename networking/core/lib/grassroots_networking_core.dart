@@ -28,6 +28,7 @@ export 'src/transport/transport_service.dart';
 export 'src/transport/udp_transport_service.dart';
 export 'src/transport/address_utils.dart';
 export 'src/transport/stun_binding.dart';
+export 'src/transport/websocket_client_carrier.dart';
 export 'src/transport/websocket_server_carrier.dart';
 export 'src/transport/local_network.dart';
 export 'src/places/place_registry.dart';
