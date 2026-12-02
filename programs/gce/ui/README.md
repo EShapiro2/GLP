@@ -12,8 +12,8 @@ shown).
   refuses a UI style that loses an option the contract allows, such as a slider narrower than the values allowed.
 - `Groups.ui`, `Groups.style` and `Groups.ui.json`: Groups (GSN's app, `programs/apps/gsn`), conversations first:
   the person's groups and contacts on the start screen, a chat with each contact, a screen for each group.
-- `tools/reprint.sh` prints App, Friendship, Groups, Chess and Chat again (`--check`: compares); GCE's own contracts
-  (Chess, Chat) are read from their files under `programs/gce`, which their platforms were printed from.
+- `tools/reprint.sh` prints App, Friendship, Groups and Chess again (`--check`: compares); GCE's own contract
+  (Chess) is read from its file under `programs/gce`, which its platform was printed from.
 - `App.ui`, `App.style` and `App.ui.json`: the Grassroots App's own screens, home, from its contract App
   (`programs/social/graph/App.txt`, platform `cascade/App/platform.vglp`), laid out as a phone: the start screen
   the person's apps as icons, each started with a tap (`LIST Apps: ... STARTS App OPENS App`) and its sheet (invite
