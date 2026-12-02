@@ -707,6 +707,7 @@ class HeadlessGrassrootsNetwork {
       // The WAN alone (decision 18): every path is a WAN session's.
       sessionOf: (_) => PeerTransport.wan,
       listenPort: serverAddress?.listenPort ?? 0,
+      answerStun: rendezvousServer,
     );
     if (!await udp.initialize()) {
       return false;

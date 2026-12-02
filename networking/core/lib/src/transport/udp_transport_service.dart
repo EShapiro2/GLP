@@ -7,6 +7,7 @@ import '../platform/compat.dart';
 import '../transport/transport_service.dart';
 import '../transport/address_utils.dart';
 import '../transport/hole_punch_service.dart';
+import '../transport/stun_binding.dart';
 import '../models/identity.dart';
 import '../models/packet.dart';
 import '../models/peer.dart';
@@ -57,12 +58,18 @@ class UdpTransportService extends TransportService {
   /// it is opened.
   final PeerTransport? Function(InternetAddress address) sessionOf;
 
+  /// Whether a STUN Binding request on a socket is answered with the address
+  /// it came from (RFC 8489): a rendezvous server's, so that a browser can
+  /// list it as its STUN server.
+  final bool answerStun;
+
   UdpTransportService({
     required this.identity,
     required this.store,
     required this.protocolHandler,
     required this.sessionOf,
     this.listenPort = 0,
+    this.answerStun = false,
   });
 
   /// The id of the identified path of [session] to the peer holding
@@ -601,6 +608,13 @@ class UdpTransportService extends TransportService {
 
   void _handleDatagram(Datagram datagram) {
     final data = datagram.data;
+    if (answerStun && StunBinding.isRequest(data)) {
+      _rawSockets[datagram.address.type]?.send(
+          StunBinding.successResponse(data, datagram.address, datagram.port),
+          datagram.address,
+          datagram.port);
+      return;
+    }
     // Punch packets open NAT mappings; nothing to route.
     if (PunchPacket.isPunch(data)) return;
     if (data.length < GrassrootsPacket.headerSize) return;
