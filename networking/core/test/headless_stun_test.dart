@@ -65,27 +65,35 @@ void main() {
     return layer;
   }
 
-  /// Sends a Binding request from a fresh loopback socket to [port]; the
-  /// datagram that comes back within [wait], or null, and the socket's port.
-  Future<(Uint8List?, int)> bind(int port, Duration wait) async {
+  Uint8List bindingRequest(int txid) => Uint8List.fromList([
+        0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42, //
+        for (var i = 0; i < 12; i++) txid,
+      ]);
+
+  /// A client socket on loopback and the future of the first datagram it
+  /// receives.
+  Future<(RawDatagramSocket, Future<Uint8List>)> client() async {
     final socket =
         await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(socket.close);
-    final request = Uint8List.fromList([
-      0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42, //
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
-    ]);
-    final response = Completer<Uint8List?>();
+    final first = Completer<Uint8List>();
     socket.listen((event) {
       if (event != RawSocketEvent.read) return;
       final datagram = socket.receive();
-      if (datagram != null && !response.isCompleted) {
-        response.complete(datagram.data);
-      }
+      if (datagram != null && !first.isCompleted) first.complete(datagram.data);
     });
-    socket.send(request, InternetAddress.loopbackIPv4, port);
-    final data = await response.future.timeout(wait, onTimeout: () => null);
-    return (data, socket.port);
+    return (socket, first.future);
+  }
+
+  /// The address a Binding success response reports.
+  (InternetAddress, int) mapped(Uint8List data) {
+    final view = ByteData.sublistView(data);
+    expect(view.getUint16(0), 0x0101);
+    expect(view.getUint16(20), 0x0020);
+    expect(data[25], 0x01);
+    final ip = InternetAddress.fromRawAddress(Uint8List.fromList(
+        [for (var i = 0; i < 4; i++) data[28 + i] ^ data[4 + i]]));
+    return (ip, view.getUint16(26) ^ 0x2112);
   }
 
   test(
@@ -93,29 +101,32 @@ void main() {
       'it sees', () async {
     if (skipped()) return;
     final server = await startLayer(0xb1, rendezvousServer: true);
+    final (socket, response) = await client();
 
-    final (data, ownPort) =
-        await bind(server.boundPort!, const Duration(seconds: 2));
+    socket.send(
+        bindingRequest(7), InternetAddress.loopbackIPv4, server.boundPort!);
+    final data = await response;
 
-    expect(data, isNotNull, reason: 'no STUN response within 2 s');
-    final view = ByteData.sublistView(data!);
-    expect(view.getUint16(0), 0x0101);
-    expect(data.sublist(8, 20), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(view.getUint16(20), 0x0020);
-    expect(data[25], 0x01);
-    expect(view.getUint16(26) ^ 0x2112, ownPort);
-    final ip = InternetAddress.fromRawAddress(Uint8List.fromList(
-        [for (var i = 0; i < 4; i++) data[28 + i] ^ data[4 + i]]));
-    expect(ip, InternetAddress.loopbackIPv4);
+    expect(data.sublist(8, 20), List.filled(12, 7));
+    expect(mapped(data), (InternetAddress.loopbackIPv4, socket.port));
   }, timeout: Timeout.none);
 
   test('an agent that is not a rendezvous server does not answer STUN',
       () async {
     if (skipped()) return;
     final agent = await startLayer(0xb2, rendezvousServer: false);
+    final server = await startLayer(0xb3, rendezvousServer: true);
+    final (socket, response) = await client();
 
-    final (data, _) = await bind(agent.boundPort!, const Duration(seconds: 1));
+    // One socket asks the agent (transaction A), then the server
+    // (transaction B); the first response to arrive must be the server's.
+    socket.send(
+        bindingRequest(0xA), InternetAddress.loopbackIPv4, agent.boundPort!);
+    socket.send(
+        bindingRequest(0xB), InternetAddress.loopbackIPv4, server.boundPort!);
+    final data = await response;
 
-    expect(data, isNull);
+    expect(data.sublist(8, 20), List.filled(12, 0xB));
+    expect(mapped(data), (InternetAddress.loopbackIPv4, socket.port));
   }, timeout: Timeout.none);
 }
