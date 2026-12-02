@@ -18,6 +18,13 @@ import 'udp_transport_service.dart';
 /// packets an unidentified UDP source may open with. A connection is keyed by
 /// a temp id `ws:<n>` until [mapIncomingConnectionToPubkey] identifies it
 /// under the `wan/<pubkeyHex>` path id the session manager reads.
+///
+/// A frame over the budget is refused by dart:io's frame parser from its
+/// declared length, before it is assembled, and no compression is negotiated,
+/// so a small frame cannot inflate into a large one.  Known limitation: the
+/// cap is per frame, not per message; a message sent as many continuation
+/// frames still accumulates until its final frame, bounded only by
+/// [tempExpiry] on an unidentified connection.
 class WebSocketServerCarrier {
   final int port;
 
@@ -80,7 +87,11 @@ class WebSocketServerCarrier {
     }
     final WebSocket socket;
     try {
-      socket = await WebSocketTransformer.upgrade(request);
+      socket = await WebSocketTransformer.upgrade(
+        request,
+        compression: CompressionOptions.compressionOff,
+        maxPayloadLength: UdpTransportService.maxDatagramBytes,
+      );
     } on Object {
       return;
     }

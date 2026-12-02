@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -146,6 +147,30 @@ void main() {
     client.add(Uint8List(1201)..[0] = PacketType.announce.value);
     await done;
     expect(h.data, hasLength(1));
+    // Refused by the frame parser from the frame's declared length, a
+    // protocol error, before the frame is assembled: the carrier's own check
+    // would have closed it as a policy violation.
+    expect(client.closeCode, WebSocketStatus.protocolError);
+  }, timeout: Timeout.none);
+
+  test('a client offering permessage-deflate is answered without it',
+      () async {
+    await start();
+    final http = HttpClient();
+    addTearDown(() => http.close(force: true));
+    final request = await http.get('127.0.0.1', h.carrier.boundPort!, '/rv');
+    request.headers
+      ..set(HttpHeaders.connectionHeader, 'Upgrade')
+      ..set(HttpHeaders.upgradeHeader, 'websocket')
+      ..set('Sec-WebSocket-Version', '13')
+      ..set('Sec-WebSocket-Key',
+          base64.encode(List.generate(16, (i) => i)))
+      ..set('Sec-WebSocket-Extensions',
+          'permessage-deflate; client_max_window_bits');
+    final response = await request.close();
+    expect(response.statusCode, HttpStatus.switchingProtocols);
+    expect(response.headers.value('Sec-WebSocket-Extensions'), isNull);
+    (await response.detachSocket()).destroy();
   }, timeout: Timeout.none);
 
   test('a connection that is not identified within tempExpiry is closed',
