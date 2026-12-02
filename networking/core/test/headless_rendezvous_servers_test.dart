@@ -171,7 +171,7 @@ void main() {
     // Two heartbeats and more: the layer dials it no more, so the server
     // sees no second session.
     await Future<void>.delayed(
-        HeadlessGrassrootsNetwork.heartbeatInterval * 2 +
+        HeadlessGrassrootsNetwork.defaultHeartbeatInterval * 2 +
             const Duration(seconds: 3));
     expect(layer.isPeerReachable(server.getIdentity()), isFalse);
     expect(serverSaw, [_hex(layer.getIdentity())],

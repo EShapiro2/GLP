@@ -89,7 +89,7 @@ void main() {
     await a.send(b.getIdentity(), Uint8List.fromList([2]));
     await until([b], () => got.contains(2));
     expect(clock.elapsed,
-        lessThan(HeadlessGrassrootsNetwork.heartbeatInterval * 2),
+        lessThan(HeadlessGrassrootsNetwork.defaultHeartbeatInterval * 2),
         reason: 'delivered inside the two intervals liveness waits');
     expect(atB, ['up', 'down', 'up'],
         reason: 'the stale session reset, then the fresh one attested');
@@ -144,7 +144,7 @@ void main() {
     await until([a], () => atA.contains('down'));
     expect(a.isPeerReachable(b.getIdentity()), isFalse);
     expect(clock.elapsed,
-        greaterThan(HeadlessGrassrootsNetwork.heartbeatInterval),
+        greaterThan(HeadlessGrassrootsNetwork.defaultHeartbeatInterval),
         reason: 'not before the silence has lasted');
   }, timeout: Timeout.none);
 
@@ -194,7 +194,8 @@ void main() {
     a.onPeerDisconnected = (pk, u) => events.add('a lost b');
     b.onPeerDisconnected = (pk, u) => events.add('b lost a');
     await connect(a, b);
-    await Future<void>.delayed(HeadlessGrassrootsNetwork.heartbeatInterval * 4);
+    await Future<void>.delayed(
+        HeadlessGrassrootsNetwork.defaultHeartbeatInterval * 4);
     expect(events, isEmpty);
     expect(a.isPeerReachable(b.getIdentity()), isTrue);
     expect(b.isPeerReachable(a.getIdentity()), isTrue);

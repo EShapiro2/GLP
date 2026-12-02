@@ -53,9 +53,10 @@ void main() {
   }
 
   /// A rendezvous server listening for WebSockets on an ephemeral port beside
-  /// its UDP port, started.
-  Future<(HeadlessGrassrootsNetwork, _Events)> rendezvousServer(
-      int fill) async {
+  /// its UDP port, started; with [heartbeatInterval] in place of the default.
+  Future<(HeadlessGrassrootsNetwork, _Events)> rendezvousServer(int fill,
+      {Duration heartbeatInterval =
+          HeadlessGrassrootsNetwork.defaultHeartbeatInterval}) async {
     final port = await freeUdpPort();
     final server = HeadlessGrassrootsNetwork(
       identity: await identityFromSeed(fill),
@@ -65,6 +66,7 @@ void main() {
       webSocketPort: 0,
       sodium: sodium!,
       outboundQueueStore: MemoryOutboundQueueStore(),
+      heartbeatInterval: heartbeatInterval,
     );
     addTearDown(server.dispose);
     final events = _Events(server);
@@ -151,9 +153,14 @@ void main() {
     expect(server.wan.observedPeerAddress(client.getIdentity()), isNull);
   }, timeout: Timeout.none);
 
+  /// A heartbeat so long that the silence sweep (two intervals) cannot run
+  /// within a test: what reports a peer gone is then its close.
+  const noSweep = Duration(hours: 1);
+
   test("the client's close is reported by the server", () async {
     if (skipped()) return;
-    final (server, serverEvents) = await rendezvousServer(0xc7);
+    final (server, serverEvents) =
+        await rendezvousServer(0xc7, heartbeatInterval: noSweep);
     final (client, _) = await webSocketClient(0xc8, server);
     await serverEvents.connected(client.getIdentity());
 
@@ -163,6 +170,69 @@ void main() {
     expect(await gone, Underlay.wan);
     expect(server.isPeerReachable(client.getIdentity()), isFalse);
   }, timeout: Timeout.none);
+
+  test("the client's close clears its session from the server's store",
+      () async {
+    if (skipped()) return;
+    final (server, serverEvents) =
+        await rendezvousServer(0xd1, heartbeatInterval: noSweep);
+    final clientKey = (await identityFromSeed(0xd2)).publicKey;
+    bool? authenticated() =>
+        server.store.state.peers.peers[_hex(clientKey)]?.wanAuthenticated;
+
+    // The store marks a session authenticated only for a peer it already
+    // holds, and a client is first held from the ANNOUNCE inside its first
+    // session: the second session is the one marked.
+    final (first, _) = await webSocketClient(0xd2, server);
+    await serverEvents.connected(first.getIdentity());
+    var gone = serverEvents.nextDisconnect(first.getIdentity());
+    await first.dispose();
+    await gone;
+    final reconnected = serverEvents.nextConnect(clientKey);
+    final (second, _) = await webSocketClient(0xd2, server);
+    await reconnected;
+    expect(authenticated(), isTrue);
+
+    gone = serverEvents.nextDisconnect(second.getIdentity());
+    await second.dispose();
+
+    expect(await gone, Underlay.wan);
+    expect(authenticated(), isFalse);
+  }, timeout: Timeout.none);
+
+  for (final (kind, error) in [
+    ('ArgumentError', ArgumentError('no URL for this address')),
+    ('FormatException', const FormatException('not a URL')),
+  ]) {
+    test('a rendezvous URL that throws $kind is a failed dial', () async {
+      if (skipped()) return;
+      final serverKey = (await identityFromSeed(0xd3)).publicKey;
+      final client = HeadlessGrassrootsNetwork(
+        identity: await identityFromSeed(0xd4),
+        wanCarrier: WanCarrier.websocket,
+        rendezvousUrl: (_) => throw error,
+        sodium: sodium!,
+        outboundQueueStore: MemoryOutboundQueueStore(),
+      );
+      addTearDown(client.dispose);
+      final failed = Completer<void>();
+      final print = debugPrint;
+      addTearDown(() => debugPrint = print);
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null &&
+            message.startsWith('[headless][rendezvous] could not dial') &&
+            !failed.isCompleted) {
+          failed.complete();
+        }
+        print(message, wrapWidth: wrapWidth);
+      };
+      expect(await client.start(), isTrue);
+
+      client.wan.putRendezvousServer(serverKey, '127.0.0.1:9516');
+      await failed.future;
+      expect(client.isPeerReachable(serverKey), isFalse);
+    }, timeout: Timeout.none);
+  }
 
   test("the server's end of a WebSocket client's session closes its connection",
       () async {
@@ -265,14 +335,17 @@ void main() {
   });
 }
 
-/// What a layer reports, each awaited as the event it is: the first
-/// connection of a peer, the next disconnection of a peer, and the arrival of
-/// a payload from a peer.
+/// What a layer reports, each awaited as the event it is: the first and the
+/// next connection of a peer, the next disconnection of a peer, and the
+/// arrival of a payload from a peer.
 class _Events {
   _Events(HeadlessGrassrootsNetwork layer) {
     layer.onPeerConnected = (pk, underlay, _) {
       final done = _connected.putIfAbsent(_hex(pk), Completer.new);
       if (!done.isCompleted) done.complete(underlay);
+      for (final next in _connects.remove(_hex(pk)) ?? const []) {
+        next.complete(underlay);
+      }
     };
     layer.onPeerDisconnected = (pk, underlay) {
       for (final done in _disconnects.remove(_hex(pk)) ?? const []) {
@@ -291,6 +364,7 @@ class _Events {
   }
 
   final Map<String, Completer<Underlay>> _connected = {};
+  final Map<String, List<Completer<Underlay>>> _connects = {};
   final Map<String, List<Completer<Underlay>>> _disconnects = {};
   final List<(String, String, Underlay)> _messages = [];
   final List<(String, String, Completer<Underlay>)> _messageWaits = [];
@@ -298,6 +372,13 @@ class _Events {
   /// The underlay [pk] was first reported connected over.
   Future<Underlay> connected(Uint8List pk) =>
       _connected.putIfAbsent(_hex(pk), Completer.new).future;
+
+  /// The underlay of the first connection of [pk] reported after this call.
+  Future<Underlay> nextConnect(Uint8List pk) {
+    final done = Completer<Underlay>();
+    _connects.putIfAbsent(_hex(pk), () => []).add(done);
+    return done.future;
+  }
 
   /// The underlay of the first disconnection of [pk] reported after this
   /// call.

@@ -160,6 +160,7 @@ class HeadlessGrassrootsNetwork {
     this.wanCarrier = WanCarrier.udp,
     this.rendezvousUrl = defaultRendezvousUrl,
     this.webSocketPort,
+    this.heartbeatInterval = defaultHeartbeatInterval,
   }) : _identity = identity,
        _knownPeersStore = knownPeersStore ?? MemoryKnownPeersStore() {
     _persistedQueue = PersistentOutboundQueue(
@@ -290,7 +291,12 @@ class HeadlessGrassrootsNetwork {
   /// exchanged upon connection establishment and then repeats periodically
   /// (every 10 s in the implementation) on every live connection of every
   /// underlay."  The same tick drives the sweep and the queue's replay.
-  static const Duration heartbeatInterval = Duration(seconds: 10);
+  static const Duration defaultHeartbeatInterval = Duration(seconds: 10);
+
+  /// This layer's heartbeat interval, [defaultHeartbeatInterval] unless a
+  /// test sets it long, so that the silence sweep cannot be what reports a
+  /// close.
+  final Duration heartbeatInterval;
 
   /// When authenticated traffic was last heard from each peer with a
   /// session, by pubkey hex: a verified ANNOUNCE or a packet its session
@@ -955,11 +961,22 @@ class HeadlessGrassrootsNetwork {
   /// [WanCarrier.websocket] carrier a WebSocket to the URL [address] gives
   /// ([rendezvousUrl]). The handshake follows on it, Noise IK with [pubkey]
   /// as the expected key (GNA §2.6: "a WAN connection is initiated by address
-  /// with the peer's key already expected").
+  /// with the peer's key already expected").  An address [rendezvousUrl]
+  /// gives no URL for is a failed dial, as an unparseable one is over UDP.
   Future<bool> _dial(Uint8List pubkey, String address) async {
     final client = _webSocketClient;
     if (client != null) {
-      return client.connect(_hex(pubkey), rendezvousUrl(address));
+      final Uri url;
+      try {
+        url = rendezvousUrl(address);
+      } on ArgumentError catch (e) {
+        debugPrint('[headless][rendezvous] no URL for $address: $e');
+        return false;
+      } on FormatException catch (e) {
+        debugPrint('[headless][rendezvous] no URL for $address: $e');
+        return false;
+      }
+      return client.connect(_hex(pubkey), url);
     }
     final udp = _udpService;
     if (udp == null) return false;
@@ -1459,17 +1476,27 @@ class HeadlessGrassrootsNetwork {
   }
 
   /// The path [peerId] of any carrier is gone, a UDP path dropped or a
-  /// WebSocket closed: an identified path's session is reset and its peer
-  /// reported unreachable now (WebRTC transport design, Section 3: a
-  /// browser's close is reported from the close, not from the silence
-  /// sweep).  A temp path names no peer, and nothing is reported.
+  /// WebSocket closed: an identified path's session is reset, the store told
+  /// so, the handshake's retransmission and the attestation's deadline
+  /// stopped, and its peer reported unreachable now (WebRTC transport design,
+  /// Section 3: a browser's close is reported from the close, not from the
+  /// silence sweep), as [_endSession] does for an end the layer decides.  A
+  /// temp path names no peer, and nothing is reported.
   void _onWanPathClosed(String peerId) {
     final identified = UdpTransportService.parsePathId(peerId);
     if (identified == null) return;
-    final pubkey = _bytes(identified.pubkeyHex);
+    final hex = identified.pubkeyHex;
+    final pubkey = _bytes(hex);
     final standing = _rendezvousSessionStands();
+    _handshakeRetransmits.remove(hex)?.cancel();
+    _attestationDeadlines.remove(hex)?.timer.cancel();
     _noiseSessions.reset(PeerTransport.wan, pubkey);
-    if (_reachablePeers.remove(identified.pubkeyHex)) {
+    store.dispatch(PeerIpSessionChangedAction(
+      pubkeyHex: hex,
+      underlay: Underlay.wan,
+      connected: false,
+    ));
+    if (_reachablePeers.remove(hex)) {
       onPeerDisconnected?.call(pubkey, Underlay.wan);
     }
     _onRendezvousSessionsEnded(standing);
