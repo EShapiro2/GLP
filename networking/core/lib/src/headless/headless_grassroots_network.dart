@@ -1512,21 +1512,23 @@ class HeadlessGrassrootsNetwork {
   bool _hasPath(String pubkeyHex) => _hasPathId(_pathOfHex(pubkeyHex));
 
   /// Drop the path [peerId].  A UDP path is dropped by the UDP service, whose
-  /// disconnect event reports it ([_onWanPathClosed]).  A WebSocket client's
-  /// connection is closed, which its carrier does not report, so it is
-  /// reported here.  The WebSocket server carrier has no means to close one
-  /// connection: its session is reported ended here, and the connection
-  /// stays until the browser closes it or runs a new handshake on it.
+  /// disconnect event reports it ([_onWanPathClosed]).  A WebSocket is closed
+  /// by its carrier, which does not report a close it was asked for, so it is
+  /// reported here, at once: a report awaiting the close could reset a
+  /// session a new dial had begun meanwhile.
   Future<void> _disconnect(String peerId) async {
+    final server = _webSocketServer;
+    if (server != null && server.hasPath(peerId)) {
+      final closing = server.close(peerId);
+      _onWanPathClosed(peerId);
+      await closing;
+      return;
+    }
     final client = _webSocketClient;
     if (client != null && client.hasPath(peerId)) {
       final closing = client.close(peerId);
       _onWanPathClosed(peerId);
       await closing;
-      return;
-    }
-    if (_webSocketServer?.hasPath(peerId) ?? false) {
-      _onWanPathClosed(peerId);
       return;
     }
     await _udpService?.disconnectFromPeer(peerId);

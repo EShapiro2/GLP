@@ -143,6 +143,16 @@ class WebSocketServerCarrier {
 
   bool hasPath(String peerId) => _connections.containsKey(peerId);
 
+  /// Ends the connection [peerId]: the layer above ended its session, and
+  /// has reported that itself, so [onClosed] is not called for it.
+  Future<void> close(String peerId) async {
+    final connection = _connections.remove(peerId);
+    if (connection == null) return;
+    connection.expiry?.cancel();
+    connection.expiry = null;
+    await connection.socket.close(WebSocketStatus.normalClosure);
+  }
+
   /// Key the connection [peerId] by `wan/<pubkeyHex>`, the id the session
   /// manager reads, and return it; the temp id stops resolving. Returns
   /// [peerId] itself when it names no connection.

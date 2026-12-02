@@ -171,6 +171,33 @@ void main() {
     expect(h.carrier.hasPath(id), isFalse);
   }, timeout: Timeout.none);
 
+  test('close ends the identified connection, and reports no onClosed',
+      () async {
+    await start();
+    final client = await h.connect();
+    var arrived = h.nextData();
+    client.add(frame(PacketType.noiseHandshake.value));
+    await arrived;
+    final id = h.carrier.mapIncomingConnectionToPubkey('ws:1', hex);
+
+    await h.carrier.close(id);
+    await client.done;
+    expect(h.carrier.hasPath(id), isFalse);
+    expect(await h.carrier.sendToPeer(id, Uint8List.fromList([1])), isFalse);
+
+    // A later connection's close is the first onClosed reported: the closed
+    // connection reported none.
+    final other = hex.replaceRange(0, 2, 'ff');
+    final second = await h.connect();
+    arrived = h.nextData();
+    second.add(frame(PacketType.noiseHandshake.value));
+    await arrived;
+    final otherId = h.carrier.mapIncomingConnectionToPubkey('ws:2', other);
+    await second.close();
+    expect(await h.closedEvent.future, otherId);
+    expect(h.closed, [otherId]);
+  }, timeout: Timeout.none);
+
   test('a reconnect under the same identity replaces the earlier connection',
       () async {
     await start();

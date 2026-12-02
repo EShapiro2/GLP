@@ -164,6 +164,25 @@ void main() {
     expect(server.isPeerReachable(client.getIdentity()), isFalse);
   }, timeout: Timeout.none);
 
+  test("the server's end of a WebSocket client's session closes its connection",
+      () async {
+    if (skipped()) return;
+    final (server, serverEvents) = await rendezvousServer(0xce);
+    final (client, clientEvents) = await webSocketClient(0xcf, server);
+    await clientEvents.connected(server.getIdentity());
+    await serverEvents.connected(client.getIdentity());
+
+    // The server ends the session (removeKnownPeer ends it for any key); the
+    // client learns it from its connection's close, not from silence.
+    final gone = clientEvents.nextDisconnect(server.getIdentity());
+    final serverGone = serverEvents.nextDisconnect(client.getIdentity());
+    server.removeKnownPeer(client.getIdentity());
+
+    expect(await serverGone, Underlay.wan);
+    expect(await gone, Underlay.wan);
+    expect(server.isPeerReachable(client.getIdentity()), isFalse);
+  }, timeout: Timeout.none);
+
   test(
       'a UDP client and a WebSocket client hold sessions with one server at '
       'once', () async {
