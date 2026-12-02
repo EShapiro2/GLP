@@ -1,0 +1,26 @@
+# UNVERIFIED until the staging server: this block was written from Caddy's
+# documented syntax and has not been run.  Whether Caddy obtains a certificate
+# for an IP address from Let's Encrypt as written (the `acme_ca` and the
+# `profile` of the issuer, and the Caddy version that supports them) is checked
+# only when it is deployed there (WebRTC transport plan, Task 5, step 7).
+#
+# The site block that terminates TLS for the rendezvous server's browsers
+# (WebRTC transport design, Section 3): a browser opens only `wss://`, and a
+# certificate for a bare IP address is what the server, which has no name,
+# can have; Caddy obtains it from Let's Encrypt's IP-address issuance, which
+# is the `shortlived` certificate profile, and renews it, as it lasts days,
+# not months.  The path /rv is passed on to the server's WebSocket listener on
+# 127.0.0.1:9517, so `rendezvous.service` must pass `--websocket-port 9517`;
+# Caddy proxies the WebSocket upgrade as it does any request.
+#
+# To be added to the server's Caddyfile; replace 203.0.113.7 with the
+# server's IP address.  Not for servers/peoplesweb/deploy/Caddyfile.
+203.0.113.7 {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+	reverse_proxy /rv 127.0.0.1:9517
+}

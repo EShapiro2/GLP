@@ -29,7 +29,7 @@
 ///     --public-address 203.0.113.7:9516 --outbound-queue-file rv-queue.json \
 ///     --state-file rv-state \
 ///     --program <GLP>/programs/examples/rendezvous/rv_agent.glp \
-///     --root-self <GLP>/programs/self.glp
+///     --root-self <GLP>/programs/self.glp [--websocket-port 9517]
 ///
 /// `--identity` is the key pair, a JSON file `{"seed": <hex>}` created with a
 /// fresh seed on first run; `--outbound-queue-file` the file that keeps the
@@ -47,7 +47,16 @@
 /// "Distribution and Activation", "Reconnection"; rv_agent.glp, "Admission
 /// by key").
 ///
-/// Prints `READY <port> <key-hex>` once listening, then `OUT <term>` for each
+/// `--websocket-port` makes the server accept browsers' sessions too (WebRTC
+/// transport design, Section 3): a browser holds its session with the server
+/// over a WebSocket, which the layer listens for on 127.0.0.1 at that port, at
+/// the path `/rv`, beside its UDP port; a browser opens only `wss://`, so a
+/// TLS proxy terminates TLS in front, `deploy/Caddyfile.rendezvous`, and the
+/// layer does not.  Port 0 asks for an ephemeral port.
+///
+/// Prints `READY <port> <key-hex>` once listening, then, with
+/// `--websocket-port`, `WEBSOCKET <port>`, the WebSocket port bound, then
+/// `OUT <term>` for each
 /// element the agent sends its person and `CONNECTED <key-hex>` and
 /// `DISCONNECTED <key-hex>` for each session the layer reports; ends on
 /// SIGINT or SIGTERM.
@@ -74,6 +83,9 @@ Future<void> main(List<String> argv) async {
         mandatory: true,
         help: "The server's static public ip:port; with --port, the server "
             'address of GNA Section 2.2')
+    ..addOption('websocket-port',
+        help: "Listen for browsers' WebSocket sessions on 127.0.0.1 at this "
+            'port, behind a TLS proxy')
     ..addOption('outbound-queue-file',
         mandatory: true,
         help: "The layer's fair-delivery queue: a JSON file, so that the "
@@ -106,6 +118,13 @@ Future<void> main(List<String> argv) async {
     stderr.writeln('--port: not a port: ${args['port']}');
     exit(64);
   }
+  final webSocketPortOption = args['websocket-port'] as String?;
+  final webSocketPort =
+      webSocketPortOption == null ? null : int.tryParse(webSocketPortOption);
+  if (webSocketPortOption != null && webSocketPort == null) {
+    stderr.writeln('--websocket-port: not a port: $webSocketPortOption');
+    exit(64);
+  }
 
   final sodium = await initHeadlessSodium();
   final identity = await loadOrCreateIdentity(args['identity'] as String);
@@ -116,6 +135,7 @@ Future<void> main(List<String> argv) async {
       publicAddress: args['public-address'] as String,
     ),
     rendezvousServer: true,
+    webSocketPort: webSocketPort,
     sodium: sodium,
     outboundQueueStore:
         FileOutboundQueueStore(args['outbound-queue-file'] as String),
@@ -151,6 +171,9 @@ Future<void> main(List<String> argv) async {
     exit(1);
   }
   stdout.writeln('READY ${layer.boundPort} ${key.hex}');
+  if (webSocketPort != null) {
+    stdout.writeln('WEBSOCKET ${layer.webSocketBoundPort}');
+  }
 
   final done = Completer<void>();
   void shutDown(ProcessSignal _) {
