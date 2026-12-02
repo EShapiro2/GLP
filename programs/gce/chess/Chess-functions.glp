@@ -2,15 +2,15 @@
 %% that the app compiler's platform calls (vGLP Section 5.4; Grassroots-Audit #157, Finding 1; GLP #120, #174).
 %% One procedure for each function of the contract's Logic pragmas, its places in order and its value last:
 %%   b is the first position               first(B)
-%%   v is the legality of m on b           legal(M?, B?, V)     V is 1 or 0
-%%   c is the position after m on b        after(M?, B?, C)
 %%   s is the side to move of b            side(B?, S)          S is 1 (white) or 2 (black)
 %%   v is the mate of b                    mate(B?, V)          V is 1 or 0
 %%   v is the draw of b                    draw(B?, V)          V is 1 or 0, a draw the player to move may claim
 %%   v is the automatic draw of b          autodraw(B?, V)      V is 1 or 0, a draw that ends the game
 %%   v is the legality of c after b        follows(C?, B?, V)   V is 1 where some legal move on b gives c, else 0
 %%   v is the maturity of b                mature(B?, V)        V is 1 where more than one move was made on b
-%%   n is the moves made on b              plies(B?, N)
+%% These seven are exported, as Chess.txt's Functions line names them.  legal(M?, B?, V), after(M?, B?, C) and
+%% plies(B?, N), the legality of a move, the position after it and the moves made, are local: follows and
+%% mature are written with them, and Section GCE checks them.
 %% A position and a move are constants, the text term_to_string prints of the position's term and the
 %% move's term below; each function reads its arguments by string_to_term and prints its value by
 %% term_to_string (Udi, 2026-11-25, approving string_to_term; vGLP #34, 22:38 UTC), so the request carries
@@ -33,7 +33,7 @@ PosKeys ::= [] ; [PosKey | PosKeys].
 Position ::= pos(Cells, Integer, Castling, Integer, Integer, PosKeys, Integer).
 Move ::= mv(Integer, Integer, Integer).
 
-%% ---------------------------------------------------------------- the six functions, over constants
+%% ---------------------------------------------------------------- the functions, over constants
 
 %% A constant that is the text of no position, or of no move, is read as none: the move is not legal,
 %% the position after it is the position given, and side, mate and draw are 0.
@@ -73,17 +73,17 @@ autodraw_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), auto
 procedure plies_s(String?, Integer).
 plies_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), plies_r(R?, V).
 
-%% The six functions over constants, as the platform calls them: a constant that is a string is the text of a
+%% The functions over constants, as the platform calls them: a constant that is a string is the text of a
 %% position or a move; any other constant is the text of none.
 exported procedure side(Constant?, Integer).
 side(B, S?) :- string(B?) | side_s(B?, S).
 side(_, 0) :- otherwise | true.
 
-exported procedure legal(Constant?, Constant?, Integer).
+procedure legal(Constant?, Constant?, Integer).
 legal(M, B, V?) :- string(M?), string(B?) | legal_s(M?, B?, V).
 legal(_, _, 0) :- otherwise | true.
 
-exported procedure after(Constant?, Constant?, Constant).
+procedure after(Constant?, Constant?, Constant).
 after(M, B, C?) :- string(M?), string(B?) | after_s(M?, B?, S), as_constant(S?, C).
 after(_, B, B?) :- otherwise | true.
 
@@ -99,7 +99,7 @@ exported procedure autodraw(Constant?, Integer).
 autodraw(B, V?) :- string(B?) | autodraw_s(B?, V).
 autodraw(_, 0) :- otherwise | true.
 
-exported procedure plies(Constant?, Integer).
+procedure plies(Constant?, Integer).
 plies(B, V?) :- string(B?) | plies_s(B?, V).
 plies(_, 0) :- otherwise | true.
 
@@ -222,7 +222,7 @@ term_keys([key(Cs, S, cas(A, B, C, D), E) | Ks], K?, [key(Cs1?, S?, cas(A?, B?, 
     term_cells(Cs?, K1, Cs1), term_keys(Ks?, K2, Ks1), and01(K1?, K2?, K).
 term_keys(_, 0, []) :- otherwise | true.
 
-%% ---------------------------------------------------------------- the six functions, over terms
+%% ---------------------------------------------------------------- the functions, over terms
 
 procedure first_pos(Position).
 first_pos(pos([14, 12, 13, 15, 16, 13, 12, 14,
