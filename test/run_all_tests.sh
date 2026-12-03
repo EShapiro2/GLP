@@ -9086,6 +9086,12 @@ test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
 test44_present_twice_refused(R442, R441, P44).
+test45_match_webrtc_first(RA45, RB45, P45).
+test46_match_webrtc_second(RA46, RB46, P46).
+test47_match_both_webrtc(RA47, RB47, P47).
+test48_match_both_address(RA48, RB48, P48).
+test49_redeem_webrtc(RI49, RR49, P49).
+test50_redeem_webrtc_and_none(RI50, R501, R502, P50).
 :quit
 HEREDOC
 2>&1)
@@ -9096,9 +9102,9 @@ check "RV rendezvous loads as a program" "Loaded program" "$(_rv_answer 0)"
 
 # rv_agent_test.glp
 check "RV agent test1 succeeds" "^→ succeeds$" "$(_rv_answer 1)"
-check "RV agent test1: A presents first, its present is held" "^P1 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 1)"
+check "RV agent test1: A presents first, its present is held" "^P1 = \[presented(alice, bob, address(addr_a), X[0-9]*)\]$" "$(_rv_answer 1)"
 check "RV agent test2 succeeds" "^→ succeeds$" "$(_rv_answer 2)"
-check "RV agent test2: B presents first, its present is held with B's address" "^P2 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 2)"
+check "RV agent test2: B presents first, its present is held with B's address" "^P2 = \[presented(bob, alice, address(addr_b), X[0-9]*)\]$" "$(_rv_answer 2)"
 check "RV agent test3 succeeds" "^→ succeeds$" "$(_rv_answer 3)"
 check "RV agent test3: A after B, A punches to B's key and address" "^RA3 = punch(bob, addr_b)$" "$(_rv_answer 3)"
 check "RV agent test3: A after B, B punches to A's key and address" "^RB3 = punch(alice, addr_a)$" "$(_rv_answer 3)"
@@ -9108,11 +9114,11 @@ check "RV agent test4: B after A, A punches to B's key and address" "^RA4 = punc
 check "RV agent test4: B after A, B punches to A's key and address" "^RB4 = punch(alice, addr_a)$" "$(_rv_answer 4)"
 check "RV agent test4: B after A, nothing left pending" "^P4 = \[\]$" "$(_rv_answer 4)"
 check "RV agent test5 succeeds" "^→ succeeds$" "$(_rv_answer 5)"
-check "RV agent test5: another pair's present passes, A's is held after it" "^P5 = \[presented(carol, dave, addr_c, X[0-9]*), presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 5)"
+check "RV agent test5: another pair's present passes, A's is held after it" "^P5 = \[presented(carol, dave, address(addr_c), X[0-9]*), presented(alice, bob, address(addr_a), X[0-9]*)\]$" "$(_rv_answer 5)"
 check "RV agent test6 succeeds" "^→ succeeds$" "$(_rv_answer 6)"
 check "RV agent test6: past another pair's entry, A punches to B's key and address" "^RA6 = punch(bob, addr_b)$" "$(_rv_answer 6)"
 check "RV agent test6: past another pair's entry, B punches to A's key and address" "^RB6 = punch(alice, addr_a)$" "$(_rv_answer 6)"
-check "RV agent test6: the other pair's entry is left pending" "^P6 = \[presented(carol, dave, addr_c, X[0-9]*)\]$" "$(_rv_answer 6)"
+check "RV agent test6: the other pair's entry is left pending" "^P6 = \[presented(carol, dave, address(addr_c), X[0-9]*)\]$" "$(_rv_answer 6)"
 check "RV agent test7: the agent terminates on the empty stream" "^→ succeeds$" "$(_rv_answer 7)"
 check "RV agent test7: an unsigned present is rejected" "^R7 = rejected$" "$(_rv_answer 7)"
 check "RV agent test8 succeeds" "^→ succeeds$" "$(_rv_answer 8)"
@@ -9139,7 +9145,7 @@ check "RV agent test14 succeeds" "^→ succeeds$" "$(_rv_answer 14)"
 check "RV agent test14: a verified signature of the requester's own is rejected" "^R14 = rejected$" "$(_rv_answer 14)"
 check "RV agent test15 succeeds" "^→ succeeds$" "$(_rv_answer 15)"
 check "RV agent test15: the layer observes no address for A, the present is rejected" "^R15 = rejected$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, B's present is left held" "^P15 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 15)"
+check "RV agent test15: the layer observes no address for A, B's present is left held" "^P15 = \[presented(bob, alice, address(addr_b), X[0-9]*)\]$" "$(_rv_answer 15)"
 check "RV agent test16 succeeds" "^→ succeeds$" "$(_rv_answer 16)"
 check "RV agent test16: the layer observes A's address, A punches to B's key and address" "^RA16 = punch(bob, addr_b)$" "$(_rv_answer 16)"
 check "RV agent test16: the layer observes A's address, B punches to it" "^RB16 = punch(alice, addr_a)$" "$(_rv_answer 16)"
@@ -9156,7 +9162,7 @@ check "RV agent test19 succeeds" "^→ succeeds$" "$(_rv_answer 19)"
 check "RV agent test19: a present over the pair out of order is refused" "^R19 = rejected$" "$(_rv_answer 19)"
 check "RV agent test20 succeeds" "^→ succeeds$" "$(_rv_answer 20)"
 check "RV agent test20: the layer observes no address for B, its present is rejected" "^RB20 = rejected$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, A's present is left held" "^P20 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 20)"
+check "RV agent test20: the layer observes no address for B, A's present is left held" "^P20 = \[presented(alice, bob, address(addr_a), X[0-9]*)\]$" "$(_rv_answer 20)"
 check "RV agent test21 succeeds" "^→ succeeds$" "$(_rv_answer 21)"
 check "RV agent test21: the layer observes B's address, A punches to it" "^RA21 = punch(bob, addr_b)$" "$(_rv_answer 21)"
 check "RV agent test21: the layer observes B's address, B punches to A's key and address" "^RB21 = punch(alice, addr_a)$" "$(_rv_answer 21)"
@@ -9285,7 +9291,7 @@ rv_29=$(_rv_answer 44)
 check "RV agent test29 succeeds" "^→ succeeds$" "$rv_29"
 check "RV agent test29: a valid redemption, the inviter told the recipient's key and address" "^RI29 = punch(bob, addr_b)$" "$rv_29"
 check "RV agent test29: a valid redemption, the recipient told the inviter's key and address" "^RR29 = punch(alice, addr_a)$" "$rv_29"
-check "RV agent test29: the serial is marked used, the other pair's entry left pending" "^P29 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 7, 1000)\]$" "$rv_29"
+check "RV agent test29: the serial is marked used, the other pair's entry left pending" "^P29 = \[presented(carol, dave, address(addr_c), X[0-9]*), used(alice, 7, 1000)\]$" "$rv_29"
 rv_30=$(_rv_answer 45)
 check "RV agent test30 succeeds" "^→ succeeds$" "$rv_30"
 check "RV agent test30: no address observed for the inviter, the redemption is refused" "^R301 = rejected$" "$rv_30"
@@ -9354,7 +9360,7 @@ check "RV agent test39: the inviter of the link naming the server is told nothin
 check "RV agent test39: the link naming another server is registered all the same" "^RI3911 = <unbound>$" "$rv_39"
 rv_40=$(_rv_answer 55)
 check "RV agent test40 succeeds" "^→ succeeds$" "$rv_40"
-check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
+check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[presented(carol, dave, address(addr_c), X[0-9]*), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
 check "RV agent test40: the registered inviter still waits" "^RI40 = <unbound>$" "$rv_40"
 check "RV agent test40: a used serial before its link's expiry is kept" "^P402 = \[used(alice, 7, 1000)\]$" "$rv_40"
 rv_41=$(_rv_answer 56)
@@ -9386,7 +9392,51 @@ rv_44=$(_rv_answer 59)
 check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
 check "RV agent test44: a second present of A's for B while the first is held is refused (Rendezvous's Logic pragma, Present)" "^R442 = rejected$" "$rv_44"
 check "RV agent test44: the first present stands, its reply unbound" "^R441 = <unbound>$" "$rv_44"
-check "RV agent test44: the first present is left held" "^P44 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$rv_44"
+check "RV agent test44: the first present is left held" "^P44 = \[presented(alice, bob, address(addr_a), X[0-9]*)\]$" "$rv_44"
+
+# Tests 45-49: where either party is a browser's, each is answered with the
+# key of the other and two cards, card(K, Theirs, Mine), cross-wired: the
+# first's Mine is the second's Theirs and the second's Mine the first's, the
+# two variables distinct (GNA, branch webrtc-browsers, rendezvous.tex,
+# "Reconnection" and "Invitation links").
+_rv_cards() {  # _rv_cards answer NAME_FIRST KEY_FIRST NAME_SECOND KEY_SECOND
+    local fa fb
+    fa=$(printf '%s\n' "$1" | sed -n "s/^$2 = card($3, \(X[0-9]*\), \(X[0-9]*\))\$/\1 \2/p")
+    fb=$(printf '%s\n' "$1" | sed -n "s/^$4 = card($5, \(X[0-9]*\), \(X[0-9]*\))\$/\1 \2/p")
+    if [ -n "$fa" ] && [ "$(echo "$fa" | awk '{print $2" "$1}')" = "$fb" ] \
+        && [ "$(echo "$fa" | awk '{print ($1 != $2)}')" = 1 ]; then
+        echo crosswired
+    else
+        echo "not crosswired: first '$fa', second '$fb'"
+    fi
+}
+rv_45=$(_rv_answer 60)
+check "RV agent test45 succeeds" "^→ succeeds$" "$rv_45"
+check "RV agent test45: the first present held for a browser, the second at an address: each is answered with cards" "^crosswired$" "$(_rv_cards "$rv_45" RA45 bob RB45 alice)"
+check "RV agent test45: nothing left pending" "^P45 = \[\]$" "$rv_45"
+rv_46=$(_rv_answer 61)
+check "RV agent test46 succeeds" "^→ succeeds$" "$rv_46"
+check "RV agent test46: the first present held with an address, the second a browser's: each is answered with cards" "^crosswired$" "$(_rv_cards "$rv_46" RA46 bob RB46 alice)"
+check "RV agent test46: nothing left pending" "^P46 = \[\]$" "$rv_46"
+rv_47=$(_rv_answer 62)
+check "RV agent test47 succeeds" "^→ succeeds$" "$rv_47"
+check "RV agent test47: both browsers': each is answered with cards" "^crosswired$" "$(_rv_cards "$rv_47" RA47 bob RB47 alice)"
+check "RV agent test47: nothing left pending" "^P47 = \[\]$" "$rv_47"
+rv_48=$(_rv_answer 63)
+check "RV agent test48 succeeds" "^→ succeeds$" "$rv_48"
+check "RV agent test48: both with an address, A punches to B's key and address" "^RA48 = punch(bob, addr_b)$" "$rv_48"
+check "RV agent test48: both with an address, B punches to A's key and address" "^RB48 = punch(alice, addr_a)$" "$rv_48"
+check "RV agent test48: both with an address, nothing left pending" "^P48 = \[\]$" "$rv_48"
+rv_49=$(_rv_answer 64)
+check "RV agent test49 succeeds" "^→ succeeds$" "$rv_49"
+check "RV agent test49: a redemption by a browser's recipient: the inviter and the recipient are each answered with cards" "^crosswired$" "$(_rv_cards "$rv_49" RI49 bob RR49 alice)"
+check "RV agent test49: the serial is marked used" "^P49 = \[used(alice, 7, 1000)\]$" "$rv_49"
+rv_50=$(_rv_answer 65)
+check "RV agent test50 succeeds" "^→ succeeds$" "$rv_50"
+check "RV agent test50: a browser's session for the inviter and none for the recipient is refused" "^R501 = rejected$" "$rv_50"
+check "RV agent test50: none for the inviter and a browser's session for the recipient is refused" "^R502 = rejected$" "$rv_50"
+check "RV agent test50: the inviter is told nothing" "^RI50 = <unbound>$" "$rv_50"
+check "RV agent test50: the serial is left unused" "^P50 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_50"
 
 # rv_server/2, the entry the rendezvous server boots the agent on
 # (networking/glue/bin/rendezvous_server.dart): the module loaded as the

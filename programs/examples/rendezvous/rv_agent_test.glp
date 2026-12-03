@@ -3,9 +3,9 @@
 %% Load rv_agent.glp first, then this file, then invoke test goals.
 
 %% Local type redeclarations (structural identity allows sharing across modules)
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
-PendingEntry ::= presented(Key, Key, String, SignalReply?)
+PendingEntry ::= presented(Key, Key, PeerAddress, SignalReply?)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
@@ -17,7 +17,7 @@ SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
 RvNetMsg ::= msg(Key, SignalMsg).
 RvNetIn ::= [] ; [RvNetMsg | RvNetIn].
 
-imported procedure rv_agent#find_presented(Key?, Key?, String?,
+imported procedure rv_agent#find_presented(Key?, Key?, PeerAddress?,
                                             SignalReply,
                                             PendingList?, PendingList).
 imported procedure rv_agent#rv_agent(Key?, Stream(SignalMsg)?, PendingList?).
@@ -41,8 +41,8 @@ imported procedure rv_agent#redeem_addresses(Key?, Key?, Integer?, Integer?,
                                               PeerAddress?, PeerAddress?,
                                               SignalReply,
                                               PendingList?, PendingList).
-imported procedure rv_agent#find_invited(Key?, Key?, Integer?, Integer?, String?,
-                                          String?, SignalReply,
+imported procedure rv_agent#find_invited(Key?, Key?, Integer?, Integer?, PeerAddress?,
+                                          PeerAddress?, SignalReply,
                                           PendingList?, PendingList).
 imported procedure rv_agent#prune_used(Integer?, PendingList?, PendingList).
 
@@ -61,9 +61,9 @@ imported procedure rv_agent#prune_used(Integer?, PendingList?, PendingList).
 
 exported procedure test1_presented_stored(PendingList).
 test1_presented_stored(Pending1?) :-
-    rv_agent # find_presented(alice, bob, addr_a, _, [], Pending1).
+    rv_agent # find_presented(alice, bob, address(addr_a), _, [], Pending1).
 
-%% Expected: Pending1 = [presented(alice, bob, addr_a, _)]
+%% Expected: Pending1 = [presented(alice, bob, address(addr_a), _)]
 
 %% =============================================================================
 %% Test 2: B presents first, A's present not held → B's is held
@@ -71,9 +71,9 @@ test1_presented_stored(Pending1?) :-
 
 exported procedure test2_other_presented_stored(PendingList).
 test2_other_presented_stored(Pending1?) :-
-    rv_agent # find_presented(bob, alice, addr_b, _, [], Pending1).
+    rv_agent # find_presented(bob, alice, address(addr_b), _, [], Pending1).
 
-%% Expected: Pending1 = [presented(bob, alice, addr_b, _)]
+%% Expected: Pending1 = [presented(bob, alice, address(addr_b), _)]
 
 %% =============================================================================
 %% Test 3: A presents after B → match, both told to punch
@@ -81,8 +81,8 @@ test2_other_presented_stored(Pending1?) :-
 
 exported procedure test3_match_a_second(SignalReply, SignalReply, PendingList).
 test3_match_a_second(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # find_presented(alice, bob, addr_a, ReplyA,
-                               [presented(bob, alice, addr_b, ReplyB)], Pending1).
+    rv_agent # find_presented(alice, bob, address(addr_a), ReplyA,
+                               [presented(bob, alice, address(addr_b), ReplyB)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
@@ -92,8 +92,8 @@ test3_match_a_second(ReplyA?, ReplyB?, Pending1?) :-
 
 exported procedure test4_match_b_second(SignalReply, SignalReply, PendingList).
 test4_match_b_second(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # find_presented(bob, alice, addr_b, ReplyB,
-                               [presented(alice, bob, addr_a, ReplyA)], Pending1).
+    rv_agent # find_presented(bob, alice, address(addr_b), ReplyB,
+                               [presented(alice, bob, address(addr_a), ReplyA)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
@@ -103,11 +103,11 @@ test4_match_b_second(ReplyA?, ReplyB?, Pending1?) :-
 
 exported procedure test5_find_presented_no_match(PendingList).
 test5_find_presented_no_match(Pending1?) :-
-    rv_agent # find_presented(alice, bob, addr_a, _,
-                               [presented(carol, dave, addr_c, _)], Pending1).
+    rv_agent # find_presented(alice, bob, address(addr_a), _,
+                               [presented(carol, dave, address(addr_c), _)], Pending1).
 
-%% Expected: Pending1 = [presented(carol, dave, addr_c, _),
-%%                       presented(alice, bob, addr_a, _)]
+%% Expected: Pending1 = [presented(carol, dave, address(addr_c), _),
+%%                       presented(alice, bob, address(addr_a), _)]
 
 %% =============================================================================
 %% Test 6: past another pair's present, B's present matched
@@ -115,12 +115,12 @@ test5_find_presented_no_match(Pending1?) :-
 
 exported procedure test6_find_presented_skip_then_match(SignalReply, SignalReply, PendingList).
 test6_find_presented_skip_then_match(ReplyA?, ReplyB?, Pending1?) :-
-    rv_agent # find_presented(alice, bob, addr_a, ReplyA,
-                               [presented(carol, dave, addr_c, _),
-                                presented(bob, alice, addr_b, ReplyB)], Pending1).
+    rv_agent # find_presented(alice, bob, address(addr_a), ReplyA,
+                               [presented(carol, dave, address(addr_c), _),
+                                presented(bob, alice, address(addr_b), ReplyB)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a),
-%%           Pending1 = [presented(carol, dave, addr_c, _)]
+%%           Pending1 = [presented(carol, dave, address(addr_c), _)]
 
 %% =============================================================================
 %% Test 7: Run rv_agent on a single present
@@ -268,9 +268,9 @@ test14_own_signature_rejected(RA?) :-
 exported procedure test15_match_on_none(SignalReply, PendingList).
 test15_match_on_none(ReplyA?, Pending1?) :-
     rv_agent # match_present(alice, bob, none, ReplyA,
-                              [presented(bob, alice, addr_b, _)], Pending1).
+                              [presented(bob, alice, address(addr_b), _)], Pending1).
 
-%% Expected: ReplyA = rejected, Pending1 = [presented(bob, alice, addr_b, _)]
+%% Expected: ReplyA = rejected, Pending1 = [presented(bob, alice, address(addr_b), _)]
 
 %% =============================================================================
 %% Test 16: an admitted present for which the layer observes an address
@@ -284,7 +284,7 @@ exported procedure test16_match_on_address(SignalReply, SignalReply,
                                            PendingList).
 test16_match_on_address(ReplyA?, ReplyB?, Pending1?) :-
     rv_agent # match_present(alice, bob, address(addr_a), ReplyA,
-                              [presented(bob, alice, addr_b, ReplyB)], Pending1).
+                              [presented(bob, alice, address(addr_b), ReplyB)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
@@ -324,7 +324,7 @@ exported procedure test18_unverified_present_not_matched(SignalReply,
 test18_unverified_present_not_matched(ReplyB?, ReplyA?) :-
     rv_agent # rv_agent(rv,
         [present(bob, alice, bad_sig, ReplyB)],
-        [presented(alice, bob, addr_a, ReplyA)]).
+        [presented(alice, bob, address(addr_a), ReplyA)]).
 
 %% Expected: ReplyB = rejected, ReplyA unbound
 
@@ -352,9 +352,9 @@ test19_present_pair_out_of_order(R?) :-
 exported procedure test20_match_other_on_none(SignalReply, PendingList).
 test20_match_other_on_none(ReplyB?, Pending1?) :-
     rv_agent # match_present(bob, alice, none, ReplyB,
-                              [presented(alice, bob, addr_a, _)], Pending1).
+                              [presented(alice, bob, address(addr_a), _)], Pending1).
 
-%% Expected: ReplyB = rejected, Pending1 = [presented(alice, bob, addr_a, _)]
+%% Expected: ReplyB = rejected, Pending1 = [presented(alice, bob, address(addr_a), _)]
 
 %% =============================================================================
 %% Test 21: B's admitted present, the layer observing B's address
@@ -367,7 +367,7 @@ exported procedure test21_match_other_on_address(SignalReply, SignalReply,
                                                  PendingList).
 test21_match_other_on_address(ReplyA?, ReplyB?, Pending1?) :-
     rv_agent # match_present(bob, alice, address(addr_b), ReplyB,
-                              [presented(alice, bob, addr_a, ReplyA)], Pending1).
+                              [presented(alice, bob, address(addr_a), ReplyA)], Pending1).
 
 %% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
 
@@ -415,7 +415,7 @@ present_signed_pair(A, B, Sig, Report?, ReplyB?, ReplyA?) :-
     ground(A?), ground(B?), ground(Sig?) |
     signature(Sig?, Report),
     rv_agent # rv_agent(rv, [present(B?, A?, Sig?, ReplyB)],
-                        [presented(A?, B?, addr_a, ReplyA)]).
+                        [presented(A?, B?, address(addr_a), ReplyA)]).
 
 %% Expected: Report = signed(K, H, attest(..)), K self_key's answer and the
 %%           pair K's and bob's in the fixed order;
@@ -593,11 +593,11 @@ test28_register_once(R0?, R1?, R2?, R3?, P1?, P2?, P3?) :-
 exported procedure test29_redeem(SignalReply, SignalReply, PendingList).
 test29_redeem(ReplyI?, ReplyR?, Pending1?) :-
     rv_agent # redeem_addresses(alice, bob, 7, 1000, address(addr_a),
-        address(addr_b), ReplyR, [presented(carol, dave, addr_c, _), invited(alice, 7, ReplyI)],
+        address(addr_b), ReplyR, [presented(carol, dave, address(addr_c), _), invited(alice, 7, ReplyI)],
         Pending1).
 
 %% Expected: ReplyI = punch(bob, addr_b), ReplyR = punch(alice, addr_a),
-%%           Pending1 = [presented(carol, dave, addr_c, _), used(alice, 7, 1000)]
+%%           Pending1 = [presented(carol, dave, address(addr_c), _), used(alice, 7, 1000)]
 
 %% =============================================================================
 %% Test 30: a redemption where the layer observes no address
@@ -627,9 +627,9 @@ exported procedure test31_redeem_unregistered(SignalReply, SignalReply,
                                               SignalReply, SignalReply,
                                               PendingList, PendingList).
 test31_redeem_unregistered(R1?, R2?, RA?, RC?, P1?, P2?) :-
-    rv_agent # find_invited(alice, bob, 8, 1000, addr_a, addr_b, R1,
+    rv_agent # find_invited(alice, bob, 8, 1000, address(addr_a), address(addr_b), R1,
         [invited(alice, 7, RA)], P1),
-    rv_agent # find_invited(alice, bob, 7, 1000, addr_a, addr_b, R2,
+    rv_agent # find_invited(alice, bob, 7, 1000, address(addr_a), address(addr_b), R2,
         [invited(carol, 7, RC)], P2).
 
 %% Expected: R1 = R2 = rejected, RA and RC unbound,
@@ -641,7 +641,7 @@ test31_redeem_unregistered(R1?, R2?, RA?, RC?, P1?, P2?) :-
 
 exported procedure test32_redeem_used(SignalReply, PendingList).
 test32_redeem_used(R?, P1?) :-
-    rv_agent # find_invited(alice, bob, 7, 1000, addr_a, addr_b, R,
+    rv_agent # find_invited(alice, bob, 7, 1000, address(addr_a), address(addr_b), R,
         [used(alice, 7, 1000)], P1).
 
 %% Expected: R = rejected, P1 = [used(alice, 7, 1000)]
@@ -878,12 +878,12 @@ present_to_server_links(I, L10, L11, S10, S11, ReplyI10?, ReplyR10?,
 exported procedure test40_prune_used(SignalReply, PendingList, PendingList).
 test40_prune_used(ReplyI?, P1?, P2?) :-
     rv_agent # prune_used(1000,
-        [used(alice, 7, 1000), presented(carol, dave, addr_c, _),
+        [used(alice, 7, 1000), presented(carol, dave, address(addr_c), _),
          used(alice, 8, 1001), invited(alice, 9, ReplyI),
          used(carol, 7, 999)], P1),
     rv_agent # prune_used(999, [used(alice, 7, 1000)], P2).
 
-%% Expected: P1 = [presented(carol, dave, addr_c, _), used(alice, 8, 1001),
+%% Expected: P1 = [presented(carol, dave, address(addr_c), _), used(alice, 8, 1001),
 %%                 invited(alice, 9, ReplyI)], ReplyI unbound;
 %%           P2 = [used(alice, 7, 1000)]
 
@@ -993,8 +993,105 @@ test43_redeemer_refused(R1?, R2?, R3?, R4?, R5?, ReplyI?, P5?) :-
 exported procedure test44_present_twice_refused(SignalReply, SignalReply,
                                                 PendingList).
 test44_present_twice_refused(R2?, R1?, Pending1?) :-
-    rv_agent # find_presented(alice, bob, addr_a2, R2,
-                               [presented(alice, bob, addr_a, R1)], Pending1).
+    rv_agent # find_presented(alice, bob, address(addr_a2), R2,
+                               [presented(alice, bob, address(addr_a), R1)], Pending1).
 
 %% Expected: R2 = rejected, R1 unbound,
-%%           Pending1 = [presented(alice, bob, addr_a, R1)]
+%%           Pending1 = [presented(alice, bob, address(addr_a), R1)]
+
+%% =============================================================================
+%% Test 45: a match where the first present's party is a browser's
+%% =============================================================================
+%%
+%% alice's present is held as presented(alice, bob, webrtc, _): the layer
+%% observed her over a browser's WebSocket, at no address.  bob's arrives,
+%% the layer observing him at addr_b.  There being an address for only one of
+%% them, each is told the key of the other and two cards in place of an
+%% address (GNA, branch webrtc-browsers, rendezvous.tex, "Reconnection"):
+%% alice card(bob, Theirs, Mine), bob card(alice, Mine', Theirs'), the one's
+%% Mine the other's Theirs.
+
+exported procedure test45_match_webrtc_first(SignalReply, SignalReply,
+                                             PendingList).
+test45_match_webrtc_first(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # find_presented(bob, alice, address(addr_b), ReplyB,
+                               [presented(alice, bob, webrtc, ReplyA)], Pending1).
+
+%% Expected: ReplyA = card(bob, X, Y), ReplyB = card(alice, Y, X), Pending1 = []
+
+%% =============================================================================
+%% Test 46: a match where the second present's party is a browser's
+%% =============================================================================
+%%
+%% The mirror order: alice's present is held with her address addr_a, and
+%% bob's arrives, the layer observing him over a browser's WebSocket.
+
+exported procedure test46_match_webrtc_second(SignalReply, SignalReply,
+                                              PendingList).
+test46_match_webrtc_second(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # find_presented(bob, alice, webrtc, ReplyB,
+                               [presented(alice, bob, address(addr_a), ReplyA)], Pending1).
+
+%% Expected: ReplyA = card(bob, X, Y), ReplyB = card(alice, Y, X), Pending1 = []
+
+%% =============================================================================
+%% Test 47: a match where both parties are browsers'
+%% =============================================================================
+%%
+%% Neither has an address: each is answered with the cards.
+
+exported procedure test47_match_both_webrtc(SignalReply, SignalReply,
+                                            PendingList).
+test47_match_both_webrtc(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # match_present(bob, alice, webrtc, ReplyB,
+                              [presented(alice, bob, webrtc, ReplyA)], Pending1).
+
+%% Expected: ReplyA = card(bob, X, Y), ReplyB = card(alice, Y, X), Pending1 = []
+
+%% =============================================================================
+%% Test 48: a match where both parties have an address
+%% =============================================================================
+%%
+%% Regression: punch, as in test 16, only where each has an address; no card.
+
+exported procedure test48_match_both_address(SignalReply, SignalReply,
+                                             PendingList).
+test48_match_both_address(ReplyA?, ReplyB?, Pending1?) :-
+    rv_agent # find_presented(bob, alice, address(addr_b), ReplyB,
+                               [presented(alice, bob, address(addr_a), ReplyA)], Pending1).
+
+%% Expected: ReplyA = punch(bob, addr_b), ReplyB = punch(alice, addr_a), Pending1 = []
+
+%% =============================================================================
+%% Test 49: a valid redemption where the recipient is a browser's
+%% =============================================================================
+%%
+%% alice's serial 7 is registered and unused; the layer observes alice at
+%% addr_a and bob over a browser's WebSocket.  The serial is marked used and
+%% each is told the key of the other and the two cards.
+
+exported procedure test49_redeem_webrtc(SignalReply, SignalReply, PendingList).
+test49_redeem_webrtc(ReplyI?, ReplyR?, Pending1?) :-
+    rv_agent # redeem_addresses(alice, bob, 7, 1000, address(addr_a), webrtc,
+        ReplyR, [invited(alice, 7, ReplyI)], Pending1).
+
+%% Expected: ReplyI = card(bob, X, Y), ReplyR = card(alice, Y, X),
+%%           Pending1 = [used(alice, 7, 1000)]
+
+%% =============================================================================
+%% Test 50: a redemption where one is a browser's and the layer observes
+%% nothing for the other
+%% =============================================================================
+%%
+%% webrtc for the inviter and none for the recipient, and the mirror: each
+%% refused, the serial left unused and the inviter told nothing.
+
+exported procedure test50_redeem_webrtc_and_none(SignalReply, SignalReply,
+                                                 SignalReply, PendingList).
+test50_redeem_webrtc_and_none(ReplyI?, R1?, R2?, P2?) :-
+    rv_agent # redeem_addresses(alice, bob, 7, 1000, webrtc, none, R1,
+        [invited(alice, 7, ReplyI)], P1),
+    rv_agent # redeem_addresses(alice, bob, 7, 1000, none, webrtc, R2,
+        P1?, P2).
+
+%% Expected: R1 = R2 = rejected, ReplyI unbound, P2 = [invited(alice, 7, _)]

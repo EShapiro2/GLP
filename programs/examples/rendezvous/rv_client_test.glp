@@ -8,13 +8,13 @@
 %% Load rv_agent.glp, rv_client.glp, then this file.
 
 %% Local type redeclarations (structural identity allows sharing)
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
 SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-PendingEntry ::= presented(Key, Key, String, SignalReply?)
+PendingEntry ::= presented(Key, Key, PeerAddress, SignalReply?)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].

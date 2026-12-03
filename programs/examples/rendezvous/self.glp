@@ -9,13 +9,13 @@
 %% SHARED TYPES
 %% =============================================================================
 
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
 SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-PendingEntry ::= presented(Key, Key, String, SignalReply?)
+PendingEntry ::= presented(Key, Key, PeerAddress, SignalReply?)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
@@ -289,6 +289,36 @@ imported procedure rv_agent_test#test44_present_twice_refused(SignalReply, Signa
 exported procedure test44_present_twice_refused(SignalReply, SignalReply, PendingList).
 test44_present_twice_refused(X1?, X2?, X3?) :-
     rv_agent_test # test44_present_twice_refused(X1, X2, X3).
+
+imported procedure rv_agent_test#test45_match_webrtc_first(SignalReply, SignalReply, PendingList).
+exported procedure test45_match_webrtc_first(SignalReply, SignalReply, PendingList).
+test45_match_webrtc_first(X1?, X2?, X3?) :-
+    rv_agent_test # test45_match_webrtc_first(X1, X2, X3).
+
+imported procedure rv_agent_test#test46_match_webrtc_second(SignalReply, SignalReply, PendingList).
+exported procedure test46_match_webrtc_second(SignalReply, SignalReply, PendingList).
+test46_match_webrtc_second(X1?, X2?, X3?) :-
+    rv_agent_test # test46_match_webrtc_second(X1, X2, X3).
+
+imported procedure rv_agent_test#test47_match_both_webrtc(SignalReply, SignalReply, PendingList).
+exported procedure test47_match_both_webrtc(SignalReply, SignalReply, PendingList).
+test47_match_both_webrtc(X1?, X2?, X3?) :-
+    rv_agent_test # test47_match_both_webrtc(X1, X2, X3).
+
+imported procedure rv_agent_test#test48_match_both_address(SignalReply, SignalReply, PendingList).
+exported procedure test48_match_both_address(SignalReply, SignalReply, PendingList).
+test48_match_both_address(X1?, X2?, X3?) :-
+    rv_agent_test # test48_match_both_address(X1, X2, X3).
+
+imported procedure rv_agent_test#test49_redeem_webrtc(SignalReply, SignalReply, PendingList).
+exported procedure test49_redeem_webrtc(SignalReply, SignalReply, PendingList).
+test49_redeem_webrtc(X1?, X2?, X3?) :-
+    rv_agent_test # test49_redeem_webrtc(X1, X2, X3).
+
+imported procedure rv_agent_test#test50_redeem_webrtc_and_none(SignalReply, SignalReply, SignalReply, PendingList).
+exported procedure test50_redeem_webrtc_and_none(SignalReply, SignalReply, SignalReply, PendingList).
+test50_redeem_webrtc_and_none(X1?, X2?, X3?, X4?) :-
+    rv_agent_test # test50_redeem_webrtc_and_none(X1, X2, X3, X4).
 
 %% =============================================================================
 %% ENTRY POINTS — rv_client_test

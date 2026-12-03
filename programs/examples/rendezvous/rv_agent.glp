@@ -12,7 +12,10 @@
 %%   the address at which the networking layer observes it), and refuses
 %%   where the layer observes none
 %% - Relays to each the address it observes for the other, to coordinate
-%%   hole-punching
+%%   hole-punching; where the layer observes either over a browser's
+%%   WebSocket (peer_address/2 reports webrtc, there being no address),
+%%   answers each with the key of the other and two cards instead,
+%%   card(Key, Theirs, Mine)
 %%
 %% Reconnection (Rendezvous:4, "Present: Alice and Bob, who are friends, may
 %% each present to Dave the other's signature over their friendship.  Match:
@@ -27,7 +30,14 @@
 %%   first of the two is held as presented(A_pk, B_pk, AddrA, ReplyA) until
 %%   the other's, present(B_pk, A_pk, SigA, ReplyB), arrives; the agent then
 %%   tells each the key and the address of the other via its Reply: A gets
-%%   punch(B_pk, AddrB), B punch(A_pk, AddrA).  A second present of A's for
+%%   punch(B_pk, AddrB), B punch(A_pk, AddrA); where the layer observes either
+%%   over a browser's WebSocket, peer_address/2 reporting webrtc for it, the
+%%   agent answers each with the key of the other and two cards, A
+%%   card(B_pk, CardB, CardA) and B card(A_pk, CardA, CardB): in
+%%   card(K, Theirs, Mine) Mine is a variable the party binds to its own card
+%%   by punch_webrtc/3 and Theirs is the other party's Mine, which the agent
+%%   writes into the answer to each without waiting for either card (GNA,
+%%   branch webrtc-browsers, rendezvous.tex, "Reconnection").  A second present of A's for
 %%   B while A's first is held is refused, the first standing (Rendezvous's
 %%   Logic pragma: Present "requires d does not have the signature of y over
 %%   the friendship of x and y presented").  Each then punches towards the
@@ -91,7 +101,12 @@
 %%      used(I_pk, Serial, Expiry), so that a link admits one first contact.
 %%   3. The relay: ReplyI = punch(R_pk, AddrR), ReplyR = punch(I_pk, AddrI),
 %%      the key and the address of the other (GNA Section 6, "Invitation
-%%      links": "answers each with punch(Key, Address)").  Each declares the
+%%      links": "answers each with punch(Key, Address)"); where either of the
+%%      two is a browser's, peer_address/2 reporting webrtc for it, each is
+%%      answered with card(Key, Theirs, Mine) in place of punch(Key, Address),
+%%      as in Reconnection (GNA, branch webrtc-browsers, rendezvous.tex,
+%%      "Invitation links").  The redemption is refused where the layer
+%%      observes neither an address nor a browser's session for either.  Each declares the
 %%      other a peer at that address and calls punch_udp/1 towards it, and
 %%      the deterministic initiator, the endpoint with the smaller key,
 %%      connects (GNA, "IP connection").
@@ -112,7 +127,8 @@
 %%     signed(Key, Hash, Term) or unsigned.
 %%   peer_address(Pk?, PeerAddress) — root self.glp (GLP-Spec catalogue):
 %%     address(S), S the address (ip:port, a String) at which the networking
-%%     layer observes peer Pk, or none where it observes no address for Pk.
+%%     layer observes peer Pk, webrtc where Pk's session is a browser's, over
+%%     the server's WebSocket, or none where it observes neither for Pk.
 %%   K1 @< K2 — guard (GLP-Spec catalogue): K1 precedes K2 in the standard
 %%     order of constants; on two keys, strings, by the codes of their
 %%     characters, lexicographically.
@@ -123,9 +139,14 @@
 %% =============================================================================
 
 %% Reply sent back to agents via their reply variable: the key and the
-%% address of the other party, to declare and punch to, or rejected (GNA
-%% Section 6)
-SignalReply ::= punch(Key, String) ; rejected.
+%% address of the other party, to declare and punch to, punch(Key, Address);
+%% where either party's session is a browser's, whose layer observes no
+%% address (peer_address/2 reports webrtc), card(Key, Theirs, Mine), the key
+%% of the other and two cards in place of an address: Mine a variable the
+%% party binds to its own card by punch_webrtc/3, Theirs the other party's
+%% Mine (GNA, branch webrtc-browsers, rendezvous.tex, "Reconnection" and
+%% "Invitation links"); or rejected (GNA Section 6)
+SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
 %% Messages arriving via cold-call on the agent's input stream
 SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
@@ -143,8 +164,8 @@ SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
               %% punch(I_pk, AddrI), or rejected
 
 %% Pending entries awaiting a match
-PendingEntry ::= presented(Key, Key, String, SignalReply?)
-                 %% presented(A_pk, B_pk, AddrA, ReplyA?) — A has presented
+PendingEntry ::= presented(Key, Key, PeerAddress, SignalReply?)
+                 %% presented(A_pk, B_pk, PeerAddrA, ReplyA?) — A has presented
                  %% B's signature, and awaits B's present
                ; invited(Key, Integer, SignalReply?)
                  %% invited(I_pk, Serial, ReplyI?) — I's serial, unused
@@ -405,16 +426,17 @@ exported procedure redeem_addresses(Key?, Key?, Integer?, Integer?,
                                     PeerAddress?, PeerAddress?, SignalReply,
                                     PendingList?, PendingList).
 
-%% The layer observes both: look for the serial, registered for the inviter
-%% and unused.
-redeem_addresses(I, R, S, E, address(AddrI), address(AddrR), ReplyR?,
-                 Pending, Pending1?) :-
-    find_invited(I?, R?, S?, E?, AddrI?, AddrR?, ReplyR, Pending?, Pending1).
+%% The layer observes neither an address nor a browser's session for the
+%% inviter or for the recipient: there is none to relay, so the redemption is
+%% refused and the serial is left as it was.
+redeem_addresses(_, _, _, _, none, _, rejected, Pending, Pending?).
+redeem_addresses(_, _, _, _, _, none, rejected, Pending, Pending?).
 
-%% The layer observes no address for one of the two: there is none to relay,
-%% so the redemption is refused and the serial is left as it was.
-redeem_addresses(_, _, _, _, _, _, rejected, Pending, Pending?) :-
-    otherwise | true.
+%% The layer observes each, at an address or as a browser's session: look for
+%% the serial, registered for the inviter and unused.
+redeem_addresses(I, R, S, E, PeerAddrI, PeerAddrR, ReplyR?, Pending, Pending1?) :-
+    otherwise |
+    find_invited(I?, R?, S?, E?, PeerAddrI?, PeerAddrR?, ReplyR, Pending?, Pending1).
 
 %% =============================================================================
 %% find_invited: the redemption arrived, search pending for the serial
@@ -423,8 +445,8 @@ redeem_addresses(_, _, _, _, _, _, rejected, Pending, Pending?) :-
 
 %% find_invited(I, R, Serial, Expiry, AddrI, AddrR, ReplyR, Pending,
 %% Pending1).
-exported procedure find_invited(Key?, Key?, Integer?, Integer?, String?,
-                                String?, SignalReply, PendingList?,
+exported procedure find_invited(Key?, Key?, Integer?, Integer?, PeerAddress?,
+                                PeerAddress?, SignalReply, PendingList?,
                                 PendingList).
 
 %% Registered and unused: marked used until the link's expiry E, and each is
@@ -452,50 +474,67 @@ exported procedure match_present(Key?, Key?, PeerAddress?, SignalReply,
 
 %% The layer observes A at AddrA: look for B's present.
 match_present(A, B, address(AddrA), ReplyA?, Pending, Pending1?) :-
-    find_presented(A?, B?, AddrA?, ReplyA, Pending?, Pending1).
+    find_presented(A?, B?, address(AddrA?), ReplyA, Pending?, Pending1).
 
-%% The layer observes no address for A: there is none to relay, so the
-%% present is refused and not added to the pending list.
+%% A's session is a browser's, which the layer observes at no address: look
+%% for B's present, the match to be answered with cards.
+match_present(A, B, webrtc, ReplyA?, Pending, Pending1?) :-
+    find_presented(A?, B?, webrtc, ReplyA, Pending?, Pending1).
+
+%% The layer observes neither an address nor a browser's session for A:
+%% there is none to relay, so the present is refused and not added to the
+%% pending list.
 match_present(_, _, none, rejected, Pending, Pending?).
 
 %% =============================================================================
 %% find_presented: A presented, search pending for B's present for A
 %% =============================================================================
 
-%% find_presented(A, B, AddrA, ReplyA, Pending, Pending1): A's present for
-%% B, the layer observing A at AddrA, against the presents held.
-exported procedure find_presented(Key?, Key?, String?, SignalReply,
+%% find_presented(A, B, PeerAddrA, ReplyA, Pending, Pending1): A's present for
+%% B, the layer observing A at PeerAddrA (address(S) or webrtc), against the
+%% presents held.
+exported procedure find_presented(Key?, Key?, PeerAddress?, SignalReply,
                                   PendingList?, PendingList).
 
 %% Match: B's present for A is held --- Dave matches the two, and each is
-%% given the address of the other (Rendezvous:4, Match).
-find_presented(A, B, AddrA, ReplyA?, [presented(B2, A2, AddrB, ReplyB?)|Ps], Ps?) :-
+%% given the address of the other, or cards where either is a browser's
+%% (Rendezvous:4, Match).
+find_presented(A, B, PeerAddrA, ReplyA?, [presented(B2, A2, PeerAddrB, ReplyB?)|Ps], Ps?) :-
     A? =?= A2?, B? =?= B2? |
-    complete_rendezvous(A?, AddrA?, B?, AddrB?, ReplyA, ReplyB).
+    complete_rendezvous(A?, PeerAddrA?, B?, PeerAddrB?, ReplyA, ReplyB).
 
 %% A's present for B is held already: refused, the first standing
 %% (Rendezvous's Logic pragma, Present "requires d does not have the
 %% signature of y over the friendship of x and y presented").
-find_presented(A, B, _, rejected, [presented(A2, B2, Addr2, Reply2?)|Ps],
-               [presented(A2?, B2?, Addr2?, Reply2)|Ps?]) :-
+find_presented(A, B, _, rejected, [presented(A2, B2, PeerAddr2, Reply2?)|Ps],
+               [presented(A2?, B2?, PeerAddr2?, Reply2)|Ps?]) :-
     A? =?= A2?, B? =?= B2? | true.
 
 %% No match at this entry, keep searching
-find_presented(A, B, AddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
+find_presented(A, B, PeerAddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
     otherwise |
-    find_presented(A?, B?, AddrA?, ReplyA, Ps?, Ps1).
+    find_presented(A?, B?, PeerAddrA?, ReplyA, Ps?, Ps1).
 
 %% End of list, no match: A's present is held until B's arrives
-find_presented(A, B, AddrA, ReplyA?, [], [presented(A?, B?, AddrA?, ReplyA)]).
+find_presented(A, B, PeerAddrA, ReplyA?, [], [presented(A?, B?, PeerAddrA?, ReplyA)]).
 
 %% =============================================================================
 %% complete_rendezvous: Both sides matched — relay to each the key of the
 %% other and the address observed for it
 %% =============================================================================
 
-%% complete_rendezvous(A, AddrA, B, AddrB, ReplyA, ReplyB): A is told B's key
-%% and address, and B A's (GNA Section 6: "relays to each the key and the
-%% address of the other").
-procedure complete_rendezvous(Key?, String?, Key?, String?, SignalReply,
-                              SignalReply).
-complete_rendezvous(A, AddrA, B, AddrB, punch(B?, AddrB?), punch(A?, AddrA?)).
+%% complete_rendezvous(A, PeerAddrA, B, PeerAddrB, ReplyA, ReplyB): where the
+%% layer observes an address for each, A is told B's key and address, and B
+%% A's (GNA Section 6: "relays to each the key and the address of the
+%% other"); otherwise, where either is a browser's, there being no address
+%% for it, each is told the key of the other and two cards, card(B, CardB?,
+%% CardA) to A and card(A, CardA?, CardB) to B: each party's Mine is the
+%% other's Theirs, written here into both answers without waiting for either
+%% card (GNA, branch webrtc-browsers, rendezvous.tex, "Reconnection").
+procedure complete_rendezvous(Key?, PeerAddress?, Key?, PeerAddress?,
+                              SignalReply, SignalReply).
+complete_rendezvous(A, address(AddrA), B, address(AddrB), punch(B?, AddrB?),
+                    punch(A?, AddrA?)).
+complete_rendezvous(A, _, B, _, card(B?, CardB?, CardA),
+                    card(A?, CardA?, CardB)) :-
+    otherwise | true.

@@ -45,7 +45,7 @@
 %% =============================================================================
 
 %% Reply carried back from the RV agent via the shared reply variable
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
 %% Messages sent to the RV agent as cold-calls
 SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
@@ -99,4 +99,11 @@ handle_reply(punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(peer(K?)),
     declare(address(K?, Addr?)),
     punch_udp(Addr?).
+%% card(K, Theirs, Mine): the answer where either party is a browser (GNA,
+%% branch webrtc-browsers, rendezvous.tex, "Reconnection").  This client does
+%% not yet make a card (the operating system's punch_webrtc/3 is a later task
+%% of the WebRTC transport plan, which replaces this clause): a clause with no
+%% writer for Mine does not pass the single-writer check, so Mine is assigned
+%% the empty string, which no layer accepts as a card.
+handle_reply(card(_, _, Mine?)) :- Mine = ''.
 handle_reply(rejected).
