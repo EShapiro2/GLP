@@ -1,0 +1,21 @@
+v=0
+o=- 1796285404997 2 IN IP4 0.0.0.0
+s=-
+c=IN IP4 0.0.0.0
+t=0 0
+a=group:BUNDLE 0
+a=extmap-allow-mixed
+a=msid-semantic:WMS *
+a=ice-options:trickle
+m=application 9 UDP/DTLS/SCTP webrtc-datachannel
+c=IN IP4 0.0.0.0
+a=ice-ufrag:2344
+a=ice-pwd:502a094b6f77dc8253dbab
+a=fingerprint:sha-256 01:8D:F9:1B:BA:EB:AC:80:99:EF:2A:70:B5:DD:D6:B9:D8:3C:2A:76:01:CE:80:36:BF:D4:79:AB:28:3A:C2:9E
+a=setup:actpass
+a=mid:0
+a=sctp-port:5000
+
+a=candidate:1276beea599b434970d3a91e9 1 udp 2130706431 2a00:a041:e662:db00:1009:252c:5970:20e 59753 typ host
+a=candidate:cbabd8f93d0ce3ec6ed28662f 1 udp 2130706431 2a00:a041:e662:db00:e5:3e8d:a920:2a2 64479 typ host
+a=candidate:e77238c0c79c1814ff8cdd894 1 udp 2130706431 192.168.1.189 52303 typ host

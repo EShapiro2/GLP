@@ -56,7 +56,7 @@ git add networking/core/test/fixtures/webrtc/chrome_offer.sdp networking/core/te
 git commit -m "WebRTC transport: the card swap holds between webrtc_dart and Chrome, each side on its own channel; offer fixtures"
 ```
 
-Outcome: *(filled in by Step 5)*
+Outcome: pass, 2026-12-03, mDNS: not resolved (webrtc_dart does not resolve Chrome's `.local` host candidates; the pair connected through a peer-reflexive candidate learned from Chrome's checks, 3 of 4 runs, one first run did not connect).  Both orders pass.  Finding: a message sent in the same flight as the channel's DCEP open is dropped by `webrtc_dart` (broadcast stream, no listener yet); the first send must wait for the peer's traffic or be repeated.
 
 ---
 
