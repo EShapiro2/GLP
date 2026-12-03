@@ -62,8 +62,8 @@
 - Modify: `glp_multiagent/pubspec.yaml` (`grassroots_networking_core`, and the glue package if not already a dependency).
 
 **Interfaces:**
-- Consumes: plan 4's browser layer (`HeadlessGrassrootsNetwork(wanCarrier: WanCarrier.websocket, webRtcEngine: const BrowserWebRtcEngine(), …)`, `package:grassroots_networking_core/browser.dart`); the glue's `HeadlessGlpNetwork(layer)`; his `WebKept`, `WebBlobs`.
-- Produces: `Future<WebNetwork> openWebNetwork()` returning `WebNetwork {HeadlessGrassrootsNetwork layer; GlpNetwork network; PubKey key; Future<void> dispose()}`:
+- Consumes: plan 4's browser profile (`BrowserGrassrootsNetwork(identity:, sodium:, outboundQueueStore:, knownPeersStore:)`, `package:grassroots_networking_core/browser.dart`); the glue's `HeadlessGlpNetwork(layer)`; his `WebKept`, `WebBlobs`.
+- Produces: `Future<WebNetwork> openWebNetwork()` returning `WebNetwork {BrowserGrassrootsNetwork layer; GlpNetwork network; PubKey key; Future<void> dispose()}`:
   - sodium: `SodiumSumoInit.init()` from `sodium_libs` (it loads `sodium.js` on the web);
   - identity: one 32-byte Ed25519 seed kept in `WebKept` (`grassroots.<as>.seed`), made with `Random.secure()` at the first start; the same seed gives the layer's `GrassrootsIdentity` and the agent's key pair (as `PhoneNetwork._identity` derives both from one seed);
   - known peers: `KeptKnownPeersStore implements HeadlessKnownPeersStore` over `WebKept` (synchronous, as the interface is), JSON as `FileKnownPeersStore`;

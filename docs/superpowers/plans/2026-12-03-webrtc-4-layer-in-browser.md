@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The headless layer runs in a browser: it opens its Noise session with a rendezvous server over the WebSocket, and a WebRTC connection to a peer, with the Noise session inside it, and passes a message.
+**Goal:** The layer runs in a browser, as its browser profile: it opens its Noise session with a rendezvous server over the WebSocket, and a WebRTC connection to a peer, with the Noise session inside it, and passes a message.
 
-**Architecture:** The browser runs the existing headless profile, `HeadlessGrassrootsNetwork` with `wanCarrier: WanCarrier.websocket`, unchanged in shape. Only what stops it compiling or running in a browser changes: the IP address type that wraps `dart:io`'s `InternetAddress`, whatever the web compilers refuse to import, and a WebRTC engine over the browser's own `RTCPeerConnection` (`package:web`). Everything is proven by tests that run in Chrome (`dart test -p chrome`), the VM side of a test (rendezvous server, phone-like peer) running beside it through `spawnHybridUri`.
+**Architecture:** The browser runs its own profile, the **browser profile** (Dan, 2026-12-03: "Rename it as a browser profile, not headless"): `BrowserGrassrootsNetwork`, in `networking/core/lib/browser.dart`, built on the pure-Dart layer the headless profile runs (`HeadlessGrassrootsNetwork`, which stays the server's and the tests' profile), with the WebSocket carrier to its rendezvous servers and the browser's WebRTC engine fixed. Only what stops it compiling or running in a browser changes: the IP address type that wraps `dart:io`'s `InternetAddress`, whatever the web compilers refuse to import, and a WebRTC engine over the browser's own `RTCPeerConnection` (`package:web`). Everything is proven by tests that run in Chrome (`dart test -p chrome`), the VM side of a test (rendezvous server, phone-like peer) running beside it through `spawnHybridUri`.
 
 **Tech Stack:** Dart 3.13 / Flutter 3.47; `package:test` browser platform, `dart2wasm` (the app's target, as Nimrod's `flutter build web --wasm`) and `dart2js` (its fallback); `package:web` ^1.1 and `dart:js_interop`; `package:sodium` with `sodium.js`.
 
@@ -47,7 +47,7 @@
 
 **Interfaces:** Produces the text Tasks 2–4 and plan 5 implement.
 
-- [ ] **Step 1:** In GNA implementation-notes, say: the browser runs the headless profile with the WebSocket carrier to its rendezvous servers and the WebRTC carrier to peers, and no UDP, Bluetooth or DNS-SD; libsodium is `sodium.js`; it is compiled to WebAssembly; it keeps its identity seed, its known peers and its outbound queue in the browser's storage (the page's local storage and IndexedDB), cleared with the site's data; it sends the statement that it has no platform attestation (api.tex's attestation text, line ~152). Cite Sections `sec:ip-browser` and the attestation subsection by label.
+- [ ] **Step 1:** In GNA implementation-notes, say: the browser runs the **browser profile**, its own profile beside the smartphone and headless ones, sharing the headless profile's pure-Dart code, with the WebSocket carrier to its rendezvous servers and the WebRTC carrier to peers, and no UDP, Bluetooth or DNS-SD; libsodium is `sodium.js`; it is compiled to WebAssembly; it keeps its identity seed, its known peers and its outbound queue in the browser's storage (the page's local storage and IndexedDB), cleared with the site's data; it sends the statement that it has no platform attestation (api.tex's attestation text, line ~152). Cite Sections `sec:ip-browser` and the attestation subsection by label.
 - [ ] **Step 2:** In the design, replace (keeping the old text in `<!-- Replaced 2026-12-03 (Dan: "Use as much as possible from Nimrod's code, change only what is necessary"): … -->`) the plan "The 9 `dart:io`/FFI files go behind conditional imports, with web counterparts: identity and known peers in IndexedDB" and §5's "Each goes behind a conditional import with a web counterpart" by: the browser build takes Nimrod's approach — `dart:io` files stay as they are; his in-memory file system (`IOOverrides`) serves the programs and the agent's files, his `WebKept`/`WebBlobs` (local storage, IndexedDB) keep what must survive a reload; only what fails in a browser is changed. Record that the 11/7/11 counts were measured (core has 11 `dart:io` files, not 9: add `websocket_server_carrier.dart`, `stun_binding.dart`).
 - [ ] **Step 3:** Build GNA (`latexmk` as in plan 3; 0 warnings), commit GNA on `webrtc-browsers` (`% Replaced` comments where existing text changes) and the design on `webrtc-transport`.
 
@@ -71,11 +71,12 @@
 ### Task 3: The browser's WebRTC engine
 
 **Files:**
-- Create: `networking/core/lib/src/transport/browser_webrtc_engine.dart` (`package:web`, `dart:js_interop`), `networking/core/lib/browser.dart` (exports it; the only entry that does), `networking/core/test/browser/browser_webrtc_engine_test.dart`.
+- Create: `networking/core/lib/src/transport/browser_webrtc_engine.dart` (`package:web`, `dart:js_interop`), `networking/core/lib/src/browser/browser_grassroots_network.dart`, `networking/core/lib/browser.dart` (exports both; the only entry that does), `networking/core/test/browser/browser_webrtc_engine_test.dart`.
 - Modify: `networking/core/pubspec.yaml` (`web: ^1.1.0` in `dependencies`; pure Dart, publishable).
 
 **Interfaces:**
 - Consumes: `WebRtcEngine`, `WebRtcPeer`, `WebRtcChannel`, `WebRtcPeerState`, `WebRtcSelectedPair` (`lib/src/transport/webrtc_engine.dart`; the contract in their doc comments is binding: unordered, `maxRetransmits: 0`, channels opened before the offer, incoming messages buffered until listened, `applyAnswer` throws `FormatException` and leaves the peer usable, `selectedPair` and `close` never throw).
+- Produces: `class BrowserGrassrootsNetwork extends HeadlessGrassrootsNetwork` — the browser profile: `BrowserGrassrootsNetwork({required GrassrootsIdentity identity, required SodiumSumo sodium, required OutboundQueueStore outboundQueueStore, HeadlessKnownPeersStore? knownPeersStore, Uri Function(String address) rendezvousUrl = defaultRendezvousUrl})`, passing `wanCarrier: WanCarrier.websocket`, `webRtcEngine: const BrowserWebRtcEngine()`, no server address, no attestation (GNA: a browser has none to offer); nothing else of its own. Its doc says it is the browser profile of GNA implementation-notes.
 - Produces: `final class BrowserWebRtcEngine implements WebRtcEngine` (`const BrowserWebRtcEngine()`), over `RTCPeerConnection` with `iceServers: [{urls: stunUrls}]`. Follow `networking/lib/src/transport/flutter_webrtc_engine.dart` method by method (offer with gathered candidates, the trickled-candidate fallback, `getStats()` for the selected pair).
 
 - [ ] **Step 1: Write the failing tests** (two engines in one page, as `webrtc_carrier_test.dart` does with `WebRtcDartEngine`):
@@ -87,7 +88,7 @@
 - [ ] **Step 2: Run** `dart test -p chrome --compiler dart2wasm -t browser test/browser/browser_webrtc_engine_test.dart` — fails (no engine).
 - [ ] **Step 3: Implement** `BrowserWebRtcEngine`.
 - [ ] **Step 4: Run** GREEN under `dart2wasm` and `dart2js`; VM suite unchanged (the VM never imports `lib/browser.dart`).
-- [ ] **Step 5: Commit** `core: BrowserWebRtcEngine, the browser's RTCPeerConnection behind WebRtcEngine`.
+- [ ] **Step 5: Commit** `core: the browser profile, BrowserGrassrootsNetwork, and BrowserWebRtcEngine, the browser's RTCPeerConnection behind WebRtcEngine`.
 
 ### Task 4: End to end — a browser layer and a phone-like layer connect through a rendezvous server
 
@@ -95,12 +96,12 @@
 - Create: `networking/core/test/browser/browser_layer_test.dart` (`@TestOn('browser')`) and its VM half `networking/core/test/browser/hybrid/rendezvous_and_phone.dart` (run by `spawnHybridUri`).
 
 **Interfaces:**
-- Consumes: Task 2's browser layer, Task 3's `BrowserWebRtcEngine`; on the VM: `HeadlessGrassrootsNetwork(rendezvousServer: true, webSocketPort: 0)` as plan 1's tests run it, and a UDP layer with `WebRtcDartEngine` as plan 2's tests do; `wan.webRtcCard(pk)`, `wan.punchWebRtc(pk, card)`, `wan.putRendezvousServer`, `declarePeer`.
+- Consumes: Task 3's `BrowserGrassrootsNetwork` (the browser layer of this test, with `rendezvousUrl` pointed at the hybrid's server); on the VM: `HeadlessGrassrootsNetwork(rendezvousServer: true, webSocketPort: 0)` as plan 1's tests run it, and a UDP layer with `WebRtcDartEngine` as plan 2's tests do; `wan.webRtcCard(pk)`, `wan.punchWebRtc(pk, card)`, `wan.putRendezvousServer`, `declarePeer`.
 - The test plays `rv_agent.glp`'s part (that is GLP's, plan 5): it carries each side's card to the other over the hybrid channel. Nothing in the layer relays.
 
 - [ ] **Step 1: Write the failing test** `a browser layer meets a phone-like layer: WebSocket session with the server, cards swapped, WebRTC with Noise inside, a message each way`:
   - The hybrid starts the server and the phone layer, and sends the test the server's key, `ws://127.0.0.1:<port>/rv`, and the phone's key.
-  - The browser layer: `rendezvousUrl: (_) => <that ws URL>`; `putRendezvousServer`; waits on `onPeerConnected(server, wan)`.
+  - The browser layer: `BrowserGrassrootsNetwork(…, rendezvousUrl: (_) => <that ws URL>)`; `putRendezvousServer`; waits on `onPeerConnected(server, wan)`.
   - Each side declares the other a peer, makes its card, sends it across; each calls `punchWebRtc` with the other's card.
   - Await `onPeerConnected(phone, wan)` in the browser and `(browser, wan)` on the phone; one message each way arrives.
   - Review Focus 5: before the cards, `send(phone, …)` from the browser is queued and delivered after the connection opens.
