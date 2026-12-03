@@ -153,6 +153,45 @@ void main() {
     expect(server.wan.observedPeerAddress(client.getIdentity()), isNull);
   }, timeout: Timeout.none);
 
+  for (final (carrier, serverFill, clientFill, connect) in [
+    ('a WebSocket', 0xd5, 0xd6, webSocketClient),
+    ('a UDP', 0xd7, 0xd8, udpClient),
+  ]) {
+    test(
+        "$carrier client's first session is authenticated and attested in "
+        "both stores", () async {
+      if (skipped()) return;
+      final (server, serverEvents) = await rendezvousServer(serverFill);
+      final (client, clientEvents) = await connect(clientFill, server);
+      await clientEvents.connected(server.getIdentity());
+      await serverEvents.connected(client.getIdentity());
+
+      // Neither key was in the other's store before the handshake: the
+      // client declared the server as a rendezvous server, and the server
+      // answers any key.  Each side's store: whether the peer's WAN session
+      // is authenticated, whether it is attested, and whether the peer is
+      // reachable.
+      ({bool? authenticated, bool attested, bool? reachable}) facts(
+          HeadlessGrassrootsNetwork layer, Uint8List peer) {
+        final state = layer.store.state.peers.getPeerByPubkey(peer);
+        return (
+          authenticated: state?.wanAuthenticated,
+          attested: state?.attestationFor(Underlay.wan) != null,
+          reachable: state?.isReachable,
+        );
+      }
+
+      const live = (authenticated: true, attested: true, reachable: true);
+      expect({
+        'at the server': facts(server, client.getIdentity()),
+        'at the client': facts(client, server.getIdentity()),
+      }, {
+        'at the server': live,
+        'at the client': live,
+      });
+    }, timeout: Timeout.none);
+  }
+
   /// A heartbeat so long that the silence sweep (two intervals) cannot run
   /// within a test: what reports a peer gone is then its close.
   const noSweep = Duration(hours: 1);
@@ -176,25 +215,15 @@ void main() {
     if (skipped()) return;
     final (server, serverEvents) =
         await rendezvousServer(0xd1, heartbeatInterval: noSweep);
-    final clientKey = (await identityFromSeed(0xd2)).publicKey;
-    bool? authenticated() =>
-        server.store.state.peers.peers[_hex(clientKey)]?.wanAuthenticated;
-
-    // The store marks a session authenticated only for a peer it already
-    // holds, and a client is first held from the ANNOUNCE inside its first
-    // session: the second session is the one marked.
-    final (first, _) = await webSocketClient(0xd2, server);
-    await serverEvents.connected(first.getIdentity());
-    var gone = serverEvents.nextDisconnect(first.getIdentity());
-    await first.dispose();
-    await gone;
-    final reconnected = serverEvents.nextConnect(clientKey);
-    final (second, _) = await webSocketClient(0xd2, server);
-    await reconnected;
+    final (client, _) = await webSocketClient(0xd2, server);
+    bool? authenticated() => server.store.state.peers
+        .getPeerByPubkey(client.getIdentity())
+        ?.wanAuthenticated;
+    await serverEvents.connected(client.getIdentity());
     expect(authenticated(), isTrue);
 
-    gone = serverEvents.nextDisconnect(second.getIdentity());
-    await second.dispose();
+    final gone = serverEvents.nextDisconnect(client.getIdentity());
+    await client.dispose();
 
     expect(await gone, Underlay.wan);
     expect(authenticated(), isFalse);
@@ -335,17 +364,14 @@ void main() {
   });
 }
 
-/// What a layer reports, each awaited as the event it is: the first and the
-/// next connection of a peer, the next disconnection of a peer, and the
-/// arrival of a payload from a peer.
+/// What a layer reports, each awaited as the event it is: the first
+/// connection of a peer, the next disconnection of a peer, and the arrival of
+/// a payload from a peer.
 class _Events {
   _Events(HeadlessGrassrootsNetwork layer) {
     layer.onPeerConnected = (pk, underlay, _) {
       final done = _connected.putIfAbsent(_hex(pk), Completer.new);
       if (!done.isCompleted) done.complete(underlay);
-      for (final next in _connects.remove(_hex(pk)) ?? const []) {
-        next.complete(underlay);
-      }
     };
     layer.onPeerDisconnected = (pk, underlay) {
       for (final done in _disconnects.remove(_hex(pk)) ?? const []) {
@@ -364,7 +390,6 @@ class _Events {
   }
 
   final Map<String, Completer<Underlay>> _connected = {};
-  final Map<String, List<Completer<Underlay>>> _connects = {};
   final Map<String, List<Completer<Underlay>>> _disconnects = {};
   final List<(String, String, Underlay)> _messages = [];
   final List<(String, String, Completer<Underlay>)> _messageWaits = [];
@@ -372,13 +397,6 @@ class _Events {
   /// The underlay [pk] was first reported connected over.
   Future<Underlay> connected(Uint8List pk) =>
       _connected.putIfAbsent(_hex(pk), Completer.new).future;
-
-  /// The underlay of the first connection of [pk] reported after this call.
-  Future<Underlay> nextConnect(Uint8List pk) {
-    final done = Completer<Underlay>();
-    _connects.putIfAbsent(_hex(pk), () => []).add(done);
-    return done.future;
-  }
 
   /// The underlay of the first disconnection of [pk] reported after this
   /// call.

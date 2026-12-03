@@ -1635,6 +1635,19 @@ class HeadlessGrassrootsNetwork {
 
   void _onSessionEstablished(Uint8List pubkey) {
     _lastHeard[_hex(pubkey)] = DateTime.now();
+    // The handshake identified the peer (GNA §2.6), at this protocol version,
+    // the only one its envelope accepts: the peer is recorded as seen under
+    // the session before the session is, as the Flutter profile records it
+    // (_recordHandshakeIdentity), so that the store holds the peer whose
+    // session it marks.  A rendezvous server's client, and a rendezvous
+    // server to its client, is otherwise first held from the ANNOUNCE inside
+    // the session, after the session's action has found no peer to mark.
+    store.dispatch(PeerAnnounceReceivedAction(
+      publicKey: pubkey,
+      protocolVersion: ProtocolHandler.protocolVersion,
+      underSession: true,
+      transport: PeerTransport.wan,
+    ));
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: _hex(pubkey),
       underlay: Underlay.wan,
