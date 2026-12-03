@@ -78,18 +78,33 @@ class WebRtcCarrier {
 
   Timer? _sweep;
 
+  bool _disposed = false;
+
+  void _checkNotDisposed() {
+    if (_disposed) throw StateError('the carrier is disposed');
+  }
+
   /// Opens a connection to [peerHex] with this side's channel, makes the
   /// offer and returns the card cut from it, as text. A standing connection
   /// or pending card to [peerHex] is closed first, and its close is not
   /// reported.
   ///
-  /// Throws [StateError] when the connection is closed or replaced while
-  /// its offer gathers, and [FormatException] when the offer yields no card.
+  /// Throws [StateError] after [dispose], when the carrier is disposed while
+  /// the connection is made, or when the connection is closed or replaced
+  /// while its offer gathers; [FormatException] when the offer yields no
+  /// card.
   Future<String> makeCard(String peerHex) async {
+    _checkNotDisposed();
     await _end(_connections[peerHex]);
+    _checkNotDisposed();
     final peer = await _engine.createPeer(stunUrls: _stunUrls());
     // A card made for the same peer while this one waited for its peer.
     await _end(_connections[peerHex]);
+    // Disposed while the peer was made: [dispose] did not see it.
+    if (_disposed) {
+      await peer.close();
+      _checkNotDisposed();
+    }
     final connection =
         _Connection(peerHex, peer, peer.openChannel(channelLabel));
     _connections[peerHex] = connection;
@@ -114,10 +129,11 @@ class WebRtcCarrier {
 
   /// Answers the pending card to [peerHex] with [card], the peer's.
   ///
-  /// Throws [StateError] when no card to [peerHex] is pending, and
-  /// [FormatException] when [card] is not a card; the pending connection is
-  /// then left as it was.
+  /// Throws [StateError] after [dispose] or when no card to [peerHex] is
+  /// pending, and [FormatException] when [card] is not a card; the pending
+  /// connection is then left as it was.
   Future<void> complete(String peerHex, String card) async {
+    _checkNotDisposed();
     final connection = _connections[peerHex];
     final offer = connection?.offerSdp;
     if (connection == null || offer == null || connection.answered) {
@@ -214,7 +230,7 @@ class WebRtcCarrier {
 
   /// Runs the sweep while a card is pending, and only then.
   void _updateSweep() {
-    if (_connections.values.any((c) => c.pending)) {
+    if (!_disposed && _connections.values.any((c) => c.pending)) {
       _sweep ??= Timer.periodic(sweepInterval, (_) => debugSweepPending());
     } else {
       _sweep?.cancel();
@@ -253,8 +269,10 @@ class WebRtcCarrier {
   /// Ends the connection [pathId]; [onClosed] is not called for it.
   Future<void> close(String pathId) => _end(_paths[pathId]);
 
-  /// Ends every connection.
+  /// Ends every connection; [makeCard] and [complete] throw [StateError]
+  /// from now on.
   Future<void> dispose() async {
+    _disposed = true;
     for (final connection in _connections.values.toList()) {
       await _end(connection);
     }

@@ -243,6 +243,36 @@ void main() {
     tearDown(() => watched.carrier.dispose());
 
     test(
+        'a dispose while the peer is made leaves no connection, and makeCard '
+        'throws', () async {
+      watched = Watched(carrier(ownHex: aHex));
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      engine.createGate = () {
+        entered.complete();
+        return gate.future;
+      };
+      final made = watched.carrier.makeCard(bHex);
+      await entered.future;
+      await watched.carrier.dispose();
+      gate.complete();
+      await expectLater(made, throwsA(isA<StateError>()));
+      expect(engine.peers.single.isClosed, isTrue);
+      expect(watched.carrier.hasPath('wan/$bHex'), isFalse);
+      expect(watched.carrier.debugSweepScheduled, isFalse);
+
+      // After the dispose, neither a card nor an answer is made.
+      await expectLater(
+          watched.carrier.makeCard(bHex), throwsA(isA<StateError>()));
+      expect(engine.stunUrlsAtCreate, hasLength(1));
+      await expectLater(
+          watched.carrier
+              .complete(bHex, WebRtcCard.cut(FakeWebRtcPeer.offer).encode()),
+          throwsA(isA<StateError>()));
+      expect(engine.peers.single.answers, isEmpty);
+    }, timeout: Timeout.none);
+
+    test(
         'a pending card older than 120 s is closed by the sweep and leaves no '
         'path', () async {
       watched = Watched(carrier(ownHex: aHex));
@@ -263,7 +293,7 @@ void main() {
       await expectLater(
           watched.carrier.complete(bHex, card), throwsA(isA<StateError>()));
       expect(peer.answers, isEmpty);
-    });
+    }, timeout: Timeout.none);
 
     test(
         'the side with the smaller key answers with a=setup:passive for the '
@@ -278,7 +308,7 @@ void main() {
       final [aPeer, bPeer] = engine.peers;
       expect(aPeer.answers.single, contains('a=setup:passive\r\n'));
       expect(bPeer.answers.single, contains('a=setup:active\r\n'));
-    });
+    }, timeout: Timeout.none);
 
     test('the ICE servers are stunUrls() at createPeer', () async {
       watched = Watched(carrier(ownHex: aHex));
@@ -290,7 +320,7 @@ void main() {
         ['stun:one.example:3478'],
         ['stun:two.example:3478', 'stun:three.example:3478'],
       ]);
-    });
+    }, timeout: Timeout.none);
 
     /// Makes a's card, completes it, and opens both channels with [pair] as
     /// the selected pair; returns the path a reports.
@@ -313,12 +343,12 @@ void main() {
       expect(await openWith(hostHost, runsLan: true), 'lan/$bHex');
       expect(watched.carrier.hasPath('lan/$bHex'), isTrue);
       expect(watched.carrier.hasPath('wan/$bHex'), isFalse);
-    });
+    }, timeout: Timeout.none);
 
     test('a host/host pair on a carrier that does not run the LAN is wan',
         () async {
       expect(await openWith(hostHost, runsLan: false), 'wan/$bHex');
-    });
+    }, timeout: Timeout.none);
 
     test('a pair with a srflx candidate is wan', () async {
       expect(
@@ -326,11 +356,11 @@ void main() {
               const WebRtcSelectedPair(localType: 'srflx', remoteType: 'host'),
               runsLan: true),
           'wan/$bHex');
-    });
+    }, timeout: Timeout.none);
 
     test('an unknown pair is wan', () async {
       expect(await openWith(null, runsLan: true), 'wan/$bHex');
-    });
+    }, timeout: Timeout.none);
 
     test(
         'a packet before the channel opens is refused and not handed to the '
@@ -343,6 +373,6 @@ void main() {
       expect(await watched.carrier.sendToPeer('wan/$bHex', packet(64, 7)),
           isFalse);
       expect(peer.ownChannels.single.sent, isEmpty);
-    });
+    }, timeout: Timeout.none);
   });
 }

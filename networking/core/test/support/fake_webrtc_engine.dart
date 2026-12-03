@@ -14,9 +14,14 @@ class FakeWebRtcEngine implements WebRtcEngine {
   /// Every peer made, in order.
   final List<FakeWebRtcPeer> peers = [];
 
+  /// When set, [createPeer] calls it and waits for what it returns before
+  /// it makes the peer.
+  Future<void> Function()? createGate;
+
   @override
   Future<WebRtcPeer> createPeer({required List<String> stunUrls}) async {
     stunUrlsAtCreate.add(List.of(stunUrls));
+    await createGate?.call();
     final peer = FakeWebRtcPeer();
     peers.add(peer);
     return peer;
