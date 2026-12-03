@@ -4920,6 +4920,17 @@ class _GrassrootsWan implements WanApi {
   @override
   void removeRendezvousServer(Uint8List pk) =>
       _layer._removeRendezvousServer(pk);
+
+  /// This layer has no WebRTC engine, so it makes no card (GNA §4.3).
+  @override
+  Future<String> webRtcCard(Uint8List pk) async =>
+      throw StateError('this layer has no WebRTC engine');
+
+  /// This layer has no WebRTC engine, so it completes no connection (GNA
+  /// §4.3).
+  @override
+  Future<void> punchWebRtc(Uint8List pk, String card) async =>
+      throw StateError('this layer has no WebRTC engine');
 }
 
 /// Diff each peer's set of reachable underlays against the previous tick and

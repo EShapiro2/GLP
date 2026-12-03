@@ -97,4 +97,20 @@ abstract interface class WanApi {
   /// connects to, and end the layer's session with it; a key not declared
   /// does nothing" (GNA §4.2); behind `remove(rendezvous(P))`.
   void removeRendezvousServer(Uint8List pk);
+
+  /// `webRtcCard(pk) → Card`: "Start a WebRTC connection toward the peer and
+  /// return this side's card, cut now from the layer's own offer" (GNA
+  /// §4.3); behind `punch_webrtc/3`, which binds its last argument to the
+  /// card.  A card made before toward the same peer, and its connection, are
+  /// replaced.  Throws [StateError] where the layer has no WebRTC engine or
+  /// does not run, or [pk] is not a known peer.
+  Future<String> webRtcCard(Uint8List pk);
+
+  /// `punchWebRtc(pk, card)`: "Complete the connection toward the peer from
+  /// the peer's card, after which the two establish their session in the
+  /// data channel" (GNA §4.3); behind `punch_webrtc/3`, once its second
+  /// argument is bound.  Throws [StateError] where the layer has no WebRTC
+  /// engine or does not run, or no card of this side's toward [pk] waits for
+  /// the peer's, and [FormatException] when [card] is not a card.
+  Future<void> punchWebRtc(Uint8List pk, String card);
 }

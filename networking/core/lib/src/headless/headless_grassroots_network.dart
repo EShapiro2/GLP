@@ -27,6 +27,8 @@ import '../transport/address_utils.dart';
 import '../transport/hole_punch_service.dart';
 import '../transport/local_network.dart';
 import '../transport/udp_transport_service.dart';
+import '../transport/webrtc_carrier.dart';
+import '../transport/webrtc_engine.dart';
 import '../transport/websocket_client_carrier.dart';
 import '../transport/websocket_server_carrier.dart';
 import 'known_peers_persistence.dart';
@@ -102,8 +104,8 @@ Uri defaultRendezvousUrl(String address) {
 /// [wan] sub-object (GNA §2.2) `onConnectivityStatusChanged`,
 /// `getPublicAddress`, `networkIdentity`, `onNetworkChanged`,
 /// `putPeerAddress`, `observedPeerAddress`, `punchUdp`,
-/// `putRendezvousServer` and `removeRendezvousServer`, the [pan] and [lan]
-/// sub-objects being null. It realizes
+/// `putRendezvousServer`, `removeRendezvousServer`, `webRtcCard` and
+/// `punchWebRtc`, the [pan] and [lan] sub-objects being null. It realizes
 /// the WAN underlay alone (spec §Networking API: "a server-side agent ...
 /// realizes the WAN underlay alone, headless, with proximity discovery
 /// absent"), so every callback reports [Underlay.wan]: no BLE, no mDNS, no
@@ -115,6 +117,13 @@ Uri defaultRendezvousUrl(String address) {
 /// rendezvous server given a [webSocketPort] accepts those WebSockets beside
 /// its UDP port.  Inside either, the same packets: the Noise IK handshake to
 /// the server's key, then the session.
+///
+/// Given a [webRtcEngine], it also holds a session with a known peer over a
+/// WebRTC data channel, made from cards GLP swaps (GNA §4.3,
+/// `wan.webRtcCard(pk)` and `wan.punchWebRtc(pk, card)`), beside its UDP or
+/// WebSocket sessions; only where GLP calls them, the layer never choosing
+/// WebRTC itself.  Inside the channel, the same packets again, the side whose
+/// key (hex) is the smaller starting the Noise IK handshake.
 ///
 /// Instantiation (GNA §2.2): the key pair, the attestation, a server's listen
 /// port and static public address as one optional pair ([ServerAddress]), and
@@ -161,6 +170,7 @@ class HeadlessGrassrootsNetwork {
     this.rendezvousUrl = defaultRendezvousUrl,
     this.webSocketPort,
     this.heartbeatInterval = defaultHeartbeatInterval,
+    this.webRtcEngine,
   }) : _identity = identity,
        _knownPeersStore = knownPeersStore ?? MemoryKnownPeersStore() {
     _persistedQueue = PersistentOutboundQueue(
@@ -244,6 +254,10 @@ class HeadlessGrassrootsNetwork {
   /// loopback); 0 binds an ephemeral one.  A rendezvous server's only.
   final int? webSocketPort;
 
+  /// The WebRTC implementation the [WebRtcCarrier] runs on, or null for
+  /// none: then `wan.webRtcCard` and `wan.punchWebRtc` throw [StateError].
+  final WebRtcEngine? webRtcEngine;
+
   late final Store<AppState> store;
   late final ProtocolHandler _protocolHandler;
   late final FragmentHandler _fragmentHandler;
@@ -258,6 +272,10 @@ class HeadlessGrassrootsNetwork {
   /// The [WanCarrier.websocket] carrier of the sessions with the declared
   /// rendezvous servers, while the layer runs.
   WebSocketClientCarrier? _webSocketClient;
+
+  /// The carrier of the sessions over WebRTC data channels, while the layer
+  /// runs with a [webRtcEngine]; beside the UDP or WebSocket client carrier.
+  WebRtcCarrier? _webRtc;
 
   /// Whether the layer runs: between [start] and [stop], one carrier of WAN
   /// sessions stands, UDP or the WebSocket client's.
@@ -552,6 +570,53 @@ class HeadlessGrassrootsNetwork {
     unawaited(service.punch(parsed.ip, parsed.port));
   }
 
+  /// The WebRTC carrier, or [StateError] where there is none: no
+  /// [webRtcEngine], or the layer does not run.
+  WebRtcCarrier _webRtcCarrier() {
+    final webRtc = _webRtc;
+    if (webRtc != null) return webRtc;
+    throw StateError(webRtcEngine == null
+        ? 'this layer has no WebRTC engine'
+        : 'the layer does not run');
+  }
+
+  /// Start a WebRTC connection toward the known peer [pubkey] and return this
+  /// side's card (GNA §4.3, `webRtcCard(pk)`).  A connection standing to the
+  /// peer is replaced, and its close, which the carrier does not report, is
+  /// reported here, as [_disconnect] reports one.  Throws [StateError] with
+  /// no [webRtcEngine], when the layer does not run, or for a key not in the
+  /// known-peer set.  Behind [WanApi.webRtcCard].
+  Future<String> _webRtcCard(Uint8List pubkey) async {
+    final webRtc = _webRtcCarrier();
+    if (!_isKnown(pubkey)) {
+      throw StateError('${_hex(pubkey)} is not a known peer');
+    }
+    final path = _path(pubkey);
+    final replaced = webRtc.hasPath(path);
+    final card = webRtc.makeCard(_hex(pubkey));
+    if (replaced) _onWanPathClosed(path);
+    return card;
+  }
+
+  /// Complete the WebRTC connection toward [pubkey] from the peer's [card]
+  /// (GNA §4.3, `punchWebRtc(pk, card)`); the session follows in the data
+  /// channel once it opens ([_onWebRtcOpened]).  Throws [StateError] with no
+  /// [webRtcEngine], when the layer does not run, or when no card toward
+  /// [pubkey] waits for the peer's, and [FormatException] when [card] is not
+  /// a card.  Behind [WanApi.punchWebRtc].
+  Future<void> _punchWebRtc(Uint8List pubkey, String card) async =>
+      _webRtcCarrier().complete(_hex(pubkey), card);
+
+  /// A WebRTC connection opened, keyed by the peer's key ([peerId]): the side
+  /// whose key (hex) is the smaller, the DTLS client, starts the Noise IK
+  /// handshake in it, as a dial does, and the other waits for it.
+  void _onWebRtcOpened(String peerId) {
+    final identified = UdpTransportService.parsePathId(peerId);
+    if (identified == null) return;
+    if (_hex(_identity.publicKey).compareTo(identified.pubkeyHex) >= 0) return;
+    unawaited(_ensureWanSession(_bytes(identified.pubkeyHex)));
+  }
+
   /// A signaling payload arrived over a session. This profile acts on one
   /// kind, from a declared rendezvous server: the address the server
   /// observes this agent at (spec §Connectivity and Address).
@@ -823,6 +888,25 @@ class HeadlessGrassrootsNetwork {
         _holePunchServices[entry.key] = HolePunchService(socket: entry.value);
       }
     }
+    final engine = webRtcEngine;
+    if (engine != null) {
+      _webRtc = WebRtcCarrier(
+        ownPubkeyHex: _hex(_identity.publicKey),
+        engine: engine,
+        // The ICE servers: the declared rendezvous servers, each as a STUN
+        // server at its declared address, read at each card; no TURN.
+        stunUrls: () => [
+          for (final server in _rendezvousServers.values)
+            'stun:${server.address}',
+        ],
+        // This profile runs the WAN alone.
+        runsLan: false,
+      )
+        ..onData = ((peerId, data) =>
+            _receivePacket(PeerTransport.wan, peerId, data))
+        ..onOpened = _onWebRtcOpened
+        ..onClosed = _onWanPathClosed;
+    }
     _heartbeatTimer = Timer.periodic(heartbeatInterval, (_) {
       _announceOnLiveSessions();
       _tearDownSilentSessions();
@@ -997,6 +1081,11 @@ class HeadlessGrassrootsNetwork {
       ?..onData = null
       ..onClosed = null;
     _webSocketClient = null;
+    final webRtc = _webRtc
+      ?..onData = null
+      ..onOpened = null
+      ..onClosed = null;
+    _webRtc = null;
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
     for (final service in _holePunchServices.values) {
@@ -1025,6 +1114,7 @@ class HeadlessGrassrootsNetwork {
     await udp?.dispose();
     await webSocketServer?.stop();
     await webSocketClient?.dispose();
+    await webRtc?.dispose();
   }
 
   /// Stop, and wait for every save of the queue begun so far, so that a layer
@@ -1475,13 +1565,14 @@ class HeadlessGrassrootsNetwork {
     });
   }
 
-  /// The path [peerId] of any carrier is gone, a UDP path dropped or a
-  /// WebSocket closed: an identified path's session is reset, the store told
-  /// so, the handshake's retransmission and the attestation's deadline
-  /// stopped, and its peer reported unreachable now (WebRTC transport design,
-  /// Section 3: a browser's close is reported from the close, not from the
-  /// silence sweep), as [_endSession] does for an end the layer decides.  A
-  /// temp path names no peer, and nothing is reported.
+  /// The path [peerId] of any carrier is gone, a UDP path dropped, a
+  /// WebSocket closed or a WebRTC connection ended: an identified path's
+  /// session is reset, the store told so, the handshake's retransmission and
+  /// the attestation's deadline stopped, and its peer reported unreachable
+  /// now (WebRTC transport design, Section 3: a browser's close is reported
+  /// from the close, not from the silence sweep), as [_endSession] does for
+  /// an end the layer decides.  A temp path names no peer, and nothing is
+  /// reported.
   void _onWanPathClosed(String peerId) {
     final identified = UdpTransportService.parsePathId(peerId);
     if (identified == null) return;
@@ -1504,7 +1595,9 @@ class HeadlessGrassrootsNetwork {
 
   /// Send one framed packet on the path [peerId]: over the WebSocket server
   /// carrier if it holds the path, else the WebSocket client carrier if it
-  /// does, else over UDP.  False when no carrier holds it.
+  /// does, else the WebRTC carrier if it does, else over UDP; a peer holding
+  /// a WebRTC path is reached over it, a UDP path to it notwithstanding.
+  /// False when no carrier holds it.
   Future<bool> _sendRaw(String peerId, Uint8List bytes) {
     final server = _webSocketServer;
     if (server != null && server.hasPath(peerId)) {
@@ -1514,12 +1607,17 @@ class HeadlessGrassrootsNetwork {
     if (client != null && client.hasPath(peerId)) {
       return client.sendToPeer(peerId, bytes);
     }
+    final webRtc = _webRtc;
+    if (webRtc != null && webRtc.hasPath(peerId)) {
+      return webRtc.sendToPeer(peerId, bytes);
+    }
     return _udpService?.sendToPeer(peerId, bytes) ?? Future.value(false);
   }
 
   /// Key the incoming path [peerId] by [pubkeyHex], on the carrier that holds
   /// it: the WebSocket server carrier's temp `ws:<n>`, or UDP's.  A
-  /// WebSocket client's paths are keyed by the server's key from the dial.
+  /// WebSocket client's paths are keyed by the server's key from the dial,
+  /// and a WebRTC path by the peer's from the card.
   void _mapIncoming(String peerId, String pubkeyHex) {
     final server = _webSocketServer;
     if (server != null && server.hasPath(peerId)) {
@@ -1533,16 +1631,17 @@ class HeadlessGrassrootsNetwork {
   bool _hasPathId(String peerId) =>
       (_webSocketServer?.hasPath(peerId) ?? false) ||
       (_webSocketClient?.hasPath(peerId) ?? false) ||
+      (_webRtc?.hasPath(peerId) ?? false) ||
       (_udpService?.sessionOfPath(peerId) != null);
 
   /// Whether a carrier holds an identified WAN path to the peer [pubkeyHex].
   bool _hasPath(String pubkeyHex) => _hasPathId(_pathOfHex(pubkeyHex));
 
   /// Drop the path [peerId].  A UDP path is dropped by the UDP service, whose
-  /// disconnect event reports it ([_onWanPathClosed]).  A WebSocket is closed
-  /// by its carrier, which does not report a close it was asked for, so it is
-  /// reported here, at once: a report awaiting the close could reset a
-  /// session a new dial had begun meanwhile.
+  /// disconnect event reports it ([_onWanPathClosed]).  A WebSocket or a
+  /// WebRTC connection is closed by its carrier, which does not report a
+  /// close it was asked for, so it is reported here, at once: a report
+  /// awaiting the close could reset a session a new dial had begun meanwhile.
   Future<void> _disconnect(String peerId) async {
     final server = _webSocketServer;
     if (server != null && server.hasPath(peerId)) {
@@ -1554,6 +1653,13 @@ class HeadlessGrassrootsNetwork {
     final client = _webSocketClient;
     if (client != null && client.hasPath(peerId)) {
       final closing = client.close(peerId);
+      _onWanPathClosed(peerId);
+      await closing;
+      return;
+    }
+    final webRtc = _webRtc;
+    if (webRtc != null && webRtc.hasPath(peerId)) {
+      final closing = webRtc.close(peerId);
       _onWanPathClosed(peerId);
       await closing;
       return;
@@ -1983,4 +2089,11 @@ class _HeadlessWan implements WanApi {
   @override
   void removeRendezvousServer(Uint8List pk) =>
       _layer._removeRendezvousServer(pk);
+
+  @override
+  Future<String> webRtcCard(Uint8List pk) => _layer._webRtcCard(pk);
+
+  @override
+  Future<void> punchWebRtc(Uint8List pk, String card) =>
+      _layer._punchWebRtc(pk, card);
 }
