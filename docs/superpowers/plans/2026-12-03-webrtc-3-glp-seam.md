@@ -26,15 +26,35 @@
 
 ## Review Focus
 
-1. Theirs bound before this side's card is made (the other party was quicker): `'_punch_webrtc'` must not run until Mine is bound; a test binds Theirs first and sees `punchWebRtc` called only after `webRtcCard` completes (Task 2).
-2. The layer refuses the card (`webRtcCard` throws `StateError`, e.g. the peer is not known): no abort of the agent, Mine stays unbound, nothing else changes; the peer's pending card falls to its layer's 120 s sweep (Task 2).
-3. A present held while waiting, its party `webrtc`, matched by a later `address` party: the held entry keeps a `PeerAddress`, and the match gives both `card` (Task 3, present/present mixed order both ways).
-4. A redemption where one is `none` and the other `webrtc`: refused, serial left unused (Task 3).
-5. A reply `card(K2, _, _)` naming another key than the one expected in `redeemed/5` and `presented/2`: ignored as a wrong `punch` is (Task 4).
+1. Theirs bound before this side's card is made (the other party was quicker): `'_punch_webrtc'` must not run until Mine is bound; a test binds Theirs first and sees `punchWebRtc` called only after `webRtcCard` completes (Task 3).
+2. The layer refuses the card (`webRtcCard` throws `StateError`, e.g. the peer is not known): no abort of the agent, Mine stays unbound, nothing else changes; the peer's pending card falls to its layer's 120 s sweep (Task 3).
+3. A present held while waiting, its party `webrtc`, matched by a later `address` party: the held entry keeps a `PeerAddress`, and the match gives both `card` (Task 4, present/present mixed order both ways).
+4. A redemption where one is `none` and the other `webrtc`: refused, serial left unused (Task 4).
+5. A reply `card(K2, _, _)` naming another key than the one expected in `redeemed/5` and `presented/2`: ignored as a wrong `punch` is (Task 5).
 
 ---
 
-### Task 1: `peer_address/2` answers `webrtc`
+### Task 1: Papers, before the code
+
+The papers are the authority the code tasks implement, so they change first (Dan, 2026-12-03: "first change the paper (if needed) THEN change the code"). Tasks 2–6 conform to the text this task writes; where a code task finds the text wrong, the text is amended first, in its own commit, and then the code.
+
+**Files:**
+- Modify (repo `/Users/dbachar/git/technion/GLP-Networking-API`, branch `webrtc-browsers`, local only): `sections/ip.tex` §"WAN in a browser" (`\label{sec:ip-browser}`), the words "with one data channel agreed in advance, unordered and never retransmitting": what plan 2 built is one channel per direction, each side opening its own channel labelled `gna`, unordered and never retransmitting, before it makes its offer, and receiving on the channel the other side opens. Comment the old words out with `% Replaced 2026-12-03 (...)`, as the branch's other edits do; never delete prose. The rest of GNA's WebRTC text (`observedPeerAddress → Address | webrtc | null`, `webRtcCard`, `punchWebRtc`, `card(Key, Theirs, Mine)` at the match, six system predicates) is already on the branch (`2935c5d`) and is the authority for Tasks 2–6; read it, and change it only where it disagrees with the design.
+- Create: `docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md` in the GLP worktree: the text proposed to Udi for the two papers not in any repository here, GLP-Spec (appendix-guards, "Networking seam", the catalogue) and IGLP (Definition "Seam Predicates"; Implementation Notes "One interface", "Simulation realisation", "Persistence"), and for the contract `programs/examples/rendezvous/Rendezvous.txt`'s Match. Written as specification, in the papers' own style (read `programs/self.glp:1126-1155` and the kernels' doc comments at `glp_runtime/lib/runtime/body_kernels.dart:1394-1420` for how the existing seam predicates are cited and phrased), stating:
+  - `PeerAddress ::= address(String) ; webrtc ; none`; `peer_address/2` reports `webrtc` where the layer's session with the peer runs over the rendezvous server's WebSocket (GNA ip.tex, "Observed address").
+  - `punch_webrtc(Key?, Theirs?, Mine)`, declared `procedure punch_webrtc(Key?, String?, String).`: makes this side's card towards Key and assigns Mine to it once the layer gives it; once Mine is assigned and Theirs is bound, completes the connection from Theirs. Mine is assigned without waiting for Theirs. Its clauses, the root's (IGLP), are those of Task 3's Interfaces, quoted from this plan.
+  - The two kernels behind it, `'_webrtc_card'(Key?, Mine)` (behind `webRtcCard`) and `'_punch_webrtc'(Key?, Theirs?)` (behind `punchWebRtc`), with the seam's usual precondition aborts.
+  - A card the layer refuses: Mine is not assigned, the agent goes on; the other party's waiting card ends at its layer's limit.
+  - No layer bound (One interface): returns having done nothing, Mine not assigned. The simulation does not provide it (Simulation realisation), as `punch_udp/1`.
+  - Persistence: a restart between the card's request and its arrival leaves Mine unassigned, since no outstanding layer call is saved, and the card would be stale by then anyway; the next present or link makes the match again.
+  - The rendezvous agent's answer at the match: `punch(K, Addr)` where both parties have an address, otherwise `card(K, Theirs, Mine)` to both, the two cross-wired (GNA rendezvous.tex, "Reconnection" and "Invitation links").
+  - `Rendezvous.txt`, Match: proposed wording "Dave then gives each the address of the other, or, where either is in a browser, each the other's card". The contract file itself is Udi's and is not edited.
+
+- [ ] **Step 1:** Edit `ip.tex`; build the paper as the repo does (`latexmk -pdf main.tex` or the repo's Makefile) and confirm no new LaTeX errors or warnings beyond the branch's baseline.
+- [ ] **Step 2:** Write the proposal file, each statement citing the GNA section it rests on and the design section (`docs/superpowers/specs/2026-12-02-webrtc-transport-design.md` §1, §2, §6).
+- [ ] **Step 3: Commit** in each repo, explicit paths, messages `WAN in a browser: one data channel per direction, as built` (GNA) and `Papers first: the GLP-Spec, IGLP and Rendezvous text of peer_address's webrtc and punch_webrtc/3, for Udi` (GLP). Nothing is pushed.
+
+### Task 2: `peer_address/2` answers `webrtc`
 
 **Files:**
 - Modify: `networking/core/lib/src/models/underlay_api.dart` (`WanApi.observedPeerAddress` → `ObservedAddress?`; define `ObservedAddress`), export it from `networking/core/lib/grassroots_networking_core.dart`
@@ -63,7 +83,7 @@
 - [ ] **Step 4: Run** `dart test` in `glp_runtime`; `dart test` in `networking/core` (with `LIBSODIUM_PATH`); `flutter test` in `networking`, `networking/glue` and `glp_multiagent`; `flutter analyze` in `networking` (93 issues is the baseline; no new ones). Expected: all pass. Also `GLP_SECTIONS="RV SG" bash test/run_all_tests.sh` passes unchanged.
 - [ ] **Step 5: Commit** the files above, message `peer_address/2 answers webrtc for a party on the server's WebSocket (GNA ip.tex, Observed address)`.
 
-### Task 2: `punch_webrtc/3`, the seam predicate
+### Task 3: `punch_webrtc/3`, the seam predicate
 
 **Files:**
 - Modify: `glp_runtime/lib/multiagent/glp_network.dart` (two abstract methods, doc in the seam comment at `:409`)
@@ -72,7 +92,7 @@
 - Modify: `glp_runtime/lib/multiagent/agent_runtime.dart` (event `_WebRtcCard`, the sink set in `_setUpProgram` beside `publicAddressSink` `:748-752`, cleared in `dispose` `:1673-1678`, bound in `_bind` `:1259-1309`)
 - Modify: `glp_runtime/lib/analysis/type_checker/root_scope.dart:161-164`, `glp_runtime/lib/compiler/certification.dart:30-53` (the new root procedures and kernels, as `punch_udp/1` and `'_punch_udp/1'` are listed; the root's private helpers as the root's other helpers are)
 - Modify: `programs/self.glp` (declarations beside `:524-527`; clauses in the NETWORKING SEAM section `:1126-1155`), `programs/tests/root_check/univ_typing_root.glp` (the same)
-- Modify: `glp_runtime/lib/multiagent/simulation_network.dart` (both throw `UnsupportedError`), every test fake listed in Task 1 (`webRtcCard` → `Future.error(UnsupportedError(...))` or a recorded fake where the test needs it; `punchWebRtc` likewise), `glp_multiagent/lib/debuglog/reporting_network.dart` (delegate)
+- Modify: `glp_runtime/lib/multiagent/simulation_network.dart` (both throw `UnsupportedError`), every test fake listed in Task 2 (`webRtcCard` → `Future.error(UnsupportedError(...))` or a recorded fake where the test needs it; `punchWebRtc` likewise), `glp_multiagent/lib/debuglog/reporting_network.dart` (delegate)
 - Modify: `networking/glue/lib/grassroots_glp_network.dart`, `networking/glue/lib/headless_glp_network.dart` (to `wan.webRtcCard(pk.bytes)` / `wan.punchWebRtc(pk.bytes, card)`; the Flutter adapter through `_wan('webRtcCard')` as the others)
 - Test: `glp_runtime/test/multiagent/seam_predicates_test.dart`, `glp_runtime/test/compiler/certification_test.dart:58-62`, `glp_runtime/test/multiagent/simulation_network_test.dart:507-529`, `networking/glue/test/headless_glp_network_test.dart`, `networking/glue/test/grassroots_glp_network_test.dart`
 
@@ -116,7 +136,7 @@ webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 - [ ] **Step 4: Run** `dart test` in `glp_runtime`; `flutter test` in `networking/glue` and `glp_multiagent`; the REPL suite `GLP_SECTIONS="RV SG TY" bash test/run_all_tests.sh`. Expected: all pass.
 - [ ] **Step 5: Commit**, message `punch_webrtc/3: the seam predicate behind wan.webRtcCard and wan.punchWebRtc (GNA ip.tex, Card, Punch by card)`.
 
-### Task 3: The rendezvous agent swaps cards at the match
+### Task 4: The rendezvous agent swaps cards at the match
 
 **Files:**
 - Modify: `programs/examples/rendezvous/rv_agent.glp` (header comment `:1-125`; `SignalReply` `:127-128`; `PendingEntry` `:146-148`; `admit_present` → `match_present` → `find_presented` `:270-470`; `redeem_addresses` → `find_invited` `:398-445`; `complete_rendezvous` `:510-518`)
@@ -125,7 +145,7 @@ webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 - Modify: `networking/glue/test/rendezvous_server_test.dart` only if its GLP test programs match `SignalReply` forms that change
 
 **Interfaces:**
-- Consumes: `PeerAddress ::= address(String) ; webrtc ; none` (Task 1); `punch_webrtc/3` is the client's (Task 4), not the server's.
+- Consumes: `PeerAddress ::= address(String) ; webrtc ; none` (Task 2); `punch_webrtc/3` is the client's (Task 5), not the server's.
 - Produces (GLP):
   - `SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.` — in `card(K, Theirs, Mine)`, Theirs flows to the party and Mine flows back, so Mine carries the `?` as the reply in `present(..., SignalReply?)` does. If the checker reads the mode the other way, use what it accepts and say so in the report.
   - `PendingEntry ::= presented(Key, Key, PeerAddress, SignalReply?) ; invited(Key, Integer, SignalReply?) ; used(Key, Integer, Integer).`
@@ -145,7 +165,7 @@ webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 - [ ] **Step 4: Run** `GLP_SECTIONS="RV TY" bash test/run_all_tests.sh` and `flutter test` in `networking/glue`. Expected: all pass.
 - [ ] **Step 5: Commit**, message `rv_agent: card(Key, Theirs, Mine) to both where either party is webrtc, punch where both have an address (GNA rendezvous.tex)`.
 
-### Task 4: The operating system takes `card(K, Theirs, Mine)`
+### Task 5: The operating system takes `card(K, Theirs, Mine)`
 
 **Files:**
 - Modify: `programs/social/graph/self.glp:192` (`RvReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.`, its comment `:189-191`)
@@ -155,13 +175,13 @@ webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 - Modify: `programs/social/graph/core/self.glp` (plays beside `play_reconnect_answered` `:530-542`), `test/run_all_tests.sh` Section SG (`:9630-9690`) and Section RV (client checks)
 
 **Interfaces:**
-- Consumes: `punch_webrtc(Key?, String?, String)` (Task 2); `card(Key, String, String?)` in the reply (Task 3).
+- Consumes: `punch_webrtc(Key?, String?, String)` (Task 3); `card(Key, String, String?)` in the reply (Task 4).
 - Produces (GLP), the clauses' heads and bodies:
   - `registered(card(R, T, M?), []) :- ground(R?) | declare(peer(R?)), punch_webrtc(R?, T?, M).` — no `declare(address(...))`, there is no address.
   - `redeemed(Id, I, card(K, T, M?), [], [msg(person, Id?, connect(I?))]) :- ground(Id?), ground(I?), ground(K?), K? =?= I? | punch_webrtc(I?, T?, M).` — the cold call follows as for `punch`.
   - `presented(K, card(K2, T, M?)) :- ground(K?), K? =?= K2? | punch_webrtc(K?, T?, M).` and `presented(_, card(_, _, _)) :- otherwise | true.` beside the `punch` pair.
   - `rv_client.glp`'s `handle_reply`: `card(K, T, M)` → `declare(peer(K))`, `punch_webrtc(K, T, M)`.
-  The exact mode annotations follow whatever Task 3's `SignalReply` settled; the checker is the authority.
+  The exact mode annotations follow whatever Task 4's `SignalReply` settled; the checker is the authority.
 
 - [ ] **Step 1: Write the failing tests:**
   - `core/self.glp`: `play_reconnect_card_answered` (as `play_reconnect_answered`, the server answering `card(bob, "card-b", _)` through a `card_reply/2` beside `punch_reply/2`), and `play_link_card_registered` / `play_link_card_redeemed` driving `registered/2` and `redeemed/5` with a card reply.
@@ -173,7 +193,7 @@ webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 - [ ] **Step 4: Run** `GLP_SECTIONS="RV SG G TY APPS" bash test/run_all_tests.sh`; `flutter test` in `glp_multiagent` (the app's programs load these files). Expected: all pass. If the app ships compiled or hashed copies of these programs (e.g. a source-identity or asset bundle that a test pins), regenerate them by the repo's own tool and say which in the report.
 - [ ] **Step 5: Commit**, message `links, reconnect and rv_client take card(K, Theirs, Mine): declare the peer, then punch_webrtc/3 (GNA rendezvous.tex)`.
 
-### Task 5: End to end — a browser-like agent and a phone-like agent meet through the rendezvous agent
+### Task 6: End to end — a browser-like agent and a phone-like agent meet through the rendezvous agent
 
 **Files:**
 - Create: `networking/glue/test/rendezvous_webrtc_test.dart`
@@ -184,26 +204,10 @@ webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 
 - [ ] **Step 1: Write the test** `test('a browser on the WebSocket redeems a phone\'s link: both get cards, punch_webrtc connects them, and a message passes over the data channel', ...)`, following `rendezvous_server_test.dart`'s setup and its GLP test programs: the phone registers a link (`register`), the browser redeems it (`redeem`); each program, on `card(K, T, M)`, declares K a peer and calls `punch_webrtc(K?, T?, M)`; then the browser sends one message to the phone. Assertions, each awaited on its event (rule 4): the server's `peer_address/2` reported `webrtc` for the browser (observable as the replies being `card`, not `punch`); both layers report `onPeerConnected` for the other on a `wan/` path held by the WebRTC carrier; the phone's agent receives the message. `timeout: Timeout.none`.
   A second test, reconnection: two friends' presents, one browser-like, matched → both connected over WebRTC.
-- [ ] **Step 2: Run it** — `cd networking/glue && flutter test test/rendezvous_webrtc_test.dart` (or `dart test` if that is how the glue tests run; follow the package). It fails only where Tasks 1-4 left a gap; if it passes at once, break one link (e.g. comment out `punch_webrtc` in the test program) to see it fail, then restore.
+- [ ] **Step 2: Run it** — `cd networking/glue && flutter test test/rendezvous_webrtc_test.dart` (or `dart test` if that is how the glue tests run; follow the package). It fails only where Tasks 2-5 left a gap; if it passes at once, break one link (e.g. comment out `punch_webrtc` in the test program) to see it fail, then restore.
 - [ ] **Step 3: Fix** whatever the end-to-end run exposes, in the task that owns it; say in the report which.
 - [ ] **Step 4: Run** `flutter test` in `networking/glue`; `dart test` in `networking/core`.
 - [ ] **Step 5: Commit**, message `End to end: a WebSocket agent and a UDP agent matched by rv_agent connect over WebRTC through card/3 and punch_webrtc/3`.
-
-### Task 6: Papers
-
-**Files:**
-- Modify (repo `/Users/dbachar/git/technion/GLP-Networking-API`, branch `webrtc-browsers`, local only): `sections/ip.tex` §"WAN in a browser" (`\label{sec:ip-browser}`), the sentence "with one data channel agreed in advance, unordered and never retransmitting": what was built is one channel per direction, each side opening its own channel labelled `gna`, unordered, never retransmitting, before it makes its offer, and receiving on the channel the other side opens. Comment the old words out with `% Replaced 2026-12-03 (...)`, as the branch's other edits do; never delete prose.
-- Create: `docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md` in the GLP worktree: the proposed text for Udi, for GLP-Spec's catalogue (appendix-guards, "Networking seam") and IGLP (Definition "Seam Predicates", Implementation Notes "One interface", "Simulation realisation", "Persistence"), and for `Rendezvous.txt`'s Match:
-  - `PeerAddress ::= address(String) ; webrtc ; none` and when `peer_address/2` reports `webrtc`;
-  - `punch_webrtc(Key?, Theirs?, Mine)` with its declaration and the three clauses of `programs/self.glp` as built;
-  - no layer bound: returns, Mine unassigned; the simulation does not provide it;
-  - a restart between the card's request and its arrival leaves Mine unbound (no outstanding layer call is saved; the card would be stale anyway); the match is made again by the next present or link;
-  - Match in `Rendezvous.txt`: "Dave then gives each the address of the other, or, where either is in a browser, each the other's card".
-  Each item quotes the code as committed (file:line).
-
-- [ ] **Step 1:** Edit `ip.tex`; build the paper as the repo does (`latexmk -pdf main.tex` or the repo's Makefile) and confirm no new LaTeX errors.
-- [ ] **Step 2:** Write the proposal file, every claim cited to file:line.
-- [ ] **Step 3: Commit** in each repo, explicit paths, messages `WAN in a browser: one data channel per direction, as built` (GNA) and `Papers: the GLP-Spec, IGLP and Rendezvous text of peer_address's webrtc and punch_webrtc/3, for Udi` (GLP). Nothing is pushed.
 
 ---
 
