@@ -40,7 +40,9 @@ dependencies:
   #
   # All three are pure Dart, so `dart compile exe` is unaffected.
   asn1lib: ^1.5.0        # DER parsing: X.509, and Android's KeyDescription
-  pointycastle: ^3.9.0   # RSA and ECDSA verification over the chain
+  # pointycastle spans 3 and 4: the Flutter package holds it at 3 (its encrypt
+  # dependency), and webrtc_dart, a dev dependency here, needs 4.
+  pointycastle: '>=3.9.0 <5.0.0'   # RSA and ECDSA verification over the chain
   cbor: ^6.2.0           # iOS: the App Attest attestation object
 
   # The browser's session with its rendezvous servers (WebRTC transport design,
@@ -55,3 +57,6 @@ dependencies:
 dev_dependencies:
   test: ^1.25.8
   lints: ^4.0.0
+  # The WebRTC engine of the carrier's tests (test/support/webrtc_dart_engine.dart):
+  # a pure-Dart RTCPeerConnection, so two carriers connect in one test process.
+  webrtc_dart: ^0.25.3
