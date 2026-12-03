@@ -444,10 +444,17 @@ redeem_addresses(_, _, _, _, none, _, rejected, Pending, Pending?).
 redeem_addresses(_, _, _, _, _, none, rejected, Pending, Pending?).
 
 %% The layer observes each, at an address or as a browser's session: look for
-%% the serial, registered for the inviter and unused.
-redeem_addresses(I, R, S, E, PeerAddrI, PeerAddrR, ReplyR?, Pending, Pending1?) :-
-    otherwise |
-    find_invited(I?, R?, S?, E?, PeerAddrI?, PeerAddrR?, ReplyR, Pending?, Pending1).
+%% the serial, registered for the inviter and unused.  Each of the four is
+%% matched by name, address(_) or webrtc, so that another PeerAddress
+%% alternative reaches no clause rather than the cards.
+redeem_addresses(I, R, S, E, address(AI), address(AR), ReplyR?, Pending, Pending1?) :-
+    find_invited(I?, R?, S?, E?, address(AI?), address(AR?), ReplyR, Pending?, Pending1).
+redeem_addresses(I, R, S, E, address(AI), webrtc, ReplyR?, Pending, Pending1?) :-
+    find_invited(I?, R?, S?, E?, address(AI?), webrtc, ReplyR, Pending?, Pending1).
+redeem_addresses(I, R, S, E, webrtc, address(AR), ReplyR?, Pending, Pending1?) :-
+    find_invited(I?, R?, S?, E?, webrtc, address(AR?), ReplyR, Pending?, Pending1).
+redeem_addresses(I, R, S, E, webrtc, webrtc, ReplyR?, Pending, Pending1?) :-
+    find_invited(I?, R?, S?, E?, webrtc, webrtc, ReplyR, Pending?, Pending1).
 
 %% =============================================================================
 %% find_invited: the redemption arrived, search pending for the serial
@@ -549,6 +556,15 @@ procedure complete_rendezvous(Key?, PeerAddress?, Key?, PeerAddress?,
                               SignalReply, SignalReply).
 complete_rendezvous(A, address(AddrA), B, address(AddrB), punch(B?, AddrB?),
                     punch(A?, AddrA?)).
-complete_rendezvous(A, _, B, _, card(B?, CardB?, CardA),
-                    card(A?, CardA?, CardB)) :-
-    otherwise | true.
+complete_rendezvous(A, webrtc, B, _, card(B?, CardB?, CardA),
+                    card(A?, CardA?, CardB)).
+complete_rendezvous(A, address(_), B, webrtc, card(B?, CardB?, CardA),
+                    card(A?, CardA?, CardB)).
+%% none never reaches here: match_present/6 and redeem_addresses/9 refuse a
+%% party the layer observes neither at an address nor as a browser's session.
+%% It is named, and answered with cards as any pair but two addresses is,
+%% only so that the type checker's coverage of PeerAddress holds.
+complete_rendezvous(A, none, B, _, card(B?, CardB?, CardA),
+                    card(A?, CardA?, CardB)).
+complete_rendezvous(A, address(_), B, none, card(B?, CardB?, CardA),
+                    card(A?, CardA?, CardB)).
