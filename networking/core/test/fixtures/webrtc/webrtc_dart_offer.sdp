@@ -16,6 +16,6 @@ a=setup:actpass
 a=mid:0
 a=sctp-port:5000
 
-a=candidate:1276beea599b434970d3a91e9 1 udp 2130706431 2a00:a041:e662:db00:1009:252c:5970:20e 59753 typ host
-a=candidate:cbabd8f93d0ce3ec6ed28662f 1 udp 2130706431 2a00:a041:e662:db00:e5:3e8d:a920:2a2 64479 typ host
-a=candidate:e77238c0c79c1814ff8cdd894 1 udp 2130706431 192.168.1.189 52303 typ host
+a=candidate:1276beea599b434970d3a91e9 1 udp 2130706431 2001:db8::1 59753 typ host
+a=candidate:cbabd8f93d0ce3ec6ed28662f 1 udp 2130706431 2001:db8::2 64479 typ host
+a=candidate:e77238c0c79c1814ff8cdd894 1 udp 2130706431 192.0.2.1 52303 typ host
