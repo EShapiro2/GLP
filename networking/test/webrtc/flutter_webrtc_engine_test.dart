@@ -47,6 +47,55 @@ void main() {
     expect((pair?.localType, pair?.remoteType), ('host', 'srflx'));
   }, timeout: Timeout.none);
 
+  test(
+      "the selected pair carries the remote candidate's address, by "
+      '`address` or `ip`, and none where neither is reported', () async {
+    Future<String?> remoteAddressOf(Map<String, Object> remote) async {
+      final (peer, _) = await peerOver(_FakeConnection()
+        ..stats = () async => [
+              report('p', 'candidate-pair', {
+                'state': 'succeeded',
+                'selected': true,
+                'localCandidateId': 'l',
+                'remoteCandidateId': 'r',
+              }),
+              report('l', 'local-candidate',
+                  {'candidateType': 'host', 'address': '192.168.1.2'}),
+              report('r', 'remote-candidate',
+                  {'candidateType': 'host', ...remote}),
+            ]);
+      return (await peer.selectedPair())!.remoteAddress;
+    }
+
+    expect(await remoteAddressOf({'address': '192.168.1.7'}), '192.168.1.7');
+    expect(await remoteAddressOf({'ip': 'fe80::7'}), 'fe80::7');
+    expect(await remoteAddressOf({}), isNull);
+  }, timeout: Timeout.none);
+
+  test(
+      'an answer the platform rejects is a FormatException keeping its text',
+      () async {
+    final (peer, _) = await peerOver(_FakeConnection()
+      ..remoteDescription = () => Future.error(
+          'Unable to RTCPeerConnection::setRemoteDescription: bad answer'));
+
+    await expectLater(
+        peer.applyAnswer('v=0\r\n'),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message',
+            contains('setRemoteDescription: bad answer'))));
+  }, timeout: Timeout.none);
+
+  test('a platform failure to make the connection is a StateError keeping '
+      'its text', () async {
+    final engine = FlutterWebRtcEngine.over(
+        (_) => Future.error('Unable to createPeerConnection: no factory'));
+
+    await expectLater(
+        engine.createPeer(stunUrls: const []),
+        throwsA(isA<StateError>().having(
+            (e) => e.message, 'message', contains('no factory'))));
+  }, timeout: Timeout.none);
+
   test('a getStats failure is no selected pair, and raises nothing',
       () async {
     final (peer, _) = await peerOver(_FakeConnection()
@@ -83,7 +132,8 @@ void main() {
 
     await expectLater(
         peer.createOfferAndGather(limit: const Duration(seconds: 4)),
-        throwsA('Unable to RTCPeerConnection::createDataChannel: refused'));
+        throwsA(isA<StateError>().having((e) => e.message, 'message',
+            'Unable to RTCPeerConnection::createDataChannel: refused')));
     own.close();
     await own.closed;
     await peer.close();
@@ -104,6 +154,7 @@ class _FakeConnection extends Fake implements RTCPeerConnection {
   Future<RTCDataChannel> Function() channel =
       () => Future.error('no channel in this test');
   Future<void> Function() onDispose = () async {};
+  Future<void> Function() remoteDescription = () async {};
 
   final Completer<void> channelMade = Completer();
   int disposes = 0;
@@ -128,6 +179,10 @@ class _FakeConnection extends Fake implements RTCPeerConnection {
     made.then((_) => channelMade.complete(), onError: (Object _) {});
     return made;
   }
+
+  @override
+  Future<void> setRemoteDescription(RTCSessionDescription description) =>
+      remoteDescription();
 
   @override
   Future<void> dispose() {

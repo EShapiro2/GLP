@@ -78,7 +78,19 @@ class FakeWebRtcPeer implements WebRtcPeer {
   /// What [selectedPair] reports.
   WebRtcSelectedPair? pair;
 
+  /// When set, what [selectedPair] throws, an engine breaking its contract.
+  Object? pairError;
+
+  /// Whether the next [applyAnswer] is rejected, as an implementation
+  /// rejects an answer it cannot apply: [FormatException], nothing applied.
+  bool rejectNextAnswer = false;
+
   bool isClosed = false;
+
+  final Completer<void> _whenClosed = Completer();
+
+  /// Completes when the carrier closes this peer.
+  Future<void> get whenClosed => _whenClosed.future;
 
   /// The linked engine's peer the last answer applied here names.
   FakeWebRtcPeer? _answeredTo;
@@ -88,6 +100,10 @@ class FakeWebRtcPeer implements WebRtcPeer {
 
   /// Hands [channel] to the carrier as the channel the other side opened.
   void deliverChannel(FakeWebRtcChannel channel) => _incoming.add(channel);
+
+  /// Reports the connection's state as [state], as the engine does when it
+  /// changes.
+  void emitState(WebRtcPeerState state) => _states.add(state);
 
   @override
   WebRtcChannel openChannel(String label) {
@@ -108,6 +124,10 @@ class FakeWebRtcPeer implements WebRtcPeer {
   /// naming this one's.
   @override
   Future<void> applyAnswer(String sdp) async {
+    if (rejectNextAnswer) {
+      rejectNextAnswer = false;
+      throw const FormatException('the answer is rejected');
+    }
     answers.add(sdp);
     final linked = _engine._linked;
     if (linked == null) return;
@@ -130,7 +150,11 @@ class FakeWebRtcPeer implements WebRtcPeer {
   }
 
   @override
-  Future<WebRtcSelectedPair?> selectedPair() async => pair;
+  Future<WebRtcSelectedPair?> selectedPair() async {
+    final error = pairError;
+    if (error != null) throw error;
+    return pair;
+  }
 
   @override
   Stream<WebRtcPeerState> get states => _states.stream;
@@ -141,6 +165,7 @@ class FakeWebRtcPeer implements WebRtcPeer {
     for (final channel in ownChannels) {
       channel.close();
     }
+    if (!_whenClosed.isCompleted) _whenClosed.complete();
   }
 }
 

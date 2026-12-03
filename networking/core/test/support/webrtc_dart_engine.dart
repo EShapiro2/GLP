@@ -109,8 +109,9 @@ class _DartPeer implements WebRtcPeer {
   /// Always null: webrtc_dart 0.25.3 keeps the nominated pair private (the
   /// ICE connection's `nominated` is reachable only through
   /// RTCPeerConnection's private fields), and its getStats builds no
-  /// `candidate-pair` stats. The carrier then keys the path `wan/`, which is
-  /// all the headless profile, the only user of this engine, runs.
+  /// `candidate-pair` stats. The carrier then keys the path `wan/`.  This
+  /// engine is test support alone, for the carrier's tests and the headless
+  /// profile's, whose sessions are all the WAN's.
   @override
   Future<WebRtcSelectedPair?> selectedPair() async => null;
 

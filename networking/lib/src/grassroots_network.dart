@@ -13,6 +13,7 @@ import 'package:grassroots_networking_core/src/transport/local_network.dart';
 import 'package:grassroots_networking_core/src/places/place_registry.dart';
 import 'transport/ble_transport_service.dart';
 import 'transport/connection_service.dart';
+import 'transport/flutter_webrtc_engine.dart';
 import 'package:grassroots_networking_core/src/transport/hole_punch_service.dart';
 import 'transport/lan_discovery_service.dart';
 import 'package:grassroots_networking_core/src/transport/udp_transport_service.dart';
@@ -311,8 +312,11 @@ class GrassrootsNetwork {
   UdpTransportService? _udpService;
   LanDiscoveryService? _lanDiscovery;
 
-  /// The WebRTC implementation the [WebRtcCarrier] runs on, or null for
-  /// none: then `wan.webRtcCard` and `wan.punchWebRtc` throw [StateError].
+  /// The WebRTC implementation the [WebRtcCarrier] runs on: by default the
+  /// phone's own, flutter_webrtc's ([FlutterWebRtcEngine]), which touches the
+  /// platform only once a card is made (WebRTC transport design, Section 4,
+  /// "Phones": a phone runs both transports); or null for none, and then
+  /// `wan.webRtcCard` and `wan.punchWebRtc` throw [StateError].
   final WebRtcEngine? webRtcEngine;
 
   /// The carrier of the sessions over WebRTC data channels, while the layer
@@ -845,7 +849,7 @@ class GrassrootsNetwork {
     LocalHostAddressReader? localHostAddressReader,
     Future<LocalNetwork> Function()? localNetworkReader,
     OutboundQueueStore? outboundQueueStore,
-    this.webRtcEngine,
+    this.webRtcEngine = const FlutterWebRtcEngine(),
   })  : _identity = identity,
         underlays = Set.unmodifiable(underlays),
         _readLocalHostAddresses =
@@ -1147,12 +1151,22 @@ class GrassrootsNetwork {
   /// WAN contact otherwise (GNA §2.7); contact whose source falls under no
   /// underlay this layer runs is refused outright, there being no session to
   /// be had with it (GNA, 2026-10-11, Q1).
+  ///
+  /// On a WebRTC path ([peerId]), keyed by the peer's key from the card, only
+  /// that key is answered, whatever the trust level: a handshake of another
+  /// key in its channel is refused and the path closed, as one this side
+  /// would start toward another key there is ([_ensureNoiseSession]).  A UDP
+  /// path is not checked so: one dialed by address has no key until its
+  /// handshake.
   bool _acceptsHandshakeFrom(
     NoisePattern pattern,
     Uint8List remotePubkey,
     PeerTransport transport,
     String? peerId,
   ) {
+    if (peerId != null && _refusesOnWebRtcPath(peerId, remotePubkey)) {
+      return false;
+    }
     switch (transport) {
       case PeerTransport.bleDirect:
         final open = store.state.settings.isOpenOn(ProximityUnderlay.pan);
@@ -1176,6 +1190,21 @@ class GrassrootsNetwork {
                 UdpTransportService.pathId(
                     transport, _pubkeyToHex(remotePubkey));
     }
+  }
+
+  /// Whether [pathId] is a path the WebRTC carrier holds whose key, the one
+  /// of the card, is not [pubkey]; such a path is closed, as a channel that
+  /// carries a handshake of a key other than its card's.
+  bool _refusesOnWebRtcPath(String pathId, Uint8List pubkey) {
+    if (!(_webRtc?.hasPath(pathId) ?? false)) return false;
+    if (UdpTransportService.parsePathId(pathId)?.pubkeyHex ==
+        _pubkeyToHex(pubkey)) {
+      return false;
+    }
+    debugPrint('[noise] A handshake of ${_pubkeyToHex(pubkey)} on the WebRTC '
+        'path $pathId: refused, and the path closed');
+    unawaited(_disconnectIpPath(pathId));
+    return true;
   }
 
   /// Whether a clear ANNOUNCE on [transport] is answered: only on a
@@ -1243,6 +1272,21 @@ class GrassrootsNetwork {
   /// at large.
   PeerTransport? _ipSessionFor(InternetAddress? address) =>
       _ipUnderlayFor(address)?.session;
+
+  /// Whether a WebRTC connection whose selected pair is [pair] is the LAN's
+  /// (WebRTC transport design, Section 4, "Underlay of a WebRTC session"):
+  /// two host candidates, the remote one at an address on this device's local
+  /// network by the rule of the UDP sessions ([_ipUnderlayFor]), the layer
+  /// running the LAN.  The remote's candidate type is its own say, from its
+  /// card; its address is what makes the pair the LAN's.  An address not
+  /// reported, or not an IP address (a browser's `.local` name), is the
+  /// WAN's.
+  bool _isLanPair(WebRtcSelectedPair pair) {
+    if (pair.localType != 'host' || pair.remoteType != 'host') return false;
+    final text = pair.remoteAddress;
+    final address = text == null ? null : InternetAddress.tryParse(text);
+    return address != null && _ipUnderlayFor(address) == Underlay.lan;
+  }
 
   /// Whether [pubkey] holds a Noise session on either IP underlay.
   bool _hasIpSession(Uint8List pubkey) => ipSessions
@@ -1466,7 +1510,7 @@ class GrassrootsNetwork {
           for (final server in _rendezvousServers.values)
             'stun:${server.address}',
         ],
-        runsLan: _runsLan,
+        isLan: _isLanPair,
       )
         ..onData = _onWebRtcData
         ..onOpened = _onWebRtcOpened
@@ -1680,7 +1724,8 @@ class GrassrootsNetwork {
   /// peer is replaced, and its close, which the carrier does not report, is
   /// reported here, at once, as [_disconnectIpPath] reports one.  Throws
   /// [StateError] with no [webRtcEngine], when the layer does not run, or for
-  /// a key not in the known-peer set.  Behind [WanApi.webRtcCard].
+  /// a key not in the known-peer set, then or once the card is made, the
+  /// connection then closed.  Behind [WanApi.webRtcCard].
   Future<String> _webRtcCard(Uint8List pubkey) async {
     final webRtc = _webRtcCarrier();
     if (!_isKnownPeerPubkey(pubkey)) {
@@ -1692,8 +1737,15 @@ class GrassrootsNetwork {
         if (webRtc.hasPath(UdpTransportService.pathId(session, hex)))
           UdpTransportService.pathId(session, hex),
     ];
-    final card = webRtc.makeCard(hex);
+    final making = webRtc.makeCard(hex);
     replaced.forEach(_onWebRtcPathClosed);
+    final card = await making;
+    // Removed while the card was made: its removal found no connection to
+    // close.
+    if (!_isKnownPeerPubkey(pubkey)) {
+      await webRtc.closePeer(hex);
+      throw StateError('$hex is not a known peer');
+    }
     return card;
   }
 
@@ -1702,8 +1754,9 @@ class GrassrootsNetwork {
   /// channel once it opens ([_onWebRtcOpened]).  Throws [StateError] with no
   /// [webRtcEngine], when the layer does not run, for a key not in the
   /// known-peer set, or when no card toward [pubkey] waits for the peer's,
-  /// and [FormatException] when [card] is not a card.  Behind
-  /// [WanApi.punchWebRtc].
+  /// and [FormatException] when [card] is not a card or the engine rejects
+  /// the answer made from it, the card toward [pubkey] then still waiting.
+  /// Behind [WanApi.punchWebRtc].
   Future<void> _punchWebRtc(Uint8List pubkey, String card) async {
     final webRtc = _webRtcCarrier();
     if (!_isKnownPeerPubkey(pubkey)) {
@@ -3623,6 +3676,9 @@ class GrassrootsNetwork {
     String? peerId,
   }) async {
     if (_noiseSessions.hasSession(transport, recipientPubkey)) return true;
+    if (peerId != null && _refusesOnWebRtcPath(peerId, recipientPubkey)) {
+      return false;
+    }
 
     final pattern = _patternToward(transport, recipientPubkey);
     if (pattern == NoisePattern.xx) {

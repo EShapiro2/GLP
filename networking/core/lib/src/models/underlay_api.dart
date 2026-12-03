@@ -103,14 +103,19 @@ abstract interface class WanApi {
   /// §4.3); behind `punch_webrtc/3`, which binds its last argument to the
   /// card.  A card made before toward the same peer, and its connection, are
   /// replaced.  Throws [StateError] where the layer has no WebRTC engine or
-  /// does not run, or [pk] is not a known peer.
+  /// does not run, where [pk] is not a known peer, then or once the card is
+  /// made (its connection then closed), or where the platform's WebRTC fails;
+  /// and [FormatException] where the layer's own offer yields no card.
   Future<String> webRtcCard(Uint8List pk);
 
   /// `punchWebRtc(pk, card)`: "Complete the connection toward the peer from
   /// the peer's card, after which the two establish their session in the
   /// data channel" (GNA §4.3); behind `punch_webrtc/3`, once its second
   /// argument is bound.  Throws [StateError] where the layer has no WebRTC
-  /// engine or does not run, or no card of this side's toward [pk] waits for
-  /// the peer's, and [FormatException] when [card] is not a card.
+  /// engine or does not run, where no card of this side's toward [pk] waits
+  /// for the peer's, or where the platform's WebRTC fails otherwise, the
+  /// connection then ended; and [FormatException] when [card] is not a card
+  /// or the platform rejects the answer made from it, this side's card then
+  /// still waiting, so that the right card can complete it.
   Future<void> punchWebRtc(Uint8List pk, String card);
 }

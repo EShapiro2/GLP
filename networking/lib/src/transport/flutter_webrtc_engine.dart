@@ -1,5 +1,10 @@
 /// The [WebRtcEngine] of a phone: flutter_webrtc's RTCPeerConnection, the
 /// platform's own WebRTC.
+///
+/// flutter_webrtc throws bare Strings for a platform failure ("Unable to
+/// RTCPeerConnection::setRemoteDescription: ..."); this engine throws
+/// [StateError] for them, keeping their text, and [FormatException] for an
+/// answer the platform rejects, as [WebRtcEngine] says.
 library;
 
 import 'dart:async';
@@ -21,12 +26,25 @@ class FlutterWebRtcEngine implements WebRtcEngine {
 
   @override
   Future<WebRtcPeer> createPeer({required List<String> stunUrls}) async =>
-      _FlutterPeer(await _connect({
-        'iceServers': [
-          for (final url in stunUrls) {'urls': url},
-        ],
-        'sdpSemantics': 'unified-plan',
-      }));
+      _FlutterPeer(await _platform(() => _connect({
+            'iceServers': [
+              for (final url in stunUrls) {'urls': url},
+            ],
+            'sdpSemantics': 'unified-plan',
+          })));
+}
+
+/// [call], a call into the platform, with any failure but an [Error] thrown
+/// as a [StateError] that keeps its text.  An [Error] is a defect, and is
+/// thrown as it is.
+Future<T> _platform<T>(Future<T> Function() call) async {
+  try {
+    return await call();
+  } on Error {
+    rethrow;
+  } on Object catch (e) {
+    throw StateError('$e');
+  }
 }
 
 class _FlutterPeer implements WebRtcPeer {
@@ -99,17 +117,18 @@ class _FlutterPeer implements WebRtcPeer {
   Future<String> createOfferAndGather({required Duration limit}) async {
     // The offer carries the m-line of the channels opened before it.
     for (final channel in _channels) {
-      await channel._channel;
+      await _platform(() => channel._channel);
     }
-    final offer = await _pc.createOffer();
-    await _pc.setLocalDescription(offer);
+    final offer = await _platform(_pc.createOffer);
+    await _platform(() => _pc.setLocalDescription(offer));
     if (_pc.iceGatheringState ==
             RTCIceGatheringState.RTCIceGatheringStateComplete &&
         !_gatheringComplete.isCompleted) {
       _gatheringComplete.complete();
     }
     await _gatheringComplete.future.timeout(limit, onTimeout: () {});
-    final sdp = (await _pc.getLocalDescription())?.sdp ?? offer.sdp ?? '';
+    final sdp =
+        (await _platform(_pc.getLocalDescription))?.sdp ?? offer.sdp ?? '';
     return [
       sdp.trimRight(),
       for (final candidate in _gathered)
@@ -118,13 +137,24 @@ class _FlutterPeer implements WebRtcPeer {
     ].join('\r\n');
   }
 
+  /// A rejection of the answer is a [FormatException] keeping the
+  /// platform's text: libwebrtc leaves the connection as it was, awaiting
+  /// an answer still.
   @override
-  Future<void> applyAnswer(String sdp) =>
-      _pc.setRemoteDescription(RTCSessionDescription(sdp, 'answer'));
+  Future<void> applyAnswer(String sdp) async {
+    try {
+      await _pc.setRemoteDescription(RTCSessionDescription(sdp, 'answer'));
+    } on Error {
+      rethrow;
+    } on Object catch (e) {
+      throw FormatException('$e');
+    }
+  }
 
   /// The `candidate-pair` report whose `nominated` or `selected` is true and
   /// whose `state` is `succeeded`, by the `candidateType` of the
-  /// `local-candidate` and `remote-candidate` reports it points at; null
+  /// `local-candidate` and `remote-candidate` reports it points at, with the
+  /// remote one's `address` (or, where the platform names it so, `ip`); null
   /// when there is none, or when the stats cannot be read.
   @override
   Future<WebRtcSelectedPair?> selectedPair() async {
@@ -137,11 +167,19 @@ class _FlutterPeer implements WebRtcPeer {
       return null;
     }
     final byId = {for (final report in reports) report.id: report};
-    String? typeOf(Object? id, String reportType) {
+    StatsReport? candidate(Object? id, String reportType) {
       final report = byId[id];
-      if (report == null || report.type != reportType) return null;
-      final type = report.values['candidateType'];
+      return report == null || report.type != reportType ? null : report;
+    }
+
+    String? typeOf(StatsReport? report) {
+      final type = report?.values['candidateType'];
       return type is String ? type : null;
+    }
+
+    String? addressOf(StatsReport report) {
+      final address = report.values['address'] ?? report.values['ip'];
+      return address is String && address.isNotEmpty ? address : null;
     }
 
     for (final report in reports) {
@@ -149,10 +187,17 @@ class _FlutterPeer implements WebRtcPeer {
       final values = report.values;
       if (values['state'] != 'succeeded') continue;
       if (values['nominated'] != true && values['selected'] != true) continue;
-      final local = typeOf(values['localCandidateId'], 'local-candidate');
-      final remote = typeOf(values['remoteCandidateId'], 'remote-candidate');
+      final local =
+          typeOf(candidate(values['localCandidateId'], 'local-candidate'));
+      final remoteReport =
+          candidate(values['remoteCandidateId'], 'remote-candidate');
+      final remote = typeOf(remoteReport);
       if (local != null && remote != null) {
-        return WebRtcSelectedPair(localType: local, remoteType: remote);
+        return WebRtcSelectedPair(
+          localType: local,
+          remoteType: remote,
+          remoteAddress: addressOf(remoteReport!),
+        );
       }
     }
     return null;

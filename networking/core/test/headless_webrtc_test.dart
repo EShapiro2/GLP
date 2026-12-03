@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 
 import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 
+import 'helpers/event_waits.dart';
 import 'support/fake_webrtc_engine.dart';
 import 'support/webrtc_dart_engine.dart';
 
@@ -45,16 +46,16 @@ void main() {
             .newKeyPairFromSeed(Uint8List.fromList(List.filled(32, fill))),
       );
 
-  /// A headless layer with no server address, given [engine], started; with
-  /// [heartbeatInterval] in place of the default.
-  Future<(HeadlessGrassrootsNetwork, _Events)> layer(
-    int fill, {
+  /// A headless layer of [identity] with no server address, given [engine],
+  /// started; with [heartbeatInterval] in place of the default.
+  Future<(HeadlessGrassrootsNetwork, _Events)> layerOf(
+    GrassrootsIdentity identity, {
     WebRtcEngine? engine,
     Duration heartbeatInterval =
         HeadlessGrassrootsNetwork.defaultHeartbeatInterval,
   }) async {
     final network = HeadlessGrassrootsNetwork(
-      identity: await identityFromSeed(fill),
+      identity: identity,
       sodium: sodium!,
       outboundQueueStore: MemoryOutboundQueueStore(),
       webRtcEngine: engine,
@@ -65,6 +66,16 @@ void main() {
     expect(await network.start(), isTrue);
     return (network, events);
   }
+
+  /// [layerOf] the identity of [fill].
+  Future<(HeadlessGrassrootsNetwork, _Events)> layer(
+    int fill, {
+    WebRtcEngine? engine,
+    Duration heartbeatInterval =
+        HeadlessGrassrootsNetwork.defaultHeartbeatInterval,
+  }) async =>
+      layerOf(await identityFromSeed(fill),
+          engine: engine, heartbeatInterval: heartbeatInterval);
 
   /// Two layers over webrtc_dart, each a known peer of the other, connected
   /// by swapped cards.
@@ -302,6 +313,79 @@ void main() {
     a.putKnownPeer(peer);
 
     await expectLater(a.wan.webRtcCard(peer), throwsA(isA<StateError>()));
+  }, timeout: Timeout.none);
+
+  test(
+      'a handshake of a known key other than the card\'s, on the card\'s '
+      'WebRTC path, is refused and the path closed: no session and no '
+      'connection for that key', () async {
+    if (skipped()) return;
+    // l holds the largest key, so it waits for the handshake on its path,
+    // and m, whose key is smaller, starts it.
+    final ids = [
+      for (final fill in [0xd1, 0xd2, 0xd3]) await identityFromSeed(fill),
+    ]..sort((x, y) => _hex(x.publicKey).compareTo(_hex(y.publicKey)));
+    final [kId, mId, lId] = ids;
+    final k = kId.publicKey;
+    final lEngine = FakeWebRtcEngine();
+    final mEngine = FakeWebRtcEngine()..link(lEngine);
+    final (l, lEvents) = await layerOf(lId, engine: lEngine);
+    final (m, _) = await layerOf(mId, engine: mEngine);
+    l.putKnownPeer(k);
+    l.putKnownPeer(m.getIdentity());
+    m.putKnownPeer(l.getIdentity());
+
+    // l's card is made toward k, and completed with m's card: l's path to k
+    // carries m.
+    final lCard = await l.wan.webRtcCard(k);
+    final mCard = await m.wan.webRtcCard(l.getIdentity());
+    final refused = lEngine.peers.single.whenClosed.then((_) => 'refused');
+    final mSession = stateWhere(
+            l.store,
+            (s) =>
+                s.peers.getPeerByPubkey(m.getIdentity())?.wanAuthenticated ??
+                false)
+        .then((_) => "m's session on k's path");
+    await l.wan.punchWebRtc(k, mCard);
+    await m.wan.punchWebRtc(l.getIdentity(), lCard);
+
+    expect(await Future.any([refused, mSession]), 'refused');
+    expect(lEvents.everConnected(m.getIdentity()), isFalse);
+    expect(l.isPeerReachable(m.getIdentity()), isFalse);
+    expect(
+        l.store.state.peers.getPeerByPubkey(m.getIdentity())?.wanAuthenticated,
+        isNot(true));
+    // k is known still, and was never reported connected.
+    expect(l.store.state.knownPeers.known.containsKey(_hex(k)), isTrue);
+    expect(lEvents.everConnected(k), isFalse);
+    expect(l.isPeerReachable(k), isFalse);
+  }, timeout: Timeout.none);
+
+  test(
+      'a peer removed while its card is made: webRtcCard is a StateError, '
+      'and the connection made for it is closed', () async {
+    if (skipped()) return;
+    final engine = FakeWebRtcEngine();
+    final (a, _) = await layer(0xd4, engine: engine);
+    final peer = (await identityFromSeed(0xd5)).publicKey;
+    a.putKnownPeer(peer);
+    final entered = Completer<void>();
+    final gate = Completer<void>();
+    engine.createGate = () {
+      entered.complete();
+      return gate.future;
+    };
+
+    final card = a.wan.webRtcCard(peer);
+    await entered.future;
+    a.removeKnownPeer(peer);
+    gate.complete();
+
+    await expectLater(card, throwsA(isA<StateError>()));
+    await engine.peers.single.whenClosed;
+    expect(engine.peers.single.isClosed, isTrue);
+    await expectLater(
+        a.wan.punchWebRtc(peer, 'not used'), throwsA(isA<StateError>()));
   }, timeout: Timeout.none);
 
   test('the declared rendezvous servers are the ICE servers', () async {

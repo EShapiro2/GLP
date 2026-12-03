@@ -78,7 +78,7 @@ void main() {
           ownPubkeyHex: ownHex,
           engine: WebRtcDartEngine(),
           stunUrls: () => const [],
-          runsLan: false,
+          isLan: (_) => false,
         );
 
     setUp(() {
@@ -225,12 +225,14 @@ void main() {
     late List<String> stunUrls;
     late Watched watched;
 
-    WebRtcCarrier carrier({required String ownHex, bool runsLan = false}) =>
+    WebRtcCarrier carrier(
+            {required String ownHex,
+            bool Function(WebRtcSelectedPair pair)? isLan}) =>
         WebRtcCarrier(
           ownPubkeyHex: ownHex,
           engine: engine,
           stunUrls: () => stunUrls,
-          runsLan: runsLan,
+          isLan: isLan ?? (_) => false,
           now: () => clock,
         );
 
@@ -342,10 +344,16 @@ void main() {
     }, timeout: Timeout.none);
 
     /// Makes a's card, completes it, and opens both channels with [pair] as
-    /// the selected pair; returns the path a reports.
+    /// the selected pair; returns the path a reports.  The profile's [isLan]
+    /// is asked of the pair, and each pair it is asked of is in [asked].
     Future<String> openWith(WebRtcSelectedPair? pair,
-        {required bool runsLan}) async {
-      watched = Watched(carrier(ownHex: aHex, runsLan: runsLan));
+        {required bool isLan, List<WebRtcSelectedPair>? asked}) async {
+      watched = Watched(carrier(
+          ownHex: aHex,
+          isLan: (pair) {
+            asked?.add(pair);
+            return isLan;
+          }));
       final opened = watched.nextOpened();
       final card = await watched.carrier.makeCard(bHex);
       await watched.carrier.complete(bHex, card);
@@ -356,29 +364,91 @@ void main() {
       return opened;
     }
 
-    const hostHost = WebRtcSelectedPair(localType: 'host', remoteType: 'host');
+    const hostHost = WebRtcSelectedPair(
+        localType: 'host', remoteType: 'host', remoteAddress: '192.168.1.7');
 
-    test('a host/host pair on a carrier that runs the LAN is lan', () async {
-      expect(await openWith(hostHost, runsLan: true), 'lan/$bHex');
+    test(
+        "a pair the profile calls the LAN's is lan, the profile asked with "
+        'the pair, its remote address included', () async {
+      final asked = <WebRtcSelectedPair>[];
+      expect(await openWith(hostHost, isLan: true, asked: asked), 'lan/$bHex');
       expect(watched.carrier.hasPath('lan/$bHex'), isTrue);
       expect(watched.carrier.hasPath('wan/$bHex'), isFalse);
+      expect(asked.map((p) => (p.localType, p.remoteType, p.remoteAddress)),
+          [('host', 'host', '192.168.1.7')]);
     }, timeout: Timeout.none);
 
-    test('a host/host pair on a carrier that does not run the LAN is wan',
+    test("a host/host pair the profile does not call the LAN's is wan",
         () async {
-      expect(await openWith(hostHost, runsLan: false), 'wan/$bHex');
+      expect(await openWith(hostHost, isLan: false), 'wan/$bHex');
+      expect(watched.carrier.hasPath('wan/$bHex'), isTrue);
     }, timeout: Timeout.none);
 
-    test('a pair with a srflx candidate is wan', () async {
-      expect(
-          await openWith(
-              const WebRtcSelectedPair(localType: 'srflx', remoteType: 'host'),
-              runsLan: true),
-          'wan/$bHex');
+    test('an unknown pair is wan, and the profile is not asked', () async {
+      final asked = <WebRtcSelectedPair>[];
+      expect(await openWith(null, isLan: true, asked: asked), 'wan/$bHex');
+      expect(asked, isEmpty);
     }, timeout: Timeout.none);
 
-    test('an unknown pair is wan', () async {
-      expect(await openWith(null, runsLan: true), 'wan/$bHex');
+    test(
+        'a selectedPair that throws is an unknown pair: wan, and the profile '
+        'is not asked', () async {
+      final asked = <WebRtcSelectedPair>[];
+      watched = Watched(carrier(
+          ownHex: aHex,
+          isLan: (pair) {
+            asked.add(pair);
+            return true;
+          }));
+      final opened = watched.nextOpened();
+      final card = await watched.carrier.makeCard(bHex);
+      await watched.carrier.complete(bHex, card);
+      final peer = engine.peers.single
+        ..pair = hostHost
+        ..pairError = StateError('Unable to RTCPeerConnection::getStats');
+      peer.ownChannels.single.open();
+      peer.deliverChannel(FakeWebRtcChannel()..open());
+      expect(await opened, 'wan/$bHex');
+      expect(asked, isEmpty);
+    }, timeout: Timeout.none);
+
+    test(
+        'an ICE failure of an open connection is reported closed, once, and '
+        'its path goes', () async {
+      final path = await openWith(null, isLan: false);
+      final peer = engine.peers.single;
+      final closed = watched.nextClosed();
+
+      peer.emitState(WebRtcPeerState.failed);
+      expect(await closed, path);
+      expect(watched.carrier.hasPath(path), isFalse);
+      // The carrier closes the peer, which closes its channel: the close
+      // that follows the failure is not reported again.
+      await peer.whenClosed;
+      await peer.ownChannels.single.closed;
+      expect(watched.closed, [path]);
+    }, timeout: Timeout.none);
+
+    test(
+        'an answer the engine rejects is a FormatException, and the pending '
+        'card then completes with a good card', () async {
+      watched = Watched(carrier(ownHex: aHex));
+      final opened = watched.nextOpened();
+      final card = await watched.carrier.makeCard(bHex);
+      final peer = engine.peers.single..rejectNextAnswer = true;
+
+      await expectLater(watched.carrier.complete(bHex, card),
+          throwsA(isA<FormatException>()));
+      expect(peer.isClosed, isFalse);
+      expect(peer.answers, isEmpty);
+      // Still pending: the sweep runs for it.
+      expect(watched.carrier.debugSweepScheduled, isTrue);
+
+      await watched.carrier.complete(bHex, card);
+      expect(peer.answers, hasLength(1));
+      peer.ownChannels.single.open();
+      peer.deliverChannel(FakeWebRtcChannel()..open());
+      expect(await opened, 'wan/$bHex');
     }, timeout: Timeout.none);
 
     test(

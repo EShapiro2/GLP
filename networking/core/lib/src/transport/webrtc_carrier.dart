@@ -22,20 +22,20 @@ import 'webrtc_engine.dart';
 /// ([GrassrootsPacket.maxIpPacketBytes]).
 ///
 /// The side whose public key (hex) is the smaller is the DTLS client. A
-/// connection is keyed by the path id `lan/<peerHex>` when the selected ICE
-/// pair is two `host` candidates and this carrier runs the LAN, and
-/// `wan/<peerHex>` otherwise, an unknown pair included; the id is fixed when
-/// the connection opens.
+/// connection is keyed by the path id `lan/<peerHex>` when the profile's
+/// [isLan] says its selected ICE pair is the LAN's, and `wan/<peerHex>`
+/// otherwise, an unknown pair included; the id is fixed when the connection
+/// opens.
 class WebRtcCarrier {
   WebRtcCarrier({
     required this.ownPubkeyHex,
     required WebRtcEngine engine,
     required List<String> Function() stunUrls,
-    required bool runsLan,
+    required bool Function(WebRtcSelectedPair pair) isLan,
     DateTime Function() now = DateTime.now,
   })  : _engine = engine,
         _stunUrls = stunUrls,
-        _runsLan = runsLan,
+        _isLan = isLan,
         _now = now;
 
   /// The label of the data channel each side opens.
@@ -56,7 +56,13 @@ class WebRtcCarrier {
 
   final WebRtcEngine _engine;
   final List<String> Function() _stunUrls;
-  final bool _runsLan;
+
+  /// Whether a connection whose selected pair is the given one is the LAN's
+  /// (WebRTC transport design, Section 4, "Underlay of a WebRTC session":
+  /// two host candidates on the same local network, the profile running the
+  /// LAN).  The profile decides, from the remote candidate's address: the
+  /// remote's candidate type comes from its card, and is its own say.
+  final bool Function(WebRtcSelectedPair pair) _isLan;
   final DateTime Function() _now;
 
   /// A packet of an open connection, by path id.
@@ -129,9 +135,11 @@ class WebRtcCarrier {
 
   /// Answers the pending card to [peerHex] with [card], the peer's.
   ///
-  /// Throws [StateError] after [dispose] or when no card to [peerHex] is
-  /// pending, and [FormatException] when [card] is not a card; the pending
-  /// connection is then left as it was.
+  /// Throws [StateError] after [dispose], when no card to [peerHex] is
+  /// pending, or when the engine fails otherwise, the connection then ended;
+  /// and [FormatException] when [card] is not a card or the engine rejects
+  /// the answer made from it, the pending connection then left as it was,
+  /// so that the right card can still complete it.
   Future<void> complete(String peerHex, String card) async {
     _checkNotDisposed();
     final connection = _connections[peerHex];
@@ -147,6 +155,12 @@ class WebRtcCarrier {
     _updateSweep();
     try {
       await connection.peer.applyAnswer(answer);
+    } on FormatException {
+      // Rejected, the connection as it was: still pending, unless it ended
+      // meanwhile.
+      connection.answered = false;
+      _updateSweep();
+      rethrow;
     } on Object {
       await _end(connection);
       rethrow;
@@ -188,12 +202,15 @@ class WebRtcCarrier {
       return;
     }
     connection.opening = true;
-    final pair = await connection.peer.selectedPair();
+    WebRtcSelectedPair? pair;
+    try {
+      pair = await connection.peer.selectedPair();
+    } on Object {
+      // The engine must not throw here; if it does, the pair is unknown.
+      pair = null;
+    }
     if (connection.ended) return;
-    final lan = _runsLan &&
-        pair != null &&
-        pair.localType == 'host' &&
-        pair.remoteType == 'host';
+    final lan = pair != null && _isLan(pair);
     final transport = lan ? PeerTransport.lan : PeerTransport.wan;
     final pathId = '${transport.name}/${connection.peerHex}';
     connection.pathId = pathId;

@@ -585,16 +585,25 @@ class HeadlessGrassrootsNetwork {
   /// peer is replaced, and its close, which the carrier does not report, is
   /// reported here, as [_disconnect] reports one.  Throws [StateError] with
   /// no [webRtcEngine], when the layer does not run, or for a key not in the
-  /// known-peer set.  Behind [WanApi.webRtcCard].
+  /// known-peer set, then or once the card is made, the connection then
+  /// closed.  Behind [WanApi.webRtcCard].
   Future<String> _webRtcCard(Uint8List pubkey) async {
     final webRtc = _webRtcCarrier();
     if (!_isKnown(pubkey)) {
       throw StateError('${_hex(pubkey)} is not a known peer');
     }
+    final hex = _hex(pubkey);
     final path = _path(pubkey);
     final replaced = webRtc.hasPath(path);
-    final card = webRtc.makeCard(_hex(pubkey));
+    final making = webRtc.makeCard(hex);
     if (replaced) _onWanPathClosed(path);
+    final card = await making;
+    // Removed while the card was made: its removal found no connection to
+    // close.
+    if (!_isKnown(pubkey)) {
+      await webRtc.closePeer(hex);
+      throw StateError('$hex is not a known peer');
+    }
     return card;
   }
 
@@ -603,8 +612,9 @@ class HeadlessGrassrootsNetwork {
   /// channel once it opens ([_onWebRtcOpened]).  Throws [StateError] with no
   /// [webRtcEngine], when the layer does not run, for a key not in the
   /// known-peer set, or when no card toward [pubkey] waits for the peer's,
-  /// and [FormatException] when [card] is not a card.  Behind
-  /// [WanApi.punchWebRtc].
+  /// and [FormatException] when [card] is not a card or the engine rejects
+  /// the answer made from it, the card toward [pubkey] then still waiting.
+  /// Behind [WanApi.punchWebRtc].
   Future<void> _punchWebRtc(Uint8List pubkey, String card) async {
     final webRtc = _webRtcCarrier();
     if (!_isKnown(pubkey)) {
@@ -915,7 +925,7 @@ class HeadlessGrassrootsNetwork {
             'stun:${server.address}',
         ],
         // This profile runs the WAN alone.
-        runsLan: false,
+        isLan: (_) => false,
       )
         ..onData = ((peerId, data) =>
             _receivePacket(PeerTransport.wan, peerId, data))
@@ -1341,9 +1351,30 @@ class HeadlessGrassrootsNetwork {
   /// in the known-peer set", and a rendezvous server "answers unsolicited WAN
   /// contact from any key").  This profile has no proximity underlay, so no XX
   /// handshake is answered, there being no Open first contact.
-  bool _acceptsHandshakeFrom(NoisePattern pattern, Uint8List pubkey) {
+  ///
+  /// On a WebRTC path ([peerId]), keyed by the peer's key from the card, only
+  /// that key is answered: a handshake of another key in its channel is
+  /// refused and the path closed.  A UDP path is not checked so: one dialed
+  /// by address has no key until its handshake.  This side initiates on a
+  /// WebRTC path only toward its key ([_ensureWanSession] sends on
+  /// [_path] of the key it expects).
+  bool _acceptsHandshakeFrom(
+      NoisePattern pattern, Uint8List pubkey, String? peerId) {
+    if (peerId != null && _isWebRtcPathOfAnother(peerId, pubkey)) {
+      debugPrint('[headless][noise] A handshake of ${_hex(pubkey)} on the '
+          'WebRTC path $peerId: refused, and the path closed');
+      unawaited(_disconnect(peerId));
+      return false;
+    }
     if (pattern != NoisePattern.ik) return false;
     return rendezvousServer || _isKnown(pubkey);
+  }
+
+  /// Whether [peerId] is a path the WebRTC carrier holds, and its key, the
+  /// one of the card, is not [pubkey].
+  bool _isWebRtcPathOfAnother(String peerId, Uint8List pubkey) {
+    if (!(_webRtc?.hasPath(peerId) ?? false)) return false;
+    return UdpTransportService.parsePathId(peerId)?.pubkeyHex != _hex(pubkey);
   }
 
   // ===== Wiring (mirrors the Flutter coordinator's IP path) =====
@@ -1412,7 +1443,8 @@ class HeadlessGrassrootsNetwork {
             peerId: peerId,
             // The responder's trust check, before any response or state:
             // no handshake response ever goes to a key it does not answer.
-            acceptFirstMessage: _acceptsHandshakeFrom,
+            acceptFirstMessage: (pattern, pubkey) =>
+                _acceptsHandshakeFrom(pattern, pubkey, peerId),
             // The manager sends the response itself, before releasing
             // session waiters.
             sendResponse: (payload, remotePubkey) async {
