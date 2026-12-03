@@ -30,6 +30,7 @@ export 'src/transport/address_utils.dart';
 export 'src/transport/stun_binding.dart';
 export 'src/transport/websocket_client_carrier.dart';
 export 'src/transport/websocket_server_carrier.dart';
+export 'src/transport/webrtc_card.dart';
 export 'src/transport/local_network.dart';
 export 'src/places/place_registry.dart';
 export 'src/platform/compat.dart';
