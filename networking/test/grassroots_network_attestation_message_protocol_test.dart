@@ -239,7 +239,7 @@ void main() {
     expect(calleeSaw, callerApplication);
     // What the callee offered is what the caller was given, byte for byte:
     // fragmented by the carrier and reassembled whole.
-    expect(calleeOffers.length, greaterThan(5 * FragmentHandler.udpMaxChunk));
+    expect(calleeOffers.length, greaterThan(5 * FragmentHandler.ipMaxChunk));
     expect(callerAttestation.offered.first!.attestation, calleeOffers);
   }, timeout: Timeout.none);
 

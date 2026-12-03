@@ -319,7 +319,7 @@ void main() {
             _hex(Uint8List.fromList(List.filled(32, 5))),
             _loopbackFor(service),
             service.localPort!);
-        final tooBig = Uint8List(UdpTransportService.maxDatagramBytes + 1);
+        final tooBig = Uint8List(GrassrootsPacket.maxIpPacketBytes + 1);
         expect(await service.sendToPeer(id!, tooBig), isFalse);
       });
 

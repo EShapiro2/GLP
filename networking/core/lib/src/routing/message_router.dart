@@ -25,7 +25,7 @@ import '../platform/compat.dart';
 ///
 /// ANNOUNCE arrives two ways (GNA §2.5): in clear, only before the XX
 /// handshake of a first contact under Open trust, which the coordinator's
-/// gates [shouldAcceptBleAnnounce] and [shouldAcceptUdpAnnounce] admit or
+/// gates [shouldAcceptBleAnnounce] and [shouldAcceptIpAnnounce] admit or
 /// drop; and inside a session, as the heartbeat, its record naming the key
 /// of the session that carried it.
 ///
@@ -136,12 +136,13 @@ class MessageRouter {
       onFragmentAckRequested;
 
   /// Called when a peer ANNOUNCE is processed (new or updated peer).
-  /// [udpPeerId] is the transport-level peer identifier (tempKey for incoming
-  /// UDP connections) so the coordinator can map it to the peer's pubkey.
+  /// [ipPeerId] is the IP path's peer identifier, whichever carrier holds the
+  /// path (a temp key for an incoming one not yet identified), so the
+  /// coordinator can map it to the peer's pubkey.
   /// [inSession] tells the ANNOUNCE a session carried, the heartbeat, from the
   /// clear one of a first contact under Open trust (GNA §2.5).
   void Function(AnnounceData data, PeerTransport transport,
-      {String? udpPeerId, bool inSession})? onPeerAnnounced;
+      {String? ipPeerId, bool inSession})? onPeerAnnounced;
 
   /// Called when a signaling packet is received.
   /// The coordinator acts on what a rendezvous server sends.
@@ -200,21 +201,21 @@ class MessageRouter {
   void Function(Uint8List senderPubkey, String? bleDeviceId)?
       onBleAnnounceRejected;
 
-  /// Called after payload-signature verification and before a UDP ANNOUNCE
-  /// is applied. Return false to reject contact from that sender — the
+  /// Called after payload-signature verification and before an ANNOUNCE over
+  /// IP is applied. Return false to reject contact from that sender — the
   /// server profile's Closed-trust gate (spec answer: "unregistered keys
   /// cannot complete a session").
-  bool Function(Uint8List senderPubkey, {String? udpPeerId})?
-      shouldAcceptUdpAnnounce;
+  bool Function(Uint8List senderPubkey, {String? ipPeerId})?
+      shouldAcceptIpAnnounce;
 
-  /// Called when [shouldAcceptUdpAnnounce] rejects a verified UDP ANNOUNCE.
-  void Function(Uint8List senderPubkey, String? udpPeerId)?
-      onUdpAnnounceRejected;
+  /// Called when [shouldAcceptIpAnnounce] rejects a verified ANNOUNCE over IP.
+  void Function(Uint8List senderPubkey, String? ipPeerId)?
+      onIpAnnounceRejected;
 
   /// Called when a packet with an authenticated sender identity (verified
-  /// ANNOUNCE or session-decrypted packet) arrives over UDP, so the
+  /// ANNOUNCE or session-decrypted packet) arrives over IP, so the
   /// coordinator can map the connection to the peer's pubkey.
-  void Function(Uint8List senderPubkey, String udpPeerId)? onUdpPeerIdentified;
+  void Function(Uint8List senderPubkey, String ipPeerId)? onIpPeerIdentified;
 
   /// Called when a Noise handshake packet arrives. The coordinator owns
   /// session state and sends any handshake response over the same medium;
@@ -258,7 +259,7 @@ class MessageRouter {
     required PeerTransport transport,
     String? bleDeviceId,
     BleRole? bleRole,
-    String? udpPeerId,
+    String? ipPeerId,
     int? rssi,
     String? observedIp,
     int? observedPort,
@@ -267,7 +268,7 @@ class MessageRouter {
       await onNoiseHandshakeReceived?.call(
         packet,
         transport,
-        peerId: udpPeerId ?? bleDeviceId,
+        peerId: ipPeerId ?? bleDeviceId,
       );
       return;
     }
@@ -299,9 +300,9 @@ class MessageRouter {
         }
       }
       if (transport.isIp) {
-        final accepted = shouldAcceptUdpAnnounce?.call(
+        final accepted = shouldAcceptIpAnnounce?.call(
               data.publicKey,
-              udpPeerId: udpPeerId,
+              ipPeerId: ipPeerId,
             ) ??
             true;
         if (!accepted) {
@@ -309,14 +310,14 @@ class MessageRouter {
             '[trust] Dropping UDP ANNOUNCE from '
             '${_pubkeyToHex(data.publicKey).substring(0, 8)}',
           );
-          onUdpAnnounceRejected?.call(data.publicKey, udpPeerId);
+          onIpAnnounceRejected?.call(data.publicKey, ipPeerId);
           return;
         }
       }
-      String? effectiveUdpPeerId = udpPeerId;
-      if (transport.isIp && udpPeerId != null) {
-        onUdpPeerIdentified?.call(data.publicKey, udpPeerId);
-        effectiveUdpPeerId = UdpTransportService.pathId(
+      String? effectiveIpPeerId = ipPeerId;
+      if (transport.isIp && ipPeerId != null) {
+        onIpPeerIdentified?.call(data.publicKey, ipPeerId);
+        effectiveIpPeerId = UdpTransportService.pathId(
             transport, _pubkeyToHex(data.publicKey));
       }
       _handleAnnounce(
@@ -324,7 +325,7 @@ class MessageRouter {
         transport: transport,
         bleDeviceId: bleDeviceId,
         bleRole: bleRole,
-        udpPeerId: effectiveUdpPeerId,
+        ipPeerId: effectiveIpPeerId,
         rssi: rssi,
       );
       return;
@@ -338,7 +339,7 @@ class MessageRouter {
     final decrypted = await decryptSessionPacket?.call(
       packet,
       transport,
-      peerId: udpPeerId ?? bleDeviceId,
+      peerId: ipPeerId ?? bleDeviceId,
     );
     if (decrypted == null) {
       debugPrint('Dropping encrypted packet without session');
@@ -347,11 +348,11 @@ class MessageRouter {
     final (clearPacket, senderPubkey, handshakeHash) = decrypted;
     packet = clearPacket;
 
-    String? effectiveUdpPeerId = udpPeerId;
+    String? effectiveIpPeerId = ipPeerId;
     if (transport.isIp) {
-      if (udpPeerId != null) {
-        onUdpPeerIdentified?.call(senderPubkey, udpPeerId);
-        effectiveUdpPeerId =
+      if (ipPeerId != null) {
+        onIpPeerIdentified?.call(senderPubkey, ipPeerId);
+        effectiveIpPeerId =
             UdpTransportService.pathId(transport, _pubkeyToHex(senderPubkey));
       }
       // Any session-authenticated packet over UDP counts as liveness traffic
@@ -389,7 +390,7 @@ class MessageRouter {
           transport: transport,
           bleDeviceId: bleDeviceId,
           bleRole: bleRole,
-          udpPeerId: effectiveUdpPeerId,
+          ipPeerId: effectiveIpPeerId,
           rssi: rssi,
         );
       case PacketType.fragment:
@@ -399,7 +400,7 @@ class MessageRouter {
           senderPubkey: senderPubkey,
           transport: transport,
           handshakeHash: handshakeHash,
-          peerId: effectiveUdpPeerId ?? bleDeviceId,
+          peerId: effectiveIpPeerId ?? bleDeviceId,
         );
       case PacketType.fragmentAck:
         _handleFragmentAck(packet, senderPubkey, transport);
@@ -433,7 +434,7 @@ class MessageRouter {
     required PeerTransport transport,
     String? bleDeviceId,
     BleRole? bleRole,
-    String? udpPeerId,
+    String? ipPeerId,
     int? rssi,
   }) {
     final AnnounceData data;
@@ -453,7 +454,7 @@ class MessageRouter {
       transport: transport,
       bleDeviceId: bleDeviceId,
       bleRole: bleRole,
-      udpPeerId: udpPeerId,
+      ipPeerId: ipPeerId,
       rssi: rssi,
       inSession: true,
     );
@@ -464,7 +465,7 @@ class MessageRouter {
     required PeerTransport transport,
     String? bleDeviceId,
     BleRole? bleRole,
-    String? udpPeerId,
+    String? ipPeerId,
     int? rssi,
     bool inSession = false,
   }) {
@@ -537,7 +538,7 @@ class MessageRouter {
         '${data.pubkeyHex.substring(0, 8)}... via ${transport.name}');
 
     onPeerAnnounced?.call(data, transport,
-        udpPeerId: udpPeerId, inSession: inSession);
+        ipPeerId: ipPeerId, inSession: inSession);
   }
 
   void _handleFragment(
@@ -666,8 +667,8 @@ class MessageRouter {
 
     // The message is through: its buffer goes, and its last fragment is
     // acknowledged, under the wire messageId, on the session the completing
-    // fragment arrived on (BLE: peerId = bleDeviceId; UDP: peerId =
-    // udpPeerId).
+    // fragment arrived on (BLE: peerId = bleDeviceId; IP: peerId =
+    // ipPeerId).
     void settle() {
       fragmentHandler.release(
           senderHex: senderHex, messageId: messageId, type: type);

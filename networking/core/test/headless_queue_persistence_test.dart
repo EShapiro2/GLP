@@ -285,7 +285,7 @@ void main() {
         recipientId.publicKey, '127.0.0.1:${recipient.boundPort}');
 
     final payload = Uint8List.fromList(List.generate(3000, (i) => i % 253));
-    expect(payload.length, greaterThan(2 * FragmentHandler.udpMaxChunk),
+    expect(payload.length, greaterThan(2 * FragmentHandler.ipMaxChunk),
         reason: 'three fragments');
     final id = await sender.send(recipientId.publicKey, payload);
     await senderStore.untilSaved(senderHex, (entries) => entries.isEmpty);

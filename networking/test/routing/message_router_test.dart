@@ -197,7 +197,7 @@ void main() {
       test('drops ANNOUNCE with a tampered payload byte', () async {
         bool announced = false;
         router.onPeerAnnounced =
-            (_, __, {String? udpPeerId, bool inSession = false}) =>
+            (_, __, {String? ipPeerId, bool inSession = false}) =>
                 announced = true;
 
         final payload = otherAnnouncePayload();
@@ -403,7 +403,7 @@ void main() {
         AnnounceData? receivedData;
         PeerTransport? receivedTransport;
         router.onPeerAnnounced =
-            (data, transport, {String? udpPeerId, bool inSession = false}) {
+            (data, transport, {String? ipPeerId, bool inSession = false}) {
           receivedData = data;
           receivedTransport = transport;
         };
@@ -427,7 +427,7 @@ void main() {
 
         int announceCount = 0;
         router.onPeerAnnounced =
-            (_, __, {String? udpPeerId, bool inSession = false}) => announceCount++;
+            (_, __, {String? ipPeerId, bool inSession = false}) => announceCount++;
 
         await router.processPacket(
           p,
@@ -744,7 +744,7 @@ void main() {
             fragments[index].copyWith(
                 type: fragments[index].type.secureVariant),
             transport: PeerTransport.wan,
-            udpPeerId: 'peer-c1',
+            ipPeerId: 'peer-c1',
           );
 
       String deliveryId() => MessageRouter.deliveryIdOf(otherPubkey, messageId);
@@ -918,7 +918,7 @@ void main() {
             spacedRouter.processPacket(
               of[index].copyWith(type: of[index].type.secureVariant),
               transport: PeerTransport.wan,
-              udpPeerId: 'peer-c1',
+              ipPeerId: 'peer-c1',
             );
         // Less than the timeout between fragments, more than it in all.
         final gap = FragmentHandler.reassemblyTimeout * 0.75;
@@ -1064,7 +1064,7 @@ void main() {
               attestationFragments[index].copyWith(
                   type: attestationFragments[index].type.secureVariant),
               transport: PeerTransport.wan,
-              udpPeerId: 'peer-c1',
+              ipPeerId: 'peer-c1',
             );
 
         for (var i = 0; i < attestationFragments.length; i++) {
@@ -1126,7 +1126,7 @@ void main() {
           r.processPacket(
             fragment.copyWith(type: fragment.type.secureVariant),
             transport: transport,
-            udpPeerId: transport.isIp ? 'peer-c1' : null,
+            ipPeerId: transport.isIp ? 'peer-c1' : null,
             bleDeviceId: transport.isIp ? null : 'central:c1',
           );
 
@@ -1389,7 +1389,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'peer-123',
+          ipPeerId: 'peer-123',
         );
 
         final peer = store.state.peers.getPeerByPubkey(otherPubkey);
@@ -1401,9 +1401,9 @@ void main() {
           () async {
         Uint8List? identifiedPubkey;
         String? identifiedPeerId;
-        router.onUdpPeerIdentified = (pubkey, udpPeerId) {
+        router.onIpPeerIdentified = (pubkey, ipPeerId) {
           identifiedPubkey = pubkey;
-          identifiedPeerId = udpPeerId;
+          identifiedPeerId = ipPeerId;
         };
 
         final p = announcePacket(otherAnnouncePayload());
@@ -1411,7 +1411,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'temp-key-1',
+          ipPeerId: 'temp-key-1',
         );
 
         expect(identifiedPubkey, equals(otherPubkey));
@@ -1429,7 +1429,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'peer-123',
+          ipPeerId: 'peer-123',
         );
 
         final peer = store.state.peers.getPeerByPubkey(otherPubkey);
@@ -1443,14 +1443,14 @@ void main() {
 
       test('does not use peerId as fallback address when not in payload',
           () async {
-        // udpPeerId is a hex pubkey, not an ip:port address — it must not
+        // ipPeerId is a hex pubkey, not an ip:port address — it must not
         // be stored as udpAddress.
         final p = announcePacket(otherAnnouncePayload());
 
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'fallback-peer-id',
+          ipPeerId: 'fallback-peer-id',
         );
 
         final peer = store.state.peers.getPeerByPubkey(otherPubkey);
@@ -1461,7 +1461,7 @@ void main() {
       test('fires onPeerAnnounced callback with UDP transport', () async {
         PeerTransport? receivedTransport;
         router.onPeerAnnounced =
-            (_, transport, {String? udpPeerId, bool inSession = false}) {
+            (_, transport, {String? ipPeerId, bool inSession = false}) {
           receivedTransport = transport;
         };
 
@@ -1470,7 +1470,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'peer-456',
+          ipPeerId: 'peer-456',
         );
 
         expect(receivedTransport, equals(PeerTransport.wan));
@@ -1501,7 +1501,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'peer-789',
+          ipPeerId: 'peer-789',
         );
 
         expect(receivedId,
@@ -1523,7 +1523,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'peer-seen-test',
+          ipPeerId: 'peer-seen-test',
         );
 
         final peer = store.state.peers.getPeerByPubkey(otherPubkey);
@@ -1560,7 +1560,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.wan,
-          udpPeerId: 'peer-ack-test',
+          ipPeerId: 'peer-ack-test',
         );
 
         expect(ackTransport, equals(PeerTransport.wan));
@@ -1722,7 +1722,7 @@ void main() {
         await router.processPacket(
           p,
           transport: PeerTransport.lan,
-          udpPeerId: 'peer-abc',
+          ipPeerId: 'peer-abc',
         );
 
         expect(received, isNotNull);

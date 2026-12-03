@@ -382,9 +382,9 @@ void main() {
         GrassrootsPacket(type: PacketType.attestationFragment, payload: payload)
             .serialize()
             .length,
-        greaterThan(UdpTransportService.maxDatagramBytes),
+        greaterThan(GrassrootsPacket.maxIpPacketBytes),
       );
-      expect(payload.length, greaterThan(FragmentHandler.udpMaxChunk));
+      expect(payload.length, greaterThan(FragmentHandler.ipMaxChunk));
 
       final serviceSaw = Completer<Application?>();
       final callerSaw = Completer<Application?>();
@@ -417,7 +417,7 @@ void main() {
       final payload = await _exchangePayload(
           _AppAttestProducer(), caller.getIdentity());
       expect(payload.length, greaterThan(4096));
-      expect(payload.length, greaterThan(3 * FragmentHandler.udpMaxChunk),
+      expect(payload.length, greaterThan(3 * FragmentHandler.ipMaxChunk),
           reason: 'four fragments or more');
 
       final serviceSaw = Completer<Application?>();
@@ -474,7 +474,7 @@ void main() {
       final fragments = ((await _exchangePayload(
                       _AndroidProducer(), caller.getIdentity()))
                   .length /
-              FragmentHandler.udpMaxChunk)
+              FragmentHandler.ipMaxChunk)
           .ceil();
       expect(fragments, 2);
       expect(relay.attestationFragmentsSeen, greaterThanOrEqualTo(fragments + 1),
@@ -653,7 +653,7 @@ void main() {
       expect(sessionStands(), isFalse,
           reason: 'the session was torn down for want of an attestation');
       final window = MessageTransportSender(
-        maxChunk: FragmentHandler.udpMaxChunk,
+        maxChunk: FragmentHandler.ipMaxChunk,
         sendPacket: (_, __) async => false,
       ).attemptWindow;
       expect(clock.elapsed - establishedAt,

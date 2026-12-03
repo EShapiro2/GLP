@@ -193,7 +193,7 @@ void main() {
     };
     final announced = <(String, bool)>[];
     router.onPeerAnnounced =
-        (data, t, {String? udpPeerId, bool inSession = false}) =>
+        (data, t, {String? ipPeerId, bool inSession = false}) =>
             announced.add((hexOf(data.publicKey), inSession));
 
     await router.processPacket(

@@ -266,8 +266,8 @@ class HeadlessGrassrootsNetwork {
   /// The IP carrier of the shared message transport (spec §Message
   /// Transport): fragments sized to a datagram, per-fragment ACK,
   /// retransmit with backoff under a bounded per-peer window.
-  late final MessageTransportSender _udpMessageSender = MessageTransportSender(
-    maxChunk: FragmentHandler.udpMaxChunk,
+  late final MessageTransportSender _wanMessageSender = MessageTransportSender(
+    maxChunk: FragmentHandler.ipMaxChunk,
     sendPacket: (peerHex, packet) async {
       final bytes = await _sessionPacketBytes(packet, _bytes(peerHex));
       if (bytes == null) return false;
@@ -700,7 +700,7 @@ class HeadlessGrassrootsNetwork {
     _attestationDeadlines.remove(hex)?.timer.cancel();
     _attestedOn.remove(hex);
     _noiseSessions.reset(PeerTransport.wan, pubkey);
-    _udpMessageSender.abandonPeer(hex);
+    _wanMessageSender.abandonPeer(hex);
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: hex,
       underlay: Underlay.wan,
@@ -946,7 +946,7 @@ class HeadlessGrassrootsNetwork {
             debugPrint('[headless][rendezvous] could not dial $server');
             return;
           }
-          await _ensureUdpSession(server.publicKey);
+          await _ensureWanSession(server.publicKey);
           if (!_rendezvousServers.containsKey(hex)) {
             _endSession(server.publicKey);
           }
@@ -1092,7 +1092,7 @@ class HeadlessGrassrootsNetwork {
     }
 
     unawaited(
-      _udpMessageSender.sendMessage(hex, messageId, payload).then((ok) {
+      _wanMessageSender.sendMessage(hex, messageId, payload).then((ok) {
         if (ok) {
           // Every fragment acknowledged by the recipient, the last one only
           // once it had reassembled and saved the message: the message is
@@ -1129,7 +1129,7 @@ class HeadlessGrassrootsNetwork {
   ) async {
     if (!packet.type.hasSecureVariant) return packet.serialize();
     if (!_noiseSessions.hasSession(PeerTransport.wan, recipientPubkey) &&
-        !await _ensureUdpSession(recipientPubkey)) {
+        !await _ensureWanSession(recipientPubkey)) {
       return null;
     }
     final encrypted = await _noiseSessions.encryptPacket(
@@ -1147,7 +1147,7 @@ class HeadlessGrassrootsNetwork {
   /// the first messages cross and "the deterministic initiator is the
   /// endpoint with the lexicographically smaller public key" (GNA §4.1): the
   /// session manager keeps that end's handshake.
-  Future<bool> _ensureUdpSession(Uint8List recipientPubkey) async {
+  Future<bool> _ensureWanSession(Uint8List recipientPubkey) async {
     if (_noiseSessions.hasSession(PeerTransport.wan, recipientPubkey)) {
       return true;
     }
@@ -1199,7 +1199,7 @@ class HeadlessGrassrootsNetwork {
         if (address == null) return;
         if (!await _dial(pubkey, address)) return;
       }
-      await _ensureUdpSession(pubkey);
+      await _ensureWanSession(pubkey);
     }();
     _connecting[hex] = connecting;
     return connecting.whenComplete(() {
@@ -1267,30 +1267,30 @@ class HeadlessGrassrootsNetwork {
     // under Open trust on a proximity underlay (GNA §2.5), which this profile
     // has none of: it is ignored, and its connection dropped, unless that
     // connection carries a session.
-    _messageRouter.shouldAcceptUdpAnnounce = (senderPubkey, {udpPeerId}) =>
+    _messageRouter.shouldAcceptIpAnnounce = (senderPubkey, {ipPeerId}) =>
         false;
 
-    _messageRouter.onUdpAnnounceRejected = (senderPubkey, udpPeerId) {
-      if (udpPeerId == null) return;
-      final carrier = UdpTransportService.parsePathId(udpPeerId);
+    _messageRouter.onIpAnnounceRejected = (senderPubkey, ipPeerId) {
+      if (ipPeerId == null) return;
+      final carrier = UdpTransportService.parsePathId(ipPeerId);
       if (carrier != null &&
-          _hasPathId(udpPeerId) &&
+          _hasPathId(ipPeerId) &&
           _noiseSessions.hasSession(
               PeerTransport.wan, _bytes(carrier.pubkeyHex))) {
         return;
       }
-      unawaited(_disconnect(udpPeerId));
+      unawaited(_disconnect(ipPeerId));
     };
 
-    _messageRouter.onUdpPeerIdentified = (senderPubkey, udpPeerId) {
-      _mapIncoming(udpPeerId, _hex(senderPubkey));
+    _messageRouter.onIpPeerIdentified = (senderPubkey, ipPeerId) {
+      _mapIncoming(ipPeerId, _hex(senderPubkey));
       _recordObservedWanAddress(senderPubkey);
     };
 
     // The ANNOUNCE a session carried, the heartbeat: liveness traffic, as
     // every packet its session decrypts is.
     _messageRouter.onPeerAnnounced = (data, transport,
-        {String? udpPeerId, bool inSession = false}) {
+        {String? ipPeerId, bool inSession = false}) {
       _lastHeard[_hex(data.publicKey)] = DateTime.now();
     };
 
@@ -1380,7 +1380,7 @@ class HeadlessGrassrootsNetwork {
     // alone: it settles only a message sent to that peer.
     _messageRouter.onFragmentAckReceived =
         (senderPubkey, messageId, index, transport) {
-      _udpMessageSender.handleFragmentAck(
+      _wanMessageSender.handleFragmentAck(
           _hex(senderPubkey), messageId, index);
     };
 
@@ -1467,7 +1467,7 @@ class HeadlessGrassrootsNetwork {
         await _messageRouter.processPacket(
           packet,
           transport: session,
-          udpPeerId: peerId,
+          ipPeerId: peerId,
         );
       } catch (e) {
         debugPrint('[headless] Failed to process packet from $peerId: $e');
@@ -1607,7 +1607,7 @@ class HeadlessGrassrootsNetwork {
       _handshakeRetransmits.remove(hex);
       if (!_started || !_isCurrentSession(pubkey, hash)) return;
       if (_sameBytes(_attestationArrivedOn[hex], hash)) return;
-      if (window.elapsed > _udpMessageSender.attemptWindow) return;
+      if (window.elapsed > _wanMessageSender.attemptWindow) return;
       final payload =
           _noiseSessions.finalHandshakePayload(PeerTransport.wan, pubkey);
       if (payload == null) return;
@@ -1678,7 +1678,7 @@ class HeadlessGrassrootsNetwork {
     late final ({Uint8List hash, Timer timer}) deadline;
     deadline = (
       hash: hash,
-      timer: Timer(_udpMessageSender.attemptWindow, () {
+      timer: Timer(_wanMessageSender.attemptWindow, () {
         if (identical(_attestationDeadlines[hex], deadline)) {
           _attestationDeadlines.remove(hex);
         }
@@ -1759,7 +1759,7 @@ class HeadlessGrassrootsNetwork {
       debugPrint('[headless][attest] Platform attestation failed: $e');
       evidence = null;
     }
-    final delivered = await _udpMessageSender.sendMessage(
+    final delivered = await _wanMessageSender.sendMessage(
       hex,
       _uuid.v4(),
       encodeAttestationPayload(evidence),
@@ -1778,7 +1778,7 @@ class HeadlessGrassrootsNetwork {
   /// heartbeat-scale wait.
   @visibleForTesting
   void debugExhaustAttempts(Uint8List pubkey) =>
-      _udpMessageSender.debugExhaust(_hex(pubkey));
+      _wanMessageSender.debugExhaust(_hex(pubkey));
 
   /// The identifiers of the messages to [pubkey] in the in-memory replay queue,
   /// for tests.

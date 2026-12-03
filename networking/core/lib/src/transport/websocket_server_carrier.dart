@@ -12,7 +12,7 @@ import 'udp_transport_service.dart';
 /// reverse proxy in front, so this carrier listens plain, on loopback.
 ///
 /// One binary frame carries one Grassroots packet, sized within the same
-/// budget as a UDP datagram ([UdpTransportService.maxDatagramBytes]); the
+/// budget as a UDP datagram ([GrassrootsPacket.maxIpPacketBytes]); the
 /// session above does the encryption, so frames are opaque here. The first
 /// frame of a connection must be an ANNOUNCE or a Noise handshake, the two
 /// packets an unidentified UDP source may open with. A connection is keyed by
@@ -90,7 +90,7 @@ class WebSocketServerCarrier {
       socket = await WebSocketTransformer.upgrade(
         request,
         compression: CompressionOptions.compressionOff,
-        maxPayloadLength: UdpTransportService.maxDatagramBytes,
+        maxPayloadLength: GrassrootsPacket.maxIpPacketBytes,
       );
     } on Object {
       return;
@@ -111,7 +111,7 @@ class WebSocketServerCarrier {
   void _handleFrame(_Connection connection, Object? message) {
     if (message is! List<int> ||
         message.isEmpty ||
-        message.length > UdpTransportService.maxDatagramBytes) {
+        message.length > GrassrootsPacket.maxIpPacketBytes) {
       connection.socket.close(WebSocketStatus.policyViolation);
       return;
     }
@@ -141,7 +141,7 @@ class WebSocketServerCarrier {
   Future<bool> sendToPeer(String peerId, Uint8List data) async {
     final connection = _connections[peerId];
     if (connection == null ||
-        data.length > UdpTransportService.maxDatagramBytes) {
+        data.length > GrassrootsPacket.maxIpPacketBytes) {
       return false;
     }
     try {

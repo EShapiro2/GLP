@@ -187,6 +187,11 @@ class GrassrootsPacket {
   static const int headerSize = 5;
   static const int payloadLengthOffset = 1; // byte index of length field
 
+  /// One packet's budget over an IP carrier, whichever carries it: a UDP
+  /// datagram, a WebSocket frame. One framed, session-encrypted packet must
+  /// fit within a conservative path-MTU estimate.
+  static const int maxIpPacketBytes = 1200;
+
   /// Soft target for fragmented payloads — chosen to keep a single
   /// encrypted packet under ~500 byte MTU on BLE.
   static const int maxPayloadSize = 495; // 500 - 5

@@ -376,7 +376,7 @@ class GrassrootsNetwork {
 
   MessageTransportSender _ipMessageSender(PeerTransport session) =>
       MessageTransportSender(
-        maxChunk: FragmentHandler.udpMaxChunk,
+        maxChunk: FragmentHandler.ipMaxChunk,
         sendPacket: (peerHex, packet) async {
           final pathId = UdpTransportService.pathId(session, peerHex);
           final bytes = await _packetBytesForTransport(
@@ -1066,7 +1066,7 @@ class GrassrootsNetwork {
       _noiseSessions.reset(PeerTransport.bleDirect, pubkey);
       _disconnectStaleBle(peer);
     }
-    _endUdpSession(pubkey, 'its key was removed');
+    _endIpSession(pubkey, 'its key was removed');
   }
 
   // ===== Signing primitives =====
@@ -1521,7 +1521,7 @@ class GrassrootsNetwork {
     if (previous != null && previous.address != server.address) {
       _resetRendezvousBackoff(_rendezvousConfigKey(previous));
       if (!_hasIpSession(server.publicKey)) {
-        _endUdpSession(server.publicKey, 'its declared address was replaced');
+        _endIpSession(server.publicKey, 'its declared address was replaced');
       }
     }
     _resetRendezvousBackoff(_rendezvousConfigKey(server));
@@ -1538,15 +1538,15 @@ class GrassrootsNetwork {
     final removed = _rendezvousServers.remove(_pubkeyToHex(pubkey));
     if (removed == null) return;
     _resetRendezvousBackoff(_rendezvousConfigKey(removed));
-    _endUdpSession(pubkey, 'it is no longer a declared rendezvous server');
+    _endIpSession(pubkey, 'it is no longer a declared rendezvous server');
   }
 
-  /// End the UDP sessions with [pubkey], on the LAN and on the WAN, and their
+  /// End the IP sessions with [pubkey], on the LAN and on the WAN, and their
   /// paths: their handshakes and their attestation exchanges stop, and the
   /// reachability subscriber reports the peer disconnected over each IP
   /// underlay where it was reachable. An IP underlay on which the peer holds
   /// no path, no session and no authenticated state has nothing to end.
-  void _endUdpSession(Uint8List pubkey, String reason) {
+  void _endIpSession(Uint8List pubkey, String reason) {
     final pubkeyHex = _pubkeyToHex(pubkey);
     debugPrint('[udp] Ending the sessions with ${pubkeyHex.substring(0, 8)}: '
         '$reason');
@@ -1768,7 +1768,7 @@ class GrassrootsNetwork {
         if (success && !_isDeclared(rendezvous)) {
           // Removed, or its address replaced, while the dial ran.
           if (_rendezvousServerFor(rendezvous.pubkeyHex) == null) {
-            _endUdpSession(rendezvous.publicKey,
+            _endIpSession(rendezvous.publicKey,
                 'it was removed while the layer dialed it');
           }
           return false;
@@ -3859,10 +3859,10 @@ class GrassrootsNetwork {
 
     // Map incoming UDP connections from any verified packet's sender: a
     // verified ANNOUNCE, or a packet a session decrypted.
-    _messageRouter.onUdpPeerIdentified = (senderPubkey, udpPeerId) {
+    _messageRouter.onIpPeerIdentified = (senderPubkey, ipPeerId) {
       final pubkeyHex =
           senderPubkey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      _udpService?.mapIncomingConnectionToPubkey(udpPeerId, pubkeyHex);
+      _udpService?.mapIncomingConnectionToPubkey(ipPeerId, pubkeyHex);
       _recordObservedWanAddress(senderPubkey);
     };
 
@@ -3968,7 +3968,7 @@ class GrassrootsNetwork {
 
     // Peer ANNOUNCE processed
     _messageRouter.onPeerAnnounced = (data, transport,
-        {String? udpPeerId, bool inSession = false}) {
+        {String? ipPeerId, bool inSession = false}) {
       final pubkeyHex = _pubkeyToHex(data.publicKey);
       // ANNOUNCE is identity beacon and heartbeat only (spec §ANNOUNCE and
       // Liveness): it carries no addresses, so nothing is registered from it.
@@ -3985,7 +3985,7 @@ class GrassrootsNetwork {
           final connection = switch (transport) {
             PeerTransport.bleDirect =>
               _connectedBleDeviceIdForPeer(announcedPeer),
-            PeerTransport.lan || PeerTransport.wan => udpPeerId,
+            PeerTransport.lan || PeerTransport.wan => ipPeerId,
           };
           if (connection != null &&
               !_noiseSessions.hasSession(transport, data.publicKey)) {
@@ -3995,7 +3995,7 @@ class GrassrootsNetwork {
           unawaited(_startNoiseHandshakeForPeer(
             transport: transport,
             peer: announcedPeer,
-            peerId: udpPeerId,
+            peerId: ipPeerId,
           ));
         }
 
@@ -4196,7 +4196,7 @@ class GrassrootsNetwork {
           await _messageRouter.processPacket(
             packet,
             transport: session,
-            udpPeerId: peerId,
+            ipPeerId: peerId,
             observedIp: remote?.ip.address,
             observedPort: remote?.port,
           );
@@ -4210,23 +4210,23 @@ class GrassrootsNetwork {
     // trust; any other "is ignored and its connection dropped" (GNA §2.5,
     // Trust gating): WAN contact runs IK with the expected key and sends no
     // ANNOUNCE before it.
-    _messageRouter.shouldAcceptUdpAnnounce = (senderPubkey, {udpPeerId}) {
+    _messageRouter.shouldAcceptIpAnnounce = (senderPubkey, {ipPeerId}) {
       final session =
-          udpPeerId == null ? null : _udpService?.sessionOfPath(udpPeerId);
+          ipPeerId == null ? null : _udpService?.sessionOfPath(ipPeerId);
       return session != null && _acceptsClearAnnounce(session);
     };
 
-    _messageRouter.onUdpAnnounceRejected = (senderPubkey, udpPeerId) {
-      if (udpPeerId == null) return;
+    _messageRouter.onIpAnnounceRejected = (senderPubkey, ipPeerId) {
+      if (ipPeerId == null) return;
       // Not a path that carries a session.
-      final carrier = _udpService?.getPubkeyForPeerId(udpPeerId);
-      final session = _udpService?.sessionOfPath(udpPeerId);
+      final carrier = _udpService?.getPubkeyForPeerId(ipPeerId);
+      final session = _udpService?.sessionOfPath(ipPeerId);
       if (carrier != null &&
           session != null &&
           _noiseSessions.hasSession(session, carrier)) {
         return;
       }
-      unawaited(_udpService?.disconnectFromPeer(udpPeerId));
+      unawaited(_udpService?.disconnectFromPeer(ipPeerId));
     };
 
     // Listen to connection events — update Redux state and log

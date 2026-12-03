@@ -40,10 +40,6 @@ enum UdpConnectFailureKind {
 /// is bound to. An identified path is keyed by [pathId] — its session and the
 /// peer's pubkey hex; an unidentified one by its temp `ip:port` id.
 class UdpTransportService extends TransportService {
-  /// Datagram budget: one framed, session-encrypted packet must fit within
-  /// a conservative path-MTU estimate.
-  static const int maxDatagramBytes = 1200;
-
   final GrassrootsIdentity identity;
   final Store<AppState> store;
   final ProtocolHandler protocolHandler;
@@ -592,9 +588,10 @@ class UdpTransportService extends TransportService {
       debugPrint('Cannot send to $peerId: no path');
       return false;
     }
-    if (data.length > maxDatagramBytes) {
+    if (data.length > GrassrootsPacket.maxIpPacketBytes) {
       debugPrint('Refusing oversized datagram to $peerId '
-          '(${data.length} > $maxDatagramBytes) — fragment above this layer');
+          '(${data.length} > ${GrassrootsPacket.maxIpPacketBytes}) — fragment '
+          'above this layer');
       return false;
     }
     final address = path.address;

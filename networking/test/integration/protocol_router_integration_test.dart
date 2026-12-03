@@ -117,7 +117,7 @@ void main() {
       AnnounceData? receivedAnnounce;
       PeerTransport? receivedTransport;
       bobRouter.onPeerAnnounced =
-          (data, transport, {String? udpPeerId, bool inSession = false}) {
+          (data, transport, {String? ipPeerId, bool inSession = false}) {
         receivedAnnounce = data;
         receivedTransport = transport;
       };
@@ -159,7 +159,7 @@ void main() {
 
       bool announced = false;
       bobRouter.onPeerAnnounced =
-          (_, __, {String? udpPeerId, bool inSession = false}) {
+          (_, __, {String? ipPeerId, bool inSession = false}) {
         announced = true;
       };
 
@@ -246,7 +246,7 @@ void main() {
       AnnounceData? receivedAnnounce;
       PeerTransport? receivedTransport;
       bobRouter.onPeerAnnounced =
-          (data, transport, {String? udpPeerId, bool inSession = false}) {
+          (data, transport, {String? ipPeerId, bool inSession = false}) {
         receivedAnnounce = data;
         receivedTransport = transport;
       };
@@ -254,7 +254,7 @@ void main() {
       await bobRouter.processPacket(
         packet,
         transport: PeerTransport.wan,
-        udpPeerId: 'peer-alice-id',
+        ipPeerId: 'peer-alice-id',
       );
 
       expect(receivedAnnounce, isNotNull);
@@ -293,7 +293,7 @@ void main() {
       await bobRouter.processPacket(
         seal(packet),
         transport: PeerTransport.wan,
-        udpPeerId: 'peer-alice-id',
+        ipPeerId: 'peer-alice-id',
       );
 
       expect(receivedId,
@@ -323,7 +323,7 @@ void main() {
       await bobRouter.processPacket(
         seal(packet),
         transport: PeerTransport.wan,
-        udpPeerId: 'peer-alice-id',
+        ipPeerId: 'peer-alice-id',
       );
 
       expect(received, isNotNull);
@@ -376,7 +376,7 @@ void main() {
 
       int announceCount = 0;
       bobRouter.onPeerAnnounced =
-          (_, __, {String? udpPeerId, bool inSession = false}) {
+          (_, __, {String? ipPeerId, bool inSession = false}) {
         announceCount++;
       };
 
@@ -427,7 +427,7 @@ void main() {
       await bobRouter.processPacket(
         udpPacket,
         transport: PeerTransport.wan,
-        udpPeerId: 'peer-alice-udp',
+        ipPeerId: 'peer-alice-udp',
       );
 
       // A clear ANNOUNCE, outside any session, refreshes no staleness clock

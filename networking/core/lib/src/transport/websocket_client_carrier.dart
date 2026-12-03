@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../models/packet.dart';
 import '../models/peer.dart';
 
 /// The browser's carrier to its rendezvous servers (WebRTC transport design,
@@ -14,14 +15,11 @@ import '../models/peer.dart';
 /// the browser too.
 ///
 /// One binary frame carries one Grassroots packet, within the same budget as
-/// a UDP datagram. The connection is keyed by the server's path id
-/// `wan/<serverPubkeyHex>`, the id the session manager reads; the client
-/// knows the server's identity before it dials, so no temp id exists here.
+/// a UDP datagram ([GrassrootsPacket.maxIpPacketBytes]). The connection is
+/// keyed by the server's path id `wan/<serverPubkeyHex>`, the id the session
+/// manager reads; the client knows the server's identity before it dials, so
+/// no temp id exists here.
 class WebSocketClientCarrier {
-  /// One framed packet's budget; equals `UdpTransportService.maxDatagramBytes`,
-  /// restated here because that class's library needs the VM-only io library.
-  static const int maxFrameBytes = 1200;
-
   /// A frame of a connection, by path id.
   void Function(String peerId, Uint8List data)? onData;
 
@@ -73,7 +71,10 @@ class WebSocketClientCarrier {
   /// the packet exceeds the frame budget.
   Future<bool> sendToPeer(String peerId, Uint8List data) async {
     final connection = _connections[peerId];
-    if (connection == null || data.length > maxFrameBytes) return false;
+    if (connection == null ||
+        data.length > GrassrootsPacket.maxIpPacketBytes) {
+      return false;
+    }
     try {
       connection.channel.sink.add(data);
       return true;

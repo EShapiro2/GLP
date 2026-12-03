@@ -111,12 +111,13 @@ class FragmentHandler {
   /// (version + nonce + tag = 25 bytes).
   static const int bleMaxChunk = 270;
 
-  /// Fragment chunk size for the IP carrier: one fragment rides one UDP
-  /// datagram sized within the path MTU (spec §Message Transport). A
-  /// conservative 1200-byte datagram budget minus the frame (5), the
+  /// Fragment chunk size for an IP carrier: one fragment rides one UDP
+  /// datagram or WebSocket frame sized within the path MTU (spec §Message
+  /// Transport). The conservative 1200-byte packet budget
+  /// ([GrassrootsPacket.maxIpPacketBytes]) minus the frame (5), the
   /// fragment header (44) and the session overhead (25) leaves ~1126;
   /// rounded down.
-  static const int udpMaxChunk = 1100;
+  static const int ipMaxChunk = 1100;
 
   /// How long a reassembly buffer survives with no fragment of its message
   /// arriving. The clock restarts on every fragment's arrival, so a buffer is

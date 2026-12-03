@@ -154,8 +154,8 @@ class _CrossingDialer {
       protocolHandler: protocol,
       fragmentHandler: FragmentHandler(),
     );
-    router.onUdpPeerIdentified = (senderPubkey, udpPeerId) =>
-        udp?.mapIncomingConnectionToPubkey(udpPeerId, _hex(senderPubkey));
+    router.onIpPeerIdentified = (senderPubkey, ipPeerId) =>
+        udp?.mapIncomingConnectionToPubkey(ipPeerId, _hex(senderPubkey));
     router.onNoiseHandshakeReceived =
         (packet, transport, {String? peerId}) async {
       // The layer's message 1 has arrived: send ours across it first.
@@ -253,7 +253,7 @@ class _CrossingDialer {
           await router.processPacket(
             GrassrootsPacket.deserialize(data),
             transport: session,
-            udpPeerId: peerId,
+            ipPeerId: peerId,
           );
         } catch (_) {}
       });
