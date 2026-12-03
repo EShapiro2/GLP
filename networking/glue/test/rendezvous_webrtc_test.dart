@@ -329,11 +329,20 @@ report(F, Sig) :- ground(Sig?) | send_to_user([attestation(F?, Sig?)]).
 
     // The browser redeems it.  peer_address/2 reports webrtc for the
     // browser, so each is answered with cards, not with an address: the
-    // browser card(Phone, ...), the phone card(Browser, ...).
+    // browser card(Phone, ...), the phone card(Browser, ...).  Each waits on
+    // its first answer of any form, so that an answer by punch or a refusal
+    // fails here rather than leaving the wait for the card open.  The phone
+    // waits on the answer to its first registration alone, the refusal it
+    // reported being the answer to the second.
     await browser.agent
         .injectUserInput(_struct('redeem_link', [_const(rv.key.hex), link]));
-    final toBrowser = await browser.saidOne('inviter_carded');
-    final toPhone = await phone.saidOne('invitee_carded');
+    final toBrowser = _expectReply(
+        await browser.saidFirstOf(
+            {'inviter_carded', 'inviter_punched', 'redeem_rejected'}),
+        'inviter_carded');
+    final toPhone = _expectReply(
+        await phone.saidFirstOf({'invitee_carded', 'invitee_punched'}),
+        'invitee_carded');
     expect(_value(toBrowser.args[0]), phone.key.hex);
     expect(_value(toPhone.args[0]), browser.key.hex);
 
@@ -343,14 +352,17 @@ report(F, Sig) :- ground(Sig?) | send_to_user([attestation(F?, Sig?)]).
     // The browser sends the phone a message, which reaches the phone's agent.
     // The browser's layer has no UDP socket and its WebSocket goes to the
     // server alone: the message passes over the data channel, whose sends
-    // the browser's engine counts.
+    // the browser's engine counts.  The count shows only that the channel
+    // carried something after the tell: a heartbeat on the same channel
+    // counts too.
     final sentBefore = browser.engine!.sent;
     await browser.agent.injectUserInput(_struct(
         'tell', [_const(phone.key.hex), _const('hello from the browser')]));
     final received = await phone.saidOne('received');
     expect(_value(received.args[0]), 'hello from the browser');
     expect(browser.engine!.sent, greaterThan(sentBefore),
-        reason: 'the message left the browser over its data channel');
+        reason: 'the browser sent on a WebRTC data channel after the tell '
+            '(the message or a heartbeat on the same channel)');
 
     for (final p in [browser, phone]) {
       expect(
@@ -383,9 +395,13 @@ report(F, Sig) :- ground(Sig?) | send_to_user([attestation(F?, Sig?)]).
         'present', [_const(rv.key.hex), _const(browser.key.hex), sigBrowser]));
 
     // Matched, the browser's session being a browser's: each is answered
-    // with cards naming the other, not an address.
-    final toBrowser = await browser.saidOne('carded');
-    final toPhone = await phone.saidOne('carded');
+    // with cards naming the other, not an address.  Each waits on its first
+    // answer of any form, so that an answer by punch, a refusal or another
+    // key fails here rather than leaving the wait for the card open.
+    const replies = {'carded', 'punched', 'rejected', 'other'};
+    final toBrowser =
+        _expectReply(await browser.saidFirstOf(replies), 'carded');
+    final toPhone = _expectReply(await phone.saidFirstOf(replies), 'carded');
     expect(_value(toBrowser.args[0]), phone.key.hex);
     expect(_value(toPhone.args[0]), browser.key.hex);
 
@@ -448,6 +464,20 @@ class _Agent {
       if (named(t)) return t;
     }
     printOnFailure('${agent.agentId} waits for $name');
+    return _said.stream.firstWhere(named);
+  }
+
+  /// The first element this agent sent its person that is named in [names],
+  /// a constant of that name or a structure of that functor, once it has
+  /// sent one.
+  Future<rt.Term> saidFirstOf(Set<String> names) async {
+    bool named(rt.Term t) =>
+        (t is rt.StructTerm && names.contains(t.functor)) ||
+        (t is rt.ConstTerm && names.contains(t.value));
+    for (final t in said) {
+      if (named(t)) return t;
+    }
+    printOnFailure('${agent.agentId} waits for one of $names');
     return _said.stream.firstWhere(named);
   }
 
@@ -553,6 +583,14 @@ class _WatchedChannel implements WebRtcChannel {
 }
 
 rt.Term _const(String value) => rt.ConstTerm(value);
+
+/// [reply], an answer the agent reported, which must be the structure of
+/// functor [functor].
+rt.StructTerm _expectReply(rt.Term reply, String functor) {
+  expect(reply is rt.StructTerm ? reply.functor : '$reply', functor,
+      reason: 'the first answer reported: $reply');
+  return reply as rt.StructTerm;
+}
 
 rt.Term _struct(String functor, List<rt.Term> args) =>
     rt.StructTerm(functor, args);

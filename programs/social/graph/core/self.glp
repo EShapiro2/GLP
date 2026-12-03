@@ -556,7 +556,11 @@ punch_reply(B, punch(B?, "1.2.3.4:5")).
 %% peer and then calls punch_webrtc/3; play_link_card_redeemed/1 has it answer
 %% a redemption with the inviter's key and cards, one key the inviter and the
 %% recipient both, on which the recipient calls punch_webrtc/3 and makes the
-%% cold call, the person's connect(I) on Cmds.
+%% cold call, the person's connect(I) on Cmds; play_link_card_redeemed_other/2
+%% has it answer a redemption with another key's cards, carol's, on which the
+%% recipient calls no punch_webrtc/3 and makes no cold call, Cmds closed, and
+%% the person is told rejected(open_link) on Out (core/links.glp, redeemed/5's
+%% otherwise clause).
 exported procedure play_reconnect_card_answered.
 play_reconnect_card_answered :-
     self_key(K),
@@ -582,6 +586,13 @@ play_link_card_redeemed(Cmds?) :-
     link_told(O1?, L),
     open_carded(L?, Cmds).
 
+exported procedure play_link_card_redeemed_other(AgentToUserStream, UserInStream).
+play_link_card_redeemed_other(Out?, Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [invite_link], O1, _, _),
+    link_told(O1?, L),
+    open_carded_other(L?, Out, Cmds).
+
 %% answer_present_card(C, Net): the server's answer to the one present on Net, C's key and two cards.
 procedure answer_present_card(Key?, NetOutStream?).
 answer_present_card(C, [msg(_, present(_, _, _, R?)) | _]) :- ground(C?) | card_reply(C?, R).
@@ -601,6 +612,20 @@ open_carded(L, Cmds?) :-
     self_key(K),
     links # links(K?, [], none, 0, [open_link(L?)], _, Net, Cmds),
     answer_redeem_card(Net?).
+
+%% The link L opened by the person of this REPL's key, no server named, and the redemption answered with carol's cards, carol not the inviter.
+procedure open_carded_other(SignedTerm?, AgentToUserStream, UserInStream).
+open_carded_other(L, Out?, Cmds?) :-
+    ground(L?) |
+    self_key(K),
+    links # links(K?, [], none, 0, [open_link(L?)], Out, Net, Cmds),
+    answer_redeem_other_card(Net?).
+
+%% answer_redeem_other_card(Net): the server's answer to the one redemption on Net, carol's key, not the inviter's, and two cards.
+procedure answer_redeem_other_card(NetOutStream?).
+answer_redeem_other_card([msg(_, redeem(_, _, R?)) | _]) :- card_reply(carol, R).
+answer_redeem_other_card([_ | _]) :- otherwise | true.
+answer_redeem_other_card([]).
 
 %% answer_redeem_card(Net): the server's answer to the one redemption on Net, the inviter's key, here the redeemer's own, and two cards.
 procedure answer_redeem_card(NetOutStream?).

@@ -9799,6 +9799,7 @@ check "SG links by card: suspends on the card no layer makes" "^→ suspended$" 
 check "SG links by card: on the server's cards to a redemption, the inviter is punched towards by punch_webrtc/3" "^:punch_webrtc('\{0,1\}[0-9a-f]*'\{0,1\}, card-b, X[0-9]*) :- " "$sg_card3"
 check "SG links by card: and the cold call made, the person's connect(I)" "^C3 = \[msg(person, \('\{0,1\}[0-9a-f]*'\{0,1\}\), connect(\1))\]$" "$sg_card3"
 check_not "SG links by card: no address declared on a redemption's cards" ":declare(address(" "$sg_card3"
+check "SG links by card: the inviter declared a peer before punch_webrtc/3 on a redemption's cards (open/7; GNA, rendezvous.tex, Invitation links)" "^ordered$" "$(_sg_ordered "$sg_card3" '^:declare[(]peer[(]' '^:punch_webrtc[(]')"
 check_not "SG card plays: no failed goal" "→ failed" "$sg_card"
 
 # The server's cards naming another key than the friend's: nothing done, no
@@ -9813,6 +9814,23 @@ HEREDOC
 check "SG reconnect by card: the server's cards naming another key reach the process" "^social/graph/core/reconnect:presented(bob, card(carol, card-b, X[0-9]*)) :- true$" "$sg_card_other"
 check_not "SG reconnect by card: on another key's cards no card is made" ":punch_webrtc(" "$sg_card_other"
 check "SG reconnect by card: another key's cards, the play succeeds" "^→ succeeds$" "$sg_card_other"
+
+# The server's cards to a redemption naming another key than the inviter's:
+# no card made and no cold call, the person told rejected(open_link)
+# (core/links.glp, redeemed/5's otherwise clause).
+sg_card_redeem_other=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+:trace
+play_link_card_redeemed_other(O, C).
+:quit
+HEREDOC
+2>&1)
+check "SG links by card: the server's cards to a redemption naming another key reach redeemed/5, which tells the person and closes Cmds" "^social/graph/core/links:redeemed([0-9a-f]*, [0-9a-f]*, card(carol, card-b, X[0-9]*), \[msg(agent, person, rejected(open_link))\], \[\]) :- true$" "$sg_card_redeem_other"
+check "SG links by card: another key's cards to a redemption, the person told rejected(open_link)" "^O = \[msg(agent, person, rejected(open_link))\]$" "$sg_card_redeem_other"
+check "SG links by card: another key's cards to a redemption, no cold call" "^C = \[\]$" "$sg_card_redeem_other"
+check_not "SG links by card: on another key's cards to a redemption no card is made" ":punch_webrtc(" "$sg_card_redeem_other"
+check_not "SG links by card: on another key's cards to a redemption no connect(I)" "connect(" "$sg_card_redeem_other"
+check_not "SG links by card: another key's cards to a redemption, no failed goal" "→ failed" "$sg_card_redeem_other"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
 # messages", 2ce8e10), under the plain REPL: List with a directory and a

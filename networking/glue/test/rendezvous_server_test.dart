@@ -97,7 +97,10 @@ void main() {
   // party's session is a browser's (rv_agent.glp, SignalReply), which no
   // friend here is; the program takes it as rv_client.glp does, declaring K
   // a peer and calling punch_webrtc(K, Theirs, Mine), and reports
-  // invitee_carded(K), inviter_carded(K) or carded(K).
+  // invitee_carded(K), inviter_carded(K) or carded(K).  Cards naming another
+  // key than F's: nothing, Mine left unassigned, as core/reconnect.glp's
+  // presented/2 does, by a last otherwise clause (a head that took card/3
+  // apart would name Mine, a writer it must then write).
   const friendProgram = r'''
 FriendAct ::= attest(Key)
             ; present(Key, Key, SignedTerm)
@@ -192,6 +195,7 @@ on_reply(F, card(K, T, M?)) :- ground(F?), K? =?= F? |
     send_to_user([carded(K?)]).
 on_reply(F, punch(K, _)) :- otherwise | send_to_user([other(F?, K?)]).
 on_reply(F, rejected) :- send_to_user([rejected(F?)]).
+on_reply(_, _) :- otherwise | true.
 ''';
 
   // A scripted directory (GNA Section 7, "The messages"; GDS:2): on
