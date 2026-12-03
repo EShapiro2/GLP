@@ -896,6 +896,18 @@ go :- peer_address('$peer', A), emit(A?).
       expect(out, ['webrtc']);
     });
 
+    test('every ObservedWebRtc equals every other, with an equal hashCode, '
+        'const or not', () {
+      // ignore: prefer_const_constructors
+      final made = ObservedWebRtc();
+      expect(identical(made, ObservedAddress.webrtc), isFalse,
+          reason: 'a non-const instance is another object');
+      expect(made, ObservedAddress.webrtc);
+      expect(made, const ObservedWebRtc());
+      expect(made.hashCode, ObservedAddress.webrtc.hashCode);
+      expect(made, isNot(const ObservedAddress.ip('203.0.113.7:41234')));
+    });
+
     test('peer_address assigns none where the layer observes no address, and '
         'does not abort', () async {
       final out = <String>[];

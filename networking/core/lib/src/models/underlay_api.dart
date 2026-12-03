@@ -49,30 +49,33 @@ abstract interface class ProximityApi {
   Future<void> setTrustLevel(ColdCallTrustLevel level);
 }
 
-/// The functions of the WAN underlay (GNA §4.2, §4.3): the `wan` sub-object.
+/// The functions of the WAN underlay (GNA §4.3, §4.4): the `wan` sub-object.
+/// Sections are numbered as on GNA's branch `webrtc-browsers` (e8b6671),
+/// where §4.2 is "WAN in a Browser", §4.3 "Connectivity and Address" and
+/// §4.4 "Local Network Identity".
 abstract interface class WanApi {
   /// `onConnectivityStatusChanged(oldAddress?, newAddress?)`: "Callback when
   /// the networking layer detects a change in the agent's public IP address
-  /// ... Fired on startup and on every address change" (GNA §4.2).
+  /// ... Fired on startup and on every address change" (GNA §4.3).
   abstract void Function(String? oldAddress, String? newAddress)?
       onConnectivityStatusChanged;
 
   /// `getPublicAddress() → Address?`: "The agent's current public `ip:port`,
-  /// or `null` if not yet known" (GNA §4.2).
+  /// or `null` if not yet known" (GNA §4.3).
   String? getPublicAddress();
 
   /// `networkIdentity() → NetworkId?`: "An opaque fingerprint of the local
   /// network the agent is currently attached to, or `null` when it is
-  /// attached to none or no constituent is readable" (GNA §4.3).
+  /// attached to none or no constituent is readable" (GNA §4.4).
   String? networkIdentity();
 
   /// `onNetworkChanged(oldId?, newId?)`: "Callback when the fingerprint
-  /// changes" (GNA §4.3).
+  /// changes" (GNA §4.4).
   abstract void Function(String? oldId, String? newId)? onNetworkChanged;
 
   /// `putPeerAddress(pk, address)`: "Inform the networking layer of a peer's
   /// current public `ip:port`, learned at the GLP level; the layer records it
-  /// with the known peer" (GNA §4.2).  Throws [ArgumentError] on an
+  /// with the known peer" (GNA §4.3).  Throws [ArgumentError] on an
   /// unparseable address.
   void putPeerAddress(Uint8List pk, String address);
 
@@ -83,20 +86,20 @@ abstract interface class WanApi {
   ObservedAddress? observedPeerAddress(Uint8List pk);
 
   /// `punchUdp(address)`: "Send toward the address a short burst of UDP
-  /// datagrams to open the NAT mapping" (GNA §4.2); behind `punch_udp/1`.
+  /// datagrams to open the NAT mapping" (GNA §4.3); behind `punch_udp/1`.
   /// Throws [ArgumentError] on an unparseable address.
   void punchUdp(String address);
 
   /// `putRendezvousServer(pk, address)`: "Add the rendezvous server with
   /// public key pk at address to the servers the layer connects to; a
-  /// further declaration of the same pk replaces its address" (GNA §4.2);
+  /// further declaration of the same pk replaces its address" (GNA §4.3);
   /// behind `declare(rendezvous(P, A))`.  Throws [ArgumentError] on an unparseable
   /// address or a key that is not 32 bytes.
   void putRendezvousServer(Uint8List pk, String address);
 
   /// `removeRendezvousServer(pk)`: "Remove the server from those the layer
   /// connects to, and end the layer's session with it; a key not declared
-  /// does nothing" (GNA §4.2); behind `remove(rendezvous(P))`.
+  /// does nothing" (GNA §4.3); behind `remove(rendezvous(P))`.
   void removeRendezvousServer(Uint8List pk);
 
   /// `webRtcCard(pk) → Card`: "Start a WebRTC connection toward the peer, a

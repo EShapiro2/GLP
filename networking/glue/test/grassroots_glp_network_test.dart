@@ -326,6 +326,7 @@ void main() {
       outboundQueueStore: MemoryOutboundQueueStore(),
       webRtcEngine: null,
     );
+    addTearDown(layer.dispose);
     final network = GrassrootsGlpNetwork(layer);
     late Future<String> card;
     expect(() => card = network.webRtcCard(peer), returnsNormally);
@@ -340,14 +341,13 @@ void main() {
         punched,
         throwsA(isA<StateError>().having(
             (e) => e.message, 'message', contains('no WebRTC engine'))));
-    await layer.dispose();
 
     final noWan = await layerFor(await identity(),
         underlays: const {Underlay.pan, Underlay.lan});
+    addTearDown(noWan.dispose);
     final proximity = GrassrootsGlpNetwork(noWan);
     expect(() => proximity.webRtcCard(peer), throwsUnsupportedError);
     expect(() => proximity.punchWebRtc(peer, 'card-b'), throwsUnsupportedError);
-    await noWan.dispose();
   }, timeout: Timeout.none);
 
   test('places: declared, crossed, reported, removed', () async {

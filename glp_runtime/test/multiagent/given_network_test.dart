@@ -499,6 +499,8 @@ void main() {
         keyPair: calleeKp,
         network: calleeNetwork,
       );
+      addTearDown(caller.dispose);
+      addTearDown(callee.dispose);
       final out = {'caller': _Lines(), 'callee': _Lines()};
       caller.onOutput = out['caller']!.add;
       callee.onOutput = out['callee']!.add;
@@ -524,8 +526,6 @@ void main() {
       // its card is made.
       expect(await calleeNetwork.punched.lineWhere((_) => true),
           '${callerKp.pub.hex} their-card');
-      caller.dispose();
-      callee.dispose();
     });
 
     test('a delivered message is acknowledged to the layer once the cycle '

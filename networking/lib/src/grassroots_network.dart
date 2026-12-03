@@ -261,7 +261,7 @@ class GrassrootsNetwork {
   /// API).
   final Set<Underlay> underlays;
 
-  /// The rendezvous servers GLP declared, by public key hex (GNA §4.2: "The
+  /// The rendezvous servers GLP declared, by public key hex (GNA §4.3: "The
   /// rendezvous servers the layer connects to are those GLP has declared,
   /// each by its public key and its address, and GLP adds and removes them
   /// while the layer runs"), through [WanApi.putRendezvousServer] and
@@ -772,7 +772,7 @@ class GrassrootsNetwork {
       : null;
 
   /// The WAN sub-object (GNA §2.2): the public address, peer addresses, hole
-  /// punching and the local network identity (GNA §4.2, §4.3).  Null where
+  /// punching and the local network identity (GNA §4.3, §4.4).  Null where
   /// the layer does not run [Underlay.wan].
   late final WanApi? wan = _runsWan ? _GrassrootsWan(this) : null;
 
@@ -837,7 +837,7 @@ class GrassrootsNetwork {
   /// To change the underlays, an embedding disposes the layer and
   /// instantiates another; there are no toggles.  The rendezvous servers are
   /// not given here: GLP declares and removes them while the layer runs, on
-  /// the [wan] sub-object (GNA §4.2).
+  /// the [wan] sub-object (GNA §4.3).
   GrassrootsNetwork({
     required GrassrootsIdentity identity,
     required Set<Underlay> underlays,
@@ -1599,7 +1599,7 @@ class GrassrootsNetwork {
   RendezvousServer? _rendezvousServerFor(String pubkeyHex) =>
       _rendezvousServers[pubkeyHex];
 
-  /// Declare the rendezvous server holding [pubkey] at [address] (GNA §4.2,
+  /// Declare the rendezvous server holding [pubkey] at [address] (GNA §4.3,
   /// `putRendezvousServer(pk, address)`, behind `declare(rendezvous(P, A))`): add
   /// it to the servers the layer connects to, or, for a key declared before,
   /// replace its address.  A session standing with the server is kept; where
@@ -1623,7 +1623,7 @@ class GrassrootsNetwork {
   }
 
   /// Remove the rendezvous server holding [pubkey] from those the layer
-  /// connects to, and end the layer's session with it (GNA §4.2,
+  /// connects to, and end the layer's session with it (GNA §4.3,
   /// `removeRendezvousServer(pk)`, behind `remove(rendezvous(P))`); a key not
   /// declared does nothing.  The heartbeat dials it no more.
   void _removeRendezvousServer(Uint8List pubkey) {
@@ -4681,7 +4681,7 @@ class GrassrootsNetwork {
   }
 
   /// Re-dial each declared rendezvous server with no connection standing
-  /// (GNA §4.2, Address-change recovery: "The heartbeat sweep therefore
+  /// (GNA §4.3, Address-change recovery: "The heartbeat sweep therefore
   /// re-initiates connections to the known peers and the declared rendezvous
   /// servers"; §2.5, Heartbeat). The per-server backoff in
   /// [_syncDeclaredRendezvous] spaces the attempts.
@@ -4698,7 +4698,7 @@ class GrassrootsNetwork {
   /// Re-initiate a connection to each unreachable known peer at its recorded
   /// address (GNA §2.5, Heartbeat: "The same heartbeat tick drives
   /// reconnection attempts towards unreachable known peers ... and the replay
-  /// of queued messages once a recipient is live again"; §4.2, Address-change
+  /// of queued messages once a recipient is live again"; §4.3, Address-change
   /// recovery: "The heartbeat sweep therefore re-initiates connections to the
   /// known peers").  Sessions are per underlay (spec §Session Establishment),
   /// so the recorded address is dialed whenever the peer is not reachable
@@ -5135,7 +5135,7 @@ class _GrassrootsProximity implements ProximityApi {
       _layer._setTrustLevel(underlay, level);
 }
 
-/// The `wan` sub-object of a [GrassrootsNetwork] (GNA §2.2, §4.2, §4.3).
+/// The `wan` sub-object of a [GrassrootsNetwork] (GNA §2.2, §4.3, §4.4).
 class _GrassrootsWan implements WanApi {
   _GrassrootsWan(this._layer);
 
@@ -5146,11 +5146,11 @@ class _GrassrootsWan implements WanApi {
       onConnectivityStatusChanged;
 
   /// The agent's current public `ip:port`, as a rendezvous server observed
-  /// it, or null if not yet known (GNA §4.2).
+  /// it, or null if not yet known (GNA §4.3).
   @override
   String? getPublicAddress() => _layer.store.state.transports.publicAddress;
 
-  /// The fingerprint of the attached local network (GNA §4.3).  The same
+  /// The fingerprint of the attached local network (GNA §4.4).  The same
   /// interface enumeration also yields the agent's own local address
   /// prefixes, held in `store.state.localNetwork`; they stay inside the
   /// layer, deciding whether an inbound source address is LAN contact (GNA
