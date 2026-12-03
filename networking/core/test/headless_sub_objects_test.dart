@@ -113,7 +113,7 @@ void main() {
     await caller.send(serverKey, Uint8List.fromList([1]));
     await untilBothReachable(server, caller);
     expect(server.wan.observedPeerAddress(caller.getIdentity()),
-        '127.0.0.1:${caller.boundPort}');
+        ObservedAddress.ip('127.0.0.1:${caller.boundPort}'));
 
     // punchUdp refuses an unparseable address and returns at once on a
     // well-formed one.

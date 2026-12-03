@@ -15,6 +15,7 @@ import 'package:grassroots_networking_core/src/models/packet.dart';
 import 'package:grassroots_networking_core/src/protocol/outbound_queue_store.dart';
 import 'package:grassroots_networking_core/src/models/rendezvous_server.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 import 'package:grassroots_networking_core/src/session/application.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
@@ -205,7 +206,8 @@ void main() {
       await reachability(node, serverPk);
       expect(node.isPeerReachable(serverPk), isTrue,
           reason: 'the layer dials the address declared last');
-      expect(node.wan!.observedPeerAddress(serverPk), address);
+      expect(node.wan!.observedPeerAddress(serverPk),
+          ObservedAddress.ip(address));
       expect(events, ['connected ${hex(serverPk)} wan null']);
     }, timeout: Timeout.none);
 

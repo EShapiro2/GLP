@@ -76,10 +76,11 @@ abstract interface class WanApi {
   /// unparseable address.
   void putPeerAddress(Uint8List pk, String address);
 
-  /// `observedPeerAddress(pk) → Address?`: "The public `ip:port` at which the
-  /// layer observes the connected peer, or `null` if none is observed"
-  /// (GNA §4.2); behind `peer_address/2`.
-  String? observedPeerAddress(Uint8List pk);
+  /// `observedPeerAddress(pk) → ObservedAddress?`: the public `ip:port` at
+  /// which the layer observes the connected peer, `webrtc` for a peer whose
+  /// session is a browser's on the server's WebSocket, or `null` if none is
+  /// observed (GNA §4.2, `Address | webrtc | null`); behind `peer_address/2`.
+  ObservedAddress? observedPeerAddress(Uint8List pk);
 
   /// `punchUdp(address)`: "Send toward the address a short burst of UDP
   /// datagrams to open the NAT mapping" (GNA §4.2); behind `punch_udp/1`.
@@ -118,4 +119,44 @@ abstract interface class WanApi {
   /// or the platform rejects the answer made from it, this side's card then
   /// still waiting, so that the right card can complete it.
   Future<void> punchWebRtc(Uint8List pk, String card);
+}
+
+/// What [WanApi.observedPeerAddress] observes of a connected peer (GNA
+/// `ip.tex`, "Observed address": `Address | webrtc | null`): the public
+/// `ip:port` of its session, or `webrtc` for a browser's session on the
+/// server's WebSocket, which has no address the layer observes.
+sealed class ObservedAddress {
+  const ObservedAddress();
+
+  /// The `ip:port` [address].
+  const factory ObservedAddress.ip(String address) = ObservedIp;
+
+  /// A browser's session on the server's WebSocket.
+  static const ObservedAddress webrtc = ObservedWebRtc();
+}
+
+/// The public `ip:port` at which the layer observes a peer.
+final class ObservedIp extends ObservedAddress {
+  /// The address, `ip:port`.
+  final String address;
+
+  const ObservedIp(this.address);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ObservedIp && other.address == address;
+
+  @override
+  int get hashCode => address.hashCode;
+
+  @override
+  String toString() => 'ObservedAddress.ip($address)';
+}
+
+/// A peer whose session is a browser's on the server's WebSocket.
+final class ObservedWebRtc extends ObservedAddress {
+  const ObservedWebRtc();
+
+  @override
+  String toString() => 'ObservedAddress.webrtc';
 }

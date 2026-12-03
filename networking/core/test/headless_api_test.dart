@@ -131,9 +131,9 @@ void main() {
     expect(a.peerUnderlays(b.getIdentity()), [Underlay.wan]);
     expect(b.peerUnderlays(a.getIdentity()), [Underlay.wan]);
     expect(a.wan.observedPeerAddress(b.getIdentity()),
-        '127.0.0.1:${b.boundPort}');
+        ObservedAddress.ip('127.0.0.1:${b.boundPort}'));
     expect(b.wan.observedPeerAddress(a.getIdentity()),
-        '127.0.0.1:${a.boundPort}',
+        ObservedAddress.ip('127.0.0.1:${a.boundPort}'),
         reason: 'the address the layer observes, which no one supplied');
 
     expect(a.peerUnderlays(stranger.publicKey), isEmpty);

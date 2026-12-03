@@ -143,14 +143,16 @@ void main() {
     expect(await downArrived, Underlay.wan);
   }, timeout: Timeout.none);
 
-  test('the server observes no address for a WebSocket client', () async {
+  test('observedPeerAddress is webrtc for a peer whose session is on the '
+      "server's WebSocket", () async {
     if (skipped()) return;
     final (server, serverEvents) = await rendezvousServer(0xc5);
     final (client, _) = await webSocketClient(0xc6, server);
     await serverEvents.connected(client.getIdentity());
 
     expect(server.isPeerReachable(client.getIdentity()), isTrue);
-    expect(server.wan.observedPeerAddress(client.getIdentity()), isNull);
+    expect(server.wan.observedPeerAddress(client.getIdentity()),
+        ObservedAddress.webrtc);
   }, timeout: Timeout.none);
 
   for (final (carrier, serverFill, clientFill, connect) in [

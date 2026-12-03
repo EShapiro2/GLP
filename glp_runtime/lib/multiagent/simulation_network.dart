@@ -683,7 +683,7 @@ class SimulationNetworkClient extends GlpNetwork {
   void removeRendezvousServer(PubKey pk) {}
 
   @override
-  String? observedPeerAddress(PubKey pk) =>
+  ObservedAddress? observedPeerAddress(PubKey pk) =>
       throw UnsupportedError('peer_address/2 not provided in SimulationNetwork');
 
   @override

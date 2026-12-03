@@ -304,7 +304,7 @@ void main() {
     expect(await agent.start(), isTrue);
 
     final address = await reflected.future;
-    expect(address,
+    expect(ObservedAddress.ip(address),
         server.wan.observedPeerAddress(agent.getIdentity()),
         reason: 'the address the server observes the agent at');
     expect(address, endsWith(':${agent.boundPort}'));

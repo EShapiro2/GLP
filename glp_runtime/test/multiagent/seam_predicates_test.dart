@@ -61,7 +61,7 @@ import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 /// the runtime installed, as the layer does.
 class _SeamNetwork extends GlpNetwork {
   /// Addresses the layer observes, by peer key hex.
-  final Map<String, String> addresses = {};
+  final Map<String, ObservedAddress> addresses = {};
 
   /// Places declared, in order, with their radii.
   final List<(String, double)> declared = [];
@@ -107,7 +107,7 @@ class _SeamNetwork extends GlpNetwork {
   PlaceEvent? onDeclare;
 
   @override
-  String? observedPeerAddress(PubKey pk) => addresses[pk.hex];
+  ObservedAddress? observedPeerAddress(PubKey pk) => addresses[pk.hex];
 
   @override
   void punchUdp(String address) => punched.add(address);
@@ -818,6 +818,7 @@ go :- declare(public_address(A)), declare(network(N)), first_a(A?), first_n(N?).
     const emitAddress = '''
 procedure emit(PeerAddress?).
 emit(address(S)) :- ground(S?) | send_to_user([S?]).
+emit(webrtc) :- send_to_user([webrtc]).
 emit(none) :- send_to_user([none]).
 ''';
 
@@ -826,7 +827,7 @@ emit(none) :- send_to_user([none]).
       final out = <String>[];
       final network = _SeamNetwork();
       final peer = _hex(1);
-      network.addresses[peer] = '203.0.113.7:41234';
+      network.addresses[peer] = const ObservedAddress.ip('203.0.113.7:41234');
       final engine = _engine(out, network);
       engine.loadSource('''
 ${emitAddress}procedure go.
@@ -835,6 +836,22 @@ go :- peer_address('$peer', A), emit(A?).
       final result = await engine.runGoal('go');
       expect(result.succeeded, isTrue);
       expect(out, ['203.0.113.7:41234']);
+    });
+
+    test("peer_address assigns webrtc where the layer observes the peer over a "
+        "browser's WebSocket", () async {
+      final out = <String>[];
+      final network = _SeamNetwork();
+      final peer = _hex(1);
+      network.addresses[peer] = ObservedAddress.webrtc;
+      final engine = _engine(out, network);
+      engine.loadSource('''
+${emitAddress}procedure go.
+go :- peer_address('$peer', A), emit(A?).
+''');
+      final result = await engine.runGoal('go');
+      expect(result.succeeded, isTrue);
+      expect(out, ['webrtc']);
     });
 
     test('peer_address assigns none where the layer observes no address, and '
@@ -868,7 +885,7 @@ go :- peer_address('${_hex(1)}', A), emit(A?).
       final peerAddress =
           root.typeDefs.singleWhere((t) => t.name == 'PeerAddress');
       expect(peerAddress.alternatives.map((a) => '$a'),
-          ['address(String)', 'none']);
+          ['address(String)', 'webrtc', 'none']);
 
       // The checker holds a program to them.
       final engine = _engine(<String>[], _SeamNetwork());
@@ -1392,6 +1409,7 @@ go :- $goal.
     const emitAddress = '''
 procedure emit(PeerAddress?).
 emit(address(S)) :- ground(S?) | send_to_user([S?]).
+emit(webrtc) :- send_to_user([webrtc]).
 emit(none) :- send_to_user([none]).
 ''';
 

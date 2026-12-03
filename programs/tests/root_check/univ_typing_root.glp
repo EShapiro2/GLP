@@ -53,9 +53,10 @@ Signature ::= signed(Key, Hash, _) ; unsigned.
 
 % What peer_address/2 assigns (GLP-Spec appendix-guards, "Networking seam"):
 % address(S), S the address at which the networking layer observes the peer,
-% or none where it observes no address for it.  The caller discriminates by
-% matching, as it does a Signature.
-PeerAddress ::= address(String) ; none.
+% webrtc where the peer is a browser whose session is on the server's
+% WebSocket, or none where it observes no address for it.  The caller
+% discriminates by matching, as it does a Signature.
+PeerAddress ::= address(String) ; webrtc ; none.
 
 % What declare/1 and remove/1 take (GLP-Spec appendix-guards, "Networking seam", 1ce0263), as the root self.glp has them.
 Declaration ::= peer(Key) ; address(Key, String) ; rendezvous(Key, String)

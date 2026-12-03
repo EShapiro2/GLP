@@ -946,17 +946,19 @@ class GrassrootsNetwork {
   /// The public `ip:port` at which the layer observes the connected peer — the
   /// source address of its live, attested UDP session, the WAN session's where
   /// the peer holds one on each IP underlay — or null when the peer is
-  /// reachable over no IP underlay (GNA §4.2, `observedPeerAddress(pk)`,
-  /// behind `peer_address/2`), behind [WanApi.observedPeerAddress]. Not the
+  /// reachable over no IP underlay (GNA §4.2, `observedPeerAddress(pk) →
+  /// Address | webrtc | null`, behind `peer_address/2`), behind
+  /// [WanApi.observedPeerAddress]. This profile hosts no WebSocket server, so
+  /// it never answers `webrtc`. Not the
   /// dial-book address, which GLP supplies or a session observed earlier
   /// (GNA, 2026-10-11, Task C).
-  String? _observedPeerAddress(Uint8List pubkey) {
+  ObservedAddress? _observedPeerAddress(Uint8List pubkey) {
     final peer = _peersState.getPeerByPubkey(pubkey);
     if (peer == null) return null;
     for (final session in const [PeerTransport.wan, PeerTransport.lan]) {
       if (!peer.reachableUnderlays.contains(session.underlay)) continue;
       final observed = _observedAddressOn(session, pubkey);
-      if (observed != null) return observed;
+      if (observed != null) return ObservedAddress.ip(observed);
     }
     return null;
   }
@@ -5164,7 +5166,8 @@ class _GrassrootsWan implements WanApi {
       _layer._putPeerAddress(pk, address);
 
   @override
-  String? observedPeerAddress(Uint8List pk) => _layer._observedPeerAddress(pk);
+  ObservedAddress? observedPeerAddress(Uint8List pk) =>
+      _layer._observedPeerAddress(pk);
 
   @override
   void punchUdp(String address) => _layer._punchUdp(address);

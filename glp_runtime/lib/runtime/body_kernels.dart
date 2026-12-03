@@ -30,7 +30,15 @@ import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 import 'package:glp_runtime/multiagent/mad_helpers.dart' show GlobalName;
 import 'package:glp_runtime/multiagent/glp_network.dart'
-    show Application, GlpNetwork, ProximityUnderlay, PubKey, TrustLevel;
+    show
+        Application,
+        GlpNetwork,
+        ObservedAddress,
+        ObservedIp,
+        ObservedWebRtc,
+        ProximityUnderlay,
+        PubKey,
+        TrustLevel;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show SimulationNetworkClient;
 import 'package:glp_runtime/multiagent/identity.dart'
@@ -1416,9 +1424,10 @@ String? _groundString(GlpRuntime rt, Object? arg) {
 }
 
 /// '_peer_address'(P?, A) — assign A `address(S)`, S the address at which the
-/// layer observes peer P, or `none` where it observes no address for P
+/// layer observes peer P, `webrtc` where P is a browser whose session is on the
+/// server's WebSocket, or `none` where it observes no address for P
 /// (GLP-Spec appendix-guards, "Networking seam", 090e647: `peer_address(Key?,
-/// PeerAddress)`, `PeerAddress ::= address(String) ; none`; IGLP, Definition
+/// PeerAddress)`, `PeerAddress ::= address(String) ; webrtc ; none`; IGLP, Definition
 /// "Seam Predicates", 72b5efa).  `none` is a value and not a failure, as
 /// signature/2's `unsigned` is.  Until 2026-10-09 the kernel bound the bare
 /// address and aborted where the layer observed none.  P is the peer's name,
@@ -1448,7 +1457,7 @@ BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
         'hex public key: $e');
   }
 
-  final String? address;
+  final ObservedAddress? address;
   try {
     address = seam.network.observedPeerAddress(pk);
   } on UnsupportedError catch (e) {
@@ -1457,9 +1466,11 @@ BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
   return bindResult(
       rt,
       args[1],
-      address == null
-          ? ConstTerm('none')
-          : StructTerm('address', [ConstTerm(address)]));
+      switch (address) {
+        ObservedIp(:final address) => StructTerm('address', [ConstTerm(address)]),
+        ObservedWebRtc() => ConstTerm('webrtc'),
+        null => ConstTerm('none'),
+      });
 }
 
 /// '_peer_app'(P?, A) — assign A `app(D, N, V)`, the developer D, the name N

@@ -557,7 +557,11 @@ friend_version(2).
     expect(b.layer.store.state.knownPeers.known[a.key.hex], toA);
     // Reconnected.
     await _untilBothReachable(a.layer, b.layer);
-    expect(_loopback(b.layer.wan.observedPeerAddress(a.key.bytes)!, newPort),
+    expect(
+        _loopback(
+            (b.layer.wan.observedPeerAddress(a.key.bytes)! as ObservedIp)
+                .address,
+            newPort),
         isTrue);
     expect(serverLines, contains('CONNECTED ${a.key.hex}'));
   }, timeout: Timeout.none);

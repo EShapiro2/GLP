@@ -240,7 +240,7 @@ class _WireNetwork extends GlpNetwork {
   @override
   void putPeerAddress(PubKey pk, String address) {}
   @override
-  String? observedPeerAddress(PubKey pk) => null;
+  ObservedAddress? observedPeerAddress(PubKey pk) => null;
   @override
   void punchUdp(String address) {}
   @override

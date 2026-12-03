@@ -46,6 +46,7 @@ import 'package:glp_runtime/multiagent/glp_network.dart' as glp;
 import 'package:grassroots_networking_core/src/headless/headless_grassroots_network.dart';
 import 'package:grassroots_networking_core/src/session/application.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 
 /// [glp.GlpNetwork] over a [HeadlessGrassrootsNetwork].
 class HeadlessGlpNetwork implements glp.GlpNetwork {
@@ -244,8 +245,12 @@ class HeadlessGlpNetwork implements glp.GlpNetwork {
       layer.wan.putPeerAddress(pk.bytes, address);
 
   @override
-  String? observedPeerAddress(glp.PubKey pk) =>
-      layer.wan.observedPeerAddress(pk.bytes);
+  glp.ObservedAddress? observedPeerAddress(glp.PubKey pk) =>
+      switch (layer.wan.observedPeerAddress(pk.bytes)) {
+        ObservedIp(:final address) => glp.ObservedAddress.ip(address),
+        ObservedWebRtc() => glp.ObservedAddress.webrtc,
+        null => null,
+      };
 
   /// `putRendezvousServer(pk, address)`: the WAN sub-object's (GNA 776016c, Section 4.2), behind `declare(rendezvous(P, A))`.
   @override

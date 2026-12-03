@@ -94,7 +94,7 @@ void main() {
     expect(atB, ['up', 'down', 'up'],
         reason: 'the stale session reset, then the fresh one attested');
     expect(b.wan.observedPeerAddress(a.getIdentity()),
-        '127.0.0.1:${a.boundPort}');
+        ObservedAddress.ip('127.0.0.1:${a.boundPort}'));
   }, timeout: Timeout.none);
 
   test(

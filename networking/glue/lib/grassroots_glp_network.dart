@@ -300,8 +300,12 @@ class GrassrootsGlpNetwork implements glp.GlpNetwork {
       _wan('putPeerAddress').putPeerAddress(pk.bytes, address);
 
   @override
-  String? observedPeerAddress(glp.PubKey pk) =>
-      _wan('observedPeerAddress').observedPeerAddress(pk.bytes);
+  glp.ObservedAddress? observedPeerAddress(glp.PubKey pk) =>
+      switch (_wan('observedPeerAddress').observedPeerAddress(pk.bytes)) {
+        ObservedIp(:final address) => glp.ObservedAddress.ip(address),
+        ObservedWebRtc() => glp.ObservedAddress.webrtc,
+        null => null,
+      };
 
   /// `putRendezvousServer(pk, address)`: the WAN sub-object's (GNA 776016c, Section 4.2), behind `declare(rendezvous(P, A))`.
   @override

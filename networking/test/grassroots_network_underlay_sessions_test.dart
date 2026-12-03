@@ -16,6 +16,7 @@ import 'package:sodium_libs/sodium_libs_sumo.dart';
 import 'package:grassroots_networking/src/grassroots_network.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
 import 'package:grassroots_networking_core/src/transport/hole_punch_service.dart';
@@ -231,7 +232,7 @@ void main() {
         ?.udpAddress;
     expect(recorded, linked.dialerWan);
     expect(linked.dialer.wan!.observedPeerAddress(linked.calleeId.publicKey),
-        linked.calleeWan,
+        ObservedAddress.ip(linked.calleeWan),
         reason: 'the observed address is the WAN session\'s');
   }, timeout: Timeout.none);
 

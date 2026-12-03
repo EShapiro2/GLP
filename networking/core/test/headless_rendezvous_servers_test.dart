@@ -140,7 +140,8 @@ void main() {
     // The layer dials the address declared last.
     await until(
         [layer], () => layer.isPeerReachable(server.getIdentity()));
-    expect(layer.wan.observedPeerAddress(server.getIdentity()), address);
+    expect(layer.wan.observedPeerAddress(server.getIdentity()),
+        ObservedAddress.ip(address));
     expect(events, ['connected ${_hex(server.getIdentity())} wan null']);
   }, timeout: Timeout.none);
 

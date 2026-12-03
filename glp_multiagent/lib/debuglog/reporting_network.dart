@@ -253,7 +253,7 @@ class ReportingGlpNetwork implements GlpNetwork {
   void removeRendezvousServer(PubKey pk) => network.removeRendezvousServer(pk);
 
   @override
-  String? observedPeerAddress(PubKey pk) => network.observedPeerAddress(pk);
+  ObservedAddress? observedPeerAddress(PubKey pk) => network.observedPeerAddress(pk);
 
   @override
   void punchUdp(String address) => network.punchUdp(address);

@@ -117,6 +117,47 @@ class PubKey {
 /// every standing declaration.
 enum PlaceEvent { entered, exited, unobservable, observable }
 
+/// What the layer observes of a connected peer: the public `ip:port` of its
+/// session ([ObservedIp]), or a browser's session on the server's WebSocket
+/// ([ObservedAddress.webrtc]), which has no address the layer observes.  The
+/// layer's own class of the same name and shape is GNA's (networking/core,
+/// models/underlay_api.dart); the glue maps one to the other.
+sealed class ObservedAddress {
+  const ObservedAddress();
+
+  /// The `ip:port` [address].
+  const factory ObservedAddress.ip(String address) = ObservedIp;
+
+  /// A browser's session on the server's WebSocket.
+  static const ObservedAddress webrtc = ObservedWebRtc();
+}
+
+/// The public `ip:port` at which the layer observes a peer.
+final class ObservedIp extends ObservedAddress {
+  /// The address, `ip:port`.
+  final String address;
+
+  const ObservedIp(this.address);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ObservedIp && other.address == address;
+
+  @override
+  int get hashCode => address.hashCode;
+
+  @override
+  String toString() => 'ObservedAddress.ip($address)';
+}
+
+/// A peer whose session is a browser's on the server's WebSocket.
+final class ObservedWebRtc extends ObservedAddress {
+  const ObservedWebRtc();
+
+  @override
+  String toString() => 'ObservedAddress.webrtc';
+}
+
 /// The centre of a declared place: the location the layer registered its
 /// geofence about, as latitude and longitude in degrees, which is how the
 /// platforms' geofencing takes a centre (GNA a1cb804, Section "Geofencing":
@@ -357,10 +398,13 @@ abstract class GlpNetwork {
   /// `removeRendezvousServer(pk)`: "Remove the server from those the layer connects to, and end the layer's session with it; a key not declared does nothing" (GNA 776016c, Section 4.2).  Backs `remove(rendezvous(P))`.
   void removeRendezvousServer(PubKey pk);
 
-  /// `observedPeerAddress(pk) → Address?`: the public `ip:port` at which the
-  /// layer observes the connected peer [pk], or null if none is observed.
-  /// Backs `peer_address/2`, which reports the two as `address(S)` and `none`.
-  String? observedPeerAddress(PubKey pk);
+  /// `observedPeerAddress(pk) → ObservedAddress?`: the public `ip:port` at
+  /// which the layer observes the connected peer [pk], `webrtc` where the peer
+  /// is a browser whose session is on the server's WebSocket, or null if none
+  /// is observed (GNA `ip.tex`, "Observed address": `Address | webrtc | null`).
+  /// Backs `peer_address/2`, which reports the three as `address(S)`, `webrtc`
+  /// and `none`.
+  ObservedAddress? observedPeerAddress(PubKey pk);
 
   /// `punchUdp(address)`: send a short burst of UDP datagrams toward
   /// [address], opening the NAT mapping; returns nothing.  Backs

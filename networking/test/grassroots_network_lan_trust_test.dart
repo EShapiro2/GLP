@@ -12,6 +12,7 @@ import 'package:sodium_libs/sodium_libs_sumo.dart';
 import 'package:grassroots_networking/src/grassroots_network.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 
@@ -366,7 +367,7 @@ void main() {
         List<ProximityUnderlay> discovered,
         List<Underlay> reachable,
         List<ProximityUnderlay> nearby,
-        String? observed,
+        ObservedAddress? observed,
         String? recorded,
         String callerAddress,
       })> receiverReportOfKnownCaller({
@@ -475,7 +476,7 @@ void main() {
     // GNA, 2026-10-11, Task C: a LAN peer is nearby, and the layer observes
     // it at the source address of its session.
     expect(report.nearby, [ProximityUnderlay.lan]);
-    expect(report.observed, report.callerAddress);
+    expect(report.observed, ObservedAddress.ip(report.callerAddress));
   }, timeout: Timeout.none);
 
   test(
@@ -491,7 +492,7 @@ void main() {
     expect(report.reachable, [Underlay.wan]);
     // GNA, 2026-10-11, Task C: a WAN peer is not nearby, and is observed.
     expect(report.nearby, isEmpty);
-    expect(report.observed, report.callerAddress);
+    expect(report.observed, ObservedAddress.ip(report.callerAddress));
   }, timeout: Timeout.none);
 
   test(

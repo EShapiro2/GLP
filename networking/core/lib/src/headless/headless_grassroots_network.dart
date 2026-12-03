@@ -491,23 +491,33 @@ class HeadlessGrassrootsNetwork {
   List<Underlay> peerUnderlays(Uint8List pubkey) =>
       isPeerReachable(pubkey) ? const [Underlay.wan] : const [];
 
-  /// The public `ip:port` at which the layer observes the connected peer — the
-  /// source address of its live session — or null when it is not connected
-  /// (spec §Connectivity and Address, `observedPeerAddress(pk)`); behind
+  /// What the layer observes of the connected peer — the public `ip:port` of
+  /// its live session, [ObservedAddress.webrtc] for a browser's session on the
+  /// server's WebSocket, or null when it is not connected (spec §Connectivity
+  /// and Address, `observedPeerAddress(pk)`); behind
   /// [WanApi.observedPeerAddress].
   ///
   /// A session over a WebSocket has no address the layer observes: the
   /// browser's connection reaches this process through the reverse proxy.
-  String? _observedPeerAddress(Uint8List pubkey) {
+  ObservedAddress? _observedPeerAddress(Uint8List pubkey) {
     if (!isPeerReachable(pubkey)) return null;
-    if (_webSocketServer?.hasPath(_path(pubkey)) ?? false) return null;
+    if (_webSocketServer?.hasPath(_path(pubkey)) ?? false) {
+      return ObservedAddress.webrtc;
+    }
     final udp = _udpService;
     final peerId = udp?.pathIdFor(PeerTransport.wan, _hex(pubkey));
     if (udp == null || peerId == null) return null;
     final remote = udp.getRemoteAddress(peerId);
     return remote == null
         ? null
-        : observedAddressString(remote.ip, remote.port);
+        : ObservedAddress.ip(observedAddressString(remote.ip, remote.port));
+  }
+
+  /// The `ip:port` at which the layer observes [pubkey], or null where it
+  /// observes none or the session is a browser's on the WebSocket.
+  String? _observedIpAddress(Uint8List pubkey) {
+    final observed = _observedPeerAddress(pubkey);
+    return observed is ObservedIp ? observed.address : null;
   }
 
   /// Record the address at which the layer observes a known peer's
@@ -520,7 +530,7 @@ class HeadlessGrassrootsNetwork {
   void _recordObservedWanAddress(Uint8List pubkey) {
     final pubkeyHex = _hex(pubkey);
     if (!store.state.knownPeers.known.containsKey(pubkeyHex)) return;
-    final observed = _observedPeerAddress(pubkey);
+    final observed = _observedIpAddress(pubkey);
     final parsed = observed == null ? null : parseAddressString(observed);
     if (parsed == null) return;
     final address = parsed.toAddressString();
@@ -708,7 +718,7 @@ class HeadlessGrassrootsNetwork {
   /// (spec §Rendezvous Server, "Address observation"; §Connectivity and
   /// Address).
   void _reflectAddressTo(Uint8List pubkey) {
-    final observed = _observedPeerAddress(pubkey);
+    final observed = _observedIpAddress(pubkey);
     final parsed = observed == null ? null : parseAddressString(observed);
     if (parsed == null) return;
     final payload = const SignalingCodec()
@@ -2124,7 +2134,8 @@ class _HeadlessWan implements WanApi {
       _layer._putPeerAddress(pk, address);
 
   @override
-  String? observedPeerAddress(Uint8List pk) => _layer._observedPeerAddress(pk);
+  ObservedAddress? observedPeerAddress(Uint8List pk) =>
+      _layer._observedPeerAddress(pk);
 
   @override
   void punchUdp(String address) => _layer._punchUdp(address);

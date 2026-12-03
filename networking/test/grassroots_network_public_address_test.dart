@@ -16,6 +16,7 @@ import 'package:grassroots_networking_core/src/store/store.dart';
 import 'helpers/event_waits.dart';
 import 'helpers/sodium_test_bootstrap.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 import 'package:grassroots_networking_core/src/models/rendezvous_server.dart';
 import 'package:grassroots_networking_core/src/headless/headless_grassroots_network.dart';
 import 'package:grassroots_networking_core/src/protocol/outbound_queue_store.dart';
@@ -237,9 +238,10 @@ void main() {
     await reflected.future;
     final observed = server.wan.observedPeerAddress(node.getIdentity());
     expect(observed, isNotNull);
-    expect(node.wan!.getPublicAddress(), observed,
+    final observedAddress = (observed as ObservedIp).address;
+    expect(node.wan!.getPublicAddress(), observedAddress,
         reason: 'the address the server observes, reflected');
-    expect(reports, [(null, null), (null, observed)]);
+    expect(reports, [(null, null), (null, observedAddress)]);
   }, timeout: Timeout.none);
 
   test(
