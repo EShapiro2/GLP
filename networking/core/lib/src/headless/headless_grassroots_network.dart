@@ -125,13 +125,17 @@ Uri defaultRendezvousUrl(String address) {
 /// WebRTC itself.  Inside the channel, the same packets again, the side whose
 /// key (hex) is the smaller starting the Noise IK handshake.
 ///
+/// GNA sections are numbered as on GNA's branch `webrtc-browsers` (e8b6671),
+/// where §4.2 is "WAN in a Browser", §4.3 "Connectivity and Address" and
+/// §4.4 "Local Network Identity", as in `underlay_api.dart`.
+///
 /// Instantiation (GNA §2.2): the key pair, the attestation, a server's listen
 /// port and static public address as one optional pair ([ServerAddress]), and
 /// whether the agent is a rendezvous server ([rendezvousServer]).  It runs
 /// [Underlay.wan] alone, so it takes no underlays; it has no location service,
 /// so it takes none (GNA, 2026-10-11, Q3).  It is given no rendezvous server:
 /// GLP declares and removes them while the layer runs, on the [wan]
-/// sub-object (GNA §4.2), and the layer holds a session with each declared
+/// sub-object (GNA §4.3), and the layer holds a session with each declared
 /// server, dialing it when it is declared, at [start], and again on the
 /// heartbeat tick while none stands.
 ///
@@ -214,7 +218,7 @@ class HeadlessGrassrootsNetwork {
   final GrassrootsIdentity _identity;
   final SodiumSumo sodium;
 
-  /// The rendezvous servers GLP declared, by public key hex (GNA §4.2: "The
+  /// The rendezvous servers GLP declared, by public key hex (GNA §4.3: "The
   /// rendezvous servers the layer connects to are those GLP has declared,
   /// each by its public key and its address, and GLP adds and removes them
   /// while the layer runs"), through [WanApi.putRendezvousServer] and
@@ -466,7 +470,7 @@ class HeadlessGrassrootsNetwork {
   ProximityApi? get lan => null;
 
   /// The `wan` sub-object (GNA §2.2): the public address, peer addresses,
-  /// hole punching and the local network identity (GNA §4.2, §4.3), this
+  /// hole punching and the local network identity (GNA §4.3, §4.4), this
   /// profile's one underlay.
   late final WanApi wan = _HeadlessWan(this);
 
@@ -813,7 +817,7 @@ class HeadlessGrassrootsNetwork {
     _onRendezvousSessionsEnded(standing);
   }
 
-  /// Declare the rendezvous server holding [pubkey] at [address] (GNA §4.2,
+  /// Declare the rendezvous server holding [pubkey] at [address] (GNA §4.3,
   /// `putRendezvousServer(pk, address)`, behind `declare(rendezvous(P, A))`): add
   /// it to the servers the layer connects to, or, for a key declared before,
   /// replace its address.  A session standing with the server is kept; where
@@ -840,7 +844,7 @@ class HeadlessGrassrootsNetwork {
   }
 
   /// Remove the rendezvous server holding [pubkey] from those the layer
-  /// connects to, and end the layer's session with it (GNA §4.2,
+  /// connects to, and end the layer's session with it (GNA §4.3,
   /// `removeRendezvousServer(pk)`, behind `remove(rendezvous(P))`); a key not
   /// declared does nothing.  The heartbeat dials it no more.  Behind
   /// [WanApi.removeRendezvousServer].
@@ -1023,7 +1027,7 @@ class HeadlessGrassrootsNetwork {
 
   /// The peer ran a new handshake, replacing the session the pair held: it
   /// restarted, or its address changed and it dialed afresh from the new one
-  /// (GNA §4.2, Address-change recovery: "its established UDP paths break and
+  /// (GNA §4.3, Address-change recovery: "its established UDP paths break and
   /// their sessions are torn down"; §2.6: "a peer that restarts proves itself
   /// again before it is reachable").  What the old session established is
   /// dropped, and the peer is reported unreachable until the new session's
@@ -2105,8 +2109,8 @@ class HeadlessGrassrootsNetwork {
   }
 }
 
-/// The `wan` sub-object of a [HeadlessGrassrootsNetwork] (GNA §2.2, §4.2,
-/// §4.3).
+/// The `wan` sub-object of a [HeadlessGrassrootsNetwork] (GNA §2.2, §4.3,
+/// §4.4).
 class _HeadlessWan implements WanApi {
   _HeadlessWan(this._layer);
 
