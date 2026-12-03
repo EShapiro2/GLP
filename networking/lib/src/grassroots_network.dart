@@ -16,6 +16,8 @@ import 'transport/connection_service.dart';
 import 'package:grassroots_networking_core/src/transport/hole_punch_service.dart';
 import 'transport/lan_discovery_service.dart';
 import 'package:grassroots_networking_core/src/transport/udp_transport_service.dart';
+import 'package:grassroots_networking_core/src/transport/webrtc_carrier.dart';
+import 'package:grassroots_networking_core/src/transport/webrtc_engine.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/peer.dart';
 import 'package:grassroots_networking_core/src/models/packet.dart';
@@ -309,6 +311,16 @@ class GrassrootsNetwork {
   UdpTransportService? _udpService;
   LanDiscoveryService? _lanDiscovery;
 
+  /// The WebRTC implementation the [WebRtcCarrier] runs on, or null for
+  /// none: then `wan.webRtcCard` and `wan.punchWebRtc` throw [StateError].
+  final WebRtcEngine? webRtcEngine;
+
+  /// The carrier of the sessions over WebRTC data channels, while the layer
+  /// runs with a [webRtcEngine]; beside UDP, a path of either keyed by the
+  /// same id ([UdpTransportService.pathId]).  WebRTC runs only where GLP
+  /// calls `wan.punchWebRtc`: the layer never chooses it.
+  WebRtcCarrier? _webRtc;
+
   /// Per-connection receive chains (spec §Session Establishment: a receiver
   /// processes each connection's inbound bytes in arrival order). Without
   /// this, a handshake packet's async handler can suspend while the
@@ -386,7 +398,7 @@ class GrassrootsNetwork {
             peerId: pathId,
           );
           if (bytes == null) return false;
-          return await _udpService?.sendToPeer(pathId, bytes) ?? false;
+          return await _sendIp(pathId, bytes);
         },
         // A message's attempts ran out on the session: tear it down as the
         // liveness sweep does, so reachability is reported. The message stays
@@ -394,10 +406,7 @@ class GrassrootsNetwork {
         // stands.
         onAttemptsExhausted: (peerHex) {
           final peer = _peersState.getPeerByPubkeyHex(peerHex);
-          if (peer == null ||
-              !(_udpService?.hasPath(session, peerHex) ?? false)) {
-            return;
-          }
+          if (peer == null || !_hasIpPath(session, peerHex)) return;
           _disconnectStaleIp(peer, session);
         },
       );
@@ -836,6 +845,7 @@ class GrassrootsNetwork {
     LocalHostAddressReader? localHostAddressReader,
     Future<LocalNetwork> Function()? localNetworkReader,
     OutboundQueueStore? outboundQueueStore,
+    this.webRtcEngine,
   })  : _identity = identity,
         underlays = Set.unmodifiable(underlays),
         _readLocalHostAddresses =
@@ -1445,6 +1455,24 @@ class GrassrootsNetwork {
       }
     }
 
+    final engine = webRtcEngine;
+    if (engine != null) {
+      _webRtc = WebRtcCarrier(
+        ownPubkeyHex: _pubkeyToHex(_identity.publicKey),
+        engine: engine,
+        // The ICE servers: the declared rendezvous servers, each as a STUN
+        // server at its declared address, read at each card; no TURN.
+        stunUrls: () => [
+          for (final server in _rendezvousServers.values)
+            'stun:${server.address}',
+        ],
+        runsLan: _runsLan,
+      )
+        ..onData = _onWebRtcData
+        ..onOpened = _onWebRtcOpened
+        ..onClosed = _onWebRtcPathClosed;
+    }
+
     _started = true;
     // "Fired on startup" (spec §Connectivity and Address): the public address
     // as it stands, none until a rendezvous server reflects one.
@@ -1472,6 +1500,13 @@ class GrassrootsNetwork {
     _announceTimer = null;
     _scanTimer?.cancel();
     _scanTimer = null;
+
+    final webRtc = _webRtc
+      ?..onData = null
+      ..onOpened = null
+      ..onClosed = null;
+    _webRtc = null;
+    await webRtc?.dispose();
 
     if (_bleService != null) {
       try {
@@ -1545,14 +1580,17 @@ class GrassrootsNetwork {
   /// paths: their handshakes and their attestation exchanges stop, and the
   /// reachability subscriber reports the peer disconnected over each IP
   /// underlay where it was reachable. An IP underlay on which the peer holds
-  /// no path, no session and no authenticated state has nothing to end.
+  /// no path, no session and no authenticated state has nothing to end.  A
+  /// WebRTC connection to the peer not yet open ends too, a pending card or
+  /// one answered and still connecting, so that it cannot bring the peer
+  /// back.
   void _endIpSession(Uint8List pubkey, String reason) {
     final pubkeyHex = _pubkeyToHex(pubkey);
     debugPrint('[udp] Ending the sessions with ${pubkeyHex.substring(0, 8)}: '
         '$reason');
     final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);
     for (final session in ipSessions) {
-      if (!(_udpService?.hasPath(session, pubkeyHex) ?? false) &&
+      if (!_hasIpPath(session, pubkeyHex) &&
           !_noiseSessions.hasSession(session, pubkey) &&
           !(peer?.isAuthenticatedOn(session.underlay) ?? false)) {
         continue;
@@ -1567,9 +1605,160 @@ class GrassrootsNetwork {
         underlay: session.underlay,
         connected: false,
       ));
-      unawaited(_udpService
-          ?.disconnectFromPeer(UdpTransportService.pathId(session, pubkeyHex)));
+      unawaited(
+          _disconnectIpPath(UdpTransportService.pathId(session, pubkeyHex)));
     }
+    unawaited(_webRtc?.closePeer(pubkeyHex));
+  }
+
+  /// Whether a carrier holds [pubkeyHex]'s identified path of the IP
+  /// [session]: the WebRTC carrier, or UDP.
+  bool _hasIpPath(PeerTransport session, String pubkeyHex) =>
+      (_webRtc?.hasPath(UdpTransportService.pathId(session, pubkeyHex)) ??
+          false) ||
+      (_udpService?.hasPath(session, pubkeyHex) ?? false);
+
+  /// Send one framed packet on the IP path [pathId]: over the WebRTC carrier
+  /// if it holds the path, else over UDP; a peer holding a WebRTC path is
+  /// reached over it, a UDP path to it notwithstanding.  False when no
+  /// carrier holds it.
+  Future<bool> _sendIp(String pathId, Uint8List bytes) {
+    final webRtc = _webRtc;
+    if (webRtc != null && webRtc.hasPath(pathId)) {
+      return webRtc.sendToPeer(pathId, bytes);
+    }
+    return _udpService?.sendToPeer(pathId, bytes) ?? Future.value(false);
+  }
+
+  /// The IP session of the path [pathId], or null when no carrier holds it.
+  PeerTransport? _sessionOfIpPath(String pathId) {
+    if (_webRtc?.hasPath(pathId) ?? false) {
+      return UdpTransportService.parsePathId(pathId)?.session;
+    }
+    return _udpService?.sessionOfPath(pathId);
+  }
+
+  /// Drop the IP path [pathId].  A UDP path is dropped by the UDP service,
+  /// whose disconnect event reports it.  A WebRTC connection is closed by its
+  /// carrier, which does not report a close it was asked for, so it is
+  /// reported here, at once: a report awaiting the close could reset a
+  /// session a new card had begun meanwhile.
+  Future<void> _disconnectIpPath(String pathId) async {
+    final webRtc = _webRtc;
+    if (webRtc != null && webRtc.hasPath(pathId)) {
+      final closing = webRtc.close(pathId);
+      _onWebRtcPathClosed(pathId);
+      await closing;
+      return;
+    }
+    await _udpService?.disconnectFromPeer(pathId);
+  }
+
+  /// The WebRTC carrier, or [StateError] where there is none: no
+  /// [webRtcEngine], or the layer does not run.
+  WebRtcCarrier _webRtcCarrier() {
+    final webRtc = _webRtc;
+    if (webRtc != null) return webRtc;
+    throw StateError(webRtcEngine == null
+        ? 'this layer has no WebRTC engine'
+        : 'the layer does not run');
+  }
+
+  /// Start a WebRTC connection toward the known peer [pubkey] and return this
+  /// side's card (GNA §4.3, `webRtcCard(pk)`).  A connection standing to the
+  /// peer is replaced, and its close, which the carrier does not report, is
+  /// reported here, at once, as [_disconnectIpPath] reports one.  Throws
+  /// [StateError] with no [webRtcEngine], when the layer does not run, or for
+  /// a key not in the known-peer set.  Behind [WanApi.webRtcCard].
+  Future<String> _webRtcCard(Uint8List pubkey) async {
+    final webRtc = _webRtcCarrier();
+    if (!_isKnownPeerPubkey(pubkey)) {
+      throw StateError('${_pubkeyToHex(pubkey)} is not a known peer');
+    }
+    final hex = _pubkeyToHex(pubkey);
+    final replaced = [
+      for (final session in ipSessions)
+        if (webRtc.hasPath(UdpTransportService.pathId(session, hex)))
+          UdpTransportService.pathId(session, hex),
+    ];
+    final card = webRtc.makeCard(hex);
+    replaced.forEach(_onWebRtcPathClosed);
+    return card;
+  }
+
+  /// Complete the WebRTC connection toward [pubkey] from the peer's [card]
+  /// (GNA §4.3, `punchWebRtc(pk, card)`); the session follows in the data
+  /// channel once it opens ([_onWebRtcOpened]).  Throws [StateError] with no
+  /// [webRtcEngine], when the layer does not run, for a key not in the
+  /// known-peer set, or when no card toward [pubkey] waits for the peer's,
+  /// and [FormatException] when [card] is not a card.  Behind
+  /// [WanApi.punchWebRtc].
+  Future<void> _punchWebRtc(Uint8List pubkey, String card) async {
+    final webRtc = _webRtcCarrier();
+    if (!_isKnownPeerPubkey(pubkey)) {
+      throw StateError('${_pubkeyToHex(pubkey)} is not a known peer');
+    }
+    await webRtc.complete(_pubkeyToHex(pubkey), card);
+  }
+
+  /// A packet arrived on the WebRTC path [pathId], processed in the path's
+  /// arrival order (spec §Session Establishment) as a UDP datagram is, in
+  /// the session the path belongs to.
+  void _onWebRtcData(String pathId, Uint8List data) {
+    final identified = UdpTransportService.parsePathId(pathId);
+    if (identified == null) return;
+    _enqueueRx('webrtc:$pathId', () async {
+      try {
+        await _messageRouter.processPacket(
+          GrassrootsPacket.deserialize(data),
+          transport: identified.session,
+          ipPeerId: pathId,
+        );
+      } catch (e) {
+        debugPrint('Failed to process WebRTC packet from $pathId: $e');
+      }
+    });
+  }
+
+  /// A WebRTC connection opened, keyed by the peer's key ([pathId]): the side
+  /// whose key (hex) is the smaller, the DTLS client, starts the Noise IK
+  /// handshake in it, as a dial does, and the other waits for it.  A
+  /// connection to a key no longer in the known-peer set is closed, and
+  /// nothing is started in it.
+  void _onWebRtcOpened(String pathId) {
+    final identified = UdpTransportService.parsePathId(pathId);
+    if (identified == null) return;
+    final pubkey = _hexToBytes(identified.pubkeyHex);
+    if (!_isKnownPeerPubkey(pubkey)) {
+      unawaited(_webRtc?.close(pathId));
+      return;
+    }
+    if (_pubkeyToHex(_identity.publicKey).compareTo(identified.pubkeyHex) >=
+        0) {
+      return;
+    }
+    unawaited(_ensureNoiseSession(
+      transport: identified.session,
+      recipientPubkey: pubkey,
+      peerId: pathId,
+    ));
+  }
+
+  /// The WebRTC path [pathId] is gone, ended by the peer or by a failure, or
+  /// by this side ([_disconnectIpPath], [_webRtcCard]): as a UDP path's
+  /// disconnect event, its session is reset and the store told so, which
+  /// drops reachability over that underlay alone; the peer's session on the
+  /// other IP underlay stands.
+  void _onWebRtcPathClosed(String pathId) {
+    final identified = UdpTransportService.parsePathId(pathId);
+    if (identified == null) return;
+    _noiseSessions.reset(
+        identified.session, _hexToBytes(identified.pubkeyHex));
+    store.dispatch(PeerIpSessionChangedAction(
+      pubkeyHex: identified.pubkeyHex,
+      underlay: identified.session.underlay,
+      connected: false,
+    ));
   }
 
   /// Whether [server] is still declared, at its address: what a dial begun
@@ -2196,9 +2385,7 @@ class GrassrootsNetwork {
     // A path of the session this address falls under already stands; a
     // session on the other IP underlay does not stand in for it.
     final session = _ipSessionFor(parsed.ip);
-    if (session != null && (_udpService?.hasPath(session, pubkeyHex) ?? false)) {
-      return;
-    }
+    if (session != null && _hasIpPath(session, pubkeyHex)) return;
     final myHex = _pubkeyToHex(_identity.publicKey);
     if (myHex.compareTo(pubkeyHex) < 0) {
       unawaited(_dialLanMatch(pubkeyHex, parsed));
@@ -2640,12 +2827,15 @@ class GrassrootsNetwork {
 
     // --- The LAN, then the WAN: the peer's attested UDP sessions ---
     for (final session in ipSessions) {
-      final udp = _udpService;
-      if (!_udpAvailable || udp == null) break;
       // Re-read peer — state may have changed during an earlier attempt.
       final resolvedPeer = _peersState.getPeerByPubkey(recipientPubkey) ?? peer;
+      final pathId =
+          UdpTransportService.pathId(session, resolvedPeer.pubkeyHex);
+      final overWebRtc = _webRtc?.hasPath(pathId) ?? false;
+      final overUdp = _udpAvailable &&
+          (_udpService?.hasPath(session, resolvedPeer.pubkeyHex) ?? false);
       if (!resolvedPeer.reachableUnderlays.contains(session.underlay) ||
-          !udp.hasPath(session, resolvedPeer.pubkeyHex)) {
+          !(overWebRtc || overUdp)) {
         continue;
       }
       debugPrint('Sending via ${session.name.toUpperCase()} to '
@@ -2718,7 +2908,7 @@ class GrassrootsNetwork {
 
     final standing = [
       for (final session in ipSessions)
-        if (udp.hasPath(session, pubkeyHex)) session,
+        if (_hasIpPath(session, pubkeyHex)) session,
     ];
     if (standing.isNotEmpty) {
       // A path stands and its session is not attested yet: make sure its
@@ -3382,7 +3572,7 @@ class GrassrootsNetwork {
           underlay: transport.underlay,
           connected: false,
         ));
-        unawaited(_udpService?.disconnectFromPeer(
+        unawaited(_disconnectIpPath(
             UdpTransportService.pathId(transport, _pubkeyToHex(pubkey))));
       case PeerTransport.bleDirect:
         store.dispatch(PeerBleDisconnectedAction(pubkey));
@@ -3398,9 +3588,8 @@ class GrassrootsNetwork {
       peerId ??= _connectedBleDeviceIdForPeer(peer);
       if (peerId == null) return;
     } else {
-      final pathId = _udpService?.pathIdFor(transport, peer.pubkeyHex);
-      if (pathId == null) return;
-      peerId ??= pathId;
+      if (!_hasIpPath(transport, peer.pubkeyHex)) return;
+      peerId ??= UdpTransportService.pathId(transport, peer.pubkeyHex);
     }
 
     await _ensureNoiseSession(
@@ -3490,11 +3679,11 @@ class GrassrootsNetwork {
       return service.sendToPeer(id, bytes);
     }
 
-    final id = peerId ??
-        UdpTransportService.pathId(transport, _pubkeyToHex(recipientPubkey));
-    final service = _udpService;
-    if (service == null) return false;
-    return service.sendToPeer(id, bytes);
+    return _sendIp(
+      peerId ??
+          UdpTransportService.pathId(transport, _pubkeyToHex(recipientPubkey)),
+      bytes,
+    );
   }
 
   Future<Uint8List?> _packetBytesForTransport({
@@ -3620,7 +3809,7 @@ class GrassrootsNetwork {
     for (final candidate in remoteCandidates) {
       final parsed = parseAddressString(candidate);
       final session = parsed == null ? null : _ipSessionFor(parsed.ip);
-      if (session != null && udp.hasPath(session, pubkeyHex)) return session;
+      if (session != null && _hasIpPath(session, pubkeyHex)) return session;
     }
     // First dials can race the interface read: with no local candidates no
     // compatible pair exists and the dial fails spuriously — this is how a
@@ -3654,7 +3843,7 @@ class GrassrootsNetwork {
       );
       return null;
     }
-    if (udp.hasPath(session, pubkeyHex)) return session;
+    if (_hasIpPath(session, pubkeyHex)) return session;
 
     // Datagrams need no stream (spec §IP Connection): associating the path
     // has no simultaneous-open hazard, so both sides may do it freely; the
@@ -3851,7 +4040,7 @@ class GrassrootsNetwork {
       );
       if (bytes == null) return;
       if (transport.isIp) {
-        await _udpService?.sendToPeer(peerId, bytes);
+        await _sendIp(peerId, bytes);
       } else {
         await _bleService?.sendToPeer(peerId, bytes);
       }
@@ -4211,22 +4400,21 @@ class GrassrootsNetwork {
     // Trust gating): WAN contact runs IK with the expected key and sends no
     // ANNOUNCE before it.
     _messageRouter.shouldAcceptIpAnnounce = (senderPubkey, {ipPeerId}) {
-      final session =
-          ipPeerId == null ? null : _udpService?.sessionOfPath(ipPeerId);
+      final session = ipPeerId == null ? null : _sessionOfIpPath(ipPeerId);
       return session != null && _acceptsClearAnnounce(session);
     };
 
     _messageRouter.onIpAnnounceRejected = (senderPubkey, ipPeerId) {
       if (ipPeerId == null) return;
       // Not a path that carries a session.
-      final carrier = _udpService?.getPubkeyForPeerId(ipPeerId);
-      final session = _udpService?.sessionOfPath(ipPeerId);
+      final carrier = _pubkeyOfConnection(PeerTransport.wan, ipPeerId);
+      final session = _sessionOfIpPath(ipPeerId);
       if (carrier != null &&
           session != null &&
           _noiseSessions.hasSession(session, carrier)) {
         return;
       }
-      unawaited(_udpService?.disconnectFromPeer(ipPeerId));
+      unawaited(_disconnectIpPath(ipPeerId));
     };
 
     // Listen to connection events — update Redux state and log
@@ -4429,11 +4617,10 @@ class GrassrootsNetwork {
   /// servers"; §2.5, Heartbeat). The per-server backoff in
   /// [_syncDeclaredRendezvous] spaces the attempts.
   void _holdRendezvousSessions() {
-    final udp = _udpService;
-    if (udp == null || !_udpAvailable) return;
+    if (_udpService == null || !_udpAvailable) return;
     final down = [
       for (final server in _rendezvousServers.values)
-        if (!ipSessions.any((s) => udp.hasPath(s, server.pubkeyHex))) server,
+        if (!ipSessions.any((s) => _hasIpPath(s, server.pubkeyHex))) server,
     ];
     if (down.isEmpty) return;
     unawaited(_syncDeclaredRendezvous(configs: down, reason: 'heartbeat'));
@@ -4501,7 +4688,7 @@ class GrassrootsNetwork {
       if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {
         continue;
       }
-      if (udp.hasPath(session, pubkeyHex)) continue;
+      if (_hasIpPath(session, pubkeyHex)) continue;
       if (myHex.compareTo(pubkeyHex) >= 0) continue;
       dials.add(_dialLanMatch(pubkeyHex, parsed));
     }
@@ -4513,7 +4700,7 @@ class GrassrootsNetwork {
     _announceTimer?.cancel();
     _announceTimer = Timer.periodic(config.announceInterval, (_) {
       _broadcastAnnounce();
-      _broadcastAnnounceViaUdp();
+      _broadcastAnnounceOverIp();
       _holdRendezvousSessions();
       unawaited(_sweepKnownPeers());
       _removeStalePeers();
@@ -4563,18 +4750,22 @@ class GrassrootsNetwork {
     }
   }
 
-  /// The heartbeat over IP (GNA §2.5, Heartbeat): ANNOUNCE inside every UDP
-  /// session, the LAN's and the WAN's alike; on an identified path that
-  /// carries no session, toward a key this side expects, the IK handshake
-  /// afresh.
-  Future<void> _broadcastAnnounceViaUdp() async {
-    final udp = _udpService;
-    if (udp == null || !_udpAvailable) return;
+  /// The heartbeat over IP (GNA §2.5, Heartbeat): ANNOUNCE inside every IP
+  /// session, the LAN's and the WAN's alike, over UDP or WebRTC; on an
+  /// identified path that carries no session, toward a key this side
+  /// expects, the IK handshake afresh.
+  Future<void> _broadcastAnnounceOverIp() async {
+    final udp = _udpAvailable ? _udpService : null;
+    final webRtc = _webRtc;
+    if (udp == null && webRtc == null) return;
     for (final peer in _peersState.peersList) {
       final pubkey = peer.publicKey;
       for (final session in ipSessions) {
-        final pathId = udp.pathIdFor(session, peer.pubkeyHex);
-        if (pathId == null) continue;
+        final pathId = UdpTransportService.pathId(session, peer.pubkeyHex);
+        if (!(webRtc?.hasPath(pathId) ?? false) &&
+            !(udp?.hasPath(session, peer.pubkeyHex) ?? false)) {
+          continue;
+        }
         if (_noiseSessions.hasSession(session, pubkey)) {
           await _announceInSession(session, pubkey);
         } else if (_patternToward(session, pubkey) == NoisePattern.ik) {
@@ -4687,8 +4878,7 @@ class GrassrootsNetwork {
     final sent = switch (transport) {
       PeerTransport.bleDirect =>
         await _bleService?.sendToPeer(connection, bytes) ?? false,
-      PeerTransport.lan || PeerTransport.wan =>
-        await _udpService?.sendToPeer(connection, bytes) ?? false,
+      PeerTransport.lan || PeerTransport.wan => await _sendIp(connection, bytes),
     };
     if (!sent) {
       debugPrint('[announce] Failed to send ANNOUNCE on $connection');
@@ -4723,8 +4913,7 @@ class GrassrootsNetwork {
     return switch (transport) {
       PeerTransport.bleDirect =>
         await _bleService?.sendToPeer(connection, bytes) ?? false,
-      PeerTransport.lan || PeerTransport.wan =>
-        await _udpService?.sendToPeer(connection, bytes) ?? false,
+      PeerTransport.lan || PeerTransport.wan => await _sendIp(connection, bytes),
     };
   }
 
@@ -4748,17 +4937,16 @@ class GrassrootsNetwork {
   void _removeStalePeers() {
     final staleThreshold = config.announceInterval * 2; // Give 2x grace period
 
-    // Tear down quiet UDP sessions that have missed 2 announce cycles, each
-    // IP session by its own clock.
-    final udp = _udpService;
-    if (udp != null) {
+    // Tear down quiet IP sessions, over UDP or WebRTC, that have missed 2
+    // announce cycles, each IP session by its own clock.
+    if (_udpService != null || _webRtc != null) {
       for (final session in ipSessions) {
         final stale = computeStaleIpPeerPubkeys(
           peers: _peersState.peersList,
           underlay: session.underlay,
           connectedPubkeys: {
             for (final peer in _peersState.peersList)
-              if (udp.hasPath(session, peer.pubkeyHex)) peer.pubkeyHex,
+              if (_hasIpPath(session, peer.pubkeyHex)) peer.pubkeyHex,
           },
           staleThreshold: staleThreshold,
         );
@@ -4817,12 +5005,13 @@ class GrassrootsNetwork {
     store.dispatch(StalePeersRemovedAction(staleThreshold));
   }
 
-  /// Tear down a silent UDP session of the IP [session]: the liveness
-  /// sweep's teardown, also taken when a message's attempts are exhausted on
-  /// it. The peer's session on the other IP underlay is untouched.
+  /// Tear down a silent session of the IP [session], over UDP or WebRTC:
+  /// the liveness sweep's teardown, also taken when a message's attempts are
+  /// exhausted on it. The peer's session on the other IP underlay is
+  /// untouched.
   void _disconnectStaleIp(PeerState peer, PeerTransport session) {
     store.dispatch(PeerIpDisconnectedAction(peer.publicKey, session.underlay));
-    unawaited(_udpService!.disconnectFromPeer(
+    unawaited(_disconnectIpPath(
         UdpTransportService.pathId(session, peer.pubkeyHex)));
   }
 
@@ -4921,16 +5110,12 @@ class _GrassrootsWan implements WanApi {
   void removeRendezvousServer(Uint8List pk) =>
       _layer._removeRendezvousServer(pk);
 
-  /// This layer has no WebRTC engine, so it makes no card (GNA §4.3).
   @override
-  Future<String> webRtcCard(Uint8List pk) async =>
-      throw StateError('this layer has no WebRTC engine');
+  Future<String> webRtcCard(Uint8List pk) => _layer._webRtcCard(pk);
 
-  /// This layer has no WebRTC engine, so it completes no connection (GNA
-  /// §4.3).
   @override
-  Future<void> punchWebRtc(Uint8List pk, String card) async =>
-      throw StateError('this layer has no WebRTC engine');
+  Future<void> punchWebRtc(Uint8List pk, String card) =>
+      _layer._punchWebRtc(pk, card);
 }
 
 /// Diff each peer's set of reachable underlays against the previous tick and

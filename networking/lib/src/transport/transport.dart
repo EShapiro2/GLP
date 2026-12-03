@@ -18,3 +18,5 @@ export 'package:grassroots_networking_core/src/transport/hole_punch_service.dart
 export 'lan_discovery_service.dart';
 export 'package:grassroots_networking_core/src/transport/address_utils.dart';
 export 'connection_service.dart';
+export 'package:grassroots_networking_core/src/transport/webrtc_engine.dart';
+export 'flutter_webrtc_engine.dart';

@@ -70,6 +70,10 @@ dependencies:
   sodium_libs: ^3.4.4+1
   bonsoir: ^7.1.4
 
+  # WebRTC data channels, where GLP swaps cards for a peer (wan.webRtcCard,
+  # wan.punchWebRtc): a phone reaches a browser, which has no UDP.
+  flutter_webrtc: ^1.7.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

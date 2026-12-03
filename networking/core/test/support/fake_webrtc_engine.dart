@@ -1,5 +1,6 @@
 /// A [WebRtcEngine] that records what the carrier asks of it and completes
-/// nothing unless the test tells it to.
+/// nothing unless the test tells it to, or, [link]ed to another, connects
+/// its peers to that one's in memory.
 library;
 
 import 'dart:async';
@@ -18,18 +19,39 @@ class FakeWebRtcEngine implements WebRtcEngine {
   /// it makes the peer.
   Future<void> Function()? createGate;
 
+  /// What [WebRtcPeer.selectedPair] reports on each peer made from now on.
+  WebRtcSelectedPair? pair;
+
+  /// The engine whose peers this engine's peers connect to ([link]).
+  FakeWebRtcEngine? _linked;
+
+  /// Links this engine and [other] both ways: a peer of one and a peer of
+  /// the other connect once each has applied the answer made from the other's
+  /// card, each receiving on the channel the other opened, and a message sent
+  /// on a channel is delivered to the other side.  Each peer's offer carries
+  /// an ICE username fragment of its own, which the answer made from its card
+  /// names.
+  void link(FakeWebRtcEngine other) {
+    _linked = other;
+    other._linked = this;
+  }
+
   @override
   Future<WebRtcPeer> createPeer({required List<String> stunUrls}) async {
     stunUrlsAtCreate.add(List.of(stunUrls));
     await createGate?.call();
-    final peer = FakeWebRtcPeer();
+    final peer = FakeWebRtcPeer._(this, 'fake${peers.length}')..pair = pair;
     peers.add(peer);
     return peer;
   }
 }
 
 class FakeWebRtcPeer implements WebRtcPeer {
-  /// The offer every fake peer makes: enough of an offer to cut a card from.
+  FakeWebRtcPeer._(this._engine, this.ufrag);
+
+  /// The offer of a fake peer, with `fake` as its ICE username fragment:
+  /// enough of an offer to cut a card from.  Each peer's own offer carries
+  /// its [ufrag] in place of `fake`.
   static const String offer = 'v=0\r\n'
       'o=- 1 1 IN IP4 0.0.0.0\r\n'
       's=-\r\n'
@@ -42,6 +64,11 @@ class FakeWebRtcPeer implements WebRtcPeer {
       'a=mid:0\r\n'
       'a=candidate:1 1 udp 2130706431 192.0.2.1 50000 typ host\r\n';
 
+  final FakeWebRtcEngine _engine;
+
+  /// This peer's ICE username fragment, unique among its engine's peers.
+  final String ufrag;
+
   /// The channels this side opened, in order.
   final List<FakeWebRtcChannel> ownChannels = [];
 
@@ -52,6 +79,9 @@ class FakeWebRtcPeer implements WebRtcPeer {
   WebRtcSelectedPair? pair;
 
   bool isClosed = false;
+
+  /// The linked engine's peer the last answer applied here names.
+  FakeWebRtcPeer? _answeredTo;
 
   final StreamController<WebRtcChannel> _incoming = StreamController();
   final StreamController<WebRtcPeerState> _states = StreamController();
@@ -70,10 +100,34 @@ class FakeWebRtcPeer implements WebRtcPeer {
   Stream<WebRtcChannel> get incomingChannels => _incoming.stream;
 
   @override
-  Future<String> createOfferAndGather({required Duration limit}) async => offer;
+  Future<String> createOfferAndGather({required Duration limit}) async =>
+      offer.replaceFirst('a=ice-ufrag:fake\r\n', 'a=ice-ufrag:$ufrag\r\n');
 
+  /// Records [sdp]; with the engine linked, connects to the linked engine's
+  /// peer whose fragment [sdp] names once that peer has applied an answer
+  /// naming this one's.
   @override
-  Future<void> applyAnswer(String sdp) async => answers.add(sdp);
+  Future<void> applyAnswer(String sdp) async {
+    answers.add(sdp);
+    final linked = _engine._linked;
+    if (linked == null) return;
+    final named = RegExp(r'^a=ice-ufrag:(\S+)', multiLine: true)
+        .firstMatch(sdp)
+        ?.group(1);
+    FakeWebRtcPeer? remote;
+    for (final peer in linked.peers) {
+      if (peer.ufrag == named && !peer.isClosed) remote = peer;
+    }
+    if (remote == null) return;
+    _answeredTo = remote;
+    if (remote._answeredTo != this) return;
+    final mine = ownChannels.single.._crossed = true;
+    final theirs = remote.ownChannels.single.._crossed = true;
+    deliverChannel(theirs);
+    remote.deliverChannel(mine);
+    mine.open();
+    theirs.open();
+  }
 
   @override
   Future<WebRtcSelectedPair?> selectedPair() async => pair;
@@ -95,6 +149,10 @@ class FakeWebRtcChannel implements WebRtcChannel {
   final List<Uint8List> sent = [];
 
   bool isOpen = false;
+
+  /// Whether the channel crosses to a linked peer, which receives on it what
+  /// is sent on it.
+  bool _crossed = false;
 
   final Completer<void> _opened = Completer();
   final Completer<void> _closed = Completer();
@@ -119,6 +177,7 @@ class FakeWebRtcChannel implements WebRtcChannel {
   bool send(Uint8List data) {
     if (!isOpen) return false;
     sent.add(data);
+    if (_crossed) _messages.add(data);
     return true;
   }
 
