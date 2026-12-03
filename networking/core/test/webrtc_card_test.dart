@@ -30,6 +30,16 @@ Map<String, Object?> validMap() => {
       'c': [chromeCandidates.first],
     };
 
+/// A host candidate, distinct for each [i].
+String hostCandidate(int i) =>
+    'candidate:$i 1 udp 2130706431 192.0.2.1 ${50000 + i} typ host';
+
+/// A host candidate of exactly [length] characters, distinct for each [i].
+String candidateOfLength(int length, [int i = 0]) {
+  final base = '${hostCandidate(i)} ufrag ';
+  return base + 'a' * (length - base.length);
+}
+
 void expectRejected(Map<String, Object?> map) {
   expect(() => WebRtcCard.decode(jsonEncode(map)),
       throwsA(isA<FormatException>()));
@@ -87,6 +97,35 @@ void main() {
           chromeOffer.replaceAll(RegExp(r'a=candidate:[^\r\n]*\r\n'), '');
       expect(sdp, isNot(contains('a=candidate')));
       expect(() => WebRtcCard.cut(sdp), throwsA(isA<FormatException>()));
+    });
+
+    test(
+        'throws on more than 32 candidates, a relay candidate, or a card '
+        'longer than 4096 characters as text', () {
+      String offerWith(List<String> candidates) => [
+            chromeOffer.trimRight(),
+            for (final c in candidates) 'a=$c',
+            '',
+          ].join('\r\n');
+      // The Chrome offer's own two, and as many again.
+      expect(WebRtcCard.cut(offerWith([
+        for (var i = 0; i < 30; i++) hostCandidate(i),
+      ])).candidates, hasLength(32));
+      expect(
+          () => WebRtcCard.cut(offerWith([
+                for (var i = 0; i < 31; i++) hostCandidate(i),
+              ])),
+          throwsA(isA<FormatException>()));
+      expect(
+          () => WebRtcCard.cut(offerWith(
+              ['candidate:1 1 udp 41885439 198.51.100.7 3478 typ relay'])),
+          throwsA(isA<FormatException>()));
+      // 20 candidates of 250 characters: each within its bound, the card
+      // not.
+      final long = [for (var i = 0; i < 20; i++) candidateOfLength(250, i)];
+      expect(jsonEncode(long).length, greaterThan(4096));
+      expect(() => WebRtcCard.cut(offerWith(long)),
+          throwsA(isA<FormatException>()));
     });
 
     test('throws on a fingerprint that is not hex pairs', () {
@@ -209,6 +248,48 @@ void main() {
       ]) {
         expectRejected(validMap()..['f'] = bad);
       }
+    });
+
+    test('accepts 32 candidates and rejects 33', () {
+      final c32 = [for (var i = 0; i < 32; i++) hostCandidate(i)];
+      expect(WebRtcCard.decode(jsonEncode(validMap()..['c'] = c32)).candidates,
+          c32);
+      expectRejected(validMap()..['c'] = [...c32, hostCandidate(32)]);
+    });
+
+    test('accepts a candidate of 256 characters and rejects one of 257', () {
+      final c256 = candidateOfLength(256);
+      expect(c256.length, 256);
+      expect(
+          WebRtcCard.decode(jsonEncode(validMap()..['c'] = [c256])).candidates,
+          [c256]);
+      expectRejected(validMap()..['c'] = [candidateOfLength(257)]);
+    });
+
+    test(
+        'rejects text longer than 4096 characters before parsing it, a card '
+        'within it being accepted', () {
+      final card = jsonEncode(validMap());
+      // Trailing white space is JSON, and leaves the card as it is.
+      final at4096 = card.padRight(4096);
+      expect(WebRtcCard.decode(at4096), WebRtcCard.decode(card));
+      expect(() => WebRtcCard.decode(card.padRight(4097)),
+          throwsA(isA<FormatException>()));
+    });
+
+    test('rejects a relay candidate', () {
+      for (final relay in [
+        'candidate:1 1 udp 41885439 198.51.100.7 3478 typ relay',
+        'candidate:1 1 udp 41885439 198.51.100.7 3478 typ relay raddr '
+            '192.0.2.1 rport 50000',
+      ]) {
+        expectRejected(validMap()..['c'] = [relay]);
+      }
+      const srflx = 'candidate:1 1 udp 1694498815 198.51.100.7 3478 typ srflx '
+          'raddr 192.0.2.1 rport 50000';
+      expect(
+          WebRtcCard.decode(jsonEncode(validMap()..['c'] = [srflx])).candidates,
+          [srflx]);
     });
   });
 

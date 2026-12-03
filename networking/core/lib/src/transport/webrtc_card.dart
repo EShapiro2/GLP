@@ -13,7 +13,9 @@ import 'dart:convert';
 /// into SDP lines. Every field is therefore checked against an allow-list
 /// before a card exists, in [decode] and in [cut] alike: a field that could
 /// carry a line break, a space where none belongs, or any other character
-/// outside what SDP allows for it never reaches an SDP line.
+/// outside what SDP allows for it never reaches an SDP line.  A card is also
+/// bounded ([maxCandidates], [maxCandidateLength], [maxEncodedLength]), and
+/// names no relay candidate: there is no TURN, ever.
 final class WebRtcCard {
   /// The remote's ICE username fragment (`a=ice-ufrag`).
   final String ufrag;
@@ -28,8 +30,18 @@ final class WebRtcCard {
   final String fingerprint;
 
   /// The remote's ICE candidates, each as the value of an `a=candidate:` line
-  /// without the `a=`, in the order the offer had them. At least one.
+  /// without the `a=`, in the order the offer had them. At least one, and at
+  /// most [maxCandidates].
   final List<String> candidates;
+
+  /// The most candidates a card holds.
+  static const int maxCandidates = 32;
+
+  /// The longest candidate a card holds, in characters.
+  static const int maxCandidateLength = 256;
+
+  /// The longest card, as text ([encode]), in characters.
+  static const int maxEncodedLength = 4096;
 
   const WebRtcCard({
     required this.ufrag,
@@ -47,6 +59,10 @@ final class WebRtcCard {
   /// A candidate line is printable ASCII (space to tilde) and nothing else;
   /// in particular it holds no line break.
   static final RegExp _candidate = RegExp(r'^candidate:[\x20-\x7E]*$');
+
+  /// A relay candidate (RFC 8839 §5.1: `typ relay`), which a card never
+  /// names.
+  static final RegExp _relay = RegExp(r' typ relay( |$)');
 
   static const Set<String> _keys = {'u', 'p', 'a', 'f', 'c'};
 
@@ -101,10 +117,15 @@ final class WebRtcCard {
       });
 
   /// The inverse of [encode]. Throws [FormatException] on anything that is
-  /// not a card: text that is not JSON, a JSON value that is not an object
-  /// with exactly the five keys, a field of the wrong type, or a field that
-  /// fails its allow-list.
+  /// not a card: text longer than [maxEncodedLength] (refused before it is
+  /// parsed), text that is not JSON, a JSON value that is not an object with
+  /// exactly the five keys, a field of the wrong type, or a field that fails
+  /// its allow-list or its bound.
   static WebRtcCard decode(String text) {
+    if (text.length > maxEncodedLength) {
+      throw const FormatException(
+          'card is longer than $maxEncodedLength characters');
+    }
     final json = jsonDecode(text);
     if (json is! Map<String, dynamic>) {
       throw const FormatException('card is not a JSON object');
@@ -154,20 +175,37 @@ final class WebRtcCard {
     if (candidates.isEmpty) {
       throw const FormatException('card has no candidate');
     }
+    if (candidates.length > maxCandidates) {
+      throw const FormatException(
+          'card has more than $maxCandidates candidates');
+    }
     for (final candidate in candidates) {
+      if (candidate.length > maxCandidateLength) {
+        throw const FormatException(
+            'candidate is longer than $maxCandidateLength characters');
+      }
       if (!_candidate.hasMatch(candidate)) {
         throw const FormatException(
             'candidate does not start with "candidate:" or holds a character '
             'outside printable ASCII');
       }
+      if (_relay.hasMatch(candidate)) {
+        throw const FormatException('candidate is a relay candidate');
+      }
     }
-    return WebRtcCard(
+    final card = WebRtcCard(
       ufrag: ufrag,
       pwd: pwd,
       fingerprintAlgorithm: fingerprintAlgorithm,
       fingerprint: fingerprint,
       candidates: candidates,
     );
+    // Within the bound as text too, so that a card cut always decodes.
+    if (card.encode().length > maxEncodedLength) {
+      throw const FormatException(
+          'card is longer than $maxEncodedLength characters');
+    }
+    return card;
   }
 
   /// The answer SDP that this card, the remote's, makes to [localOfferSdp],
