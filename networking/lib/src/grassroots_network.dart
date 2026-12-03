@@ -1506,7 +1506,17 @@ class GrassrootsNetwork {
       ..onOpened = null
       ..onClosed = null;
     _webRtc = null;
-    await webRtc?.dispose();
+    if (webRtc != null) {
+      // The carrier's dispose reports nothing: each path it holds is
+      // reported closed here, as UDP's stop reports its own.
+      for (final peer in _peersState.peersList) {
+        for (final session in ipSessions) {
+          final pathId = UdpTransportService.pathId(session, peer.pubkeyHex);
+          if (webRtc.hasPath(pathId)) _onWebRtcPathClosed(pathId);
+        }
+      }
+      await webRtc.dispose();
+    }
 
     if (_bleService != null) {
       try {
@@ -1524,9 +1534,10 @@ class GrassrootsNetwork {
       } catch (e) {
         debugPrint('Error stopping UDP: $e');
       }
-      for (final session in ipSessions) {
-        _noiseSessions.resetTransport(session);
-      }
+    }
+    // The IP sessions, over UDP or WebRTC.
+    for (final session in ipSessions) {
+      _noiseSessions.resetTransport(session);
     }
   }
 

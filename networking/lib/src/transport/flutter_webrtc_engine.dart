@@ -3,17 +3,25 @@
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:grassroots_networking_core/src/transport/webrtc_engine.dart';
 
 class FlutterWebRtcEngine implements WebRtcEngine {
-  const FlutterWebRtcEngine();
+  const FlutterWebRtcEngine() : _connect = createPeerConnection;
+
+  /// An engine whose peer connections [connect] makes, in place of
+  /// flutter_webrtc's platform ones.
+  @visibleForTesting
+  const FlutterWebRtcEngine.over(this._connect);
+
+  final Future<RTCPeerConnection> Function(Map<String, dynamic> configuration)
+      _connect;
 
   @override
   Future<WebRtcPeer> createPeer({required List<String> stunUrls}) async =>
-      _FlutterPeer(await createPeerConnection({
+      _FlutterPeer(await _connect({
         'iceServers': [
           for (final url in stunUrls) {'urls': url},
         ],
@@ -117,10 +125,17 @@ class _FlutterPeer implements WebRtcPeer {
   /// The `candidate-pair` report whose `nominated` or `selected` is true and
   /// whose `state` is `succeeded`, by the `candidateType` of the
   /// `local-candidate` and `remote-candidate` reports it points at; null
-  /// when there is none.
+  /// when there is none, or when the stats cannot be read.
   @override
   Future<WebRtcSelectedPair?> selectedPair() async {
-    final reports = await _pc.getStats();
+    final List<StatsReport> reports;
+    try {
+      reports = await _pc.getStats();
+    } on Object catch (e) {
+      // flutter_webrtc throws a String for a platform failure.
+      debugPrint('[webrtc] getStats failed: $e');
+      return null;
+    }
     final byId = {for (final report in reports) report.id: report};
     String? typeOf(Object? id, String reportType) {
       final report = byId[id];
@@ -146,12 +161,20 @@ class _FlutterPeer implements WebRtcPeer {
   @override
   Stream<WebRtcPeerState> get states => _states.stream;
 
+  /// Releases the channels' subscriptions, then disposes the connection:
+  /// flutter_webrtc's dispose closes the data channels, then the connection,
+  /// and releases the platform's side of both, which a close alone leaves
+  /// behind.
   @override
   Future<void> close() async {
     for (final channel in _channels) {
-      await channel.closeNow();
+      channel._onClosed();
     }
-    await _pc.close();
+    try {
+      await _pc.dispose();
+    } on Object catch (e) {
+      debugPrint('[webrtc] dispose failed: $e');
+    }
     unawaited(_incoming.close());
     unawaited(_states.close());
   }
@@ -228,10 +251,15 @@ class _FlutterChannel implements WebRtcChannel {
   @override
   void close() => unawaited(closeNow());
 
+  /// Closes the channel; a channel whose making failed is closed already.
   Future<void> closeNow() async {
     if (_closed.isCompleted) return;
-    final channel = await _channel;
-    await channel.close();
-    _onClosed();
+    try {
+      await (await _channel).close();
+    } on Object catch (e) {
+      debugPrint('[webrtc] closing a data channel failed: $e');
+    } finally {
+      _onClosed();
+    }
   }
 }

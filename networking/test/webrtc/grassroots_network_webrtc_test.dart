@@ -273,6 +273,29 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'stop() reports a peer reachable over WebRTC alone disconnected, and '
+      'the store shows its session ended', () async {
+    final p = await connectedPair(0xb1, 0xb2,
+        localType: 'srflx', remoteType: 'srflx');
+    final small = p.small;
+    final large = p.large;
+    await p.smallEvents.connected(large.getIdentity());
+    await p.largeEvents.connected(small.getIdentity());
+
+    final gone = p.smallEvents.nextDisconnect(large.getIdentity());
+    await small.stop();
+
+    expect(await gone, Underlay.wan);
+    expect(
+        small.store.state.peers
+            .getPeerByPubkey(large.getIdentity())
+            ?.isAuthenticatedOn(Underlay.wan),
+        isFalse);
+    expect(small.isPeerReachable(large.getIdentity()), isFalse);
+    expect(p.smallEngine.peers.single.isClosed, isTrue);
+  }, timeout: Timeout.none);
+
+  test(
       'webRtcCard and punchWebRtc throw StateError for a key not known, and '
       'on a layer with no WebRTC engine', () async {
     final stranger = (await identityFromSeed(0xab)).publicKey;
