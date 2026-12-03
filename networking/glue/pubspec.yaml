@@ -45,11 +45,3 @@ dev_dependencies:
   # the core's test support, networking/core/test/support/webrtc_dart_engine.dart:
   # a pure-Dart RTCPeerConnection, so that two layers connect in one process.
   webrtc_dart: ^0.25.3
-
-# webrtc_dart needs pointycastle 4, and the Flutter package holds it at 3 (its
-# encrypt dependency, which nothing in the layer imports); the core, whose
-# X.509 verification is the one user of pointycastle in this package's
-# graph, spans 3 and 4.  An override applies only where this package is the
-# root, so it reaches no other package's resolution.
-dependency_overrides:
-  pointycastle: ^4.0.0
