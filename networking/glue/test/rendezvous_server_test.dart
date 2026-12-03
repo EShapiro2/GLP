@@ -92,6 +92,12 @@ void main() {
   // (GNA Section 6: "relays to each the key and the address of the other");
   // punch naming another key, report other(F, K); rejected, report
   // rejected(F).
+  //
+  // The server answers card(K, Theirs, Mine) in place of punch where either
+  // party's session is a browser's (rv_agent.glp, SignalReply), which no
+  // friend here is; the program takes it as rv_client.glp does, declaring K
+  // a peer and calling punch_webrtc(K, Theirs, Mine), and reports
+  // invitee_carded(K), inviter_carded(K) or carded(K).
   const friendProgram = r'''
 FriendAct ::= attest(Key)
             ; present(Key, Key, SignedTerm)
@@ -99,7 +105,7 @@ FriendAct ::= attest(Key)
             ; register_again(Key, SignedTerm)
             ; redeem_link(Key, SignedTerm).
 FriendActs ::= [] ; [FriendAct | FriendActs].
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
 exported procedure agent(Channel(FriendActs, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- self_key(Me), acts(Me?, In?).
@@ -139,6 +145,10 @@ on_registered(punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(address(K?, Addr?)),
     punch_udp(Addr?),
     send_to_user([invitee_punched(K?, Addr?)]).
+on_registered(card(K, T, M?)) :- ground(K?) |
+    declare(peer(K?)),
+    punch_webrtc(K?, T?, M),
+    send_to_user([invitee_carded(K?)]).
 on_registered(rejected) :- send_to_user([register_rejected]).
 
 procedure on_redeemed(SignalReply?).
@@ -147,6 +157,10 @@ on_redeemed(punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(address(K?, Addr?)),
     punch_udp(Addr?),
     send_to_user([inviter_punched(K?, Addr?)]).
+on_redeemed(card(K, T, M?)) :- ground(K?) |
+    declare(peer(K?)),
+    punch_webrtc(K?, T?, M),
+    send_to_user([inviter_carded(K?)]).
 on_redeemed(rejected) :- send_to_user([redeem_rejected]).
 
 procedure attest_pair(Key?, Key?).
@@ -172,6 +186,10 @@ on_reply(F, punch(K, Addr)) :- ground(F?), K? =?= F?, ground(Addr?) |
     declare(address(K?, Addr?)),
     punch_udp(Addr?),
     send_to_user([punched(K?, Addr?)]).
+on_reply(F, card(K, T, M?)) :- ground(F?), K? =?= F? |
+    declare(peer(K?)),
+    punch_webrtc(K?, T?, M),
+    send_to_user([carded(K?)]).
 on_reply(F, punch(K, _)) :- otherwise | send_to_user([other(F?, K?)]).
 on_reply(F, rejected) :- send_to_user([rejected(F?)]).
 ''';
