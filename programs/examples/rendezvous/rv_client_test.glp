@@ -129,3 +129,23 @@ test7_handle_reply_punch :-
     rv_client # handle_reply(punch(alice, stub_addr_alice)).
 
 %% Expected: succeeds
+
+%% =============================================================================
+%% Test 8: handle_reply dispatches card(Key, Theirs, Mine) to declare the
+%% peer and punch_webrtc
+%% =============================================================================
+%%
+%% The answer where either party is a browser (GNA, branch webrtc-browsers,
+%% rendezvous.tex, "Reconnection" and "Invitation links"): the party declares
+%% the other a peer, the layer making a card only toward a known peer (GNA
+%% ip.tex, row "Card"), and then calls punch_webrtc(Key, Theirs, Mine).  Under
+%% the plain REPL, no networking layer bound, punch_webrtc/3 makes no card,
+%% so Mine, given back as M, stays unassigned (IGLP, "One interface").
+
+exported procedure test8_handle_reply_card(String).
+test8_handle_reply_card(M?) :-
+    rv_client # handle_reply(card(bob, "card-b", M)).
+
+%% Expected: under :trace, :declare(peer(bob)) and then
+%% :punch_webrtc(bob, card-b, M); M unbound, and the goal suspended on the
+%% card no layer makes.

@@ -541,6 +541,77 @@ answer_present([]).
 procedure punch_reply(Key?, RvReply).
 punch_reply(B, punch(B?, "1.2.3.4:5")).
 
+%% The plays of the server's answer where either party is a browser,
+%% card(Key, Theirs, Mine), the key of the other and two cards, Theirs the
+%% other's card and Mine a variable this party binds to its own (GNA, branch
+%% webrtc-browsers, rendezvous.tex, "Reconnection" and "Invitation links"),
+%% under the plain REPL, no layer bound, so punch_webrtc/3 makes no card and
+%% Mine stays unassigned (IGLP, "One interface"): play_reconnect_card_answered/0
+%% has the server answer the present with the friend's key and cards, on
+%% which the process calls punch_webrtc/3, the friend a known peer already,
+%% and declares no address; play_reconnect_other_card/0 has it answer with
+%% another key's cards, on which the process does nothing;
+%% play_link_card_registered/0 has it answer a registration with the
+%% recipient's key and cards, on which the inviter declares the recipient a
+%% peer and then calls punch_webrtc/3; play_link_card_redeemed/1 has it answer
+%% a redemption with the inviter's key and cards, one key the inviter and the
+%% recipient both, on which the recipient calls punch_webrtc/3 and makes the
+%% cold call, the person's connect(I) on Cmds.
+exported procedure play_reconnect_card_answered.
+play_reconnect_card_answered :-
+    self_key(K),
+    reconnect # reconnect(K?, [rendezvous(rv, rv_addr)], [], [sig(bob, "sig_b"), lost(bob)], Net),
+    answer_present_card(bob, Net?).
+
+exported procedure play_reconnect_other_card.
+play_reconnect_other_card :-
+    self_key(K),
+    reconnect # reconnect(K?, [rendezvous(rv, rv_addr)], [], [sig(bob, "sig_b"), lost(bob)], Net),
+    answer_present_card(carol, Net?).
+
+exported procedure play_link_card_registered.
+play_link_card_registered :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [invite_link], _, Net, _),
+    answer_register_card(Net?).
+
+exported procedure play_link_card_redeemed(UserInStream).
+play_link_card_redeemed(Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [invite_link], O1, _, _),
+    link_told(O1?, L),
+    open_carded(L?, Cmds).
+
+%% answer_present_card(C, Net): the server's answer to the one present on Net, C's key and two cards.
+procedure answer_present_card(Key?, NetOutStream?).
+answer_present_card(C, [msg(_, present(_, _, _, R?)) | _]) :- ground(C?) | card_reply(C?, R).
+answer_present_card(_, [_ | _]) :- otherwise | true.
+answer_present_card(_, []).
+
+%% answer_register_card(Net): the server's answer to the one registration on Net, the recipient bob's key and two cards.
+procedure answer_register_card(NetOutStream?).
+answer_register_card([msg(_, register(_, _, R?)) | _]) :- card_reply(bob, R).
+answer_register_card([_ | _]) :- otherwise | true.
+answer_register_card([]).
+
+%% The link L opened by the person of this REPL's key, no server named, and the redemption answered with cards.
+procedure open_carded(SignedTerm?, UserInStream).
+open_carded(L, Cmds?) :-
+    ground(L?) |
+    self_key(K),
+    links # links(K?, [], none, 0, [open_link(L?)], _, Net, Cmds),
+    answer_redeem_card(Net?).
+
+%% answer_redeem_card(Net): the server's answer to the one redemption on Net, the inviter's key, here the redeemer's own, and two cards.
+procedure answer_redeem_card(NetOutStream?).
+answer_redeem_card([msg(_, redeem(I, _, R?)) | _]) :- ground(I?) | card_reply(I?, R).
+answer_redeem_card([_ | _]) :- otherwise | true.
+answer_redeem_card([]).
+
+%% card_reply(B, Reply): B's key and two cards, Theirs "card-b" and Mine left for the party to bind.
+procedure card_reply(Key?, RvReply).
+card_reply(B, card(B?, "card-b", _)).
+
 %% The link the person is told, invitation(L); where the person is told none,
 %% the empty text, which signature/2 reports unsigned.
 procedure link_told(AgentToUserStream?, SignedTerm).

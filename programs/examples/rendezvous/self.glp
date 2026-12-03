@@ -357,6 +357,10 @@ imported procedure rv_client_test#test7_handle_reply_punch.
 exported procedure client7_handle_reply_punch.
 client7_handle_reply_punch :- rv_client_test # test7_handle_reply_punch.
 
+imported procedure rv_client_test#test8_handle_reply_card(String).
+exported procedure client8_handle_reply_card(String).
+client8_handle_reply_card(M?) :- rv_client_test # test8_handle_reply_card(M).
+
 %% =============================================================================
 %% ENTRY POINTS — friend_mediated_rendezvous_test
 %% =============================================================================

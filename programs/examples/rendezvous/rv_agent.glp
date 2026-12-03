@@ -40,9 +40,11 @@
 %%   branch webrtc-browsers, rendezvous.tex, "Reconnection").  A second present of A's for
 %%   B while A's first is held is refused, the first standing (Rendezvous's
 %%   Logic pragma: Present "requires d does not have the signature of y over
-%%   the friendship of x and y presented").  Each then punches towards the
-%%   other by punch_udp/1, and the smaller key initiates (Rendezvous's
-%%   implementation pragma, Reconnection).
+%%   the friendship of x and y presented").  Each answered punch then
+%%   punches towards the other by punch_udp/1, and the smaller key initiates
+%%   (Rendezvous's implementation pragma, Reconnection); each answered card
+%%   calls punch_webrtc(K, Theirs, Mine), the friend being a known peer
+%%   already (GNA, branch webrtc-browsers, rendezvous.tex, "Reconnection").
 %%
 %% Admission by key (GSA, Section 4.2, "Reconnection": "the rendezvous
 %% agent checks that each request is signed by the key it names and that the
@@ -106,10 +108,15 @@
 %%      answered with card(Key, Theirs, Mine) in place of punch(Key, Address),
 %%      as in Reconnection (GNA, branch webrtc-browsers, rendezvous.tex,
 %%      "Invitation links").  The redemption is refused where the layer
-%%      observes neither an address nor a browser's session for either.  Each declares the
-%%      other a peer at that address and calls punch_udp/1 towards it, and
-%%      the deterministic initiator, the endpoint with the smaller key,
-%%      connects (GNA, "IP connection").
+%%      observes neither an address nor a browser's session for either.  On
+%%      punch each declares the other a peer at that address and calls
+%%      punch_udp/1 towards it, and the deterministic initiator, the endpoint
+%%      with the smaller key, connects (GNA, "IP connection"); on card,
+%%      there being no address to declare, the inviter declares the recipient
+%%      a peer and then calls punch_webrtc(Key, Theirs, Mine), and the
+%%      recipient, having declared the inviter before it redeemed, calls it
+%%      likewise (GNA, branch webrtc-browsers, rendezvous.tex, "Invitation
+%%      links").
 %%   A refused redemption changes nothing: the serial stays unused and I
 %%   waits.  An unredeemed registration waits until its serial is redeemed;
 %%   a used serial is kept until its link's expiry and then dropped: the
@@ -157,11 +164,15 @@ SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
               %% register(I_pk, Link, ReplyI) — the inviter I registers the
               %% serial of its invitation link Link as unused; ReplyI is
               %% the key and the address of the recipient who redeems it,
-              %% punch(R_pk, AddrR), or rejected
+              %% punch(R_pk, AddrR), where both have an address, else
+              %% card(R_pk, CardR, CardI), cross-wired with the
+              %% recipient's; or rejected
             ; redeem(Key, SignedTerm, SignalReply?).
               %% redeem(R_pk, Signed, ReplyR) — the recipient R redeems a
               %% link: Signed is redeem(R_pk, Link) signed by R; ReplyR is
-              %% punch(I_pk, AddrI), or rejected
+              %% punch(I_pk, AddrI), where both have an address, else
+              %% card(I_pk, CardI, CardR), cross-wired with the
+              %% inviter's; or rejected
 
 %% Pending entries awaiting a match
 PendingEntry ::= presented(Key, Key, PeerAddress, SignalReply?)
@@ -451,7 +462,9 @@ exported procedure find_invited(Key?, Key?, Integer?, Integer?, PeerAddress?,
 
 %% Registered and unused: marked used until the link's expiry E, and each is
 %% told the key of the other and the address the RV agent observes for it ---
-%% the inviter the recipient's, the recipient the inviter's.
+%% the inviter the recipient's, the recipient the inviter's --- where both
+%% have an address, else the key of the other and two cards, cross-wired
+%% (complete_rendezvous/6).
 find_invited(I, R, S, E, AddrI, AddrR, ReplyR?,
              [invited(I2, S2, ReplyI?)|Ps], [used(I2?, S2?, E?)|Ps?]) :-
     I? =?= I2?, S? =?= S2? |
@@ -520,7 +533,8 @@ find_presented(A, B, PeerAddrA, ReplyA?, [], [presented(A?, B?, PeerAddrA?, Repl
 
 %% =============================================================================
 %% complete_rendezvous: Both sides matched — relay to each the key of the
-%% other and the address observed for it
+%% other and the address observed for it, or, where either is a browser's,
+%% two cross-wired cards
 %% =============================================================================
 
 %% complete_rendezvous(A, PeerAddrA, B, PeerAddrB, ReplyA, ReplyB): where the

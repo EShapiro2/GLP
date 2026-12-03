@@ -2,7 +2,7 @@
 %%
 %% The specification.  GSA, Section 4.2: "When two agents become friends, each signs with sign/3 the pair attest(PkA, PkB), PkA the lexicographically smaller key, and gives the signature to the other.  When an agent's address changes, its social graph distributes the new address to its friends; for a friend it cannot reach it presents the friend's signature to a rendezvous agent, the friend does likewise, the rendezvous agent checks that each request is signed by the key it names and that the two signatures are the two friends' over their pair, and relays to each the address of the other; each punches, and the friend channel resumes on the path, with no volition elicited."  The contract is Rendezvous:4 (programs/examples/rendezvous/Rendezvous.txt): "Present: Alice and Bob, who are friends, may each present to Dave the other's signature over their friendship.  Match: Dave then gives each the address of the other"; its implementation pragma: "a person given an address punches towards it by punch_udp/1, and the smaller key initiates".  The server's side is rv_agent.glp's present/4.  GNA Section 6, "Reconnection": "An agent learns that a friend is out of reach from its layer, which reports each peer connected and lost over the WAN on a stream the agent declares ...; each declares the peer's address to its layer and calls punch_udp/1 towards it, and the deterministic initiator connects."
 %%
-%% The process.  reconnect/5 keeps each friend's signature as it is given, sig(F, Sig), and reads the layer's reaches, the root's Reach, from declare(reachable(Events)) (Appendix, "Nearby": "reachable(Events), the peers connected and lost over the WAN").  On lost(K), K a friend whose signature it holds, it presents that signature to the first rendezvous server the person's first act names (Appendix, "Boot"), present(Me, K, Sig, Reply), as a cold call to the server's key; the friend's operating system does likewise with Me's.  On the server's answer punch(K, AddrK) it declares K's address to the layer, declare(address(K, AddrK)), and punches towards it, punch_udp(AddrK), and the layer's deterministic initiator connects; the friend channel, which outlives the path beneath it (Section 4.2: "a message to a friend with no path waits until there is one"), resumes on the path.  No volition is elicited and the person is told nothing.  A lost peer that is no friend, a loss with no rendezvous server named, and the server's rejected, do nothing; connected(K) does nothing.
+%% The process.  reconnect/5 keeps each friend's signature as it is given, sig(F, Sig), and reads the layer's reaches, the root's Reach, from declare(reachable(Events)) (Appendix, "Nearby": "reachable(Events), the peers connected and lost over the WAN").  On lost(K), K a friend whose signature it holds, it presents that signature to the first rendezvous server the person's first act names (Appendix, "Boot"), present(Me, K, Sig, Reply), as a cold call to the server's key; the friend's operating system does likewise with Me's.  On the server's answer punch(K, AddrK) it declares K's address to the layer, declare(address(K, AddrK)), and punches towards it, punch_udp(AddrK), and the layer's deterministic initiator connects; on the server's answer card(K, Theirs, Mine), where either friend is a browser, the key of the friend and two cards, Theirs the friend's card and Mine a variable for this side's (GNA, branch webrtc-browsers, rendezvous.tex, "Reconnection"), it calls punch_webrtc(K, Theirs, Mine), declaring no address, there being none, and the friend being a known peer already; the friend channel, which outlives the path beneath it (Section 4.2: "a message to a friend with no path waits until there is one"), resumes on the path.  No volition is elicited and the person is told nothing.  A lost peer that is no friend, a loss with no rendezvous server named, and the server's rejected, do nothing; connected(K) does nothing.
 
 %% reconnect(Me, Servers, Sigs, Events, Net): the person of key Me, with the rendezvous servers Servers the first act named, the friends' signatures held, Sigs; each friend's signature as it is given and the layer's reaches, Events; the cold calls to the server, Net.
 exported procedure reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
@@ -46,11 +46,17 @@ lost_step(found(S), Me, K, [rendezvous(Rv, _) | _], [msg(Rv?, present(Me?, K?, S
 lost_step(found(_), _, _, [], Net0?, Net0).
 lost_step(none, _, _, _, Net0?, Net0).
 
-%% presented(K, Reply): the server's answer.  K's key and address: the address declared to the layer and punched towards.  rejected, or another key: nothing.
+%% presented(K, Reply): the server's answer.  K's key and address: the address declared to the layer and punched towards.  K's key and two cards, where either friend is a browser's: punched towards by punch_webrtc/3, the friend a known peer already (GNA, branch webrtc-browsers, rendezvous.tex, "Reconnection").  rejected, or another key: nothing.
 procedure presented(Key?, RvReply?).
 presented(K, punch(K2, A)) :-
     ground(K?), K? =?= K2?, ground(A?) |
     declare(address(K?, A?)),
     punch_udp(A?).
+presented(K, card(K2, T, M?)) :-
+    ground(K?), K? =?= K2? |
+    punch_webrtc(K?, T?, M).
 presented(_, rejected).
-presented(_, punch(_, _)) :- otherwise | true.
+%% Another key's punch or cards: nothing, Mine left unassigned.  One clause
+%% for the two: a head that took card/3 apart would name Mine, a writer it
+%% must then write, and an anonymous variable there is read as a reader.
+presented(_, _) :- otherwise | true.

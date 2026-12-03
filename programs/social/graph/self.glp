@@ -188,8 +188,13 @@ NetColdCall ::= befriend_propose(Key, AcceptorConsent, ProposerConsent(FriendCha
               ; channel(Key, KnownChannel).
 
 %% The rendezvous server's answer (GNA Section 6: "answers each with
-%% punch(Key, Address), the key and the address of the other").
-RvReply ::= punch(Key, String) ; rejected.
+%% punch(Key, Address), the key and the address of the other"), where it
+%% observes an address for both; where either is a browser's, card(Key,
+%% Theirs, Mine), the key of the other and two cards, Theirs the other's and
+%% Mine a variable this party binds to its own by punch_webrtc/3 (GNA, branch
+%% webrtc-browsers, rendezvous.tex, "Reconnection" and "Invitation links");
+%% or rejected.
+RvReply ::= punch(Key, String) ; card(Key, String, String?) ; rejected.
 
 %% A directory's answer to a listing and to an unlisting, and its ask for
 %% links (GNA 5040fb6, Section 7): a listing of an address the directory

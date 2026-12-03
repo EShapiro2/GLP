@@ -12,13 +12,19 @@
 %%     present, the same from either side.
 %%   - The RV agent holds the first until the other's arrives, matches
 %%     them, and binds each one's reply variable to `punch(Key, Addr)`, the
-%%     key of the other and the address it observes for it (GNA Section 6).
+%%     key of the other and the address it observes for it, where it
+%%     observes an address for both (GNA Section 6); where either is a
+%%     browser's, to `card(Key, Theirs, Mine)`, the key of the other and two
+%%     cards, Mine this party's to make and Theirs the other's (GNA, branch
+%%     webrtc-browsers, rendezvous.tex, "Reconnection").
 %%
 %% This module provides the client-side building blocks used by a real
 %% agent loop:
 %%   make_present/5  — build a present cold-call message + reply
 %%   handle_reply/1  — dispatch on reply: punch(Key, Addr) → declare the
-%%                     peer at the address, then punch_udp(Addr)
+%%                     peer at the address, then punch_udp(Addr);
+%%                     card(Key, Theirs, Mine) → declare the peer, then
+%%                     punch_webrtc(Key, Theirs, Mine)
 %%
 %% Note: the present does not carry its sender's address.  The RV agent
 %% discovers each one's current address from the networking layer via
@@ -38,6 +44,11 @@
 %%     address Addr and assigns nothing; where no networking layer is bound,
 %%     the plain REPL's case, it returns having done nothing (IGLP, "One
 %%     interface").
+%%   punch_webrtc(Key?, Theirs?, Mine) — root self.glp: makes this side's
+%%     card towards the known peer Key and assigns Mine to it, and completes
+%%     the connection once Theirs, the other side's card, is bound; where no
+%%     networking layer is bound it makes no card, Mine staying unassigned
+%%     (IGLP, "One interface").
 
 
 %% =============================================================================
@@ -71,9 +82,11 @@ SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
 %%   networking layer.
 %%   Reply is the paired reader that A uses to observe the RV agent's
 %%   response: punch(B, AddrB) means B has presented too and A should
-%%   hole-punch to AddrB; rejected means the request was refused: the
-%%   signature unsigned, or not B's over the pair, no address observed for
-%%   A, or A's present for B held already.
+%%   hole-punch to AddrB; card(B, CardB, CardA) means B has presented too and
+%%   either is a browser's, and A should make its card CardA and connect by
+%%   CardB; rejected means the request was refused: the
+%%   signature unsigned, or not B's over the pair, neither an address nor a
+%%   browser's session observed for A, or A's present for B held already.
 
 exported procedure make_present(Key?, Key?, SignedTerm?,
                                 SignalMsg, SignalReply).
@@ -92,6 +105,16 @@ make_present(A, B, Sig,
 %%                    so both punch, and the deterministic initiator connects
 %%                    (GNA Section 6: "each declares the other a peer at that
 %%                    address to its layer and punches")
+%%   card(K, Theirs, Mine)
+%%                  → the answer where either party is a browser: declare K a
+%%                    peer, declare(peer(K)), the layer making a card only
+%%                    toward a known peer, and then call
+%%                    punch_webrtc(K, Theirs, Mine), which makes this side's
+%%                    card, assigns Mine to it, and completes the connection
+%%                    once Theirs, the other's card, is bound (GNA, branch
+%%                    webrtc-browsers, rendezvous.tex, "Reconnection" and
+%%                    "Invitation links"; ip.tex, rows "Card" and "Punch by
+%%                    card")
 %%   rejected       → the request was refused; give up
 
 exported procedure handle_reply(SignalReply?).
@@ -99,11 +122,7 @@ handle_reply(punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(peer(K?)),
     declare(address(K?, Addr?)),
     punch_udp(Addr?).
-%% card(K, Theirs, Mine): the answer where either party is a browser (GNA,
-%% branch webrtc-browsers, rendezvous.tex, "Reconnection").  This client does
-%% not yet make a card (the operating system's punch_webrtc/3 is a later task
-%% of the WebRTC transport plan, which replaces this clause): a clause with no
-%% writer for Mine does not pass the single-writer check, so Mine is assigned
-%% the empty string, which no layer accepts as a card.
-handle_reply(card(_, _, Mine?)) :- Mine = ''.
+handle_reply(card(K, T, M?)) :- ground(K?) |
+    declare(peer(K?)),
+    punch_webrtc(K?, T?, M).
 handle_reply(rejected).

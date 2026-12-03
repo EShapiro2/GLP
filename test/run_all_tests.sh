@@ -9092,6 +9092,7 @@ test47_match_both_webrtc(RA47, RB47, P47).
 test48_match_both_address(RA48, RB48, P48).
 test49_redeem_webrtc(RI49, RR49, P49).
 test50_redeem_webrtc_and_none(RI50, R501, R502, P50).
+client8_handle_reply_card(M8).
 :quit
 HEREDOC
 2>&1)
@@ -9438,6 +9439,22 @@ check "RV agent test50: none for the inviter and a browser's session for the rec
 check "RV agent test50: the inviter is told nothing" "^RI50 = <unbound>$" "$rv_50"
 check "RV agent test50: the serial is left unused" "^P50 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_50"
 
+# rv_client_test.glp test 8, under :trace: handle_reply on card(Key, Theirs,
+# Mine), the answer where either party is a browser (GNA, branch
+# webrtc-browsers, rendezvous.tex, "Reconnection" and "Invitation links"):
+# the other declared a peer, the layer making a card only toward a known
+# peer (GNA ip.tex, row "Card"), and then punch_webrtc(Key, Theirs, Mine);
+# with no layer bound punch_webrtc/3 makes no card and Mine stays unassigned
+# (IGLP, "One interface"), the root's webrtc_made/4 waiting on the card the
+# layer never gives, so the goal ends suspended, not failed.
+rv_c8=$(_rv_answer 66)
+check "RV client test8: suspends on the card no layer makes, and does not fail" "^→ suspended$" "$rv_c8"
+check "RV client test8: card(Key, Theirs, Mine) declares the other a peer" "^:declare(peer(bob)) :- true$" "$rv_c8"
+check "RV client test8: and calls punch_webrtc(Key, Theirs, Mine)" "^:punch_webrtc(bob, card-b, M8) :- " "$rv_c8"
+check "RV client test8: the peer declared before punch_webrtc/3 is called" "^ordered$" "$(printf '%s\n' "$rv_c8" | awk '/^:declare\(peer\(bob\)\) :- true$/ && !d {d=NR} /^:punch_webrtc\(bob, / && !p {p=NR} END {print (d && p && d < p) ? "ordered" : "not ordered: declare " d ", punch_webrtc " p}')"
+check_not "RV client test8: no address declared, there being none" ":declare(address(" "$rv_c8"
+check "RV client test8: with no layer bound, Mine stays unassigned" "^M8 = <unbound>$" "$rv_c8"
+
 # rv_server/2, the entry the rendezvous server boots the agent on
 # (networking/glue/bin/rendezvous_server.dart): the module loaded as the
 # program, and a network input of one msg(Id, M) envelope, whose M reaches the
@@ -9739,6 +9756,63 @@ check "SG reconnect: a friend's later signature replaces the earlier" "^GLP> N3 
 check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address(bob, 1.2.3.4:5)) :- true$" "$sg_rc"
 check "SG reconnect: and punched towards (Rendezvous's implementation pragma, Reconnection)" "^:punch_udp(1.2.3.4:5) :- true$" "$sg_rc"
 check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
+
+# The server's answer where either party is a browser, card(Key, Theirs,
+# Mine), the key of the other and two cards (GNA, branch webrtc-browsers,
+# rendezvous.tex, "Reconnection" and "Invitation links"; ip.tex, rows "Card"
+# and "Punch by card"), under the plain REPL and :trace, no layer bound, so
+# punch_webrtc/3 makes no card and Mine stays unassigned (IGLP, "One
+# interface"), each play ending suspended on the card no layer makes.  To a
+# friend's reconnection, punch_webrtc(K, Theirs, Mine), the friend a known
+# peer already; to the inviter's registration, the recipient declared a peer
+# and then punch_webrtc/3, the layer making a card only toward a known peer;
+# to the recipient's redemption, punch_webrtc/3, the inviter declared before
+# the link was redeemed, and the cold call, the person's connect(I).  No
+# address is declared, there being none.  _sg_card_answer N is the REPL's
+# answer to the Nth goal posted after :trace.
+sg_card=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+:trace
+play_reconnect_card_answered.
+play_link_card_registered.
+play_link_card_redeemed(C3).
+:quit
+HEREDOC
+2>&1)
+_sg_card_answer() {
+    printf '%s\n' "$sg_card" | awk -v n="$1" '/^GLP> /{k++; sub(/^GLP> /, "")} k==n+2'
+}
+_sg_ordered() { # _sg_ordered <text> <first ERE> <then ERE>: "ordered" where a line matching the first precedes one matching the second
+    printf '%s\n' "$1" | awk -v a="$2" -v b="$3" '$0 ~ a && !d {d=NR} $0 ~ b && !p {p=NR} END {print (d && p && d < p) ? "ordered" : "not ordered: " d ", " p}'
+}
+sg_card1=$(_sg_card_answer 1)
+sg_card2=$(_sg_card_answer 2)
+sg_card3=$(_sg_card_answer 3)
+check "SG reconnect by card: on the server's cards the friend is punched towards by punch_webrtc/3, Theirs the friend's card, Mine left to the layer" "^:punch_webrtc(bob, card-b, X[0-9]*) :- " "$sg_card1"
+check_not "SG reconnect by card: no address declared" ":declare(address(" "$sg_card1"
+check "SG reconnect by card: suspends on the card no layer makes" "^→ suspended$" "$sg_card1"
+check "SG links by card: on the server's cards to a registration, the recipient is declared a peer" "^:declare(peer(bob)) :- true$" "$sg_card2"
+check "SG links by card: and punched towards by punch_webrtc/3" "^:punch_webrtc(bob, card-b, X[0-9]*) :- " "$sg_card2"
+check "SG links by card: the recipient declared a peer before punch_webrtc/3 (GNA, rendezvous.tex, Invitation links)" "^ordered$" "$(_sg_ordered "$sg_card2" '^:declare[(]peer[(]bob[)][)] :- true$' '^:punch_webrtc[(]bob, ')"
+check_not "SG links by card: no address declared on a registration's cards" ":declare(address(" "$sg_card2"
+check "SG links by card: suspends on the card no layer makes" "^→ suspended$" "$sg_card2"
+check "SG links by card: on the server's cards to a redemption, the inviter is punched towards by punch_webrtc/3" "^:punch_webrtc('\{0,1\}[0-9a-f]*'\{0,1\}, card-b, X[0-9]*) :- " "$sg_card3"
+check "SG links by card: and the cold call made, the person's connect(I)" "^C3 = \[msg(person, \('\{0,1\}[0-9a-f]*'\{0,1\}\), connect(\1))\]$" "$sg_card3"
+check_not "SG links by card: no address declared on a redemption's cards" ":declare(address(" "$sg_card3"
+check_not "SG card plays: no failed goal" "→ failed" "$sg_card"
+
+# The server's cards naming another key than the friend's: nothing done, no
+# card made (core/reconnect.glp, presented/2's otherwise clause).
+sg_card_other=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+:trace
+play_reconnect_other_card.
+:quit
+HEREDOC
+2>&1)
+check "SG reconnect by card: the server's cards naming another key reach the process" "^social/graph/core/reconnect:presented(bob, card(carol, card-b, X[0-9]*)) :- true$" "$sg_card_other"
+check_not "SG reconnect by card: on another key's cards no card is made" ":punch_webrtc(" "$sg_card_other"
+check "SG reconnect by card: another key's cards, the play succeeds" "^→ succeeds$" "$sg_card_other"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
 # messages", 2ce8e10), under the plain REPL: List with a directory and a
