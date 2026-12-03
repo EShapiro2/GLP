@@ -162,6 +162,8 @@ void registerStandardBodyKernels(BodyKernelRegistry registry) {
   registry.register('_peer_app', 2, peerAppKernel);
   registry.register('_self_app', 2, selfAppKernel);
   registry.register('_punch_udp', 1, punchUdpKernel);
+  registry.register('_webrtc_card', 2, webRtcCardKernel);
+  registry.register('_punch_webrtc', 2, punchWebRtcKernel);
   registry.register('_declare', 1, declareKernel);
   registry.register('_remove', 1, removeKernel);
 
@@ -1399,11 +1401,11 @@ BodyKernelResult _loadedContent(
 // NETWORKING SEAM KERNELS (Definition Seam Predicates)
 // =============================================================================
 //
-// The five kernels behind the five seam predicates (IGLP, Definition "Seam Predicates", 3b736bb, peer_app/2 since 4a334c2; GLP-Spec appendix-guards, "Networking seam", 1ce0263, peer_app/2 since 5fab8ac): peer_address/2, peer_app/2, punch_udp/1, declare/1 and remove/1, '_declare' and '_remove' taking each alternative of Declaration and Removal to the layer function behind it.  They replace, since 2026-11-03, the five kernels of place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2.  Each reaches the networking layer through MadContext.network, a GlpNetwork; the layer functions are GLP-Networking-API's, specified with the seam contract.  Their effects lie outside the madGLP transition system, as sign's and self_module's do.
+// The kernels behind the six seam predicates (IGLP, Definition "Seam Predicates", 3b736bb, peer_app/2 since 4a334c2; GLP-Spec appendix-guards, "Networking seam", 1ce0263, peer_app/2 since 5fab8ac; punch_webrtc/3 as proposed in docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md, §1.3-1.4 and §2): peer_address/2, peer_app/2, punch_udp/1, punch_webrtc/3, declare/1 and remove/1, '_declare' and '_remove' taking each alternative of Declaration and Removal to the layer function behind it, and punch_webrtc/3 standing on two, '_webrtc_card' and '_punch_webrtc'.  They replace, since 2026-11-03, the five kernels of place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2.  Each reaches the networking layer through MadContext.network, a GlpNetwork; the layer functions are GLP-Networking-API's, specified with the seam contract.  Their effects lie outside the madGLP transition system, as sign's and self_module's do.
 //
-// Each GLP clause gates its arguments on ground/1, all but a place's stream, so they are ground here.  A realization that does not provide the function throws UnsupportedError, which is a violated precondition and so an abort.
+// Each GLP clause gates its arguments on ground/1, all but a place's stream and the card '_webrtc_card' assigns, so they are ground here.  A realization that does not provide the function throws UnsupportedError, which is a violated precondition and so an abort.
 //
-// Where no layer is bound at all --- the REPL, a test run without the simulation --- the kernel stands in for a layer that observes nothing and does nothing, and none aborts for want of a layer (IGLP appendix-implementation-notes.tex, "One interface"): "peer_address assigns none, a place declaration records the place and assigns its stream unobservable, the stream closed by its removal or a further declaration as ever, the closing being the runtime's and not the layer's, and the other seam predicates return having done nothing".  peer_app/2, which the passage does not name, assigns none likewise: a layer that observes nothing has no session with any peer.  An argument the predicate does not take is still a violated precondition and an abort, layer or none.
+// Where no layer is bound at all --- the REPL, a test run without the simulation --- the kernel stands in for a layer that observes nothing and does nothing, and none aborts for want of a layer (IGLP appendix-implementation-notes.tex, "One interface"): "peer_address assigns none, a place declaration records the place and assigns its stream unobservable, the stream closed by its removal or a further declaration as ever, the closing being the runtime's and not the layer's, and the other seam predicates return having done nothing".  punch_webrtc/3, which has an output, "returns having done nothing and assigns nothing, Mine left unassigned, as no card is made" (proposal §3.1): '_webrtc_card' returns without assigning its card, and the goal waiting for it stays suspended for good.  peer_app/2, which the passage does not name, assigns none likewise: a layer that observes nothing has no session with any peer.  An argument the predicate does not take is still a violated precondition and an abort, layer or none.
 
 /// The [MadContext] and the [GlpNetwork] bound to it, or null where no layer
 /// is bound at all: no MadContext, or one with no GlpNetwork.
@@ -1581,6 +1583,100 @@ BodyKernelResult punchUdpKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] \'_punch_udp\'/1: ${e.message}');
   }
   return BodyKernelResult.success;
+}
+
+/// '_webrtc_card'(K?, M1) — ask the layer for this side's card toward peer K,
+/// `webRtcCard(pk)`, and return at once, M1 unassigned; M1 is assigned the
+/// card when the layer gives it, in a cycle of the agent's own
+/// ([MadContext.webRtcCard], [MadContext.webRtcCardSink]).  punch_webrtc/3's
+/// clauses then assign Mine to M1 and, once Theirs is bound, call
+/// '_punch_webrtc' (proposal docs/superpowers/papers/
+/// 2026-12-03-webrtc-glp-spec-iglp.md §2.1-2.2).  A K that is not a ground
+/// string, or an M1 that is not a writer, is a violated precondition, an
+/// abort; with a layer bound, a K that is not a 64-character hex key is an
+/// abort too, as for '_peer_address'.  The layer's call throwing
+/// [UnsupportedError] when made is an abort; a refusal the layer reports
+/// afterwards assigns nothing and aborts nothing.  Where no layer is bound it
+/// returns having done nothing, M1 unassigned (proposal §3.1).
+BodyKernelResult webRtcCardKernel(GlpRuntime rt, List<Object?> args) {
+  const who = "'_webrtc_card'/2";
+  if (args.length != 2) {
+    return kernelAbort('[ABORT] $who: expected 2 arguments, got ${args.length}');
+  }
+  final name = _groundString(rt, args[0]);
+  if (name == null) {
+    return kernelAbort('[ABORT] $who: first argument (K) must be a ground '
+        'constant naming a peer, got ${_deref(rt, args[0])}');
+  }
+  final card = _deref(rt, args[1]);
+  if (card is! VarRef || !rt.heap.isWriter(card.addr)) {
+    return kernelAbort('[ABORT] $who: second argument (M1) must be a writer, '
+        'got $card');
+  }
+
+  final seam = _seamLayer(rt);
+  if (seam == null) return BodyKernelResult.success;
+
+  final pk = _webRtcKey(who, name);
+  if (pk.abort != null) return pk.abort!;
+  try {
+    seam.ctx.webRtcCard(pk.key!, card.addr);
+  } on UnsupportedError catch (e) {
+    return kernelAbort('[ABORT] $who: ${e.message}');
+  }
+  return BodyKernelResult.success;
+}
+
+/// '_punch_webrtc'(K?, T?) — hand the peer K's card T to the layer,
+/// `punchWebRtc(pk, card)`, and return at once, assigning nothing, as
+/// '_punch_udp' does (proposal docs/superpowers/papers/
+/// 2026-12-03-webrtc-glp-spec-iglp.md §2.3).  Reached only once this side's
+/// card toward K is made and T is bound (§2.1).  K as for '_webrtc_card'; a T
+/// that is not a ground string is an abort.  The layer's call throwing
+/// [UnsupportedError] when made is an abort; a failure the layer reports
+/// afterwards assigns nothing and aborts nothing.  Where no layer is bound it
+/// returns having done nothing.
+BodyKernelResult punchWebRtcKernel(GlpRuntime rt, List<Object?> args) {
+  const who = "'_punch_webrtc'/2";
+  if (args.length != 2) {
+    return kernelAbort('[ABORT] $who: expected 2 arguments, got ${args.length}');
+  }
+  final name = _groundString(rt, args[0]);
+  if (name == null) {
+    return kernelAbort('[ABORT] $who: first argument (K) must be a ground '
+        'constant naming a peer, got ${_deref(rt, args[0])}');
+  }
+  final theirs = _groundString(rt, args[1]);
+  if (theirs == null) {
+    return kernelAbort('[ABORT] $who: second argument (T) must be a ground '
+        'string, the peer\'s card, got ${_deref(rt, args[1])}');
+  }
+
+  final seam = _seamLayer(rt);
+  if (seam == null) return BodyKernelResult.success;
+
+  final pk = _webRtcKey(who, name);
+  if (pk.abort != null) return pk.abort!;
+  try {
+    seam.ctx.punchWebRtc(pk.key!, theirs);
+  } on UnsupportedError catch (e) {
+    return kernelAbort('[ABORT] $who: ${e.message}');
+  }
+  return BodyKernelResult.success;
+}
+
+/// The key a WebRTC kernel's `K` names, [name], or the abort of [who] where
+/// it is not a 64-character hex key, as '_peer_address' takes it.
+({PubKey? key, BodyKernelResult? abort}) _webRtcKey(String who, String name) {
+  try {
+    return (key: PubKey.fromHex(name), abort: null);
+  } catch (e) {
+    return (
+      key: null,
+      abort: kernelAbort('[ABORT] $who: peer name $name is not a '
+          '64-character hex public key: $e'),
+    );
+  }
 }
 
 /// The key of the peer a program names in a seam predicate's `Key` argument

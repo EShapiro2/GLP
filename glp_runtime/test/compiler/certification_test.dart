@@ -80,6 +80,19 @@ void main() {
       }
     });
 
+    test('punch_webrtc/3 and its two kernels are privileged; its helpers are '
+        'privileged by closure', () {
+      // A seam predicate of the networking layer (proposed GLP-Spec row,
+      // docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §1.3,
+      // §1.4), over '_webrtc_card' and '_punch_webrtc' (§2.1).
+      expect(privilegedPredicates, contains('punch_webrtc/3'));
+      expect(privilegedKernels,
+          containsAll(['_webrtc_card/2', '_punch_webrtc/2']));
+      expect(root, contains('punch_webrtc/3'));
+      expect(root, containsAll(['webrtc_made/4', 'webrtc_theirs/2']),
+          reason: "the root's private helpers reach '_punch_webrtc'");
+    });
+
     test('the signature predicates are not privileged: a mini-app may sign',
         () {
       expect(root, isNot(contains('sign/3')));

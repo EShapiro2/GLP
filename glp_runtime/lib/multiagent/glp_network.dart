@@ -150,9 +150,16 @@ final class ObservedIp extends ObservedAddress {
   String toString() => 'ObservedAddress.ip($address)';
 }
 
-/// A peer whose session is a browser's on the server's WebSocket.
+/// A peer whose session is a browser's on the server's WebSocket.  Every
+/// instance is equal to every other, whether const-canonicalised or not.
 final class ObservedWebRtc extends ObservedAddress {
   const ObservedWebRtc();
+
+  @override
+  bool operator ==(Object other) => other is ObservedWebRtc;
+
+  @override
+  int get hashCode => (ObservedWebRtc).hashCode;
 
   @override
   String toString() => 'ObservedAddress.webrtc';
@@ -411,6 +418,37 @@ abstract class GlpNetwork {
   /// `punch_udp/1`.
   void punchUdp(String address);
 
+  /// `webRtcCard(pk) → Card`: "Start a WebRTC connection toward the peer, a
+  /// known peer ..., and return this side's card, cut now from the layer's
+  /// own offer ...; fails where pk is not a known peer, so GLP declares the
+  /// peer before it asks for the card; behind punch_webrtc/3, which binds its
+  /// last argument to the card" (GNA ip.tex §4.3, row "Card").  The card is
+  /// what one side of a WebRTC connection gives the other once: its
+  /// candidates, its ICE credentials and its DTLS fingerprint, a string.
+  /// Backs `punch_webrtc/3` through `'_webrtc_card'/2`.
+  ///
+  /// A realization that does not provide it throws [UnsupportedError] when
+  /// it is called, before it returns, and throws nothing else so: the
+  /// runtime takes that throw as a violated precondition, an abort.  Every
+  /// other failure comes back through the returned Future, and is a refusal,
+  /// whatever its kind: the card is not assigned and nothing aborts
+  /// (proposal docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md
+  /// §2.2).
+  Future<String> webRtcCard(PubKey pk);
+
+  /// `punchWebRtc(pk, card)`: "Complete the connection toward the peer that
+  /// webRtcCard started, from the peer's card, after which the two establish
+  /// their session over the connection's two data channels; called only once
+  /// this side's card toward the peer is made; behind punch_webrtc/3, once
+  /// its last argument is bound to this side's card and its second to the
+  /// peer's, in either order" (GNA ip.tex §4.3, row "Punch by card").  Backs
+  /// `punch_webrtc/3` through `'_punch_webrtc'/2`, which returns at once,
+  /// assigning nothing.  It throws when called, and fails afterwards, as
+  /// [webRtcCard] does: [UnsupportedError] thrown when called is an abort,
+  /// and a failure through the Future assigns nothing and aborts nothing
+  /// (proposal §2.3).
+  Future<void> punchWebRtc(PubKey pk, String card);
+
   // --- Places (GNA, "The Seam", place functions) ---
 
   /// `declarePlace(place, centre, radius)`: declare [place] — the region of
@@ -450,5 +488,5 @@ abstract class GlpNetwork {
 
   // --- The seam predicates ---
   //
-  // These functions are the layer functions behind the five networking seam predicates (IGLP, Definition "Seam Predicates", 3b736bb, peer_app/2 since 4a334c2; GLP-Spec appendix-guards, "Networking seam", 1ce0263, peer_app/2 since 5fab8ac; GNA 776016c, Section 5): [observedPeerAddress] behind `peer_address/2`; [onPeerConnected] and [onPeerDisconnected], recorded by the runtime, behind `peer_app/2`; [punchUdp] behind `punch_udp/1`; behind `declare/1`, [putKnownPeer] for `peer(P)`, [putPeerAddress] for `address(P, A)`, [putRendezvousServer] for `rendezvous(P, A)`, [setTrustLevel] for `trust(U, L)`, and [declarePlace] and [onPlaceEvent] for `place(P, R, E)`; and behind `remove/1`, [removeKnownPeer] for `peer(P)`, [removeRendezvousServer] for `rendezvous(P)` and [removePlace] for `place(P)`.  GLP code decides who acts, when, and whether; each function performs only the mechanism.  Until 2026-11-03 seven predicates stood behind them, `place_declare/3`, `place_remove/1`, `trust_declare/2`, `peer_declare/1` and `address_declare/2` in place of `declare/1` and `remove/1`.
+  // These functions are the layer functions behind the six networking seam predicates (IGLP, Definition "Seam Predicates", 3b736bb, peer_app/2 since 4a334c2; GLP-Spec appendix-guards, "Networking seam", 1ce0263, peer_app/2 since 5fab8ac; punch_webrtc/3 as proposed in docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md, §1.3-1.4 and §2; GNA 776016c, Section 5, which says six): [observedPeerAddress] behind `peer_address/2`; [onPeerConnected] and [onPeerDisconnected], recorded by the runtime, behind `peer_app/2`; [punchUdp] behind `punch_udp/1`; [webRtcCard] and [punchWebRtc] behind `punch_webrtc/3`; behind `declare/1`, [putKnownPeer] for `peer(P)`, [putPeerAddress] for `address(P, A)`, [putRendezvousServer] for `rendezvous(P, A)`, [setTrustLevel] for `trust(U, L)`, and [declarePlace] and [onPlaceEvent] for `place(P, R, E)`; and behind `remove/1`, [removeKnownPeer] for `peer(P)`, [removeRendezvousServer] for `rendezvous(P)` and [removePlace] for `place(P)`.  GLP code decides who acts, when, and whether; each function performs only the mechanism.  Until 2026-11-03 seven predicates stood behind them, `place_declare/3`, `place_remove/1`, `trust_declare/2`, `peer_declare/1` and `address_declare/2` in place of `declare/1` and `remove/1`.
 }

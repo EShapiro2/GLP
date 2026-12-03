@@ -265,6 +265,23 @@ class HeadlessGlpNetwork implements glp.GlpNetwork {
   @override
   void punchUdp(String address) => layer.wan.punchUdp(address);
 
+  /// `webRtcCard(pk)`: the WAN sub-object's (GNA ip.tex §4.3, row "Card"),
+  /// behind `punch_webrtc/3`.  It throws nothing when called: every failure
+  /// of the layer's comes back through the Future, a refusal, a throw from
+  /// the layer's call included, since the runtime takes a throw when called
+  /// for an abort (proposal
+  /// docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §2.2).
+  @override
+  Future<String> webRtcCard(glp.PubKey pk) =>
+      Future.sync(() => layer.wan.webRtcCard(pk.bytes));
+
+  /// `punchWebRtc(pk, card)`: the WAN sub-object's (GNA ip.tex §4.3, row
+  /// "Punch by card"), behind `punch_webrtc/3`; it fails as [webRtcCard]
+  /// does (proposal §2.3).
+  @override
+  Future<void> punchWebRtc(glp.PubKey pk, String card) =>
+      Future.sync(() => layer.wan.punchWebRtc(pk.bytes, card));
+
   // --- Places (no location service on a headless server) ---
 
   @override

@@ -128,6 +128,30 @@ watch([R | S]) :- ground(R?) | send_to_user([R?]), watch(S?).
 watch([]) :- send_to_user([closed]).
 ''';
 
+/// An agent that cold-calls the peer its person names, asking it for a card
+/// on a writer of its own and telling its person the card once assigned; and
+/// an agent that answers such a call by punch_webrtc(Caller, Theirs, Mine),
+/// Mine the caller's writer (proposed GLP-Spec row, docs/superpowers/papers/
+/// 2026-12-03-webrtc-glp-spec-iglp.md §1.3).
+const String _carder = r'''
+CdIn  ::= call(Key) ; answer(Key).
+CdMsg ::= ask(String?).
+
+exported procedure agent(Channel(Stream(CdIn), Stream(String))?, Channel(Stream(NetMsg(CdMsg)), Stream(NetMsg(CdMsg)))?).
+agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+
+procedure start(Stream(CdIn)?, Stream(NetMsg(CdMsg))?).
+start([call(Callee) | _], _) :- ground(Callee?) |
+    send_to_net([msg(Callee?, ask(Card))]),
+    answered(Card?).
+start([answer(Caller) | _], [msg(_, ask(Mine?)) | _]) :- ground(Caller?) |
+    punch_webrtc(Caller?, "their-card", Mine).
+start([], _).
+
+procedure answered(String?).
+answered(C) :- ground(C?) | send_to_user([C?]).
+''';
+
 typedef _KeyPair = ({PubKey pub, Uint8List priv});
 
 // =============================================================================
@@ -244,9 +268,39 @@ class _WireNetwork extends GlpNetwork {
   @override
   void punchUdp(String address) {}
   @override
+  Future<String> webRtcCard(PubKey pk) =>
+      Future.error(UnsupportedError('webRtcCard: no WebRTC on the wire'));
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) =>
+      Future.error(UnsupportedError('punchWebRtc: no WebRTC on the wire'));
+  @override
   void putRendezvousServer(PubKey pk, String address) {}
   @override
   void removeRendezvousServer(PubKey pk) {}
+}
+
+/// A [_WireNetwork] whose layer makes a WebRTC card when the test says so:
+/// each [webRtcCard] is written into [asked], by the peer's key, and
+/// answered by [card]; each [punchWebRtc] into [punched], as
+/// `<hex> <card>`.
+class _CardNetwork extends _WireNetwork {
+  _CardNetwork(super.keyPair, super.wire);
+
+  final _Lines asked = _Lines();
+  final _Lines punched = _Lines();
+  final Completer<String> card = Completer<String>();
+
+  @override
+  Future<String> webRtcCard(PubKey pk) {
+    asked.add(pk.hex);
+    return card.future;
+  }
+
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) {
+    punched.add('${pk.hex} $card');
+    return Future.value();
+  }
 }
 
 /// A [_WireNetwork] that writes each declaration it is given into [log], as
@@ -331,6 +385,7 @@ void main() {
   late String watcher;
   late String declarer;
   late String reacher;
+  late String carder;
   final declaredPeer = generateKeyPair().pub;
   final declaredServer = generateKeyPair().pub;
 
@@ -349,6 +404,8 @@ void main() {
     File(watcher).writeAsStringSync(_watcher);
     reacher = '${dir.path}/reacher.glp';
     File(reacher).writeAsStringSync(_reacher);
+    carder = '${dir.path}/carder.glp';
+    File(carder).writeAsStringSync(_carder);
     declarer = '${dir.path}/declarer.glp';
     File(declarer).writeAsStringSync(_declarer
         .replaceAll('PEER', declaredPeer.hex)
@@ -415,6 +472,60 @@ void main() {
       expect(wire.carried, contains('${calleeKp.pub.hex} > ${callerKp.pub.hex}'),
           reason: 'the assignment left through the callee\'s network');
       expect(viaCoordinator, isEmpty);
+    });
+
+    // The card the layer makes is an event of the agent's own: one cycle
+    // assigns it, reduces, and hands to the layer the Sends the assignments
+    // make, among them the global send of Mine to the agent that reads it
+    // (proposal docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md
+    // §2.2; IGLP, Implementation Notes, "Event-driven execution").
+    test('a card the layer makes is assigned to Mine in a cycle of the agent, '
+        'and the assignment crosses to the agent that reads it', () async {
+      final wire = _Wire();
+      final callerKp = generateKeyPair();
+      final calleeKp = generateKeyPair();
+      final calleeNetwork = _CardNetwork(calleeKp, wire);
+      final caller = AgentRuntime(
+        agentId: 'caller',
+        program: carder,
+        rootSelfGlpPath: root,
+        keyPair: callerKp,
+        network: _WireNetwork(callerKp, wire),
+      );
+      final callee = AgentRuntime(
+        agentId: 'callee',
+        program: carder,
+        rootSelfGlpPath: root,
+        keyPair: calleeKp,
+        network: calleeNetwork,
+      );
+      final out = {'caller': _Lines(), 'callee': _Lines()};
+      caller.onOutput = out['caller']!.add;
+      callee.onOutput = out['callee']!.add;
+
+      await callee.initialize();
+      await caller.initialize();
+      await callee.injectUserInput(
+          StructTerm('answer', [ConstTerm(callerKp.pub.hex)]));
+      await caller.injectUserInput(
+          StructTerm('call', [ConstTerm(calleeKp.pub.hex)]));
+
+      // The cold call crosses, and the callee's layer is asked for its card
+      // toward the caller.
+      expect(await calleeNetwork.asked.lineWhere((_) => true),
+          callerKp.pub.hex);
+      calleeNetwork.card.complete('card-of-callee');
+
+      // The card crosses to the caller, whose writer it assigns.
+      final shown = await out['caller']!
+          .lineWhere((l) => l.contains('card-of-callee'));
+      expect(shown, startsWith('< '));
+      // And Theirs, bound from the start, is handed to the callee's layer once
+      // its card is made.
+      expect(await calleeNetwork.punched.lineWhere((_) => true),
+          '${callerKp.pub.hex} their-card');
+      caller.dispose();
+      callee.dispose();
     });
 
     test('a delivered message is acknowledged to the layer once the cycle '

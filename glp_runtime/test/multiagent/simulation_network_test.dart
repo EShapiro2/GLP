@@ -504,8 +504,10 @@ void main() {
     });
 
     // "Not provided: the WAN underlay and the rendezvous server, so
-    // peer_address/2, punch_udp/1 and the effect of an address or a rendezvous
-    // declaration" (IGLP, Simulation realisation).
+    // peer_address/2, punch_udp/1, punch_webrtc/3 and the effect of an
+    // address or a rendezvous declaration" (IGLP, Simulation realisation, as
+    // proposed in docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md
+    // §3.2).
     test('WAN methods throw UnsupportedError; putPeerAddress and '
         'putRendezvousServer take an address to no effect', () {
       final client = SimulationNetworkClient(
@@ -517,6 +519,9 @@ void main() {
       expect(() => client.getPublicAddress(), throwsUnsupportedError);
       expect(() => client.networkIdentity(), throwsUnsupportedError);
       final bobPk = generateKeyPair().pub;
+      expect(() => client.webRtcCard(bobPk), throwsUnsupportedError,
+          reason: 'thrown when called, so punch_webrtc/3 aborts');
+      expect(() => client.punchWebRtc(bobPk, 'card-b'), throwsUnsupportedError);
       client.putPeerAddress(bobPk, '203.0.113.7:41234');
       expect(client.isKnownPeer(bobPk), isFalse,
           reason: 'the address has no effect: nothing is recorded');

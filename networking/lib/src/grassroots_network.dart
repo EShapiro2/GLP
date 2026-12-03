@@ -946,7 +946,7 @@ class GrassrootsNetwork {
   /// The public `ip:port` at which the layer observes the connected peer — the
   /// source address of its live, attested UDP session, the WAN session's where
   /// the peer holds one on each IP underlay — or null when the peer is
-  /// reachable over no IP underlay (GNA §4.2, `observedPeerAddress(pk) →
+  /// reachable over no IP underlay (GNA §4.3, `observedPeerAddress(pk) →
   /// Address | webrtc | null`, behind `peer_address/2`), behind
   /// [WanApi.observedPeerAddress]. This profile hosts no WebSocket server, so
   /// it never answers `webrtc`. Not the

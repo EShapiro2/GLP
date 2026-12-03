@@ -306,6 +306,50 @@ void main() {
     await failing.dispose();
   });
 
+  test(
+      'webRtcCard and punchWebRtc pass to the WAN sub-object: on a layer with '
+      'no WebRTC engine each completes with StateError and neither throws '
+      'when called; on a layer that runs no WAN each throws '
+      'UnsupportedError when called (GNA §4.3, "Card", "Punch by card"; '
+      'GNA §2.2)', () async {
+    // A throw when called is the runtime's abort, and a realization throws
+    // so only UnsupportedError, for a function it does not provide; every
+    // other failure is a refusal, through the Future (proposal
+    // docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §2.2-2.3).
+    final self = await identity();
+    final peer = glp.PubKey.fromList((await identity()).publicKey);
+    final layer = GrassrootsNetwork(
+      identity: self,
+      underlays: const {Underlay.pan, Underlay.lan, Underlay.wan},
+      store: Store<AppState>(appReducer, initialState: const AppState()),
+      sodium: sodium,
+      outboundQueueStore: MemoryOutboundQueueStore(),
+      webRtcEngine: null,
+    );
+    final network = GrassrootsGlpNetwork(layer);
+    late Future<String> card;
+    expect(() => card = network.webRtcCard(peer), returnsNormally);
+    await expectLater(
+        card,
+        throwsA(isA<StateError>().having(
+            (e) => e.message, 'message', contains('no WebRTC engine'))));
+    late Future<void> punched;
+    expect(
+        () => punched = network.punchWebRtc(peer, 'card-b'), returnsNormally);
+    await expectLater(
+        punched,
+        throwsA(isA<StateError>().having(
+            (e) => e.message, 'message', contains('no WebRTC engine'))));
+    await layer.dispose();
+
+    final noWan = await layerFor(await identity(),
+        underlays: const {Underlay.pan, Underlay.lan});
+    final proximity = GrassrootsGlpNetwork(noWan);
+    expect(() => proximity.webRtcCard(peer), throwsUnsupportedError);
+    expect(() => proximity.punchWebRtc(peer, 'card-b'), throwsUnsupportedError);
+    await noWan.dispose();
+  }, timeout: Timeout.none);
+
   test('places: declared, crossed, reported, removed', () async {
     final backend = _FakeGeofenceBackend();
     final layer = await layerFor(await identity(), backend: backend);

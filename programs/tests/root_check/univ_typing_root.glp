@@ -54,7 +54,7 @@ Signature ::= signed(Key, Hash, _) ; unsigned.
 % What peer_address/2 assigns (GLP-Spec appendix-guards, "Networking seam"):
 % address(S), S the address at which the networking layer observes the peer,
 % webrtc where the peer is a browser whose session is on the server's
-% WebSocket, or none where it observes no address for it.  The caller
+% WebSocket, or none where it observes neither.  The caller
 % discriminates by matching, as it does a Signature.
 PeerAddress ::= address(String) ; webrtc ; none.
 
@@ -232,6 +232,8 @@ procedure(X) '_send'(X?, GlobalName?, Key?).
 procedure '_authorise_link'(_?, _?).
 procedure '_peer_address'(Key?, PeerAddress).
 procedure '_punch_udp'(String?).
+procedure '_webrtc_card'(Key?, String).
+procedure '_punch_webrtc'(Key?, String?).
 procedure '_declare'(Declaration?).
 procedure '_remove'(Removal?).
 
@@ -685,9 +687,10 @@ procedure authorise_link(GlobalName?, Answer?).
 authorise_link(L, A) :- known(A?) | '_authorise_link'(L?, A?).
 
 % =============================================================================
-% NETWORKING SEAM (peer_address/2, punch_udp/1, declare/1, remove/1)
+% NETWORKING SEAM (peer_address/2, punch_udp/1, punch_webrtc/3, declare/1,
+% remove/1)
 % =============================================================================
-% GLP-Spec's appendix-guards lists the four among the seam predicates, on the same grounds as sign/3 and authorise_link/2 above, and their declarations are its signature column verbatim (1ce0263): peer_address(Key?, PeerAddress), punch_udp(String?), declare(Declaration?) and remove(Removal?), with the types Declaration, Removal, ProximityUnderlay, TrustLevel and PlaceEvent above.  The clauses are IGLP's madglp-spec.tex, Definition "Seam Predicates" (3b736bb), and their kernels '_peer_address', '_punch_udp', '_declare' and '_remove' are declared in the block above; the layer behind them is GLP-Networking-API's.  declare/1 and remove/1 replace place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2, gone on 2026-11-03.
+% GLP-Spec's appendix-guards lists the four among the seam predicates, and punch_webrtc/3 a fifth here as proposed in docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §1.3, on the same grounds as sign/3 and authorise_link/2 above, and their declarations are its signature column verbatim (1ce0263): peer_address(Key?, PeerAddress), punch_udp(String?), punch_webrtc(Key?, String?, String), declare(Declaration?) and remove(Removal?), with the types Declaration, Removal, ProximityUnderlay, TrustLevel and PlaceEvent above.  The clauses are IGLP's madglp-spec.tex, Definition "Seam Predicates" (3b736bb), and their kernels '_peer_address', '_punch_udp', '_webrtc_card', '_punch_webrtc', '_declare' and '_remove' are declared in the block above; the layer behind them is GLP-Networking-API's.  declare/1 and remove/1 replace place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2, gone on 2026-11-03.
 
 %% peer_address/2 - assign A address(S), S the address at which the layer
 %% observes peer P, or none where it observes no address for P.
@@ -697,6 +700,26 @@ peer_address(P, A?) :- ground(P?) | '_peer_address'(P?, A).
 %% punch_udp/1 - open a path to address A; assigns nothing.
 procedure punch_udp(String?).
 punch_udp(A) :- ground(A?) | '_punch_udp'(A?).
+
+%% punch_webrtc/3 is the proposed GLP-Spec row and its clauses the proposed IGLP
+%% ones, verbatim, its two kernels declared in the Network block above
+%% (docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md, §1.3 and §2.1;
+%% GNA ip.tex §4.3, rows "Card" and "Punch by card").  Mine is assigned as soon
+%% as the card is made, whatever Theirs is, and the layer is asked to complete
+%% the connection only once both are bound, in either order: at a match the
+%% rendezvous agent gives each party the other's Mine as its Theirs, so a Mine
+%% that waited for its Theirs would wait for good.  webrtc_made/4 and
+%% webrtc_theirs/2 are the root's private helpers.
+
+%% punch_webrtc/3 - make this side's card towards Key and bind Mine to it; once Mine is bound and Theirs, the other side's card, is bound, complete the connection from it.
+procedure punch_webrtc(Key?, String?, String).
+punch_webrtc(K, T, M?) :- ground(K?) | '_webrtc_card'(K?, M1), webrtc_made(K?, T?, M1?, M).
+
+procedure webrtc_made(Key?, String?, String?, String).
+webrtc_made(K, T, M1, M1?) :- ground(M1?) | webrtc_theirs(K?, T?).
+
+procedure webrtc_theirs(Key?, String?).
+webrtc_theirs(K, T) :- ground(T?) | '_punch_webrtc'(K?, T?).
 
 %% declare/1 - make the declaration D to the networking layer or the platform: peer(P) gives the layer the public key P of a peer the program knows; address(P, A) the address A at which peer P is reached; rendezvous(P, A) a rendezvous server, the agent of key P at address A, or replaces its address; trust(U, L) sets the cold-call trust level of proximity underlay U to L, both underlays standing at closed until declared; place(P, R, E) declares a place P of radius R about the declaring agent's location at the time of the call, and assigns E the stream of that agent's own entered and exited events for P, carrying unobservable where the layer stops reporting crossings and observable where it resumes, a further declaration of the same place superseding the earlier one and closing its stream (GLP-Spec appendix-guards, "Networking seam").
 procedure declare(Declaration?).

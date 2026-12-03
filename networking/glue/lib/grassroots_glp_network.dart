@@ -320,6 +320,27 @@ class GrassrootsGlpNetwork implements glp.GlpNetwork {
   @override
   void punchUdp(String address) => _wan('punchUdp').punchUdp(address);
 
+  /// `webRtcCard(pk)`: the WAN sub-object's (GNA ip.tex §4.3, row "Card"),
+  /// behind `punch_webrtc/3`.  Where the layer runs no WAN it throws
+  /// [UnsupportedError] when called, the one throw the runtime takes for an
+  /// abort; every failure of the layer's comes back through the Future, a
+  /// refusal, a throw from the layer's call included (proposal
+  /// docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §2.2).
+  @override
+  Future<String> webRtcCard(glp.PubKey pk) {
+    final wan = _wan('webRtcCard');
+    return Future.sync(() => wan.webRtcCard(pk.bytes));
+  }
+
+  /// `punchWebRtc(pk, card)`: the WAN sub-object's (GNA ip.tex §4.3, row
+  /// "Punch by card"), behind `punch_webrtc/3`; it throws and fails as
+  /// [webRtcCard] does (proposal §2.3).
+  @override
+  Future<void> punchWebRtc(glp.PubKey pk, String card) {
+    final wan = _wan('punchWebRtc');
+    return Future.sync(() => wan.punchWebRtc(pk.bytes, card));
+  }
+
   // --- Places ---
 
   /// `declarePlace(place, centre, radius)`: the layer's (GNA a1cb804, Section

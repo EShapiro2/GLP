@@ -188,6 +188,17 @@ class MadContext {
   /// cycle hands it to [deliverNetwork], as [publicAddressSink].
   void Function(Term network, int declaration)? networkSink;
 
+  /// Where set, the host's: the card the layer made in answer to
+  /// [webRtcCard], for the writer [writer] of `'_webrtc_card'(Key?, M1)`,
+  /// delivered as an event of the agent's own, whose cycle hands it to
+  /// [deliverWebRtcCard], as [publicAddressSink]: the cycle assigns M1,
+  /// reduces, and hands to the layer the Sends the assignments make, among
+  /// them the global send of Mine to the party that reads it (proposal
+  /// docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §2.2: "its
+  /// arrival is an event of the agent").  Where it is not set, the card is
+  /// delivered as the layer gives it.
+  void Function(HeapCell writer, String card)? webRtcCardSink;
+
   /// The number of reaches delivered onto the reachable stream, so that a
   /// host delivering them as they arrive can tell that a run is to follow.
   int reachesDelivered = 0;
@@ -1343,6 +1354,67 @@ class MadContext {
     }
     runtime.networkStreams.deliver(networkKey, net);
     _trace('[MAD $agentId] network: $net');
+  }
+
+  // ===========================================================================
+  // WEBRTC BY CARD (punch_webrtc/3)
+  // ===========================================================================
+
+  /// Ask the layer for this side's card toward [pk], `webRtcCard(pk)`, and
+  /// assign it to [writer], the M1 of `'_webrtc_card'(Key?, M1)`, when the
+  /// layer gives it: through [webRtcCardSink] where the host set it, at once
+  /// where it did not, as [_askLayerForPlace] keeps a centre (proposal
+  /// docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §2.2).
+  ///
+  /// [UnsupportedError] thrown by the call, before it returns, propagates:
+  /// the kernel takes it for an abort.  A failure the layer reports through
+  /// the Future is a refusal, whatever its kind: it is traced, [writer] is
+  /// left unassigned, and the agent goes on.
+  void webRtcCard(PubKey pk, HeapCell writer) {
+    final network = this.network;
+    if (network == null) {
+      throw StateError('no GlpNetwork bound to agent $agentId');
+    }
+    _trace('[MAD $agentId] webRtcCard(${pk.hex}): card writer=$writer');
+    network.webRtcCard(pk).then(
+      (card) {
+        final sink = webRtcCardSink;
+        if (sink != null) {
+          sink(writer, card);
+        } else {
+          deliverWebRtcCard(writer, card);
+        }
+      },
+      onError: (Object e) => _trace(
+          '[MAD $agentId] webRtcCard(${pk.hex}): refused by the layer: $e'),
+    );
+  }
+
+  /// Assign [writer] the [card] the layer made, and reactivate the goals the
+  /// assignment wakes.  The global send the assignment fires is queued in
+  /// M_p, and handed to the layer by the cycle this runs in.
+  void deliverWebRtcCard(HeapCell writer, String card) {
+    final woken = _bindAndReactivate(writer, ConstTerm(card));
+    _trace('[MAD $agentId] webRtcCard: card assigned to writer=$writer, '
+        '$woken activations');
+  }
+
+  /// Hand the peer's [card] to the layer, `punchWebRtc(pk, card)`, and return
+  /// at once, assigning nothing (proposal §2.3).  [UnsupportedError] thrown by
+  /// the call propagates, an abort; a failure the layer reports through the
+  /// Future is traced and aborts nothing.
+  void punchWebRtc(PubKey pk, String card) {
+    final network = this.network;
+    if (network == null) {
+      throw StateError('no GlpNetwork bound to agent $agentId');
+    }
+    _trace('[MAD $agentId] punchWebRtc(${pk.hex})');
+    network.punchWebRtc(pk, card).then(
+          (_) {},
+          onError: (Object e) => _trace(
+              '[MAD $agentId] punchWebRtc(${pk.hex}): refused by the layer: '
+              '$e'),
+        );
   }
 
   /// The layer's session with [pk] as reported, or null where it has none:

@@ -259,6 +259,13 @@ class ReportingGlpNetwork implements GlpNetwork {
   void punchUdp(String address) => network.punchUdp(address);
 
   @override
+  Future<String> webRtcCard(PubKey pk) => network.webRtcCard(pk);
+
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) =>
+      network.punchWebRtc(pk, card);
+
+  @override
   Future<PlaceCentre?> declarePlace(
           String place, PlaceCentre? centre, double radiusMetres) =>
       network.declarePlace(place, centre, radiusMetres);

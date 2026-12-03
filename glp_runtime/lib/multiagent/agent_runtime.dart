@@ -51,6 +51,7 @@ import 'package:glp_runtime/runtime/terms.dart' as rt;
 import 'package:glp_runtime/runtime/external_io.dart';
 import 'package:glp_runtime/runtime/saved_state.dart';
 import 'package:glp_runtime/runtime/machine_state.dart' show GoalId, GoalRef;
+import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 import 'package:glp_runtime/wire/codec.dart' show bytesEqual;
 import 'package:glp_runtime/wire/instruction_codec.dart' show encodeCode;
@@ -751,6 +752,13 @@ class AgentRuntime {
     _ctx!.networkSink = (net, declaration) => unawaited(
         _submit(_Network(net, declaration)).catchError((Object _) {}));
 
+    // The card the layer makes for punch_webrtc/3 likewise: its cycle assigns
+    // it, reduces, and hands to the layer the Sends the assignments make,
+    // among them the global send of Mine to the party that reads it (proposal
+    // docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §2.2).
+    _ctx!.webRtcCardSink = (writer, card) => unawaited(
+        _submit(_WebRtcCard(writer, card)).catchError((Object _) {}));
+
     _output('[INIT] Loaded GLP program');
   }
 
@@ -1304,6 +1312,8 @@ class AgentRuntime {
         _ctx!.deliverPublicAddress(address, declaration: declaration);
       case _Network(:final network, :final declaration):
         _ctx!.deliverNetwork(network, declaration: declaration);
+      case _WebRtcCard(:final writer, :final card):
+        _ctx!.deliverWebRtcCard(writer, card);
     }
     return true;
   }
@@ -1676,6 +1686,7 @@ class AgentRuntime {
       ctx.reachSink = null;
       ctx.publicAddressSink = null;
       ctx.networkSink = null;
+      ctx.webRtcCardSink = null;
     }
     onOutput = null;
   }
@@ -1687,7 +1698,9 @@ class AgentRuntime {
 /// An event of the agent: what one cycle applies (IGLP, Implementation Notes,
 /// "Event-driven execution": "an event is the initial start, an incoming
 /// assignment message, the person's input on the UI channel, or a place event
-/// from the networking layer"), a presence on a nearby stream, and the restart.
+/// from the networking layer"), a presence on a nearby stream, a card the
+/// layer makes (proposed for that list in docs/superpowers/papers/
+/// 2026-12-03-webrtc-glp-spec-iglp.md §2.2), and the restart.
 sealed class _AgentEvent {
   const _AgentEvent();
 }
@@ -1808,6 +1821,16 @@ final class _Network extends _AgentEvent {
   const _Network(this.network, this.declaration);
   @override
   String toString() => 'the network $network';
+}
+
+/// The card the layer made in answer to `webRtcCard`, for [writer], the M1 of
+/// `'_webrtc_card'(Key?, M1)` ([MadContext.webRtcCardSink]).
+final class _WebRtcCard extends _AgentEvent {
+  final HeapCell writer;
+  final String card;
+  const _WebRtcCard(this.writer, this.card);
+  @override
+  String toString() => 'the WebRTC card for writer $writer';
 }
 
 /// A restart's refusal of an update (IGLP 61f3283, madglp-spec.tex,

@@ -219,6 +219,34 @@ void main() {
     });
 
     test(
+        'webRtcCard and punchWebRtc pass to the WAN sub-object; on a layer '
+        'with no WebRTC engine each completes with StateError, and neither '
+        'throws when called (GNA §4.3, "Card", "Punch by card")', () async {
+      // A throw when called is the runtime's abort, and a realization throws
+      // so only UnsupportedError; every other failure is a refusal, through
+      // the Future (proposal docs/superpowers/papers/
+      // 2026-12-03-webrtc-glp-spec-iglp.md §2.2-2.3).
+      if (sodiumUnavailable != null) {
+        markTestSkipped(sodiumUnavailable!);
+        return;
+      }
+      expect(layer.webRtcEngine, isNull);
+      late Future<String> card;
+      expect(() => card = network.webRtcCard(peer), returnsNormally);
+      await expectLater(
+          card,
+          throwsA(isA<StateError>().having(
+              (e) => e.message, 'message', contains('no WebRTC engine'))));
+      late Future<void> punched;
+      expect(() => punched = network.punchWebRtc(peer, 'card-b'),
+          returnsNormally);
+      await expectLater(
+          punched,
+          throwsA(isA<StateError>().having(
+              (e) => e.message, 'message', contains('no WebRTC engine'))));
+    }, timeout: Timeout.none);
+
+    test(
         'no proximity underlay and no location service: getPeers is empty, '
         'a trust declaration finds no sub-object and does nothing, and the '
         'places are refused as unsupported', () {

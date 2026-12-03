@@ -79,7 +79,7 @@ abstract interface class WanApi {
   /// `observedPeerAddress(pk) → ObservedAddress?`: the public `ip:port` at
   /// which the layer observes the connected peer, `webrtc` for a peer whose
   /// session is a browser's on the server's WebSocket, or `null` if none is
-  /// observed (GNA §4.2, `Address | webrtc | null`); behind `peer_address/2`.
+  /// observed (GNA §4.3, `Address | webrtc | null`); behind `peer_address/2`.
   ObservedAddress? observedPeerAddress(Uint8List pk);
 
   /// `punchUdp(address)`: "Send toward the address a short burst of UDP
@@ -99,20 +99,27 @@ abstract interface class WanApi {
   /// does nothing" (GNA §4.2); behind `remove(rendezvous(P))`.
   void removeRendezvousServer(Uint8List pk);
 
-  /// `webRtcCard(pk) → Card`: "Start a WebRTC connection toward the peer and
-  /// return this side's card, cut now from the layer's own offer" (GNA
-  /// §4.3); behind `punch_webrtc/3`, which binds its last argument to the
-  /// card.  A card made before toward the same peer, and its connection, are
-  /// replaced.  Throws [StateError] where the layer has no WebRTC engine or
+  /// `webRtcCard(pk) → Card`: "Start a WebRTC connection toward the peer, a
+  /// known peer ..., and return this side's card, cut now from the layer's
+  /// own offer ...; fails where pk is not a known peer, so GLP declares the
+  /// peer before it asks for the card; behind punch_webrtc/3, which binds its
+  /// last argument to the card" (GNA §4.3, row "Card").  It throws nothing
+  /// when called: every failure comes back through the returned Future.  A
+  /// card made before toward the same peer, and its connection, are
+  /// replaced.  Fails with [StateError] where the layer has no WebRTC engine or
   /// does not run, where [pk] is not a known peer, then or once the card is
   /// made (its connection then closed), or where the platform's WebRTC fails;
   /// and [FormatException] where the layer's own offer yields no card.
   Future<String> webRtcCard(Uint8List pk);
 
-  /// `punchWebRtc(pk, card)`: "Complete the connection toward the peer from
-  /// the peer's card, after which the two establish their session in the
-  /// data channel" (GNA §4.3); behind `punch_webrtc/3`, once its second
-  /// argument is bound.  Throws [StateError] where the layer has no WebRTC
+  /// `punchWebRtc(pk, card)`: "Complete the connection toward the peer that
+  /// webRtcCard started, from the peer's card, after which the two establish
+  /// their session over the connection's two data channels; called only once
+  /// this side's card toward the peer is made; behind punch_webrtc/3, once
+  /// its last argument is bound to this side's card and its second to the
+  /// peer's, in either order" (GNA §4.3, row "Punch by card").  It throws
+  /// nothing when called: every failure comes back through the returned
+  /// Future.  Fails with [StateError] where the layer has no WebRTC
   /// engine or does not run, where no card of this side's toward [pk] waits
   /// for the peer's, or where the platform's WebRTC fails otherwise, the
   /// connection then ended; and [FormatException] when [card] is not a card
@@ -153,9 +160,16 @@ final class ObservedIp extends ObservedAddress {
   String toString() => 'ObservedAddress.ip($address)';
 }
 
-/// A peer whose session is a browser's on the server's WebSocket.
+/// A peer whose session is a browser's on the server's WebSocket.  Every
+/// instance is equal to every other, whether const-canonicalised or not.
 final class ObservedWebRtc extends ObservedAddress {
   const ObservedWebRtc();
+
+  @override
+  bool operator ==(Object other) => other is ObservedWebRtc;
+
+  @override
+  int get hashCode => (ObservedWebRtc).hashCode;
 
   @override
   String toString() => 'ObservedAddress.webrtc';

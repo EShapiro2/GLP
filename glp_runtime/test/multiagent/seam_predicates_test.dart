@@ -39,6 +39,7 @@
 /// having done nothing (IGLP appendix-implementation-notes.tex, "One
 /// interface").
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -52,6 +53,7 @@ import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
+import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 
@@ -111,6 +113,46 @@ class _SeamNetwork extends GlpNetwork {
 
   @override
   void punchUdp(String address) => punched.add(address);
+
+  /// The card the layer is asked to make toward each peer, by key hex: a
+  /// [Completer] the test completes with the card, or with the layer's
+  /// refusal.
+  final Map<String, Completer<String>> cards = {};
+
+  /// The layer's WebRTC calls, in order: `card(<hex>)` for each
+  /// [webRtcCard], `punch(<hex>)` for each [punchWebRtc].
+  final List<String> webRtcCalls = [];
+
+  /// The peers' cards handed over by [punchWebRtc], in order: key hex and
+  /// card.
+  final List<(String, String)> punchedByCard = [];
+
+  /// Where set, what [webRtcCard] throws when it is called, before it returns
+  /// a Future, as a realization that does not provide it does.
+  Object? cardThrows;
+
+  /// Where set, what [punchWebRtc] throws when it is called; where
+  /// [punchRefuses] is set instead, the Future it returns fails with it.
+  Object? punchThrows;
+  Object? punchRefuses;
+
+  @override
+  Future<String> webRtcCard(PubKey pk) {
+    final thrown = cardThrows;
+    if (thrown != null) throw thrown;
+    webRtcCalls.add('card(${pk.hex})');
+    return (cards[pk.hex] = Completer<String>()).future;
+  }
+
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) {
+    final thrown = punchThrows;
+    if (thrown != null) throw thrown;
+    webRtcCalls.add('punch(${pk.hex})');
+    punchedByCard.add((pk.hex, card));
+    final refused = punchRefuses;
+    return refused == null ? Future.value() : Future.error(refused);
+  }
 
   @override
   void setTrustLevel(ProximityUnderlay underlay, TrustLevel level) =>
@@ -1393,6 +1435,183 @@ go :- $goal.
     });
   });
 
+  // punch_webrtc(Key, Theirs, Mine): "make this side's card towards the peer
+  // Key ... and assign Mine to it once the layer gives it; once Mine is
+  // assigned and Theirs, the peer's card, is bound, complete the connection
+  // from Theirs.  Mine is assigned without waiting for Theirs" (proposed
+  // GLP-Spec row, docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md
+  // §1.3; IGLP clauses and kernels, §2).  Behind it, the layer's
+  // webRtcCard(pk) and punchWebRtc(pk, card): the second "called only once
+  // this side's card toward the peer is made", the two arguments bound "in
+  // either order" (GNA ip.tex §4.3, rows "Card" and "Punch by card").  A layer
+  // call that throws when it is made, which a realization does only with
+  // UnsupportedError, is an abort; a failure the layer reports afterwards is
+  // a refusal, which assigns nothing and aborts nothing (proposal §2.2-2.3).
+  group('punch_webrtc/3 (proposal §1.3, §2)', () {
+    final peer = _hex(1);
+
+    // go's Theirs is the first element of a stream the test writes, so the
+    // test binds it when it chooses (the stream is never closed here); Mine
+    // goes to the person once assigned.
+    final program = '''
+procedure go(Stream(String)?).
+go(In) :- punch_webrtc('$peer', T?, M), theirs(In?, T), emit(M?).
+procedure theirs(Stream(String)?, String).
+theirs([C|_], C?).
+theirs([], 'no card').
+procedure emit(String?).
+emit(M) :- ground(M?) | send_to_user([M?]).
+''';
+
+    /// go posted over a [_SeamNetwork], Theirs given by [give], the machine
+    /// run to quiescence by [run].
+    ({
+      _SeamNetwork network,
+      List<String> out,
+      ExecutionStatus Function() run,
+      void Function(String) give,
+    }) posted([void Function(_SeamNetwork)? layer]) {
+      final out = <String>[];
+      final network = _SeamNetwork();
+      layer?.call(network);
+      final engine = _engine(out, network);
+      engine.loadSource(program);
+      final goal = engine.postGoal('go(In?)', inputs: ['In']);
+      return (
+        network: network,
+        out: out,
+        run: () => goal.scheduler.drainToQuiescence().status,
+        give: (card) => goal.inputs['In']!
+            .inject(ConstTerm(card))
+            .forEach(engine.runtime.gq.enqueue),
+      );
+    }
+
+    test("punch_webrtc binds Mine to the layer's card and hands Theirs to the "
+        'layer once both are bound', () async {
+      final p = posted();
+      expect(p.run(), ExecutionStatus.suspended);
+      expect(p.network.webRtcCalls, ['card($peer)'],
+          reason: 'the card is asked for at once, Theirs unbound');
+
+      p.network.cards[peer]!.complete('card-a');
+      await Future<void>.delayed(Duration.zero);
+      expect(p.run(), ExecutionStatus.suspended);
+      expect(p.out, ['card-a'], reason: 'Mine does not wait for Theirs');
+      expect(p.network.punchedByCard, isEmpty, reason: 'Theirs is unbound');
+
+      p.give('card-b');
+      p.run();
+      expect(p.network.punchedByCard, [(peer, 'card-b')]);
+      expect(p.network.webRtcCalls, ['card($peer)', 'punch($peer)']);
+    });
+
+    test('Theirs bound before the card is made: punchWebRtc waits for the card',
+        () async {
+      final p = posted();
+      p.give('card-b');
+      expect(p.run(), ExecutionStatus.suspended);
+      expect(p.network.punchedByCard, isEmpty,
+          reason: 'punchWebRtc is called only once this side\'s card is made');
+
+      p.network.cards[peer]!.complete('card-a');
+      await Future<void>.delayed(Duration.zero);
+      p.run();
+      expect(p.out, ['card-a']);
+      expect(p.network.punchedByCard, [(peer, 'card-b')]);
+      expect(p.network.webRtcCalls, ['card($peer)', 'punch($peer)'],
+          reason: 'webRtcCard before punchWebRtc');
+    });
+
+    test('the layer refuses the card: nothing aborts, Mine stays unbound, '
+        'nothing is punched', () async {
+      for (final refusal in [
+        StateError('not a known peer'),
+        UnsupportedError('a refusal, whatever its kind'),
+      ]) {
+        final p = posted();
+        expect(p.run(), ExecutionStatus.suspended,
+            reason: '$refusal: webrtc_made waits for the card');
+        p.network.cards[peer]!.completeError(refusal);
+        await Future<void>.delayed(Duration.zero);
+        p.give('card-b');
+        expect(p.run(), isNot(ExecutionStatus.failed),
+            reason: '$refusal: nothing aborts, and the agent goes on');
+        expect(p.out, isEmpty, reason: '$refusal: Mine is not assigned');
+        expect(p.network.punchedByCard, isEmpty, reason: '$refusal');
+      }
+    });
+
+    test('a layer call that throws UnsupportedError when it is made aborts; '
+        'a punch the layer refuses afterwards aborts nothing', () async {
+      final card = posted(
+          (n) => n.cardThrows = UnsupportedError('webRtcCard not provided'));
+      expect(card.run(), ExecutionStatus.failed, reason: 'webRtcCard: an abort');
+
+      for (final (layer, status, why) in [
+        (
+          (_SeamNetwork n) =>
+              n.punchThrows = UnsupportedError('punchWebRtc not provided'),
+          ExecutionStatus.failed,
+          'punchWebRtc throwing when called: an abort',
+        ),
+        (
+          (_SeamNetwork n) => n.punchRefuses = StateError('no card waits'),
+          ExecutionStatus.succeeded,
+          'punchWebRtc refusing afterwards: no abort',
+        ),
+      ]) {
+        final p = posted(layer);
+        p.give('card-b');
+        p.run();
+        p.network.cards[peer]!.complete('card-a');
+        await Future<void>.delayed(Duration.zero);
+        expect(p.run(), status, reason: why);
+        expect(p.network.punchedByCard,
+            status == ExecutionStatus.failed ? isEmpty : [(peer, 'card-b')],
+            reason: why);
+      }
+    });
+
+    test('a Key that is no 64-character hex key aborts, and the layer is not '
+        'reached', () async {
+      final network = _SeamNetwork();
+      final engine = _engine(<String>[], network);
+      engine.loadSource('''
+procedure go.
+go :- punch_webrtc(bob, 'card-b', _).
+''');
+      expect((await engine.runGoal('go')).status, ExecutionStatus.failed);
+      expect(network.webRtcCalls, isEmpty);
+    });
+
+    test('punch_webrtc/3 and its kernels are typed: Key?, String?, String', () {
+      final root = Parser(
+              Lexer(File('../programs/self.glp').readAsStringSync()).tokenize())
+          .parseModule();
+      String decl(String name, int arity) => root.procDeclarations
+          .singleWhere((d) => d.name == name && d.arity == arity)
+          .toString();
+      expect(decl('punch_webrtc', 3),
+          'procedure punch_webrtc(Key?, String?, String).');
+      expect(decl('_webrtc_card', 2), 'procedure _webrtc_card(Key?, String).');
+      expect(decl('_punch_webrtc', 2),
+          'procedure _punch_webrtc(Key?, String?).');
+
+      final engine = _engine(<String>[], _SeamNetwork());
+      expect(() => engine.loadSource('''
+procedure go.
+go :- punch_webrtc(7, _, _).
+'''),
+          throwsA(isA<CompileError>().having(
+              (e) => e.message,
+              'message',
+              allOf(contains('Type checking failed'),
+                  contains('(punch_webrtc) is not well-typed')))),
+          reason: 'an Integer is no Key');
+    });
+  });
+
   // IGLP appendix-implementation-notes.tex, "One interface" (6ba0329): "Where
   // no layer is bound at all --- the REPL, a test run without the simulation
   // --- the runtime stands in for a layer that observes nothing and does
@@ -1469,6 +1688,27 @@ go :- punch_udp('203.0.113.7:41234'), send_to_user([returned]).
         final result = await engine.runGoal('go');
         expect(result.succeeded, isTrue);
         expect(out, ['returned']);
+      });
+
+      // Proposed for IGLP, "One interface": "punch_webrtc/3 returns having
+      // done nothing and assigns nothing, Mine left unassigned, as no card is
+      // made" (docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md
+      // §3.1); the goal waiting for the card stays suspended for good.
+      test('$where: punch_webrtc returns having done nothing, Mine unassigned',
+          () async {
+        final out = <String>[];
+        final engine = _unboundEngine(out, mad: mad);
+        engine.loadSource('''
+procedure go.
+go :- punch_webrtc('${_hex(1)}', 'card-b', M), send_to_user([returned]),
+    emit(M?).
+procedure emit(String?).
+emit(M) :- ground(M?) | send_to_user([M?]).
+''');
+        final result = await engine.runGoal('go');
+        expect(result.status, ExecutionStatus.suspended,
+            reason: 'nothing aborts; the goal waiting for the card waits');
+        expect(out, ['returned'], reason: 'Mine is not assigned');
       });
 
       test('$where: declare(place(P, R, E)) assigns its stream unobservable and '
@@ -1668,6 +1908,28 @@ go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
       expect(() => c.observedPeerAddress(PubKey.fromHex(_hex(2))),
           throwsUnsupportedError);
       expect(() => c.punchUdp('203.0.113.7:41234'), throwsUnsupportedError);
+    });
+
+    // "In a simulation webRtcCard and punchWebRtc are not provided: each
+    // throws UnsupportedError when called, so punch_webrtc/3 aborts"
+    // (proposed for IGLP, "Simulation realisation", docs/superpowers/papers/
+    // 2026-12-03-webrtc-glp-spec-iglp.md §3.2).
+    test('webRtcCard and punchWebRtc throw when called, and punch_webrtc '
+        'aborts', () async {
+      final c = client();
+      final pk = PubKey.fromHex(_hex(2));
+      expect(() => c.webRtcCard(pk), throwsUnsupportedError);
+      expect(() => c.punchWebRtc(pk, 'card-b'), throwsUnsupportedError);
+
+      final engine =
+          GlpEngine(rootSelfGlpPath: File('../programs/self.glp').absolute.path);
+      engine.enableMadGLP(agentId: 'alice');
+      engine.madContext!.network = c;
+      engine.loadSource('''
+procedure go.
+go :- punch_webrtc('${_hex(2)}', 'card-b', _).
+''');
+      expect((await engine.runGoal('go')).status, ExecutionStatus.failed);
     });
 
     test('declarePlace and removePlace throw, and onPlaceEvent never fires', () {

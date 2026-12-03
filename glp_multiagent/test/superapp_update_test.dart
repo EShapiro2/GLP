@@ -88,6 +88,12 @@ class _Alone extends GlpNetwork {
   @override
   void punchUdp(String address) {}
   @override
+  Future<String> webRtcCard(PubKey pk) =>
+      Future.error(UnsupportedError('webRtcCard: not provided here'));
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) =>
+      Future.error(UnsupportedError('punchWebRtc: not provided here'));
+  @override
   void putRendezvousServer(PubKey pk, String address) {}
   @override
   void removeRendezvousServer(PubKey pk) {}

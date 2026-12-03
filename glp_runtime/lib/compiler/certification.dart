@@ -23,7 +23,7 @@ import '../analysis/type_checker/root_scope.dart' show rootRenamed;
 
 /// The body kernels that reach the network or the person (IGLP Cowork,
 /// 2026-09-08; GLP-Spec appendix-guards, the Network and I/O kernel rows).
-/// '_declare' and '_remove' since 2026-11-03 (GLP-Spec 1ce0263, IGLP 3b736bb), in place of the five kernels of place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2: the system predicates of the networking layer and the kernels beneath them are OS-privileged (GSG, Section 3); peer_app/2 and '_peer_app' since 2026-11-07, a fifth system predicate of the networking layer (GLP-Spec 5fab8ac, its catalogue row naming the networking layer); self_app/2 and '_self_app' since 2026-11-09 (GLP-Spec cce13ce, its catalogue row naming the platform).
+/// '_declare' and '_remove' since 2026-11-03 (GLP-Spec 1ce0263, IGLP 3b736bb), in place of the five kernels of place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2: the system predicates of the networking layer and the kernels beneath them are OS-privileged (GSG, Section 3); peer_app/2 and '_peer_app' since 2026-11-07, a fifth system predicate of the networking layer (GLP-Spec 5fab8ac, its catalogue row naming the networking layer); self_app/2 and '_self_app' since 2026-11-09 (GLP-Spec cce13ce, its catalogue row naming the platform); punch_webrtc/3, a sixth seam predicate of the networking layer, and the two kernels beneath it, '_webrtc_card' and '_punch_webrtc', since 2026-12-03 (as proposed in docs/superpowers/papers/2026-12-03-webrtc-glp-spec-iglp.md §1.3-1.4, §2.1), its root helpers webrtc_made/4 and webrtc_theirs/2 privileged by closure.
 const Set<String> privilegedKernels = {
   '_send/3',
   '_output/1',
@@ -31,6 +31,8 @@ const Set<String> privilegedKernels = {
   '_peer_app/2',
   '_self_app/2',
   '_punch_udp/1',
+  '_webrtc_card/2',
+  '_punch_webrtc/2',
   '_declare/1',
   '_remove/1',
   '_authorise_link/2',
@@ -51,6 +53,7 @@ const Set<String> privilegedPredicates = {
   'peer_app/2',
   'self_app/2',
   'punch_udp/1',
+  'punch_webrtc/3',
   'declare/1',
   'remove/1',
   'authorise_link/2',

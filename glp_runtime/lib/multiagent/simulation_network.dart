@@ -655,8 +655,10 @@ class SimulationNetworkClient extends GlpNetwork {
   TrustLevel trustLevelOf(ProximityUnderlay underlay) => _trust[underlay]!;
 
   // --- WAN (not provided: IGLP, "Simulation realisation": "Not provided: the
-  // WAN underlay and the rendezvous server, so peer_address/2, punch_udp/1 and
-  // the effect of an address or a rendezvous declaration") ---
+  // WAN underlay and the rendezvous server, so peer_address/2, punch_udp/1,
+  // punch_webrtc/3 and the effect of an address or a rendezvous
+  // declaration", punch_webrtc/3 as proposed in docs/superpowers/papers/
+  // 2026-12-03-webrtc-glp-spec-iglp.md §3.2) ---
 
   @override
   String? getPublicAddress() =>
@@ -689,6 +691,18 @@ class SimulationNetworkClient extends GlpNetwork {
   @override
   void punchUdp(String address) =>
       throw UnsupportedError('punch_udp/1 not provided in SimulationNetwork');
+
+  /// Throws [UnsupportedError] when called: "In a simulation webRtcCard and
+  /// punchWebRtc are not provided: each throws UnsupportedError when called,
+  /// so punch_webrtc/3 aborts" (proposal §3.2).
+  @override
+  Future<String> webRtcCard(PubKey pk) => throw UnsupportedError(
+      'punch_webrtc/3 not provided in SimulationNetwork: no webRtcCard');
+
+  /// Throws [UnsupportedError] when called, as [webRtcCard] does.
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) => throw UnsupportedError(
+      'punch_webrtc/3 not provided in SimulationNetwork: no punchWebRtc');
 
   // --- Places (not provided: "the platform's geofencing, so a place
   // declaration and its removal"; [onPlaceEvent] never fires) ---
