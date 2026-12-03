@@ -10,8 +10,10 @@
 # Runs as root at every boot.  It fetches, from the private bucket
 # gs://grassroots-492516-glp-rv-staging, the server compiled for linux-x64
 # (`rendezvous_server`), the GLP programs (`programs.tar.gz`, the repository's
-# programs/ directory) and Caddy (`caddy`), so a redeploy is an upload and a
-# reset of the VM.  The server's key, queue and agent state are in
+# programs/ directory), Caddy (`caddy`) and a web build of the Grassroots App
+# (`web.tar.gz`, from Nimrod Talmon's branch app-web-relay, built with
+# --base-href /grassroots/ and no relay.json), which Caddy serves at
+# https://<ip>/grassroots/, so a redeploy is an upload and a reset of the VM.  The server's key, queue and agent state are in
 # /var/lib/glp-rv and survive both.  Debian 12.
 set -euo pipefail
 
@@ -46,6 +48,8 @@ chmod 755 "$APP/rendezvous_server.new" "$APP/caddy.new"
 mv "$APP/rendezvous_server.new" "$APP/rendezvous_server"
 mv "$APP/caddy.new" "$APP/caddy"
 rm -rf "$APP/programs" && tar -xzf "$APP/programs.tar.gz" -C "$APP"
+fetch web.tar.gz "$APP/web.tar.gz"
+rm -rf "$APP/web" && mkdir -p "$APP/web" && tar -xzf "$APP/web.tar.gz" -C "$APP/web"
 
 cat >/etc/caddy-rv/Caddyfile <<EOF
 # Let's Encrypt issues a certificate for an IP address only under the
@@ -61,7 +65,14 @@ $PUBLIC_IP {
 			profile shortlived
 		}
 	}
-	reverse_proxy /rv 127.0.0.1:9517
+	handle /rv {
+		reverse_proxy 127.0.0.1:9517
+	}
+	redir /grassroots /grassroots/
+	handle_path /grassroots/* {
+		root * $APP/web
+		file_server
+	}
 }
 EOF
 

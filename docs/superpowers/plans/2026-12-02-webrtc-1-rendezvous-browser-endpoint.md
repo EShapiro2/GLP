@@ -274,3 +274,5 @@ git commit -m "networking: the rendezvous server listens for browsers behind TLS
 ```
 
 - [ ] **Step 7 (on Dan's staging server, when he provides it; not on Udi's VPS):** deploy the server with `--websocket-port 9517` and the Caddy block; check from a laptop that `wss://<staging-ip>/rv` completes TLS and that a STUN request to `<staging-ip>:9516` is answered.  Record the outcome in the plan.
+
+  Outcome, 2026-12-03: deployed on the GCE VM `glp-rendezvous-ws` (e2-micro, us-east1-b, Debian 12, static IP 136.108.40.104) by `networking/glue/deploy/staging/startup.sh`, the server built at 965453dde.  From a laptop: a STUN Binding request to 136.108.40.104:9516 got a success response (0x0101) with XOR-MAPPED-ADDRESS and FINGERPRINT; `https://136.108.40.104` presented a Let's Encrypt certificate (issuer YE2, SAN `IP Address:136.108.40.104`, valid 2026-12-03 05:47 to 2026-12-09 21:47 UTC, the shortlived profile) with no SNI sent; the WebSocket upgrade on `/rv` answered 101.  Both held after a reset of the VM.  Caddy 2.11.9.
