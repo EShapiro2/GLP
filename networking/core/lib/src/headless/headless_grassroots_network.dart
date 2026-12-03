@@ -601,20 +601,33 @@ class HeadlessGrassrootsNetwork {
   /// Complete the WebRTC connection toward [pubkey] from the peer's [card]
   /// (GNA §4.3, `punchWebRtc(pk, card)`); the session follows in the data
   /// channel once it opens ([_onWebRtcOpened]).  Throws [StateError] with no
-  /// [webRtcEngine], when the layer does not run, or when no card toward
-  /// [pubkey] waits for the peer's, and [FormatException] when [card] is not
-  /// a card.  Behind [WanApi.punchWebRtc].
-  Future<void> _punchWebRtc(Uint8List pubkey, String card) async =>
-      _webRtcCarrier().complete(_hex(pubkey), card);
+  /// [webRtcEngine], when the layer does not run, for a key not in the
+  /// known-peer set, or when no card toward [pubkey] waits for the peer's,
+  /// and [FormatException] when [card] is not a card.  Behind
+  /// [WanApi.punchWebRtc].
+  Future<void> _punchWebRtc(Uint8List pubkey, String card) async {
+    final webRtc = _webRtcCarrier();
+    if (!_isKnown(pubkey)) {
+      throw StateError('${_hex(pubkey)} is not a known peer');
+    }
+    await webRtc.complete(_hex(pubkey), card);
+  }
 
   /// A WebRTC connection opened, keyed by the peer's key ([peerId]): the side
   /// whose key (hex) is the smaller, the DTLS client, starts the Noise IK
-  /// handshake in it, as a dial does, and the other waits for it.
+  /// handshake in it, as a dial does, and the other waits for it.  A
+  /// connection to a key no longer in the known-peer set is closed, and
+  /// nothing is started in it.
   void _onWebRtcOpened(String peerId) {
     final identified = UdpTransportService.parsePathId(peerId);
     if (identified == null) return;
+    final pubkey = _bytes(identified.pubkeyHex);
+    if (!_isKnown(pubkey)) {
+      unawaited(_webRtc?.close(peerId));
+      return;
+    }
     if (_hex(_identity.publicKey).compareTo(identified.pubkeyHex) >= 0) return;
-    unawaited(_ensureWanSession(_bytes(identified.pubkeyHex)));
+    unawaited(_ensureWanSession(pubkey));
   }
 
   /// A signaling payload arrived over a session. This profile acts on one
@@ -755,9 +768,10 @@ class HeadlessGrassrootsNetwork {
 
   /// End the session with [pubkey] now, and its path: the session is reset,
   /// the message transport gives up the messages it carries to the peer,
-  /// which return to the queue, the connection is torn down, and
-  /// reachability dropped now, not when the transport's disconnect event
-  /// arrives.
+  /// which return to the queue, the connection is torn down, a WebRTC
+  /// connection to the peer not yet open ended too (a pending card, or one
+  /// answered and still connecting), and reachability dropped now, not when
+  /// the transport's disconnect event arrives.
   void _endSession(Uint8List pubkey) {
     final hex = _hex(pubkey);
     final standing = _rendezvousSessionStands();
@@ -772,6 +786,7 @@ class HeadlessGrassrootsNetwork {
       connected: false,
     ));
     unawaited(_disconnect(_pathOfHex(hex)));
+    unawaited(_webRtc?.closePeer(hex));
     if (_reachablePeers.remove(hex)) {
       onPeerDisconnected?.call(pubkey, Underlay.wan);
     }

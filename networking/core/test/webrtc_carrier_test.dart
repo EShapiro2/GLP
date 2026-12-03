@@ -273,6 +273,25 @@ void main() {
     }, timeout: Timeout.none);
 
     test(
+        'closePeer on a pending card leaves no connection, no path and no '
+        'sweep, and is not reported', () async {
+      watched = Watched(carrier(ownHex: aHex));
+      final card = await watched.carrier.makeCard(bHex);
+      final peer = engine.peers.single;
+      expect(watched.carrier.debugSweepScheduled, isTrue);
+
+      await watched.carrier.closePeer(bHex);
+      expect(peer.isClosed, isTrue);
+      expect(watched.carrier.hasPath('wan/$bHex'), isFalse);
+      expect(watched.carrier.debugSweepScheduled, isFalse);
+      expect(watched.closed, isEmpty);
+      // No connection is left for the peer's card to complete.
+      await expectLater(
+          watched.carrier.complete(bHex, card), throwsA(isA<StateError>()));
+      expect(peer.answers, isEmpty);
+    }, timeout: Timeout.none);
+
+    test(
         'a pending card older than 120 s is closed by the sweep and leaves no '
         'path', () async {
       watched = Watched(carrier(ownHex: aHex));

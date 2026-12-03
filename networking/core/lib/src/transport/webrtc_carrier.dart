@@ -66,8 +66,8 @@ class WebRtcCarrier {
   void Function(String pathId)? onOpened;
 
   /// An open connection ended by the remote or by a failure; not reported
-  /// for an end this side asked for ([close], [dispose], a second
-  /// [makeCard], the sweep of a pending card).
+  /// for an end this side asked for ([close], [closePeer], [dispose], a
+  /// second [makeCard], the sweep of a pending card).
   void Function(String pathId)? onClosed;
 
   /// Every connection, open or not, by the peer's key.
@@ -268,6 +268,11 @@ class WebRtcCarrier {
 
   /// Ends the connection [pathId]; [onClosed] is not called for it.
   Future<void> close(String pathId) => _end(_paths[pathId]);
+
+  /// Ends the connection to [peerHex] whatever its stage, a pending card, an
+  /// answered connection not yet open, or an open one; [onClosed] is not
+  /// called for it.
+  Future<void> closePeer(String peerHex) => _end(_connections[peerHex]);
 
   /// Ends every connection; [makeCard] and [complete] throw [StateError]
   /// from now on.

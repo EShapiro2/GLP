@@ -205,6 +205,86 @@ void main() {
     expect(await atB, Underlay.wan);
   }, timeout: Timeout.none);
 
+  test(
+      "a second card whose gather fails still reports the replaced "
+      "connection's close, once", () async {
+    if (skipped()) return;
+    final engine = _HeldEngine();
+    final (a, aEvents) =
+        await layer(0xf5, engine: engine, heartbeatInterval: noSweep);
+    final (b, bEvents) = await layer(0xf6,
+        engine: WebRtcDartEngine(), heartbeatInterval: noSweep);
+    a.putKnownPeer(b.getIdentity());
+    b.putKnownPeer(a.getIdentity());
+    final cardA = await a.wan.webRtcCard(b.getIdentity());
+    final cardB = await b.wan.webRtcCard(a.getIdentity());
+    await a.wan.punchWebRtc(b.getIdentity(), cardB);
+    await b.wan.punchWebRtc(a.getIdentity(), cardA);
+    await aEvents.connected(b.getIdentity());
+    await bEvents.connected(a.getIdentity());
+
+    final aGone = aEvents.nextDisconnect(b.getIdentity());
+    final bGone = bEvents.nextDisconnect(a.getIdentity());
+    engine.failNextGather = true;
+    await expectLater(
+        a.wan.webRtcCard(b.getIdentity()), throwsA(isA<StateError>()));
+    expect(await aGone, Underlay.wan);
+    // b learns of the close from the channel's, after a reported its own.
+    expect(await bGone, Underlay.wan);
+    expect(aEvents.disconnectCount(b.getIdentity()), 1);
+    expect(a.isPeerReachable(b.getIdentity()), isFalse);
+  }, timeout: Timeout.none);
+
+  test(
+      'after removeKnownPeer, punchWebRtc with the peer\'s card is a '
+      'StateError, and the peer is not reported connected', () async {
+    if (skipped()) return;
+    final (a, aEvents) = await layer(0xf7, engine: WebRtcDartEngine());
+    final (b, _) = await layer(0xf8, engine: WebRtcDartEngine());
+    a.putKnownPeer(b.getIdentity());
+    b.putKnownPeer(a.getIdentity());
+    await a.wan.webRtcCard(b.getIdentity());
+    final cardB = await b.wan.webRtcCard(a.getIdentity());
+
+    a.removeKnownPeer(b.getIdentity());
+    await expectLater(a.wan.punchWebRtc(b.getIdentity(), cardB),
+        throwsA(isA<StateError>()));
+    expect(a.isPeerReachable(b.getIdentity()), isFalse);
+    expect(aEvents.everConnected(b.getIdentity()), isFalse);
+  }, timeout: Timeout.none);
+
+  test(
+      'a connection answered but not yet open is ended when its peer is '
+      'removed, and the peer is never reported connected', () async {
+    if (skipped()) return;
+    // The held side is the one with the smaller key: once its path opened it
+    // would start the handshake, which the removed peer would answer.
+    final keys = {
+      for (final fill in [0xf9, 0xfa])
+        fill: _hex((await identityFromSeed(fill)).publicKey),
+    };
+    final (smallFill, largeFill) = keys[0xf9]!.compareTo(keys[0xfa]!) < 0
+        ? (0xf9, 0xfa)
+        : (0xfa, 0xf9);
+    final engine = _HeldEngine()..holdChannels = true;
+    final (small, smallEvents) = await layer(smallFill, engine: engine);
+    final (large, _) = await layer(largeFill, engine: WebRtcDartEngine());
+    small.putKnownPeer(large.getIdentity());
+    large.putKnownPeer(small.getIdentity());
+    final cardSmall = await small.wan.webRtcCard(large.getIdentity());
+    final cardLarge = await large.wan.webRtcCard(small.getIdentity());
+    await small.wan.punchWebRtc(large.getIdentity(), cardLarge);
+    await large.wan.punchWebRtc(small.getIdentity(), cardSmall);
+    // Answered; its path cannot open while the peer's channel is held.
+    final peer = engine.peers.single;
+
+    small.removeKnownPeer(large.getIdentity());
+    peer.release();
+    await peer.closed.future;
+    expect(small.isPeerReachable(large.getIdentity()), isFalse);
+    expect(smallEvents.everConnected(large.getIdentity()), isFalse);
+  }, timeout: Timeout.none);
+
   test('webRtcCard for a key that is not a known peer is a StateError',
       () async {
     if (skipped()) return;
@@ -259,6 +339,7 @@ class _Events {
       }
     };
     layer.onPeerDisconnected = (pk, underlay) {
+      _disconnectCounts.update(_hex(pk), (n) => n + 1, ifAbsent: () => 1);
       for (final done in _disconnects.remove(_hex(pk)) ?? const []) {
         done.complete(underlay);
       }
@@ -277,6 +358,7 @@ class _Events {
   final Map<String, Completer<(Underlay, Application?)>> _connected = {};
   final Map<String, List<Completer<Underlay>>> _connects = {};
   final Map<String, List<Completer<Underlay>>> _disconnects = {};
+  final Map<String, int> _disconnectCounts = {};
   final List<(String, String, Underlay)> _messages = [];
   final List<(String, String, Completer<Underlay>)> _messageWaits = [];
 
@@ -284,6 +366,13 @@ class _Events {
   /// with.
   Future<(Underlay, Application?)> connected(Uint8List pk) =>
       _connected.putIfAbsent(_hex(pk), Completer.new).future;
+
+  /// Whether [pk] has been reported connected.
+  bool everConnected(Uint8List pk) =>
+      _connected[_hex(pk)]?.isCompleted ?? false;
+
+  /// How many disconnections of [pk] have been reported.
+  int disconnectCount(Uint8List pk) => _disconnectCounts[_hex(pk)] ?? 0;
 
   /// The underlay of the first connection of [pk] reported after this call.
   Future<Underlay> nextConnect(Uint8List pk) {
@@ -320,3 +409,87 @@ class _Events {
 
 String _hex(Uint8List bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+/// A webrtc_dart engine whose peers can hold back the channels the other
+/// side opens, so that a connection is answered and not yet open until the
+/// test releases them, and whose next gather can be made to fail.
+class _HeldEngine implements WebRtcEngine {
+  final WebRtcDartEngine _inner = WebRtcDartEngine();
+
+  /// Every peer made, in order.
+  final List<_HeldPeer> peers = [];
+
+  /// Whether the peers made from now on hold the channels the other side
+  /// opens until [_HeldPeer.release].
+  bool holdChannels = false;
+
+  /// Whether the next peer made fails its gather.
+  bool failNextGather = false;
+
+  @override
+  Future<WebRtcPeer> createPeer({required List<String> stunUrls}) async {
+    final peer = _HeldPeer(await _inner.createPeer(stunUrls: stunUrls),
+        holding: holdChannels, failGather: failNextGather);
+    failNextGather = false;
+    peers.add(peer);
+    return peer;
+  }
+}
+
+class _HeldPeer implements WebRtcPeer {
+  _HeldPeer(this._inner, {required bool holding, required this.failGather})
+      : _holding = holding {
+    _inner.incomingChannels.listen((channel) {
+      if (_holding) {
+        _held.add(channel);
+      } else {
+        _incoming.add(channel);
+      }
+    });
+  }
+
+  final WebRtcPeer _inner;
+  final bool failGather;
+  bool _holding;
+  final List<WebRtcChannel> _held = [];
+  final StreamController<WebRtcChannel> _incoming = StreamController();
+
+  /// Completes when the carrier closes this peer.
+  final Completer<void> closed = Completer();
+
+  /// Hands over the channels held so far, and every later one as it comes.
+  void release() {
+    _holding = false;
+    for (final channel in _held) {
+      _incoming.add(channel);
+    }
+    _held.clear();
+  }
+
+  @override
+  WebRtcChannel openChannel(String label) => _inner.openChannel(label);
+
+  @override
+  Stream<WebRtcChannel> get incomingChannels => _incoming.stream;
+
+  @override
+  Future<String> createOfferAndGather({required Duration limit}) async {
+    if (failGather) throw StateError('the gather failed');
+    return _inner.createOfferAndGather(limit: limit);
+  }
+
+  @override
+  Future<void> applyAnswer(String sdp) => _inner.applyAnswer(sdp);
+
+  @override
+  Future<WebRtcSelectedPair?> selectedPair() => _inner.selectedPair();
+
+  @override
+  Stream<WebRtcPeerState> get states => _inner.states;
+
+  @override
+  Future<void> close() {
+    if (!closed.isCompleted) closed.complete();
+    return _inner.close();
+  }
+}
