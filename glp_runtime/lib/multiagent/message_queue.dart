@@ -11,7 +11,7 @@ import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:glp_runtime/runtime/saved_state.dart';
-import 'package:glp_runtime/wire/codec.dart' show messageWithSenderEpoch;
+import 'package:glp_runtime/wire/codec.dart' show messageWithSenderIncarnation;
 
 import 'mad_helpers.dart' show GlobalName;
 
@@ -44,7 +44,7 @@ class OutboundMessage {
   final MessageType type;
 
   /// Serialized payload (opaque bytes), the message in its canonical encoding,
-  /// its sender's epoch after its kind byte ([withSenderEpoch]).
+  /// its sender's incarnation after its kind byte ([withSenderIncarnation]).
   List<int> payload;
 
   /// The link this message belongs to, by its global name, where it belongs
@@ -71,13 +71,13 @@ class OutboundMessage {
     this.held = false,
   });
 
-  /// Rewrite the sender's epoch this message carries to [epoch]: a message
-  /// queued before a restart after a crash is sent in the epoch the restart
-  /// opened, "the epoch its sender is in when it sends it" (IGLP db0a117).
-  void withSenderEpoch(int epoch) {
-    payload = messageWithSenderEpoch(
+  /// Rewrite the sender's incarnation this message carries to [incarnation]: a message
+  /// queued before a restart after a crash is sent in the incarnation the restart
+  /// opened, "the incarnation its sender is in when it sends it" (IGLP db0a117).
+  void withSenderIncarnation(int incarnation) {
+    payload = messageWithSenderIncarnation(
         payload is Uint8List ? payload as Uint8List : Uint8List.fromList(payload),
-        epoch);
+        incarnation);
   }
 
   @override
@@ -163,11 +163,11 @@ class MessageQueue {
     return n;
   }
 
-  /// Rewrite the sender's epoch of every message to [epoch]
-  /// ([OutboundMessage.withSenderEpoch]).
-  void withSenderEpoch(int epoch) {
+  /// Rewrite the sender's incarnation of every message to [incarnation]
+  /// ([OutboundMessage.withSenderIncarnation]).
+  void withSenderIncarnation(int incarnation) {
     for (final m in all) {
-      m.withSenderEpoch(epoch);
+      m.withSenderIncarnation(incarnation);
     }
   }
 

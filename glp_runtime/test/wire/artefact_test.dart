@@ -66,8 +66,8 @@ void main() {
     test('header begins with magic GLPW and code-format version 4', () {
       final b = _sample().toBytes();
       expect(b.sublist(0, 4), artefactMagic); // 'GLPW'
-      expect(b[4], wireFormatVersion); // 4 (the epoch in a global name, the
-      // sender's epoch in a message and the kind gone; IGLP db0a117)
+      expect(b[4], wireFormatVersion); // 4 (the incarnation in a global name, the
+      // sender's incarnation in a message and the kind gone; IGLP db0a117)
       expect(wireFormatVersion, 4);
     });
 

@@ -44,10 +44,10 @@ Uint8List _gotValue(WireTerm n) =>
     encodeMessageToBytes(WireValueMessage(WireAssignment(
       gIsReader: true,
       gAgent: Uint8List.fromList(utf8.encode('alice')),
-      gEpoch: 1,
+      gIncarnation: 1,
       gIndex: 1,
       value: WStruct('got', [n]),
-    ), senderEpoch: 1));
+    ), senderIncarnation: 1));
 
 /// Structures of the form of a global name, each with how it prints: each is
 /// a program's term, whatever its arguments.
@@ -89,10 +89,10 @@ void main() {
       final payload = encodeMessageToBytes(WireValueMessage(WireAssignment(
         gIsReader: true,
         gAgent: Uint8List.fromList(utf8.encode('alice')),
-        gEpoch: 1,
+        gIncarnation: 1,
         gIndex: 1,
         value: _struct('_w', WConst(WFloat(2.0))),
-      ), senderEpoch: 1));
+      ), senderIncarnation: 1));
       final (_, value) = PayloadCodec.deserializeGlobalSendPayload(payload);
       expect('$value', '_w(Const(alice),Const(2.0))');
     });
@@ -100,7 +100,7 @@ void main() {
     test('a tag-2 variable is received as its name, in the place of a '
         'variable', () {
       final (_, value) = PayloadCodec.deserializeGlobalSendPayload(_gotValue(
-          WVar.symbolic(isReader: false, agent: 'alice', epoch: 1, index: 2)));
+          WVar.symbolic(isReader: false, agent: 'alice', incarnation: 1, index: 2)));
       expect((value as StructTerm).args.single,
           GlobalName.writer('alice', 2).toTerm());
       expect(extractGlobalNames(value).map((g) => '$g'), ['_w(alice, 1, 2)']);
@@ -112,7 +112,7 @@ void main() {
         final shown = '${isReader ? '_r' : '_w'}(0xfffe, 1, 2)';
         expect(
             () => PayloadCodec.deserializeGlobalSendPayload(_gotValue(
-                WVar(isReader: isReader, agent: _notUtf8, epoch: 1, index: 2))),
+                WVar(isReader: isReader, agent: _notUtf8, incarnation: 1, index: 2))),
             throwsA(isA<GlobalNameRefusal>()
                 .having((r) => r.name, 'name', shown)
                 .having((r) => r.message, 'message',
@@ -125,10 +125,10 @@ void main() {
       final payload = encodeMessageToBytes(WireValueMessage(WireAssignment(
         gIsReader: true,
         gAgent: _notUtf8,
-        gEpoch: 1,
+        gIncarnation: 1,
         gIndex: 1,
         value: WConst(WInt(1)),
-      ), senderEpoch: 1));
+      ), senderIncarnation: 1));
       expect(() => PayloadCodec.deserializeGlobalSendPayload(payload),
           throwsA(isA<GlobalNameRefusal>()
               .having((r) => r.name, 'name', '_r(0xfffe, 1, 1)')));
@@ -137,8 +137,8 @@ void main() {
     test('a request and an acknowledgement whose agent is not an atom are '
         'refused', () {
       for (final payload in [
-        encodeMessageToBytes(WireRequestMessage(agent: _notUtf8, epoch: 1, index: 3, senderEpoch: 1)),
-        encodeMessageToBytes(WireAckMessage(agent: _notUtf8, epoch: 1, index: 3, senderEpoch: 1)),
+        encodeMessageToBytes(WireRequestMessage(agent: _notUtf8, incarnation: 1, index: 3, senderIncarnation: 1)),
+        encodeMessageToBytes(WireAckMessage(agent: _notUtf8, incarnation: 1, index: 3, senderIncarnation: 1)),
       ]) {
         expect(() => PayloadCodec.decodeLinkPayload(payload).name,
             throwsA(isA<GlobalNameRefusal>()
@@ -169,7 +169,7 @@ void main() {
     test('the encoding of a ground term carries no tag-2 variable: decoding '
         'one as a ground term is refused', () {
       final bytes = encodeTermToBytes(WStruct('m',
-          [WVar.symbolic(isReader: true, agent: 'p', epoch: 1, index: 2)]));
+          [WVar.symbolic(isReader: true, agent: 'p', incarnation: 1, index: 2)]));
       expect(() => PayloadCodec.wireToTerm(decodeTermFromBytes(bytes)),
           throwsA(isA<WireFormatException>()));
     });
@@ -199,7 +199,7 @@ void main() {
     test('carrying a tag-2 name whose agent is not an atom is refused at '
         'receipt, the refusal naming it, and nothing is received', () {
       final printed = _printed(() => bob.handleIncomingPayload(
-          payload: _gotValue(WVar(isReader: false, agent: _notUtf8, epoch: 1, index: 2)),
+          payload: _gotValue(WVar(isReader: false, agent: _notUtf8, incarnation: 1, index: 2)),
           fromAgent: 'alice'));
       expect(printed, [
         '[REFUSED] bob: a message from alice is refused at receipt: global '
@@ -215,7 +215,7 @@ void main() {
     test('a request whose agent is not an atom is refused at receipt', () {
       final printed = _printed(() => bob.handleIncomingPayload(
           payload:
-              encodeMessageToBytes(WireRequestMessage(agent: _notUtf8, epoch: 1, index: 3, senderEpoch: 1)),
+              encodeMessageToBytes(WireRequestMessage(agent: _notUtf8, incarnation: 1, index: 3, senderIncarnation: 1)),
           fromAgent: 'alice'));
       expect(printed, [
         '[REFUSED] bob: a message from alice is refused at receipt: global '

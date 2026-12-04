@@ -32,9 +32,9 @@ class ImportedWriterRecord {
   /// The link's anchor `o`: the agent that globalized the writer.
   final String anchor;
 
-  /// The epoch in the name, `_w(o, e, k)`: the epoch this end records of
+  /// The incarnation in the name, `_w(o, e, k)`: the incarnation this end records of
   /// the anchor (IGLP cec4682, after Definition "madGLP Local State").
-  final int epoch;
+  final int incarnation;
 
   /// The index `k` of the link at its anchor.
   final int index;
@@ -50,13 +50,13 @@ class ImportedWriterRecord {
   ImportedWriterRecord({
     required this.writerAddr,
     required this.anchor,
-    required this.epoch,
+    required this.incarnation,
     required this.index,
     required this.sender,
   });
 
   /// The writer name of the link, `_w(o, e, k)`.
-  GlobalName get name => GlobalName.writer(anchor, index, epoch: epoch);
+  GlobalName get name => GlobalName.writer(anchor, index, incarnation: incarnation);
 
   /// Whether this writer's link was forwarded to us rather than exported to us
   /// by its anchor — the condition of Definition Held Link, case 2.
@@ -97,7 +97,7 @@ class ImportedWriterRecords {
     _byWriter[writerAddr] = ImportedWriterRecord(
       writerAddr: writerAddr,
       anchor: name.agent,
-      epoch: name.epoch,
+      incarnation: name.incarnation,
       index: name.index,
       sender: sender,
     );
@@ -110,7 +110,7 @@ class ImportedWriterRecords {
   ImportedWriterRecord? findByLink(GlobalName name) {
     for (final rec in _byWriter.values) {
       if (rec.anchor == name.agent &&
-          rec.epoch == name.epoch &&
+          rec.incarnation == name.incarnation &&
           rec.index == name.index) {
         return rec;
       }
@@ -129,14 +129,14 @@ class ImportedWriterRecords {
     return all;
   }
 
-  /// Retire every record whose anchor is [agent] in an epoch below [epoch]
+  /// Retire every record whose anchor is [agent] in an incarnation below [incarnation]
   /// (IGLP db0a117, Definition "madGLP Send Transaction": the ends "whose
-  /// other end is at p and whose recorded epoch of p is below it"); the
+  /// other end is at p and whose recorded incarnation of p is below it"); the
   /// records retired.
-  List<ImportedWriterRecord> retireAt(String agent, int epoch) {
+  List<ImportedWriterRecord> retireAt(String agent, int incarnation) {
     final gone = [
       for (final rec in _byWriter.values)
-        if (rec.anchor == agent && rec.epoch < epoch) rec
+        if (rec.anchor == agent && rec.incarnation < incarnation) rec
     ];
     for (final rec in gone) {
       _byWriter.remove(rec.writerAddr);

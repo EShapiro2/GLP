@@ -85,7 +85,7 @@ Network ::= attached(String) ; none.
 % reader or writer end anchored at the agent named by Key, at an index.  Root
 % scope since 2026-09-18; programs/system/mad_predicates.glp defined it before.
 % 3-ary since 2026-11-10 (the GLP paper 07835e1; IGLP cec4682, "Global Variable
-% Names"): the key of the anchor, its epoch and the index it allocated in it.
+% Names"): the key of the anchor, its incarnation and the index it allocated in it.
 GlobalName ::= '_r'(Key, Integer, Integer) ; '_w'(Key, Integer, Integer).
 
 % A message to the network (GLP-Spec appendix-guards, "Output to the network

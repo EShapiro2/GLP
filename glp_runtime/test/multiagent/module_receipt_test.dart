@@ -137,10 +137,10 @@ Uint8List _shipValue(Uint8List bytes) =>
     encodeMessageToBytes(WireValueMessage(WireAssignment(
       gIsReader: true,
       gAgent: Uint8List.fromList(utf8.encode('alice')),
-      gEpoch: 1,
+      gIncarnation: 1,
       gIndex: 1,
       value: WStruct('ship', [WConst(WModule(bytes))]),
-    ), senderEpoch: 1));
+    ), senderIncarnation: 1));
 
 /// A cold call to bob carrying msg(bob, ship(M)).
 Uint8List _shipColdCall(Uint8List bytes) =>
@@ -151,7 +151,7 @@ Uint8List _shipColdCall(Uint8List bytes) =>
         WStruct('ship', [WConst(WModule(bytes))]),
       ]),
       serial: 1,
-    ), senderEpoch: 1));
+    ), senderIncarnation: 1));
 
 /// Run [f], giving back what it printed.
 List<String> _printed(void Function() f) {
