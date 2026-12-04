@@ -170,12 +170,10 @@ void main() {
   }, timeout: Timeout.none);
 
   // The remote's candidate type is its own say, from its card: a host
-  // candidate is the LAN's only at an address on the local network.
+  // candidate is the LAN's only at a local address.
   for (final (seeds, address, why) in [
     ((0xc1, 0xc2), '198.51.100.7', 'a global IPv4 address'),
     ((0xc3, 0xc4), '2001:db8::5', 'a global IPv6 address'),
-    ((0xc5, 0xc6), null, 'no address reported'),
-    ((0xc7, 0xc8), 'e3b5c2a1-0000-4000-8000-000000000000.local', 'a name'),
   ]) {
     test('a host/host pair with $why is a WAN session, the LAN running',
         () async {
@@ -189,6 +187,47 @@ void main() {
       expect(p.small.peerUnderlays(p.large.getIdentity()), [Underlay.wan]);
     }, timeout: Timeout.none);
   }
+
+  // GNA, Section "Browsers" (60ca75f, Dan, 2026-12-04: "make sure there is
+  // a webrtc local path"): a `.local` name, and a host address withheld for
+  // one, are local, multicast DNS resolving only on the local network, and
+  // so is a peer-reflexive candidate at a local address, as ICE learns a
+  // browser's hidden host address.  Until then the first two were the
+  // WAN's: "a host/host pair with no address reported" and "with a name ...
+  // is a WAN session, the LAN running".
+  for (final (seeds, remoteType, address, why) in [
+    ((0xc5, 0xc6), 'host', null, 'a host pair with no address reported'),
+    (
+      (0xc7, 0xc8),
+      'host',
+      'e3b5c2a1-0000-4000-8000-000000000000.local',
+      'a host pair with a .local name'
+    ),
+    ((0xd1, 0xd2), 'prflx', '127.0.0.1', 'a peer-reflexive local address'),
+  ]) {
+    test('$why is a LAN session, the LAN running', () async {
+      final p = await connectedPair(seeds.$1, seeds.$2,
+          localType: 'host', remoteType: remoteType, remoteAddress: address);
+
+      expect(
+          await p.smallEvents.connected(p.large.getIdentity()), Underlay.lan);
+      expect(
+          await p.largeEvents.connected(p.small.getIdentity()), Underlay.lan);
+      expect(p.small.peerUnderlays(p.large.getIdentity()), [Underlay.lan]);
+    }, timeout: Timeout.none);
+  }
+
+  test('a host pair with a .local name is a WAN session where the LAN does '
+      'not run', () async {
+    final p = await connectedPair(0xd3, 0xd4,
+        localType: 'host',
+        remoteType: 'host',
+        remoteAddress: 'e3b5c2a1-0000-4000-8000-000000000000.local',
+        underlays: const {Underlay.wan});
+
+    expect(await p.smallEvents.connected(p.large.getIdentity()), Underlay.wan);
+    expect(p.small.peerUnderlays(p.large.getIdentity()), [Underlay.wan]);
+  }, timeout: Timeout.none);
 
   test(
       'a host/host pair on the local network is a WAN session where the LAN '
