@@ -263,7 +263,7 @@ def contract_text(path):
             # guide, 23 and 36; Udi, 2026-11-09, to GO #2).
             preamble.append(l.strip())
     return {'id': name, 'name': shown, 'title': title, 'preamble': '\n'.join(preamble), 'clauses': clauses,
-            'pragmas': [l for l in body[end:] if l.strip() != 'Pragmas'], 'meta': meta}
+            'pragmas': [l for l in body[end:] if l.strip() != 'Pragmas'], 'logic': body[box:end], 'meta': meta}
 
 
 # The names of the contracts (calculus/NAMES.txt, Calculus #8, Udi approving
@@ -848,8 +848,8 @@ if lost:
     print('directories: no entry answers for ' + ', '.join(lost))
 for f in faults:
     print('projects: ' + f)
-# What a contract's page shows only when asked, its speech-act schemas and its
-# full contract, is a file of its own, detail/<NAME>.json, which the page
+# What a contract's page shows only when asked, its speech-act schemas, its
+# pragmas (Udi, 2026-12-04) and its full contract, is a file of its own, detail/<NAME>.json, which the page
 # fetches then; data.js, which every page loads, keeps their counts.  With
 # them in it data.js was 3.2 MB after the Calculus migration, the full schemas
 # of GO's family being some ninety a contract, and the home page was slow
@@ -858,10 +858,11 @@ os.makedirs(os.path.join(WWW, 'detail'), exist_ok=True)
 for c in contracts:
     sch = c.pop('schemas')
     c.pop('schemaHeader', None)
-    c.pop('pragmas', None)
+    prag = '\n'.join(c.pop('logic', []) + c.pop('pragmas', []))
+    c['pragmas'] = bool(prag)
     k = c.get('calculus') or {}
     with open(os.path.join(WWW, 'detail', c['id'] + '.json'), 'w', encoding='utf-8') as f:
-        json.dump({'schemas': sch, 'fullc': k.pop('fullc', None)}, f, ensure_ascii=False)
+        json.dump({'schemas': sch, 'fullc': k.pop('fullc', None), 'pragmas': prag}, f, ensure_ascii=False)
     if c.get('calculus') is not None:
         c['calculus']['hasFull'] = os.path.exists(os.path.join(WWW, 'stack', c['id'], 'full-contract.txt'))
     c['acts'] = [len(sch), sum(1 for s in sch if s.get('from') == c['id'])]

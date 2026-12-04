@@ -1172,6 +1172,7 @@ function page(c, hood){
     <div class="sec"><div class="sh"><h2>The Grassroots Contract${Q('contract')}</h2>${c.calculus && c.calculus.hasFull ? `<span class="seg" id="tf"><button class="on" data-f="">Terse</button><button data-f="1">Full</button></span>` : ''}</div>
       ${c.clauses.length || c.preamble ? `<div class="card rules" id="cbox">${boxHtml(c, false)}</div>` : `<p class="small">No text in force.</p>`}
       ${calcHtml(c)}
+      ${c.pragmas ? `<details class="fullc" id="prag"><summary class="btn grey">Pragmas</summary><div class="card rules txt">Loading…</div></details>` : ''}
       ${c.source === 'example' ? '<p class="small">An example contract, written for GAS.</p>' : ''}
       ${c.dir ? `<p class="small">In the repository: <a href="https://github.com/EShapiro2/GLP/tree/main/${esc(c.dir)}" target="_blank" rel="noopener"><code>${esc(c.dir)}</code></a>.</p>` : ''}
     </div>
@@ -1223,6 +1224,9 @@ function page(c, hood){
     try { const r = await fetch(fd.dataset.full); if (!r.ok) throw 0; fd.querySelector('.txt').textContent = (await r.text()).split('\n').filter(l => !l.startsWith('%')).join('\n').trim(); }
     catch (e){ fd.querySelector('.txt').textContent = 'Not available.'; }
   });
+  const pg = $('#prag');
+  if (pg) pg.addEventListener('toggle', () => { pg.querySelector('summary').textContent = pg.open ? 'Hide the pragmas' : 'Pragmas';
+    if (pg.open) detail(c).then(d => pg.querySelector('.txt').textContent = d.pragmas || 'Not available.'); });
   if (hood){ $('#hood').style.display = 'block'; $('#hood').innerHTML = '<p class="small">Loading…</p>'; detail(c).then(d => { hoodHtml(c, d.schemas); $('#hood').scrollIntoView({behavior:'smooth', block:'start'}); }); }
 }
 
