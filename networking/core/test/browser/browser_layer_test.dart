@@ -40,12 +40,35 @@ void main() {
       () async {
     final sodium = await browserSodium();
     final vm = spawnHybridUri('hybrid/rendezvous_and_phone.dart');
-    final fromVm =
-        StreamQueue(vm.stream.map((m) => (m as Map).cast<String, Object?>()));
-    Future<Map<String, Object?>> next(String key) async {
+    // The VM's messages, one queue per key: the channel under the layer is
+    // unordered, so 'received' may come before 'connected', and a message
+    // of one key must not be lost while another is awaited (review of
+    // plan 4).
+    final byKey = <String, StreamController<Map<String, Object?>>>{};
+    StreamController<Map<String, Object?>> queueOf(String key) =>
+        byKey.putIfAbsent(key, StreamController.new);
+    vm.stream.listen((message) {
+      final m = (message as Map).cast<String, Object?>();
+      for (final key in m.keys) {
+        queueOf(key).add(m);
+      }
+    });
+    final queues = <String, StreamQueue<Map<String, Object?>>>{};
+    Future<Map<String, Object?>> next(String key) =>
+        queues.putIfAbsent(key, () => StreamQueue(queueOf(key).stream)).next;
+    // The phone's next new message is [text]; delivery is at least once
+    // (GNA, "Fair message delivery"), so a message it had already may come
+    // again before it, and nothing else may.
+    final phoneHas = <String>{};
+    Future<void> phoneReceives(String text) async {
       while (true) {
-        final m = await fromVm.next;
-        if (m.containsKey(key)) return m;
+        final got =
+            utf8.decode(_bytes((await next('received'))['received']! as String));
+        if (got == text) {
+          phoneHas.add(got);
+          return;
+        }
+        expect(phoneHas, contains(got));
       }
     }
 
@@ -96,13 +119,11 @@ void main() {
 
     expect(await connectedTo(phone).future, Underlay.wan);
     expect((await next('connected'))['connected'], 'wan');
-    expect(utf8.decode(_bytes((await next('received'))['received']! as String)),
-        'before the cards');
+    await phoneReceives('before the cards');
 
     final late = Uint8List.fromList(utf8.encode('after the cards'));
     expect(await browser.send(phone, late), isNotNull);
-    expect(utf8.decode(_bytes((await next('received'))['received']! as String)),
-        'after the cards');
+    await phoneReceives('after the cards');
 
     vm.sink
         .add({'send': _hex(Uint8List.fromList(utf8.encode('to the browser')))});

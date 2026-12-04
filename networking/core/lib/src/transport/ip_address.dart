@@ -16,8 +16,11 @@ enum IpAddressType { ipv4, ipv6 }
 ///
 /// It parses what `InternetAddress.tryParse` parses: a dotted IPv4 quad, an
 /// IPv6 address in any of its textual forms, an IPv4-mapped one among them,
-/// and an IPv6 address with a zone (`fe80::1%eth0`).  [address] is the text it
-/// was parsed from, as `InternetAddress.address` is; two addresses are equal
+/// and an IPv6 address with a zone (`fe80::1%eth0`).  One difference: the VM
+/// refuses a zone that names no interface of this host, and [tryParse], which
+/// cannot read the host's interfaces, accepts any zone; the conversion to
+/// `InternetAddress` then takes the bytes.  [address] is the text it was
+/// parsed from, as `InternetAddress.address` is; two addresses are equal
 /// when their bytes are, the zone aside.
 final class IpAddress {
   IpAddress._(this._raw, this.address);

@@ -411,6 +411,15 @@ void main() {
         final addr = IpAddress.tryParse('fe7f::1')!;
         expect(isGloballyRoutableIPv6(addr), isTrue);
       });
+
+      test('the link-local test is fe80::/10 by the RFC, not the VM\'s mask',
+          () {
+        // The VM's InternetAddress.isLinkLocal masks with 0xB0 (review of
+        // plan 4): it took fec0::1 for link-local and fe90::1 for not.
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('febf::1')!), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fe90::1')!), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fec0::1')!), isTrue);
+      });
     });
   });
 

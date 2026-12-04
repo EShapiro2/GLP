@@ -21,7 +21,6 @@ void main() {
     '2001:db8:0:0:0:0:0:1',
     '2001:db8::1:0:0:1',
     '2001:db8:0:0:1:0:0:1',
-    'fe80::1%eth0',
     'fe80::1%1',
     '1:2:3:4:5:6:7:8',
     '1:0:0:2:0:0:0:3',
@@ -80,6 +79,18 @@ void main() {
         IpAddress.tryParse('2001:db8:0:0:0:0:0:1').hashCode);
     expect(IpAddress.tryParse('1.2.3.4'),
         isNot(IpAddress.tryParse('::ffff:1.2.3.4')));
+  }, timeout: Timeout.none);
+
+  // Review of plan 4: a zone naming no interface of this host, which the VM
+  // refuses to parse, crosses by its bytes instead of throwing.
+  test('a zone this host has no interface for crosses by its bytes', () {
+    const text = 'fe80::1%nosuchinterface0';
+    expect(InternetAddress.tryParse(text), isNull);
+    final ip = IpAddress.tryParse(text)!;
+    final io = ip.toInternetAddress();
+    expect(io.rawAddress, ip.rawAddress);
+    expect(io.type, InternetAddressType.IPv6);
+    expect(io.toIpAddress(), ip);
   }, timeout: Timeout.none);
 
   test('crosses to InternetAddress and back with its text and zone', () {

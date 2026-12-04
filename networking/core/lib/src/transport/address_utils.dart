@@ -199,7 +199,11 @@ bool isGloballyRoutableIPv6(IpAddress addr) {
     return false;
   }
 
-  // Link-local (fe80::/10)
+  // Link-local (fe80::/10, RFC 4291 §2.5.6: the first 10 bits).  The VM's
+  // InternetAddress.isLinkLocal, which this replaced (plan 4 Task 2), masks
+  // the second byte with 0xB0, not 0xC0, so it took fec0::–fecf:: for
+  // link-local and fe90::–febf:: for not; both are reserved or deprecated
+  // ranges, and this follows the RFC.
   if (bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0x80) return false;
 
   // Unique Local Address / ULA (fc00::/7)
