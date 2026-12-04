@@ -1,0 +1,47 @@
+# p3-browser-phone-wan: browsers and a phone meet over WebRTC, through Dan's rendezvous server
+
+WebRTC transport plan 5, Task 5, 2026-12-04.  A browser runs the Grassroots App (`glp_multiagent/lib/main_web.dart`) on
+the networking layer's browser profile: a WebSocket to the rendezvous server and a WebRTC data channel to each peer.
+The rendezvous server swaps the two sides' cards and carries no message between them (WebRTC design, Anti-goals).
+Only Dan's VM is used: `glp-rendezvous-ws`, `136.108.40.104`, the app at `https://136.108.40.104/grassroots/`, the
+server at `wss://136.108.40.104/rv` and UDP `136.108.40.104:9516`.  Never Udi's VPS.
+
+## Deploy
+
+From the repository's root, on a machine where gcloud is logged in to `grassroots-492516`, with Flutter 3.47.9:
+
+    bash networking/glue/deploy/staging/deploy.sh
+
+It reads the server's key from the VM, builds the server, the programs and the web app (its `services.json` naming
+only this VM, and no directory), uploads them to the bucket `startup.sh` reads, and resets the VM.  Then check:
+`https://136.108.40.104/grassroots/` loads, and its console shows `[headless] over WebSockets to its rendezvous
+servers`.
+
+## Browsers to use
+
+Chrome, Firefox and Safari, as the design lists.  Each person is a page: `?as=alice`, `?as=bob`; `?new` starts that
+person over.
+
+## Script
+
+1. **Two browsers, one network.**  A opens `?as=alice`, B opens `?as=bob`, on two machines on one Wi-Fi.  Alice:
+   Invite link; the link goes to Bob by any channel; Bob: Open link with it.  Both befriend.  A message each way.
+2. **Two browsers, two networks.**  The same, B on a phone's hotspot or another network.
+3. **Browser to phone.**  A browser on one network opens a link the phone made, the phone on another network
+   (cellular).  Befriend; a message each way.  The phone must run a build whose `services.json` names this VM (the
+   repository's names Udi's VPS); until such a build is on the phone, this step waits.
+4. **Background (Review Focus 4).**  On a phone's browser, the page to the background for a minute, then to the
+   front: the layer reconnects, and a message each way goes through.
+5. **UDP blocked (Review Focus 5).**  One side on a network that blocks UDP: no WebRTC path forms, the two do not
+   connect, and nothing relays.  Expected not to connect.
+
+## Expectations
+
+1, 2 and 3: each side's console shows the WebSocket to `wss://136.108.40.104/rv`, the card swapped, the peer
+connected (on the LAN in step 1, the selected pair joining the two sides' own addresses; on the WAN in steps 2
+and 3), the befriending committed on both, and each message received once.  4: after the page comes back, the peer
+connected again and the message received.  5: no connection, and no message delivered by any server.
+
+## Records
+
+None yet.

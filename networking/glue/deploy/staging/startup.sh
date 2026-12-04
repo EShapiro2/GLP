@@ -11,10 +11,14 @@
 # gs://grassroots-492516-glp-rv-staging, the server compiled for linux-x64
 # (`rendezvous_server`), the GLP programs (`programs.tar.gz`, the repository's
 # programs/ directory), Caddy (`caddy`) and a web build of the Grassroots App
-# (`web.tar.gz`, from Nimrod Talmon's branch app-web-relay, built with
-# --base-href /grassroots/ and no relay.json), which Caddy serves at
+# (`web.tar.gz`, lib/main_web.dart of this repository on the networking
+# layer's browser profile, built by deploy.sh with --base-href /grassroots/
+# and a services.json naming only this VM), which Caddy serves at
 # https://<ip>/grassroots/, so a redeploy is an upload and a reset of the VM.  The server's key, queue and agent state are in
 # /var/lib/glp-rv and survive both.  Debian 12.
+# Replaced 2026-12-04 (plan 5 Task 5, the web build is this repository's):
+# (`web.tar.gz`, from Nimrod Talmon's branch app-web-relay, built with
+# --base-href /grassroots/ and no relay.json), which Caddy serves at
 set -euo pipefail
 
 BUCKET=grassroots-492516-glp-rv-staging
