@@ -110,8 +110,8 @@ Uri defaultRendezvousUrl(String address) {
 /// `punchWebRtc`, the [pan] and [lan] sub-objects being null. It realizes
 /// the WAN underlay alone (spec §Networking API: "a server-side agent ...
 /// realizes the WAN underlay alone, headless, with proximity discovery
-/// absent"), so every callback reports [Underlay.wan]: no BLE, no mDNS, no
-/// connectivity plugin.
+/// absent"), so every callback reports [Underlay.wan], but for a session on a
+/// LAN WebRTC path (below): no BLE, no mDNS, no connectivity plugin.
 ///
 /// Its WAN sessions are carried over UDP, or, with the [wanCarrier]
 /// [WanCarrier.websocket], over a WebSocket to each declared rendezvous server
@@ -125,7 +125,11 @@ Uri defaultRendezvousUrl(String address) {
 /// `wan.webRtcCard(pk)` and `wan.punchWebRtc(pk, card)`), beside its UDP or
 /// WebSocket sessions; only where GLP calls them, the layer never choosing
 /// WebRTC itself.  Inside the channel, the same packets again, the side whose
-/// key (hex) is the smaller starting the Noise IK handshake.
+/// key (hex) is the smaller starting the Noise IK handshake.  The session is
+/// the WAN's, unless [webRtcIsLan] takes the connection's selected pair for
+/// the LAN's: the profile then holds its one session with the peer on the
+/// LAN path and reports it on [Underlay.lan] (GNA, Implementation Notes, the
+/// browser profile).
 ///
 /// GNA sections are numbered as on GNA's branch `webrtc-browsers` (e8b6671),
 /// where §4.2 is "WAN in a Browser", §4.3 "Connectivity and Address" and
@@ -177,7 +181,9 @@ class HeadlessGrassrootsNetwork {
     this.webSocketPort,
     this.heartbeatInterval = defaultHeartbeatInterval,
     this.webRtcEngine,
+    bool Function(WebRtcSelectedPair pair)? webRtcIsLan,
   }) : _identity = identity,
+       _webRtcIsLan = webRtcIsLan ?? _neverLan,
        _knownPeersStore = knownPeersStore ?? MemoryKnownPeersStore() {
     _persistedQueue = PersistentOutboundQueue(
       store: outboundQueueStore,
@@ -263,6 +269,25 @@ class HeadlessGrassrootsNetwork {
   /// The WebRTC implementation the [WebRtcCarrier] runs on, or null for
   /// none: then `wan.webRtcCard` and `wan.punchWebRtc` throw [StateError].
   final WebRtcEngine? webRtcEngine;
+
+  /// Whether a WebRTC connection's selected pair makes its session the
+  /// LAN's ([isLanWebRtcPair]); never, by default, this profile running the
+  /// WAN only.
+  final bool Function(WebRtcSelectedPair pair) _webRtcIsLan;
+
+  static bool _neverLan(WebRtcSelectedPair pair) => false;
+
+  /// The peers (hex) whose session runs on a WebRTC connection the carrier
+  /// keyed as the LAN's: the session is reported on [Underlay.lan] and sent
+  /// on that path.  Every other peer's is the WAN's.
+  final Set<String> _lanPeers = {};
+
+  /// The underlay of the peer [hex]'s session: [Underlay.lan] on a LAN
+  /// WebRTC path, [Underlay.wan] otherwise.
+  Underlay _underlayOfHex(String hex) =>
+      _lanPeers.contains(hex) ? Underlay.lan : Underlay.wan;
+
+  Underlay _underlayOf(Uint8List pubkey) => _underlayOfHex(_hex(pubkey));
 
   late final Store<AppState> store;
   late final ProtocolHandler _protocolHandler;
@@ -378,7 +403,8 @@ class HeadlessGrassrootsNetwork {
   /// underlay)`): the sender's public key, the byte payload, a layer-assigned
   /// `messageId`, which [acknowledge] takes, the `senderMessageId` the
   /// sender's [send] returned for the message, and the underlay over which
-  /// the message was delivered — [Underlay.wan] in this profile.
+  /// the message was delivered — [Underlay.wan] in this profile, or
+  /// [Underlay.lan] for a session on a LAN WebRTC path.
   ///
   /// Each message is kept before it is delivered, until [acknowledge] names
   /// it (GNA §2.9).  The messages the persisted queue holds unacknowledged
@@ -448,7 +474,8 @@ class HeadlessGrassrootsNetwork {
 
   /// Fired when a peer becomes reachable (its session authenticated and its
   /// attestation exchange completed). Receives the peer's public key, the
-  /// underlay over which it connected — [Underlay.wan] in this profile — and,
+  /// underlay over which it connected — [Underlay.wan] in this profile, or
+  /// [Underlay.lan] for a session on a LAN WebRTC path — and,
   /// for an attested identity, the attested application: its developer, its
   /// name and its version number; null for an unattested identity (GNA §2.3,
   /// `onPeerConnected(pk, underlay, application?)`).
@@ -459,7 +486,8 @@ class HeadlessGrassrootsNetwork {
   )? onPeerConnected;
 
   /// Fired when a peer is no longer reachable over an underlay —
-  /// [Underlay.wan] in this profile (spec §Connection and Reachability,
+  /// [Underlay.wan] in this profile, or [Underlay.lan] for a session on a
+  /// LAN WebRTC path (spec §Connection and Reachability,
   /// `onPeerDisconnected(pk, underlay)`).
   void Function(Uint8List pk, Underlay underlay)? onPeerDisconnected;
 
@@ -492,10 +520,11 @@ class HeadlessGrassrootsNetwork {
   Uint8List getIdentity() => _identity.publicKey;
 
   /// The underlays [pubkey] is reachable over (spec §Connection and
-  /// Reachability, `peerUnderlays(pk)`): [Underlay.wan], this profile's one,
-  /// while its session stands attested; empty otherwise.
+  /// Reachability, `peerUnderlays(pk)`): the underlay of its one session,
+  /// [Underlay.wan], or [Underlay.lan] on a LAN WebRTC path, while the
+  /// session stands attested; empty otherwise.
   List<Underlay> peerUnderlays(Uint8List pubkey) =>
-      isPeerReachable(pubkey) ? const [Underlay.wan] : const [];
+      isPeerReachable(pubkey) ? [_underlayOf(pubkey)] : const [];
 
   /// What the layer observes of the connected peer — the public `ip:port` of
   /// its live session, [ObservedAddress.webrtc] for a browser's session on the
@@ -639,7 +668,8 @@ class HeadlessGrassrootsNetwork {
     await webRtc.complete(_hex(pubkey), card);
   }
 
-  /// A WebRTC connection opened, keyed by the peer's key ([peerId]): the side
+  /// A WebRTC connection opened, keyed by the peer's key and its underlay
+  /// ([peerId], `lan/<hex>` or `wan/<hex>`): the side
   /// whose key (hex) is the smaller, the DTLS client, starts the Noise IK
   /// handshake in it, as a dial does, and the other waits for it.  A
   /// connection to a key no longer in the known-peer set is closed, and
@@ -651,6 +681,13 @@ class HeadlessGrassrootsNetwork {
     if (!_isKnown(pubkey)) {
       unawaited(_webRtc?.close(peerId));
       return;
+    }
+    // The session that follows runs on this path, and is reported on its
+    // underlay, the LAN's where the carrier keyed the path so.
+    if (identified.session == PeerTransport.lan) {
+      _lanPeers.add(identified.pubkeyHex);
+    } else {
+      _lanPeers.remove(identified.pubkeyHex);
     }
     if (_hex(_identity.publicKey).compareTo(identified.pubkeyHex) >= 0) return;
     unawaited(_ensureWanSession(pubkey));
@@ -808,14 +845,15 @@ class HeadlessGrassrootsNetwork {
     _wanMessageSender.abandonPeer(hex);
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: hex,
-      underlay: Underlay.wan,
+      underlay: _underlayOfHex(hex),
       connected: false,
     ));
     unawaited(_disconnect(_pathOfHex(hex)));
     unawaited(_webRtc?.closePeer(hex));
     if (_reachablePeers.remove(hex)) {
-      onPeerDisconnected?.call(pubkey, Underlay.wan);
+      onPeerDisconnected?.call(pubkey, _underlayOfHex(hex));
     }
+    _lanPeers.remove(hex);
     _onRendezvousSessionsEnded(standing);
   }
 
@@ -940,8 +978,9 @@ class HeadlessGrassrootsNetwork {
           for (final server in _rendezvousServers.values)
             'stun:${server.address}',
         ],
-        // This profile runs the WAN alone.
-        isLan: (_) => false,
+        // The WAN's, but where a profile on this code takes the pair for the
+        // LAN's (the browser profile).
+        isLan: _webRtcIsLan,
       )
         ..onData = ((peerId, data) =>
             _receivePacket(PeerTransport.wan, peerId, data))
@@ -1042,11 +1081,11 @@ class HeadlessGrassrootsNetwork {
     _attestationDeadlines.remove(hex)?.timer.cancel();
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: hex,
-      underlay: Underlay.wan,
+      underlay: _underlayOfHex(hex),
       connected: false,
     ));
     if (_reachablePeers.remove(hex)) {
-      onPeerDisconnected?.call(pubkey, Underlay.wan);
+      onPeerDisconnected?.call(pubkey, _underlayOfHex(hex));
     }
   }
 
@@ -1138,10 +1177,11 @@ class HeadlessGrassrootsNetwork {
     final standing = _rendezvousSessionStands();
     _noiseSessions.resetTransport(PeerTransport.wan);
     for (final hex in _reachablePeers.toList()) {
-      onPeerDisconnected?.call(_bytes(hex), Underlay.wan);
+      onPeerDisconnected?.call(_bytes(hex), _underlayOfHex(hex));
     }
     _onRendezvousSessionsEnded(standing);
     _reachablePeers.clear();
+    _lanPeers.clear();
     _lastHeard.clear();
     _attestedOn.clear();
     for (final timer in _handshakeRetransmits.values) {
@@ -1406,13 +1446,14 @@ class HeadlessGrassrootsNetwork {
           messageId: messageId,
           senderMessageId: senderMessageId,
           payload: payload,
-          underlay: Underlay.wan,
+          underlay: _underlayOf(senderPubkey),
         ));
     _messageRouter.isKeptDelivered = (id) => _persistedQueue.isKept(id);
     _messageRouter.onMessageReceived = (messageId, senderMessageId,
         senderPubkey, payload, arrivalTransport) {
       onMessageReceived?.call(
-          senderPubkey, payload, messageId, senderMessageId, Underlay.wan);
+          senderPubkey, payload, messageId, senderMessageId,
+          _underlayOf(senderPubkey));
     };
 
     // A clear ANNOUNCE precedes only the XX handshake of a first contact
@@ -1645,13 +1686,18 @@ class HeadlessGrassrootsNetwork {
     _handshakeRetransmits.remove(hex)?.cancel();
     _attestationDeadlines.remove(hex)?.timer.cancel();
     _noiseSessions.reset(PeerTransport.wan, pubkey);
+    // The underlay of the path that closed: a LAN WebRTC path's is the LAN.
+    final underlay = identified.session == PeerTransport.lan
+        ? Underlay.lan
+        : Underlay.wan;
+    if (underlay == Underlay.lan) _lanPeers.remove(hex);
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: hex,
-      underlay: Underlay.wan,
+      underlay: underlay,
       connected: false,
     ));
     if (_reachablePeers.remove(hex)) {
-      onPeerDisconnected?.call(pubkey, Underlay.wan);
+      onPeerDisconnected?.call(pubkey, underlay);
     }
     _onRendezvousSessionsEnded(standing);
   }
@@ -1819,7 +1865,7 @@ class HeadlessGrassrootsNetwork {
     ));
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: _hex(pubkey),
-      underlay: Underlay.wan,
+      underlay: _underlayOf(pubkey),
       connected: true,
     ));
     // "Once the session is established, ANNOUNCE is sent inside it" (GNA
@@ -1979,7 +2025,7 @@ class HeadlessGrassrootsNetwork {
     _noiseSessions.reset(PeerTransport.wan, pubkey);
     store.dispatch(PeerIpSessionChangedAction(
       pubkeyHex: _hex(pubkey),
-      underlay: Underlay.wan,
+      underlay: _underlayOf(pubkey),
       connected: false,
     ));
     unawaited(_disconnect(_path(pubkey)));
@@ -2051,13 +2097,14 @@ class HeadlessGrassrootsNetwork {
     _attestedOn[_hex(pubkey)] = handshakeHash;
     store.dispatch(PeerAttestedAction(
       publicKey: pubkey,
-      underlay: Underlay.wan,
+      underlay: _underlayOf(pubkey),
       attestation: attestation,
     ));
     final connected = _reachablePeers.add(_hex(pubkey));
     _recordObservedWanAddress(pubkey);
     if (connected) {
-      onPeerConnected?.call(pubkey, Underlay.wan, attestation.application);
+      onPeerConnected?.call(
+          pubkey, _underlayOf(pubkey), attestation.application);
     }
     if (rendezvousServer) _reflectAddressTo(pubkey);
     _drainQueueFor(pubkey);
@@ -2086,10 +2133,13 @@ class HeadlessGrassrootsNetwork {
 
   /// The id of [pubkey]'s UDP path: this profile runs the WAN alone, so
   /// every path is a WAN session's (decision 18).
-  static String _path(Uint8List pubkey) => _pathOfHex(_hex(pubkey));
+  String _path(Uint8List pubkey) => _pathOfHex(_hex(pubkey));
 
-  static String _pathOfHex(String pubkeyHex) =>
-      UdpTransportService.pathId(PeerTransport.wan, pubkeyHex);
+  /// The path of the peer [pubkeyHex]'s session: its LAN WebRTC path where
+  /// its session runs on one, its WAN path otherwise.
+  String _pathOfHex(String pubkeyHex) => UdpTransportService.pathId(
+      _lanPeers.contains(pubkeyHex) ? PeerTransport.lan : PeerTransport.wan,
+      pubkeyHex);
 
   static String _hex(Uint8List bytes) =>
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

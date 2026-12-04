@@ -167,11 +167,16 @@ class _BrowserPeer implements WebRtcPeer {
     }
   }
 
-  /// The `candidate-pair` report whose `nominated` or `selected` is true and
-  /// whose `state` is `succeeded`, by the `candidateType` of the
+  /// The selected `candidate-pair` report, by the `candidateType` of the
   /// `local-candidate` and `remote-candidate` reports it points at, with the
   /// remote one's `address` (or, where the browser names it so, `ip`); null
-  /// when there is none, or when the stats cannot be read.
+  /// when there is none, or when the stats cannot be read.  The selected pair
+  /// is the one the `transport` report names by `selectedCandidatePairId`,
+  /// which is set once DTLS has run over it, so by the time a data channel
+  /// opens; else, where a browser reports no such id, the pair whose
+  /// `nominated` or `selected` is true and whose `state` is `succeeded`,
+  /// which Chrome may not have marked yet on one side when the channel opens
+  /// (review of the browser's LAN path, 2026-12-04: one run in four).
   @override
   Future<WebRtcSelectedPair?> selectedPair() async {
     final Map<String, JSObject> byId = {};
@@ -197,10 +202,7 @@ class _BrowserPeer implements WebRtcPeer {
       return address == null || address.isEmpty ? null : address;
     }
 
-    for (final report in byId.values) {
-      if (_string(report, 'type') != 'candidate-pair') continue;
-      if (_string(report, 'state') != 'succeeded') continue;
-      if (!_true(report, 'nominated') && !_true(report, 'selected')) continue;
+    WebRtcSelectedPair? pairOf(JSObject report) {
       final local = candidate(
           _string(report, 'localCandidateId'), 'local-candidate');
       final remote = candidate(
@@ -208,13 +210,31 @@ class _BrowserPeer implements WebRtcPeer {
       final localType = local == null ? null : _string(local, 'candidateType');
       final remoteType =
           remote == null ? null : _string(remote, 'candidateType');
-      if (localType != null && remoteType != null) {
-        return WebRtcSelectedPair(
-          localType: localType,
-          remoteType: remoteType,
-          remoteAddress: addressOf(remote!),
-        );
+      if (localType == null || remoteType == null) return null;
+      return WebRtcSelectedPair(
+        localType: localType,
+        remoteType: remoteType,
+        remoteAddress: addressOf(remote!),
+      );
+    }
+
+    for (final report in byId.values) {
+      if (_string(report, 'type') != 'transport') continue;
+      final id = _string(report, 'selectedCandidatePairId');
+      final selected = id == null ? null : byId[id];
+      if (selected == null ||
+          _string(selected, 'type') != 'candidate-pair') {
+        continue;
       }
+      final pair = pairOf(selected);
+      if (pair != null) return pair;
+    }
+    for (final report in byId.values) {
+      if (_string(report, 'type') != 'candidate-pair') continue;
+      if (_string(report, 'state') != 'succeeded') continue;
+      if (!_true(report, 'nominated') && !_true(report, 'selected')) continue;
+      final pair = pairOf(report);
+      if (pair != null) return pair;
     }
     return null;
   }

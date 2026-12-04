@@ -1,5 +1,7 @@
 import '../headless/headless_grassroots_network.dart';
 import '../transport/browser_webrtc_engine.dart';
+import '../transport/webrtc_engine.dart';
+import '../transport/webrtc_lan.dart';
 
 /// The browser profile of the networking layer (GNA implementation notes,
 /// "The browser profile", Section `sec:impl-browser`; Dan, 2026-12-03:
@@ -10,7 +12,13 @@ import '../transport/browser_webrtc_engine.dart';
 /// browser runs fixed: its WAN sessions with its rendezvous servers over a
 /// WebSocket to each ([WanCarrier.websocket]), and its sessions with peers
 /// over WebRTC through the browser's own `RTCPeerConnection`
-/// ([BrowserWebRtcEngine]); no UDP, no Bluetooth, no DNS-SD.  It has no server
+/// ([BrowserWebRtcEngine]); no UDP, no Bluetooth, no DNS-SD.  A WebRTC
+/// session is the LAN's where its selected pair joins the two sides' own
+/// addresses on one local network, which the profile, unable to read its own
+/// interfaces, tells by the other side's address alone ([isLanWebRtcPair],
+/// [isLocalNetworkAddress]; GNA, Section "Browsers" and the implementation
+/// notes); it discovers nobody, so a LAN session is with a peer whose card
+/// GLP swapped, as every session of a browser is.  It has no server
 /// address and no platform attestation, sending the statement that it has
 /// none (GNA, Session Establishment).  Its libsodium is `sodium.js`, started
 /// by its embedder and passed as [sodium].
@@ -26,5 +34,12 @@ class BrowserGrassrootsNetwork extends HeadlessGrassrootsNetwork {
   }) : super(
           wanCarrier: WanCarrier.websocket,
           webRtcEngine: const BrowserWebRtcEngine(),
+          webRtcIsLan: _browserIsLan,
         );
 }
+
+/// The browser profile's test of a selected pair: the LAN's where the other
+/// side's address is a `.local` name, withheld, or local by
+/// [isLocalNetworkAddress].
+bool _browserIsLan(WebRtcSelectedPair pair) =>
+    isLanWebRtcPair(pair, isLocal: isLocalNetworkAddress);

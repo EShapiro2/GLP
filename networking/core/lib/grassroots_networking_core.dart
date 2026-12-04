@@ -35,6 +35,7 @@ export 'src/transport/websocket_server_carrier.dart';
 export 'src/transport/webrtc_card.dart';
 export 'src/transport/webrtc_engine.dart';
 export 'src/transport/webrtc_carrier.dart';
+export 'src/transport/webrtc_lan.dart';
 export 'src/transport/local_network.dart';
 export 'src/places/place_registry.dart';
 export 'src/platform/compat.dart';

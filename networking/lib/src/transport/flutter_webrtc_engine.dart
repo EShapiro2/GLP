@@ -151,11 +151,16 @@ class _FlutterPeer implements WebRtcPeer {
     }
   }
 
-  /// The `candidate-pair` report whose `nominated` or `selected` is true and
-  /// whose `state` is `succeeded`, by the `candidateType` of the
+  /// The selected `candidate-pair` report, by the `candidateType` of the
   /// `local-candidate` and `remote-candidate` reports it points at, with the
   /// remote one's `address` (or, where the platform names it so, `ip`); null
-  /// when there is none, or when the stats cannot be read.
+  /// when there is none, or when the stats cannot be read.  The selected pair
+  /// is the one the `transport` report names by `selectedCandidatePairId`,
+  /// which is set once DTLS has run over it, so by the time a data channel
+  /// opens; else the pair whose `nominated` or `selected` is true and whose
+  /// `state` is `succeeded`, which libwebrtc may not have marked yet on one
+  /// side when the channel opens (the browser engine, 2026-12-04: one run in
+  /// four in Chrome).
   @override
   Future<WebRtcSelectedPair?> selectedPair() async {
     final List<StatsReport> reports;
@@ -182,23 +187,35 @@ class _FlutterPeer implements WebRtcPeer {
       return address is String && address.isNotEmpty ? address : null;
     }
 
-    for (final report in reports) {
-      if (report.type != 'candidate-pair') continue;
+    WebRtcSelectedPair? pairOf(StatsReport report) {
       final values = report.values;
-      if (values['state'] != 'succeeded') continue;
-      if (values['nominated'] != true && values['selected'] != true) continue;
       final local =
           typeOf(candidate(values['localCandidateId'], 'local-candidate'));
       final remoteReport =
           candidate(values['remoteCandidateId'], 'remote-candidate');
       final remote = typeOf(remoteReport);
-      if (local != null && remote != null) {
-        return WebRtcSelectedPair(
-          localType: local,
-          remoteType: remote,
-          remoteAddress: addressOf(remoteReport!),
-        );
-      }
+      if (local == null || remote == null) return null;
+      return WebRtcSelectedPair(
+        localType: local,
+        remoteType: remote,
+        remoteAddress: addressOf(remoteReport!),
+      );
+    }
+
+    for (final report in reports) {
+      if (report.type != 'transport') continue;
+      final selected =
+          candidate(report.values['selectedCandidatePairId'], 'candidate-pair');
+      final pair = selected == null ? null : pairOf(selected);
+      if (pair != null) return pair;
+    }
+    for (final report in reports) {
+      if (report.type != 'candidate-pair') continue;
+      final values = report.values;
+      if (values['state'] != 'succeeded') continue;
+      if (values['nominated'] != true && values['selected'] != true) continue;
+      final pair = pairOf(report);
+      if (pair != null) return pair;
     }
     return null;
   }

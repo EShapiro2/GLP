@@ -117,6 +117,10 @@ void main() {
     vm.sink.add({'browserCard': browserCard});
     await browser.wan.punchWebRtc(phone, phoneCard);
 
+    // The WAN's: the phone's host candidate here is at the container's
+    // documentation-range address (192.0.2.0/24), which is no local address
+    // (isLocalNetworkAddress); on a home network, at a private address, it
+    // would be the LAN's, as browser_lan_test.dart shows between browsers.
     expect(await connectedTo(phone).future, Underlay.wan);
     expect((await next('connected'))['connected'], 'wan');
     await phoneReceives('before the cards');

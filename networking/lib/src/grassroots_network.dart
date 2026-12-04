@@ -21,6 +21,7 @@ import 'transport/lan_discovery_service.dart';
 import 'package:grassroots_networking_core/src/transport/udp_transport_service.dart';
 import 'package:grassroots_networking_core/src/transport/webrtc_carrier.dart';
 import 'package:grassroots_networking_core/src/transport/webrtc_engine.dart';
+import 'package:grassroots_networking_core/src/transport/webrtc_lan.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/peer.dart';
 import 'package:grassroots_networking_core/src/models/packet.dart';
@@ -1278,19 +1279,20 @@ class GrassrootsNetwork {
       _ipUnderlayFor(address)?.session;
 
   /// Whether a WebRTC connection whose selected pair is [pair] is the LAN's
-  /// (WebRTC transport design, Section 4, "Underlay of a WebRTC session"):
-  /// two host candidates, the remote one at an address on this device's local
-  /// network by the rule of the UDP sessions ([_ipUnderlayFor]), the layer
-  /// running the LAN.  The remote's candidate type is its own say, from its
-  /// card; its address is what makes the pair the LAN's.  An address not
-  /// reported, or not an IP address (a browser's `.local` name), is the
-  /// WAN's.
-  bool _isLanPair(WebRtcSelectedPair pair) {
-    if (pair.localType != 'host' || pair.remoteType != 'host') return false;
-    final text = pair.remoteAddress;
-    final address = text == null ? null : InternetAddress.tryParse(text);
-    return address != null && _ipUnderlayFor(address) == Underlay.lan;
-  }
+  /// (GNA, Section "Browsers", and the implementation notes; WebRTC transport
+  /// design, Section 4, "Underlay of a WebRTC session"), the layer running
+  /// the LAN: this side's host candidate and the other's host or
+  /// peer-reflexive one at a local address ([isLanWebRtcPair]), a `.local`
+  /// name or an address withheld for one, which only multicast DNS on the
+  /// local network resolves, or an address on this device's local network by
+  /// the rule of the UDP sessions ([_ipUnderlayFor]).  The remote's candidate
+  /// type is its own say, from its card; its address is what makes the pair
+  /// the LAN's.
+  bool _isLanPair(WebRtcSelectedPair pair) =>
+      _runsLan &&
+      isLanWebRtcPair(pair,
+          isLocal: (address) =>
+              _ipUnderlayFor(address.toInternetAddress()) == Underlay.lan);
 
   /// Whether [pubkey] holds a Noise session on either IP underlay.
   bool _hasIpSession(Uint8List pubkey) => ipSessions
