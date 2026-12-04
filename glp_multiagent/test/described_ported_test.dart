@@ -288,10 +288,12 @@ void main() {
     expect(find.descendant(of: hint, matching: find.byKey(describedKey('act:establish'))), findsOneWidget);
     expect(t.on(alice, find.text('Nothing here yet. Start with “Set up my identity”.')), findsOneWidget);
 
-    // Her code, for another phone to scan: the start screen offers it, the contacts being scanned.
+    // Her code, for another phone to scan, and as text to copy: the start screen offers it, the contacts being scanned.
     await t.tap(alice, t.on(alice, find.byKey(describedKey('mycode'))));
     expect(find.byKey(describedKey('mycode:sheet')), findsOneWidget);
-    expect(find.text('Another phone scans it to give your key.'), findsOneWidget);
+    expect(find.byKey(describedKey('mycode:copy')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(describedKey('mycode:text')), matching: find.byType(SelectableText)), findsNothing);
+    expect((tester.widget(find.byKey(describedKey('mycode:text'))) as SelectableText).data, isNotEmpty);
     await t.snap('mycode');
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
@@ -345,15 +347,15 @@ void main() {
     expect(t.on(alice, find.byKey(describedKey('where'))), findsOneWidget);
     expect(t.texts(alice), contains('Grassroots'));
     expect(t.texts(alice), contains('Person'));
-    await t.tap(alice, t.on(alice, find.byKey(describedKey('menu'))));
-    await t.tap(alice, find.text('Unfriend').last);
+    // Bob's screen, a tap back to the app's start; its acts are rows, the ending one last.
+    expect(t.on(alice, find.byKey(describedKey('back'))), findsOneWidget);
+    await t.tap(alice, t.on(alice, find.text('Unfriend')).last);
     expect(find.byKey(describedKey('ending:unfriend')), findsOneWidget);
     expect(alice.atoms, contains('friend(bob)'), reason: 'not yet taken');
     await t.snap('ending');
     await t.tap(alice, find.byKey(describedKey('cancel')));
     expect(alice.atoms, contains('friend(bob)'));
-    await t.tap(alice, t.on(alice, find.byKey(describedKey('menu'))));
-    await t.tap(alice, find.text('Unfriend').last);
+    await t.tap(alice, t.on(alice, find.text('Unfriend')).last);
     await t.tap(alice, find.byKey(describedKey('confirm')));
     for (var i = 0; i < 3 && bob.approvals.isNotEmpty; i++) {
       await t.yes(bob);

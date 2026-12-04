@@ -23,7 +23,7 @@
  */
 (function (G) {
   const SRC = /^([A-Z]\w*)\s+(TYPED|FROM\s+PERSONS|FROM\s+[a-z]\w*|IS\s+[A-Z]\w*)$/;
-  const KEYWORDS = /^(SCREEN|SHOW|LIST|THREAD|QUESTIONS|ABOUT|WITH|OPENS|FROM|TYPED|PERSONS|IS|THEN|AND)\b/;
+  const KEYWORDS = /^(SCREEN|SHOW|LIST|THREAD|QUESTIONS|ABOUT|WITH|OPENS|STARTS|FROM|TYPED|PERSONS|IS|THEN|AND)\b/;
   function read(text) {
     const ui = {name: '', start: null, landmarks: [], containers: {}}, lines = [], errors = [];
     let scr = null, n = 0;
@@ -63,10 +63,13 @@
       if (s === 'QUESTIONS') { push({...base, zone: 'top', kind: 'inbox'}); continue; }
       if ((m = s.match(/^SHOW(?:\s+([A-Z]\w*))?\s*:\s*([\w,\s]+)$/))) { push({...base, zone: 'middle', kind: 'details', name: m[1] || null, shows: m[2].split(',').map(x => x.trim()).filter(Boolean)}); continue; }
       if ((m = s.match(/^THREAD\s*:\s*([\w,\s]+)$/))) { push({...base, zone: 'middle', kind: 'thread', shows: m[1].split(',').map(x => x.trim()).filter(Boolean)}); continue; }
-      if ((m = s.match(/^LIST\s+([^:"]+):\s*(PERSONS|FROM\s+[a-z]\w*|"[^"]+")(?:\s+WITH\s+([\w\s,]+?))?(?:\s+OPENS\s+([\w-]+))?$/))) {
+      if ((m = s.match(/^LIST\s+([^:"]+):\s*(PERSONS|FROM\s+[a-z]\w*|"[^"]+")(?:\s+WITH\s+([\w\s,]+?))?(?:\s+STARTS\s+([A-Z]\w*))?(?:\s+OPENS\s+([\w-]+))?$/))) {
         const c = {...base, zone: 'middle', kind: 'list', title: m[1].trim(), items: m[2] === 'PERSONS' ? {named: true} : m[2].startsWith('FROM') ? {pred: m[2].replace(/^FROM\s+/, '')} : {fact: m[2].slice(1, -1)}};
         if (m[3]) c.shows = m[3].split(',').map(x => x.trim()).filter(Boolean);
-        if (m[4]) c.opens = m[4];
+        /* STARTS App: each item names a program the person has, by that name of its fact; a tap on it starts the
+           program (the device opens it), and OPENS, where also given, is the item's screen, reached by holding it */
+        if (m[4]) c.starts = m[4];
+        if (m[5]) c.opens = m[5];
         push(c); continue;
       }
       if (KEYWORDS.test(s)) { err(n, 'not understood'); continue; }
@@ -163,6 +166,7 @@
           if (!f) { err(c.line, 'no fact of the contract reads "' + c.items.fact + '"'); continue; }
           if (f.holder !== 'Alice') { err(c.line, 'a list is of Alice\'s facts: it starts with Alice'); continue; }
           c.items = {atoms: f.pred, args: f.args};
+          if (c.starts) { const j = f.args.indexOf(c.starts); if (j < 0) err(c.line, c.starts + ' is no name of the list\'s fact, so it starts nothing'); else c.startsAt = j + 1; }
           const shared = f.args.filter(x => x in C.names);
           if (shared.length) {
             if (C.names[shared[0]] === null) err(c.line, 'a list is kept only to a part of a fact the screen is about');
@@ -249,7 +253,7 @@
       const names = [...new Set(s.persons.concat(Object.keys(s.one), s.values))].filter(x => !env.has(x) && !sets.has(x) && !derived.has(x));
       const me = s.by[0], loc = (c) => [c.p, c.args.slice(1).map(x => names.includes(x) ? names.indexOf(x) + 1 : null)];
       const mine = s.pre.filter(c => c.p && c.args[0] === me && !sim.env.includes(c.p));
-      return {name: s.name, button: s.button, names, all: s.persons.concat(Object.keys(s.one), s.values), pnames: s.persons.concat(Object.keys(s.one)), me: names.indexOf(me) + 1, args: names, roles: s.persons.map(x => names.indexOf(x) + 1), people: s.persons.concat(Object.keys(s.one)).map(x => names.indexOf(x) + 1),
+      return {name: s.name, button: s.button, parties: s.by.length, names, all: s.persons.concat(Object.keys(s.one), s.values), pnames: s.persons.concat(Object.keys(s.one)), me: names.indexOf(me) + 1, args: names, roles: s.persons.map(x => names.indexOf(x) + 1), people: s.persons.concat(Object.keys(s.one)).map(x => names.indexOf(x) + 1),
         values: s.values.filter(x => !env.has(x) && !s.persons.includes(x) && !sets.has(x) && !derived.has(x)), types: s.types || {}, field: s.field, guard: s.guard, sentence: s.sentence, questions: s.questions,
         req: mine.filter(c => !c.neg).map(loc), forb: mine.filter(c => c.neg).map(loc),
         /* what the act adds and removes: for the person who takes it, and the predicates it adds for anyone */
@@ -457,8 +461,13 @@
  *   Bob IS SCANNED.                           a typed person: her key scanned from her phone's code, or typed
  *   Board IS A CHESSBOARD.                    a value: drawn as a board, here a position of chess
  *   Move IS PICKED ON THE CHESSBOARD.         a typed value: picked by tapping the board drawn beside it, or typed
-   *   Groups ARE A GRID.                        a list: a grid of cards (ROWS, the default; CHIPS)
+   *   Groups ARE A GRID.                        a list: a grid of cards (ROWS, the default; CHIPS; ICONS, as a phone's apps)
    *   Unfriend IS IN THE MENU.                  an action: in the menu (IN THE BAR; PRIMARY, first and marked)
+   *   Unfriend IS UNDER "Friendship".           an action: in its screen's list of actions, under that heading
+   *   App IS A SHEET.                           a screen: drawn over the one it is opened from, from the bottom
+   *   Apps ARE EMPTY AS "No apps yet."          a list: what it says while it is empty
+   *   open_place IS CALLED "Open to visitors".  a fact a screen shows: its words there
+   *   LANDMARKS ARE ICONS.                      the landmarks: icons on the start screen, beside its icons
    *   COLOR IS night.  CORNERS ARE SQUARE.  SPACING IS COMPACT.  LISTS ARE TABS.
    *   CONVERSATIONS ARE PLAIN.  QUESTIONS ARE IN A BELL.
    *
@@ -472,7 +481,7 @@
     CONVERSATIONS: {key: 'convo', vals: {BUBBLES: 'bubbles', PLAIN: 'plain'}},
     QUESTIONS: {key: 'questions', vals: {'ON TOP': 'top', 'IN A BELL': 'bell'}},
     ACTIONS: {key: 'actions', vals: {'IN THE BAR': 'bar', 'IN THE MENU': 'menu', 'ON A BUTTON': 'button'}},
-    LANDMARKS: {key: 'landmarks', vals: {'ON TOP': 'top', 'AT THE BOTTOM': 'bottom', 'IN A MENU': 'menu'}},
+    LANDMARKS: {key: 'landmarks', vals: {'ON TOP': 'top', 'AT THE BOTTOM': 'bottom', 'IN A MENU': 'menu', ICONS: 'icons'}},
   };
   function readLook(text) {
     const out = {name: null, global: {}, of: {}, lines: [], errors: []};
@@ -491,7 +500,8 @@
         if (!v) { err(m[1] + ' is one of ' + Object.keys(g.vals).join(', ')); continue; }
         out.global[g.key] = v; L.global = g.key; continue;
       }
-      if (!(m = s.match(/^([A-Z][\w' -]*?)\s+(IS|ARE)\s+(.+)$/))) { err('expected: Name IS ... or Name ARE ...'); continue; }
+      /* a name the description uses: a button, a list, a screen or a typed value, or a fact it shows (open_place) */
+      if (!(m = s.match(/^([A-Za-z][\w' -]*?)\s+(IS|ARE)\s+(.+)$/))) { err('expected: Name IS ... or Name ARE ...'); continue; }
       const name = m[1].trim(), what = m[3].trim();
       let r = null, q;
       if (/^(LONG|SHORT)$/.test(what)) r = {as: what.toLowerCase()};
@@ -505,12 +515,16 @@
       else if (what === 'TOLD') r = {told: true};
       else if (what === 'IMPORTANT') r = {important: true};
       else if (/^(NEWEST FIRST|OLDEST FIRST|ALPHABETICAL)$/.test(what)) r = {order: what === 'NEWEST FIRST' ? 'newest' : what === 'OLDEST FIRST' ? 'oldest' : 'alpha'};
-      else if (/^(A GRID|ROWS|CHIPS)$/.test(what)) r = {as: what === 'A GRID' ? 'grid' : what.toLowerCase()};
+      else if (/^(A GRID|ROWS|CHIPS|ICONS)$/.test(what)) r = {as: what === 'A GRID' ? 'grid' : what.toLowerCase()};
+      else if (what === 'A SHEET') r = {as: 'sheet'};
+      else if ((q = what.match(/^UNDER "([^"]+)"$/))) r = {under: q[1]};
+      else if ((q = what.match(/^EMPTY AS "([^"]+)"$/))) r = {empty: q[1]};
+      else if ((q = what.match(/^MARKED "([^"]+)"$/))) r = {mark: q[1]};
       else if (/^(IN THE MENU|IN THE BAR|PRIMARY)$/.test(what)) r = {as: what === 'PRIMARY' ? 'primary' : what === 'IN THE MENU' ? 'menu' : 'bar'};
-      else { err('not a style: LONG, SHORT, A SLIDER FROM 1 TO 100, A DATE, SCANNED, DRAWN BY a program, PICKED ON a program, A GRID, ROWS, CHIPS, NEWEST FIRST, OLDEST FIRST, ALPHABETICAL, NEW AS Name1, CALLED "a label", TOLD, IMPORTANT, IN THE MENU, IN THE BAR or PRIMARY'); continue; }
+      else { err('not a style: LONG, SHORT, A SLIDER FROM 1 TO 100, A DATE, SCANNED, DRAWN BY a program, PICKED ON a program, A GRID, ROWS, CHIPS, ICONS, A SHEET, NEWEST FIRST, OLDEST FIRST, ALPHABETICAL, NEW AS Name1, CALLED "a label", UNDER "a heading", EMPTY AS "words", MARKED "a symbol", TOLD, IMPORTANT, IN THE MENU, IN THE BAR or PRIMARY'); continue; }
       if (r.as === 'slider' && r.from >= r.to) { err('a slider goes from a smaller number to a larger one'); continue; }
       /* a list may have an order beside its look; anything else one style */
-      const had = out.of[name], extra = r.order ? 'order' : r.fresh ? 'fresh' : r.label ? 'label' : r.told ? 'told' : r.important ? 'important' : null;
+      const had = out.of[name], extra = r.order ? 'order' : r.fresh ? 'fresh' : r.label ? 'label' : r.under ? 'under' : r.empty ? 'empty' : r.mark ? 'mark' : r.told ? 'told' : r.important ? 'important' : null;
       if (had && (extra ? had[extra] : had.as)) { err(name + ' has a style already'); continue; }
       out.of[name] = extra ? {...(had || {line: n}), [extra]: r[extra], [extra + 'Line']: n} : {...(had || {}), ...r, line: n}; L.name = name;
     }
@@ -550,7 +564,13 @@
       if (r.told && !lists[name]) err(r.toldLine, name + ' is no list of the description, so nothing new in it can be told');
       if (r.fresh && !fields[name]) err(r.freshLine, name + ' is no value the description has TYPED, so it has no new name');
       /* a label for a button, or for a value the description has TYPED: its field's label */
-      if (r.label && !buttons[name] && !fields[name] && !fields[name.replace(/ ON [A-Z][\w-]*$/, '')]) err(r.labelLine, name + ' is no button of the description and no value it has TYPED, so it cannot be called anything');
+      /* a fact a screen shows, by its predicate: its words there */
+      const shown = Object.values(ui.containers).some(C => C.components.some(c => c.kind === 'details' && (c.shows || []).includes(name)));
+      if (r.label && !buttons[name] && !fields[name] && !fields[name.replace(/ ON [A-Z][\w-]*$/, '')] && !shown) err(r.labelLine, name + ' is no button of the description, no value it has TYPED and no fact it shows, so it cannot be called anything');
+      if (r.under && !buttons[name]) err(r.underLine, name + ' is no button of the description, so it is under no heading');
+      if (r.empty && !lists[name]) err(r.emptyLine, name + ' is no list of the description, so it is never empty');
+      /* a screen's symbol, where it is drawn as an icon (a landmark among icons) */
+      if (r.mark && !ui.containers[name]) err(r.markLine, name + ' is no screen of the description, so it has no symbol');
       if (r.important) {
         if (!buttons[name]) err(r.importantLine, name + ' is no button of the description, so it cannot be important');
         /* an important act's requirement that no act of anyone adds: its hint would have no way to show */
@@ -559,13 +579,23 @@
           for (const [pr] of (a ? a.req : [])) if (!spec.acts.some(x => x.addsAny.includes(pr)) && !(spec.personal || []).includes(pr)) warnings.push({line: r.importantLine, msg: name + ' needs ' + pr + ', which no act adds'});
         }
       }
-      if ((r.order || r.fresh || r.label || r.important) && !r.as) continue;
+      if ((r.order || r.fresh || r.label || r.under || r.empty || r.mark || r.important) && !r.as) continue;
+      if (r.as === 'sheet') {
+        /* a screen drawn as a sheet is one opened from another: not the start screen or a landmark */
+        if (!ui.containers[name]) err(r.line, name + ' is no screen of the description');
+        else if (name === ui.start || (ui.landmarks || []).includes(name)) err(r.line, name + ' is the start screen or a landmark, which no screen opens, so it is no sheet');
+        continue;
+      }
       const prog = r.as === 'drawn' ? r.by : r.as === 'picked' ? r.on : null;
       if (prog && programs && !programs[prog]) { err(r.line, prog + ' is no drawing program'); continue; }
       if (r.as === 'drawn') {
         /* a value the description names, in a fact a screen is about or as a typed value; drawing it shows it */
         const named = Object.values(ui.containers).some(C => C.names && name in C.names) || fields[name];
         if (!named) err(r.line, name + ' is no value the description names');
+        continue;
+      }
+      if (r.as === 'date' && !fields[name] && Object.values(ui.containers).some(C => C.names && name in C.names)) {
+        /* a number of a fact a screen is about, not typed: shown as the date it counts the days to */
         continue;
       }
       if (r.as === 'picked' && r.from && !(look.of[r.from] && look.of[r.from].as === 'drawn' && look.of[r.from].by === r.on)) { err(r.line, r.from + ' is not DRAWN BY ' + r.on + ', so ' + name + ' cannot be picked on it'); continue; }
@@ -587,7 +617,7 @@
         }
         const mine = loses.filter(x => x.line === r.line);
         if (mine.length) err(r.line, 'this slider loses values the contract allows, ' + mine[0].lost + ', in ' + [...new Set(mine.map(x => x.act))].join(', ') + ': with ", OR TYPED" they can still be typed');
-      } else if (['grid', 'rows', 'chips'].includes(r.as)) { if (!lists[name]) err(r.line, name + ' is no list of the description'); }
+      } else if (['grid', 'rows', 'chips', 'icons'].includes(r.as)) { if (!lists[name]) err(r.line, name + ' is no list of the description'); }
       else if (!buttons[name]) err(r.line, name + ' is no button of the description');
     }
     return {errors, warnings, loses, ok: !errors.length};
