@@ -271,7 +271,7 @@ class _CrossingDialer {
     int port,
   ) async {
     final path = await udp!.connectToPeer(
-        _hex(peerPubkey), InternetAddress(host), port);
+        _hex(peerPubkey), IpAddress.tryParse(host)!, port);
     if (path == null) return false;
     _peerHex = path;
     _heldFirstMessage = await sessions.startHandshake(

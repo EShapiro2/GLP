@@ -27,6 +27,8 @@ export 'src/store/store.dart';
 export 'src/transport/transport_service.dart';
 export 'src/transport/udp_transport_service.dart';
 export 'src/transport/address_utils.dart';
+export 'src/transport/ip_address.dart';
+export 'src/transport/ip_address_io.dart';
 export 'src/transport/stun_binding.dart';
 export 'src/transport/websocket_client_carrier.dart';
 export 'src/transport/websocket_server_carrier.dart';
@@ -38,4 +40,8 @@ export 'src/places/place_registry.dart';
 export 'src/platform/compat.dart';
 export 'src/headless/headless_grassroots_network.dart';
 export 'src/headless/known_peers_persistence.dart';
-export 'src/headless/libsodium_loader.dart';
+// The native libsodium loader on the VM, and nothing in a browser (where
+// dart:js_interop is), whose libsodium is sodium.js
+// (no_native_libsodium.dart).
+export 'src/headless/libsodium_loader.dart'
+    if (dart.library.js_interop) 'src/headless/no_native_libsodium.dart';

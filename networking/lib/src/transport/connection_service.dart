@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 
 /// A selected local/remote UDP address pair.
 class AddressCandidatePair {
@@ -53,7 +54,8 @@ class UdpConnectionService {
 
     for (final local in localCandidates) {
       for (final remote in remoteCandidates) {
-        final priority = _priorityFor(local.ip, remote.ip);
+        final priority = _priorityFor(
+            local.ip.toInternetAddress(), remote.ip.toInternetAddress());
         if (priority == null) continue;
 
         final pair = AddressCandidatePair(

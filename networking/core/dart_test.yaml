@@ -1,0 +1,10 @@
+# The VM is the default platform; the browser tests are tagged `browser` and
+# run in Chrome, under both web compilers, by their directory (the VM tests
+# import dart:ffi and compile for no browser):
+#   bash tool/fetch_sodium_js.sh
+#   dart test -p chrome --compiler dart2wasm test/browser
+#   dart test -p chrome --compiler dart2js test/browser
+tags:
+  browser:
+
+custom_html_template_path: test/browser/template.html.tpl

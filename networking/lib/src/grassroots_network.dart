@@ -9,6 +9,8 @@ import 'ble/permission_handler.dart';
 import 'platform/transport_foreground_service.dart';
 import 'package:grassroots_networking_core/src/signaling/signaling_codec.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 import 'package:grassroots_networking_core/src/places/place_registry.dart';
 import 'transport/ble_transport_service.dart';
@@ -999,7 +1001,7 @@ class GrassrootsNetwork {
     // reached us before the local network was read holds a WAN path at its
     // LAN address. The address must be WAN contact under the prefixes now in
     // force, or it is not the WAN address.
-    if (_ipSessionFor(parsed.ip) != PeerTransport.wan) return;
+    if (_ipSessionFor(parsed.ip.toInternetAddress()) != PeerTransport.wan) return;
     final address = parsed.toAddressString();
     if (store.state.knownPeers.known[pubkeyHex] == address) return;
     store.dispatch(AssociateUdpAddressAction(
@@ -1841,7 +1843,7 @@ class GrassrootsNetwork {
   bool _canDialUdpAddress(AddressInfo address) =>
       _udpService != null &&
       _udpAvailable &&
-      _ipUnderlayFor(address.ip) != null &&
+      _ipUnderlayFor(address.ip.toInternetAddress()) != null &&
       _connectionService.selectBestPairFromAddresses(
             localAddresses: _connectionLocalCandidates(),
             remoteAddresses: [address.toAddressString()],
@@ -1979,7 +1981,7 @@ class GrassrootsNetwork {
             'no-route:${rendezvousAddress.ip.type.name}',
             '[rendezvous] Skipping $reason for '
                 '${rendezvous.pubkeyHex.substring(0, 8)}... — no usable '
-                '${rendezvousAddress.ip.type == InternetAddressType.IPv6 ? "IPv6" : "IPv4"} route',
+                '${rendezvousAddress.ip.type == IpAddressType.ipv6 ? "IPv6" : "IPv4"} route',
           );
           return false;
         }
@@ -1993,7 +1995,7 @@ class GrassrootsNetwork {
         // A session stands: its heartbeat is ANNOUNCE inside it (GNA §2.5).
         // The server's session is the one its address falls under
         // (decision 8).
-        final standing = _ipSessionFor(rendezvousAddress.ip);
+        final standing = _ipSessionFor(rendezvousAddress.ip.toInternetAddress());
         if (standing != null &&
             _noiseSessions.hasSession(standing, rendezvous.publicKey)) {
           await _announceInSession(standing, rendezvous.publicKey);
@@ -2450,7 +2452,7 @@ class GrassrootsNetwork {
     debugPrint('[lan] recognized known peer $peerShort at $canonical');
     // A path of the session this address falls under already stands; a
     // session on the other IP underlay does not stand in for it.
-    final session = _ipSessionFor(parsed.ip);
+    final session = _ipSessionFor(parsed.ip.toInternetAddress());
     if (session != null && _hasIpPath(session, pubkeyHex)) return;
     final myHex = _pubkeyToHex(_identity.publicKey);
     if (myHex.compareTo(pubkeyHex) < 0) {
@@ -2473,7 +2475,7 @@ class GrassrootsNetwork {
   Future<void> _dialLanMatch(String pubkeyHex, AddressInfo parsed) async {
     final udp = _udpService;
     if (udp == null) return;
-    final session = _ipSessionFor(parsed.ip);
+    final session = _ipSessionFor(parsed.ip.toInternetAddress());
     if (session == null) {
       debugPrint(
         '[lan] ${parsed.toAddressString()} falls under no underlay this layer '
@@ -2550,7 +2552,7 @@ class GrassrootsNetwork {
       return;
     }
     final canonical = parsed.toAddressString();
-    if (_ipUnderlayFor(parsed.ip) == null) {
+    if (_ipUnderlayFor(parsed.ip.toInternetAddress()) == null) {
       debugPrint('[lan] $canonical falls under no underlay this layer runs');
       return;
     }
@@ -3786,8 +3788,8 @@ class GrassrootsNetwork {
     return outgoing.serialize();
   }
 
-  HolePunchService? _holePunchServiceFor(InternetAddress address) =>
-      _holePunchServices[address.type];
+  HolePunchService? _holePunchServiceFor(IpAddress address) =>
+      _holePunchServices[address.type.toInternetAddressType()];
 
   /// The agent's own candidates for the local end of a dial: its interface
   /// addresses at the bound UDP port of their family, plus the public address
@@ -3804,14 +3806,15 @@ class GrassrootsNetwork {
       if (!udpService.activeAddressTypes.contains(address.type)) continue;
       final localPort = udpService.localPortForAddressType(address.type);
       if (localPort == null) continue;
-      candidates.add(AddressInfo(address, localPort).toAddressString());
+      candidates.add(AddressInfo(address.toIpAddress(), localPort).toAddressString());
     }
 
     final publicAddress = _publicAddress;
     if (publicAddress != null) {
       final parsed = parseAddressString(publicAddress);
       if (parsed != null &&
-          udpService.activeAddressTypes.contains(parsed.ip.type)) {
+          udpService.activeAddressTypes
+              .contains(parsed.ip.type.toInternetAddressType())) {
         candidates.add(parsed.toAddressString());
       }
     }
@@ -3877,7 +3880,7 @@ class GrassrootsNetwork {
     // A path of the session a candidate falls under already stands.
     for (final candidate in remoteCandidates) {
       final parsed = parseAddressString(candidate);
-      final session = parsed == null ? null : _ipSessionFor(parsed.ip);
+      final session = parsed == null ? null : _ipSessionFor(parsed.ip.toInternetAddress());
       if (session != null && _hasIpPath(session, pubkeyHex)) return session;
     }
     // First dials can race the interface read: with no local candidates no
@@ -3902,7 +3905,7 @@ class GrassrootsNetwork {
     }
     final addr = pair.remote;
     final selectedAddress = addr.toAddressString();
-    final session = _ipSessionFor(addr.ip);
+    final session = _ipSessionFor(addr.ip.toInternetAddress());
     if (session == null) {
       // No session over an underlay this layer does not run (GNA, 2026-10-11,
       // Q1).
@@ -4318,13 +4321,13 @@ class GrassrootsNetwork {
       'reflected our address',
     );
 
-    final reflectedIp = InternetAddress.tryParse(ip);
+    final reflectedIp = IpAddress.tryParse(ip);
     if (reflectedIp == null) return;
 
     // Always update the display IP with the reflected address (IPv6 > IPv4).
     final currentIp = store.state.transports.publicIp;
     final isUpgrade =
-        reflectedIp.type == InternetAddressType.IPv6 || currentIp == null;
+        reflectedIp.type == IpAddressType.ipv6 || currentIp == null;
     if (isUpgrade || ip == currentIp) {
       store.dispatch(PublicIpUpdatedAction(ip));
     }
@@ -4333,7 +4336,7 @@ class GrassrootsNetwork {
         !_udpAvailable ||
         !_udpService!.canDialAddress(reflectedIp)) {
       debugPrint(
-        'Reflected ${reflectedIp.type == InternetAddressType.IPv6 ? "IPv6" : "IPv4"} '
+        'Reflected ${reflectedIp.type == IpAddressType.ipv6 ? "IPv6" : "IPv4"} '
         'address $ip:$port — noted for display, but the current UDP '
         'socket cannot use that family.',
       );
@@ -4719,7 +4722,7 @@ class GrassrootsNetwork {
       final peer = _peersState.getPeerByPubkeyHex(entry.key);
       final address = peer?.udpAddress ?? entry.value;
       final parsed = parseAddressString(address);
-      final session = parsed == null ? null : _ipSessionFor(parsed.ip);
+      final session = parsed == null ? null : _ipSessionFor(parsed.ip.toInternetAddress());
       // An address under no underlay this layer runs has no session to be
       // had: it is not dialed, on this tick or any other.
       if (session == null) continue;
@@ -4751,7 +4754,7 @@ class GrassrootsNetwork {
       final pubkeyHex = _pubkeyToHex(matched);
       final parsed = parseAddressString(entry.value.address);
       if (parsed == null) continue;
-      final session = _ipSessionFor(parsed.ip);
+      final session = _ipSessionFor(parsed.ip.toInternetAddress());
       if (session == null) continue;
       final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);
       if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {

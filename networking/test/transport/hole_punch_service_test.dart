@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grassroots_networking_core/src/transport/hole_punch_service.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 
 void main() {
   group('PunchPacket', () {
@@ -64,7 +65,7 @@ void main() {
       });
 
       await service.punch(
-        InternetAddress.loopbackIPv6,
+        InternetAddress.loopbackIPv6.toIpAddress(),
         receiver.port,
         duration: const Duration(milliseconds: 500),
         interval: const Duration(milliseconds: 100),
@@ -88,7 +89,7 @@ void main() {
 
       final stopwatch = Stopwatch()..start();
       await service.punch(
-        InternetAddress.loopbackIPv6,
+        InternetAddress.loopbackIPv6.toIpAddress(),
         receiver.port,
         duration: const Duration(milliseconds: 300),
         interval: const Duration(milliseconds: 50),
@@ -115,7 +116,7 @@ void main() {
 
       // Start a long punch
       final future = service.punch(
-        InternetAddress.loopbackIPv6,
+        InternetAddress.loopbackIPv6.toIpAddress(),
         receiver.port,
         duration: const Duration(seconds: 10),
         interval: const Duration(milliseconds: 50),

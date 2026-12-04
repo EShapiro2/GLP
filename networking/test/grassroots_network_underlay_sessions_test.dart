@@ -21,6 +21,7 @@ import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
 import 'package:grassroots_networking_core/src/transport/hole_punch_service.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 
 import 'helpers/event_waits.dart';
 import 'helpers/sodium_test_bootstrap.dart';
@@ -123,7 +124,7 @@ void main() {
       GrassrootsNetwork network, InternetAddressType family) async {
     await hostReaders[network]!.read;
     for (final candidate in network.debugLocalCandidates()) {
-      if (parseAddressString(candidate)?.ip.type == family) return candidate;
+      if (parseAddressString(candidate)?.ip.type.toInternetAddressType() == family) return candidate;
     }
     return null;
   }

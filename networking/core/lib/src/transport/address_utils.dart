@@ -1,5 +1,6 @@
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'ip_address.dart';
 
 /// Parsed IP address and port pair.
 ///
@@ -8,14 +9,14 @@ import 'dart:typed_data';
 ///
 /// String format: `[ip]:port` for IPv6, `ip:port` for IPv4.
 class AddressInfo {
-  final InternetAddress ip;
+  final IpAddress ip;
   final int port;
 
   AddressInfo(this.ip, this.port);
 
   /// Format as string: `[2001:db8::1]:4242` or `192.168.1.5:4242`.
   String toAddressString() {
-    if (ip.type == InternetAddressType.IPv6) {
+    if (ip.type == IpAddressType.ipv6) {
       return '[${ip.address}]:$port';
     }
     return '${ip.address}:$port';
@@ -78,7 +79,7 @@ AddressInfo? parseAddressString(String addr) {
   final port = int.tryParse(portStr);
   if (port == null || port < 0 || port > 65535) return null;
 
-  final ip = InternetAddress.tryParse(ipStr);
+  final ip = IpAddress.tryParse(ipStr);
   if (ip == null) return null;
 
   return AddressInfo(ip, port);
@@ -90,7 +91,7 @@ AddressInfo? parseAddressString(String addr) {
 AddressInfo? parseIpv6AddressString(String addr) {
   final parsed = parseAddressString(addr);
   if (parsed == null) return null;
-  if (parsed.ip.type != InternetAddressType.IPv6) return null;
+  if (parsed.ip.type != IpAddressType.ipv6) return null;
   return parsed;
 }
 
@@ -136,13 +137,14 @@ Set<AddressInfo> parseAddressCandidates(Iterable<String> addresses) {
 ///   - Benchmarking (198.18.0.0/15)
 ///   - Multicast (224.0.0.0/4)
 ///   - Reserved / future use (240.0.0.0/4)
-bool isGloballyRoutableIPv4(InternetAddress addr) {
-  if (addr.type != InternetAddressType.IPv4) return false;
+bool isGloballyRoutableIPv4(IpAddress addr) {
+  if (addr.type != IpAddressType.ipv4) return false;
 
   final bytes = addr.rawAddress;
   if (bytes.length != 4) return false;
 
-  if (addr.isLoopback) return false;
+  // Loopback (127.0.0.0/8)
+  if (bytes[0] == 127) return false;
 
   final a = bytes[0];
   final b = bytes[1];
@@ -183,8 +185,8 @@ bool isGloballyRoutableIPv4(InternetAddress addr) {
 /// Note: This is intentionally conservative. Some excluded ranges
 /// (like 6to4) might work in practice, but we err on the side of
 /// only advertising addresses that are reliably reachable.
-bool isGloballyRoutableIPv6(InternetAddress addr) {
-  if (addr.type != InternetAddressType.IPv6) return false;
+bool isGloballyRoutableIPv6(IpAddress addr) {
+  if (addr.type != IpAddressType.ipv6) return false;
 
   final bytes = addr.rawAddress;
   if (bytes.length != 16) return false;
@@ -193,10 +195,12 @@ bool isGloballyRoutableIPv6(InternetAddress addr) {
   if (bytes.every((b) => b == 0)) return false;
 
   // Loopback (::1)
-  if (addr.isLoopback) return false;
+  if (bytes.sublist(0, 15).every((b) => b == 0) && bytes[15] == 1) {
+    return false;
+  }
 
   // Link-local (fe80::/10)
-  if (addr.isLinkLocal) return false;
+  if (bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0x80) return false;
 
   // Unique Local Address / ULA (fc00::/7)
   // fc00:: and fd00:: both match: first byte & 0xFE == 0xFC
@@ -242,7 +246,7 @@ bool isGloballyRoutableIPv6(InternetAddress addr) {
 bool isGloballyRoutableAddress(String addrString) {
   final parsed = parseAddressString(addrString);
   if (parsed == null) return false;
-  if (parsed.ip.type == InternetAddressType.IPv6) {
+  if (parsed.ip.type == IpAddressType.ipv6) {
     return isGloballyRoutableIPv6(parsed.ip);
   }
   return isGloballyRoutableIPv4(parsed.ip);
@@ -252,11 +256,11 @@ bool isGloballyRoutableAddress(String addrString) {
 /// (`::ffff:x.x.x.x`, as a dual-stack IPv6 socket reports an IPv4 sender) in
 /// its IPv4 form: the address the sender is at, which a peer told it dials
 /// from its IPv4 socket, the one the sender sent from.
-String observedAddressString(InternetAddress ip, int port) {
-  if (ip.type == InternetAddressType.IPv6 && _isIPv4Mapped(ip.rawAddress)) {
+String observedAddressString(IpAddress ip, int port) {
+  if (ip.type == IpAddressType.ipv6 && _isIPv4Mapped(ip.rawAddress)) {
     final raw = ip.rawAddress;
     return AddressInfo(
-      InternetAddress.fromRawAddress(Uint8List.fromList(raw.sublist(12))),
+      IpAddress.fromRawAddress(Uint8List.fromList(raw.sublist(12))),
       port,
     ).toAddressString();
   }

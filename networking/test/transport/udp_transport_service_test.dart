@@ -14,6 +14,7 @@ import 'package:grassroots_networking_core/src/models/packet.dart';
 import 'package:grassroots_networking_core/src/models/peer.dart';
 import 'package:grassroots_networking_core/src/protocol/protocol_handler.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 
 import '../helpers/sodium_test_bootstrap.dart';
 
@@ -132,7 +133,7 @@ void main() {
         final loopback = _loopbackFor(service);
         final id = await service.connectToPeer(
           peerHex,
-          loopback,
+          loopback.toIpAddress(),
           service.localPort!,
         );
         expect(id, UdpTransportService.pathId(_ipv4IsLan(loopback), peerHex));
@@ -151,7 +152,7 @@ void main() {
         final peerHex = _hex(Uint8List.fromList(List.filled(32, 9)));
         final loopback = _loopbackFor(service);
         final id = await service.connectToPeer(
-            peerHex, loopback, service.localPort!);
+            peerHex, loopback.toIpAddress(), service.localPort!);
         await service.disconnectFromPeer(id!);
         expect(service.hasPath(_ipv4IsLan(loopback), peerHex), isFalse);
       });
@@ -171,9 +172,9 @@ void main() {
         }
         final peerHex = _hex(Uint8List.fromList(List.filled(32, 4)));
         final lan = await service.connectToPeer(
-            peerHex, InternetAddress.loopbackIPv4, 40001);
+            peerHex, InternetAddress.loopbackIPv4.toIpAddress(), 40001);
         final wan = await service.connectToPeer(
-            peerHex, InternetAddress.loopbackIPv6, 40002);
+            peerHex, InternetAddress.loopbackIPv6.toIpAddress(), 40002);
         expect(lan, UdpTransportService.pathId(PeerTransport.lan, peerHex));
         expect(wan, UdpTransportService.pathId(PeerTransport.wan, peerHex));
         expect(service.getRemoteAddress(lan!)!.port, 40001);
@@ -201,7 +202,7 @@ void main() {
         final peerHex = _hex(Uint8List.fromList(List.filled(32, 6)));
         expect(
             await service.connectToPeer(
-                peerHex, _loopbackFor(service), service.localPort!),
+                peerHex, _loopbackFor(service).toIpAddress(), service.localPort!),
             isNull);
         expect(service.connectedCount, 0);
       });
@@ -215,7 +216,7 @@ void main() {
 
         // Simulate an inbound path under a temp id, then identify it.
         final loopback = _loopbackFor(service);
-        final temp = AddressInfo(loopback, 40000);
+        final temp = AddressInfo(loopback.toIpAddress(), 40000);
         final tempId = temp.toAddressString();
         final peerHex = _hex(Uint8List.fromList(List.filled(32, 3)));
         expect(await service.connectToAddress(temp), isTrue);
@@ -259,7 +260,7 @@ void main() {
         // Wire a→b: associate b's address on a and send.
         final id = await a.connectToPeer(
             _hex(Uint8List.fromList(List.filled(32, 2))),
-            _loopbackFor(b),
+            _loopbackFor(b).toIpAddress(),
             b.localPortForAddressType(a.activeAddressType!) ?? b.localPort!);
         final sent = await a.sendToPeer(id!, packet.serialize());
         expect(sent, isTrue);
@@ -317,7 +318,7 @@ void main() {
         await service.start();
         final id = await service.connectToPeer(
             _hex(Uint8List.fromList(List.filled(32, 5))),
-            _loopbackFor(service),
+            _loopbackFor(service).toIpAddress(),
             service.localPort!);
         final tooBig = Uint8List(GrassrootsPacket.maxIpPacketBytes + 1);
         expect(await service.sendToPeer(id!, tooBig), isFalse);

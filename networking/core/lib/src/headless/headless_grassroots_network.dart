@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show InternetAddress, InternetAddressType;
+import 'dart:io' show InternetAddressType;
 import 'dart:typed_data';
 
 import 'package:redux/redux.dart';
@@ -25,6 +25,8 @@ import '../signaling/signaling_codec.dart';
 import '../store/store.dart';
 import '../transport/address_utils.dart';
 import '../transport/hole_punch_service.dart';
+import '../transport/ip_address.dart';
+import '../transport/ip_address_io.dart';
 import '../transport/local_network.dart';
 import '../transport/udp_transport_service.dart';
 import '../transport/webrtc_carrier.dart';
@@ -575,7 +577,7 @@ class HeadlessGrassrootsNetwork {
     if (parsed == null) {
       throw ArgumentError.value(address, 'address', 'not a valid ip:port');
     }
-    final service = _holePunchServices[parsed.ip.type];
+    final service = _holePunchServices[parsed.ip.type.toInternetAddressType()];
     if (service == null) {
       debugPrint('[headless][punch-udp] No socket for ${parsed.ip.type.name}; '
           'ignoring punch toward ${parsed.toAddressString()}');
@@ -682,7 +684,7 @@ class HeadlessGrassrootsNetwork {
       return;
     }
     if (serverAddress != null) return;
-    final ip = InternetAddress.tryParse(message.ip);
+    final ip = IpAddress.tryParse(message.ip);
     if (ip == null) return;
     final reflected = AddressInfo(ip, message.port).toAddressString();
     final previous = _reflectedAddress;

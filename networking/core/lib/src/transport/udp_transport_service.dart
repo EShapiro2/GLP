@@ -6,6 +6,8 @@ import 'package:redux/redux.dart';
 import '../platform/compat.dart';
 import '../transport/transport_service.dart';
 import '../transport/address_utils.dart';
+import '../transport/ip_address.dart';
+import '../transport/ip_address_io.dart';
 import '../transport/hole_punch_service.dart';
 import '../transport/stun_binding.dart';
 import '../models/identity.dart';
@@ -399,9 +401,11 @@ class UdpTransportService extends TransportService {
 
   // ===== Peer paths =====
 
-  bool canDialAddress(InternetAddress address) {
-    if (!_rawSockets.containsKey(address.type)) return false;
-    if (address.isLoopback) return true;
+  bool canDialAddress(IpAddress address) {
+    if (!_rawSockets.containsKey(address.type.toInternetAddressType())) {
+      return false;
+    }
+    if (address.toInternetAddress().isLoopback) return true;
     return hasUsableRoute;
   }
 
@@ -414,7 +418,7 @@ class UdpTransportService extends TransportService {
   /// usable route, or an address under no underlay the layer runs. A path of
   /// that session standing toward another address is moved to this one.
   Future<String?> connectToPeer(
-      String pubkeyHex, InternetAddress addr, int port) async {
+      String pubkeyHex, IpAddress addr, int port) async {
     final session = _openableSession(addr, port, pubkeyHex);
     if (session == null) return null;
     final id = pathId(session, pubkeyHex);
@@ -454,16 +458,16 @@ class UdpTransportService extends TransportService {
 
   /// The session a path to [addr] would belong to, or null — with
   /// [lastConnectFailureKind] set — when none can be opened.
-  PeerTransport? _openableSession(InternetAddress addr, int port, String to) {
+  PeerTransport? _openableSession(IpAddress addr, int port, String to) {
     _lastConnectFailureKind = null;
     if (!canDialAddress(addr)) {
       _lastConnectFailureKind = UdpConnectFailureKind.networkUnreachable;
       debugPrint('Cannot associate $to: no usable '
-          '${addr.type == InternetAddressType.IPv6 ? "IPv6" : "IPv4"} '
+          '${addr.type == IpAddressType.ipv6 ? "IPv6" : "IPv4"} '
           'route for ${addr.address}:$port');
       return null;
     }
-    final session = sessionOf(addr);
+    final session = sessionOf(addr.toInternetAddress());
     if (session == null) {
       _lastConnectFailureKind = UdpConnectFailureKind.other;
       debugPrint('Cannot associate $to: ${addr.address}:$port falls under no '
@@ -572,7 +576,7 @@ class UdpTransportService extends TransportService {
   String? peerIdForAddress(String addressKey) => _addressToPeerId[addressKey];
 
   /// The address a peer's datagrams come from / go to.
-  ({InternetAddress ip, int port})? getRemoteAddress(String peerId) {
+  ({IpAddress ip, int port})? getRemoteAddress(String peerId) {
     final path = _peerPaths[peerId];
     if (path == null) return null;
     return (ip: path.address.ip, port: path.address.port);
@@ -595,15 +599,15 @@ class UdpTransportService extends TransportService {
       return false;
     }
     final address = path.address;
-    final socket = _rawSockets[address.ip.type];
+    final socket = _rawSockets[address.ip.type.toInternetAddressType()];
     if (socket == null) {
       debugPrint('Cannot send to $peerId: no '
-          '${address.ip.type == InternetAddressType.IPv6 ? "IPv6" : "IPv4"} '
+          '${address.ip.type == IpAddressType.ipv6 ? "IPv6" : "IPv4"} '
           'socket');
       return false;
     }
     try {
-      return socket.send(data, address.ip, address.port) > 0;
+      return socket.send(data, path.socketAddress, address.port) > 0;
     } catch (e) {
       debugPrint('Failed to send to peer $peerId: $e');
       return false;
@@ -634,7 +638,7 @@ class UdpTransportService extends TransportService {
     if (PunchPacket.isPunch(data)) return;
     if (data.length < GrassrootsPacket.headerSize) return;
 
-    final address = AddressInfo(datagram.address, datagram.port);
+    final address = AddressInfo(datagram.address.toIpAddress(), datagram.port);
     final addressKey = address.toAddressString();
     var peerId = _addressToPeerId[addressKey];
     if (peerId == null) {
@@ -712,7 +716,12 @@ class _UdpPath {
   final AddressInfo address;
   final PeerTransport session;
 
-  _UdpPath(this.address, this.session);
+  /// [address]'s IP address as the socket takes it, converted once, when the
+  /// path is set, and not on every datagram.
+  final InternetAddress socketAddress;
+
+  _UdpPath(this.address, this.session)
+      : socketAddress = address.ip.toInternetAddress();
 
   String get addressKey => address.toAddressString();
 }

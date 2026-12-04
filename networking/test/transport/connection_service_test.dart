@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address.dart';
 import 'package:grassroots_networking/src/transport/connection_service.dart';
 
 void main() {
@@ -43,7 +42,7 @@ void main() {
 
       expect(pair, isNotNull);
       expect(pair!.priority, AddressPairPriority.ipv6);
-      expect(pair.remote.ip.type, InternetAddressType.IPv6);
+      expect(pair.remote.ip.type, IpAddressType.ipv6);
     });
 
     test('selects IPv4 when both sides only have IPv4', () {
@@ -54,7 +53,7 @@ void main() {
 
       expect(pair, isNotNull);
       expect(pair!.priority, AddressPairPriority.ipv4);
-      expect(pair.remote.ip.type, InternetAddressType.IPv4);
+      expect(pair.remote.ip.type, IpAddressType.ipv4);
     });
 
     test('returns null when families do not overlap', () {
@@ -79,7 +78,7 @@ void main() {
 
       expect(pair, isNotNull);
       expect(pair!.priority, AddressPairPriority.ipv4);
-      expect(pair.local.ip.type, InternetAddressType.IPv4);
+      expect(pair.local.ip.type, IpAddressType.ipv4);
       expect(pair.remote.toAddressString(), '198.51.100.20:6001');
     });
 

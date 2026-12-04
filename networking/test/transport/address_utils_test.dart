@@ -1,22 +1,21 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address.dart';
 
 void main() {
   group('observedAddressString', () {
     test('an IPv4-mapped IPv6 source is named in its IPv4 form', () {
       expect(
-          observedAddressString(InternetAddress('::ffff:127.0.0.1'), 4242),
+          observedAddressString(IpAddress.tryParse('::ffff:127.0.0.1')!, 4242),
           '127.0.0.1:4242');
       expect(
-          observedAddressString(InternetAddress('::ffff:203.0.113.7'), 9516),
+          observedAddressString(IpAddress.tryParse('::ffff:203.0.113.7')!, 9516),
           '203.0.113.7:9516');
     });
     test('IPv4 and other IPv6 sources are named as they are', () {
-      expect(observedAddressString(InternetAddress('198.51.100.4'), 1),
+      expect(observedAddressString(IpAddress.tryParse('198.51.100.4')!, 1),
           '198.51.100.4:1');
-      expect(observedAddressString(InternetAddress('2001:db8::1'), 2),
+      expect(observedAddressString(IpAddress.tryParse('2001:db8::1')!, 2),
           '[2001:db8::1]:2');
     });
   });
@@ -175,12 +174,12 @@ void main() {
   // =========================================================================
   group('AddressInfo.toAddressString', () {
     test('formats IPv6 with brackets', () {
-      final addr = AddressInfo(InternetAddress('2001:db8::1'), 4242);
+      final addr = AddressInfo(IpAddress.tryParse('2001:db8::1')!, 4242);
       expect(addr.toAddressString(), equals('[2001:db8::1]:4242'));
     });
 
     test('formats IPv4 without brackets', () {
-      final addr = AddressInfo(InternetAddress('192.168.1.5'), 4242);
+      final addr = AddressInfo(IpAddress.tryParse('192.168.1.5')!, 4242);
       expect(addr.toAddressString(), equals('192.168.1.5:4242'));
     });
 
@@ -204,21 +203,21 @@ void main() {
   // =========================================================================
   group('AddressInfo equality', () {
     test('equal when same ip and port', () {
-      final a = AddressInfo(InternetAddress('192.168.1.1'), 80);
-      final b = AddressInfo(InternetAddress('192.168.1.1'), 80);
+      final a = AddressInfo(IpAddress.tryParse('192.168.1.1')!, 80);
+      final b = AddressInfo(IpAddress.tryParse('192.168.1.1')!, 80);
       expect(a, equals(b));
       expect(a.hashCode, equals(b.hashCode));
     });
 
     test('not equal when different port', () {
-      final a = AddressInfo(InternetAddress('192.168.1.1'), 80);
-      final b = AddressInfo(InternetAddress('192.168.1.1'), 81);
+      final a = AddressInfo(IpAddress.tryParse('192.168.1.1')!, 80);
+      final b = AddressInfo(IpAddress.tryParse('192.168.1.1')!, 81);
       expect(a, isNot(equals(b)));
     });
 
     test('not equal when different ip', () {
-      final a = AddressInfo(InternetAddress('192.168.1.1'), 80);
-      final b = AddressInfo(InternetAddress('192.168.1.2'), 80);
+      final a = AddressInfo(IpAddress.tryParse('192.168.1.1')!, 80);
+      final b = AddressInfo(IpAddress.tryParse('192.168.1.2')!, 80);
       expect(a, isNot(equals(b)));
     });
   });
@@ -228,16 +227,16 @@ void main() {
   // =========================================================================
   group('isGloballyRoutableIPv4', () {
     test('returns true for globally routable IPv4 addresses', () {
-      expect(isGloballyRoutableIPv4(InternetAddress('8.8.8.8')), isTrue);
-      expect(isGloballyRoutableIPv4(InternetAddress('1.1.1.1')), isTrue);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('8.8.8.8')!), isTrue);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('1.1.1.1')!), isTrue);
     });
 
     test('returns false for private and special-use IPv4 ranges', () {
-      expect(isGloballyRoutableIPv4(InternetAddress('10.0.0.1')), isFalse);
-      expect(isGloballyRoutableIPv4(InternetAddress('192.168.1.1')), isFalse);
-      expect(isGloballyRoutableIPv4(InternetAddress('172.16.0.1')), isFalse);
-      expect(isGloballyRoutableIPv4(InternetAddress('100.64.0.1')), isFalse);
-      expect(isGloballyRoutableIPv4(InternetAddress('203.0.113.5')), isFalse);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('10.0.0.1')!), isFalse);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('192.168.1.1')!), isFalse);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('172.16.0.1')!), isFalse);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('100.64.0.1')!), isFalse);
+      expect(isGloballyRoutableIPv4(IpAddress.tryParse('203.0.113.5')!), isFalse);
     });
   });
 
@@ -251,131 +250,131 @@ void main() {
           () {
         // Google's public DNS
         expect(
-            isGloballyRoutableIPv6(InternetAddress('2607:f8b0:4004:800::200e')),
+            isGloballyRoutableIPv6(IpAddress.tryParse('2607:f8b0:4004:800::200e')!),
             isTrue);
       });
 
       test('another global unicast', () {
         expect(
-            isGloballyRoutableIPv6(InternetAddress('2a00:1450:4009:823::200e')),
+            isGloballyRoutableIPv6(IpAddress.tryParse('2a00:1450:4009:823::200e')!),
             isTrue);
       });
 
       test('global unicast starting with 2001:4', () {
         // Not documentation (2001:db8), not Teredo (2001:0000)
-        expect(isGloballyRoutableIPv6(InternetAddress('2001:4860:4860::8888')),
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2001:4860:4860::8888')!),
             isTrue);
       });
 
       test('global unicast starting with 2400::', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2400::1')), isTrue);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2400::1')!), isTrue);
       });
 
       test('global unicast starting with 2600::', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2600::1')), isTrue);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2600::1')!), isTrue);
       });
 
       test('global unicast starting with 2800::', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2800::1')), isTrue);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2800::1')!), isTrue);
       });
 
       test('global unicast starting with 2c00::', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2c00::1')), isTrue);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2c00::1')!), isTrue);
       });
     });
 
     group('returns false for non-routable addresses', () {
       test('loopback (::1)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('::1')!), isFalse);
       });
 
       test('unspecified (::)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('::')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('::')!), isFalse);
       });
 
       test('link-local (fe80::)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('fe80::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fe80::1')!), isFalse);
       });
 
       test('link-local (fe80::abcd:1234)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('fe80::abcd:1234')),
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fe80::abcd:1234')!),
             isFalse);
       });
 
       test('ULA fd00::', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('fd00::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fd00::1')!), isFalse);
       });
 
       test('ULA fc00::', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('fc00::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fc00::1')!), isFalse);
       });
 
       test('ULA fdxx::xx', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('fd12:3456:789a::1')),
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('fd12:3456:789a::1')!),
             isFalse);
       });
 
       test('documentation (2001:db8::)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2001:db8::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2001:db8::1')!), isFalse);
       });
 
       test('documentation (2001:0db8:85a3::)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2001:0db8:85a3::1')),
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2001:0db8:85a3::1')!),
             isFalse);
       });
 
       test('Teredo (2001:0000::)', () {
         expect(
-            isGloballyRoutableIPv6(InternetAddress('2001:0000::1')), isFalse);
+            isGloballyRoutableIPv6(IpAddress.tryParse('2001:0000::1')!), isFalse);
       });
 
       test('Teredo (2001::1) — note: 2001:0:... is Teredo', () {
         // 2001:0000:xxxx is Teredo. But 2001:xxxx where xxxx != 0 is not Teredo.
         // 2001::1 expands to 2001:0000:0000:...:0001 — first 4 bytes: 20 01 00 00 → Teredo!
-        expect(isGloballyRoutableIPv6(InternetAddress('2001::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2001::1')!), isFalse);
       });
 
       test('6to4 (2002::)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('2002::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2002::1')!), isFalse);
       });
 
       test('6to4 (2002:c0a8::)', () {
         expect(
-            isGloballyRoutableIPv6(InternetAddress('2002:c0a8::1')), isFalse);
+            isGloballyRoutableIPv6(IpAddress.tryParse('2002:c0a8::1')!), isFalse);
       });
 
       test('multicast (ff00::)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('ff00::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('ff00::1')!), isFalse);
       });
 
       test('multicast (ff02::1)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('ff02::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('ff02::1')!), isFalse);
       });
 
       test('multicast (ff0e::1) — global scope multicast', () {
         // Even global-scope multicast is not a unicast routable address
-        expect(isGloballyRoutableIPv6(InternetAddress('ff0e::1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('ff0e::1')!), isFalse);
       });
     });
 
     group('returns false for IPv4 addresses', () {
-      test('IPv4 address passed as InternetAddress', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('192.168.1.1')), isFalse);
+      test('IPv4 address passed as an IpAddress', () {
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('192.168.1.1')!), isFalse);
       });
 
       test('IPv4 loopback', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('127.0.0.1')), isFalse);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('127.0.0.1')!), isFalse);
       });
     });
 
     group('returns false for IPv4-mapped/compatible IPv6', () {
       test('IPv4-mapped (::ffff:192.168.1.1)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('::ffff:192.168.1.1')),
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('::ffff:192.168.1.1')!),
             isFalse);
       });
 
       test('IPv4-mapped (::ffff:127.0.0.1)', () {
-        expect(isGloballyRoutableIPv6(InternetAddress('::ffff:127.0.0.1')),
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('::ffff:127.0.0.1')!),
             isFalse);
       });
     });
@@ -386,14 +385,14 @@ void main() {
           () {
         expect(
             isGloballyRoutableIPv6(
-                InternetAddress('2001:db8:ffff:ffff:ffff:ffff:ffff:ffff')),
+                IpAddress.tryParse('2001:db8:ffff:ffff:ffff:ffff:ffff:ffff')!),
             isFalse);
       });
 
       test('2001:db9::1 (just past documentation range — IS routable)', () {
         // 2001:0db9 is NOT in the documentation range (which is 2001:0db8::/32)
         // Also not Teredo (which is 2001:0000::/32)
-        expect(isGloballyRoutableIPv6(InternetAddress('2001:db9::1')), isTrue);
+        expect(isGloballyRoutableIPv6(IpAddress.tryParse('2001:db9::1')!), isTrue);
       });
 
       test('fe7f::1 is NOT link-local (fe80::/10 starts at fe80)', () {
@@ -404,15 +403,13 @@ void main() {
         // /10 means match first 10 bits: 1111 1110 01 — that's FE 8x through FE Bx range
         // fe7f second nibble 7 = 0111, bit pattern: 0111 1111
         // So fe7f is NOT in fe80::/10 range. But it IS in fe00::/9 range... which is not excluded.
-        // However, Dart's isLinkLocal should handle this correctly.
         // fe7f:: is not link-local, not ULA, not multicast, not documentation, not Teredo, not 6to4
-        // It's in the reserved range but our function should consider it routable
-        // unless Dart's InternetAddress.isLinkLocal catches it.
-        // Let's just test what happens — if Dart says it's link-local, we exclude it.
-        // This is a genuinely ambiguous case that depends on Dart's implementation.
-        final addr = InternetAddress('fe7f::1');
-        // We don't assert the result here — just that the function doesn't throw.
-        isGloballyRoutableIPv6(addr);
+        // It's in the reserved range, and the function considers it routable:
+        // its link-local test is its own, fe80::/10 by the bits, since the
+        // address is an IpAddress and not dart:io's (it was Dart's
+        // InternetAddress.isLinkLocal, and this test asserted nothing).
+        final addr = IpAddress.tryParse('fe7f::1')!;
+        expect(isGloballyRoutableIPv6(addr), isTrue);
       });
     });
   });

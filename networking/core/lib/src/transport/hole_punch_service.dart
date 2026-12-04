@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../platform/compat.dart';
+import 'ip_address.dart';
+import 'ip_address_io.dart';
 
 /// A UDP hole-punch datagram.
 ///
@@ -77,11 +79,12 @@ class HolePunchService {
   /// The caller should attempt [UdpTransportService.connectToPeer] after
   /// this completes.
   Future<void> punch(
-    InternetAddress targetIp,
+    IpAddress target,
     int targetPort, {
     Duration duration = const Duration(seconds: 2),
     Duration interval = const Duration(milliseconds: 200),
   }) async {
+    final targetIp = target.toInternetAddress();
     debugPrint('Punching ${targetIp.address}:$targetPort for ${duration.inMilliseconds}ms');
 
     final endTime = DateTime.now().add(duration);

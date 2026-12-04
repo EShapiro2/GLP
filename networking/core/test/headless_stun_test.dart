@@ -145,7 +145,7 @@ void main() {
     // dart:io reports a refused send on the socket's stream, not from
     // send(): a send to port 0 is refused.
     final (udp, socketError) = await stunService(0xb4);
-    final portZero = AddressInfo(InternetAddress.loopbackIPv4, 0);
+    final portZero = AddressInfo(IpAddress.tryParse('127.0.0.1')!, 0);
     expect(await udp.connectToAddress(portZero), isTrue);
     await udp.sendToPeer(portZero.toAddressString(), Uint8List(1));
     expect(await socketError, contains('Send failed'));
