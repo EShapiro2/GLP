@@ -51,6 +51,17 @@ main{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
 .node.hit rect.bg{stroke:#1d1d1f;stroke-width:2.5}
 .edge{stroke:#c7c7cc;stroke-width:1.5;fill:none}
 .edge.dim{opacity:.1}
+#graph .node,#graph .arr{transition:opacity .15s}
+#graph.focus .node:not(.near){opacity:.22}
+#graph.focus .arr:not(.near){opacity:.07}
+#graph.focus .node.near ellipse{stroke-width:1.6}
+#graph.focus .node.sel ellipse{stroke-width:2.6}
+#graph.focus .node.sel text{font-weight:700}
+#zoom{position:absolute;top:14px;right:14px;z-index:2;display:flex;flex-direction:column;background:rgba(255,255,255,.92);border:1px solid #d5dee7;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#zoom button{width:40px;height:40px;border:0;background:none;font:500 22px/1 Inter,sans-serif;color:#33404d;cursor:pointer;touch-action:manipulation}
+#zoom button+button{border-top:1px solid #d5dee7}
+#zoom button:hover:not(:disabled){background:#eef3f8}
+#zoom button:disabled{color:#a9b6c4;cursor:default}
 #tip{position:absolute;pointer-events:none;background:rgba(29,29,31,.94);color:#fff;border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.5;max-width:360px;opacity:0;transition:opacity .12s;z-index:3;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #tip b{display:block;font-size:15.5px;margin-bottom:3px}
 #tip .cite{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:13px;color:#d9d9de}
@@ -239,7 +250,7 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
       <p>Apps owned and run by the people who use them, on their own phones: no company, server or blockchain in the middle. Each app starts as a contract, a few rules in plain English saying who may do what, with whose agreement. Any group can start an app on its own, and separate groups can later join into one. Programs turn the contract into the app, and a theorem guarantees that every app built this way can grow like that, from the bottom up.</p>
     </div>
     <div class="sh"><h2 id="sphere">Grassroots Sphere</h2><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
-    <div class="card" id="mapcard"><svg id="graph"></svg><div id="tip" data-notr></div></div>
+    <div class="card" id="mapcard"><svg id="graph"></svg><div id="zoom"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button></div><div id="tip" data-notr></div></div>
     <p class="small" style="text-align:center;margin-top:28px">The content of this site is derived from the GLP repository, <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener">https://github.com/EShapiro2/GLP</a>.</p>
   </section>
   <section id="tab-contracts" class="tab">
@@ -892,11 +903,15 @@ function drawGlobe(){
   // of what the contract does to the composition, a part each, or composes'
   // where it says nothing (Udi, 2026-11-15, to Website #2).
   const unit = id => vec(th(id), PHI[id]);
+  // Each arrow in a group that names the contracts it comes from (data-a) and
+  // the one it reaches (data-b), so that focusGlobe can tell the arrows of a
+  // contract pressed; drawn even when the arrow is on the far side.
+  const arr = (a, b, svg) => `<g class="arr" data-a="${a}" data-b="${b}">${svg}</g>`;
   D.contracts.forEach(c => {
     const cm = composed(c);
     c.extends.filter(p => C[p] && !(cm && cm.ps.includes(p))).forEach(p => {
       const all = c.rels_all && c.rels_all[p];
-      s += paint(p, c.id, all && all.length ? all : (c.rels && c.rels[p]) || c.relation);
+      s += arr(p, c.id, paint(p, c.id, all && all.length ? all : (c.rels && c.rels[p]) || c.relation));
     });
     if (!cm) return;
     // The lines meet at one point, between the composed contracts and the
@@ -904,9 +919,9 @@ function drawGlobe(){
     // and GDS' three).
     let trunk = [];
     cm.ps.forEach(p => { const pts = course(p, c.id), tM = TAIL[`${p}>${c.id}`][0][0], k = pts.findIndex(x => x[0] >= tM - 1e-9);
-      s += ribbon(pts.slice(0, k + 1).map(([t, f]) => vec(t, f)), p, null, [RELCOL[(c.rels && c.rels[p]) || 'composes']], false);
+      s += arr(p, c.id, ribbon(pts.slice(0, k + 1).map(([t, f]) => vec(t, f)), p, null, [RELCOL[(c.rels && c.rels[p]) || 'composes']], false));
       if (!trunk.length) trunk = pts.slice(k).map(([t, f]) => vec(t, f)); });
-    s += ribbon(trunk, null, c.id, (cm.trunk.length ? cm.trunk : ['composes']).map(r => RELCOL[r] || RELCOL.composes), true);
+    s += arr(cm.ps.join(' '), c.id, ribbon(trunk, null, c.id, (cm.trunk.length ? cm.trunk : ['composes']).map(r => RELCOL[r] || RELCOL.composes), true));
   });
   D.contracts.forEach(c => {
     const [X, Y, Z] = pos[c.id];
@@ -977,10 +992,10 @@ function drawGlobe(){
     if (NARROW()){ tip.style.left = '8px'; tip.style.right = '8px'; }
     else { tip.style.right = ''; tip.style.left = Math.max(8, Math.min(e.clientX - r.left + 14, r.width - 380)) + 'px'; }
     tip.style.top = Math.min(e.clientY - r.top + 14, r.height - 40) + 'px';
-    TIPID = c.id;
+    TIPID = c.id; focusGlobe();
     const o = tip.querySelector('[data-tipgo]'); if (o) o.onclick = () => go(o.dataset.tipgo);
   };
-  HIDETIP = () => { tip.style.opacity = 0; tip.style.pointerEvents = 'none'; TIPID = null; };
+  HIDETIP = () => { tip.style.opacity = 0; tip.style.pointerEvents = 'none'; TIPID = null; focusGlobe(); };
   g.querySelectorAll('.node').forEach(n => {
     const c = C[n.dataset.id];
     // A click opens the contract; on a touch screen the first tap shows its
@@ -993,6 +1008,29 @@ function drawGlobe(){
   });
   tip.onmouseenter = () => clearTimeout(hideT);
   tip.onmouseleave = () => { if (LASTPT === 'mouse') HIDETIP(); };
+  focusGlobe();
+  // A zoom button is off at its end of the zoom.
+  $('#zin').disabled = V.zoom >= clampZ(Infinity) - 1e-6;
+  $('#zout').disabled = V.zoom <= clampZ(0) + 1e-6;
+}
+// The contract whose balloon is open (TIPID), pressed or under the mouse,
+// stands out with the contracts it builds on and those built on it, and the
+// arrows between them; every other contract and arrow fades until the
+// balloon closes.  It holds as the globe turns, so a neighbour on the far
+// side can be turned into view.  A composition's trunk joins the contract
+// to each composed one, but not the composed ones to each other.
+function focusGlobe(){
+  const g = $('#graph'), id = TIPID, near = new Set(id ? [id] : []);
+  g.querySelectorAll('.arr').forEach(r => {
+    const a = r.dataset.a.split(' '), b = r.dataset.b, on = !!id && (b === id || a.includes(id));
+    r.classList.toggle('near', on);
+    if (on) (b === id ? a : [b]).forEach(x => near.add(x));
+  });
+  g.classList.toggle('focus', !!id);
+  g.querySelectorAll('.node').forEach(n => {
+    n.classList.toggle('near', near.has(n.dataset.id));
+    n.classList.toggle('sel', n.dataset.id === id);
+  });
 }
 let DRAGGED = false, LASTPT = 'mouse', TIPID = null, HIDETIP = () => {};
 // The kind of the last pointer anywhere on the page, so that a touch screen's
@@ -1043,9 +1081,25 @@ function globeNav(){
   // A finger is lifted wherever it is, on the globe or off it.
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  // The wheel zooms by how far it turns, not by a fixed step for each event:
+  // a mouse wheel's notch about 7%, and a trackpad, which sends many small
+  // events, as gently; a trackpad's pinch (ctrlKey) ten times as far for its
+  // smaller steps.  No one event zooms more than about 19%.
   g.addEventListener('wheel', e => { e.preventDefault();
-    V.zoom = clampZ(V.zoom * (e.deltaY < 0 ? 1.12 : 0.9));
+    const d = e.deltaY * (e.deltaMode === 1 ? 0.025 : e.deltaMode ? 0.5 : 0.001) * (e.ctrlKey ? 10 : 1);
+    V.zoom = clampZ(V.zoom * Math.pow(2, -Math.max(-0.25, Math.min(0.25, d))));
     drawGlobe(); }, {passive: false});
+  // The + and − buttons, a step of 25% each, eased over a fifth of a second;
+  // a press during a step goes on from where that step is headed.
+  let zt = null, za = 0;
+  const zoomBy = f => { const z0 = V.zoom, z1 = clampZ((zt || z0) * f), t0 = performance.now();
+    cancelAnimationFrame(za); zt = z1;
+    const step = t => { const p = Math.min(1, (t - t0) / 200), q = 1 - (1 - p) ** 3;
+      V.zoom = z0 * Math.pow(z1 / z0, q); drawGlobe();
+      if (p < 1) za = requestAnimationFrame(step); else zt = null; };
+    za = requestAnimationFrame(step); };
+  $('#zin').onclick = () => zoomBy(1.25);
+  $('#zout').onclick = () => zoomBy(1 / 1.25);
   if (matchMedia('(pointer: coarse)').matches) $('#hint').textContent = 'drag to turn, pinch to zoom, tap a contract';
   // Crossing between a phone's width and a wider one lays the rings out again
   // for the names' size there.

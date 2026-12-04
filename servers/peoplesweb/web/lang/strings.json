@@ -178,6 +178,28 @@
   ]
  },
  {
+  "en": "Zoom in",
+  "pages": [
+   "index.html",
+   "index.html#contracts",
+   "index.html#papers",
+   "index.html#projects",
+   "index.html#Friendship",
+   "index.html#Chess"
+  ]
+ },
+ {
+  "en": "Zoom out",
+  "pages": [
+   "index.html",
+   "index.html#contracts",
+   "index.html#papers",
+   "index.html#projects",
+   "index.html#Friendship",
+   "index.html#Chess"
+  ]
+ },
+ {
   "en": "The content of this site is derived from the GLP repository, <a href=\"https://github.com/EShapiro2/GLP\" target=\"_blank\" rel=\"noopener\">https://github.com/EShapiro2/GLP</a>.",
   "pages": [
    "index.html",
