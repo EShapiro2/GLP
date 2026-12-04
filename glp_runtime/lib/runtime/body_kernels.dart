@@ -940,7 +940,7 @@ BodyKernelResult sendKernel(GlpRuntime rt, List<Object?> args) {
   final termArg = deepDeref(rt, args[0] as Term);
 
   // The global name G (second argument), the 3-ary structure a program
-  // names a link by, '_w'(Agent, Epoch, Index) or '_r'(Agent, Epoch, Index)
+  // names a link by, '_w'(Agent, Incarnation, Index) or '_r'(Agent, Incarnation, Index)
   // (IGLP cec4682, "Global Variable Names"; the GLP paper 07835e1,
   // appendix-guards.tex, "Output to the network" and "Held links").
   final globalNameArg = _deref(rt, args[1]);
@@ -969,11 +969,11 @@ BodyKernelResult sendKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] \'_send\'/3: global name agent must be an atom, got $gnAgentArg');
   }
 
-  // Extract the epoch and the index from the global name (second and third
+  // Extract the incarnation and the index from the global name (second and third
   // args of _w/_r)
-  final gnEpoch = _intArg(rt, globalNameArg.args[1]);
-  if (gnEpoch == null) {
-    return kernelAbort('[ABORT] \'_send\'/3: global name epoch must be a number, got ${_deref(rt, globalNameArg.args[1])}');
+  final gnIncarnation = _intArg(rt, globalNameArg.args[1]);
+  if (gnIncarnation == null) {
+    return kernelAbort('[ABORT] \'_send\'/3: global name incarnation must be a number, got ${_deref(rt, globalNameArg.args[1])}');
   }
   final gnIndex = _intArg(rt, globalNameArg.args[2]);
   if (gnIndex == null) {
@@ -996,7 +996,7 @@ BodyKernelResult sendKernel(GlpRuntime rt, List<Object?> args) {
   final isWriter = functor == '\'_w\'' || functor == '_w';
 
   // Unified send handles both serializer (index 0) and normal (index > 0) cases
-  ctx.send(termArg, isWriter, gnAgent, gnEpoch, gnIndex, destAgent);
+  ctx.send(termArg, isWriter, gnAgent, gnIncarnation, gnIndex, destAgent);
 
   return BodyKernelResult.success;
 }
@@ -1046,7 +1046,7 @@ BodyKernelResult authoriseLinkKernel(GlpRuntime rt, List<Object?> args) {
 
 /// Parse a global name in its ground presentation: the 3-ary structures
 /// `'_r'(P, E, I)` and `'_w'(P, E, I)`, "the functor giving the polarity, the
-/// first argument the anchor, the second its epoch and the third the index"
+/// first argument the anchor, the second its incarnation and the third the index"
 /// (IGLP cec4682, "Global Variable Names").  Returns null when [arg] is not
 /// one.
 GlobalName? _parseGroundGlobalName(GlpRuntime rt, Object? arg) {
@@ -1066,13 +1066,13 @@ GlobalName? _parseGroundGlobalName(GlpRuntime rt, Object? arg) {
   }
   if (agent == null) return null;
 
-  final epoch = _intArg(rt, s.args[1]);
+  final incarnation = _intArg(rt, s.args[1]);
   final index = _intArg(rt, s.args[2]);
-  if (epoch == null || index == null) return null;
+  if (incarnation == null || index == null) return null;
 
   return isWriter
-      ? GlobalName.writer(agent, index, epoch: epoch)
-      : GlobalName.reader(agent, index, epoch: epoch);
+      ? GlobalName.writer(agent, index, incarnation: incarnation)
+      : GlobalName.reader(agent, index, incarnation: incarnation);
 }
 
 /// The integer [arg] is, dereferenced, or null where it is no number.

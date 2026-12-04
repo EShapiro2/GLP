@@ -392,13 +392,13 @@ void main() {
     // a crashes, with no save since: the acknowledgement's cycle is lost, and
     // a restarts from the state last saved --- the running mark set at a2's
     // start, so a restart after a crash (IGLP db0a117, Definition "Restart
-    // after a Crash"): the next epoch, and every link end retired, the
+    // after a Crash"): the next incarnation, and every link end retired, the
     // pending value with it.
     a2.dispose();
     final a3 = host('a', playA, storeA, kpA);
     await a3.initialize();
     expect(a3.restartedAfterCrash, isTrue);
-    expect(a3.ctx!.epoch, 2);
+    expect(a3.ctx!.incarnation, 2);
     expect(a3.ctx!.hasPendingReaderValue('a', 1), isFalse,
         reason: 'the end is retired at the restart after the crash');
     expect(queue, isEmpty, reason: 'that state holds nothing undelivered');

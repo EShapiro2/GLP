@@ -18,7 +18,7 @@
 %% paired to R? occurs nowhere, which in one agent no well-typed program
 %% brings about, the checker refusing a head that leaves an output
 %% unassigned: the writer goes with a link end retired, at a crash of the
-%% agent that holds it (test/multiagent/epochs_test.dart).
+%% agent that holds it (test/multiagent/incarnations_test.dart).
 
 Go ::= go.
 Fate ::= widowed ; orphaned ; got(Constant).
