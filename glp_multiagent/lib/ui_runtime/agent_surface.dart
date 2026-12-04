@@ -22,6 +22,7 @@ import 'manifest.dart';
 import 'plain_look.dart';
 import 'runtime.dart';
 import 'tab_screen.dart' show PersonRefresh;
+import 'described.dart' show DescribedUi;
 import 'term.dart';
 
 class AgentSurface extends StatefulWidget {
@@ -185,9 +186,11 @@ class _AgentSurfaceState extends State<AgentSurface> {
     }
 
     final showFab = active.commands.isNotEmpty;
+    // An app drawn from its UI description has a header of its own (described.dart): no second bar above it.
+    final described = DescribedUi.maybeOf(context) != null;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: described ? null : AppBar(
         backgroundColor: _accent,
         foregroundColor: Colors.white,
         elevation: 0,
