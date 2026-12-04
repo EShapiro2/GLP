@@ -54,6 +54,34 @@ void main() {
     });
   });
 
+  // Plan 5 Task 1 (Nimrod Talmon's 549153f09): the 64-bit integers are
+  // written and read in two 32-bit halves where JavaScript numbers stand
+  // for them, natively elsewhere; on the VM, a guard that nothing changes.
+  group('i64 — little-endian, the full signed range', () {
+    test('round-trips -2^63, -1, 0, 2^53+1 and 2^63-1', () {
+      for (final v in [
+        -9223372036854775808,
+        -1,
+        0,
+        9007199254740993,
+        9223372036854775807,
+      ]) {
+        final r = WireReader((WireWriter()..i64(v)).toBytes());
+        expect(r.i64(), v);
+        r.expectEnd();
+      }
+    });
+
+    test('is written little-endian in eight bytes', () {
+      expect((WireWriter()..i64(1)).toBytes(), [1, 0, 0, 0, 0, 0, 0, 0]);
+      expect((WireWriter()..i64(-1)).toBytes(), List.filled(8, 0xFF));
+      expect((WireWriter()..i64(0x0102030405060708)).toBytes(),
+          [8, 7, 6, 5, 4, 3, 2, 1]);
+      expect((WireWriter()..i64(-9223372036854775808)).toBytes(),
+          [0, 0, 0, 0, 0, 0, 0, 0x80]);
+    });
+  });
+
   group('constant round-trip — every subtag', () {
     final cases = <WireConst>[
       const WNil(),

@@ -46,6 +46,7 @@ import 'package:glp_runtime/multiagent/identity.dart'
 import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 import 'package:glp_runtime/wire/codec.dart';
 import 'package:glp_runtime/wire/payload_codec.dart' show PayloadCodec;
+import 'path_sep.dart';
 
 /// Result of executing a body kernel
 enum BodyKernelResult {
@@ -802,15 +803,20 @@ BodyKernelResult stepClockKernel(GlpRuntime rt, List<Object?> args) {
 }
 
 /// SplitMix64's increment, GOLDEN_GAMMA of the source's Figure 16.
-const int _splitMixIncrement = 0x9E3779B97F4A7C15;
+// The 64-bit constants are built from their 32-bit halves, so that the web's JavaScript fallback compiles (its
+// numbers hold 53 bits; the web app runs as WebAssembly, whose integers are 64-bit, the same values as here).
+final int _splitMixIncrement = (0x9E3779B9 << 32) | 0x7F4A7C15;
+final int _mixA = (0xFF51AFD7 << 32) | 0xED558CCD;
+final int _mixB = (0xC4CEB9FE << 32) | 0x1A85EC53;
+final int _signBit = 1 << 63;
 
 /// The source's mix64 (Figure 16): z = (z xor (z >>> 33)) * 0xFF51AFD7ED558CCD;
 /// z = (z xor (z >>> 33)) * 0xC4CEB9FE1A85EC53; z xor (z >>> 33), with >>> the
 /// unsigned shift. Dart's `>>>` is the unsigned shift and its `*` wraps modulo
 /// 2^64.
 int _mix64(int z) {
-  z = (z ^ (z >>> 33)) * 0xFF51AFD7ED558CCD;
-  z = (z ^ (z >>> 33)) * 0xC4CEB9FE1A85EC53;
+  z = (z ^ (z >>> 33)) * _mixA;
+  z = (z ^ (z >>> 33)) * _mixB;
   return z ^ (z >>> 33);
 }
 
@@ -827,7 +833,7 @@ int _unsignedRemainder(int x, int n) {
 
 /// Whether [a] < [b] as unsigned 64-bit integers.
 bool _unsignedLess(int a, int b) =>
-    (a ^ 0x8000000000000000) < (b ^ 0x8000000000000000);
+    (a ^ _signBit) < (b ^ _signBit);
 
 // ============================================================================
 // MUTUAL REFERENCE KERNELS (O(1) Stream Append)
@@ -1375,7 +1381,7 @@ BodyKernelResult loadFileKernel(GlpRuntime rt, List<Object?> args) {
   } catch (e) {
     return kernelAbort('[ABORT] _load_file/2: cannot resolve $name: $e');
   }
-  if (!resolved.startsWith('$base${Platform.pathSeparator}')) {
+  if (!resolved.startsWith('$base${pathSep}')) {
     return kernelAbort('[ABORT] _load_file/2: $name is not resolved within the calling '
         'module\'s directory: it leaves $dir');
   }

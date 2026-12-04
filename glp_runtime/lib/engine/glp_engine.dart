@@ -57,6 +57,7 @@ import 'package:glp_runtime/multiagent/simulation_network.dart'
     show SimulationNetworkClient;
 import 'package:glp_runtime/compiler/certification.dart'
     show privilegedRootSeed, privilegedCalls;
+import '../runtime/path_sep.dart';
 
 /// Result of running a goal
 class ExecutionResult {
@@ -1567,7 +1568,7 @@ class GlpEngine {
   /// trailing separator.
   static String _normDir(String p) {
     var n = ppath.normalize(Directory(p).absolute.path);
-    while (n.length > 1 && n.endsWith(Platform.pathSeparator)) {
+    while (n.length > 1 && n.endsWith(pathSep)) {
       n = n.substring(0, n.length - 1);
     }
     return n;

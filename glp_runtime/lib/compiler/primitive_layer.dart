@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'ast.dart';
 import 'error.dart';
+import '../runtime/path_sep.dart';
 
 /// Load-time enforcement of "Admission to the Primitive Layer"
 /// (TGLP appendix-root-self.tex, app:system-mode):
@@ -76,10 +77,10 @@ void _checkModeAdmission(
   if (f == root) return; // the root self.glp
 
   final systemDir = File('${File(rootSelfGlpPath).parent.path}'
-          '${Platform.pathSeparator}system')
+          '${pathSep}system')
       .absolute
       .path;
-  if (f.startsWith('$systemDir${Platform.pathSeparator}')) return; // programs/system/**
+  if (f.startsWith('$systemDir${pathSep}')) return; // programs/system/**
 
   throw CompileError(
     "-mode(system) is confined to the primitive layer: only the root self.glp "

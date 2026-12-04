@@ -24,6 +24,7 @@ import 'package:path/path.dart' as ppath;
 import '../runtime/module_hierarchy.dart' show discoverSelfChain, hasSelfGlp;
 import 'canonical.dart';
 import 'dispatcher.dart' show DispatcherSource;
+import '../runtime/path_sep.dart';
 
 export 'canonical.dart' show compiledHeader;
 
@@ -98,7 +99,7 @@ String compileVglpSource(String text,
 Map<String, String>? _reachingBeside(String importer, String module) {
   if (module.contains('#')) return null;
   final dir = File(importer).parent.path;
-  final sep = Platform.pathSeparator;
+  final sep = pathSep;
   final vglp = File('$dir$sep$module.vglp');
   if (!vglp.existsSync()) return null;
   final glp = File('$dir$sep$module.glp');
@@ -194,7 +195,7 @@ const selfVglp = 'self.vglp';
 /// (compileCanonical).
 Map<String, String> scopeWidgetDeclarations(String path, String programsDir) {
   final chain = [
-    '$programsDir${Platform.pathSeparator}self.glp',
+    '$programsDir${pathSep}self.glp',
     ...discoverSelfChain(
         targetFile: path,
         rootDir: File(path).parent.path,
@@ -203,7 +204,7 @@ Map<String, String> scopeWidgetDeclarations(String path, String programsDir) {
   final out = <String, String>{};
   for (final selfGlp in chain) {
     final file = File(
-        '${File(selfGlp).parent.path}${Platform.pathSeparator}$selfVglp');
+        '${File(selfGlp).parent.path}${pathSep}$selfVglp');
     if (!hasSelfGlp(File(selfGlp).parent.path) || !file.existsSync()) {
       continue;
     }

@@ -434,7 +434,7 @@ class WireWriter {
 
   void i64(int v) {
     final d = ByteData(8);
-    d.setInt64(0, v, Endian.little);
+    _setI64(d, 0, v, Endian.little);
     _b.add(d.buffer.asUint8List());
   }
 
@@ -513,8 +513,7 @@ class WireReader {
 
   int i64() {
     _need(8);
-    final v =
-        ByteData.sublistView(data, _off, _off + 8).getInt64(0, Endian.little);
+    final v = _getI64(ByteData.sublistView(data, _off, _off + 8), 0, Endian.little);
     _off += 8;
     return v;
   }
@@ -932,8 +931,25 @@ WireMessage decodeMessageFromBytes(Uint8List b) {
 // Helpers
 // ============================================================================
 
-int _f64Bits(double v) =>
-    (ByteData(8)..setFloat64(0, v, Endian.big)).getInt64(0, Endian.big);
+int _f64Bits(double v) => _getI64(ByteData(8)..setFloat64(0, v, Endian.big), 0, Endian.big);
+
+/// Whether integers are JavaScript's numbers (the web's JavaScript build), whose ByteData has no 64-bit accessors
+/// and whose integers hold 53 bits: there a 64-bit integer is written and read as its two 32-bit halves.
+const bool _jsNumbers = identical(0, 0.0);
+
+void _setI64(ByteData d, int at, int v, Endian e) {
+  if (!_jsNumbers) return d.setInt64(at, v, e);
+  final lo = v % 4294967296, hi = (v - lo) ~/ 4294967296;
+  final little = e == Endian.little;
+  d.setUint32(at + (little ? 0 : 4), lo, e);
+  d.setInt32(at + (little ? 4 : 0), hi, e);
+}
+
+int _getI64(ByteData d, int at, Endian e) {
+  if (!_jsNumbers) return d.getInt64(at, e);
+  final little = e == Endian.little;
+  return d.getInt32(at + (little ? 4 : 0), e) * 4294967296 + d.getUint32(at + (little ? 0 : 4), e);
+}
 
 /// Whether [a] and [b] are the same bytes.
 bool bytesEqual(List<int> a, List<int> b) {

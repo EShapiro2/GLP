@@ -39,6 +39,7 @@ import '../vglp/canonical.dart'
         volitionalRecord;
 import '../vglp/program_compilation.dart';
 import '../vglp/type_walk.dart' show mapTypeRefs;
+import '../runtime/path_sep.dart';
 
 /// A discovered module in the program tree.
 class DiscoveredModule {
@@ -949,7 +950,7 @@ void _addVglpModules(List<DiscoveredModule> modules, Directory root,
     if (filename == selfVglp) return false;
     final stem = filename.substring(0, filename.length - '.vglp'.length);
     // the hand-written module stands
-    return !File('${f.parent.path}${Platform.pathSeparator}$stem.glp')
+    return !File('${f.parent.path}${pathSep}$stem.glp')
         .existsSync();
   }).toList();
   if (vglpFiles.isEmpty) return;
@@ -1495,7 +1496,7 @@ TypeEnvironment _vglpScope(File file, List<DiscoveredModule> modules,
 DispatcherSource? _dispatcherSource(String? programsDir) {
   if (programsDir == null) return null;
   return DispatcherSource.inDirectory(
-      '$programsDir${Platform.pathSeparator}vglp');
+      '$programsDir${pathSep}vglp');
 }
 
 /// Discover a single self-contained module as a one-module program (modules.tex
@@ -1674,7 +1675,7 @@ List<DiscoveredModule> _discoverSingleModule(String filePath,
   // The module's own-directory self.glp is its nearest scope: it is in scope for
   // type checking, so it must also be linked, or its procedures are unresolved
   // at runtime. (The ancestor self.glp ABOVE the directory are added below.)
-  final ownSelf = File('$dir${Platform.pathSeparator}self.glp');
+  final ownSelf = File('$dir${pathSep}self.glp');
   if (ppath.basename(file.path) != 'self.glp' &&
       ownSelf.existsSync()) {
     final selfModule = _parseFile(ownSelf.path);
@@ -1749,7 +1750,7 @@ void _addAncestorContextAndExposes(
 /// Normalize a path: absolute, `..`/`.` resolved, no trailing slash.
 String _normPath(String p) {
   var n = ppath.normalize(Directory(p).absolute.path);
-  if (n.length > 1 && n.endsWith(Platform.pathSeparator)) {
+  if (n.length > 1 && n.endsWith(pathSep)) {
     n = n.substring(0, n.length - 1);
   }
   return n;
@@ -1758,7 +1759,7 @@ String _normPath(String p) {
 /// True if [childDir] is [ancestorDir] or below it.
 bool _dirUnder(String childDir, String ancestorDir) =>
     childDir == ancestorDir ||
-    childDir.startsWith('$ancestorDir${Platform.pathSeparator}');
+    childDir.startsWith('$ancestorDir${pathSep}');
 
 /// Whether [m] is the `self.glp` of the program's root directory, normalised
 /// as [rootNorm] ([_normPath]): a directory program's entry module, whose
@@ -1849,8 +1850,8 @@ void _resolveExposes(List<DiscoveredModule> modules, String? programsDir,
     final sigMap = perDirSig.putIfAbsent(exposingDirNorm, () => {});
 
     for (final path in exposer.ast.exposes) {
-      final rel = path.split('#').join(Platform.pathSeparator);
-      final file = File('$exposerDir${Platform.pathSeparator}$rel.glp');
+      final rel = path.split('#').join(pathSep);
+      final file = File('$exposerDir${pathSep}$rel.glp');
       if (!file.existsSync()) {
         throw Exception('-expose: module file not found: ${file.path}\n'
             '  from -expose($path) in ${exposer.filePath}');
@@ -1924,8 +1925,8 @@ void _resolveExposes(List<DiscoveredModule> modules, String? programsDir,
         root: nameRoot);
     final exposerDir = File(exposer.filePath).parent.path;
     for (var i = 0; i < exposer.ast.exposes.length; i++) {
-      final rel = exposer.ast.exposes[i].split('#').join(Platform.pathSeparator);
-      final norm = _normPath('$exposerDir${Platform.pathSeparator}$rel.glp');
+      final rel = exposer.ast.exposes[i].split('#').join(pathSep);
+      final norm = _normPath('$exposerDir${pathSep}$rel.glp');
       for (final m in e.value) {
         if (m.lift == null && _normPath(m.filePath) == norm) m.lift = lifts[i];
       }
@@ -2079,7 +2080,7 @@ List<String> _ancestorSelfGlpFiles(String rootDir, String programsDir) {
     final dn = norm(dir);
     if (dn == programsNorm) break; // exclude programs/self.glp
     if (!dn.startsWith(programsNorm)) break; // above programs/ — stop
-    final selfGlp = File('$dir${Platform.pathSeparator}self.glp');
+    final selfGlp = File('$dir${pathSep}self.glp');
     if (hasSelfGlp(dir)) result.add(selfGlp.absolute.path);
     final parent = Directory(dir).parent.path;
     if (parent == dir) break; // filesystem root safety

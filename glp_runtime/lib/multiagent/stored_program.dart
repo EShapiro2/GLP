@@ -46,6 +46,7 @@ import 'package:glp_runtime/runtime/terms.dart' as rt;
 import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 import 'package:glp_runtime/wire/codec.dart';
 import 'package:glp_runtime/wire/type_scope_codec.dart';
+import '../runtime/path_sep.dart';
 
 /// The four magic bytes, `GLPP`, and the format version.
 const List<int> storedProgramMagic = [0x47, 0x4C, 0x50, 0x50];
@@ -319,10 +320,10 @@ class StoredProgram {
     for (final e in dir.listSync(recursive: true, followLinks: false)) {
       if (e is! File) continue;
       final abs = e.absolute.path;
-      if (!abs.startsWith('$base${Platform.pathSeparator}')) continue;
+      if (!abs.startsWith('$base${pathSep}')) continue;
       final rel = abs
           .substring(base.length + 1)
-          .split(Platform.pathSeparator)
+          .split(pathSep)
           .join('/');
       files[rel] = e.readAsBytesSync();
     }

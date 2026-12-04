@@ -35,6 +35,7 @@ import '../compiler/lexer.dart';
 import '../compiler/parser.dart';
 import '../analysis/type_checker/type_ast.dart';
 import 'type_walk.dart';
+import '../runtime/path_sep.dart';
 
 /// The generic source's types the compilation names: the asks on the ask
 /// stream, Ask(Q); the spawns of the construct processes, Spawn(Q, T); and a
@@ -90,7 +91,7 @@ class DispatcherSource {
 
   /// The source in [directory] --- `programs/vglp/` in the tree.
   factory DispatcherSource.fromDirectory(String directory) {
-    final file = File('$directory${Platform.pathSeparator}$fileName');
+    final file = File('$directory${pathSep}$fileName');
     if (!file.existsSync()) {
       throw StateError(
           'The dispatcher\'s generic source is not at ${file.path}: the '
@@ -98,7 +99,7 @@ class DispatcherSource {
           'processes into every compiled program and reads them from there '
           '(vGLP, Definition "Canonical Compilation")');
     }
-    final views = File('$directory${Platform.pathSeparator}$viewsFileName');
+    final views = File('$directory${pathSep}$viewsFileName');
     return DispatcherSource.fromText(file.readAsStringSync() +
         (views.existsSync() ? '\n${views.readAsStringSync()}' : ''));
   }
@@ -108,7 +109,7 @@ class DispatcherSource {
 
   /// The source in [directory], or null where it has none.
   static DispatcherSource? inDirectory(String directory) {
-    final file = File('$directory${Platform.pathSeparator}$fileName');
+    final file = File('$directory${pathSep}$fileName');
     return file.existsSync() ? DispatcherSource.fromDirectory(directory) : null;
   }
 }
