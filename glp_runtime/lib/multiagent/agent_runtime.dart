@@ -208,7 +208,7 @@ class AgentRuntime {
   /// Whether the application is suspended ([save], [resume]).
   bool get suspended => _suspended;
 
-  /// Whether the running mark was set in the store at this start, so that the restart was one after a crash (IGLP db0a117, Definition "Restart after a Crash"; Persistence, Restart): the epoch was incremented and every link end retired.
+  /// Whether the running mark was set in the store at this start, so that the restart was one after a crash (IGLP db0a117, Definition "Restart after a Crash"; Persistence, Restart): the incarnation was incremented and every link end retired.
   bool get restartedAfterCrash => _restartedAfterCrash;
   bool _restartedAfterCrash = false;
 
@@ -490,7 +490,7 @@ class AgentRuntime {
     if (store != null) await _keepProgram(store);
     // A crash before the first suspension: the agent restarts from "its
     // initial local state where it was never suspended, with e_p incremented
-    // by one" (IGLP db0a117, Definition "Restart after a Crash"), the epoch
+    // by one" (IGLP db0a117, Definition "Restart after a Crash"), the incarnation
     // opened before the boot allocates a name.
     if (crashed && saved == null) await _restartAfterCrash(store, fresh: true);
     if (store != null) await store.saveRunning(true);
@@ -502,10 +502,10 @@ class AgentRuntime {
 
   /// The restart after a crash (IGLP db0a117, Definition "Restart after a
   /// Crash"; Persistence, Restart: "If the running mark is set at a start,
-  /// the application crashed: the runtime increments the epoch and retires
+  /// the application crashed: the runtime increments the incarnation and retires
   /// the link ends, and saves the state at once, so that a second crash
-  /// before the next suspension opens a further epoch"): the context opens
-  /// the next epoch and retires every link end but the serializer entry
+  /// before the next suspension opens a further incarnation"): the context opens
+  /// the next incarnation and retires every link end but the serializer entry
   /// ([MadContext.crashRestart]), and the state is saved at once, the one
   /// save made at no suspension.  [fresh], the agent was never suspended:
   /// its initial state is saved once the boot has run, by [initialize].
@@ -514,13 +514,13 @@ class AgentRuntime {
     _restartedAfterCrash = true;
     final retired = _ctx!.crashRestart();
     _log('INIT: the running mark was set at this start, so the application '
-        'crashed: the agent restarts in epoch ${_ctx!.epoch}, '
+        'crashed: the agent restarts in incarnation ${_ctx!.incarnation}, '
         '${retired.length} link ends retired');
-    _output('[INIT] The agent restarts after a crash, in epoch '
-        '${_ctx!.epoch}, every link end retired');
+    _output('[INIT] The agent restarts after a crash, in incarnation '
+        '${_ctx!.incarnation}, every link end retired');
     if (!fresh && !await _saveNow()) {
       _log('[ERROR] the state of the restart after a crash was not saved: a '
-          'second crash before the next suspension restarts in this epoch '
+          'second crash before the next suspension restarts in this incarnation '
           'again');
     }
   }
@@ -1205,7 +1205,7 @@ class AgentRuntime {
         await store.saveRunning(true);
       } catch (e) {
         _log('[ERROR] the running mark was not set at the resumption: $e; a '
-            'crash before the next suspension would restart in this epoch');
+            'crash before the next suspension would restart in this incarnation');
       }
     }
     _suspended = false;

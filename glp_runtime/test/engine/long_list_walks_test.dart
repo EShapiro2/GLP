@@ -173,14 +173,14 @@ void main() {
         'round-trip', () {
       final (g, value) = PayloadCodec.deserializeGlobalSendPayload(
           PayloadCodec.createGlobalSendPayload(
-              GlobalName.reader('alice', 7), _ints(_n), senderEpoch: 1));
+              GlobalName.reader('alice', 7), _ints(_n), senderIncarnation: 1));
       expect('$g', '_r(alice, 1, 7)');
       expect(_elements(value).length, _n);
 
       final (g0, cell) = PayloadCodec.deserializeGlobalSendPayload(
           PayloadCodec.createSerializerPayload(
               GlobalName.writer('bob', 0), _ints(_n),
-              serial: 1, senderEpoch: 1));
+              serial: 1, senderIncarnation: 1));
       expect('$g0', '_w(bob, 0, 0)');
       final c = cell as StructTerm;
       expect(_elements(c.args[0]).length, _n);

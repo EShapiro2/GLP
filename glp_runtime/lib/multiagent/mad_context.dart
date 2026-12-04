@@ -38,13 +38,13 @@ typedef MessageDeliveryCallback = FutureOr<void> Function(
     String destination, OutboundMessage message);
 
 /// A pending reader-name value ([MadContext._pendingReaderValues]):
-/// [holderEpoch] is the epoch this end records of the holder, from the first
+/// [holderIncarnation] is the incarnation this end records of the holder, from the first
 /// request or acknowledgement from it, null until one arrives.
 typedef _PendingReaderValue = ({
   List<int> payload,
   String destination,
   List<GlobalName> nestedReaderNames,
-  int? holderEpoch
+  int? holderIncarnation
 });
 
 /// madGLP Agent Context
@@ -55,25 +55,25 @@ class MadContext {
   /// Unique identifier for this agent (e.g., "alice", "bob")
   final String agentId;
 
-  /// The epoch e_p of this agent (IGLP db0a117, Definition "Epoch": "an
+  /// The incarnation e_p of this agent (IGLP db0a117, Definition "Incarnation": "an
   /// integer e_p >= 1 of its local state, 1 at the first start of p"); a
   /// restart after a crash opens the next ([crashRestart]).  Every global
   /// name the agent allocates carries it, and every message it sends.
-  int get epoch => _epoch;
-  int _epoch = 1;
+  int get incarnation => _incarnation;
+  int _incarnation = 1;
 
-  /// The known epochs E_p: "a partial function from agents to epochs"
-  /// (Definition "madGLP Local State"), the epoch each message from an agent
-  /// carried last, "which is never below the epoch E_q(p) held before"
-  /// ([learnEpoch]).
-  final Map<String, int> _knownEpochs = {};
+  /// The known incarnations E_p: "a partial function from agents to incarnations"
+  /// (Definition "madGLP Local State"), the incarnation each message from an agent
+  /// carried last, "which is never below the incarnation E_q(p) held before"
+  /// ([learnIncarnation]).
+  final Map<String, int> _knownIncarnations = {};
 
-  /// The epoch known of [agent], or null where no message from it has been
+  /// The incarnation known of [agent], or null where no message from it has been
   /// applied.
-  int? knownEpoch(String agent) => _knownEpochs[agent];
+  int? knownIncarnation(String agent) => _knownIncarnations[agent];
 
   /// The link ends this agent retired, by the name of each (Definition
-  /// "Retire"): at a restart after a crash, on learning a peer's new epoch,
+  /// "Retire"): at a restart after a crash, on learning a peer's new incarnation,
   /// and on a gone.  Traffic for one is answered gone(G), "it reaches an end
   /// the agent lost" (IGLP db0a117, "Requests and Acknowledgements"), where
   /// traffic for a name the agent never held an end of, or holds one of
@@ -258,9 +258,9 @@ class MadContext {
   /// forwarded again --- is held and reported in its turn, the anchor's
   /// program asked once for each party that comes to hold the end" (§Held
   /// Links), its turn coming when the program has answered the one before.
-  /// Each held request is its requester with the epoch its request carried,
+  /// Each held request is its requester with the incarnation its request carried,
   /// which the goal or the pending value records of the holder once the
-  /// request is authorised (IGLP db0a117: "the epoch carried by the first
+  /// request is authorised (IGLP db0a117: "the incarnation carried by the first
   /// request, acknowledgement or value from the holder").
   final Map<GlobalName, List<(String, int)>> _heldRequests = {};
 
@@ -377,7 +377,7 @@ class MadContext {
       value: value,
       table: wp,
       records: up,
-      localEpoch: _epoch,
+      localIncarnation: _incarnation,
       extractVariables: (val) {
         final vars = <TermVar>[];
         if (val is Term) {
@@ -425,10 +425,10 @@ class MadContext {
       result.globalizeResult,
     );
 
-    // Queue the assignment message, in this agent's epoch
+    // Queue the assignment message, in this agent's incarnation
     final payload = PayloadCodec.createGlobalSendPayload(
         result.globalName, globalizedValue,
-        senderEpoch: _epoch);
+        senderIncarnation: _incarnation);
 
     mp.add(OutboundMessage(
       destination: result.destination,
@@ -471,7 +471,7 @@ class MadContext {
         nestedReaderNames: result.globalizeResult.spawns
             .map((s) => s.globalName)
             .toList(),
-        holderEpoch: result.otherEpoch,
+        holderIncarnation: result.otherIncarnation,
       );
       _trace('[MAD $agentId] value ${result.globalName} pending until ack');
     }
@@ -580,7 +580,7 @@ class MadContext {
       mp.add(OutboundMessage(
         destination: gn.agent,
         type: MessageType.request,
-        payload: PayloadCodec.createRequestPayload(gn, senderEpoch: _epoch),
+        payload: PayloadCodec.createRequestPayload(gn, senderIncarnation: _incarnation),
         link: gn,
         held: true,
       ));
@@ -605,22 +605,22 @@ class MadContext {
   /// Serializer case: extend network input stream, update entry (don't remove).
   ///
   /// [serial] is the serial a serializer message carries, which its sender
-  /// allocated in its epoch [senderEpoch] (Definition "madGLP Send
-  /// Transaction", Serializer case: "under serial i of p's epoch e"); a
+  /// allocated in its incarnation [senderIncarnation] (Definition "madGLP Send
+  /// Transaction", Serializer case: "under serial i of p's incarnation e"); a
   /// serializer message has one and no other message does (IGLP Code Format,
   /// "Messages").  [fromAgent] is the sender the layer authenticates, and
-  /// [senderEpoch] the epoch the message carries, the sender's when it sent
+  /// [senderIncarnation] the incarnation the message carries, the sender's when it sent
   /// it; a message handed here by a host and not by [handleIncomingPayload]
-  /// is taken as of epoch 1.
+  /// is taken as of incarnation 1.
   void handleMadAssignment({
     required GlobalName globalName,
     required Term value,
     required String fromAgent,
     int? serial,
-    int senderEpoch = 1,
+    int senderIncarnation = 1,
   }) {
     _trace('[MAD $agentId] handleMadAssignment: $globalName := $value from '
-        '$fromAgent in epoch $senderEpoch'
+        '$fromAgent in incarnation $senderIncarnation'
         '${serial == null ? '' : ' under serial $serial'}');
 
     final isSerializer = globalName.isSerializer;
@@ -632,11 +632,11 @@ class MadContext {
 
     if (isSerializer) {
       // Case _w(p, 0) := [T | _w(p,0)] - serializer (cold-call to network input)
-      _handleSerializerAssignment(value, fromAgent, senderEpoch, serial!);
+      _handleSerializerAssignment(value, fromAgent, senderIncarnation, serial!);
     } else if (globalName.isWriter) {
       // Case _w(p, i) := T with i > 0 - we globalized this writer, direct lookup
       _handleWriterAssignment(globalName, value, fromAgent,
-          senderEpoch: senderEpoch);
+          senderIncarnation: senderIncarnation);
     } else {
       // Case _r(p, i) := T - we localized this, search for entry
       _handleReaderAssignment(globalName, value, fromAgent);
@@ -646,21 +646,21 @@ class MadContext {
   /// Handle serializer assignment _w(p, 0) := [T | _w(p,0)]
   ///
   /// This is a cold-call to our network input stream, under [serial] of the
-  /// epoch [senderEpoch] of [fromAgent], the sender the layer authenticates.
+  /// incarnation [senderIncarnation] of [fromAgent], the sender the layer authenticates.
   /// IGLP db0a117, Definition madGLP Send Transaction, Serializer case: "q
   /// holds the entry (N_q, D_q) at index 0 in W_q.  If (p, e, i) ∈ D_q, m is a
   /// repeat: nothing changes at q.  Otherwise let N'_q be a fresh local
   /// writer, σ̂ = {N_q := [T_q↓ | N'_q?]} ... The entry at index 0 in W'_q
   /// becomes (N'_q, D_q ∪ {(p, e, i)})."  A serializer message of an earlier
-  /// epoch of the sender is a repeat only by its (sender, epoch, serial): the
-  /// sender's serials begin again in each epoch.
+  /// incarnation of the sender is a repeat only by its (sender, incarnation, serial): the
+  /// sender's serials begin again in each incarnation.
   ///
   /// A repeat is dropped before anything is localized, so it creates no entry,
   /// record, goal, request or report.
   void _handleSerializerAssignment(
-      Term value, String fromAgent, int senderEpoch, int serial) {
+      Term value, String fromAgent, int senderIncarnation, int serial) {
     _trace('[MAD $agentId] _handleSerializerAssignment: cold-call from '
-        '$fromAgent under serial $serial of epoch $senderEpoch');
+        '$fromAgent under serial $serial of incarnation $senderIncarnation');
 
     // Get current serializer writer from index-0 entry
     final currentWriter = wp.serializerWriterAddr;
@@ -669,9 +669,9 @@ class MadContext {
     }
     _trace('[MAD $agentId] _handleSerializerAssignment: current serializer writer=$currentWriter');
 
-    if (wp.serializerHasAppended(fromAgent, senderEpoch, serial)) {
+    if (wp.serializerHasAppended(fromAgent, senderIncarnation, serial)) {
       _trace('[MAD $agentId] _handleSerializerAssignment: ($fromAgent, '
-          '$senderEpoch, $serial) appended before — a repeat, dropped');
+          '$senderIncarnation, $serial) appended before — a repeat, dropped');
       return;
     }
 
@@ -717,7 +717,7 @@ class MadContext {
     }
 
     _appendToNetworkInput(content);
-    wp.recordSerializerAppend(fromAgent, senderEpoch, serial);
+    wp.recordSerializerAppend(fromAgent, senderIncarnation, serial);
   }
 
   /// Append [content] to this agent's network input stream through the index-0
@@ -1380,7 +1380,7 @@ class MadContext {
   /// The ground presentation of a global name (IGLP cec4682, "Global
   /// Variable Names"): the 3-ary structures `'_r'(P, E, I)` and `'_w'(P, E,
   /// I)`, functor giving polarity, first argument the anchor, second its
-  /// epoch, third the index.  This is the form a program sees — not the wire
+  /// incarnation, third the index.  This is the form a program sees — not the wire
   /// form, which stands in the place of a variable.
   static Term groundGlobalName(GlobalName gn) => gn.toStruct();
 
@@ -1446,19 +1446,19 @@ class MadContext {
   ///
   /// [authorised] is set when `authorise_link/2` releases an assignment this
   /// agent held under case 4; the hold test is then skipped, the answer already
-  /// given.  [senderEpoch] is the epoch the message carried, which the entry
-  /// records of the holder ("the epoch carried by the first request,
+  /// given.  [senderIncarnation] is the incarnation the message carried, which the entry
+  /// records of the holder ("the incarnation carried by the first request,
   /// acknowledgement or value from the holder", IGLP db0a117).
   ///
-  /// A value naming an epoch of this agent before its current one is stale
+  /// A value naming an incarnation of this agent before its current one is stale
   /// and dropped; one naming an end this agent lost is answered gone
   /// ([_lostEnd]); otherwise a miss is a repeat, the value applied before,
   /// and is dropped (IGLP db0a117, "Requests and Acknowledgements").
   void _handleWriterAssignment(GlobalName globalName, Term value, String fromAgent,
-      {bool authorised = false, int? senderEpoch}) {
-    if (globalName.epoch < _epoch) {
+      {bool authorised = false, int? senderIncarnation}) {
+    if (globalName.incarnation < _incarnation) {
       _trace('[MAD $agentId] _handleWriterAssignment: $globalName names '
-          'epoch ${globalName.epoch}, before this agent\'s $_epoch — stale, '
+          'incarnation ${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
           'dropped');
       return;
     }
@@ -1473,7 +1473,7 @@ class MadContext {
           ' — stale, dropped');
       return;
     }
-    if (senderEpoch != null) entry.holderEpoch ??= senderEpoch;
+    if (senderIncarnation != null) entry.holderIncarnation ??= senderIncarnation;
 
     // An assignment for a link already held is dropped, not held or reported
     // again: "A request from a requester already recorded for the link, and
@@ -1572,7 +1572,7 @@ class MadContext {
     mp.add(OutboundMessage(
       destination: fromAgent,
       type: MessageType.acknowledgement,
-      payload: PayloadCodec.createAckPayload(globalName, senderEpoch: _epoch),
+      payload: PayloadCodec.createAckPayload(globalName, senderIncarnation: _incarnation),
       link: globalName,
     ));
     _trace('[MAD $agentId] _handleReaderAssignment: queued ack($globalName) '
@@ -1635,7 +1635,7 @@ class MadContext {
     required Term value,
     required List<GlobalName> nestedGlobalNames,
     required String fromAgent,
-    int senderEpoch = 1,
+    int senderIncarnation = 1,
   }) {
     _trace('[MAD $agentId] handleMadAssignmentWithGlobalNames: $globalName with ${nestedGlobalNames.length} nested names');
 
@@ -1663,7 +1663,7 @@ class MadContext {
       globalName: globalName,
       value: value,
       fromAgent: fromAgent,
-      senderEpoch: senderEpoch,
+      senderIncarnation: senderIncarnation,
     );
   }
 
@@ -1703,12 +1703,12 @@ class MadContext {
   /// a structure `'_w'(P, I)` the message carries is a program's term and
   /// arrives as the structure (IGLP madglp-spec.tex:17, at IGLP 1e01638).
   ///
-  /// Every message carries the epoch of its sender, which this agent learns
+  /// Every message carries the incarnation of its sender, which this agent learns
   /// before the message is applied, retiring every link end whose other end
-  /// is at the sender with a recorded epoch below it ([learnEpoch]; IGLP
+  /// is at the sender with a recorded incarnation below it ([learnIncarnation]; IGLP
   /// db0a117, Definition "madGLP Send Transaction": "In every case E'_q(p) is
-  /// the epoch m carries, and q retires every link end whose other end is at
-  /// p and whose recorded epoch of p is below it").  A fourth kind, gone(G),
+  /// the incarnation m carries, and q retires every link end whose other end is at
+  /// p and whose recorded incarnation of p is below it").  A fourth kind, gone(G),
   /// retires this agent's end of the link G ([handleGone]).
   void handleIncomingPayload({
     required List<int> payload,
@@ -1720,7 +1720,7 @@ class MadContext {
     }
     switch (payload[0]) {
       case wireMsgKindValue:
-        final ({GlobalName name, Term value, int? serial, int senderEpoch})
+        final ({GlobalName name, Term value, int? serial, int senderIncarnation})
             received;
         try {
           received = PayloadCodec.deserializeValuePayload(payload);
@@ -1733,15 +1733,15 @@ class MadContext {
               'receipt: ${refusal.message}');
           return;
         }
-        learnEpoch(fromAgent, received.senderEpoch);
+        learnIncarnation(fromAgent, received.senderIncarnation);
         handleMadAssignment(
             globalName: received.name,
             value: received.value,
             fromAgent: fromAgent,
             serial: received.serial,
-            senderEpoch: received.senderEpoch);
+            senderIncarnation: received.senderIncarnation);
       case wireMsgKindRequest || wireMsgKindAcknowledgement || wireMsgKindGone:
-        final ({int kind, GlobalName name, int senderEpoch}) link;
+        final ({int kind, GlobalName name, int senderIncarnation}) link;
         try {
           link = PayloadCodec.decodeLinkPayload(payload);
         } on GlobalNameRefusal catch (refusal) {
@@ -1749,12 +1749,12 @@ class MadContext {
               'receipt: ${refusal.message}');
           return;
         }
-        learnEpoch(fromAgent, link.senderEpoch);
+        learnIncarnation(fromAgent, link.senderIncarnation);
         switch (link.kind) {
           case wireMsgKindRequest:
-            handleRequest(link.name, fromAgent, senderEpoch: link.senderEpoch);
+            handleRequest(link.name, fromAgent, senderIncarnation: link.senderIncarnation);
           case wireMsgKindAcknowledgement:
-            handleAck(link.name, fromAgent, senderEpoch: link.senderEpoch);
+            handleAck(link.name, fromAgent, senderIncarnation: link.senderIncarnation);
           default:
             handleGone(link.name, fromAgent);
         }
@@ -1768,38 +1768,38 @@ class MadContext {
   }
 
   // =========================================================================
-  // Epochs: learning a peer's, retiring link ends, the restart after a crash
-  // (IGLP db0a117, Definitions "Epoch", "madGLP Local State", "Retire" and
+  // Incarnations: learning a peer's, retiring link ends, the restart after a crash
+  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State", "Retire" and
   // "Restart after a Crash")
   // =========================================================================
 
-  /// A message from [agent] carrying the epoch [epoch] is applied: E_p(agent)
-  /// becomes [epoch], "which is never below the epoch E_q(p) held before",
+  /// A message from [agent] carrying the incarnation [incarnation] is applied: E_p(agent)
+  /// becomes [incarnation], "which is never below the incarnation E_q(p) held before",
   /// and where it rose this agent retires every link end whose other end is
-  /// at [agent] and whose recorded epoch of [agent] is below it (IGLP
+  /// at [agent] and whose recorded incarnation of [agent] is below it (IGLP
   /// db0a117, Definition "madGLP Send Transaction", the sentence after the
   /// list): [agent] crashed and restarted, and every link between the two
   /// ended.  Returns the names of the ends retired.
-  List<GlobalName> learnEpoch(String agent, int epoch) {
-    final known = _knownEpochs[agent];
-    if (known != null && epoch <= known) return const [];
-    _knownEpochs[agent] = epoch;
+  List<GlobalName> learnIncarnation(String agent, int incarnation) {
+    final known = _knownIncarnations[agent];
+    if (known != null && incarnation <= known) return const [];
+    _knownIncarnations[agent] = incarnation;
     if (known == null) {
       // The first message from the agent: nothing recorded of it is below.
-      _trace('[MAD $agentId] epoch of $agent learnt: $epoch');
+      _trace('[MAD $agentId] incarnation of $agent learnt: $incarnation');
     } else {
-      _trace('[MAD $agentId] epoch of $agent rose from $known to $epoch: '
+      _trace('[MAD $agentId] incarnation of $agent rose from $known to $incarnation: '
           'the ends at it are retired');
     }
     final retired = <GlobalName>[];
-    final entries = wp.retireEndsAt(agent, epoch);
+    final entries = wp.retireEndsAt(agent, incarnation);
     for (final (index, _) in entries.globalize) {
-      retired.add(GlobalName.writer(agentId, index, epoch: _epoch));
+      retired.add(GlobalName.writer(agentId, index, incarnation: _incarnation));
     }
     for (final e in entries.localize) {
       retired.add(e.name);
     }
-    for (final rec in up.retireAt(agent, epoch)) {
+    for (final rec in up.retireAt(agent, incarnation)) {
       globalSendRegistry.removeGoalFor(rec.writerAddr);
       runtime.heap.removeBindCallback(rec.writerAddr);
       retired.add(rec.name);
@@ -1808,15 +1808,15 @@ class MadContext {
         g.globalName.isReader &&
         g.globalName.agent == agentId &&
         g.destination == agent &&
-        g.otherEpoch != null &&
-        g.otherEpoch! < epoch)) {
+        g.otherIncarnation != null &&
+        g.otherIncarnation! < incarnation)) {
       runtime.heap.removeBindCallback(goal.readerAddr);
       retired.add(goal.globalName);
     }
     for (final MapEntry(key: name, value: pending)
         in _pendingReaderValues.entries.toList()) {
-      final h = pending.holderEpoch;
-      if (pending.destination == agent && h != null && h < epoch) {
+      final h = pending.holderIncarnation;
+      if (pending.destination == agent && h != null && h < incarnation) {
         _pendingReaderValues.remove(name);
         retired.add(name);
       }
@@ -1847,7 +1847,7 @@ class MadContext {
   bool retireEnd(GlobalName name) {
     var held = false;
     if (name.agent == agentId) {
-      if (name.epoch == _epoch) {
+      if (name.incarnation == _incarnation) {
         if (name.isWriter) {
           if (wp.lookupByIndex(name.index) != null && name.index > 0) {
             wp.removeGlobalizeEntry(name.index);
@@ -1896,7 +1896,7 @@ class MadContext {
   }
 
   /// Traffic from [fromAgent] for the end [name]: where this agent lost it,
-  /// retired at a crash, on learning the other agent's epoch or on a gone,
+  /// retired at a crash, on learning the other agent's incarnation or on a gone,
   /// the agent answers gone([name]) to the sender, "which retires its own
   /// end of the link" (IGLP db0a117, "Requests and Acknowledgements"), and
   /// true is returned; false where the agent never had the end, or has it.
@@ -1907,7 +1907,7 @@ class MadContext {
     mp.add(OutboundMessage(
       destination: fromAgent,
       type: MessageType.gone,
-      payload: PayloadCodec.createGonePayload(name, senderEpoch: _epoch),
+      payload: PayloadCodec.createGonePayload(name, senderIncarnation: _incarnation),
     ));
     return true;
   }
@@ -1915,21 +1915,21 @@ class MadContext {
   /// The restart after a crash (IGLP db0a117, Definition "Restart after a
   /// Crash": the local state at the restart "is its local state at its last
   /// suspension ... with e_p incremented by one and every link end of p
-  /// retired but the serializer entry"): the next epoch is opened, every
+  /// retired but the serializer entry"): the next incarnation is opened, every
   /// entry but the serializer's, every record, every global_send goal and
   /// every pending value is retired, with the messages of their links, what
   /// was held, recorded or reported of them, and the early assignments; the
-  /// cold calls left in M_p are sent in the new epoch ("the epoch its sender
-  /// is in when it sends it").  The known epochs stand.  Returns the names of
+  /// cold calls left in M_p are sent in the new incarnation ("the incarnation its sender
+  /// is in when it sends it").  The known incarnations stand.  Returns the names of
   /// the ends retired.
   List<GlobalName> crashRestart() {
-    _epoch++;
-    _trace('[MAD $agentId] restart after a crash: epoch $_epoch, every link '
+    _incarnation++;
+    _trace('[MAD $agentId] restart after a crash: incarnation $_incarnation, every link '
         'end retired');
     final retired = <GlobalName>[];
     final entries = wp.retireAllButSerializer();
     for (final (index, _) in entries.globalize) {
-      retired.add(GlobalName.writer(agentId, index, epoch: _epoch - 1));
+      retired.add(GlobalName.writer(agentId, index, incarnation: _incarnation - 1));
     }
     for (final e in entries.localize) {
       retired.add(e.name);
@@ -1958,7 +1958,7 @@ class MadContext {
     for (final m in mp.all.toList()) {
       if (m.link != null) mp.remove(m);
     }
-    mp.withSenderEpoch(_epoch);
+    mp.withSenderIncarnation(_incarnation);
     return retired;
   }
 
@@ -1968,13 +1968,13 @@ class MadContext {
   /// A request repeating a recorded (link, requester) pair, and a request for
   /// a closed link, are dropped.
   void handleRequest(GlobalName globalName, String fromAgent,
-      {int senderEpoch = 1}) {
+      {int senderIncarnation = 1}) {
     _trace('[MAD $agentId] handleRequest: req($globalName) from $fromAgent '
-        'in epoch $senderEpoch');
+        'in incarnation $senderIncarnation');
     final key = globalName;
-    if (globalName.agent == agentId && globalName.epoch < _epoch) {
-      _trace('[MAD $agentId] handleRequest: $globalName names epoch '
-          '${globalName.epoch}, before this agent\'s $_epoch — stale, '
+    if (globalName.agent == agentId && globalName.incarnation < _incarnation) {
+      _trace('[MAD $agentId] handleRequest: $globalName names incarnation '
+          '${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
           'dropped');
       return;
     }
@@ -2008,7 +2008,7 @@ class MadContext {
     // request is held behind the one reported, and reported in its turn.
     (_requestPairs[key] ??= <String>{}).add(fromAgent);
     final queue = _heldRequests[key] ??= <(String, int)>[];
-    queue.add((fromAgent, senderEpoch));
+    queue.add((fromAgent, senderIncarnation));
     if (queue.length == 1) {
       _reportPendingLink(globalName, fromAgent);
     } else {
@@ -2053,16 +2053,16 @@ class MadContext {
 
   /// Perform the request the anchor held, once authorised (madGLP Receive,
   /// Request case): record the requester among the link's holders, with the
-  /// epoch [epoch] its request carried as the epoch the end records of it,
+  /// incarnation [incarnation] its request carried as the incarnation the end records of it,
   /// and address a pending value to it as well, unsent.
-  void _applyRequest(GlobalName globalName, String fromAgent, int epoch) {
+  void _applyRequest(GlobalName globalName, String fromAgent, int incarnation) {
     final pending = _pendingReaderValues[globalName];
     if (pending != null) {
       // Address the pending value to the requester as well: "if the value is
       // pending, p addresses it to s as well" (§app:requests-acks). The copy
       // sent to a past holder is dropped there as stale; the value stays
       // pending until the current holder's acknowledgement arrives.
-      _addressPendingTo(globalName, pending, fromAgent, epoch);
+      _addressPendingTo(globalName, pending, fromAgent, incarnation);
       _trace('[MAD $agentId] handleRequest: pending $globalName addressed '
           'to $fromAgent as well');
       return;
@@ -2072,7 +2072,7 @@ class MadContext {
     // per-link runtime state consulted at send time, when the value goes to
     // each holder recorded (§app:requests-acks).
     if (globalSendRegistry.recordRequester(globalName, fromAgent,
-        epoch: epoch)) {
+        incarnation: incarnation)) {
       _trace('[MAD $agentId] handleRequest: $fromAgent recorded among the '
           'holders of $globalName');
       return;
@@ -2090,10 +2090,10 @@ class MadContext {
   /// acknowledged value: the link is closed. An acknowledgement for a closed
   /// link is dropped.
   void handleAck(GlobalName globalName, String fromAgent,
-      {int senderEpoch = 1}) {
-    if (globalName.agent == agentId && globalName.epoch < _epoch) {
-      _trace('[MAD $agentId] handleAck: $globalName names epoch '
-          '${globalName.epoch}, before this agent\'s $_epoch — stale, '
+      {int senderIncarnation = 1}) {
+    if (globalName.agent == agentId && globalName.incarnation < _incarnation) {
+      _trace('[MAD $agentId] handleAck: $globalName names incarnation '
+          '${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
           'dropped');
       return;
     }
@@ -2105,7 +2105,7 @@ class MadContext {
       return;
     }
     for (final nested in removed.nestedReaderNames) {
-      _recordHolder(nested, fromAgent, senderEpoch);
+      _recordHolder(nested, fromAgent, senderIncarnation);
     }
     // The link is closed: every request for it is now dropped as one for a
     // closed link, so its recorded (link, requester) pairs are released.
@@ -2118,29 +2118,29 @@ class MadContext {
   /// state): a not-yet-fired global_send goal has its destination updated; a
   /// pending value addressed elsewhere is re-addressed to [holder]. A closed
   /// link needs nothing.
-  void _recordHolder(GlobalName globalName, String holder, int epoch) {
-    if (globalSendRegistry.recordHolder(globalName, holder, epoch: epoch)) {
+  void _recordHolder(GlobalName globalName, String holder, int incarnation) {
+    if (globalSendRegistry.recordHolder(globalName, holder, incarnation: incarnation)) {
       _trace('[MAD $agentId] holder of $globalName recorded as $holder');
       return;
     }
     final pending = _pendingReaderValues[globalName];
     if (pending != null && pending.destination != holder) {
-      _addressPendingTo(globalName, pending, holder, epoch);
+      _addressPendingTo(globalName, pending, holder, incarnation);
       _trace('[MAD $agentId] pending $globalName re-addressed to holder '
           '$holder');
     }
   }
 
   /// Address the pending value [pending] of the reader-name link [key] to
-  /// [holder], whose epoch [epoch] the end records: it is recorded as the
+  /// [holder], whose incarnation [incarnation] the end records: it is recorded as the
   /// value's destination, and the value is queued to it, unsent.
   void _addressPendingTo(GlobalName key, _PendingReaderValue pending,
-      String holder, int epoch) {
+      String holder, int incarnation) {
     _pendingReaderValues[key] = (
       payload: pending.payload,
       destination: holder,
       nestedReaderNames: pending.nestedReaderNames,
-      holderEpoch: epoch,
+      holderIncarnation: incarnation,
     );
     mp.add(OutboundMessage(
       destination: holder,
@@ -2169,7 +2169,7 @@ class MadContext {
   /// A held request answered, the next requester held for the same link is
   /// reported in its turn (§Held Links), within this transaction.
   bool answerLink(GlobalName gn, bool authorise) {
-    // The program answers with the name the report carried, epoch and all
+    // The program answers with the name the report carried, incarnation and all
     // (IGLP cec4682, "Global Variable Names").
     final answered = _answerLink(gn, authorise);
     if (answered && !gn.isWriter) _reportNextHeldRequest(gn);
@@ -2267,9 +2267,9 @@ class MadContext {
       throw StateError('the state is saved inside a transaction, with '
           '${_deferredReports.length} reports not yet appended');
     }
-    w.uint(_epoch);
-    w.uint(_knownEpochs.length);
-    for (final MapEntry(key: agent, value: e) in _knownEpochs.entries) {
+    w.uint(_incarnation);
+    w.uint(_knownIncarnations.length);
+    for (final MapEntry(key: agent, value: e) in _knownIncarnations.entries) {
       w.str(agent);
       w.uint(e);
     }
@@ -2310,8 +2310,8 @@ class MadContext {
       name.save(w);
       w.bytes(pending.payload);
       w.str(pending.destination);
-      w.boolean(pending.holderEpoch != null);
-      if (pending.holderEpoch != null) w.uint(pending.holderEpoch!);
+      w.boolean(pending.holderIncarnation != null);
+      if (pending.holderIncarnation != null) w.uint(pending.holderIncarnation!);
       w.uint(pending.nestedReaderNames.length);
       for (final gn in pending.nestedReaderNames) {
         gn.save(w);
@@ -2366,11 +2366,11 @@ class MadContext {
   /// construction, and make again the heap callbacks of the `global_send`
   /// goals, each on the cell it sat on.
   void restoreState(StateReader r) {
-    _epoch = r.uint();
-    _knownEpochs.clear();
+    _incarnation = r.uint();
+    _knownIncarnations.clear();
     for (var i = r.uint(); i > 0; i--) {
       final agent = r.str();
-      _knownEpochs[agent] = r.uint();
+      _knownIncarnations[agent] = r.uint();
     }
     _retiredEnds
       ..clear()
@@ -2398,13 +2398,13 @@ class MadContext {
       final name = GlobalName.restore(r);
       final payload = r.bytes();
       final destination = r.str();
-      final holderEpoch = r.boolean() ? r.uint() : null;
+      final holderIncarnation = r.boolean() ? r.uint() : null;
       final nested = [for (var j = r.uint(); j > 0; j--) GlobalName.restore(r)];
       _pendingReaderValues[name] = (
         payload: payload,
         destination: destination,
         nestedReaderNames: nested,
-        holderEpoch: holderEpoch,
+        holderIncarnation: holderIncarnation,
       );
     }
     _forwardedReaderNames
@@ -2458,11 +2458,11 @@ class MadContext {
   /// Early messages).
   int get earlyAssignmentCount => _heldReaderAssignments.length;
 
-  /// Whether the value for the reader name `_r(anchorAgent, epoch, index)`
-  /// is still pending, [epoch] this agent's current one where not given.
-  bool hasPendingReaderValue(String anchorAgent, int index, {int? epoch}) =>
+  /// Whether the value for the reader name `_r(anchorAgent, incarnation, index)`
+  /// is still pending, [incarnation] this agent's current one where not given.
+  bool hasPendingReaderValue(String anchorAgent, int index, {int? incarnation}) =>
       _pendingReaderValues.containsKey(
-          GlobalName.reader(anchorAgent, index, epoch: epoch ?? _epoch));
+          GlobalName.reader(anchorAgent, index, incarnation: incarnation ?? _incarnation));
 
   // =========================================================================
   // Unified Send ('_send' builtin implementation)
@@ -2474,7 +2474,7 @@ class MadContext {
   /// address (index 0) or a normal global name (index > 0):
   ///
   /// G is the program's name of the link, `_w(p, e, i)` or `_r(p, e, i)`,
-  /// its agent [gnAgent], its epoch [gnEpoch] and its index [gnIndex] (IGLP
+  /// its agent [gnAgent], its incarnation [gnIncarnation] and its index [gnIndex] (IGLP
   /// cec4682, "Global Variable Names": the program's name is the 3-ary
   /// structure).
   ///
@@ -2489,7 +2489,7 @@ class MadContext {
   /// **Case G = `_w(p, i)` or `_r(p, i)` with i > 0 (Normal)**:
   /// 1. Globalizes term T for remote agent Q
   /// 2. Adds message `(G := T↑, Q)` to M_p — content sent directly
-  void send(Term term, bool isWriter, String gnAgent, int gnEpoch, int gnIndex,
+  void send(Term term, bool isWriter, String gnAgent, int gnIncarnation, int gnIndex,
       String destAgent) {
     // The global name's agent and the destination, each a key or a readable
     // name standing for one, resolved to the one agent ([resolveAgent]).
@@ -2510,7 +2510,7 @@ class MadContext {
     final globalizeResult = globalize(
       variables: vars,
       localAgent: agentId,
-      localEpoch: _epoch,
+      localIncarnation: _incarnation,
       remoteAgent: destAgent,
       table: wp,
       records: up,
@@ -2537,28 +2537,28 @@ class MadContext {
     final globalizedTerm = globalizeTermWithResult(term, vars, globalizeResult);
     _trace('[MAD $agentId] send: globalized term = $globalizedTerm');
 
-    // The global name as the program gave it, epoch included.
+    // The global name as the program gave it, incarnation included.
     final globalName = isWriter
-        ? GlobalName.writer(gnAgent, gnIndex, epoch: gnEpoch)
-        : GlobalName.reader(gnAgent, gnIndex, epoch: gnEpoch);
+        ? GlobalName.writer(gnAgent, gnIndex, incarnation: gnIncarnation)
+        : GlobalName.reader(gnAgent, gnIndex, incarnation: gnIncarnation);
 
     // Create payload based on serializer (index 0) vs normal (index > 0)
     List<int> payload;
     if (globalName.isSerializer) {
       // Serializer case: wrap in list cell [T↑ | _w(q,0)], under a serial
-      // this agent allocates from its global-name counter in its epoch —
+      // this agent allocates from its global-name counter in its incarnation —
       // after T's own names, which keep the indices they had before cold
       // calls carried one.
       final serial = wp.allocateIndex();
       _trace('[MAD $agentId] send: serializer case, wrapping in list cell, '
-          'serial $serial of epoch $_epoch');
+          'serial $serial of incarnation $_incarnation');
       payload = PayloadCodec.createSerializerPayload(globalName, globalizedTerm,
-          serial: serial, senderEpoch: _epoch);
+          serial: serial, senderIncarnation: _incarnation);
     } else {
       // Normal case: send directly
       _trace('[MAD $agentId] send: normal case, sending directly');
       payload = PayloadCodec.createGlobalSendPayload(globalName, globalizedTerm,
-          senderEpoch: _epoch);
+          senderIncarnation: _incarnation);
     }
 
     // Queue the message for delivery
@@ -2576,7 +2576,7 @@ class MadContext {
         destination: destAgent,
         nestedReaderNames:
             globalizeResult.spawns.map((s) => s.globalName).toList(),
-        holderEpoch: null,
+        holderIncarnation: null,
       );
       _trace('[MAD $agentId] send: value ${globalName} pending until ack');
     }
