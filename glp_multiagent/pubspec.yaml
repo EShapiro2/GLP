@@ -36,6 +36,16 @@ dependencies:
   ffi: ^2.1.0
   qr: ^4.0.1
   mobile_scanner: ^7.5.0
+  # The web build (lib/main_web.dart): files in memory, the browser's storage
+  # (Nimrod Talmon's 549153f09).
+  file: ^7.0.1
+  web: ^1.1.2
+
+# Ed25519's integers under WebAssembly (third_party/adaptive_number/README.vendored.md;
+# Nimrod Talmon's 549153f09): in the app only, never in a shipped package.
+dependency_overrides:
+  adaptive_number:
+    path: third_party/adaptive_number
 
 dev_dependencies:
   flutter_test:
