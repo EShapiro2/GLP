@@ -343,7 +343,11 @@ void main() {
 
     // Unfriend only removes a fact: shown in its words, taken on a second tap.
     await t.tap(alice, t.on(alice, find.byKey(describedKey('row:bob'))));
-    // Where she is: Bob's screen, a tap back to the app's start; its acts are rows, the ending one last.
+    // Where she is: the super-app, the app, this screen; the app's name a tap back to its start.
+    expect(t.on(alice, find.byKey(describedKey('where'))), findsOneWidget);
+    expect(t.texts(alice), contains('Grassroots'));
+    expect(t.texts(alice), contains('Person'));
+    // Bob's screen, a tap back to the app's start; its acts are rows, the ending one last.
     expect(t.on(alice, find.byKey(describedKey('back'))), findsOneWidget);
     await t.tap(alice, t.on(alice, find.text('Unfriend')).last);
     expect(find.byKey(describedKey('ending:unfriend')), findsOneWidget);
@@ -372,7 +376,7 @@ void main() {
     final alice = t.alice;
     await t.tap(alice, t.on(alice, find.byKey(describedKey('act:establish'))));
     // Groups is empty: how its items come.
-    expect(t.texts(alice), contains('None yet.'));
+    expect(t.texts(alice), contains('None yet. They come with “New group”, “Join” (by someone else).'));
     await t.snap('empty');
     await t.tap(alice, t.on(alice, find.byKey(describedKey('act:create'))));
     expect(find.widgetWithText(TextField, 'Group name'), findsOneWidget);

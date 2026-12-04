@@ -26,10 +26,8 @@ import 'named_widgets.dart';
 import 'picture_box.dart';
 import 'pictures.dart';
 import 'qr_code.dart';
-import 'described_names.dart';
 import 'term.dart';
 
-export 'described_names.dart';
 export 'pictures.dart' show Pictures;
 
 /// A source of a place: the subject of the screen, whole or the argument at [pos]; a list to pick from, of
@@ -320,8 +318,7 @@ class DescribedHost {
   /// A program's look: the symbol and the colour its contract gives it (its Look line); null where it has none.
   final ({String icon, Color tone})? Function(GTerm program)? lookOf;
 
-  /// Makes contact with a person given by their code (SCANNED), wherever they are: the device's own way to reach them.
-  final Future<bool> Function(GTerm person)? reach;  const DescribedHost({this.start, this.exit, this.share, this.waiting, this.programs = const [], this.focus, this.lookOf, this.reach});
+  const DescribedHost({this.start, this.exit, this.share, this.waiting, this.programs = const [], this.focus, this.lookOf});
 }
 
 /// The key of a control of a described screen.
@@ -384,8 +381,6 @@ class DescribedCore {
     // A speech act, as a program is, by what it says: its utterance's text (App's programs).
     final said = _said(t);
     if (said != null) return said;
-    final named = PersonNames.of(t);
-    if (named != null) return named;
     final x = displayText(t).replaceAll('_', ' ');
     return x.isEmpty ? x : x[0].toUpperCase() + x.substring(1);
   }
@@ -1082,6 +1077,24 @@ class _DescribedScreenState extends State<DescribedScreen> {
             ));
   }
 
+  /// The line that says where the person is, each step a tap back to it.
+  Widget _crumbLine(List<(String, VoidCallback?)> crumbs, ThemeData theme) {
+    final small = theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600, fontSize: 11.5);
+    return SingleChildScrollView(
+      key: describedKey('where'),
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (var i = 0; i < crumbs.length; i++) ...[
+          if (i > 0) Text('  ›  ', style: small?.copyWith(color: Colors.grey.shade400)),
+          crumbs[i].$2 == null
+              ? Text(crumbs[i].$1, style: small)
+              : GestureDetector(
+                  key: describedKey('where:$i'), onTap: crumbs[i].$2, child: Text(crumbs[i].$1, style: small?.copyWith(color: Colors.grey.shade800))),
+        ],
+      ]),
+    );
+  }
+
   /// [button] lit, where a hint sent the person here for the action [label].
   Widget _lit(String label, Widget button) => label != _glow
       ? button
@@ -1197,7 +1210,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
     text = text.replaceAllMapped(RegExp(r'[0-9a-fA-F]{64}'), (m) {
       final k = GAtom(m[0]!.toLowerCase());
       if (c0.same(k, s.me)) return 'you';
-      return PersonNames.of(k) ?? '${m[0]!.substring(0, 6)}…';
+      return '${m[0]!.substring(0, 6)}…';
     });
     if (text.isNotEmpty) text = text[0].toUpperCase() + text.substring(1);
     final n = (text: text, bad: bad);
@@ -1409,26 +1422,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
         submit: (w, given) {
           final vals = {...w, ...given}, r = c0.request(act, vals);
           if (r == null) return false;
-          // A person given by their code was met face to face: the device makes contact with them first, and the
-          // act is proposed once they answer (an act put to one who cannot be reached would wait for them).
-          final met = [
-            for (final f in fields)
-              if (vals[f.place] != null && c.places[f.place]?.look?['as'] == 'scanned') vals[f.place]!
-          ];
-          final reach = widget.host?.reach;
-          if (met.isEmpty || reach == null) {
-            setState(() => _propose(r, c.label, then: c.then, thenIt: c.thenIt, rest: rest, named: _named(c, vals), subject: subject));
-            return true;
-          }
-          _note('Reaching ${met.map(c0.show).join(', ')}…');
-          Future.wait(met.map(reach)).then((ok) {
-            if (!mounted) return;
-            if (ok.every((x) => x)) {
-              setState(() => _propose(r, c.label, then: c.then, thenIt: c.thenIt, rest: rest, named: _named(c, vals), subject: subject));
-            } else {
-              _note('Could not reach them: they open the app, and you try again.', bad: true);
-            }
-          });
+          setState(() => _propose(r, c.label, then: c.then, thenIt: c.thenIt, rest: rest, named: _named(c, vals), subject: subject));
           return true;
         },
       ),
@@ -1454,7 +1448,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
       );
     }
     final mine = c0.same(t, s.me);
-    final name = mine ? (PersonNames.of(t) ?? displayText(t)) : c0.show(t), person = mine || c0.everyone().any((x) => c0.same(x, t));
+    final name = mine ? displayText(t) : c0.show(t), person = mine || c0.everyone().any((x) => c0.same(x, t));
     const colors = [Color(0xFFEF6F4F), Color(0xFF2A9D8F), Color(0xFF8E63CF), Color(0xFFE0A030), Color(0xFF3B82C4)];
     final color = person ? colors[c0.key(t).codeUnits.fold(0, (a, b) => a + b) % colors.length] : Colors.blueGrey.shade300;
     return CircleAvatar(
@@ -1778,7 +1772,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
               body.add(Padding(
                   key: describedKey('empty:${comp.j['title']}'),
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: Text(comp.j['empty'] is String ? comp.j['empty'] as String : 'None yet.', style: muted)));
+                  child: Text(comp.j['empty'] is String ? comp.j['empty'] as String : 'None yet.${c.fillHint(comp, screen: name)}', style: muted)));
             }
             if (tiles.isNotEmpty) body.add(Padding(padding: const EdgeInsets.fromLTRB(8, 16, 8, 8), child: _grid(tiles)));
             lists++;
@@ -1807,7 +1801,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
             body.add(Padding(
                 key: describedKey('empty:${comp.j['title']}'),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                child: Text(comp.j['empty'] is String ? comp.j['empty'] as String : 'None yet.', style: muted)));
+                child: Text(comp.j['empty'] is String ? comp.j['empty'] as String : 'None yet.$fill', style: muted)));
           }
           // The conversation a list item opens, whose new lines mark the item.
           final talk = opens == null ? null : ui.screens[opens];
@@ -2070,7 +2064,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
     final title = isLandmark
         ? name
         : isStart
-            ? (host?.exit != null && appName != null ? appName : (PersonNames.of(s.me) ?? displayText(s.me)))
+            ? (host?.exit != null && appName != null ? appName : displayText(s.me))
             : c.show(scr.fact != null && c.args(subject!).isNotEmpty ? c.args(subject).first : subject!);
     final shown = title.isEmpty ? title : title[0].toUpperCase() + title.substring(1);
     // On a fact's screen, the others it names: "with Bob".
@@ -2097,6 +2091,29 @@ class _DescribedScreenState extends State<DescribedScreen> {
         });
     final canBack = sheet || depth > 0 || isLandmark;
     final exit = !canBack && host?.exit != null ? host!.exit : null;
+    // Where the person is: the host's names, then the screens she came through, each a step back, then this one.
+    final crumbs = <(String, VoidCallback?)>[
+      for (final w in widget.where) (w, null),
+      for (var i = 0; i < depth; i++)
+        if (i > 0 || _stack[i].$1 != ui.start || _stack[i].$2 != null)
+          (
+            _stack[i].$2 == null ? _stack[i].$1 : '${_stack[i].$1} ${c.show(_stack[i].$2!)}',
+            () => setState(() {
+                  _stack.removeRange(i + 1, _stack.length);
+                  _glow = null;
+                })
+          ),
+      if (depth > 0 || name != ui.start) (name, null),
+    ];
+    if (widget.where.isNotEmpty && depth > 0) {
+      crumbs[widget.where.length - 1] = (
+        widget.where.last,
+        () => setState(() {
+              _stack.removeRange(1, _stack.length);
+              _glow = null;
+            })
+      );
+    }
     final header = Material(
       color: Colors.white,
       child: Container(
@@ -2121,6 +2138,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
           const SizedBox(width: 10),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (!sheet && crumbs.length > 1) _crumbLine(crumbs, theme),
             Text(isStart && exit == null && !isLandmark ? 'Hi, $shown' : shown,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
