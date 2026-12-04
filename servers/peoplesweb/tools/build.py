@@ -777,7 +777,7 @@ for f in os.listdir(os.path.join(HERE, 'web')):
 # The page an invitation link opens, peoplesweb.org/i (GNA, Section 6,
 # Invitation links), and the file that names the Grassroots App to iOS as the
 # app that opens such a link.
-for d in ('i', '.well-known', 'katex'):
+for d in ('i', '.well-known', 'katex', 'lang'):
     shutil.copytree(os.path.join(HERE, 'web', d), os.path.join(WWW, d), dirs_exist_ok=True)
 # The Villagers site's link preview says what it is (Udi, 2026-11-25: "link
 # preview of villagers should reflect what it is"): its title, line, address

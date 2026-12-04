@@ -239,21 +239,21 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
       <p>Apps owned and run by the people who use them, on their own phones: no company, server or blockchain in the middle. Each app starts as a contract, a few rules in plain English saying who may do what, with whose agreement. Any group can start an app on its own, and separate groups can later join into one. Programs turn the contract into the app, and a theorem guarantees that every app built this way can grow like that, from the bottom up.</p>
     </div>
     <div class="sh"><h2 id="sphere">Grassroots Sphere</h2><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
-    <div class="card" id="mapcard"><svg id="graph"></svg><div id="tip"></div></div>
+    <div class="card" id="mapcard"><svg id="graph"></svg><div id="tip" data-notr></div></div>
     <p class="small" style="text-align:center;margin-top:28px">The content of this site is derived from the GLP repository, <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener">https://github.com/EShapiro2/GLP</a>.</p>
   </section>
   <section id="tab-contracts" class="tab">
-    <div class="pt"><h1>Contracts</h1><p id="ccount"></p></div>
+    <div class="pt"><h1>Contracts</h1><p id="ccount" data-notr></p></div>
     <div id="shelves"></div>
   </section>
   <section id="tab-papers" class="tab">
     <div class="pt"><h1>Papers</h1><p>The papers of each project, and after them the earlier papers the projects build on.</p></div>
-    <div id="plist"></div>
+    <div id="plist" data-notr></div>
   </section>
   <section id="tab-projects" class="tab">
     <div class="pt"><h1>Projects</h1><p>Each project with code, its papers, and under each paper its contracts and its directories in the <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener" style="color:var(--blue)">GLP repository</a>. A directory with no paper is under Code.</p></div>
     <div class="ptools"><button class="pill" id="pexp">Expand all</button><button class="pill ghost" id="pcol">Collapse all</button></div>
-    <div id="ptree"></div>
+    <div id="ptree" data-notr></div>
   </section>
   <section id="view"></section>
 </main>
@@ -1068,7 +1068,7 @@ function drawShelves(){
         <span class="minis">${cs.map(c => `<span class="mini" style="background:${grad(c)}">${c.icon}</span>`).join('')}</span>
         <span class="cnt">${cs.length}</span><span class="chev">›</span></button>
       <div class="card shelf">${cs.map(c => `<div class="app" data-id="${c.id}">${icon(c)}
-        <div class="t"><div class="nm">${esc(c.label)}</div><div class="ab">${esc(c.about)}</div></div><a class="pill ghost" href="#${c.id}">About</a>${openBtn(c)}</div>`).join('')}</div></div>`;
+        <div class="t"><div class="nm" data-notr>${esc(c.label)}</div><div class="ab"${c.about === c.title + '.' ? ' data-notr' : ''}>${esc(c.about)}</div></div><a class="pill ghost" href="#${c.id}">About</a>${openBtn(c)}</div>`).join('')}</div></div>`;
   }).join('');
   document.querySelectorAll('.grp').forEach(g => g.querySelector('.tog').onclick = () => {
     const i = +g.dataset.g; OPEN.has(i) ? OPEN.delete(i) : OPEN.add(i);
@@ -1160,7 +1160,7 @@ function page(c, hood){
   $('#view').innerHTML = `
     <span class="crumbs" data-go="">‹ All contracts</span>
     <div class="prod">${icon(c)}
-      <div><h1>${esc(c.label)}</h1><div class="sub">${esc(c.about)}</div>
+      <div><h1 data-notr>${esc(c.label)}</h1><div class="sub"${c.about === c.title + '.' ? ' data-notr' : ''}>${esc(c.about)}</div>
       <div class="acts">${c.live ? `<a class="btn blue" href="${appUrl(c)}" target="_blank" rel="noopener">Open app</a>` : ''}</div></div></div>
     <div class="stats">
       <div class="stat"><div class="k">Rules</div><div class="v">${c.clauses.length}</div><div class="s">in English</div></div>
@@ -1170,9 +1170,9 @@ function page(c, hood){
     </div>
     ${stripHtml(c)}
     <div class="sec"><div class="sh"><h2>The Grassroots Contract${Q('contract')}</h2>${c.calculus && c.calculus.hasFull ? `<span class="seg" id="tf"><button class="on" data-f="">Terse</button><button data-f="1">Full</button></span>` : ''}</div>
-      ${c.clauses.length || c.preamble ? `<div class="card rules" id="cbox">${boxHtml(c, false)}</div>` : `<p class="small">No text in force.</p>`}
+      ${c.clauses.length || c.preamble ? `<div class="card rules" id="cbox" data-notr>${boxHtml(c, false)}</div>` : `<p class="small">No text in force.</p>`}
       ${calcHtml(c)}
-      ${c.pragmas ? `<details class="fullc" id="prag"><summary class="btn grey">Pragmas</summary><div class="card rules txt">Loading…</div></details>` : ''}
+      ${c.pragmas ? `<details class="fullc" id="prag"><summary class="btn grey">Pragmas</summary><div class="card rules txt" data-notr>Loading…</div></details>` : ''}
       ${c.source === 'example' ? '<p class="small">An example contract, written for GAS.</p>' : ''}
       ${c.dir ? `<p class="small">In the repository: <a href="https://github.com/EShapiro2/GLP/tree/main/${esc(c.dir)}" target="_blank" rel="noopener"><code>${esc(c.dir)}</code></a>.</p>` : ''}
     </div>
@@ -1266,7 +1266,7 @@ function calcHtml(c){
   const k = c.calculus; if (!k) return '';
   const yn = b => b ? 'yes' : 'no';
   const br = `https://github.com/EShapiro2/GLP/tree/Calculus/calculus/${encodeURIComponent(c.id)}`;
-  const full = k.full ? `<details class="fullc" data-full="${esc(k.full)}"><summary class="btn grey">Full contract</summary><div class="card rules txt">Loading…</div></details>` : '';
+  const full = k.full ? `<details class="fullc" data-full="${esc(k.full)}"><summary class="btn grey">Full contract</summary><div class="card rules txt" data-notr>Loading…</div></details>` : '';
   if (k.adopted) return k.hasFull ? '' : full;
   return `<div class="sh" style="margin-top:22px"><h2>Proposed by the Calculus</h2></div>
       <p class="small">The text of ${esc(NM(c.id))} in the Calculus, published on the <a href="${br}" target="_blank" rel="noopener">branch Calculus</a> of GLP; ${k.owner && k.owner !== 'none' ? `its owner, ${esc(k.owner)}, has not adopted it yet` : 'it has no owner yet'} (<a href="https://github.com/EShapiro2/GLP/blob/Calculus/calculus/MIGRATION.md" target="_blank" rel="noopener">the migration plan</a>).  Certified by GLP's checker: ${yn(k.certified)}.  Compiled to GLP: ${yn(k.compiled)}.</p>
@@ -1478,7 +1478,7 @@ $('#pcol').onclick = () => document.querySelectorAll('.proj').forEach(d => d.ope
 // From a project's papers to the project in the tree, which route opens once
 // it shows the tree.
 document.querySelectorAll('#plist [data-proj]').forEach(a => a.onclick = () => { TOPROJ = a.dataset.proj; });
-$('#ccount').textContent = `${D.contracts.length} contracts, by family. ${D.contracts.filter(c => c.live).length} run as apps on this site.`;
+$('#ccount').textContent = T('{n} contracts, by family. {m} run as apps on this site.', {n: D.contracts.length, m: D.contracts.filter(c => c.live).length});
 // A search another page sent here, index.html?q=...#contracts (nav.js).
 $('#q').value = new URLSearchParams(location.search).get('q') || '';
 V.zoom = BASEZ();
