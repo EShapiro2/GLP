@@ -5149,7 +5149,7 @@ class_info6(nocls, Ps, C, Id, Ca, R?, Ca1?) :-
     new_info(C?, Ps?, Id?, I),
     add_info(I?, Ca?, R, Ca1).
 procedure add_info(Info?, Infos?, ClassRes, Infos).
-add_info(I, Ca, cls(I?), [I?|Ca?]) :- ground(I?) | true.
+add_info(I, Ca, cls(I?), Ca1?) :- ground(I?) | app(Ca?, [I?], Ca1).
 
 %% The agent's entry for the class of a schema-binding of the participants and atoms Ps: the entry one of whose schema-bindings it is linked to (in_class), and nocls where none is.
 procedure cache_find(RoleSpecs?, Binding?, Deltas?, Infos?, ClassRes).
