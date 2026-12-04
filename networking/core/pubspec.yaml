@@ -63,3 +63,7 @@ dev_dependencies:
   # The WebRTC engine of the carrier's tests (test/support/webrtc_dart_engine.dart):
   # a pure-Dart RTCPeerConnection, so two carriers connect in one test process.
   webrtc_dart: ^0.25.3
+  # The browser end-to-end test's VM half (test/browser/hybrid/), run by
+  # spawnHybridUri, and the queue the test reads it through.
+  stream_channel: ^2.1.0
+  async: ^2.11.0

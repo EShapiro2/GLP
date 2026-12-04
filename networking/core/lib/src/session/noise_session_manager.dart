@@ -8,6 +8,7 @@ import 'package:sodium/sodium_sumo.dart' as libsodium;
 import '../models/identity.dart';
 import '../models/packet.dart';
 import '../models/peer.dart';
+import '../platform/uint64.dart';
 import '../protocol/protocol_handler.dart';
 
 const _xxProtocolName = 'Noise_XX_25519_ChaChaPoly_SHA256';
@@ -1748,13 +1749,13 @@ Uint8List _noiseNonce(int nonce) => _aeadNonce(nonce);
 Uint8List _aeadNonce(int nonce) {
   final result = Uint8List(12);
   final view = ByteData.view(result.buffer);
-  view.setUint64(4, nonce, Endian.little);
+  writeUint64(view, 4, nonce, Endian.little);
   return result;
 }
 
 Uint8List _nonceBytes(int nonce) {
   final result = Uint8List(8);
-  ByteData.view(result.buffer).setUint64(0, nonce, Endian.little);
+  writeUint64(ByteData.view(result.buffer), 0, nonce, Endian.little);
   return result;
 }
 
@@ -1762,11 +1763,15 @@ int _nonceFromBytes(Uint8List nonceBytes) {
   if (nonceBytes.length != 8) {
     throw ArgumentError('Nonce must be 8 bytes');
   }
-  return ByteData.view(
-    nonceBytes.buffer,
-    nonceBytes.offsetInBytes,
-    nonceBytes.lengthInBytes,
-  ).getUint64(0, Endian.little);
+  return readUint64(
+    ByteData.view(
+      nonceBytes.buffer,
+      nonceBytes.offsetInBytes,
+      nonceBytes.lengthInBytes,
+    ),
+    0,
+    Endian.little,
+  );
 }
 
 /// AAD binding the ciphertext to its clear packet type, so a ciphertext

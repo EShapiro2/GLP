@@ -34,6 +34,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart' show DartSha256;
 
+import '../platform/uint64.dart';
 import 'application.dart';
 import 'attestation_verifier.dart';
 
@@ -57,12 +58,12 @@ Uint8List attestationDigest({
   if (version < 0) {
     throw ArgumentError.value(version, 'version', 'not a version number');
   }
+  final versionBytes = ByteData(8);
+  writeUint64(versionBytes, 0, version);
   final message = BytesBuilder()
     ..add(utf8.encode(kAttestationLabel))
     ..add(identityPublicKey)
-    ..add((ByteData(8)..setUint64(0, version, Endian.big))
-        .buffer
-        .asUint8List())
+    ..add(versionBytes.buffer.asUint8List())
     ..add(handshakeHash);
   return Uint8List.fromList(
     const DartSha256().hashSync(message.toBytes()).bytes,
@@ -275,8 +276,8 @@ Uint8List encodeAttestationPayload(AttestationEvidence? evidence) {
     throw ArgumentError('Cannot frame the version number ${evidence.version}');
   }
   final header = ByteData(_versionBytes + _attestationLengthBytes)
-    ..setUint64(0, evidence.version, Endian.big)
     ..setUint32(_versionBytes, evidence.attestation.length, Endian.big);
+  writeUint64(header, 0, evidence.version);
   return Uint8List.fromList([
     _attestationPresent,
     ...header.buffer.asUint8List(),
@@ -311,7 +312,7 @@ AttestationEvidence? decodeAttestationPayload(Uint8List payload) {
         );
       }
       final header = ByteData.sublistView(payload, 1, headerEnd);
-      final version = header.getUint64(0, Endian.big);
+      final version = readUint64(header, 0);
       if (version < 0) {
         throw const FormatException(
           'Attestation payload carries a version number of 2^63 or more',
