@@ -1,0 +1,200 @@
+// Nimrod Talmon's, from 58c529aec (nimrodtalmon/GLP-nimrod, branch app-web-relay), changed only where plan 5 Task 4
+// names: the network (the browser profile of the networking layer, web/web_network.dart, in place of his relay), the
+// screens (main_superapp.dart's, in place of his shell), the key (the layer's), the minute's save (IGLP,
+// Persistence: the state is saved when the application goes to the background, "and at no other time"), and no
+// resume when the page is left (the running mark stays cleared, as his web_files.dart says it is).
+/// The Grassroots App in a browser: the same program and the same screens as on a phone (main_superapp.dart), its
+/// files in memory and its state in the browser's storage (web/web_files.dart), and its messages over the
+/// networking layer's browser profile, a WebSocket to each rendezvous server and a WebRTC connection to each peer
+/// (web/web_network.dart).  No server carries a message between two peers.
+///
+///     flutter build web --wasm --pwa-strategy=none -t lib/main_web.dart
+///
+/// The page's address may name the person, `?as=bob`, so that one browser holds two (each kept apart), and start
+/// over, `?new`.
+library;
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:js_interop';
+
+import 'package:flutter/material.dart';
+import 'package:glp_runtime/multiagent/glp_network.dart' show Application;
+import 'package:web/web.dart' as web;
+
+import 'manifests/superapp_ui.dart';
+import 'superapp_apps.dart';
+import 'superapp_host.dart';
+import 'ui_runtime/agent_surface.dart';
+import 'ui_runtime/look.dart';
+import 'ui_runtime/plain_look.dart';
+import 'web/web_files.dart';
+import 'web/web_network.dart';
+
+/// Whether the page was asked to start over (`?new`): the agent's state in the database is forgotten too.
+bool _fresh = false;
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  plainLook.value = true;
+  final q = Uri.base.queryParameters;
+  WebKept.scope = (q['as'] ?? '').replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+  if (q.containsKey('new')) {
+    WebKept.clear();
+    _fresh = true;
+  }
+  useMemoryFiles();
+  runApp(const WebApp());
+  // The page's own line, which said the app was opening, goes.
+  web.document.getElementById('loading')?.remove();
+}
+
+class WebApp extends StatelessWidget {
+  const WebApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Grassroots',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(useMaterial3: true, fontFamily: 'Roboto'),
+        home: const _Frame(child: WebScreen()),
+      );
+}
+
+/// On a wide screen the app is drawn as a phone, in the middle; on a phone's screen it fills it.
+class _Frame extends StatelessWidget {
+  final Widget child;
+  const _Frame({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    if (size.width < 600) return Scaffold(body: SafeArea(child: child));
+    final h = (size.height - 48).clamp(560.0, 900.0);
+    return Scaffold(
+      backgroundColor: const Color(0xFF1F2430),
+      body: Center(
+        child: Container(
+          width: h * .48,
+          height: h,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(44), boxShadow: const [
+            BoxShadow(color: Color(0x66000000), blurRadius: 30, offset: Offset(0, 12)),
+          ]),
+          child: ClipRRect(borderRadius: BorderRadius.circular(34), child: Material(child: child)),
+        ),
+      ),
+    );
+  }
+}
+
+class WebScreen extends StatefulWidget {
+  const WebScreen({super.key});
+  @override
+  State<WebScreen> createState() => _WebScreenState();
+}
+
+class _WebScreenState extends State<WebScreen> {
+  String _status = 'Starting…';
+  SuperAppHost? _host;
+  WebNetwork? _net;
+  ContractLook? _look;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  @override
+  void dispose() {
+    _host?.dispose();
+    _net?.dispose();
+    super.dispose();
+  }
+
+  void _say(String s) {
+    if (mounted) setState(() => _status = s);
+  }
+
+  Future<void> _start() async {
+    try {
+      _say('Getting your phone ready…');
+      final root = await layOutBundle(progress: (d, n) => _say('Getting your phone ready… ${(100 * d / n).round()}%'));
+      final programs = File(root).parent.path;
+      final core = '$programs/social/graph/core';
+      try {
+        _look = (await Looks.read(root)).of(superappContract);
+      } catch (_) {}
+      // The person's key is the layer's, made from the seed the browser keeps (web/web_network.dart).
+      final net = await openWebNetwork();
+      _net = net;
+      if (_fresh) await WebStateStore.forget();
+      final store = await WebStateStore.open();
+      // A browser has no attestation of the app it runs: the web app names itself, its version the build's, and
+      // the layer sends its peers the statement that it has no attestation (GNA, Section "Browsers").
+      const webApp = Application(developer: 'web', name: 'grassroots.web', version: 1);
+      final host = SuperAppHost(
+        agentId: 'person',
+        program: core,
+        rootSelfGlpPath: root,
+        network: net.network,
+        manifest: superappManifest,
+        services: readServices(core),
+        stateStore: store,
+        installedApp: webApp,
+      );
+      // What the agent says, and what home does for the person, in the browser's console.
+      host.onOutput = (l) => debugPrint('AGENT $l');
+      if (Uri.base.queryParameters.containsKey('trace')) {
+        host.onLog = (tag, m) {
+          if (RegExp(r'nearby|presence|MAD').hasMatch(m)) debugPrint('TRACE $tag ${m.length > 300 ? m.substring(0, 300) : m}');
+        };
+      }
+      host.onUserOutput = (t) => debugPrint('USER ${t.toString().substring(0, t.toString().length.clamp(0, 300))}');
+      host.ui.onChange = () {
+        if (mounted) setState(() {});
+      };
+      _say('Starting your agent…');
+      await host.start();
+      // The agent's state is kept when the page is hidden or left, as a phone keeps it when the app goes to the
+      // background, and the agent goes on: a page in another tab, or behind a locked screen, still answers the
+      // people it knows while the browser lets it run.
+      // A page left is not resumed: the save clears the running mark, and a resume would set it again, so that the
+      // next start would be taken for a crash (web_files.dart, WebStateStore.saveRunning).  A page hidden as it is
+      // left resumes only if it is not being left.
+      var leaving = false;
+      void keep(String why, {required bool goOn}) {
+        debugPrint('PAGE $why: saving');
+        unawaited(host.save().then((ok) => goOn && !leaving ? host.resume() : null));
+      }
+      web.document.addEventListener('visibilitychange',
+          ((web.Event _) { if (web.document.visibilityState == 'hidden') keep('hidden', goOn: true); }).toJS);
+      web.window.addEventListener('pagehide', ((web.Event _) {
+        leaving = true;
+        keep('left', goOn: false);
+      }).toJS);
+      setState(() => _host = host);
+    } catch (e, st) {
+      _say('Could not start: $e\n${st.toString().split('\n').take(4).join('\n')}');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final host = _host;
+    if (host == null) {
+      return Center(
+          child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(_status, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+      ));
+    }
+    // Home, and each mini-app the person installed on a screen of its own, as on a phone (main_superapp.dart).
+    final home = AgentSurface(agentId: 'person', runtime: host.ui, icon: _look?.icon);
+    return SuperAppScreens(
+      host: host,
+      home: _look == null ? home : Theme(data: _look!.theme(), child: home),
+    );
+  }
+}
