@@ -1,88 +1,122 @@
 STYLE Home:
 COLOR IS FRESH.
+LANDMARKS ARE ICONS.
+People IS MARKED "👥".
+Store IS MARKED "🛍️".
+Settings IS MARKED "⚙️".
 QUESTIONS ARE ON TOP.
-Apps ARE A GRID.
+
+Apps ARE ICONS.
+Apps ARE EMPTY AS "No apps yet. Get some in the Store.".
+App IS A SHEET.
+Program IS A SHEET.
+Available apps ARE EMPTY AS "Apps your friends send you appear here.".
+Stores ARE EMPTY AS "No stores yet.".
 People ARE ALPHABETICAL.
+People ARE EMPTY AS "No one yet. People near you appear here; tap Make friends.".
+Links ARE EMPTY AS "No invitation links yet.".
+Items ARE EMPTY AS "No signed items yet.".
+Expired ARE EMPTY AS "None.".
+
+identity IS CALLED "Identity set up".
+person IS CALLED "A person".
+open_place IS CALLED "Visible to people nearby".
+ward IS CALLED "A ward".
+retired IS CALLED "Retired".
+store IS CALLED "A store".
+rendezvous_server IS CALLED "A meeting server".
+directory IS CALLED "A directory".
+
 Bob IS SCANNED.
 Make friends IS PRIMARY.
-Establish IS CALLED "Set up my identity".
-Acquaint IS CALLED "Add a contact (no friendship)".
-Trust IS CALLED "Trust their apps".
-Untrust IS CALLED "Stop trusting their apps".
+Make friends IS IMPORTANT.
 Install IS PRIMARY.
+Install IS IMPORTANT.
+
+Establish IS CALLED "Set up my identity".
+Establish IS UNDER "You".
+Acquaint IS CALLED "Add someone by their code".
+Encounter IS CALLED "Meet someone in person".
+Open place IS CALLED "Let people nearby see me".
+Open place IS UNDER "Being found".
+Close place IS CALLED "Stop letting people nearby see me".
+Close place IS UNDER "Being found".
+Person unfriend IS CALLED "End friendship".
+
 Invite IS CALLED "Invite a friend".
 Offer IS CALLED "Send to a friend".
 Leave IS CALLED "Remove app".
-Open place IS CALLED "Open my place to visitors".
-Close place IS CALLED "Close my place".
-Sign link IS CALLED "Make an invitation link".
-Invite by link IS CALLED "Register an invitation link".
-Invite by link IS IN THE MENU.
-Use link IS CALLED "Use an invitation link".
-Lookup IS CALLED "Find someone in a directory".
-Lookup by address IS CALLED "Find someone by address".
-Lookup by address IS IN THE MENU.
+Install own IS CALLED "Install my own".
+
 Install from store IS CALLED "Install from a store".
-Encounter IS CALLED "Meet someone in person".
-List me IS CALLED "List me in a directory".
-List me IS IN THE MENU.
-List me unshown IS CALLED "List me in a directory, hidden".
-List me unshown IS IN THE MENU.
-Delist me IS CALLED "Remove me from a directory".
-Delist me IS IN THE MENU.
-Delist me unshown IS CALLED "Remove my hidden listing".
-Delist me unshown IS IN THE MENU.
-Person unfriend IS CALLED "End a friendship".
-Person unfriend ON Person IS CALLED "End friendship".
-Person unfriend ON Person IS IN THE MENU.
-Sign IS CALLED "Make a signed item".
-Sign IS IN THE MENU.
+Install from store IS UNDER "Stores".
 Publish IS CALLED "Publish an app I wrote".
-Publish IS IN THE MENU.
+Publish IS UNDER "Developers".
+
+Sign link IS CALLED "Make an invitation link".
+Sign link IS UNDER "Invitation links".
+Invite by link IS CALLED "Register an invitation link".
+Invite by link IS UNDER "Invitation links".
+Use link IS CALLED "Use an invitation link".
+Use link IS UNDER "Invitation links".
+Lookup IS CALLED "Find someone in a directory".
+Lookup IS UNDER "Directories".
+Lookup by address IS CALLED "Find someone by address".
+Lookup by address IS UNDER "Directories".
+List me IS CALLED "List me in a directory".
+List me IS UNDER "Directories".
+List me unshown IS CALLED "List me in a directory, hidden".
+List me unshown IS UNDER "Directories".
+Delist me IS CALLED "Remove me from a directory".
+Delist me IS UNDER "Directories".
+Delist me unshown IS CALLED "Remove my hidden listing".
+Delist me unshown IS UNDER "Directories".
+Sign IS CALLED "Make a signed item".
+Sign IS UNDER "Signed items".
 Enter IS CALLED "Create a ward".
-Enter IS IN THE MENU.
+Enter IS UNDER "Wards".
 Make guardian IS CALLED "Become a guardian of a ward".
-Make guardian IS IN THE MENU.
+Make guardian IS UNDER "Wards".
 End guardian IS CALLED "End a guardian's role".
-End guardian IS IN THE MENU.
+End guardian IS UNDER "Wards".
 Ward acquaint IS CALLED "For my ward: add a contact".
-Ward acquaint IS IN THE MENU.
+Ward acquaint IS UNDER "Wards".
 Ward unfriend IS CALLED "For my ward: end a friendship".
-Ward unfriend IS IN THE MENU.
+Ward unfriend IS UNDER "Wards".
 Wards acquaint IS CALLED "Introduce two wards".
-Wards acquaint IS IN THE MENU.
+Wards acquaint IS UNDER "Wards".
 Wards befriend IS CALLED "Make two wards friends".
-Wards befriend IS IN THE MENU.
+Wards befriend IS UNDER "Wards".
 Wards of one guardian befriend IS CALLED "Make two of my wards friends".
-Wards of one guardian befriend IS IN THE MENU.
+Wards of one guardian befriend IS UNDER "Wards".
 Delist IS CALLED "Remove an app from a store".
-Delist IS IN THE MENU.
+Delist IS UNDER "Stores".
+
+Trust IS CALLED "Trust their apps".
+Untrust IS CALLED "Stop trusting their apps".
 Introduce IS CALLED "Introduce to a contact".
 Trust store IS CALLED "Trust them as a store".
-Trust store IS IN THE MENU.
+Trust store IS UNDER "Stores".
 Untrust store IS CALLED "Stop trusting this store".
 Present IS CALLED "Show our friendship to a contact".
-Present IS IN THE MENU.
+Present IS UNDER "More".
 Forward IS CALLED "Send an item".
 Ward befriend IS CALLED "Befriend for my ward".
-Ward befriend IS IN THE MENU.
+Ward befriend IS UNDER "Wards".
 Ward end IS CALLED "End friendship for my ward".
-Ward end IS IN THE MENU.
+Ward end IS UNDER "Wards".
 Unfriend IS CALLED "End friendship".
-Unfriend IS IN THE MENU.
 Guardian unfriend IS CALLED "End friendship with my ward".
-Guardian unfriend IS IN THE MENU.
+Guardian unfriend IS UNDER "Wards".
 Resign IS CALLED "Stop being their guardian".
-Resign IS IN THE MENU.
+Resign IS UNDER "Wards".
 Retire IS CALLED "Retire this ward".
-Retire IS IN THE MENU.
+Retire IS UNDER "Wards".
 Open store IS CALLED "Make them a store".
-Open store IS IN THE MENU.
+Open store IS UNDER "More".
 Open server IS CALLED "Make them a meeting server".
-Open server IS IN THE MENU.
+Open server IS UNDER "More".
 Open directory IS CALLED "Make them a directory".
-Open directory IS IN THE MENU.
+Open directory IS UNDER "More".
 List IS CALLED "List an app in their store".
-List IS IN THE MENU.
-Install IS IMPORTANT.
-Make friends IS IMPORTANT.
+List IS UNDER "Stores".

@@ -1,3 +1,12 @@
+# Code T46, 2026-12-04 ~07:10 UTC, after its 7th compaction (it stays)
+
+- **Main 1634be1ce**: since the last entry, 001f8c0b3 (#229 + #236, the Calculus's 111b12d87, cascade/Chess recorded again), a3f665602 (GPW's zone: AAAA for @, ns1, ns2, serial 2026110802, at GPW T1's request), 1634be1ce (GCE's handover de396adbc and GUI's docs 1a773ee42).  The branch code/gpw-zone-aaaa could not be deleted from the cloud; it stays.
+- **#228 (Ohad, Denominated Coins)**: Udi said "ok" (06:46 UTC, cited by the coordinator).  Re-records over cascade/Denominated-Coins/2026-11-30 in /home/user/wt-228 (main merged with pr228, 865379d50): 3 persons 344 s, 6 persons 694 s, 10 persons running.  Then `cva/record.sh --check` on each, commit path-limited on 865379d50 after merging origin/main, site check, push, comment on #228, tell Ohad and the coordinator.
+- **#235 (Ohad, Bonds)**: Udi: "ok, but can you first find out why is it so slow? remember that optimising cannot increase code size".  Timing 3 persons over the tag: 3 h 77 s, 6 h 78 s, 12 h 90 s, 24 h running (scratchpad bprof/).  About 75 s fixed; the rest grows with the answers given (10 persons: 11605 answers in 212 min).  Findings go to /mnt/project-files/code/pr235-bonds/ and to the coordinator, ready for Udi; the re-record of 3, 6 and 10 persons waits on his answer.
+- **My mistake**: I started two re-records without knowing their length, against the ten-minute rule; both were stopped at 600 s and the records restored.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-02 ~22:15 UTC, after its 6th compaction (it stays)
 
 - **Main b2b73a039**: since the last entry, c751b2ef9 (this file) and b2b73a039 (the daily print of 2026-12-01: 91 rows, each --check ok, chess not recorded; VG 1512/1512).  The print of 2026-12-02 was skipped: main had no new commit.

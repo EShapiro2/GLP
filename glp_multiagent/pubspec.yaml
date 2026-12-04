@@ -69,3 +69,8 @@ flutter:
     - assets/glp/manifest.txt
     - assets/glp/build.txt
     - assets/glp/bundle/
+  # The chess pieces, U+2654..U+265F of DejaVu Sans (free licence), so that every phone draws them.
+  fonts:
+    - family: ChessGlyphs
+      fonts:
+        - asset: assets/fonts/ChessGlyphs.ttf

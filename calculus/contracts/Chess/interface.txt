@@ -26,8 +26,8 @@ Start: Alice [Start] <game> <board> <limit>
   Bob: Alice asks for your consent to start.
 Start as black: Alice [Start as black] <game> <board> <limit>
   Bob: Alice asks for your consent to start as black.
-Move: Alice [Move] <next> <move>
-Drawing move: Alice [Drawing move] <move> <next>
+Move: Alice [Move] <next>
+Drawing move: Alice [Drawing move] <next>
 Win: Alice [Win]
 Time: Alice [Time]
 Resign: Alice [Resign]
