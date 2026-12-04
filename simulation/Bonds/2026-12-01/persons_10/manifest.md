@@ -1,15 +1,15 @@
 # A simulation of Bonds under sGLP
 
-The owner's sGLP source run on the canonical platform its cascade record compiled, by the harness of every canonical CVA platform (programs/sglp/cva/), as programs/sglp/cva/record.sh recorded it on 2026-12-01 11:45 UTC.  The suite's Section SGLP re-runs the transformation and each run's first simulated day and holds them to this record (record.sh --check).
+The owner's sGLP source run on the canonical platform its cascade record compiled, by the harness of every canonical CVA platform (programs/sglp/cva/), as programs/sglp/cva/record.sh recorded it on 2026-12-04 11:13 UTC.  The suite's Section SGLP re-runs the transformation and each run's first simulated day and holds them to this record (record.sh --check).
 
 - name: Bonds
-- cascade: cascade/Bonds
-- cascade commit: directory
+- cascade: cascade/Bonds/2026-12-01
+- cascade commit: d9da8350
 - source: Bonds_sglp.glp
-- source path: /tmp/tmp.bHQMC8tdwD/Bonds_sglp.glp
+- source path: /tmp/tmp.kGk7K4rqfs/Bonds_sglp.glp
 - source commit: outside the repository
-- programs/sglp commit: uncommitted
-- repository commit: d9da8350
+- programs/sglp commit: 3ba000fa
+- repository commit: 15164070
 - agents: census
 - until: 6 day
 - seeds: 1
