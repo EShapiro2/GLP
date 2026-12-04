@@ -49,6 +49,10 @@ dependencies:
   # browser.
   web_socket_channel: ^3.0.0
 
+  # The browser's own WebRTC (BrowserWebRtcEngine, lib/browser.dart), which
+  # only a browser program imports.
+  web: ^1.1.0
+
   args: ^2.4.0
   meta: ^1.11.0
   collection: ^1.18.0
