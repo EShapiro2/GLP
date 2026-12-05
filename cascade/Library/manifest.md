@@ -1,10 +1,10 @@
 # A run of the cascade on Library
 
-- Contract: `Library` (`library` to the checker), its owner's two files `programs/gce/lib/Library.txt` and `programs/gce/lib/Library.glp`, copied here as they stood at `c751b2ef`.
+- Contract: `Library` (`library` to the checker), its owner's two files `programs/gce/lib/Library.txt` and `programs/gce/lib/Library.glp`, copied here as they stood at `126a1e36`.
 - The paper: ` (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/gce/lib/Library.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/gce/lib/Library.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-01 22:55 UTC by `cascade.sh library`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `c751b2ef`; each artefact's source and tool:
+- Run on 2026-12-05 08:35 UTC by `cascade.sh library`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `126a1e36`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|
