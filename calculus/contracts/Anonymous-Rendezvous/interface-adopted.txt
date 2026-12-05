@@ -1,2 +1,2 @@
 Interface pragmas
-Meet: Alice [Present 2]
+Meet: Alice [Present]

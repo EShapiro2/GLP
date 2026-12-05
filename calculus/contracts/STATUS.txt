@@ -1,8 +1,8 @@
 AI-Agents  certified; VMAT 23 displays; platform.vglp 7920 lines; platform.glp 5351 lines
 Ads        certified; VMAT 158 displays; platform.vglp 14798 lines; platform.glp 8536 lines
 Agora      certified; VMAT 32 displays; platform.vglp 8627 lines; platform.glp 5832 lines
-Anonymous-Matching certified; VMAT 31 displays; platform.vglp 8270 lines; platform.glp 5471 lines
-Anonymous-Rendezvous certified; VMAT 27 displays; platform.vglp 8090 lines; platform.glp 5398 lines
+Anonymous-Matching certified; VMAT 32 displays; platform.vglp 8357 lines; platform.glp 5524 lines
+Anonymous-Rendezvous certified; VMAT 28 displays; platform.vglp 8177 lines; platform.glp 5451 lines
 App        certified; VMAT 51 displays; platform.vglp 8900 lines; platform.glp 5814 lines
 AppStore   certified; VMAT 35 displays; platform.vglp 8326 lines; platform.glp 5541 lines
 Appointments certified; VMAT 31 displays; platform.vglp 8354 lines; platform.glp 5538 lines
@@ -31,7 +31,7 @@ Dating     certified; VMAT 31 displays; platform.vglp 8270 lines; platform.glp 5
 Democratic-Community certified; VMAT 156 displays; platform.vglp 14807 lines; platform.glp 8555 lines
 Denominated-Coins certified; VMAT 12 displays; platform.vglp 7748 lines; platform.glp 5433 lines
 Denominated-Currencies certified; VMAT 27 displays; platform.vglp 8469 lines; platform.glp 5787 lines
-Directory  certified; VMAT 32 displays; platform.vglp 8247 lines; platform.glp 5474 lines
+Directory  certified; VMAT 33 displays; platform.vglp 8342 lines; platform.glp 5527 lines
 Disputes   certified; VMAT 31 displays; platform.vglp 8360 lines; platform.glp 5540 lines
 Distrust   certified; VMAT 9 displays; platform.vglp 7310 lines; platform.glp 5085 lines
 Encounters certified; VMAT 6 displays; platform.vglp 7233 lines; platform.glp 5051 lines
