@@ -1,0 +1,4 @@
+Interface pragmas
+Open: Alice [Open] <page>
+Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]
+Read: Bob [Read] <path> <page> [Read homepage] <page>

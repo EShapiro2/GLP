@@ -1,0 +1,21 @@
+Websites
+Websites extends Friendship.
+Vocabulary: x has opened x's website = website(x); x has the homepage t = homepage(x,t); x has the page t under p as v = page(x,p,t,v); y has received t under p from x = read_page(y,x,p,t); y has received the homepage t of x = read_homepage(y,x,t).
+p is unused by x: x has the page no one under p as anyone.
+After x opens x's website with the homepage t, which requires x has not opened x's website: x has opened x's website and x has the homepage t.
+After x publishes t under p as v, which requires p is unused by x: x has the page t under p as v.
+After x replaces s under p as v by t: no longer x has the page s under p as v and x has the page t under p as v.
+After x replaces x's homepage s by t: no longer x has the homepage s and x has the homepage t.
+After x retracts t under p as v: no longer x has the page t under p as v.
+After y reads t under p from x, which requires y has not received t under p from x: y has received t under p from x.
+After y reads the homepage t of x, which requires y has not received the homepage t of x: y has received the homepage t of x.
+Websites:0 - | A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Websites:0 - | Alice and Bob are persons, Page and Old pages, Path a path, Vis a visibility.
+Websites:1 ■ Open: website(Alice), homepage(Alice,Page) <- person(Alice), ~website(Alice) guarded by Alice.
+Websites:2 ■ | Pages.
+Websites:2 ■ Publish: page(Alice,Path,Page,Vis) <- person(Alice), website(Alice), ~page(Alice,Path,_,_) guarded by Alice.
+Websites:2 ■ Supersede: ~page(Alice,Path,Old,Vis), page(Alice,Path,Page,Vis) <- person(Alice), page(Alice,Path,Old,Vis) guarded by Alice.
+Websites:2 ■ Supersede homepage: ~homepage(Alice,Old), homepage(Alice,Page) <- person(Alice), homepage(Alice,Old) guarded by Alice.
+Websites:2 ■ Retract: ~page(Alice,Path,Page,Vis) <- person(Alice), page(Alice,Path,Page,Vis) guarded by Alice.
+Websites:3 ■ Read: read_page(Bob,Alice,Path,Page) <- person(Bob), friend(Alice,Bob), friend(Bob,Alice), page(Alice,Path,Page,Vis), ~read_page(Bob,Alice,Path,Page) guarded by Bob.
+Websites:3 ■ Read homepage: read_homepage(Bob,Alice,Page) <- person(Bob), friend(Alice,Bob), friend(Bob,Alice), homepage(Alice,Page), ~read_homepage(Bob,Alice,Page) guarded by Bob.
