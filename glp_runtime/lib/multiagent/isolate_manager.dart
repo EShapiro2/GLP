@@ -107,9 +107,10 @@ class Deliver extends IsolateMessage {
   final String messageId;
   final String senderMessageId;
 
-  /// The underlay the message is reported delivered over: the PAN for two
-  /// adjacent agents, and the WAN for a pair of the WAN relation that are
-  /// not adjacent (IGLP, "Simulation realisation", working copy 73c9e12).
+  /// The underlay the message is reported delivered over: the WAN for a
+  /// message between the two agents of a pair of the WAN relation, the PAN
+  /// for any other (IGLP, "Simulation realisation", working copy of
+  /// 2026-12-05).
   final Underlay underlay;
 
   Deliver(this.fromId, this.payload, this.messageId, this.senderMessageId,
@@ -124,10 +125,10 @@ class Deliver extends IsolateMessage {
 /// Notes, "Networking Seam", The contract: "the layer reports peer discovery,
 /// connection, disconnection, and reachability"; "Simulation realisation":
 /// "the harness cuts and restores" the adjacency relation, and adds pairs to
-/// the WAN relation and removes them, "the reported underlay is the WAN for a
-/// connection of the WAN relation, and the PAN otherwise", Udi, 2026-12-04
-/// 06:46 UTC).  The peer is
-/// named by its id in the directory.  One unit of work, answered with
+/// the WAN relation and removes them, "the reported underlay of a connection
+/// of the WAN relation ... is the WAN, and of any other connection ... the
+/// PAN", Udi, 2026-12-04 06:46 UTC).  The peer is named by its id in the
+/// directory.  One unit of work, answered with
 /// [AgentIdle].  Until 2026-11-07 no connectivity event reached an agent
 /// isolate, and peer_app/2 answered `none` for every peer under `:boot`.
 ///

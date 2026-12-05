@@ -622,29 +622,31 @@ void main() {
           reason: 'the adjacency carries the message as before');
     });
 
-    // "a message between the two agents of a pair is delivered whether or
-    // not they are adjacent"; "the reported underlay, of a connection and of
-    // a message delivered, is the PAN for two adjacent agents, and the WAN
-    // for a pair of the WAN relation that are not adjacent" (IGLP,
-    // "Simulation realisation", working copy 73c9e12).
+    // "a message between the two agents of a pair travels over the WAN,
+    // whether or not they are adjacent, and the PAN's trust level does not
+    // apply to it, and a message queued for the pair is delivered at the
+    // addition"; "the reported underlay of a connection of the WAN relation,
+    // and of a message between its two agents, is the WAN, and of any other
+    // connection and message the PAN" (IGLP, "Simulation realisation",
+    // working copy of 2026-12-05).
     group('a message between the two agents of a pair', () {
       /// A router of alice, bob and carol, all Closed, recording each
-      /// delivery with its underlay.
-      SimulationRouter closed(List<(String, String, Underlay)> got) {
+      /// delivery with its underlay and its payload's first byte.
+      SimulationRouter closed(List<(String, String, Underlay, int)> got) {
         final r = SimulationRouter();
         for (final id in ['alice', 'bob', 'carol']) {
           r.register(id, generateKeyPair().pub);
         }
         r.onDeliver = (toId, fromPk, payload, messageId, senderMessageId,
                 underlay) =>
-            got.add((r.directory.idOf(fromPk)!, toId, underlay));
+            got.add((r.directory.idOf(fromPk)!, toId, underlay, payload[0]));
         r.bootComplete();
         return r;
       }
 
-      test('is delivered over the WAN where the adjacency does not hold them, '
-          'and dropped where they are no pair', () {
-        final got = <(String, String, Underlay)>[];
+      test('travels over the WAN where the adjacency does not hold them, and '
+          'is dropped where they are no pair', () {
+        final got = <(String, String, Underlay, int)>[];
         final r = closed(got)..setPartialAdjacency();
         r.routeSend('alice', 'bob', _bytes([1]), 'w');
         expect(got, isEmpty, reason: 'neither adjacent nor a pair');
@@ -652,51 +654,74 @@ void main() {
         r.routeSend('alice', 'bob', _bytes([2]), 'w');
         r.routeSend('bob', 'alice', _bytes([3]), 'w');
         expect(got, [
-          ('alice', 'bob', Underlay.wan),
-          ('bob', 'alice', Underlay.wan),
-        ], reason: 'delivered though not adjacent, and Closed governs the '
-            'PAN alone');
+          ('alice', 'bob', Underlay.wan, 2),
+          ('bob', 'alice', Underlay.wan, 3),
+        ]);
         r.removeWan('alice', 'bob');
         r.routeSend('alice', 'bob', _bytes([4]), 'w');
         expect(got, hasLength(2), reason: 'no pair, and not adjacent');
       });
 
-      test('is delivered over the WAN while the harness cuts the adjacency, '
-          'and over the PAN once it restores it', () {
-        final got = <(String, String, Underlay)>[];
+      test('travels over the WAN between adjacent agents too, the PAN\'s '
+          'trust level not applying to it, and over the PAN once the pair is '
+          'removed', () {
+        final got = <(String, String, Underlay, int)>[];
         final r = closed(got);
+        r.addWan('alice', 'bob');
+        r.routeSend('alice', 'bob', _bytes([1]), 'w');
+        expect(got, [('alice', 'bob', Underlay.wan, 1)],
+            reason: 'bob is Closed and has never contacted alice, and the '
+                'message is delivered all the same');
+        r.removeWan('alice', 'bob');
         r.setTrustLevel('bob', ProximityUnderlay.pan, TrustLevel.open);
+        r.routeSend('alice', 'bob', _bytes([2]), 'w');
+        expect(got.last, ('alice', 'bob', Underlay.pan, 2));
+      });
+
+      test('travels over the WAN while the harness cuts the adjacency', () {
+        final got = <(String, String, Underlay, int)>[];
+        final r = closed(got);
         r.addWan('alice', 'bob');
         r.cut('alice', 'bob');
         r.routeSend('alice', 'bob', _bytes([1]), 'w');
-        expect(got, [('alice', 'bob', Underlay.wan)]);
+        expect(got, [('alice', 'bob', Underlay.wan, 1)]);
         r.restore('alice', 'bob');
         r.routeSend('alice', 'bob', _bytes([2]), 'w');
-        expect(got.last, ('alice', 'bob', Underlay.pan),
-            reason: 'two adjacent agents: the PAN, the pair aside');
-        expect(got, hasLength(2));
+        expect(got.last, ('alice', 'bob', Underlay.wan, 2),
+            reason: 'a pair of the WAN relation: the WAN, adjacent or not');
       });
 
-      test('cut and no longer a pair, waits until the restore', () {
-        final got = <(String, String, Underlay)>[];
+      test('queued for the pair, by a cut or unanswered under Closed, is '
+          'delivered over the WAN at the addition', () {
+        final got = <(String, String, Underlay, int)>[];
         final r = closed(got);
-        r.setTrustLevel('bob', ProximityUnderlay.pan, TrustLevel.open);
         r.cut('alice', 'bob');
-        r.routeSend('alice', 'bob', _bytes([1]), 'w');
-        expect(got, isEmpty, reason: 'cut, and no pair: queued as before');
+        r.setTrustLevel('alice', ProximityUnderlay.pan, TrustLevel.open);
+        r.routeSend('bob', 'alice', _bytes([1]), 'w'); // queued by the cut
+        r.routeSend('carol', 'bob', _bytes([2]), 'w'); // bob Closed
+        expect(got, isEmpty);
+        r.addWan('bob', 'alice');
+        expect(got, [('bob', 'alice', Underlay.wan, 1)]);
+        r.addWan('carol', 'bob');
+        expect(got.last, ('carol', 'bob', Underlay.wan, 2));
         r.restore('alice', 'bob');
-        expect(got, [('alice', 'bob', Underlay.pan)]);
+        expect(got, hasLength(2), reason: 'nothing is delivered twice');
       });
 
-      test('waits under a harness hold, over the WAN at its release', () {
-        final got = <(String, String, Underlay)>[];
+      test('waits under a harness hold, the addition aside, and travels over '
+          'the WAN at its release', () {
+        final got = <(String, String, Underlay, int)>[];
         final r = closed(got)..setPartialAdjacency();
-        r.addWan('alice', 'carol');
+        r.setAdjacent('alice', 'carol');
+        r.setTrustLevel('carol', ProximityUnderlay.pan, TrustLevel.open);
         r.holdDelivery('alice', 'carol');
         r.routeSend('alice', 'carol', _bytes([1]), 'w');
+        r.addWan('alice', 'carol');
+        r.routeSend('alice', 'carol', _bytes([2]), 'w');
         expect(got, isEmpty);
         r.releaseDelivery('alice', 'carol');
-        expect(got, [('alice', 'carol', Underlay.wan)]);
+        expect(got.map((g) => (g.$3, g.$4)).toSet(),
+            {(Underlay.wan, 1), (Underlay.wan, 2)});
       });
     });
 

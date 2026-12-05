@@ -18,8 +18,9 @@
 ///
 /// The router also owns a WAN relation, apart from the adjacency, empty by
 /// default, to which the harness adds pairs and from which it removes them;
-/// "the reported underlay is the WAN for a connection of the WAN relation,
-/// and the PAN otherwise" (IGLP, Implementation Notes, "Simulation
+/// "the reported underlay of a connection of the WAN relation, and of a
+/// message between its two agents, is the WAN, and of any other connection
+/// and message the PAN" (IGLP, Implementation Notes, "Simulation
 /// realisation", Udi, 2026-12-04 06:46 UTC).  Until 2026-12-05 the paragraph
 /// read "the reported underlay is the PAN throughout", and the simulation had
 /// no WAN.
@@ -368,10 +369,27 @@ class SimulationRouter {
   /// ([MadContext.peerConnected]).  Before the boot completes the pair is
   /// connected at [bootComplete]; a pair already in the relation is left as
   /// it is.  An agent the directory does not hold is an error.
+  ///
+  /// "a message queued for the pair is delivered at the addition" (IGLP,
+  /// working copy of 2026-12-05): after the connection is reported, the
+  /// messages the router holds between the two, in either direction, are
+  /// delivered over the WAN --- those a cut queued, and the first contacts a
+  /// Closed receiver left unanswered, the PAN's trust level not applying to
+  /// a message over the WAN --- each in the order it was sent; no order is
+  /// promised between them.  A message under a harness hold stays held until
+  /// its release, the hold deferring delivery whatever the underlay.
   void addWan(String a, String b) {
     _checkWanPair(a, b);
     if (!_wanPairs.add(_pair(a, b))) return;
     if (_booted) _emitBoth(a, b, ConnectivityEvent.connected, Underlay.wan);
+    _flush(a, b, reverse: false);
+    for (final dir in ['$a>$b', '$b>$a']) {
+      final waiting = _unanswered.remove(dir);
+      if (waiting == null) continue;
+      for (final p in waiting) {
+        _route(p);
+      }
+    }
   }
 
   /// Harness control: remove the pair of [a] and [b] from the WAN relation.
@@ -465,15 +483,13 @@ class SimulationRouter {
     final toPk = directory.pkOf(toId);
     if (fromPk == null || toPk == null) return; // unknown peer: drop
 
-    // "a message between the two agents of a pair is delivered whether or
-    // not they are adjacent" (IGLP, "Simulation realisation", working copy
-    // 73c9e12 of the revision Udi approved on 2026-12-04 06:46 UTC): two
-    // agents of a pair of the WAN relation that are not adjacent, the
-    // adjacency not holding them or the harness having cut it, have a
-    // message delivered over the WAN, held only by a harness hold.  The
-    // PAN's cold-call trust level governs an encounter on the PAN, and this
-    // one is not.
-    if (!_adjacentNow(fromId, toId) && isWan(fromId, toId)) {
+    // "a message between the two agents of a pair travels over the WAN,
+    // whether or not they are adjacent, and the PAN's trust level does not
+    // apply to it" (IGLP, "Simulation realisation", the working copy of the
+    // revision Udi approved on 2026-12-04 06:46 UTC, as GLP T20 revised it on
+    // 2026-12-05): the adjacency, its cut and the Closed first-contact rule
+    // do not touch it, and only a harness hold defers it.
+    if (isWan(fromId, toId)) {
       _route(_PendingDelivery(
           fromId, toId, payload, '${_nextMessageId++}', senderMessageId));
       return;
@@ -531,14 +547,9 @@ class SimulationRouter {
     }
   }
 
-  /// Whether [a] and [b] are adjacent now: the adjacency holds them and the
-  /// harness has not cut it.
-  bool _adjacentNow(String a, String b) =>
-      isAdjacent(a, b) && !_cutPairs.contains(_pair(a, b));
-
   /// Whether a message between [a] and [b] waits in the router: their pair
-  /// held, or cut where they are no pair of the WAN relation, which delivers
-  /// "whether or not they are adjacent".
+  /// held, or cut where they are no pair of the WAN relation, over which a
+  /// message travels "whether or not they are adjacent".
   bool _blocked(String a, String b) {
     final pairKey = _pair(a, b);
     return _heldPairs.contains(pairKey) ||
@@ -546,12 +557,12 @@ class SimulationRouter {
   }
 
   /// The underlay a message delivered between [a] and [b] is reported over:
-  /// "the reported underlay, of a connection and of a message delivered, is
-  /// the PAN for two adjacent agents, and the WAN for a pair of the WAN
-  /// relation that are not adjacent" (IGLP, "Simulation realisation",
-  /// working copy 73c9e12).
+  /// "the reported underlay of a connection of the WAN relation, and of a
+  /// message between its two agents, is the WAN, and of any other connection
+  /// and message the PAN" (IGLP, "Simulation realisation", working copy of
+  /// 2026-12-05).
   Underlay _deliveryUnderlay(String a, String b) =>
-      !_adjacentNow(a, b) && isWan(a, b) ? Underlay.wan : Underlay.pan;
+      isWan(a, b) ? Underlay.wan : Underlay.pan;
 
   /// A message answered: queued where it is [_blocked], delivered otherwise.
   void _route(_PendingDelivery p) {
@@ -705,9 +716,9 @@ class SimulationNetworkClient extends GlpNetwork {
   bool isPeerReachable(PubKey pk) => directory.idOf(pk) != null;
 
   /// The PAN for every agent, the adjacency being total in the simulation,
-  /// and the WAN too for a WAN peer: "the reported underlay is the WAN for a
-  /// connection of the WAN relation, and the PAN otherwise" (IGLP,
-  /// "Simulation realisation", Udi, 2026-12-04 06:46 UTC).
+  /// and the WAN too for a WAN peer: "the reported underlay of a connection
+  /// of the WAN relation ... is the WAN, and of any other connection ... the
+  /// PAN" (IGLP, "Simulation realisation", Udi, 2026-12-04 06:46 UTC).
   @override
   List<Underlay> peerUnderlays(PubKey pk) {
     if (directory.idOf(pk) == null) return const [];
