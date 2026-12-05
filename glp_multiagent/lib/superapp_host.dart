@@ -257,11 +257,15 @@ class SuperAppHost {
   Future<void> get idle => _acts;
 
   /// Save the agent's local state in the [stateStore]: the app calls it when
-  /// it goes to the background, which the platform announces before it may
-  /// kill the app, and at no other time (IGLP d70ec2e, Implementation Notes,
-  /// "Persistence"; [AgentRuntime.save]).  True where the state is kept;
-  /// false where the save failed, the store keeping the state saved before
-  /// it, or there is no store.
+  /// it goes to the background, and at no other time (IGLP eb40e65,
+  /// Implementation Notes, "Persistence", When: "The host saves the state at
+  /// a graceful exit of the application, and at no other time.  A phone ends
+  /// an application in the background with no notice, so on a phone the host
+  /// saves the state when the application goes to the background";
+  /// [AgentRuntime.save]).  True where the state is kept; false where there
+  /// is no store, or the save failed: then the running mark stays set, so the
+  /// next start follows a crash, and the failure is reported (Persistence,
+  /// Failure).
   Future<bool> save() => agent.save();
 
   /// The app resumed from the background: the agent takes events again, and
