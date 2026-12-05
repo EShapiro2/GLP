@@ -39,7 +39,8 @@ import 'package:glp_runtime/engine_v2/interp.dart'
     show ByteRunner, codeArtefactFromProgram;
 import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 import 'package:glp_runtime/wire/codec.dart' show bytesEqual;
-import 'package:glp_runtime/multiagent/stored_program.dart' show codeIdentityOf;
+import 'package:glp_runtime/multiagent/stored_program.dart'
+    show StoredProgram, codeIdentityOf;
 import 'package:glp_runtime/multiagent/boot_loader.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/identity.dart'
@@ -80,7 +81,13 @@ class SaveForExit extends IsolateMessage {}
 class AgentSaved extends IsolateMessage {
   final String agentId;
   final Uint8List state;
-  AgentSaved(this.agentId, this.state);
+
+  /// The compiled program the agent runs, with the files of its directory
+  /// ([StoredProgram]'s bytes), which the store keeps beside the state (IGLP
+  /// eb40e65, Implementation Notes, "Persistence", What is saved).
+  final Uint8List program;
+
+  AgentSaved(this.agentId, this.state, this.program);
 }
 
 /// Agent → manager: the agent could not save its local state.
@@ -280,6 +287,11 @@ class AgentConfig {
   /// (IGLP eb40e65, Definition "Restart"), or null where it boots afresh.
   final Uint8List? savedState;
 
+  /// The compiled program the store keeps ([StoredProgram]'s bytes), which a
+  /// restart after a graceful exit runs, compiling nothing; null where the
+  /// agent compiles its program.
+  final Uint8List? storedProgram;
+
   /// The incarnation the agent boots afresh in: at a restart after a crash,
   /// or where [savedState] cannot be restored (Definition "Restart after a
   /// Crash"; Implementation Notes, "Persistence", Restart and Failure); null
@@ -299,12 +311,16 @@ class AgentConfig {
     this.traceConfig = const TraceConfig(),
     this.application,
     this.savedState,
+    this.storedProgram,
     this.incarnation,
   });
 
   /// This configuration for a restart from [savedState], or afresh in
   /// [incarnation].
-  AgentConfig restarted({Uint8List? savedState, required int incarnation}) =>
+  AgentConfig restarted(
+          {Uint8List? savedState,
+          Uint8List? storedProgram,
+          required int incarnation}) =>
       AgentConfig(
         agentId: agentId,
         person: person,
@@ -318,6 +334,7 @@ class AgentConfig {
         traceConfig: traceConfig,
         application: application,
         savedState: savedState,
+        storedProgram: storedProgram,
         incarnation: incarnation,
       );
 }
@@ -356,7 +373,7 @@ class IsolateManager {
   final Map<String, Completer<bool>> _restarting = {};
 
   /// Awaiting the state of an agent saving at its graceful exit ([exit]).
-  final Map<String, Completer<Uint8List>> _saving = {};
+  final Map<String, Completer<AgentSaved>> _saving = {};
 
   /// [agentId]'s public key, made at its spawn (IGLP, Implementation Notes,
   /// "Boot"), or null where the boot declares no such agent.
@@ -746,14 +763,16 @@ class IsolateManager {
   /// Failure).
   Future<void> exit(String agentId) async {
     await _toEnd(agentId, 'a graceful exit');
-    final saving = Completer<Uint8List>();
+    final saving = Completer<AgentSaved>();
     _saving[agentId] = saving;
     _agentPorts[agentId]!.send(SaveForExit());
     Object? failure;
     try {
-      final state = await saving.future;
+      final saved = await saving.future;
+      final state = saved.state;
       final store = _stores[agentId]!;
       await store.save(state);
+      await store.saveProgram(saved.program);
       await store.saveRunning(false);
       _log('$agentId exits gracefully, its state (${state.length} bytes) '
           'saved');
@@ -815,8 +834,13 @@ class IsolateManager {
     _restarting[agentId] = ready;
     _workSent.remove(agentId);
     _workDone.remove(agentId);
+    // After a graceful exit the agent runs the compiled program the store
+    // keeps, compiling nothing; after a crash it starts afresh, from its
+    // program as at the boot (Definition "Restart after a Crash").
     await _spawn(config.restarted(
-        savedState: graceful ? saved : null, incarnation: next));
+        savedState: graceful ? saved : null,
+        storedProgram: graceful ? await store.loadProgram() : null,
+        incarnation: next));
     final stateLost = await ready.future;
     if (graceful && stateLost) await store.saveIncarnation(next);
     _log('$agentId restarted '
@@ -899,7 +923,7 @@ class IsolateManager {
       _restarting.remove(msg.agentId)?.complete(msg.stateLost);
 
     } else if (msg is AgentSaved) {
-      _saving[msg.agentId]?.complete(msg.state);
+      _saving[msg.agentId]?.complete(msg);
 
     } else if (msg is AgentSaveFailed) {
       _saving[msg.agentId]?.completeError(StateError(msg.error));
@@ -976,7 +1000,32 @@ void _agentIsolateEntry(AgentConfig config) async {
 
   log('Starting isolate');
 
-  var agent = _buildAgent(config, log);
+  // At a restart after a graceful exit the agent runs the compiled program
+  // the store keeps, and compiles nothing (IGLP eb40e65, Implementation
+  // Notes, "Persistence", What is saved and Restart); a state with no
+  // program kept is one "under a program the store no longer keeps", and is
+  // lost (Failure).
+  StoredProgram? stored;
+  final saved = config.savedState;
+  final keptProgram = config.storedProgram;
+  var stateLost = false;
+  if (saved != null && keptProgram != null) {
+    try {
+      stored = StoredProgram.fromBytes(keptProgram);
+    } catch (e) {
+      print('[$agentId] ERROR: the program the store keeps cannot be read: '
+          '$e; the saved state is lost, and the agent starts as after a '
+          'crash');
+      stateLost = true;
+    }
+  } else if (saved != null) {
+    print('[$agentId] ERROR: the store keeps no program the saved state was '
+        'saved under; the state is lost, and the agent starts as after a '
+        'crash');
+    stateLost = true;
+  }
+
+  var agent = _buildAgent(config, log, stored: stored);
   if (agent == null) return;
 
   // At a restart after a graceful exit the agent goes on from the state it
@@ -985,15 +1034,14 @@ void _agentIsolateEntry(AgentConfig config) async {
   // incarnation (Implementation Notes, "Persistence", Failure), on an engine
   // made again, as nothing of the failed restore is kept.
   _Running? running;
-  var stateLost = false;
-  final saved = config.savedState;
-  if (saved != null) {
+  if (saved != null && stored != null) {
     try {
-      running = _restoreAgent(agent, saved, config, log);
+      running = _restoreAgent(agent, saved, stored, config, log);
     } catch (e) {
       print('[$agentId] ERROR: the saved state cannot be restored, and is '
           'lost: $e; the agent starts as after a crash');
       stateLost = true;
+      stored = null;
       agent = _buildAgent(config, log);
       if (agent == null) return;
     }
@@ -1045,6 +1093,20 @@ void _agentIsolateEntry(AgentConfig config) async {
     return w.finish();
   }
 
+  // The compiled program the agent runs, with the files of its directory,
+  // which the store keeps beside the state (Persistence, What is saved): the
+  // one the store gave it, or its compilation.
+  final runningProgram = stored;
+  Uint8List program() {
+    if (runningProgram != null) return runningProgram.toBytes();
+    final module = engine.appModule;
+    return StoredProgram.compiled(
+            codeArtefactFromProgram(engine.combinedProgram), module,
+            app: config.application,
+            files: StoredProgram.filesOf(module?.directory))
+        .toBytes();
+  }
+
   _wireOutput(agent.runtime, config);
   _wireTracing(tc, agentId, scheduler, ctx);
 
@@ -1053,7 +1115,7 @@ void _agentIsolateEntry(AgentConfig config) async {
       .send(Ready(agentId, receivePort.sendPort, stateLost: stateLost));
 
   await _eventLoop(receivePort, config, ctx, agent.network, config.directory,
-      runEvent, snapshot, log);
+      runEvent, snapshot, program, log);
 }
 
 /// An agent's engine, its context and runtime, and the layer bound to them,
@@ -1081,7 +1143,11 @@ class _Running {
 /// GLP paper f265fec, "Identity and signature"; IGLP 07a2b00, "The
 /// contract"); the layer bound; and the program loaded.  Null where the load
 /// fails, the failure reported to the manager.
-_Agent? _buildAgent(AgentConfig config, void Function(String) log) {
+///
+/// Given [stored], the compiled program the store keeps, the engine runs it,
+/// and nothing is compiled.
+_Agent? _buildAgent(AgentConfig config, void Function(String) log,
+    {StoredProgram? stored}) {
   final directory = config.directory;
   final simulation = _simulationClient(config, directory);
   final engine = _makeEngine(config, simulation);
@@ -1093,7 +1159,13 @@ _Agent? _buildAgent(AgentConfig config, void Function(String) log) {
   final app = config.application;
   if (app != null) runtime.selfApps = (running: app, installed: app);
 
-  if (!_loadProgram(engine, config, log)) return null;
+  if (stored != null) {
+    engine.runCompiled(stored.image,
+        module: stored.module, scope: stored.typeScope);
+    log('Running the compiled program the store keeps; nothing is compiled');
+  } else if (!_loadProgram(engine, config, log)) {
+    return null;
+  }
   engine.debugTrace = config.traceConfig.glp;
   return (engine: engine, ctx: ctx, runtime: runtime, network: network);
 }
@@ -1109,11 +1181,10 @@ _Agent? _buildAgent(AgentConfig config, void Function(String) log) {
 /// declares to the layer again every declaration the saved state holds",
 /// Implementation Notes, "Persistence", Restart).  Throws where the state
 /// cannot be restored.
-_Running _restoreAgent(_Agent agent, Uint8List saved, AgentConfig config,
-    void Function(String) log) {
-  final image =
-      CodeImage.fromArtefactBytes(codeArtefactFromProgram(agent.engine.combinedProgram));
-  final identity = codeIdentityOf(image);
+_Running _restoreAgent(_Agent agent, Uint8List saved, StoredProgram stored,
+    AgentConfig config, void Function(String) log) {
+  final image = stored.image;
+  final identity = stored.identity;
   final r = StateReader(saved);
   if (r.agentName != agent.ctx.agentId ||
       !bytesEqual(r.agentKey, config.keyPair.pub.bytes)) {
@@ -1123,7 +1194,7 @@ _Running _restoreAgent(_Agent agent, Uint8List saved, AgentConfig config,
   if (!bytesEqual(r.programIdentity, identity)) {
     throw StateError('the saved state is of other code than the agent runs');
   }
-  r.readTables(appModule: agent.engine.appModule);
+  r.readTables(appModule: stored.module);
   agent.runtime.restoreState(r);
   agent.ctx.restoreState(r);
   r.optCell();
@@ -1429,6 +1500,7 @@ Future<void> _eventLoop(
     NetworkDirectory directory,
     Future<void> Function() runEvent,
     Uint8List Function() snapshot,
+    Uint8List Function() program,
     void Function(String) log) async {
   final agentId = config.agentId;
   // Event-driven message handling loop
@@ -1439,7 +1511,7 @@ Future<void> _eventLoop(
       // after it, and the harness ends the isolate (IGLP eb40e65, Definition
       // "Graceful Exit, Crash").
       try {
-        config.mainPort.send(AgentSaved(agentId, snapshot()));
+        config.mainPort.send(AgentSaved(agentId, snapshot(), program()));
       } catch (e) {
         config.mainPort.send(AgentSaveFailed(agentId, '$e'));
       }

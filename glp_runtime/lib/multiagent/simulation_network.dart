@@ -441,10 +441,14 @@ class SimulationRouter {
       ];
 
   /// The harness ended [id]'s isolate, by a graceful exit or a crash (IGLP
-  /// eb40e65, Implementation Notes, "Simulation realisation"): its layer ends
-  /// with it, so each session it held ends, and each peer is reported the
-  /// disconnection ("The router reports each connection and disconnection to
-  /// the agents"); the layer kept no declaration ("The networking layer keeps
+  /// eb40e65, Implementation Notes, "Simulation realisation"): "Ending an
+  /// agent's isolate disconnects it from its peers, as cutting its adjacency
+  /// and removing its pairs from the WAN relation would, and its restart
+  /// connects it again" (GLP T20, 2026-12-05, the sentence sent for Udi's
+  /// approval).  So each peer is reported the disconnection of each session
+  /// it had with [id], over the PAN where adjacent and over the WAN where a
+  /// pair, and a peer that discovered [id] loses it (gone, as at a cut); the
+  /// layer kept no declaration ("The networking layer keeps
   /// no declaration across a launch", Persistence, Restart), so the trust
   /// levels, the known peers and the contacts the router held of [id]'s
   /// layer are dropped, and the agents it discovered are discovered again by
@@ -462,16 +466,21 @@ class SimulationRouter {
         onConnectivity?.call(b, pk, u, ConnectivityEvent.disconnected);
       }
     }
+    for (final b in directory.ids.toList()) {
+      if (b != id) _lose(b, id);
+    }
     _trust[id] = _closed();
     _known.remove(id);
     _contacted[id] = <String>{};
     _discovered.removeWhere((d) => d.startsWith('$id>'));
   }
 
-  /// The harness restarted [id]'s isolate: each session [id] has as the
-  /// adjacency and the WAN relation now stand is reported connected to [id]
-  /// and to the peer, [id] discovers each agent the discovery condition holds
-  /// of, and each message that waited for [id] in the router's queue is
+  /// The harness restarted [id]'s isolate, which "connects it again", as
+  /// restoring its adjacency and adding its pairs to the WAN relation would:
+  /// each session [id] has as the adjacency and the WAN relation now stand
+  /// is reported connected to [id] and to the peer, [id] and each peer
+  /// discover each other where the discovery condition holds (seen), and
+  /// each message that waited for [id] in the router's queue is
   /// delivered, in the order it was sent.  Called once the restarted agent
   /// has made its standing declarations to its new layer, so that the
   /// messages are routed under them.
