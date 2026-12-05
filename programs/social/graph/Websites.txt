@@ -32,6 +32,6 @@ After y reads the homepage t of x, which requires y has not received the homepag
 Interface pragmas
 Look: 📄, social
 Website: the pages Alice published.
-Open: Alice [Open]
-Pages: Alice [Publish] <page> [Supersede] <page> [Retract]
-Read: Bob [Read] <alice> <path>
+Open: Alice [Open] <page>
+Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]
+Read: Bob [Read] <path> <page> [Read homepage] <page>

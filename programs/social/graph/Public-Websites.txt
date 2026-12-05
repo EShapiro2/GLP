@@ -28,6 +28,7 @@ After d drops x under w with s: no longer d holds w for x and no longer d holds 
 Interface pragmas
 Look: 🌍, network
 Open mirror: Carol [Open mirror]
-Mirroring: Alice [Adopt] <web address> [Push] [Abandon]
+Mirroring: Alice [Adopt] <mira> <addr> <pages>
   Mira: Alice asks you to hold a copy of her public pages.
-  Mira [Abandon]
+  Alice [Push] <mira> <pages> [Abandon] <mira>
+  Mira [Drop]
