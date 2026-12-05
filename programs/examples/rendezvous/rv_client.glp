@@ -8,12 +8,16 @@
 %% Bob's address and Bob Alice's.  Withdraw: Bob may withdraw the permission
 %% with Dave"; GSA paper 977f9eb, Section 4.2, "Reconnection").
 %%
-%%   - A permission of B's is the term permission(B, A, D, DAddr) signed by B
-%%     with sign/3, naming B, the person A it is given to, and the
-%%     rendezvous server D by its key and address (rv_agent.glp).
-%%   - A presents it to D, one request, reach; D answers A with B's key and
-%%     address, punch(B, AddrB), and gives B A's by a cold call,
-%%     reached(A, AddrA).
+%%   GSA's recommendation for GNA Section 6, "Reconnection", marked
+%%   2026-12-05 21:53 UTC, not yet approved, gives the terms:
+%%   - A permission of B's is the term permission(B, A, D, DAddr, Serial)
+%%     signed by B with sign/3, naming B, the person A it is given to, the
+%%     rendezvous server D by its key and address, and a serial B keeps, a
+%%     whole number used once (rv_agent.glp).
+%%   - A presents it to D, one request, reach(A, Signed, Reply), Signed the
+%%     term reach(A, Perm) signed by A; D answers A with B's key and
+%%     address, punch(B, AddrB), and gives B A's over B's session with it,
+%%     punch(A, AddrA).
 %%   - B withdraws it with D, withdraw(B, Signed, Reply), Signed the term
 %%     withdraw(B, Perm) signed by B; D answers withdrawn.
 %%
@@ -23,8 +27,8 @@
 %%   make_withdraw/4  — build a withdraw cold-call message + reply
 %%   handle_reply/1   — dispatch on reply: punch(Key, Addr) → declare the
 %%                      peer at the address, then punch_udp(Addr)
-%%   handle_reached/1 — the server's cold call to the person reached:
-%%                      reached(Key, Addr) → the same
+%%   handle_punch/1   — the server's punch over the person's session:
+%%                      punch(Key, Addr) → the same
 %%
 %% Note: a request does not carry its sender's address.  The RV agent
 %% discovers each one's current address from the networking layer via
@@ -49,8 +53,9 @@ SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
 %% Messages sent to the RV agent as cold-calls
 SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
-              %% reach(A_pk, Perm, Reply) — A presents Perm, a permission of
-              %% another's naming A and the server
+              %% reach(A_pk, Signed, Reply) — A presents Perm, a permission
+              %% of another's naming A and the server, Signed the term
+              %% reach(A_pk, Perm) signed by A
             ; withdraw(Key, SignedTerm, SignalReply?)
               %% withdraw(B_pk, Signed, Reply) — B withdraws a permission of
               %% his, Signed the term withdraw(B_pk, Perm) signed by B
@@ -60,16 +65,17 @@ SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
               %% redeem(R_pk, Link, Reply) — the recipient redeems the link
 
-%% The RV agent's cold call to the person whose permission was presented
-RvNotice ::= reached(Key, String).
+%% The RV agent's punch over the session of the person whose permission was
+%% presented
+RvNotice ::= punch(Key, String).
 
 %% =============================================================================
 %% make_reach: build a reach cold-call message
 %% =============================================================================
 %%
 %% Called by A when it cannot reach B, B having given it the permission
-%% Perm.  Produces (Msg, Reply):
-%%   Msg is a reach(A, Perm, _) message ready to be sent to the RV agent the
+%% Perm, Signed the term reach(A, Perm) signed by A.  Produces (Msg, Reply):
+%%   Msg is a reach(A, Signed, _) message ready to be sent to the RV agent the
 %%   permission names, with a fresh reply variable embedded.
 %%   Reply is the paired reader that A uses to observe the RV agent's
 %%   response: punch(B, AddrB) means A should hole-punch to AddrB; rejected
@@ -77,7 +83,7 @@ RvNotice ::= reached(Key, String).
 %%   or the server, withdrawn, or no address observed for A or for B.
 
 exported procedure make_reach(Key?, SignedTerm?, SignalMsg, SignalReply).
-make_reach(A, Perm, reach(A?, Perm?, Reply), Reply?).
+make_reach(A, Signed, reach(A?, Signed?, Reply), Reply?).
 
 %% =============================================================================
 %% make_withdraw: build a withdraw cold-call message
@@ -112,15 +118,17 @@ handle_reply(withdrawn).
 handle_reply(rejected).
 
 %% =============================================================================
-%% handle_reached: the RV agent's cold call to the person reached
+%% handle_punch: the RV agent's punch over the session of the person reached
 %% =============================================================================
 %%
-%% reached(K, Addr): K presented a permission of this person's, and the RV
+%% punch(K, Addr): K presented a permission of this person's, and the RV
 %% agent observes K at Addr; K is declared a peer at Addr and punched towards,
-%% as on a reply.
+%% as on a reply.  The person's operating system takes it only where it gave
+%% K a permission at that server (programs/social/graph/core/reconnect.glp);
+%% this building block, given the notice alone, does not check.
 
-exported procedure handle_reached(RvNotice?).
-handle_reached(reached(K, Addr)) :- ground(K?), ground(Addr?) |
+exported procedure handle_punch(RvNotice?).
+handle_punch(punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(peer(K?)),
     declare(address(K?, Addr?)),
     punch_udp(Addr?).

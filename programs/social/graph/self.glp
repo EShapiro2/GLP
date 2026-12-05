@@ -162,17 +162,20 @@ NetColdCall ::= befriend_propose(Key, AcceptorConsent, ProposerConsent(FriendCha
               %% Rendezvous:4, Reach and Withdraw, the cold calls of the
               %% reconnection (GSA paper 977f9eb, Section 4.2,
               %% "Reconnection"; core/reconnect.glp and core/channels.glp;
-              %% programs/examples/rendezvous/rv_agent.glp): A presents to the
-              %% server a permission of B's naming A and the server,
-              %% reach(A, Perm, Reply), the server answering with B's key and
-              %% address, or rejected; B withdraws a permission of his,
+              %% programs/examples/rendezvous/rv_agent.glp; GSA's
+              %% recommendation for GNA Section 6, marked 2026-12-05 21:53
+              %% UTC): A presents to the server a permission of B's naming A
+              %% and the server, reach(A, Signed, Reply), Signed the term
+              %% reach(A, Perm) signed by A, the server answering with B's key
+              %% and address, or rejected; B withdraws a permission of his,
               %% withdraw(B, Signed, Reply), Signed the term withdraw(B, Perm)
               %% signed by B, the server answering withdrawn or rejected; and
-              %% the server gives B the address of A, who presented B's
-              %% permission, reached(A, AddrA).
+              %% the server gives B the key and the address of A, who
+              %% presented B's permission, over B's session with it,
+              %% punch(A, AddrA).
               ; reach(Key, SignedTerm, RvReply?)
               ; withdraw(Key, SignedTerm, WithdrawReply?)
-              ; reached(Key, String)
+              ; punch(Key, String)
               %% GDS:2, the cold calls to a directory (GNA Section 7, "The
               %% messages"; core/links.glp): the person lists, list(A, Signed,
               %% Supply, Reply), Signed the term listing(A, Email, Name,

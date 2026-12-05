@@ -7,8 +7,8 @@
 %%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End); V is kept as Q's introducer.
 %%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.
 %%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
-%%   friend(Q), Friendship:1: this side's permission for Q, the term permission(Me, Q, Rv, RvAddr) signed with sign/3, Rv and RvAddr the key and the address of the person's rendezvous server, the first the person's first act names (Appendix, "Boot"), is sent over the link, permit(P); the friend's, from(Q, permit(P)), is passed to the reconnection, perm(Q, P).  With no rendezvous server named no permission is signed.  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
-%%   Friendship:2: at the person who ends it, unfriend is sent over the link and the link closed; at the other, from(K, msg(unfriend)), the agent is told and the link closed.  At each, the person's permission for the other is withdrawn with the rendezvous server, withdraw(Me, Signed, Reply) as a cold call to the server's key, Signed the term withdraw(Me, P) signed by the person's key, P the permission as it was signed at Friendship:1 (Rendezvous:4, Withdraw), and the reconnection drops the other's permission, unfriended(Q).
+%%   At the start the person keeps a session with each rendezvous server the first act names (Appendix, "Boot"), declaring it to the layer, declare(rendezvous(Rv, RvAddr)), as the opening of an invitation link declares the server the link names (links.glp).  friend(Q), Friendship:1: for each of those servers, this side's permission for Q, the term permission(Me, Q, Rv, RvAddr, Serial) signed with sign/3, Rv and RvAddr the server's key and address and Serial a whole number used once, is sent over the link, permit(P), and given the reconnection as the fact of Rendezvous:4's Logic pragmas it makes, permission(Q, Me, P, Rv), "Q holds P of Me that names Rv" (GLP 382927ac7); the friend's, from(Q, permit(P)), is passed to the reconnection, perm(Q, P) (GSA's recommendation for GNA Section 6, marked 2026-12-05 21:53 UTC: "a serial Bob keeps, a whole number used once ...  Bob gives Alice a permission for each rendezvous server he uses, and keeps a session with each").  The serial is taken as an invitation link's is (links.glp): the clock, now/1, or one more than the last serial where the clock has not passed it.  With no rendezvous server named no permission is signed.  net(msg(Rv, punch(K, A))), a server's punch over the person's session with it: to the reconnection, punch(Rv, K, A), which takes it only where the person gave K a permission at Rv.  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
+%%   Friendship:2: at the person who ends it, unfriend is sent over the link and the link closed; at the other, from(K, msg(unfriend)), the agent is told and the link closed.  At each, the reconnection is told, unfriended(Q): it withdraws each permission the person gave the other with the server it names, and drops the other's (reconnect.glp).
 %%   closed(K), the channel's end, while its link is held: the link is dropped; where K is a friend the friend channel is widowed, and where this key is the smaller a new channel is made to K, nothing asked of the person; where K is not a friend, nothing more, the channel having lasted while its path stood.
 %%   converse(Q), a program's conversation with Q opened, Q known and not a friend: where a channel to Q stands, it carries the conversation; where none stands and Q's introducer is a friend of the person's, the introducer is asked over its link, bridge(Q), to make a channel and give each one end, which each adopts as an end relayed (from(V, relayed(P, End))); the conversation is recorded.  from(K, bridge(Q)), at the introducer: where K and Q are both friends of its person, a channel is made by new_channel/2 and one end sent to each over its link, relayed(Q, End) to K and relayed(K, End') to Q.  conversed(Q), the conversation closed: its record dropped, and where no other conversation with Q is recorded the channel to Q is closed.  A conversation whose channel stands already, or with a friend, is not recorded, and closes no channel.  Where no channel stands and no friend of both is known, nothing is done: the rendezvous agent's way needs a permission of Q's, which two who are not friends do not hold until vGLP's implementation pragma has them exchange one (GSA T11, item 5).
 
@@ -19,8 +19,8 @@ LinkList ::= [] ; [Link | LinkList].
 
 %% The introducer of a person introduced (Knowledge:3), the friend of both the paper names (Section 4.2, "Reconnection": "such as the friend who introduced them").
 Intro ::= intro(Key, Key).
-%% The person's rendezvous server, the first the person's first act names, or none.
-OwnRv ::= rendezvous(Key, String) ; none.
+%% The rendezvous servers the person's first act names, with the last serial of a permission the person signed.
+Permits ::= permits(List(RvServer), Integer).
 %% The introducer of a person, where it is a friend of the person's, or none.
 Bridge ::= found(Key) ; none.
 
@@ -44,14 +44,16 @@ channels(Me, E, Known, Servers, Os, NetIn, Pub, A?, N?, S?) :-
     merge(T1?, T2?, T12),
     merge(T12?, T3?, Evs0),
     knowing(Known?, Evs0?, Evs),
-    own_rv(Servers?, Rv),
+    sessions(Servers?),
     self_app(Own, _),
-    chans(Me?, range(E?, Own?), Rv?, [], [], [], [], Evs?, A, N, S).
+    chans(Me?, range(E?, Own?), permits(Servers?, 0), [], [], [], [], Evs?, A, N, S).
 
-%% own_rv(Servers, Rv): the person's rendezvous server, the first the first act names, or none.
-procedure own_rv(List(RvServer)?, OwnRv).
-own_rv([rendezvous(K, Ad) | _], rendezvous(K?, Ad?)).
-own_rv([], none).
+%% sessions(Servers): a session kept with each rendezvous server, each declared to the layer.
+procedure sessions(List(RvServer)?).
+sessions([rendezvous(K, Ad) | Svs]) :-
+    declare(rendezvous(K?, Ad?)),
+    sessions(Svs?).
+sessions([]).
 
 %% knowing(Known, Evs, Evs1): the persons known at the start, each as if known(K) had been written.
 procedure knowing(List(Key)?, Stream(ChanEv)?, Stream(ChanEv)).
@@ -79,21 +81,20 @@ tag_from(K, [], [closed(K?)]).
 %% The process
 %% =============================================================================
 
-%% chans(Me, E, Rv, Ls, Fs, Is, Cs, Evs, A, N, S): the person's rendezvous server Rv, the links Ls, the friends Fs, the introducers Is, the conversations over channels made for them Cs.
-procedure chans(Key?, Range?, OwnRv?, LinkList?, List(Key)?, List(Intro)?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
+%% chans(Me, E, Rv, Ls, Fs, Is, Cs, Evs, A, N, S): the person's rendezvous servers and last serial Rv, the links Ls, the friends Fs, the introducers Is, the conversations over channels made for them Cs.
+procedure chans(Key?, Range?, Permits?, LinkList?, List(Key)?, List(Intro)?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The agent's and the place's messages of a cold call's kind: to the network.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, acquaint(F, D?))) | Evs], A?, [msg(Q?, acquaint(F?, D)) | N?], S?) :-
     chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, encounter(F, D?))) | Evs], A?, [msg(Q?, encounter(F?, D)) | N?], S?) :-
     chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
-%% Friendship:2 at the person who ends it: unfriend sent over the link, which is then closed; the person's permission for Q withdrawn with the server, and Q's dropped by the reconnection.
+%% Friendship:2 at the person who ends it: unfriend sent over the link, which is then closed; the reconnection told, which withdraws the person's permissions for Q and drops Q's.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, unfriend)) | Evs], A?, N?, [unfriended(Q?) | S?]) :-
-    ground(Me?), ground(Q?), ground(Rv?) |
+    ground(Q?) |
     link_last(Q?, msg(unfriend), Ls?, Ls1),
     drop(Q?, Fs?, Fs1),
-    withdraw_own(Rv?, Me?, Q?, N, N1?),
-    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs?, Evs?, A, N1, S).
+    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs?, Evs?, A, N, S).
 %% Any other message of the agent's: over the open link to Q.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, C)) | Evs], A?, N?, S?) :-
     otherwise, ground(Q?) |
@@ -112,13 +113,13 @@ chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(via(Q, V)) | Evs], A?, N?, S?) :-
     via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
     drop_intro(Q?, Is?, Is1),
     chans(Me?, E?, Rv?, Ls1?, Fs?, [intro(Q?, V?) | Is1?], Cs?, Evs1?, A, N, S).
-%% Friendship:1 commits: the person's permission for Q signed and sent over the link; Q a friend, no conversation with Q recorded any more, the channel now a friend channel.
+%% Friendship:1 commits: the person's permission for Q at each server signed, sent over the link and given the reconnection; Q a friend, no conversation with Q recorded any more, the channel now a friend channel.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(friend(Q)) | Evs], A?, N?, S?) :-
-    ground(Me?), ground(Q?), ground(Rv?) |
-    permit(Rv?, Me?, Q?, Ls?, Ls1),
+    ground(Me?), ground(Q?) |
+    permit(Rv?, Me?, Q?, Ls?, Ls1, Rv1, S, S1?),
     add(Q?, Fs?, Fs1),
     drop(Q?, Cs?, Cs1),
-    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs1?, Evs?, A, N, S).
+    chans(Me?, E?, Rv1?, Ls1?, Fs1?, Is?, Cs1?, Evs?, A, N, S1).
 %% A program's conversation with Q opened.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(converse(Q)) | Evs], A?, N?, S?) :-
     ground(Q?), ground(Fs?), ground(Is?), ground(Cs?) |
@@ -141,8 +142,8 @@ chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(msg(_, channel(From, End))) | Evs], A?, N?
     peer_app(From?, App),
     await_app(From?, App?, End?, Evs?, Evs1),
     chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs1?, A, N, S).
-%% The rendezvous server gives the person the address of K, who presented the person's permission (Rendezvous:4, Reach): to the reconnection.
-chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(msg(_, reached(K, Ad))) | Evs], A?, N?, [reached(K?, Ad?) | S?]) :-
+%% The rendezvous server D gives the person, over its session, the key and the address of K, who presented the person's permission (Rendezvous:4, Reach): to the reconnection.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(msg(D, punch(K, Ad))) | Evs], A?, N?, [punch(D?, K?, Ad?) | S?]) :-
     chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 %% Any other cold call: to the agent.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(M) | Evs], [M? | A?], N?, S?) :-
@@ -170,13 +171,12 @@ chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, version(E2)) | Evs], A?, N?, S?) :-
     take_link(K?, Ls?, Ls1, L),
     version_step(L?, K?, E?, E2?, Ls1?, Ls2, A, A1?),
     chans(Me?, E?, Rv?, Ls2?, Fs?, Is?, Cs?, Evs?, A1, N, S).
-%% Friendship:2 from K: unfriend to the agent; the link closed, the person's permission for K withdrawn with the server, and K's dropped by the reconnection.
+%% Friendship:2 from K: unfriend to the agent; the link closed, and the reconnection told, which withdraws the person's permissions for K and drops K's.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, msg(unfriend)) | Evs], [msg(K?, Me?, unfriend) | A?], N?, [unfriended(K?) | S?]) :-
-    ground(K?), ground(Me?), ground(Rv?) |
+    ground(K?), ground(Me?) |
     link_close(K?, Ls?, Ls1, _),
     drop(K?, Fs?, Fs1),
-    withdraw_own(Rv?, Me?, K?, N, N1?),
-    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs?, Evs?, A, N1, S).
+    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs?, Evs?, A, N, S).
 %% The platform's message from K: to the agent.
 chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, msg(C)) | Evs], [msg(K?, Me?, C?) | A?], N?, S?) :-
     otherwise, ground(Me?) |
@@ -228,41 +228,39 @@ chans(_, _, _, Ls, _, _, _, [ended | Evs], [], [], []) :-
 %% Permissions (Section 4.2, "Reconnection"; Rendezvous:4)
 %% =============================================================================
 
-%% permission(Me, Q, Rv, P): the person's permission for Q, the term permission(Me, Q, RvK, RvAddr) signed with sign/3 under the person's key, naming the person, Q and the person's rendezvous server by its key and address, as an invitation link names its server (GNA Section 6, "Invitation links": invitation(I, Rv, RvAddr, Serial, Expiry)).
-procedure permission(Key?, Key?, Key?, String?, SignedTerm).
-permission(Me, Q, K, Ad, P?) :-
-    ground(Me?), ground(Q?), ground(K?), ground(Ad?) |
-    self_key(SK),
-    sign(permission(Me?, Q?, K?, Ad?), SK?, P).
+%% permit(Pm, Me, Q, Ls, Ls1, Pm1, S, S0): at Friendship:1, the person's permission for Q at each server Pm names, each of a fresh serial after the last Pm holds, sent over the link, permit(P), and given the reconnection, permission(Q, Me, P, Rv), on S and then S0; Pm1 the servers with the last serial used.  No rendezvous server named: no permission.
+procedure permit(Permits?, Key?, Key?, LinkList?, LinkList, Permits, Stream(RcEvent), Stream(RcEvent)?).
+permit(permits(Svs, L), Me, Q, Ls, Ls1?, permits(Svs?, L1?), S?, S0) :-
+    ground(Svs?) |
+    permit_each(Svs?, L?, Me?, Q?, Ls?, Ls1, L1, S, S0?).
 
-%% permit(Rv, Me, Q, Ls, Ls1): at Friendship:1, the person's permission for Q sent over the link, permit(P).  No rendezvous server named: no permission.
-procedure permit(OwnRv?, Key?, Key?, LinkList?, LinkList).
-permit(rendezvous(K, Ad), Me, Q, Ls, Ls1?) :-
-    ground(Q?) |
-    permission(Me?, Q?, K?, Ad?, P),
+procedure permit_each(List(RvServer)?, Integer?, Key?, Key?, LinkList?, LinkList, Integer, Stream(RcEvent), Stream(RcEvent)?).
+permit_each([rendezvous(K, Ad) | Svs], L, Me, Q, Ls, Ls2?, L2?, S?, S0) :-
+    ground(Me?), ground(Q?), ground(K?), integer(L?) |
+    now(T),
+    next_serial(T?, L?, N),
+    sign_permission(Me?, Q?, K?, Ad?, N?, P, L1),
+    give(P?, Me?, Q?, K?, Ls?, Ls1, S, S1?),
+    permit_each(Svs?, L1?, Me?, Q?, Ls1?, Ls2, L2, S1, S0?).
+permit_each([], L, _, _, Ls, Ls?, L?, S0?, S0).
+
+%% next_serial(T, Last, S): S is the clock T where T is past Last, and one more than Last otherwise (as links.glp takes an invitation link's serial).
+procedure next_serial(Integer?, Integer?, Integer).
+next_serial(T, L, T?) :- integer(T?), integer(L?), T? > L? | true.
+next_serial(T, L, S?) :- integer(T?), integer(L?), T? =< L? | S := L? + 1.
+
+%% sign_permission(Me, Q, K, Ad, N, P, N1): the person's permission for Q, the term permission(Me, Q, K, Ad, N) signed with sign/3 under the person's key, naming the person, Q, the server by its key and address, and the serial N; N1 the serial used.
+procedure sign_permission(Key?, Key?, Key?, String?, Integer?, SignedTerm, Integer).
+sign_permission(Me, Q, K, Ad, N, P?, N?) :-
+    ground(Me?), ground(Q?), ground(K?), ground(Ad?), integer(N?) |
+    self_key(SK),
+    sign(permission(Me?, Q?, K?, Ad?, N?), SK?, P).
+
+%% give(P, Me, Q, K, Ls, Ls1, S, S0): the permission P sent over the link to Q, permit(P), and given the reconnection, permission(Q, Me, P, K), on S and then S0.
+procedure give(SignedTerm?, Key?, Key?, Key?, LinkList?, LinkList, Stream(RcEvent), Stream(RcEvent)?).
+give(P, Me, Q, K, Ls, Ls1?, [permission(Q?, Me?, P?, K?) | S0?], S0) :-
+    ground(P?), ground(Q?) |
     link_send(Q?, permit(P?), Ls?, Ls1).
-permit(none, _, _, Ls, Ls?).
-
-%% withdraw_own(Rv, Me, Q, N, N0): at Friendship:2, the person's permission for Q withdrawn with the server: withdraw(Me, Signed, Reply) as a cold call to the server's key, Signed the term withdraw(Me, P) signed under the person's key, P the permission signed anew as at Friendship:1, the same term under the same key.  The server's answer is taken and nothing more done.  No rendezvous server named: nothing.
-procedure withdraw_own(OwnRv?, Key?, Key?, NetOutStream, NetOutStream?).
-withdraw_own(rendezvous(K, Ad), Me, Q, [msg(K?, withdraw(Me?, W?, Reply)) | N0?], N0) :-
-    ground(Me?), ground(K?) |
-    permission(Me?, Q?, K?, Ad?, P),
-    signed_withdrawal(Me?, P?, W),
-    withdrew(Reply?).
-withdraw_own(none, _, _, N0?, N0).
-
-%% signed_withdrawal(Me, P, W): the term withdraw(Me, P) signed under the person's key.
-procedure signed_withdrawal(Key?, SignedTerm?, SignedTerm).
-signed_withdrawal(Me, P, W?) :-
-    ground(Me?), ground(P?) |
-    self_key(SK),
-    sign(withdraw(Me?, P?), SK?, W).
-
-%% withdrew(Reply): the server's answer to a withdrawal, withdrawn or rejected, taken.
-procedure withdrew(WithdrawReply?).
-withdrew(withdrawn).
-withdrew(rejected).
 
 %% =============================================================================
 %% A program's conversation with a person known who is not a friend

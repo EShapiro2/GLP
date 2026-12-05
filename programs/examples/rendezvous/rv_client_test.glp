@@ -1,10 +1,12 @@
 %% rv_client_test.glp — test suite for rv_client.glp, wired to rv_agent.glp
 %%
-%% Rendezvous:4 (Udi, 2026-12-05 21:00 UTC): alice presents a permission of
-%% bob's to the server rv, reach(alice, Perm, Reply); bob withdraws it,
-%% withdraw(bob, Signed, Reply).  The permissions here are no signed terms,
-%% so the agent refuses each request; the admitting path is rv_agent_test's
-%% (reach10 to reach12).
+%% Rendezvous:4 (Udi, 2026-12-05 21:00 UTC; the terms as GSA's
+%% recommendation for GNA Section 6 gives them, marked 2026-12-05 21:53
+%% UTC): alice presents a permission of bob's to the server rv,
+%% reach(alice, Signed, Reply), Signed reach(alice, Perm) signed by alice;
+%% bob withdraws it, withdraw(bob, Signed, Reply).  The signed terms here are
+%% no signed terms, so the agent refuses each request; the admitting path is
+%% rv_agent_test's (reach10 to reach12).
 
 SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
@@ -13,42 +15,43 @@ SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-PendingEntry ::= withdrawn(Key, Key)
+PermTerm ::= permission(Key, Key, Key, String, Integer).
+PendingEntry ::= permission_withdrawn(Key, PermTerm)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
 
-RvNotice ::= reached(Key, String).
+RvNotice ::= punch(Key, String).
 RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
 
 imported procedure rv_client#make_reach(Key?, SignedTerm?, SignalMsg, SignalReply).
 imported procedure rv_client#make_withdraw(Key?, SignedTerm?, SignalMsg, SignalReply).
 imported procedure rv_client#handle_reply(SignalReply?).
-imported procedure rv_client#handle_reached(RvNotice?).
+imported procedure rv_client#handle_punch(RvNotice?).
 imported procedure rv_agent#rv_agent(Key?, Stream(SignalMsg)?, PendingList?, RvNetOut).
 
-%% Test 1: make_reach builds reach(A, Perm, Reply), the reply unbound.
+%% Test 1: make_reach builds reach(A, Signed, Reply), the reply unbound.
 exported procedure test1_make_reach(SignalMsg, SignalReply).
 test1_make_reach(Msg?, Reply?) :-
-    rv_client # make_reach(alice, perm_b, Msg, Reply).
+    rv_client # make_reach(alice, signed_r, Msg, Reply).
 
 %% Test 2: make_withdraw builds withdraw(B, Signed, Reply), the reply unbound.
 exported procedure test2_make_withdraw(SignalMsg, SignalReply).
 test2_make_withdraw(Msg?, Reply?) :-
     rv_client # make_withdraw(bob, signed_w, Msg, Reply).
 
-%% Test 3: the two through the agent, the permission no signed term: both
+%% Test 3: the two through the agent, the signed terms no signed terms: both
 %% refused, nothing sent to bob.
 exported procedure test3_through_agent(SignalReply, SignalReply, RvNetOut).
 test3_through_agent(ReplyA?, ReplyB?, Out?) :-
-    rv_client # make_reach(alice, perm_b, MsgA, ReplyA),
+    rv_client # make_reach(alice, signed_r, MsgA, ReplyA),
     rv_client # make_withdraw(bob, signed_w, MsgB, ReplyB),
     rv_agent # rv_agent(rv, [MsgA?, MsgB?], [], Out).
 
 %% Test 4: the replies through handle_reply, its rejected arm.
 exported procedure test4_with_handlers.
 test4_with_handlers :-
-    rv_client # make_reach(alice, perm_b, MsgA, ReplyA),
+    rv_client # make_reach(alice, signed_r, MsgA, ReplyA),
     rv_client # make_withdraw(bob, signed_w, MsgB, ReplyB),
     rv_agent # rv_agent(rv, [MsgA?, MsgB?], [], _),
     rv_client # handle_reply(ReplyA?),
@@ -61,8 +64,8 @@ test5_handle_reply_punch :-
     rv_client # handle_reply(punch(bob, stub_addr_bob)),
     rv_client # handle_reply(withdrawn).
 
-%% Test 6: handle_reached, the server's cold call to the person reached:
-%% declare and punch_udp towards the presenter's address.
-exported procedure test6_handle_reached.
-test6_handle_reached :-
-    rv_client # handle_reached(reached(alice, stub_addr_alice)).
+%% Test 6: handle_punch, the server's punch over the session of the person
+%% reached: declare and punch_udp towards the presenter's address.
+exported procedure test6_handle_punch.
+test6_handle_punch :-
+    rv_client # handle_punch(punch(alice, stub_addr_alice)).

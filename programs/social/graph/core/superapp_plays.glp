@@ -840,8 +840,9 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %%   permit: the channels alone (channels.glp), with the rendezvous server rv
 %% at rv_addr, each side committing Friendship:1 once the channel is open; the
 %% friend's permission is taken apart and shown, permission(T, K), T the term
-%% signed and K the key that signed it (GSA paper 977f9eb, Section 4.2,
-%% "Reconnection").
+%% signed, permission(B, A, Rv, RvAddr, Serial), and K the key that signed it
+%% (GSA paper 977f9eb, Section 4.2, "Reconnection"; GSA's recommendation for
+%% GNA Section 6, marked 2026-12-05 21:53 UTC).
 %%   naf_alice, naf_bob: play_not_a_friend's two persons.
 %%   reinvite_alice, reinvite_bob: play_reinvite's, endapp; alice invites bob
 %% again once her execution has ended, and her stream stays open.
@@ -1596,7 +1597,7 @@ open_until([], []).
 %% permit_shown(Rc, Shown): the friend's permission, as the channels give it
 %% to the reconnection, taken apart: the term signed and the key that signed
 %% it, permission(T, K).
-Permission  ::= permission(Key, Key, Key, String) ; unsigned.
+Permission  ::= permission(Key, Key, Key, String, Integer) ; unsigned.
 PermitShown ::= permission(Permission, String).
 procedure permit_shown(Stream(RcEvent)?, Stream(PermitShown)).
 permit_shown([perm(_, P) | _], [permission(T?, K?)]) :-
@@ -1606,19 +1607,20 @@ permit_shown([_ | Es], Shown?) :- otherwise | permit_shown(Es?, Shown).
 permit_shown([], []).
 
 %% permitted(Sg, K, T): a permission taken apart, the play matching
-%% signed(K, H, permission(B, A, Rv, Ad)), its four names strings.
+%% signed(K, H, permission(B, A, Rv, Ad, N)), its four names strings and its
+%% serial an integer.
 procedure permitted(Signature?, String, Permission).
-permitted(signed(K, _, permission(B, A, Rv, Ad)), K?, T?) :-
-    string(B?), string(A?), string(Rv?), string(Ad?) |
-    permission_of(B?, A?, Rv?, Ad?, T).
+permitted(signed(K, _, permission(B, A, Rv, Ad, N)), K?, T?) :-
+    string(B?), string(A?), string(Rv?), string(Ad?), integer(N?) |
+    permission_of(B?, A?, Rv?, Ad?, N?, T).
 permitted(signed(_, _, _), unsigned, unsigned) :- otherwise | true.
 permitted(unsigned, unsigned, unsigned).
 
-%% permission_of(B, A, Rv, Ad, T): the permission of the four, read from
+%% permission_of(B, A, Rv, Ad, N, T): the permission of the five, read from
 %% inside the signed term and typed by their guards, so built in the body
 %% (TGLP, Type checking of guards).
-procedure permission_of(Key?, Key?, Key?, String?, Permission).
-permission_of(B, A, Rv, Ad, permission(B?, A?, Rv?, Ad?)).
+procedure permission_of(Key?, Key?, Key?, String?, Integer?, Permission).
+permission_of(B, A, Rv, Ad, N, permission(B?, A?, Rv?, Ad?, N?)).
 
 %% Alice's person of play_reinvite on a smartphone: install the mini-app,
 %% befriend Q and invite Q once connected; once her execution has ended of its

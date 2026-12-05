@@ -25,40 +25,52 @@
 %%   it, and gives each the address of the other"; GSA T11, item 3: "a
 %%   permission is not spent by use".
 %%
-%%   A permission of B's is the term permission(B, A, D, DAddr) signed by B
-%%   with sign/3: B's key, the key of the person it names, A, and the key
-%%   and the address of the rendezvous server it names, D, as the invitation
-%%   link names its server (GNA Section 6, "Invitation links":
-%%   invitation(I, Rv, RvAddr, Serial, Expiry)).
+%%   GSA's recommendation for GNA Section 6, "Reconnection", marked
+%%   2026-12-05 21:53 UTC, not yet approved, gives the terms: "A permission
+%%   of Bob's ... is the term permission(B, A, Rv, RvAddr, Serial), Bob's
+%%   key, Alice's key, a rendezvous server's key and address, and a serial
+%%   Bob keeps, a whole number used once, signed by Bob with sign/3."  The
+%%   Logic pragmas of Rendezvous:4 (GLP 382927ac7, calculus/contracts/
+%%   Rendezvous) name what the agent holds: "d holds the permission n
+%%   withdrawn = permission_withdrawn(d,n)".
 %%
 %%   Permit is B's and A's alone; the agent learns of a permission only when
 %%   it is presented or withdrawn.
 %%
-%%   Reach:  reach(A_pk, Perm, ReplyA)
-%%      admitted where signature/2 reports Perm signed by the key it names
-%%      first, B, naming A, the presenter, and naming this agent, D the
-%%      agent's own key Id (the contract, Permit: "a permission of his that
-%%      names her and Dave"), and where the agent does not hold it withdrawn,
-%%      withdrawn(B, A) on the pending list.  The agent then reads the
-%%      address at which the layer observes each of A and B by peer_address/2,
-%%      refusing where it observes none for either, and gives each the
-%%      address of the other: A by its reply, ReplyA = punch(B_pk, AddrB), and
-%%      B by a cold call on the agent's network output, msg(B_pk,
-%%      reached(A_pk, AddrA)).  Each then punches towards the other by
-%%      punch_udp/1, and the smaller key initiates (Rendezvous's
+%%   Reach:  reach(A_pk, Signed, ReplyA)
+%%      Signed the term reach(A_pk, Perm) signed by A ("a reconnection
+%%      request reach(A, Signed, Reply), Signed the term reach(A,
+%%      Permission) signed with its own key"); admitted where signature/2
+%%      reports Signed signed by A over reach(A, Perm), and Perm signed by
+%%      the key it names first, B, naming A, the presenter, and naming this
+%%      agent, D the agent's own key Id, with a whole number as its serial
+%%      ("the permission is signed by the key it names first, names the
+%%      requester and the rendezvous agent, and has not been withdrawn"),
+%%      and where the agent does not hold it withdrawn,
+%%      permission_withdrawn(Id, permission(B, A, D, DAddr, Serial)) on the
+%%      pending list.  The agent then reads the address at which the layer
+%%      observes each of A and B by peer_address/2, refusing where it
+%%      observes none for either, and relays to each the key and the address
+%%      of the other by punch(Key, Address): A by its reply, ReplyA =
+%%      punch(B_pk, AddrB), and B over its session, msg(B_pk, punch(A_pk,
+%%      AddrA)) on the agent's network output.  Each then punches towards
+%%      the other by punch_udp/1, and the smaller key initiates (Rendezvous's
 %%      implementation pragma, Reconnection).  The permission is not spent:
 %%      nothing is recorded of an admitted Reach, and the same permission
 %%      admits every later Reach until it is withdrawn.
 %%
 %%   Withdraw:  withdraw(B_pk, Signed, ReplyB)
-%%      Signed the term withdraw(B_pk, Perm) signed by B, as a redemption is
-%%      signed by its recipient; admitted where signature/2 reports Signed
-%%      signed by B over withdraw(B, Perm), and Perm signed by B, naming B
-%%      first and naming this agent.  The agent then holds the permission
-%%      withdrawn, withdrawn(B_pk, A_pk), A the person it names, and answers
-%%      ReplyB = withdrawn; a permission withdrawn already stays withdrawn
-%%      once, and is answered withdrawn again.  Anything else is refused with
-%%      rejected.
+%%      Signed the term withdraw(B_pk, Perm) signed by B; admitted where
+%%      signature/2 reports Signed signed by B over withdraw(B, Perm), and
+%%      Perm B's, signed by B and naming B first ("which the rendezvous agent
+%%      accepts where the permission is Bob's").  The agent then holds the
+%%      permission withdrawn, permission_withdrawn(Id, permission(B, A, D,
+%%      DAddr, Serial)), and answers ReplyB = withdrawn ("it then keeps the
+%%      permission withdrawn, and refuses it from then on").  A permission
+%%      held withdrawn already is refused, rejected, the Logic pragmas'
+%%      Withdraw requiring "not Dave holds the permission Perm withdrawn";
+%%      anything else is refused likewise.  A permission B gives again has a
+%%      new serial, and is another permission.
 %%
 %%   The source identity a signature carries is not read: the agent checks
 %%   keys and no program identity, so a permission made under an earlier
@@ -131,8 +143,9 @@ SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
 %% Messages arriving via cold-call on the agent's input stream
 SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
-              %% reach(A_pk, Perm, ReplyA) — A presents Perm, a permission
-              %% of B's naming A and this agent (Rendezvous:4, Reach)
+              %% reach(A_pk, Signed, ReplyA) — A presents Perm, a permission
+              %% of B's naming A and this agent, Signed the term reach(A_pk,
+              %% Perm) signed by A (Rendezvous:4, Reach)
             ; withdraw(Key, SignedTerm, SignalReply?)
               %% withdraw(B_pk, Signed, ReplyB) — B withdraws a permission
               %% of his, Signed the term withdraw(B_pk, Perm) signed by B
@@ -148,9 +161,10 @@ SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
               %% punch(I_pk, AddrI), or rejected
 
 %% What the agent holds
-PendingEntry ::= withdrawn(Key, Key)
-                 %% withdrawn(B_pk, A_pk) — B's permission naming A and this
-                 %% agent, withdrawn
+PendingEntry ::= permission_withdrawn(Key, PermTerm)
+                 %% permission_withdrawn(Id, Perm) — this agent holds the
+                 %% permission Perm withdrawn (the Logic pragmas of
+                 %% Rendezvous:4)
                ; invited(Key, Integer, SignalReply?)
                  %% invited(I_pk, Serial, ReplyI?) — I's serial, unused
                ; used(Key, Integer, Integer).
@@ -158,10 +172,14 @@ PendingEntry ::= withdrawn(Key, Key)
                  %% until its link's expiry
 PendingList ::= [] ; [PendingEntry | PendingList].
 
+%% A permission, the term B signs: B's key, the key of the person it names,
+%% the key and the address of the rendezvous server it names, and B's serial.
+PermTerm ::= permission(Key, Key, Key, String, Integer).
+
 %% What the agent sends on its network output: to the person whose
-%% permission was presented, the presenter's key and address (Rendezvous:4,
-%% Reach: "Dave then gives ... Bob Alice's").
-RvNotice ::= reached(Key, String).
+%% permission was presented, over its session, the presenter's key and
+%% address (Rendezvous:4, Reach: "Dave then gives ... Bob Alice's").
+RvNotice ::= punch(Key, String).
 RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
 
 %% Whether a permission is held withdrawn.
@@ -225,13 +243,14 @@ rv_agent(_, [], _, []).
 %% expired by T are dropped first, by prune_used/3.  The guard grounds T.
 procedure rv_request(Key?, SignalMsg?, Integer?, PendingList?, PendingList, RvNetOut, RvNetOut?).
 
-%% A presents Perm (Rendezvous:4, Reach).  signature/2 takes it apart and
-%% admit_reach/8 dispatches on what it reports.
-rv_request(Id, reach(A, Perm, ReplyA?), T, Pending, Pending1?, Out?, Out1) :-
+%% A presents a permission (Rendezvous:4, Reach), in Signed, the term
+%% reach(A, Perm) signed by A; admit_reacher/8 dispatches on what
+%% signature/2 reports for it.
+rv_request(Id, reach(A, Signed, ReplyA?), T, Pending, Pending1?, Out?, Out1) :-
     integer(T?) |
     prune_used(T?, Pending?, Pending0),
-    signature(Perm?, S),
-    admit_reach(Id?, A?, S?, ReplyA, Pending0?, Pending1, Out, Out1?).
+    signature(Signed?, SA),
+    admit_reacher(Id?, A?, SA?, ReplyA, Pending0?, Pending1, Out, Out1?).
 
 %% B withdraws a permission of his (Rendezvous:4, Withdraw), presenting
 %% Signed, the term withdraw(B, Perm) signed by B; admit_withdrawer/6
@@ -285,6 +304,30 @@ prune_used(T, [P|Ps], [P?|Ps1?]) :-
 prune_used(_, [], []).
 
 %% =============================================================================
+%% admit_reacher: dispatch on what signature/2 reports for a Reach
+%% =============================================================================
+
+%% admit_reacher(Id, A, SA, ReplyA, Pending, Pending1, Out, Out1): the Reach
+%% of A, signature/2 reporting SA for the signed term it carries.
+exported procedure admit_reacher(Key?, Key?, Signature?, SignalReply,
+                                 PendingList?, PendingList,
+                                 RvNetOut, RvNetOut?).
+
+%% A signed reach(A, Perm): admitted, under whatever program A signed it,
+%% and the permission it carries is taken apart in turn, admit_reach/8
+%% dispatching on what signature/2 reports for it.
+admit_reacher(Id, A, signed(K, _, reach(A1, Perm)), ReplyA?, Pending,
+              Pending1?, Out?, Out1) :-
+    K? =?= A?, A1? =?= A? |
+    signature(Perm?, S),
+    admit_reach(Id?, A?, S?, ReplyA, Pending?, Pending1, Out, Out1?).
+
+%% unsigned, signed by another than the presenter it names, another term:
+%% refused, and nothing is sent.
+admit_reacher(_, _, _, rejected, Pending, Pending?, Out1?, Out1) :-
+    otherwise | true.
+
+%% =============================================================================
 %% admit_reach: dispatch on what signature/2 reports for A's permission
 %% =============================================================================
 
@@ -296,12 +339,14 @@ exported procedure admit_reach(Key?, Key?, Signature?, SignalReply,
                                RvNetOut, RvNetOut?).
 
 %% The permission is signed by the key it names first, B, names A, the
-%% presenter, and names this agent: admitted, under whatever program B
-%% signed it, and withdrawn_lookup/5 looks for it withdrawn.
-admit_reach(Id, A, signed(K, _, permission(B, A1, D, _)), ReplyA?,
+%% presenter, and names this agent, with a serial: admitted, under whatever
+%% program B signed it, and withdrawn_lookup/5 looks for it withdrawn.
+admit_reach(Id, A, signed(K, _, permission(B, A1, D, DAddr, N)), ReplyA?,
             Pending, Pending1?, Out?, Out1) :-
-    K? =?= B?, string(B?), A1? =?= A?, D? =?= Id? |
-    withdrawn_lookup(B?, A?, Pending?, Pending1, W),
+    K? =?= B?, string(B?), A1? =?= A?, ground(A?), D? =?= Id?, ground(Id?),
+    string(DAddr?), integer(N?) |
+    withdrawn_lookup(Id?, permission(B?, A?, Id?, DAddr?, N?), Pending?,
+                     Pending1, W),
     reach_step(W?, A?, B?, ReplyA, Out, Out1?).
 
 %% unsigned, a permission not signed by the key it names first, one naming
@@ -310,15 +355,16 @@ admit_reach(Id, A, signed(K, _, permission(B, A1, D, _)), ReplyA?,
 admit_reach(_, _, _, rejected, Pending, Pending?, Out1?, Out1) :-
     otherwise | true.
 
-%% withdrawn_lookup(B, A, Pending, Pending1, W): whether B's permission
-%% naming A is held withdrawn; Pending passed through.
-exported procedure withdrawn_lookup(Key?, Key?, PendingList?, PendingList,
-                                    Held).
-withdrawn_lookup(B, A, [withdrawn(B2, A2)|Ps], [withdrawn(B2?, A2?)|Ps?], yes) :-
-    B? =?= B2?, A? =?= A2? | true.
-withdrawn_lookup(B, A, [P|Ps], [P?|Ps1?], W?) :-
+%% withdrawn_lookup(Id, P, Pending, Pending1, W): whether the agent Id holds
+%% the permission P withdrawn; Pending passed through.
+exported procedure withdrawn_lookup(Key?, PermTerm?, PendingList?,
+                                    PendingList, Held).
+withdrawn_lookup(Id, P, [permission_withdrawn(D, P2)|Ps],
+                 [permission_withdrawn(D?, P2?)|Ps?], yes) :-
+    Id? =?= D?, P? =?= P2? | true.
+withdrawn_lookup(Id, P, [E|Ps], [E?|Ps1?], W?) :-
     otherwise |
-    withdrawn_lookup(B?, A?, Ps?, Ps1, W).
+    withdrawn_lookup(Id?, P?, Ps?, Ps1, W).
 withdrawn_lookup(_, _, [], [], no).
 
 %% reach_step(W, A, B, ReplyA, Out, Out1): the permission not withdrawn: the
@@ -332,14 +378,15 @@ reach_step(no, A, B, ReplyA?, Out?, Out1) :-
 reach_step(yes, _, _, rejected, Out1?, Out1).
 
 %% reach_addresses(A, B, PA, PB, ReplyA, Out, Out1): the layer observes both:
-%% A is given B's key and address by its reply, and B A's by a cold call
-%% (Rendezvous:4, Reach: "Dave then gives Alice Bob's address and Bob
-%% Alice's").  The layer observes no address for one of the two: there is
-%% none to give, so the Reach is refused and nothing is sent.
+%% each is given the key and the address of the other by punch(Key,
+%% Address), A by its reply and B over its session (Rendezvous:4, Reach:
+%% "Dave then gives Alice Bob's address and Bob Alice's").  The layer
+%% observes no address for one of the two: there is none to give, so the
+%% Reach is refused and nothing is sent.
 exported procedure reach_addresses(Key?, Key?, PeerAddress?, PeerAddress?,
                                    SignalReply, RvNetOut, RvNetOut?).
 reach_addresses(A, B, address(AddrA), address(AddrB), punch(B?, AddrB?),
-                [msg(B?, reached(A?, AddrA?)) | Out1?], Out1) :-
+                [msg(B?, punch(A?, AddrA?)) | Out1?], Out1) :-
     ground(B?) | true.
 reach_addresses(_, _, _, _, rejected, Out1?, Out1) :-
     otherwise | true.
@@ -368,27 +415,32 @@ admit_withdrawer(_, _, _, rejected, Pending, Pending?) :-
     otherwise | true.
 
 %% admit_withdraw(Id, B, SP, ReplyB, Pending, Pending1): B's withdrawal of
-%% the permission signature/2 reports as SP.  Signed by B, naming B first and
-%% naming this agent: held withdrawn, and B answered withdrawn.  Anything
-%% else: refused, and nothing is changed.
+%% the permission signature/2 reports as SP.  B's, signed by B and naming B
+%% first: withdraw_permission/4 holds it withdrawn, once.  Anything else:
+%% refused, and nothing is changed.
 exported procedure admit_withdraw(Key?, Key?, Signature?, SignalReply,
                                   PendingList?, PendingList).
-admit_withdraw(Id, B, signed(K, _, permission(B1, A, D, _)), withdrawn,
+admit_withdraw(Id, B, signed(K, _, permission(B1, A, D, DAddr, N)), ReplyB?,
                Pending, Pending1?) :-
-    K? =?= B?, B1? =?= B?, D? =?= Id?, string(A?) |
-    withdraw_permission(B?, A?, Pending?, Pending1).
+    K? =?= B?, B1? =?= B?, string(B?), string(A?), string(D?),
+    string(DAddr?), integer(N?) |
+    withdraw_permission(Id?, permission(B?, A?, D?, DAddr?, N?), ReplyB,
+                        Pending?, Pending1).
 admit_withdraw(_, _, _, rejected, Pending, Pending?) :-
     otherwise | true.
 
-%% withdraw_permission(B, A, Pending, Pending1): B's permission naming A held
-%% withdrawn, once.
-exported procedure withdraw_permission(Key?, Key?, PendingList?, PendingList).
-withdraw_permission(B, A, [withdrawn(B2, A2)|Ps], [withdrawn(B2?, A2?)|Ps?]) :-
-    B? =?= B2?, A? =?= A2? | true.
-withdraw_permission(B, A, [P|Ps], [P?|Ps1?]) :-
+%% withdraw_permission(Id, P, ReplyB, Pending, Pending1): the permission P
+%% held withdrawn by the agent Id, and ReplyB withdrawn; held withdrawn
+%% already: refused, and nothing is changed.
+exported procedure withdraw_permission(Key?, PermTerm?, SignalReply,
+                                       PendingList?, PendingList).
+withdraw_permission(Id, P, rejected, [permission_withdrawn(D, P2)|Ps],
+                    [permission_withdrawn(D?, P2?)|Ps?]) :-
+    Id? =?= D?, P? =?= P2? | true.
+withdraw_permission(Id, P, ReplyB?, [E|Ps], [E?|Ps1?]) :-
     otherwise |
-    withdraw_permission(B?, A?, Ps?, Ps1).
-withdraw_permission(B, A, [], [withdrawn(B?, A?)]).
+    withdraw_permission(Id?, P?, ReplyB, Ps?, Ps1).
+withdraw_permission(Id, P, withdrawn, [], [permission_withdrawn(Id?, P?)]).
 
 %% =============================================================================
 %% admit_register: dispatch on what signature/2 reports for a registration

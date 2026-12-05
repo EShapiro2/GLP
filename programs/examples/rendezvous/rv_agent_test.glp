@@ -5,7 +5,8 @@
 %% Local type redeclarations (structural identity allows sharing across modules)
 SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
-PendingEntry ::= withdrawn(Key, Key)
+PermTerm ::= permission(Key, Key, Key, String, Integer).
+PendingEntry ::= permission_withdrawn(Key, PermTerm)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
@@ -15,7 +16,7 @@ SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-RvNotice ::= reached(Key, String).
+RvNotice ::= punch(Key, String).
 RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
 Held ::= yes ; no.
 
@@ -24,10 +25,13 @@ RvNetIn ::= [] ; [RvNetMsg | RvNetIn].
 
 imported procedure rv_agent#rv_agent(Key?, Stream(SignalMsg)?, PendingList?, RvNetOut).
 imported procedure rv_agent#rv_server(Key?, RvNetIn?, RvNetOut).
+imported procedure rv_agent#admit_reacher(Key?, Key?, Signature?, SignalReply,
+                                           PendingList?, PendingList,
+                                           RvNetOut, RvNetOut?).
 imported procedure rv_agent#admit_reach(Key?, Key?, Signature?, SignalReply,
                                          PendingList?, PendingList,
                                          RvNetOut, RvNetOut?).
-imported procedure rv_agent#withdrawn_lookup(Key?, Key?, PendingList?,
+imported procedure rv_agent#withdrawn_lookup(Key?, PermTerm?, PendingList?,
                                               PendingList, Held).
 imported procedure rv_agent#reach_addresses(Key?, Key?, PeerAddress?,
                                              PeerAddress?, SignalReply,
@@ -38,8 +42,8 @@ imported procedure rv_agent#admit_withdrawer(Key?, Key?, Signature?,
 imported procedure rv_agent#admit_withdraw(Key?, Key?, Signature?,
                                             SignalReply,
                                             PendingList?, PendingList).
-imported procedure rv_agent#withdraw_permission(Key?, Key?, PendingList?,
-                                                 PendingList).
+imported procedure rv_agent#withdraw_permission(Key?, PermTerm?, SignalReply,
+                                                 PendingList?, PendingList).
 imported procedure rv_agent#admit_register(Key?, Signature?, SignalReply,
                                             PendingList?, PendingList).
 imported procedure rv_agent#register_serial(Key?, Integer?, SignalReply,
@@ -58,33 +62,39 @@ imported procedure rv_agent#find_invited(Key?, Key?, Integer?, Integer?, String?
                                           PendingList?, PendingList).
 imported procedure rv_agent#prune_used(Integer?, PendingList?, PendingList).
 
-%% Reconnection (Rendezvous:4, as Udi approved it, 2026-12-05 21:00 UTC):
-%% a permission of bob's is permission(bob, alice, rv, rv_addr) signed by
-%% bob, naming him, alice, to whom he gives it, and the server rv; alice
-%% presents it, reach(alice, Perm, ReplyA), and bob withdraws it,
+%% Reconnection (Rendezvous:4, as Udi approved it, 2026-12-05 21:00 UTC;
+%% the terms as GSA's recommendation for GNA Section 6 gives them, marked
+%% 2026-12-05 21:53 UTC): a permission of bob's is permission(bob, alice,
+%% rv, rv_addr, Serial) signed by bob, naming him, alice, to whom he gives
+%% it, the server rv and his serial; alice presents it, reach(alice, Signed,
+%% ReplyA), Signed reach(alice, Perm) signed by alice, and bob withdraws it,
 %% withdraw(bob, Signed, ReplyB), Signed withdraw(bob, Perm) signed by bob.
-%% The agent's own key is rv in every test.  It admits by key and reads no
-%% source identity (GSA, Section 4.2, "Reconnection"): h1 and h2 stand for
-%% the source identities of programs a signature may have been made under,
-%% and no test gives the agent one.  In tests reach1 to reach9 the dispatch
-%% on what signature/2 and peer_address/2 report is given their forms
-%% directly; in reach10 to reach12 a permission is signed by sign/3 under
-%% the person's own key and given to the agent, where peer_address/2, with
-%% no layer bound, assigns none.
+%% The agent's own key is rv in every test, and it holds a withdrawal as
+%% permission_withdrawn(rv, Perm), the Logic pragmas' predicate (GLP
+%% 382927ac7).  It admits by key and reads no source identity (GSA, Section
+%% 4.2, "Reconnection"): h1 and h2 stand for the source identities of
+%% programs a signature may have been made under, and no test gives the
+%% agent one.  In tests reach1 to reach9 and reach13 the dispatch on what
+%% signature/2 and peer_address/2 report is given their forms directly; in
+%% reach10 to reach12 the terms are signed by sign/3 under the REPL's one
+%% key K, the person who gives the permission and the one who presents it,
+%% and given to the agent, where peer_address/2, with no layer bound,
+%% assigns none.
 
 %% =============================================================================
 %% Test reach1: the layer observes both, each given the other's address
 %% =============================================================================
 %%
 %% Rendezvous:4, Reach: "Dave then gives Alice Bob's address and Bob
-%% Alice's": alice by her reply, bob by a cold call on the agent's output.
+%% Alice's": alice by her reply, bob over his session, punch(alice, addr_a)
+%% on the agent's output.
 
 exported procedure reach1_addresses(SignalReply, RvNetOut).
 reach1_addresses(ReplyA?, Out?) :-
     rv_agent # reach_addresses(alice, bob, address(addr_a), address(addr_b),
                                ReplyA, Out, []).
 
-%% Expected: ReplyA = punch(bob, addr_b), Out = [msg(bob, reached(alice, addr_a))]
+%% Expected: ReplyA = punch(bob, addr_b), Out = [msg(bob, punch(alice, addr_a))]
 
 %% =============================================================================
 %% Test reach2: the layer observes no address for one of the two
@@ -100,13 +110,14 @@ reach2_no_address(R1?, O1?, R2?, O2?) :-
 
 %% =============================================================================
 %% Test reach3: admit_reach refuses every Signature but a permission signed
-%% by the key it names first, naming the presenter and this agent
+%% by the key it names first, naming the presenter and this agent, with a
+%% serial
 %% =============================================================================
 %%
 %% Posted under :trace, the suite finds no peer_address/2 call: unsigned;
 %% signed by carol where the permission names bob; naming carol, not the
-%% presenter alice; naming another server, rv2; another term; bob's
-%% permission presented by bob, naming alice.
+%% presenter alice; naming another server, rv2; a term with no serial;
+%% bob's permission presented by bob, naming alice.
 
 exported procedure reach3_refused(SignalReply, SignalReply, SignalReply,
                                   SignalReply, SignalReply, SignalReply,
@@ -114,15 +125,15 @@ exported procedure reach3_refused(SignalReply, SignalReply, SignalReply,
 reach3_refused(R1?, R2?, R3?, R4?, R5?, R6?, O1?) :-
     rv_agent # admit_reach(rv, alice, unsigned, R1, [], _, O1, []),
     rv_agent # admit_reach(rv, alice,
-        signed(carol, h1, permission(bob, alice, rv, rv_addr)), R2, [], _, _, []),
+        signed(carol, h1, permission(bob, alice, rv, rv_addr, 1)), R2, [], _, _, []),
     rv_agent # admit_reach(rv, alice,
-        signed(bob, h1, permission(bob, carol, rv, rv_addr)), R3, [], _, _, []),
+        signed(bob, h1, permission(bob, carol, rv, rv_addr, 1)), R3, [], _, _, []),
     rv_agent # admit_reach(rv, alice,
-        signed(bob, h1, permission(bob, alice, rv2, rv_addr)), R4, [], _, _, []),
+        signed(bob, h1, permission(bob, alice, rv2, rv_addr, 1)), R4, [], _, _, []),
     rv_agent # admit_reach(rv, alice,
-        signed(bob, h1, attest(alice, bob)), R5, [], _, _, []),
+        signed(bob, h1, permission(bob, alice, rv, rv_addr)), R5, [], _, _, []),
     rv_agent # admit_reach(rv, bob,
-        signed(bob, h1, permission(bob, alice, rv, rv_addr)), R6, [], _, _, []).
+        signed(bob, h1, permission(bob, alice, rv, rv_addr, 1)), R6, [], _, _, []).
 
 %% Expected: R1 = ... = R6 = rejected, O1 = []; no peer_address/2 call
 
@@ -130,55 +141,61 @@ reach3_refused(R1?, R2?, R3?, R4?, R5?, R6?, O1?) :-
 %% Test reach4: a permission held withdrawn is refused
 %% =============================================================================
 %%
-%% bob's permission naming alice is held withdrawn: alice's Reach is refused
-%% before any address is read (GSA, Section 4.2: "that the friend has not
-%% withdrawn it"), and the record is kept.  Posted under :trace, the suite
-%% finds no peer_address/2 call.
+%% bob's permission naming alice, of serial 1, is held withdrawn: alice's
+%% Reach is refused before any address is read ("and refuses it from then
+%% on"), and the record is kept.  Posted under :trace, the suite finds no
+%% peer_address/2 call.
 
 exported procedure reach4_withdrawn_refused(SignalReply, PendingList,
                                             RvNetOut).
 reach4_withdrawn_refused(R?, P?, O?) :-
     rv_agent # admit_reach(rv, alice,
-        signed(bob, h1, permission(bob, alice, rv, rv_addr)), R,
-        [withdrawn(bob, alice)], P, O, []).
+        signed(bob, h1, permission(bob, alice, rv, rv_addr, 1)), R,
+        [permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1))], P, O, []).
 
-%% Expected: R = rejected, P = [withdrawn(bob, alice)], O = []
+%% Expected: R = rejected,
+%%           P = [permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1))],
+%%           O = []
 
 %% =============================================================================
 %% Test reach5: an admitted permission, made under any program, reaches the
 %% layer
 %% =============================================================================
 %%
-%% bob's permission naming alice, made under h2, presented by alice, with
-%% other permissions withdrawn: bob's naming carol and dave's naming alice.
-%% Admitted: the agent reads the two addresses, alice's and bob's, none with
-%% no layer bound, and refuses there; the withdrawals held are kept, and the
-%% admitted Reach adds nothing.  Posted under :trace, the suite finds the two
-%% peer_address/2 calls.
+%% bob's permission naming alice, of serial 2, made under h2, presented by
+%% alice, with other permissions withdrawn: bob's naming alice of serial 1,
+%% the one he gave before ("A permission that Bob gives again has a new
+%% serial"), and dave's naming alice.  Admitted: the agent reads the two
+%% addresses, alice's and bob's, none with no layer bound, and refuses
+%% there; the withdrawals held are kept, and the admitted Reach adds
+%% nothing.  Posted under :trace, the suite finds the two peer_address/2
+%% calls.
 
 exported procedure reach5_admitted_no_layer(SignalReply, PendingList,
                                             RvNetOut).
 reach5_admitted_no_layer(R?, P?, O?) :-
     rv_agent # admit_reach(rv, alice,
-        signed(bob, h2, permission(bob, alice, rv, rv_addr)), R,
-        [withdrawn(bob, carol), withdrawn(dave, alice)], P, O, []).
+        signed(bob, h2, permission(bob, alice, rv, rv_addr, 2)), R,
+        [permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1)),
+         permission_withdrawn(rv, permission(dave, alice, rv, rv_addr, 2))], P, O, []).
 
-%% Expected: R = rejected, P = [withdrawn(bob, carol), withdrawn(dave,
-%%           alice)], O = []; peer_address(alice, none) and
-%%           peer_address(bob, none)
+%% Expected: R = rejected, P the two withdrawals as given, O = [];
+%%           peer_address(alice, none) and peer_address(bob, none)
 
 %% =============================================================================
-%% Test reach6: withdrawn_lookup finds a withdrawal by the two keys alone
+%% Test reach6: withdrawn_lookup finds a withdrawal by the whole permission
 %% =============================================================================
 
 exported procedure reach6_lookup(Held, Held, Held).
 reach6_lookup(W1?, W2?, W3?) :-
-    rv_agent # withdrawn_lookup(bob, alice, [withdrawn(bob, carol),
-                                             withdrawn(bob, alice)], _, W1),
-    rv_agent # withdrawn_lookup(alice, bob, [withdrawn(bob, alice)], _, W2),
-    rv_agent # withdrawn_lookup(bob, alice, [], _, W3).
+    rv_agent # withdrawn_lookup(rv, permission(bob, alice, rv, rv_addr, 1),
+        [permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 2)),
+         permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1))], _, W1),
+    rv_agent # withdrawn_lookup(rv, permission(bob, alice, rv, rv_addr, 2),
+        [permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1))], _, W2),
+    rv_agent # withdrawn_lookup(rv, permission(bob, alice, rv, rv_addr, 1), [], _, W3).
 
-%% Expected: W1 = yes, W2 = no (alice's permission naming bob is another),
+%% Expected: W1 = yes, W2 = no (the permission of serial 2 is another),
 %%           W3 = no
 
 %% =============================================================================
@@ -186,27 +203,29 @@ reach6_lookup(W1?, W2?, W3?) :-
 %% =============================================================================
 %%
 %% Rendezvous:4, Withdraw: bob withdraws it; the agent holds it withdrawn
-%% and answers withdrawn.  A second withdrawal of it is answered withdrawn
-%% and held once.
+%% and answers withdrawn.  A second withdrawal of it is refused, the Logic
+%% pragmas' Withdraw requiring "not Dave holds the permission Perm
+%% withdrawn", and the permission is held withdrawn once.
 
 exported procedure reach7_withdraw(SignalReply, SignalReply, PendingList).
 reach7_withdraw(R1?, R2?, P2?) :-
     rv_agent # admit_withdraw(rv, bob,
-        signed(bob, h1, permission(bob, alice, rv, rv_addr)), R1,
+        signed(bob, h1, permission(bob, alice, rv, rv_addr, 1)), R1,
         [invited(carol, 7, _)], P1),
     rv_agent # admit_withdraw(rv, bob,
-        signed(bob, h2, permission(bob, alice, rv, rv_addr)), R2, P1?, P2).
+        signed(bob, h2, permission(bob, alice, rv, rv_addr, 1)), R2, P1?, P2).
 
-%% Expected: R1 = R2 = withdrawn,
-%%           P2 = [invited(carol, 7, _), withdrawn(bob, alice)]
+%% Expected: R1 = withdrawn, R2 = rejected,
+%%           P2 = [invited(carol, 7, _), permission_withdrawn(rv,
+%%                 permission(bob, alice, rv, rv_addr, 1))]
 
 %% =============================================================================
 %% Test reach8: admit_withdraw refuses every permission but one of the
-%% withdrawer's naming him first and this agent
+%% withdrawer's, signed by him and naming him first
 %% =============================================================================
 %%
 %% unsigned; signed by alice, the person it names, where the withdrawer is
-%% bob; naming carol first; naming another server; another term.
+%% bob; naming carol first; a term with no serial; another term.
 
 exported procedure reach8_withdraw_refused(SignalReply, SignalReply,
                                            SignalReply, SignalReply,
@@ -214,11 +233,11 @@ exported procedure reach8_withdraw_refused(SignalReply, SignalReply,
 reach8_withdraw_refused(R1?, R2?, R3?, R4?, R5?, P?) :-
     rv_agent # admit_withdraw(rv, bob, unsigned, R1, [], P),
     rv_agent # admit_withdraw(rv, bob,
-        signed(alice, h1, permission(bob, alice, rv, rv_addr)), R2, [], _),
+        signed(alice, h1, permission(bob, alice, rv, rv_addr, 1)), R2, [], _),
     rv_agent # admit_withdraw(rv, bob,
-        signed(bob, h1, permission(carol, alice, rv, rv_addr)), R3, [], _),
+        signed(bob, h1, permission(carol, alice, rv, rv_addr, 1)), R3, [], _),
     rv_agent # admit_withdraw(rv, bob,
-        signed(bob, h1, permission(bob, alice, rv2, rv_addr)), R4, [], _),
+        signed(bob, h1, permission(bob, alice, rv, rv_addr)), R4, [], _),
     rv_agent # admit_withdraw(rv, bob,
         signed(bob, h1, attest(alice, bob)), R5, [], _).
 
@@ -247,33 +266,58 @@ reach9_withdrawer_refused(R1?, R2?, R3?, R4?, P?) :-
 %% Expected: R1 = ... = R4 = rejected, P = []
 
 %% =============================================================================
+%% Test reach13: admit_reacher refuses every Reach but one signed by the
+%% presenter it names
+%% =============================================================================
+%%
+%% unsigned; reach(alice, Perm) signed by bob where the presenter is alice;
+%% reach(bob, Perm) signed by alice; another term.  Nothing is sent.
+
+exported procedure reach13_reacher_refused(SignalReply, SignalReply,
+                                           SignalReply, SignalReply,
+                                           RvNetOut).
+reach13_reacher_refused(R1?, R2?, R3?, R4?, O?) :-
+    rv_agent # admit_reacher(rv, alice, unsigned, R1, [], _, O, []),
+    rv_agent # admit_reacher(rv, alice,
+        signed(bob, h1, reach(alice, perm)), R2, [], _, _, []),
+    rv_agent # admit_reacher(rv, alice,
+        signed(alice, h1, reach(bob, perm)), R3, [], _, _, []),
+    rv_agent # admit_reacher(rv, alice,
+        signed(alice, h1, withdraw(alice, perm)), R4, [], _, _, []).
+
+%% Expected: R1 = ... = R4 = rejected, O = []
+
+%% =============================================================================
 %% Test reach10: through the agent, a permission made by sign/3 is admitted at
 %% every Reach until it is withdrawn
 %% =============================================================================
 %%
-%% This test program stands in for the Grassroots App: under the person's
-%% own key K it signs a permission naming alice and rv, permission(K,
-%% alice, rv, rv_addr), and the withdrawal of it, withdraw(K, Perm).  The
-%% agent is given alice's Reach twice, K's withdrawal and alice's Reach
-%% again.  The first two are admitted, a permission not spent by use (GSA
-%% T11, item 3), and each reads the addresses of alice and K, none with no
-%% layer bound, so each is refused there; the withdrawal is answered
-%% withdrawn; the third Reach is refused without reading an address.
+%% This test program stands in for the Grassroots App: under the REPL's one
+%% key K it signs a permission naming K and rv, permission(K, K, rv,
+%% rv_addr, 1), the Reach with it, reach(K, Perm), and the withdrawal of it,
+%% withdraw(K, Perm).  The agent is given the Reach twice, the withdrawal,
+%% the Reach again and the withdrawal again.  The first two Reaches are
+%% admitted, a permission not spent by use (GSA T11, item 3), and each reads
+%% the addresses of the two, none with no layer bound, so each is refused
+%% there; the withdrawal is answered withdrawn; the third Reach is refused
+%% without reading an address, and the second withdrawal is refused.
 %% Report is what signature/2 reports for the permission.  Posted under
 %% :trace, the suite finds four peer_address/2 calls.
 
 exported procedure reach10_through_agent(Signature, SignalReply, SignalReply,
-                                         SignalReply, SignalReply, RvNetOut).
-reach10_through_agent(Report?, R1?, R2?, W?, R3?, Out?) :-
+                                         SignalReply, SignalReply, SignalReply,
+                                         RvNetOut).
+reach10_through_agent(Report?, R1?, R2?, W?, R3?, W2?, Out?) :-
     self_key(K),
-    sign_permission(K?, alice, rv, Perm),
-    reach_and_withdraw(K?, Perm?, Report, R1, R2, W, R3, Out).
+    sign_permission(K?, K?, rv, Perm),
+    reach_and_withdraw(K?, Perm?, Report, R1, R2, W, R3, W2, Out).
 
-%% B signs its permission naming A and the server Rv under its own key.
+%% B signs its permission naming A and the server Rv, of serial 1, under its
+%% own key.
 procedure sign_permission(Key?, Key?, Key?, SignedTerm).
 sign_permission(B, A, Rv, Perm?) :-
     ground(B?), ground(A?), ground(Rv?) |
-    sign(permission(B?, A?, Rv?, rv_addr), B?, Perm).
+    sign(permission(B?, A?, Rv?, rv_addr, 1), B?, Perm).
 
 %% B signs its withdrawal of Perm under its own key.
 procedure sign_withdraw(Key?, SignedTerm?, SignedTerm).
@@ -281,42 +325,54 @@ sign_withdraw(B, Perm, Signed?) :-
     ground(B?), ground(Perm?) |
     sign(withdraw(B?, Perm?), B?, Signed).
 
+%% A signs its Reach with Perm under its own key.
+procedure sign_reach(Key?, SignedTerm?, SignedTerm).
+sign_reach(A, Perm, Signed?) :-
+    ground(A?), ground(Perm?) |
+    sign(reach(A?, Perm?), A?, Signed).
+
 procedure reach_and_withdraw(Key?, SignedTerm?, Signature, SignalReply,
-                             SignalReply, SignalReply, SignalReply, RvNetOut).
-reach_and_withdraw(B, Perm, Report?, R1?, R2?, W?, R3?, Out?) :-
+                             SignalReply, SignalReply, SignalReply,
+                             SignalReply, RvNetOut).
+reach_and_withdraw(B, Perm, Report?, R1?, R2?, W?, R3?, W2?, Out?) :-
     ground(B?), ground(Perm?) |
     signature(Perm?, Report),
     sign_withdraw(B?, Perm?, Signed),
-    reach_withdrawn(B?, Perm?, Signed?, R1, R2, W, R3, Out).
+    sign_reach(B?, Perm?, Reach),
+    reach_withdrawn(B?, Reach?, Signed?, R1, R2, W, R3, W2, Out).
 
 procedure reach_withdrawn(Key?, SignedTerm?, SignedTerm?, SignalReply,
-                          SignalReply, SignalReply, SignalReply, RvNetOut).
-reach_withdrawn(B, Perm, Signed, R1?, R2?, W?, R3?, Out?) :-
-    ground(B?), ground(Perm?), ground(Signed?) |
-    rv_agent # rv_agent(rv, [reach(alice, Perm?, R1),
-                             reach(alice, Perm?, R2),
+                          SignalReply, SignalReply, SignalReply, SignalReply,
+                          RvNetOut).
+reach_withdrawn(B, Reach, Signed, R1?, R2?, W?, R3?, W2?, Out?) :-
+    ground(B?), ground(Reach?), ground(Signed?) |
+    rv_agent # rv_agent(rv, [reach(B?, Reach?, R1),
+                             reach(B?, Reach?, R2),
                              withdraw(B?, Signed?, W),
-                             reach(alice, Perm?, R3)], [], Out).
+                             reach(B?, Reach?, R3),
+                             withdraw(B?, Signed?, W2)], [], Out).
 
-%% Expected: Report = signed(K, H, permission(K, alice, rv, rv_addr));
-%%           R1 = R2 = R3 = rejected, W = withdrawn, Out = [];
-%%           four peer_address/2 calls, alice's and K's twice
+%% Expected: Report = signed(K, H, permission(K, K, rv, rv_addr, 1));
+%%           R1 = R2 = R3 = rejected, W = withdrawn, W2 = rejected, Out = [];
+%%           four peer_address/2 calls, K's twice at each admitted Reach
 
 %% =============================================================================
 %% Test reach11: through the agent, a permission naming another server, and
-%% one presented by another than the person it names, are refused
+%% one presented by another than the person it names, are refused; a
+%% withdrawal of one naming another server is admitted
 %% =============================================================================
 %%
-%% K's permission naming alice and other_rv, presented by alice; K's naming
-%% alice and rv, presented by carol; and K's withdrawal of the one naming
-%% other_rv.  Each is refused without reading an address: posted under
+%% K presents K's permission naming K and other_rv, and K's naming alice and
+%% rv, each in a Reach signed by K; and K withdraws the one naming other_rv,
+%% admitted where the permission is K's ("which the rendezvous agent accepts
+%% where the permission is Bob's").  No address is read: posted under
 %% :trace, the suite finds no peer_address/2 call.
 
 exported procedure reach11_refused_through_agent(SignalReply, SignalReply,
                                                  SignalReply).
 reach11_refused_through_agent(R1?, R2?, W?) :-
     self_key(K),
-    sign_permission(K?, alice, other_rv, Other),
+    sign_permission(K?, K?, other_rv, Other),
     sign_permission(K?, alice, rv, Perm),
     reach_refused(K?, Other?, Perm?, R1, R2, W).
 
@@ -325,17 +381,19 @@ procedure reach_refused(Key?, SignedTerm?, SignedTerm?, SignalReply,
 reach_refused(B, Other, Perm, R1?, R2?, W?) :-
     ground(B?), ground(Other?), ground(Perm?) |
     sign_withdraw(B?, Other?, Signed),
-    reach_refused_signed(B?, Other?, Perm?, Signed?, R1, R2, W).
+    sign_reach(B?, Other?, ReachO),
+    sign_reach(B?, Perm?, ReachP),
+    reach_refused_signed(B?, ReachO?, ReachP?, Signed?, R1, R2, W).
 
 procedure reach_refused_signed(Key?, SignedTerm?, SignedTerm?, SignedTerm?,
                                SignalReply, SignalReply, SignalReply).
-reach_refused_signed(B, Other, Perm, Signed, R1?, R2?, W?) :-
-    ground(B?), ground(Other?), ground(Perm?), ground(Signed?) |
-    rv_agent # rv_agent(rv, [reach(alice, Other?, R1),
-                             reach(carol, Perm?, R2),
+reach_refused_signed(B, ReachO, ReachP, Signed, R1?, R2?, W?) :-
+    ground(B?), ground(ReachO?), ground(ReachP?), ground(Signed?) |
+    rv_agent # rv_agent(rv, [reach(B?, ReachO?, R1),
+                             reach(B?, ReachP?, R2),
                              withdraw(B?, Signed?, W)], [], _).
 
-%% Expected: R1 = R2 = W = rejected; no peer_address/2 call
+%% Expected: R1 = R2 = rejected, W = withdrawn; no peer_address/2 call
 
 %% =============================================================================
 %% Test reach12: through the server's entry, the envelope is taken off and a
@@ -343,27 +401,28 @@ reach_refused_signed(B, Other, Perm, Signed, R1?, R2?, W?) :-
 %% =============================================================================
 %%
 %% rv_server/3, the entry the rendezvous server boots the agent on, is given
-%% two envelopes: K's withdrawal of its permission naming alice, and alice's
-%% Reach with that permission, refused, the permission held withdrawn.
+%% two envelopes: K's withdrawal of its permission naming K, and K's Reach
+%% with that permission, refused, the permission held withdrawn.
 
 exported procedure reach12_server(SignalReply, SignalReply).
 reach12_server(W?, R?) :-
     self_key(K),
-    sign_permission(K?, alice, rv, Perm),
+    sign_permission(K?, K?, rv, Perm),
     server_withdraw(K?, Perm?, W, R).
 
 procedure server_withdraw(Key?, SignedTerm?, SignalReply, SignalReply).
 server_withdraw(B, Perm, W?, R?) :-
     ground(B?), ground(Perm?) |
     sign_withdraw(B?, Perm?, Signed),
-    server_withdraw_signed(B?, Perm?, Signed?, W, R).
+    sign_reach(B?, Perm?, Reach),
+    server_withdraw_signed(B?, Reach?, Signed?, W, R).
 
 procedure server_withdraw_signed(Key?, SignedTerm?, SignedTerm?, SignalReply,
                                  SignalReply).
-server_withdraw_signed(B, Perm, Signed, W?, R?) :-
-    ground(B?), ground(Perm?), ground(Signed?) |
+server_withdraw_signed(B, Reach, Signed, W?, R?) :-
+    ground(B?), ground(Reach?), ground(Signed?) |
     rv_agent # rv_server(rv, [msg(rv, withdraw(B?, Signed?, W)),
-                              msg(rv, reach(alice, Perm?, R))], _).
+                              msg(rv, reach(B?, Reach?, R))], _).
 
 %% Expected: W = withdrawn, R = rejected
 
@@ -451,11 +510,11 @@ test28_register_once(R0?, R1?, R2?, R3?, P1?, P2?, P3?) :-
 exported procedure test29_redeem(SignalReply, SignalReply, PendingList).
 test29_redeem(ReplyI?, ReplyR?, Pending1?) :-
     rv_agent # redeem_addresses(alice, bob, 7, 1000, address(addr_a),
-        address(addr_b), ReplyR, [withdrawn(carol, dave), invited(alice, 7, ReplyI)],
+        address(addr_b), ReplyR, [permission_withdrawn(rv, permission(dave, carol, rv, rv_addr, 1)), invited(alice, 7, ReplyI)],
         Pending1).
 
 %% Expected: ReplyI = punch(bob, addr_b), ReplyR = punch(alice, addr_a),
-%%           Pending1 = [withdrawn(carol, dave), used(alice, 7, 1000)]
+%%           Pending1 = [permission_withdrawn(rv, permission(dave, carol, rv, rv_addr, 1)), used(alice, 7, 1000)]
 
 %% =============================================================================
 %% Test 30: a redemption where the layer observes no address
@@ -736,12 +795,12 @@ present_to_server_links(I, L10, L11, S10, S11, ReplyI10?, ReplyR10?,
 exported procedure test40_prune_used(SignalReply, PendingList, PendingList).
 test40_prune_used(ReplyI?, P1?, P2?) :-
     rv_agent # prune_used(1000,
-        [used(alice, 7, 1000), withdrawn(carol, dave),
+        [used(alice, 7, 1000), permission_withdrawn(rv, permission(dave, carol, rv, rv_addr, 1)),
          used(alice, 8, 1001), invited(alice, 9, ReplyI),
          used(carol, 7, 999)], P1),
     rv_agent # prune_used(999, [used(alice, 7, 1000)], P2).
 
-%% Expected: P1 = [withdrawn(carol, dave), used(alice, 8, 1001),
+%% Expected: P1 = [permission_withdrawn(rv, permission(dave, carol, rv, rv_addr, 1)), used(alice, 8, 1001),
 %%                 invited(alice, 9, ReplyI)], ReplyI unbound;
 %%           P2 = [used(alice, 7, 1000)]
 

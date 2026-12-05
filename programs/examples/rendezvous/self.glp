@@ -16,12 +16,13 @@ SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-PendingEntry ::= withdrawn(Key, Key)
+PermTerm ::= permission(Key, Key, Key, String, Integer).
+PendingEntry ::= permission_withdrawn(Key, PermTerm)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
 
-RvNotice ::= reached(Key, String).
+RvNotice ::= punch(Key, String).
 RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
 Held ::= yes ; no.
 
@@ -91,15 +92,20 @@ exported procedure reach9_withdrawer_refused(SignalReply, SignalReply, SignalRep
 reach9_withdrawer_refused(X1?, X2?, X3?, X4?, X5?) :-
     rv_agent_test # reach9_withdrawer_refused(X1, X2, X3, X4, X5).
 
-imported procedure rv_agent_test#reach10_through_agent(Signature, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
-exported procedure reach10_through_agent(Signature, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
-reach10_through_agent(X1?, X2?, X3?, X4?, X5?, X6?) :-
-    rv_agent_test # reach10_through_agent(X1, X2, X3, X4, X5, X6).
+imported procedure rv_agent_test#reach10_through_agent(Signature, SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+exported procedure reach10_through_agent(Signature, SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+reach10_through_agent(X1?, X2?, X3?, X4?, X5?, X6?, X7?) :-
+    rv_agent_test # reach10_through_agent(X1, X2, X3, X4, X5, X6, X7).
 
 imported procedure rv_agent_test#reach11_refused_through_agent(SignalReply, SignalReply, SignalReply).
 exported procedure reach11_refused_through_agent(SignalReply, SignalReply, SignalReply).
 reach11_refused_through_agent(X1?, X2?, X3?) :-
     rv_agent_test # reach11_refused_through_agent(X1, X2, X3).
+
+imported procedure rv_agent_test#reach13_reacher_refused(SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+exported procedure reach13_reacher_refused(SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+reach13_reacher_refused(X1?, X2?, X3?, X4?, X5?) :-
+    rv_agent_test # reach13_reacher_refused(X1, X2, X3, X4, X5).
 
 imported procedure rv_agent_test#reach12_server(SignalReply, SignalReply).
 exported procedure reach12_server(SignalReply, SignalReply).
@@ -218,9 +224,9 @@ imported procedure rv_client_test#test5_handle_reply_punch.
 exported procedure client5_handle_reply_punch.
 client5_handle_reply_punch :- rv_client_test # test5_handle_reply_punch.
 
-imported procedure rv_client_test#test6_handle_reached.
-exported procedure client6_handle_reached.
-client6_handle_reached :- rv_client_test # test6_handle_reached.
+imported procedure rv_client_test#test6_handle_punch.
+exported procedure client6_handle_punch.
+client6_handle_punch :- rv_client_test # test6_handle_punch.
 
 %% =============================================================================
 %% ENTRY POINTS — friend_mediated_rendezvous_test
