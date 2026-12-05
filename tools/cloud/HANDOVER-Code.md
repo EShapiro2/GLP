@@ -1,3 +1,12 @@
+# Code T46, 2026-12-05 ~11:15 UTC, after its 9th compaction (it stays)
+
+- **Main 48df5acc9**: since the last entry, 657d3d33d (this file), 5d2cbd5cb (Coordination's Childhood sphere), 87df717bd (CSSN T20's Warded Groups Look line, `cascade.sh warded_groups --check` ok), 126a1e36b and 99711fe33 (GCE's Library Look line ecb310827, cascade/Library printed again, --check ok), 48df5acc9 (Children is part of the project CSSN).
+- **Childhood** (Udi, 07:55 UTC, cited by the coordinator: "see childhood tasks from CSSN, work them to completion"): the checker branch is bae9c5954 on claude/project-thread-y3lvve (rbfpfq d465887dd merged with main 657d3d33d; test_gsc.sh's GSG notation expectation mended).  All 23 Childhood contracts check as grassroots (Children T3, Calculus T28).  Held: vGLP's cvac.glp needs ward marks, so vGLP's Cowork revises OSPM with a new Calculus lemma (vGLP T38, 08:22 UTC: keep holding).  Merge it together with Calculus T28's calc28 (claude/project-thread-x5e5eq), run the checks, then tell Children T3, Calculus T28, CSSN T20 and the coordinator the main commit.
+- **IGLP retire** (IGLP 75e7baa): f3c08ff82, local in /home/user/wt-ret, branch iglp-retire; patch in /mnt/project-files/code/iglp-retire/.  `retire(peer(P))`, type `Retirement ::= peer(Key)`, remove/1 no longer takes peer/1.  Merges when the GLP paper's catalogue says retire(peer(P)) (GLP T20's revision with Udi); take the paper's type name if it differs.
+- **Child Browsing's browser Implementation pragma**: with vGLP's Section 5.4 and GSA; Code follows the paper.
+- **Held**: the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.  Translations wait on Udi's approval of the Friendship example.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-05 ~00:15 UTC, after its 8th compaction (it stays)
 
 - **Main e706aa807**: since the last entry, cc693f097 (this file), d5d06120a and f6c92bc48 (#228: simulation/DCoins/2026-11-30, 3, 6 and 10 persons recorded again over cascade/Denominated-Coins/2026-11-30, logs identical, --check ok), ec5c71f84 (IGLP's epoch is incarnation, at GLP T20's request), 8daab9057 and b8c7f3b36 (#235: simulation/Bonds/2026-12-01 recorded again over cascade/Bonds/2026-12-01, logs identical, --check ok), e706aa807 (Website's globe, Udi's yes 21:26 UTC).
