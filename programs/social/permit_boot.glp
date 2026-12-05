@@ -1,0 +1,18 @@
+%% permit_boot.glp --- the permissions of a friendship on two smartphones (GSA paper 977f9eb, Appendix "The Operating System", "The channel to a person one knows": "On Friendship:1 the two are friends, and the channel is their friend channel: each signs a permission with sign/3 and gives it to the other, for reconnection"; Section 4.2, "Reconnection": "each signs with sign/3 a permission, a term naming itself, the other and its rendezvous server, and gives it to the other"): the operating system's channels alone (graph/core/channels.glp), with the rendezvous server rv at rv_addr, under the boot harness, one isolate per person; the two know each other at the start, alice, the smaller key, makes the channel and bob adopts it, each peer attested with the app the harness names (:app); each commits Friendship:1 once the channel is open, and each is shown the other's permission taken apart.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/permit_boot.glp programs/social/graph/core
+%% Expected: [alice] permission(permission(bob, alice, rv, rv_addr), K), K bob's key; [bob] permission(permission(alice, bob, rv, rv_addr), K), K alice's.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, permit, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, permit, [alice], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

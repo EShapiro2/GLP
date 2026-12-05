@@ -28,15 +28,18 @@
 RvServer ::= rendezvous(Key, String).
 
 %% The reconnection of a friend channel through a rendezvous server
-%% (reconnect.glp; GSA paper, Section 4.2, "Reconnection"): a friend's
-%% signature over attest(PkA, PkB), which the operating system keeps,
-%% sig(Friend, Sig); what the reconnection process reads, each friend's
-%% signature as it is given and the peers the layer connects to and loses
-%% over the WAN, connected(K) and lost(K) (the root's Reach); and the
-%% signature held for a friend, found(Sig), or none.
-FriendSig ::= sig(Key, SignedTerm).
-RcEvent   ::= sig(Key, SignedTerm) ; Reach.
-SigLookup ::= found(SignedTerm) ; none.
+%% (reconnect.glp; GSA paper 977f9eb, Section 4.2, "Reconnection";
+%% Rendezvous:4): a friend's permission, the term permission(F, Me, Rv,
+%% RvAddr) signed by the friend F, which the operating system keeps,
+%% perm(F, P); what the reconnection process reads, each friend's permission
+%% as it is given, each friendship ended, unfriended(F), the rendezvous
+%% server's cold call giving the address of a friend who presented the
+%% person's permission, reached(F, A), and the peers the layer connects to
+%% and loses over the WAN, connected(K) and lost(K) (the root's Reach); and
+%% the permission held for a friend, found(P), or none.
+FriendPerm ::= perm(Key, SignedTerm).
+RcEvent    ::= perm(Key, SignedTerm) ; unfriended(Key) ; reached(Key, String) ; Reach.
+PermLookup ::= found(SignedTerm) ; none.
 
 %% A service the app is configured with, which the person's first act names
 %% (GSA paper, Appendix "The Operating System", "Boot", 1d430b6: "the
@@ -516,27 +519,70 @@ play_link_expired(Out?) :-
 
 %% The plays of the operating system's reconnection (reconnect.glp) under the
 %% plain REPL, no layer bound, the seam doing nothing (IGLP, "One
-%% interface"): play_reconnect/3 runs the reconnection process on the events
-%% Es with the servers Ss; play_reconnect_answered/0 has the server answer
-%% the present with the friend's key and address, on which the process
-%% declares the address and punches towards it.
-imported procedure reconnect#reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
-exported procedure play_reconnect(List(RvServer)?, Stream(RcEvent)?, NetOutStream).
-play_reconnect(Ss, Es, Net?) :-
+%% interface"), the REPL's one key K both the person and the friend:
+%% play_reconnect/2 runs the reconnection process on the events Es;
+%% play_reconnect_lost/1 gives it K's permission naming K and the server rv,
+%% made by sign/3, a peer connected, a peer lost whose permission is not
+%% held, and K lost, on which the permission is presented to rv;
+%% play_reconnect_unfriended/1 the same with the friendship ended before the
+%% loss, so that nothing is presented; play_reconnect_answered/0 has the
+%% server answer the Reach with the friend's key and address, on which the
+%% process declares the address and punches towards it; and
+%% play_reconnect_reached/0 gives it the server's cold call with K's
+%% address, and another with the address of carol, whose permission is not
+%% held.
+imported procedure reconnect#reconnect(Key?, List(FriendPerm)?, Stream(RcEvent)?, NetOutStream).
+exported procedure play_reconnect(Stream(RcEvent)?, NetOutStream).
+play_reconnect(Es, Net?) :-
     self_key(K),
-    reconnect # reconnect(K?, Ss?, [], Es?, Net).
+    reconnect # reconnect(K?, [], Es?, Net).
+
+exported procedure play_reconnect_lost(NetOutStream).
+play_reconnect_lost(Net?) :-
+    self_key(K),
+    own_permission(K?, P),
+    reconnect_on(K?, P?, lost, Net).
+
+exported procedure play_reconnect_unfriended(NetOutStream).
+play_reconnect_unfriended(Net?) :-
+    self_key(K),
+    own_permission(K?, P),
+    reconnect_on(K?, P?, unfriended, Net).
 
 exported procedure play_reconnect_answered.
 play_reconnect_answered :-
     self_key(K),
-    reconnect # reconnect(K?, [rendezvous(rv, rv_addr)], [], [sig(bob, "sig_b"), lost(bob)], Net),
-    answer_present(Net?).
+    own_permission(K?, P),
+    reconnect_on(K?, P?, lost, Net),
+    answer_reach(Net?).
 
-%% answer_present(Net): the server's answer to the one present on Net, the friend's key and an address.
-procedure answer_present(NetOutStream?).
-answer_present([msg(_, present(_, B, _, R?)) | _]) :- ground(B?) | punch_reply(B?, R).
-answer_present([_ | _]) :- otherwise | true.
-answer_present([]).
+exported procedure play_reconnect_reached(NetOutStream).
+play_reconnect_reached(Net?) :-
+    self_key(K),
+    own_permission(K?, P),
+    reconnect_on(K?, P?, reached, Net).
+
+%% own_permission(K, P): K's permission naming K and the server rv at rv_addr, signed under K.
+procedure own_permission(Key?, SignedTerm).
+own_permission(K, P?) :- ground(K?) | sign(permission(K?, K?, rv, rv_addr), K?, P).
+
+%% reconnect_on(K, P, How, Net): the reconnection of K given K's permission P and then the events How names.
+procedure reconnect_on(Key?, SignedTerm?, Constant?, NetOutStream).
+reconnect_on(K, P, lost, Net?) :-
+    ground(K?), ground(P?) |
+    reconnect # reconnect(K?, [], [perm(K?, P?), connected(K?), lost(carol), lost(K?)], Net).
+reconnect_on(K, P, unfriended, Net?) :-
+    ground(K?), ground(P?) |
+    reconnect # reconnect(K?, [], [perm(K?, P?), unfriended(K?), lost(K?)], Net).
+reconnect_on(K, P, reached, Net?) :-
+    ground(K?), ground(P?) |
+    reconnect # reconnect(K?, [], [perm(K?, P?), reached(carol, "9.9.9.9:9"), reached(K?, "5.6.7.8:9")], Net).
+
+%% answer_reach(Net): the server's answer to the one Reach on Net, the friend's key and an address.
+procedure answer_reach(NetOutStream?).
+answer_reach([msg(_, reach(_, P, R?)) | _]) :- ground(P?) | self_key(K), punch_reply(K?, R).
+answer_reach([_ | _]) :- otherwise | true.
+answer_reach([]).
 
 procedure punch_reply(Key?, RvReply).
 punch_reply(B, punch(B?, "1.2.3.4:5")).

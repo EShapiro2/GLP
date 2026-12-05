@@ -9007,54 +9007,36 @@ if _section RV; then
 # self.glp, which exports it; each check holds the goal to the answer the
 # test's own comment states.  _rv_answer N is the REPL's answer to the Nth
 # goal posted: the text from the (N+1)th prompt to the next, the first prompt
-# answering the load.  The agent admits by key: each request carries the
-# other party's signature over the pair attest(PkA, PkB), checked by its
-# signer and its term, and no source identity is read (GSA, "Distribution and
-# Activation", "Reconnection"; GSA #2's task of 2026-11-07).  Under the plain
-# REPL the tests' own signatures are the only ones that verify, so a
-# present carrying a made-up one is rejected; what
-# peer_address/2 reports, address(S) or none, is given to the agent's
-# dispatch on it directly.  Tests 22 and 25 have their test program sign the
-# pair under its own key, so a present is admitted and reaches
-# peer_address/2, which with no networking layer bound assigns none (IGLP,
-# "One interface"); tests 23 and 24 give the dispatch on what signature/2
-# reports its forms directly, the two of a pair made under different
-# programs admitted and every other refused.  punch_udp/1 is the root's,
-# which there returns having done nothing; rv_client.glp and fmrv.glp carried
-# stubs of it until 2026-10-10.
+# answering the load.  Reconnection is Rendezvous:4 as Udi approved it,
+# 2026-12-05 21:00 UTC (GSA paper 977f9eb, Section 4.2, "Reconnection"):
+# Permit, a permission of B's, permission(B, A, Rv, RvAddr) signed by B;
+# Reach, A presenting it, reach(A, Perm, Reply), admitted where B signed it,
+# it names A and the agent, and B has not withdrawn it, and answered with
+# B's key and address while B is given A's by a cold call, reached(A,
+# AddrA); Withdraw, withdraw(B, Signed, Reply), Signed withdraw(B, Perm)
+# signed by B.  The agent admits by key and reads no source identity.  Under
+# the plain REPL the tests' own signatures are the only ones that verify;
+# what peer_address/2 reports, address(S) or none, is given to the agent's
+# dispatch on it directly, and with no networking layer bound it assigns
+# none (IGLP, "One interface").  punch_udp/1 is the root's, which there
+# returns having done nothing.
 echo "=== Section RV: Rendezvous example (GNA) ==="
 echo ""
 
 rv_out=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/examples/rendezvous
-test1_presented_stored(P1).
-test2_other_presented_stored(P2).
-test3_match_a_second(RA3, RB3, P3).
-test4_match_b_second(RA4, RB4, P4).
-test5_find_presented_no_match(P5).
-test6_find_presented_skip_then_match(RA6, RB6, P6).
-test7_agent_single_present(R7).
-test8_b_then_a_rejected(RA8, RB8).
-test9_two_presents_rejected(R91, R92).
-test10_a_then_b_rejected(RA10, RB10).
-test11_present_rejected(R11).
-test12_rejected_does_not_block_stream(R121, R122, RB12).
-test13_dispatch_refuses(R131, R132, R133, R134).
-test14_own_signature_rejected(R14).
-test15_match_on_none(R15, P15).
-test16_match_on_address(RA16, RB16, P16).
-test17_other_dispatch_refuses(R171, R172, R173, R174).
-test18_unverified_present_not_matched(RB18, RA18).
-test19_present_pair_out_of_order(R19).
-test20_match_other_on_none(RB20, P20).
-test21_match_other_on_address(RA21, RB21, P21).
-client1_make_present(M1, CR1).
-client2_make_present_other(M2, CR2).
-client3_full_scenario_a_first(CA3, CB3).
-client4_full_scenario_b_first(CA4, CB4).
-client5_full_scenario_with_handlers.
-client6_bad_signature(CA6, CB6).
-client7_handle_reply_punch.
+reach1_addresses(RA1, O1).
+reach2_no_address(R21, O21, R22, O22).
+reach6_lookup(W61, W62, W63).
+reach7_withdraw(R71, R72, P7).
+reach8_withdraw_refused(R81, R82, R83, R84, R85, P8).
+reach9_withdrawer_refused(R91, R92, R93, R94, P9).
+client1_make_reach(M1, CR1).
+client2_make_withdraw(M2, CR2).
+client3_through_agent(CA3, CB3, CO3).
+client4_with_handlers.
+client5_handle_reply_punch.
+client6_handle_reached.
 fmrv1_addr_update.
 fmrv2_mediate(FA2, FC2).
 fmrv3_punch_to.
@@ -9063,10 +9045,12 @@ fmrv5_mediate_unknown(FA5).
 fmrv6_punch_to_not_found.
 fmrv7_mediate_unknown_from(FA7).
 :trace
-test22_present_admitted_no_layer(S22, RB22, RA22).
-test23_admitted_under_any_program(RA23, RB23).
-test24_refused(R241, R242, R243, R244, R245, R246, R247, R248).
-test25_server_admits_by_key(RA25, RR25).
+reach3_refused(R31, R32, R33, R34, R35, R36, O3).
+reach4_withdrawn_refused(R4, P4, O4).
+reach5_admitted_no_layer(R5, P5, O5).
+reach10_through_agent(S10, R101, R102, W10, R103, O10).
+reach11_refused_through_agent(R111, R112, W11).
+reach12_server(W12, R12).
 test26_register(RI26, P26).
 test27_register_refused(R271, R272, R273, R274, P27).
 test28_register_once(R280, R281, R282, R283, P281, P282, P283).
@@ -9085,7 +9069,6 @@ test40_prune_used(RI40, P401, P402).
 test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
-test44_present_twice_refused(R442, R441, P44).
 :quit
 HEREDOC
 2>&1)
@@ -9094,156 +9077,114 @@ _rv_answer() {
 }
 check "RV rendezvous loads as a program" "Loaded program" "$(_rv_answer 0)"
 
-# rv_agent_test.glp
-check "RV agent test1 succeeds" "^→ succeeds$" "$(_rv_answer 1)"
-check "RV agent test1: A presents first, its present is held" "^P1 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 1)"
-check "RV agent test2 succeeds" "^→ succeeds$" "$(_rv_answer 2)"
-check "RV agent test2: B presents first, its present is held with B's address" "^P2 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 2)"
-check "RV agent test3 succeeds" "^→ succeeds$" "$(_rv_answer 3)"
-check "RV agent test3: A after B, A punches to B's key and address" "^RA3 = punch(bob, addr_b)$" "$(_rv_answer 3)"
-check "RV agent test3: A after B, B punches to A's key and address" "^RB3 = punch(alice, addr_a)$" "$(_rv_answer 3)"
-check "RV agent test3: A after B, nothing left pending" "^P3 = \[\]$" "$(_rv_answer 3)"
-check "RV agent test4 succeeds" "^→ succeeds$" "$(_rv_answer 4)"
-check "RV agent test4: B after A, A punches to B's key and address" "^RA4 = punch(bob, addr_b)$" "$(_rv_answer 4)"
-check "RV agent test4: B after A, B punches to A's key and address" "^RB4 = punch(alice, addr_a)$" "$(_rv_answer 4)"
-check "RV agent test4: B after A, nothing left pending" "^P4 = \[\]$" "$(_rv_answer 4)"
-check "RV agent test5 succeeds" "^→ succeeds$" "$(_rv_answer 5)"
-check "RV agent test5: another pair's present passes, A's is held after it" "^P5 = \[presented(carol, dave, addr_c, X[0-9]*), presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 5)"
-check "RV agent test6 succeeds" "^→ succeeds$" "$(_rv_answer 6)"
-check "RV agent test6: past another pair's entry, A punches to B's key and address" "^RA6 = punch(bob, addr_b)$" "$(_rv_answer 6)"
-check "RV agent test6: past another pair's entry, B punches to A's key and address" "^RB6 = punch(alice, addr_a)$" "$(_rv_answer 6)"
-check "RV agent test6: the other pair's entry is left pending" "^P6 = \[presented(carol, dave, addr_c, X[0-9]*)\]$" "$(_rv_answer 6)"
-check "RV agent test7: the agent terminates on the empty stream" "^→ succeeds$" "$(_rv_answer 7)"
-check "RV agent test7: an unsigned present is rejected" "^R7 = rejected$" "$(_rv_answer 7)"
-check "RV agent test8 succeeds" "^→ succeeds$" "$(_rv_answer 8)"
-check "RV agent test8: B presents then A, the unsigned present of A is rejected" "^RA8 = rejected$" "$(_rv_answer 8)"
-check "RV agent test8: B presents then A, the unsigned present of B is rejected" "^RB8 = rejected$" "$(_rv_answer 8)"
-check "RV agent test9 succeeds" "^→ succeeds$" "$(_rv_answer 9)"
-check "RV agent test9: two presents of unrelated pairs, the first is rejected" "^R91 = rejected$" "$(_rv_answer 9)"
-check "RV agent test9: two presents of unrelated pairs, the second is rejected" "^R92 = rejected$" "$(_rv_answer 9)"
-check "RV agent test10 succeeds" "^→ succeeds$" "$(_rv_answer 10)"
-check "RV agent test10: A presents then B, the unsigned present of A is rejected" "^RA10 = rejected$" "$(_rv_answer 10)"
-check "RV agent test10: A presents then B, the unsigned present of B is rejected" "^RB10 = rejected$" "$(_rv_answer 10)"
-check "RV agent test11 succeeds" "^→ succeeds$" "$(_rv_answer 11)"
-check "RV agent test11: an invalid signature is rejected" "^R11 = rejected$" "$(_rv_answer 11)"
-check "RV agent test12 succeeds" "^→ succeeds$" "$(_rv_answer 12)"
-check "RV agent test12: the first present is rejected" "^R121 = rejected$" "$(_rv_answer 12)"
-check "RV agent test12: the present behind B's is rejected" "^R122 = rejected$" "$(_rv_answer 12)"
-check "RV agent test12: B's present behind a rejection is consumed and rejected" "^RB12 = rejected$" "$(_rv_answer 12)"
-check "RV agent test13 succeeds" "^→ succeeds$" "$(_rv_answer 13)"
-check "RV agent test13: unsigned is refused" "^R131 = rejected$" "$(_rv_answer 13)"
-check "RV agent test13: another signer is refused" "^R132 = rejected$" "$(_rv_answer 13)"
-check "RV agent test13: another term is refused" "^R133 = rejected$" "$(_rv_answer 13)"
-check "RV agent test13: the requester's own signature is refused" "^R134 = rejected$" "$(_rv_answer 13)"
-check "RV agent test14 succeeds" "^→ succeeds$" "$(_rv_answer 14)"
-check "RV agent test14: a verified signature of the requester's own is rejected" "^R14 = rejected$" "$(_rv_answer 14)"
-check "RV agent test15 succeeds" "^→ succeeds$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, the present is rejected" "^R15 = rejected$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, B's present is left held" "^P15 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 15)"
-check "RV agent test16 succeeds" "^→ succeeds$" "$(_rv_answer 16)"
-check "RV agent test16: the layer observes A's address, A punches to B's key and address" "^RA16 = punch(bob, addr_b)$" "$(_rv_answer 16)"
-check "RV agent test16: the layer observes A's address, B punches to it" "^RB16 = punch(alice, addr_a)$" "$(_rv_answer 16)"
-check "RV agent test16: the layer observes A's address, nothing left pending" "^P16 = \[\]$" "$(_rv_answer 16)"
-check "RV agent test17 succeeds" "^→ succeeds$" "$(_rv_answer 17)"
-check "RV agent test17: an unsigned present of B's is refused" "^R171 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: a present of B's signed by B itself is refused" "^R172 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: a present of B's over the pair out of order is refused" "^R173 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: a present of B's signed by a third party is refused" "^R174 = rejected$" "$(_rv_answer 17)"
-check "RV agent test18 succeeds" "^→ succeeds$" "$(_rv_answer 18)"
-check "RV agent test18: an unverified present is rejected" "^RB18 = rejected$" "$(_rv_answer 18)"
-check "RV agent test18: an unverified present leaves A, whose present is held, untold" "^RA18 = <unbound>$" "$(_rv_answer 18)"
-check "RV agent test19 succeeds" "^→ succeeds$" "$(_rv_answer 19)"
-check "RV agent test19: a present over the pair out of order is refused" "^R19 = rejected$" "$(_rv_answer 19)"
-check "RV agent test20 succeeds" "^→ succeeds$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, its present is rejected" "^RB20 = rejected$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, A's present is left held" "^P20 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 20)"
-check "RV agent test21 succeeds" "^→ succeeds$" "$(_rv_answer 21)"
-check "RV agent test21: the layer observes B's address, A punches to it" "^RA21 = punch(bob, addr_b)$" "$(_rv_answer 21)"
-check "RV agent test21: the layer observes B's address, B punches to A's key and address" "^RB21 = punch(alice, addr_a)$" "$(_rv_answer 21)"
-check "RV agent test21: the layer observes B's address, nothing left pending" "^P21 = \[\]$" "$(_rv_answer 21)"
+# rv_agent_test.glp, reach1 to reach9: the dispatch given its forms directly
+check "RV agent reach1 succeeds" "^→ succeeds$" "$(_rv_answer 1)"
+check "RV agent reach1: the layer observes both, A is given B's key and address" "^RA1 = punch(bob, addr_b)$" "$(_rv_answer 1)"
+check "RV agent reach1: and B is given A's key and address by a cold call (Rendezvous:4, Reach)" "^O1 = \[msg(bob, reached(alice, addr_a))\]$" "$(_rv_answer 1)"
+check "RV agent reach2 succeeds" "^→ succeeds$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for A, refused" "^R21 = rejected$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for A, nothing sent to B" "^O21 = \[\]$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for B, refused" "^R22 = rejected$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for B, nothing sent" "^O22 = \[\]$" "$(_rv_answer 2)"
+check "RV agent reach6 succeeds" "^→ succeeds$" "$(_rv_answer 3)"
+check "RV agent reach6: B's permission naming A, withdrawn, is found" "^W61 = yes$" "$(_rv_answer 3)"
+check "RV agent reach6: A's permission naming B is another" "^W62 = no$" "$(_rv_answer 3)"
+check "RV agent reach6: nothing withdrawn, none found" "^W63 = no$" "$(_rv_answer 3)"
+check "RV agent reach7 succeeds" "^→ succeeds$" "$(_rv_answer 4)"
+check "RV agent reach7: B withdraws his permission, answered withdrawn (Rendezvous:4, Withdraw)" "^R71 = withdrawn$" "$(_rv_answer 4)"
+check "RV agent reach7: a second withdrawal of it, under another program, answered withdrawn" "^R72 = withdrawn$" "$(_rv_answer 4)"
+check "RV agent reach7: held withdrawn once, the other entries kept" "^P7 = \[invited(carol, 7, X[0-9]*), withdrawn(bob, alice)\]$" "$(_rv_answer 4)"
+check "RV agent reach8 succeeds" "^→ succeeds$" "$(_rv_answer 5)"
+check "RV agent reach8: an unsigned permission is not withdrawn" "^R81 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: a permission signed by the person it names, not the withdrawer, is not withdrawn" "^R82 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: a permission naming another first is not withdrawn" "^R83 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: a permission naming another server is not withdrawn" "^R84 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: another term is not withdrawn" "^R85 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: nothing held withdrawn" "^P8 = \[\]$" "$(_rv_answer 5)"
+check "RV agent reach9 succeeds" "^→ succeeds$" "$(_rv_answer 6)"
+check "RV agent reach9: an unsigned withdrawal is refused" "^R91 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: a withdrawal signed by another than the withdrawer is refused" "^R92 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: a withdrawal naming another withdrawer is refused" "^R93 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: another term is refused" "^R94 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: nothing held withdrawn" "^P9 = \[\]$" "$(_rv_answer 6)"
 
 # rv_client_test.glp
-check "RV client test1 succeeds" "^→ succeeds$" "$(_rv_answer 22)"
-check "RV client test1: make_present builds present(A, B, Sig, Reply)" "^M1 = present(alice, bob, sig_ab, X[0-9]*)$" "$(_rv_answer 22)"
-check "RV client test1: make_present leaves the reply unbound" "^CR1 = <unbound>$" "$(_rv_answer 22)"
-check "RV client test2 succeeds" "^→ succeeds$" "$(_rv_answer 23)"
-check "RV client test2: the other friend's present is the same request, present(B, A, Sig, Reply)" "^M2 = present(bob, alice, sig_ba, X[0-9]*)$" "$(_rv_answer 23)"
-check "RV client test2: make_present leaves the other's reply unbound" "^CR2 = <unbound>$" "$(_rv_answer 23)"
-check "RV client test3 succeeds" "^→ succeeds$" "$(_rv_answer 24)"
-check "RV client test3: A first, A's unsigned present is rejected" "^CA3 = rejected$" "$(_rv_answer 24)"
-check "RV client test3: A first, B's unsigned present is rejected" "^CB3 = rejected$" "$(_rv_answer 24)"
-check "RV client test4 succeeds" "^→ succeeds$" "$(_rv_answer 25)"
-check "RV client test4: B first, A's unsigned present is rejected" "^CA4 = rejected$" "$(_rv_answer 25)"
-check "RV client test4: B first, B's unsigned present is rejected" "^CB4 = rejected$" "$(_rv_answer 25)"
-check "RV client test5: both rejected replies take handle_reply's rejected arm" "^→ succeeds$" "$(_rv_answer 26)"
-check "RV client test6 succeeds" "^→ succeeds$" "$(_rv_answer 27)"
-check "RV client test6: a bad signature is rejected" "^CA6 = rejected$" "$(_rv_answer 27)"
-check "RV client test6: B's unsigned present is rejected" "^CB6 = rejected$" "$(_rv_answer 27)"
-check "RV client test7: handle_reply dispatches punch(Key, Addr) to declare and punch_udp" "^→ succeeds$" "$(_rv_answer 28)"
+check "RV client test1 succeeds" "^→ succeeds$" "$(_rv_answer 7)"
+check "RV client test1: make_reach builds reach(A, Perm, Reply)" "^M1 = reach(alice, perm_b, X[0-9]*)$" "$(_rv_answer 7)"
+check "RV client test1: make_reach leaves the reply unbound" "^CR1 = <unbound>$" "$(_rv_answer 7)"
+check "RV client test2 succeeds" "^→ succeeds$" "$(_rv_answer 8)"
+check "RV client test2: make_withdraw builds withdraw(B, Signed, Reply)" "^M2 = withdraw(bob, signed_w, X[0-9]*)$" "$(_rv_answer 8)"
+check "RV client test2: make_withdraw leaves the reply unbound" "^CR2 = <unbound>$" "$(_rv_answer 8)"
+check "RV client test3 succeeds" "^→ succeeds$" "$(_rv_answer 9)"
+check "RV client test3: a Reach with no signed permission is refused" "^CA3 = rejected$" "$(_rv_answer 9)"
+check "RV client test3: a withdrawal with no signed term is refused" "^CB3 = rejected$" "$(_rv_answer 9)"
+check "RV client test3: nothing is sent to the person named" "^CO3 = \[\]$" "$(_rv_answer 9)"
+check "RV client test4: both rejected replies take handle_reply's rejected arm" "^→ succeeds$" "$(_rv_answer 10)"
+check "RV client test5: handle_reply dispatches punch(Key, Addr) to declare and punch_udp, and takes withdrawn" "^→ succeeds$" "$(_rv_answer 11)"
+check "RV client test6: handle_reached dispatches reached(Key, Addr) to declare and punch_udp" "^→ succeeds$" "$(_rv_answer 12)"
 
 # friend_mediated_rendezvous_test.glp
-check "RV fmrv test1: an addr_update is consumed" "^→ succeeds$" "$(_rv_answer 29)"
-check "RV fmrv test2 succeeds" "^→ succeeds$" "$(_rv_answer 30)"
-check "RV fmrv test2: alice is sent carol's address" "^FA2 = \[msg(bob, alice, punch_to(found(addr_carol))) | X[0-9]*\]$" "$(_rv_answer 30)"
-check "RV fmrv test2: carol is sent alice's address" "^FC2 = \[msg(bob, carol, punch_to(found(addr_alice))) | X[0-9]*\]$" "$(_rv_answer 30)"
-check "RV fmrv test3: punch_to(found(Addr)) calls punch_udp" "^→ succeeds$" "$(_rv_answer 31)"
-check "RV fmrv test4: the empty stream terminates" "^→ succeeds$" "$(_rv_answer 32)"
-check "RV fmrv test5 succeeds" "^→ succeeds$" "$(_rv_answer 33)"
-check "RV fmrv test5: mediation to an unknown peer sends alice not_found" "^FA5 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 33)"
-check "RV fmrv test6: punch_to(not_found) is a no-op" "^→ succeeds$" "$(_rv_answer 34)"
-check "RV fmrv test7 succeeds" "^→ succeeds$" "$(_rv_answer 35)"
-check "RV fmrv test7: an unknown requester sends alice not_found" "^FA7 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 35)"
+check "RV fmrv test1: an addr_update is consumed" "^→ succeeds$" "$(_rv_answer 13)"
+check "RV fmrv test2 succeeds" "^→ succeeds$" "$(_rv_answer 14)"
+check "RV fmrv test2: alice is sent carol's address" "^FA2 = \[msg(bob, alice, punch_to(found(addr_carol))) | X[0-9]*\]$" "$(_rv_answer 14)"
+check "RV fmrv test2: carol is sent alice's address" "^FC2 = \[msg(bob, carol, punch_to(found(addr_alice))) | X[0-9]*\]$" "$(_rv_answer 14)"
+check "RV fmrv test3: punch_to(found(Addr)) calls punch_udp" "^→ succeeds$" "$(_rv_answer 15)"
+check "RV fmrv test4: the empty stream terminates" "^→ succeeds$" "$(_rv_answer 16)"
+check "RV fmrv test5 succeeds" "^→ succeeds$" "$(_rv_answer 17)"
+check "RV fmrv test5: mediation to an unknown peer sends alice not_found" "^FA5 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 17)"
+check "RV fmrv test6: punch_to(not_found) is a no-op" "^→ succeeds$" "$(_rv_answer 18)"
+check "RV fmrv test7 succeeds" "^→ succeeds$" "$(_rv_answer 19)"
+check "RV fmrv test7: an unknown requester sends alice not_found" "^FA7 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 19)"
 
-# rv_agent_test.glp test 22, posted under :trace (answer 36 is the :trace
-# command's): the admitting path.  The test program signs the pair of
-# self_key's K and bob under K, so bob's present for K verifies and is
-# admitted, under the test program, which is no social graph's; the trace
-# shows the agent's peer_address/2 call, which only an admitted request
-# makes, and with no layer bound it assigns none (IGLP, "One interface"), so
-# bob is rejected and K, waiting, is told nothing.
+# rv_agent_test.glp reach3 to reach5 and reach10 to reach12, posted under
+# :trace (answer 20 is the :trace command's): a refused Reach reads no
+# address, and an admitted one reads the addresses of the presenter and of
+# the person whose permission it is, none with no layer bound, so it is
+# refused there.
+_rv_pa() { printf '%s\n' "$1" | grep -c '^:peer_address('; }
 rv_key="\('[0-9][0-9a-f]\{63\}'\|[a-f][0-9a-f]\{63\}\)"
-check "RV agent test22 succeeds" "^→ succeeds$" "$(_rv_answer 37)"
-check "RV agent test22: the present's signature verifies, A's own over the pair in the fixed order" "^S22 = signed($rv_key, $rv_key, attest(\(\1, bob\|bob, \1\)))$" "$(_rv_answer 37)"
-check "RV agent test22: the admitted present reaches the layer, which observes no address for B" "^:peer_address(bob, none) :- true$" "$(_rv_answer 37)"
-check "RV agent test22: no address observed for B, the admitted present is rejected" "^RB22 = rejected$" "$(_rv_answer 37)"
-check "RV agent test22: no address observed for B, A, whose present is held, is told nothing" "^RA22 = <unbound>$" "$(_rv_answer 37)"
-
-# rv_agent_test.glp test 23, under :trace: alice's present for bob carrying
-# bob's signature over the pair made under one program, and bob's present
-# for alice carrying alice's made under another; both admitted, each reading
-# its requester's address, none with no layer bound, so both rejected there.
-rv_23=$(_rv_answer 38)
-check "RV agent test23 succeeds" "^→ succeeds$" "$rv_23"
-check "RV agent test23: alice's present, bob's signature made under one program, is admitted and reaches the layer" "^:peer_address(alice, none) :- true$" "$rv_23"
-check "RV agent test23: bob's present, alice's signature made under another, is admitted and reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_23"
-check "RV agent test23: alice's admitted present is rejected, the layer observing no address" "^RA23 = rejected$" "$rv_23"
-check "RV agent test23: bob's admitted present is rejected, the layer observing no address" "^RB23 = rejected$" "$rv_23"
-
-# rv_agent_test.glp test 24, under :trace: unsigned, another signer, another
-# term and the pair out of order, each on alice's present and on bob's,
-# refused before any address is read.
-rv_24=$(_rv_answer 39)
-check "RV agent test24 succeeds" "^→ succeeds$" "$rv_24"
-check "RV agent test24: no refused request reaches the layer" "^0$" "$(printf '%s\n' "$rv_24" | grep -c '^:peer_address(')"
-check "RV agent test24: an unsigned present of alice's is refused" "^R241 = rejected$" "$rv_24"
-check "RV agent test24: a present of alice's signed by another key is refused" "^R242 = rejected$" "$rv_24"
-check "RV agent test24: a present of alice's signed over another term is refused" "^R243 = rejected$" "$rv_24"
-check "RV agent test24: a present of alice's over the pair out of order is refused" "^R244 = rejected$" "$rv_24"
-check "RV agent test24: an unsigned present of bob's is refused" "^R245 = rejected$" "$rv_24"
-check "RV agent test24: a present of bob's signed by another key is refused" "^R246 = rejected$" "$rv_24"
-check "RV agent test24: a present of bob's signed over another term is refused" "^R247 = rejected$" "$rv_24"
-check "RV agent test24: a present of bob's over the pair out of order is refused" "^R248 = rejected$" "$rv_24"
-
-# rv_agent_test.glp test 25, under :trace: through rv_server/2, given no
-# program identity, bob's present for K carrying K's verified signature is
-# admitted and reads bob's address; K's present for bob carrying the same,
-# K's own, is refused without reading one.
-rv_25=$(_rv_answer 40)
-check "RV agent test25 succeeds" "^→ succeeds$" "$rv_25"
-check "RV agent test25: only the present signed by the key it names reaches the layer" "^1$" "$(printf '%s\n' "$rv_25" | grep -c '^:peer_address(')"
-check "RV agent test25: the present signed by the key it names reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_25"
-check "RV agent test25: the admitted present is rejected for the address none" "^RA25 = rejected$" "$rv_25"
-check "RV agent test25: the present carrying the presenter's own signature is rejected" "^RR25 = rejected$" "$rv_25"
+rv_r3=$(_rv_answer 21)
+check "RV agent reach3 succeeds" "^→ succeeds$" "$rv_r3"
+check "RV agent reach3: no refused Reach reaches the layer" "^0$" "$(_rv_pa "$rv_r3")"
+check "RV agent reach3: an unsigned permission is refused" "^R31 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission signed by another than the key it names first is refused" "^R32 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission naming another than the presenter is refused" "^R33 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission naming another server is refused" "^R34 = rejected$" "$rv_r3"
+check "RV agent reach3: another term is refused" "^R35 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission presented by its own signer is refused" "^R36 = rejected$" "$rv_r3"
+check "RV agent reach3: nothing is sent" "^O3 = \[\]$" "$rv_r3"
+rv_r4=$(_rv_answer 22)
+check "RV agent reach4 succeeds" "^→ succeeds$" "$rv_r4"
+check "RV agent reach4: a permission held withdrawn does not reach the layer" "^0$" "$(_rv_pa "$rv_r4")"
+check "RV agent reach4: a permission held withdrawn is refused" "^R4 = rejected$" "$rv_r4"
+check "RV agent reach4: the withdrawal is kept" "^P4 = \[withdrawn(bob, alice)\]$" "$rv_r4"
+rv_r5=$(_rv_answer 23)
+check "RV agent reach5 succeeds" "^→ succeeds$" "$rv_r5"
+check "RV agent reach5: an admitted permission, under any program, reads the presenter's address" "^:peer_address(alice, none) :- true$" "$rv_r5"
+check "RV agent reach5: and the address of the person whose permission it is" "^:peer_address(bob, none) :- true$" "$rv_r5"
+check "RV agent reach5: no address observed, refused there" "^R5 = rejected$" "$rv_r5"
+check "RV agent reach5: the other withdrawals kept, and the admitted Reach adds nothing, a permission not spent by use" "^P5 = \[withdrawn(bob, carol), withdrawn(dave, alice)\]$" "$rv_r5"
+check "RV agent reach5: nothing is sent" "^O5 = \[\]$" "$rv_r5"
+rv_r10=$(_rv_answer 24)
+check "RV agent reach10 succeeds" "^→ succeeds$" "$rv_r10"
+check "RV agent reach10: the permission made by sign/3 names its signer, alice and the server" "^S10 = signed($rv_key, $rv_key, permission(\1, alice, rv, rv_addr))$" "$rv_r10"
+check "RV agent reach10: the two Reaches before the withdrawal are both admitted, a permission not spent by use, each reading two addresses" "^4$" "$(_rv_pa "$rv_r10")"
+check "RV agent reach10: the first Reach, no address observed, refused there" "^R101 = rejected$" "$rv_r10"
+check "RV agent reach10: the second Reach, no address observed, refused there" "^R102 = rejected$" "$rv_r10"
+check "RV agent reach10: the signer withdraws the permission" "^W10 = withdrawn$" "$rv_r10"
+check "RV agent reach10: the Reach after the withdrawal is refused" "^R103 = rejected$" "$rv_r10"
+check "RV agent reach10: nothing is sent" "^O10 = \[\]$" "$rv_r10"
+rv_r11=$(_rv_answer 25)
+check "RV agent reach11 succeeds" "^→ succeeds$" "$rv_r11"
+check "RV agent reach11: no refused request reaches the layer" "^0$" "$(_rv_pa "$rv_r11")"
+check "RV agent reach11: a permission naming another server is refused" "^R111 = rejected$" "$rv_r11"
+check "RV agent reach11: a permission presented by another than the person it names is refused" "^R112 = rejected$" "$rv_r11"
+check "RV agent reach11: the withdrawal of a permission naming another server is refused" "^W11 = rejected$" "$rv_r11"
+rv_r12=$(_rv_answer 26)
+check "RV agent reach12 succeeds" "^→ succeeds$" "$rv_r12"
+check "RV agent reach12: through rv_server/3, the envelope taken off, the permission withdrawn" "^W12 = withdrawn$" "$rv_r12"
+check "RV agent reach12: and a Reach with it then refused" "^R12 = rejected$" "$rv_r12"
+check "RV agent reach12: without reading an address" "^0$" "$(_rv_pa "$rv_r12")"
 
 # rv_agent_test.glp tests 26 to 37, under :trace: invitation links (GNA
 # Section 6, "Invitation links").  A link is invitation(I, Rv, RvAddr,
@@ -9260,19 +9201,18 @@ check "RV agent test25: the present carrying the presenter's own signature is re
 # layer bound, assigns none.
 # A key as the trace prints it, unquoted whatever its first character.
 rv_tkey="\('\?[0-9a-f]\{64\}'\?\)"
-_rv_pa() { printf '%s\n' "$1" | grep -c '^:peer_address('; }
-rv_26=$(_rv_answer 41)
+rv_26=$(_rv_answer 27)
 check "RV agent test26 succeeds" "^→ succeeds$" "$rv_26"
 check "RV agent test26: a registration signed by the inviter it names enters the serial as unused" "^P26 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_26"
 check "RV agent test26: the registered inviter waits for the redemption" "^RI26 = <unbound>$" "$rv_26"
-rv_27=$(_rv_answer 42)
+rv_27=$(_rv_answer 28)
 check "RV agent test27 succeeds" "^→ succeeds$" "$rv_27"
 check "RV agent test27: an unsigned registration is refused" "^R271 = rejected$" "$rv_27"
 check "RV agent test27: a registration signed by another key is refused" "^R272 = rejected$" "$rv_27"
 check "RV agent test27: a registration over another term is refused" "^R273 = rejected$" "$rv_27"
 check "RV agent test27: a link naming another inviter than its signer is refused" "^R274 = rejected$" "$rv_27"
 check "RV agent test27: nothing refused is registered" "^P27 = \[\]$" "$rv_27"
-rv_28=$(_rv_answer 43)
+rv_28=$(_rv_answer 29)
 check "RV agent test28 succeeds" "^→ succeeds$" "$rv_28"
 check "RV agent test28: a serial registered and unused is not registered again" "^R281 = rejected$" "$rv_28"
 check "RV agent test28: the registration standing still waits" "^R280 = <unbound>$" "$rv_28"
@@ -9281,18 +9221,18 @@ check "RV agent test28: a used serial is not registered again" "^R282 = rejected
 check "RV agent test28: the used entry is left as it was" "^P282 = \[used(alice, 7, 1000)\]$" "$rv_28"
 check "RV agent test28: another serial of the inviter is registered" "^R283 = <unbound>$" "$rv_28"
 check "RV agent test28: the other serial is entered after the used one" "^P283 = \[used(alice, 7, 1000), invited(alice, 8, X[0-9]*)\]$" "$rv_28"
-rv_29=$(_rv_answer 44)
+rv_29=$(_rv_answer 30)
 check "RV agent test29 succeeds" "^→ succeeds$" "$rv_29"
 check "RV agent test29: a valid redemption, the inviter told the recipient's key and address" "^RI29 = punch(bob, addr_b)$" "$rv_29"
 check "RV agent test29: a valid redemption, the recipient told the inviter's key and address" "^RR29 = punch(alice, addr_a)$" "$rv_29"
-check "RV agent test29: the serial is marked used, the other pair's entry left pending" "^P29 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 7, 1000)\]$" "$rv_29"
-rv_30=$(_rv_answer 45)
+check "RV agent test29: the serial is marked used, the withdrawal held left in place" "^P29 = \[withdrawn(carol, dave), used(alice, 7, 1000)\]$" "$rv_29"
+rv_30=$(_rv_answer 31)
 check "RV agent test30 succeeds" "^→ succeeds$" "$rv_30"
 check "RV agent test30: no address observed for the inviter, the redemption is refused" "^R301 = rejected$" "$rv_30"
 check "RV agent test30: no address observed for the recipient, the redemption is refused" "^R302 = rejected$" "$rv_30"
 check "RV agent test30: no address observed, the inviter is told nothing" "^RI30 = <unbound>$" "$rv_30"
 check "RV agent test30: no address observed, the serial is left unused" "^P30 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_30"
-rv_31=$(_rv_answer 46)
+rv_31=$(_rv_answer 32)
 check "RV agent test31 succeeds" "^→ succeeds$" "$rv_31"
 check "RV agent test31: a serial the inviter did not register is refused" "^R311 = rejected$" "$rv_31"
 check "RV agent test31: a serial registered for another inviter is refused" "^R312 = rejected$" "$rv_31"
@@ -9300,17 +9240,17 @@ check "RV agent test31: the inviter's other serial is left waiting" "^RA31 = <un
 check "RV agent test31: the other inviter's serial is left waiting" "^RC31 = <unbound>$" "$rv_31"
 check "RV agent test31: the inviter's other entry is left as it was" "^P311 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_31"
 check "RV agent test31: the other inviter's entry is left as it was" "^P312 = \[invited(carol, 7, X[0-9]*)\]$" "$rv_31"
-rv_32=$(_rv_answer 47)
+rv_32=$(_rv_answer 33)
 check "RV agent test32 succeeds" "^→ succeeds$" "$rv_32"
 check "RV agent test32: a used serial is refused" "^R32 = rejected$" "$rv_32"
 check "RV agent test32: the used entry is left as it was" "^P32 = \[used(alice, 7, 1000)\]$" "$rv_32"
-rv_33=$(_rv_answer 48)
+rv_33=$(_rv_answer 34)
 check "RV agent test33 succeeds" "^→ succeeds$" "$rv_33"
 check "RV agent test33: the first redemption, the inviter told the recipient's key and address" "^RI33 = punch(bob, addr_b)$" "$rv_33"
 check "RV agent test33: the first redemption, the recipient told the inviter's key and address" "^R331 = punch(alice, addr_a)$" "$rv_33"
 check "RV agent test33: a second redemption of the link is refused" "^R332 = rejected$" "$rv_33"
 check "RV agent test33: the serial stays used" "^P33 = \[used(alice, 7, 1000)\]$" "$rv_33"
-rv_34=$(_rv_answer 49)
+rv_34=$(_rv_answer 35)
 check "RV agent test34 succeeds" "^→ succeeds$" "$rv_34"
 check "RV agent test34: no refused redemption reaches the layer" "^0$" "$(_rv_pa "$rv_34")"
 check "RV agent test34: an unsigned redemption is refused" "^R341 = rejected$" "$rv_34"
@@ -9319,45 +9259,45 @@ check "RV agent test34: a redemption over another term is refused" "^R343 = reje
 check "RV agent test34: a link past its expiry is refused" "^R344 = rejected$" "$rv_34"
 check "RV agent test34: a link at its expiry is refused" "^R345 = rejected$" "$rv_34"
 check "RV agent test34: the serial is left unused" "^P34 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_34"
-rv_35=$(_rv_answer 50)
+rv_35=$(_rv_answer 36)
 check "RV agent test35 succeeds" "^→ succeeds$" "$rv_35"
 check "RV agent test35: the admitted redemption reads the inviter's address" "^:peer_address(alice, none) :- true$" "$rv_35"
 check "RV agent test35: the admitted redemption reads the recipient's address" "^:peer_address(bob, none) :- true$" "$rv_35"
 check "RV agent test35: no address observed, the admitted redemption is refused" "^RR35 = rejected$" "$rv_35"
 check "RV agent test35: the inviter is told nothing" "^RI35 = <unbound>$" "$rv_35"
 check "RV agent test35: the serial is left unused" "^P35 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_35"
-rv_36=$(_rv_answer 51)
+rv_36=$(_rv_answer 37)
 check "RV agent test36 succeeds" "^→ succeeds$" "$rv_36"
 check "RV agent test36: the link made by sign/3 verifies as the inviter's, carrying its key, the server, the serial and the expiry" "^S36 = signed($rv_key, $rv_key, invitation(\1, rv, rv_addr, 7, [0-9]*))$" "$rv_36"
 check "RV agent test36: through the agent, the link's serial is registered as unused" "^examples/rendezvous/rv_agent:register_serial($rv_tkey, 7, RI36, \[\], \[invited(\1, 7, RI36)\]) :- true$" "$rv_36"
 check "RV agent test36: through the agent, the redemption signed by its recipient reads both addresses, the REPL's one key being the inviter's and the recipient's" "^2$" "$(printf '%s\n' "$rv_36" | grep -c "^:peer_address($rv_tkey, none) :- true\$")"
 check "RV agent test36: no address observed, the redemption is refused" "^RR36 = rejected$" "$rv_36"
 check "RV agent test36: the inviter is told nothing" "^RI36 = <unbound>$" "$rv_36"
-rv_37=$(_rv_answer 52)
+rv_37=$(_rv_answer 38)
 check "RV agent test37 succeeds" "^→ succeeds$" "$rv_37"
 check "RV agent test37: an expired link's redemption does not reach the layer" "^0$" "$(_rv_pa "$rv_37")"
 check "RV agent test37: an expired link's redemption is refused" "^RR37 = rejected$" "$rv_37"
 check "RV agent test37: the inviter is told nothing" "^RI37 = <unbound>$" "$rv_37"
-rv_38=$(_rv_answer 53)
+rv_38=$(_rv_answer 39)
 check "RV agent test38 succeeds" "^→ succeeds$" "$rv_38"
 check "RV agent test38: a link naming another server does not reach the layer" "^0$" "$(_rv_pa "$rv_38")"
 check "RV agent test38: a link naming another server is refused" "^RR38 = rejected$" "$rv_38"
 check "RV agent test38: the inviter is told nothing" "^RI38 = <unbound>$" "$rv_38"
 check "RV agent test38: the serial is left unused" "^P38 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_38"
-rv_39=$(_rv_answer 54)
+rv_39=$(_rv_answer 40)
 check "RV agent test39 succeeds" "^→ succeeds$" "$rv_39"
-check "RV agent test39: through rv_server/2, only the link naming the server's own key reaches the layer" "^2$" "$(_rv_pa "$rv_39")"
+check "RV agent test39: through rv_server/3, only the link naming the server's own key reaches the layer" "^2$" "$(_rv_pa "$rv_39")"
 check "RV agent test39: the redemption of the link naming the server reads the inviter's and the recipient's address, the REPL's one key" "^2$" "$(printf '%s\n' "$rv_39" | grep -c "^:peer_address($rv_tkey, none) :- true\$")"
 check "RV agent test39: the link naming the server, no address observed, is refused" "^RR3910 = rejected$" "$rv_39"
 check "RV agent test39: the link naming another server is refused" "^RR3911 = rejected$" "$rv_39"
 check "RV agent test39: the inviter of the link naming the server is told nothing" "^RI3910 = <unbound>$" "$rv_39"
 check "RV agent test39: the link naming another server is registered all the same" "^RI3911 = <unbound>$" "$rv_39"
-rv_40=$(_rv_answer 55)
+rv_40=$(_rv_answer 41)
 check "RV agent test40 succeeds" "^→ succeeds$" "$rv_40"
-check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
+check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[withdrawn(carol, dave), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
 check "RV agent test40: the registered inviter still waits" "^RI40 = <unbound>$" "$rv_40"
 check "RV agent test40: a used serial before its link's expiry is kept" "^P402 = \[used(alice, 7, 1000)\]$" "$rv_40"
-rv_41=$(_rv_answer 56)
+rv_41=$(_rv_answer 42)
 check "RV agent test41 succeeds" "^→ succeeds$" "$rv_41"
 check "RV agent test41: through the agent, a used serial past its link's expiry is dropped and the serial registered again" "^RD41 = <unbound>$" "$rv_41"
 check "RV agent test41: through the agent, a used serial before its link's expiry is kept and the registration refused" "^RK41 = rejected$" "$rv_41"
@@ -9366,13 +9306,13 @@ check "RV agent test41: through the agent, a used serial before its link's expir
 # the recipient it names, or the link presented bare, is refused before the
 # layer is asked, and admit_redeemer/7 refuses every form but R's signature
 # over redeem(R, Link).
-rv_42=$(_rv_answer 57)
+rv_42=$(_rv_answer 43)
 check "RV agent test42 succeeds" "^→ succeeds$" "$rv_42"
 check "RV agent test42: a redemption not signed by its recipient, or the link presented bare, does not reach the layer" "^0$" "$(_rv_pa "$rv_42")"
 check "RV agent test42: a redemption signed by another than its recipient is refused" "^R421 = rejected$" "$rv_42"
 check "RV agent test42: the link presented bare, the form before GNA 0147658, is refused" "^R422 = rejected$" "$rv_42"
 check "RV agent test42: the inviter is told nothing" "^RI42 = <unbound>$" "$rv_42"
-rv_43=$(_rv_answer 58)
+rv_43=$(_rv_answer 44)
 check "RV agent test43 succeeds" "^→ succeeds$" "$rv_43"
 check "RV agent test43: no refused redemption reaches the layer" "^0$" "$(_rv_pa "$rv_43")"
 check "RV agent test43: unsigned is refused" "^R431 = rejected$" "$rv_43"
@@ -9382,21 +9322,17 @@ check "RV agent test43: another term is refused" "^R434 = rejected$" "$rv_43"
 check "RV agent test43: a redemption whose link is no signed term is refused" "^R435 = rejected$" "$rv_43"
 check "RV agent test43: the serial is left unused" "^P43 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_43"
 
-rv_44=$(_rv_answer 59)
-check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
-check "RV agent test44: a second present of A's for B while the first is held is refused (Rendezvous's Logic pragma, Present)" "^R442 = rejected$" "$rv_44"
-check "RV agent test44: the first present stands, its reply unbound" "^R441 = <unbound>$" "$rv_44"
-check "RV agent test44: the first present is left held" "^P44 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$rv_44"
-
-# rv_server/2, the entry the rendezvous server boots the agent on
-# (networking/glue/bin/rendezvous_server.dart): the module loaded as the
-# program, and a network input of one msg(Id, M) envelope, whose M reaches the
-# agent; an unsigned present is refused.  The server itself, over the layer,
-# is networking/glue/test/rendezvous_server_test.dart's.
-rv_server_out=$(printf 'load %s\nrv_server(rv, [msg(rv, present(alice, bob, sig, RS))]).\n:quit\n' \
+# rv_server/3, the entry the rendezvous server boots the agent on
+# (networking/glue/bin/rendezvous_server.dart, which still calls rv_server/2,
+# GNA's to change): the module loaded as the program, and a network input of
+# one msg(Id, M) envelope, whose M reaches the agent; a reach whose permission
+# is no signed term is refused, and nothing is sent.  The server itself, over
+# the layer, is networking/glue/test/rendezvous_server_test.dart's.
+rv_server_out=$(printf 'load %s\nrv_server(rv, [msg(rv, reach(alice, sig, RS))], O).\n:quit\n' \
     "$GLP_DIR/programs/examples/rendezvous/rv_agent.glp" | "$REPL_RUN" 2>&1)
 check "RV rv_server loads as the server's program" "Loaded: .*rv_agent.glp" "$rv_server_out"
-check "RV rv_server: the envelope is taken off, and an unsigned present refused" "^GLP> RS = rejected$" "$rv_server_out"
+check "RV rv_server: the envelope is taken off, and a reach with an unsigned permission refused" "^GLP> RS = rejected$" "$rv_server_out"
+check "RV rv_server: nothing is sent" "^O = \[\]$" "$rv_server_out"
 echo ""
 
 fi  # Section RV
@@ -9523,24 +9459,26 @@ check "SG super-app: a declined invitation opens nothing at bob" "B2 = <unbound>
 check "SG super-app: the handshake is timed" "Ms = [0-9]*" "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
-# The signatures of a friendship (GSA paper, Appendix "The Operating System",
-# "The channel to a person one knows": "On Friendship:1 the two are friends,
-# and the channel is their friend channel: each signs attest(PkA, PkB) with
-# sign/3, PkA the smaller key, and gives the signature to the other, for
-# reconnection"), on two smartphones (attest_boot.glp): the operating
-# system's channels alone, the two knowing each other at the start, each peer
-# attested with the app the harness names (:app); each commits Friendship:1
-# once the channel is open and is shown the other's signature taken apart,
-# the term signed and the signer's key, which under the boot harness is the
-# agent's name (IGLP, Remark "Agent Names").
+# The permissions of a friendship (GSA paper 977f9eb, Appendix "The Operating
+# System", "The channel to a person one knows": "On Friendship:1 the two are
+# friends, and the channel is their friend channel: each signs a permission
+# with sign/3 and gives it to the other, for reconnection"; Section 4.2,
+# "Reconnection": "a term naming itself, the other and its rendezvous
+# server"; Rendezvous:4, Permit), on two smartphones (permit_boot.glp): the
+# operating system's channels alone, with the rendezvous server rv at
+# rv_addr, the two knowing each other at the start, each peer attested with
+# the app the harness names (:app); each commits Friendship:1 once the
+# channel is open and is shown the other's permission taken apart, the term
+# signed and the signer's key, which under the boot harness is the agent's
+# name (IGLP, Remark "Agent Names").
 sg_attest=$("$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
-:boot $GLP_DIR/programs/social/attest_boot.glp $SG_CORE
+:boot $GLP_DIR/programs/social/permit_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
-check "SG super-app: on Friendship:1 each signs attest(PkA, PkB), PkA the smaller key, and alice holds bob's signature" "\[alice\] attestation(attest(alice, bob), bob)" "$sg_attest"
-check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] attestation(attest(alice, bob), alice)" "$sg_attest"
+check "SG super-app: on Friendship:1 each signs a permission naming itself, the other and its rendezvous server, and alice holds bob's" "\[alice\] permission(permission(bob, alice, rv, rv_addr), bob)" "$sg_attest"
+check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] permission(permission(alice, bob, rv, rv_addr), alice)" "$sg_attest"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
@@ -9660,34 +9598,41 @@ check "SG links: a link whose expiry has passed is refused and told" "O5 = \[msg
 check_not "SG links: no failed goal" "→ failed" "$sg_links"
 
 # The operating system's reconnection of a friend channel through a
-# rendezvous server (core/reconnect.glp; GSA paper, Section 4.2,
-# "Reconnection"; Rendezvous:4, Present; GNA Section 6, "Reconnection"),
-# under the plain REPL, no layer bound, the seam doing nothing.  The layer
-# loses a friend over the WAN, lost(K): the signature the friend gave over
-# attest(PkA, PkB) is presented to the first rendezvous server the person's
-# first act names, present(Me, K, Sig, Reply), the reply awaiting the
-# friend's present; a peer lost whose signature is not held, and a peer
-# connected, do nothing; with no server named nothing is sent; a friend's
-# later signature replaces the earlier.  On the server's answer, punch(K,
-# Addr), the address is declared to the layer and punched towards, no
-# volition elicited.  The two friends' presents matched by the server are
-# Section RV's (programs/examples/rendezvous, tests 3, 4, 16 and 21); the
-# path through the layer on two phones is Phones' p2-two-phones-wan.
+# rendezvous server (core/reconnect.glp; GSA paper 977f9eb, Section 4.2,
+# "Reconnection"; Rendezvous:4, Reach, as Udi approved it 2026-12-05 21:00
+# UTC), under the plain REPL, no layer bound, the seam doing nothing, the
+# REPL's one key K the person and the friend both.  The layer loses a friend
+# over the WAN, lost(K): the permission the friend gave, permission(K, Me,
+# rv, rv_addr) signed by K, is presented to the server it names, reach(Me,
+# P, Reply), the reply awaited; a peer lost whose permission is not held,
+# and a peer connected, do nothing; a permission that is no signed term
+# presents nothing; a friendship ended drops the permission, so a later loss
+# presents nothing.  On the server's answer, punch(K, Addr), the address is
+# declared to the layer and punched towards, no volition elicited; on the
+# server's cold call to the person reached, reached(K, Addr), K's permission
+# held, the same, and from one whose permission is not held nothing.  The
+# server's side is Section RV's (programs/examples/rendezvous, reach1 to
+# reach12); the path through the layer on two phones is Phones'
+# p2-two-phones-wan.
 sg_rc=$("$REPL_RUN" <<HEREDOC
 $SG_CORE
-play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sig_b"), connected(bob), lost(carol), lost(bob)], N1).
-play_reconnect([], [sig(bob, "sig_b"), lost(bob)], N2).
-play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "s1"), sig(bob, "s2"), lost(bob)], N3).
+play_reconnect_lost(N1).
+play_reconnect([perm(bob, "sig_b"), lost(bob)], N2).
+play_reconnect_unfriended(N3).
 :trace
 play_reconnect_answered.
+play_reconnect_reached(N4).
 :quit
 HEREDOC
 2>&1)
-check "SG reconnect: a friend lost over the WAN, its signature is presented to the first server named, the reply awaited, and nothing for a peer connected or a peer whose signature is not held" "^GLP> N1 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sig_b, X[0-9]*))\]$" "$sg_rc"
-check "SG reconnect: with no rendezvous server named, nothing is sent" "^GLP> N2 = \[\]$" "$sg_rc"
-check "SG reconnect: a friend's later signature replaces the earlier" "^GLP> N3 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, s2, X[0-9]*))\]$" "$sg_rc"
-check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address(bob, 1.2.3.4:5)) :- true$" "$sg_rc"
+check "SG reconnect: a friend lost over the WAN, its permission is presented to the server it names, the reply awaited, and nothing for a peer connected or a peer whose permission is not held" "^GLP> N1 = \[msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: a permission that is no signed term presents nothing" "^GLP> N2 = \[\]$" "$sg_rc"
+check "SG reconnect: a friendship ended drops the permission, and a later loss presents nothing" "^GLP> N3 = \[\]$" "$sg_rc"
+check "SG reconnect: the server the permission names is declared to the layer" "^:declare(rendezvous(rv, rv_addr)) :- true$" "$sg_rc"
+check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address([0-9a-f]*, 1.2.3.4:5)) :- true$" "$sg_rc"
 check "SG reconnect: and punched towards (Rendezvous's implementation pragma, Reconnection)" "^:punch_udp(1.2.3.4:5) :- true$" "$sg_rc"
+check "SG reconnect: on the server's cold call giving a friend's address, the address declared and punched towards" "^:punch_udp(5.6.7.8:9) :- true$" "$sg_rc"
+check "SG reconnect: the server's cold call giving the address of one whose permission is not held does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*9\.9\.9\.9')"
 check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The

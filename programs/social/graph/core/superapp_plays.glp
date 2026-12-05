@@ -29,7 +29,7 @@ imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
-imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+imported procedure channels#channels(Key?, Integer?, List(Key)?, List(RvServer)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The network between the two agents of a play, A and B: their network
 %% outputs merged, and each message delivered to the agent its destination
@@ -837,20 +837,22 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% smaller key, and a person's connect(Q), Friendship:1 over it, made once the
 %% agent tells her known(Q).  What each person is shown goes to her, printed
 %% by the harness as [agent] term.
-%%   attest_alice, attest_bob: the channels alone (channels.glp), each side
-%% committing Friendship:1 once the channel is open; the friend's signature of
-%% attest(PkA, PkB) is taken apart and shown, attestation(T, K).
+%%   permit: the channels alone (channels.glp), with the rendezvous server rv
+%% at rv_addr, each side committing Friendship:1 once the channel is open; the
+%% friend's permission is taken apart and shown, permission(T, K), T the term
+%% signed and K the key that signed it (GSA paper 977f9eb, Section 4.2,
+%% "Reconnection").
 %%   naf_alice, naf_bob: play_not_a_friend's two persons.
 %%   reinvite_alice, reinvite_bob: play_reinvite's, endapp; alice invites bob
 %% again once her execution has ended, and her stream stays open.
 %%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
 %%   activate_alice, activate_bob: play_activate's, the currency activated alone.
-sg_init(Me, attest, [Q], NetIn) :-
+sg_init(Me, permit, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], ToAgent, Net, Sigs),
+    channels # channels(Me?, 1, [Q?], [rendezvous(rv, rv_addr)], Os?, NetIn?, [], ToAgent, Net, Perms),
     send_to_net(Net?),
     friend_on_known(Q?, ToAgent?, Os),
-    attest_shown(Sigs?, Shown),
+    permit_shown(Perms?, Shown),
     send_to_user(Shown?).
 sg_init(Me, naf_alice, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
@@ -1591,16 +1593,32 @@ procedure open_until(NetInStream?, OsStream).
 open_until([_ | Ms], Os?) :- open_until(Ms?, Os).
 open_until([], []).
 
-%% attest_shown(Sigs, Shown): the friend's signature of attest(PkA, PkB), as
-%% the channels give it to the reconnection, taken apart: the pair signed and
-%% the key that signed it, attestation(T, K).
-AttestShown ::= attestation(Attestation, String).
-procedure attest_shown(Stream(RcEvent)?, Stream(AttestShown)).
-attest_shown([sig(_, S) | _], [attestation(T?, K?)]) :-
-    signature(S?, Sg),
-    attested(Sg?, K, _, T).
-attest_shown([_ | Es], Shown?) :- otherwise | attest_shown(Es?, Shown).
-attest_shown([], []).
+%% permit_shown(Rc, Shown): the friend's permission, as the channels give it
+%% to the reconnection, taken apart: the term signed and the key that signed
+%% it, permission(T, K).
+Permission  ::= permission(Key, Key, Key, String) ; unsigned.
+PermitShown ::= permission(Permission, String).
+procedure permit_shown(Stream(RcEvent)?, Stream(PermitShown)).
+permit_shown([perm(_, P) | _], [permission(T?, K?)]) :-
+    signature(P?, Sg),
+    permitted(Sg?, K, T).
+permit_shown([_ | Es], Shown?) :- otherwise | permit_shown(Es?, Shown).
+permit_shown([], []).
+
+%% permitted(Sg, K, T): a permission taken apart, the play matching
+%% signed(K, H, permission(B, A, Rv, Ad)), its four names strings.
+procedure permitted(Signature?, String, Permission).
+permitted(signed(K, _, permission(B, A, Rv, Ad)), K?, T?) :-
+    string(B?), string(A?), string(Rv?), string(Ad?) |
+    permission_of(B?, A?, Rv?, Ad?, T).
+permitted(signed(_, _, _), unsigned, unsigned) :- otherwise | true.
+permitted(unsigned, unsigned, unsigned).
+
+%% permission_of(B, A, Rv, Ad, T): the permission of the four, read from
+%% inside the signed term and typed by their guards, so built in the body
+%% (TGLP, Type checking of guards).
+procedure permission_of(Key?, Key?, Key?, String?, Permission).
+permission_of(B, A, Rv, Ad, permission(B?, A?, Rv?, Ad?)).
 
 %% Alice's person of play_reinvite on a smartphone: install the mini-app,
 %% befriend Q and invite Q once connected; once her execution has ended of its

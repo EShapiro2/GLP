@@ -1,42 +1,57 @@
-%% channels.glp --- the operating system's channels to the persons its person knows (GSA paper, Appendix "The Operating System", "Messages" and "The channel to a person one knows"; Section 4.2, "Reconnection"), beside the place (place.glp), the invitation links (links.glp) and the reconnection (reconnect.glp).
+%% channels.glp --- the operating system's channels to the persons its person knows (GSA paper 977f9eb, Appendix "The Operating System", "Messages", "The channel to a person one knows" and "Whom the Grassroots App knows"; Section 4.2, "Whom the Grassroots App knows" and "Reconnection"), beside the place (place.glp), the invitation links (links.glp) and the reconnection (reconnect.glp).
 %%
-%% The specification.  Appendix, "Messages": "A message the platform sends to a friend goes over the friend channel (below); a message to a person who is not a friend --- the request of acquaintance, Knowledge:2, and an introduction's, Knowledge:3 --- goes as a cold call, msg(Q, C) on the network output stream by send_to_net/1 ...  A message arriving on the network input stream or on a friend channel joins the agent's NetIn."  Appendix, "The channel to a person one knows": "Knowledge:2 or Knowledge:3 commits at both parties, and the two know each other.  The party with the smaller key makes a channel by new_channel/2 and sends one end to the other, as a cold call where the two share no variable and over the introducer's channels at an introduction; ... the operating system adopts the channel only where the layer reports the peer attested.  On the channel each first tells the other the earliest version it is compatible with, reads the other's version from the layer's attestation by peer_app/2, and the two go on only if the two ranges intersect ...  The channel carries the platform's messages to that person ...  On Friendship:1 the two are friends, and the channel is their friend channel: each signs attest(PkA, PkB) with sign/3, PkA the smaller key, and gives the signature to the other, for reconnection ...  On Friendship:2 the party that ends the friendship sends unfriend on the channel and both close it."  Section 4.2, "Reconnection": "When an agent's address changes, its social graph distributes the new address to its friends"; a crash widows the friend channel, each agent drops it, and the one with the smaller key opens a new channel to the friend, with no volition elicited.  GSA's rulings of 2026-12-01 (07:22 and 07:35 UTC): the signature is the operating system's, the agent signing nothing; the operating system makes, adopts and holds every channel to a person its person knows and carries the agent's messages on it, the agent sending and receiving msg(Q, C) by key and not calling peer_app/2.
+%% The specification.  Appendix, "Messages": "A message the platform sends to a friend goes over the friend channel (below); a message to a person who is not a friend --- the request of acquaintance, Knowledge:2, and an introduction's, Knowledge:3 --- goes as a cold call, msg(Q, C) on the network output stream by send_to_net/1 ...  A message arriving on the network input stream or on a friend channel joins the agent's NetIn."  Appendix, "The channel to a person one knows": "Knowledge:2 or Knowledge:3 commits at both parties, and the two know each other.  The party with the smaller key makes a channel by new_channel/2 and sends one end to the other, as a cold call where the two share no variable and over the introducer's channels at an introduction; ... the operating system adopts the channel only where the layer reports the peer attested.  On the channel each first tells the other the earliest version it is compatible with, reads the other's version from the layer's attestation by peer_app/2, and the two go on only if the two ranges intersect ...  On Friendship:1 the two are friends, and the channel is their friend channel: each signs a permission with sign/3 and gives it to the other, for reconnection ...  On Friendship:2 the party that ends the friendship sends unfriend on the channel, each withdraws its permission with its rendezvous server (Rendezvous:4), and both close the channel."  Section 4.2, "Reconnection": "When two agents become friends, each signs with sign/3 a permission, a term naming itself, the other and its rendezvous server, and gives it to the other (Rendezvous:4; GNA, in preparation) ...  When an agent's address changes, its social graph distributes the new address to its friends ...  On Friendship:2 each withdraws the permission it gave.  The channel of two persons who know each other and are not friends lasts while its path stands.  When a program of both has them converse (Section 5), the Grassroots App opens a channel between them for the conversation, and closes it when the conversation ends.  If it knows a friend of both, such as the friend who introduced them (Knowledge:3), that friend creates a channel and gives each one end of it.  Otherwise it presents the other's permission to the rendezvous agent the permission names."  Appendix, "Whom the Grassroots App knows": "The operating system maintains a channel only to a friend of its person: it sends each friend its new address, and makes the friend channel again once its path is lost (Section 4.2).  The channel to an agent its person knows who is not a friend lasts while its path stands.  For a program's conversation with such an agent the operating system makes a channel, through a friend of both or a rendezvous agent, and closes it when the conversation closes."  Section 4.2, "Reconnection": a crash widows the friend channel, each agent drops it, and the one with the smaller key opens a new channel to the friend, with no volition elicited.  GSA's rulings of 2026-12-01 (07:22 and 07:35 UTC): the signature is the operating system's, the agent signing nothing; the operating system makes, adopts and holds every channel to a person its person knows and carries the agent's messages on it, the agent sending and receiving msg(Q, C) by key and not calling peer_app/2.
 %%
-%% The process.  channels/9 reads one stream of events: what the agent and the place write to the operating system, os(M) (OsMsg: msg(Q, C), and the commits known(Q), via(Q, V) and friend(Q)); the cold calls from the network, net(M); the person's public address as the layer gives it, pub(A); and, from each channel it holds, each message, from(K, M), and the channel's end, closed(K).  It holds a link to each person known, link(K, Out, St), Out its writer of the channel to K and St wait(V) until K's version message has come, V K's version from the attestation, then open.
-%%   A message msg(Q, C) of a cold call's kind --- Knowledge:2's acquaint, the place's encounter --- goes to the network; any other goes over the open link to Q, and where there is none it is not sent (the agent writes a friend's message only to a friend, whose channel is open).  unfriend leaves the link as it is, the person known and no longer a friend.
-%%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).
+%% The process.  channels/10 reads one stream of events: what the agent and the place write to the operating system, os(M) (OsMsg: msg(Q, C), the commits known(Q), via(Q, V) and friend(Q), and a program's conversation with Q opened, converse(Q), and closed, conversed(Q)); the cold calls from the network, net(M); the person's public address as the layer gives it, pub(A); and, from each channel it holds, each message, from(K, M), and the channel's end, closed(K).  It holds a link to each person known with whom a channel stands, link(K, Out, St), Out its writer of the channel to K and St wait(V) until K's version message has come, V K's version from the attestation, then open; the person's friends; the introducer of each person introduced, intro(Q, V), V a friend of both at the introduction (Knowledge:3); and the persons with whom a program converses over a channel made for the conversation, one entry for each such conversation.
+%%   A message msg(Q, C) of a cold call's kind --- Knowledge:2's acquaint, the place's encounter --- goes to the network; any other goes over the open link to Q, and where there is none it is not sent (the agent writes a friend's message only to a friend, whose channel is open).
+%%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End); V is kept as Q's introducer.
 %%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.
 %%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
-%%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
-%%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
+%%   friend(Q), Friendship:1: this side's permission for Q, the term permission(Me, Q, Rv, RvAddr) signed with sign/3, Rv and RvAddr the key and the address of the person's rendezvous server, the first the person's first act names (Appendix, "Boot"), is sent over the link, permit(P); the friend's, from(Q, permit(P)), is passed to the reconnection, perm(Q, P).  With no rendezvous server named no permission is signed.  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
+%%   Friendship:2: at the person who ends it, unfriend is sent over the link and the link closed; at the other, from(K, msg(unfriend)), the agent is told and the link closed.  At each, the person's permission for the other is withdrawn with the rendezvous server, withdraw(Me, Signed, Reply) as a cold call to the server's key, Signed the term withdraw(Me, P) signed by the person's key, P the permission as it was signed at Friendship:1 (Rendezvous:4, Withdraw), and the reconnection drops the other's permission, unfriended(Q).
+%%   closed(K), the channel's end, while its link is held: the link is dropped; where K is a friend the friend channel is widowed, and where this key is the smaller a new channel is made to K, nothing asked of the person; where K is not a friend, nothing more, the channel having lasted while its path stood.
+%%   converse(Q), a program's conversation with Q opened, Q known and not a friend: where a channel to Q stands, it carries the conversation; where none stands and Q's introducer is a friend of the person's, the introducer is asked over its link, bridge(Q), to make a channel and give each one end, which each adopts as an end relayed (from(V, relayed(P, End))); the conversation is recorded.  from(K, bridge(Q)), at the introducer: where K and Q are both friends of its person, a channel is made by new_channel/2 and one end sent to each over its link, relayed(Q, End) to K and relayed(K, End') to Q.  conversed(Q), the conversation closed: its record dropped, and where no other conversation with Q is recorded the channel to Q is closed.  A conversation whose channel stands already, or with a friend, is not recorded, and closes no channel.  Where no channel stands and no friend of both is known, nothing is done: the rendezvous agent's way needs a permission of Q's, which two who are not friends do not hold until vGLP's implementation pragma has them exchange one (GSA T11, item 5).
 
 %% A link to a person known: the key, this side's writer of the channel, and its state.
 LinkState ::= wait(Integer) ; open.
 Link ::= link(Key, KnownStream?, LinkState).
 LinkList ::= [] ; [Link | LinkList].
 
+%% The introducer of a person introduced (Knowledge:3), the friend of both the paper names (Section 4.2, "Reconnection": "such as the friend who introduced them").
+Intro ::= intro(Key, Key).
+%% The person's rendezvous server, the first the person's first act names, or none.
+OwnRv ::= rendezvous(Key, String) ; none.
+%% The introducer of a person, where it is a friend of the person's, or none.
+Bridge ::= found(Key) ; none.
+
 %% What peer_app/2 assigns (the root's App, programs/self.glp; the parent's App, the super-app's installed program, shadowing its name here).
 PeerApp ::= app(String, String, Integer) ; unattested ; none.
 %% This side's range: its program's earliest compatible version, a constant of the program, and the app self_app/2 gives, its version this side's own.
 Range ::= range(Integer, PeerApp).
 
-%% What channels/9 reads.
+%% What channels/10 reads.
 ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
          ; from(Key, KnownMsg) ; closed(Key)
          ; adopt(Key, PeerApp, KnownChannel) ; ended.
 
-%% channels(Me, E, Known, Os, NetIn, Pub, ToAgent, Net, Sigs): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and the friends' signatures to the reconnection on Sigs.
-exported procedure channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
-channels(Me, E, Known, Os, NetIn, Pub, A?, N?, S?) :-
-    ground(Me?), ground(Known?) |
+%% channels(Me, E, Known, Servers, Os, NetIn, Pub, ToAgent, Net, Rc): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start, with the rendezvous servers Servers the first act names; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and what the reconnection is given on Rc: the friends' permissions, the friendships ended, and the rendezvous server's cold call giving a friend's address.
+exported procedure channels(Key?, Integer?, List(Key)?, List(RvServer)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+channels(Me, E, Known, Servers, Os, NetIn, Pub, A?, N?, S?) :-
+    ground(Me?), ground(Known?), ground(Servers?) |
     tag_os(Os?, T1),
     tag_net(NetIn?, T2),
     tag_pub(Pub?, T3),
     merge(T1?, T2?, T12),
     merge(T12?, T3?, Evs0),
     knowing(Known?, Evs0?, Evs),
+    own_rv(Servers?, Rv),
     self_app(Own, _),
-    chans(Me?, range(E?, Own?), [], [], Evs?, A, N, S).
+    chans(Me?, range(E?, Own?), Rv?, [], [], [], [], Evs?, A, N, S).
+
+%% own_rv(Servers, Rv): the person's rendezvous server, the first the first act names, or none.
+procedure own_rv(List(RvServer)?, OwnRv).
+own_rv([rendezvous(K, Ad) | _], rendezvous(K?, Ad?)).
+own_rv([], none).
 
 %% knowing(Known, Evs, Evs1): the persons known at the start, each as if known(K) had been written.
 procedure knowing(List(Key)?, Stream(ChanEv)?, Stream(ChanEv)).
@@ -64,135 +79,257 @@ tag_from(K, [], [closed(K?)]).
 %% The process
 %% =============================================================================
 
-%% chans(Me, E, Ls, Fs, Evs, A, N, S): the links Ls, the friends Fs.
-procedure chans(Key?, Range?, LinkList?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
+%% chans(Me, E, Rv, Ls, Fs, Is, Cs, Evs, A, N, S): the person's rendezvous server Rv, the links Ls, the friends Fs, the introducers Is, the conversations over channels made for them Cs.
+procedure chans(Key?, Range?, OwnRv?, LinkList?, List(Key)?, List(Intro)?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The agent's and the place's messages of a cold call's kind: to the network.
-chans(Me, E, Ls, Fs, [os(msg(Q, acquaint(F, D?))) | Evs], A?, [msg(Q?, acquaint(F?, D)) | N?], S?) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
-chans(Me, E, Ls, Fs, [os(msg(Q, encounter(F, D?))) | Evs], A?, [msg(Q?, encounter(F?, D)) | N?], S?) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
-%% Friendship:2 at the person who ends it: unfriend sent over the link, which stays, Q known and no longer a friend, the channel no longer a friend channel (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 3; Appendix A, "Leaving").
-chans(Me, E, Ls, Fs, [os(msg(Q, unfriend)) | Evs], A?, N?, S?) :-
-    ground(Q?) |
-    link_send(Q?, msg(unfriend), Ls?, Ls1),
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, acquaint(F, D?))) | Evs], A?, [msg(Q?, acquaint(F?, D)) | N?], S?) :-
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, encounter(F, D?))) | Evs], A?, [msg(Q?, encounter(F?, D)) | N?], S?) :-
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
+%% Friendship:2 at the person who ends it: unfriend sent over the link, which is then closed; the person's permission for Q withdrawn with the server, and Q's dropped by the reconnection.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, unfriend)) | Evs], A?, N?, [unfriended(Q?) | S?]) :-
+    ground(Me?), ground(Q?), ground(Rv?) |
+    link_last(Q?, msg(unfriend), Ls?, Ls1),
     drop(Q?, Fs?, Fs1),
-    chans(Me?, E?, Ls1?, Fs1?, Evs?, A, N, S).
+    withdraw_own(Rv?, Me?, Q?, N, N1?),
+    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs?, Evs?, A, N1, S).
 %% Any other message of the agent's: over the open link to Q.
-chans(Me, E, Ls, Fs, [os(msg(Q, C)) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(msg(Q, C)) | Evs], A?, N?, S?) :-
     otherwise, ground(Q?) |
     link_send(Q?, msg(C?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs?, Evs?, A, N, S).
 
 %% Knowledge:2 commits, or the place's Encounters:2, or a person known at the start: a channel made where none is held and this key is the smaller.
-chans(Me, E, Ls, Fs, [os(known(Q)) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(known(Q)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?) |
     link_has(Q?, Ls?, Ls1, D),
-    make_if(D?, Me?, Q?, cold, N, N1?, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Evs1?, A, N1, S).
-%% Knowledge:3 commits, introduced by V: the end goes over the link to V.
-chans(Me, E, Ls, Fs, [os(via(Q, V)) | Evs], A?, N?, S?) :-
+    make_if(D?, Me?, Q?, N, N1?, Evs?, Evs1),
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs?, Evs1?, A, N1, S).
+%% Knowledge:3 commits, introduced by V: the end goes over the link to V, and V is kept as Q's introducer.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(via(Q, V)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?), ground(V?) |
     via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Evs1?, A, N, S).
-%% Friendship:1 commits: attest(PkA, PkB) signed, PkA the smaller key, and sent over the link.
-chans(Me, E, Ls, Fs, [os(friend(Q)) | Evs], A?, N?, S?) :-
-    ground(Me?), ground(Q?) |
-    attest_pair(Me?, Q?, P),
-    self_key(SK),
-    sign(P?, SK?, Sig),
-    link_send(Q?, attest(Sig?), Ls?, Ls1),
+    drop_intro(Q?, Is?, Is1),
+    chans(Me?, E?, Rv?, Ls1?, Fs?, [intro(Q?, V?) | Is1?], Cs?, Evs1?, A, N, S).
+%% Friendship:1 commits: the person's permission for Q signed and sent over the link; Q a friend, no conversation with Q recorded any more, the channel now a friend channel.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(friend(Q)) | Evs], A?, N?, S?) :-
+    ground(Me?), ground(Q?), ground(Rv?) |
+    permit(Rv?, Me?, Q?, Ls?, Ls1),
     add(Q?, Fs?, Fs1),
-    chans(Me?, E?, Ls1?, Fs1?, Evs?, A, N, S).
+    drop(Q?, Cs?, Cs1),
+    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs1?, Evs?, A, N, S).
+%% A program's conversation with Q opened.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(converse(Q)) | Evs], A?, N?, S?) :-
+    ground(Q?), ground(Fs?), ground(Is?), ground(Cs?) |
+    member(Q?, Fs?, F),
+    member(Q?, Cs?, C),
+    link_has(Q?, Ls?, Ls1, L),
+    bridge_of(Q?, Is?, Fs?, B),
+    converse_step(F?, C?, L?, B?, Q?, Ls1?, Ls2, Cs?, Cs1),
+    chans(Me?, E?, Rv?, Ls2?, Fs?, Is?, Cs1?, Evs?, A, N, S).
+%% A program's conversation with Q closed.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [os(conversed(Q)) | Evs], A?, N?, S?) :-
+    ground(Q?) |
+    drop_one(Q?, Cs?, Cs1, R),
+    conversed_step(R?, Q?, Cs1?, Cs2, Ls?, Ls1),
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs2?, Evs?, A, N, S).
 
 %% A channel offered by cold call: adopted where the peer is attested.
-chans(Me, E, Ls, Fs, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
     ground(From?) |
     peer_app(From?, App),
     await_app(From?, App?, End?, Evs?, Evs1),
-    chans(Me?, E?, Ls?, Fs?, Evs1?, A, N, S).
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs1?, A, N, S).
+%% The rendezvous server gives the person the address of K, who presented the person's permission (Rendezvous:4, Reach): to the reconnection.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(msg(_, reached(K, Ad))) | Evs], A?, N?, [reached(K?, Ad?) | S?]) :-
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 %% Any other cold call: to the agent.
-chans(Me, E, Ls, Fs, [net(M) | Evs], [M? | A?], N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [net(M) | Evs], [M? | A?], N?, S?) :-
     otherwise |
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 
 %% The person's public address changed: told to every friend.
-chans(Me, E, Ls, Fs, [pub(address(Ad)) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [pub(address(Ad)) | Evs], A?, N?, S?) :-
     ground(Ad?), ground(Fs?) |
     tell_all(Fs?, address(Ad?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).
-chans(Me, E, Ls, Fs, [pub(none) | Evs], A?, N?, S?) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs?, Evs?, A, N, S).
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [pub(none) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 
 %% An end to adopt, with what peer_app/2 reported of its peer.
-chans(Me, E, Ls, Fs, [adopt(K, App, End) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [adopt(K, App, End) | Evs], A?, N?, S?) :-
     ground(K?), ground(E?) |
     link_has(K?, Ls?, Ls1, D),
     adopt_step(D?, App?, K?, E?, End?, Ls1?, Ls2, Evs?, Evs1),
-    chans(Me?, E?, Ls2?, Fs?, Evs1?, A, N, S).
+    chans(Me?, E?, Rv?, Ls2?, Fs?, Is?, Cs?, Evs1?, A, N, S).
 
 %% K's version message, K's earliest compatible version E2: the link opens where the two ranges intersect, each side checking both halves (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
-chans(Me, E, Ls, Fs, [from(K, version(E2)) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, version(E2)) | Evs], A?, N?, S?) :-
     ground(K?), ground(E?) |
     take_link(K?, Ls?, Ls1, L),
     version_step(L?, K?, E?, E2?, Ls1?, Ls2, A, A1?),
-    chans(Me?, E?, Ls2?, Fs?, Evs?, A1, N, S).
-%% Friendship:2 from K: unfriend to the agent; the link stays, K known and no longer a friend.
-chans(Me, E, Ls, Fs, [from(K, msg(unfriend)) | Evs], [msg(K?, Me?, unfriend) | A?], N?, S?) :-
-    ground(K?), ground(Me?) |
+    chans(Me?, E?, Rv?, Ls2?, Fs?, Is?, Cs?, Evs?, A1, N, S).
+%% Friendship:2 from K: unfriend to the agent; the link closed, the person's permission for K withdrawn with the server, and K's dropped by the reconnection.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, msg(unfriend)) | Evs], [msg(K?, Me?, unfriend) | A?], N?, [unfriended(K?) | S?]) :-
+    ground(K?), ground(Me?), ground(Rv?) |
+    link_close(K?, Ls?, Ls1, _),
     drop(K?, Fs?, Fs1),
-    chans(Me?, E?, Ls?, Fs1?, Evs?, A, N, S).
+    withdraw_own(Rv?, Me?, K?, N, N1?),
+    chans(Me?, E?, Rv?, Ls1?, Fs1?, Is?, Cs?, Evs?, A, N1, S).
 %% The platform's message from K: to the agent.
-chans(Me, E, Ls, Fs, [from(K, msg(C)) | Evs], [msg(K?, Me?, C?) | A?], N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, msg(C)) | Evs], [msg(K?, Me?, C?) | A?], N?, S?) :-
     otherwise, ground(Me?) |
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
-%% K's signature of attest(PkA, PkB): to the reconnection.
-chans(Me, E, Ls, Fs, [from(K, attest(Sig)) | Evs], A?, N?, [sig(K?, Sig?) | S?]) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
+%% K's permission: to the reconnection.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, permit(P)) | Evs], A?, N?, [perm(K?, P?) | S?]) :-
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 %% K's new public address: declared to the layer.
-chans(Me, E, Ls, Fs, [from(K, address(Ad)) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, address(Ad)) | Evs], A?, N?, S?) :-
     ground(K?), ground(Ad?) |
     declare(address(K?, Ad?)),
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs?, A, N, S).
 %% At an introduction K made: the end K's other friend Q is to have, passed on to Q.
-chans(Me, E, Ls, Fs, [from(K, relay(Q, End)) | Evs], A?, N?, S?) :-
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, relay(Q, End)) | Evs], A?, N?, S?) :-
     ground(K?), ground(Q?) |
     link_send(Q?, relayed(K?, End?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).
-%% An end relayed by the introducer K, from P: adopted where P is attested.
-chans(Me, E, Ls, Fs, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs?, Evs?, A, N, S).
+%% An end relayed by the introducer, or made by a friend of both, from P: adopted where P is attested.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :-
     ground(P?) |
     peer_app(P?, App),
     await_app(P?, App?, End?, Evs?, Evs1),
-    chans(Me?, E?, Ls?, Fs?, Evs1?, A, N, S).
+    chans(Me?, E?, Rv?, Ls?, Fs?, Is?, Cs?, Evs1?, A, N, S).
+%% K asks for a channel to Q for a program's conversation: where K and Q are both friends, one made and an end given to each.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [from(K, bridge(Q)) | Evs], A?, N?, S?) :-
+    ground(K?), ground(Q?), ground(Fs?) |
+    member(K?, Fs?, FK),
+    member(Q?, Fs?, FQ),
+    bridge_step(FK?, FQ?, K?, Q?, Ls?, Ls1),
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs?, Evs?, A, N, S).
 
-%% The channel from K has ended.  Its link held: widowed, dropped, and made again where this key is the smaller; not held: nothing.
-chans(Me, E, Ls, Fs, [closed(K) | Evs], A?, N?, S?) :-
-    ground(Me?), ground(K?) |
+%% The channel from K has ended.  Its link held: dropped, and, K a friend, made again where this key is the smaller; not held, or K not a friend: nothing more.
+chans(Me, E, Rv, Ls, Fs, Is, Cs, [closed(K) | Evs], A?, N?, S?) :-
+    ground(Me?), ground(K?), ground(Fs?) |
     link_close(K?, Ls?, Ls1, W),
-    make_if(W?, Me?, K?, widowed, N, N1?, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Evs1?, A, N1, S).
+    member(K?, Fs?, F),
+    widowed(W?, F?, Me?, K?, N, N1?, Evs?, Evs1),
+    chans(Me?, E?, Rv?, Ls1?, Fs?, Is?, Cs?, Evs1?, A, N1, S).
 
 %% Every stream of events has ended.
-chans(_, _, Ls, _, [], [], [], []) :- close_links(Ls?).
+chans(_, _, _, Ls, _, _, _, [], [], [], []) :- close_links(Ls?).
 
 %% The agent's stream has ended, and with it the Grassroots App: every link closed, nothing more to the agent, the network or the reconnection.
-chans(_, _, Ls, _, [ended | Evs], [], [], []) :-
+chans(_, _, _, Ls, _, _, _, [ended | Evs], [], [], []) :-
     close_links(Ls?),
     drain(Evs?).
+
+%% =============================================================================
+%% Permissions (Section 4.2, "Reconnection"; Rendezvous:4)
+%% =============================================================================
+
+%% permission(Me, Q, Rv, P): the person's permission for Q, the term permission(Me, Q, RvK, RvAddr) signed with sign/3 under the person's key, naming the person, Q and the person's rendezvous server by its key and address, as an invitation link names its server (GNA Section 6, "Invitation links": invitation(I, Rv, RvAddr, Serial, Expiry)).
+procedure permission(Key?, Key?, Key?, String?, SignedTerm).
+permission(Me, Q, K, Ad, P?) :-
+    ground(Me?), ground(Q?), ground(K?), ground(Ad?) |
+    self_key(SK),
+    sign(permission(Me?, Q?, K?, Ad?), SK?, P).
+
+%% permit(Rv, Me, Q, Ls, Ls1): at Friendship:1, the person's permission for Q sent over the link, permit(P).  No rendezvous server named: no permission.
+procedure permit(OwnRv?, Key?, Key?, LinkList?, LinkList).
+permit(rendezvous(K, Ad), Me, Q, Ls, Ls1?) :-
+    ground(Q?) |
+    permission(Me?, Q?, K?, Ad?, P),
+    link_send(Q?, permit(P?), Ls?, Ls1).
+permit(none, _, _, Ls, Ls?).
+
+%% withdraw_own(Rv, Me, Q, N, N0): at Friendship:2, the person's permission for Q withdrawn with the server: withdraw(Me, Signed, Reply) as a cold call to the server's key, Signed the term withdraw(Me, P) signed under the person's key, P the permission signed anew as at Friendship:1, the same term under the same key.  The server's answer is taken and nothing more done.  No rendezvous server named: nothing.
+procedure withdraw_own(OwnRv?, Key?, Key?, NetOutStream, NetOutStream?).
+withdraw_own(rendezvous(K, Ad), Me, Q, [msg(K?, withdraw(Me?, W?, Reply)) | N0?], N0) :-
+    ground(Me?), ground(K?) |
+    permission(Me?, Q?, K?, Ad?, P),
+    signed_withdrawal(Me?, P?, W),
+    withdrew(Reply?).
+withdraw_own(none, _, _, N0?, N0).
+
+%% signed_withdrawal(Me, P, W): the term withdraw(Me, P) signed under the person's key.
+procedure signed_withdrawal(Key?, SignedTerm?, SignedTerm).
+signed_withdrawal(Me, P, W?) :-
+    ground(Me?), ground(P?) |
+    self_key(SK),
+    sign(withdraw(Me?, P?), SK?, W).
+
+%% withdrew(Reply): the server's answer to a withdrawal, withdrawn or rejected, taken.
+procedure withdrew(WithdrawReply?).
+withdrew(withdrawn).
+withdrew(rejected).
+
+%% =============================================================================
+%% A program's conversation with a person known who is not a friend
+%% =============================================================================
+
+%% converse_step(F, C, L, B, Q, Ls, Ls1, Cs, Cs1): a program's conversation with Q opened, F whether Q is a friend, C whether a conversation with Q over a channel made for it is recorded, L whether a link to Q is held, B Q's introducer where it is a friend.  A friend: its friend channel carries it.  A conversation recorded: this one recorded too, on the same channel.  A channel standing: it carries it.  None, and an introducer who is a friend: bridge(Q) sent to the introducer over its link, and the conversation recorded.  None, and no such introducer: nothing.
+procedure converse_step(Decision?, Decision?, Decision?, Bridge?, Key?, LinkList?, LinkList, List(Key)?, List(Key)).
+converse_step(yes, _, _, _, _, Ls, Ls?, Cs, Cs?).
+converse_step(no, yes, _, _, Q, Ls, Ls?, Cs, [Q? | Cs?]).
+converse_step(no, no, yes, _, _, Ls, Ls?, Cs, Cs?).
+converse_step(no, no, no, found(V), Q, Ls, Ls1?, Cs, [Q? | Cs?]) :-
+    ground(Q?) |
+    link_send(V?, bridge(Q?), Ls?, Ls1).
+converse_step(no, no, no, none, _, Ls, Ls?, Cs, Cs?).
+
+%% conversed_step(R, Q, Cs, Cs1, Ls, Ls1): a program's conversation with Q closed, R whether one was recorded and dropped.  Dropped, and no other with Q recorded: the channel to Q closed.  Otherwise: nothing.
+procedure conversed_step(Decision?, Key?, List(Key)?, List(Key), LinkList?, LinkList).
+conversed_step(yes, Q, Cs, Cs?, Ls, Ls1?) :-
+    ground(Q?), ground(Cs?) |
+    member(Q?, Cs?, M),
+    close_unless(M?, Q?, Ls?, Ls1).
+conversed_step(no, _, Cs, Cs?, Ls, Ls?).
+
+procedure close_unless(Decision?, Key?, LinkList?, LinkList).
+close_unless(no, Q, Ls, Ls1?) :- link_close(Q?, Ls?, Ls1, _).
+close_unless(yes, _, Ls, Ls?).
+
+%% bridge_of(Q, Is, Fs, B): Q's introducer, found(V), where V is a friend of the person's; otherwise none.
+procedure bridge_of(Key?, List(Intro)?, List(Key)?, Bridge).
+bridge_of(Q, [intro(Q1, V) | _], Fs, B?) :-
+    Q? =?= Q1?, ground(V?) |
+    member(V?, Fs?, F),
+    bridge_if(F?, V?, B).
+bridge_of(Q, [_ | Is], Fs, B?) :- otherwise | bridge_of(Q?, Is?, Fs?, B).
+bridge_of(_, [], _, none).
+
+procedure bridge_if(Decision?, Key?, Bridge).
+bridge_if(yes, V, found(V?)).
+bridge_if(no, _, none).
+
+%% bridge_step(FK, FQ, K, Q, Ls, Ls1): at the friend of both, asked by K for a channel to Q: K and Q both friends: a channel made, relayed(Q, End) sent to K and relayed(K, End') to Q, each over its link.  Otherwise: nothing.
+procedure bridge_step(Decision?, Decision?, Key?, Key?, LinkList?, LinkList).
+bridge_step(yes, yes, K, Q, Ls, Ls2?) :-
+    ground(K?), ground(Q?), new_channel(ToK, ToQ) |
+    link_send(K?, relayed(Q?, ToK?), Ls?, Ls1),
+    link_send(Q?, relayed(K?, ToQ?), Ls1?, Ls2).
+bridge_step(_, _, _, _, Ls, Ls?) :- otherwise | true.
+
+%% drop_intro(Q, Is, Is1): Is without Q's introducer.
+procedure drop_intro(Key?, List(Intro)?, List(Intro)).
+drop_intro(Q, [intro(Q1, _) | Is], Is1?) :- Q? =?= Q1? | drop_intro(Q?, Is?, Is1).
+drop_intro(Q, [I | Is], [I? | Is1?]) :- otherwise | drop_intro(Q?, Is?, Is1).
+drop_intro(_, [], []).
 
 %% =============================================================================
 %% Making and adopting a channel
 %% =============================================================================
 
-%% How a channel made is sent: as a cold call to a person known (cold), or a new one to a friend whose channel was widowed (widowed).
-procedure make_if(Decision?, Key?, Key?, Constant?, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
-%% A link held already (known), or none held after a widowed channel's end that this side did not close (not widowed, no): nothing.
-make_if(yes, _, _, cold, N0?, N0, Evs, Evs?).
-make_if(no, _, _, widowed, N0?, N0, Evs, Evs?).
-%% No link held to a person known, or a widowed one dropped: made where this key is the smaller, one end sent by cold call, the other adopted once peer_app/2 answers.
-make_if(no, Me, Q, cold, N?, N0, Evs, Evs1?) :- make(Me?, Q?, N, N0?, Evs?, Evs1).
-make_if(yes, Me, Q, widowed, N?, N0, Evs, Evs1?) :- make(Me?, Q?, N, N0?, Evs?, Evs1).
+%% make_if(D, Me, Q, N, N0, Evs, Evs1): a person known; D whether a link to Q is held.  Held: nothing.  None: made where this key is the smaller, one end sent by cold call, the other adopted once peer_app/2 answers.
+procedure make_if(Decision?, Key?, Key?, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
+make_if(yes, _, _, N0?, N0, Evs, Evs?).
+make_if(no, Me, Q, N?, N0, Evs, Evs1?) :- make(Me?, Q?, N, N0?, Evs?, Evs1).
+
+%% widowed(W, F, Me, K, N, N0, Evs, Evs1): the channel from K ended, W whether its link was held, F whether K is a friend.  Both: the friend channel widowed, made again where this key is the smaller.  Otherwise: nothing.
+procedure widowed(Decision?, Decision?, Key?, Key?, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
+widowed(yes, yes, Me, K, N?, N0, Evs, Evs1?) :- make(Me?, K?, N, N0?, Evs?, Evs1).
+widowed(_, _, _, _, N0?, N0, Evs, Evs?) :- otherwise | true.
 
 procedure make(Key?, Key?, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
 make(Me, Q, [msg(Q?, channel(Me?, Theirs?)) | N0?], N0, Evs, Evs1?) :-
@@ -259,6 +396,12 @@ link_send(K, M, [link(K1, [M? | Out1?], open) | Ls], [link(K1?, Out1, open) | Ls
 link_send(K, M, [L | Ls], [L? | Ls1?]) :- otherwise | link_send(K?, M?, Ls?, Ls1).
 link_send(_, _, [], []).
 
+%% link_last(K, M, Ls, Ls1): M sent over the open link to K as its last message, the link then closed and dropped; where there is none, nothing.
+procedure link_last(Key?, KnownMsg?, LinkList?, LinkList).
+link_last(K, M, [link(K1, [M?], open) | Ls], Ls?) :- K? =?= K1? | true.
+link_last(K, M, [L | Ls], [L? | Ls1?]) :- otherwise | link_last(K?, M?, Ls?, Ls1).
+link_last(_, _, [], []).
+
 %% link_close(K, Ls, Ls1, W): the link to K closed and dropped, W yes; none held, W no.
 procedure link_close(Key?, LinkList?, LinkList, Decision).
 link_close(K, [link(K1, [], _) | Ls], Ls?, yes) :- K? =?= K1? | true.
@@ -285,12 +428,6 @@ drain([]).
 %% Keys
 %% =============================================================================
 
-%% attest_pair(Me, Q, P): attest(PkA, PkB), PkA the smaller of the two keys by GLP's standard order of terms.
-AttestPair ::= attest(Key, Key).
-procedure attest_pair(Key?, Key?, AttestPair).
-attest_pair(Me, Q, attest(Me?, Q?)) :- Me? @< Q? | true.
-attest_pair(Me, Q, attest(Q?, Me?)) :- otherwise | true.
-
 procedure add(Key?, List(Key)?, List(Key)).
 add(K, Ks, [K? | Ks1?]) :- ground(K?) | drop(K?, Ks?, Ks1).
 
@@ -298,3 +435,15 @@ procedure drop(Key?, List(Key)?, List(Key)).
 drop(K, [K1 | Ks], Ks1?) :- K? =?= K1? | drop(K?, Ks?, Ks1).
 drop(K, [K1 | Ks], [K1? | Ks1?]) :- otherwise | drop(K?, Ks?, Ks1).
 drop(_, [], []).
+
+%% drop_one(K, Ks, Ks1, R): Ks without its first K, R yes; none in Ks, R no.
+procedure drop_one(Key?, List(Key)?, List(Key), Decision).
+drop_one(K, [K1 | Ks], Ks?, yes) :- K? =?= K1? | true.
+drop_one(K, [K1 | Ks], [K1? | Ks1?], R?) :- otherwise | drop_one(K?, Ks?, Ks1, R).
+drop_one(_, [], [], no).
+
+%% member(K, Ks, D): whether K is in Ks.
+procedure member(Key?, List(Key)?, Decision).
+member(K, [K1 | _], yes) :- K? =?= K1? | true.
+member(K, [_ | Ks], D?) :- otherwise | member(K?, Ks?, D).
+member(_, [], no).

@@ -1,72 +1,77 @@
 %% rv_agent.glp - Rendezvous Agent
 %%
-%% A minimal GLP agent that coordinates the reconnection of two friends who
-%% have lost the path between them, and the redemption of an invitation link
+%% A minimal GLP agent that gives two persons each other's address when one
+%% presents a permission of the other's, and that redeems invitation links
 %% (GNA Section 6, "The rendezvous agent"; the contract Rendezvous,
 %% Rendezvous.txt beside this file).
 %%
 %% - Accepts cold-calls from any agent (no friends list, no social graph)
-%% - Verifies each friend's presented signature with the language's
-%%   signature/2
+%% - Verifies each signed term it is given with the language's signature/2
 %% - Learns each party's current public address via peer_address (reading
 %%   the address at which the networking layer observes it), and refuses
 %%   where the layer observes none
-%% - Relays to each the address it observes for the other, to coordinate
+%% - Gives each the address it observes for the other, to coordinate
 %%   hole-punching
 %%
-%% Reconnection (Rendezvous:4, "Present: Alice and Bob, who are friends, may
-%% each present to Dave the other's signature over their friendship.  Match:
-%% Dave then gives each the address of the other"; GNA Section 6,
-%% "Reconnection": "an agent that has lost the path to a friend sends the
-%% rendezvous agent ... a reconnection request naming the friend and carrying
-%% the friend's signature; the friend, having lost the path, does likewise
-%% with the requester's.  The rendezvous agent matches the pair"):
-%%   one request, Present, from either friend:
-%%      present(A_pk, B_pk, SigB, ReplyA)
-%%   SigB B's signature over the pair attest(PkA, PkB), PkA @< PkB.  The
-%%   first of the two is held as presented(A_pk, B_pk, AddrA, ReplyA) until
-%%   the other's, present(B_pk, A_pk, SigA, ReplyB), arrives; the agent then
-%%   tells each the key and the address of the other via its Reply: A gets
-%%   punch(B_pk, AddrB), B punch(A_pk, AddrA).  A second present of A's for
-%%   B while A's first is held is refused, the first standing (Rendezvous's
-%%   Logic pragma: Present "requires d does not have the signature of y over
-%%   the friendship of x and y presented").  Each then punches towards the
-%%   other by punch_udp/1, and the smaller key initiates (Rendezvous's
-%%   implementation pragma, Reconnection).
+%% Reconnection (Rendezvous:4, as Udi approved it, 2026-12-05 21:00 UTC; GSA
+%% paper 977f9eb, Section 4.2, "Reconnection"):
+%%   "A *permission* of Bob's is a term he signs, naming him, a person and a
+%%   rendezvous server."  "4. Reconnection. Permit: Bob may give Alice, who
+%%   knows him, a permission of his that names her and Dave.  Reach: Alice
+%%   may present the permission to Dave; Dave then gives Alice Bob's address
+%%   and Bob Alice's.  Withdraw: Bob may withdraw the permission with Dave."
+%%   GSA, Section 4.2: "The rendezvous agent checks that the friend signed
+%%   it, that it names the presenter, and that the friend has not withdrawn
+%%   it, and gives each the address of the other"; GSA T11, item 3: "a
+%%   permission is not spent by use".
 %%
-%% Admission by key (GSA, Section 4.2, "Reconnection": "the rendezvous
-%% agent checks that each request is signed by the key it names and that the
-%% two signatures are the two friends' over their pair ... The rendezvous
-%% agent checks keys, so an update of the Grassroots App leaves the
-%% signatures friends hold good"; GNA Section 6, "Versions"):
-%%   on befriending, each friend signs the one pair attest(PkA, PkB), PkA
-%%   being the lexicographically smaller key --- PkA @< PkB, the standard
-%%   order of constants (GLP-Spec appendix-guards) --- and gives the
-%%   signature to the other.  A present from A for B carries B's signature
-%%   over the pair, and names no separate signer.  The agent takes the
-%%   signature apart with signature/2, which assigns signed(Key, Hash, Term)
-%%   --- the signer's key, the source identity of the signing program and
-%%   the term signed --- where it verifies, and unsigned where it does not;
-%%   admit_present/6 dispatches on that:
+%%   A permission of B's is the term permission(B, A, D, DAddr) signed by B
+%%   with sign/3: B's key, the key of the person it names, A, and the key
+%%   and the address of the rendezvous server it names, D, as the invitation
+%%   link names its server (GNA Section 6, "Invitation links":
+%%   invitation(I, Rv, RvAddr, Serial, Expiry)).
 %%
-%%       present from A for B:   signed(B, _, attest(PkA, PkB))   admits
+%%   Permit is B's and A's alone; the agent learns of a permission only when
+%%   it is presented or withdrawn.
 %%
-%%   the signer being the other party the request names and {PkA, PkB} =
-%%   {A, B} with PkA @< PkB.  So the two presents of a match carry the two
-%%   friends' signatures over their pair.  The source identity Hash is not
-%%   read: the agent checks keys and no program identity, so a signature
-%%   made under an earlier version of the Grassroots App stays good, and the
-%%   two of a pair may have been made under different ones.  Anything else
-%%   --- unsigned, another signer, another term, or the pair out of that
-%%   order --- is refused with rejected.
+%%   Reach:  reach(A_pk, Perm, ReplyA)
+%%      admitted where signature/2 reports Perm signed by the key it names
+%%      first, B, naming A, the presenter, and naming this agent, D the
+%%      agent's own key Id (the contract, Permit: "a permission of his that
+%%      names her and Dave"), and where the agent does not hold it withdrawn,
+%%      withdrawn(B, A) on the pending list.  The agent then reads the
+%%      address at which the layer observes each of A and B by peer_address/2,
+%%      refusing where it observes none for either, and gives each the
+%%      address of the other: A by its reply, ReplyA = punch(B_pk, AddrB), and
+%%      B by a cold call on the agent's network output, msg(B_pk,
+%%      reached(A_pk, AddrA)).  Each then punches towards the other by
+%%      punch_udp/1, and the smaller key initiates (Rendezvous's
+%%      implementation pragma, Reconnection).  The permission is not spent:
+%%      nothing is recorded of an admitted Reach, and the same permission
+%%      admits every later Reach until it is withdrawn.
+%%
+%%   Withdraw:  withdraw(B_pk, Signed, ReplyB)
+%%      Signed the term withdraw(B_pk, Perm) signed by B, as a redemption is
+%%      signed by its recipient; admitted where signature/2 reports Signed
+%%      signed by B over withdraw(B, Perm), and Perm signed by B, naming B
+%%      first and naming this agent.  The agent then holds the permission
+%%      withdrawn, withdrawn(B_pk, A_pk), A the person it names, and answers
+%%      ReplyB = withdrawn; a permission withdrawn already stays withdrawn
+%%      once, and is answered withdrawn again.  Anything else is refused with
+%%      rejected.
+%%
+%%   The source identity a signature carries is not read: the agent checks
+%%   keys and no program identity, so a permission made under an earlier
+%%   version of the Grassroots App stays good (GSA, Section 4.2: "The
+%%   rendezvous agent checks keys, so an update of the Grassroots App leaves
+%%   the permissions friends hold good").
 %%
 %%   Under the plain REPL the tests present no verified signature but their
-%%   own: through the agent they exercise the reject path, but for tests 22
-%%   and 25, whose test program signs the pair under its own key: its
-%%   present is admitted and reaches peer_address/2, which with no
-%%   networking layer bound assigns none (IGLP, "One interface"), and is
-%%   refused there.  The dispatch on what signature/2 reports, and on what
-%%   peer_address/2 reports, is given their answers directly.
+%%   own: a permission their test program signs under its own key is
+%%   admitted and reaches peer_address/2, which with no networking layer
+%%   bound assigns none (IGLP, "One interface"), and is refused there.  The
+%%   dispatch on what signature/2 reports, and on what peer_address/2
+%%   reports, is given their answers directly.
 %%
 %% Invitation links (GNA Section 6, "Invitation links"):
 %%   a link is the term invitation(I, Rv, RvAddr, Serial, Expiry), signed by
@@ -84,7 +89,7 @@
 %%      term being ground (GNA 0147658), admitted where signature/2 reports
 %%      Signed signed by R over redeem(R_pk, Link), and Link signed by the
 %%      inviter it names, the link names this agent, its Rv being the agent's own key,
-%%      Id of rv_server/2, and now/1 is before its expiry; the agent then
+%%      Id of rv_server/3, and now/1 is before its expiry; the agent then
 %%      reads the address at which the layer observes each of I and R by
 %%      peer_address/2, refusing where it observes none, and accepts only
 %%      where the serial is registered for I and unused, which it marks used,
@@ -113,9 +118,6 @@
 %%   peer_address(Pk?, PeerAddress) — root self.glp (GLP-Spec catalogue):
 %%     address(S), S the address (ip:port, a String) at which the networking
 %%     layer observes peer Pk, or none where it observes no address for Pk.
-%%   K1 @< K2 — guard (GLP-Spec catalogue): K1 precedes K2 in the standard
-%%     order of constants; on two keys, strings, by the codes of their
-%%     characters, lexicographically.
 
 
 %% =============================================================================
@@ -123,15 +125,18 @@
 %% =============================================================================
 
 %% Reply sent back to agents via their reply variable: the key and the
-%% address of the other party, to declare and punch to, or rejected (GNA
-%% Section 6)
-SignalReply ::= punch(Key, String) ; rejected.
+%% address of the other party, to declare and punch to; withdrawn, a
+%% withdrawal admitted; or rejected (GNA Section 6)
+SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
 %% Messages arriving via cold-call on the agent's input stream
-SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
-              %% present(A_pk, B_pk, SigB, ReplyA) — A presents SigB, B's
-              %% signature over the pair attest(PkA, PkB), PkA @< PkB
-              %% (Rendezvous:4, Present)
+SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
+              %% reach(A_pk, Perm, ReplyA) — A presents Perm, a permission
+              %% of B's naming A and this agent (Rendezvous:4, Reach)
+            ; withdraw(Key, SignedTerm, SignalReply?)
+              %% withdraw(B_pk, Signed, ReplyB) — B withdraws a permission
+              %% of his, Signed the term withdraw(B_pk, Perm) signed by B
+              %% (Rendezvous:4, Withdraw)
             ; register(Key, SignedTerm, SignalReply?)
               %% register(I_pk, Link, ReplyI) — the inviter I registers the
               %% serial of its invitation link Link as unused; ReplyI is
@@ -142,16 +147,25 @@ SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
               %% link: Signed is redeem(R_pk, Link) signed by R; ReplyR is
               %% punch(I_pk, AddrI), or rejected
 
-%% Pending entries awaiting a match
-PendingEntry ::= presented(Key, Key, String, SignalReply?)
-                 %% presented(A_pk, B_pk, AddrA, ReplyA?) — A has presented
-                 %% B's signature, and awaits B's present
+%% What the agent holds
+PendingEntry ::= withdrawn(Key, Key)
+                 %% withdrawn(B_pk, A_pk) — B's permission naming A and this
+                 %% agent, withdrawn
                ; invited(Key, Integer, SignalReply?)
                  %% invited(I_pk, Serial, ReplyI?) — I's serial, unused
                ; used(Key, Integer, Integer).
                  %% used(I_pk, Serial, Expiry) — I's serial, redeemed, kept
                  %% until its link's expiry
 PendingList ::= [] ; [PendingEntry | PendingList].
+
+%% What the agent sends on its network output: to the person whose
+%% permission was presented, the presenter's key and address (Rendezvous:4,
+%% Reach: "Dave then gives ... Bob Alice's").
+RvNotice ::= reached(Key, String).
+RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
+
+%% Whether a permission is held withdrawn.
+Held ::= yes ; no.
 
 %% A message as it arrives on the agent's network input: msg(Q, M), Q the
 %% agent's own key, to which the sender addressed it, and M the message
@@ -163,25 +177,27 @@ SignalIn ::= [] ; [SignalMsg | SignalIn].
 %% THE SERVER'S ENTRY
 %% =============================================================================
 
-%% rv_server(Id, NetIn): the rendezvous server's agent, as a GLP runtime over
-%% the headless layer boots it (networking/glue/bin/rendezvous_server.dart):
-%% Id is the agent's own key and NetIn the network input, each element
-%% msg(Id, M) with M a request sent to this agent.  The envelope is taken
-%% off and the agent runs over what it carried, with nothing pending, knowing
-%% its own key Id, by which it tells a link that names it.
-exported procedure rv_server(Key?, RvNetIn?).
-rv_server(Id, NetIn) :-
+%% rv_server(Id, NetIn, NetOut): the rendezvous server's agent, as a GLP
+%% runtime over the headless layer boots it
+%% (networking/glue/bin/rendezvous_server.dart): Id is the agent's own key,
+%% NetIn the network input, each element msg(Id, M) with M a request sent to
+%% this agent, and NetOut the agent's cold calls.  The envelope is taken off
+%% and the agent runs over what it carried, with nothing pending, knowing its
+%% own key Id, by which it tells a permission or a link that names it.
+exported procedure rv_server(Key?, RvNetIn?, RvNetOut).
+rv_server(Id, NetIn, NetOut?) :-
     rv_unwrap(NetIn?, In),
-    rv_agent(Id?, In?, []).
+    rv_agent(Id?, In?, [], NetOut).
 
 %% The agent's initial goal, every agent's, agent(ch(_?,_),ch(_?,_)) (GLP-Spec
 %% maglp.tex, Definition "Multiagent GLP"; IGLP, Implementation Notes, "Boot":
 %% "a deployed agent is spawned by its application with the same initial
 %% goal"): the agent is told nothing at boot and reads nothing from its
 %% person, whose output it closes; self_key/1 gives it its own key, and
-%% agent/2 starts the server's agent, rv_server/2, on the network input.
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(RvNetIn, Stream(NetMsg(Constant)))?).
-agent(ch(_, []), ch(N, [])) :- self_key(K), rv_server(K?, N?).
+%% agent/2 starts the server's agent, rv_server/3, on the network input, its
+%% cold calls on the network output.
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(RvNetIn, RvNetOut)?).
+agent(ch(_, []), ch(N, Out?)) :- self_key(K), rv_server(K?, N?, Out).
 
 procedure rv_unwrap(RvNetIn?, SignalIn).
 rv_unwrap([msg(_, M) | Ms], [M? | In?]) :- rv_unwrap(Ms?, In).
@@ -191,37 +207,46 @@ rv_unwrap([], []).
 %% MAIN LOOP
 %% =============================================================================
 
-%% rv_agent(Id, In, Pending): the agent of key Id over its requests In, with
-%% Pending the requests awaiting their match and the serials of the links it
-%% has registered or matched.  At each request it reads the clock by now/1,
-%% and rv_request/5 acts on the request at that time.  The guard grounds Id.
-exported procedure rv_agent(Key?, Stream(SignalMsg)?, PendingList?).
-rv_agent(Id, [M|In], Pending) :-
+%% rv_agent(Id, In, Pending, Out): the agent of key Id over its requests In,
+%% with Pending the permissions withdrawn and the serials of the links it has
+%% registered or matched, and Out its cold calls.  At each request it reads
+%% the clock by now/1, and rv_request/7 acts on the request at that time.
+%% The guard grounds Id.
+exported procedure rv_agent(Key?, Stream(SignalMsg)?, PendingList?, RvNetOut).
+rv_agent(Id, [M|In], Pending, Out?) :-
     ground(Id?) |
     now(T),
-    rv_request(Id?, M?, T?, Pending?, Pending1),
-    rv_agent(Id?, In?, Pending1?).
-rv_agent(_, [], _).
+    rv_request(Id?, M?, T?, Pending?, Pending1, Out, Out1?),
+    rv_agent(Id?, In?, Pending1?, Out1).
+rv_agent(_, [], _, []).
 
-%% rv_request(Id, M, T, Pending, Pending1): the request M at time T.  The used
-%% serials whose links have expired by T are dropped first, by prune_used/3.
-%% The guard grounds T.
-procedure rv_request(Key?, SignalMsg?, Integer?, PendingList?, PendingList).
+%% rv_request(Id, M, T, Pending, Pending1, Out, Out1): the request M at time
+%% T, its cold calls on Out ahead of Out1.  The used serials whose links have
+%% expired by T are dropped first, by prune_used/3.  The guard grounds T.
+procedure rv_request(Key?, SignalMsg?, Integer?, PendingList?, PendingList, RvNetOut, RvNetOut?).
 
-%% A presents SigB, B's signature over the pair (Rendezvous:4, Present).
-%% signature/2 takes it apart and admit_present/6 dispatches on what it
-%% reports.
-rv_request(_, present(A, B, Sig, ReplyA?), T, Pending, Pending1?) :-
+%% A presents Perm (Rendezvous:4, Reach).  signature/2 takes it apart and
+%% admit_reach/8 dispatches on what it reports.
+rv_request(Id, reach(A, Perm, ReplyA?), T, Pending, Pending1?, Out?, Out1) :-
     integer(T?) |
     prune_used(T?, Pending?, Pending0),
-    signature(Sig?, S),
-    admit_present(A?, B?, S?, ReplyA, Pending0?, Pending1).
+    signature(Perm?, S),
+    admit_reach(Id?, A?, S?, ReplyA, Pending0?, Pending1, Out, Out1?).
+
+%% B withdraws a permission of his (Rendezvous:4, Withdraw), presenting
+%% Signed, the term withdraw(B, Perm) signed by B; admit_withdrawer/6
+%% dispatches on what signature/2 reports for it.
+rv_request(Id, withdraw(B, Signed, ReplyB?), T, Pending, Pending1?, Out1?, Out1) :-
+    integer(T?) |
+    prune_used(T?, Pending?, Pending0),
+    signature(Signed?, SW),
+    admit_withdrawer(Id?, B?, SW?, ReplyB, Pending0?, Pending1).
 
 %% The inviter I registers the serial of its invitation link, over its
 %% session with this server; the link carries what is checked.  Whether the
 %% link has expired, and whether it names this agent, is decided at its
 %% redemption.
-rv_request(_, register(I, Link, ReplyI?), T, Pending, Pending1?) :-
+rv_request(_, register(I, Link, ReplyI?), T, Pending, Pending1?, Out1?, Out1) :-
     integer(T?) |
     prune_used(T?, Pending?, Pending0),
     signature(Link?, S),
@@ -231,7 +256,7 @@ rv_request(_, register(I, Link, ReplyI?), T, Pending, Pending1?) :-
 %% term redeem(R, Link) signed by R; admit_redeemer/7 dispatches on what
 %% signature/2 reports for it, and admit_redeem/7 on what it reports for the
 %% link, on the agent's own key Id and on the clock.
-rv_request(Id, redeem(R, Signed, ReplyR?), T, Pending, Pending1?) :-
+rv_request(Id, redeem(R, Signed, ReplyR?), T, Pending, Pending1?, Out1?, Out1) :-
     integer(T?) |
     prune_used(T?, Pending?, Pending0),
     signature(Signed?, SR),
@@ -260,36 +285,110 @@ prune_used(T, [P|Ps], [P?|Ps1?]) :-
 prune_used(_, [], []).
 
 %% =============================================================================
-%% admit_present: dispatch on what signature/2 reports for A's present
+%% admit_reach: dispatch on what signature/2 reports for A's permission
 %% =============================================================================
 
-exported procedure admit_present(Key?, Key?, Signature?, SignalReply,
-                                 PendingList?, PendingList).
+%% admit_reach(Id, A, S, ReplyA, Pending, Pending1, Out, Out1): the Reach of
+%% A, presenting a permission that signature/2 reports as S, at the agent of
+%% key Id.
+exported procedure admit_reach(Key?, Key?, Signature?, SignalReply,
+                               PendingList?, PendingList,
+                               RvNetOut, RvNetOut?).
 
-%% B signed the pair, A's key the smaller: admitted, under whatever program
-%% B signed it.  Only then does the RV agent read A's address from the
-%% networking layer via the root's peer_address (so A does not need to
-%% self-report its address), and match_present/6 dispatches on what it
-%% reports.  The guard grounds A and B.
-admit_present(A, B, signed(K, _, attest(P1, P2)), ReplyA?,
-              Pending, Pending1?) :-
-    K? =?= B?, A? @< B?, P1? =?= A?, P2? =?= B? |
-    peer_address(A?, PeerAddressA),
-    match_present(A?, B?, PeerAddressA?, ReplyA, Pending?, Pending1).
+%% The permission is signed by the key it names first, B, names A, the
+%% presenter, and names this agent: admitted, under whatever program B
+%% signed it, and withdrawn_lookup/5 looks for it withdrawn.
+admit_reach(Id, A, signed(K, _, permission(B, A1, D, _)), ReplyA?,
+            Pending, Pending1?, Out?, Out1) :-
+    K? =?= B?, string(B?), A1? =?= A?, D? =?= Id? |
+    withdrawn_lookup(B?, A?, Pending?, Pending1, W),
+    reach_step(W?, A?, B?, ReplyA, Out, Out1?).
 
-%% B signed the pair, B's key the smaller: admitted, as above.
-admit_present(A, B, signed(K, _, attest(P1, P2)), ReplyA?,
-              Pending, Pending1?) :-
-    K? =?= B?, B? @< A?, P1? =?= B?, P2? =?= A? |
-    peer_address(A?, PeerAddressA),
-    match_present(A?, B?, PeerAddressA?, ReplyA, Pending?, Pending1).
-
-%% unsigned, another signer, another term or the pair out of order: the
-%% reply is bound to `rejected` and the present is not added to the pending
-%% list.  That the signature verifies, and who made it, is signature/2's;
-%% what the binding authorizes is this agent's logic.
-admit_present(_, _, _, rejected, Pending, Pending?) :-
+%% unsigned, a permission not signed by the key it names first, one naming
+%% another than the presenter or another server, or another term: refused,
+%% and nothing is sent.
+admit_reach(_, _, _, rejected, Pending, Pending?, Out1?, Out1) :-
     otherwise | true.
+
+%% withdrawn_lookup(B, A, Pending, Pending1, W): whether B's permission
+%% naming A is held withdrawn; Pending passed through.
+exported procedure withdrawn_lookup(Key?, Key?, PendingList?, PendingList,
+                                    Held).
+withdrawn_lookup(B, A, [withdrawn(B2, A2)|Ps], [withdrawn(B2?, A2?)|Ps?], yes) :-
+    B? =?= B2?, A? =?= A2? | true.
+withdrawn_lookup(B, A, [P|Ps], [P?|Ps1?], W?) :-
+    otherwise |
+    withdrawn_lookup(B?, A?, Ps?, Ps1, W).
+withdrawn_lookup(_, _, [], [], no).
+
+%% reach_step(W, A, B, ReplyA, Out, Out1): the permission not withdrawn: the
+%% agent reads the address at which the layer observes each of A and B, and
+%% reach_addresses/7 dispatches on what it reports.  Withdrawn: refused.
+procedure reach_step(Held?, Key?, Key?, SignalReply, RvNetOut, RvNetOut?).
+reach_step(no, A, B, ReplyA?, Out?, Out1) :-
+    peer_address(A?, PA),
+    peer_address(B?, PB),
+    reach_addresses(A?, B?, PA?, PB?, ReplyA, Out, Out1?).
+reach_step(yes, _, _, rejected, Out1?, Out1).
+
+%% reach_addresses(A, B, PA, PB, ReplyA, Out, Out1): the layer observes both:
+%% A is given B's key and address by its reply, and B A's by a cold call
+%% (Rendezvous:4, Reach: "Dave then gives Alice Bob's address and Bob
+%% Alice's").  The layer observes no address for one of the two: there is
+%% none to give, so the Reach is refused and nothing is sent.
+exported procedure reach_addresses(Key?, Key?, PeerAddress?, PeerAddress?,
+                                   SignalReply, RvNetOut, RvNetOut?).
+reach_addresses(A, B, address(AddrA), address(AddrB), punch(B?, AddrB?),
+                [msg(B?, reached(A?, AddrA?)) | Out1?], Out1) :-
+    ground(B?) | true.
+reach_addresses(_, _, _, _, rejected, Out1?, Out1) :-
+    otherwise | true.
+
+%% =============================================================================
+%% admit_withdrawer: dispatch on what signature/2 reports for a withdrawal
+%% =============================================================================
+
+%% admit_withdrawer(Id, B, SW, ReplyB, Pending, Pending1): the withdrawal by
+%% B, signature/2 reporting SW for the signed term it carries.
+exported procedure admit_withdrawer(Key?, Key?, Signature?, SignalReply,
+                                    PendingList?, PendingList).
+
+%% B signed withdraw(B, Perm): admitted, under whatever program B signed it,
+%% and the permission it carries is taken apart in turn, admit_withdraw/6
+%% dispatching on what signature/2 reports for it.
+admit_withdrawer(Id, B, signed(K, _, withdraw(B1, Perm)), ReplyB?, Pending,
+                 Pending1?) :-
+    K? =?= B?, B1? =?= B? |
+    signature(Perm?, SP),
+    admit_withdraw(Id?, B?, SP?, ReplyB, Pending?, Pending1).
+
+%% unsigned, signed by another than the withdrawer it names, another term:
+%% refused, and nothing is changed.
+admit_withdrawer(_, _, _, rejected, Pending, Pending?) :-
+    otherwise | true.
+
+%% admit_withdraw(Id, B, SP, ReplyB, Pending, Pending1): B's withdrawal of
+%% the permission signature/2 reports as SP.  Signed by B, naming B first and
+%% naming this agent: held withdrawn, and B answered withdrawn.  Anything
+%% else: refused, and nothing is changed.
+exported procedure admit_withdraw(Key?, Key?, Signature?, SignalReply,
+                                  PendingList?, PendingList).
+admit_withdraw(Id, B, signed(K, _, permission(B1, A, D, _)), withdrawn,
+               Pending, Pending1?) :-
+    K? =?= B?, B1? =?= B?, D? =?= Id?, string(A?) |
+    withdraw_permission(B?, A?, Pending?, Pending1).
+admit_withdraw(_, _, _, rejected, Pending, Pending?) :-
+    otherwise | true.
+
+%% withdraw_permission(B, A, Pending, Pending1): B's permission naming A held
+%% withdrawn, once.
+exported procedure withdraw_permission(Key?, Key?, PendingList?, PendingList).
+withdraw_permission(B, A, [withdrawn(B2, A2)|Ps], [withdrawn(B2?, A2?)|Ps?]) :-
+    B? =?= B2?, A? =?= A2? | true.
+withdraw_permission(B, A, [P|Ps], [P?|Ps1?]) :-
+    otherwise |
+    withdraw_permission(B?, A?, Ps?, Ps1).
+withdraw_permission(B, A, [], [withdrawn(B?, A?)]).
 
 %% =============================================================================
 %% admit_register: dispatch on what signature/2 reports for a registration
@@ -442,51 +541,6 @@ find_invited(I, R, S, E, AddrI, AddrR, ReplyR?, [P|Ps], [P?|Ps1?]) :-
 
 %% Not registered for the inviter, or used: refused.
 find_invited(_, _, _, _, _, _, rejected, [], []).
-
-%% =============================================================================
-%% match_present: dispatch on what peer_address/2 reports for A
-%% =============================================================================
-
-exported procedure match_present(Key?, Key?, PeerAddress?, SignalReply,
-                                 PendingList?, PendingList).
-
-%% The layer observes A at AddrA: look for B's present.
-match_present(A, B, address(AddrA), ReplyA?, Pending, Pending1?) :-
-    find_presented(A?, B?, AddrA?, ReplyA, Pending?, Pending1).
-
-%% The layer observes no address for A: there is none to relay, so the
-%% present is refused and not added to the pending list.
-match_present(_, _, none, rejected, Pending, Pending?).
-
-%% =============================================================================
-%% find_presented: A presented, search pending for B's present for A
-%% =============================================================================
-
-%% find_presented(A, B, AddrA, ReplyA, Pending, Pending1): A's present for
-%% B, the layer observing A at AddrA, against the presents held.
-exported procedure find_presented(Key?, Key?, String?, SignalReply,
-                                  PendingList?, PendingList).
-
-%% Match: B's present for A is held --- Dave matches the two, and each is
-%% given the address of the other (Rendezvous:4, Match).
-find_presented(A, B, AddrA, ReplyA?, [presented(B2, A2, AddrB, ReplyB?)|Ps], Ps?) :-
-    A? =?= A2?, B? =?= B2? |
-    complete_rendezvous(A?, AddrA?, B?, AddrB?, ReplyA, ReplyB).
-
-%% A's present for B is held already: refused, the first standing
-%% (Rendezvous's Logic pragma, Present "requires d does not have the
-%% signature of y over the friendship of x and y presented").
-find_presented(A, B, _, rejected, [presented(A2, B2, Addr2, Reply2?)|Ps],
-               [presented(A2?, B2?, Addr2?, Reply2)|Ps?]) :-
-    A? =?= A2?, B? =?= B2? | true.
-
-%% No match at this entry, keep searching
-find_presented(A, B, AddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
-    otherwise |
-    find_presented(A?, B?, AddrA?, ReplyA, Ps?, Ps1).
-
-%% End of list, no match: A's present is held until B's arrives
-find_presented(A, B, AddrA, ReplyA?, [], [presented(A?, B?, AddrA?, ReplyA)]).
 
 %% =============================================================================
 %% complete_rendezvous: Both sides matched — relay to each the key of the

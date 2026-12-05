@@ -9,16 +9,21 @@
 %% SHARED TYPES
 %% =============================================================================
 
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
-SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
+SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-PendingEntry ::= presented(Key, Key, String, SignalReply?)
+PendingEntry ::= withdrawn(Key, Key)
                ; invited(Key, Integer, SignalReply?)
                ; used(Key, Integer, Integer).
 PendingList ::= [] ; [PendingEntry | PendingList].
+
+RvNotice ::= reached(Key, String).
+RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
+Held ::= yes ; no.
 
 %% Friend-mediated rendezvous (fmrv) — a friend already reachable over BLE
 %% relays addresses so two NAT-bound friends can punch to each other.
@@ -41,161 +46,65 @@ FriendList ::= [] ; [FriendEntry | FriendList].
 %% ENTRY POINTS — rv_agent_test
 %% =============================================================================
 
-imported procedure rv_agent_test#test1_presented_stored(PendingList).
-exported procedure test1_presented_stored(PendingList).
-test1_presented_stored(P?) :- rv_agent_test # test1_presented_stored(P).
+imported procedure rv_agent_test#reach1_addresses(SignalReply, RvNetOut).
+exported procedure reach1_addresses(SignalReply, RvNetOut).
+reach1_addresses(X1?, X2?) :-
+    rv_agent_test # reach1_addresses(X1, X2).
 
-imported procedure rv_agent_test#test2_other_presented_stored(PendingList).
-exported procedure test2_other_presented_stored(PendingList).
-test2_other_presented_stored(P?) :- rv_agent_test # test2_other_presented_stored(P).
+imported procedure rv_agent_test#reach2_no_address(SignalReply, RvNetOut, SignalReply, RvNetOut).
+exported procedure reach2_no_address(SignalReply, RvNetOut, SignalReply, RvNetOut).
+reach2_no_address(X1?, X2?, X3?, X4?) :-
+    rv_agent_test # reach2_no_address(X1, X2, X3, X4).
 
-imported procedure rv_agent_test#test3_match_a_second(SignalReply, SignalReply,
-                                                        PendingList).
-exported procedure test3_match_a_second(SignalReply, SignalReply, PendingList).
-test3_match_a_second(RA?, RB?, P?) :-
-    rv_agent_test # test3_match_a_second(RA, RB, P).
+imported procedure rv_agent_test#reach3_refused(SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+exported procedure reach3_refused(SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+reach3_refused(X1?, X2?, X3?, X4?, X5?, X6?, X7?) :-
+    rv_agent_test # reach3_refused(X1, X2, X3, X4, X5, X6, X7).
 
-imported procedure rv_agent_test#test4_match_b_second(SignalReply, SignalReply,
-                                                        PendingList).
-exported procedure test4_match_b_second(SignalReply, SignalReply, PendingList).
-test4_match_b_second(RA?, RB?, P?) :-
-    rv_agent_test # test4_match_b_second(RA, RB, P).
+imported procedure rv_agent_test#reach4_withdrawn_refused(SignalReply, PendingList, RvNetOut).
+exported procedure reach4_withdrawn_refused(SignalReply, PendingList, RvNetOut).
+reach4_withdrawn_refused(X1?, X2?, X3?) :-
+    rv_agent_test # reach4_withdrawn_refused(X1, X2, X3).
 
-imported procedure rv_agent_test#test5_find_presented_no_match(PendingList).
-exported procedure test5_find_presented_no_match(PendingList).
-test5_find_presented_no_match(P?) :- rv_agent_test # test5_find_presented_no_match(P).
+imported procedure rv_agent_test#reach5_admitted_no_layer(SignalReply, PendingList, RvNetOut).
+exported procedure reach5_admitted_no_layer(SignalReply, PendingList, RvNetOut).
+reach5_admitted_no_layer(X1?, X2?, X3?) :-
+    rv_agent_test # reach5_admitted_no_layer(X1, X2, X3).
 
-imported procedure rv_agent_test#test6_find_presented_skip_then_match(SignalReply,
-                                                                  SignalReply,
-                                                                  PendingList).
-exported procedure test6_find_presented_skip_then_match(SignalReply, SignalReply,
-                                                    PendingList).
-test6_find_presented_skip_then_match(RA?, RB?, P?) :-
-    rv_agent_test # test6_find_presented_skip_then_match(RA, RB, P).
+imported procedure rv_agent_test#reach6_lookup(Held, Held, Held).
+exported procedure reach6_lookup(Held, Held, Held).
+reach6_lookup(X1?, X2?, X3?) :-
+    rv_agent_test # reach6_lookup(X1, X2, X3).
 
-imported procedure rv_agent_test#test7_agent_single_present(SignalReply).
-exported procedure test7_agent_single_present(SignalReply).
-test7_agent_single_present(R?) :-
-    rv_agent_test # test7_agent_single_present(R).
+imported procedure rv_agent_test#reach7_withdraw(SignalReply, SignalReply, PendingList).
+exported procedure reach7_withdraw(SignalReply, SignalReply, PendingList).
+reach7_withdraw(X1?, X2?, X3?) :-
+    rv_agent_test # reach7_withdraw(X1, X2, X3).
 
-imported procedure rv_agent_test#test8_b_then_a_rejected(
-    SignalReply, SignalReply).
-exported procedure test8_b_then_a_rejected(SignalReply,
-                                                           SignalReply).
-test8_b_then_a_rejected(RA?, RB?) :-
-    rv_agent_test # test8_b_then_a_rejected(RA, RB).
+imported procedure rv_agent_test#reach8_withdraw_refused(SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, PendingList).
+exported procedure reach8_withdraw_refused(SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, PendingList).
+reach8_withdraw_refused(X1?, X2?, X3?, X4?, X5?, X6?) :-
+    rv_agent_test # reach8_withdraw_refused(X1, X2, X3, X4, X5, X6).
 
-imported procedure rv_agent_test#test9_two_presents_rejected(SignalReply,
-                                                               SignalReply).
-exported procedure test9_two_presents_rejected(SignalReply, SignalReply).
-test9_two_presents_rejected(R1?, R2?) :-
-    rv_agent_test # test9_two_presents_rejected(R1, R2).
+imported procedure rv_agent_test#reach9_withdrawer_refused(SignalReply, SignalReply, SignalReply, SignalReply, PendingList).
+exported procedure reach9_withdrawer_refused(SignalReply, SignalReply, SignalReply, SignalReply, PendingList).
+reach9_withdrawer_refused(X1?, X2?, X3?, X4?, X5?) :-
+    rv_agent_test # reach9_withdrawer_refused(X1, X2, X3, X4, X5).
 
-imported procedure rv_agent_test#test10_a_then_b_rejected(SignalReply,
-                                                                 SignalReply).
-exported procedure test10_a_then_b_rejected(SignalReply, SignalReply).
-test10_a_then_b_rejected(RA?, RB?) :-
-    rv_agent_test # test10_a_then_b_rejected(RA, RB).
+imported procedure rv_agent_test#reach10_through_agent(Signature, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+exported procedure reach10_through_agent(Signature, SignalReply, SignalReply, SignalReply, SignalReply, RvNetOut).
+reach10_through_agent(X1?, X2?, X3?, X4?, X5?, X6?) :-
+    rv_agent_test # reach10_through_agent(X1, X2, X3, X4, X5, X6).
 
-imported procedure rv_agent_test#test11_present_rejected(SignalReply).
-exported procedure test11_present_rejected(SignalReply).
-test11_present_rejected(R?) :- rv_agent_test # test11_present_rejected(R).
+imported procedure rv_agent_test#reach11_refused_through_agent(SignalReply, SignalReply, SignalReply).
+exported procedure reach11_refused_through_agent(SignalReply, SignalReply, SignalReply).
+reach11_refused_through_agent(X1?, X2?, X3?) :-
+    rv_agent_test # reach11_refused_through_agent(X1, X2, X3).
 
-imported procedure rv_agent_test#test12_rejected_does_not_block_stream(
-    SignalReply, SignalReply, SignalReply).
-exported procedure test12_rejected_does_not_block_stream(SignalReply, SignalReply,
-                                                         SignalReply).
-test12_rejected_does_not_block_stream(R1?, R2?, RB?) :-
-    rv_agent_test # test12_rejected_does_not_block_stream(R1, R2, RB).
-
-imported procedure rv_agent_test#test13_dispatch_refuses(SignalReply,
-                                                         SignalReply,
-                                                         SignalReply,
-                                                         SignalReply).
-exported procedure test13_dispatch_refuses(SignalReply, SignalReply,
-                                           SignalReply, SignalReply).
-test13_dispatch_refuses(R1?, R2?, R3?, R4?) :-
-    rv_agent_test # test13_dispatch_refuses(R1, R2, R3, R4).
-
-imported procedure rv_agent_test#test14_own_signature_rejected(SignalReply).
-exported procedure test14_own_signature_rejected(SignalReply).
-test14_own_signature_rejected(R?) :-
-    rv_agent_test # test14_own_signature_rejected(R).
-
-imported procedure rv_agent_test#test15_match_on_none(SignalReply, PendingList).
-exported procedure test15_match_on_none(SignalReply, PendingList).
-test15_match_on_none(R?, P?) :- rv_agent_test # test15_match_on_none(R, P).
-
-imported procedure rv_agent_test#test16_match_on_address(SignalReply,
-                                                         SignalReply,
-                                                         PendingList).
-exported procedure test16_match_on_address(SignalReply, SignalReply,
-                                           PendingList).
-test16_match_on_address(RA?, RB?, P?) :-
-    rv_agent_test # test16_match_on_address(RA, RB, P).
-
-imported procedure rv_agent_test#test17_other_dispatch_refuses(
-    SignalReply, SignalReply, SignalReply, SignalReply).
-exported procedure test17_other_dispatch_refuses(SignalReply, SignalReply,
-                                                     SignalReply, SignalReply).
-test17_other_dispatch_refuses(R1?, R2?, R3?, R4?) :-
-    rv_agent_test # test17_other_dispatch_refuses(R1, R2, R3, R4).
-
-imported procedure rv_agent_test#test18_unverified_present_not_matched(
-    SignalReply, SignalReply).
-exported procedure test18_unverified_present_not_matched(SignalReply,
-                                                           SignalReply).
-test18_unverified_present_not_matched(RB?, RA?) :-
-    rv_agent_test # test18_unverified_present_not_matched(RB, RA).
-
-imported procedure rv_agent_test#test19_present_pair_out_of_order(
-    SignalReply).
-exported procedure test19_present_pair_out_of_order(SignalReply).
-test19_present_pair_out_of_order(R?) :-
-    rv_agent_test # test19_present_pair_out_of_order(R).
-
-imported procedure rv_agent_test#test20_match_other_on_none(SignalReply,
-                                                                PendingList).
-exported procedure test20_match_other_on_none(SignalReply, PendingList).
-test20_match_other_on_none(R?, P?) :-
-    rv_agent_test # test20_match_other_on_none(R, P).
-
-imported procedure rv_agent_test#test21_match_other_on_address(
-    SignalReply, SignalReply, PendingList).
-exported procedure test21_match_other_on_address(SignalReply, SignalReply,
-                                                     PendingList).
-test21_match_other_on_address(RA?, RB?, P?) :-
-    rv_agent_test # test21_match_other_on_address(RA, RB, P).
-
-imported procedure rv_agent_test#test22_present_admitted_no_layer(
-    Signature, SignalReply, SignalReply).
-exported procedure test22_present_admitted_no_layer(Signature, SignalReply,
-                                                      SignalReply).
-test22_present_admitted_no_layer(S?, RB?, RA?) :-
-    rv_agent_test # test22_present_admitted_no_layer(S, RB, RA).
-
-imported procedure rv_agent_test#test23_admitted_under_any_program(
-    SignalReply, SignalReply).
-exported procedure test23_admitted_under_any_program(SignalReply,
-                                                     SignalReply).
-test23_admitted_under_any_program(RA?, RB?) :-
-    rv_agent_test # test23_admitted_under_any_program(RA, RB).
-
-imported procedure rv_agent_test#test24_refused(SignalReply, SignalReply,
-                                                SignalReply, SignalReply,
-                                                SignalReply, SignalReply,
-                                                SignalReply, SignalReply).
-exported procedure test24_refused(SignalReply, SignalReply, SignalReply,
-                                  SignalReply, SignalReply, SignalReply,
-                                  SignalReply, SignalReply).
-test24_refused(R1?, R2?, R3?, R4?, R5?, R6?, R7?, R8?) :-
-    rv_agent_test # test24_refused(R1, R2, R3, R4, R5, R6, R7, R8).
-
-imported procedure rv_agent_test#test25_server_admits_by_key(SignalReply,
-                                                             SignalReply).
-exported procedure test25_server_admits_by_key(SignalReply, SignalReply).
-test25_server_admits_by_key(RA?, RR?) :-
-    rv_agent_test # test25_server_admits_by_key(RA, RR).
+imported procedure rv_agent_test#reach12_server(SignalReply, SignalReply).
+exported procedure reach12_server(SignalReply, SignalReply).
+reach12_server(X1?, X2?) :-
+    rv_agent_test # reach12_server(X1, X2).
 
 imported procedure rv_agent_test#test26_register(SignalReply, PendingList).
 exported procedure test26_register(SignalReply, PendingList).
@@ -285,47 +194,33 @@ exported procedure test43_redeemer_refused(SignalReply, SignalReply, SignalReply
 test43_redeemer_refused(X1?, X2?, X3?, X4?, X5?, X6?, X7?) :-
     rv_agent_test # test43_redeemer_refused(X1, X2, X3, X4, X5, X6, X7).
 
-imported procedure rv_agent_test#test44_present_twice_refused(SignalReply, SignalReply, PendingList).
-exported procedure test44_present_twice_refused(SignalReply, SignalReply, PendingList).
-test44_present_twice_refused(X1?, X2?, X3?) :-
-    rv_agent_test # test44_present_twice_refused(X1, X2, X3).
-
 %% =============================================================================
 %% ENTRY POINTS — rv_client_test
 %% =============================================================================
 
-imported procedure rv_client_test#test1_make_present(SignalMsg, SignalReply).
-exported procedure client1_make_present(SignalMsg, SignalReply).
-client1_make_present(M?, R?) :- rv_client_test # test1_make_present(M, R).
+imported procedure rv_client_test#test1_make_reach(SignalMsg, SignalReply).
+exported procedure client1_make_reach(SignalMsg, SignalReply).
+client1_make_reach(X1?, X2?) :- rv_client_test # test1_make_reach(X1, X2).
 
-imported procedure rv_client_test#test2_make_present_other(SignalMsg, SignalReply).
-exported procedure client2_make_present_other(SignalMsg, SignalReply).
-client2_make_present_other(M?, R?) :- rv_client_test # test2_make_present_other(M, R).
+imported procedure rv_client_test#test2_make_withdraw(SignalMsg, SignalReply).
+exported procedure client2_make_withdraw(SignalMsg, SignalReply).
+client2_make_withdraw(X1?, X2?) :- rv_client_test # test2_make_withdraw(X1, X2).
 
-imported procedure rv_client_test#test3_full_scenario_a_first(SignalReply,
-                                                              SignalReply).
-exported procedure client3_full_scenario_a_first(SignalReply, SignalReply).
-client3_full_scenario_a_first(RA?, RB?) :-
-    rv_client_test # test3_full_scenario_a_first(RA, RB).
+imported procedure rv_client_test#test3_through_agent(SignalReply, SignalReply, RvNetOut).
+exported procedure client3_through_agent(SignalReply, SignalReply, RvNetOut).
+client3_through_agent(X1?, X2?, X3?) :- rv_client_test # test3_through_agent(X1, X2, X3).
 
-imported procedure rv_client_test#test4_full_scenario_b_first(SignalReply,
-                                                              SignalReply).
-exported procedure client4_full_scenario_b_first(SignalReply, SignalReply).
-client4_full_scenario_b_first(RA?, RB?) :-
-    rv_client_test # test4_full_scenario_b_first(RA, RB).
+imported procedure rv_client_test#test4_with_handlers.
+exported procedure client4_with_handlers.
+client4_with_handlers :- rv_client_test # test4_with_handlers.
 
-imported procedure rv_client_test#test5_full_scenario_with_handlers.
-exported procedure client5_full_scenario_with_handlers.
-client5_full_scenario_with_handlers :-
-    rv_client_test # test5_full_scenario_with_handlers.
+imported procedure rv_client_test#test5_handle_reply_punch.
+exported procedure client5_handle_reply_punch.
+client5_handle_reply_punch :- rv_client_test # test5_handle_reply_punch.
 
-imported procedure rv_client_test#test6_bad_signature(SignalReply, SignalReply).
-exported procedure client6_bad_signature(SignalReply, SignalReply).
-client6_bad_signature(RA?, RB?) :- rv_client_test # test6_bad_signature(RA, RB).
-
-imported procedure rv_client_test#test7_handle_reply_punch.
-exported procedure client7_handle_reply_punch.
-client7_handle_reply_punch :- rv_client_test # test7_handle_reply_punch.
+imported procedure rv_client_test#test6_handle_reached.
+exported procedure client6_handle_reached.
+client6_handle_reached :- rv_client_test # test6_handle_reached.
 
 %% =============================================================================
 %% ENTRY POINTS — friend_mediated_rendezvous_test
