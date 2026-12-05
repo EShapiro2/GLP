@@ -364,9 +364,84 @@ void main() {
     expect(b.ctx!.knownIncarnation('a'), 2);
 
     // The message of incarnation 1 arriving again, after incarnation 2 is known, is
-    // still the repeat it is, by its triple.
+    // dropped, a message of an earlier incarnation of a (IGLP 75e7baa,
+    // Definition "madGLP Send Transaction").
     await b.onMadMessageReceived('a', ping.payload, messageId: 'p1-late');
     expect(b.ctx!.wp.serializerAppendedCount, 2);
     expect(b.ctx!.wp.serializerHasAppended('a', 3, serial), isFalse);
+  });
+
+  // IGLP 75e7baa, Definition "madGLP Send Transaction": "Agent q drops m, and
+  // nothing changes at q, in two cases.  One is p in B_q, q having retired p.
+  // The other is that m carries an incarnation below E_q(p), m being a message
+  // of an earlier incarnation of p."
+  test('a message carrying an incarnation below the one known for its sender is '
+      'dropped, nothing changing at the receiver and no gone sent', () async {
+    final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
+    final b = host('b', playB, MemoryAgentStateStore(), generateKeyPair());
+    await a.initialize();
+    await b.initialize();
+    await a.injectUserInput(ConstTerm('ping'));
+    final first = queue.last.payload;
+    await a.injectUserInput(ConstTerm('ping'));
+    final second = queue.last.payload;
+    queue.clear();
+
+    // b learns incarnation 2 of a from the first ping, sent again under it.
+    await b.onMadMessageReceived(
+        'a', PayloadCodec.withSenderIncarnation(first, 2), messageId: 'p2');
+    expect(b.ctx!.knownIncarnation('a'), 2);
+    expect(b.ctx!.wp.serializerAppendedCount, 1);
+
+    // The second ping, of incarnation 1, a new serial: dropped.
+    final serial = PayloadCodec.deserializeValuePayload(second).serial!;
+    await b.onMadMessageReceived('a', second, messageId: 'p1');
+    expect(b.ctx!.wp.serializerAppendedCount, 1);
+    expect(b.ctx!.wp.serializerHasAppended('a', 1, serial), isFalse);
+    expect(b.ctx!.knownIncarnation('a'), 2);
+    expect(queue, isEmpty, reason: 'a dropped message draws no gone');
+  });
+
+  // IGLP 75e7baa, Definition "Retire an Agent" and the paragraph after it.
+  test('retiring an agent retires every link end at it and drops every later '
+      'message from it, until it is declared a peer again; the retired agents '
+      'are saved', () async {
+    final storeB = MemoryAgentStateStore();
+    final kpB = generateKeyPair();
+    final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
+    final b1 = host('b', playB, storeB, kpB);
+    await a.initialize();
+    await b1.initialize();
+    await deliverTo('b', b1);
+    expect(b1.ctx!.wp.findByRemote(rA1), isNotNull);
+
+    final retired = b1.ctx!.retireAgent('a');
+    expect(retired, contains(rA1));
+    expect(b1.ctx!.wp.findByRemote(rA1), isNull);
+    expect(b1.ctx!.hasRetired(rA1), isTrue);
+    expect(b1.ctx!.hasRetiredAgent('a'), isTrue);
+
+    // A ping from a is dropped: nothing is appended and no gone is sent.
+    final appended = b1.ctx!.wp.serializerAppendedCount;
+    await a.injectUserInput(ConstTerm('ping'));
+    await deliverTo('b', b1);
+    expect(b1.ctx!.wp.serializerAppendedCount, appended);
+    expect(queue, isEmpty);
+
+    // Saved and restored, b still holds a among its retired agents.
+    expect(await b1.save(), isTrue);
+    b1.dispose();
+    final b2 = host('b', playB, storeB, kpB);
+    await b2.initialize();
+    expect(b2.ctx!.hasRetiredAgent('a'), isTrue);
+
+    // Declared a peer again, a is no longer retired: its next ping is
+    // applied, and the end retired stays retired.
+    b2.ctx!.readmitAgent('a');
+    expect(b2.ctx!.hasRetiredAgent('a'), isFalse);
+    await a.injectUserInput(ConstTerm('ping'));
+    await deliverTo('b', b2);
+    expect(b2.ctx!.wp.serializerAppendedCount, appended + 1);
+    expect(b2.ctx!.hasRetired(rA1), isTrue);
   });
 }
