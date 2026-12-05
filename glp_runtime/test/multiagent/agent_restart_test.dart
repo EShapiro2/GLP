@@ -337,12 +337,13 @@ void main() {
     expect(b2.ctx!.wp.serializerAppendedCount, 1);
   });
 
-  test('the host saves at the announcement of termination, between cycles, '
-      'every Send of the last cycle handed over: a restart from it hands '
-      'nothing over again and posts no entry goal; a crash after a cycle not '
-      'saved loses that cycle', () async {
-    // IGLP d70ec2e, Termination and Restart: "A crash loses what the agent
-    // did since, and the agent restarts from the state last saved".
+  test('the host saves at a graceful exit, between cycles, every Send of the '
+      'last cycle handed over: a restart from it hands nothing over again and '
+      'posts no entry goal; a crash erases the state, and the agent starts '
+      'afresh', () async {
+    // IGLP eb40e65, Graceful Exit, Crash and Restart: "A crash erases the
+    // local state.  The agent restarts in its initial local state, under the
+    // same key pair and in a new incarnation."
     final kpA = generateKeyPair();
     final storeA = MemoryAgentStateStore();
     final a1 = host('a', playA, storeA, kpA);
@@ -389,19 +390,23 @@ void main() {
     expect(a2.ctx!.hasPendingReaderValue('a', 1), isFalse);
     expect(queue, isEmpty);
 
-    // a crashes, with no save since: the acknowledgement's cycle is lost, and
-    // a restarts from the state last saved --- the running mark set at a2's
-    // start, so a restart after a crash (IGLP db0a117, Definition "Restart
-    // after a Crash"): the next incarnation, and every link end retired, the
-    // pending value with it.
+    // a crashes, with no save since: the running mark set at a2's start, so
+    // the start follows a crash (IGLP eb40e65, Definition "Restart after a
+    // Crash"): the state saved is discarded, and the agent starts afresh in
+    // the next incarnation, its initial goal posted again.
     a2.dispose();
     final a3 = host('a', playA, storeA, kpA);
     await a3.initialize();
     expect(a3.restartedAfterCrash, isTrue);
+    expect(a3.firstStart, isTrue);
     expect(a3.ctx!.incarnation, 2);
-    expect(a3.ctx!.hasPendingReaderValue('a', 1), isFalse,
-        reason: 'the end is retired at the restart after the crash');
-    expect(queue, isEmpty, reason: 'that state holds nothing undelivered');
+    expect(a3.ctx!.hasPendingReaderValue('a', 1, incarnation: 1), isFalse,
+        reason: 'nothing of the links of incarnation 1 remains');
+    expect(out['a']!.where((l) => l.startsWith('[GOAL] Started')),
+        hasLength(2), reason: 'the initial goal is posted again');
+    expect(queue.map((m) => '${m.from}>${m.to}'), ['a>b'],
+        reason: 'the fresh start cold-calls b again');
+    expect(storeA.saves, 1, reason: 'nothing is saved at the restart');
   });
 
   test('over a store, a goal waiting on when_idle is re-tried after the '
@@ -437,12 +442,12 @@ void main() {
     expect(store.saves, 0);
   });
 
-  test('a save that fails leaves the store with the state saved before it, '
-      'reported; the agent runs on, and the next save keeps its state',
+  test('a save that fails is reported and leaves the running mark set; the '
+      'agent runs on, and the next save keeps its state and clears the mark',
       () async {
-    // IGLP d70ec2e, Implementation Notes, "Persistence": "If the save fails,
-    // the store keeps the state saved before it, and the runtime reports the
-    // failure."
+    // IGLP eb40e65, Implementation Notes, "Persistence", Failure: "If a save
+    // fails, the running mark stays set, so the next start follows a crash;
+    // the runtime reports the failure."
     final storeB = MemoryAgentStateStore();
     final kpB = generateKeyPair();
     final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
@@ -451,11 +456,6 @@ void main() {
     b.onLog = (_, m) => logs.add(m);
     await a.initialize();
     await b.initialize();
-    expect(await b.save(), isTrue, reason: 'the state before the cold call');
-    expect(storeB.saves, 1);
-    // The save suspends the agent, as the platform's announcement of
-    // termination does; the application resumes.
-    await b.resume();
 
     await deliverTo('b', b);
     expect(delivered['b'], hasLength(1),
@@ -465,33 +465,57 @@ void main() {
     storeB.failNextSaves = 1;
     expect(await b.save(), isFalse);
     expect(logs.where((l) => l.startsWith('[ERROR]')), hasLength(1));
-    expect(storeB.saves, 1, reason: 'the store keeps the state saved before');
-
-    // A restart now resumes from the state the store holds, which has not
-    // applied the cold call.  The running mark is set, b running and its
-    // failed save having cleared nothing, so it is a restart after a crash,
-    // which saves at once.
-    final early = host('b', playB, storeB, kpB);
-    await early.initialize();
-    expect(early.restartedAfterCrash, isTrue);
-    expect(early.ctx!.wp.findByRemote(GlobalName.reader('a', 1)), isNull);
-    expect(storeB.saves, 2, reason: 'the restart after the crash saves');
-    early.dispose();
+    expect(storeB.saves, 0);
+    expect(storeB.running, isTrue, reason: 'the running mark stays set');
 
     // The agent runs on, once the application resumes, and the next save
-    // keeps its state.
+    // keeps its state and clears the mark.
     await b.resume();
     await a.injectUserInput(ConstTerm('go'));
     await deliverTo('b', b);
     expect(out['b'], contains('< got(hello)'));
     expect(await b.save(), isTrue);
-    expect(storeB.saves, 3);
+    expect(storeB.saves, 1);
+    expect(storeB.running, isFalse);
     expect(logs.where((l) => l.startsWith('[ERROR]')), hasLength(1));
+    b.dispose();
 
     final b2 = host('b', playB, storeB, kpB);
     await b2.initialize();
+    expect(b2.restartedAfterCrash, isFalse);
     expect(b2.ctx!.wp.serializerAppendedCount, 1,
         reason: 'the state saved holds the cold call applied');
+  });
+
+  test('a save that fails leaves the running mark set, so the next start '
+      'follows a crash: the state saved before it is discarded, and the agent '
+      'starts afresh in the next incarnation', () async {
+    // IGLP eb40e65, Implementation Notes, "Persistence", Failure: "If a save
+    // fails, the running mark stays set, so the next start follows a crash".
+    final storeB = MemoryAgentStateStore();
+    final kpB = generateKeyPair();
+    final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
+    final b1 = host('b', playB, storeB, kpB);
+    await a.initialize();
+    await b1.initialize();
+    expect(await b1.save(), isTrue, reason: 'the state before the cold call');
+    await b1.resume();
+    await deliverTo('b', b1);
+    expect(b1.ctx!.wp.serializerAppendedCount, 1);
+
+    storeB.failNextSaves = 1;
+    expect(await b1.save(), isFalse);
+    b1.dispose(); // the application ends, its save failed
+
+    final b2 = host('b', playB, storeB, kpB);
+    await b2.initialize();
+    expect(b2.restartedAfterCrash, isTrue);
+    expect(b2.firstStart, isTrue);
+    expect(b2.ctx!.incarnation, 2);
+    expect(storeB.incarnation, 2);
+    expect(b2.ctx!.wp.serializerAppendedCount, 0,
+        reason: 'the state saved before the failed save is not restored');
+    expect(storeB.saves, 1, reason: 'nothing is saved at the restart');
   });
 
   test('a store that refuses every save: each save asked for is reported, '
@@ -605,12 +629,15 @@ void main() {
   });
 
   test('a saved state the runtime cannot read is a loss of the state: '
-      'reported, and the agent starts afresh from the program, under the key '
-      'pair the store keeps; it does not throw', () async {
-    // IGLP d70ec2e, Implementation Notes, "Persistence": "A saved state the
-    // runtime cannot read, as one written under an earlier format of the
-    // store, is a loss of the state: the runtime reports it and starts the
-    // agent afresh, under the key pair the store keeps."  Seen on the
+      'reported, and the agent starts as after a crash, in the next '
+      'incarnation, under the key pair the store keeps; it does not throw',
+      () async {
+    // IGLP eb40e65, Implementation Notes, "Persistence", Failure: "If the
+    // runtime cannot read or cannot restore the saved state, as one written
+    // under an earlier format of the store, or under a program the store no
+    // longer keeps, the state is lost: the runtime reports it and starts the
+    // agent as after a crash."  Until 2026-12-05 the agent started afresh in
+    // the incarnation it was in (IGLP d70ec2e).  Seen on the
     // directory server, whose state file was written under store version 1
     // (GLP #14, Code_inbox 2026-11-10 08:11 UTC, item 3).
     final store = MemoryAgentStateStore();
@@ -644,6 +671,9 @@ void main() {
     a2.onLog = (_, m) => logs.add(m);
     await a2.initialize();
     expect(a2.firstStart, isTrue, reason: 'the agent starts afresh');
+    expect(a2.restartedAfterCrash, isTrue, reason: 'as after a crash');
+    expect(a2.ctx!.incarnation, 2);
+    expect(store.incarnation, 2, reason: 'written to the store at once');
     expect(logs.where((l) => l.startsWith('[ERROR] the saved state cannot be '
         'read, and is lost')), hasLength(1));
     expect(out['a']!.where((l) => l.startsWith('[GOAL] Started')),
@@ -658,6 +688,8 @@ void main() {
     final a3 = launch();
     await a3.initialize();
     expect(a3.firstStart, isFalse);
+    expect(a3.restartedAfterCrash, isFalse);
+    expect(a3.ctx!.incarnation, 2);
     expect(a3.ctx!.hasPendingReaderValue('a', 1), isTrue);
   });
 }

@@ -55,12 +55,25 @@ class MadContext {
   /// Unique identifier for this agent (e.g., "alice", "bob")
   final String agentId;
 
-  /// The incarnation e_p of this agent (IGLP db0a117, Definition "Incarnation": "an
+  /// The incarnation e_p of this agent (IGLP eb40e65, Definition "Incarnation": "an
   /// integer e_p >= 1 of its local state, 1 at the first start of p"); a
-  /// restart after a crash opens the next ([crashRestart]).  Every global
+  /// restart after a crash opens the next ([startInIncarnation]).  Every global
   /// name the agent allocates carries it, and every message it sends.
   int get incarnation => _incarnation;
   int _incarnation = 1;
+
+  /// Start the agent afresh in incarnation [incarnation], before its boot
+  /// allocates a name: the restart after a crash, whose local state "is its
+  /// initial local state, with e_p one above the incarnation p crashed in"
+  /// (IGLP eb40e65, Definition "Restart after a Crash"), the runtime having
+  /// read the incarnation from its store and written the next one there
+  /// (Implementation Notes, "Persistence", Restart).
+  void startInIncarnation(int incarnation) {
+    if (incarnation < 1) {
+      throw ArgumentError.value(incarnation, 'incarnation', 'is below 1');
+    }
+    _incarnation = incarnation;
+  }
 
   /// The known incarnations E_p: "a partial function from agents to incarnations"
   /// (Definition "madGLP Local State"), the incarnation each message from an agent
@@ -82,7 +95,7 @@ class MadContext {
   bool hasRetiredAgent(String agent) => _retiredAgents.contains(agent);
 
   /// The link ends this agent retired, by the name of each (Definition
-  /// "Retire"): at a restart after a crash, on learning a peer's new incarnation,
+  /// "Retire"): on learning a peer's new incarnation, on retiring an agent,
   /// and on a gone.  Traffic for one is answered gone(G), "it reaches an end
   /// the agent lost" (IGLP db0a117, "Requests and Acknowledgements"), where
   /// traffic for a name the agent never held an end of, or holds one of
@@ -1779,9 +1792,8 @@ class MadContext {
   }
 
   // =========================================================================
-  // Incarnations: learning a peer's, retiring link ends, the restart after a crash
-  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State", "Retire" and
-  // "Restart after a Crash")
+  // Incarnations: learning a peer's, retiring link ends
+  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State" and "Retire")
   // =========================================================================
 
   /// A message from [agent] carrying the incarnation [incarnation] is applied: E_p(agent)
@@ -1970,56 +1982,6 @@ class MadContext {
       payload: PayloadCodec.createGonePayload(name, senderIncarnation: _incarnation),
     ));
     return true;
-  }
-
-  /// The restart after a crash (IGLP db0a117, Definition "Restart after a
-  /// Crash": the local state at the restart "is its local state at its last
-  /// suspension ... with e_p incremented by one and every link end of p
-  /// retired but the serializer entry"): the next incarnation is opened, every
-  /// entry but the serializer's, every record, every global_send goal and
-  /// every pending value is retired, with the messages of their links, what
-  /// was held, recorded or reported of them, and the early assignments; the
-  /// cold calls left in M_p are sent in the new incarnation ("the incarnation its sender
-  /// is in when it sends it").  The known incarnations stand.  Returns the names of
-  /// the ends retired.
-  List<GlobalName> crashRestart() {
-    _incarnation++;
-    _trace('[MAD $agentId] restart after a crash: incarnation $_incarnation, every link '
-        'end retired');
-    final retired = <GlobalName>[];
-    final entries = wp.retireAllButSerializer();
-    for (final (index, _) in entries.globalize) {
-      retired.add(GlobalName.writer(agentId, index, incarnation: _incarnation - 1));
-    }
-    for (final e in entries.localize) {
-      retired.add(e.name);
-    }
-    for (final rec in up.retireAll()) {
-      globalSendRegistry.removeGoalFor(rec.writerAddr);
-      runtime.heap.removeBindCallback(rec.writerAddr);
-      retired.add(rec.name);
-    }
-    for (final goal in globalSendRegistry.retireWhere((_) => true)) {
-      runtime.heap.removeBindCallback(goal.readerAddr);
-      retired.add(goal.globalName);
-    }
-    retired.addAll(_pendingReaderValues.keys);
-    _pendingReaderValues.clear();
-    for (final name in retired) {
-      _endRetired(name);
-    }
-    // What remains held or reported is of ends this agent never had.
-    _retiredEnds.addAll(_heldReaderAssignments.keys);
-    _heldReaderAssignments.clear();
-    _heldAssignments.clear();
-    _heldRequests.clear();
-    _requestPairs.clear();
-    _reportedLinks.clear();
-    for (final m in mp.all.toList()) {
-      if (m.link != null) mp.remove(m);
-    }
-    mp.withSenderIncarnation(_incarnation);
-    return retired;
   }
 
   /// Handle req(_r(p, i)) — we are the anchor p (madGLP Receive, Request

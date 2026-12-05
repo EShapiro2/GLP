@@ -313,23 +313,6 @@ class GlobalWritersTable {
     );
   }
 
-  /// Retire every entry but the serializer's, as a restart after a crash
-  /// does (IGLP db0a117, Definition "Restart after a Crash": "every link end
-  /// of p retired ... but the serializer entry"; Definition "Retire": "removing
-  /// from W_q the entry of the link").  Returns the entries retired, the
-  /// Globalize ones with their indices.
-  ({List<(int, GlobalizeEntry)> globalize, List<LocalizeEntry> localize})
-      retireAllButSerializer() {
-    final globalize = [
-      for (final MapEntry(key: i, value: e) in _globalizeEntries.entries)
-        (i, e)
-    ];
-    final localize = List<LocalizeEntry>.from(_localizeEntries);
-    _globalizeEntries.clear();
-    _localizeEntries.clear();
-    return (globalize: globalize, localize: localize);
-  }
-
   /// Retire every entry whose other end is at [agent] and whose recorded
   /// incarnation of [agent] is below [incarnation] (IGLP db0a117, Definition "madGLP Send
   /// Transaction": "q retires every link end whose other end is at p and
