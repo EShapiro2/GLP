@@ -1,0 +1,20 @@
+% Websites --- the contract, the one copy, its owner's (claude.md, "Sessions").
+% Owner: GSA (Udi, 2026-12-05 17:23 UTC, to GSA #4: "yes" to "Shall GSA own Public Websites, as it owns Websites?").  The paper, GSA's main_SGSG.tex, is to print it in its box.
+% Paper: GSA, The Grassroots Super-App and App Store, in preparation
+% Inherits from: Friendship, GSC's (programs/gsc/Friendship.txt).
+% Defines: page, path, public, private, website and homepage, in the box after the first line.
+% Last changed: first written 2026-12-05, the text Udi approved (Udi, 2026-12-05 17:03 UTC, to GSA #4: "ok" to "Do you approve the contract with this clause 3?"; GSA docs/design-decisions.md, "GSA #4, the Cowork session, 2026-12-05", item 6); Logic pragmas by the Calculus; Interface pragmas by GSA T11.
+% Schemas: Websites.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+Websites
+Websites inherits from Friendship.
+A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Alice and Bob are persons.
+1. ■ Open: Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".
+2. ■ Pages. Publish: Alice, who has opened her website, may publish a page, public or private, under a new path, by signing it. Supersede: Alice may replace a page of her website by a new version, under the same path. Retract: Alice may remove from her website a page other than her homepage.
+3. ■ Read: Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
+Interface pragmas
+Look: 📄, social
+Website: the pages Alice published.
+Open: Alice [Open]
+Pages: Alice [Publish] <page> [Supersede] <page> [Retract]
+Read: Bob [Read] <alice> <path>
