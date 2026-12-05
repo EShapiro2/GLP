@@ -1,0 +1,17 @@
+Public Websites
+Public Websites unites Websites and Services, and extends the union.
+Vocabulary: d is a mirroring server = mirroring_server(d); d holds w for x = web_address(d,w,x); d holds the copy s of x = mirror_copy(d,x,s).
+w is free with d: d holds w for no one.
+After x makes d a mirroring server, which requires d is not a mirroring server: d is a mirroring server.
+After x adopts d under w with s, which requires w is free with d: d holds w for x and d holds the copy s of x.
+After x sends d s in place of r: no longer d holds the copy r of x and d holds the copy s of x.
+After x abandons d under w with s: no longer d holds w for x and no longer d holds the copy s of x.
+After d drops x under w with s: no longer d holds w for x and no longer d holds the copy s of x.
+Public Websites:0 - | A *mirroring server* is a service that holds a copy of the public pages of each person who adopted it, which anyone may read on the web at the *web address* of that person with it.
+Public Websites:0 - | Alice and Carol are persons, Mira a service, Addr a web address, Pages and Earlier copies.
+Public Websites:1 ■ Open mirror: mirroring_server(Mira) <- person(Carol), guardian(Carol,Mira), ~mirroring_server(Mira) guarded by Carol.
+Public Websites:2 ■ | Mirroring.
+Public Websites:2 ■ Adopt: web_address(Mira,Addr,Alice), mirror_copy(Mira,Alice,Pages) <- person(Alice), website(Alice), mirroring_server(Mira), ~web_address(Mira,Addr,_) guarded by Alice, Mira.
+Public Websites:2 ■ Push: ~mirror_copy(Mira,Alice,Earlier), mirror_copy(Mira,Alice,Pages) <- person(Alice), mirror_copy(Mira,Alice,Earlier) guarded by Alice.
+Public Websites:2 ■ Abandon: ~web_address(Mira,Addr,Alice), ~mirror_copy(Mira,Alice,Pages) <- person(Alice), web_address(Mira,Addr,Alice), mirror_copy(Mira,Alice,Pages) guarded by Alice.
+Public Websites:2 ■ Drop: ~web_address(Mira,Addr,Alice), ~mirror_copy(Mira,Alice,Pages) <- web_address(Mira,Addr,Alice), mirror_copy(Mira,Alice,Pages) guarded by Mira.

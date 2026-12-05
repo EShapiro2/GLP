@@ -22,10 +22,11 @@ Anonymous Rendezvous
 21. ■ Sign link.  Alice may register with Dave an invitation link of hers that names Dave, with a new serial.
 22. ■ Invite by link.  Alice may register with Dave an invitation link of hers that names Dave, with a new serial.
 23. ■ Use link.  Bob may present to Dave an invitation link of Alice's registered with Dave that has not expired; Dave then gives Alice Bob's address and Bob Alice's, and the link is spent.
-24. ■ Present.  Alice and Bob, who are friends, may each present to Dave the other's signature over their friendship.
-25. ■ Match.  Dave then gives each the address of the other.
-26. ■ Present 2.  Alice and Bob, each holding a one-time key and knowing the public key of the other's, may each present to Dave the two public keys, signed with their own.
-27. ■ Match 2.  Dave then gives each the address of the other.
+24. ■ Permit.  Bob may give Alice, who knows him, a permission of his that names her and Dave.
+25. ■ Reach.  Alice may present the permission to Dave; Dave then gives Alice Bob's address and Bob Alice's.
+26. ■ Withdraw.  Bob may withdraw the permission with Dave.
+27. ■ Present.  Alice and Bob, each holding a one-time key and knowing the public key of the other's, may each present to Dave the two public keys, signed with their own.
+28. ■ Match.  Dave then gives each the address of the other.
 Pragmas
 Establish: Alice [Establish]
 Acquaint: Alice [Acquaint] <bob>
@@ -66,5 +67,7 @@ Open server: Carol [Open server]
 Sign link: Alice [Sign link] <link>
 Invite by link: Alice [Invite by link]
 Use link: Bob [Use link] <alice> <link>
+Permit: Bob [Permit] <alice> <perm>
+Reach: Alice [Reach]
+Withdraw: Bob [Withdraw] <perm>
 Present: Alice [Present]
-Present 2: Alice [Present 2]

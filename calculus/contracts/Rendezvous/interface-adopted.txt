@@ -2,4 +2,6 @@ Interface pragmas
 Open server: Carol [Open server]
 Invite by link: Alice [Sign link] <link> [Invite by link]
 Use link: Bob [Use link] <alice> <link>
-Reconnection: Alice [Present]
+Reconnection: Bob [Permit] <alice> <perm>
+  Alice [Reach]
+  Bob [Withdraw] <perm>

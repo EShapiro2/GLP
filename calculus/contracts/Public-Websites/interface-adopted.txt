@@ -1,0 +1,6 @@
+Interface pragmas
+Open mirror: Carol [Open mirror]
+Mirroring: Alice [Adopt] <mira> <addr> <pages>
+  Mira: Alice asks for your consent to adopt.
+  Alice [Push] <mira> <pages> [Abandon] <mira>
+  Mira [Drop]
