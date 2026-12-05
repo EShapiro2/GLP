@@ -917,7 +917,7 @@ establish: identity(Alice), knows(Alice, Alice), person(Alice) <-
     not identity(Alice) guarded by Alice
 
 acquaint: knows(Alice, Bob), knows(Bob, Alice) <-
-    identity(Alice), identity(Bob), person(Alice), person(Bob) guarded by Alice, Bob
+    identity(Alice), person(Alice), identity(Bob), person(Bob) guarded by Alice, Bob
 
 introduce: knows(Bob, Carol) <-
     identity(Bob), knows(Bob, Alice), identity(Alice), knows(Alice, Bob), knows(Alice, Carol) guarded by Bob, Alice
