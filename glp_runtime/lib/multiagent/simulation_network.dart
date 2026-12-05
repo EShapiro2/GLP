@@ -465,6 +465,20 @@ class SimulationRouter {
     final toPk = directory.pkOf(toId);
     if (fromPk == null || toPk == null) return; // unknown peer: drop
 
+    // "a message between the two agents of a pair is delivered whether or
+    // not they are adjacent" (IGLP, "Simulation realisation", working copy
+    // 73c9e12 of the revision Udi approved on 2026-12-04 06:46 UTC): two
+    // agents of a pair of the WAN relation that are not adjacent, the
+    // adjacency not holding them or the harness having cut it, have a
+    // message delivered over the WAN, held only by a harness hold.  The
+    // PAN's cold-call trust level governs an encounter on the PAN, and this
+    // one is not.
+    if (!_adjacentNow(fromId, toId) && isWan(fromId, toId)) {
+      _route(_PendingDelivery(
+          fromId, toId, payload, '${_nextMessageId++}', senderMessageId));
+      return;
+    }
+
     if (!isAdjacent(fromId, toId)) return; // unreachable: drop
 
     // The Closed first-contact rule --- a Closed agent answers no first
@@ -517,22 +531,42 @@ class SimulationRouter {
     }
   }
 
-  /// A message answered: queued where its pair is cut or held, delivered
-  /// otherwise.
+  /// Whether [a] and [b] are adjacent now: the adjacency holds them and the
+  /// harness has not cut it.
+  bool _adjacentNow(String a, String b) =>
+      isAdjacent(a, b) && !_cutPairs.contains(_pair(a, b));
+
+  /// Whether a message between [a] and [b] waits in the router: their pair
+  /// held, or cut where they are no pair of the WAN relation, which delivers
+  /// "whether or not they are adjacent".
+  bool _blocked(String a, String b) {
+    final pairKey = _pair(a, b);
+    return _heldPairs.contains(pairKey) ||
+        (_cutPairs.contains(pairKey) && !isWan(a, b));
+  }
+
+  /// The underlay a message delivered between [a] and [b] is reported over:
+  /// "the reported underlay, of a connection and of a message delivered, is
+  /// the PAN for two adjacent agents, and the WAN for a pair of the WAN
+  /// relation that are not adjacent" (IGLP, "Simulation realisation",
+  /// working copy 73c9e12).
+  Underlay _deliveryUnderlay(String a, String b) =>
+      !_adjacentNow(a, b) && isWan(a, b) ? Underlay.wan : Underlay.pan;
+
+  /// A message answered: queued where it is [_blocked], delivered otherwise.
   void _route(_PendingDelivery p) {
     final fromId = p.fromId, toId = p.toId, payload = p.payload;
     final messageId = p.messageId;
     final fromPk = directory.pkOf(fromId);
     if (fromPk == null) return;
-    final pairKey = _pair(fromId, toId);
 
-    if (_cutPairs.contains(pairKey) || _heldPairs.contains(pairKey)) {
+    if (_blocked(fromId, toId)) {
       _queues.putIfAbsent('$fromId>$toId', () => []).add(p);
       return;
     }
 
-    onDeliver?.call(
-        toId, fromPk, payload, messageId, p.senderMessageId, Underlay.pan);
+    onDeliver?.call(toId, fromPk, payload, messageId, p.senderMessageId,
+        _deliveryUnderlay(fromId, toId));
   }
 
   /// Flush both directed queues of the pair {a, b}, skipping any still cut or
@@ -543,8 +577,7 @@ class SimulationRouter {
       if (q == null) continue;
       final pending = reverse ? q.reversed.toList() : q;
       for (final p in pending) {
-        final pairKey = _pair(p.fromId, p.toId);
-        if (_cutPairs.contains(pairKey) || _heldPairs.contains(pairKey)) {
+        if (_blocked(p.fromId, p.toId)) {
           // Still blocked by the other control: re-queue and go on.
           _queues.putIfAbsent(dir, () => []).add(p);
           continue;
@@ -552,7 +585,7 @@ class SimulationRouter {
         final fromPk = directory.pkOf(p.fromId);
         if (fromPk == null) continue;
         onDeliver?.call(p.toId, fromPk, p.payload, p.messageId,
-            p.senderMessageId, Underlay.pan);
+            p.senderMessageId, _deliveryUnderlay(p.fromId, p.toId));
       }
     }
   }

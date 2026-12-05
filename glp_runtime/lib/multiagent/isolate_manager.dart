@@ -107,7 +107,13 @@ class Deliver extends IsolateMessage {
   final String messageId;
   final String senderMessageId;
 
-  Deliver(this.fromId, this.payload, this.messageId, this.senderMessageId);
+  /// The underlay the message is reported delivered over: the PAN for two
+  /// adjacent agents, and the WAN for a pair of the WAN relation that are
+  /// not adjacent (IGLP, "Simulation realisation", working copy 73c9e12).
+  final Underlay underlay;
+
+  Deliver(this.fromId, this.payload, this.messageId, this.senderMessageId,
+      [this.underlay = Underlay.pan]);
 
   @override
   String toString() => 'Deliver(from=$fromId, id=$messageId, ${payload.length}B)';
@@ -477,7 +483,8 @@ class IsolateManager {
     // names by the key the router authenticated; a key it names no agent by
     // is a fault --- the layer authenticates every sender --- and the message
     // is dropped and reported (GLP #3 Cowork, 2026-10-11 12:59 UTC, "01:05").
-    router.onDeliver = (toId, fromPk, payload, messageId, senderMessageId, t) {
+    router.onDeliver =
+        (toId, fromPk, payload, messageId, senderMessageId, underlay) {
       final port = _agentPorts[toId];
       if (port == null) {
         print('[IsolateManager] WARNING: Unknown destination $toId');
@@ -491,7 +498,7 @@ class IsolateManager {
       }
       _noteWorkSent(toId);
       _delivered.update((fromId, toId), (n) => n + 1, ifAbsent: () => 1);
-      port.send(Deliver(fromId, payload, messageId, senderMessageId));
+      port.send(Deliver(fromId, payload, messageId, senderMessageId, underlay));
     };
 
     // The router reports each agent's connections and disconnections to its
@@ -604,6 +611,11 @@ class IsolateManager {
 
   /// Whether [a] and [b] are a pair of the WAN relation.
   bool isWan(String a, String b) => _simulation('isWan').isWan(a, b);
+
+  /// The agent of the simulation [name] names, by its readable name or its
+  /// key, by its id, or null where it names none
+  /// ([NetworkDirectory.agentNamed]).
+  String? agentNamed(String name) => _router.directory.agentNamed(name);
 
   /// Harness control: invisible delay of a pair's delivery (IGLP
   /// app:in-networking, Simulation realisation).
@@ -1065,7 +1077,7 @@ Future<void> _eventLoop(
           Uint8List.fromList(msg.payload),
           msg.messageId,
           msg.senderMessageId,
-          Underlay.pan,
+          msg.underlay,
         );
       } else {
         print('[$agentId] ERROR: delivery from unknown ${msg.fromId}');  // Always print errors

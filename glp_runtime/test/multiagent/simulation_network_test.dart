@@ -620,12 +620,84 @@ void main() {
       r.routeSend('alice', 'bob', _bytes([1]), 'w');
       expect(delivered, hasLength(1),
           reason: 'the adjacency carries the message as before');
-      r.addWan('alice', 'carol');
-      r.cut('alice', 'carol');
-      r.routeSend('alice', 'carol', _bytes([2]), 'w');
-      expect(delivered, hasLength(1),
-          reason: 'a cut pair queues, the WAN relation changing nothing of '
-              'the adjacency');
+    });
+
+    // "a message between the two agents of a pair is delivered whether or
+    // not they are adjacent"; "the reported underlay, of a connection and of
+    // a message delivered, is the PAN for two adjacent agents, and the WAN
+    // for a pair of the WAN relation that are not adjacent" (IGLP,
+    // "Simulation realisation", working copy 73c9e12).
+    group('a message between the two agents of a pair', () {
+      /// A router of alice, bob and carol, all Closed, recording each
+      /// delivery with its underlay.
+      SimulationRouter closed(List<(String, String, Underlay)> got) {
+        final r = SimulationRouter();
+        for (final id in ['alice', 'bob', 'carol']) {
+          r.register(id, generateKeyPair().pub);
+        }
+        r.onDeliver = (toId, fromPk, payload, messageId, senderMessageId,
+                underlay) =>
+            got.add((r.directory.idOf(fromPk)!, toId, underlay));
+        r.bootComplete();
+        return r;
+      }
+
+      test('is delivered over the WAN where the adjacency does not hold them, '
+          'and dropped where they are no pair', () {
+        final got = <(String, String, Underlay)>[];
+        final r = closed(got)..setPartialAdjacency();
+        r.routeSend('alice', 'bob', _bytes([1]), 'w');
+        expect(got, isEmpty, reason: 'neither adjacent nor a pair');
+        r.addWan('alice', 'bob');
+        r.routeSend('alice', 'bob', _bytes([2]), 'w');
+        r.routeSend('bob', 'alice', _bytes([3]), 'w');
+        expect(got, [
+          ('alice', 'bob', Underlay.wan),
+          ('bob', 'alice', Underlay.wan),
+        ], reason: 'delivered though not adjacent, and Closed governs the '
+            'PAN alone');
+        r.removeWan('alice', 'bob');
+        r.routeSend('alice', 'bob', _bytes([4]), 'w');
+        expect(got, hasLength(2), reason: 'no pair, and not adjacent');
+      });
+
+      test('is delivered over the WAN while the harness cuts the adjacency, '
+          'and over the PAN once it restores it', () {
+        final got = <(String, String, Underlay)>[];
+        final r = closed(got);
+        r.setTrustLevel('bob', ProximityUnderlay.pan, TrustLevel.open);
+        r.addWan('alice', 'bob');
+        r.cut('alice', 'bob');
+        r.routeSend('alice', 'bob', _bytes([1]), 'w');
+        expect(got, [('alice', 'bob', Underlay.wan)]);
+        r.restore('alice', 'bob');
+        r.routeSend('alice', 'bob', _bytes([2]), 'w');
+        expect(got.last, ('alice', 'bob', Underlay.pan),
+            reason: 'two adjacent agents: the PAN, the pair aside');
+        expect(got, hasLength(2));
+      });
+
+      test('cut and no longer a pair, waits until the restore', () {
+        final got = <(String, String, Underlay)>[];
+        final r = closed(got);
+        r.setTrustLevel('bob', ProximityUnderlay.pan, TrustLevel.open);
+        r.cut('alice', 'bob');
+        r.routeSend('alice', 'bob', _bytes([1]), 'w');
+        expect(got, isEmpty, reason: 'cut, and no pair: queued as before');
+        r.restore('alice', 'bob');
+        expect(got, [('alice', 'bob', Underlay.pan)]);
+      });
+
+      test('waits under a harness hold, over the WAN at its release', () {
+        final got = <(String, String, Underlay)>[];
+        final r = closed(got)..setPartialAdjacency();
+        r.addWan('alice', 'carol');
+        r.holdDelivery('alice', 'carol');
+        r.routeSend('alice', 'carol', _bytes([1]), 'w');
+        expect(got, isEmpty);
+        r.releaseDelivery('alice', 'carol');
+        expect(got, [('alice', 'carol', Underlay.wan)]);
+      });
     });
 
     test('a pair is of two agents the simulation holds', () {
