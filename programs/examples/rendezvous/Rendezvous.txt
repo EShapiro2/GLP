@@ -41,7 +41,7 @@ Reconnection: Bob [Permit] <alice> <perm>
   Alice [Reach]
   Bob [Withdraw] <perm>
 Implementation pragmas
-Use link, Reconnection: the address of a person is the one at which the server's networking layer observes them, read by peer_address/2; a person given an address punches towards it by punch_udp/1, and the smaller key initiates.
+Use link, Reconnection: the address of a person is the one at which the server's networking layer observes them, read by peer_address/2; a person given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds.
 Invite by link: an invitation link expires an hour after it is made.
 Invite by link: the link is given as a web address, https://peoplesweb.org/i#<link>, which opens the Grassroots App where it is installed.
 Invite by link: Alice's app puts the link on the phone's clipboard, for her to paste into any channel she has.
