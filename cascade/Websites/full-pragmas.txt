@@ -1,0 +1,14 @@
+Websites
+Of Knowledge: An *identity* is a unique cryptographic key pair. A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity. Reflexive: x knows y.
+Of Friendship: Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+Of Websites: A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Alice, Bob and Carol are persons, Page and Old pages, Path a path, Vis a visibility.
+Knowledge:1. ○ Establish: Alice may establish an identity. Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2. ■ Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person and Bob is a person.
+Knowledge:3. ■ Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows Carol.
+Friendship:1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.
+Friendship:2. ■ Unfriend: Alice may end her friendship with Bob, provided Alice is a person and Bob is a person.
+Friendship:3. ○ Loss of Trust. Alice will end her friendship with Bob if she ceases to trust him.
+Websites:1. ■ Open: Alice may open her website with the homepage Page, provided Alice is a person.
+Websites:2. ■ Pages. Publish: Alice may publish Page under Path as Vis, provided Alice is a person and Alice has opened Alice's website. Supersede: Alice may replace Old under Path as Vis by Page, provided Alice is a person. Supersede homepage: Alice may replace her homepage Old by Page, provided Alice is a person. Retract: Alice may retract Page under Path as Vis, provided Alice is a person.
+Websites:3. ■ Read: Bob may read Page under Path from Alice, provided Bob is a person, Alice and Bob are friends and Alice has the page Page under Path as Vis. Read homepage: Bob may read the homepage Page of Alice, provided Bob is a person, Alice and Bob are friends and Alice has the homepage Page.
