@@ -503,11 +503,15 @@ void main() {
       expect(client.peerUnderlays(generateKeyPair().pub), isEmpty);
     });
 
-    // "Not provided: the WAN underlay and the rendezvous server, so
-    // peer_address/2, punch_udp/1 and the effect of an address or a rendezvous
-    // declaration" (IGLP, Simulation realisation).
-    test('WAN methods throw UnsupportedError; putPeerAddress and '
-        'putRendezvousServer take an address to no effect', () {
+    // "Not provided: the rendezvous server, so the effect of an address or a
+    // rendezvous declaration, and a public-address declaration's stream,
+    // which carries none; and the local network, so a network declaration's
+    // stream, which carries none" (IGLP, Simulation realisation, Udi,
+    // 2026-12-04 06:46 UTC; until then "Not provided: the WAN underlay and
+    // the rendezvous server").
+    test('the public address and the network throw UnsupportedError; '
+        'putPeerAddress and putRendezvousServer take an address to no effect',
+        () {
       final client = SimulationNetworkClient(
         selfId: 'alice',
         directory: NetworkDirectory(),
@@ -525,6 +529,134 @@ void main() {
       expect(() => client.removeRendezvousServer(bobPk), returnsNormally);
       expect(client.isKnownPeer(bobPk), isFalse,
           reason: 'a rendezvous server has no effect: nothing is recorded');
+    });
+  });
+
+  // IGLP, Implementation Notes, "Simulation realisation" (Udi, 2026-12-04
+  // 06:46 UTC): "The router also owns a WAN relation, empty by default, to
+  // which the harness adds a pair and from which it removes one, apart from
+  // the adjacency.  Adding a pair connects its two agents over the WAN, and
+  // removing it disconnects them."  "the reported underlay is the WAN for a
+  // connection of the WAN relation, and the PAN otherwise."
+  group('The WAN relation (IGLP, Simulation realisation, 2026-12-04)', () {
+    List<(String, String, Underlay, ConnectivityEvent)> named(
+            SimulationRouter r, Iterable<_Conn> conn) =>
+        [
+          for (final c in conn)
+            (c.toId, r.directory.idOf(c.peerPk)!, c.underlay, c.event)
+        ];
+
+    test('is empty by default: no pair, and no connection over the WAN at '
+        'the boot', () {
+      final conn = <_Conn>[];
+      final r = _router([], conn);
+      r.bootComplete();
+      expect(r.isWan('alice', 'bob'), isFalse);
+      expect(r.wanPeersOf('alice'), isEmpty);
+      expect(conn.where((c) => c.underlay == Underlay.wan), isEmpty);
+    });
+
+    test('adding a pair connects its two agents over the WAN, and removing '
+        'it disconnects them, the reported underlay the WAN', () {
+      final conn = <_Conn>[];
+      final r = _router([], conn);
+      r.bootComplete();
+      conn.clear();
+      r.addWan('alice', 'bob');
+      expect(r.isWan('alice', 'bob'), isTrue);
+      expect(r.isWan('bob', 'alice'), isTrue, reason: 'a pair is unordered');
+      expect(r.wanPeersOf('alice'), ['bob']);
+      expect(named(r, conn), [
+        ('alice', 'bob', Underlay.wan, ConnectivityEvent.connected),
+        ('bob', 'alice', Underlay.wan, ConnectivityEvent.connected),
+      ]);
+      conn.clear();
+      r.addWan('bob', 'alice');
+      expect(conn, isEmpty, reason: 'the pair is in the relation already');
+
+      r.removeWan('bob', 'alice');
+      expect(r.isWan('alice', 'bob'), isFalse);
+      expect(named(r, conn), [
+        ('bob', 'alice', Underlay.wan, ConnectivityEvent.disconnected),
+        ('alice', 'bob', Underlay.wan, ConnectivityEvent.disconnected),
+      ]);
+      conn.clear();
+      r.removeWan('alice', 'bob');
+      expect(conn, isEmpty, reason: 'the pair is not in the relation');
+    });
+
+    test('a pair added before the boot completes is connected over the WAN '
+        'at its completion', () {
+      final conn = <_Conn>[];
+      final r = _router([], conn);
+      r.addWan('alice', 'carol');
+      expect(conn, isEmpty, reason: 'no agent has an isolate yet');
+      r.bootComplete();
+      expect(
+          named(r, conn.where((c) => c.underlay == Underlay.wan)),
+          unorderedEquals([
+            ('alice', 'carol', Underlay.wan, ConnectivityEvent.connected),
+            ('carol', 'alice', Underlay.wan, ConnectivityEvent.connected),
+          ]));
+    });
+
+    test('apart from the adjacency: a cut and a restore leave the WAN '
+        'relation, and an addition and a removal leave the adjacency', () {
+      final delivered = <_Delivered>[];
+      final conn = <_Conn>[];
+      final r = _router(delivered, conn);
+      r.bootComplete();
+      r.addWan('alice', 'bob');
+      conn.clear();
+      r.cut('alice', 'bob');
+      expect(r.isWan('alice', 'bob'), isTrue);
+      expect(conn.where((c) => c.underlay == Underlay.wan), isEmpty,
+          reason: 'a cut is reported over the PAN alone');
+      r.restore('alice', 'bob');
+      expect(conn.where((c) => c.underlay == Underlay.wan), isEmpty);
+
+      r.removeWan('alice', 'bob');
+      expect(r.isAdjacent('alice', 'bob'), isTrue);
+      r.routeSend('alice', 'bob', _bytes([1]), 'w');
+      expect(delivered, hasLength(1),
+          reason: 'the adjacency carries the message as before');
+      r.addWan('alice', 'carol');
+      r.cut('alice', 'carol');
+      r.routeSend('alice', 'carol', _bytes([2]), 'w');
+      expect(delivered, hasLength(1),
+          reason: 'a cut pair queues, the WAN relation changing nothing of '
+              'the adjacency');
+    });
+
+    test('a pair is of two agents the simulation holds', () {
+      final r = _router([], []);
+      expect(() => r.addWan('alice', 'stranger'), throwsArgumentError);
+      expect(() => r.removeWan('stranger', 'bob'), throwsArgumentError);
+      expect(() => r.addWan('alice', 'alice'), throwsArgumentError);
+    });
+
+    test("the client: peer_address's address is the readable name of a WAN "
+        'peer, none otherwise; punch_udp does nothing; the WAN is among the '
+        "peer's underlays while the pair stands", () {
+      final r = _router([], []);
+      final client = SimulationNetworkClient(
+        selfId: 'alice',
+        directory: r.directory,
+        keyPair: generateKeyPair(),
+        sendToRouter: (_, _, _) {},
+      );
+      final bob = r.directory.pkOf('bob')!;
+      final carol = r.directory.pkOf('carol')!;
+      expect(client.observedPeerAddress(bob), isNull);
+      expect(client.peerUnderlays(bob), [Underlay.pan]);
+      client.wanSession(bob, connected: true);
+      expect(client.observedPeerAddress(bob), 'bob');
+      expect(client.observedPeerAddress(carol), isNull);
+      expect(client.peerUnderlays(bob), [Underlay.pan, Underlay.wan]);
+      client.wanSession(bob, connected: false);
+      expect(client.observedPeerAddress(bob), isNull);
+      expect(client.peerUnderlays(bob), [Underlay.pan]);
+      expect(() => client.punchUdp('203.0.113.7:41234'), returnsNormally);
     });
   });
 }

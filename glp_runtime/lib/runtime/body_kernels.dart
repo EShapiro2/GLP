@@ -1422,10 +1422,15 @@ String? _groundString(GlpRuntime rt, Object? arg) {
 /// "Seam Predicates", 72b5efa).  `none` is a value and not a failure, as
 /// signature/2's `unsigned` is.  Until 2026-10-09 the kernel bound the bare
 /// address and aborted where the layer observed none.  P is the peer's name,
-/// which over a real network is its public key (§Agent Names), presented as 64
-/// lowercase hex characters.  Where no layer is bound, A is `none` whatever P
-/// names: a layer that observes nothing observes no address for any peer
-/// ("One interface", 6ba0329).
+/// its key, or in a simulation a readable name standing for one ([_peerKey]),
+/// every key the seam gives a program in a simulation being the readable name
+/// standing for it (IGLP, "Simulation realisation"), where "peer_address(P,
+/// A) assigns A address(S), S the readable name standing for P, where the
+/// agent and P are a pair of the WAN relation, and none otherwise" (Udi,
+/// 2026-12-04 06:46 UTC); until 2026-12-05 P was read as 64 hex characters
+/// alone, the simulation not providing peer_address/2.  Where no layer is
+/// bound, A is `none` whatever P names: a layer that observes nothing
+/// observes no address for any peer ("One interface", 6ba0329).
 BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
   if (args.length != 2) {
     return kernelAbort('[ABORT] \'_peer_address\'/2: expected 2 arguments, got ${args.length}');
@@ -1440,12 +1445,10 @@ BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
   final seam = _seamLayer(rt);
   if (seam == null) return bindResult(rt, args[1], ConstTerm('none'));
 
-  final PubKey pk;
-  try {
-    pk = PubKey.fromHex(name);
-  } catch (e) {
-    return kernelAbort('[ABORT] \'_peer_address\'/2: peer name $name is not a 64-character '
-        'hex public key: $e');
+  final pk = _peerKey(seam.network, name);
+  if (pk == null) {
+    return kernelAbort('[ABORT] \'_peer_address\'/2: $name names no peer: neither a '
+        '64-character hex public key nor an agent the layer names');
   }
 
   final String? address;

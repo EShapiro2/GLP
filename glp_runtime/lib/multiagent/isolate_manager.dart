@@ -114,11 +114,13 @@ class Deliver extends IsolateMessage {
 }
 
 /// Router → agent: what the layer reports of a peer, its discovery, its
-/// connection, or its disconnection, over [underlay], the PAN throughout
-/// (IGLP, Implementation Notes, "Networking Seam", The contract: "the layer
-/// reports peer discovery, connection, disconnection, and reachability";
-/// "Simulation realisation": "the harness cuts and restores" the adjacency
-/// relation, "the reported underlay is the PAN throughout").  The peer is
+/// connection, or its disconnection, over [underlay] (IGLP, Implementation
+/// Notes, "Networking Seam", The contract: "the layer reports peer discovery,
+/// connection, disconnection, and reachability"; "Simulation realisation":
+/// "the harness cuts and restores" the adjacency relation, and adds pairs to
+/// the WAN relation and removes them, "the reported underlay is the WAN for a
+/// connection of the WAN relation, and the PAN otherwise", Udi, 2026-12-04
+/// 06:46 UTC).  The peer is
 /// named by its id in the directory.  One unit of work, answered with
 /// [AgentIdle].  Until 2026-11-07 no connectivity event reached an agent
 /// isolate, and peer_app/2 answered `none` for every peer under `:boot`.
@@ -588,6 +590,20 @@ class IsolateManager {
 
   /// Harness control: reverse a [cut], flushing queued messages in order.
   void restore(String a, String b) => _simulation('restore').restore(a, b);
+
+  /// Harness control: add the pair of [a] and [b] to the WAN relation, which
+  /// connects them over the WAN (IGLP, Implementation Notes, "Simulation
+  /// realisation", Udi, 2026-12-04 06:46 UTC; [SimulationRouter.addWan]).
+  /// The simulation's only.
+  void addWan(String a, String b) => _simulation('addWan').addWan(a, b);
+
+  /// Harness control: remove the pair of [a] and [b] from the WAN relation,
+  /// which disconnects them over the WAN ([SimulationRouter.removeWan]).
+  void removeWan(String a, String b) =>
+      _simulation('removeWan').removeWan(a, b);
+
+  /// Whether [a] and [b] are a pair of the WAN relation.
+  bool isWan(String a, String b) => _simulation('isWan').isWan(a, b);
 
   /// Harness control: invisible delay of a pair's delivery (IGLP
   /// app:in-networking, Simulation realisation).
@@ -1083,6 +1099,16 @@ Future<void> _eventLoop(
             '${msg.peerId}');  // Always print errors
       } else {
         log('Peer ${msg.peerId} ${msg.event.name} over ${msg.underlay.name}');
+        // A connection or a disconnection over the WAN is the router's
+        // addition of the pair to the WAN relation or its removal, which
+        // peer_address/2 answers by ([SimulationNetworkClient.wanSession]).
+        if (network is SimulationNetworkClient &&
+            msg.underlay == Underlay.wan &&
+            (msg.event == ConnectivityEvent.connected ||
+                msg.event == ConnectivityEvent.disconnected)) {
+          network.wanSession(peerPk,
+              connected: msg.event == ConnectivityEvent.connected);
+        }
         // A presence the report puts on a nearby stream is followed by a run,
         // as a place event is (IGLP b20951d, after Definition "Seam
         // Predicates": a presence on a nearby stream is bridged below the

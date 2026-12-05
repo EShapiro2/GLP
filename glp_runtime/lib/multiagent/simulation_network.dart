@@ -16,8 +16,13 @@
 /// (`cryptography` is async-only and cannot back the synchronous `sign`/`verify`
 /// of the interface).
 ///
-/// The reported underlay is the PAN throughout (IGLP, Implementation Notes,
-/// "Simulation realisation": "the reported underlay is the PAN throughout").
+/// The router also owns a WAN relation, apart from the adjacency, empty by
+/// default, to which the harness adds pairs and from which it removes them;
+/// "the reported underlay is the WAN for a connection of the WAN relation,
+/// and the PAN otherwise" (IGLP, Implementation Notes, "Simulation
+/// realisation", Udi, 2026-12-04 06:46 UTC).  Until 2026-12-05 the paragraph
+/// read "the reported underlay is the PAN throughout", and the simulation had
+/// no WAN.
 library;
 
 import 'dart:typed_data';
@@ -155,6 +160,14 @@ class SimulationRouter {
   /// realisation").
   final Map<String, Set<String>> _known = {};
 
+  /// The WAN relation, as sorted unordered-pair keys ([_pair]): "The router
+  /// also owns a WAN relation, empty by default, to which the harness adds a
+  /// pair and from which it removes one, apart from the adjacency" (IGLP,
+  /// Implementation Notes, "Simulation realisation", Udi, 2026-12-04 06:46
+  /// UTC).  The adjacency, its cuts and its holds do not touch it, nor it
+  /// them.
+  final Set<String> _wanPairs = {};
+
   /// Pairs currently cut (visible disconnection) or held (invisible delay).
   final Set<String> _cutPairs = {};
   final Set<String> _heldPairs = {};
@@ -287,6 +300,13 @@ class SimulationRouter {
         onConnectivity?.call(a, pkB, Underlay.pan, ConnectivityEvent.connected);
       }
     }
+    // A pair the harness added to the WAN relation before the boot completed
+    // is connected over the WAN now, there being no isolate to report to
+    // before ([addWan]).
+    for (final pair in _wanPairs) {
+      final [a, b] = pair.split('|');
+      _emitBoth(a, b, ConnectivityEvent.connected, Underlay.wan);
+    }
     for (final a in ids) {
       for (final b in ids) {
         _discover(a, b);
@@ -327,6 +347,56 @@ class SimulationRouter {
     onConnectivity?.call(a, pkB, Underlay.pan, ConnectivityEvent.lost);
   }
 
+  // --- The WAN relation ---
+
+  /// Whether [a] and [b] are a pair of the WAN relation.
+  bool isWan(String a, String b) => a != b && _wanPairs.contains(_pair(a, b));
+
+  /// The agents [a] is a pair of the WAN relation with, its WAN peers.
+  Iterable<String> wanPeersOf(String a) => [
+        for (final b in directory.ids)
+          if (isWan(a, b)) b
+      ];
+
+  /// Harness control: add the pair of [a] and [b] to the WAN relation.
+  /// "Adding a pair connects its two agents over the WAN" (IGLP,
+  /// Implementation Notes, "Simulation realisation", Udi, 2026-12-04 06:46
+  /// UTC): each is reported the other connected, the reported underlay the
+  /// WAN ("the reported underlay is the WAN for a connection of the WAN
+  /// relation"), so a reachable declaration's stream "is given connected(K)
+  /// for each WAN peer of the declaring agent ... at each addition"
+  /// ([MadContext.peerConnected]).  Before the boot completes the pair is
+  /// connected at [bootComplete]; a pair already in the relation is left as
+  /// it is.  An agent the directory does not hold is an error.
+  void addWan(String a, String b) {
+    _checkWanPair(a, b);
+    if (!_wanPairs.add(_pair(a, b))) return;
+    if (_booted) _emitBoth(a, b, ConnectivityEvent.connected, Underlay.wan);
+  }
+
+  /// Harness control: remove the pair of [a] and [b] from the WAN relation.
+  /// "removing it disconnects them" (IGLP, "Simulation realisation"): each is
+  /// reported the other disconnected over the WAN, so a reachable
+  /// declaration's stream "is given lost(K) at each removal"
+  /// ([MadContext.peerDisconnected]).  A pair not in the relation is left as
+  /// it is.  An agent the directory does not hold is an error.
+  void removeWan(String a, String b) {
+    _checkWanPair(a, b);
+    if (!_wanPairs.remove(_pair(a, b))) return;
+    if (_booted) {
+      _emitBoth(a, b, ConnectivityEvent.disconnected, Underlay.wan);
+    }
+  }
+
+  void _checkWanPair(String a, String b) {
+    for (final id in [a, b]) {
+      if (directory.pkOf(id) == null) {
+        throw ArgumentError('no agent $id in the simulation');
+      }
+    }
+    if (a == b) throw ArgumentError('a WAN pair is of two agents, not $a and $b');
+  }
+
   // --- Harness controls ---
 
   /// Visible disconnection: fires disconnect on both sides; subsequent sends
@@ -351,15 +421,17 @@ class SimulationRouter {
   }
 
   /// Emit [event] to each of [a] and [b] about the other, where the other's
-  /// key is in the directory: to [a] first.
-  void _emitBoth(String a, String b, ConnectivityEvent event) {
+  /// key is in the directory: to [a] first, over [underlay], the PAN but for
+  /// a connection of the WAN relation ([addWan], [removeWan]).
+  void _emitBoth(String a, String b, ConnectivityEvent event,
+      [Underlay underlay = Underlay.pan]) {
     final pkA = directory.pkOf(a);
     final pkB = directory.pkOf(b);
     if (pkB != null) {
-      onConnectivity?.call(a, pkB, Underlay.pan, event);
+      onConnectivity?.call(a, pkB, underlay, event);
     }
     if (pkA != null) {
-      onConnectivity?.call(b, pkA, Underlay.pan, event);
+      onConnectivity?.call(b, pkA, underlay, event);
     }
   }
 
@@ -540,6 +612,13 @@ class SimulationNetworkClient extends GlpNetwork {
   /// The number of messages [send] has named, which names the next.
   int _sent = 0;
 
+  /// This agent's WAN peers, by key hex: the agents the router has reported
+  /// connected over the WAN and not since disconnected ([wanSession]), which
+  /// are the agents it is a pair of the WAN relation with ([SimulationRouter]
+  /// reports a connection over the WAN at each addition of a pair and a
+  /// disconnection at each removal).
+  final Set<String> _wanPeers = {};
+
   SimulationNetworkClient({
     required this.selfId,
     required this.directory,
@@ -592,9 +671,30 @@ class SimulationNetworkClient extends GlpNetwork {
   @override
   bool isPeerReachable(PubKey pk) => directory.idOf(pk) != null;
 
+  /// The PAN for every agent, the adjacency being total in the simulation,
+  /// and the WAN too for a WAN peer: "the reported underlay is the WAN for a
+  /// connection of the WAN relation, and the PAN otherwise" (IGLP,
+  /// "Simulation realisation", Udi, 2026-12-04 06:46 UTC).
   @override
-  List<Underlay> peerUnderlays(PubKey pk) =>
-      directory.idOf(pk) != null ? const [Underlay.pan] : const [];
+  List<Underlay> peerUnderlays(PubKey pk) {
+    if (directory.idOf(pk) == null) return const [];
+    return _wanPeers.contains(pk.hex)
+        ? const [Underlay.pan, Underlay.wan]
+        : const [Underlay.pan];
+  }
+
+  /// The router reported [pk] connected over the WAN, [connected] true, or
+  /// disconnected over it, false: the pair of this agent and [pk] added to
+  /// the WAN relation or removed from it.  Called by the host as the report
+  /// reaches the agent, before the report's callbacks fire, so that
+  /// [observedPeerAddress] answers by the relation the report announces.
+  void wanSession(PubKey pk, {required bool connected}) {
+    if (connected) {
+      _wanPeers.add(pk.hex);
+    } else {
+      _wanPeers.remove(pk.hex);
+    }
+  }
 
   // --- Send ---
 
@@ -654,23 +754,26 @@ class SimulationNetworkClient extends GlpNetwork {
   /// This client's locally-recorded trust level for [underlay].
   TrustLevel trustLevelOf(ProximityUnderlay underlay) => _trust[underlay]!;
 
-  // --- WAN (not provided: IGLP, "Simulation realisation": "Not provided: the
-  // WAN underlay and the rendezvous server, so peer_address/2, punch_udp/1 and
-  // the effect of an address or a rendezvous declaration") ---
+  // --- The agent's own address and network (not provided: IGLP,
+  // "Simulation realisation", Udi, 2026-12-04 06:46 UTC: "Not provided: the
+  // rendezvous server, so the effect of an address or a rendezvous
+  // declaration, and a public-address declaration's stream, which carries
+  // none; and the local network, so a network declaration's stream, which
+  // carries none") ---
 
   @override
   String? getPublicAddress() =>
-      throw UnsupportedError('the WAN underlay is not provided in '
+      throw UnsupportedError('the rendezvous server is not provided in '
           'SimulationNetwork');
 
   @override
   String? networkIdentity() =>
-      throw UnsupportedError('the WAN underlay is not provided in '
+      throw UnsupportedError('the local network is not provided in '
           'SimulationNetwork');
 
   /// Does nothing: "the effect of an address ... declaration" is not provided
-  /// (IGLP, "Simulation realisation"), the WAN underlay being absent, so an
-  /// address is taken and has no effect.
+  /// (IGLP, "Simulation realisation"), the rendezvous server being absent, so
+  /// an address is taken and has no effect.
   @override
   void putPeerAddress(PubKey pk, String address) {}
 
@@ -682,13 +785,22 @@ class SimulationNetworkClient extends GlpNetwork {
   @override
   void removeRendezvousServer(PubKey pk) {}
 
+  /// "peer_address(P, A) assigns A address(S), S the readable name standing
+  /// for P, where the agent and P are a pair of the WAN relation, and none
+  /// otherwise" (IGLP, Implementation Notes, "Simulation realisation", Udi,
+  /// 2026-12-04 06:46 UTC): the readable name the directory holds for [pk]
+  /// where [pk] is a WAN peer of this agent ([wanSession]), and null, which
+  /// peer_address/2 assigns as `none`, otherwise.  Until 2026-12-05 it threw,
+  /// the WAN underlay not provided.
   @override
   String? observedPeerAddress(PubKey pk) =>
-      throw UnsupportedError('peer_address/2 not provided in SimulationNetwork');
+      _wanPeers.contains(pk.hex) ? directory.idOf(pk) : null;
 
+  /// "punch_udp/1 does nothing" (IGLP, "Simulation realisation", Udi,
+  /// 2026-12-04 06:46 UTC).  Until 2026-12-05 it threw, the WAN underlay not
+  /// provided.
   @override
-  void punchUdp(String address) =>
-      throw UnsupportedError('punch_udp/1 not provided in SimulationNetwork');
+  void punchUdp(String address) {}
 
   // --- Places (not provided: "the platform's geofencing, so a place
   // declaration and its removal"; [onPlaceEvent] never fires) ---

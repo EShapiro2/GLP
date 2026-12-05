@@ -1153,8 +1153,12 @@ class MadContext {
   // when it is made.  What the layer reports is the layer's and is reported
   // again after a restart, so the record is not part of the agent's saved
   // state; the declaration and its stream are ([GlpRuntime.reachableStreams]).
-  // In the simulation the router reports the PAN throughout, so the stream
-  // carries nothing (IGLP 0c77e47, "Simulation realisation").
+  // In the simulation the router reports a connection over the WAN at each
+  // addition of a pair to its WAN relation and a disconnection at each
+  // removal, so the stream is given connected(K) for each WAN peer at the
+  // declaration and at each addition, and lost(K) at each removal (IGLP,
+  // "Simulation realisation", Udi, 2026-12-04 06:46 UTC); until 2026-12-05
+  // the router reported the PAN throughout and the stream carried nothing.
 
   /// The agents with which the layer has a session over the WAN, as
   /// reported and not since ended, by key hex, in order of report.

@@ -1635,8 +1635,9 @@ go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
   });
 
   group(
-      'simulation realization: no peer address, hole punching or place '
-      '(Not provided), a trust level per underlay (Simulation realisation)',
+      'simulation realization: a peer address over the WAN relation, '
+      'hole punching doing nothing, no place (Not provided), a trust level '
+      'per underlay (Simulation realisation)',
       () {
     SimulationNetworkClient client() => SimulationNetworkClient(
           selfId: 'alice',
@@ -1645,11 +1646,58 @@ go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
           sendToRouter: (_, _, _) {},
         );
 
-    test('observedPeerAddress and punchUdp throw', () {
+    // IGLP, Implementation Notes, "Simulation realisation" (Udi, 2026-12-04
+    // 06:46 UTC): "peer_address(P, A) assigns A address(S), S the readable
+    // name standing for P, where the agent and P are a pair of the WAN
+    // relation, and none otherwise; punch_udp/1 does nothing".  Until
+    // 2026-12-05 both threw, the WAN underlay not provided.
+    test('observedPeerAddress answers none for a peer the agent is no WAN '
+        'pair with, and punchUdp does nothing', () {
       final c = client();
-      expect(() => c.observedPeerAddress(PubKey.fromHex(_hex(2))),
-          throwsUnsupportedError);
-      expect(() => c.punchUdp('203.0.113.7:41234'), throwsUnsupportedError);
+      expect(c.observedPeerAddress(PubKey.fromHex(_hex(2))), isNull);
+      expect(() => c.punchUdp('203.0.113.7:41234'), returnsNormally);
+    });
+
+    test('peer_address(P, A) assigns address(S), S the readable name standing '
+        'for P, where the agent and P are a pair of the WAN relation, and none '
+        'otherwise, P named by its readable name or its key', () async {
+      final directory = NetworkDirectory();
+      final bobPk = generateKeyPair().pub;
+      final carolPk = generateKeyPair().pub;
+      directory.register('bob', bobPk);
+      directory.register('carol', carolPk);
+      final network = SimulationNetworkClient(
+        selfId: 'alice',
+        directory: directory,
+        keyPair: generateKeyPair(),
+        sendToRouter: (_, _, _) {},
+      );
+      final source = '''
+procedure go.
+go :- peer_address(bob, B), peer_address('${bobPk.hex}', K),
+    peer_address(carol, C), punch_udp('203.0.113.7:41234'),
+    send_to_user([B?, K?, C?]).
+''';
+
+      final before = <String>[];
+      final engine = _engine(before, network)..loadSource(source);
+      expect((await engine.runGoal('go')).succeeded, isTrue);
+      expect(before, ['none', 'none', 'none'],
+          reason: 'the WAN relation is empty by default');
+
+      network.wanSession(bobPk, connected: true);
+      final during = <String>[];
+      final engine2 = _engine(during, network)..loadSource(source);
+      expect((await engine2.runGoal('go')).succeeded, isTrue);
+      expect(during, ['address(bob)', 'address(bob)', 'none'],
+          reason: 'alice and bob a pair of the WAN relation, carol not');
+
+      network.wanSession(bobPk, connected: false);
+      final after = <String>[];
+      final engine3 = _engine(after, network)..loadSource(source);
+      expect((await engine3.runGoal('go')).succeeded, isTrue);
+      expect(after, ['none', 'none', 'none'],
+          reason: 'the pair removed');
     });
 
     test('declarePlace and removePlace throw, and onPlaceEvent never fires', () {
