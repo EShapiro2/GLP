@@ -1,3 +1,11 @@
+# Code T46, 2026-12-05 ~22:40 UTC, after its 10th compaction (it stays)
+
+- **Main d0f25d5a2**: since the last entry, 1b0db56cc (this file) and d0f25d5a2 (IGLP retire: `retire(peer(P))`, `Retirement ::= peer(Key)`, the `'_retire'` kernel, on the GLP paper's bb66606).
+- **Websites, Public Websites, Rendezvous (GSA)**: in /home/user/wt-gsa, detached main + GSA's 382927ac7, f5393b92d, ef8c0a5d8, with records not yet committed.  Calculus T28 published Anonymous Matching, Anonymous Rendezvous and Directory again over the new Rendezvous on its branch (mail ~22:28 UTC).  Next: merge that commit, `cascade.sh` and `--check` on websites, public_websites, rendezvous, anonymous_matching, anonymous_rendezvous, directory; CAS; commit path-limited; site check; push; tell GSA T11, Calculus T28, the coordinator.
+- **Local branches, patches in /mnt/project-files/code/<branch>/**: code/iglp-sim-wan (wt-wan: f144d0278, 5d451f25c, b2787b03a; a background agent merges code/iglp-persistence and codes :exit, :crash, :restart; merges on GLP T20's IGLP commit after Udi's yes); code/gsa-channels (wt-chan: 80643b5bf, b0d8eccf0; waits on Udi's approval of GSA's paper, then GNA's and GLP's rendezvous code for rv_server/3); code/iglp-persistence (wt-pers: 36618a8a6, 7c0c56368; one red test; waits on GLP T20's answer to gap 1, a message carrying the recipient's incarnation).
+- **Held**: bae9c5954 on claude/project-thread-y3lvve with calc28 (loses 17 platforms; waits on OSPM's revision and the lemma); the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-05 ~11:15 UTC, after its 9th compaction (it stays)
 
 - **Main 48df5acc9**: since the last entry, 657d3d33d (this file), 5d2cbd5cb (Coordination's Childhood sphere), 87df717bd (CSSN T20's Warded Groups Look line, `cascade.sh warded_groups --check` ok), 126a1e36b and 99711fe33 (GCE's Library Look line ecb310827, cascade/Library printed again, --check ok), 48df5acc9 (Children is part of the project CSSN).
