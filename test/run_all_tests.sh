@@ -1688,6 +1688,25 @@ check "tree: member" "R6 = ok" "$a43"
 check "tree: kth at every index" "R7 = ok" "$a43"
 check "tree: union" "R8 = ok" "$a43"
 
+# --- A43b: The numbers library, programs/lib/numbers ---
+# Functions of whole numbers, exact and the same on every machine, which a
+# platform carries where its contract applies one (GLP #120, #123): root, the
+# whole square root rounded down, against K * K =< M < (K + 1) * (K + 1) for
+# each M below 3000; distance, the Manhattan distance of two lists of whole
+# numbers (#124).  numbers_test.glp's header names the checks.
+echo "--- A43b: lib/numbers ---"
+a43b=$("$REPL_RUN" <<HEREDOC
+:limit 100000000
+$GLP_DIR/programs/lib/numbers/
+test_root(3000, R1).
+test_distance(300, R2).
+:quit
+HEREDOC
+2>&1)
+check "numbers: the library and its tests load" "Loaded program: .*lib/numbers" "$a43b"
+check "numbers: root of each whole number below 3000" "R1 = ok" "$a43b"
+check "numbers: distance between [I, 0, 2I] and [I, I, I], and of a point to itself, for each I below 300" "R2 = ok" "$a43b"
+
 # --- A44: Circular terms, the step cGLP does not have ---
 # GLP-Spec glp.tex, "Circular terms" (GLP-ICLP-2026 main 9d2dedb; Audit
 # Finding 1, Grassroots-Audit #31): cGLP Reduce requires the writer mgu and the
@@ -3108,6 +3127,7 @@ echo ""
 # the coins program's play_swap on two smartphones (programs/currencies/coins_swap_boot.glp): the super-app of programs/social/graph/core on two isolates, each person with its own key pair, hosting the coins mini-app from its certified artefact currency.glpw, which :artefact writes beside the super-app and load_file/2 reads there; alice connects to bob, who consents, and once connected invites him to the mini-app, which he has consented to in advance; the handshake opens their conversation, and each person's script, waiting for it to open, then runs play_swap's steps over it.  Each person's lines, play_swap's screen, are held exactly, in order (Currencies #15, Code_inbox 2026-11-05 07:26 UTC, Udi approving: the plays' persons as mini-apps the super-app hosts).
 n2_coins_swap=$("$REPL_RUN" <<HEREDOC
 :artefact $COINS/currency $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/coins_swap_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3122,6 +3142,7 @@ boot_same "N2 coins swap on smartphones: bob's lines" "[opened(alice), minted(2)
 # the coins program's play_same on two smartphones (coins_same_boot.glp): play_swap, after which alice asks for the two acts that change no state, each refused at her before anything is sent, her screen saying so and bob's showing nothing of either.
 n2_coins_same=$("$REPL_RUN" <<HEREDOC
 :artefact $COINS/currency $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/coins_same_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3136,6 +3157,7 @@ boot_same "N2 coins same on smartphones: bob's lines" "[opened(alice), minted(2)
 # the coins mini-app of coins/play_ui.glp on two smartphones (coins_ui_boot.glp), the live person scripted: alice mints 2 and proposes to bob the swap of her 2 for his 2; bob mints 2, accepts, and proposes the reverse swap, his 2 alice-coins for her 2 bob-coins, which alice accepts, as the harness describes her acts.
 n2_coins_ui=$("$REPL_RUN" <<HEREDOC
 :artefact $COINS/currency $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/coins_ui_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3578,6 +3600,7 @@ echo ""
 # the bonds program's play_swap on two smartphones (programs/currencies/dated_swap_boot.glp), as the coins program's in Section N2: the super-app on two isolates hosting the bonds mini-app from its certified artefact dated.glpw; alice mints 2 coins and bob 2 bonds maturing day 30, alice offers her 2 coins for bob's 2 bonds and bob accepts, each person's lines play_swap's screen, held exactly, in order (Currencies #15, Code_inbox 2026-11-05 07:26 UTC).
 n3_dated_swap=$("$REPL_RUN" <<HEREDOC
 :artefact $BONDS/dated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/dated_swap_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3592,6 +3615,7 @@ boot_same "N3 dated swap on smartphones: bob's lines" "[opened(alice), date(1), 
 # the bonds program's play_same on two smartphones (dated_same_boot.glp): play_swap, after which alice asks for the two acts that change no state, each refused at her, her screen saying so.
 n3_dated_same=$("$REPL_RUN" <<HEREDOC
 :artefact $BONDS/dated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/dated_same_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3852,6 +3876,7 @@ echo ""
 # the denominated program's play_swap on two smartphones (programs/currencies/sovereign_swap_boot.glp), as the coins program's in Section N2: the super-app on two isolates hosting the denominated mini-app from its certified artefact denominated.glpw; each mints 2 in usd, alice offers her 2 for bob's 2 and bob accepts, each person's lines play_swap's screen, held exactly, in order (Currencies #15, Code_inbox 2026-11-05 07:26 UTC).
 n4_sovereign_swap=$("$REPL_RUN" <<HEREDOC
 :artefact $SOV/denominated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/sovereign_swap_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -3866,6 +3891,7 @@ boot_same "N4 sovereign swap on smartphones: bob's lines" "[opened(alice), minte
 # the sovereign market of sovereign/play_ui.glp on three smartphones (sovereign_ui_boot.glp), the central bank scripted as play_sovereign_ui scripts it: cb, diana and frank over the three conversations their acts need, the central bank calling and inviting both and diana calling and inviting frank; each person's lines are play_sovereign_ui's for them, frank's without the date_advanced lines of the single-engine play, whose advance(28) stands in for the day, which on a phone the device gives (Currencies #15, Code_inbox 2026-11-05 07:26 UTC: under the boot every person's date advances alike with the day the device gives); each person's lines are held as a set, sorted, since IGLP's Contract makes delivery unordered and the program does not fix their order (Currencies #17, Code_inbox 2026-11-09 08:12 UTC, item 3; diana's so since her two conversations open in the order the isolates run).
 n4_sovereign_ui=$("$REPL_RUN" <<HEREDOC
 :artefact $SOV/denominated $GLP_DIR/programs/social/graph/core
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/currencies/sovereign_ui_boot.glp $GLP_DIR/programs/social/graph/core
 :quit
 HEREDOC
@@ -4096,6 +4122,9 @@ check "CVA compiler: vGLP's days, an advance that requires the day, today(d), co
 check "CVA compiler: vGLP's linear, constraints of a linear equality and an inequality in GSC's form, compiled to the platform it prints (GSC bcc1891)" "linear/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's forms, a safe formula in a schema's body local to its role, in GSC's term form qschema, compiled to the platform it prints (vGLP bcb2726)" "forms/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's shares, a quantified conjunct whose instances the attempt names, certified by GSC's check/2, compiled to the platform it prints (vGLP 9ee6f87)" "shares/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's roots, a constraint with root, a function of the compiler's library, certified by GSC's check/2, compiled to the platform it prints (#120)" "roots/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's distances, a constraint with distance, a function of the compiler's library, certified by GSC's check/2, compiled to the platform it prints (#120)" "distances/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's nearer, a count whose condition holds distance, certified by GSC's check/2, compiled to the platform it prints (#120)" "nearer/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's published, a program condition in a constraint, program(item_of(x)), certified by GSC's check/2, compiled to the platform it prints (vGLP b413fe1)" "published/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's leaves, a listed role at the third argument of its anchor, certified by GSC's check/2, compiled to the platform it prints (vGLP b413fe1)" "leaves/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's readings, variables read at a role and a condition across roles, certified by GSC's check/2, compiled to the platform it prints (vGLP 566c186, 6abbed9, 7892aeb)" "readings/platform.vglp: as printed" "$cva_print"
@@ -5213,7 +5242,7 @@ check "CVA wild: the platform emitted and loaded, its types checked" "Loaded: .*
 check "CVA wild: a listed person holding no role in carol: the precondition of retire holds at them under no binding" "B1 = \[\]$" "$cva_wild_d"
 check "CVA wild: ... holding one: it holds, the wildcard's variable bound to the role found" "B2 = \[\[b(svar('_1'), s(speech(utterance(chair), carol))), " "$cva_wild_d"
 check "CVA wild: the people of a listed role whose anchor has a wildcard, has_role(c, e, _): those carol has in some role, each once" "L3 = \[alice, bob\]$" "$cva_wild_d"
-# GSN's close (programs/gsc/GSN.glp, the Calculus's): as adopted until 2026-11-15 it required member(e, g, _) of every member e its leader lists, the wildcard's variable bound to the leader; as adopted since, it deletes member(e, g, a) at each, a the leader, with no wildcard.  On the social network's platform, emitted likewise, the precondition of close holds at a listed member who is a member of the leader's group, and under no binding at one who is not; and member, which join forbids with a wildcard, member(b, g, _), has one alternative in Atom.  The group's name is a constant, const('Grupo') in programs/gsc/Groups.glp, so close's request names it as one, club, and the member atom holds it as v(club).
+# GSN's close (programs/gsc/GSN.glp, the Calculus's): as adopted until 2026-11-15 it required member(e, g, _) of every member e its leader lists, the wildcard's variable bound to the leader; as adopted since, it deletes member(e, g, a) at each, a the leader, with no wildcard.  On the social network's platform, emitted likewise, the precondition of close holds at a listed member who is a member of the leader's group, and under no binding at one who is not; and member has one alternative in Atom.  The group's name is a constant, const('Grupo') in programs/gsc/Groups.glp, so close's request names it as one, club, and the member atom holds it as v(club).
 cva_wild_dir="$GLP_DIR/programs/tests/vg_wildn_$$"
 mkdir -p "$cva_wild_dir" && cp "$CVA/social_network/platform.vglp" "$cva_wild_dir/"
 cva_wild_n=$("$REPL_RUN" <<HEREDOC
@@ -5224,6 +5253,7 @@ term_spec(close(alice, [alice, bob], club), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, 
 term_spec(close(alice, [alice, bob], club), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, Bn?, bob, [g(identity, [])], B2).
 term_spec(join(bob, alice, club), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, Bn?, bob, [g(identity, []), g(friend, [p(alice)]), g(member, [v(club), p(carol)])], B3).
 term_spec(join(bob, alice, club), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, Bn?, bob, [g(identity, []), g(friend, [p(alice)]), g(member, [v(chess), p(carol)])], B4).
+term_spec(join(bob, alice, club), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, Bn?, bob, [g(identity, []), g(friend, [p(alice)]), g(member, [v(club), p(alice)])], B5).
 :quit
 HEREDOC
 2>&1)
@@ -5232,10 +5262,27 @@ check "CVA wild: GSN's member has one alternative in Atom, member(Constant, Peer
 check_not "CVA wild: ... and none with the wildcard's place dropped, member(Constant)" "^member(Constant)$" "$(cat "$CVA/social_network/platform.vglp")"
 check "CVA wild: GSN's close holds at a listed member who is a member of the leader's group, member(g, alice)" "B1 = \[\[b(role(1), p(alice)), " "$cva_wild_n"
 check "CVA wild: ... and under no binding at a listed person who is no member" "B2 = \[\]$" "$cva_wild_n"
-# Groups's join forbids member(g, _) at the one who joins, a wildcard in an atom a role forbids (vGLP, Section 5.4: "a wildcard in a negated atom is universally quantified, the atom forbidding, in B, ... every atom of the state that it matches"): its precondition holds at bob under no binding where he is a member of a group of that name, whoever leads it, and holds where he is a member only of a group of another name.
-check "CVA wild: GSN's join keeps the wildcard of the atom it forbids, atom(member, [num('Grupo'), any])" "^schema_entry(join, schema(join, \[num('Grupo')\], \[rs(guarded, \[atom(member, \[num('Grupo'), role(2)\])\], \[\], \[atom(identity, \[\]), atom(friend, \[role(2)\])\], \[atom(member, \[num('Grupo'), any\])\])" "$(cat "$CVA/social_network/platform.vglp")"
-check "CVA wild: GSN's join(bob, alice, club) holds under no binding at bob, a member of carol's group club, member(club, _) forbidden" "B3 = \[\]$" "$cva_wild_n"
-check "CVA wild: ... and holds at bob, a member only of carol's group chess" "B4 = \[\[b(role(1), p(bob)), " "$cva_wild_n"
+# Groups's join forbids member(g, a) at the one who joins, a the leader who adds him (programs/gsc/Groups.txt, Logic pragmas, since GSC T22 597a006ee: "After x adds y to g, which requires y is not a member of the group g of x"): its precondition holds at bob under no binding where he is a member of alice's group of that name, and holds where he is a member of a group of that name that carol leads.
+check "CVA wild: GSN's join forbids at the one who joins his membership of the leader's group, atom(member, [num('Grupo'), role(2)])" "^schema_entry(join, schema(join, \[num('Grupo')\], \[rs(guarded, \[atom(member, \[num('Grupo'), role(2)\])\], \[\], \[atom(identity, \[\]), atom(friend, \[role(2)\])\], \[atom(member, \[num('Grupo'), role(2)\])\])" "$(cat "$CVA/social_network/platform.vglp")"
+check "CVA wild: GSN's join(bob, alice, club) holds under no binding at bob, a member of alice's group club, member(club, alice) forbidden" "B5 = \[\]$" "$cva_wild_n"
+check "CVA wild: ... and holds at bob, a member of carol's group club" "B3 = \[\[b(role(1), p(bob)), " "$cva_wild_n"
+check "CVA wild: ... and at bob, a member only of carol's group chess" "B4 = \[\[b(role(1), p(bob)), " "$cva_wild_n"
+# A wildcard in an atom a role forbids is universally quantified (vGLP, Section 5.4: "a wildcard in a negated atom is universally quantified, the atom forbidding, in B, ... every atom of the state that it matches"): holds' stake (programs/vglp/cva/contracts.glp) forbids stake(_) at the one who stakes, so its precondition holds at alice under no binding where she holds a stake of any amount, and holds where she holds none.
+cva_wild_dir="$GLP_DIR/programs/tests/vg_wildh_$$"
+mkdir -p "$cva_wild_dir" && cp "$CVA/holds/platform.vglp" "$cva_wild_dir/"
+cva_wild_h=$("$REPL_RUN" <<HEREDOC
+:emit $cva_wild_dir
+load $cva_wild_dir/platform.glp
+:limit 10000000
+term_spec(stake(alice, 3), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, Bn?, alice, [g(identity, []), g(stake, [n(5)])], S1).
+term_spec(stake(alice, 3), Nm, Rs, Bn), dom_bindings(Nm?, Rs?, Bn?, alice, [g(identity, []), g(note, [n(1)])], S2).
+:quit
+HEREDOC
+2>&1)
+rm -rf "$cva_wild_dir"
+check "CVA wild: holds' stake keeps the wildcard of the atom it forbids, atom(stake, [any])" "^schema_entry(stake, schema(stake, \[num(s)\], \[rs(guarded, \[atom(stake, \[num(s)\])\], \[\], \[atom(identity, \[\])\], \[atom(stake, \[any\])\])\]))$" "$(cat "$CVA/holds/platform.vglp")"
+check "CVA wild: holds' stake(alice, 3) holds under no binding at alice, holding stake(5), stake(_) forbidden" "S1 = \[\]$" "$cva_wild_h"
+check "CVA wild: ... and holds at alice, holding no stake" "S2 = \[\[b(role(1), p(alice)), b(num(s), n(3))\]\]$" "$cva_wild_h"
 # A wildcard in the anchor of a quantifier that binds a listed role, with a condition across roles (GSNW's and CSSN's Retire, member(Carol, _, E); Calculus #6 and Helper #4, 2026-11-15): wild's leave.
 cva_wild_leave=$("$REPL_RUN" <<HEREDOC
 $CVA/wild/
@@ -5381,6 +5428,79 @@ check "CVA counts: fill taken until the count of tok(x) reaches cap's 3, each in
 check_not "CVA counts: ... and no fourth tok" "view(alice, \[tok(3)\|view(alice, \[[a-z(), 0-9]*tok(3)" "$cva_cnt"
 check "CVA counts: with the weights 4 and 1, three tok and no heavy" "view(bob, \[tok(2), tok(1), tok(0), cap(3), wt(4), wt(1)\]" "$cva_cnt"
 check_not "CVA counts: ... heavy not taken, the sum 5 below 6" "view(bob, \[[a-z(), 0-9]*heavy" "$cva_cnt"
+# A function of the standard library, root, the whole square root rounded down, which programs/lib/numbers gives as a typed GLP procedure and the platform carries and calls as a function the owner of a value type gives (#120, #123; vGLP Section 5.4; compiler/README.md, item 47): vGLP's roots, its agent run with no person and given at deployment area(a) and side(s); fence, whose constraint is s =< root(a), is taken where the side is at most the whole square root of the area: with area 10, root 3, at side 3 and not at side 4; and with area 99999999999, root 316227, at side 316227.  A platform whose contract applies none of the library's functions carries none of it.
+cva_rt_dir="$GLP_DIR/programs/tests/vg_roots_$$"
+mkdir -p "$cva_rt_dir" && cp "$CVA/roots/platform.vglp" "$cva_rt_dir/platform.vglp"
+cva_rt_emit=$(printf ':emit %s\n:quit\n' "$cva_rt_dir" | "$REPL_RUN" 2>&1)
+cva_rt=$("$REPL_RUN" <<HEREDOC
+$cva_rt_dir/platform.glp
+:limit 2000000
+agent(alice, [], N, O, [area(10), side(3)], A).
+agent(bob, [], N, O, [area(10), side(4)], A).
+agent(carol, [], N, O, [area(99999999999), side(316227)], A).
+:quit
+HEREDOC
+2>&1)
+rm -rf "${cva_rt_dir:?}"
+check "CVA roots: the platform emitted to GLP, the library's root carried in it" "wrote .*vg_roots_.*platform.glp" "$cva_rt_emit"
+check "CVA roots: fence taken at side 3, the whole square root of 10 being 3" "view(alice, \[fenced, area(10), side(3)\]" "$cva_rt"
+check_not "CVA roots: ... and not at side 4" "view(bob, \[fenced" "$cva_rt"
+check "CVA roots: ... and taken at side 316227, the whole square root of 99999999999, exact on whole numbers" "view(carol, \[fenced, area(99999999999), side(316227)\]" "$cva_rt"
+check "CVA roots: the platform calls the library's root, a function the owner of the whole numbers gives (owner_val, owner_root)" "^owner_root(num_is(X1), num_is(R?)) :- integer(X1?) | root(X1?, R)\.$" "$(cat "$CVA/roots/platform.vglp")"
+check "CVA roots: ... and carries programs/lib/numbers/numbers.glp, its root" "^root(N, R?) :- N? > 0 | root_step(N?, N?, R)\.$" "$(cat "$CVA/roots/platform.vglp")"
+check_not "CVA roots: ... and a platform whose contract applies none of the library's functions carries none of it" "root_step" "$(cat "$CVA/counts/platform.vglp")"
+cva_lf_t=$(mktemp)
+printf '%s\n' "[nschema(fence, [num(a), num(s)], le(num(s), fn(root, [num(a)])), [])]" > "$cva_lf_t"
+cva_lf=$(bash "$CVA/compiler/libfns.sh" "@$cva_lf_t")
+printf '%s\n' "[nschema(fence, [num(a), num(s)], le(num(s), fn(floor, [num(a)])), [])]" > "$cva_lf_t"
+cva_lf_no=$(bash "$CVA/compiler/libfns.sh" "@$cva_lf_t")
+rm -f "$cva_lf_t"
+check "CVA roots: libfns.sh gives the library's functions where the reading applies one, as pragmas.sh gives an owner's (fns), distance's places lists of whole numbers (nums)" "^fns(\[fn(root, \[num\], num), fn(distance, \[nums, nums\], num)\], \['%% numbers.glp" "$cva_lf"
+check_not "CVA roots: ... and nothing where it applies none" "fns(" "$cva_lf_no"
+# A second function of the standard library, distance, given by programs/lib/numbers on two lists of whole numbers, the first half of the arguments the contract applies it to one point and the second half the other (#120, #124; compiler/README.md, item 48), the Manhattan distance between two points of as many numbers each (#120): vGLP's distances, its agent run with no person and given at deployment home(x, y) and shop(u, v); visit, whose constraint is distance(x, y, u, v) =< 3, is taken with home (1, 1) and shop (3, 2), at distance 3, and not with shop (3, 3), at distance 4.
+cva_ds_dir="$GLP_DIR/programs/tests/vg_distances_$$"
+mkdir -p "$cva_ds_dir" && cp "$CVA/distances/platform.vglp" "$cva_ds_dir/platform.vglp"
+cva_ds_emit=$(printf ':emit %s\n:quit\n' "$cva_ds_dir" | "$REPL_RUN" 2>&1)
+cva_ds=$("$REPL_RUN" <<HEREDOC
+$cva_ds_dir/platform.glp
+:limit 2000000
+agent(alice, [], N, O, [home(1, 1), shop(3, 2)], A).
+agent(bob, [], N, O, [home(1, 1), shop(3, 3)], A).
+:quit
+HEREDOC
+2>&1)
+rm -rf "${cva_ds_dir:?}"
+check "CVA distances: the platform emitted to GLP, the library's distance carried in it" "wrote .*vg_distances_.*platform.glp" "$cva_ds_emit"
+check "CVA distances: visit taken with the shop at distance 3 from home" "view(alice, \[visited, home(1, 1), shop(3, 2)\]" "$cva_ds"
+check "CVA distances: ... and not at distance 4, bob's first view" "view(bob, \[home(1, 1), shop(3, 3)\]" "$cva_ds"
+check_not "CVA distances: ... bob never visits" "view(bob, \[visited" "$cva_ds"
+check "CVA distances: the platform calls the library's distance on two lists of whole numbers, the arguments in two halves (owner_val, ints_parts, owner_distance)" "^owner_distance(parts(\[X1, X2\]), num_is(R?)) :- ground(X1?), ground(X2?) | distance(X1?, X2?, R)\.$" "$(cat "$CVA/distances/platform.vglp")"
+# A count whose condition applies a function of the standard library, as a governance contract counts the members nearer to a proposal than to the status quo (#120): vGLP's nearer, its agent run with no person and given at deployment the ideal points (1, 1), (2, 2) and (5, 5), the status quo (0, 0), the proposal (2, 2) and need(k); pass counts the ideal points strictly nearer to the proposal than to the status quo in the Manhattan distance, (2, 2) and (5, 5), two, and is taken where k is 2 and not where k is 3.
+cva_nr_dir="$GLP_DIR/programs/tests/vg_nearer_$$"
+mkdir -p "$cva_nr_dir" && cp "$CVA/nearer/platform.vglp" "$cva_nr_dir/platform.vglp"
+cva_nr_emit=$(printf ':emit %s\n:quit\n' "$cva_nr_dir" | "$REPL_RUN" 2>&1)
+cva_nr=$("$REPL_RUN" <<HEREDOC
+$cva_nr_dir/platform.glp
+:limit 5000000
+agent(alice, [], N, O, [ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(2)], A).
+agent(bob, [], N, O, [ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(3)], A).
+:quit
+HEREDOC
+2>&1)
+rm -rf "${cva_nr_dir:?}"
+check "CVA nearer: the platform emitted to GLP" "wrote .*vg_nearer_.*platform.glp" "$cva_nr_emit"
+check "CVA nearer: pass taken, two ideal points nearer to the proposal than to the status quo and two needed" "view(alice, \[passed, ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(2)\]" "$cva_nr"
+check "CVA nearer: ... bob's first view, three needed" "view(bob, \[ideal(1, 1), ideal(2, 2), ideal(5, 5), status(0, 0), prop(2, 2), need(3)\]" "$cva_nr"
+check_not "CVA nearer: ... and not taken where three are needed" "view(bob, \[passed" "$cva_nr"
+# A function whose places are lists of whole numbers is applied to a positive multiple of their number of arguments, and refused otherwise (compiler/README.md, item 48): distance applied to three numbers.
+cva_odd=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/vglp/cva/compiler/
+:limit 1000000000
+compile(odd, [nschema(go, [num(x), num(y), num(u)], le(fn(distance, [num(x), num(y), num(u)]), num(3)), [rs(guarded, [atom(went, [num(x), num(y), num(u)])], [], [], [])])], not_grassroots([no_introductory_act]), no_introduction, pragmas([list('"Went"', [went])], [act(go, '"Go"', ['""', '"x"', '"y"', '"u"'], none, '"Went"', by([1]))], [], nolook, version(1, 1), '""', [], fns([fn(distance, [nums, nums], num)], ['procedure distance(List(Integer)?, List(Integer)?, Integer).', 'distance(_, _, 0).']))).
+:quit
+HEREDOC
+2>&1)
+check "CVA distances: distance applied to three numbers, an odd number, is refused, with the line saying why" "it has a relation or a function other than min and floor" "$cva_odd"
 # The values the developer gives (vGLP 922ac53, Section 5.4, "Speech-act schemas as local specifications": "A platform is deployed when its developer compiles it, giving the compiler the values; the program carries them, so every participant of one of its instances holds the same values"): counts compiled with counts/values, cap(3), wt(4) and wt(2), prints developer_values and an agent of four arguments that starts the agent of five with them, which a mini-app calls; run with no person, its first view shows them, held from startup (devvalues).
 cva_dv_dir="$GLP_DIR/programs/tests/vg_devvalues_$$"
 mkdir -p "$cva_dv_dir" && cp "$CVA/counts/platform.vglp" "$cva_dv_dir/platform.vglp"
@@ -6062,9 +6182,9 @@ cva_atom() { # cva_atom <platform.vglp>: the alternatives of Atom, one line
 check "CVA machine states: the social graph's atoms, identity, person, knows(Peer) and friend(Peer)" "^identity person knows(Peer) friend(Peer) $" "$(cva_atom "$CVA/social_graph/platform.vglp")"
 check "CVA machine states: ... friend(bob) written as the contract writes it" "^atom_of(g(friend, \[p(V1)\]), shown(friend(V1?)))$" "$cva_sg_text"
 check "CVA machine states: the currency's atoms, GKK's identity, person and knows(Peer), and note(Peer, Constant, Constant) and escrow_note(Peer, Constant, Peer, Peer, Speech, Constant), each note held, by issuer, type and identifier, and each deposited in escrow on a condition" "^identity person knows(Peer) note(Peer, Constant, Constant) escrow_note(Peer, Constant, Peer, Peer, Speech, Constant) $" "$(cva_atom "$CVA/currency/platform.vglp")"
-check "CVA machine states: GSN's atoms, a speech act at a speech-act variable's place and a constant at the group's, const('Grupo')" "^identity person knows(Peer) friend(Peer) message(Peer, Speech) leader(Constant) member(Constant, Peer) listed(Peer, Constant) posted(Speech, Peer, Constant) group_delivered(Peer, Speech, Constant, Peer) group_message(Peer, Speech, Constant, Peer) $" "$(cva_atom "$GLP_DIR/programs/apps/gsn/platform.vglp")"
+check "CVA machine states: GSN's atoms, a speech act at a speech-act variable's place and a constant at the group's, const('Grupo')" "^identity person knows(Peer) friend(Peer) message(Peer, Speech) group_named(Constant) leader(Constant) member(Constant, Peer) listed(Peer, Constant) posted(Speech, Peer, Constant) group_delivered(Peer, Speech, Constant, Peer) group_message(Peer, Speech, Constant, Peer) $" "$(cva_atom "$GLP_DIR/programs/apps/gsn/platform.vglp")"
 # GSNP holds no atom authored since GSNP d0d98714 (2026-11-07, "item with its holder, author_of, GFP's, in place of authored"), and item comes before attestation, the atoms in the order of their predicates' first occurrence.  Enter's roles are Alice, the guardian, then Alf, the agent (programs/gai/Provenance-Groups.glp, since const e4121fc1b; Alf first before it), so Alice's principal, guardian and attestation_record come before Alf's ai_agent, has_guardian and attestation; and the group's name is a constant, const('Grupo').
-check "CVA machine states: GSNP's, on GKK, GnW and GAI, a signed term a speech act" "^identity person knows(Peer) friend(Peer) message(Peer, Speech) item(Speech) leader(Constant) member(Constant, Peer) listed(Peer, Constant) posted(Speech, Peer, Constant) group_delivered(Peer, Speech, Constant, Peer) group_message(Peer, Speech, Constant, Peer) principal(Peer) guardian(Peer) attestation_record(Peer, Speech) ai_agent has_guardian(Peer) attestation(Speech) retired $" "$(cva_atom "$GLP_DIR/programs/apps/gsnp/platform.vglp")"
+check "CVA machine states: GSNP's, on GKK, GnW and GAI, a signed term a speech act" "^identity person knows(Peer) friend(Peer) message(Peer, Speech) item(Speech) group_named(Constant) leader(Constant) member(Constant, Peer) listed(Peer, Constant) posted(Speech, Peer, Constant) group_delivered(Peer, Speech, Constant, Peer) group_message(Peer, Speech, Constant, Peer) principal(Peer) guardian(Peer) attestation_record(Peer, Speech) ai_agent has_guardian(Peer) attestation(Speech) retired $" "$(cva_atom "$GLP_DIR/programs/apps/gsnp/platform.vglp")"
 
 cva_friends_load=$("$REPL_RUN" <<HEREDOC
 $CVA/friends/
@@ -6374,6 +6494,91 @@ check "CVA organisation retired gov: alice retires o1, a Request of rho_N to o1,
 check "CVA organisation retired gov: ... o1 retired, with no officer" "C = \[.*view(o1, \[retired, identity, organisation, knows(alice), first_officer(alice), has_participant(alice)\], \[alice\], \[\]" "$cva_org_retired"
 check "CVA organisation retired gov: alice requests found_by_an_organisation(o2, alice, o1, board), o2 unknown, and it stays pending" "A = \[.*view(alice, \[creator(o1), knows(o1), participant(o1), founder(o1), identity, person\], \[o1\], \[found_by_an_organisation(o2, alice, o1, board)\]" "$cva_org_retired"
 check "CVA organisation retired gov: o1's machine, its state lacking has_officer, votes no, unable, and it is refused" "sent(o1, alice, vote(attempt(alice, [0-9]*, [0-9]*, found_by_an_organisation(o2, alice, o1, board), none), no(unable(" "$cva_org_retired"
+
+# The plays of Single-Person Company (programs/go/Single-Person-Company.txt and .glp, GO's; single_person_company/self.glp beside the platform; GO #17, 2026-11-29, for Grassroots-Audit #61, Contracts Finding 4): Single-Person Company:1, "Join: Organisation:3, only if Bob is the first officer of Orga".  Found admits the first officer; Join of anyone else is refused at Orga, the officer consenting; Appoint of a person who is not a participant is refused at his own machine.
+cva_spc_load=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company: the platform and its plays load, compiled by the canonical compilation" "Loaded program: .*cva/single_person_company" "$cva_spc_load"
+check_not "CVA single-person company: no type errors" "Type checking failed" "$cva_spc_load"
+cva_spc_found=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_found_admit(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company found: alice founds o1, and it commits" "sent(alice, o1, outcome(attempt(alice, 4, 4, found(o1, alice, chair), none), commit(\[\])))" "$cva_spc_found"
+check "CVA single-person company found: ... o1 has alice as its first officer and its one participant" "C = \[.*view(o1, \[identity, organisation, has_officer(alice), knows(alice), friend(alice), first_officer(alice), has_role(alice, chair), has_participant(alice)\], \[alice\], \[\]" "$cva_spc_found"
+cva_spc_join=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_join_refused(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company join: bob, knowing alice and o1, requests join(bob, o1, alice), a Request to o1" "sent(bob, o1, request(rho(join(bob, o1, alice)), [0-9]*))" "$cva_spc_join"
+check "CVA single-person company join: o1, its state lacking first_officer(bob), aborts the attempt as unable, told to bob and to alice" "sent(o1, bob, outcome(attempt(o1, [0-9]*, [0-9]*, join(bob, o1, alice, \[alice\]), request(rho(join(bob, o1, alice)), [0-9]*)), abort(o1, unable(\[first_officer(bob)\], \[\], \[\])))), sent(o1, alice, outcome(attempt(o1, [0-9]*, [0-9]*, join(bob, o1, alice, \[alice\]), request(rho(join(bob, o1, alice)), [0-9]*)), abort(o1, unable(\[first_officer(bob)\], \[\], \[\]))))" "$cva_spc_join"
+check "CVA single-person company join: ... bob's screen shows the refusal" "refused(join(bob, o1, alice), o1, unable(\[first_officer(bob)\], \[\], \[\]))" "$cva_spc_join"
+check_not "CVA single-person company join: bob does not become a participant of o1" "B = \[.*participant(o1)\|has_participant(bob)" "$cva_spc_join"
+cva_spc_appoint=$("$REPL_RUN" <<HEREDOC
+$CVA/single_person_company/
+:limit 30000000
+play_appoint_refused(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA single-person company appoint: bob, a friend of alice who knows o1 and is not its participant, requests appoint(bob, o1, alice, chair), refused at his machine as unable" "refused(appoint(bob, o1, alice, chair), bob, unable)" "$cva_spc_appoint"
+check_not "CVA single-person company appoint: bob does not become an officer of o1" "B = \[.*officer(o1)\|has_officer(bob)" "$cva_spc_appoint"
+
+# The plays of Liquid Cooperative (programs/go/Liquid-Cooperative.txt and .glp, GO's; liquid_cooperative/self.glp beside the platform; GO #17, 2026-11-29, for Grassroots-Audit #63, Contracts Finding 6): Join (Organisation:3+Constitution:1) requires the votes of more than half the participants, and Count join (Liquid Cooperative:2, Calculus #28, GLP 80e4c783f) counts a member who delegated as voting as their delegate did.  Three participants, alice voting on dave and carol delegating to alice: dave's Join commits on two votes; with no delegation it does not.
+cva_lc_load=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative: the platform and its plays load, compiled by the canonical compilation" "Loaded program: .*cva/liquid_cooperative" "$cva_lc_load"
+check_not "CVA liquid cooperative: no type errors" "Type checking failed" "$cva_lc_load"
+cva_lc_admit=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_admit(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative admit: bob joins o1 on alice's vote, one participant" "join(bob, o1, alice, \[alice\], 1, 2), request(rho(join(bob, o1, alice, 1, 2)), [0-9]*)), commit(\[\]))" "$cva_lc_admit"
+check "CVA liquid cooperative admit: carol joins o1 on alice's and bob's votes, two participants" "join(carol, o1, alice, \[alice\], 2, 4), request(rho(join(carol, o1, alice, 2, 4)), [0-9]*)), commit(\[\]))" "$cva_lc_admit"
+cva_lc_deleg=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_delegated_join(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative delegated: carol delegates to alice" "outcome(attempt(carol, [0-9]*, [0-9]*, delegate(carol, o1, alice), none), commit(\[\]))" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: o1 counts carol as voting on dave as alice did, by Count join" "outcome(attempt(o1, [0-9]*, [0-9]*, count_join(o1, carol, dave), none), commit(\[\]))" "$cva_lc_deleg"
+check_not "CVA liquid cooperative delegated: bob and carol cast no vote on dave" "vote_of_orga_for_join(o1, bob, dave)\|vote_of_orga_for_join(o1, carol, dave)" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: dave's Join commits on alice's vote and carol's counted one, three participants" "join(dave, o1, alice, \[alice\], 2, 4), request(rho(join(dave, o1, alice, 2, 4)), [0-9]*)), commit(\[\]))" "$cva_lc_deleg"
+check "CVA liquid cooperative delegated: ... o1 has dave as a participant" "view(o1, \[has_participant(dave), delegation(carol, alice)" "$cva_lc_deleg"
+cva_lc_undeleg=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_undelegated_join(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative undelegated: with no delegation o1 holds one vote on dave and refuses his Join as unable, the count of votes short" "refused(join(dave, o1, alice, 2, 4), o1, unable(\[\], \[\], \['ge(cardinality(" "$cva_lc_undeleg"
+check_not "CVA liquid cooperative undelegated: dave does not become a participant" "has_participant(dave)" "$cva_lc_undeleg"
+cva_lc_req=$("$REPL_RUN" <<HEREDOC
+$CVA/liquid_cooperative/
+:limit 90000000
+play_join_request(A, B, C, D, O, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA liquid cooperative join request: bob's Request reaches o1, which refuses it as unable, lacking proposed_join_orga(bob)" "refused(join(bob, o1, alice, 1, 2), o1, unable(\[proposed_join_orga(bob)\], \[\], \[\]))" "$cva_lc_req"
 
 # An unguarded part proposed again only on the refuser's ready (vGLP 76db5e0, Definition "Proposing", Propose: "if [t]_j is unguarded, p is ready for [t]_j, and, where another participant q refused p's last attempt beta of [t]_j as unable, p has recorded ready(beta, q)"; Udi, 2026-11-15; GFF #6, 2026-11-15 21:54 UTC: GFF's Deliver, whose opener's state it does not change, was proposed again without end).  vGLP's contract feeds (programs/vglp/cva/contracts.glp) and its play (feeds/self.glp).
 cva_feeds=$("$REPL_RUN" <<HEREDOC
@@ -7067,7 +7272,7 @@ HEREDOC
 2>&1)
 CVA_NET_N="club"
 CVA_NET_X="speech(utterance(hi), bob)"
-check "CVA social network: alice creates the group, its first member, listing herself (GSN:2)" "A = \[.*view(alice, \[leader($CVA_NET_N), member($CVA_NET_N, alice), listed(alice, $CVA_NET_N), friend(dave), friend(carol), friend(bob), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], \[tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)\])" "$cva_network"
+check "CVA social network: alice creates the group, its first member, listing herself (GSN:2)" "A = \[.*view(alice, \[group_named($CVA_NET_N), leader($CVA_NET_N), member($CVA_NET_N, alice), listed(alice, $CVA_NET_N), friend(dave), friend(carol), friend(bob), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], \[tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)\])" "$cva_network"
 check "CVA social network: alice adds bob, who is asked on his approval question and answers yes (GSN:3)" "B = \[.*gave(join(bob, alice, $CVA_NET_N), yes), view(bob, \[friend(alice), knows(alice), identity, person\], \[alice\], \[join(bob, alice, $CVA_NET_N)\], \[tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)\]), view(bob, \[member($CVA_NET_N, alice), friend(alice), knows(alice), identity, person\], \[alice\], \[\], \[tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)\])" "$cva_network"
 check "CVA social network: ... and carol and dave likewise" "sent(alice, carol, start(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none))), sent(carol, alice, vote(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, carol, outcome(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none), commit(\[\]))), sent(alice, dave, start(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none))), sent(dave, alice, vote(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, dave, outcome(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: alice's message to bob, bob's machine voting yes unasked (GSN:1)" "sent(alice, bob, start(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none))), sent(bob, alice, vote(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none), yes(\[\[\]\]))), sent(alice, bob, outcome(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none), commit(\[\])))" "$cva_network"
@@ -7086,12 +7291,12 @@ CVA_NET_T="\[tab('Contacts', knows), tab('Friends', friend), tab('Groups', membe
 check "CVA social network: bob creates a group of his own, m, and adds alice, who is asked and answers yes (GSN:2, GSN:3)" "A = \[.*gave(join(alice, bob, $CVA_NET_M), yes), .*view(alice, \[member($CVA_NET_M, bob), " "$cva_network"
 check "CVA social network: bob ends his friendship with alice, alice's machine voting yes, his request his will (GSN:3, Unfriend)" "sent(bob, alice, start(attempt(bob, 35, 35, unfriend(bob, alice), none))), .*sent(alice, bob, vote(attempt(bob, 35, 35, unfriend(bob, alice), none), yes(\[\[\]\]))), .*sent(bob, alice, outcome(attempt(bob, 35, 35, unfriend(bob, alice), none), commit(\[\])))" "$cva_network"
 # The covering test of cleared atoms (vGLP #22's task): unfriend clears listed(q, *) and member(*, q) at each role, q the other, and the one act ends every membership between the two, at both.
-check "CVA social network: ... and the one act ends every membership between the two at bob: his membership of alice's group n and alice's listing in his group m, both cleared, with his friendship; his own membership and listing in m kept" "B = \[.*view(bob, \[listed(alice, $CVA_NET_M), leader($CVA_NET_M), member($CVA_NET_M, bob), listed(bob, $CVA_NET_M), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), message(alice, speech(utterance(post), alice)), member($CVA_NET_N, alice), friend(alice), knows(alice), identity, person\], \[alice, carol, dave\], \[unfriend(bob, alice)\], $CVA_NET_T), view(bob, \[leader($CVA_NET_M), member($CVA_NET_M, bob), listed(bob, $CVA_NET_M), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), message(alice, speech(utterance(post), alice)), knows(alice), identity, person\], \[alice, carol, dave\], \[\], $CVA_NET_T) |" "$cva_network"
-check "CVA social network: ... and at alice, in the same act: bob's listing in her group n and her membership of his group m, both cleared, with her friendship of bob; her own membership and listing in n and dave's listing kept" "A = \[.*view(alice, \[member($CVA_NET_M, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, alice), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, carol), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, dave), posted($CVA_NET_X, bob, $CVA_NET_N), listed(dave, $CVA_NET_N), listed(bob, $CVA_NET_N), leader($CVA_NET_N), member($CVA_NET_N, alice), listed(alice, $CVA_NET_N), friend(dave), friend(carol), friend(bob), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], $CVA_NET_T), view(alice, \[group_delivered(bob, $CVA_NET_X, $CVA_NET_N, alice), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, carol), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, dave), posted($CVA_NET_X, bob, $CVA_NET_N), listed(dave, $CVA_NET_N), leader($CVA_NET_N), member($CVA_NET_N, alice), listed(alice, $CVA_NET_N), friend(dave), friend(carol), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], $CVA_NET_T)" "$cva_network"
+check "CVA social network: ... and the one act ends every membership between the two at bob: his membership of alice's group n and alice's listing in his group m, both cleared, with his friendship; his own membership and listing in m kept" "B = \[.*view(bob, \[listed(alice, $CVA_NET_M), group_named($CVA_NET_M), leader($CVA_NET_M), member($CVA_NET_M, bob), listed(bob, $CVA_NET_M), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), message(alice, speech(utterance(post), alice)), member($CVA_NET_N, alice), friend(alice), knows(alice), identity, person\], \[alice, carol, dave\], \[unfriend(bob, alice)\], $CVA_NET_T), view(bob, \[group_named($CVA_NET_M), leader($CVA_NET_M), member($CVA_NET_M, bob), listed(bob, $CVA_NET_M), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), message(alice, speech(utterance(post), alice)), knows(alice), identity, person\], \[alice, carol, dave\], \[\], $CVA_NET_T) |" "$cva_network"
+check "CVA social network: ... and at alice, in the same act: bob's listing in her group n and her membership of his group m, both cleared, with her friendship of bob; her own membership and listing in n and dave's listing kept" "A = \[.*view(alice, \[member($CVA_NET_M, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, alice), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, carol), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, dave), posted($CVA_NET_X, bob, $CVA_NET_N), listed(dave, $CVA_NET_N), listed(bob, $CVA_NET_N), group_named($CVA_NET_N), leader($CVA_NET_N), member($CVA_NET_N, alice), listed(alice, $CVA_NET_N), friend(dave), friend(carol), friend(bob), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], $CVA_NET_T), view(alice, \[group_delivered(bob, $CVA_NET_X, $CVA_NET_N, alice), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, carol), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, dave), posted($CVA_NET_X, bob, $CVA_NET_N), listed(dave, $CVA_NET_N), group_named($CVA_NET_N), leader($CVA_NET_N), member($CVA_NET_N, alice), listed(alice, $CVA_NET_N), friend(dave), friend(carol), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], $CVA_NET_T)" "$cva_network"
 # A cleared atom is required of no one (ibid.: "and requires none"): alice, at unfriend's unguarded role, is asked nothing, and her machine votes yes though she leads n, of which bob is a member, and is herself a member of m.
 check_not "CVA social network: ... alice not asked on unfriend" "gave(attempt([a-z]*, [0-9]*, [0-9]*, unfriend\|gave(unfriend" "$cva_network"
 check "CVA social network: alice closes the group, her agent completing the list from the people she lists, close(alice, [alice, dave], n), and dave's machine votes yes unasked (GSN:2)" "sent(alice, dave, start(attempt(alice, 37, 37, close(alice, \[alice, dave\], $CVA_NET_N), none))), sent(dave, alice, vote(attempt(alice, 37, 37, close(alice, \[alice, dave\], $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, dave, outcome(attempt(alice, 37, 37, close(alice, \[alice, dave\], $CVA_NET_N), none), commit(\[\]))) |" "$cva_network"
-check "CVA social network: ... the group closed at alice, her membership ended" "A = \[.*view(alice, \[group_delivered(bob, $CVA_NET_X, $CVA_NET_N, alice), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, carol), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, dave), posted($CVA_NET_X, bob, $CVA_NET_N), friend(dave), friend(carol), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], $CVA_NET_T) |" "$cva_network"
+check "CVA social network: ... the group closed at alice, her membership ended" "A = \[.*view(alice, \[group_delivered(bob, $CVA_NET_X, $CVA_NET_N, alice), group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, bob), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, carol), group_delivered(bob, $CVA_NET_X, $CVA_NET_N, dave), posted($CVA_NET_X, bob, $CVA_NET_N), group_named($CVA_NET_N), friend(dave), friend(carol), knows(dave), knows(carol), knows(bob), identity, person\], \[bob, carol, dave\], \[\], $CVA_NET_T) |" "$cva_network"
 check "CVA social network: ... and dave's membership ended in the same act" "D = \[.*view(dave, \[group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), friend(alice), knows(alice), identity, person\], \[alice, bob\], \[\], $CVA_NET_T) |" "$cva_network"
 check_not "CVA social network: no person asked for post, deliver, leave or close but its guard" "gave(attempt([a-z]*, [0-9]*, [0-9]*, \(deliver\|close\|post\|leave\)\|gave(\(deliver\|close\|post\|leave\)" "$cva_network"
 
@@ -8638,6 +8843,21 @@ check "MB7 peer_app assigns the app the harness names for a connected peer" "\[a
 check "MB7 with no app named, peer_app assigns unattested for a connected peer" "\[alice\] unattested$" "$mb7"
 check_not "MB7 no failed goal" "→ failed" "$mb7"
 
+# MB7S: self_app/2 under :boot, the app the harness names (IGLP e70723b, Definition "Seam Predicates": "self_app assigns R app(D, N, V) for the app whose program the agent runs, which is the app the layer attests to the agent's peers, and I the same for the app installed on the device"; Implementation Notes, "Simulation realisation": the router attests every peer with the app the harness names).  With an app named alice's self_app assigns it for both; with none each is none.
+mb7s=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/tests/multiagent/self_app_boot.glp
+:app none
+:boot $GLP_DIR/programs/tests/multiagent/self_app_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "MB7S self_app assigns the app the harness names as the app alice runs" "\[alice\] running(app('TEAM', 'app.grassroots', 7))$" "$mb7s"
+check "MB7S self_app assigns the app the harness names as the app installed" "\[alice\] installed(app('TEAM', 'app.grassroots', 7))$" "$mb7s"
+check "MB7S with no app named, self_app assigns none for the app alice runs" "\[alice\] running(none)$" "$mb7s"
+check "MB7S with no app named, self_app assigns none for the app installed" "\[alice\] installed(none)$" "$mb7s"
+check_not "MB7S no failed goal" "→ failed" "$mb7s"
+
 # MB8: declare(nearby(pan, S)) under :boot (GLP-Spec 210cee1, appendix-guards, "Networking seam": nearby(U, S) assigns S a stream of the agents nearby over the proximity underlay U, seen(K) and gone(K), and remove(nearby(U)) ends the declaration and closes its stream; IGLP 45fabfc, Implementation Notes, "Simulation realisation": "A nearby declaration on the PAN is given seen for an adjacent agent the declaring agent has declared a peer, and for any other adjacent agent once the PAN trust levels of both are open"; "The harness sets no trust level at spawn").  The adjacency is total from the boot and alice declares bob a peer, so her declaration at her start is given seen(bob); she tells her person, removes the declaration, and tells her person the stream is closed.
 mb8=$("$REPL_RUN" <<HEREDOC
 :boot $GLP_DIR/programs/tests/multiagent/nearby_boot.glp
@@ -8785,10 +9005,10 @@ if _section RV; then
 # signer and its term, and no source identity is read (GSA, "Distribution and
 # Activation", "Reconnection"; GSA #2's task of 2026-11-07).  Under the plain
 # REPL the tests' own signatures are the only ones that verify, so a
-# reconnect or available carrying a made-up one is rejected; what
+# present carrying a made-up one is rejected; what
 # peer_address/2 reports, address(S) or none, is given to the agent's
 # dispatch on it directly.  Tests 22 and 25 have their test program sign the
-# pair under its own key, so an available is admitted and reaches
+# pair under its own key, so a present is admitted and reaches
 # peer_address/2, which with no networking layer bound assigns none (IGLP,
 # "One interface"); tests 23 and 24 give the dispatch on what signature/2
 # reports its forms directly, the two of a pair made under different
@@ -8800,29 +9020,29 @@ echo ""
 
 rv_out=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/examples/rendezvous
-test1_needs_stored(P1).
-test2_ready_stored(P2).
-test3_match_find_ready(RA3, RB3, P3).
-test4_match_find_needs(RA4, RB4, P4).
-test5_find_ready_no_match(P5).
-test6_find_ready_skip_then_match(RA6, RB6, P6).
-test7_agent_single_reconnect(R7).
-test8_available_then_reconnect_rejected(RA8, RB8).
-test9_two_reconnects_rejected(R91, R92).
-test10_reconnect_then_available(RA10, RB10).
-test11_reconnect_rejected(R11).
+test1_presented_stored(P1).
+test2_other_presented_stored(P2).
+test3_match_a_second(RA3, RB3, P3).
+test4_match_b_second(RA4, RB4, P4).
+test5_find_presented_no_match(P5).
+test6_find_presented_skip_then_match(RA6, RB6, P6).
+test7_agent_single_present(R7).
+test8_b_then_a_rejected(RA8, RB8).
+test9_two_presents_rejected(R91, R92).
+test10_a_then_b_rejected(RA10, RB10).
+test11_present_rejected(R11).
 test12_rejected_does_not_block_stream(R121, R122, RB12).
 test13_dispatch_refuses(R131, R132, R133, R134).
 test14_own_signature_rejected(R14).
 test15_match_on_none(R15, P15).
 test16_match_on_address(RA16, RB16, P16).
-test17_available_dispatch_refuses(R171, R172, R173, R174).
-test18_unverified_available_not_matched(RB18, RA18).
-test19_reconnect_pair_out_of_order(R19).
-test20_match_available_on_none(RB20, P20).
-test21_match_available_on_address(RA21, RB21, P21).
-client1_make_reconnect(M1, CR1).
-client2_make_available(M2, CR2).
+test17_other_dispatch_refuses(R171, R172, R173, R174).
+test18_unverified_present_not_matched(RB18, RA18).
+test19_present_pair_out_of_order(R19).
+test20_match_other_on_none(RB20, P20).
+test21_match_other_on_address(RA21, RB21, P21).
+client1_make_present(M1, CR1).
+client2_make_present_other(M2, CR2).
 client3_full_scenario_a_first(CA3, CB3).
 client4_full_scenario_b_first(CA4, CB4).
 client5_full_scenario_with_handlers.
@@ -8836,7 +9056,7 @@ fmrv5_mediate_unknown(FA5).
 fmrv6_punch_to_not_found.
 fmrv7_mediate_unknown_from(FA7).
 :trace
-test22_available_admitted_no_layer(S22, RB22, RA22).
+test22_present_admitted_no_layer(S22, RB22, RA22).
 test23_admitted_under_any_program(RA23, RB23).
 test24_refused(R241, R242, R243, R244, R245, R246, R247, R248).
 test25_server_admits_by_key(RA25, RR25).
@@ -8858,6 +9078,7 @@ test40_prune_used(RI40, P401, P402).
 test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
+test44_present_twice_refused(R442, R441, P44).
 :quit
 HEREDOC
 2>&1)
@@ -8868,9 +9089,9 @@ check "RV rendezvous loads as a program" "Loaded program" "$(_rv_answer 0)"
 
 # rv_agent_test.glp
 check "RV agent test1 succeeds" "^→ succeeds$" "$(_rv_answer 1)"
-check "RV agent test1: A first, its needs entry is stored" "^P1 = \[needs(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 1)"
+check "RV agent test1: A presents first, its present is held" "^P1 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 1)"
 check "RV agent test2 succeeds" "^→ succeeds$" "$(_rv_answer 2)"
-check "RV agent test2: B first, its ready entry is stored with B's address" "^P2 = \[ready(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 2)"
+check "RV agent test2: B presents first, its present is held with B's address" "^P2 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 2)"
 check "RV agent test3 succeeds" "^→ succeeds$" "$(_rv_answer 3)"
 check "RV agent test3: A after B, A punches to B's key and address" "^RA3 = punch(bob, addr_b)$" "$(_rv_answer 3)"
 check "RV agent test3: A after B, B punches to A's key and address" "^RB3 = punch(alice, addr_a)$" "$(_rv_answer 3)"
@@ -8880,28 +9101,28 @@ check "RV agent test4: B after A, A punches to B's key and address" "^RA4 = punc
 check "RV agent test4: B after A, B punches to A's key and address" "^RB4 = punch(alice, addr_a)$" "$(_rv_answer 4)"
 check "RV agent test4: B after A, nothing left pending" "^P4 = \[\]$" "$(_rv_answer 4)"
 check "RV agent test5 succeeds" "^→ succeeds$" "$(_rv_answer 5)"
-check "RV agent test5: another pair's entry passes, A's needs is stored after it" "^P5 = \[ready(carol, dave, addr_c, X[0-9]*), needs(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 5)"
+check "RV agent test5: another pair's present passes, A's is held after it" "^P5 = \[presented(carol, dave, addr_c, X[0-9]*), presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 5)"
 check "RV agent test6 succeeds" "^→ succeeds$" "$(_rv_answer 6)"
 check "RV agent test6: past another pair's entry, A punches to B's key and address" "^RA6 = punch(bob, addr_b)$" "$(_rv_answer 6)"
 check "RV agent test6: past another pair's entry, B punches to A's key and address" "^RB6 = punch(alice, addr_a)$" "$(_rv_answer 6)"
-check "RV agent test6: the other pair's entry is left pending" "^P6 = \[ready(carol, dave, addr_c, X[0-9]*)\]$" "$(_rv_answer 6)"
+check "RV agent test6: the other pair's entry is left pending" "^P6 = \[presented(carol, dave, addr_c, X[0-9]*)\]$" "$(_rv_answer 6)"
 check "RV agent test7: the agent terminates on the empty stream" "^→ succeeds$" "$(_rv_answer 7)"
-check "RV agent test7: an unsigned reconnect is rejected" "^R7 = rejected$" "$(_rv_answer 7)"
+check "RV agent test7: an unsigned present is rejected" "^R7 = rejected$" "$(_rv_answer 7)"
 check "RV agent test8 succeeds" "^→ succeeds$" "$(_rv_answer 8)"
-check "RV agent test8: available then reconnect, the reconnect is rejected" "^RA8 = rejected$" "$(_rv_answer 8)"
-check "RV agent test8: available then reconnect, the unsigned available is rejected" "^RB8 = rejected$" "$(_rv_answer 8)"
+check "RV agent test8: B presents then A, the unsigned present of A is rejected" "^RA8 = rejected$" "$(_rv_answer 8)"
+check "RV agent test8: B presents then A, the unsigned present of B is rejected" "^RB8 = rejected$" "$(_rv_answer 8)"
 check "RV agent test9 succeeds" "^→ succeeds$" "$(_rv_answer 9)"
-check "RV agent test9: two reconnects, the first is rejected" "^R91 = rejected$" "$(_rv_answer 9)"
-check "RV agent test9: two reconnects, the second is rejected" "^R92 = rejected$" "$(_rv_answer 9)"
+check "RV agent test9: two presents of unrelated pairs, the first is rejected" "^R91 = rejected$" "$(_rv_answer 9)"
+check "RV agent test9: two presents of unrelated pairs, the second is rejected" "^R92 = rejected$" "$(_rv_answer 9)"
 check "RV agent test10 succeeds" "^→ succeeds$" "$(_rv_answer 10)"
-check "RV agent test10: reconnect then available, the reconnect is rejected" "^RA10 = rejected$" "$(_rv_answer 10)"
-check "RV agent test10: reconnect then available, the unsigned available is rejected" "^RB10 = rejected$" "$(_rv_answer 10)"
+check "RV agent test10: A presents then B, the unsigned present of A is rejected" "^RA10 = rejected$" "$(_rv_answer 10)"
+check "RV agent test10: A presents then B, the unsigned present of B is rejected" "^RB10 = rejected$" "$(_rv_answer 10)"
 check "RV agent test11 succeeds" "^→ succeeds$" "$(_rv_answer 11)"
 check "RV agent test11: an invalid signature is rejected" "^R11 = rejected$" "$(_rv_answer 11)"
 check "RV agent test12 succeeds" "^→ succeeds$" "$(_rv_answer 12)"
-check "RV agent test12: the first reconnect is rejected" "^R121 = rejected$" "$(_rv_answer 12)"
-check "RV agent test12: the reconnect behind the available is rejected" "^R122 = rejected$" "$(_rv_answer 12)"
-check "RV agent test12: the available behind a rejection is consumed and rejected" "^RB12 = rejected$" "$(_rv_answer 12)"
+check "RV agent test12: the first present is rejected" "^R121 = rejected$" "$(_rv_answer 12)"
+check "RV agent test12: the present behind B's is rejected" "^R122 = rejected$" "$(_rv_answer 12)"
+check "RV agent test12: B's present behind a rejection is consumed and rejected" "^RB12 = rejected$" "$(_rv_answer 12)"
 check "RV agent test13 succeeds" "^→ succeeds$" "$(_rv_answer 13)"
 check "RV agent test13: unsigned is refused" "^R131 = rejected$" "$(_rv_answer 13)"
 check "RV agent test13: another signer is refused" "^R132 = rejected$" "$(_rv_answer 13)"
@@ -8910,25 +9131,25 @@ check "RV agent test13: the requester's own signature is refused" "^R134 = rejec
 check "RV agent test14 succeeds" "^→ succeeds$" "$(_rv_answer 14)"
 check "RV agent test14: a verified signature of the requester's own is rejected" "^R14 = rejected$" "$(_rv_answer 14)"
 check "RV agent test15 succeeds" "^→ succeeds$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, the reconnect is rejected" "^R15 = rejected$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, B's entry is left pending" "^P15 = \[ready(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 15)"
+check "RV agent test15: the layer observes no address for A, the present is rejected" "^R15 = rejected$" "$(_rv_answer 15)"
+check "RV agent test15: the layer observes no address for A, B's present is left held" "^P15 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 15)"
 check "RV agent test16 succeeds" "^→ succeeds$" "$(_rv_answer 16)"
 check "RV agent test16: the layer observes A's address, A punches to B's key and address" "^RA16 = punch(bob, addr_b)$" "$(_rv_answer 16)"
 check "RV agent test16: the layer observes A's address, B punches to it" "^RB16 = punch(alice, addr_a)$" "$(_rv_answer 16)"
 check "RV agent test16: the layer observes A's address, nothing left pending" "^P16 = \[\]$" "$(_rv_answer 16)"
 check "RV agent test17 succeeds" "^→ succeeds$" "$(_rv_answer 17)"
-check "RV agent test17: an unsigned available is refused" "^R171 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: an available signed by B itself is refused" "^R172 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: an available over the pair out of order is refused" "^R173 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: an available signed by a third party is refused" "^R174 = rejected$" "$(_rv_answer 17)"
+check "RV agent test17: an unsigned present of B's is refused" "^R171 = rejected$" "$(_rv_answer 17)"
+check "RV agent test17: a present of B's signed by B itself is refused" "^R172 = rejected$" "$(_rv_answer 17)"
+check "RV agent test17: a present of B's over the pair out of order is refused" "^R173 = rejected$" "$(_rv_answer 17)"
+check "RV agent test17: a present of B's signed by a third party is refused" "^R174 = rejected$" "$(_rv_answer 17)"
 check "RV agent test18 succeeds" "^→ succeeds$" "$(_rv_answer 18)"
-check "RV agent test18: an unverified available is rejected" "^RB18 = rejected$" "$(_rv_answer 18)"
-check "RV agent test18: an unverified available leaves the waiting A untold" "^RA18 = <unbound>$" "$(_rv_answer 18)"
+check "RV agent test18: an unverified present is rejected" "^RB18 = rejected$" "$(_rv_answer 18)"
+check "RV agent test18: an unverified present leaves A, whose present is held, untold" "^RA18 = <unbound>$" "$(_rv_answer 18)"
 check "RV agent test19 succeeds" "^→ succeeds$" "$(_rv_answer 19)"
-check "RV agent test19: a reconnect over the pair out of order is refused" "^R19 = rejected$" "$(_rv_answer 19)"
+check "RV agent test19: a present over the pair out of order is refused" "^R19 = rejected$" "$(_rv_answer 19)"
 check "RV agent test20 succeeds" "^→ succeeds$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, the available is rejected" "^RB20 = rejected$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, A's entry is left pending" "^P20 = \[needs(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 20)"
+check "RV agent test20: the layer observes no address for B, its present is rejected" "^RB20 = rejected$" "$(_rv_answer 20)"
+check "RV agent test20: the layer observes no address for B, A's present is left held" "^P20 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 20)"
 check "RV agent test21 succeeds" "^→ succeeds$" "$(_rv_answer 21)"
 check "RV agent test21: the layer observes B's address, A punches to it" "^RA21 = punch(bob, addr_b)$" "$(_rv_answer 21)"
 check "RV agent test21: the layer observes B's address, B punches to A's key and address" "^RB21 = punch(alice, addr_a)$" "$(_rv_answer 21)"
@@ -8936,21 +9157,21 @@ check "RV agent test21: the layer observes B's address, nothing left pending" "^
 
 # rv_client_test.glp
 check "RV client test1 succeeds" "^→ succeeds$" "$(_rv_answer 22)"
-check "RV client test1: make_reconnect builds reconnect(A, B, Sig, Reply)" "^M1 = reconnect(alice, bob, sig_ab, X[0-9]*)$" "$(_rv_answer 22)"
-check "RV client test1: make_reconnect leaves the reply unbound" "^CR1 = <unbound>$" "$(_rv_answer 22)"
+check "RV client test1: make_present builds present(A, B, Sig, Reply)" "^M1 = present(alice, bob, sig_ab, X[0-9]*)$" "$(_rv_answer 22)"
+check "RV client test1: make_present leaves the reply unbound" "^CR1 = <unbound>$" "$(_rv_answer 22)"
 check "RV client test2 succeeds" "^→ succeeds$" "$(_rv_answer 23)"
-check "RV client test2: make_available builds available(B, A, Sig, Reply)" "^M2 = available(bob, alice, sig_ba, X[0-9]*)$" "$(_rv_answer 23)"
-check "RV client test2: make_available leaves the reply unbound" "^CR2 = <unbound>$" "$(_rv_answer 23)"
+check "RV client test2: the other friend's present is the same request, present(B, A, Sig, Reply)" "^M2 = present(bob, alice, sig_ba, X[0-9]*)$" "$(_rv_answer 23)"
+check "RV client test2: make_present leaves the other's reply unbound" "^CR2 = <unbound>$" "$(_rv_answer 23)"
 check "RV client test3 succeeds" "^→ succeeds$" "$(_rv_answer 24)"
-check "RV client test3: A first, A's reconnect is rejected" "^CA3 = rejected$" "$(_rv_answer 24)"
-check "RV client test3: A first, B's unsigned available is rejected" "^CB3 = rejected$" "$(_rv_answer 24)"
+check "RV client test3: A first, A's unsigned present is rejected" "^CA3 = rejected$" "$(_rv_answer 24)"
+check "RV client test3: A first, B's unsigned present is rejected" "^CB3 = rejected$" "$(_rv_answer 24)"
 check "RV client test4 succeeds" "^→ succeeds$" "$(_rv_answer 25)"
-check "RV client test4: B first, A's reconnect is rejected" "^CA4 = rejected$" "$(_rv_answer 25)"
-check "RV client test4: B first, B's unsigned available is rejected" "^CB4 = rejected$" "$(_rv_answer 25)"
+check "RV client test4: B first, A's unsigned present is rejected" "^CA4 = rejected$" "$(_rv_answer 25)"
+check "RV client test4: B first, B's unsigned present is rejected" "^CB4 = rejected$" "$(_rv_answer 25)"
 check "RV client test5: both rejected replies take handle_reply's rejected arm" "^→ succeeds$" "$(_rv_answer 26)"
 check "RV client test6 succeeds" "^→ succeeds$" "$(_rv_answer 27)"
 check "RV client test6: a bad signature is rejected" "^CA6 = rejected$" "$(_rv_answer 27)"
-check "RV client test6: B's unsigned available is rejected" "^CB6 = rejected$" "$(_rv_answer 27)"
+check "RV client test6: B's unsigned present is rejected" "^CB6 = rejected$" "$(_rv_answer 27)"
 check "RV client test7: handle_reply dispatches punch(Key, Addr) to declare and punch_udp" "^→ succeeds$" "$(_rv_answer 28)"
 
 # friend_mediated_rendezvous_test.glp
@@ -8968,54 +9189,54 @@ check "RV fmrv test7: an unknown requester sends alice not_found" "^FA7 = \[msg(
 
 # rv_agent_test.glp test 22, posted under :trace (answer 36 is the :trace
 # command's): the admitting path.  The test program signs the pair of
-# self_key's K and bob under K, so bob's available for K verifies and is
+# self_key's K and bob under K, so bob's present for K verifies and is
 # admitted, under the test program, which is no social graph's; the trace
 # shows the agent's peer_address/2 call, which only an admitted request
 # makes, and with no layer bound it assigns none (IGLP, "One interface"), so
 # bob is rejected and K, waiting, is told nothing.
 rv_key="\('[0-9][0-9a-f]\{63\}'\|[a-f][0-9a-f]\{63\}\)"
 check "RV agent test22 succeeds" "^→ succeeds$" "$(_rv_answer 37)"
-check "RV agent test22: the available's signature verifies, A's own over the pair in the fixed order" "^S22 = signed($rv_key, $rv_key, attest(\(\1, bob\|bob, \1\)))$" "$(_rv_answer 37)"
-check "RV agent test22: the admitted available reaches the layer, which observes no address for B" "^:peer_address(bob, none) :- true$" "$(_rv_answer 37)"
-check "RV agent test22: no address observed for B, the admitted available is rejected" "^RB22 = rejected$" "$(_rv_answer 37)"
-check "RV agent test22: no address observed for B, the waiting A is told nothing" "^RA22 = <unbound>$" "$(_rv_answer 37)"
+check "RV agent test22: the present's signature verifies, A's own over the pair in the fixed order" "^S22 = signed($rv_key, $rv_key, attest(\(\1, bob\|bob, \1\)))$" "$(_rv_answer 37)"
+check "RV agent test22: the admitted present reaches the layer, which observes no address for B" "^:peer_address(bob, none) :- true$" "$(_rv_answer 37)"
+check "RV agent test22: no address observed for B, the admitted present is rejected" "^RB22 = rejected$" "$(_rv_answer 37)"
+check "RV agent test22: no address observed for B, A, whose present is held, is told nothing" "^RA22 = <unbound>$" "$(_rv_answer 37)"
 
-# rv_agent_test.glp test 23, under :trace: alice's reconnect for bob carrying
-# bob's signature over the pair made under one program, and bob's available
+# rv_agent_test.glp test 23, under :trace: alice's present for bob carrying
+# bob's signature over the pair made under one program, and bob's present
 # for alice carrying alice's made under another; both admitted, each reading
 # its requester's address, none with no layer bound, so both rejected there.
 rv_23=$(_rv_answer 38)
 check "RV agent test23 succeeds" "^→ succeeds$" "$rv_23"
-check "RV agent test23: the reconnect, bob's signature made under one program, is admitted and reaches the layer" "^:peer_address(alice, none) :- true$" "$rv_23"
-check "RV agent test23: the available, alice's signature made under another, is admitted and reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_23"
-check "RV agent test23: the admitted reconnect is rejected, the layer observing no address" "^RA23 = rejected$" "$rv_23"
-check "RV agent test23: the admitted available is rejected, the layer observing no address" "^RB23 = rejected$" "$rv_23"
+check "RV agent test23: alice's present, bob's signature made under one program, is admitted and reaches the layer" "^:peer_address(alice, none) :- true$" "$rv_23"
+check "RV agent test23: bob's present, alice's signature made under another, is admitted and reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_23"
+check "RV agent test23: alice's admitted present is rejected, the layer observing no address" "^RA23 = rejected$" "$rv_23"
+check "RV agent test23: bob's admitted present is rejected, the layer observing no address" "^RB23 = rejected$" "$rv_23"
 
 # rv_agent_test.glp test 24, under :trace: unsigned, another signer, another
-# term and the pair out of order, each on a reconnect and on an available,
+# term and the pair out of order, each on alice's present and on bob's,
 # refused before any address is read.
 rv_24=$(_rv_answer 39)
 check "RV agent test24 succeeds" "^→ succeeds$" "$rv_24"
 check "RV agent test24: no refused request reaches the layer" "^0$" "$(printf '%s\n' "$rv_24" | grep -c '^:peer_address(')"
-check "RV agent test24: an unsigned reconnect is refused" "^R241 = rejected$" "$rv_24"
-check "RV agent test24: a reconnect signed by another key is refused" "^R242 = rejected$" "$rv_24"
-check "RV agent test24: a reconnect signed over another term is refused" "^R243 = rejected$" "$rv_24"
-check "RV agent test24: a reconnect over the pair out of order is refused" "^R244 = rejected$" "$rv_24"
-check "RV agent test24: an unsigned available is refused" "^R245 = rejected$" "$rv_24"
-check "RV agent test24: an available signed by another key is refused" "^R246 = rejected$" "$rv_24"
-check "RV agent test24: an available signed over another term is refused" "^R247 = rejected$" "$rv_24"
-check "RV agent test24: an available over the pair out of order is refused" "^R248 = rejected$" "$rv_24"
+check "RV agent test24: an unsigned present of alice's is refused" "^R241 = rejected$" "$rv_24"
+check "RV agent test24: a present of alice's signed by another key is refused" "^R242 = rejected$" "$rv_24"
+check "RV agent test24: a present of alice's signed over another term is refused" "^R243 = rejected$" "$rv_24"
+check "RV agent test24: a present of alice's over the pair out of order is refused" "^R244 = rejected$" "$rv_24"
+check "RV agent test24: an unsigned present of bob's is refused" "^R245 = rejected$" "$rv_24"
+check "RV agent test24: a present of bob's signed by another key is refused" "^R246 = rejected$" "$rv_24"
+check "RV agent test24: a present of bob's signed over another term is refused" "^R247 = rejected$" "$rv_24"
+check "RV agent test24: a present of bob's over the pair out of order is refused" "^R248 = rejected$" "$rv_24"
 
 # rv_agent_test.glp test 25, under :trace: through rv_server/2, given no
-# program identity, bob's available for K carrying K's verified signature is
-# admitted and reads bob's address; K's reconnect for bob carrying the same,
+# program identity, bob's present for K carrying K's verified signature is
+# admitted and reads bob's address; K's present for bob carrying the same,
 # K's own, is refused without reading one.
 rv_25=$(_rv_answer 40)
 check "RV agent test25 succeeds" "^→ succeeds$" "$rv_25"
-check "RV agent test25: only the available signed by the key it names reaches the layer" "^1$" "$(printf '%s\n' "$rv_25" | grep -c '^:peer_address(')"
-check "RV agent test25: the available signed by the key it names reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_25"
-check "RV agent test25: the admitted available is rejected for the address none" "^RA25 = rejected$" "$rv_25"
-check "RV agent test25: the reconnect carrying the requester's own signature is rejected" "^RR25 = rejected$" "$rv_25"
+check "RV agent test25: only the present signed by the key it names reaches the layer" "^1$" "$(printf '%s\n' "$rv_25" | grep -c '^:peer_address(')"
+check "RV agent test25: the present signed by the key it names reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_25"
+check "RV agent test25: the admitted present is rejected for the address none" "^RA25 = rejected$" "$rv_25"
+check "RV agent test25: the present carrying the presenter's own signature is rejected" "^RR25 = rejected$" "$rv_25"
 
 # rv_agent_test.glp tests 26 to 37, under :trace: invitation links (GNA
 # Section 6, "Invitation links").  A link is invitation(I, Rv, RvAddr,
@@ -9057,7 +9278,7 @@ rv_29=$(_rv_answer 44)
 check "RV agent test29 succeeds" "^→ succeeds$" "$rv_29"
 check "RV agent test29: a valid redemption, the inviter told the recipient's key and address" "^RI29 = punch(bob, addr_b)$" "$rv_29"
 check "RV agent test29: a valid redemption, the recipient told the inviter's key and address" "^RR29 = punch(alice, addr_a)$" "$rv_29"
-check "RV agent test29: the serial is marked used, the other pair's entry left pending" "^P29 = \[ready(carol, dave, addr_c, X[0-9]*), used(alice, 7, 1000)\]$" "$rv_29"
+check "RV agent test29: the serial is marked used, the other pair's entry left pending" "^P29 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 7, 1000)\]$" "$rv_29"
 rv_30=$(_rv_answer 45)
 check "RV agent test30 succeeds" "^→ succeeds$" "$rv_30"
 check "RV agent test30: no address observed for the inviter, the redemption is refused" "^R301 = rejected$" "$rv_30"
@@ -9126,7 +9347,7 @@ check "RV agent test39: the inviter of the link naming the server is told nothin
 check "RV agent test39: the link naming another server is registered all the same" "^RI3911 = <unbound>$" "$rv_39"
 rv_40=$(_rv_answer 55)
 check "RV agent test40 succeeds" "^→ succeeds$" "$rv_40"
-check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[ready(carol, dave, addr_c, X[0-9]*), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
+check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
 check "RV agent test40: the registered inviter still waits" "^RI40 = <unbound>$" "$rv_40"
 check "RV agent test40: a used serial before its link's expiry is kept" "^P402 = \[used(alice, 7, 1000)\]$" "$rv_40"
 rv_41=$(_rv_answer 56)
@@ -9154,15 +9375,21 @@ check "RV agent test43: another term is refused" "^R434 = rejected$" "$rv_43"
 check "RV agent test43: a redemption whose link is no signed term is refused" "^R435 = rejected$" "$rv_43"
 check "RV agent test43: the serial is left unused" "^P43 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_43"
 
+rv_44=$(_rv_answer 59)
+check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
+check "RV agent test44: a second present of A's for B while the first is held is refused (Rendezvous's Logic pragma, Present)" "^R442 = rejected$" "$rv_44"
+check "RV agent test44: the first present stands, its reply unbound" "^R441 = <unbound>$" "$rv_44"
+check "RV agent test44: the first present is left held" "^P44 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$rv_44"
+
 # rv_server/2, the entry the rendezvous server boots the agent on
 # (networking/glue/bin/rendezvous_server.dart): the module loaded as the
 # program, and a network input of one msg(Id, M) envelope, whose M reaches the
-# agent; an unsigned reconnect is refused.  The server itself, over the layer,
+# agent; an unsigned present is refused.  The server itself, over the layer,
 # is networking/glue/test/rendezvous_server_test.dart's.
-rv_server_out=$(printf 'load %s\nrv_server(rv, [msg(rv, reconnect(alice, bob, sig, RS))]).\n:quit\n' \
+rv_server_out=$(printf 'load %s\nrv_server(rv, [msg(rv, present(alice, bob, sig, RS))]).\n:quit\n' \
     "$GLP_DIR/programs/examples/rendezvous/rv_agent.glp" | "$REPL_RUN" 2>&1)
 check "RV rv_server loads as the server's program" "Loaded: .*rv_agent.glp" "$rv_server_out"
-check "RV rv_server: the envelope is taken off, and an unsigned reconnect refused" "^GLP> RS = rejected$" "$rv_server_out"
+check "RV rv_server: the envelope is taken off, and an unsigned present refused" "^GLP> RS = rejected$" "$rv_server_out"
 echo ""
 
 fi  # Section RV
@@ -9251,11 +9478,8 @@ play_warranty(alice, source, W2).
 play_forged_invite(alice, bob, F1).
 play_forged_join(alice, bob, F2).
 play_forged_root(alice, bob, F3).
-play_attest(alice, bob, S, K, H, T).
-play_invite(alice, bob, A, B).
 play_invite_declined(alice, bob, A2, B2).
 play_invite_timed(alice, bob, Ms).
-play_coins(alice, bob, C1, C2).
 :quit
 HEREDOC
 2>&1)
@@ -9287,32 +9511,47 @@ check "SG super-app: a developer's warranty over this program's source with anot
 check "SG super-app refuses a forgery: an invitation that is not a signed term delivers nothing, and the next message arrives" "F1 = \[msg(agent, person, received(alice, hello))\]" "$sg_core"
 check "SG super-app refuses a forgery: an undertaking that is not a signed term creates no root channel, and the next message arrives" "F2 = \[msg(agent, person, received(bob, hello))\]" "$sg_core"
 check "SG super-app refuses a forgery: a root channel under an undertaking that is not a signed term is not accepted, and the next message arrives" "F3 = \[msg(agent, person, received(alice, hello))\]" "$sg_core"
-check "SG super-app: the attestation minted on consent" "T = attest(alice, bob)" "$sg_core"
-check "SG super-app: signed under the person's key" "K = \('[0-9][0-9a-f]\{63\}'\|[a-f][0-9a-f]\{63\}\)$" "$sg_core"
-check "SG super-app: invitation, handshake, activation: alice greeted" "A = \[opened(bob), greeted(bob)\]" "$sg_core"
-check "SG super-app: invitation, handshake, activation: bob greeted" "B = \[opened(alice), greeted(alice)\]" "$sg_core"
 check "SG super-app: a declined invitation opens nothing at alice" "A2 = <unbound>" "$sg_core"
 check "SG super-app: a declined invitation opens nothing at bob" "B2 = <unbound>" "$sg_core"
 check "SG super-app: the handshake is timed" "Ms = [0-9]*" "$sg_core"
-check "SG super-app hosts the currency: alice's swap done" "C1 = \[opened(bob), minted(2), holdings(\[lot(alice, 2)\]), holdings(\[\]), swap_done(bob), holdings(\[lot(bob, 2)\]) | " "$sg_core"
-check "SG super-app hosts the currency: bob's swap done" "C2 = \[opened(alice), minted(2), holdings(\[lot(bob, 2)\]), swap_done(alice), holdings(\[lot(alice, 2)\]) | " "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
-# A message the person addresses to someone who is not their friend is not
-# sent, and the agent tells the person so (GSG paper, Section 5.1): alice's
-# person sends to bob before either has called the other; bob's person calls
-# alice and sends to her between his acceptance and the conveyance, alice's
-# person consenting only once he was told.  Each is told not_a_friend; the
-# befriending then completes and bob's next message reaches alice.
-sg_naf=$("$REPL_RUN" <<HEREDOC
-$SG_CORE
-:limit 5000000
-play_not_a_friend(alice, bob, A, B).
+# The signatures of a friendship (GSA paper, Appendix "The Operating System",
+# "The channel to a person one knows": "On Friendship:1 the two are friends,
+# and the channel is their friend channel: each signs attest(PkA, PkB) with
+# sign/3, PkA the smaller key, and gives the signature to the other, for
+# reconnection"), on two smartphones (attest_boot.glp): the operating
+# system's channels alone, the two knowing each other at the start, each peer
+# attested with the app the harness names (:app); each commits Friendship:1
+# once the channel is open and is shown the other's signature taken apart,
+# the term signed and the signer's key, which under the boot harness is the
+# agent's name (IGLP, Remark "Agent Names").
+sg_attest=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/attest_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
-check "SG super-app: a send to someone not a friend is not sent, and the person is told not_a_friend" "A = \[not_a_friend(bob), connected(bob), received(bob, hello) | " "$sg_naf"
-check "SG super-app: a send between the acceptance and the conveyance is told not_a_friend" "B = \[not_a_friend(alice), connected(alice) | " "$sg_naf"
+check "SG super-app: on Friendship:1 each signs attest(PkA, PkB), PkA the smaller key, and alice holds bob's signature" "\[alice\] attestation(attest(alice, bob), bob)" "$sg_attest"
+check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] attestation(attest(alice, bob), alice)" "$sg_attest"
+
+# A message the person addresses to someone who is not their friend is not
+# sent, and the agent tells the person so (GSG paper, Section 5.1), on two
+# smartphones (naf_boot.glp), the two knowing each other at the start, each
+# peer attested with the app the harness names (:app): alice's person sends to
+# bob before they are friends; bob's person asks alice to befriend him over
+# the channel between them (Friendship:1; GSA paper, Section 4) and sends to
+# her before her answer, alice's person consenting only once he was told.
+# Each is told not_a_friend; the befriending then completes and bob's next
+# message reaches alice.
+sg_naf=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/naf_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG super-app: a send to someone not a friend is not sent, and the person is told not_a_friend" "[not_a_friend(bob), connected(bob), received(bob, hello)]" "$(boot_person alice "$sg_naf")"
+boot_same "SG super-app: a send before the other's answer to befriend is told not_a_friend" "[not_a_friend(alice), connected(alice)]" "$(boot_person bob "$sg_naf")"
 
 # The super-app's own person interface on the dispatcher (GSG paper, Section
 # 3; vGLP, Definitions "Volitional Procedure, ..." and "Canonical
@@ -9320,8 +9559,9 @@ check "SG super-app: a send between the acceptance and the conveyance is told no
 # requests, and the dispatcher draws its construct on the person channel, the
 # default widget of a stream of a union of tuples, a menu of the three forms,
 # the buttons Open place, Close place and Invite by link, the form opening a
-# link, and List, List unlisted and Unlist, kept open, no form taking a key
-# typed (GSA #2, 2026-11-08 08:07 UTC, item 2); the persons known, seen
+# link, List, List unlisted and Unlist, and Acquaint with a person
+# (Knowledge's interface pragma Acquaint, "Alice [Acquaint] <person>"; GSA,
+# Code_inbox.md 2026-12-01 08:13 UTC, item 2), kept open; the persons known, seen
 # nearby, are told the person, nearby([bob]), on the same channel, merged
 # with the draws, and home draws a card for each with the button befriend,
 # which the person picks to befriend them (superapp_ui/4, alice with a
@@ -9347,10 +9587,27 @@ play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, pers
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, and List, List unlisted and Unlist (GDS:2), drawn on the person channel, no form taking a key typed" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist)\])), stream_request_r(input(\[\])))" "$sg_home"
+check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
 check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
-check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "^draw(0, thread(.*), output(\[msg(agent, person, nearby(\[bob\]))\]))$" "$sg_home"
-check "SG super-app home: home draws bob's card in Nearby with the button befriend" "^draw(2, form(nearby, \[field(Friend, shown), field(Befriend, button(befriend))\]), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home"
+
+# The same home on two smartphones (home_boot.glp): each isolate runs
+# superapp/5 of core/, home/3 and its dispatcher between the person and the
+# agent; the two know each other at the start, the operating system with the
+# smaller key makes the channel between them and the other adopts it, each
+# peer attested with the app the harness names (:app; GSA paper, Appendix
+# "The Operating System", "The channel to a person one knows"), and each,
+# seen nearby, is shown on the person channel the other known and nearby,
+# and home draws a card for the other with the button befriend ("Nearby":
+# "the persons nearby the person knows are in the platform's view, and the
+# person befriends one by picking them there").
+sg_home_boot=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/home_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "\[alice\] draw(0, thread(.*), output(\[msg(agent, person, known(bob)), msg(agent, person, nearby(\[bob\]))\]))$" "$sg_home_boot"
+check "SG super-app home: home draws bob's card in Nearby with the button befriend" "\[alice\] draw(2, form(nearby, \[field('Friend', shown), field('Befriend', button(befriend))\]), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home_boot"
 check "SG super-app home: a friend's request to connect raises respond_friend's card, the friend shown" "L = \[card(bob) | " "$sg_home"
 check "SG super-app home: yes on the card is the person's decision, the pending value passed back" "C = \[msg(person, alice, decision(yes, bob, error))\]" "$sg_home"
 check "SG super-app home: an introduction raises respond_intro's card, the introducer and the other party shown" "LI = \[card(carol, bob) | " "$sg_home"
@@ -9394,6 +9651,37 @@ check "SG links: a text that is not a link is refused and told" "O3 = \[msg(agen
 check "SG links: a link made and opened is redeemed at the server it names" "^N4 = \[msg(rv, redeem('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\]$" "$sg_links"
 check "SG links: a link whose expiry has passed is refused and told" "O5 = \[msg(agent, person, rejected(open_link))\]$" "$sg_links"
 check_not "SG links: no failed goal" "→ failed" "$sg_links"
+
+# The operating system's reconnection of a friend channel through a
+# rendezvous server (core/reconnect.glp; GSA paper, Section 4.2,
+# "Reconnection"; Rendezvous:4, Present; GNA Section 6, "Reconnection"),
+# under the plain REPL, no layer bound, the seam doing nothing.  The layer
+# loses a friend over the WAN, lost(K): the signature the friend gave over
+# attest(PkA, PkB) is presented to the first rendezvous server the person's
+# first act names, present(Me, K, Sig, Reply), the reply awaiting the
+# friend's present; a peer lost whose signature is not held, and a peer
+# connected, do nothing; with no server named nothing is sent; a friend's
+# later signature replaces the earlier.  On the server's answer, punch(K,
+# Addr), the address is declared to the layer and punched towards, no
+# volition elicited.  The two friends' presents matched by the server are
+# Section RV's (programs/examples/rendezvous, tests 3, 4, 16 and 21); the
+# path through the layer on two phones is Phones' p2-two-phones-wan.
+sg_rc=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sig_b"), connected(bob), lost(carol), lost(bob)], N1).
+play_reconnect([], [sig(bob, "sig_b"), lost(bob)], N2).
+play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "s1"), sig(bob, "s2"), lost(bob)], N3).
+:trace
+play_reconnect_answered.
+:quit
+HEREDOC
+2>&1)
+check "SG reconnect: a friend lost over the WAN, its signature is presented to the first server named, the reply awaited, and nothing for a peer connected or a peer whose signature is not held" "^GLP> N1 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sig_b, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: with no rendezvous server named, nothing is sent" "^GLP> N2 = \[\]$" "$sg_rc"
+check "SG reconnect: a friend's later signature replaces the earlier" "^GLP> N3 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, s2, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address(bob, 1.2.3.4:5)) :- true$" "$sg_rc"
+check "SG reconnect: and punched towards (Rendezvous's implementation pragma, Reconnection)" "^:punch_udp(1.2.3.4:5) :- true$" "$sg_rc"
+check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
 # messages", 2ce8e10), under the plain REPL: List with a directory and a
@@ -9481,11 +9769,18 @@ check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[
 check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] received(alice, hello)" "$sg_two_boot"
 
 # Under the boot harness: two isolates, each its own person with its own key,
-# running the super-app of core/; each reads pingapp's artefact beside it and
-# trusts the bundled compiler's key; the invitation crosses the friend channel
-# between the isolates and the root channel opens across them.
+# running the super-app of core/ with its operating system around it
+# (core/place.glp, os_phone/8; core/channels.glp); each reads pingapp's
+# artefact beside it and trusts the bundled compiler's key.  The two know each
+# other at the start; the operating system with the smaller key makes the
+# channel between them and the other adopts it, each peer attested with the
+# app the harness names (:app; GSA paper, Appendix "The Operating System",
+# "The channel to a person one knows"); alice befriends bob over it
+# (Friendship:1), the invitation crosses the friend channel between the
+# isolates and the root channel opens across them.
 sg_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/superapp_boot.glp $SG_CORE
 :quit
 HEREDOC
@@ -9495,6 +9790,8 @@ check "SG super-app on two smartphones: bob's execution opened" "\[bob\] opened(
 check "SG super-app on two smartphones: alice's execution opened" "\[alice\] opened(bob)" "$sg_boot"
 check "SG super-app on two smartphones: bob greeted" "\[bob\] greeted(alice)" "$sg_boot"
 check "SG super-app on two smartphones: alice greeted" "\[alice\] greeted(bob)" "$sg_boot"
+boot_same "SG super-app: invitation, handshake, activation: alice greeted" "[opened(bob), greeted(bob)]" "$(boot_person alice "$sg_boot")"
+boot_same "SG super-app: invitation, handshake, activation: bob greeted" "[opened(alice), greeted(alice)]" "$(boot_person bob "$sg_boot")"
 
 # A held link on three smartphones (GSA paper, Section 5.4, "Whom the
 # Grassroots App knows"): the three conversations open, alice's execution sends
@@ -9508,6 +9805,7 @@ check "SG super-app on two smartphones: alice greeted" "\[alice\] greeted(bob)" 
 # programs that fence the runtime behaviour in.
 sg_warm=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/superapp3_boot.glp $SG_CORE
 :quit
 HEREDOC
@@ -9533,20 +9831,21 @@ check_not "SG held link: the held value does not reach alice's execution" "\[ali
 # AT ALICE ends once it has been greeted and at bob it does not, so alice's
 # second invitation must reach bob's live execution, and the discriminating
 # check is bob's SECOND greeted(alice): with the entry left at running it does
-# not come, and his stream stops at the second opened(alice).  Its own session,
-# a play that has run another mini-app leaving the session such that the next
-# play's invitation opens nothing (see the child-safe platform below).
+# not come, and his stream stops at the second opened(alice).  On two
+# smartphones (reinvite_boot.glp), the two knowing each other at the start,
+# each peer attested with the app the harness names (:app), alice befriending
+# bob over the channel between them; her second invitation follows the end of
+# her execution.
 sg_reinvite=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/social/graph/endapp $SG_CORE
-$SG_CORE
-:limit 5000000
-play_reinvite(alice, bob, A, B).
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/reinvite_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
 check "SG registry: the self-ending mini-app's artefact is certified" "endapp.glpw --- certified under" "$sg_reinvite"
-check "SG registry: alice's execution ends of its own accord" "A = \[opened(bob), greeted(bob)\]" "$sg_reinvite"
-check "SG registry: the entry returns to idle and the second invitation is activated afresh" "B = \[opened(alice), greeted(alice), opened(alice), greeted(alice) | " "$sg_reinvite"
+boot_same "SG registry: alice's execution ends of its own accord" "[opened(bob), greeted(bob)]" "$(boot_person alice "$sg_reinvite")"
+boot_same "SG registry: the entry returns to idle and the second invitation is activated afresh" "[opened(alice), greeted(alice), opened(alice), greeted(alice)]" "$(boot_person bob "$sg_reinvite")"
 check_not "SG registry no failed play" "→ failed" "$sg_reinvite"
 
 # The denominated currencies mini-app (programs/currencies/sovereign/denominated, Currencies'
@@ -9558,19 +9857,19 @@ check_not "SG registry no failed play" "→ failed" "$sg_reinvite"
 # This play fences that activation rather than the acts, which are the
 # mini-app's own and are exercised in Section N4: run/3 admits the mini-app
 # only if the identities match, and the persons are the mini-app's own
-# scripted persons, under the role watch.  Its own session, as the mini-app
-# plays above are.
+# scripted persons, under the role watch.  On two smartphones
+# (sovereign_boot.glp), the two knowing each other at the start, each peer
+# attested with the app the harness names (:app).
 sg_sovereign=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/currencies/sovereign/denominated $SG_CORE
-$SG_CORE
-:limit 5000000
-play_sovereign(alice, bob, A, B).
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/sovereign_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
 check "SG denominated: the mini-app's artefact is certified" "denominated.glpw --- certified under" "$sg_sovereign"
-check "SG denominated: run/3 activates it at alice and the conversation opens" "A = \[opened(bob) | " "$sg_sovereign"
-check "SG denominated: and at bob" "B = \[opened(alice) | " "$sg_sovereign"
+boot_same "SG denominated: run/3 activates it at alice and the conversation opens" "[opened(bob)]" "$(boot_person alice "$sg_sovereign")"
+boot_same "SG denominated: and at bob" "[opened(alice)]" "$(boot_person bob "$sg_sovereign")"
 check_not "SG denominated no failed play" "→ failed" "$sg_sovereign"
 
 # The currency on two smartphones (paper Section 7): the same super-app, two
@@ -9579,6 +9878,7 @@ check_not "SG denominated no failed play" "→ failed" "$sg_sovereign"
 # currency's own contract runs over the conversation the social graph delivered.
 sg_coins=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/coins_boot.glp $SG_CORE
 :quit
 HEREDOC
@@ -9592,27 +9892,30 @@ check "SG currency on two smartphones: alice's swap with bob done" "\[alice\] sw
 check "SG currency on two smartphones: bob's swap with alice done" "\[bob\] swap_done(alice)" "$sg_coins"
 check "SG currency on two smartphones: alice holds bob's coin" "\[alice\] holdings(\[lot(bob, 2)\])" "$sg_coins"
 check "SG currency on two smartphones: bob holds alice's coin" "\[bob\] holdings(\[lot(alice, 2)\])" "$sg_coins"
+boot_same "SG super-app hosts the currency: alice's swap done" "[opened(bob), minted(2), holdings([lot(alice, 2)]), holdings([]), swap_done(bob), holdings([lot(bob, 2)])]" "$(boot_person alice "$sg_coins")"
+boot_same "SG super-app hosts the currency: bob's swap done" "[opened(alice), minted(2), holdings([lot(bob, 2)]), swap_done(alice), holdings([lot(alice, 2)])]" "$(boot_person bob "$sg_coins")"
 
 # Activation without an invitation (GSA paper, Section 3, "A grassroots
 # program instance": "An instance begins with one person, who installs the
 # certified program and activates it; others join it on invitation"), and a
 # later invitation to the running execution ("Activation and joining"):
 # alice installs the currency and activates it with no peer, her scripted
-# person mints 3 and her screen shows it before she knows anyone; she then
-# connects to bob and invites him, and the conversation opens on the
+# person mints 3 and her screen shows it before she has a friend; she then
+# befriends bob and invites him, and the conversation opens on the
 # execution she activated alone, its screen showing it after her holdings
-# (play_activate/4; agent.glp, activate_app/6 and deliver/9).  Its own
-# session, as the mini-app plays above are.
+# (agent.glp, activate_app/6 and deliver/9).  On two smartphones
+# (activate_boot.glp), the two knowing each other at the start, each peer
+# attested with the app the harness names (:app); alice befriends bob over the
+# channel between them once her execution has minted.
 sg_activate=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-$SG_CORE
-:limit 5000000
-play_activate(alice, bob, A, B).
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/activate_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
-check "SG activation alone: alice's execution, activated with no invitation and no peer, mints, then the later invitation's conversation opens on it" "A = \[minted(3), holdings(\[lot(alice, 3)\]), opened(bob) | " "$sg_activate"
-check "SG activation alone: bob, invited, joins alice's running execution" "B = \[opened(alice) | " "$sg_activate"
+boot_same "SG activation alone: alice's execution, activated with no invitation and no peer, mints, then the later invitation's conversation opens on it" "[minted(3), holdings([lot(alice, 3)]), opened(bob)]" "$(boot_person alice "$sg_activate")"
+boot_same "SG activation alone: bob, invited, joins alice's running execution" "[opened(alice)]" "$(boot_person bob "$sg_activate")"
 check_not "SG activation alone: no failed play" "→ failed" "$sg_activate"
 
 # Currencies' play_mint on one smartphone, one boot per program
@@ -9668,11 +9971,19 @@ rm -f "$SG_CORE"/*.glpw
 # start and befriend, alice picking bob in Nearby and never opening the
 # place; bob and carol open it and come to know each other by the encounter;
 # carol befriends bob by picking him, and bob introduces her to alice
-# (GKK:3): each knows the other on her yes to the introduction, and the two
-# are friends.  Each person's
-# lines as a set, the isolates ordering them otherwise from run to run, and
-# the order where one notice causes the next.
+# (Knowledge:3): each knows the other on her yes to the introduction.  Under
+# the operating system's channels (core/channels.glp), each peer attested
+# with the app the harness names (:app): the two who come to know each other
+# are told known(K) once the channel between them is open, the one with the
+# smaller key making it, by cold call or, at the introduction, over the
+# introducer's channels; Nearby shows K from then on, and Befriend runs over
+# it (GSA paper, Appendix "The Operating System", "The channel to a person
+# one knows").  Each person's lines as a set, the isolates ordering them
+# otherwise from run to run, and the order where one notice causes the next;
+# bob's Nearby before he knows both, nearby([alice]) or nearby([carol]) as
+# the isolates order the two channels, is left out of his set.
 sg_nearby=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/nearby_boot.glp $SG_CORE
 :boot $GLP_DIR/programs/social/nearby3_boot.glp $SG_CORE
 :quit
@@ -9684,14 +9995,38 @@ check_not "SG nearby: no event stopped at the cap" "did not quiesce" "$sg_nearby
 check_not "SG nearby: no failed play" "→ failed" "$sg_nearby"
 sg_nearby2=$(echo "$sg_nearby" | awk '/Boot settled: 2 agents/ { exit } { print }')
 sg_nearby3=$(echo "$sg_nearby" | awk 'f { print } /Boot settled: 2 agents/ { f = 1 }')
-boot_same "SG nearby on two smartphones: alice knows bob by the encounter, home shows him nearby, and she befriends him by picking him" "[msg(agent, person, connected(bob)), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted alice "$sg_nearby2")"
-boot_same "SG nearby on two smartphones: bob knows alice by the encounter, home shows her nearby, and he consents on his card" "[msg(agent, person, befriend(alice)), msg(agent, person, connected(alice)), msg(agent, person, nearby([alice]))]" "$(boot_person_sorted bob "$sg_nearby2")"
+boot_same "SG nearby on two smartphones: alice knows bob by the encounter, home shows him nearby, and she befriends him by picking him" "[msg(agent, person, connected(bob)), msg(agent, person, known(bob)), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted alice "$sg_nearby2")"
+boot_same "SG nearby on two smartphones: bob knows alice by the encounter, home shows her nearby, and he consents on his card" "[msg(agent, person, befriend(alice)), msg(agent, person, connected(alice)), msg(agent, person, known(alice)), msg(agent, person, nearby([alice]))]" "$(boot_person_sorted bob "$sg_nearby2")"
 check "SG nearby on two smartphones: alice befriends bob once home shows him nearby" "nearby(\[bob\])), msg(agent, person, connected(bob))" "$(boot_person alice "$sg_nearby2")"
-boot_same "SG nearby on three smartphones: alice, who knew bob, befriends him and is introduced to carol" "[msg(agent, person, befriend_intro(bob, carol)), msg(agent, person, connected(bob)), msg(agent, person, connected(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted alice "$sg_nearby3")"
-boot_same "SG nearby on three smartphones: bob knows carol by the encounter and befriends both" "[msg(agent, person, befriend(alice)), msg(agent, person, befriend(carol)), msg(agent, person, connected(alice)), msg(agent, person, connected(carol)), msg(agent, person, nearby([alice, carol])), msg(agent, person, nearby([alice]))]" "$(boot_person_sorted bob "$sg_nearby3")"
-boot_same "SG nearby on three smartphones: carol knows bob by the encounter, befriends him, and is introduced to alice" "[msg(agent, person, befriend_intro(bob, alice)), msg(agent, person, connected(alice)), msg(agent, person, connected(bob)), msg(agent, person, nearby([alice, bob])), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted carol "$sg_nearby3")"
+boot_same "SG nearby on three smartphones: alice, who knew bob, befriends him and is introduced to carol, whom she knows on her yes" "[msg(agent, person, befriend_intro(bob, carol)), msg(agent, person, connected(bob)), msg(agent, person, known(bob)), msg(agent, person, known(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted alice "$sg_nearby3")"
+boot_same "SG nearby on three smartphones: bob knows carol by the encounter and befriends both" "[msg(agent, person, befriend(alice)), msg(agent, person, befriend(carol)), msg(agent, person, connected(alice)), msg(agent, person, connected(carol)), msg(agent, person, known(alice)), msg(agent, person, known(carol)), msg(agent, person, nearby([alice, carol]))]" "$(boot_person_sorted bob "$sg_nearby3" | sed -e 's/, msg(agent, person, nearby(\[[a-z]*\]))//g')"
+boot_same "SG nearby on three smartphones: carol knows bob by the encounter, befriends him, and is introduced to alice, whom she knows on her yes" "[msg(agent, person, befriend_intro(bob, alice)), msg(agent, person, connected(bob)), msg(agent, person, known(alice)), msg(agent, person, known(bob)), msg(agent, person, nearby([alice, bob])), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted carol "$sg_nearby3")"
 check "SG nearby on three smartphones: carol knows alice by the introduction, not by an encounter" "nearby(\[bob\])), msg(agent, person, connected(bob)), msg(agent, person, befriend_intro(bob, alice)), .*nearby(\[alice, bob\]))" "$(boot_person carol "$sg_nearby3")"
 check "SG nearby on three smartphones: alice knows carol by the introduction" "befriend_intro(bob, carol)), .*nearby(\[bob, carol\]))" "$(boot_person alice "$sg_nearby3")"
+
+# The social-graph scenario of graph/play_ui_boot.glp on three smartphones
+# (graph_ui_boot.glp), each agent under the operating system (core/self.glp,
+# scripted_os/5), each peer attested with the app the harness names (:app):
+# bob knows alice and charlie, and each of them bob; the operating system
+# with the smaller key makes the channel between two who know each other
+# (GSA paper, Appendix "The Operating System", "The channel to a person one
+# knows"), bob's screen shows each known and nearby, and each actor's
+# connect(B) reaches bob over the channel as Befriend, a card on his screen
+# from each, by the mediator (graph/ui/mediator.glp).  The cards come in
+# either order, so their request numbers are not held; graph_scenario_test
+# (glp_multiagent) answers them with bob's person live.
+sg_graph_ui=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/graph_ui_boot.glp $GLP_DIR/programs/social/graph
+:quit
+HEREDOC
+2>&1)
+check "SG graph scenario on three smartphones: the boot settles" "Boot settled: 3 agents (bob, alice, charlie)" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob knows alice, the channel between them open" "\[bob\] known(alice)" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob knows charlie, the channel between them open" "\[bob\] known(charlie)" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob's Nearby shows both" "\[bob\] nearby(\[alice, charlie\])" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: alice's connect reaches bob over the channel, a befriend card on his screen" "\[bob\] befriend(alice, req(" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: charlie's connect reaches bob over the channel, a befriend card on his screen" "\[bob\] befriend(charlie, req(" "$sg_graph_ui"
 
 sg_budget=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/social/graph/budget
@@ -9826,7 +10161,7 @@ HEREDOC
 rm -rf "$APPS_ART"
 check "APPS gsn: the mini-app's artefact is certified" "gsn.glpw --- certified under" "$apps_gsn"
 check "APPS gsn loads" "Loaded program: .*programs/apps/gsn$" "$apps_gsn"
-apps_line "APPS gsn network: alice's screen, each request pending, by its request name, until its transaction is taken" "A = [view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]) | _]" "$apps_gsn"
+apps_line "APPS gsn network: alice's screen, each request pending, by its request name, until its transaction is taken" "A = [view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]) | _]" "$apps_gsn"
 apps_line "APPS gsn network: bob's screen, each request pending, by its request name, until its transaction is taken" "B = [view(bob, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [], [], [establish(bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(acquaint(alice, bob), yes), view(bob, [identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [alice], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(befriend(alice, bob), yes), view(bob, [knows(alice), identity, person], [alice], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(join(bob, alice, friends), yes), view(bob, [friend(alice), knows(alice), identity, person], [alice], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [post(alice, bob, speech(utterance('Hi all'), bob), friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [leave(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]) | _]" "$apps_gsn"
 # GSN's contract (programs/gsc/GSN.glp at GLP 542ec8ca), compiled with its listed role and its name terms (vGLP f5f1644 and c649c0d, Section 5.4, "Act schemas as local specifications"): close's part carries the list of the people of its listed role, its request name not; a class's arguments in the order of the schema's names and then its values, post of Alice, Bob and Text, Grupo as post(Alice, Bob, Text, Grupo); the adopted GSN (2026-11-15) writes no name term, and member(x, g, y), x a member of the group g of y, holds at x the group's name and its leader, member(g, y), where member(<a>.n) held the community name of the group, one argument; the platform prints the type CName still.
 apps_gsn_text=$(cat "$GLP_DIR/programs/apps/gsn/platform.vglp")
@@ -10072,6 +10407,7 @@ apps_same_either() { # apps_same_either <name> <expected> <other expected> <actu
 APPS_CORE="$GLP_DIR/programs/social/graph/core"
 apps_gsg_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gsg $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gsg_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10085,6 +10421,7 @@ apps_same "APPS gsg on two smartphones: bob's lines" "[sg(befriend(alice)), sg(c
 
 apps_gsn_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gsn $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gsn_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10093,7 +10430,7 @@ rm -f "$APPS_CORE/gsn.glpw"
 check "APPS gsn on two smartphones: the mini-app's artefact is certified" "gsn.glpw --- certified under" "$apps_gsn_boot"
 check "APPS gsn on two smartphones: the boot settles" "Boot settled: 2 agents (alice, bob)" "$apps_gsn_boot"
 check_not "APPS gsn on two smartphones: no event stopped at the cap" "did not quiesce" "$apps_gsn_boot"
-apps_same "APPS gsn on two smartphones: alice's lines" "[sg(connected(bob)), view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)])]" "$(apps_person alice "$apps_gsn_boot")"
+apps_same "APPS gsn on two smartphones: alice's lines" "[sg(connected(bob)), view(alice, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [], [], [establish(alice)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [identity, person], [bob], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [knows(bob), identity, person], [bob], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [friend(bob), knows(bob), identity, person], [bob], [create(alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [message(bob, alice, speech(utterance('Hi Bob'), alice))], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), listed(bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(alice, [group_delivered(bob, speech(utterance('Hi all'), bob), friends, alice), group_message(bob, speech(utterance('Hi all'), bob), friends, alice), group_delivered(bob, speech(utterance('Hi all'), bob), friends, bob), posted(speech(utterance('Hi all'), bob), bob, friends), group_named(friends), leader(friends), member(friends, alice), listed(alice, friends), friend(bob), knows(bob), identity, person], [bob], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)])]" "$(apps_person alice "$apps_gsn_boot")"
 apps_same "APPS gsn on two smartphones: bob's lines" "[sg(befriend(alice)), sg(connected(alice)), view(bob, [], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [], [], [establish(bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(acquaint(alice, bob), yes), view(bob, [identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [identity, person], [alice], [acquaint(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(befriend(alice, bob), yes), view(bob, [knows(alice), identity, person], [alice], [befriend(alice, bob)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), gave(join(bob, alice, friends), yes), view(bob, [friend(alice), knows(alice), identity, person], [alice], [join(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [post(alice, bob, speech(utterance('Hi all'), bob), friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), member(friends, alice), friend(alice), knows(alice), identity, person], [alice], [leave(bob, alice, friends)], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)]), view(bob, [group_message(bob, speech(utterance('Hi all'), bob), friends, alice), message(alice, speech(utterance('Hi Bob'), alice)), friend(alice), knows(alice), identity, person], [alice], [], [tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)])]" "$(apps_person bob "$apps_gsn_boot")"
 
 # GSNP's app on five smartphones (programs/apps/gsnp_boot.glp): dan connects to eve, and once connected eve connects to carol, carol to bob and bob to fay; each pair befriends in the super-app's social graph; once connected to the next, each invites them to gsnp; and the steps of play_provenance run over the four conversations.  Each person's super-app lines, sg(...), and their mini-app screen are each held exactly, in order: across the isolates a person's super-app events and their mini-app's are not ordered against each other.
@@ -10134,6 +10471,7 @@ apps_person_sg_sorted() { # apps_person_sg_sorted <person> <output>: the person'
 # GKK's app on three smartphones (programs/apps/gkk_boot.glp): the super-app of programs/social/graph/core on three isolates, each person with its own key pair, hosting the base mini-app from its certified artefact gkk.glpw.  alice connects to bob and to carol, invites each once connected, and once both are her friends introduces them to each other in the social graph, the cards answered by the scripted home; carol invites bob once connected to him; and play_keys's steps run over the three conversations.  Each person's mini-app screen is held to the screen play_keys holds for them, exactly, in order; their super-app lines, sg(connected(...)), are held in either order, the isolates running in either.
 apps_gkk_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gkk $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gkk_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10150,6 +10488,7 @@ apps_same "APPS gkk on three smartphones: bob's screen is play_keys's" "[view(bo
 apps_same "APPS gkk on three smartphones: carol's screen is play_keys's" "[view(carol, [], [], [], [tab('Contacts', knows)]), view(carol, [], [], [establish(carol)], [tab('Contacts', knows)]), view(carol, [identity, person], [], [], [tab('Contacts', knows)]), gave(acquaint(alice, carol), yes), view(carol, [identity, person], [alice], [], [tab('Contacts', knows)]), view(carol, [identity, person], [alice], [acquaint(alice, carol)], [tab('Contacts', knows)]), view(carol, [knows(alice), identity, person], [alice], [], [tab('Contacts', knows)]), view(carol, [knows(alice), identity, person], [alice, bob], [], [tab('Contacts', knows)]), gave(acquaint(bob, carol), yes), view(carol, [knows(alice), identity, person], [alice, bob], [acquaint(bob, carol)], [tab('Contacts', knows)]), view(carol, [knows(bob), knows(alice), identity, person], [alice, bob], [], [tab('Contacts', knows)])]" "$(apps_person_screen carol "$apps_gkk_boot")"
 apps_gsnp_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gsnp $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gsnp_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10172,6 +10511,7 @@ apps_same "APPS gsnp on five smartphones: fay's screen" "[view(fay, [], [], [], 
 # GAI's app on three smartphones (programs/apps/gai_boot.glp), alf, alice's AI agent, on a smartphone of its own: alice connects to alf, and once connected alf connects to bob and bob to alice; each pair befriends in the super-app's social graph; once connected to the next, each invites them to gai; and the steps of play_agents run over the three conversations, in the paper's order, to alice's retire of alf.  Each agent's super-app lines, sg(...), and their mini-app screen are each held exactly, in order; across the isolates alf's and bob's machines may write the persons they know a view later than in play_agents.
 apps_gai_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gai $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gai_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10190,6 +10530,7 @@ apps_same "APPS gai on three smartphones: bob's screen" "[view(bob, [], [], [], 
 # GC's app on two smartphones (programs/apps/gc_boot.glp), as GSG's: the super-app of programs/social/graph/core on two isolates, alice and bob befriending in its social graph, over which it carries a mini-app's messages, and the steps of play_coins over their conversation.
 apps_gc_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gc $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gc_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -10204,6 +10545,7 @@ apps_same "APPS gc on two smartphones: bob's lines" "[sg(befriend(alice)), sg(co
 # GC's village market on six smartphones (programs/apps/gc_village_boot.glp): the super-app of programs/social/graph/core on six isolates, the villagers of play_village under its roles, the earlier of each two who transact connecting to the later and inviting them once connected, the later having consented in advance, eight conversations; the six operations of GC's paper's village market run over them.  The isolates order a villager's views against their answers and against each other's attempts as the conversations open and the attempts arrive, which varies from run to run for a villager with three or four peers; so what is held of each villager is what the script and the end state fix: their answers and looks, gave(...) and menu(...), in order, the number of lines of their screen, and their last view, each play_village's; and the super-app's lines, one connection each, as a set.
 apps_gc_village_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/apps/gc $APPS_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/apps/gc_village_boot.glp $APPS_CORE
 :quit
 HEREDOC
@@ -11479,6 +11821,16 @@ if [ "$CALC_CASES" -eq 0 ]; then
     _check_fail "CALC: calculus/tests has cases" "none found under $GLP_DIR/calculus/tests"
 fi
 check "CALC: tests.py exits 0" "^exit 0\$" "$CALC_OUT"
+# The controls of Grassroots-Audit Finding 18 (#95) on calculus/tools/derive.py (calculus/tools/derive-controls.sh):
+# Library from calculus/contracts is derived; with the conclusion shelf(Alice,Tome) dropped from its Return, with a
+# vote "Vote of Alice for Lend" added whose conclusion no act of Library has, and with Knowledge's Introduce dropped,
+# it is not derived; and every contract of calculus/contracts is derived.
+CALC_DER=$(cd "$GLP_DIR" && bash calculus/tools/derive-controls.sh 2>&1)
+check "CALC derive: Library as published is derived" "^base derived\$" "$CALC_DER"
+check "CALC derive: Library with Return's shelf conclusion dropped is not derived" "^noshelf not derived\$" "$CALC_DER"
+check "CALC derive: Library with an unrelated vote for Lend added is not derived" "^vote not derived\$" "$CALC_DER"
+check "CALC derive: Library with Introduce dropped is not derived" "^nointroduce not derived\$" "$CALC_DER"
+check "CALC derive: every contract of calculus/contracts is derived" "^baseline [0-9][0-9]* of [0-9][0-9]* derived\$" "$CALC_DER"
 echo ""
 fi  # Section CALC
 
@@ -11488,10 +11840,11 @@ if _section GCE; then
 # =============================================================================
 # GCE's.  Chess.txt's functions as typed GLP procedures, which the app
 # compiler's platform calls (vGLP Section 5.4; Grassroots-Audit #157, Finding
-# 1): first, legal, after, side, mate and draw, by FIDE's Laws of Chess.  A
-# square is rank*8 + file (a1 = 0, h8 = 63); a cell is 0 or colour*10 + kind.
-# The six take and give positions and moves as constants, the text of their
-# terms (string_to_term, term_to_string); the same names with _pos are over the
+# 1): first, side, mate, draw, autodraw, follows and mature, by FIDE's Laws of
+# Chess, and the local legal, after and plies they are written with.  A square
+# is rank*8 + file (a1 = 0, h8 = 63); a cell is 0 or colour*10 + kind.  They
+# take and give positions and moves as constants, the text of their terms
+# (string_to_term, term_to_string); the same names with _pos are over the
 # terms.
 echo "=== Section GCE: the functions of Chess ==="
 echo ""
@@ -11513,6 +11866,8 @@ first_pos(B), after_pos(mv(12,28,0),B?,B1), after_pos(mv(51,35,0),B1?,B2), after
 legal_pos(mv(48,56,5), pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), Lpromo), legal_pos(mv(48,56,0), pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), Lnopromo), after_pos(mv(48,56,5), pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), C), board(C?,Xpromo).
 first(S), side(S?, Xs0), legal('mv(12, 28, 0)', S?, Xe4), legal('mv(12, 36, 0)', S?, Xe5), after('mv(12, 28, 0)', S?, C), side(C?, Xs1), mate(C?, Xm1), draw(C?, Xd1), autodraw(C?, Xa1), plies(C?, Xn1).
 first(S), legal('junk', S?, Xjunk), side('pos(1)', Xbad), after('mv(a, b, c)', S?, Cbad), side(Cbad?, Xsbad).
+first(S), after('mv(12, 28, 0)', S?, C), follows(C?, S?, Xf1), follows(S?, S?, Xf0), follows(S?, C?, Xfback), mature(S?, Xm0), mature(C?, Xmat1), after('mv(52, 36, 0)', C?, C2), follows(C2?, C?, Xf2), mature(C2?, Xmat2).
+first(S), follows('junk', S?, Xfjunk), mature('pos(1)', Xmbad).
 :quit
 HEREDOC
 2>&1)
@@ -11569,6 +11924,15 @@ check "GCE: over constants, after e2-e4, one move made" "Xn1 = 1$" "$gce_out"
 check "GCE: a text that is no move is not legal" "Xjunk = 0$" "$gce_out"
 check "GCE: a text that is no position has side 0" "Xbad = 0$" "$gce_out"
 check "GCE: after a text that is no move, the position given, white to move" "Xsbad = 1$" "$gce_out"
+check "GCE: follows, the position after e2-e4 follows the first" "Xf1 = 1$" "$gce_out"
+check "GCE: follows, no position follows itself" "Xf0 = 0$" "$gce_out"
+check "GCE: follows, the first position does not follow the one after e2-e4" "Xfback = 0$" "$gce_out"
+check "GCE: follows, e7-e5 after e2-e4" "Xf2 = 1$" "$gce_out"
+check "GCE: follows, a text that is no position follows nothing" "Xfjunk = 0$" "$gce_out"
+check "GCE: mature, the first position is not" "Xm0 = 0$" "$gce_out"
+check "GCE: mature, not after one move" "Xmat1 = 0$" "$gce_out"
+check "GCE: mature, after two moves" "Xmat2 = 1$" "$gce_out"
+check "GCE: mature, a text that is no position is not" "Xmbad = 0$" "$gce_out"
 # Warnings' Expel deadline (Grassroots-Audit #136): the printed schema's count,
 # evaluated on dated warnings before, at and after seven days; and a warning
 # ended only by Withdraw and Annul, so that it stays when its officer leaves.
@@ -11591,6 +11955,66 @@ for gce_c in "two arbiters raised at once, one case" "both parties raise at once
 done
 check "GCE: Disputes, every run: one case, one arbiter, at most one ruling" "^every run of the village: one case, one arbiter, at most one ruling (37 configurations) ok$" "$gce_dc"
 check "GCE: Disputes concurrency_control.py exits 0" "^exit 0$" "$gce_dc"
+# The drawing programs of the UI layer (programs/gce/ui/pictures; The Grassroots UI Layer, "The UI Style"):
+# a UI style names one to draw a value as a picture of cells, or to give a value by taps on it.  tens draws an
+# amount as ten coins and gives the worth of the coin tapped; chessboard draws a position of Chess, rank 8 at
+# the top, and gives the position after a move from two taps, the square from and the square to, and a third
+# tap, the piece chosen, when a pawn reaches the last rank.  It loads on its own: the rules it reads positions
+# by are a copy of Chess-functions.glp's, which tools/rules.py makes and checks (GUI's review of GLP #229).
+gce_tens=$("$REPL_RUN" <<HEREDOC
+load ../programs/gce/ui/pictures/tens.glp
+draw(40, Ptens).
+pick([30], 0, Vtens).
+pick([], 0, Vnone).
+:quit
+HEREDOC
+2>&1)
+check_not "GCE: tens.glp type-checks" "Type checking failed" "$gce_tens"
+check "GCE: tens draws 40 as four coins lit" "Ptens = grid(10, \[cell('10', on, 10), cell('20', on, 20), cell('30', on, 30), cell('40', on, 40), cell('50', off, 50)" "$gce_tens"
+check "GCE: tens gives the worth of the coin tapped" "Vtens = value(30)$" "$gce_tens"
+check "GCE: tens waits for a tap" "Vnone = more$" "$gce_tens"
+gce_board=$("$REPL_RUN" <<HEREDOC
+:limit 100000000
+load ../programs/gce/ui/pictures/chessboard.glp
+draw('pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', [], Pb).
+draw('pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', [12], Pb12).
+pick([12], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Vone).
+pick([12, 12], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Vsame).
+pick([12, 28], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Ve4).
+pick([48, 56], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vpromo).
+pick([48, 56, 56], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vq).
+pick([48, 56, 48], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vn).
+pick([48, 56, 40], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vr).
+pick([48, 56, 32], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vb).
+pick([48, 56, 3], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vx).
+draw('pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', [48, 56], Pq).
+:quit
+HEREDOC
+2>&1)
+check_not "GCE: chessboard.glp type-checks" "Type checking failed" "$gce_board"
+check_not "GCE: chessboard.glp loads on its own" "Error loading" "$gce_board"
+check "GCE: chessboard's copy of Chess's rules is Chess-functions.glp's (tools/rules.py --check)" "^chessboard same$" "$(python3 "$GLP_DIR/programs/gce/ui/tools/rules.py" --check 2>&1)"
+check "GCE: chessboard draws a8 first, a black rook on a light square" "Pb = picture(8, \[cell('♜', light, 56), cell('♞', dark, 57)" "$gce_board"
+check "GCE: chessboard says who is to move" "Pb = picture(8, .*, 'White to move · move 1')$" "$gce_board"
+check "GCE: chessboard marks the square tapped and the squares its piece may go to" "Pb12 = .*cell('', hint, 28), .*cell('', hint, 20), .*cell('♙', on, 12)," "$gce_board"
+check "GCE: chessboard waits for the second tap" "Vone = more$" "$gce_board"
+check "GCE: chessboard gives nothing for one square tapped twice" "Vsame = none$" "$gce_board"
+check "GCE: chessboard gives the position after e2-e4 from e2 and e4" "Ve4 = value('pos(\[14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 0, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, .*\], 2, cas(1, 1, 1, 1), 20, 0, \[\], 1)')$" "$gce_board"
+check "GCE: chessboard asks which piece a pawn reaching the last rank becomes" "Vpromo = more$" "$gce_board"
+check "GCE: chessboard offers a queen, a knight, a rook and a bishop on the pawn's file" "Pq = picture(8, \[cell('♕', hint, 56), .*cell('♘', hint, 48), .*cell('♖', hint, 40), .*cell('♗', hint, 32)," "$gce_board"
+check "GCE: chessboard promotes to the queen tapped" "Vq = value('pos(\[.*, 15, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
+check "GCE: chessboard promotes to the knight tapped" "Vn = value('pos(\[.*, 12, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
+check "GCE: chessboard promotes to the rook tapped" "Vr = value('pos(\[.*, 14, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
+check "GCE: chessboard promotes to the bishop tapped" "Vb = value('pos(\[.*, 13, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
+check "GCE: chessboard gives nothing for a third tap off the pieces offered" "Vx = none$" "$gce_board"
+check "GCE: the position chessboard gives after e2-e4 follows the first by Chess's function follows" "Xf1 = 1$" "$gce_out"
+# The UI descriptions GCE commits (programs/gce/ui/App, Friendship, Groups and Chess .ui.json), which the described
+# screens load, are printed by uic.js; each is printed again from the current contracts and must be the
+# committed file byte for byte (programs/gce/ui/tools/reprint.sh --check; EShapiro2/GLP#170).
+gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "exit $?")
+for gce_n in App Friendship Groups Chess; do
+    check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
+done
 echo ""
 fi  # Section GCE
 

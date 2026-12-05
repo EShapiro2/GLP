@@ -1,0 +1,18 @@
+%% attest_boot.glp --- the signatures of a friendship on two smartphones (GSA paper, Appendix "The Operating System", "The channel to a person one knows": "On Friendship:1 ... each signs attest(PkA, PkB) with sign/3, PkA the smaller key, and gives the signature to the other, for reconnection"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person; the two know each other at the start, alice, the smaller key, makes the channel and bob adopts it, each peer attested with the app the harness names (:app); each commits Friendship:1 once the channel is open, and each is shown the other's signature taken apart.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/attest_boot.glp programs/social/graph/core
+%% Expected: [alice] attestation(attest(alice, bob), K), K bob's key; [bob] attestation(attest(alice, bob), K), K alice's.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, attest, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, attest, [alice], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

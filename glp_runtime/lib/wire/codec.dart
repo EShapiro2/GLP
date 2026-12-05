@@ -124,15 +124,15 @@ class WVar extends WireTerm {
   final bool isReader;
   final Uint8List agent;
 
-  /// The epoch of the agent at the allocation, a clen after the agent (IGLP
+  /// The incarnation of the agent at the allocation, a clen after the agent (IGLP
   /// db0a117, §cf-terms, tag 2; new in code-format version 4): 0 for the
   /// serializer, `_w(q, 0, 0)`.
-  final int epoch;
+  final int incarnation;
   final int index;
   WVar(
       {required this.isReader,
       required this.agent,
-      required this.epoch,
+      required this.incarnation,
       required this.index});
 
   /// Build a variable whose agent is a UTF-8 symbolic name (simulation
@@ -140,7 +140,7 @@ class WVar extends WireTerm {
   WVar.symbolic(
       {required this.isReader,
       required String agent,
-      required this.epoch,
+      required this.incarnation,
       required this.index})
       : agent = Uint8List.fromList(utf8.encode(agent));
 
@@ -151,12 +151,12 @@ class WVar extends WireTerm {
   bool operator ==(Object other) =>
       other is WVar &&
       other.isReader == isReader &&
-      other.epoch == epoch &&
+      other.incarnation == incarnation &&
       other.index == index &&
       bytesEqual(other.agent, agent);
   @override
   int get hashCode =>
-      Object.hash(isReader, epoch, index, Object.hashAll(agent));
+      Object.hash(isReader, incarnation, index, Object.hashAll(agent));
 }
 
 /// 3 structure — functor, arity n, then n arguments in order.
@@ -174,21 +174,21 @@ class WStruct extends WireTerm {
 }
 
 /// An assignment message `G := T↑` (§cf-terms, Messages). G is a global name;
-/// the message carries G's polarity, agent, epoch and index, then the
+/// the message carries G's polarity, agent, incarnation and index, then the
 /// encoding of T.
 ///
 /// A message to `_w(q,0)` is a serializer (cold-call) message and carries a
 /// [serial] after the index, and no other message does: "polarity 0, agent q,
-/// epoch 0, index 0, clen serial, then the encoding of the list cell"
-/// (§cf-terms, Messages; the serial new in code-format version 3, the epoch
+/// incarnation 0, index 0, clen serial, then the encoding of the list cell"
+/// (§cf-terms, Messages; the serial new in code-format version 3, the incarnation
 /// in version 4).
 class WireAssignment {
   /// Polarity of G: false = writer `_w`, true = reader `_r`.
   final bool gIsReader;
   final Uint8List gAgent;
 
-  /// The epoch in G, the anchor's at the allocation; 0 for the serializer.
-  final int gEpoch;
+  /// The incarnation in G, the anchor's at the allocation; 0 for the serializer.
+  final int gIncarnation;
   final int gIndex;
   final WireTerm value;
 
@@ -201,7 +201,7 @@ class WireAssignment {
   WireAssignment(
       {required this.gIsReader,
       required this.gAgent,
-      required this.gEpoch,
+      required this.gIncarnation,
       required this.gIndex,
       required this.value,
       this.serial}) {
@@ -230,11 +230,11 @@ class WireAssignment {
       {required Uint8List agent,
       required WireTerm head,
       required int serial}) {
-    final tail = WVar(isReader: false, agent: agent, epoch: 0, index: 0);
+    final tail = WVar(isReader: false, agent: agent, incarnation: 0, index: 0);
     return WireAssignment(
       gIsReader: false,
       gAgent: agent,
-      gEpoch: 0,
+      gIncarnation: 0,
       gIndex: 0,
       value: WStruct('.', [head, tail]),
       serial: serial,
@@ -245,14 +245,14 @@ class WireAssignment {
   bool operator ==(Object other) =>
       other is WireAssignment &&
       other.gIsReader == gIsReader &&
-      other.gEpoch == gEpoch &&
+      other.gIncarnation == gIncarnation &&
       other.gIndex == gIndex &&
       other.serial == serial &&
       other.value == value &&
       bytesEqual(other.gAgent, gAgent);
   @override
   int get hashCode => Object.hash(
-      gIsReader, gEpoch, gIndex, serial, value, Object.hashAll(gAgent));
+      gIsReader, gIncarnation, gIndex, serial, value, Object.hashAll(gAgent));
 }
 
 // ============================================================================
@@ -266,33 +266,33 @@ const int wireMsgKindAcknowledgement = 2;
 const int wireMsgKindGone = 3;
 
 /// A madGLP message (§cf-terms, Messages). Opens with a u8 kind: 0 value,
-/// 1 request, 2 acknowledgement, 3 gone; then the clen epoch of the sender,
-/// [senderEpoch], "the epoch its sender is in when it sends it" (IGLP
+/// 1 request, 2 acknowledgement, 3 gone; then the clen incarnation of the sender,
+/// [senderIncarnation], "the incarnation its sender is in when it sends it" (IGLP
 /// cec4682, Definition "madGLP Local State", the paragraph after it).  The
-/// kind byte is new in code-format version 2, the sender's epoch and the
+/// kind byte is new in code-format version 2, the sender's incarnation and the
 /// kind gone in version 4.
 sealed class WireMessage {
-  /// The epoch of the sender when it sends the message.
-  final int senderEpoch;
-  const WireMessage({required this.senderEpoch});
+  /// The incarnation of the sender when it sends the message.
+  final int senderIncarnation;
+  const WireMessage({required this.senderIncarnation});
 }
 
 /// Kind 0 — a value `G := T↑`.
 class WireValueMessage extends WireMessage {
   final WireAssignment assignment;
-  const WireValueMessage(this.assignment, {required super.senderEpoch});
+  const WireValueMessage(this.assignment, {required super.senderIncarnation});
   @override
   bool operator ==(Object other) =>
       other is WireValueMessage &&
-      other.senderEpoch == senderEpoch &&
+      other.senderIncarnation == senderIncarnation &&
       other.assignment == assignment;
   @override
-  int get hashCode => Object.hash(senderEpoch, assignment);
+  int get hashCode => Object.hash(senderIncarnation, assignment);
 }
 
 /// A message naming a link and carrying no term: a request `req(G)`, an
 /// acknowledgement `ack(G)` or a `gone(G)`, which "continues: u8 polarity of
-/// G, agent of G, clen epoch of G, clen index of G; no term follows"
+/// G, agent of G, clen incarnation of G, clen index of G; no term follows"
 /// (§cf-terms, Messages).
 sealed class WireLinkMessage extends WireMessage {
   /// The polarity of G: a request and an acknowledgement carry a reader name,
@@ -300,14 +300,14 @@ sealed class WireLinkMessage extends WireMessage {
   /// polarity.
   final bool isReader;
   final Uint8List agent;
-  final int epoch;
+  final int incarnation;
   final int index;
   WireLinkMessage(
       {required this.isReader,
       required this.agent,
-      required this.epoch,
+      required this.incarnation,
       required this.index,
-      required super.senderEpoch});
+      required super.senderIncarnation});
 
   String get agentString => utf8.decode(agent);
 
@@ -319,35 +319,35 @@ sealed class WireLinkMessage extends WireMessage {
       other is WireLinkMessage &&
       other.kind == kind &&
       other.isReader == isReader &&
-      other.epoch == epoch &&
+      other.incarnation == incarnation &&
       other.index == index &&
-      other.senderEpoch == senderEpoch &&
+      other.senderIncarnation == senderIncarnation &&
       bytesEqual(other.agent, agent);
   @override
   int get hashCode =>
-      Object.hash(kind, isReader, epoch, index, senderEpoch, Object.hashAll(agent));
+      Object.hash(kind, isReader, incarnation, index, senderIncarnation, Object.hashAll(agent));
 }
 
 /// Kind 1 — a request `req(G)`. G is a reader name `_r(p,e,i)`.
 class WireRequestMessage extends WireLinkMessage {
   WireRequestMessage(
       {required super.agent,
-      required super.epoch,
+      required super.incarnation,
       required super.index,
-      required super.senderEpoch})
+      required super.senderIncarnation})
       : super(isReader: true);
 
   /// Build with a UTF-8 symbolic agent name (simulation realisation).
   WireRequestMessage.symbolic(
       {required String agent,
-      required int epoch,
+      required int incarnation,
       required int index,
-      required int senderEpoch})
+      required int senderIncarnation})
       : this(
             agent: Uint8List.fromList(utf8.encode(agent)),
-            epoch: epoch,
+            incarnation: incarnation,
             index: index,
-            senderEpoch: senderEpoch);
+            senderIncarnation: senderIncarnation);
 
   @override
   int get kind => wireMsgKindRequest;
@@ -357,22 +357,22 @@ class WireRequestMessage extends WireLinkMessage {
 class WireAckMessage extends WireLinkMessage {
   WireAckMessage(
       {required super.agent,
-      required super.epoch,
+      required super.incarnation,
       required super.index,
-      required super.senderEpoch})
+      required super.senderIncarnation})
       : super(isReader: true);
 
   /// Build with a UTF-8 symbolic agent name (simulation realisation).
   WireAckMessage.symbolic(
       {required String agent,
-      required int epoch,
+      required int incarnation,
       required int index,
-      required int senderEpoch})
+      required int senderIncarnation})
       : this(
             agent: Uint8List.fromList(utf8.encode(agent)),
-            epoch: epoch,
+            incarnation: incarnation,
             index: index,
-            senderEpoch: senderEpoch);
+            senderIncarnation: senderIncarnation);
 
   @override
   int get kind => wireMsgKindAcknowledgement;
@@ -385,23 +385,23 @@ class WireGoneMessage extends WireLinkMessage {
   WireGoneMessage(
       {required super.isReader,
       required super.agent,
-      required super.epoch,
+      required super.incarnation,
       required super.index,
-      required super.senderEpoch});
+      required super.senderIncarnation});
 
   /// Build with a UTF-8 symbolic agent name (simulation realisation).
   WireGoneMessage.symbolic(
       {required bool isReader,
       required String agent,
-      required int epoch,
+      required int incarnation,
       required int index,
-      required int senderEpoch})
+      required int senderIncarnation})
       : this(
             isReader: isReader,
             agent: Uint8List.fromList(utf8.encode(agent)),
-            epoch: epoch,
+            incarnation: incarnation,
             index: index,
-            senderEpoch: senderEpoch);
+            senderIncarnation: senderIncarnation);
 
   @override
   int get kind => wireMsgKindGone;
@@ -701,11 +701,11 @@ void encodeTerm(WireWriter w, WireTerm t) {
       case WConst(:final constant):
         w.u8(1);
         encodeConstantPayload(w, constant);
-      case WVar(:final isReader, :final agent, :final epoch, :final index):
+      case WVar(:final isReader, :final agent, :final incarnation, :final index):
         w.u8(2);
         w.u8(isReader ? 1 : 0);
         w.bytes(agent);
-        w.clen(epoch);
+        w.clen(incarnation);
         w.clen(index);
       case WStruct(:final functor, :final args):
         w.u8(3);
@@ -741,9 +741,9 @@ WireTerm decodeTerm(WireReader r) {
           throw WireFormatException('variable polarity not 0/1: $pol');
         }
         final agent = r.bytes();
-        final epoch = r.clen();
+        final incarnation = r.clen();
         final index = r.clen();
-        node = WVar(isReader: pol == 1, agent: agent, epoch: epoch, index: index);
+        node = WVar(isReader: pol == 1, agent: agent, incarnation: incarnation, index: index);
       case 3:
         final functor = r.string();
         final arity = r.clen();
@@ -785,14 +785,14 @@ WireTerm decodeTermFromBytes(Uint8List b) {
 // Message encoding (§cf-terms, Messages)
 // ============================================================================
 
-/// Encode an assignment: polarity, agent, epoch, index, then — for a
+/// Encode an assignment: polarity, agent, incarnation, index, then — for a
 /// serializer message `_w(q,0) := ...` alone — the clen serial, then the term
 /// (§cf-terms, Messages; the serial is new in code-format version 3, the
-/// epoch in version 4).
+/// incarnation in version 4).
 void encodeAssignment(WireWriter w, WireAssignment a) {
   w.u8(a.gIsReader ? 1 : 0);
   w.bytes(a.gAgent);
-  w.clen(a.gEpoch);
+  w.clen(a.gIncarnation);
   w.clen(a.gIndex);
   if (a.isSerializer) w.clen(a.serial!);
   encodeTerm(w, a.value);
@@ -804,7 +804,7 @@ WireAssignment decodeAssignment(WireReader r) {
     throw WireFormatException('assignment polarity not 0/1: $pol');
   }
   final agent = r.bytes();
-  final epoch = r.clen();
+  final incarnation = r.clen();
   final index = r.clen();
   final serial =
       WireAssignment.isSerializerName(pol == 1, index) ? r.clen() : null;
@@ -812,7 +812,7 @@ WireAssignment decodeAssignment(WireReader r) {
   return WireAssignment(
       gIsReader: pol == 1,
       gAgent: agent,
-      gEpoch: epoch,
+      gIncarnation: incarnation,
       gIndex: index,
       value: value,
       serial: serial);
@@ -831,40 +831,40 @@ WireAssignment decodeAssignmentFromBytes(Uint8List b) {
   return a;
 }
 
-/// Encode a message with its opening u8 kind and the clen epoch of its
+/// Encode a message with its opening u8 kind and the clen incarnation of its
 /// sender (§cf-terms, Messages; code-format versions 2 and 4): 0 value, then
 /// the assignment, a serializer message's serial among it (version 3); 1
-/// request / 2 acknowledgement / 3 gone, then polarity, agent, clen epoch,
+/// request / 2 acknowledgement / 3 gone, then polarity, agent, clen incarnation,
 /// clen index — no term.
 void encodeMessage(WireWriter w, WireMessage m) {
   switch (m) {
-    case WireValueMessage(:final assignment, :final senderEpoch):
+    case WireValueMessage(:final assignment, :final senderIncarnation):
       w.u8(wireMsgKindValue);
-      w.clen(senderEpoch);
+      w.clen(senderIncarnation);
       encodeAssignment(w, assignment);
     case WireLinkMessage(
         :final kind,
         :final isReader,
         :final agent,
-        :final epoch,
+        :final incarnation,
         :final index,
-        :final senderEpoch
+        :final senderIncarnation
       ):
       w.u8(kind);
-      w.clen(senderEpoch);
+      w.clen(senderIncarnation);
       w.u8(isReader ? 1 : 0);
       w.bytes(agent);
-      w.clen(epoch);
+      w.clen(incarnation);
       w.clen(index);
   }
 }
 
 WireMessage decodeMessage(WireReader r) {
   final kind = r.u8();
-  final senderEpoch = r.clen();
+  final senderIncarnation = r.clen();
   switch (kind) {
     case wireMsgKindValue:
-      return WireValueMessage(decodeAssignment(r), senderEpoch: senderEpoch);
+      return WireValueMessage(decodeAssignment(r), senderIncarnation: senderIncarnation);
     case wireMsgKindRequest:
     case wireMsgKindAcknowledgement:
     case wireMsgKindGone:
@@ -877,37 +877,37 @@ WireMessage decodeMessage(WireReader r) {
             'request/acknowledgement polarity must be 1 (reader), got $pol');
       }
       final agent = r.bytes();
-      final epoch = r.clen();
+      final incarnation = r.clen();
       final index = r.clen();
       return switch (kind) {
         wireMsgKindRequest => WireRequestMessage(
-            agent: agent, epoch: epoch, index: index, senderEpoch: senderEpoch),
+            agent: agent, incarnation: incarnation, index: index, senderIncarnation: senderIncarnation),
         wireMsgKindAcknowledgement => WireAckMessage(
-            agent: agent, epoch: epoch, index: index, senderEpoch: senderEpoch),
+            agent: agent, incarnation: incarnation, index: index, senderIncarnation: senderIncarnation),
         _ => WireGoneMessage(
             isReader: pol == 1,
             agent: agent,
-            epoch: epoch,
+            incarnation: incarnation,
             index: index,
-            senderEpoch: senderEpoch),
+            senderIncarnation: senderIncarnation),
       };
     default:
       throw WireFormatException('unknown message kind: $kind');
   }
 }
 
-/// The epoch byte(s) of the message [payload] rewritten to [senderEpoch]:
-/// the kind byte, the new clen epoch, then the rest of the message after its
-/// old epoch.  A message queued before a restart after a crash is sent in
-/// the epoch the restart opened, "the epoch its sender is in when it sends
+/// The incarnation byte(s) of the message [payload] rewritten to [senderIncarnation]:
+/// the kind byte, the new clen incarnation, then the rest of the message after its
+/// old incarnation.  A message queued before a restart after a crash is sent in
+/// the incarnation the restart opened, "the incarnation its sender is in when it sends
 /// it" (IGLP db0a117).
-Uint8List messageWithSenderEpoch(Uint8List payload, int senderEpoch) {
+Uint8List messageWithSenderIncarnation(Uint8List payload, int senderIncarnation) {
   final r = WireReader(payload);
   final kind = r.u8();
-  r.clen(); // the epoch written when the message was made
+  r.clen(); // the incarnation written when the message was made
   final w = WireWriter();
   w.u8(kind);
-  w.clen(senderEpoch);
+  w.clen(senderIncarnation);
   final rest = Uint8List.sublistView(payload, r.offset);
   final b = BytesBuilder(copy: false)
     ..add(w.toBytes())

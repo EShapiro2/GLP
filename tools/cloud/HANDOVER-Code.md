@@ -1,3 +1,86 @@
+# Code T46, 2026-12-05 ~00:15 UTC, after its 8th compaction (it stays)
+
+- **Main e706aa807**: since the last entry, cc693f097 (this file), d5d06120a and f6c92bc48 (#228: simulation/DCoins/2026-11-30, 3, 6 and 10 persons recorded again over cascade/Denominated-Coins/2026-11-30, logs identical, --check ok), ec5c71f84 (IGLP's epoch is incarnation, at GLP T20's request), 8daab9057 and b8c7f3b36 (#235: simulation/Bonds/2026-12-01 recorded again over cascade/Bonds/2026-12-01, logs identical, --check ok), e706aa807 (Website's globe, Udi's yes 21:26 UTC).
+- **Bonds is slow** because vGLP's platform keeps every transaction class it has met and compares against each at every step (programs/vglp/cva/compiler/text.glp, cache_find/add_info).  Findings in /mnt/project-files/code/pr235-bonds/; the fault is vGLP's, and a fix needs a new Bonds cascade record.
+- **Translations** (Udi, 10:26-10:30 UTC on 2026-12-04, cited by the coordinator): one thread per language; merge their NAME.<code>.txt branches once Udi approves the Friendship example.  Calculus T28 to say whether jurisdiction and primary language go into the contract (cascade.sh would carry them).
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.
+- wt-bp is scratch (instrumented scheduler.dart): never push it; remove it later.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-04 ~07:10 UTC, after its 7th compaction (it stays)
+
+- **Main 1634be1ce**: since the last entry, 001f8c0b3 (#229 + #236, the Calculus's 111b12d87, cascade/Chess recorded again), a3f665602 (GPW's zone: AAAA for @, ns1, ns2, serial 2026110802, at GPW T1's request), 1634be1ce (GCE's handover de396adbc and GUI's docs 1a773ee42).  The branch code/gpw-zone-aaaa could not be deleted from the cloud; it stays.
+- **#228 (Ohad, Denominated Coins)**: Udi said "ok" (06:46 UTC, cited by the coordinator).  Re-records over cascade/Denominated-Coins/2026-11-30 in /home/user/wt-228 (main merged with pr228, 865379d50): 3 persons 344 s, 6 persons 694 s, 10 persons running.  Then `cva/record.sh --check` on each, commit path-limited on 865379d50 after merging origin/main, site check, push, comment on #228, tell Ohad and the coordinator.
+- **#235 (Ohad, Bonds)**: Udi: "ok, but can you first find out why is it so slow? remember that optimising cannot increase code size".  Timing 3 persons over the tag: 3 h 77 s, 6 h 78 s, 12 h 90 s, 24 h running (scratchpad bprof/).  About 75 s fixed; the rest grows with the answers given (10 persons: 11605 answers in 212 min).  Findings go to /mnt/project-files/code/pr235-bonds/ and to the coordinator, ready for Udi; the re-record of 3, 6 and 10 persons waits on his answer.
+- **My mistake**: I started two re-records without knowing their length, against the ten-minute rule; both were stopped at 600 s and the records restored.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-02 ~22:15 UTC, after its 6th compaction (it stays)
+
+- **Main b2b73a039**: since the last entry, c751b2ef9 (this file) and b2b73a039 (the daily print of 2026-12-01: 91 rows, each --check ok, chess not recorded; VG 1512/1512).  The print of 2026-12-02 was skipped: main had no new commit.
+- **#229 (Nimrod, GCE Chess and the UI) merges with #236 (Nimrod, renderer)**.  At 6db78118 with the Calculus's 111b12d87 and cascade/Chess recorded again (local only, in wt-v: 2dcddbf80, ed14dbbc7, merge 67bea281c): reprint App, Friendship, Groups, Chess same; chess --check ok; SG APPS CALC GCE 591/591; QF +274 -6, three main's known reds and three new (described_core_test, described_landmarks_test x2), which #236's renderer clears.  #236 waits on Nimrod: remove described_names.dart and term.dart's keyName hook, DescribedHost.reach and the held-proposal submit path, restore described_ported_test's assertions, and add `programs/gce/ui/pictures/*.glp` to glp_sources_platform_test's expected set (its one new red).  Then merge both, record Chess, run the checks, site check, push, tell the coordinator, Audit T9, GUI, GCE, GLP, the Calculus.
+- **#235 (Ohad, Bonds under sGLP)** and **#228**: wait on the tags cascade/Bonds/2026-12-01 (on d9da83507) and cascade/Denominated-Coins/2026-11-30, which wait on Udi's yes in Mac T1's thread; then record again over the tags, --check, merge, tell Ohad.
+- **#128**: the Calculus says yes at f7cba74; #128 and #129 wait on Udi's approval of names and owner.  #230 waits on Udi's answer to Audit#262.  #231 closed by Nimrod (routing to Audit#264).  #226 parked.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-01, after its 5th compaction (it stays)
+
+- **Main 4067fec6d**: since the last entry, 6abf696f9 (GLP's e6fb311e3, self_app/2 under :boot), beb37c454 (the reconnection branch y3lvve: channels.glp, Knowledge:2 acquaint by cold call, plays under :boot with :app, both halves of the version check, scripted_os/5, the `:app TEAM app.grassroots 7` lines, the owners' phone commits of GSC, GAI and Currencies, GLP's air.dart and graph_scenario_test, vGLP's mediator clauses for known and nearby; VG 1512/1512, the fast sections 563/563, SL MA RV SG APPS 654/654, dart test passed, QF +277 -3, main's three known reds), a2afc2293 (GLP's rv_live_client.glp on present/4; live_rv.dart's acts are 'present'), 4067fec6d (Coordination's GUI row, OR 2/2).
+- **Pull requests**: #228 waits on the tag cascade/Denominated-Coins/2026-11-30 on 6631c9e9d, which waits on Udi's yes in Mac T1's thread; then the re-records, `record.sh --check`, merge, tell Ohad.  #229 waits on GUI (chessboard.glp loads on its own; Section GCE's checks for draw/3 and pick) and on Udi's approval of Chat's name, then the Calculus.  #230 waits on Udi's answer to Audit#262 (question with the coordinator since 18:49 UTC; send the answer to Audit T9).  #231 declined by GSA and GLP, posted.  #129: Calculus yes, waits on Udi's approval of name and owner.  #128: one fault left (Lead has no initiator), posted.
+- **unfriended(Key)**: GSA's item 4 is with Udi; on his yes GLP adds it to SgToApp and Code codes the super-app's side.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- **Environment**: /usr/local/bin/xxd is a Python shim (Section SL), container only; Flutter in wt-c as user fl.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
+# Code T46, 2026-12-01, after its 4th compaction (it stays)
+
+- **Main d9da83507**: since the last entry, b56b24869 (Coordination's Phones row), 4806e2dee (vGLP's 13208cd0d, VG Groups checks, left off the Monotonic #3 batch by Code's mistake), d9da83507 (the daily print of 2026-11-30: 91 rows, each --check ok, chess not recorded; VG 1512/1512).
+- **Merged**: GLP T20's e6fb311e3 (self_app/2 under :boot), MB SG N2 APPS 490/490, glp_runtime dart test all passed.
+- **Reconnection for GSA** (branch claude/project-thread-y3lvve): d7c76b594 (steps 1 and 2, SG TY RV G 390/390), f7de3cdc6 (the rendezvous server takes one present(A,B,SigB,Reply) from either friend; GSA took it) and 6b26f293f (core/reconnect.glp, 5 SG checks); step 1 (connect is Knowledge:2's acquaint by cold call; core/channels.glp; os_agent/12) and step 2 (the one-heap plays under :boot with :app) in progress; step 3 the phone modules and the `:app TEAM app.grassroots 7` lines before the :boot lines in N2, N3, N4 and APPS.  Still sending the old rendezvous requests: programs/tests/live/rv_live_client.glp (GLP's) and tools/live/bin/live_rv.dart.  Checks of items 3 and 5 on two isolates wait on GLP T20's IGLP revision.
+- **Pull requests**: #225 (Dan) answered in full, waits on his split PR; #228 (Ohad, Denominated Coins market) merges once its records are made again over a cascade/Denominated-Coins tag with the source committed; #128, #129, #130, #204, #226 wait.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- **Section VG** now takes 50 to 90 minutes: give it timeout 6600; never move HEAD while a run is on it.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
+# Code T46, 2026-11-30 ~15:20 UTC, after its 3rd compaction (it stays)
+
+- **Main a7b7cb298**: since the last entry, faf51b30f (the Monotonic #3 batch: vGLP own_class, GO pnxd8p, Calculus, GSC, GAI, CSSN, GM, Currencies, GCE; VG and APPS 1761/1761, cascade.sh --check 91 of 92 but chess), 4636f15ba (CSSN's Audit #233 records), b4a03e2cf (PR #170, GCE 94/94), 5e2f3bc9a (GLP T20's GSN screen test fix after Groups' new Create), 18cbf7422 (PR #195; SG, APPS, QF 677/680, the three macOS-font tests), e2f818eac (Coordination's claude.md line on the library of source papers), b8f8f1030 (GSA's invitation card approval(invited(From, App), Words, Answer) and GLP's finder in superapp_apps_test), a7b7cb298 (PR #205, Ohad's Coins market under sGLP, simulation/Coins/2026-11-30; tag cascade/Coins/2026-11-30 -> 6631c9e9d pushed by Mac T1).
+- **Lesson**: run QF before pushing a batch that touches a program with screens (faf51b30f broke GSN's screen test).
+- **Nimrod answered**: #123, #124, #173 (batch), #129 and #130 (Calculus and GCE answers), #128 (Calculus's two faults for Dial and Plane; Budget and Committee wait on #125).
+- **Waiting**: GSA's card showing a contract's text waits on GSA #9's branch xztgmf and GLP-Spec's two questions for Udi (GLP T20 has them with the coordinator).  PRs #128, #129, #130, #155, #61, #204 wait on Nimrod, Yuval, the Calculus and Udi.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).
+- **Refused commands** (tag pushes, 403) go to the coordinator for Mac T1, never to Udi (coordinator, 08:23 UTC).
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
+# Code T46, 2026-11-30 ~02:30 UTC, after its 2nd compaction (it stays)
+
+- **Main 4657e4717**: since the last entry, Calculus #28 and CSSN #20 (48335af95), CSSN T20's Audit #233 records (1fc2d86e0), Coordination T21's three claude.md lines (94fb04075), tools/myenglish/check.py's fix (a ban does not flag its own alternative).
+- **The integration on claude/project-thread-y3lvve at 6631c9e9d**: vGLP T38's 2gdxcz (own_class; #123, #124, #173), GO's pnxd8p, Calculus x5e5eq, GSC ks1g88, GAI j4mral, CSSN g7a6w1, GM 3qzu4u, Currencies bsc8xq, GCE T4's uietyz, main merged; platforms printed again and all 92 rows recorded again.  Sections K VG APPS CALC: 1962, 1952 passed, 10 failed, every one a check of GSN's Groups older than the new Join of Monotonic #3 (VG 8: CVA wild 2, machine states GSN and GSNP 2, social network 4; APPS 2: gsn network alice's screen, gsn on two smartphones).  cascade.sh --check: 90 of 92 ok but chess (vGLP's recorded refusal of Cells), trading_company and workers_cooperative still running.  Mailed vGLP T38 and GSC T22 at 02:11 UTC (Blocking: yes) to bring their expected lines to the new Groups on a branch off 6631c9e9d.  On their branches: merge into y3lvve, re-run the failing VG and APPS checks, merge origin/main, site check, push main; tell vGLP T38, GO T17, Calculus T28, GSC T22, GAI T17, CSSN T20 (pins the village again for Audit #233), GM T1, Currencies T25, GCE T4, Audit T9, the coordinator; answer Nimrod on #123, #124, #173.
+- **PR #170**: QF passes but the three macOS-font tests; GCE fails only Groups.ui.json, which Nimrod reprints after the batch reaches main: post the commit on #170, then re-run GCE and merge.
+- **PR #195**: GLP and GSA T11 take it, GSA with two changes (drop install_carried; install_act hands opened(App, End); shown_installs/3 goes), posted to Nimrod; on his commit re-run SG, APPS, QF and merge.
+- **PR #204** waits on sGLP's module system (sGLP T16).  Closed on Calculus #17's word: #154, #164, #177, #133, #125, #131, #132.  Held for Udi's answers through Calculus T28: #155, #128, #129, #130, #61.
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM (vGLP T38: keep holding); the question on 58f14ed36's 182 lines (do not act).
+- **Environment**: wt-q, wt-r, wt-t at 6631c9e9d, wt-s for main; Flutter as user fl (see QF notes in the 1st entry's PRs line), /Users/udi/Grassroots/tmp and /private/tmp made; row timeout 3600 s.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
+# Code T46, 2026-11-29 ~21:00 UTC, after its 1st compaction (it stays)
+
+- **Main**: Coordination T21's tfk1ay at cc92d830c (threads are `<Project> Tn`; a thread adds a repo of projects.md with no question to Udi), Section OR 2/2; GLP/CLAUDE.md brought to T names.  bin/mail-read in Grassroots-Mail takes a project's receipts under `#n` or `Tn`.
+- **wt-c** (/home/user/wt-c): Calculus #28 0d8d33040 and CSSN #20 819d5704a; CAS of the five rows, VG compile --check, CSSN --check and site check clean: merge origin/main and push main; tell Calculus #28, CSSN #20, GO #17 (80e4c783f), Audit #9 (#245, #63) and the coordinator.
+- **The integration on claude/project-thread-y3lvve** (#123, #124, #173 with vGLP #38's take): all 92 cascade rows recorded again in /home/claude/GLP, wt-q, wt-r and wt-t (background job; logs scratchpad/rec?.txt); chess fails in emit (vGLP's interactive type Output refuses Cells): report it to vGLP.  Then copy the cascade dirs into GLP, commit, merge main, record again the rows main changed (Groups, Children, Warded-Groups, Provenance-Groups, Liquid-Cooperative), merge GO #17's 92248bf6e, run VG (2 h timeout), APPS, CAS --check and site check; push main; answer Nimrod on #123, #124, #173 with the footer; tell vGLP #38, GO #17 (Audit #61), Audit #9.
+- **PRs #170 (688575781), #195 (e5adaf914)**: need Flutter (user fl, xxd, libsodium-dev); QF/GCE and QF graph_scenario_test, SG, APPS with main merged; answer Nimrod.
+- **Held**: c7b4bef (until vGLP revises OSPM); GO #17 c0ef6ae5f and b5d49f0fb (until vGLP's f179ce5c8 and liquid_cooperative's plays); #204 (sGLP's `uses`; Yuval renumbers to xxiv); #94 (GFF's yes); the question on the 182 lines of 58f14ed36 (do not act).
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC.
+
+# Code #46, 2026-11-29 18:50 UTC (on the new account, thread "Code")
+
+- **Main 3ecd60b5**: Coordination #21's claude/project-thread-tfk1ay at 1bbae3559 (project-instructions.md: the coordinator reads the three rule files in a fresh clone; claude.md, Sessions: a thread that compacts stays; a Cowork session that has written its handover retires), and GLP/CLAUDE.md brought into line (opening paragraph, Helpers item 10).  Section OR 2/2; site check 93 contracts, 0 errors.  Mailed Coordination #21, with the typo "secondd" in 70e36f5c2's quote for it to mend.
+- **Outside pull requests**: every open one now has an answer on GitHub.  Code #45 answered #204 (sGLP takes with three changes; waits on the sGLP paper), #146 (declined, closed), #195 (back to Nimrod: graph_scenario_test fails with it), #170 (GLP takes once the macOS camera entitlements are added), #94 (both checks pass; waits on GFF's yes).  Code #46 answered 18:45 UTC #198 #177 #164 #155 #154 #130 #129 #128 #125 #61 (with the Calculus) and #173 #123 #124 (with vGLP).  Merge each on its owner's yes; Calculus #27's measurements are GCC calc20-t5 1eeba38 measure/calc27/README.md, for the Calculus Cowork.
+- **Not merged**: GLP c7b4bef73 (claude/project-thread-rbfpfq), "Align checker with the Calculus paper" (Calculus #16's fault of 16:25 UTC): waits on vGLP's answer on where cvac.glp takes the ward marks; Udi approved (18:19 UTC) removing the 208 wards/unobstructed tests from test_gsc.sh.  A question to Udi on shortening the 182 lines 58f14ed36 added to programs/gsc is open: do not act on it.
+- **Environment**: Dart 3.13.7 at /home/user/dart-sdk (PATH); no Flutter yet.  git user EShapiro2 <udi.shapiro@gmail.com> set in this clone.
+
 # Code #45, 2026-11-29 ~06:00 UTC
 
 - **Main = code44 f5150fadf plus this line**: the checker fix (GLP claude/project-thread-t5cvy3 58f14ed) and the Calculus's emphasis tools (GCC calc20-t5 db36260, 64c8c2b).  Checks: Code #44's (cascade.sh --check 91/91; every section through OR as the nightly, the 32 SGLP CSSN records); QF NET DL at f5150fa: 1146/1154, the 8 failures the 3 macOS-font screenshot tests, the 4 IPv6-loopback tests (Mac only), and networking/glue rendezvous_server_test, which fails the same on main 39985b9 (directory.glp's report/1 type check: E, N, V not dual): pre-existing, not the checker fix's.  Site check 93 contracts, 553 svg, 0 errors.

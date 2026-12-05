@@ -205,6 +205,7 @@ void main() {
       rootSelfGlpPath: '$programs/self.glp',
       network: net,
       manifest: superappManifest,
+      installedApp: air.application,
     );
     final p = _Phone(name, host, net);
     phones.add(p);
@@ -235,14 +236,15 @@ void main() {
       // Invite by link (GRV's interface pragma Registration) a button, and
       // the opening of a link a form with the link's text (GDS's
       // implementation pragma Contact), and List, List unlisted and Unlist
-      // (GDS's interface pragma Listing).
+      // (GDS's interface pragma Listing), and Acquaint, a person picked
+      // (Knowledge:2's interface pragma, programs/gsc/Knowledge.txt).
       expect(
           w,
           endsWith('button(open_place), button(close_place), '
               "button(invite_link), form(open_link, [field('Link', text)]), "
               "form(list, [field('Email', text), field('Name', text)]), "
               "form(list_unlisted, [field('Email', text), field('Name', text)]), "
-              'button(unlist)]))'));
+              "button(unlist), form(acquaint, [field('Person', peer)])]))"));
       await p.host.idle;
       expect(p.net.declared, ['pan closed', 'lan closed'],
           reason: 'both trusts are declared closed at start, and stay so '

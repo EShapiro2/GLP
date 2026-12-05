@@ -1,21 +1,21 @@
-/// Epochs (IGLP db0a117, madglp-spec.tex, Definitions "Epoch", "Global
+/// Incarnations (IGLP db0a117, madglp-spec.tex, Definitions "Incarnation", "Global
 /// Variable Name", "Requests and Acknowledgements", "madGLP Local State" and
 /// the paragraph after it, "Retire", "madGLP Send Transaction", "Suspension,
 /// Termination, Crash", "Restart", "Restart after a Crash"; the Persistence
-/// items of appendix-implementation-notes.tex).  An agent p is in an epoch
+/// items of appendix-implementation-notes.tex).  An agent p is in an incarnation
 /// e_p, 1 at its first start and one more at every restart after a crash;
-/// every global name carries its anchor's epoch, `_w(p, e, i)`, `_r(p, e,
+/// every global name carries its anchor's incarnation, `_w(p, e, i)`, `_r(p, e,
 /// i)`, and every message its sender's; each link end records the other
-/// end's epoch; applying a message from p sets E_q(p), and q retires every
-/// link end whose other end is at p and whose recorded epoch of p is below
+/// end's incarnation; applying a message from p sets E_q(p), and q retires every
+/// link end whose other end is at p and whose recorded incarnation of p is below
 /// it; traffic for an end the receiver lost is answered gone(G), which
 /// retires the sender's end.
 ///
 /// The running mark (Persistence, When): set at every start and every
 /// resumption, cleared by the save; a start that finds it set is a restart
-/// after a crash, which opens the next epoch, retires every link end but the
+/// after a crash, which opens the next incarnation, retires every link end but the
 /// serializer entry, and saves at once; a start that finds it clear keeps
-/// the epoch and the links.
+/// the incarnation and the links.
 ///
 /// The host's calls are [AgentRuntime.save] at the platform's announcement
 /// of termination and [AgentRuntime.resume] at the resumption; a termination
@@ -85,7 +85,7 @@ void main() {
   late String playB;
 
   setUpAll(() {
-    dir = Directory('../programs/tests').createTempSync('glp_epochs_');
+    dir = Directory('../programs/tests').createTempSync('glp_incarnations_');
     playA = '${dir.path}/play_a.glp';
     File(playA).writeAsStringSync(_playA);
     playB = '${dir.path}/play_b.glp';
@@ -146,7 +146,7 @@ void main() {
   final rA1 = GlobalName.reader('a', 1); // _r(a, 1, 1)
 
   test('a start that finds the running mark set is a restart after a crash: '
-      'the next epoch opens, every link end but the serializer entry is '
+      'the next incarnation opens, every link end but the serializer entry is '
       'retired, and the state is saved at once; a second crash opens the '
       'next', () async {
     final storeA = MemoryAgentStateStore();
@@ -154,7 +154,7 @@ void main() {
     final a1 = host('a', playA, storeA, kpA);
     final b = host('b', playB, MemoryAgentStateStore(), generateKeyPair());
     await a1.initialize();
-    expect(a1.ctx!.epoch, 1, reason: 'the first start opens epoch 1');
+    expect(a1.ctx!.incarnation, 1, reason: 'the first start opens incarnation 1');
     expect(await storeA.loadRunning(), isTrue,
         reason: 'the mark is set at the start');
     await b.initialize();
@@ -173,7 +173,7 @@ void main() {
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isTrue);
-    expect(a2.ctx!.epoch, 2);
+    expect(a2.ctx!.incarnation, 2);
     expect(a2.ctx!.globalSendRegistry.pendingCount, 0,
         reason: 'every link end retired');
     expect(a2.ctx!.hasRetired(rA1), isTrue);
@@ -181,7 +181,7 @@ void main() {
         reason: 'but the serializer entry');
     expect(storeA.saves, saves + 1, reason: 'the state is saved at once');
     expect(out['a'], contains(startsWith('[INIT] The agent restarts after a '
-        'crash, in epoch 2')));
+        'crash, in incarnation 2')));
     expect(out['a']!.where((l) => l.startsWith('[GOAL] Started')),
         hasLength(1), reason: 'no entry goal is posted again');
 
@@ -192,15 +192,15 @@ void main() {
     expect(a2.ctx!.hasPendingReaderValue('a', 1), isFalse);
 
     // A restart from the state the crash restart saved, with no save since,
-    // is a crash again: epoch 3.
+    // is a crash again: incarnation 3.
     a2.dispose();
     final a3 = host('a', playA, storeA, kpA);
     await a3.initialize();
     expect(a3.restartedAfterCrash, isTrue);
-    expect(a3.ctx!.epoch, 3);
+    expect(a3.ctx!.incarnation, 3);
   });
 
-  test('a start that finds the running mark clear keeps the epoch and the '
+  test('a start that finds the running mark clear keeps the incarnation and the '
       'links, as a graceful restart does', () async {
     final storeA = MemoryAgentStateStore();
     final kpA = generateKeyPair();
@@ -215,35 +215,35 @@ void main() {
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isFalse);
-    expect(a2.ctx!.epoch, 1);
+    expect(a2.ctx!.incarnation, 1);
     expect(a2.ctx!.globalSendRegistry.pendingCount, 1,
         reason: 'the link end stands');
     await a2.injectUserInput(ConstTerm('go'));
     final value = await deliverTo('b', b);
     expect(value, hasLength(1));
-    expect(PayloadCodec.senderEpochOf(value.single.payload), 1);
+    expect(PayloadCodec.senderIncarnationOf(value.single.payload), 1);
     expect(out['b'], contains('< got(hello)'));
-    expect(b.ctx!.knownEpoch('a'), 1);
+    expect(b.ctx!.knownIncarnation('a'), 1);
   });
 
-  test('the names and the messages carry the epoch: the reader sent in '
-      'epoch 1 is _r(a, 1, 1), and a message sent after a crash restart '
-      'carries epoch 2', () async {
+  test('the names and the messages carry the incarnation: the reader sent in '
+      'incarnation 1 is _r(a, 1, 1), and a message sent after a crash restart '
+      'carries incarnation 2', () async {
     final storeA = MemoryAgentStateStore();
     final kpA = generateKeyPair();
     final a1 = host('a', playA, storeA, kpA);
     await a1.initialize();
     final coldCall = queue.single;
-    expect(PayloadCodec.senderEpochOf(coldCall.payload), 1);
-    final (:name, :value, :serial, :senderEpoch) =
+    expect(PayloadCodec.senderIncarnationOf(coldCall.payload), 1);
+    final (:name, :value, :serial, :senderIncarnation) =
         PayloadCodec.deserializeValuePayload(coldCall.payload);
-    expect('$name', '_w(b, 0, 0)', reason: 'the serializer name has epoch 0');
+    expect('$name', '_w(b, 0, 0)', reason: 'the serializer name has incarnation 0');
     expect(serial, isNotNull);
-    expect(senderEpoch, 1);
+    expect(senderIncarnation, 1);
     // The reader, and the serializer tail of the cold call, _w(b, 0, 0).
     final names = extractGlobalNames(value);
     expect(names.map((n) => '$n'), ['_r(a, 1, 1)', '_w(b, 0, 0)']);
-    expect(names.map((n) => n.epoch), [1, 0]);
+    expect(names.map((n) => n.incarnation), [1, 0]);
 
     await crash(a1);
     final a2 = host('a', playA, storeA, kpA);
@@ -251,12 +251,12 @@ void main() {
     queue.clear();
     await a2.injectUserInput(ConstTerm('ping'));
     final ping = queue.single;
-    expect(PayloadCodec.senderEpochOf(ping.payload), 2);
+    expect(PayloadCodec.senderIncarnationOf(ping.payload), 2);
     expect(PayloadCodec.deserializeValuePayload(ping.payload).serial,
         isNotNull, reason: 'a cold call carries a serial');
   });
 
-  test('the peer learns the epoch from the first message of the new one and '
+  test('the peer learns the incarnation from the first message of the new one and '
       'retires its ends at the restarted agent; widowed_reader(X?) then succeeds on '
       'its waiting reader', () async {
     final storeA = MemoryAgentStateStore();
@@ -266,7 +266,7 @@ void main() {
     await a1.initialize();
     await b.initialize();
     await deliverTo('b', b);
-    expect(b.ctx!.knownEpoch('a'), 1);
+    expect(b.ctx!.knownIncarnation('a'), 1);
     expect(b.ctx!.wp.findByRemote(rA1), isNotNull,
         reason: 'b holds the end of the link, the entry of _r(a, 1, 1)');
     expect(out['b'], isNot(contains('< widowed')),
@@ -275,16 +275,16 @@ void main() {
     await crash(a1);
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
-    expect(a2.ctx!.epoch, 2);
+    expect(a2.ctx!.incarnation, 2);
     expect(out['b'], isNot(contains('< widowed')),
         reason: 'b has heard nothing yet');
 
-    // a's first message in epoch 2 reaches b.
+    // a's first message in incarnation 2 reaches b.
     await a2.injectUserInput(ConstTerm('ping'));
     await deliverTo('b', b);
-    expect(b.ctx!.knownEpoch('a'), 2);
+    expect(b.ctx!.knownIncarnation('a'), 2);
     expect(b.ctx!.wp.findByRemote(rA1), isNull,
-        reason: 'the end at a, recorded in epoch 1, is retired');
+        reason: 'the end at a, recorded in incarnation 1, is retired');
     expect(b.ctx!.hasRetired(rA1), isTrue);
     expect(out['b'], contains('< widowed'),
         reason: 'the writer paired to the waiting reader occurs nowhere');
@@ -306,7 +306,7 @@ void main() {
     await crash(b1);
     final b2 = host('b', playB, storeB, kpB);
     await b2.initialize();
-    expect(b2.ctx!.epoch, 2);
+    expect(b2.ctx!.incarnation, 2);
     expect(b2.ctx!.wp.findByRemote(rA1), isNull);
     expect(b2.ctx!.hasRetired(rA1), isTrue);
 
@@ -324,19 +324,19 @@ void main() {
     final link = PayloadCodec.decodeLinkPayload(gone.single.payload);
     expect(link.kind, wireMsgKindGone);
     expect(link.name, rA1);
-    expect(link.senderEpoch, 2);
+    expect(link.senderIncarnation, 2);
 
     // The gone retires a's end: the pending value goes, and a has learnt
-    // b's epoch.
+    // b's incarnation.
     await deliverTo('a', a);
     expect(a.ctx!.hasPendingReaderValue('a', 1), isFalse);
     expect(a.ctx!.hasRetired(rA1), isTrue);
-    expect(a.ctx!.knownEpoch('b'), 2);
+    expect(a.ctx!.knownIncarnation('b'), 2);
     expect(queue, isEmpty, reason: 'a gone is answered with nothing');
   });
 
-  test('a serializer message is a repeat only by its (sender, epoch, '
-      'serial): the same serial of another epoch of the sender is a new '
+  test('a serializer message is a repeat only by its (sender, incarnation, '
+      'serial): the same serial of another incarnation of the sender is a new '
       'message', () async {
     final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
     final b = host('b', playB, MemoryAgentStateStore(), generateKeyPair());
@@ -349,21 +349,21 @@ void main() {
     queue.clear();
     final serial = PayloadCodec.deserializeValuePayload(ping.payload).serial!;
 
-    // The ping of epoch 1 is applied once.
+    // The ping of incarnation 1 is applied once.
     await b.onMadMessageReceived('a', ping.payload, messageId: 'p1');
     expect(b.ctx!.wp.serializerAppendedCount, 1);
     expect(b.ctx!.wp.serializerHasAppended('a', 1, serial), isTrue);
     await b.onMadMessageReceived('a', ping.payload, messageId: 'p1-again');
     expect(b.ctx!.wp.serializerAppendedCount, 1, reason: 'a repeat');
 
-    // The same message under epoch 2 of a: another triple, applied.
-    final inEpoch2 = PayloadCodec.withSenderEpoch(ping.payload, 2);
-    await b.onMadMessageReceived('a', inEpoch2, messageId: 'p2');
+    // The same message under incarnation 2 of a: another triple, applied.
+    final inIncarnation2 = PayloadCodec.withSenderIncarnation(ping.payload, 2);
+    await b.onMadMessageReceived('a', inIncarnation2, messageId: 'p2');
     expect(b.ctx!.wp.serializerAppendedCount, 2);
     expect(b.ctx!.wp.serializerHasAppended('a', 2, serial), isTrue);
-    expect(b.ctx!.knownEpoch('a'), 2);
+    expect(b.ctx!.knownIncarnation('a'), 2);
 
-    // The message of epoch 1 arriving again, after epoch 2 is known, is
+    // The message of incarnation 1 arriving again, after incarnation 2 is known, is
     // still the repeat it is, by its triple.
     await b.onMadMessageReceived('a', ping.payload, messageId: 'p1-late');
     expect(b.ctx!.wp.serializerAppendedCount, 2);

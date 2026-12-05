@@ -19,8 +19,10 @@ import 'package:flutter/material.dart';
 
 import 'construct_family.dart';
 import 'manifest.dart';
+import 'plain_look.dart';
 import 'runtime.dart';
 import 'tab_screen.dart' show PersonRefresh;
+import 'described.dart' show DescribedUi;
 import 'term.dart';
 
 class AgentSurface extends StatefulWidget {
@@ -90,8 +92,14 @@ class _AgentSurfaceState extends State<AgentSurface> {
     }
   }
 
+  /// The person switched the look: draw the screen again in it.
+  void _onLook() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    plainLook.removeListener(_onLook);
     _unsubscribe();
     _msg.dispose();
     super.dispose();
@@ -100,6 +108,7 @@ class _AgentSurfaceState extends State<AgentSurface> {
   @override
   void initState() {
     super.initState();
+    plainLook.addListener(_onLook);
     _subscribe();
     if (!widget.muteNotices) {
       widget.runtime.onNotice = (message) {
@@ -177,9 +186,11 @@ class _AgentSurfaceState extends State<AgentSurface> {
     }
 
     final showFab = active.commands.isNotEmpty;
+    // An app drawn from its UI description has a header of its own (described.dart): no second bar above it.
+    final described = DescribedUi.maybeOf(context) != null;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: described ? null : AppBar(
         backgroundColor: _accent,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -187,6 +198,14 @@ class _AgentSurfaceState extends State<AgentSurface> {
             '${widget.icon == null ? '' : '${widget.icon}  '}${_cap(active.name)}',
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
+          // The look the person reads the app in: the program's names in
+          // words, or as the program writes them (plain_look.dart).
+          IconButton(
+            key: const ValueKey('look:toggle'),
+            tooltip: plainLook.value ? 'Show technical names' : 'Show plain words',
+            icon: Icon(plainLook.value ? Icons.code : Icons.chat_bubble_outline),
+            onPressed: () => plainLook.value = !plainLook.value,
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: CircleAvatar(

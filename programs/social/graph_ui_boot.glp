@@ -1,0 +1,25 @@
+%% graph_ui_boot.glp --- the social-graph scenario of graph/play_ui_boot.glp on three smartphones under the boot harness, one isolate per person, each agent under the operating system (core # scripted_os/5), each peer attested with the app the harness names (:app): Bob's person tells his agent his key and the keys of Alice and Charlie, whom he knows, and reads his screen; Alice and Charlie, actors on the super-app's person interface, each knowing Bob, ask him to befriend them over the channel the operating system makes between them (GSA paper, Appendix "The Operating System", "The channel to a person one knows"), and his screen shows a card for each.  The program is graph, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7 then :boot programs/social/graph_ui_boot.glp programs/social/graph
+%% Expected on Bob's screen: a befriend card from alice and one from charlie.  graph_scenario_test.dart (glp_multiagent) runs the same three with Bob's person live.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@bob,
+    tell(bob, [alice, charlie], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@alice,
+    part(alice, alice, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@charlie,
+    part(charlie, charlie, [bob], ch(_?, _))@charlie.
+
+%% The person scripted at each agent tells it the first act, its key and the keys of the persons it knows, and an actor its part too (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+TellAct ::= told(Key, List(Key)).
+TellIn  ::= [TellAct | SayEnd].
+PartAct ::= actor(Constant, Key, List(Key)).
+PartIn  ::= [PartAct | SayEnd].
+SayEnd  ::= [].
+
+exported procedure tell(Key?, List(Key)?, Channel(Stream(Constant), TellIn)?).
+tell(P, Qs, ch(_, [told(P?, Qs?)])).
+
+exported procedure part(Constant?, Key?, List(Key)?, Channel(Stream(Constant), PartIn)?).
+part(R, P, Qs, ch(_, [actor(R?, P?, Qs?)])).

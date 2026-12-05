@@ -195,6 +195,7 @@ void main() {
         network: ReportingGlpNetwork(net, reporter),
         manifest: superappManifest,
         firstAct: script.firstAct,
+        installedApp: air.application,
       );
       addTearDown(host.dispose);
       return _Phone(name, host, net, reporter);
@@ -273,6 +274,7 @@ void main() {
         manifest: superappManifest,
         firstAct: ScriptedPerson(mode).firstAct,
         stateStore: store,
+        installedApp: air.application,
       );
       addTearDown(host.dispose);
       return (_Phone(name, host, net, reporter), store);

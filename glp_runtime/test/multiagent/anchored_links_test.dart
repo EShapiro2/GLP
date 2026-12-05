@@ -9,7 +9,7 @@
 /// reader is forwarded under its original name; the new holder requests the
 /// value from the anchor; a sent reader-name value stays pending at its sender
 /// until acknowledged; a request re-addresses it; stale traffic is dropped
-/// silently; no epochs.
+/// silently; no incarnations.
 
 import 'package:test/test.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
@@ -238,7 +238,7 @@ void main() {
       final gres = globalize(
         variables: [TermVar.reader(xR, writerAddr: xW)],
         localAgent: 'p',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
@@ -298,7 +298,7 @@ void main() {
       final gres = globalize(
         variables: [TermVar.reader(restR, writerAddr: restW)],
         localAgent: 'charlie',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
@@ -391,7 +391,7 @@ void main() {
       final gres = globalize(
         variables: [TermVar.reader(restR, writerAddr: restW)],
         localAgent: 'charlie',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
@@ -489,7 +489,7 @@ void main() {
       final gres = globalize(
         variables: [TermVar.reader(restR, writerAddr: restW)],
         localAgent: 'charlie',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
@@ -579,7 +579,7 @@ void main() {
       final gres = globalize(
         variables: [TermVar.reader(restR, writerAddr: restW)],
         localAgent: 'charlie',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,

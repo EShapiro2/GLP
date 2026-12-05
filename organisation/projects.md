@@ -39,7 +39,8 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | CDWC | CDWC, Constitutional Democracy Without Consensus | CDWC-Constitutional-Democracy-Without-Consensus | main.tex | | docs/decisions.md |
 | CCDG | CCDG, Constitutional Consensus | Grassroots-Constitutional-Consensus-2026 | mainConstitutionalConsensus.tex | keidar2025constitutional | docs/decisions.md |
 | Villagers | Village Life: A Grassroots Contract for Villagers, the Villages world | Villagers | main.tex | | docs/decisions.md |
-| Children | Childhood: A Grassroots Contract for Children's Digital Life, the children world (CSSN Cowork session) | Children | main.tex | | docs/decisions.md |
+| Children | Childhood: A Grassroots Sphere for Children's Digital Life, the children world (Children Cowork session) | Children | main.tex | | docs/decisions.md |
+| Monotonic | Monotonic Grassroots Contracts (Monotonic #N) | MonotonicGC | main.tex | | docs/decisions.md |
 | CCDG | Constitutional Consensus, OPODIS version | Constitutional-Consensus | mainConstitutionalConsensus_OPODIS.tex | | docs/decisions.md |
 | Secure-GLP | Secure GLP | Secure-GLP | main_SGLP.tex | keidar2026secure | docs/decisions.md |
 | GPW | GPW, Grassroots Personal Websites | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
@@ -53,5 +54,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Audit | the audit | udi-shapiro/Grassroots-Audit, branch Claude | | | CLAUDE.md; docs/handover-2026-11-20.md |
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
+| Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
+| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui and programs/gce/chess | | | programs/gce/ui/docs/decisions.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.
