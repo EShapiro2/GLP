@@ -70,8 +70,10 @@ Declaration ::= peer(Key) ; address(Key, String) ; rendezvous(Key, String)
       ; place(Constant, Number, Stream(PlaceEvent)?)
       ; nearby(ProximityUnderlay, Stream(Presence)?) ; reachable(Stream(Reach)?)
       ; public_address(Stream(PeerAddress)?) ; network(Stream(Network)?).
-Removal ::= peer(Key) ; rendezvous(Key) ; place(Constant)
+Removal ::= rendezvous(Key) ; place(Constant)
       ; nearby(ProximityUnderlay) ; reachable ; public_address ; network.
+% What retire/1 takes (IGLP 75e7baa, Definition "Retire an Agent"): the agent of key P, as peer(P).
+Retirement ::= peer(Key).
 ProximityUnderlay ::= pan ; lan.
 TrustLevel ::= open ; closed.
 PlaceEvent ::= entered ; exited ; observable ; unobservable.
@@ -527,6 +529,7 @@ procedure '_self_app'(App, App).
 procedure '_punch_udp'(String?).
 procedure '_declare'(Declaration?).
 procedure '_remove'(Removal?).
+procedure '_retire'(Retirement?).
 
 % Signature (GLP-Spec appendix-guards, the Signature kernel rows)
 procedure '_self_key'(Key).
@@ -1165,9 +1168,13 @@ declare(public_address(S?)) :- '_declare'(public_address(S)).
 declare(network(S?)) :- '_declare'(network(S)).
 declare(D) :- ground(D?) | '_declare'(D?).
 
-%% remove/1 - end the declaration R: peer(P) takes P, and any address recorded for it, off the layer's known peers and ends its sessions on every underlay; rendezvous(P) takes the server off and ends the layer's session with it, a key not declared doing nothing; place(P) ends the declaration of P, closing its stream, and does nothing where P is not declared; nearby(U) ends the nearby declaration on U, closing its stream, and does nothing where none stands; reachable, public_address and network each end that declaration, closing its stream, and do nothing where none stands (the GLP paper f265fec, appendix-guards, "Networking seam").
+%% remove/1 - end the declaration R: rendezvous(P) takes the server off and ends the layer's session with it, a key not declared doing nothing; place(P) ends the declaration of P, closing its stream, and does nothing where P is not declared; nearby(U) ends the nearby declaration on U, closing its stream, and does nothing where none stands; reachable, public_address and network each end that declaration, closing its stream, and do nothing where none stands (the GLP paper f265fec, appendix-guards, "Networking seam").
 procedure remove(Removal?).
 remove(R) :- ground(R?) | '_remove'(R?).
+
+%% retire/1 - retire(peer(P)) retires the agent P: every link end whose other end is at P is retired, and P is added to the agent's retired agents, from which every later message is dropped until declare(peer(P)) takes P out of them; P, and any address recorded for it, is taken off the layer's known peers (IGLP 75e7baa, Definition "Retire an Agent" and the paragraph after it).
+procedure retire(Retirement?).
+retire(R) :- ground(R?) | '_retire'(R?).
 
 % =============================================================================
 % MULTIWAY MERGE (mwm/2)

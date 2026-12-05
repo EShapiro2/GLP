@@ -1,31 +1,35 @@
-/// Where an agent's local state is kept across the termination of its
-/// application (IGLP, Definition "Restart": "the local state s_p of p at
-/// restart is its local state at termination"; Implementation Notes,
-/// "Persistence": "In the meantime the runtime keeps it by a store the host
-/// gives it, beside the layer's queue").
+/// Where an agent's local state is kept across a graceful exit of its
+/// application, and its key pair and incarnation across a crash (IGLP
+/// eb40e65, Definitions "Graceful Exit, Crash", "Restart" and "Restart after
+/// a Crash"; Implementation Notes, "Persistence": "The agent's local state
+/// survives a graceful exit of its application.  A crash erases it, and the
+/// agent keeps its key pair and its incarnation.  The runtime keeps them in a
+/// store the host gives it, beside the layer's queue").
 ///
 /// The embedding application gives the agent's host its store, as it gives
 /// the layer the file of its queue: a file the application names, or, in the
 /// simulation and the tests, the memory of the process that outlives the
-/// agent.  The host saves the state when the application goes to the
-/// background, which the platform announces before it may kill it, and at no
-/// other time ([AgentRuntime.save]; IGLP d70ec2e, "Persistence"), and reads
-/// it at restart ([AgentRuntime]).
+/// agent.  The host saves the state at a graceful exit of the application,
+/// and at no other time, on a phone when the application goes to the
+/// background ([AgentRuntime.save]; Persistence, When), and the runtime reads
+/// it at a start that follows a graceful exit ([AgentRuntime.initialize]).
 ///
-/// The store keeps the agent's key pair too, first among what Persistence
-/// lists: the state is first saved when the application first goes to the
-/// background, and the key pair is needed before it, the layer being
-/// instantiated with it and the modules compiled for the agent certified
-/// under it (Implementation Notes, "Boot"), so the store keeps it apart from
-/// the state, and [keptKeyPair] makes it once, at the first start.
+/// The store keeps the agent's key pair apart from the state: the key pair is
+/// needed before the first save, the layer being instantiated with it and the
+/// modules compiled for the agent certified under it (Implementation Notes,
+/// "Boot"), and it outlives a crash, which erases the state; [keptKeyPair]
+/// makes it once, at the first start.  It keeps the incarnation apart from
+/// the state too, as a crash erases the state and not the incarnation: the
+/// runtime writes it at a restart after a crash, at once, the incarnation one
+/// above the one the store kept (Persistence, Restart).
 ///
 /// The store keeps the compiled program the agent runs beside the key pair
-/// (IGLP 61f3283, "Persistence": "the agent's key pair, the compiled program
-/// it runs, the resolvent ..."; [StoredProgram]): a restart may load a new
+/// (Persistence, What is saved; [StoredProgram]): a restart may load a new
 /// version of the program, and where the update is refused the agent
-/// restarts under the version it terminated under (Termination and Restart),
-/// which the store holds.  The program is kept apart from the state too, as
-/// it changes only at an update, which the first save under it then keeps.
+/// restarts under the version it exited under (Graceful Exit, Crash and
+/// Restart), which the store holds.  The program is kept apart from the state
+/// too, as it changes only at an update, which the first save under it then
+/// keeps.
 library;
 
 import 'dart:io';
@@ -83,23 +87,33 @@ abstract class AgentStateStore {
 
   /// Whether the running mark is set: "At every start and at every
   /// resumption the runtime sets a mark, running, in the store, and the save
-  /// clears it" (IGLP db0a117, Implementation Notes, "Persistence", When).
-  /// Set at a start, the application crashed since it last ran: it neither
-  /// saved at a suspension nor terminated from one ("Restart": "If the
-  /// running mark is set at a start, the application crashed").  False where
-  /// the store is new.
+  /// clears it" (IGLP eb40e65, Implementation Notes, "Persistence", When).
+  /// Set at a start, the application crashed since it last ran ("A start
+  /// that finds the mark set follows a crash"), or a save failed ("If a save
+  /// fails, the running mark stays set").  False where the store is new.
   Future<bool> loadRunning();
 
   /// Set the running mark, or clear it.  Completes once the mark is kept;
   /// completes with an error where it is not.
   Future<void> saveRunning(bool running);
+
+  /// The incarnation the agent is in, as the runtime last wrote it at a
+  /// restart after a crash (IGLP eb40e65, Implementation Notes,
+  /// "Persistence", Restart), or null where it never wrote one: the agent
+  /// has not crashed, and is in incarnation 1 (Definition "Incarnation").
+  Future<int?> loadIncarnation();
+
+  /// Save [incarnation] in place of the incarnation saved before it.
+  /// Completes once it is kept; completes with an error where it is not.
+  Future<void> saveIncarnation(int incarnation);
 }
 
 /// A store in one file, which the embedding application names, the key
 /// pair's file beside it, `<path>.key`, holding the 32-byte seed from which
-/// the pair is made again, and the program's, `<path>.program`.  A save writes
-/// a file beside it and renames it over the file, so a termination during the
-/// save leaves the file saved before it.
+/// the pair is made again, the program's, `<path>.program`, and the
+/// incarnation's, `<path>.incarnation`, holding it in decimal.  A save writes
+/// a file beside it and renames it over the file, so an end of the
+/// application during the save leaves the file saved before it.
 class FileAgentStateStore implements AgentStateStore {
   final String path;
 
@@ -125,6 +139,30 @@ class FileAgentStateStore implements AgentStateStore {
     } else if (await f.exists()) {
       await f.delete();
     }
+  }
+
+  File get _incarnationFile => File('$path.incarnation');
+
+  @override
+  Future<int?> loadIncarnation() async {
+    final f = _incarnationFile;
+    if (!await f.exists()) return null;
+    final text = (await f.readAsString()).trim();
+    final incarnation = int.tryParse(text);
+    if (incarnation == null || incarnation < 1) {
+      throw StateError('${f.path} holds "$text", and an agent\'s incarnation '
+          'is kept as an integer of 1 or more');
+    }
+    return incarnation;
+  }
+
+  @override
+  Future<void> saveIncarnation(int incarnation) async {
+    final f = _incarnationFile;
+    await f.parent.create(recursive: true);
+    final next = File('${f.path}.next');
+    await next.writeAsString('$incarnation', flush: true);
+    await next.rename(f.path);
   }
 
   @override
@@ -203,6 +241,21 @@ class MemoryAgentStateStore implements AgentStateStore {
 
   /// The running mark ([loadRunning]).
   bool running = false;
+
+  /// The incarnation kept ([loadIncarnation]).
+  int? incarnation;
+
+  /// The number of incarnations saved.
+  int incarnationSaves = 0;
+
+  @override
+  Future<int?> loadIncarnation() async => incarnation;
+
+  @override
+  Future<void> saveIncarnation(int incarnation) async {
+    this.incarnation = incarnation;
+    incarnationSaves++;
+  }
 
   @override
   Future<bool> loadRunning() async => running;

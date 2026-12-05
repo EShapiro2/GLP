@@ -32,7 +32,7 @@
 /// 64 lowercase hex characters, as self_key/1 presents it.  Until 2026-10-12 the host built the
 /// simulation's network itself, always.
 ///
-/// Termination and restart (IGLP d70ec2e, Definition "Restart", madglp-spec.tex, Termination and Restart; Implementation Notes, "Persistence"): where the host is given an [AgentStateStore], the agent's local state survives a termination the platform announces, kept by the store, which the runtime writes "when the application goes to the background, which the platform announces before it may kill the application, and at no other time": the host calls [save] then --- the phone app at AppLifecycleState.paused, a headless host at its termination signal --- and the whole state the Persistence note lists is saved.  The agent is event-driven (Implementation Notes, "Event-driven execution"): each event --- the initial start, a message the layer delivers, the person's act, a place event --- is one cycle, which applies the event, reduces to quiescence, hands its Sends to the layer and acknowledges the message it applied, at once, with or without a store ("A message is handed to the layer, and a delivered message acknowledged to the layer, in the cycle that makes or applies it"); the cycles are taken one at a time, in order of arrival, and a save is taken between them.  At restart the agent goes on from the state the store holds, with no entry goal posted, and hands to the layer the messages that state holds undelivered.  A crash loses the cycles since the last save: "the agent restarts from the state last saved", and its recovery from its peers is SPM's, above madGLP (Termination and Restart).  Where a save fails, the store keeps the state saved before it, and the failure is reported on [onLog]; a saved state the runtime cannot read or cannot restore, one written under an earlier format of the store or under a program the store no longer keeps, is lost, reported, and the agent starts afresh from the program under the key pair the store keeps ([initialize]; IGLP db0a117, Implementation Notes, "Persistence", Failure).  Until 2026-11-10 the state was saved in every event cycle, before its Sends were handed over, and a state that could not be read threw (GLP #14, Code_inbox 2026-11-10 08:11 UTC, Udi approving: "the state is saved when the app goes to the background, and at no other time").  The store keeps the compiled program the agent runs, and a restart may load a new version of it: the state is restored under the new version when every procedure called by a goal of the resolvent is defined in it with the same type identity, and otherwise the update is refused and the agent restarts under the version it terminated under (IGLP 61f3283, Termination and Restart; [StoredProgram]).  Until 2026-11-08 a state saved under other code than the program compiled to was refused, and the restart threw.
+/// Graceful exit, crash and restart (IGLP eb40e65, madglp-spec.tex, Graceful Exit, Crash and Restart, Definitions "Graceful Exit, Crash", "Restart" and "Restart after a Crash"; Implementation Notes, "Persistence"): where the host is given an [AgentStateStore], the agent's local state survives a graceful exit of its application, kept by the store.  "The host saves the state at a graceful exit of the application, and at no other time": the host calls [save] then --- the phone app when it goes to the background, AppLifecycleState.paused, "after the save the agent takes no event until the application resumes"; a headless host at its termination signal --- and the whole state the Persistence note lists is saved.  The agent is event-driven (Implementation Notes, "Event-driven execution"): each event --- the initial start, a message the layer delivers, the person's act, a place event --- is one cycle, which applies the event, reduces to quiescence, hands its Sends to the layer and acknowledges the message it applied, at once, with or without a store; the cycles are taken one at a time, in order of arrival, and a save is taken between them.  At every start and every resumption the runtime sets the running mark in the store, and the save clears it.  A start that finds a saved state and the mark clear follows a graceful exit, and the agent goes on from that state, with no entry goal posted, and hands to the layer the messages that state holds undelivered.  A start that finds the mark set follows a crash, which erases the local state: the runtime discards the saved state, increments the incarnation the store keeps and writes it to the store at once, and starts the agent afresh, under the key pair the store keeps ([initialize]).  Where a save fails, the mark stays set, so the next start follows a crash, and the failure is reported on [onLog]; a saved state the runtime cannot read or cannot restore, one written under an earlier format of the store or under a program the store no longer keeps, is lost, reported, and the agent starts as after a crash.  Until 2026-12-05 a crash restarted the agent from the state last saved, in the next incarnation, every link end retired, and saved that state at once (IGLP db0a117); until 2026-11-10 the state was saved in every event cycle (GLP #14, Code_inbox 2026-11-10 08:11 UTC).  The store keeps the compiled program the agent runs, and a restart after a graceful exit may load a new version of it: the state is restored under the new version when every procedure called by a goal of the resolvent is defined in it with the same type identity, and otherwise the update is refused and the agent restarts under the version it exited under (IGLP 61f3283; [StoredProgram]).  Until 2026-11-08 a state saved under other code than the program compiled to was refused, and the restart threw.
 library;
 
 import 'dart:async';
@@ -78,7 +78,7 @@ import 'package:glp_runtime/multiagent/boot_loader.dart' show PersonGoal;
 /// 5. In the simulation, call onMadMessageReceived(from, payload) for network
 ///    messages; a given network delivers its own
 ///
-/// Given a [stateStore], the agent's local state is saved when the host calls [save], at its platform's announcement of termination, and a host made again over the same store goes on from it.
+/// Given a [stateStore], the agent's local state is saved when the host calls [save], at a graceful exit of its application, and a host made again over the same store goes on from it; made again after a crash, it starts the agent afresh in the next incarnation.
 class AgentRuntime {
   /// The host's handle on the agent: its name in the simulation, which names
   /// agents symbolically, and its tag in the log.  Over a given network the
@@ -162,8 +162,8 @@ class AgentRuntime {
   /// the simulation's.
   final GlpNetwork? givenNetwork;
 
-  /// Where the agent's local state is kept across the termination of its
-  /// application, or null, and the agent keeps none (IGLP, Implementation
+  /// Where the agent's local state is kept across a graceful exit of its
+  /// application, and its key pair and incarnation across a crash, or null, and the agent keeps none (IGLP, Implementation
   /// Notes, "Persistence").  The embedding application gives it, as it gives
   /// the layer the file of its queue.
   final AgentStateStore? stateStore;
@@ -202,13 +202,13 @@ class AgentRuntime {
   /// The program the agent runs is a new version the store does not keep yet: an update was taken ([_restoreSaved]), and the new version is kept with the first state saved under it ([save]), so that a state the store holds is always of the program it keeps, or of the one [program] compiles to.
   bool _programToKeep = false;
 
-  /// The application is suspended: the host called [save], at its platform's announcement of termination, and the agent takes no event until the host calls [resume] (IGLP db0a117, Definition "Suspension, Termination, Crash": "a suspended agent takes no transition"; Persistence, When: "After the save the agent takes no event until the application resumes").  The events that arrive wait in [_events].
+  /// The application is suspended: the host called [save], at a graceful exit of the application or, on a phone, when it goes to the background, and the agent takes no event until the host calls [resume] (IGLP eb40e65, Definition "Graceful Exit, Crash": an application exits gracefully "after the runtime has saved the local state of its agent, the agent having taken no transition since the save"; Persistence, When: "after the save the agent takes no event until the application resumes").  The events that arrive wait in [_events].
   bool _suspended = false;
 
   /// Whether the application is suspended ([save], [resume]).
   bool get suspended => _suspended;
 
-  /// Whether the running mark was set in the store at this start, so that the restart was one after a crash (IGLP db0a117, Definition "Restart after a Crash"; Persistence, Restart): the incarnation was incremented and every link end retired.
+  /// Whether [initialize] started the agent as after a crash (IGLP eb40e65, Definition "Restart after a Crash"; Implementation Notes, "Persistence", Restart and Failure): the running mark was set at this start, or the saved state could not be read or restored; the saved state was discarded, the next incarnation written to the store, and the agent booted afresh.
   bool get restartedAfterCrash => _restartedAfterCrash;
   bool _restartedAfterCrash = false;
 
@@ -419,7 +419,7 @@ class AgentRuntime {
   // INITIALIZATION
   // =========================================================================
 
-  /// Start the agent: where its [stateStore] holds a saved state, go on from it (IGLP, Definition "Restart": "the local state s_p of p at restart is its local state at termination"; Implementation Notes, "Persistence": "a restart resumes from the state the store holds"), the restart's cycle handing to the layer the messages that state holds undelivered ([_Resume]); otherwise boot it, the initial start being its first event cycle.
+  /// Start the agent (IGLP eb40e65, Implementation Notes, "Persistence", Restart and Failure).  Where its [stateStore] holds a saved state and the running mark is clear, the start follows a graceful exit, and the agent goes on from that state (Definition "Restart": "the local state s_p of p at restart is its local state at the exit"), the restart's cycle handing to the layer the messages that state holds undelivered ([_Resume]).  Where the mark is set, the start follows a crash, and where the saved state cannot be read or restored it is lost and the agent starts as after a crash: the saved state is discarded, the incarnation the store keeps is incremented and written to the store at once, and the agent is booted afresh in it, under the key pair the store keeps ([_restartAfterCrash]; Definition "Restart after a Crash").  Otherwise, at a first start, the agent is booted in incarnation 1.  The boot is the agent's first event cycle.
   Future<void> initialize() async {
     _log('INIT: Starting');
     // The agent's key pair, for the simulation's layer: provided, or the one
@@ -444,14 +444,15 @@ class AgentRuntime {
 
     final saved = await store?.load();
     // The running mark: set at every start and resumption and cleared by the
-    // save, so set at a start where the application crashed since it last
-    // ran (IGLP db0a117, Persistence, When and Restart).
+    // save, so set at a start that follows a crash, or a save that failed
+    // (IGLP eb40e65, Persistence, When, Restart and Failure).
     final crashed = store != null && await store.loadRunning();
     _setUpProgram();
-    if (saved != null && await _restoreOrLose(store!, saved)) {
-      _log('INIT: restored the state saved at termination '
+    // "A start that finds a saved state and the running mark clear follows a
+    // graceful exit, and resumes from that state" (Persistence, Restart).
+    if (saved != null && !crashed && await _restoreOrLose(store!, saved)) {
+      _log('INIT: restored the state saved at the graceful exit '
           '(${saved.length} bytes), GQ=${_runtime!.gq.length}');
-      if (crashed) await _restartAfterCrash(store);
       // The layer starts empty at every launch, and at a restart the runtime
       // makes every declaration the store holds to it again before any goal
       // of the agent is reduced; the program does not declare again (IGLP
@@ -484,48 +485,52 @@ class AgentRuntime {
       updateStats();
       return;
     }
-    // The store keeps the compiled program the agent runs (IGLP 61f3283,
-    // "Persistence"), the version a later restart refusing an update
-    // restarts it under.
-    if (store != null) await _keepProgram(store);
-    // A crash before the first suspension: the agent restarts from "its
-    // initial local state where it was never suspended, with e_p incremented
-    // by one" (IGLP db0a117, Definition "Restart after a Crash"), the incarnation
-    // opened before the boot allocates a name.
-    if (crashed && saved == null) await _restartAfterCrash(store, fresh: true);
-    if (store != null) await store.saveRunning(true);
+    if (store != null) {
+      // "A start that finds the mark set follows a crash", and a saved state
+      // that cannot be read or restored is lost and "the agent starts as
+      // after a crash" (Persistence, Restart and Failure): the saved state is
+      // discarded, not restored, and the next incarnation is opened and
+      // written to the store before the boot allocates a name.
+      if (crashed || saved != null) {
+        await _restartAfterCrash(store, discarded: crashed && saved != null);
+      }
+      // The store keeps the compiled program the agent runs (IGLP 61f3283,
+      // "Persistence"), the version a later restart refusing an update
+      // restarts it under.
+      await _keepProgram(store);
+      await store.saveRunning(true);
+    }
     await _submit(const _Boot());
     _firstStart = true;
     _initialized = true;
     updateStats();
   }
 
-  /// The restart after a crash (IGLP db0a117, Definition "Restart after a
-  /// Crash"; Persistence, Restart: "If the running mark is set at a start,
-  /// the application crashed: the runtime increments the incarnation and retires
-  /// the link ends, and saves the state at once, so that a second crash
-  /// before the next suspension opens a further incarnation"): the context opens
-  /// the next incarnation and retires every link end but the serializer entry
-  /// ([MadContext.crashRestart]), and the state is saved at once, the one
-  /// save made at no suspension.  [fresh], the agent was never suspended:
-  /// its initial state is saved once the boot has run, by [initialize].
+  /// The restart after a crash (IGLP eb40e65, Definition "Restart after a
+  /// Crash": "The local state of agent p at a restart after a crash is its
+  /// initial local state, with e_p one above the incarnation p crashed in";
+  /// Implementation Notes, "Persistence", Restart: "The runtime then discards
+  /// the saved state, increments the incarnation and writes it to the store
+  /// at once, so that a second crash opens a further incarnation.  It starts
+  /// the agent afresh, under the key pair the store keeps").  The incarnation
+  /// the agent crashed in is the one the store keeps, 1 where it keeps none
+  /// (Definition "Incarnation"); the next is written before the agent is
+  /// booted, and where it cannot be written the start throws, as it does
+  /// where the key pair cannot be kept ([keptKeyPair]).  [discarded], a
+  /// saved state was found and is not restored.
   Future<void> _restartAfterCrash(AgentStateStore store,
-      {bool fresh = false}) async {
+      {required bool discarded}) async {
     _restartedAfterCrash = true;
-    final retired = _ctx!.crashRestart();
-    _log('INIT: the running mark was set at this start, so the application '
-        'crashed: the agent restarts in incarnation ${_ctx!.incarnation}, '
-        '${retired.length} link ends retired');
+    final incarnation = (await store.loadIncarnation() ?? 1) + 1;
+    await store.saveIncarnation(incarnation);
+    _ctx!.startInIncarnation(incarnation);
+    _log('INIT: the agent starts afresh after a crash, in incarnation '
+        '$incarnation${discarded ? ', the saved state discarded' : ''}');
     _output('[INIT] The agent restarts after a crash, in incarnation '
-        '${_ctx!.incarnation}, every link end retired');
-    if (!fresh && !await _saveNow()) {
-      _log('[ERROR] the state of the restart after a crash was not saved: a '
-          'second crash before the next suspension restarts in this incarnation '
-          'again');
-    }
+        '$incarnation, from its initial state');
   }
 
-  /// Restore the state [saved] the store holds ([_restoreSaved]); true where it is restored.  A saved state the runtime cannot read or cannot restore --- written under an earlier format of the store, under a program the store no longer keeps, or otherwise unreadable --- is lost: the runtime reports it, on [onLog] as `[ERROR]` and to the person, and the agent starts afresh from the program, under the key pair the store keeps, as at a first start, and this returns false (IGLP db0a117, Implementation Notes, "Persistence", Failure: "If the runtime cannot read or cannot restore the saved state, as one written under an earlier format of the store, or under a program the store no longer keeps, the state is lost: the runtime reports it and starts the agent afresh, under the key pair the store keeps").  A state of another agent, of another name or key, is no state of this one and is not read: the restart throws, as until 2026-11-10 every unreadable state did ([SavedStateOfAnotherAgent]).
+  /// Restore the state [saved] the store holds ([_restoreSaved]); true where it is restored.  A saved state the runtime cannot read or cannot restore --- written under an earlier format of the store, under a program the store no longer keeps, or otherwise unreadable --- is lost: the runtime reports it, on [onLog] as `[ERROR]` and to the person, and this returns false, and [initialize] starts the agent as after a crash (IGLP eb40e65, Implementation Notes, "Persistence", Failure: "If the runtime cannot read or cannot restore the saved state, as one written under an earlier format of the store, or under a program the store no longer keeps, the state is lost: the runtime reports it and starts the agent as after a crash").  A state of another agent, of another name or key, is no state of this one and is not read: the restart throws, as until 2026-11-10 every unreadable state did ([SavedStateOfAnotherAgent]).
   Future<bool> _restoreOrLose(AgentStateStore store, Uint8List saved) async {
     try {
       await _restoreSaved(store, saved);
@@ -540,9 +545,9 @@ class AgentRuntime {
         rethrow;
       }
       _log('[ERROR] the saved state cannot be read, and is lost: $e; the '
-          'agent starts afresh from the program, under its key pair');
+          'agent starts as after a crash, under its key pair');
       _output('[ERROR] The agent\'s saved state cannot be read and is lost; '
-          'the agent starts afresh');
+          'the agent starts as after a crash');
       // Whatever the failed restore left in the engine goes with it.
       _updateRefusal = null;
       _updated = false;
@@ -1151,10 +1156,11 @@ class AgentRuntime {
   Future<void> _cycle(_AgentEvent event) async {
     if (event is _Save) {
       final kept = await _saveNow();
-      // The platform announced termination: the application is suspended
-      // from now until it resumes or ends, and the agent takes no event
-      // (IGLP db0a117, Definition "Suspension, Termination, Crash").  The
-      // save clears the running mark, so a termination from here is no crash.
+      // The application exits gracefully, or on a phone goes to the
+      // background: the agent takes no event from now until it resumes or
+      // ends (IGLP eb40e65, Persistence, When).  The save clears the running
+      // mark, so an end from here is a graceful exit; a save that fails
+      // leaves it set, so the next start follows a crash (Failure).
       _suspended = true;
       final store = stateStore;
       if (kept && store != null && !_disposed) {
@@ -1176,7 +1182,7 @@ class AgentRuntime {
     }
   }
 
-  /// Save the agent's local state in its store: the host's one call, made when its platform announces termination --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP d70ec2e, Implementation Notes, "Persistence": the runtime keeps the state "by a store the host gives it, ..., saving it when the application goes to the background, which the platform announces before it may kill the application, and at no other time").  Taken as a cycle of the agent's, after the cycles before it, so that the state saved is one between cycles, every Send of the last cycle handed over.  True where the state is kept.  False where the save fails --- the store keeps the state saved before it, and the failure is reported on [onLog], as `[ERROR]` ("If the save fails, the store keeps the state saved before it, and the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
+  /// Save the agent's local state in its store: the host's one call, made at a graceful exit of the application --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP eb40e65, Implementation Notes, "Persistence", When: "The host saves the state at a graceful exit of the application (Definition Graceful Exit, Crash), and at no other time.  A phone ends an application in the background with no notice, so on a phone the host saves the state when the application goes to the background").  Taken as a cycle of the agent's, after the cycles before it, so that the state saved is one between cycles, every Send of the last cycle handed over.  True where the state is kept.  False where the save fails --- the running mark stays set, so the next start follows a crash, and the failure is reported on [onLog], as `[ERROR]` (Failure: "If a save fails, the running mark stays set, so the next start follows a crash; the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
   ///
   /// The save suspends the agent until [resume]: it takes no event, and a
   /// save asked for again while it is suspended is taken, the state saved
@@ -1205,7 +1211,7 @@ class AgentRuntime {
         await store.saveRunning(true);
       } catch (e) {
         _log('[ERROR] the running mark was not set at the resumption: $e; a '
-            'crash before the next suspension would restart in this incarnation');
+            'crash before the next save is not seen as one');
       }
     }
     _suspended = false;
@@ -1224,8 +1230,8 @@ class AgentRuntime {
     try {
       await store.save(bytes);
     } catch (e) {
-      _log('[ERROR] the agent\'s state was not saved: $e; the store keeps '
-          'the state saved before it');
+      _log('[ERROR] the agent\'s state was not saved: $e; the running mark '
+          'stays set, so the next start follows a crash');
       return false;
     }
     _log('SAVED: the agent\'s state (${bytes.length} bytes)');

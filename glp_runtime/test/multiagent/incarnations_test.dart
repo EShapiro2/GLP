@@ -11,15 +11,18 @@
 /// it; traffic for an end the receiver lost is answered gone(G), which
 /// retires the sender's end.
 ///
-/// The running mark (Persistence, When): set at every start and every
-/// resumption, cleared by the save; a start that finds it set is a restart
-/// after a crash, which opens the next incarnation, retires every link end but the
-/// serializer entry, and saves at once; a start that finds it clear keeps
-/// the incarnation and the links.
+/// The running mark (IGLP eb40e65, Persistence, When and Restart): set at
+/// every start and every resumption, cleared by the save; a start that finds
+/// it set follows a crash, which erases the local state: the runtime discards
+/// the saved state, increments the incarnation and writes it to the store at
+/// once, and starts the agent afresh under the key pair the store keeps; a
+/// start that finds a saved state and the mark clear follows a graceful exit,
+/// and keeps the incarnation and the links.
 ///
-/// The host's calls are [AgentRuntime.save] at the platform's announcement
-/// of termination and [AgentRuntime.resume] at the resumption; a termination
-/// with no save is a crash.  Two agents, `a` and `b`: `a` cold-calls `b`
+/// The host's calls are [AgentRuntime.save] at a graceful exit, on a phone
+/// when the application goes to the background, and [AgentRuntime.resume]
+/// at the resumption; an end of the application with no save since is a
+/// crash.  Two agents, `a` and `b`: `a` cold-calls `b`
 /// with a reader, and sends `b` a ping when its person says so.
 @Timeout.none
 library;
@@ -145,16 +148,26 @@ void main() {
 
   final rA1 = GlobalName.reader('a', 1); // _r(a, 1, 1)
 
-  test('a start that finds the running mark set is a restart after a crash: '
-      'the next incarnation opens, every link end but the serializer entry is '
-      'retired, and the state is saved at once; a second crash opens the '
-      'next', () async {
+  // IGLP eb40e65, Implementation Notes, "Persistence", Restart: "A start
+  // that finds the mark set follows a crash (Definition Restart after a
+  // Crash).  The runtime then discards the saved state, increments the
+  // incarnation and writes it to the store at once, so that a second crash
+  // opens a further incarnation.  It starts the agent afresh, under the key
+  // pair the store keeps."  When: "The host saves the state at a graceful
+  // exit of the application, and at no other time."
+  test('a start that finds the running mark set follows a crash: the saved '
+      'state is discarded, the next incarnation is written to the store at '
+      'once and nothing is saved, and the agent starts afresh in it, nothing '
+      'of its links remaining; a second crash opens the next', () async {
     final storeA = MemoryAgentStateStore();
     final kpA = generateKeyPair();
     final a1 = host('a', playA, storeA, kpA);
     final b = host('b', playB, MemoryAgentStateStore(), generateKeyPair());
     await a1.initialize();
     expect(a1.ctx!.incarnation, 1, reason: 'the first start opens incarnation 1');
+    expect(a1.restartedAfterCrash, isFalse);
+    expect(storeA.incarnation, isNull,
+        reason: 'no incarnation is written before a crash');
     expect(await storeA.loadRunning(), isTrue,
         reason: 'the mark is set at the start');
     await b.initialize();
@@ -168,36 +181,96 @@ void main() {
     expect(await storeA.loadRunning(), isTrue,
         reason: 'the resumption sets it again');
     final saves = storeA.saves;
-    a1.dispose(); // no save: a crash
+    final savedState = await storeA.load();
+    a1.dispose(); // no save since the resumption: a crash
 
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isTrue);
+    expect(a2.firstStart, isTrue, reason: 'the agent starts afresh');
     expect(a2.ctx!.incarnation, 2);
-    expect(a2.ctx!.globalSendRegistry.pendingCount, 0,
-        reason: 'every link end retired');
-    expect(a2.ctx!.hasRetired(rA1), isTrue);
-    expect(a2.ctx!.wp.serializerWriterAddr, isNotNull,
-        reason: 'but the serializer entry');
-    expect(storeA.saves, saves + 1, reason: 'the state is saved at once');
+    expect(storeA.incarnation, 2,
+        reason: 'the incarnation is written to the store at once');
+    expect(storeA.incarnationSaves, 1);
+    expect(storeA.saves, saves,
+        reason: 'nothing is saved at a restart after a crash');
+    expect(await storeA.load(), savedState,
+        reason: 'the state the store holds is not written, only discarded');
+    expect(await storeA.loadRunning(), isTrue);
     expect(out['a'], contains(startsWith('[INIT] The agent restarts after a '
         'crash, in incarnation 2')));
     expect(out['a']!.where((l) => l.startsWith('[GOAL] Started')),
-        hasLength(1), reason: 'no entry goal is posted again');
+        hasLength(2), reason: 'the initial goal is posted again');
+    // Nothing of the links of incarnation 1 remains at a: its one link end
+    // is the reader the fresh boot sent, _r(a, 2, 1).
+    expect(a2.ctx!.hasRetired(rA1), isFalse);
+    expect(a2.ctx!.hasPendingReaderValue('a', 1, incarnation: 1), isFalse);
+    expect(a2.ctx!.globalSendRegistry.all.map((g) => '${g.globalName}'),
+        ['_r(a, 2, 1)']);
+    final coldCall = queue.single;
+    expect('${coldCall.from}>${coldCall.to}', 'a>b');
+    expect(PayloadCodec.senderIncarnationOf(coldCall.payload), 2);
 
-    // The person acts: the writer is assigned, but its reader's link end is
-    // gone, so nothing leaves a.
-    await a2.injectUserInput(ConstTerm('go'));
-    expect(queue.where((m) => m.from == 'a'), isEmpty);
-    expect(a2.ctx!.hasPendingReaderValue('a', 1), isFalse);
-
-    // A restart from the state the crash restart saved, with no save since,
-    // is a crash again: incarnation 3.
+    // A second crash, with no save since the restart, opens a further
+    // incarnation, the store having kept the one written at once.
     a2.dispose();
     final a3 = host('a', playA, storeA, kpA);
     await a3.initialize();
     expect(a3.restartedAfterCrash, isTrue);
     expect(a3.ctx!.incarnation, 3);
+    expect(storeA.incarnation, 3);
+    expect(storeA.saves, saves);
+  });
+
+  test('a restart after a crash is under the key pair the store keeps, its '
+      'incarnation kept in the file beside the state; a crash before any save '
+      'opens incarnation 2', () async {
+    final path = '${dir.path}/crash_key/a.state';
+    AgentRuntime launch() {
+      final agent = AgentRuntime(
+          agentId: 'a',
+          program: playA,
+          rootSelfGlpPath: root,
+          stateStore: FileAgentStateStore(path));
+      agent.onOutput = out.putIfAbsent('a', () => []).add;
+      agent.onSendMadMessage = (to, payload) async => queue.add((
+            from: 'a',
+            to: to,
+            payload: Uint8List.fromList(payload),
+            id: 'm${nextId++}',
+          ));
+      return agent;
+    }
+
+    final a1 = launch();
+    await a1.initialize();
+    final key = a1.publicKey!;
+    expect(File('$path.incarnation').existsSync(), isFalse);
+    a1.dispose(); // never saved: a crash
+
+    final a2 = launch();
+    await a2.initialize();
+    expect(a2.restartedAfterCrash, isTrue);
+    expect(a2.ctx!.incarnation, 2);
+    expect(File('$path.incarnation').readAsStringSync(), '2');
+    expect(a2.publicKey, key, reason: 'under the key pair the store keeps');
+    expect(File(path).existsSync(), isFalse, reason: 'nothing is saved');
+
+    // Saved, it exits gracefully: the next start keeps incarnation 2.
+    expect(await a2.save(), isTrue);
+    a2.dispose();
+    final a3 = launch();
+    await a3.initialize();
+    expect(a3.restartedAfterCrash, isFalse);
+    expect(a3.firstStart, isFalse);
+    expect(a3.ctx!.incarnation, 2);
+    expect(a3.publicKey, key);
+    a3.dispose(); // after the start, no save: a crash
+    final a4 = launch();
+    await a4.initialize();
+    expect(a4.ctx!.incarnation, 3);
+    expect(File('$path.incarnation').readAsStringSync(), '3');
+    expect(a4.publicKey, key);
   });
 
   test('a start that finds the running mark clear keeps the incarnation and the '
@@ -215,7 +288,9 @@ void main() {
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isFalse);
+    expect(a2.firstStart, isFalse, reason: 'it resumes from the saved state');
     expect(a2.ctx!.incarnation, 1);
+    expect(storeA.incarnation, isNull);
     expect(a2.ctx!.globalSendRegistry.pendingCount, 1,
         reason: 'the link end stands');
     await a2.injectUserInput(ConstTerm('go'));
@@ -364,9 +439,84 @@ void main() {
     expect(b.ctx!.knownIncarnation('a'), 2);
 
     // The message of incarnation 1 arriving again, after incarnation 2 is known, is
-    // still the repeat it is, by its triple.
+    // dropped, a message of an earlier incarnation of a (IGLP 75e7baa,
+    // Definition "madGLP Send Transaction").
     await b.onMadMessageReceived('a', ping.payload, messageId: 'p1-late');
     expect(b.ctx!.wp.serializerAppendedCount, 2);
     expect(b.ctx!.wp.serializerHasAppended('a', 3, serial), isFalse);
+  });
+
+  // IGLP 75e7baa, Definition "madGLP Send Transaction": "Agent q drops m, and
+  // nothing changes at q, in two cases.  One is p in B_q, q having retired p.
+  // The other is that m carries an incarnation below E_q(p), m being a message
+  // of an earlier incarnation of p."
+  test('a message carrying an incarnation below the one known for its sender is '
+      'dropped, nothing changing at the receiver and no gone sent', () async {
+    final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
+    final b = host('b', playB, MemoryAgentStateStore(), generateKeyPair());
+    await a.initialize();
+    await b.initialize();
+    await a.injectUserInput(ConstTerm('ping'));
+    final first = queue.last.payload;
+    await a.injectUserInput(ConstTerm('ping'));
+    final second = queue.last.payload;
+    queue.clear();
+
+    // b learns incarnation 2 of a from the first ping, sent again under it.
+    await b.onMadMessageReceived(
+        'a', PayloadCodec.withSenderIncarnation(first, 2), messageId: 'p2');
+    expect(b.ctx!.knownIncarnation('a'), 2);
+    expect(b.ctx!.wp.serializerAppendedCount, 1);
+
+    // The second ping, of incarnation 1, a new serial: dropped.
+    final serial = PayloadCodec.deserializeValuePayload(second).serial!;
+    await b.onMadMessageReceived('a', second, messageId: 'p1');
+    expect(b.ctx!.wp.serializerAppendedCount, 1);
+    expect(b.ctx!.wp.serializerHasAppended('a', 1, serial), isFalse);
+    expect(b.ctx!.knownIncarnation('a'), 2);
+    expect(queue, isEmpty, reason: 'a dropped message draws no gone');
+  });
+
+  // IGLP 75e7baa, Definition "Retire an Agent" and the paragraph after it.
+  test('retiring an agent retires every link end at it and drops every later '
+      'message from it, until it is declared a peer again; the retired agents '
+      'are saved', () async {
+    final storeB = MemoryAgentStateStore();
+    final kpB = generateKeyPair();
+    final a = host('a', playA, MemoryAgentStateStore(), generateKeyPair());
+    final b1 = host('b', playB, storeB, kpB);
+    await a.initialize();
+    await b1.initialize();
+    await deliverTo('b', b1);
+    expect(b1.ctx!.wp.findByRemote(rA1), isNotNull);
+
+    final retired = b1.ctx!.retireAgent('a');
+    expect(retired, contains(rA1));
+    expect(b1.ctx!.wp.findByRemote(rA1), isNull);
+    expect(b1.ctx!.hasRetired(rA1), isTrue);
+    expect(b1.ctx!.hasRetiredAgent('a'), isTrue);
+
+    // A ping from a is dropped: nothing is appended and no gone is sent.
+    final appended = b1.ctx!.wp.serializerAppendedCount;
+    await a.injectUserInput(ConstTerm('ping'));
+    await deliverTo('b', b1);
+    expect(b1.ctx!.wp.serializerAppendedCount, appended);
+    expect(queue, isEmpty);
+
+    // Saved and restored, b still holds a among its retired agents.
+    expect(await b1.save(), isTrue);
+    b1.dispose();
+    final b2 = host('b', playB, storeB, kpB);
+    await b2.initialize();
+    expect(b2.ctx!.hasRetiredAgent('a'), isTrue);
+
+    // Declared a peer again, a is no longer retired: its next ping is
+    // applied, and the end retired stays retired.
+    b2.ctx!.readmitAgent('a');
+    expect(b2.ctx!.hasRetiredAgent('a'), isFalse);
+    await a.injectUserInput(ConstTerm('ping'));
+    await deliverTo('b', b2);
+    expect(b2.ctx!.wp.serializerAppendedCount, appended + 1);
+    expect(b2.ctx!.hasRetired(rA1), isTrue);
   });
 }

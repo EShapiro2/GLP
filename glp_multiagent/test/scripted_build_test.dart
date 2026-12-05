@@ -82,6 +82,11 @@ class _Launched implements AgentStateStore {
   @override
   Future<void> saveRunning(bool running) =>
       _terminated ? Future.value() : store.saveRunning(running);
+  @override
+  Future<int?> loadIncarnation() => store.loadIncarnation();
+  @override
+  Future<void> saveIncarnation(int incarnation) =>
+      _write(() => store.saveIncarnation(incarnation));
 }
 
 /// One phone of the scripted build: its host, its layer, its reporter, and

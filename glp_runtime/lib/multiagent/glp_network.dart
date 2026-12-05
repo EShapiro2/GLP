@@ -233,7 +233,7 @@ abstract class GlpNetwork {
   void putKnownPeer(PubKey pk);
 
   /// Remove [pk] and any recorded address from the known-peer set:
-  /// `removeKnownPeer(pk)`.  Backs `remove(peer(P))`.
+  /// `removeKnownPeer(pk)`.  Backs `retire(peer(P))`.
   void removeKnownPeer(PubKey pk);
 
   // --- Connection and reachability (GNA, "Connection and Reachability") ---
@@ -406,5 +406,5 @@ abstract class GlpNetwork {
 
   // --- The seam predicates ---
   //
-  // These functions are the layer functions behind the five networking seam predicates (IGLP, Definition "Seam Predicates", 3b736bb, peer_app/2 since 4a334c2; GLP-Spec appendix-guards, "Networking seam", 1ce0263, peer_app/2 since 5fab8ac; GNA 776016c, Section 5): [observedPeerAddress] behind `peer_address/2`; [onPeerConnected] and [onPeerDisconnected], recorded by the runtime, behind `peer_app/2`; [punchUdp] behind `punch_udp/1`; behind `declare/1`, [putKnownPeer] for `peer(P)`, [putPeerAddress] for `address(P, A)`, [putRendezvousServer] for `rendezvous(P, A)`, [setTrustLevel] for `trust(U, L)`, and [declarePlace] and [onPlaceEvent] for `place(P, R, E)`; and behind `remove/1`, [removeKnownPeer] for `peer(P)`, [removeRendezvousServer] for `rendezvous(P)` and [removePlace] for `place(P)`.  GLP code decides who acts, when, and whether; each function performs only the mechanism.  Until 2026-11-03 seven predicates stood behind them, `place_declare/3`, `place_remove/1`, `trust_declare/2`, `peer_declare/1` and `address_declare/2` in place of `declare/1` and `remove/1`.
+  // These functions are the layer functions behind the five networking seam predicates (IGLP, Definition "Seam Predicates", 3b736bb, peer_app/2 since 4a334c2; GLP-Spec appendix-guards, "Networking seam", 1ce0263, peer_app/2 since 5fab8ac; GNA 776016c, Section 5): [observedPeerAddress] behind `peer_address/2`; [onPeerConnected] and [onPeerDisconnected], recorded by the runtime, behind `peer_app/2`; [punchUdp] behind `punch_udp/1`; behind `declare/1`, [putKnownPeer] for `peer(P)`, [putPeerAddress] for `address(P, A)`, [putRendezvousServer] for `rendezvous(P, A)`, [setTrustLevel] for `trust(U, L)`, and [declarePlace] and [onPlaceEvent] for `place(P, R, E)`; [removeKnownPeer] behind `retire(peer(P))`; and behind `remove/1`, [removeRendezvousServer] for `rendezvous(P)` and [removePlace] for `place(P)`.  GLP code decides who acts, when, and whether; each function performs only the mechanism.  Until 2026-11-03 seven predicates stood behind them, `place_declare/3`, `place_remove/1`, `trust_declare/2`, `peer_declare/1` and `address_declare/2` in place of `declare/1` and `remove/1`.
 }

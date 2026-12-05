@@ -313,43 +313,33 @@ class GlobalWritersTable {
     );
   }
 
-  /// Retire every entry but the serializer's, as a restart after a crash
-  /// does (IGLP db0a117, Definition "Restart after a Crash": "every link end
-  /// of p retired ... but the serializer entry"; Definition "Retire": "removing
-  /// from W_q the entry of the link").  Returns the entries retired, the
-  /// Globalize ones with their indices.
-  ({List<(int, GlobalizeEntry)> globalize, List<LocalizeEntry> localize})
-      retireAllButSerializer() {
-    final globalize = [
-      for (final MapEntry(key: i, value: e) in _globalizeEntries.entries)
-        (i, e)
-    ];
-    final localize = List<LocalizeEntry>.from(_localizeEntries);
-    _globalizeEntries.clear();
-    _localizeEntries.clear();
-    return (globalize: globalize, localize: localize);
-  }
-
   /// Retire every entry whose other end is at [agent] and whose recorded
   /// incarnation of [agent] is below [incarnation] (IGLP db0a117, Definition "madGLP Send
   /// Transaction": "q retires every link end whose other end is at p and
   /// whose recorded incarnation of p is below it"): a LocalizeEntry of a name
   /// anchored at [agent] in an earlier incarnation, and a GlobalizeEntry exported
-  /// to [agent] that recorded a holder incarnation below it.  Returns the entries
-  /// retired.
+  /// to [agent] that recorded a holder incarnation below it.  With [incarnation]
+  /// null, every entry whose other end is at [agent], whatever incarnation it
+  /// records or none (IGLP 75e7baa, Definition "Retire an Agent": "retiring
+  /// every link end whose other end is at p").  Returns the entries retired.
   ({List<(int, GlobalizeEntry)> globalize, List<LocalizeEntry> localize})
-      retireEndsAt(String agent, int incarnation) {
+      retireEndsAt(String agent, int? incarnation) {
     final globalize = <(int, GlobalizeEntry)>[];
     for (final MapEntry(key: i, value: e) in _globalizeEntries.entries) {
       final h = e.holderIncarnation;
-      if (e.remoteAgent == agent && h != null && h < incarnation) globalize.add((i, e));
+      if (e.remoteAgent == agent &&
+          (incarnation == null || (h != null && h < incarnation))) {
+        globalize.add((i, e));
+      }
     }
     for (final (i, _) in globalize) {
       _globalizeEntries.remove(i);
     }
     final localize = [
       for (final e in _localizeEntries)
-        if (e.remoteAgent == agent && e.remoteIncarnation < incarnation) e
+        if (e.remoteAgent == agent &&
+            (incarnation == null || e.remoteIncarnation < incarnation))
+          e
     ];
     _localizeEntries.removeWhere(localize.contains);
     return (globalize: globalize, localize: localize);

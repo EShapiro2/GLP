@@ -55,12 +55,25 @@ class MadContext {
   /// Unique identifier for this agent (e.g., "alice", "bob")
   final String agentId;
 
-  /// The incarnation e_p of this agent (IGLP db0a117, Definition "Incarnation": "an
+  /// The incarnation e_p of this agent (IGLP eb40e65, Definition "Incarnation": "an
   /// integer e_p >= 1 of its local state, 1 at the first start of p"); a
-  /// restart after a crash opens the next ([crashRestart]).  Every global
+  /// restart after a crash opens the next ([startInIncarnation]).  Every global
   /// name the agent allocates carries it, and every message it sends.
   int get incarnation => _incarnation;
   int _incarnation = 1;
+
+  /// Start the agent afresh in incarnation [incarnation], before its boot
+  /// allocates a name: the restart after a crash, whose local state "is its
+  /// initial local state, with e_p one above the incarnation p crashed in"
+  /// (IGLP eb40e65, Definition "Restart after a Crash"), the runtime having
+  /// read the incarnation from its store and written the next one there
+  /// (Implementation Notes, "Persistence", Restart).
+  void startInIncarnation(int incarnation) {
+    if (incarnation < 1) {
+      throw ArgumentError.value(incarnation, 'incarnation', 'is below 1');
+    }
+    _incarnation = incarnation;
+  }
 
   /// The known incarnations E_p: "a partial function from agents to incarnations"
   /// (Definition "madGLP Local State"), the incarnation each message from an agent
@@ -72,8 +85,17 @@ class MadContext {
   /// applied.
   int? knownIncarnation(String agent) => _knownIncarnations[agent];
 
+  /// The retired agents B_p (IGLP 75e7baa, Definition "madGLP Local State":
+  /// "B_p is the set of retired agents of p, empty at the start"): the agents
+  /// this agent retired ([retireAgent]), from which it drops every message
+  /// until its program declares the agent a peer again ([readmitAgent]).
+  final Set<String> _retiredAgents = {};
+
+  /// Whether this agent retired [agent] and has not declared it a peer since.
+  bool hasRetiredAgent(String agent) => _retiredAgents.contains(agent);
+
   /// The link ends this agent retired, by the name of each (Definition
-  /// "Retire"): at a restart after a crash, on learning a peer's new incarnation,
+  /// "Retire"): on learning a peer's new incarnation, on retiring an agent,
   /// and on a gone.  Traffic for one is answered gone(G), "it reaches an end
   /// the agent lost" (IGLP db0a117, "Requests and Acknowledgements"), where
   /// traffic for a name the agent never held an end of, or holds one of
@@ -1737,6 +1759,7 @@ class MadContext {
               'receipt: ${refusal.message}');
           return;
         }
+        if (dropsMessage(fromAgent, received.senderIncarnation)) return;
         learnIncarnation(fromAgent, received.senderIncarnation);
         handleMadAssignment(
             globalName: received.name,
@@ -1753,6 +1776,7 @@ class MadContext {
               'receipt: ${refusal.message}');
           return;
         }
+        if (dropsMessage(fromAgent, link.senderIncarnation)) return;
         learnIncarnation(fromAgent, link.senderIncarnation);
         switch (link.kind) {
           case wireMsgKindRequest:
@@ -1772,9 +1796,8 @@ class MadContext {
   }
 
   // =========================================================================
-  // Incarnations: learning a peer's, retiring link ends, the restart after a crash
-  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State", "Retire" and
-  // "Restart after a Crash")
+  // Incarnations: learning a peer's, retiring link ends
+  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State" and "Retire")
   // =========================================================================
 
   /// A message from [agent] carrying the incarnation [incarnation] is applied: E_p(agent)
@@ -1795,6 +1818,16 @@ class MadContext {
       _trace('[MAD $agentId] incarnation of $agent rose from $known to $incarnation: '
           'the ends at it are retired');
     }
+    return _retireEndsAt(agent, incarnation);
+  }
+
+  /// Retire every link end whose other end is at [agent] and whose recorded
+  /// incarnation of [agent] is below [incarnation], or, with [incarnation] null,
+  /// every link end whose other end is at [agent] (IGLP 75e7baa, Definition
+  /// "Retire an Agent").  Returns the names of the ends retired.
+  List<GlobalName> _retireEndsAt(String agent, int? incarnation) {
+    bool below(int? recorded) =>
+        incarnation == null || (recorded != null && recorded < incarnation);
     final retired = <GlobalName>[];
     final entries = wp.retireEndsAt(agent, incarnation);
     for (final (index, _) in entries.globalize) {
@@ -1812,15 +1845,14 @@ class MadContext {
         g.globalName.isReader &&
         g.globalName.agent == agentId &&
         g.destination == agent &&
-        g.otherIncarnation != null &&
-        g.otherIncarnation! < incarnation)) {
+        below(g.otherIncarnation))) {
       runtime.heap.removeBindCallback(goal.readerAddr);
       retired.add(goal.globalName);
     }
     for (final MapEntry(key: name, value: pending)
         in _pendingReaderValues.entries.toList()) {
       final h = pending.holderIncarnation;
-      if (pending.destination == agent && h != null && h < incarnation) {
+      if (pending.destination == agent && below(h)) {
         _pendingReaderValues.remove(name);
         retired.add(name);
       }
@@ -1829,6 +1861,46 @@ class MadContext {
       _endRetired(name);
     }
     return retired;
+  }
+
+  /// Retire the agent [agent] (IGLP 75e7baa, Definition "Retire an Agent":
+  /// "Agent q retires agent p by retiring every link end whose other end is
+  /// at p and adding p to B_q").  Every later message from [agent] is dropped
+  /// ([dropsMessage]) until [readmitAgent].  Returns the names of the ends
+  /// retired.
+  List<GlobalName> retireAgent(String agent) {
+    _retiredAgents.add(agent);
+    _trace('[MAD $agentId] agent $agent retired');
+    return _retireEndsAt(agent, null);
+  }
+
+  /// `declare(peer(P))` takes [agent] out of the retired agents; "the link
+  /// ends retired stay retired" (IGLP 75e7baa, the paragraph after
+  /// Definition "Retire an Agent").
+  void readmitAgent(String agent) {
+    if (_retiredAgents.remove(agent)) {
+      _trace('[MAD $agentId] agent $agent declared again: no longer retired');
+    }
+  }
+
+  /// Whether this agent drops a message from [agent] carrying the incarnation
+  /// [incarnation], nothing changing at it (IGLP 75e7baa, Definition "madGLP
+  /// Send Transaction": "Agent q drops m, and nothing changes at q, in two
+  /// cases.  One is p in B_q, q having retired p.  The other is that m carries
+  /// an incarnation below E_q(p), m being a message of an earlier incarnation
+  /// of p").  A dropped message draws no gone.
+  bool dropsMessage(String agent, int incarnation) {
+    if (_retiredAgents.contains(agent)) {
+      _trace('[MAD $agentId] message from retired agent $agent dropped');
+      return true;
+    }
+    final known = _knownIncarnations[agent];
+    if (known != null && incarnation < known) {
+      _trace('[MAD $agentId] message from $agent of incarnation $incarnation '
+          'dropped: its incarnation known is $known');
+      return true;
+    }
+    return false;
   }
 
   /// A `gone(G)` from [fromAgent]: this agent retires its end of the link
@@ -1914,56 +1986,6 @@ class MadContext {
       payload: PayloadCodec.createGonePayload(name, senderIncarnation: _incarnation),
     ));
     return true;
-  }
-
-  /// The restart after a crash (IGLP db0a117, Definition "Restart after a
-  /// Crash": the local state at the restart "is its local state at its last
-  /// suspension ... with e_p incremented by one and every link end of p
-  /// retired but the serializer entry"): the next incarnation is opened, every
-  /// entry but the serializer's, every record, every global_send goal and
-  /// every pending value is retired, with the messages of their links, what
-  /// was held, recorded or reported of them, and the early assignments; the
-  /// cold calls left in M_p are sent in the new incarnation ("the incarnation its sender
-  /// is in when it sends it").  The known incarnations stand.  Returns the names of
-  /// the ends retired.
-  List<GlobalName> crashRestart() {
-    _incarnation++;
-    _trace('[MAD $agentId] restart after a crash: incarnation $_incarnation, every link '
-        'end retired');
-    final retired = <GlobalName>[];
-    final entries = wp.retireAllButSerializer();
-    for (final (index, _) in entries.globalize) {
-      retired.add(GlobalName.writer(agentId, index, incarnation: _incarnation - 1));
-    }
-    for (final e in entries.localize) {
-      retired.add(e.name);
-    }
-    for (final rec in up.retireAll()) {
-      globalSendRegistry.removeGoalFor(rec.writerAddr);
-      runtime.heap.removeBindCallback(rec.writerAddr);
-      retired.add(rec.name);
-    }
-    for (final goal in globalSendRegistry.retireWhere((_) => true)) {
-      runtime.heap.removeBindCallback(goal.readerAddr);
-      retired.add(goal.globalName);
-    }
-    retired.addAll(_pendingReaderValues.keys);
-    _pendingReaderValues.clear();
-    for (final name in retired) {
-      _endRetired(name);
-    }
-    // What remains held or reported is of ends this agent never had.
-    _retiredEnds.addAll(_heldReaderAssignments.keys);
-    _heldReaderAssignments.clear();
-    _heldAssignments.clear();
-    _heldRequests.clear();
-    _requestPairs.clear();
-    _reportedLinks.clear();
-    for (final m in mp.all.toList()) {
-      if (m.link != null) mp.remove(m);
-    }
-    mp.withSenderIncarnation(_incarnation);
-    return retired;
   }
 
   /// Handle req(_r(p, i)) — we are the anchor p (madGLP Receive, Request
@@ -2281,6 +2303,10 @@ class MadContext {
     for (final name in _retiredEnds) {
       name.save(w);
     }
+    w.uint(_retiredAgents.length);
+    for (final agent in _retiredAgents) {
+      w.str(agent);
+    }
     wp.saveState(w);
     up.saveState(w);
     mp.saveState(w);
@@ -2379,6 +2405,10 @@ class MadContext {
     _retiredEnds
       ..clear()
       ..addAll(_restoreNames(r));
+    _retiredAgents.clear();
+    for (var i = r.uint(); i > 0; i--) {
+      _retiredAgents.add(r.str());
+    }
     wp.restoreState(r);
     up.restoreState(r);
     mp.restoreState(r);

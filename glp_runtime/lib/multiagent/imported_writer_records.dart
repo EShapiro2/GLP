@@ -121,22 +121,17 @@ class ImportedWriterRecords {
   /// The records held.
   Iterable<ImportedWriterRecord> get all => _byWriter.values;
 
-  /// Retire every record, as a restart after a crash does (IGLP db0a117,
-  /// Definition "Restart after a Crash"); the records retired.
-  List<ImportedWriterRecord> retireAll() {
-    final all = List<ImportedWriterRecord>.from(_byWriter.values);
-    _byWriter.clear();
-    return all;
-  }
-
   /// Retire every record whose anchor is [agent] in an incarnation below [incarnation]
   /// (IGLP db0a117, Definition "madGLP Send Transaction": the ends "whose
   /// other end is at p and whose recorded incarnation of p is below it"); the
-  /// records retired.
-  List<ImportedWriterRecord> retireAt(String agent, int incarnation) {
+  /// records retired.  With [incarnation] null, every record whose anchor is
+  /// [agent] (IGLP 75e7baa, Definition "Retire an Agent").
+  List<ImportedWriterRecord> retireAt(String agent, int? incarnation) {
     final gone = [
       for (final rec in _byWriter.values)
-        if (rec.anchor == agent && rec.incarnation < incarnation) rec
+        if (rec.anchor == agent &&
+            (incarnation == null || rec.incarnation < incarnation))
+          rec
     ];
     for (final rec in gone) {
       _byWriter.remove(rec.writerAddr);

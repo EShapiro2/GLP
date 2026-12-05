@@ -242,8 +242,11 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
             : 'Ready, with neither Bluetooth nor the local network');
       });
       // The agent's state is saved when the app goes to the background, and
-      // at no other time (IGLP d70ec2e, Implementation Notes, "Persistence";
-      // [SuperAppHost.save]); a crash loses what the agent did since.
+      // at no other time: a phone ends an application in the background with
+      // no notice, so the save there makes the end a graceful exit (IGLP
+      // eb40e65, Implementation Notes, "Persistence", When; [SuperAppHost.save]).
+      // A crash erases the local state: the agent restarts afresh, under the
+      // same key pair, in the next incarnation (Persistence, Restart).
       _background = AppLifecycleListener(onStateChange: (state) {
         if (state == AppLifecycleState.paused) {
           host.save().catchError((Object e, StackTrace stack) {

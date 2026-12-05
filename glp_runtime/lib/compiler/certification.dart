@@ -23,7 +23,7 @@ import '../analysis/type_checker/root_scope.dart' show rootRenamed;
 
 /// The body kernels that reach the network or the person (IGLP Cowork,
 /// 2026-09-08; GLP-Spec appendix-guards, the Network and I/O kernel rows).
-/// '_declare' and '_remove' since 2026-11-03 (GLP-Spec 1ce0263, IGLP 3b736bb), in place of the five kernels of place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2: the system predicates of the networking layer and the kernels beneath them are OS-privileged (GSG, Section 3); peer_app/2 and '_peer_app' since 2026-11-07, a fifth system predicate of the networking layer (GLP-Spec 5fab8ac, its catalogue row naming the networking layer); self_app/2 and '_self_app' since 2026-11-09 (GLP-Spec cce13ce, its catalogue row naming the platform).
+/// '_declare' and '_remove' since 2026-11-03 (GLP-Spec 1ce0263, IGLP 3b736bb), in place of the five kernels of place_declare/3, place_remove/1, trust_declare/2, peer_declare/1 and address_declare/2: the system predicates of the networking layer and the kernels beneath them are OS-privileged (GSG, Section 3); peer_app/2 and '_peer_app' since 2026-11-07, a fifth system predicate of the networking layer (GLP-Spec 5fab8ac, its catalogue row naming the networking layer); self_app/2 and '_self_app' since 2026-11-09 (GLP-Spec cce13ce, its catalogue row naming the platform); retire/1 and '_retire', which take a peer off the networking layer's known peers (IGLP 75e7baa, Definition "Retire an Agent").
 const Set<String> privilegedKernels = {
   '_send/3',
   '_output/1',
@@ -33,6 +33,7 @@ const Set<String> privilegedKernels = {
   '_punch_udp/1',
   '_declare/1',
   '_remove/1',
+  '_retire/1',
   '_authorise_link/2',
 };
 
@@ -53,6 +54,7 @@ const Set<String> privilegedPredicates = {
   'punch_udp/1',
   'declare/1',
   'remove/1',
+  'retire/1',
   'authorise_link/2',
 };
 

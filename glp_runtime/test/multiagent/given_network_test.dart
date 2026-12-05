@@ -759,8 +759,9 @@ void main() {
     test('the standing record takes off what a removal removes, and a '
         'further declaration replaces the one standing and goes last',
         () async {
-      // GLP-Spec appendix-guards, "Networking seam": remove(peer(P)) "takes
-      // P, and any address recorded for it, off the layer's known peers";
+      // The GLP paper bb66606, appendix-guards, "Retired agents":
+      // retire(peer(P)) takes "P, and any address recorded for it, off its
+      // known peers";
       // remove(rendezvous(P)) takes the server off; a later trust
       // declaration of an underlay replaces the level then standing; a
       // further declaration of the same place supersedes the earlier one.
