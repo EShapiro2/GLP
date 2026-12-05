@@ -1019,17 +1019,18 @@ go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
           reason: 'a rendezvous server is not a declaration of a known peer');
     });
 
-    test('remove(peer(P)) takes the peer off the layer\'s known peers',
-        () async {
-      // GLP-Spec appendix-guards, "Networking seam": "remove(peer(P)) takes
-      // P, and any address recorded for it, off the layer's known peers";
-      // GNA, "Known Peers", removeKnownPeer(pk).
+    test('retire(peer(P)) takes the peer off the layer\'s known peers, and '
+        'declare(peer(P)) takes it out of the retired agents', () async {
+      // IGLP 75e7baa, the paragraph after Definition "Retire an Agent":
+      // "retire(peer(P)) retires P at q, and takes P, and any address recorded
+      // for it, off the layer's known peers"; GNA, "Known Peers",
+      // removeKnownPeer(pk).
       final out = <String>[];
       final network = _SeamNetwork();
       final engine = _engine(out, network);
       engine.loadSource('''
 procedure go.
-go :- declare(peer('${_hex(1)}')), remove(peer('${_hex(1)}')),
+go :- declare(peer('${_hex(1)}')), retire(peer('${_hex(1)}')),
     send_to_user([returned]).
 ''');
       final result = await engine.runGoal('go');
@@ -1037,6 +1038,16 @@ go :- declare(peer('${_hex(1)}')), remove(peer('${_hex(1)}')),
       expect(out, ['returned']);
       expect(network.known, [_hex(1)]);
       expect(network.unknown, [_hex(1)]);
+    });
+
+    test('remove(peer(P)) is no Removal: the checker refuses it', () {
+      // IGLP 75e7baa, Definition "Seam Predicates": "Removal ::=
+      // rendezvous(Key) ; place(Constant) ; nearby(Underlay) ; reachable".
+      final engine = _engine(<String>[], _SeamNetwork());
+      expect(() => engine.loadSource('''
+procedure go.
+go :- remove(peer('${_hex(1)}')).
+'''), throwsA(isA<CompileError>()));
     });
 
     // IGLP, Definition "Seam Predicates": "declare(peer(P)) gives the layer
@@ -1262,6 +1273,9 @@ go :- $goal.
       expect(decl('remove', 1), 'procedure remove(Removal?).');
       expect(decl('_declare', 1), 'procedure _declare(Declaration?).');
       expect(decl('_remove', 1), 'procedure _remove(Removal?).');
+      expect(decl('retire', 1), 'procedure retire(Retirement?).');
+      expect(decl('_retire', 1), 'procedure _retire(Retirement?).');
+      expect(alternatives('Retirement'), ['peer(Key)']);
       // The GLP paper f265fec, appendix-guards, "Networking seam".
       expect(alternatives('Declaration'), [
         'peer(Key)',
@@ -1274,8 +1288,9 @@ go :- $goal.
         'public_address(Stream(PeerAddress)?)',
         'network(Stream(Network)?)',
       ]);
+      // IGLP 75e7baa, Definition "Seam Predicates": Removal has no peer(Key);
+      // retire/1 takes it (Definition "Retire an Agent").
       expect(alternatives('Removal'), [
-        'peer(Key)',
         'rendezvous(Key)',
         'place(Constant)',
         'nearby(ProximityUnderlay)',
@@ -1319,7 +1334,7 @@ go :- $goal.
         'declare(place(home, 100, E)), watch(E?)',
         'declare(nearby(pan, S)), nearby(S?)',
         'declare(nearby(lan, S)), nearby(S?)',
-        "remove(peer('$k'))",
+        "retire(peer('$k'))",
         "remove(rendezvous('$k'))",
         'remove(place(home))',
         'remove(nearby(pan))',
@@ -1617,14 +1632,14 @@ go :- declare(trust(wifi, open)).
                 'with a layer bound');
       });
 
-      test('$where: a rendezvous server and the removal of a peer return '
+      test('$where: a rendezvous server and the retirement of a peer return '
           'having done nothing', () async {
         final out = <String>[];
         final engine = _unboundEngine(out, mad: mad);
         engine.loadSource('''
 procedure go.
 go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
-    remove(rendezvous('${_hex(3)}')), remove(peer('${_hex(1)}')),
+    remove(rendezvous('${_hex(3)}')), retire(peer('${_hex(1)}')),
     send_to_user([returned]).
 ''');
         final result = await engine.runGoal('go');
