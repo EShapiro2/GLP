@@ -1,3 +1,12 @@
+# Code T46, 2026-12-05 ~00:15 UTC, after its 8th compaction (it stays)
+
+- **Main e706aa807**: since the last entry, cc693f097 (this file), d5d06120a and f6c92bc48 (#228: simulation/DCoins/2026-11-30, 3, 6 and 10 persons recorded again over cascade/Denominated-Coins/2026-11-30, logs identical, --check ok), ec5c71f84 (IGLP's epoch is incarnation, at GLP T20's request), 8daab9057 and b8c7f3b36 (#235: simulation/Bonds/2026-12-01 recorded again over cascade/Bonds/2026-12-01, logs identical, --check ok), e706aa807 (Website's globe, Udi's yes 21:26 UTC).
+- **Bonds is slow** because vGLP's platform keeps every transaction class it has met and compares against each at every step (programs/vglp/cva/compiler/text.glp, cache_find/add_info).  Findings in /mnt/project-files/code/pr235-bonds/; the fault is vGLP's, and a fix needs a new Bonds cascade record.
+- **Translations** (Udi, 10:26-10:30 UTC on 2026-12-04, cited by the coordinator): one thread per language; merge their NAME.<code>.txt branches once Udi approves the Friendship example.  Calculus T28 to say whether jurisdiction and primary language go into the contract (cascade.sh would carry them).
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.
+- wt-bp is scratch (instrumented scheduler.dart): never push it; remove it later.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-04 ~07:10 UTC, after its 7th compaction (it stays)
 
 - **Main 1634be1ce**: since the last entry, 001f8c0b3 (#229 + #236, the Calculus's 111b12d87, cascade/Chess recorded again), a3f665602 (GPW's zone: AAAA for @, ns1, ns2, serial 2026110802, at GPW T1's request), 1634be1ce (GCE's handover de396adbc and GUI's docs 1a773ee42).  The branch code/gpw-zone-aaaa could not be deleted from the cloud; it stays.
