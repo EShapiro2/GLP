@@ -39,7 +39,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | CDWC | CDWC, Constitutional Democracy Without Consensus | CDWC-Constitutional-Democracy-Without-Consensus | main.tex | | docs/decisions.md |
 | CCDG | CCDG, Constitutional Consensus | Grassroots-Constitutional-Consensus-2026 | mainConstitutionalConsensus.tex | keidar2025constitutional | docs/decisions.md |
 | Villagers | Village Life: A Grassroots Contract for Villagers, the Villages world | Villagers | main.tex | | docs/decisions.md |
-| Children | Childhood: A Grassroots Sphere for Children's Digital Life, the Childhood sphere (Children Cowork session) | Children | main.tex | | docs/decisions.md |
+| CSSN | Childhood: A Grassroots Sphere for Children's Digital Life, the Childhood sphere; the project Children until 2026-12-05 (Udi, 10:57 UTC, "yes" to one project CSSN, with the two papers, one thread and one Cowork session); its mail goes to the inbox CSSN | Children | main.tex | | docs/decisions.md |
 | Monotonic | Monotonic Grassroots Contracts (Monotonic #N) | MonotonicGC | main.tex | | docs/decisions.md |
 | CCDG | Constitutional Consensus, OPODIS version | Constitutional-Consensus | mainConstitutionalConsensus_OPODIS.tex | | docs/decisions.md |
 | Secure-GLP | Secure GLP | Secure-GLP | main_SGLP.tex | keidar2026secure | docs/decisions.md |
