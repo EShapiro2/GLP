@@ -169,6 +169,17 @@ class SimulationRouter {
   /// them.
   final Set<String> _wanPairs = {};
 
+  /// The agents whose isolate the harness has ended, by a graceful exit or a
+  /// crash, and not yet restarted ([agentEnded], [agentRestarted]).  "A
+  /// message to an agent whose isolate has ended waits in the router's queue
+  /// until the restart" (IGLP eb40e65, Implementation Notes, "Simulation
+  /// realisation").  An ended agent's layer is gone with its isolate, so it
+  /// holds no session and discovers nothing until the restart.
+  final Set<String> _ended = {};
+
+  /// Whether the harness has ended [id]'s isolate and not restarted it.
+  bool isEnded(String id) => _ended.contains(id);
+
   /// Pairs currently cut (visible disconnection) or held (invisible delay).
   final Set<String> _cutPairs = {};
   final Set<String> _heldPairs = {};
@@ -319,7 +330,11 @@ class SimulationRouter {
   /// not cut, and [a] has declared [b] a peer, or the PAN trust levels of
   /// both are open (IGLP 45fabfc, "Simulation realisation").
   bool _discoverable(String a, String b) {
-    if (a == b || !isAdjacent(a, b) || _cutPairs.contains(_pair(a, b))) {
+    if (a == b ||
+        !isAdjacent(a, b) ||
+        _cutPairs.contains(_pair(a, b)) ||
+        _ended.contains(a) ||
+        _ended.contains(b)) {
       return false;
     }
     final pkB = directory.pkOf(b);
@@ -415,6 +430,71 @@ class SimulationRouter {
     if (a == b) throw ArgumentError('a WAN pair is of two agents, not $a and $b');
   }
 
+  // --- An agent's isolate ended and restarted ---
+
+  /// The sessions [a] has with [b] as they stand: over the PAN where they are
+  /// adjacent and the harness has not cut the pair, and over the WAN where
+  /// they are a pair of the WAN relation.
+  List<Underlay> _sessions(String a, String b) => [
+        if (isAdjacent(a, b) && !_cutPairs.contains(_pair(a, b))) Underlay.pan,
+        if (isWan(a, b)) Underlay.wan,
+      ];
+
+  /// The harness ended [id]'s isolate, by a graceful exit or a crash (IGLP
+  /// eb40e65, Implementation Notes, "Simulation realisation"): its layer ends
+  /// with it, so each session it held ends, and each peer is reported the
+  /// disconnection ("The router reports each connection and disconnection to
+  /// the agents"); the layer kept no declaration ("The networking layer keeps
+  /// no declaration across a launch", Persistence, Restart), so the trust
+  /// levels, the known peers and the contacts the router held of [id]'s
+  /// layer are dropped, and the agents it discovered are discovered again by
+  /// its next layer.  From now until [agentRestarted] a message to [id] waits
+  /// in the router's queue.
+  void agentEnded(String id) {
+    if (directory.pkOf(id) == null) {
+      throw ArgumentError('no agent $id in the simulation');
+    }
+    if (!_ended.add(id)) return;
+    final pk = directory.pkOf(id)!;
+    for (final b in directory.ids.toList()) {
+      if (b == id || _ended.contains(b)) continue;
+      for (final u in _sessions(id, b)) {
+        onConnectivity?.call(b, pk, u, ConnectivityEvent.disconnected);
+      }
+    }
+    _trust[id] = _closed();
+    _known.remove(id);
+    _contacted[id] = <String>{};
+    _discovered.removeWhere((d) => d.startsWith('$id>'));
+  }
+
+  /// The harness restarted [id]'s isolate: each session [id] has as the
+  /// adjacency and the WAN relation now stand is reported connected to [id]
+  /// and to the peer, [id] discovers each agent the discovery condition holds
+  /// of, and each message that waited for [id] in the router's queue is
+  /// delivered, in the order it was sent.  Called once the restarted agent
+  /// has made its standing declarations to its new layer, so that the
+  /// messages are routed under them.
+  void agentRestarted(String id) {
+    if (!_ended.remove(id)) return;
+    final pk = directory.pkOf(id)!;
+    for (final b in directory.ids.toList()) {
+      if (b == id || _ended.contains(b)) continue;
+      final pkB = directory.pkOf(b)!;
+      for (final u in _sessions(id, b)) {
+        onConnectivity?.call(id, pkB, u, ConnectivityEvent.connected);
+        onConnectivity?.call(b, pk, u, ConnectivityEvent.connected);
+      }
+    }
+    for (final b in directory.ids.toList()) {
+      _discover(id, b);
+      _discover(b, id);
+    }
+    for (final b in directory.ids.toList()) {
+      if (b != id) _flush(b, id, reverse: false);
+    }
+  }
+
   // --- Harness controls ---
 
   /// Visible disconnection: fires disconnect on both sides; subsequent sends
@@ -441,8 +521,13 @@ class SimulationRouter {
   /// Emit [event] to each of [a] and [b] about the other, where the other's
   /// key is in the directory: to [a] first, over [underlay], the PAN but for
   /// a connection of the WAN relation ([addWan], [removeWan]).
+  ///
+  /// Nothing is emitted for a pair one of whose agents has ended: an ended
+  /// agent's layer holds no session, and the sessions it has at its restart
+  /// are reported then ([agentRestarted]).
   void _emitBoth(String a, String b, ConnectivityEvent event,
       [Underlay underlay = Underlay.pan]) {
+    if (_ended.contains(a) || _ended.contains(b)) return;
     final pkA = directory.pkOf(a);
     final pkB = directory.pkOf(b);
     if (pkB != null) {
@@ -550,9 +635,13 @@ class SimulationRouter {
   /// Whether a message between [a] and [b] waits in the router: their pair
   /// held, or cut where they are no pair of the WAN relation, over which a
   /// message travels "whether or not they are adjacent".
+  ///
+  /// A message to an agent whose isolate has ended waits too, until the
+  /// restart ([agentRestarted]).
   bool _blocked(String a, String b) {
     final pairKey = _pair(a, b);
-    return _heldPairs.contains(pairKey) ||
+    return _ended.contains(b) ||
+        _heldPairs.contains(pairKey) ||
         (_cutPairs.contains(pairKey) && !isWan(a, b));
   }
 

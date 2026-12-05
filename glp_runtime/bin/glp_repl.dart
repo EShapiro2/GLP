@@ -34,7 +34,7 @@ void main() async {
   print('Working directory: ${Directory.current.path}');
   print('');
   print('Input: filename.glp to load, or goal to execute');
-  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :boot, :wan, :unwan, :deliveries');
+  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :boot, :wan, :unwan, :exit, :crash, :restart, :deliveries');
   print('');
 
   // Resolve programs/self.glp relative to this script's location.
@@ -280,6 +280,48 @@ void main() async {
         }
         await manager.settle();
         print('✓ WAN pair $p, $q ${add ? 'added' : 'removed'}; settled');
+      } catch (e) {
+        print('${parts[0]} failed: $e');
+      }
+      continue;
+    }
+
+    if (RegExp(r'^:(exit|crash|restart)(\s|$)').hasMatch(trimmed)) {
+      // :exit P, :crash P and :restart P --- "end the agent P by a graceful
+      // exit, end it by a crash, and restart it", on the running boot, the
+      // agents quiescent before the prompt returns (IGLP eb40e65,
+      // Implementation Notes, "Simulation realisation").  P names an agent of
+      // the boot by its readable name or its key.
+      final parts = trimmed.split(RegExp(r'\s+'));
+      if (parts.length != 2) {
+        print('Usage: ${parts[0]} <agent>');
+        continue;
+      }
+      final manager = runningBoot;
+      if (manager == null) {
+        print('No boot is running: ${parts[0]} acts on the agents of a :boot');
+        continue;
+      }
+      final p = manager.agentNamed(parts[1]);
+      if (p == null) {
+        print('No agent ${parts[1]} in the running boot');
+        continue;
+      }
+      try {
+        switch (parts[0]) {
+          case ':exit':
+            await manager.exit(p);
+          case ':crash':
+            await manager.crash(p);
+          default:
+            await manager.restart(p);
+        }
+        await manager.settle();
+        print(switch (parts[0]) {
+          ':exit' => '✓ $p exited gracefully, its state saved; settled',
+          ':crash' => '✓ $p crashed; settled',
+          _ => '✓ $p restarted; settled',
+        });
       } catch (e) {
         print('${parts[0]} failed: $e');
       }
@@ -547,6 +589,9 @@ void _printHelp() {
   print('  :boot <f>_boot.glp     Run a multi-agent boot program (one isolate per agent)');
   print('  :wan <p> <q>           Add the pair of agents p and q of the running boot to the WAN relation');
   print('  :unwan <p> <q>         Remove the pair of agents p and q of the running boot from the WAN relation');
+  print('  :exit <p>              End agent p of the running boot by a graceful exit, its state saved');
+  print('  :crash <p>             End agent p of the running boot by a crash');
+  print('  :restart <p>           Restart agent p of the running boot from its store');
   print('  :app <d> <n> <v>       Name the app a :boot reports every peer attested with (:app none: unattested)');
   print('  :deliveries            Toggle printing, after a boot, the messages delivered between each pair of agents');
   print('  :artefact <dir> [<to>] Write a program directory\'s certified artefact (<to>/<name>.glpw)');
