@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Path lengths under GFF-I and GFF-PS: following through friends on Kleinberg's grid.
+"""Path lengths under Feeds and Short Feeds: following through friends on Kleinberg's grid.
 
-Updated 2026-11-07 to the contracts in programs/gff at d37f58f7: GDO-L, GFF,
-GFF-I and GFF-PS (their .txt clauses and .glp schemas).  The model of
+Updated 2026-11-07 to the contracts in programs/gff, checked 2026-12-07 against
+GLP main b7ce12d02: Labelled Overlay, Feeds and Short Feeds (their .txt clauses
+and .glp schemas).  The model of
 2026-10-27 (GFF's Algorithms pragmas, discovery two and three hops deep through
 relays, shortening by signatures and by re-asking, the earlier shortening rule)
 is in git history, last at 095c9cca.  Python 3 standard library only; run with
@@ -41,17 +42,17 @@ deciders k (persons who come to want to follow the author) is drawn from the
 discrete power law P(k) = k^-2 / zeta(2), capped at N - 1; the k deciders are
 drawn uniformly without replacement from the other persons.
 
-KNOWING.  Friends know each other: befriend (GSG:1) requires it.  Beyond
-friendship, knowing comes only from introductions (GKK), modelled under
+KNOWING.  Friends know each other: befriend (Friendship:1) requires it.  Beyond
+friendship, knowing comes only from introductions (Knowledge:3), modelled under
 SHORTENING below; acquaintance is not modelled.
 
-FRIEND POINTERS (GDO-L's preamble; befriend in GDO-L.glp).  Friends Alice and
+FRIEND POINTERS (Labelled Overlay's preamble; befriend in Labelled-Overlay.glp).  Friends Alice and
 Dave have a Dave-pointer from Alice to Dave, recorded by befriend.  So every
 friend of an author follows the author's feed at path length 1 without
 deciding, and the author is at 0.  unfollow excludes these pointers.
 
-THE FIRST FOLLOWING (GDO-L:1, follow_friend, willed by the follower; kept by
-GFF-I).  A decider Alice who wants to follow Dave adds a Dave-pointer to a
+THE FIRST FOLLOWING (Labelled Overlay:1, follow_friend, willed by the follower; kept by
+Feeds).  A decider Alice who wants to follow Dave adds a Dave-pointer to a
 friend Bob who has a Dave-pointer (to anyone).  A decider who is Dave's friend
 already follows.  The contract leaves open which Bob; the strategies:
   random    uniformly among Alice's friends who have a Dave-pointer;
@@ -67,15 +68,15 @@ enabled).  When a person comes to have a Dave-pointer, every friend of theirs
 waiting on Dave joins a FIFO queue and, taken from it, follows by the strategy
 then; the queue runs out before the next decider decides.
 There are no relays: following on someone else's behalf is no act of the
-contracts (GDO-L:1 and GDO-L:2 are willed by the one who points), so the old
-discovery two and three hops deep is gone.  Transitive pointing (GDO-L:2,
-willed by Alice) is not modelled apart from GFF-PS's shorten.
+contracts (Labelled Overlay:1 and Labelled Overlay:2 are willed by the one who points), so the old
+discovery two and three hops deep is gone.  Transitive pointing (Labelled Overlay:2,
+willed by Alice) is not modelled apart from Short Feeds' shorten.
 
-SHORTENING (GFF-PS:1, shorten, no guarding role).  Alice, who has a
+SHORTENING (Short Feeds:1, shorten, no guarding role).  Alice, who has a
 Dave-pointer to Bob and none to Carol, while Bob has a Dave-pointer to Carol,
 replaces her pointer to Bob by one to Carol, if Alice knows Carol and Carol
 knows Alice.  A friend of Dave never shortens: Dave has no Dave-pointer.
-Unless Carol is Alice's friend, the knowing needs introductions (GKK): Bob
+Unless Carol is Alice's friend, the knowing needs introductions (Knowledge:3): Bob
 introduces Carol to Alice (Bob and Alice willing) and Alice to Carol (Bob and
 Carol willing).  Bob can, since in this model a pointer from Alice to Bob
 implies that each knows the other: friend pointers and follow_friend are
@@ -88,8 +89,8 @@ changes nothing.  Counted: shortenings, introductions taken and refused.
 
 Switching by arrival order (a follower trying a second friend and keeping
 whichever pointer delivers first), which the version of 2026-11-09 had, is no
-act of any contract and is gone; git holds it, last at 5fc93257.  GFF-FR and
-GFF-FR-BC, which need time and faults, are in async_sim.py.
+act of any contract and is gone; git holds it, last at 5fc93257.  Resilient Feeds and
+Backchannel Feeds, which need time and faults, are in async_sim.py.
 
 BASELINES.  (a) The shortest-path tree over the followers' subgraph: the
 friendship graph restricted to the author and all who follow at the end of the
@@ -389,7 +390,7 @@ P_INTRO = (0.0, 0.25, 0.5, 1.0)
 
 
 def first_following(adj, N, pairs, strategy, rng, log=None):
-    """GDO-L:1 (follow_friend) for every decider, by the strategy.  Returns,
+    """Labelled Overlay:1 (follow_friend) for every decider, by the strategy.  Returns,
     per author, the depth map (path length of everyone following), the parent
     map (each follower -> the person their Dave-pointer points to; the author
     -> None) and the waiting deciders.  If log is given, it is called with
@@ -470,7 +471,7 @@ def depths_of(b, par):
 
 
 def shorten(friend_sets, b, par0, p, rng, log=None):
-    """GFF-PS:1 (shorten) to a fixpoint for author b, introductions taken with
+    """Short Feeds:1 (shorten) to a fixpoint for author b, introductions taken with
     probability p.  A worklist: the followers not pointing to the author, in a
     random order; one who shortens is tried again, and so is everyone pointing
     to them, whose Carol has changed.  Returns (parent map, shortenings,
@@ -680,10 +681,10 @@ def write_q(spec, runs, outdir, strategies, ps):
              "per decided follower is all who follow the feed (the author's friends included) over the "
              "deciders who follow; fan-in is the persons with a pointer to the author, per author.  "
              "Strategies: random, first (first in the friend list) and shortest (an oracle baseline).  "
-             "p is the probability that an introduction GFF-PS needs is taken.")
+             "p is the probability that an introduction Short Feeds needs is taken.")
     L.append("")
 
-    L.append("## First following (GDO-L:1, the strategy choosing the friend)")
+    L.append("## First following (Labelled Overlay:1, the strategy choosing the friend)")
     L.append("")
     head = ("| followers | authors | pairs | following | waiting | holders per decided follower "
             "| path mean | median | max | ratio mean | median | max | fan-in mean | max |")
@@ -700,7 +701,7 @@ def write_q(spec, runs, outdir, strategies, ps):
                 *stats(pooled("fanin", k, bi))[::2]))
         L.append("")
 
-    L.append("## After shortening (GFF-PS:1), introductions taken with probability p")
+    L.append("## After shortening (Short Feeds:1), introductions taken with probability p")
     L.append("")
     head = ("| followers | following | shortenings per follower | introductions per follower "
             "| refused per follower | path mean | median | max | ratio mean | median | max | fan-in mean | max |")
@@ -794,9 +795,9 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     ap.add_argument("--n", type=int, default=N_SIDE)
     ap.add_argument("--strategies", nargs="+", default=list(STRATEGIES), choices=STRATEGIES,
-                    help="how a decider chooses among friends with a pointer (GDO-L:1)")
+                    help="how a decider chooses among friends with a pointer (Labelled Overlay:1)")
     ap.add_argument("--p", type=float, nargs="+", default=list(P_INTRO),
-                    help="probabilities that an introduction GFF-PS needs is taken")
+                    help="probabilities that an introduction Short Feeds needs is taken")
     ap.add_argument("--jobs", type=int, default=1, help="runs in parallel (processes)")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "tables"))
     a = ap.parse_args()

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GFF live</title>
 <!-- Plays the acts of async_sim.py's runs, made by live.py (on demand, or in
-     live-data.js, generated) on the grid: following (GDO-L:1) and delivery with
-     one contract's act: shortening (GFF-PS:1), redundant following (GFF-FR:1)
-     or redundant following with the back-channel (GFF-FR-BC:1). -->
+     live-data.js, generated) on the grid: following (Labelled Overlay:1) and delivery with
+     one contract's act: shortening (Short Feeds:1), redundant following (Resilient Feeds:1)
+     or redundant following with the back-channel (Backchannel Feeds:1). -->
 <style>
 :root {
   color-scheme: light;
@@ -105,7 +105,7 @@ code { font-size: 12px; }
 <body>
 <div class="wrap">
   <h1>GFF live</h1>
-  <p class="sub" id="sub">Following through friends (GDO-L:1) and one act that improves the paths, by contract: GFF-PS, GFF-FR or GFF-FR-BC, act by act in continuous time.</p>
+  <p class="sub" id="sub">Following through friends (Labelled Overlay:1) and one act that improves the paths, by contract: Short Feeds, Resilient Feeds or Backchannel Feeds, act by act in continuous time.</p>
   <div id="app"></div>
 </div>
 <script src="live-data.js"></script>
@@ -132,9 +132,9 @@ app.innerHTML = `
   <div class="controls">
     <label title="Whose feed: the author's grid position and how many people want to follow them">Author <select id="author"></select></label>
     <label title="Which friend a decider points to, among friends who already have a pointer for this feed">Strategy <select id="strategy"></select></label>
-    <label title="The contract, and with it the act that improves the paths">Contract <select id="then"><option value="ps">GFF-PS: shortening</option><option value="fr">GFF-FR: redundant following</option><option value="bc">GFF-FR-BC: redundant following + back-channel</option><option value="bcps">prototype: GFF-FR-BC + GFF-PS shortening</option><option value="bcpsg">prototype: GFF-FR-BC + GFF-PS, guarded</option></select></label>
-    <label title="GFF-FR and GFF-FR-BC: how many pointers each follower keeps for the feed">d <select id="dsel"></select></label>
-    <label title="GFF-PS: the probability that each introduction it needs is accepted">Introductions taken, p <select id="p"></select></label>
+    <label title="The contract, and with it the act that improves the paths">Contract <select id="then"><option value="ps">Short Feeds: shortening</option><option value="fr">Resilient Feeds: redundant following</option><option value="bc">Backchannel Feeds: redundant following + back-channel</option><option value="bcps">prototype: Backchannel Feeds + Short Feeds shortening</option><option value="bcpsg">prototype: Backchannel Feeds + Short Feeds, guarded</option></select></label>
+    <label title="Resilient Feeds and Backchannel Feeds: how many pointers each follower keeps for the feed">d <select id="dsel"></select></label>
+    <label title="Short Feeds: the probability that each introduction it needs is accepted">Introductions taken, p <select id="p"></select></label>
     <label title="The share of time each machine (all but the author's) is down">Machines down <select id="down"></select></label>
     <label title="A hop takes 1 + jitter × U(0, 1) time units">Jitter <select id="jitter"></select></label>
     <span>
@@ -165,7 +165,7 @@ app.innerHTML = `
         <span><i class="ln" style="border-color:var(--ink2)"></i>pointer to a friend</span>
         <span><i class="ln" style="border-color:var(--intro)"></i>pointer after introductions</span>
         <span><i class="sw" style="border:2px solid var(--critical)"></i>introduction refused</span>
-        <span><i class="ln" style="border-color:var(--muted);border-top-style:dashed"></i>redundant pointer (GFF-FR)</span>
+        <span><i class="ln" style="border-color:var(--muted);border-top-style:dashed"></i>redundant pointer (Resilient Feeds)</span>
         <span><i class="sw" style="background:var(--axis);box-shadow:0 0 0 1.5px var(--ink2)"></i>machine down</span>
       </div>
     </div>
@@ -183,23 +183,23 @@ app.innerHTML = `
       <dt>Author</dt>
       <dd>Whose feed is shown, as the author's grid position (row, column) and <b>k</b>, how many people want to follow them (the deciders). It controls how dense the deciders are on the grid, k out of <span class="vN"></span> people, and that decides whether following spreads. A decider can only follow through a friend who already follows, so with few deciders the chains die out and most of them wait for ever; past a certain density they spread to nearly everyone.</dd>
       <dt>Strategy</dt>
-      <dd>Which friend a decider points to, when several friends already have a pointer for this feed. The contract (GDO-L:1) leaves this open. <b>random</b>: any of them, uniformly. <b>first</b>: the first in the decider's friend list (grid neighbours before long-range friends). It controls the <i>length</i> of the paths the first following makes, not <i>who</i> follows. (The oracle <b>shortest</b> of <code>paths.py</code>'s tables isn't offered: no one's state holds path lengths.)</dd>
+      <dd>Which friend a decider points to, when several friends already have a pointer for this feed. The contract (Labelled Overlay:1) leaves this open. <b>random</b>: any of them, uniformly. <b>first</b>: the first in the decider's friend list (grid neighbours before long-range friends). It controls the <i>length</i> of the paths the first following makes, not <i>who</i> follows. (The oracle <b>shortest</b> of <code>paths.py</code>'s tables isn't offered: no one's state holds path lengths.)</dd>
       <dt>Contract</dt>
-      <dd>Every run has the first following (GDO-L:1) and delivery (GFF-I:2): each follower receives every item from whoever it points to, the first copy taken. Each contract adds one act that improves the paths, which no one chooses: the machines take it whenever it is enabled. <b>GFF-PS</b> (GFF-PS:1, shortening): a follower moves its pointer one step up its chain, to its target's target, which may need introductions; each follower is examined about <span class="vashort"></span> times per item period. The pointers stay a tree, each follower with one. <b>GFF-FR</b> (GFF-FR:1, redundant following): every follower keeps up to <b>d</b> pointers for the feed, adding them to friends who follow, so each item arrives along whichever of its paths is fastest and a failed friend doesn't cut it off. The clause excludes no one, so the author's friends add them too. <b>GFF-FR-BC</b> (GFF-FR-BC:1, the back-channel) adds to GFF-FR: a follower who gets an item first from one of its pointers forwards it to the others it points to, so a slow or broken branch catches up through its neighbour. No contract combines redundancy with shortening. Each pointer costs one copy of every item. <b>The two prototypes</b> (<code>combo_sim.py</code>, served only) do: GFF-FR-BC with GFF-PS:1's shortening, which moves one of a follower's pointers from Bob to one of Bob's own. Unguarded, it can close a loop of followers who point only at one another, drawn red; the guarded one shortens only to the one Bob received an item from, which leaves far fewer such loops, but not none.</dd>
+      <dd>Every run has the first following (Labelled Overlay:1) and delivery (Feeds:2): each follower receives every item from whoever it points to, the first copy taken. Each contract adds one act that improves the paths, which no one chooses: the machines take it whenever it is enabled. <b>Short Feeds</b> (Short Feeds:1, shortening): a follower moves its pointer one step up its chain, to its target's target, which may need introductions; each follower is examined about <span class="vashort"></span> times per item period. The pointers stay a tree, each follower with one. <b>Resilient Feeds</b> (Resilient Feeds:1, redundant following): every follower keeps up to <b>d</b> pointers for the feed, adding them to friends who follow, so each item arrives along whichever of its paths is fastest and a failed friend doesn't cut it off. The clause excludes no one, so the author's friends add them too. <b>Backchannel Feeds</b> (Backchannel Feeds:1, the back-channel) adds to Resilient Feeds: a follower who gets an item first from one of its pointers forwards it to the others it points to, so a slow or broken branch catches up through its neighbour. No contract combines redundancy with shortening. Each pointer costs one copy of every item. <b>The two prototypes</b> (<code>combo_sim.py</code>, served only) do: Backchannel Feeds with Short Feeds:1's shortening, which moves one of a follower's pointers from Bob to one of Bob's own. Unguarded, it can close a loop of followers who point only at one another, drawn red; the guarded one shortens only to the one Bob received an item from, which leaves far fewer such loops, but not none.</dd>
       <dt>Time</dt>
       <dd>No phases and no rounds: every act happens at its own moment. Deciders decide at random times over the first <span class="vadecide"></span> time units, the author posts an item every <span class="vaperiod"></span>, and a run lasts <span class="vaend"></span> time units.</dd>
       <dt>d</dt>
-      <dd>GFF-FR and GFF-FR-BC: the most pointers a follower keeps for the feed.</dd>
+      <dd>Resilient Feeds and Backchannel Feeds: the most pointers a follower keeps for the feed.</dd>
       <dt>Introductions taken, p</dt>
-      <dd>GFF-PS: the probability that each introduction is accepted. To shorten, a follower Alice who points to Bob moves to Bob's own target Carol, but only if Alice and Carol know each other. Friends already do. Otherwise Bob must introduce Carol to Alice (Bob and Alice must agree) and Alice to Carol (Bob and Carol must agree). Each of these two is taken with probability p, independently, and once refused it's never asked again. It controls how much shortening happens: <b>p = 0</b>, only through friends; <b>p = 1</b>, everyone accepts, and every follower ends up pointing straight at the author.</dd>
+      <dd>Short Feeds: the probability that each introduction is accepted. To shorten, a follower Alice who points to Bob moves to Bob's own target Carol, but only if Alice and Carol know each other. Friends already do. Otherwise Bob must introduce Carol to Alice (Bob and Alice must agree) and Alice to Carol (Bob and Carol must agree). Each of these two is taken with probability p, independently, and once refused it's never asked again. It controls how much shortening happens: <b>p = 0</b>, only through friends; <b>p = 1</b>, everyone accepts, and every follower ends up pointing straight at the author.</dd>
       <dt>Machines down</dt>
       <dd>Each machine except the author's is down this share of the time, for random stretches of <span class="vadownmean"></span> item periods on average. A machine that is down takes nothing and sends nothing; when it comes back, it receives what it missed from everyone it points to and sends what they missed to everyone pointing to it. Drawn in grey.</dd>
       <dt>Jitter</dt>
-      <dd>Each hop takes 1 + jitter × U(0, 1) time units, drawn afresh per copy. <b>0</b>: every hop takes the same time. Larger jitter spreads the times items take, which mostly matters to GFF-FR and GFF-FR-BC, whose copies race along several paths.</dd>
+      <dd>Each hop takes 1 + jitter × U(0, 1) time units, drawn afresh per copy. <b>0</b>: every hop takes the same time. Larger jitter spreads the times items take, which mostly matters to Resilient Feeds and Backchannel Feeds, whose copies race along several paths.</dd>
       <dt>Speed</dt>
       <dd>Acts played per second. Playback only; it doesn't change any result.</dd>
       <dt>Timeline (act)</dt>
-      <dd>One act is one step of the run, in time order: the author posting an item; a decider following through a friend, or starting to wait; a follower shortening, or an introduction being refused (GFF-PS); a follower adding a redundant pointer (GFF-FR, GFF-FR-BC); a machine going down or coming back up. Deliveries aren't shown one by one. Drag it, click the chart, or step with the arrow keys.</dd>
+      <dd>One act is one step of the run, in time order: the author posting an item; a decider following through a friend, or starting to wait; a follower shortening, or an introduction being refused (Short Feeds); a follower adding a redundant pointer (Resilient Feeds, Backchannel Feeds); a machine going down or coming back up. Deliveries aren't shown one by one. Drag it, click the chart, or step with the arrow keys.</dd>
       <dt>Zoom and pan</dt>
       <dd>Wheel or pinch to zoom at the pointer, drag to pan, double-click to zoom in (shift-double-click to zoom out), or the buttons on the grid: + − (keys + and −), Fit (0), Author (a). From about 20× each follower's path length is written under it.</dd>
     </dl>
@@ -225,9 +225,9 @@ app.innerHTML = `
       <dt>Pointing to the author</dt>
       <dd>How many people receive the feed straight from the author's own machine: the author's load. It starts at the author's friends, and grows as followers shorten onto the author.</dd>
       <dt>Shortenings</dt>
-      <dd>GFF-PS: how many times a follower moved its pointer one step closer to the author. Also how many introductions were taken, and how many refused.</dd>
+      <dd>Short Feeds: how many times a follower moved its pointer one step closer to the author. Also how many introductions were taken, and how many refused.</dd>
       <dt>Redundant pointers</dt>
-      <dd>GFF-FR and GFF-FR-BC: how many pointers followers have added beyond their first.</dd>
+      <dd>Resilient Feeds and Backchannel Feeds: how many pointers followers have added beyond their first.</dd>
       <dt>Pointer colours</dt>
       <dd>Grey: to a friend. Orange: to someone known only through introductions. Dashed grey: a redundant pointer. Rings: the latest acts (red: a refused introduction or a machine going down). A follower drawn red has no chain of pointers to the author; the contracts' acts keep everyone connected, so none should appear, except under the prototypes.</dd>
     </dl>
@@ -288,7 +288,7 @@ class State {
       if (describe) text = `the author posts item ${a}`;
     } else if (t === "a") {
       (this.extra[a] = this.extra[a] || []).push(e[2]); this.redundant++;
-      if (describe) text = `${pos2(a)} adds a redundant pointer to ${this.who(e[2])} (GFF-FR)`;
+      if (describe) text = `${pos2(a)} adds a redundant pointer to ${this.who(e[2])} (Resilient Feeds)`;
     } else if (t === "D") {
       this.down[a] = 1; ring = 1;
       if (describe) text = `${pos2(a)}'s machine goes down`;
@@ -367,7 +367,7 @@ function useData(newD) {
   fillSelect("jitter", D.jitters, null, kJ, 1);
   fillSelect("dsel", D.ds, null, kD);
   fillSelect("down", D.downs, v => `${Math.round(v * 100)}%`, kW, 0);
-  $("sub").textContent = `Following through friends (GDO-L:1) and one act that improves the paths, by contract: GFF-PS, GFF-FR or GFF-FR-BC, act by act in continuous time. ` +
+  $("sub").textContent = `Following through friends (Labelled Overlay:1) and one act that improves the paths, by contract: Short Feeds, Resilient Feeds or Backchannel Feeds, act by act in continuous time. ` +
     `${n}×${n} grid, q = ${D.q}, seed ${D.seed}, mean degree ${D.mean_degree.toFixed(2)}.`;
   const put = (cls, v) => document.querySelectorAll("." + cls).forEach(e => e.textContent = v);
   const AS = D.async_params || {};
@@ -410,7 +410,7 @@ async function runWorld() {
 $("wrun").addEventListener("click", runWorld);
 for (const id of ["wn", "wq", "wseed", "wk"]) $(id).addEventListener("keydown", ev => { if (ev.key === "Enter") runWorld(); });
 
-const CONTRACT = { ps: "GFF-PS", fr: "GFF-FR", bc: "GFF-FR-BC", bcps: "prototype GFF-FR-BC + GFF-PS", bcpsg: "prototype GFF-FR-BC + GFF-PS, guarded" };
+const CONTRACT = { ps: "Short Feeds", fr: "Resilient Feeds", bc: "Backchannel Feeds", bcps: "prototype Backchannel Feeds + Short Feeds", bcpsg: "prototype Backchannel Feeds + Short Feeds, guarded" };
 const usesP = kind => kind === "ps" || kind === "bcps" || kind === "bcpsg";
 let pending = null;
 const keyOf = (kind, s, j, p, d, down) => `${kind}/${s}/${j}/${usesP(kind) ? p : "0"}/${kind === "ps" ? "2" : d}/${down}`;
@@ -514,7 +514,7 @@ function render() {
   // pointers
   const lw = Math.max(0.6, Math.min(2, U * 0.14));
   ctx.beginPath();
-  for (let x = 0; x < N; x++) {   // redundant pointers (GFF-FR), dashed grey
+  for (let x = 0; x < N; x++) {   // redundant pointers (Resilient Feeds), dashed grey
     const ex = S.extra[x];
     if (!ex) continue;
     for (const y of ex) { ctx.moveTo(cx(x), cy(x)); ctx.lineTo(cx(y), cy(y)); }

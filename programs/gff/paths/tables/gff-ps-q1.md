@@ -1,9 +1,9 @@
 # GFF path lengths, first following and Short Feeds' shortening, q = 1
 
 Kleinberg's 100 x 100 grid, 1 long-range friendship(s) per person, exponent r = 2; seeds 1, 2, 3, 4, 5, pooled; produced by programs/gff/paths/paths.py, which reprints this file unchanged run after run, on Labelled Overlay:1 and Short Feeds:1 (programs/gff; see the docstring and README.md).
-Path and ratio are over the deciders who follow; ratio is path length over graph distance in the friendship graph; waiting is the fraction of deciders still waiting at the end; holders per decided follower is all who follow the feed (the author's friends included) over the deciders who follow; fan-in is the persons with a pointer to the author, per author.  Strategies: random, first (first in the friend list) and shortest (an oracle baseline).  p is the probability that an introduction GFF-PS needs is taken.
+Path and ratio are over the deciders who follow; ratio is path length over graph distance in the friendship graph; waiting is the fraction of deciders still waiting at the end; holders per decided follower is all who follow the feed (the author's friends included) over the deciders who follow; fan-in is the persons with a pointer to the author, per author.  Strategies: random, first (first in the friend list) and shortest (an oracle baseline).  p is the probability that an introduction Short Feeds needs is taken.
 
-## First following (GDO-L:1, the strategy choosing the friend)
+## First following (Labelled Overlay:1, the strategy choosing the friend)
 
 ### Strategy random
 
@@ -38,7 +38,7 @@ Path and ratio are over the deciders who follow; ratio is path length over graph
 | 10000 | 0 | 0 | 0 | - | - | - | - | - | - | - | - | - | - |
 | all | 50000 | 364430 | 103092 | 0.7171 | 3.889 | 27.37 | 25 | 120 | 4.083 | 3.571 | 30.333 | 5.96 | 12 |
 
-## After shortening (GFF-PS:1), introductions taken with probability p
+## After shortening (Short Feeds:1), introductions taken with probability p
 
 ### Strategy random, p = 0
 

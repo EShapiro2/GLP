@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Record the acts of GFF-PS, GFF-FR and GFF-FR-BC for a few authors, for live.html to play.
+"""Record the acts of Short Feeds, Resilient Feeds and Backchannel Feeds for a few authors, for live.html to play.
 
 Every run is async_sim.py's (async_sim.simulate, which calls back with each
 act through its log hook; nothing is re-implemented here): following,
 delivery and the contract's own act at once in continuous time, one run per
 author, contract and setting:
-  ps   GFF-PS: shortening (GFF-PS:1), introductions taken with probability p;
-  fr   GFF-FR: redundant following (GFF-FR:1), up to d pointers each;
-  bc   GFF-FR-BC: redundant following and the back-channel (GFF-FR-BC:1);
+  ps   Short Feeds: shortening (Short Feeds:1), introductions taken with probability p;
+  fr   Resilient Feeds: redundant following (Resilient Feeds:1), up to d pointers each;
+  bc   Backchannel Feeds: redundant following and the back-channel (Backchannel Feeds:1);
 and, served only (--serve), the prototype of combo_sim.py, which no contract
 has yet:
-  bcps   GFF-FR-BC with GFF-PS:1's shortening, up to d pointers each and
+  bcps   Backchannel Feeds with Short Feeds:1's shortening, up to d pointers each and
          introductions taken with probability p (combo_sim's combine);
   bcpsg  the same with the received-from guard (combo_sim's guard);
 with a strategy for the first following (random or first; shortest is an
@@ -68,11 +68,11 @@ DOWNS = (0.0, 0.05, 0.1)
 DS = (2, 3)
 KINDS = ("ps", "fr", "bc")
 PROTOTYPES = ("bcps", "bcpsg")   # combo_sim.py's, made only on demand by the server
-ASYNC_SHORTEN_RATE = 1.0   # GFF-PS: each follower examined about once per item period
+ASYNC_SHORTEN_RATE = 1.0   # Short Feeds: each follower examined about once per item period
 
 
 def key_of(kind, s, j, p, d, down):
-    """The page's key of a run: p for GFF-PS and the prototypes, d for all but GFF-PS."""
+    """The page's key of a run: p for Short Feeds and the prototypes, d for all but Short Feeds."""
     return "{}/{}/{:g}/{:g}/{}/{:g}".format(kind, s, j, p if kind in ("ps",) + PROTOTYPES else 0,
                                            d if kind != "ps" else 2, down)
 
@@ -153,9 +153,9 @@ def generate(n, q, seed, ks=None, authors=None, strategies=("random", "first"), 
 
 def run_async(adj, friend_sets, b, deciders, base, s, j, p, kind, d=2, down=0.0):
     """The acts of one asynchronous run (async_sim.simulate) for one author:
-    kind "ps" (GFF-PS, introductions taken with probability p), "fr" (GFF-FR,
-    redundancy d) or "bc" (GFF-FR-BC); or combo_sim's prototype, "bcps"
-    (GFF-FR-BC with shortening) or "bcpsg" (guarded); strategy s, jitter j, a
+    kind "ps" (Short Feeds, introductions taken with probability p), "fr" (Resilient Feeds,
+    redundancy d) or "bc" (Backchannel Feeds); or combo_sim's prototype, "bcps"
+    (Backchannel Feeds with shortening) or "bcpsg" (guarded); strategy s, jitter j, a
     share `down` of machines down."""
     ev = []
     rng = random.Random("{}/live/{}/{}".format(base, key_of(kind, s, j, p, d, down), b))
@@ -314,7 +314,7 @@ def main():
     ap.add_argument("--authors", type=int, nargs="+", help="author indices (i*n + j); overrides --k")
     ap.add_argument("--strategies", nargs="+", default=["random", "first"], choices=["random", "first"])
     ap.add_argument("--p", type=float, nargs="+", default=list(paths.P_INTRO),
-                    help="GFF-PS: probabilities an introduction is taken (default 0 0.25 0.5 1)")
+                    help="Short Feeds: probabilities an introduction is taken (default 0 0.25 0.5 1)")
     ap.add_argument("--jitter", type=float, nargs="+", default=list(JITTERS),
                     help="the jitter values offered (a hop takes 1 + jitter * U(0,1); default 0 1 4)")
     ap.add_argument("--file-jitter", type=float, nargs="+", default=[1.0],

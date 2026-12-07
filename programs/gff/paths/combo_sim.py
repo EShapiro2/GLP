@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""A prototype: GFF-FR-BC with GFF-PS:1's shortening added, which no contract has yet.
+"""A prototype: Backchannel Feeds with Short Feeds:1's shortening added, which no contract has yet.
 
 A copy of async_sim.py (2026-11-14) for the question in Yuval's notes, "GFF:
-uniting GFF-PS with GFF-FR-BC".  No contract combines redundancy with
+uniting Short Feeds with Backchannel Feeds".  No contract combines redundancy with
 shortening, so async_sim.py turns shortening off when d > 1; here two flags
 turn it back on:
-  combine  GFF-PS:1 read literally over several pointers: Alice has a
+  combine  Short Feeds:1 read literally over several pointers: Alice has a
            Dave-pointer to Bob and none to Carol, Bob has one to Carol; one
            such pair (Bob, Carol) at random.  It can close a loop: Bob's
            redundant pointer may lead to someone who follows through Alice,
            and a group whose every pointer stays inside it has no pointer
            path to the author (cut_off in the samples).
-  guard    GFF-PS:1 with a stronger body: Alice received item x from Bob by
+  guard    Short Feeds:1 with a stronger body: Alice received item x from Bob by
            delivery, Bob received x from Carol by delivery, and Bob still
            points to Carol; x the latest item Alice received through a pointer
            she still has.  Far fewer loops, but not none.
@@ -19,25 +19,25 @@ A setting without these flags runs exactly as async_sim.py's, draw for draw
 (the flags enter the run's seed only when set).  Everything below is
 async_sim.py's description, which holds unchanged for the rest.
 
-The acts of async_sim.py: follow_friend (GDO-L:1) and deliver (GFF-I:2), which
+The acts of async_sim.py: follow_friend (Labelled Overlay:1) and deliver (Feeds:2), which
 every run has, and the acts that improve the paths:
-  GFF-PS     shorten (GFF-PS:1) with GKK's introductions, if shorten_rate > 0;
-  GFF-FR     redundant_follow (GFF-FR:1), if redundancy = d > 1;
-  GFF-FR-BC  redundant_follow and back_forward (GFF-FR-BC:1), if also
+  Short Feeds     shorten (Short Feeds:1) with Knowledge's introductions, if shorten_rate > 0;
+  Resilient Feeds     redundant_follow (Resilient Feeds:1), if redundancy = d > 1;
+  Backchannel Feeds  redundant_follow and back_forward (Backchannel Feeds:1), if also
              back_channel.
 
 TIME.  An item hop (one delivery) takes 1 + jitter * U(0, 1) time units, drawn
 per message.  The author posts item 1, 2, ... every `period` units from time
 `period` until `end`.
 
-THE FIRST FOLLOWING (GDO-L:1, willed).  Each decider decides at a time drawn
+THE FIRST FOLLOWING (Labelled Overlay:1, willed).  Each decider decides at a time drawn
 uniformly from [0, decide].  A decider with a friend who has a Dave-pointer
 follows through one (strategy random: uniformly; first: first in the friend
 list); otherwise waits.  When a person comes to have a Dave-pointer, each
 waiting friend learns of it one hop later and follows then.  The author's
 friends have their friend pointers from the start.
 
-DELIVERY (GFF-I:2, unwilled).  When Bob comes to hold an item, a copy is sent
+DELIVERY (Feeds:2, unwilled).  When Bob comes to hold an item, a copy is sent
 to everyone with a Dave-pointer to Bob; on arrival it is taken only if that
 pointer still exists (deliver needs it) and Alice does not hold the item yet
 (deliver needs that too: so the first copy is the one taken, and
@@ -47,7 +47,7 @@ second is discarded.  A new pointer to Bob brings every item Bob holds that
 Alice lacks (deliver: "every item Bob holds"), as does a machine coming back
 up.  Every copy sent is counted as a message.
 
-SHORTENING (GFF-PS:1, unwilled), if shorten_rate > 0.  Every follower who is
+SHORTENING (Short Feeds:1, unwilled), if shorten_rate > 0.  Every follower who is
 not the author's friend is examined at rate shorten_rate / period: with Bob
 the one it points to and Carol the one Bob points to now, it repoints to
 Carol as in paths.shorten: introductions taken with probability p, a refusal
@@ -55,13 +55,13 @@ not asked again, friends knowing each other.  Each follower has one pointer
 and shortening moves it to the follower's grandparent, so the pointers stay a
 tree rooted at the author.
 
-REDUNDANCY (GFF-FR:1, redundant_follow, unwilled), if redundancy = d > 1.
+REDUNDANCY (Resilient Feeds:1, redundant_follow, unwilled), if redundancy = d > 1.
 Whoever has a Dave-pointer and fewer than d of them adds pointers to friends
 who have one, at random, one hop after they become available (on following,
 when a friend comes to follow, on coming back up).  The clause excludes no
 one, so the author's friends add them too.
 
-BACK-CHANNEL (GFF-FR-BC:1, back_forward, unwilled), if back_channel.  Alice,
+BACK-CHANNEL (Backchannel Feeds:1, back_forward, unwilled), if back_channel.  Alice,
 who received an item by delivery first from Bob, sends it to each other person
 she has a Dave-pointer to; one who lacks it takes it (received_back) and passes
 it on by delivery, but not back again (back_forward needs a delivery's
@@ -90,8 +90,8 @@ reached, and the share it reached within ON_TIME (5) periods.
 
   python3 combo_sim.py            # writes tables/combo.json, about 9 minutes:
                                   # three graphs, n = 100, density 0.5, seeds 1-3,
-                                  # 3 authors; one pointer, GFF-PS, GFF-FR-BC and
-                                  # GFF-FR (d = 2, 3) with and without shortening,
+                                  # 3 authors; one pointer, Short Feeds, Backchannel Feeds and
+                                  # Resilient Feeds (d = 2, 3) with and without shortening,
                                   # guarded or not, at 0 and 10% of machines down
   python3 combo_table.py          # the table of means from tables/combo.json
 """
@@ -122,12 +122,12 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
     """One author b and its deciders.  Returns (samples, summary, the set of
     persons with a Dave-pointer at the end).  log, if given, gets the acts in
     time order: ("i", x) item posted; ("f", a, via, woken); ("w", a);
-    ("s", a, carol, intros, friend, bob) a shortening (GFF-PS), bob the
+    ("s", a, carol, intros, friend, bob) a shortening (Short Feeds), bob the
     pointer it replaces (live.html needs it once a follower has several);
     ("r", a, carol, intros) an introduction refused; ("a", a, x) a redundant
-    pointer (GFF-FR); ("D", a) a machine goes down, ("U", a) comes back up.
-    shorten_rate > 0 is GFF-PS; redundancy > 1 is GFF-FR's d (back_channel:
-    GFF-FR-BC); no contract combines redundancy with shortening, so it turns
+    pointer (Resilient Feeds); ("D", a) a machine goes down, ("U", a) comes back up.
+    shorten_rate > 0 is Short Feeds; redundancy > 1 is Resilient Feeds' d (back_channel:
+    Backchannel Feeds); no contract combines redundancy with shortening, so it turns
     shortening off unless combine (the prototype, with guard its guarded
     version; see the module docstring)."""
     if redundancy > 1 and not combine:
@@ -166,7 +166,7 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
             log(e)
 
     def catch_up(a, x, t):
-        # deliver (GFF-I:2): a, pointing to x, receives every item x holds that a lacks
+        # deliver (Feeds:2): a, pointing to x, receives every item x holds that a lacks
         if x in down:
             return
         for item in sorted(held.get(x, ())):
@@ -175,7 +175,7 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
                 push(t + hop(), "arrive", a, item, x)
 
     def back_catch_up(a, c_, t):
-        # back_forward (GFF-FR-BC:1) stays enabled while a points to c_ and to the
+        # back_forward (Backchannel Feeds:1) stays enabled while a points to c_ and to the
         # one a received an item from, and c_ lacks it; the paper's Proposition
         # Back-channel: c_ comes to hold it.  Taken whenever it becomes enabled again.
         if not back_channel or a in down or c_ in down or c_ == b:
@@ -216,7 +216,7 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
                 waiting.discard(v)
                 push(t + hop(), "wake", v)
             elif redundancy > 1 and v in ptr and len(ptr[v]) < redundancy:
-                push(t + hop(), "redund", v)     # v may now add a's pointer (GFF-FR:1)
+                push(t + hop(), "redund", v)     # v may now add a's pointer (Resilient Feeds:1)
         if redundancy > 1:
             push(t + hop(), "redund", a)
         return True
@@ -294,13 +294,13 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
             if kind == "back":
                 c["back_taken"] += 1             # received_back: passed on by delivery, not back again
                 continue
-            if back_channel:                     # GFF-FR-BC:1: forward to every other one a points to
+            if back_channel:                     # Backchannel Feeds:1: forward to every other one a points to
                 for y in ptr[a]:
                     if y != frm and y != b:
                         c["back_sent"] += 1
                         c["messages"] += 1
                         push(t + hop(), "back", y, item, a)
-        elif kind == "redund":                    # GFF-FR:1, redundant following (no one wills it)
+        elif kind == "redund":                    # Resilient Feeds:1, redundant following (no one wills it)
             a = data[0]
             if a in down or a not in ptr or len(ptr[a]) >= redundancy:
                 continue
@@ -360,7 +360,7 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
             if a in down:
                 continue
             if guard:
-                # GFF-PS:1 with a stronger body: Alice received item x from Bob by delivery
+                # Short Feeds:1 with a stronger body: Alice received item x from Bob by delivery
                 # (received(Alice, x, Dave, Bob)), Bob received x from Carol by delivery
                 # (received(Bob, x, Dave, Carol)), and Bob still points to Carol; x the
                 # latest item Alice received through a pointer she still has
@@ -374,7 +374,7 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
                 if carol is None or carol == a or carol in ptr[a] or carol not in ptr.get(bob, ()):
                     continue
             elif combine:
-                # GFF-PS:1 read literally over several pointers: Alice has a Dave-pointer
+                # Short Feeds:1 read literally over several pointers: Alice has a Dave-pointer
                 # to Bob and none to Carol, Bob has one to Carol; one such pair at random
                 bobs = [x for x in ptr[a] if x != b]
                 if not bobs:
@@ -388,7 +388,7 @@ def simulate(adj, friend_sets, b, deciders, rng, period=10.0, decide=200.0, end=
                 bob = ptr[a][0]
                 if bob == b:
                     continue
-                carol = ptr[bob][0]   # one pointer each: Bob's, to Carol (GFF-PS:1)
+                carol = ptr[bob][0]   # one pointer each: Bob's, to Carol (Short Feeds:1)
             ok, took = True, 0
             for x, y in ((a, carol), (carol, a)):
                 if y in friend_sets[x] or (x, y) in known:
@@ -445,10 +445,10 @@ def cfg(jitter=1.0, shorten_rate=0.0, p=0.0, redundancy=1, back_channel=False, d
     return d
 
 
-CONTRACTS = (  # one pointer (GFF-I), GFF-PS at p = 0.25, GFF-FR and GFF-FR-BC at d = 2, 3
+CONTRACTS = (  # one pointer (Feeds), Short Feeds at p = 0.25, Resilient Feeds and Backchannel Feeds at d = 2, 3
     dict(), dict(shorten_rate=1.0, p=0.25), dict(redundancy=2), dict(redundancy=2, back_channel=True),
     dict(redundancy=3), dict(redundancy=3, back_channel=True))
-COMBO = (  # one pointer, GFF-PS, GFF-FR-BC, and GFF-FR-BC with GFF-PS:1 added
+COMBO = (  # one pointer, Short Feeds, Backchannel Feeds, and Backchannel Feeds with Short Feeds:1 added
     dict(), dict(shorten_rate=1.0, p=0.25), dict(shorten_rate=1.0, p=0.5),
     dict(redundancy=2, back_channel=True), dict(redundancy=3, back_channel=True),
     dict(redundancy=2, back_channel=True, shorten_rate=1.0, p=0.25, combine=True),
