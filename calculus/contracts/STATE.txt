@@ -72,7 +72,7 @@ Promoted-Community-Market none yes yes no
 Promoted-Gossip GM yes yes yes
 Promoted-Matching GM yes yes yes
 Provenance-Groups GAI yes yes yes
-Public-Websites GSA yes yes yes
+Public-Websites GW yes yes yes
 Recommendations GCE yes yes yes
 Rehearsal-Rooms GM yes yes yes
 Rendezvous GNA yes yes yes
@@ -91,5 +91,5 @@ Tennis-Courts GM yes yes yes
 Trading-Company GO yes yes yes
 Warded-Groups CSSN yes yes yes
 Warnings GCE yes yes yes
-Websites GSA yes yes yes
+Websites GW yes yes yes
 Workers-Cooperative GO yes yes yes
