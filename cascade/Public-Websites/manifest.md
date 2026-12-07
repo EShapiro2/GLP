@@ -1,15 +1,15 @@
 # A run of the cascade on Public-Websites
 
-- Contract: `Public-Websites` (`public_websites` to the checker), its owner's two files `programs/social/graph/Public-Websites.txt` and `programs/social/graph/Public-Websites.glp`, copied here as they stood at `b5a0f0fb`.
+- Contract: `Public-Websites` (`public_websites` to the checker), its owner's two files `programs/gw/Public-Websites.txt` and `programs/gw/Public-Websites.glp`, copied here as they stood at `0d8c7ff4`.
 - The paper: ` (not on this machine)` at `unknown`, for the paper's own record.
-- Adopted from the Calculus: `programs/social/graph/Public-Websites.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/social/graph/Public-Websites.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-07 12:29 UTC by `cascade.sh public_websites`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `b5a0f0fb`; each artefact's source and tool:
+- Adopted from the Calculus: `programs/gw/Public-Websites.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/gw/Public-Websites.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
+- Run on 2026-12-07 12:32 UTC by `cascade.sh public_websites`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `0d8c7ff4`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|
-| `Public-Websites.txt` | `programs/social/graph/Public-Websites.txt` | copied | the contract, its Logic pragmas and its Interface pragmas |
-| `Public-Websites.glp` | `programs/social/graph/Public-Websites.txt` | calculus/tools/adopt.py, copied from `programs/social/graph/Public-Websites.glp` | the full schemas, the term the checker reads |
+| `Public-Websites.txt` | `programs/gw/Public-Websites.txt` | copied | the contract, its Logic pragmas and its Interface pragmas |
+| `Public-Websites.glp` | `programs/gw/Public-Websites.txt` | calculus/tools/adopt.py, copied from `programs/gw/Public-Websites.glp` | the full schemas, the term the checker reads |
 | `schemas.txt` | `Public-Websites.txt`'s Logic pragmas | calculus/tools/adopt.py | the speech-act schemas compiled from the Logic pragmas |
 | `full-contract.txt` | `Public-Websites.txt` and the contracts it is written from | calculus/tools/adopt.py | the full contract, each clause labelled by its origin |
 | `full-pragmas.txt` | the same | calculus/tools/adopt.py | the Logic pragmas' sentences, the relations applied |

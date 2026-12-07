@@ -30,6 +30,7 @@ DIRECTORIES = [
     ('programs/examples/rendezvous', 'GNA', ['GNA'], 'the rendezvous server and the directory, GSV, GRV and GDS'),
     ('servers/directory', 'GNA', ['GNA'], 'the directory, the contract GDS'),
     ('servers/gpw', 'GPW', [], ''),
+    ('programs/gw', 'GPW', ['GPW'], "GW's contracts, Websites and Public Websites (Udi, 2026-12-07 12:24 UTC, through the coordinator; the project GPW renamed GW)"),
     ('programs/cssn', 'CSSN', ['CSSN'], ''),
     ('programs/gai', 'GAI', ['GAI'], ''),
     ('programs/gff', 'GFF', ['GFF'], ''),
