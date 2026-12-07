@@ -1,3 +1,13 @@
+# Code T46, 2026-12-07 ~12:50 UTC, after its 11th compaction (it stays)
+
+- **Main 41909bc43**: since the last entry, 98579c7e4 (this file), 99d61393a (records of Websites, Public Websites, Rendezvous, Anonymous Matching, Anonymous Rendezvous, Directory), 0d8c7ff44 (GSA's b5a0f0fbd, Owner lines name GW, records printed again), 6f4ac2084 (Websites and Public Websites moved to programs/gw/, records printed again), 9a1663338 (Calculus T28's STATE.txt), ab55d9662 and 41909bc43 (Coordination's projects.md and papers.py rows GW), 1f0f5269f (directories.py project key GW).  The rename GPW to GW is done on main.
+- **code/iglp-sim-wan** (wt-wan, ccd63411a, merges code/iglp-persistence): :exit, :crash, :restart; gone/lost at an end, seen/connected at a restart; a graceful exit keeps the compiled program, a crash recompiles.  119 of 119 in its six files, multiagent 395 with 1 known red.  Patches 0001 to 0007 in /mnt/project-files/code/iglp-sim-wan/.  Merges on GLP T20's IGLP commit after Udi's yes.
+- **code/iglp-persistence** (wt-pers, 7c0c56368): waits on GLP #20's IGLP commit for gaps 1 to 4 (a message carries the receiver's incarnation; gone for an earlier incarnation's traffic).
+- **code/gsa-channels** (wt-chan, b0d8eccf0): waits on Udi's approval of GSA's paper, then GNA's and GLP's rendezvous code for rv_server/3.
+- **Web view and file picker in glp_multiagent**: wait on GW's paper; GW T2 tells Code.
+- **Held**: bae9c5954 with calc28 (loses 12 platforms; the choice is with the Calculus Cowork); the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-05 ~22:40 UTC, after its 10th compaction (it stays)
 
 - **Main d0f25d5a2**: since the last entry, 1b0db56cc (this file) and d0f25d5a2 (IGLP retire: `retire(peer(P))`, `Retirement ::= peer(Key)`, the `'_retire'` kernel, on the GLP paper's bb66606).

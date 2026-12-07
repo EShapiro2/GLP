@@ -1,6 +1,6 @@
 % Public Websites --- the contract, the one copy, its owner's (claude.md, "Sessions").
-% Owner: GSA (Udi, 2026-12-05 17:23 UTC, to GSA #4: "yes" to "Shall GSA own Public Websites, as it owns Websites?").  The paper, GSA's main_SGSG.tex, is to print it in its box.
-% Paper: GSA, The Grassroots Super-App and App Store, in preparation
+% Owner: GW, the grassroots web (Udi, 2026-12-07 12:24 UTC: "yes" to the coordinator's proposal that GW own Websites and Public Websites); GSA until then (Udi, 2026-12-05 17:23 UTC, to GSA #4: "yes" to "Shall GSA own Public Websites, as it owns Websites?").  GW's paper, in the repo EShapiro2/GPW-Grassroots-Personal-Websites, is to print it in its box.
+% Paper: GW, the grassroots web, in preparation (repo EShapiro2/GPW-Grassroots-Personal-Websites)
 % Inherits from: Websites (Websites.txt beside this file) and Services, GNA's (programs/examples/rendezvous/Services.txt).
 % Defines: mirroring server and web address, in the box after the first line.
 % Last changed: first written 2026-12-05, the text Udi approved (Udi, 2026-12-05 17:21 UTC, to GSA #4: "yes" to "Do you approve the contract?"; GSA docs/design-decisions.md, "GSA #4, the Cowork session, 2026-12-05", item 8); Logic pragmas by the Calculus; Interface pragmas by GSA T11.
