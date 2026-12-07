@@ -43,7 +43,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Monotonic | Monotonic Grassroots Contracts (Monotonic #N) | MonotonicGC | main.tex | | docs/decisions.md |
 | CCDG | Constitutional Consensus, OPODIS version | Constitutional-Consensus | mainConstitutionalConsensus_OPODIS.tex | | docs/decisions.md |
 | Secure-GLP | Secure GLP | Secure-GLP | main_SGLP.tex | keidar2026secure | docs/decisions.md |
-| GPW | GPW, Grassroots Personal Websites | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
+| GW | GW, the grassroots web (GPW, Grassroots Personal Websites, until 2026-12-07) | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
 | Legal | DSA | DSA | main.tex | golike2026digital | docs/decisions.md |
 | Legal | KYC, Making Digital Speech Accountable | KYC-Making-Digital-Speech-Accountable | main.tex | golike2026kyc | docs/decisions.md |
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |
