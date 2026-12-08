@@ -66,3 +66,13 @@ naming only this VM and no debug-log reporter, a fresh person on each.
   Not known, so no befriending and no message.  GSA's change for unattested peers is drafted, not decided.
 - **Not run:** step 2 (two networks: neither phone has cellular service), step 3 across two networks, step 4
   (background) and step 5 (UDP blocked).
+
+**2026-12-08, later: the GNA demo application, browser to phone (one network, the WAN carrier).**  The demo in a
+browser (`https://136.108.40.104/gna/`, 855abf5c6 and ee3488770) and the demo on a Pixel 10 Pro connect by
+connection codes, pasted: the browser's key and server, the phone's card, the browser's card.  Two faults found on the
+way: a card pending more than 120 s is dropped, so the three hand-offs must fit in two minutes from the phone's card;
+and the phone's attestation, made on 2026-11-11, held a certificate valid 2026-11-08 to 2026-11-22, so the browser
+refused it and tore the session down.  With the producer's fix (GNA ec2fcf3, the key generated again once a
+certificate of its chain has expired), the browser verifies the phone, `com.example.grassroots_networking`, 1, the
+session is "connected over the WAN", and a message goes each way: the browser's, queued since the refusal, settled
+on the phone, and the phone's shown in the browser.  Both were on one Wi-Fi; two networks wait for a phone on another.
