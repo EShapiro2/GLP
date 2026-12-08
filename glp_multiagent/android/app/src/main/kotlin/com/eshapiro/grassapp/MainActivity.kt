@@ -3,6 +3,9 @@ package com.eshapiro.grassapp
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import android.content.pm.PackageManager
+import android.os.Build
+import java.security.MessageDigest
 import com.example.grassroots_networking.PlaceGeofencePlugin
 import com.example.grassroots_networking.PlatformAttestationPlugin
 import com.example.grassroots_networking.TransportForegroundService
@@ -44,6 +47,43 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        // The app installed, as the attestation names it to a peer, which
+        // self_app/2 assigns (lib/app_identity.dart, the iOS Runner's
+        // AppDelegate.swift likewise): on Android the developer is the
+        // lowercase hexadecimal of the signing certificate's digest, the name
+        // the package and the version the version code (GNA, Implementation
+        // Notes).  Null where the platform names none: before Android 9,
+        // which gives neither the signing certificates nor a long version
+        // code, more than one signer, or a version code that is no Int.
+        // Without it self_app/2 assigned none on Android, and the channel to
+        // a person known closed at its version step (channels.glp).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "grassroots/app_identity",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "identity") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                result.success(null)
+                return@setMethodCallHandler
+            }
+            val info = packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signers = info.signingInfo?.apkContentsSigners
+            val version = info.longVersionCode
+            if (signers == null || signers.size != 1 || version > Int.MAX_VALUE) {
+                result.success(null)
+                return@setMethodCallHandler
+            }
+            val digest = MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray())
+            result.success(mapOf(
+                "developer" to digest.joinToString("") { "%02x".format(it) },
+                "name" to packageName,
+                "version" to version.toInt(),
+            ))
         }
 
         placeGeofence = PlaceGeofencePlugin.attach(
