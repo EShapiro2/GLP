@@ -1591,8 +1591,12 @@ class HeadlessGrassrootsNetwork {
         ),
         _bytes(identified.pubkeyHex),
       );
+      // On the peer's session's path: the router names the path a packet
+      // came on by the session that decrypted it, which is the WAN's for
+      // every IP path here, and a LAN WebRTC path is keyed `lan/` by its
+      // carrier (_pathOfHex), so `wan/` would reach no carrier.
       if (bytes != null) {
-        await _sendRaw(peerId, bytes);
+        await _sendRaw(_pathOfHex(identified.pubkeyHex), bytes);
       }
     };
   }

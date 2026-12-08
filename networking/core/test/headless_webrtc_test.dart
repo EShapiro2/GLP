@@ -53,13 +53,16 @@ void main() {
     WebRtcEngine? engine,
     Duration heartbeatInterval =
         HeadlessGrassrootsNetwork.defaultHeartbeatInterval,
+    OutboundQueueStore? outboundQueueStore,
+    bool Function(WebRtcSelectedPair pair)? webRtcIsLan,
   }) async {
     final network = HeadlessGrassrootsNetwork(
       identity: identity,
       sodium: sodium!,
-      outboundQueueStore: MemoryOutboundQueueStore(),
+      outboundQueueStore: outboundQueueStore ?? MemoryOutboundQueueStore(),
       webRtcEngine: engine,
       heartbeatInterval: heartbeatInterval,
+      webRtcIsLan: webRtcIsLan,
     );
     addTearDown(network.dispose);
     final events = _Events(network);
@@ -294,6 +297,45 @@ void main() {
     await peer.closed.future;
     expect(small.isPeerReachable(large.getIdentity()), isFalse);
     expect(smallEvents.everConnected(large.getIdentity()), isFalse);
+  }, timeout: Timeout.none);
+
+  // A session on a LAN WebRTC path is keyed `lan/` by the carrier (GNA,
+  // Section "Browsers": the selected pair joining the two sides' own
+  // addresses on one local network), and a message on it is settled: the
+  // recipient's acknowledgment goes back on the path the message came on,
+  // so the sender takes the message off its queue.  Two layers whose
+  // engines report a host pair at `.local` names, as two browsers on one
+  // network do, under the browser profile's rule.
+  test(
+      'on a LAN WebRTC path, a message is acknowledged on that path and '
+      'settled: the sender takes it off its queue', () async {
+    if (skipped()) return;
+    bool lanRule(WebRtcSelectedPair pair) =>
+        isLanWebRtcPair(pair, isLocal: isLocalNetworkAddress);
+    final aQueue = _WatchedQueueStore();
+    final (a, aEvents) = await layerOf(await identityFromSeed(0xf1),
+        engine: _LanPairEngine(),
+        outboundQueueStore: aQueue,
+        webRtcIsLan: lanRule);
+    final (b, bEvents) = await layerOf(await identityFromSeed(0xf2),
+        engine: _LanPairEngine(), webRtcIsLan: lanRule);
+    a.putKnownPeer(b.getIdentity());
+    b.putKnownPeer(a.getIdentity());
+    final cardA = await a.wan.webRtcCard(b.getIdentity());
+    final cardB = await b.wan.webRtcCard(a.getIdentity());
+    await a.wan.punchWebRtc(b.getIdentity(), cardB);
+    await b.wan.punchWebRtc(a.getIdentity(), cardA);
+    expect((await aEvents.connected(b.getIdentity())).$1, Underlay.lan);
+    expect((await bEvents.connected(a.getIdentity())).$1, Underlay.lan);
+
+    final payload = Uint8List.fromList([9, 9, 9]);
+    final atB = bEvents.received(a.getIdentity(), payload);
+    final id = await a.send(b.getIdentity(), payload);
+    expect(id, isNotNull);
+    final settled = aQueue.settled(id!);
+    expect(await atB, Underlay.lan);
+    await settled;
+    expect(bEvents.count(a.getIdentity(), payload), 1);
   }, timeout: Timeout.none);
 
   test('webRtcCard for a key that is not a known peer is a StateError',
@@ -576,4 +618,69 @@ class _HeldPeer implements WebRtcPeer {
     if (!closed.isCompleted) closed.complete();
     return _inner.close();
   }
+}
+
+
+/// A memory queue store that reports when a message it held is taken off
+/// it: [settled] completes at the first save without the message after one
+/// with it.
+class _WatchedQueueStore extends MemoryOutboundQueueStore {
+  final Set<String> _held = {};
+  final Map<String, Completer<void>> _settled = {};
+
+  /// Completes once [messageId], having been queued, is taken off the queue.
+  Future<void> settled(String messageId) =>
+      _settled.putIfAbsent(messageId, Completer.new).future;
+
+  @override
+  Future<void> save(String ownerHex, List<OutboundQueueEntry> entries) async {
+    await super.save(ownerHex, entries);
+    final now = {for (final e in entries) e.messageId};
+    for (final id in _held.difference(now)) {
+      final done = _settled.putIfAbsent(id, Completer.new);
+      if (!done.isCompleted) done.complete();
+    }
+    _held
+      ..clear()
+      ..addAll(now);
+  }
+}
+
+/// A webrtc_dart engine whose peers report the selected pair a browser's
+/// engine does for two browsers on one network: host candidates on both
+/// sides, the other's address hidden behind a `.local` name.
+class _LanPairEngine implements WebRtcEngine {
+  final WebRtcDartEngine _inner = WebRtcDartEngine();
+
+  @override
+  Future<WebRtcPeer> createPeer({required List<String> stunUrls}) async =>
+      _LanPairPeer(await _inner.createPeer(stunUrls: stunUrls));
+}
+
+class _LanPairPeer implements WebRtcPeer {
+  _LanPairPeer(this._inner);
+  final WebRtcPeer _inner;
+
+  @override
+  WebRtcChannel openChannel(String label) => _inner.openChannel(label);
+
+  @override
+  Stream<WebRtcChannel> get incomingChannels => _inner.incomingChannels;
+
+  @override
+  Future<String> createOfferAndGather({required Duration limit}) =>
+      _inner.createOfferAndGather(limit: limit);
+
+  @override
+  Future<void> applyAnswer(String sdp) => _inner.applyAnswer(sdp);
+
+  @override
+  Future<WebRtcSelectedPair?> selectedPair() async => const WebRtcSelectedPair(
+      localType: 'host', remoteType: 'host', remoteAddress: 'peer.local');
+
+  @override
+  Stream<WebRtcPeerState> get states => _inner.states;
+
+  @override
+  Future<void> close() => _inner.close();
 }
