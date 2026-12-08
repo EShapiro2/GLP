@@ -128,7 +128,10 @@ class _ConnectBrowserScreenState extends State<ConnectBrowserScreen> {
           Row(children: [
             Expanded(
                 child: SelectableText(shown,
-                    maxLines: 2, style: const TextStyle(fontSize: 11))),
+                    // The code whole, for a screen reader and for automation.
+                    semanticsLabel: shown,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 11))),
             IconButton(
                 tooltip: 'Copy the code',
                 icon: const Icon(Icons.copy),
