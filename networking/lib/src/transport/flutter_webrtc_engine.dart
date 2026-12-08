@@ -47,6 +47,20 @@ Future<T> _platform<T>(Future<T> Function() call) async {
   }
 }
 
+/// The constraints of an offer that carries the data channel alone, as a
+/// browser's does.  flutter_webrtc's default asks to receive audio and
+/// video, which adds two m-lines whose candidates are gathered on every
+/// interface: on a Pixel 10 Pro (Android 16) the card then held more than
+/// the 32 a card admits (WebRtcCard.maxCandidates) and was refused.
+@visibleForTesting
+const Map<String, dynamic> dataOnly = {
+  'mandatory': {
+    'OfferToReceiveAudio': false,
+    'OfferToReceiveVideo': false,
+  },
+  'optional': [],
+};
+
 class _FlutterPeer implements WebRtcPeer {
   _FlutterPeer(this._pc) {
     _pc
@@ -119,7 +133,7 @@ class _FlutterPeer implements WebRtcPeer {
     for (final channel in _channels) {
       await _platform(() => channel._channel);
     }
-    final offer = await _platform(_pc.createOffer);
+    final offer = await _platform(() => _pc.createOffer(dataOnly));
     await _platform(() => _pc.setLocalDescription(offer));
     if (_pc.iceGatheringState ==
             RTCIceGatheringState.RTCIceGatheringStateComplete &&

@@ -140,6 +140,21 @@ void main() {
     expect(connection.disposes, 1);
   }, timeout: Timeout.none);
 
+  test(
+      'the offer asks for the data channel alone, not for audio or video, '
+      'so the card holds the candidates of one m-line', () async {
+    final (peer, connection) = await peerOver(_FakeConnection()
+      ..channel = (() async => _FakeDataChannel())
+      ..gathering = RTCIceGatheringState.RTCIceGatheringStateComplete);
+    peer.openChannel('gna');
+
+    await peer.createOfferAndGather(limit: const Duration(seconds: 4));
+    expect(connection.offerConstraints, dataOnly);
+    expect(connection.offerConstraints?['mandatory'],
+        {'OfferToReceiveAudio': false, 'OfferToReceiveVideo': false});
+    await peer.close();
+  }, timeout: Timeout.none);
+
   test('a failing dispose still completes the close', () async {
     final (peer, connection) = await peerOver(_FakeConnection()
       ..onDispose = () => Future.error('Unable to dispose'));
@@ -155,6 +170,10 @@ class _FakeConnection extends Fake implements RTCPeerConnection {
       () => Future.error('no channel in this test');
   Future<void> Function() onDispose = () async {};
   Future<void> Function() remoteDescription = () async {};
+  RTCIceGatheringState? gathering;
+
+  /// The constraints [createOffer] was called with.
+  Map<String, dynamic>? offerConstraints;
 
   final Completer<void> channelMade = Completer();
   int disposes = 0;
@@ -183,6 +202,23 @@ class _FakeConnection extends Fake implements RTCPeerConnection {
   @override
   Future<void> setRemoteDescription(RTCSessionDescription description) =>
       remoteDescription();
+
+  @override
+  Future<RTCSessionDescription> createOffer(
+      [Map<String, dynamic>? constraints]) async {
+    offerConstraints = constraints;
+    return RTCSessionDescription('v=0\r\n', 'offer');
+  }
+
+  @override
+  Future<void> setLocalDescription(RTCSessionDescription description) async {}
+
+  @override
+  Future<RTCSessionDescription?> getLocalDescription() async =>
+      RTCSessionDescription('v=0\r\n', 'offer');
+
+  @override
+  RTCIceGatheringState? get iceGatheringState => gathering;
 
   @override
   Future<void> dispose() {
