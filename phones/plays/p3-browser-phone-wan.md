@@ -44,4 +44,25 @@ connected again and the message received.  5: no connection, and no message deli
 
 ## Records
 
-None yet.
+<!-- Replaced 2026-12-08 (the first records): None yet. -->
+
+**2026-12-08, Dan's VM, two Pixel 10 Pro (Android 16 and 17) on one Wi-Fi, Chrome (Playwright) on a Mac on the same
+Wi-Fi.**  Server: the build of 0b3a5cfc0.  Phones: profile builds of `lib/main_superapp.dart` with `services.json`
+naming only this VM and no debug-log reporter, a fresh person on each.
+
+- **Two phones, one network (the step 1 script, two phones in place of two browsers).**  Each phone reaches the
+  server over UDP, and the server verifies each phone's Android key attestation (`com.eshapiro.grassapp`, 1).  Invite
+  link on one, Open link on the other: the two connect over the LAN, the WAN and Bluetooth and attest each other, the
+  acquaint request is shown and answered yes, and then neither is told `known`: `self_app/2` assigned `none` on
+  Android, and `channels.glp` closed the channel at its version step.  Fault: the Android runner answered no
+  `grassroots/app_identity` (EShapiro2/GLP#238).  With the fix (#239), both are told `known`, and after Befriend and
+  yes, `connected`.  No message each way was sent.
+- **Browser to phone (step 3, both on one network).**  Before d595f9deb the phone never answered the browser: its
+  card was refused, "card has more than 32 candidates", flutter_webrtc's offer asking for audio and video beside the
+  data channel.  With d595f9deb: the browser opens the phone's link, the phone makes its card and completes the
+  WebRTC connection, the browser is attested `unattested`, and the acquaint request is shown on the phone and
+  answered yes; `peer_app/2` assigns `unattested` and the channel is closed (`adopt_step(no, unattested, ...)`), as
+  GSA's paper has it ("the operating system adopts the channel only where the layer reports the peer attested").
+  Not known, so no befriending and no message.  GSA's change for unattested peers is drafted, not decided.
+- **Not run:** step 2 (two networks: neither phone has cellular service), step 3 across two networks, step 4
+  (background) and step 5 (UDP blocked).
