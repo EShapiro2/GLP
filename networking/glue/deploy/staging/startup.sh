@@ -72,6 +72,9 @@ if [ "$(cat "$STATE/rv-program.sha256" 2>/dev/null)" != "$PROGRAM_SUM" ]; then
 fi
 fetch web.tar.gz "$APP/web.tar.gz"
 rm -rf "$APP/web" && mkdir -p "$APP/web" && tar -xzf "$APP/web.tar.gz" -C "$APP/web"
+# The GNA demo application in a browser, served at /gna/ (deploy.sh).
+fetch gna-web.tar.gz "$APP/gna-web.tar.gz"
+rm -rf "$APP/gna-web" && mkdir -p "$APP/gna-web" && tar -xzf "$APP/gna-web.tar.gz" -C "$APP/gna-web"
 
 cat >/etc/caddy-rv/Caddyfile <<EOF
 # Let's Encrypt issues a certificate for an IP address only under the
@@ -93,6 +96,11 @@ $PUBLIC_IP {
 	redir /grassroots /grassroots/
 	handle_path /grassroots/* {
 		root * $APP/web
+		file_server
+	}
+	redir /gna /gna/
+	handle_path /gna/* {
+		root * $APP/gna-web
 		file_server
 	}
 }

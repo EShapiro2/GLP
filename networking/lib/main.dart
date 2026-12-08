@@ -12,6 +12,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 import 'dart:async';
 import 'chat_screen.dart';
+import 'connect_browser_screen.dart';
 import 'app_payload.dart';
 import 'chat_models.dart';
 import 'display_name_store.dart';
@@ -1516,6 +1517,17 @@ class _GrassrootsHomeState extends State<GrassrootsHome>
     return accepted ?? false;
   }
 
+  /// Connect a browser running the demo by connection codes
+  /// (lib/connect_browser_screen.dart).
+  void _openConnectBrowser() {
+    final layer = _grassroots;
+    final identity = _identity;
+    if (layer == null || identity == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ConnectBrowserScreen(
+            layer: layer, myKey: identity.publicKey)));
+  }
+
   /// Build a synthetic [PeerState] for opening a chat from the chat list when
   /// no live peer record exists (e.g. an offline contact on app startup).
   /// Returns null when the peer is not a contact — nothing to talk to.
@@ -1579,6 +1591,11 @@ class _GrassrootsHomeState extends State<GrassrootsHome>
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                onPressed: _openConnectBrowser,
+                tooltip: 'Connect a browser',
+              ),
               IconButton(
                 icon: const Icon(Icons.search),
                 onPressed: _showPeerLookupDialog,

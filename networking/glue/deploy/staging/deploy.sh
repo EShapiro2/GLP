@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Deploys this checkout to Dan's staging VM `glp-rendezvous-ws` (GCP project
 # grassroots-492516, us-east1-b, 136.108.40.104; WebRTC transport plan 5,
-# Task 5): the rendezvous server, the GLP programs and the web build of the
-# Grassroots App, uploaded to the bucket startup.sh reads at every boot, and
-# then a reset of the VM.  The server keeps its key across the reset
-# (/var/lib/glp-rv), so the key the web build names is the one it has now;
-# its saved state is dropped where the program changed (startup.sh).
+# Task 5): the rendezvous server, the GLP programs, the web build of the
+# Grassroots App and the web build of the GNA demo application, uploaded to
+# the bucket startup.sh reads at every boot, and then a reset of the VM.  The
+# server keeps its key across the reset (/var/lib/glp-rv), so the key the web
+# builds name is the one it has now; its saved state is dropped where the
+# program changed (startup.sh).
+# Replaced 2026-12-08 (the GNA demo in a browser): "the rendezvous server, the
+# GLP programs and the web build of the Grassroots App, uploaded"
 #
 # The web build's services.json names only this VM's rendezvous server, and no
 # directory: the repository's services.json, which the phones read, is left as
@@ -79,10 +82,21 @@ COPYFILE_DISABLE=1 tar -czf "$out/programs.tar.gz" programs
   bash tool/sync_glp_assets.sh >/dev/null
 )
 
+# The GNA demo application in a browser (networking/lib/main_web.dart), served
+# at /gna/, its rendezvous.json naming this VM's server.  It runs the same
+# Flutter build tree as the phones' build of the demo, so it builds in place.
+(
+  cd networking
+  bash tool/fetch_sodium_js.sh >/dev/null
+  flutter build web --wasm --pwa-strategy=none --base-href /gna/ -t lib/main_web.dart
+  printf '{"key":"%s","address":"%s:9516"}' "$key" "$IP" > build/web/rendezvous.json
+  COPYFILE_DISABLE=1 tar -czf "$out/gna-web.tar.gz" -C build/web .
+)
+
 ls -l "$out"
 [ "$upload" = yes ] || exit 0
 
-for f in rendezvous_server programs.tar.gz web.tar.gz; do
+for f in rendezvous_server programs.tar.gz web.tar.gz gna-web.tar.gz; do
   gcloud storage cp "$out/$f" "gs://$BUCKET/$f"
 done
 # The VM's startup script is this checkout's, which drops the server's saved
@@ -91,4 +105,4 @@ gcloud compute instances add-metadata "$VM" --project "$PROJECT" --zone "$ZONE" 
   --metadata-from-file startup-script=networking/glue/deploy/staging/startup.sh
 gcloud compute instances reset "$VM" --project "$PROJECT" --zone "$ZONE"
 echo "reset; startup.sh lays out the new build at the next boot"
-echo "then: https://$IP/grassroots/ and wss://$IP/rv"
+echo "then: https://$IP/grassroots/, https://$IP/gna/ and wss://$IP/rv"

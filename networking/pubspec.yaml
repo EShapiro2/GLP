@@ -72,6 +72,11 @@ dependencies:
   # wan.punchWebRtc): a phone reaches a browser, which has no UDP.
   flutter_webrtc: ^1.7.0
 
+  # The demo application's connection codes, shown as QR codes and scanned
+  # by the camera (lib/connect_codes.dart), on a phone and in a browser.
+  qr: ^4.0.1
+  mobile_scanner: ^7.5.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

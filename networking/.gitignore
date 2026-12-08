@@ -50,3 +50,6 @@ node_modules/*
 
 # sodium.js for the browser tests, fetched by core/tool/fetch_sodium_js.sh
 core/test/browser/sodium.js
+
+# sodium.js for the web build, fetched by tool/fetch_sodium_js.sh
+/web/sodium.js
