@@ -17,6 +17,9 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.Signature
+import java.security.cert.CertificateExpiredException
+import java.security.cert.CertificateNotYetValidException
+import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -139,13 +142,22 @@ class PlatformAttestationPlugin private constructor(
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
-    /** The attestation chain for [pk]'s key, leaf first; generated once. */
+    /**
+     * The attestation chain for [pk]'s key, leaf first; generated once, and
+     * again once a certificate of the chain kept is outside its validity
+     * window (GNA, Section "Session Establishment": a device may be
+     * provisioned with certificates that expire within weeks, and a verifier
+     * refuses a chain holding one).
+     */
     private fun chainFor(pk: ByteArray): List<ByteArray>? {
         // Key attestation, and KeyGenParameterSpec.setAttestationChallenge with
         // it, is API 24.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
         val keyStore = keyStore()
         val alias = alias(pk)
+        if (keyStore.containsAlias(alias) && !chainValid(keyStore, alias)) {
+            keyStore.deleteEntry(alias)
+        }
         if (!keyStore.containsAlias(alias)) {
             generate(alias, pk)
             if (!inSecureHardware(keyStore, alias)) {
@@ -155,6 +167,21 @@ class PlatformAttestationPlugin private constructor(
         }
         val chain = keyStore.getCertificateChain(alias) ?: return null
         return chain.map { it.encoded }
+    }
+
+    /** Whether every certificate of [alias]'s chain is within its validity window now. */
+    private fun chainValid(keyStore: KeyStore, alias: String): Boolean {
+        val chain = keyStore.getCertificateChain(alias) ?: return false
+        return chain.all { certificate ->
+            try {
+                (certificate as X509Certificate).checkValidity()
+                true
+            } catch (e: CertificateExpiredException) {
+                false
+            } catch (e: CertificateNotYetValidException) {
+                false
+            }
+        }
     }
 
     private fun generate(alias: String, pk: ByteArray) {
