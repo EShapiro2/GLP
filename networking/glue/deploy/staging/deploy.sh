@@ -4,7 +4,8 @@
 # Task 5): the rendezvous server, the GLP programs and the web build of the
 # Grassroots App, uploaded to the bucket startup.sh reads at every boot, and
 # then a reset of the VM.  The server keeps its key across the reset
-# (/var/lib/glp-rv), so the key the web build names is the one it has now.
+# (/var/lib/glp-rv), so the key the web build names is the one it has now;
+# its saved state is dropped where the program changed (startup.sh).
 #
 # The web build's services.json names only this VM's rendezvous server, and no
 # directory: the repository's services.json, which the phones read, is left as
@@ -84,6 +85,10 @@ ls -l "$out"
 for f in rendezvous_server programs.tar.gz web.tar.gz; do
   gcloud storage cp "$out/$f" "gs://$BUCKET/$f"
 done
+# The VM's startup script is this checkout's, which drops the server's saved
+# state where the deployed program differs from the one it was made under.
+gcloud compute instances add-metadata "$VM" --project "$PROJECT" --zone "$ZONE" \
+  --metadata-from-file startup-script=networking/glue/deploy/staging/startup.sh
 gcloud compute instances reset "$VM" --project "$PROJECT" --zone "$ZONE"
 echo "reset; startup.sh lays out the new build at the next boot"
 echo "then: https://$IP/grassroots/ and wss://$IP/rv"

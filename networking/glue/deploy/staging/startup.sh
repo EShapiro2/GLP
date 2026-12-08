@@ -15,7 +15,8 @@
 # layer's browser profile, built by deploy.sh with --base-href /grassroots/
 # and a services.json naming only this VM), which Caddy serves at
 # https://<ip>/grassroots/, so a redeploy is an upload and a reset of the VM.  The server's key, queue and agent state are in
-# /var/lib/glp-rv and survive both.  Debian 12.
+# /var/lib/glp-rv and survive both, but for the agent state, which a
+# deployed program that differs replaces (below).  Debian 12.
 # Replaced 2026-12-04 (plan 5 Task 5, the web build is this repository's):
 # (`web.tar.gz`, from Nimrod Talmon's branch app-web-relay, built with
 # --base-href /grassroots/ and no relay.json), which Caddy serves at
@@ -52,6 +53,23 @@ chmod 755 "$APP/rendezvous_server.new" "$APP/caddy.new"
 mv "$APP/rendezvous_server.new" "$APP/rendezvous_server"
 mv "$APP/caddy.new" "$APP/caddy"
 rm -rf "$APP/programs" && tar -xzf "$APP/programs.tar.gz" -C "$APP"
+
+# A deployed program replaces the one the server ran (Dan, 2026-12-08: "we
+# never need to support an older version").  The runtime restores the agent
+# with the program its saved state was made under (rv-state.program), so
+# where the server's program --- the rendezvous directory's sources and the
+# root self.glp --- differs from the one the saved state was made under, the
+# saved state, its program and its running mark are dropped, and the server
+# starts afresh from the deployed program, under its key (rv-identity.json)
+# and with its layer's queue (rv-queue.json).  A reboot with no new program
+# keeps the state.
+PROGRAM_SUM=$(cat "$APP"/programs/examples/rendezvous/*.glp "$APP"/programs/self.glp | sha256sum | cut -d' ' -f1)
+if [ "$(cat "$STATE/rv-program.sha256" 2>/dev/null)" != "$PROGRAM_SUM" ]; then
+  systemctl stop glp-rv.service 2>/dev/null || true
+  rm -f "$STATE/rv-state" "$STATE/rv-state.program" "$STATE/rv-state.running"
+  echo "$PROGRAM_SUM" >"$STATE/rv-program.sha256"
+  chown glp-rv:glp-rv "$STATE/rv-program.sha256"
+fi
 fetch web.tar.gz "$APP/web.tar.gz"
 rm -rf "$APP/web" && mkdir -p "$APP/web" && tar -xzf "$APP/web.tar.gz" -C "$APP/web"
 
