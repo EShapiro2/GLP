@@ -68,3 +68,6 @@ right	which requires that x and y are friends	Udi, 2026-11-28 16:04 UTC, approve
 wrong	Section 4 gives the machine.	claudese.md, gives (presents)
 right	We thank the authors of the two papers.	Monotonic T1, 2026-11-29 22:53 UTC: "the authors" was flagged with the alternative "the authors"
 wrong	We thank the author of the paper.	style guide, 8: "the authors", never "the author"
+wrong	each contract says what names its activity.	Udi, 2026-12-08 20:59 UTC, the coordinator's summary: "huh? Claudese"
+wrong	Each pragma says which acts a person may take.	like Udi's of 2026-12-08 20:59 UTC: a text as the actor of "says"
+wrong	The clause fixes what counts as a payment.	like Udi's of 2026-12-08 20:59 UTC: "what counts as X" for the thing named
