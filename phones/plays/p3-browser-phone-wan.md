@@ -76,3 +76,23 @@ refused it and tore the session down.  With the producer's fix (GNA ec2fcf3, the
 certificate of its chain has expired), the browser verifies the phone, `com.example.grassroots_networking`, 1, the
 session is "connected over the WAN", and a message goes each way: the browser's, queued since the refusal, settled
 on the phone, and the phone's shown in the browser.  Both were on one Wi-Fi; two networks wait for a phone on another.
+
+**2026-12-09, the Grassroots App, two phones on two networks (step 2, two phones in place of two browsers).**  Both
+Pixel 10 Pro, each with a fresh person and Bluetooth off, running a build of edc4b9b6d (`services.json` naming only
+this VM).  Pixel 1 was on an iPhone's hotspot, public 176.0.90.220, and Pixel 2 on a hotel Wi-Fi behind a UniFi
+Security Gateway, public 84.164.48.162.  Pixel 1 made the Invite link, and Pixel 2 opened it.
+
+- **The introduction works.**  Each phone reached the server over UDP, and the server reflected its address:
+  Pixel 1's port 48003 seen as 176.0.90.220:32656, and Pixel 2's 38318 seen as 84.164.48.162:38318.  Pixel 2
+  redeemed the link, and the server told each phone the other's key and address.  Each punched toward the other
+  (`[punch-udp] Punch complete: sent 10 packets`).
+- **No packet crossed.**  Neither Noise handshake was answered (`Retransmitting handshake to … over wan (attempt
+  3)`), and every 20 s each phone dropped the attempt (`[udp-stale] No WAN traffic from … for 20s`).  Pixel 2's
+  acquaint request stayed queued, so there was no befriending and no message.
+- **Why.**  The hotspot changes the port: 48003 left as 32656.  STUN probes from Pixel 1 saw a different public
+  port for each destination (Google and Cloudflare, two runs), so the hotspot's NAT is symmetric.  The port Pixel 1
+  uses toward Pixel 2 is therefore not the one the server reported, and the gateway drops what arrives from that
+  other port.  The gateway kept Pixel 2's port (38318 both ways).  The same probes from Pixel 2 also showed changing
+  ports, but they may not have bound the local port asked of `nc`.  So the gateway's mapping is not established.
+- **Not run:** messages, the reconnection after a loss, and steps 3 to 5 across two networks.  IPv6 was no way
+  around it: Pixel 2's Wi-Fi gave it no global IPv6 address.
