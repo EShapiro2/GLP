@@ -5,6 +5,7 @@ before Udi sees it (Udi, 2026-11-20: "yes" to a check of every text before he se
     python3 -I tools/myenglish/check.py --udi < message.txt      a message to Udi
     python3 -I tools/myenglish/check.py --paper FILE ...         a paper's text or a document
     python3 -I tools/myenglish/check.py --clause < clause.txt    a contract's clauses
+    python3 -I tools/myenglish/check.py --mail < message.txt     a mail between sessions: the sources only
     python3 -I tools/myenglish/check.py --test                    the texts of tests.tsv
 
 It reads the bans from the two files each time it runs, so it follows them as Coordination extends
@@ -42,6 +43,10 @@ What it tests besides (writing-style-guide.md, the section named):
   long sentences (2); in --paper and --clause, "I", "me", "my" (1, 5); in --udi, more than one
   sentence on a line, a dash or an arrow chain, more than one "Q:" (Talking to Udi; the project's
   instructions), an HTML tag such as <ins>, <del> or <u> (claude.md, Papers: marked text in the chat).
+  In --udi and --mail, the sources (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources"):
+  a text that says it is from memory or from its own knowledge fails; a text that states something of a work, an
+  author, a law or a paper fails unless it names the source read, a path with its commit or a URL.  --mail runs
+  only this, and bin/mail-send of the mail runs it on every mail.
 """
 import difflib
 import os
@@ -521,8 +526,110 @@ def approved_spans(line):
 RIGHTS = []
 
 
+# Sources (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources"; and 18:12 UTC,
+# of three wrong claims on speech acts written to him from memory: "You can NEVER invent or hallucinate!!!!").
+# In --udi and --mail: a text that says it comes from memory fails; a text that states something of a work,
+# an author, a law or a paper fails unless it names the source that was read: a path with its commit, or a URL.
+SOURCE_RULE = 'name the source you read, its path and its commit (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources")'
+MEMORY = [re.compile(p, re.I) for p in (
+    r"\bfrom\s+(?:my|our|its|their)?\s*(?:own\s+)?(?:memory|recollection)\b",
+    r"\bown knowledge\b",
+    r"\bas (?:I|we) (?:recall|remember)\b",
+    r"\bif (?:I|we) (?:recall|remember)\b",
+    r"\b(?:I|we) (?:recall|remember) that\b",
+    r"\bto (?:the best of )?(?:my|our) knowledge\b",
+    r"\bno source (?:was )?read\b",
+    r"\bwithout (?:reading|having read) (?:it|them|the (?:book|paper|source|text)s?)\b",
+)]
+# A sentence that reports another's past answer from memory, "The coordinator said, from its own knowledge,
+# that ...", reports the fault and does not commit it; "I answered from memory" commits it.
+REPORT = re.compile(r"\b(?:said|wrote|told|answered|claimed|stated)\b")
+FIRST = re.compile(r"(?<![\w'])(?:I|we|We|my|our|Our|My)(?![\w'])")
+NOT_AUTHORS = set('''I He She They We It This That These Those The A An In On Of For To And But Or If When Then So Yes No Q
+Request Udi Claude Code Coordination Calculus Website Audit Children Helper Mac Cloud Cowork GitHub Overleaf Alice Bob Carol Dave
+Eve Orga Grupo Each Every All Some Its Their His Her Our My Your Section Definition Theorem Lemma Clause Later Prior Marriage
+Exchange Befriending Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August
+September October November December Sent Read Main Phones Villagers Currencies Monotonic Legal Optimiser Merged Done Once Does
+Do Did What Which Who Whom How Why Where After Before Since Because Both Here There Now Also Only Note Please Until While Whether
+Nothing Anything Everything Nobody Somebody Everyone Correction Date Blocking From Message End Re Task Commit Branch Merge Today
+Tomorrow Yesterday Tonight Not Yet Your Any One Two Three Four Five Six Seven Eight Nine Ten First Second Third Last Next'''.split())
+NOT_AUTHORS.update('You Say With Tmp Finding Live Logic Interface Implementation Owner Decider Vocabulary Clock Trust'.split())
+import glob as _glob
+for _f in [os.path.join(ROOT, 'calculus', 'NAMES.txt'), os.path.join(ROOT, 'organisation', 'projects.md')] + \
+        _glob.glob(os.path.join(ROOT, 'programs', '**', '*.txt'), recursive=True):
+    # The names of our contracts, their acts and our projects are not authors: "App holds", "Swap writes".
+    try:
+        NOT_AUTHORS.update(re.findall(r"(?<![\w'])[A-Z][a-z]{2,}(?![\w'])", open(_f, encoding='utf-8').read()))
+    except OSError:
+        pass
+CLAIM_VERBS = (r'(?:writes|wrote|says|said|argues|argued|holds|held|counts?|counted|notes|noted|requires|required|defines|defined|'
+               r'proves|proved|shows|showed|claims|claimed|uses|used|calls|called|introduces|introduced|treats|treated|'
+               r'discusses|discussed|observes|observed|distinguishes|classifies|classified|names|named|gives|gave|insists|'
+               r'denies|denied|accepts|accepted|rejects|rejected|includes|included|lists|listed|states|stated)')
+WORK_NOUNS = (r'(?:examples?|book|papers?|theory|definitions?|law|account|view|work|words|arguments?|claims?|thesis|analysis|'
+              r'notions?|concepts?|classification|acts|taxonomy|model|theorem|proof|lemma|results?|sentence|lectures?|essay|'
+              r'collective|cooperative|illocutionary|performative|felicity|conditions)')
+NAME = r"(?<![\w'])([A-Z][a-z]{2,}(?:-[A-Z][a-z]+)?)"
+CLAIMS = [
+    ('an author as the actor', re.compile(NAME + r"(?:\s+(?:and|&)\s+[A-Z][a-z]{2,})?(?:\s+\w+){0,2}?\s+" + CLAIM_VERBS + r"\b")),
+    ("an author's work", re.compile(NAME + r"'s(?:\s+\w+){0,2}?\s+" + WORK_NOUNS + r"\b")),
+    ('an author and a year', re.compile(NAME + r"(?:'s)?(?:(?:\s+[\w-]+){0,4}\s+\((?:1[5-9]|20)\d\d[a-z]?\)|\s+(?:1[5-9]|20)\d\d[a-z]?(?![\w-]))")),
+    ('a body of work', re.compile(r"\b(?:the\s+)?(?:classical|standard)\s+theory\b|\b(?:later|prior|earlier|previous|recent)\s+work\b|\bthe literature\b", re.I)),
+    ('a law', re.compile(r"\b(?!Definition\b|Section\b)(?:[A-Z]\w+\s+)+(?:Act|Regulation|Directive|Statute)\b|\bArticle\s+\d+\b")),
+    ('a paper', re.compile(r"\b(?:the|this|that|its|their|[A-Za-z]+'s)\s+(?:paper|book|abstract|appendix|(?:Section|Definition|Theorem|Lemma|Proposition)\s+[\w.]+)\s+(?:also\s+)?" + CLAIM_VERBS + r"\b")),
+]
+COMMIT = re.compile(r'(?<![\w/])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w])')
+PATH = re.compile(r'[\w.-]+/[\w./-]+|\b[\w-]+\.(?:tex|pdf|md|txt|glp|py|bib|dart|sh)\b')
+URL = re.compile(r'https?://\S+')
+
+
+def has_source(text):
+    """A path or a repo's name with a commit, or a URL."""
+    if URL.search(text):
+        return True
+    return bool(COMMIT.search(text)) and (bool(PATH.search(text)) or bool(re.search(r'\b[A-Za-z][\w-]+\s+(?:at\s+)?' + COMMIT.pattern, text)))
+
+
+def quoted(line):
+    """The spans of quoted text: a quotation of Udi's or of a source is not the writer's claim."""
+    return [(m.start(), m.end()) for m in QUOTE.finditer(line)]
+
+
+def sources(text):
+    out = []
+    lines = text.split('\n')
+    sourced = has_source(text)
+    for no, raw in enumerate(lines, 1):
+        qs = quoted(raw)
+        for s in sentences(raw) or [raw]:
+            at = raw.find(s)
+            for rx in MEMORY:
+                for m in rx.finditer(s):
+                    if any(a <= at + m.start() and at + m.end() <= b for a, b in qs):
+                        continue
+                    if REPORT.search(s) and not FIRST.search(s):
+                        continue
+                    out.append((no, 'from memory', m.group(0), 'read the prime source and say what it says, with its path and commit; never work from memory (Udi, 2026-12-09 18:14 UTC)'))
+        if sourced:
+            continue
+        line = strip_code(raw)
+        qs = quoted(line)
+        for kind, rx in CLAIMS:
+            for m in rx.finditer(line):
+                if m.groups() and m.group(1) in NOT_AUTHORS:
+                    continue
+                if any(a <= m.start() and m.end() <= b for a, b in qs):
+                    continue
+                out.append((no, 'claim without its source: ' + kind, m.group(0), SOURCE_RULE))
+    return out
+
+
 def check(text, mode, fails, checks):
     out_fail, out_check = [], []
+    if mode in ('udi', 'mail'):
+        out_fail += sources(text)
+    if mode == 'mail':
+        return out_fail, out_check
     lines = text.split('\n')
     qcount = 0
     for no, raw in enumerate(lines, 1):
@@ -633,7 +740,7 @@ def main(argv):
     mode = 'paper'
     files = []
     for a in argv[1:]:
-        if a in ('--udi', '--paper', '--clause'):
+        if a in ('--udi', '--paper', '--clause', '--mail'):
             mode = a[2:]
         elif a == '--test':
             return run_tests()
