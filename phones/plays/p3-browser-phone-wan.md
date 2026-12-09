@@ -89,10 +89,19 @@ Security Gateway, public 84.164.48.162.  Pixel 1 made the Invite link, and Pixel
 - **No packet crossed.**  Neither Noise handshake was answered (`Retransmitting handshake to … over wan (attempt
   3)`), and every 20 s each phone dropped the attempt (`[udp-stale] No WAN traffic from … for 20s`).  Pixel 2's
   acquaint request stayed queued, so there was no befriending and no message.
+<!-- Replaced 2026-12-09 (the nc probes did not bind the port asked, so they showed nothing of the mapping):
 - **Why.**  The hotspot changes the port: 48003 left as 32656.  STUN probes from Pixel 1 saw a different public
   port for each destination (Google and Cloudflare, two runs), so the hotspot's NAT is symmetric.  The port Pixel 1
   uses toward Pixel 2 is therefore not the one the server reported, and the gateway drops what arrives from that
   other port.  The gateway kept Pixel 2's port (38318 both ways).  The same probes from Pixel 2 also showed changing
   ports, but they may not have bound the local port asked of `nc`.  So the gateway's mapping is not established.
+-->
+- **Why, so far.**  A probe that binds one port (a Go program, one socket, five STUN servers) found the gateway
+  maps endpoint-independently: from port 40404 every server saw 84.164.48.162:40404, and from a second phone on
+  the same port every server saw 84.164.48.162:1024.  Requests asking the servers to answer from another address or
+  port got no answer, which fits a gateway that filters by address and port.  But it does not prove that, because
+  no network here shows the servers honour such a request.  The hotspot changed the app's port (48003 left as
+  32656), but its mapping has not been measured.  The punch fails if it is symmetric, and the cause stays open
+  until it is.
 - **Not run:** messages, the reconnection after a loss, and steps 3 to 5 across two networks.  IPv6 was no way
   around it: Pixel 2's Wi-Fi gave it no global IPv6 address.
