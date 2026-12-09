@@ -79,8 +79,9 @@ on the phone, and the phone's shown in the browser.  Both were on one Wi-Fi; two
 
 **2026-12-09, the Grassroots App, two phones on two networks (step 2, two phones in place of two browsers).**  Both
 Pixel 10 Pro, each with a fresh person and Bluetooth off, running a build of edc4b9b6d (`services.json` naming only
-this VM).  Pixel 1 was on an iPhone's hotspot, public 176.0.90.220, and Pixel 2 on a hotel Wi-Fi behind a UniFi
-Security Gateway, public 84.164.48.162.  Pixel 1 made the Invite link, and Pixel 2 opened it.
+this VM).  Pixel 1 was on an iPhone's hotspot, public 176.0.90.220, and Pixel 2 on a Wi-Fi behind a UniFi
+Security Gateway, public 84.164.48.162.<!-- Replaced 2026-12-09 (the network is not a hotel's): "on a hotel Wi-Fi
+behind a UniFi Security Gateway". -->  Pixel 1 made the Invite link, and Pixel 2 opened it.
 
 - **The introduction works.**  Each phone reached the server over UDP, and the server reflected its address:
   Pixel 1's port 48003 seen as 176.0.90.220:32656, and Pixel 2's 38318 seen as 84.164.48.162:38318.  Pixel 2
@@ -119,3 +120,38 @@ Security Gateway, public 84.164.48.162.  Pixel 1 made the Invite link, and Pixel
     or port got no answer on both, and no network here shows that the servers honour such a request.
 - **Not run:** messages, the reconnection after a loss, and steps 3 to 5 across two networks.  IPv6 was no way
   around it: Pixel 2's Wi-Fi gave it no global IPv6 address.
+
+**2026-12-09, later: the same two networks, with a port forwarded on the gateway.**  The two Pixel 10 Pro, data
+kept, Bluetooth off, running a build of 9d2a1e660 with the agent's trace to the platform log (`--dart-define=GLP_TRACE=true`,
+`lib/main_superapp.dart`, not committed); `services.json` naming only this VM.  Pixel 1 on the iPhone's hotspot,
+public 176.4.44.199; Pixel 2 on the gateway's Wi-Fi, 192.150.0.236, public 84.164.48.162.  Times are UTC.
+
+- **Opening a link.**  Pasted into Open link with its `https://peoplesweb.org/i#` prefix, the link is refused on the
+  phone: `signature/2` answers `unsigned`, `open/7` takes its otherwise clause, `rejected(open_link)`, and nothing
+  reaches the server.  The field takes the text after the `#`; a tapped link is stripped by the app
+  (`invitation_link.dart`).  Handed to the app as a tapped link, Pixel 2 redeemed it; the first time the server
+  answered `rejected`, Pixel 1 having been dropped by the server 1.5 min before ("silent for two intervals"), its
+  hotspot gone.
+- **A link handed to a long-running app.**  At 21:08:53 the link was handed to Pixel 2's app, running since 13:51; no
+  reduction followed in the trace, nor for a tap on Open link.  Restarted with the link as its launch address, the
+  app opened it.  The cause is not established.
+- **The introduction.**  The server answered both with `punch`: Pixel 2 told 176.4.44.199:23603, Pixel 1 told
+  84.164.48.162:48332, the app's port on Pixel 2, which the gateway kept.  Each punched; neither handshake was
+  answered, as before.  Pixel 1 went on retrying toward 84.164.48.162:48332 every 20 s, through an hour off line.
+- **The forward.**  On the gateway, UDP 48332 forwarded to 192.150.0.236:48332.  At 22:35:23 Pixel 1, back on the
+  hotspot, sent its handshake; it reached Pixel 2 from 176.4.44.199:23605, and Pixel 2 answered it there.  In the
+  same millisecond Pixel 1 saw its network change and restarted its UDP transport (`Local network changed ...
+  restarting UDP transport`), so the answer went to a closed port.  At 22:36:03 Pixel 1 sent again from its new
+  port, seen as 176.4.44.199:23574; at 22:36:06 the handshake completed, each phone attesting the other
+  (`com.eshapiro.grassapp`, 1), and Pixel 2 sent the acquaint request it had queued.  Four ports the hotspot gave
+  Pixel 1 that evening, 23603, 23605, 23574 and 23623 (toward the server), bear out its symmetric mapping.
+- **Knowing, not befriending.**  The acquaint request (Knowledge:2) was shown on Pixel 1 and answered yes at
+  22:49:30; the answer crossed the direct path, and Pixel 2's agent reduced `await_answer(knows, ..., yes, ...)` and
+  told its operating system `known(<Pixel 1's key>)`.  The two know each other; they are not friends.  Befriend is
+  offered only on a person nearby (`home.glp`, `befriend_pick/4`), so two phones on two networks have no way to
+  befriend: reported to GSA through the audit (`papers/GSA.pdf.md`, finding 1).
+- **So:** a symmetric NAT on one side and a filtering gateway on the other are crossed with no relay once the
+  gateway forwards the app's port, the symmetric side sending first.  The app binds a new random port at every
+  start, so the forward holds only until Pixel 2's app restarts.
+- **Not run:** befriending and a message each way, the reconnection after a loss, and steps 3 to 5 across two
+  networks.
