@@ -5,6 +5,7 @@ before Udi sees it (Udi, 2026-11-20: "yes" to a check of every text before he se
     python3 -I tools/myenglish/check.py --udi < message.txt      a message to Udi
     python3 -I tools/myenglish/check.py --paper FILE ...         a paper's text or a document
     python3 -I tools/myenglish/check.py --clause < clause.txt    a contract's clauses
+    python3 -I tools/myenglish/check.py --mail < message.txt     a mail between sessions: the sources only
     python3 -I tools/myenglish/check.py --test                    the texts of tests.tsv
 
 It reads the bans from the two files each time it runs, so it follows them as Coordination extends
@@ -42,6 +43,10 @@ What it tests besides (writing-style-guide.md, the section named):
   long sentences (2); in --paper and --clause, "I", "me", "my" (1, 5); in --udi, more than one
   sentence on a line, a dash or an arrow chain, more than one "Q:" (Talking to Udi; the project's
   instructions), an HTML tag such as <ins>, <del> or <u> (claude.md, Papers: marked text in the chat).
+  In --udi and --mail, the sources (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources"):
+  a text that says it is from memory or from its own knowledge fails; a text that states something of a work, an
+  author, a law or a paper fails unless it names the source read, a path with its commit or a URL.  --mail runs
+  only this, and bin/mail-send of the mail runs it on every mail.
 """
 import difflib
 import os
@@ -521,8 +526,267 @@ def approved_spans(line):
 RIGHTS = []
 
 
+# Sources (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources"; and 18:12 UTC,
+# of three wrong claims on speech acts written to him from memory: "You can NEVER invent or hallucinate!!!!").
+# In --udi and --mail: a text that says it comes from memory fails; a text that states something of a work,
+# an author, a law or a paper fails unless it names the source that was read: a path with its commit, or a URL.
+SOURCE_RULE = 'name the source you read, its path and its commit (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources")'
+MEMORY = [re.compile(p, re.I) for p in (
+    r"\bfrom\s+(?:my|our|its|their)?\s*(?:own\s+)?(?:memory|recollection)\b",
+    r"\bown knowledge\b",
+    r"\bas (?:I|we) (?:recall|remember)\b",
+    r"\bif (?:I|we) (?:recall|remember)\b",
+    r"\b(?:I|we) (?:recall|remember) that\b",
+    r"\bto (?:the best of )?(?:my|our) knowledge\b",
+    r"\bno source (?:was )?read\b",
+    r"\bwithout (?:reading|having read) (?:it|them|the (?:book|paper|source|text)s?)\b",
+)]
+# A sentence that reports another's past answer from memory, "The coordinator said, from its own knowledge,
+# that ...", reports the fault and does not commit it; "I answered from memory" commits it.
+REPORT = re.compile(r"\b(?:said|wrote|told|answered|claimed|stated)\b")
+FIRST = re.compile(r"(?<![\w'])(?:I|we|We|my|our|Our|My)(?![\w'])")
+NOT_AUTHORS = set('''I He She They We It This That These Those The A An In On Of For To And But Or If When Then So Yes No Q
+Request Udi Claude Code Coordination Calculus Website Audit Children Helper Mac Cloud Cowork GitHub Overleaf Alice Bob Carol Dave
+Eve Orga Grupo Each Every All Some Its Their His Her Our My Your Section Definition Theorem Lemma Clause Later Prior Marriage
+Exchange Befriending Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August
+September October November December Sent Read Main Phones Villagers Currencies Monotonic Legal Optimiser Merged Done Once Does
+Do Did What Which Who Whom How Why Where After Before Since Because Both Here There Now Also Only Note Please Until While Whether
+Nothing Anything Everything Nobody Somebody Everyone Correction Date Blocking From Message End Re Task Commit Branch Merge Today
+Tomorrow Yesterday Tonight Not Yet Your Any One Two Three Four Five Six Seven Eight Nine Ten First Second Third Last Next'''.split())
+NOT_AUTHORS.update('You Say With Tmp Finding Live Logic Interface Implementation Owner Decider Vocabulary Clock Trust'.split())
+import glob as _glob
+for _f in [os.path.join(ROOT, 'calculus', 'NAMES.txt'), os.path.join(ROOT, 'organisation', 'projects.md')] + \
+        _glob.glob(os.path.join(ROOT, 'programs', '**', '*.txt'), recursive=True):
+    # The names of our contracts, their acts and our projects are not authors: "App holds", "Swap writes".
+    try:
+        NOT_AUTHORS.update(re.findall(r"(?<![\w'])[A-Z][a-z]{2,}(?![\w'])", open(_f, encoding='utf-8').read()))
+    except OSError:
+        pass
+CLAIM_VERBS = (r'(?:writes|wrote|says|said|argues|argued|holds|held|counts?|counted|notes|noted|requires|required|defines|defined|'
+               r'proves|proved|shows|showed|claims|claimed|uses|used|calls|called|introduces|introduced|treats|treated|'
+               r'discusses|discussed|observes|observed|distinguishes|classifies|classified|names|named|gives|gave|insists|'
+               r'denies|denied|accepts|accepted|rejects|rejected|includes|included|lists|listed|states|stated)')
+WORK_NOUNS = (r'(?:examples?|book|papers?|theory|definitions?|law|account|view|work|words|arguments?|claims?|thesis|analysis|'
+              r'notions?|concepts?|classification|acts|taxonomy|model|theorem|proof|lemma|results?|sentence|lectures?|essay|'
+              r'collective|cooperative|illocutionary|performative|felicity|conditions)')
+NAME = r"(?<![\w'])([A-Z][a-z]{2,}(?:-[A-Z][a-z]+)?)"
+CLAIMS = [
+    ('an author as the actor', re.compile(NAME + r"(?:\s+(?:and|&)\s+[A-Z][a-z]{2,})?(?:\s+\w+){0,2}?\s+" + CLAIM_VERBS + r"\b")),
+    ("an author's work", re.compile(NAME + r"'s(?:\s+\w+){0,2}?\s+" + WORK_NOUNS + r"\b")),
+    ('an author and a year', re.compile(NAME + r"(?:'s)?(?:(?:\s+[\w-]+){0,4}\s+\((?:1[5-9]|20)\d\d[a-z]?\)|\s+(?:1[5-9]|20)\d\d[a-z]?(?![\w-]))")),
+    ('a body of work', re.compile(r"\b(?:the\s+)?(?:classical|standard)\s+theory\b|\b(?:later|prior|earlier|previous|recent)\s+work\b|\bthe literature\b", re.I)),
+    ('a law', re.compile(r"\b(?!Definition\b|Section\b)(?:[A-Z]\w+\s+)+(?:Act|Regulation|Directive|Statute)\b|\bArticle\s+\d+\b")),
+    ('a paper', re.compile(r"\b(?:the|this|that|its|their|[A-Za-z]+'s)\s+(?:paper|book|abstract|appendix|(?:Section|Definition|Theorem|Lemma|Proposition)\s+[\w.]+)\s+(?:also\s+)?" + CLAIM_VERBS + r"\b")),
+]
+COMMIT = re.compile(r'(?<![\w/])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w])')
+PATH = re.compile(r'[\w.-]+/[\w./-]+|\b[\w-]+\.(?:tex|pdf|md|txt|glp|py|bib|dart|sh)\b')
+URL = re.compile(r'https?://\S+')
+
+
+def has_source(text):
+    """A path or a repo's name with a commit, a URL, or a file of /mnt/project-files."""
+    text = re.sub(r'"[^"]*"|“[^”]*”', ' ', text)
+    if URL.search(text) or re.search(r'/mnt/project-files/\S+', text):
+        return True
+    return bool(COMMIT.search(text)) and (bool(PATH.search(text)) or bool(re.search(r'\b[A-Za-z][\w-]+\s+(?:at\s+)?' + COMMIT.pattern, text)))
+
+
+def quoted(line):
+    """The spans of quoted text: a quotation of Udi's or of a source is not the writer's claim."""
+    return [(m.start(), m.end()) for m in QUOTE.finditer(line)]
+
+
+def sources(text):
+    out = []
+    lines = text.split('\n')
+    sourced = has_source(text)
+    for no, raw in enumerate(lines, 1):
+        qs = quoted(raw)
+        for s in sentences(raw) or [raw]:
+            at = raw.find(s)
+            for rx in MEMORY:
+                for m in rx.finditer(s):
+                    if any(a <= at + m.start() and at + m.end() <= b for a, b in qs):
+                        continue
+                    if REPORT.search(s) and not FIRST.search(s):
+                        continue
+                    out.append((no, 'from memory', m.group(0), 'read the prime source and say what it says, with its path and commit; never work from memory (Udi, 2026-12-09 18:14 UTC)'))
+        if sourced:
+            continue
+        line = strip_code(raw)
+        qs = quoted(line)
+        for kind, rx in CLAIMS:
+            for m in rx.finditer(line):
+                if m.groups() and m.group(1) in NOT_AUTHORS:
+                    continue
+                if any(a <= m.start() and m.end() <= b for a, b in qs):
+                    continue
+                out.append((no, 'claim without its source: ' + kind, m.group(0), SOURCE_RULE))
+    return out
+
+
+# Each source a text names is verified (the coordinator, 2026-12-09 18:59 UTC, under Udi's word of 18:14 UTC:
+# "how to ensure that rules are ALWAYS followed. I leave it up to you"): a commit id must exist in a clone of the
+# repo, or on GitHub, and a path must exist in a clone, in /mnt/project-files, or at a commit the text names.
+# A text whose commit or path is not found fails.
+import subprocess
+PROJECT_FILES = '/mnt/project-files'
+VPATH = re.compile(r'(?<![\w:/.-])(?:~?/[\w.-]+(?:/[\w.@+-]+)+|[\w.-]+(?:/[\w.@+-]+)+)(?<![.,;:])')
+
+
+def clones():
+    """The git clones beside this one and in the usual places, this one first."""
+    out, seen = [], set()
+    bases = [os.path.dirname(ROOT), os.path.dirname(os.getcwd()), os.getcwd(), '/home/claude', '/home/user',
+             '/Users/udi/Grassroots'] + [b for b in os.environ.get('CHECK_REPOS', '').split(':') if b]
+    for d in [ROOT] + [os.path.join(b, n) for b in bases if os.path.isdir(b) for n in sorted(os.listdir(b))]:
+        r = os.path.realpath(d)
+        if r in seen or not os.path.exists(os.path.join(d, '.git')):
+            continue
+        seen.add(r)
+        out.append(d)
+    return out
+
+
+def git_has(d, obj):
+    return subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'cat-file', '-e', obj],
+                          capture_output=True).returncode == 0
+
+
+def repo_names(word):
+    """The GitHub repos a word before a commit may name: the word itself, and projects.md's repos of the project."""
+    names = [word]
+    try:
+        for l in open(os.path.join(ROOT, 'organisation', 'projects.md'), encoding='utf-8'):
+            cells = [c.strip() for c in l.split('|')]
+            if len(cells) > 4 and cells[1].lower() == word.lower():
+                names += [r.strip() for r in cells[3].split(';') if r.strip()]
+    except OSError:
+        pass
+    return names
+
+
+def github_has(repos, sha):
+    for repo in repos:
+        for owner in ('EShapiro2', 'udi-shapiro', 'danbachar'):
+            r = subprocess.run(['gh', 'api', 'repos/%s/%s/commits/%s' % (owner, repo, sha), '--silent'],
+                               capture_output=True)
+            if r.returncode == 0:
+                return True
+    return False
+
+
+def verify(text):
+    out = []
+    if mode_skip_verify():
+        return out
+    cs = clones()
+    found = {}
+    for no, raw in enumerate(text.split('\n'), 1):
+        # A commit in double quotes is mentioned, not named as a source read: "3f0e2b1", a wrong id reported.
+        raw = re.sub(r'"[^"]*"|“[^”]*”', lambda q: ' ' * len(q.group(0)), raw)
+        for m in COMMIT.finditer(raw):
+            sha = m.group(0)
+            if sha in found:
+                continue
+            words = re.findall(r'[A-Za-z][\w-]+', raw[max(0, m.start() - 80):m.start()])[-8:][::-1]
+            repos = []
+            for w in words:
+                repos += [r for r in repo_names(w) if r not in repos]
+            hit = [d for d in cs if git_has(d, sha + '^{commit}')]
+            if not hit:
+                # A clone of the repo named may be behind: fetch it and look again.
+                for d in cs:
+                    b = os.path.basename(d).lower()
+                    if any(b == r.lower() or b.startswith(r.lower() + '-') for r in repos):
+                        subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'fetch', '-q', '--all'], capture_output=True)
+                        if git_has(d, sha + '^{commit}'):
+                            hit.append(d)
+            found[sha] = hit
+            if not hit and not github_has(repos, sha):
+                out.append((no, 'source not found', sha, 'the commit is in no clone and not on GitHub; name a commit you read from its git log'))
+    commits = [(d, s) for s, ds in found.items() for d in ds]
+    for no, raw in enumerate(text.split('\n'), 1):
+        if URL.search(raw):
+            raw = URL.sub(' ', raw)
+        # A path in double quotes is mentioned, not named as a source read: a file to be written, "docs/x.md".
+        raw = re.sub(r'"[^"]*"|“[^”]*”', lambda q: ' ' * len(q.group(0)), raw)
+        for m in VPATH.finditer(raw):
+            p = re.sub(r':\d+(?:-\d+)?$', '', m.group(0))
+            if not (re.search(r'\.\w{1,5}$', p) or p.startswith(('/', '~')) or p.count('/') >= 2) or re.search(r'[<>*{}]', p):
+                continue
+            if not re.search(r'[A-Za-z]', p) or re.match(r'^\d+(?:/\d+)+$', p):
+                continue
+            if not re.search(r'\.\w{1,5}$', p) and not p.startswith(('/', '~')) and not known_dir(p.split('/')[0], cs):
+                continue  # "what/which/who/how" is prose, not a path
+            if path_exists(p, cs, commits):
+                continue
+            out.append((no, 'source not found', p, 'the path is in no clone, not in /mnt/project-files and not at a commit named; name the path you read'))
+    return out
+
+
+def known_dir(first, cs):
+    return os.path.isdir(os.path.join(PROJECT_FILES, first)) or any(os.path.isdir(os.path.join(d, first)) for d in cs) \
+        or any(os.path.basename(d).lower() == first.lower() for d in cs)
+
+
+_PF = []
+
+
+def project_files():
+    """The files of /mnt/project-files, by their paths below it, for a path named relative to one of its folders."""
+    if not _PF:
+        _PF.append(set())
+        n = 0
+        for top, dirs, files in os.walk(PROJECT_FILES):
+            dirs[:] = [x for x in dirs if not x.startswith('.') and x != 'uploads']
+            for f in files:
+                _PF[0].add(os.path.relpath(os.path.join(top, f), PROJECT_FILES))
+                n += 1
+            if n > 50000:
+                break
+    return _PF[0]
+
+
+def path_exists(p, cs, commits):
+    q = os.path.expanduser(p)
+    if q.startswith('/'):
+        return os.path.exists(q) or os.path.exists(q.rstrip('/'))
+    parts = q.split('/')
+    tails = [q] + (['/'.join(parts[1:])] if len(parts) > 1 else [])
+    for t in tails:
+        if os.path.exists(os.path.join(PROJECT_FILES, t)):
+            return True
+        for d in cs:
+            if os.path.exists(os.path.join(d, t)):
+                return True
+        for d, s in commits:
+            if git_has(d, '%s:%s' % (s, t.rstrip('/'))):
+                return True
+    # A path named relative to a folder the text names, "feedback/Legal.md" of a folder of /mnt/project-files.
+    if any(f == q or f.endswith('/' + q) for f in project_files()):
+        return True
+    # A file since deleted, "tables/q1.md, deleted": in the history of this clone or of a clone with a commit named.
+    for d in [ROOT] + sorted({d for d, s in commits}):
+        for t in tails:
+            r = subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'log', '--all', '-1', '--format=%h', '--', t, ':(glob)**/' + t],
+                               capture_output=True, text=True)
+            if r.stdout.strip():
+                return True
+    return False
+
+
+def mode_skip_verify():
+    return os.environ.get('CHECK_NO_VERIFY') == '1'
+
+
 def check(text, mode, fails, checks):
     out_fail, out_check = [], []
+    if mode in ('udi', 'mail'):
+        out_fail += sources(text)
+        out_fail += verify(text)
+    if mode == 'mail':
+        return out_fail, out_check
     lines = text.split('\n')
     qcount = 0
     for no, raw in enumerate(lines, 1):
@@ -633,7 +897,7 @@ def main(argv):
     mode = 'paper'
     files = []
     for a in argv[1:]:
-        if a in ('--udi', '--paper', '--clause'):
+        if a in ('--udi', '--paper', '--clause', '--mail'):
             mode = a[2:]
         elif a == '--test':
             return run_tests()
