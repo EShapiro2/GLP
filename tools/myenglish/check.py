@@ -584,8 +584,9 @@ URL = re.compile(r'https?://\S+')
 
 
 def has_source(text):
-    """A path or a repo's name with a commit, or a URL."""
-    if URL.search(text):
+    """A path or a repo's name with a commit, a URL, or a file of /mnt/project-files."""
+    text = re.sub(r'"[^"]*"|“[^”]*”', ' ', text)
+    if URL.search(text) or re.search(r'/mnt/project-files/\S+', text):
         return True
     return bool(COMMIT.search(text)) and (bool(PATH.search(text)) or bool(re.search(r'\b[A-Za-z][\w-]+\s+(?:at\s+)?' + COMMIT.pattern, text)))
 
@@ -624,10 +625,164 @@ def sources(text):
     return out
 
 
+# Each source a text names is verified (the coordinator, 2026-12-09 18:59 UTC, under Udi's word of 18:14 UTC:
+# "how to ensure that rules are ALWAYS followed. I leave it up to you"): a commit id must exist in a clone of the
+# repo, or on GitHub, and a path must exist in a clone, in /mnt/project-files, or at a commit the text names.
+# A text whose commit or path is not found fails.
+import subprocess
+PROJECT_FILES = '/mnt/project-files'
+VPATH = re.compile(r'(?<![\w:/.-])(?:~?/[\w.-]+(?:/[\w.@+-]+)+|[\w.-]+(?:/[\w.@+-]+)+)(?<![.,;:])')
+
+
+def clones():
+    """The git clones beside this one and in the usual places, this one first."""
+    out, seen = [], set()
+    bases = [os.path.dirname(ROOT), os.path.dirname(os.getcwd()), os.getcwd(), '/home/claude', '/home/user',
+             '/Users/udi/Grassroots'] + [b for b in os.environ.get('CHECK_REPOS', '').split(':') if b]
+    for d in [ROOT] + [os.path.join(b, n) for b in bases if os.path.isdir(b) for n in sorted(os.listdir(b))]:
+        r = os.path.realpath(d)
+        if r in seen or not os.path.exists(os.path.join(d, '.git')):
+            continue
+        seen.add(r)
+        out.append(d)
+    return out
+
+
+def git_has(d, obj):
+    return subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'cat-file', '-e', obj],
+                          capture_output=True).returncode == 0
+
+
+def repo_names(word):
+    """The GitHub repos a word before a commit may name: the word itself, and projects.md's repos of the project."""
+    names = [word]
+    try:
+        for l in open(os.path.join(ROOT, 'organisation', 'projects.md'), encoding='utf-8'):
+            cells = [c.strip() for c in l.split('|')]
+            if len(cells) > 4 and cells[1].lower() == word.lower():
+                names += [r.strip() for r in cells[3].split(';') if r.strip()]
+    except OSError:
+        pass
+    return names
+
+
+def github_has(repos, sha):
+    for repo in repos:
+        for owner in ('EShapiro2', 'udi-shapiro', 'danbachar'):
+            r = subprocess.run(['gh', 'api', 'repos/%s/%s/commits/%s' % (owner, repo, sha), '--silent'],
+                               capture_output=True)
+            if r.returncode == 0:
+                return True
+    return False
+
+
+def verify(text):
+    out = []
+    if mode_skip_verify():
+        return out
+    cs = clones()
+    found = {}
+    for no, raw in enumerate(text.split('\n'), 1):
+        for m in COMMIT.finditer(raw):
+            sha = m.group(0)
+            if sha in found:
+                continue
+            words = re.findall(r'[A-Za-z][\w-]+', raw[max(0, m.start() - 80):m.start()])[-8:][::-1]
+            repos = []
+            for w in words:
+                repos += [r for r in repo_names(w) if r not in repos]
+            hit = [d for d in cs if git_has(d, sha + '^{commit}')]
+            if not hit:
+                # A clone of the repo named may be behind: fetch it and look again.
+                for d in cs:
+                    b = os.path.basename(d).lower()
+                    if any(b == r.lower() or b.startswith(r.lower() + '-') for r in repos):
+                        subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'fetch', '-q', '--all'], capture_output=True)
+                        if git_has(d, sha + '^{commit}'):
+                            hit.append(d)
+            found[sha] = hit
+            if not hit and not github_has(repos, sha):
+                out.append((no, 'source not found', sha, 'the commit is in no clone and not on GitHub; name a commit you read from its git log'))
+    commits = [(d, s) for s, ds in found.items() for d in ds]
+    for no, raw in enumerate(text.split('\n'), 1):
+        if URL.search(raw):
+            raw = URL.sub(' ', raw)
+        # A path in double quotes is mentioned, not named as a source read: a file to be written, "docs/x.md".
+        raw = re.sub(r'"[^"]*"|“[^”]*”', lambda q: ' ' * len(q.group(0)), raw)
+        for m in VPATH.finditer(raw):
+            p = re.sub(r':\d+(?:-\d+)?$', '', m.group(0))
+            if not (re.search(r'\.\w{1,5}$', p) or p.startswith(('/', '~')) or p.count('/') >= 2) or re.search(r'[<>*{}]', p):
+                continue
+            if not re.search(r'[A-Za-z]', p) or re.match(r'^\d+(?:/\d+)+$', p):
+                continue
+            if not re.search(r'\.\w{1,5}$', p) and not p.startswith(('/', '~')) and not known_dir(p.split('/')[0], cs):
+                continue  # "what/which/who/how" is prose, not a path
+            if path_exists(p, cs, commits):
+                continue
+            out.append((no, 'source not found', p, 'the path is in no clone, not in /mnt/project-files and not at a commit named; name the path you read'))
+    return out
+
+
+def known_dir(first, cs):
+    return os.path.isdir(os.path.join(PROJECT_FILES, first)) or any(os.path.isdir(os.path.join(d, first)) for d in cs) \
+        or any(os.path.basename(d).lower() == first.lower() for d in cs)
+
+
+_PF = []
+
+
+def project_files():
+    """The files of /mnt/project-files, by their paths below it, for a path named relative to one of its folders."""
+    if not _PF:
+        _PF.append(set())
+        n = 0
+        for top, dirs, files in os.walk(PROJECT_FILES):
+            dirs[:] = [x for x in dirs if not x.startswith('.') and x != 'uploads']
+            for f in files:
+                _PF[0].add(os.path.relpath(os.path.join(top, f), PROJECT_FILES))
+                n += 1
+            if n > 50000:
+                break
+    return _PF[0]
+
+
+def path_exists(p, cs, commits):
+    q = os.path.expanduser(p)
+    if q.startswith('/'):
+        return os.path.exists(q) or os.path.exists(q.rstrip('/'))
+    parts = q.split('/')
+    tails = [q] + (['/'.join(parts[1:])] if len(parts) > 1 else [])
+    for t in tails:
+        if os.path.exists(os.path.join(PROJECT_FILES, t)):
+            return True
+        for d in cs:
+            if os.path.exists(os.path.join(d, t)):
+                return True
+        for d, s in commits:
+            if git_has(d, '%s:%s' % (s, t.rstrip('/'))):
+                return True
+    # A path named relative to a folder the text names, "feedback/Legal.md" of a folder of /mnt/project-files.
+    if any(f == q or f.endswith('/' + q) for f in project_files()):
+        return True
+    # A file since deleted, "tables/q1.md, deleted": in the history of this clone or of a clone with a commit named.
+    for d in [ROOT] + sorted({d for d, s in commits}):
+        for t in tails:
+            r = subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'log', '--all', '-1', '--format=%h', '--', t, ':(glob)**/' + t],
+                               capture_output=True, text=True)
+            if r.stdout.strip():
+                return True
+    return False
+
+
+def mode_skip_verify():
+    return os.environ.get('CHECK_NO_VERIFY') == '1'
+
+
 def check(text, mode, fails, checks):
     out_fail, out_check = [], []
     if mode in ('udi', 'mail'):
         out_fail += sources(text)
+        out_fail += verify(text)
     if mode == 'mail':
         return out_fail, out_check
     lines = text.split('\n')
