@@ -96,6 +96,7 @@ Security Gateway, public 84.164.48.162.  Pixel 1 made the Invite link, and Pixel
   other port.  The gateway kept Pixel 2's port (38318 both ways).  The same probes from Pixel 2 also showed changing
   ports, but they may not have bound the local port asked of `nc`.  So the gateway's mapping is not established.
 -->
+<!-- Replaced 2026-12-09 (the hotspot measured since):
 - **Why, so far.**  A probe that binds one port (a Go program, one socket, five STUN servers) found the gateway
   maps endpoint-independently: from port 40404 every server saw 84.164.48.162:40404, and from a second phone on
   the same port every server saw 84.164.48.162:1024.  Requests asking the servers to answer from another address or
@@ -103,5 +104,18 @@ Security Gateway, public 84.164.48.162.  Pixel 1 made the Invite link, and Pixel
   no network here shows the servers honour such a request.  The hotspot changed the app's port (48003 left as
   32656), but its mapping has not been measured.  The punch fails if it is symmetric, and the cause stays open
   until it is.
+-->
+- **Why.**  A probe that binds one port (a Go program, one socket, four STUN servers that answered) measured
+  both networks, twice each, on 2026-12-09.
+  - The gateway maps endpoint-independently.  From port 40404 every server saw 84.164.48.162:40404, and from 41717
+    every server saw :41717.  A second phone on port 40404 got :1024 from every server.
+  - The hotspot is symmetric: a different public port for every server.  From port 40404 it got 41828, 41641,
+    41609 and 41734, and in a later run 41842, 41598, 41625 and 41684, at 176.0.31.108.
+  - So the port Pixel 1 uses toward Pixel 2 is not the one the server reported (32656).  Pixel 2's punch goes to a
+    port the hotspot has opened for the server alone.  The gateway, if it filters by address and port as Linux
+    gateways do by default, takes nothing from the port Pixel 1 actually sends from.  A punch does not cross a
+    symmetric NAT facing such a gateway without a relay, which the design excludes.
+  - Filtering is not established on either network.  Requests asking the servers to answer from another address
+    or port got no answer on both, and no network here shows that the servers honour such a request.
 - **Not run:** messages, the reconnection after a loss, and steps 3 to 5 across two networks.  IPv6 was no way
   around it: Pixel 2's Wi-Fi gave it no global IPv6 address.
