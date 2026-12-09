@@ -58,6 +58,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 ## Sources
 
 - **NEVER FABRICATE.**  If you cannot access a resource, STOP AND REPORT.
+- **"NEVER WORK FROM MEMORY only from prime sources"** (Udi, 2026-12-09 18:14 UTC).
 - **NEVER BYPASS A SOURCE.**  Read the complete original you were sent to, fetched by you, and check its page count and a line of it.
 - Work only from the complete original: never from a summary, an excerpt, a fragment, memory or a secondary account, the fetch tool's summary included, and never present one as a finding (Udi, 2026-09-05, 2026-09-13) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - If you cannot fetch it, ask Udi in one line and do the rest.
