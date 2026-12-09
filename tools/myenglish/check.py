@@ -683,6 +683,8 @@ def verify(text):
     cs = clones()
     found = {}
     for no, raw in enumerate(text.split('\n'), 1):
+        # A commit in double quotes is mentioned, not named as a source read: "3f0e2b1", a wrong id reported.
+        raw = re.sub(r'"[^"]*"|“[^”]*”', lambda q: ' ' * len(q.group(0)), raw)
         for m in COMMIT.finditer(raw):
             sha = m.group(0)
             if sha in found:
