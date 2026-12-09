@@ -1,3 +1,12 @@
+# Code T46, 2026-12-09 ~06:20 UTC, after its 12th compaction (it stays)
+
+- **Main de3b27488**: since the last entry, b7ce12d02 (this file), 9849f2c96 (PR #94, programs/gff/paths only; paths.py and paper_tables.py exit 0), 1c500b138 (GFF T7's branch: names updated, timed.py and the tables q1, q2, q4 and timed-* deleted), 59d220198 (PR #239, Android MainActivity answers grassroots/app_identity, taken by GLP T20), de3b27488 (tools/myenglish/check.py: "says what/which/who/how" and "what names X"; 70 tests, 0 wrong).
+- **PR #237** waits on Udi making a GUI paper repo with Overleaf sync; then #237 is declined with that reason and papers.py points to the new repo.
+- **Claudese entries**: Coordination T21 adds them to claudese.md and section 41 once Udi accepts a right text, which the coordinator sends.
+- **Unchanged**: code/iglp-sim-wan (wt-wan, ccd63411a) merges on GLP T20's IGLP commit after Udi's yes; code/iglp-persistence waits on GLP #20's gaps 1 to 4; code/gsa-channels waits on Udi's approval of GSA's paper; web view and file picker wait on GW's paper.
+- **Held**: bae9c5954 with calc28; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-07 ~12:50 UTC, after its 11th compaction (it stays)
 
 - **Main 41909bc43**: since the last entry, 98579c7e4 (this file), 99d61393a (records of Websites, Public Websites, Rendezvous, Anonymous Matching, Anonymous Rendezvous, Directory), 0d8c7ff44 (GSA's b5a0f0fbd, Owner lines name GW, records printed again), 6f4ac2084 (Websites and Public Websites moved to programs/gw/, records printed again), 9a1663338 (Calculus T28's STATE.txt), ab55d9662 and 41909bc43 (Coordination's projects.md and papers.py rows GW), 1f0f5269f (directories.py project key GW).  The rename GPW to GW is done on main.
