@@ -169,11 +169,18 @@ class AgentRuntime {
   final AgentStateStore? stateStore;
 
   /// The app installed on the device, its developer, its name and its version
-  /// number, as the host gives it; null where it gives none, as the
-  /// simulation does.  The store keeps it with the compiled program, and
-  /// `self_app/2` assigns it, and, as the app whose program the agent runs,
-  /// the one the store keeps where a restart refused an update (GLP-Spec
-  /// cce13ce, appendix-guards, "Networking seam"; IGLP 59c40e2).
+  /// number, as the host names it at this start; null where it names none, as
+  /// the simulation does.  The store keeps it with the compiled program, and
+  /// `self_app/2` assigns it as I, and as R, the app whose program the agent
+  /// runs, at every start but one that refused an update: R is the app the
+  /// host names at this start, and nothing saved is read for it, though the
+  /// host give a compiled program or the store keep one saved with another
+  /// app or with none (IGLP a19eb54, madglp-spec.tex, Seam Predicates:
+  /// "self_app assigns R app(D, N, V) for the app whose program the agent
+  /// runs, ... and I the same for the app installed on the device, the two
+  /// differing after an update the runtime refused"; GLP T20, 2026-12-10
+  /// 12:46 UTC).  Where a restart refused an update, R is the app the store
+  /// keeps with the program it runs ([_setUp]'s runsKept, which an update taken sets up again with the installed app).
   final Application? installedApp;
 
   /// The simulation's coordinator is told that the message of [messageId] is acknowledged: the simulation's layer, which the host builds where it is given none, hands its `acknowledge(messageId)` here ([SimulationNetworkClient.acknowledgeToRouter]).  The runtime acknowledges a message once the cycle that applied it is complete (IGLP d70ec2e, Implementation Notes, "Persistence": "a delivered message acknowledged to the layer, in the cycle that makes or applies it"), by the layer's [GlpNetwork.acknowledge] (GNA, Section 2.9); over a given network the layer is told, and this is not called.  Until 2026-11-03 [GlpNetwork] had no `acknowledge`, and this was the runtime's one call, which a host was to bind to the layer's and none did.
@@ -615,7 +622,7 @@ class AgentRuntime {
   /// [program]'s compilation, and nothing is compiled: the version it
   /// terminated under, where a restart refused an update (IGLP 61f3283,
   /// Termination and Restart).
-  void _setUp({StoredProgram? stored}) {
+  void _setUp({StoredProgram? stored, bool runsKept = false}) {
     final selfName = name; // its key over a given network ([name])
     _output('[INIT] Creating MadContext...');
 
@@ -688,7 +695,7 @@ class AgentRuntime {
 
     _runtime = engine.runtime;
     _runtime!.selfApps = (
-      running: stored != null ? stored.app : installedApp,
+      running: runsKept ? stored!.app : installedApp,
       installed: installedApp,
     );
     _ctx = engine.madContext;
@@ -880,7 +887,7 @@ class AgentRuntime {
     final newModule = _appModule;
     _log('INIT: the saved state is of the version the store keeps, and '
         '$program compiles to a new version');
-    _setUp(stored: kept);
+    _setUp(stored: kept, runsKept: true);
     _restore(saved);
     final programs = _runtime!.goalPrograms;
     final (:refused, :entries) = _compareVersions(
