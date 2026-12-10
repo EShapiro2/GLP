@@ -7,13 +7,13 @@
 % Schemas: Relay.glp, in this directory, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Relay
 Relay inherits from Friendship.
-A *message* is what a person sends. Alice *reaches* Bob when her phone can send to his directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
+A *message* is what a person sends. Alice *reaches* Bob when she can send to him directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
 Alice, Bob and Carol are persons.
 1. ■ Relaying. Offer: Carol may offer to relay for her friend Alice. Withdraw: Carol may withdraw the offer.
 2. ■ Relayed messages. Send: Alice may send a message to her friend Bob, whom she does not reach, through Carol, a friend of both whose offer to relay for Alice stands. Deliver: Carol delivers it to Bob as a message from Alice through Carol, and no longer holds it.
 Logic pragmas
 Relay extends Friendship.
-A *message* is what a person sends. Alice *reaches* Bob when her phone can send to his directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
+A *message* is what a person sends. Alice *reaches* Bob when she can send to him directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
 Alice, Bob and Carol are persons, Text a message.
 1. ■ Relaying. Offer: Carol may offer to relay for Alice, provided Alice and Carol are friends. Withdraw: Carol may withdraw her offer to relay for Alice.
 2. ■ Relayed messages. Send: Alice may send Text to Bob through Carol, provided Alice and Bob are friends, Alice does not reach Bob, Alice and Carol are friends, Bob and Carol are friends and Carol relays for Alice. Deliver: Carol delivers Text of Alice to Bob.
