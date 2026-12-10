@@ -1,0 +1,26 @@
+% Relay --- the contract, the one copy, its owner's (claude.md, "Sessions").
+% Owner: GNA, a paper of the GSA project, proposed by Dan Bachar, 2026-12-10; the name Relay and the owner each wait for Udi's ruling (docs/writing-a-contract.md, "How a contract reaches the repository").  GNA's paper, Section 6, is to print it in its box once its authors approve that revision.
+% Paper: GNA, GLP Networking API and Services, in preparation
+% Extends: Friendship, GSC's (programs/gsc/Friendship.txt), and through it Knowledge.
+% Defines: message, reaching a person and relaying a message, in the box after the first line.  Person, knowing a person and friend are defined with Knowledge and Friendship.
+% Last changed: 2026-12-10, first written, for the sentence of GNA's Section 6, "When a direct path cannot be established (e.g., symmetric NAT), a connected common peer relays, in GLP" (GNA e48a3fb, sections/rendezvous.tex).  The networking layer relays nothing (GNA, Implementation Notes, "Local queueing, no relaying"): relaying is an act of this contract, above the layer.  Its Interface pragmas are not yet written, and nothing is compiled to a platform.
+% Schemas: Relay.glp, in this directory, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+Relay
+Relay inherits from Friendship.
+A *message* is what a person sends. Alice *reaches* Bob when her phone can send to his directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
+Alice, Bob and Carol are persons.
+1. ■ Relaying. Offer: Carol may offer to relay for her friend Alice. Withdraw: Carol may withdraw the offer.
+2. ■ Relayed messages. Send: Alice may send a message to her friend Bob, whom she does not reach, through Carol, a friend of both whose offer to relay for Alice stands. Deliver: Carol delivers it to Bob as a message from Alice through Carol, and no longer holds it.
+Logic pragmas
+Relay extends Friendship.
+A *message* is what a person sends. Alice *reaches* Bob when her phone can send to his directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
+Alice, Bob and Carol are persons, Text a message.
+1. ■ Relaying. Offer: Carol may offer to relay for Alice, provided Alice and Carol are friends. Withdraw: Carol may withdraw her offer to relay for Alice.
+2. ■ Relayed messages. Send: Alice may send Text to Bob through Carol, provided Alice and Bob are friends, Alice does not reach Bob, Alice and Carol are friends, Bob and Carol are friends and Carol relays for Alice. Deliver: Carol delivers Text of Alice to Bob.
+Logic pragmas.
+Vocabulary: x reaches y = reaches(x,y); z relays for x = relays(z,x); z holds t of x for y = holds_for(z,t,x,y); y has the message t from x through z = relayed_message(y,x,t,z).
+After z offers to relay for x, which requires z does not relay for x: z relays for x.
+After z withdraws z's offer to relay for x: no longer z relays for x.
+After x sends t to y through z: z holds t of x for y.
+After z delivers t of x to y: no longer z holds t of x for y and y has the message t from x through z.
+Environment: x reaches y.
