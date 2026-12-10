@@ -9560,6 +9560,29 @@ HEREDOC
 check "SG super-app: on Friendship:1 each signs attest(PkA, PkB), PkA the smaller key, and alice holds bob's signature" "\[alice\] attestation(attest(alice, bob), bob)" "$sg_attest"
 check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] attestation(attest(alice, bob), alice)" "$sg_attest"
 
+# A service's channel (GSA paper, Appendix "The Operating System", "The
+# channel to a person one knows": "A person does not come to know a peer the
+# layer reports unattested, as a person on a web browser.  A service, as a
+# store or a rendezvous server, is known by its key over a channel the layer
+# reports unattested, with no exchange of versions; the operating system
+# adopts that channel, which carries no conversation of a program."), on
+# smartphones (service_boot.glp), every peer unattested (:app none): alice's
+# operating system knows svc as a service by its key and adopts the end svc
+# sends her, with no version sent on it, and svc's message reaches her agent;
+# bob's knows no service, and the end carol sends him is not adopted, her
+# message never reaching his agent.
+sg_service=$("$REPL_RUN" <<HEREDOC
+:app none
+:boot $GLP_DIR/programs/social/service_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG service: the boot settles" "Boot settled: 4 agents (alice, svc, bob, carol)" "$sg_service"
+check "SG service: a service known by its key, unattested, its channel adopted and its message to the agent" "\[alice\] msg(svc, alice, text(hello))$" "$sg_service"
+check_not "SG service: no version sent to the service, no exchange of versions" "\[svc\] got(" "$sg_service"
+check_not "SG service: a peer unattested that is not a service known, its channel not adopted" "\[bob\] msg(carol" "$sg_service"
+check_not "SG service: no failed play" "→ failed" "$sg_service"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each
@@ -9586,12 +9609,14 @@ boot_same "SG super-app: a send before the other's answer to befriend is told no
 # the buttons Open place, Close place and Invite by link, the form opening a
 # link, List, List unlisted and Unlist, and Acquaint with a person
 # (Knowledge's interface pragma Acquaint, "Alice [Acquaint] <person>"; GSA,
-# Code_inbox.md 2026-12-01 08:13 UTC, item 2), kept open; the persons known, seen
-# nearby, are told the person, nearby([bob]), on the same channel, merged
-# with the draws, and home draws a card for each with the button befriend,
-# which the person picks to befriend them (superapp_ui/4, alice with a
-# scripted peer for each key she knows, here bob, seen nearby; GSA paper,
-# Appendix "The Operating System", "Nearby").  A friend's request to connect
+# Code_inbox.md 2026-12-01 08:13 UTC, item 2), kept open; the persons known,
+# nearby or not, are told the person under Contacts, contacts([bob]), on the
+# same channel, merged with the draws, and home draws a card for each with the
+# button befriend, which the person picks to befriend them (superapp_ui/4,
+# alice with a scripted peer for each key she knows, here bob; GSA paper,
+# Appendix "The Operating System", "Nearby": "the persons the person knows are
+# in the platform's view, under Contacts, nearby or not, and the person
+# befriends one by picking them there").  A friend's request to connect
 # raises respond_friend's card, the friend shown, and the person's yes on it
 # is their decision, with the pending value passed back as it came (home.glp
 # with its dispatcher and a scripted person who grants on the card once it is
@@ -9607,13 +9632,13 @@ superapp_ui(alice, [bob], G?, []).
 play_home(alice, yes, [msg(agent, person, befriend(bob, error))], C, L).
 play_home(alice, yes, [msg(agent, person, befriend_intro(carol, bob, error))], CI, LI).
 play_home(alice, no, [msg(agent, person, befriend_intro(carol, bob, error))], CN, LN).
-play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, connected(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob, carol, dave]))], CB, LB).
+play_home(alice, befriend, [msg(agent, person, contacts([bob])), msg(agent, person, connected(carol)), msg(agent, person, contacts([bob, carol])), msg(agent, person, contacts([bob, carol, dave]))], CB, LB).
 play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, person, connected(carol))], CX, LX).
 :quit
 HEREDOC
 2>&1)
 check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
-check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
+check_not "SG super-app home: no connect form, a person befriended by picking them in Contacts" "form(connect," "$sg_home"
 
 # The same home on two smartphones (home_boot.glp): each isolate runs
 # superapp/5 of core/, home/3 and its dispatcher between the person and the
@@ -9621,24 +9646,24 @@ check_not "SG super-app home: no connect form, a person befriended by picking th
 # smaller key makes the channel between them and the other adopts it, each
 # peer attested with the app the harness names (:app; GSA paper, Appendix
 # "The Operating System", "The channel to a person one knows"), and each,
-# seen nearby, is shown on the person channel the other known and nearby,
-# and home draws a card for the other with the button befriend ("Nearby":
-# "the persons nearby the person knows are in the platform's view, and the
-# person befriends one by picking them there").
+# is shown on the person channel the other known, under Contacts, and home
+# draws a card for the other with the button befriend ("Nearby": "the persons
+# the person knows are in the platform's view, under Contacts, nearby or not,
+# and the person befriends one by picking them there").
 sg_home_boot=$("$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/home_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "\[alice\] draw(0, thread(.*), output(\[msg(agent, person, known(bob)), msg(agent, person, nearby(\[bob\]))\]))$" "$sg_home_boot"
-check "SG super-app home: home draws bob's card in Nearby with the button befriend" "\[alice\] draw(2, form(nearby, \[field('Friend', shown), field('Befriend', button(befriend))\]), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home_boot"
+check "SG super-app home: the person known is shown on the person channel under Contacts, contacts([bob])" "\[alice\] draw(0, thread(.*), output(\[msg(agent, person, known(bob)), msg(agent, person, contacts(\[bob\]))\]))$" "$sg_home_boot"
+check "SG super-app home: home draws bob's card in Contacts with the button befriend" "\[alice\] draw(2, form(contact, \[field('Friend', shown), field('Befriend', button(befriend))\]), contact_w(contact(bob, input(\[2\]))))$" "$sg_home_boot"
 check "SG super-app home: a friend's request to connect raises respond_friend's card, the friend shown" "L = \[card(bob) | " "$sg_home"
 check "SG super-app home: yes on the card is the person's decision, the pending value passed back" "C = \[msg(person, alice, decision(yes, bob, error))\]" "$sg_home"
 check "SG super-app home: an introduction raises respond_intro's card, the introducer and the other party shown" "LI = \[card(carol, bob) | " "$sg_home"
 check "SG super-app home: yes on the introduction's card is accept_intro, the pending value passed back" "CI = \[msg(person, alice, accept_intro(bob, error))\]" "$sg_home"
 check "SG super-app home: no on the introduction's card is reject_intro, the pending value passed back" "CN = \[msg(person, alice, reject_intro(bob, error))\]" "$sg_home"
-check "SG super-app home: each person nearby whom the person knows gets a card with befriend, once, and a friend none (GSA paper, Appendix 'Nearby': the person befriends one by picking them there)" "LB = \[nearby(bob), nearby(dave) | " "$sg_home"
+check "SG super-app home: each person the person knows, nearby or not, gets a card with befriend, once, and a friend none (GSA paper, Appendix 'Nearby': under Contacts, the person befriends one by picking them there)" "LB = \[contact(bob), contact(dave) | " "$sg_home"
 check "SG super-app home: picking befriend on a card is the person's request to befriend that person, no key typed" "CB = \[msg(person, alice, connect(bob)), msg(person, alice, connect(dave))\]" "$sg_home"
 check "SG super-app home: two friends, home draws a card of the two with the button introduce (GKK's pragma Introduction, Alice [Introduce])" "LX = \[introduction(alice, carol) | " "$sg_home"
 check "SG super-app home: picking introduce is the person's act of GKK:3, the later friend introduced to the earlier" "CX = \[msg(person, bob, introduce(carol, alice))\]" "$sg_home"
@@ -9989,11 +10014,11 @@ rm -f "$SG_CORE"/*.glpw
 # they come to know each other by the encounter (GPE:2), each operating
 # system giving its person's consent while the place is open, no question
 # asked, the one with the smaller key putting it; home shows each the other
-# as nearby; alice befriends bob (GSG:1) by picking him on his card in
-# Nearby, no key typed, bob consents on his card, and they are friends.  Both
+# under Contacts; alice befriends bob (GSG:1) by picking him on his card in
+# Contacts, no key typed, bob consents on his card, and they are friends.  Both
 # trusts are declared closed at start, and every person known is declared to
 # the layer a known peer.  Then three: alice and bob know each other at the
-# start and befriend, alice picking bob in Nearby and never opening the
+# start and befriend, alice picking bob in Contacts and never opening the
 # place; bob and carol open it and come to know each other by the encounter;
 # carol befriends bob by picking him, and bob introduces her to alice
 # (Knowledge:3): each knows the other on her yes to the introduction.  Under
@@ -10001,11 +10026,12 @@ rm -f "$SG_CORE"/*.glpw
 # with the app the harness names (:app): the two who come to know each other
 # are told known(K) once the channel between them is open, the one with the
 # smaller key making it, by cold call or, at the introduction, over the
-# introducer's channels; Nearby shows K from then on, and Befriend runs over
+# introducer's channels; Contacts shows K from then on, nearby or not, and
+# Befriend runs over
 # it (GSA paper, Appendix "The Operating System", "The channel to a person
 # one knows").  Each person's lines as a set, the isolates ordering them
 # otherwise from run to run, and the order where one notice causes the next;
-# bob's Nearby before he knows both, nearby([alice]) or nearby([carol]) as
+# bob's Contacts before he knows both, contacts([alice]) or contacts([carol]) as
 # the isolates order the two channels, is left out of his set.
 sg_nearby=$("$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
@@ -10020,14 +10046,14 @@ check_not "SG nearby: no event stopped at the cap" "did not quiesce" "$sg_nearby
 check_not "SG nearby: no failed play" "→ failed" "$sg_nearby"
 sg_nearby2=$(echo "$sg_nearby" | awk '/Boot settled: 2 agents/ { exit } { print }')
 sg_nearby3=$(echo "$sg_nearby" | awk 'f { print } /Boot settled: 2 agents/ { f = 1 }')
-boot_same "SG nearby on two smartphones: alice knows bob by the encounter, home shows him nearby, and she befriends him by picking him" "[msg(agent, person, connected(bob)), msg(agent, person, known(bob)), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted alice "$sg_nearby2")"
-boot_same "SG nearby on two smartphones: bob knows alice by the encounter, home shows her nearby, and he consents on his card" "[msg(agent, person, befriend(alice)), msg(agent, person, connected(alice)), msg(agent, person, known(alice)), msg(agent, person, nearby([alice]))]" "$(boot_person_sorted bob "$sg_nearby2")"
-check "SG nearby on two smartphones: alice befriends bob once home shows him nearby" "nearby(\[bob\])), msg(agent, person, connected(bob))" "$(boot_person alice "$sg_nearby2")"
-boot_same "SG nearby on three smartphones: alice, who knew bob, befriends him and is introduced to carol, whom she knows on her yes" "[msg(agent, person, befriend_intro(bob, carol)), msg(agent, person, connected(bob)), msg(agent, person, known(bob)), msg(agent, person, known(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted alice "$sg_nearby3")"
-boot_same "SG nearby on three smartphones: bob knows carol by the encounter and befriends both" "[msg(agent, person, befriend(alice)), msg(agent, person, befriend(carol)), msg(agent, person, connected(alice)), msg(agent, person, connected(carol)), msg(agent, person, known(alice)), msg(agent, person, known(carol)), msg(agent, person, nearby([alice, carol]))]" "$(boot_person_sorted bob "$sg_nearby3" | sed -e 's/, msg(agent, person, nearby(\[[a-z]*\]))//g')"
-boot_same "SG nearby on three smartphones: carol knows bob by the encounter, befriends him, and is introduced to alice, whom she knows on her yes" "[msg(agent, person, befriend_intro(bob, alice)), msg(agent, person, connected(bob)), msg(agent, person, known(alice)), msg(agent, person, known(bob)), msg(agent, person, nearby([alice, bob])), msg(agent, person, nearby([bob]))]" "$(boot_person_sorted carol "$sg_nearby3")"
-check "SG nearby on three smartphones: carol knows alice by the introduction, not by an encounter" "nearby(\[bob\])), msg(agent, person, connected(bob)), msg(agent, person, befriend_intro(bob, alice)), .*nearby(\[alice, bob\]))" "$(boot_person carol "$sg_nearby3")"
-check "SG nearby on three smartphones: alice knows carol by the introduction" "befriend_intro(bob, carol)), .*nearby(\[bob, carol\]))" "$(boot_person alice "$sg_nearby3")"
+boot_same "SG nearby on two smartphones: alice knows bob by the encounter, home shows him under Contacts, and she befriends him by picking him" "[msg(agent, person, connected(bob)), msg(agent, person, contacts([bob])), msg(agent, person, known(bob))]" "$(boot_person_sorted alice "$sg_nearby2")"
+boot_same "SG nearby on two smartphones: bob knows alice by the encounter, home shows her under Contacts, and he consents on his card" "[msg(agent, person, befriend(alice)), msg(agent, person, connected(alice)), msg(agent, person, contacts([alice])), msg(agent, person, known(alice))]" "$(boot_person_sorted bob "$sg_nearby2")"
+check "SG nearby on two smartphones: alice befriends bob once home shows him under Contacts" "contacts(\[bob\])), msg(agent, person, connected(bob))" "$(boot_person alice "$sg_nearby2")"
+boot_same "SG nearby on three smartphones: alice, who knew bob, befriends him and is introduced to carol, whom she knows on her yes" "[msg(agent, person, befriend_intro(bob, carol)), msg(agent, person, connected(bob)), msg(agent, person, contacts([bob, carol])), msg(agent, person, contacts([bob])), msg(agent, person, known(bob)), msg(agent, person, known(carol))]" "$(boot_person_sorted alice "$sg_nearby3")"
+boot_same "SG nearby on three smartphones: bob knows carol by the encounter and befriends both" "[msg(agent, person, befriend(alice)), msg(agent, person, befriend(carol)), msg(agent, person, connected(alice)), msg(agent, person, connected(carol)), msg(agent, person, contacts([alice, carol])), msg(agent, person, known(alice)), msg(agent, person, known(carol))]" "$(boot_person_sorted bob "$sg_nearby3" | sed -e 's/, msg(agent, person, contacts(\[[a-z]*\]))//g')"
+boot_same "SG nearby on three smartphones: carol knows bob by the encounter, befriends him, and is introduced to alice, whom she knows on her yes" "[msg(agent, person, befriend_intro(bob, alice)), msg(agent, person, connected(bob)), msg(agent, person, contacts([alice, bob])), msg(agent, person, contacts([bob])), msg(agent, person, known(alice)), msg(agent, person, known(bob))]" "$(boot_person_sorted carol "$sg_nearby3")"
+check "SG nearby on three smartphones: carol knows alice by the introduction, not by an encounter" "contacts(\[bob\])), msg(agent, person, connected(bob)), msg(agent, person, befriend_intro(bob, alice)), .*contacts(\[alice, bob\]))" "$(boot_person carol "$sg_nearby3")"
+check "SG nearby on three smartphones: alice knows carol by the introduction" "befriend_intro(bob, carol)), .*contacts(\[bob, carol\]))" "$(boot_person alice "$sg_nearby3")"
 
 # The social-graph scenario of graph/play_ui_boot.glp on three smartphones
 # (graph_ui_boot.glp), each agent under the operating system (core/self.glp,
@@ -10035,7 +10061,7 @@ check "SG nearby on three smartphones: alice knows carol by the introduction" "b
 # bob knows alice and charlie, and each of them bob; the operating system
 # with the smaller key makes the channel between two who know each other
 # (GSA paper, Appendix "The Operating System", "The channel to a person one
-# knows"), bob's screen shows each known and nearby, and each actor's
+# knows"), bob's screen shows each known under Contacts, and each actor's
 # connect(B) reaches bob over the channel as Befriend, a card on his screen
 # from each, by the mediator (graph/ui/mediator.glp).  The cards come in
 # either order, so their request numbers are not held; graph_scenario_test
@@ -10049,7 +10075,7 @@ HEREDOC
 check "SG graph scenario on three smartphones: the boot settles" "Boot settled: 3 agents (bob, alice, charlie)" "$sg_graph_ui"
 check "SG graph scenario on three smartphones: bob knows alice, the channel between them open" "\[bob\] known(alice)" "$sg_graph_ui"
 check "SG graph scenario on three smartphones: bob knows charlie, the channel between them open" "\[bob\] known(charlie)" "$sg_graph_ui"
-check "SG graph scenario on three smartphones: bob's Nearby shows both" "\[bob\] nearby(\[alice, charlie\])" "$sg_graph_ui"
+check "SG graph scenario on three smartphones: bob's Contacts shows both" "\[bob\] contacts(\[alice, charlie\])" "$sg_graph_ui"
 check "SG graph scenario on three smartphones: alice's connect reaches bob over the channel, a befriend card on his screen" "\[bob\] befriend(alice, req(" "$sg_graph_ui"
 check "SG graph scenario on three smartphones: charlie's connect reaches bob over the channel, a befriend card on his screen" "\[bob\] befriend(charlie, req(" "$sg_graph_ui"
 

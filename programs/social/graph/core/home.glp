@@ -27,11 +27,11 @@ IntroRequest ::= approval(IntroParties, List(Word), Decision?).
 Introduce ::= introduce.
 Introduction ::= introduction(Friend, Other, Introduce?).
 Befriend ::= befriend.
-NearbyPerson ::= nearby(Friend, Befriend?).
+Contact ::= contact(Friend, Befriend?).
 Made ::= friend(Key) ; installed(Constant).
 Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
 
-Question ::= friendRequest_w(FriendRequest) ; acquaintRequest_w(AcquaintRequest) ; inviteRequest_w(InviteRequest) ; invitation_w(Invitation) ; introRequest_w(IntroRequest) ; nearbyPerson_w(NearbyPerson) ; introduction_w(Introduction) ; stream_request_r(Stream(Request)?).
+Question ::= friendRequest_w(FriendRequest) ; acquaintRequest_w(AcquaintRequest) ; inviteRequest_w(InviteRequest) ; invitation_w(Invitation) ; introRequest_w(IntroRequest) ; contact_w(Contact) ; introduction_w(Introduction) ; stream_request_r(Stream(Request)?).
 
 procedure respond_friend(Key?, Key?, PendingValue?, Stream(UserInMsg), Stream(Ask(Question))).
 respond_friend(S1, S2, S3, S4?, [ask('FriendRequest', friendRequest_w(X?)) | D?]) :- respond_friend1(S1?, S2?, S3?, S4, X, D).
@@ -105,10 +105,10 @@ decide_intro(yes, Id, Other, P, [msg(person, Id?, accept_intro(Other?, P?))]).
 decide_intro(no, Id, Other, P, [msg(person, Id?, reject_intro(Other?, P?))]).
 
 procedure befriend_card(Key?, Key?, Stream(UserInMsg), Stream(Ask(Question))).
-befriend_card(S1, S2, S3?, [ask('NearbyPerson', nearbyPerson_w(X?)) | D?]) :- befriend_card1(S1?, S2?, S3, X, D).
+befriend_card(S1, S2, S3?, [ask('Contact', contact_w(X?)) | D?]) :- befriend_card1(S1?, S2?, S3, X, D).
 
-procedure befriend_card1(Key?, Key?, Stream(UserInMsg), NearbyPerson, Stream(Ask(Question))).
-befriend_card1(Id, K, Cmds?, nearby(K?, B), []) :- ground(Id?), ground(K?) | befriend_pick(B?, Id?, K?, Cmds).
+procedure befriend_card1(Key?, Key?, Stream(UserInMsg), Contact, Stream(Ask(Question))).
+befriend_card1(Id, K, Cmds?, contact(K?, B), []) :- ground(Id?), ground(K?) | befriend_pick(B?, Id?, K?, Cmds).
 
 procedure befriend_pick(Befriend?, Key?, Key?, Stream(UserInMsg)).
 befriend_pick(befriend, Id, K, [msg(person, Id?, connect(K?))]).
@@ -163,7 +163,7 @@ serve(Reqs, Id, Cd, [msg(agent, person, befriend(From, P)) | Outs], Cmds?, Os?, 
 serve(Reqs, Id, Cd, [msg(agent, person, acquaint(From, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?) | respond_acquaint(Id?, From?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, [msg(agent, person, befriend_intro(From, Other, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(Other?) | respond_intro(Id?, From?, Other?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(App?) | respond_invite(Id?, From?, App?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
-serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(Ks?), ground(Cd?) | offer(Ks?, Id?, Cd?, Cd1, Picks, D1), merge(Picks?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
+serve(Reqs, Id, Cd, [msg(agent, person, contacts(Ks)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(Ks?), ground(Cd?) | offer(Ks?, Id?, Cd?, Cd1, Picks, D1), merge(Picks?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, [msg(agent, person, connected(K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?), ground(Cd?) | serve(Reqs?, Id?, [K? | Cd?], Outs?, Cmds, Os, D).
 serve(Reqs, Id, Cd, [_ | Outs], Cmds?, Os?, D?) :- ground(Id?), otherwise | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 serve(_, _, _, [], [], [], []).
@@ -275,10 +275,10 @@ form_string(_, refused) :- otherwise | true.
 
 %% --- the construct process of each interactive type ---
 
-Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Befriend ; Introduce ; Request ; approval_sentence.
+Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; contact_w(View_contact) ; introduction_w(View_introduction) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Befriend ; Introduce ; Request ; approval_sentence.
 
 exported procedure dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
-dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
+dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(contacts, [field('List(Key)', thread)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
 
 procedure constructs(Stream(Spawn(Question, Drawn))?).
 constructs([spawn(Id, Q, Gs, Ds?) | Ss]) :- construct(Id?, Q?, Gs?, Ds), constructs(Ss?).
@@ -290,7 +290,7 @@ construct(Id, acquaintRequest_w(X), Gs, Ds?) :- present_acquaintRequest([], X?, 
 construct(Id, inviteRequest_w(X), Gs, Ds?) :- present_inviteRequest([], X?, Gs1?, _, Vs, Done), run_inviteRequest_w(Id?, named(approval_sentence, form(approval, [field('InviteParties', form(invited, [field('Friend', shown), field('MiniApp', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, invitation_w(X), Gs, Ds?) :- present_invitation([], X?, Gs1?, _, Vs, Done), run_invitation_w(Id?, form(invitation, [field('Friend', shown), field('MiniApp', shown), field('Invite', button(invite))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, introRequest_w(X), Gs, Ds?) :- present_introRequest([], X?, Gs1?, _, Vs, Done), run_introRequest_w(Id?, named(approval_sentence, form(approval, [field('IntroParties', form(intro, [field('Introducer', shown), field('Other', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
-construct(Id, nearbyPerson_w(X), Gs, Ds?) :- present_nearbyPerson([], X?, Gs1?, _, Vs, Done), run_nearbyPerson_w(Id?, form(nearby, [field('Friend', shown), field('Befriend', button(befriend))]), Vs?, Done?, Gs?, Gs1, Ds).
+construct(Id, contact_w(X), Gs, Ds?) :- present_contact([], X?, Gs1?, _, Vs, Done), run_contact_w(Id?, form(contact, [field('Friend', shown), field('Befriend', button(befriend))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, introduction_w(X), Gs, Ds?) :- present_introduction([], X?, Gs1?, _, Vs, Done), run_introduction_w(Id?, form(introduction, [field('Friend', shown), field('Other', shown), field('Introduce', button(introduce))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, stream_request_r(X?), Gs, Ds?) :- answer_stream_request([], X, Gs1?, _, Done), run_stream_request_r(Id?, input_box(menu([form(trust, [field('CompilerKey', peer)]), form(install, [field('AppName', text), field('Artefact', text)]), form(invite, [field('AppName', text), field('Friend', peer)]), button(open_place), button(close_place), button(invite_link), form(open_link, [field('Link', text)]), form(list, [field('Email', text), field('Name', text)]), form(list_unlisted, [field('Email', text), field('Name', text)]), button(unlist), form(acquaint, [field('Person', peer)])])), [input([])], Done?, Gs?, Gs1, Ds).
 
@@ -471,29 +471,29 @@ procedure take_befriend(Formed(Befriend)?, Path?, Befriend, Input(Drawn)?, Input
 take_befriend(formed(V), _, V?, _, Gs, Gs?, done).
 take_befriend(refused, P, X?, G, Gs, [G? | Gs1?], Done?) :- answer_befriend(P?, X, Gs?, Gs1, Done).
 
-View_nearbyPerson ::= nearby(Friend, Questioned(Befriend)).
-procedure present_nearbyPerson(Path?, NearbyPerson?, Inputs(Drawn)?, Inputs(Drawn), Stream(View_nearbyPerson), Done).
-present_nearbyPerson(P, nearby(H1, H2?), Gs, Gs1?, [nearby(H1?, input(M2?))], D2?) :- ground(P?), ground(H1?) | path(P?, 2, M2), path(P?, 2, Q2), answer_befriend(Q2?, H2, Gs?, Gs1, D2).
+View_contact ::= contact(Friend, Questioned(Befriend)).
+procedure present_contact(Path?, Contact?, Inputs(Drawn)?, Inputs(Drawn), Stream(View_contact), Done).
+present_contact(P, contact(H1, H2?), Gs, Gs1?, [contact(H1?, input(M2?))], D2?) :- ground(P?), ground(H1?) | path(P?, 2, M2), path(P?, 2, Q2), answer_befriend(Q2?, H2, Gs?, Gs1, D2).
 
-procedure run_nearbyPerson_w(Integer?, Widget(Drawn)?, Stream(View_nearbyPerson)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
-run_nearbyPerson_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, nearbyPerson_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_nearbyPerson_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_nearbyPerson_w(Id, _, [], Done, Gs, Gs1?, Ds?) :- run_nearbyPerson_w_grants(Gs?, Gs1), run_end(Id?, Done?, Ds).
+procedure run_contact_w(Integer?, Widget(Drawn)?, Stream(View_contact)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
+run_contact_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, contact_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_contact_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_contact_w(Id, _, [], Done, Gs, Gs1?, Ds?) :- run_contact_w_grants(Gs?, Gs1), run_end(Id?, Done?, Ds).
 
-procedure run_nearbyPerson_w_more(Integer?, Widget(Drawn)?, View_nearbyPerson?, Stream(View_nearbyPerson)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
-run_nearbyPerson_w_more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_nearbyPerson_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, nearbyPerson_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_nearbyPerson_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_nearbyPerson_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, nearbyPerson_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_nearbyPerson_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_nearbyPerson_w_more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_nearbyPerson_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_nearbyPerson_w_more(Id, W, V, [], Done, Gs, Gs1?, Ds?) :- run_nearbyPerson_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+procedure run_contact_w_more(Integer?, Widget(Drawn)?, View_contact?, Stream(View_contact)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
+run_contact_w_more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).
+run_contact_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, contact_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_contact_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_contact_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, contact_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_contact_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_contact_w_more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_contact_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_contact_w_more(Id, W, V, [], Done, Gs, Gs1?, Ds?) :- run_contact_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
-procedure run_nearbyPerson_w_last(Integer?, Widget(Drawn)?, View_nearbyPerson?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
-run_nearbyPerson_w_last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_nearbyPerson_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, nearbyPerson_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_nearbyPerson_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
-run_nearbyPerson_w_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_nearbyPerson_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+procedure run_contact_w_last(Integer?, Widget(Drawn)?, View_contact?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
+run_contact_w_last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).
+run_contact_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, contact_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_contact_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+run_contact_w_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_contact_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
-procedure run_nearbyPerson_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
-run_nearbyPerson_w_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?]) :- run_nearbyPerson_w_grants(Gs?, Gs1).
-run_nearbyPerson_w_grants([refresh | Gs], Gs1?) :- run_nearbyPerson_w_grants(Gs?, Gs1).
+procedure run_contact_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
+run_contact_w_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?]) :- run_contact_w_grants(Gs?, Gs1).
+run_contact_w_grants([refresh | Gs], Gs1?) :- run_contact_w_grants(Gs?, Gs1).
 
 procedure form_introduce(Drawn?, Formed(Introduce)).
 form_introduce(introduce, formed(introduce)).

@@ -29,7 +29,7 @@ imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
-imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+imported procedure channels#channels(Key?, Integer?, List(Key)?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The network between the two agents of a play, A and B: their network
 %% outputs merged, and each message delivered to the agent its destination
@@ -909,9 +909,30 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% again once her execution has ended, and her stream stays open.
 %%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
 %%   activate_alice, activate_bob: play_activate's, the currency activated alone.
+%%   service_os, service: GSA paper, Appendix "The Operating System", "The
+%% channel to a person one knows": "A service, as a store or a rendezvous
+%% server, is known by its key over a channel the layer reports unattested,
+%% with no exchange of versions; the operating system adopts that channel,
+%% which carries no conversation of a program", and "A person does not come
+%% to know a peer the layer reports unattested".  service_os runs the
+%% channels alone, knowing no person and the services Ks by their keys, and is
+%% shown what reaches its agent; service plays a peer that sends the
+%% operating system of P a channel end by cold call, writes text(hello) on its
+%% own end and is shown what it reads there, got(M), and closed at its end.
+sg_init(Me, service_os, Ks, NetIn) :-
+    ground(Me?), ground(Ks?) |
+    channels # channels(Me?, 1, [], Ks?, Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    agent_seen(ToAgent?, Shown, Os),
+    send_to_user(Shown?).
+sg_init(Me, service, [P], _) :-
+    ground(Me?), ground(P?), new_channel(Mine, Theirs) |
+    send_to_net([msg(P?, channel(Me?, Theirs?))]),
+    service_end(Mine?, Seen),
+    send_to_user(Seen?).
 sg_init(Me, attest, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], ToAgent, Net, Sigs),
+    channels # channels(Me?, 1, [Q?], [], Os?, NetIn?, [], ToAgent, Net, Sigs),
     send_to_net(Net?),
     friend_on_known(Q?, ToAgent?, Os),
     attest_shown(Sigs?, Shown),
@@ -994,11 +1015,11 @@ sg_init(Me, activate_bob, [Q], NetIn) :-
 %% os_phone/8 (place.glp), with no rendezvous server and no directory, the layer's agents nearby declared on the PAN and
 %% the LAN, Ks the persons the person knows at the start; home on the agent's
 %% notices, answering yes on every card of a request and an introduction,
-%% and befriending by picking a person on home's card of a person nearby,
+%% and befriending by picking a person on home's card of a person known, in Contacts,
 %% the first, or none, by Mode (picking_home/6); and the person's script by
 %% Mode on the notices; every notice goes to the person, printed by the
 %% harness as [agent] term.  No key is typed: a person is befriended only by
-%% picking them in Nearby (GSA paper, Appendix "The Operating System",
+%% picking them in Contacts (GSA paper, Appendix "The Operating System",
 %% "Nearby").  Under encounter_befriend the person opens the place, picks the
 %% first person nearby she comes to know, and closes the place once they are
 %% friends; under encounter the person opens the place and answers the cards;
@@ -1026,7 +1047,7 @@ nearby_phone(Me, Mode, Ks, NetIn) :-
     send_to_user(Shown?),
     nearby_person(Mode?, Me?, Ks?, Seen?, Script).
 
-%% Who picks a person in Nearby to befriend: the first card, under
+%% Who picks a person in Contacts to befriend: the first card, under
 %% encounter_befriend and befriend_known; none otherwise.
 procedure pick_mode(Constant?, PickMode).
 pick_mode(encounter_befriend, first).
@@ -1642,6 +1663,22 @@ os_boot(Me, Ks, NetIn, Cmds, Out?) :- scripted_os(Me?, Ks?, NetIn?, Cmds?, Out).
 %% not the person's (the one-heap plays sign with the one key of the heap).
 procedure trusting(Key?, String?, UserInStream?, UserInStream).
 trusting(Me, CK, Cmds, [msg(person, Me?, trust(CK?)) | Cmds?]).
+
+%% agent_seen(ToAgent, Shown, Os): what reaches the agent, each shown; the
+%% stream to the channels open while the agent's is.
+procedure agent_seen(NetInStream?, NetInStream, OsStream).
+agent_seen([M | Ms], [M? | Sh?], Os?) :- agent_seen(Ms?, Sh, Os).
+agent_seen([], [], []).
+
+%% service_end(End, Seen): text(hello) written on the end, and each message
+%% read on it shown, got(M), and closed at its end.
+ServiceSeen ::= got(KnownMsg) ; closed.
+procedure service_end(KnownChannel?, Stream(ServiceSeen)).
+service_end(ch(In, [msg(text(hello))]), Seen?) :- read_end(In?, Seen).
+
+procedure read_end(KnownStream?, Stream(ServiceSeen)).
+read_end([M | Ms], [got(M?) | Ss?]) :- read_end(Ms?, Ss).
+read_end([], [closed]).
 
 %% friend_on_known(Q, ToAgent, Os): Friendship:1 with Q committed to the
 %% channels once the channel to Q is open, known(Q); the stream to the

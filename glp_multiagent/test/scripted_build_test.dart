@@ -210,8 +210,8 @@ void main() {
     await bob.until(() => bob.shown('connected', alice.key));
     await alice.until(() => alice.net.declared.length >= 6);
 
-    expect(alice.shown('nearby', bob.key), isTrue);
-    expect(bob.shown('nearby', alice.key), isTrue);
+    expect(alice.shown('contacts', bob.key), isTrue);
+    expect(bob.shown('contacts', alice.key), isTrue);
     expect(bob.shown('befriend', alice.key), isTrue);
     expect(alice.net.declared, [
       'pan closed', 'lan closed', // at start

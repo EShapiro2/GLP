@@ -127,10 +127,11 @@ AgentContent ::= befriend(Key, PendingValue)
                %% friend is not sent, and the agent tells the person so
                %% (Section 5.1).
                ; not_a_friend(Key)
-               %% Nearby: the persons nearby whom the person knows, in the
-               %% order of their keys (GPE's interface pragma Nearby; the
-               %% operating system's Nearby, core/place.glp).
-               ; nearby(List(Key))
+               %% Contacts: the persons the person knows, nearby or not, in
+               %% the order of their keys (Knowledge's interface pragma
+               %% Contacts; GSA paper, Appendix "The Operating System",
+               %% "Nearby"; core/place.glp).
+               ; contacts(List(Key))
                %% Invite by link: the link the operating system made and
                %% registered, as text, for the person to send (GSA paper,
                %% Section 4.2, "Legacy online connections"; core/links.glp).
@@ -381,7 +382,7 @@ UserNotify ::= befriend(Key, ReqId)
              %% Appendix "The Operating System", "The channel to a person one
              %% knows" and "Nearby").
              ; known(Key)
-             ; nearby(List(Key)).
+             ; contacts(List(Key)).
 
 %% User ↔ mediator streams and channels
 UserCmdStream    ::= [] ; [UserCmd | UserCmdStream].

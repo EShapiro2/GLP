@@ -1,0 +1,22 @@
+%% service_boot.glp --- a service's channel on smartphones (GSA paper, Appendix "The Operating System", "The channel to a person one knows": "A person does not come to know a peer the layer reports unattested, as a person on a web browser.  A service, as a store or a rendezvous server, is known by its key over a channel the layer reports unattested, with no exchange of versions; the operating system adopts that channel, which carries no conversation of a program."): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per agent, every peer unattested (:app none).  alice's operating system knows svc as a service by its key; svc sends her a channel end by cold call and writes text(hello) on its own end.  bob's knows no service; carol, a peer he does not know as a service, sends him an end the same way.
+%%   :app none then :boot programs/social/service_boot.glp programs/social/graph/core
+%% Expected: [alice] msg(svc, alice, text(hello)), svc reading nothing on its end, no version; carol shown closed, bob's operating system having closed her end, and bob shown nothing.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, service_os, [svc], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@svc,
+    say(svc, service, [alice], ch(_?, _))@svc,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, service_os, [], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@carol,
+    say(carol, service, [bob], ch(_?, _))@carol.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys it names (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

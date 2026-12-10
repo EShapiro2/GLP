@@ -102,7 +102,7 @@ Future<void> _shot(WidgetTester tester, String path) async {
 }
 
 void main() {
-  testWidgets('the super-app: trust, install, befriend in Nearby, invite', (tester) async {
+  testWidgets('the super-app: trust, install, befriend in Contacts, invite', (tester) async {
     await _loadFonts();
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1.0;
@@ -177,7 +177,7 @@ void main() {
     // unlisted forms with the email address and the name, and Unlist a
     // button (GDS's interface pragma Listing).  No
     // form connects with a person by a key typed: a person is befriended by
-    // picking them in Nearby (GSA #2, 2026-11-08 08:07 UTC, item 2).
+    // picking them in Contacts (GSA #2, 2026-11-08 08:07 UTC, item 2).
     const requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]), "
         "form(install, [field('AppName', text), field('Artefact', text)]), "
         "form(invite, [field('AppName', text), field('Friend', peer)]), "
@@ -206,17 +206,17 @@ void main() {
       ];
     }
 
-    // The persons the person knows, seen nearby (superapp_ui/4: bob), each on
-    // a card of Nearby with the button befriend (home.vglp, befriend_card/3).
-    const nearbyCard =
-        "form(nearby, [field('Friend', shown), field('Befriend', button(befriend))])";
+    // The persons the person knows (superapp_ui/4: bob), each on a card of
+    // Contacts with the button befriend (home.vglp, befriend_card/3).
+    const contactCard =
+        "form(contact, [field('Friend', shown), field('Befriend', button(befriend))])";
     expect(questions().map((c) => formatTerm(c.widget)),
-        unorderedEquals([requestForm, nearbyCard]));
+        unorderedEquals([requestForm, contactCard]));
     final form = questions()
         .singleWhere((c) => formatTerm(c.widget) == requestForm);
     final card = questions()
-        .singleWhere((c) => formatTerm(c.widget) == nearbyCard);
-    expect(notices(), contains('nearby([bob])'));
+        .singleWhere((c) => formatTerm(c.widget) == contactCard);
+    expect(notices(), contains('contacts([bob])'));
     expect(formatTerm(form.view), 'input([])');
 
     await tester.pumpWidget(_phoneApp(AgentSurface(agentId: 'alice', runtime: r)));
@@ -287,7 +287,7 @@ void main() {
       [2]: ('text', 'currency.glpw'),
     }, formShot: '/private/tmp/superapp-install-form.png');
 
-    // --- Befriend bob by picking him in Nearby, no key typed; his script
+    // --- Befriend bob by picking him in Contacts, no key typed; his script
     // consents, and the friends view fills. ----------------------------------
     final befriend = find.descendant(
         of: find.byKey(constructKey(card.id)),

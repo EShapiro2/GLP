@@ -23,7 +23,7 @@
 %% os_agent/10, with no rendezvous server and no directory, the heap having no network), which installs, invites and befriends as it does in every
 %% play.  The play gives the operating system its own presences, as a play
 %% in one heap does (place.glp): each peer the person knows is seen nearby
-%% over the PAN, so home shows them in Nearby, each on a card with the button
+%% over the PAN, and home shows every person known in Contacts, nearby or not, each on a card with the button
 %% befriend, and the person befriends one by picking them there, no key
 %% typed (GSA paper, Appendix "The Operating System", "Nearby"; GSA #2,
 %% 2026-11-08 08:07 UTC, item 2).  Each peer is scripted and shares the

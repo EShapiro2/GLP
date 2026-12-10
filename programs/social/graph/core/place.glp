@@ -1,8 +1,8 @@
 %% place.glp --- the operating system's Nearby (GSA paper, Appendix "The Operating System", paragraph "Nearby"; the contract GPE, programs/social/graph/Encounters.txt, with its implementation pragmas), around today's social-graph agent (agent.glp, agent/4).
 %%
-%% At start the operating system declares the trust of pan and of lan closed, and the nearby streams of the two (GSA paper, Appendix "The Operating System", "Nearby": "At start the operating system declares the trust of pan and of lan closed and, for each of the two, nearby(ProximityUnderlay, Events) to the layer"), so that Nearby shows the persons known while the place is closed.  The person's acts Open place and Close place are GPE:1: on Open place the operating system declares the trust of pan and of lan open, and on Close place closed (GPE's implementation pragma Open Place; GLP-Spec appendix-guards, "Networking seam", declare(trust(U, L))).  The layer reports the agents nearby over each proximity underlay, seen(K) and gone(K) (GLP-Spec appendix-guards, "Networking seam", nearby(U, S)); the operating system keeps the agents nearby, by underlay and key.  An agent nearby whose key the person does not know, seen while the place is open or nearby when it opens, is a phone whose person opened the place too, and the operating system with the smaller key, by GLP's standard order of terms (@<), puts GPE:2, Encounter, to it (Appendix, "Nearby": "the operating system with the smaller key puts GPE:2 to the platform"): the encounter is guarded by both, so it asks the other for its consent, and the other's operating system gives its person's consent while its place is open and refuses it while closed (GPE's implementation pragma Encounter: "while the place is open gives its person's consent to each encounter, asking nothing"; Appendix, "Nearby": "answers its approval question yes, the place being open").  On the other's yes, or on its own yes to the other's, the two know each other.  A person befriended (GSG:1) or introduced (GKK:3) is known too: the agent tells its person connected(K) when a friend channel is made, and the operating system reads it.  Every person the person knows --- at the start, by an encounter, a befriending or an introduction --- is declared to the layer as a known peer, declare(peer(K)), once, so that the layer recognises them wherever they are (Appendix, "Nearby"; GLP-Spec appendix-guards, "Networking seam": "peer(P) gives the layer the public key P of a peer the program knows").
+%% At start the operating system declares the trust of pan and of lan closed, and the nearby streams of the two (GSA paper, Appendix "The Operating System", "Nearby": "At start the operating system declares the trust of pan and of lan closed and, for each of the two, nearby(ProximityUnderlay, Events) to the layer"), so that the agents nearby are reported while the place is closed.  The person's acts Open place and Close place are GPE:1: on Open place the operating system declares the trust of pan and of lan open, and on Close place closed (GPE's implementation pragma Open Place; GLP-Spec appendix-guards, "Networking seam", declare(trust(U, L))).  The layer reports the agents nearby over each proximity underlay, seen(K) and gone(K) (GLP-Spec appendix-guards, "Networking seam", nearby(U, S)); the operating system keeps the agents nearby, by underlay and key.  An agent nearby whose key the person does not know, seen while the place is open or nearby when it opens, is a phone whose person opened the place too, and the operating system with the smaller key, by GLP's standard order of terms (@<), puts GPE:2, Encounter, to it (Appendix, "Nearby": "the operating system with the smaller key puts GPE:2 to the platform"): the encounter is guarded by both, so it asks the other for its consent, and the other's operating system gives its person's consent while its place is open and refuses it while closed (GPE's implementation pragma Encounter: "while the place is open gives its person's consent to each encounter, asking nothing"; Appendix, "Nearby": "answers its approval question yes, the place being open").  On the other's yes, or on its own yes to the other's, the two know each other.  A person befriended (GSG:1) or introduced (GKK:3) is known too: the agent tells its person connected(K) when a friend channel is made, and the operating system reads it.  Every person the person knows --- at the start, by an encounter, a befriending or an introduction --- is declared to the layer as a known peer, declare(peer(K)), once, so that the layer recognises them wherever they are (Appendix, "Nearby"; GLP-Spec appendix-guards, "Networking seam": "peer(P) gives the layer the public key P of a peer the program knows").
 %%
-%% Home shows Nearby, the persons nearby whom the person knows (GPE's interface pragma Nearby): the operating system tells the person nearby(Ks), Ks those persons in the order of their keys, whenever the list changes.  Home draws a card for each with the button befriend, and the person befriends one by picking them there (Appendix, "Nearby"; home.vglp, befriend_card/3): GSG:1 as the agent does it today, connect(K).
+%% Home shows Contacts, every person the person knows, nearby or not (Knowledge's interface pragma Contacts, "Contacts: those Alice knows."; GSA paper, Appendix "The Operating System", "Nearby": "the persons the person knows are in the platform's view, under Contacts, nearby or not, and the person befriends one by picking them there"): the operating system tells the person contacts(Ks), Ks those persons in the order of their keys, whenever the list changes.  Home draws a card for each with the button befriend, and the person befriends one by picking them there (home.vglp, befriend_card/3): GSG:1 as the agent does it today, connect(K).
 %%
 %% The layer's streams of the agents nearby are taken in os_phone/8; a play in one heap gives os_agent/10 its own.
 %%
@@ -10,7 +10,7 @@
 
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure links#links(Key?, List(RvServer)?, Directory?, Integer?, Stream(LinkAct)?, AgentToUserStream, NetOutStream, UserInStream).
-imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+imported procedure channels#channels(Key?, Integer?, List(Key)?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 imported procedure reconnect#reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
 
 %% An agent nearby, by the proximity underlay over which the layer reports it.
@@ -22,14 +22,14 @@ OnPresence ::= on(ProximityUnderlay, Presence).
 %% The person's acts on the place, Open place and Close place (GPE:1), the person's yes to an introduction to a person (GKK:3), and the answer to an encounter this operating system put to another, injected (await_met/4).
 PlaceAct ::= open ; close ; know(Key) ; met(Key, Decision).
 
-%% The place's state: the trust the operating system declared, open while the place is open; the persons the person knows, in the order of their keys; the agents nearby; the persons asked to an encounter whose answer has not come; and the persons nearby last shown.
+%% The place's state: the trust the operating system declared, open while the place is open; the persons the person knows, in the order of their keys; the agents nearby; the persons asked to an encounter whose answer has not come; and the persons last shown under Contacts.
 PlaceState ::= st(TrustLevel, List(Key), List(Near), List(Key), List(Key)).
 
 %% =============================================================================
 %% The agent with the operating system's Nearby around it
 %% =============================================================================
 
-%% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan, the person's public address on Pub and the peers the layer connects to and loses over the WAN on Reach; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; everything else to the agent.  The place knows a person once the channel to them is open, the persons known at the start included, the agent telling its person known(K) (peek/3), so that Nearby shows only persons with whom Befriend can run over the channel.  What the agent and the place write to the operating system goes to the channels (channels.glp), which carry the agent's messages, make and adopt the channels to the persons known, and give the agent its network input; the friends' signatures the channels are given, and the layer's reaches, go to the reconnection (reconnect.glp; GSA paper, Section 4.2, "Reconnection").
+%% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan, the person's public address on Pub and the peers the layer connects to and loses over the WAN on Reach; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; everything else to the agent.  The place knows a person once the channel to them is open, the persons known at the start included, the agent telling its person known(K) (peek/3), so that Contacts shows only persons with whom Befriend can run over the channel.  What the agent and the place write to the operating system goes to the channels (channels.glp), which carry the agent's messages, make and adopt the channels to the persons known, and give the agent its network input; the friends' signatures the channels are given, and the layer's reaches, go to the reconnection (reconnect.glp; GSA paper, Section 4.2, "Reconnection").
 exported procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream).
 os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, NetOut?) :-
     ground(Id?), ground(Known?), ground(Servers?), ground(Dir?) |
@@ -45,7 +45,8 @@ os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, Net
     place(Id?, st(closed, [], [], [], []), Acts?, Asks?, Friends?, Pres?, POut, POs),
     merge(AOs?, POs?, Os),
     earliest(E),
-    channels # channels(Id?, E?, Known?, Os?, CNet?, Pub?, ANet, CNetOut, Sigs),
+    service_keys(Servers?, Dir?, Sv),
+    channels # channels(Id?, E?, Known?, Sv?, Os?, CNet?, Pub?, ANet, CNetOut, Sigs),
     reaches(Reach?, Rs),
     merge(Sigs?, Rs?, RcEvs),
     reconnect # reconnect(Id?, Servers?, [], RcEvs?, RNet),
@@ -57,6 +58,12 @@ os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, Net
 %% earliest(E): the earliest version of the Grassroots App this program is compatible with, a constant of the program (GSA paper, Section 6, "Mechanisms": "The Grassroots App has a version, which its attestation carries, and an earliest version it is compatible with, a constant of its program"), which the channels tell each person known first (Appendix, "The channel to a person one knows").
 procedure earliest(Integer).
 earliest(1).
+
+%% service_keys(Servers, Dir, Sv): the keys of the services the operating system knows, its rendezvous servers and its directory, whose channels the channels adopt unattested (GSA paper, Appendix "The Operating System", "The channel to a person one knows": "A service, as a store or a rendezvous server, is known by its key over a channel the layer reports unattested").
+procedure service_keys(List(RvServer)?, Directory?, List(Key)).
+service_keys([rendezvous(K, _) | Ss], Dir, [K? | Ks?]) :- service_keys(Ss?, Dir?, Ks).
+service_keys([], directory(K, _), [K?]).
+service_keys([], none, []).
 
 %% reaches(Rs, Es): the layer's reaches, each as the reconnection reads it.
 procedure reaches(Stream(Reach)?, Stream(RcEvent)).
@@ -218,18 +225,17 @@ proposing([K | Ks], Id, st(T, Kn, Nr, As, Sh), Acts, Asks, Fr, Pres, Out?, [msg(
 proposing([], Id, St, Acts, Asks, Fr, Pres, Out?, Net?) :-
     viewing(Id?, St?, Acts?, Asks?, Fr?, Pres?, Out, Net).
 
-%% viewing(Id, St, ...): where the persons nearby whom the person knows are not those last shown, the person is told them, nearby(Ks); the place goes on.
+%% viewing(Id, St, ...): where the persons the person knows are not those last shown, the person is told them, contacts(Ks); the place goes on.
 procedure viewing(Key?, PlaceState?, Stream(PlaceAct)?, NetInStream?, Stream(Key)?, Stream(OnPresence)?, AgentToUserStream, OsStream).
 viewing(Id, st(T, Kn, Nr, As, Sh), Acts, Asks, Fr, Pres, Out?, Net?) :-
-    ground(Kn?), ground(Nr?), ground(Sh?) |
-    view_of(Kn?, Nr?, V),
-    show(V?, Sh?, Id?, st(T?, Kn?, Nr?, As?, Sh?), Acts?, Asks?, Fr?, Pres?, Out, Net).
+    ground(Kn?), ground(Sh?) |
+    show(Kn?, Sh?, Id?, st(T?, Kn?, Nr?, As?, Sh?), Acts?, Asks?, Fr?, Pres?, Out, Net).
 
 procedure show(List(Key)?, List(Key)?, Key?, PlaceState?, Stream(PlaceAct)?, NetInStream?, Stream(Key)?, Stream(OnPresence)?, AgentToUserStream, OsStream).
 show(V, Sh, Id, St, Acts, Asks, Fr, Pres, Out?, Net?) :-
     V? =?= Sh? |
     place(Id?, St?, Acts?, Asks?, Fr?, Pres?, Out, Net).
-show(V, _, Id, st(T, Kn, Nr, As, _), Acts, Asks, Fr, Pres, [msg(agent, person, nearby(V?)) | Out?], Net?) :-
+show(V, _, Id, st(T, Kn, Nr, As, _), Acts, Asks, Fr, Pres, [msg(agent, person, contacts(V?)) | Out?], Net?) :-
     otherwise, ground(V?) |
     place(Id?, st(T?, Kn?, Nr?, As?, V?), Acts?, Asks?, Fr?, Pres?, Out, Net).
 
@@ -267,23 +273,6 @@ stranger(no, no, Id, K, Ns, Kn, As, [K? | Ks?]) :-
 stranger(_, _, Id, _, Ns, Kn, As, Ks?) :-
     otherwise |
     strangers(Id?, Ns?, Kn?, As?, Ks).
-
-%% view_of(Kn, Nr, V): the persons known, Kn, that are nearby, Nr, in the order of Kn.
-procedure view_of(List(Key)?, List(Near)?, List(Key)).
-view_of([K | Ks], Nr, V?) :-
-    ground(K?), ground(Nr?) |
-    is_near(K?, Nr?, D),
-    view_step(D?, K?, Ks?, Nr?, V).
-view_of([], _, []).
-
-procedure view_step(Decision?, Key?, List(Key)?, List(Near)?, List(Key)).
-view_step(yes, K, Ks, Nr, [K? | V?]) :- view_of(Ks?, Nr?, V).
-view_step(no, _, Ks, Nr, V?) :- view_of(Ks?, Nr?, V).
-
-procedure is_near(Key?, List(Near)?, Decision).
-is_near(K, [near(_, K1) | _], yes) :- K? =?= K1? | true.
-is_near(K, [_ | Ns], D?) :- otherwise | is_near(K?, Ns?, D).
-is_near(_, [], no).
 
 procedure in_keys(Key?, List(Key)?, Decision).
 in_keys(K, [K1 | _], yes) :- K? =?= K1? | true.

@@ -51,7 +51,7 @@ ActorNoticeContent ::= befriend(Key)
                      ; received(Key, Constant)
                      ; invited(Key, Constant)
                      ; not_a_friend(Key)
-                     ; nearby(List(Key)).
+                     ; contacts(List(Key)).
 ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).
 imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNotice), UserInStream?, UserInStream).
 

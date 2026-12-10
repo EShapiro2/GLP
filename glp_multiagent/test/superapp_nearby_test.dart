@@ -27,7 +27,7 @@
 /// encounter, GPE:2, each consenting while the place is open; each declares
 /// the other to the layer a known peer ("The operating system declares to the
 /// layer, as a known peer, every person its person knows"); home shows each
-/// the other, `nearby([K])`, with a card for them and the button befriend;
+/// the other under Contacts, `contacts([K])`, with a card for them and the button befriend;
 /// alice befriends bob, GSG:1, by picking befriend on his card, no key typed
 /// ("the person befriends one by picking them there"), bob says yes on his
 /// card, and both are told `connected(K)`.  With three, carol opens her place
@@ -141,13 +141,13 @@ class _Phone {
     ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('yes'));
   }
 
-  /// The card home draws of a person nearby whom the person knows, the
-  /// person of key [key], where one is open: `form(nearby, ...)`, the person
+  /// The card home draws, under Contacts, of a person the person knows, the
+  /// person of key [key], where one is open: `form(contact, ...)`, the person
   /// and the button befriend (home.vglp, befriend_card/3).
-  OpenConstruct? nearbyCard(String key) {
+  OpenConstruct? contactCard(String key) {
     for (final c in ui.bridge.constructs) {
       if (c.id != 0 &&
-          formatTerm(c.widget).startsWith('form(nearby,') &&
+          formatTerm(c.widget).startsWith('form(contact,') &&
           _plain(c.view).contains(key) &&
           _questionIn(c.view) != null) {
         return c;
@@ -157,9 +157,9 @@ class _Phone {
   }
 
   /// Befriend on the card of the person of key [key]: the person picks them
-  /// in Nearby, and types no key.
+  /// in Contacts, and types no key.
   void befriend(String key) {
-    final c = nearbyCard(key)!;
+    final c = contactCard(key)!;
     ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('befriend'));
   }
 }
@@ -230,7 +230,7 @@ void main() {
     for (final p in [alice, bob]) {
       final w = formatTerm(p.form()!.widget);
       // No form takes a key typed: a person is known by an encounter, a link
-      // or an introduction, and befriended by picking them in Nearby (GSA #2,
+      // or an introduction, and befriended by picking them in Contacts (GSA #2,
       // 2026-11-08 08:07 UTC, item 2).
       expect(w, isNot(contains('form(connect,')));
       // Invite by link (GRV's interface pragma Registration) a button, and
@@ -253,11 +253,11 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('both open the place (GPE:1): each meets the other (GPE:2) and home '
-      'shows each the other nearby', () async {
+      'shows each the other under Contacts', () async {
     alice.request(const GAtom('open_place'));
     bob.request(const GAtom('open_place'));
-    await alice.until(() => alice.notices().contains('nearby([${bob.key}])'));
-    await bob.until(() => bob.notices().contains('nearby([${alice.key}])'));
+    await alice.until(() => alice.notices().contains('contacts([${bob.key}])'));
+    await bob.until(() => bob.notices().contains('contacts([${alice.key}])'));
     for (final p in [alice, bob]) {
       expect(p.net.declared,
           ['pan closed', 'lan closed', 'pan open', 'lan open']);
@@ -268,11 +268,11 @@ void main() {
     expect(bob.net.known, contains(alice.key));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('alice befriends bob (GSG:1) by picking him in Nearby, no key typed; '
+  test('alice befriends bob (GSG:1) by picking him in Contacts, no key typed; '
       'bob says yes on his card, and both are told they are friends', () async {
-    await alice.until(() => alice.nearbyCard(bob.key) != null);
-    expect(formatTerm(alice.nearbyCard(bob.key)!.widget),
-        "form(nearby, [field('Friend', shown), field('Befriend', button(befriend))])");
+    await alice.until(() => alice.contactCard(bob.key) != null);
+    expect(formatTerm(alice.contactCard(bob.key)!.widget),
+        "form(contact, [field('Friend', shown), field('Befriend', button(befriend))])");
     alice.befriend(bob.key);
     await bob.until(() => bob.card() != null);
     bob.yes();
@@ -283,17 +283,17 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('a third phone: carol opens her place, and she, alice and bob each see '
-      'the other two nearby', () async {
+      'the other two under Contacts', () async {
     final carol = await phone('carol');
     carol.request(const GAtom('open_place'));
     final both = ([alice.key, bob.key]..sort()).join(', ');
-    await carol.until(() => carol.notices().contains('nearby([$both])'));
+    await carol.until(() => carol.notices().contains('contacts([$both])'));
     final ac = ([alice.key, carol.key]..sort()).join(', ');
     final bc = ([bob.key, carol.key]..sort()).join(', ');
-    // Home shows the persons nearby in the order of their keys (place.glp,
-    // nearby(Ks)).
-    await alice.until(() => alice.notices().contains('nearby([$bc])'));
-    await bob.until(() => bob.notices().contains('nearby([$ac])'));
+    // Home shows the persons known under Contacts in the order of their keys
+    // (place.glp, contacts(Ks)).
+    await alice.until(() => alice.notices().contains('contacts([$bc])'));
+    await bob.until(() => bob.notices().contains('contacts([$ac])'));
     expect(carol.errors, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 3)));
 

@@ -7,7 +7,7 @@
 %%
 %% The requests are acts of GSG paper Section 3: trusting a compiler's key,
 %% installing a certified mini-app and inviting a friend to it; befriending
-%% a person is picking them in Nearby, on their card (befriend_card/3); Open place and Close place are GPE:1 (GSA paper, Section 4).  What the acts produce is the very command stream the
+%% a person is picking them in Contacts, on their card (befriend_card/3); Open place and Close place are GPE:1 (GSA paper, Section 4).  What the acts produce is the very command stream the
 %% super-app's agent reads (agent.glp, agent/4's person input), so the
 %% person's volitions reach the same agent whether they are willed through
 %% the constructs of these questions or written by a play's script.
@@ -56,15 +56,15 @@
 %% is made, from what the super-app tells the person, connected(K).
 %%
 %% befriend_card is a volitional procedure whose interactive type, a card,
-%% is in writer mode, as respond_friend's is: one goal per person nearby whom
-%% the person knows and who is not a friend, each card the person, for the
+%% is in writer mode, as respond_friend's is: one goal per person the person
+%% knows, nearby or not, and who is not a friend, each card the person, for the
 %% person to see, and the button befriend; picking it is the person's
 %% request to befriend that person, connect(K), so the person befriends by
-%% picking a person in Nearby and types no key (GSA paper, Appendix "The
-%% Operating System", "Nearby": "the persons nearby the person knows are in
-%% the platform's view, and the person befriends one by picking them there";
-%% GSG's pragma Friendship, "Alice [Befriend]"; GPE's interface pragma
-%% Nearby).  serve offers each person once, Cd the persons offered or friends:
+%% picking a person in Contacts and types no key (GSA paper, Appendix "The
+%% Operating System", "Nearby": "the persons the person knows are in the
+%% platform's view, under Contacts, nearby or not, and the person befriends
+%% one by picking them there"; GSG's pragma Friendship, "Alice [Befriend]";
+%% Knowledge's interface pragma Contacts, "Contacts: those Alice knows.").  serve offers each person once, Cd the persons offered or friends:
 %% a person whose card stands, or who is a friend, is offered no second card.
 %%
 %% What the super-app tells the person is not a question: superapp/4
@@ -104,7 +104,7 @@ Person      ::= Key.
 %% person she names.
 %% No request connects with a person by a key typed: no act of the paper
 %% takes one, a person coming to be known by an encounter, a link or an
-%% introduction, and befriended by picking them in Nearby (befriend_card/3;
+%% introduction, and befriended by picking them in Contacts (befriend_card/3;
 %% GSA #2, 2026-11-08 08:07 UTC, item 2).
 Request ::= trust(CompilerKey)
           ; install(AppName, Artefact)
@@ -171,11 +171,11 @@ IntroRequest =::= approval_sentence.
 Introduce    ::= introduce.
 Introduction ::= introduction(Friend, Other, Introduce?).
 
-%% The card of a person nearby whom the person knows: the person, which the
+%% The card of a person the person knows, in Contacts: the person, which the
 %% program writes for the person to see, and the button befriend, which the
 %% person picks (GSG's pragma Friendship, "Alice [Befriend]").
 Befriend     ::= befriend.
-NearbyPerson ::= nearby(Friend, Befriend?).
+Contact      ::= contact(Friend, Befriend?).
 
 %% =============================================================================
 %% The person's answer to a friend who asks to connect.
@@ -308,13 +308,13 @@ decide_intro(yes, Id, Other, P, [msg(person, Id?, accept_intro(Other?, P?))]).
 decide_intro(no, Id, Other, P, [msg(person, Id?, reject_intro(Other?, P?))]).
 
 %% =============================================================================
-%% Befriending a person nearby by picking them.
+%% Befriending a person known by picking them in Contacts.
 %% =============================================================================
 
-%% Show the person a person nearby whom they know, and, on befriend, ask to
+%% Show the person a person they know, and, on befriend, ask to
 %% befriend them: the person's request to connect, GSG:1.
-procedure (NearbyPerson)*befriend_card(Key?, Key?, Stream(UserInMsg)).
-(nearby(K?, B))*befriend_card(Id, K, Cmds?) :-
+procedure (Contact)*befriend_card(Key?, Key?, Stream(UserInMsg)).
+(contact(K?, B))*befriend_card(Id, K, Cmds?) :-
     ground(Id?), ground(K?) |
     befriend_pick(B?, Id?, K?, Cmds).
 
@@ -425,7 +425,7 @@ exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(User
     merge(Cmds12?, Cmds3?, Cmds).
 
 %% serve(Reqs, Id, Cd, Outs, Cmds, Os): home, with the rest of the person's
-%% requests, Cd the persons nearby offered a card or friends, Os the mini-apps
+%% requests, Cd the persons offered a card or friends, Os the mini-apps
 %% installed.
 procedure serve(Stream(Request)?, Key?, List(Key)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 
@@ -460,9 +460,10 @@ serve(Reqs, Id, Cd, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?)
     merge(Answer?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
 
-%% The persons nearby whom the person knows (GPE's interface pragma Nearby):
+%% The persons the person knows, nearby or not (Knowledge's interface pragma
+%% Contacts):
 %% a card with befriend for each not offered before and not a friend.
-serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
+serve(Reqs, Id, Cd, [msg(agent, person, contacts(Ks)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(Ks?), ground(Cd?) |
     offer(Ks?, Id?, Cd?, Cd1, Picks),
     merge(Picks?, Cmds1?, Cmds),

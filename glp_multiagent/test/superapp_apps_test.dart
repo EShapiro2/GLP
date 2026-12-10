@@ -1,6 +1,6 @@
 /// The Grassroots App on the real entry, two phones in one process, each a [SuperAppHost] over a
 /// network in this process, as superapp_nearby_test.dart has them: the persons meet and befriend in
-/// Nearby, then each installs a mini-app the app carries, GSG's Friendship (programs/apps/gsg), and
+/// Contacts, then each installs a mini-app the app carries, GSG's Friendship (programs/apps/gsg), and
 /// its screen is shown to the person: what the mini-app draws on its person channel reaches the
 /// phone under its name, app(gsg, Draw), and the person's grants on it go back under that name
 /// (programs/social/graph/core/self.glp, shown_superapp/7, app_screens/1).  Bob consents in advance
@@ -164,13 +164,13 @@ class _Phone {
     ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('yes'));
   }
 
-  /// The card home draws of a person nearby whom the person knows, the
-  /// person of key [key], where one is open: `form(nearby, ...)`, the person
+  /// The card home draws, under Contacts, of a person the person knows, the
+  /// person of key [key], where one is open: `form(contact, ...)`, the person
   /// and the button befriend (home.vglp, befriend_card/3).
-  OpenConstruct? nearbyCard(String key) {
+  OpenConstruct? contactCard(String key) {
     for (final c in ui.bridge.constructs) {
       if (c.id != 0 &&
-          formatTerm(c.widget).startsWith('form(nearby,') &&
+          formatTerm(c.widget).startsWith('form(contact,') &&
           _plain(c.view).contains(key) &&
           _questionIn(c.view) != null) {
         return c;
@@ -180,9 +180,9 @@ class _Phone {
   }
 
   /// Befriend on the card of the person of key [key]: the person picks them
-  /// in Nearby, and types no key.
+  /// in Contacts, and types no key.
   void befriend(String key) {
-    final c = nearbyCard(key)!;
+    final c = contactCard(key)!;
     ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('befriend'));
   }
 }
@@ -255,12 +255,12 @@ void main() {
 
   late _Phone alice, bob;
 
-  test('two phones meet and befriend in Nearby', () async {
+  test('two phones meet and befriend in Contacts', () async {
     alice = await phone('alice');
     bob = await phone('bob');
     alice.request(const GAtom('open_place'));
     bob.request(const GAtom('open_place'));
-    await alice.until(() => alice.nearbyCard(bob.key) != null);
+    await alice.until(() => alice.contactCard(bob.key) != null);
     alice.befriend(bob.key);
     await bob.until(() => bob.card() != null);
     bob.yes();
