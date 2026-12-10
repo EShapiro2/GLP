@@ -749,7 +749,7 @@
   ]
  },
  {
-  "en": "✓ Schemas",
+  "en": "✓ Acts",
   "pages": [
    "index.html#Friendship",
    "index.html#Chess"
@@ -894,7 +894,7 @@
   ]
  },
  {
-  "en": "■ Enforced: no act of the contract can breach it.<br>◆ Attested: an agent may breach it, and the contract records the breach.<br>○ Undertaken: its performance is the person’s and not the machine’s.",
+  "en": "■ Enforced: no act of the contract can breach it.<br>◆ Attested: an agent may breach it, and the contract records the breach.<br>○ Simply undertaken: its performance is the person’s and not the machine’s.",
   "pages": [
    "index.html#Friendship",
    "index.html#Chess"
@@ -1215,7 +1215,7 @@
   ]
  },
  {
-  "en": "Undertaken",
+  "en": "Simply undertaken",
   "pages": [
    "how.html"
   ]

@@ -306,7 +306,7 @@ const notWhy = c => c.parametric ? 'A parametric contract: a template with no ap
 // The stages of the cascade a contract may have reached, in order, each
 // deciding of a contract whether it got that far (stripHtml; the globe's key).
 const STAGES = [
-  ['Schemas', c => c.acts[0] > 0],
+  ['Acts', c => c.acts[0] > 0],
   ['Checked', c => /^syntactically_grassroots/.test(c.verdict || '')],
   ['Platform', c => !!(c.layers && c.layers.platform && (c.platform || c.live))],
   ['Compiled', c => !!(c.layers && c.layers.glp && (c.platform || c.live))],
@@ -315,11 +315,11 @@ const STAGES = [
 /* ---------- help ---------- */
 const HELP = {
   hood: ['Under the hood', `<p>Nobody writes the app by hand. A chain of programs, the <i>cascade</i>, translates the English contract step by step into the code each person's device runs. Each layer is generated from the one above it.</p>`],
-  acts: ['Speech-act schemas', `<p>Each rule becomes one or more <b>speech acts</b>, each a volition-guarded implication, <i>H</i> ← <i>B</i> guarded by <i>Q</i>, as the Calculus paper writes it: when the body <i>B</i> holds, the act makes the head <i>H</i> hold, if the persons <i>Q</i> want it.  A literal <i>x</i>:<i>s</i> says that the local state of <i>x</i> holds <i>s</i>; ¬<i>x</i>:<i>s</i> that it does not; in the head, <i>x</i>:<i>s</i> adds <i>s</i> to the state of <i>x</i> and ¬<i>x</i>:<i>s</i> removes it.</p>
+  acts: ['Parametric acts', `<p>Each rule becomes one or more <b>speech acts</b>, each a volition-guarded implication, <i>H</i> ← <i>B</i> guarded by <i>Q</i>, as the Calculus paper writes it: when the body <i>B</i> holds, the act makes the head <i>H</i> hold, if the persons <i>Q</i> want it.  A literal <i>x</i>:<i>s</i> says that the local state of <i>x</i> holds <i>s</i>; ¬<i>x</i>:<i>s</i> that it does not; in the head, <i>x</i>:<i>s</i> adds <i>s</i> to the state of <i>x</i> and ¬<i>x</i>:<i>s</i> removes it.</p>
     <p>An act guarded by nobody happens without asking anyone.  <i>possibly</i> <i>Alice</i>=<i>Bob</i> after the guards: Alice and Bob may be one person.</p>`],
   // Udi's text, 2026-11-18, to Website #4.
   contract: ['Legal modalities', `<p>Each clause opens with its legal modality:</p>
-    <p>■ Enforced: no act of the contract can breach it.<br>◆ Attested: an agent may breach it, and the contract records the breach.<br>○ Undertaken: its performance is the person’s and not the machine’s.</p>
+    <p>■ Enforced: no act of the contract can breach it.<br>◆ Attested: an agent may breach it, and the contract records the breach.<br>○ Simply undertaken: its performance is the person’s and not the machine’s.</p>
     <p><a href="https://arxiv.org/abs/2609.06231" target="_blank" rel="noopener">From Grassroots Contract to Grassroots App</a></p>`],
   check: ['The grassroots check', `<p>A program checks that the contract can grow from the bottom up: some act can start everything from nothing; every fact a person holds traces back to an act that created it; and every act is joined to a person who wants it.</p>`],
   vmat: ['Transactions', `<p>Each speech act becomes an atomic transaction among its parties: it happens at all of them or at none, and only with the will of those who must agree.</p>`],
@@ -1314,7 +1314,7 @@ function boxHtml(c, full){
   const x = full || c;
   return `${!full && c.noteBefore ? `<p class="note">${esc(c.noteBefore)}</p>` : ''}
       <div class="pre">${term(x.preamble)}</div>
-      <ol class="cl${full ? ' full' : ''}">${x.clauses.map(cl => `<li><span class="n">${cl.n}</span><span title="${({'■':'enforced','◆':'attested','○':'undertaken'})[cl.mod]}">${cl.mod}</span><span>${clauseHead(cl)} ${clauseText(cl.text)}</span></li>`).join('')}</ol>`;
+      <ol class="cl${full ? ' full' : ''}">${x.clauses.map(cl => `<li><span class="n">${cl.n}</span><span title="${({'■':'enforced','◆':'attested','○':'simply undertaken'})[cl.mod]}">${cl.mod}</span><span>${clauseHead(cl)} ${clauseText(cl.text)}</span></li>`).join('')}</ol>`;
 }
 function calcHtml(c){
   const k = c.calculus; if (!k) return '';
@@ -1338,12 +1338,12 @@ function hoodHtml(c, schemas){
     <div class="sh"><h2>Under the hood${Q('hood')}</h2><span>from the English text to the running app</span></div>
     <div class="stack">
     <div class="card layer">${n(1)}<h3>The Grassroots Contract</h3><p class="sum">${c.clauses.length} rules${c.extends.length ? ', on top of ' + c.extends.map(NM).join(' and ') : ''}, above.</p></div>
-    <div class="card layer">${n(2)}<h3>Speech-Act Schemas${Q('acts')}</h3>
+    <div class="card layer">${n(2)}<h3>Parametric Acts${Q('acts')}</h3>
       <p class="sum">${own.length} of its own${inh.length ? `, and ${inh.length} from ${[...new Set(inh.map(s => NM(s.from)))].join(', ')}` : ''}.</p>
       ${own.map(s => schemaHtml(s, true)).join('')}
       ${inh.length ? `<p class="more" id="mt">Show the ${inh.length} inherited acts</p><div id="inh" style="display:none">${inh.map(s => schemaHtml(s, false)).join('')}</div>` : ''}
     </div>
-    <div class="card layer">${n(3)}<h3>Grassroots Check${Q('check')}</h3><p class="sum">The checker's verdict on the speech-act schemas:</p><span class="verdict">${esc(c.verdict || 'not checked')}</span></div>
+    <div class="card layer">${n(3)}<h3>Grassroots Check${Q('check')}</h3><p class="sum">The checker's verdict on the parametric acts:</p><span class="verdict">${esc(c.verdict || 'not checked')}</span></div>
     <div class="card layer">${n(4)}<h3>The App${Q('app')}</h3>
       <p class="sum">${c.live ? 'Four people, each with an agent running the platform compiled from the contract, live.' : c.parametric ? esc(notWhy(c)) + ((ks => ks.length ? ' Used by: ' + ks.map(k => `<a data-go="${k.id}">${esc(NM(k.id))}</a>`).join(', ') + '.' : '')(D.contracts.filter(k => k.extends.includes(c.id)))) : 'No app yet. ' + esc(notWhy(c))}</p>
       ${c.live ? `<div style="margin:10px 0"><a class="btn blue" href="${appUrl(c)}" target="_blank" rel="noopener">Open app</a></div>` : ''}
@@ -1412,7 +1412,7 @@ function stripHtml(c){
   const steps = STAGES.map(([n, reached]) => [n, reached(c)]);
   const stop = steps.findIndex(s => !s[1]);
   const why = stop < 0 ? '' : !c.record ? 'Not yet run through the cascade.'
-    : stop === 0 ? 'The record holds no speech-act schemas.'
+    : stop === 0 ? 'The record holds no parametric acts.'
     : stop === 1 ? `The grassroots check: ${c.verdict || 'no verdict'}.`
     : stop === 2 ? notWhy(c)
     : stop === 3 ? 'No GLP was printed from the platform.' : 'The app does not run on the site.';
@@ -1425,7 +1425,7 @@ function stripHtml(c){
 function relsHtml(c){
   if (!c.checks || !c.checks.length) return '';
   const mk = {agrees: '✓', given: '✓', disagrees: '✗', open: '–'};
-  const say = {agrees: 'agrees with its schemas', given: 'agrees, given an invariant', disagrees: 'disagrees with its schemas', open: 'not checked'};
+  const say = {agrees: 'agrees with its parametric acts', given: 'agrees, given an invariant', disagrees: 'disagrees with its parametric acts', open: 'not checked'};
   return `<div class="sec"><div class="sh"><h2>Relations</h2></div><div class="card refs rels">${c.checks.map(r =>
     r.line ? `<div class="rel ${r.result}"><span class="mk">${mk[r.result]}</span><div><b>${esc(r.line)}</b>: ${r.result === 'agrees' ? 'holds' : 'does not hold'}<div class="why">${esc(r.why)}</div></div></div>` :
     `<div class="rel ${r.result}"><span class="mk">${mk[r.result]}</span><div><b>${esc(NM(c.id))} ${esc(r.rel)} ${r.of ? `its ${esc(r.of)} of ` : ''}<a data-go="${esc(r.base)}">${esc(NM(r.base))}</a></b>: ${say[r.result]}<div class="why">${esc(r.why)}</div></div></div>`).join('')}</div></div>`;
