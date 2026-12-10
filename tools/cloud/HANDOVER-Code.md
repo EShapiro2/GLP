@@ -1,3 +1,13 @@
+# Code T46, 2026-12-10 ~11:00 UTC, after its 13th compaction (it stays)
+
+- **Main a2a0dbd50**: since the last entry, 1d93b718a (this file), 8d1433e7b, 2c198eb22 and 4962d9a78 (check.py: a text from memory fails, a claim of a work, author, law or paper fails without its source, and each commit and path named is verified; tests.tsv 82, 0 wrong), 31ef2aa41 (Coordination's NEVER WORK FROM MEMORY in claude.md), b3e822b0c (Coordination's compaction rule for a Cowork session), a2a0dbd50 (GCE T4's HANDOVER-GCE.md).
+- **Mail**: Grassroots-Mail's bin/mail-send runs `check.py --mail` on every mail (70f62c3f, 32fe3bc3, fd8b9499) and refuses it on failure.  Never hand-edit the mail clone: edit in a separate clone.
+- **Next**: Website T7's mail of 2026-12-10 10:45 UTC, not yet read.
+- **Calculus T28's calc28 commit** (Friendship, Separating Distrust, Programs, Guardians, Chat, Consensus DAO, Charter): merge it when it comes, with PRs #155, #129 and #130, and tell GCE T4.  PR #61 waits on Logic pragmas; #128 on Calculus T28's verdict.
+- **Unchanged**: code/iglp-sim-wan waits on GLP T20 and Udi; code/iglp-persistence on GLP #20; code/gsa-channels on Udi's approval of GSA's paper; web view and file picker on GW's paper; PR #237 on the GUI repo.
+- **Held**: bae9c5954 with calc28; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-09 ~06:20 UTC, after its 12th compaction (it stays)
 
 - **Main de3b27488**: since the last entry, b7ce12d02 (this file), 9849f2c96 (PR #94, programs/gff/paths only; paths.py and paper_tables.py exit 0), 1c500b138 (GFF T7's branch: names updated, timed.py and the tables q1, q2, q4 and timed-* deleted), 59d220198 (PR #239, Android MainActivity answers grassroots/app_identity, taken by GLP T20), de3b27488 (tools/myenglish/check.py: "says what/which/who/how" and "what names X"; 70 tests, 0 wrong).
