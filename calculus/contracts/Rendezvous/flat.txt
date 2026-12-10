@@ -1,7 +1,7 @@
 Rendezvous (flat text)
 Knowledge:0 - | An *identity* is a unique cryptographic key pair.
 Knowledge:0 - | A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
-Rendezvous:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Dave a service, Link an invitation link.
+Rendezvous:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Dave a service, Link an invitation link, Perm a permission.
 Knowledge:0 - | Reflexive: x knows y.
 Knowledge:1 ○ Establish: Alice may Alice has an identity and Alice is a person, provided not Alice has an identity.
 Knowledge:1 ○ | Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
@@ -37,6 +37,7 @@ Guardians:5 ■ Retire: Those who decide for Wendy may Wendy is retired, no long
 Guardians:5 ■ | Wendy can then take no act.
 Services:0 - | A *service* is a ward operated by a machine at an address every person can reach.
 Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
+Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
 Rendezvous:1 ■ Open server: Carol may Dave is a rendezvous server, provided Carol is a guardian of Dave and not Dave is a rendezvous server.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: Alice may Alice has signed Link as an invitation link that names Dave, provided Alice knows Dave and not Alice has signed Link as an invitation link that names Dave.
@@ -45,5 +46,6 @@ Rendezvous:2 ■ | Link has a new serial.
 Rendezvous:3 ■ Use link: Bob may no longer Dave has Link registered for Alice, Dave holds Link spent for Alice, Alice has the address of Bob and Bob has the address of Alice, provided Bob knows Dave and not Dave holds Link expired.
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
-Rendezvous:4 ■ Present: Alice may Dave has the signature of Bob over the friendship of Alice and Bob presented, provided Alice counts Bob as a friend, Bob counts Alice as a friend, Alice knows Dave, Dave is a rendezvous server and not Dave has the signature of Bob over the friendship of Alice and Bob presented.
-Rendezvous:4 ■ Match: No longer Dave has the signature of Bob over the friendship of Alice and Bob presented, no longer Dave has the signature of Alice over the friendship of Bob and Alice presented, Alice has the address of Bob and Bob has the address of Alice, provided not Alice has the address of Bob and not Bob has the address of Alice.
+Rendezvous:4 ■ Permit: Bob may Alice holds Perm of Bob that names Dave, provided Alice knows Bob, Bob knows Dave and not Alice holds Perm of Bob that names Dave.
+Rendezvous:4 ■ Reach: Alice may Dave has received the permission Perm from Alice, Alice has the address of Bob and Bob has the address of Alice, provided Alice knows Dave, Dave is a rendezvous server, not Dave holds the permission Perm withdrawn and Alice holds Perm of Bob that names Dave.
+Rendezvous:4 ■ Withdraw: Bob may Dave holds the permission Perm withdrawn, provided Bob knows Dave and not Dave holds the permission Perm withdrawn.

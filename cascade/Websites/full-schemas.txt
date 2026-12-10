@@ -1,0 +1,24 @@
+Websites (expanded schemas)
+Knowledge:0 - | An *identity* is a unique cryptographic key pair.
+Knowledge:0 - | A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
+Websites:0 - | Alice, Bob and Carol are persons, Page and Old pages, Path a path, Vis a visibility.
+Knowledge:0 - | Reflexive: x knows y.
+Knowledge:1 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.
+Knowledge:1 ○ | Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Knowledge:3 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+Friendship:1 ○ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Friendship:1 ○ | Alice and Bob will become friends only if they trust each other.
+Friendship:2 ■ Unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Friendship:3 ○ | Loss of Trust.
+Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Websites:0 - | A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Websites:1 ■ Open: website(Alice), homepage(Alice,Page) <- person(Alice), ~website(Alice) guarded by Alice.
+Websites:2 ■ | Pages.
+Websites:2 ■ Publish: page(Alice,Path,Page,Vis) <- person(Alice), website(Alice), ~page(Alice,Path,_,_) guarded by Alice.
+Websites:2 ■ Supersede: ~page(Alice,Path,Old,Vis), page(Alice,Path,Page,Vis) <- person(Alice), page(Alice,Path,Old,Vis) guarded by Alice.
+Websites:2 ■ Supersede homepage: ~homepage(Alice,Old), homepage(Alice,Page) <- person(Alice), homepage(Alice,Old) guarded by Alice.
+Websites:2 ■ Retract: ~page(Alice,Path,Page,Vis) <- person(Alice), page(Alice,Path,Page,Vis) guarded by Alice.
+Websites:3 ■ Read: read_page(Bob,Alice,Path,Page) <- person(Bob), friend(Alice,Bob), friend(Bob,Alice), page(Alice,Path,Page,Vis), ~read_page(Bob,Alice,Path,Page) guarded by Bob.
+Websites:3 ■ Read homepage: read_homepage(Bob,Alice,Page) <- person(Bob), friend(Alice,Bob), friend(Bob,Alice), homepage(Alice,Page), ~read_homepage(Bob,Alice,Page) guarded by Bob.

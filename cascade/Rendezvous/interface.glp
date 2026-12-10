@@ -7,8 +7,8 @@
 
 exported procedure interface(SglpTerms).
 interface([
-  type('Class', [establish('Peer'), acquaint('Peer', 'Peer'), introduce('Peer', 'Peer', 'Peer'), befriend('Peer', 'Peer'), person_unfriend('Peer', 'Peer'), enter('Peer', 'Peer'), make_guardian('Peer', 'Peer', 'Peer', 'List'('Peer')), resign('Peer', 'Peer'), end_guardian('Peer', 'Peer', 'Peer', 'List'('Peer')), guardian_unfriend('Peer', 'Peer'), ward_acquaint('Peer', 'Peer'), ward_befriend('Peer', 'Peer', 'Peer'), ward_end('Peer', 'Peer'), unfriend('Peer', 'Peer'), ward_unfriend('Peer', 'Peer', 'Peer'), wards_acquaint('Peer', 'Peer'), wards_befriend('Peer', 'Peer', 'Peer', 'Peer'), wards_of_one_guardian_befriend('Peer', 'Peer', 'Peer'), retire('Peer', 'Peer', 'List'('Peer'), 'List'('Peer'), 'List'('Peer')), open_server('Peer', 'Peer'), sign_link('Peer', 'Constant', 'Peer'), invite_by_link('Peer', 'Peer', 'Constant'), use_link('Peer', 'Peer', 'Peer', 'Constant'), present('Peer', 'Peer', 'Peer'), match('Peer', 'Peer', 'Peer')]),
-  type('Proposal', [establish('Peer'), acquaint('Peer', 'Peer'), introduce('Peer', 'Peer', 'Peer'), befriend('Peer', 'Peer'), person_unfriend('Peer', 'Peer'), enter('Peer', 'Peer'), make_guardian('Peer', 'Peer', 'Peer'), resign('Peer', 'Peer'), end_guardian('Peer', 'Peer', 'Peer'), guardian_unfriend('Peer', 'Peer'), ward_acquaint('Peer', 'Peer'), ward_befriend('Peer', 'Peer', 'Peer'), ward_end('Peer', 'Peer'), unfriend('Peer', 'Peer'), ward_unfriend('Peer', 'Peer', 'Peer'), wards_acquaint('Peer', 'Peer'), wards_befriend('Peer', 'Peer', 'Peer', 'Peer'), wards_of_one_guardian_befriend('Peer', 'Peer', 'Peer'), retire('Peer', 'Peer'), open_server('Peer', 'Peer'), sign_link('Peer', 'Constant', 'Peer'), invite_by_link('Peer', 'Peer', 'Constant'), use_link('Peer', 'Peer', 'Peer', 'Constant'), present('Peer', 'Peer', 'Peer')]),
+  type('Class', [establish('Peer'), acquaint('Peer', 'Peer'), introduce('Peer', 'Peer', 'Peer'), befriend('Peer', 'Peer'), person_unfriend('Peer', 'Peer'), enter('Peer', 'Peer'), make_guardian('Peer', 'Peer', 'Peer', 'List'('Peer')), resign('Peer', 'Peer'), end_guardian('Peer', 'Peer', 'Peer', 'List'('Peer')), guardian_unfriend('Peer', 'Peer'), ward_acquaint('Peer', 'Peer'), ward_befriend('Peer', 'Peer', 'Peer'), ward_end('Peer', 'Peer'), unfriend('Peer', 'Peer'), ward_unfriend('Peer', 'Peer', 'Peer'), wards_acquaint('Peer', 'Peer'), wards_befriend('Peer', 'Peer', 'Peer', 'Peer'), wards_of_one_guardian_befriend('Peer', 'Peer', 'Peer'), retire('Peer', 'Peer', 'List'('Peer'), 'List'('Peer'), 'List'('Peer')), open_server('Peer', 'Peer'), sign_link('Peer', 'Constant', 'Peer'), invite_by_link('Peer', 'Peer', 'Constant'), use_link('Peer', 'Peer', 'Peer', 'Constant'), permit('Peer', 'Peer', 'Constant', 'Peer'), reach('Peer', 'Peer', 'Peer', 'Constant'), withdraw('Peer', 'Peer', 'Constant')]),
+  type('Proposal', [establish('Peer'), acquaint('Peer', 'Peer'), introduce('Peer', 'Peer', 'Peer'), befriend('Peer', 'Peer'), person_unfriend('Peer', 'Peer'), enter('Peer', 'Peer'), make_guardian('Peer', 'Peer', 'Peer'), resign('Peer', 'Peer'), end_guardian('Peer', 'Peer', 'Peer'), guardian_unfriend('Peer', 'Peer'), ward_acquaint('Peer', 'Peer'), ward_befriend('Peer', 'Peer', 'Peer'), ward_end('Peer', 'Peer'), unfriend('Peer', 'Peer'), ward_unfriend('Peer', 'Peer', 'Peer'), wards_acquaint('Peer', 'Peer'), wards_befriend('Peer', 'Peer', 'Peer', 'Peer'), wards_of_one_guardian_befriend('Peer', 'Peer', 'Peer'), retire('Peer', 'Peer'), open_server('Peer', 'Peer'), sign_link('Peer', 'Constant', 'Peer'), invite_by_link('Peer', 'Peer', 'Constant'), use_link('Peer', 'Peer', 'Peer', 'Constant'), permit('Peer', 'Peer', 'Constant', 'Peer'), reach('Peer', 'Peer', 'Peer', 'Constant'), withdraw('Peer', 'Peer', 'Constant')]),
   type('Request', [propose('Proposal')]),
   type('RequestMenu', [social_menu('List'('MenuEntry'))]),
   type('MenuEntry', [button('String', 'List'('MenuAct')), label('Constant', 'String'), label('Constant', 'Integer', 'String')]),
@@ -18,7 +18,7 @@ interface([
   type('MenuField', [field('Integer', 'String', 'MenuFieldType')]),
   type('MenuFieldType', [person, key, agent, text, number]),
   type('MenuWord', [say('String'), at('Integer')]),
-  type('Atom', [identity, person, knows('Peer'), friend('Peer'), ward, has_guardian('Peer'), creator('Peer'), guardian('Peer'), retired, rendezvous_server, link('Constant', 'Peer'), registered('Constant', 'Peer'), spent('Constant', 'Peer'), expired('Constant'), address('Peer'), presented('Peer', 'Peer')]),
+  type('Atom', [identity, person, knows('Peer'), friend('Peer'), ward, has_guardian('Peer'), creator('Peer'), guardian('Peer'), retired, rendezvous_server, link('Constant', 'Peer'), registered('Constant', 'Peer'), spent('Constant', 'Peer'), expired('Constant'), address('Peer'), permission('Peer', 'Constant', 'Peer'), permission_received('Constant', 'Peer'), permission_withdrawn('Constant')]),
   type('MayOne', [may_one('Integer', 'Integer')]),
   type('MayOnes', [[], ['MayOne' | 'MayOnes']]),
   type('VOne', [vone('Var', 'Var'), vone_any('Var'), vone_all]),
@@ -1367,7 +1367,9 @@ interface([
   compiled(join_proposal_sign_link_3, 4),
   compiled(join_proposal_invite_by_link_3, 4),
   compiled(join_proposal_use_link_4, 5),
-  compiled(join_proposal_present_3, 4),
+  compiled(join_proposal_permit_4, 5),
+  compiled(join_proposal_reach_4, 5),
+  compiled(join_proposal_withdraw_3, 4),
   compiled(form_proposal, 2),
   compiled(join_request_propose_1, 2),
   compiled(form_request, 2),

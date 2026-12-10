@@ -1,3 +1,58 @@
+# Code T46, 2026-12-10 ~11:00 UTC, after its 13th compaction (it stays)
+
+- **Main a2a0dbd50**: since the last entry, 1d93b718a (this file), 8d1433e7b, 2c198eb22 and 4962d9a78 (check.py: a text from memory fails, a claim of a work, author, law or paper fails without its source, and each commit and path named is verified; tests.tsv 82, 0 wrong), 31ef2aa41 (Coordination's NEVER WORK FROM MEMORY in claude.md), b3e822b0c (Coordination's compaction rule for a Cowork session), a2a0dbd50 (GCE T4's HANDOVER-GCE.md).
+- **Mail**: Grassroots-Mail's bin/mail-send runs `check.py --mail` on every mail (70f62c3f, 32fe3bc3, fd8b9499) and refuses it on failure.  Never hand-edit the mail clone: edit in a separate clone.
+- **Next**: Website T7's mail of 2026-12-10 10:45 UTC, not yet read.
+- **Calculus T28's calc28 commit** (Friendship, Separating Distrust, Programs, Guardians, Chat, Consensus DAO, Charter): merge it when it comes, with PRs #155, #129 and #130, and tell GCE T4.  PR #61 waits on Logic pragmas; #128 on Calculus T28's verdict.
+- **Unchanged**: code/iglp-sim-wan waits on GLP T20 and Udi; code/iglp-persistence on GLP #20; code/gsa-channels on Udi's approval of GSA's paper; web view and file picker on GW's paper; PR #237 on the GUI repo.
+- **Held**: bae9c5954 with calc28; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-09 ~06:20 UTC, after its 12th compaction (it stays)
+
+- **Main de3b27488**: since the last entry, b7ce12d02 (this file), 9849f2c96 (PR #94, programs/gff/paths only; paths.py and paper_tables.py exit 0), 1c500b138 (GFF T7's branch: names updated, timed.py and the tables q1, q2, q4 and timed-* deleted), 59d220198 (PR #239, Android MainActivity answers grassroots/app_identity, taken by GLP T20), de3b27488 (tools/myenglish/check.py: "says what/which/who/how" and "what names X"; 70 tests, 0 wrong).
+- **PR #237** waits on Udi making a GUI paper repo with Overleaf sync; then #237 is declined with that reason and papers.py points to the new repo.
+- **Claudese entries**: Coordination T21 adds them to claudese.md and section 41 once Udi accepts a right text, which the coordinator sends.
+- **Unchanged**: code/iglp-sim-wan (wt-wan, ccd63411a) merges on GLP T20's IGLP commit after Udi's yes; code/iglp-persistence waits on GLP #20's gaps 1 to 4; code/gsa-channels waits on Udi's approval of GSA's paper; web view and file picker wait on GW's paper.
+- **Held**: bae9c5954 with calc28; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-07 ~12:50 UTC, after its 11th compaction (it stays)
+
+- **Main 41909bc43**: since the last entry, 98579c7e4 (this file), 99d61393a (records of Websites, Public Websites, Rendezvous, Anonymous Matching, Anonymous Rendezvous, Directory), 0d8c7ff44 (GSA's b5a0f0fbd, Owner lines name GW, records printed again), 6f4ac2084 (Websites and Public Websites moved to programs/gw/, records printed again), 9a1663338 (Calculus T28's STATE.txt), ab55d9662 and 41909bc43 (Coordination's projects.md and papers.py rows GW), 1f0f5269f (directories.py project key GW).  The rename GPW to GW is done on main.
+- **code/iglp-sim-wan** (wt-wan, ccd63411a, merges code/iglp-persistence): :exit, :crash, :restart; gone/lost at an end, seen/connected at a restart; a graceful exit keeps the compiled program, a crash recompiles.  119 of 119 in its six files, multiagent 395 with 1 known red.  Patches 0001 to 0007 in /mnt/project-files/code/iglp-sim-wan/.  Merges on GLP T20's IGLP commit after Udi's yes.
+- **code/iglp-persistence** (wt-pers, 7c0c56368): waits on GLP #20's IGLP commit for gaps 1 to 4 (a message carries the receiver's incarnation; gone for an earlier incarnation's traffic).
+- **code/gsa-channels** (wt-chan, b0d8eccf0): waits on Udi's approval of GSA's paper, then GNA's and GLP's rendezvous code for rv_server/3.
+- **Web view and file picker in glp_multiagent**: wait on GW's paper; GW T2 tells Code.
+- **Held**: bae9c5954 with calc28 (loses 12 platforms; the choice is with the Calculus Cowork); the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-05 ~22:40 UTC, after its 10th compaction (it stays)
+
+- **Main d0f25d5a2**: since the last entry, 1b0db56cc (this file) and d0f25d5a2 (IGLP retire: `retire(peer(P))`, `Retirement ::= peer(Key)`, the `'_retire'` kernel, on the GLP paper's bb66606).
+- **Websites, Public Websites, Rendezvous (GSA)**: in /home/user/wt-gsa, detached main + GSA's 382927ac7, f5393b92d, ef8c0a5d8, with records not yet committed.  Calculus T28 published Anonymous Matching, Anonymous Rendezvous and Directory again over the new Rendezvous on its branch (mail ~22:28 UTC).  Next: merge that commit, `cascade.sh` and `--check` on websites, public_websites, rendezvous, anonymous_matching, anonymous_rendezvous, directory; CAS; commit path-limited; site check; push; tell GSA T11, Calculus T28, the coordinator.
+- **Local branches, patches in /mnt/project-files/code/<branch>/**: code/iglp-sim-wan (wt-wan: f144d0278, 5d451f25c, b2787b03a; a background agent merges code/iglp-persistence and codes :exit, :crash, :restart; merges on GLP T20's IGLP commit after Udi's yes); code/gsa-channels (wt-chan: 80643b5bf, b0d8eccf0; waits on Udi's approval of GSA's paper, then GNA's and GLP's rendezvous code for rv_server/3); code/iglp-persistence (wt-pers: 36618a8a6, 7c0c56368; one red test; waits on GLP T20's answer to gap 1, a message carrying the recipient's incarnation).
+- **Held**: bae9c5954 on claude/project-thread-y3lvve with calc28 (loses 17 platforms; waits on OSPM's revision and the lemma); the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-05 ~11:15 UTC, after its 9th compaction (it stays)
+
+- **Main 48df5acc9**: since the last entry, 657d3d33d (this file), 5d2cbd5cb (Coordination's Childhood sphere), 87df717bd (CSSN T20's Warded Groups Look line, `cascade.sh warded_groups --check` ok), 126a1e36b and 99711fe33 (GCE's Library Look line ecb310827, cascade/Library printed again, --check ok), 48df5acc9 (Children is part of the project CSSN).
+- **Childhood** (Udi, 07:55 UTC, cited by the coordinator: "see childhood tasks from CSSN, work them to completion"): the checker branch is bae9c5954 on claude/project-thread-y3lvve (rbfpfq d465887dd merged with main 657d3d33d; test_gsc.sh's GSG notation expectation mended).  All 23 Childhood contracts check as grassroots (Children T3, Calculus T28).  Held: vGLP's cvac.glp needs ward marks, so vGLP's Cowork revises OSPM with a new Calculus lemma (vGLP T38, 08:22 UTC: keep holding).  Merge it together with Calculus T28's calc28 (claude/project-thread-x5e5eq), run the checks, then tell Children T3, Calculus T28, CSSN T20 and the coordinator the main commit.
+- **IGLP retire** (IGLP 75e7baa): f3c08ff82, local in /home/user/wt-ret, branch iglp-retire; patch in /mnt/project-files/code/iglp-retire/.  `retire(peer(P))`, type `Retirement ::= peer(Key)`, remove/1 no longer takes peer/1.  Merges when the GLP paper's catalogue says retire(peer(P)) (GLP T20's revision with Udi); take the paper's type name if it differs.
+- **Child Browsing's browser Implementation pragma**: with vGLP's Section 5.4 and GSA; Code follows the paper.
+- **Held**: the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.  Translations wait on Udi's approval of the Friendship example.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
+# Code T46, 2026-12-05 ~00:15 UTC, after its 8th compaction (it stays)
+
+- **Main e706aa807**: since the last entry, cc693f097 (this file), d5d06120a and f6c92bc48 (#228: simulation/DCoins/2026-11-30, 3, 6 and 10 persons recorded again over cascade/Denominated-Coins/2026-11-30, logs identical, --check ok), ec5c71f84 (IGLP's epoch is incarnation, at GLP T20's request), 8daab9057 and b8c7f3b36 (#235: simulation/Bonds/2026-12-01 recorded again over cascade/Bonds/2026-12-01, logs identical, --check ok), e706aa807 (Website's globe, Udi's yes 21:26 UTC).
+- **Bonds is slow** because vGLP's platform keeps every transaction class it has met and compares against each at every step (programs/vglp/cva/compiler/text.glp, cache_find/add_info).  Findings in /mnt/project-files/code/pr235-bonds/; the fault is vGLP's, and a fix needs a new Bonds cascade record.
+- **Translations** (Udi, 10:26-10:30 UTC on 2026-12-04, cited by the coordinator): one thread per language; merge their NAME.<code>.txt branches once Udi approves the Friendship example.  Calculus T28 to say whether jurisdiction and primary language go into the contract (cascade.sh would carry them).
+- **Held**: rbfpfq c7b4bef/d465887dd until vGLP's Cowork revises OSPM; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 wait on Udi.
+- wt-bp is scratch (instrumented scheduler.dart): never push it; remove it later.
+- Scheduled: the hourly sweep at :10, the daily record print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-04 ~07:10 UTC, after its 7th compaction (it stays)
 
 - **Main 1634be1ce**: since the last entry, 001f8c0b3 (#229 + #236, the Calculus's 111b12d87, cascade/Chess recorded again), a3f665602 (GPW's zone: AAAA for @, ns1, ns2, serial 2026110802, at GPW T1's request), 1634be1ce (GCE's handover de396adbc and GUI's docs 1a773ee42).  The branch code/gpw-zone-aaaa could not be deleted from the cloud; it stays.

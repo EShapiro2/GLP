@@ -35,13 +35,13 @@ class GlobalSendGoal {
   /// holder and the value is globalized for it (spec §app:requests-acks).
   String destination;
 
-  /// The epoch this end records of the agent at the other end: for a goal of
-  /// a reader name anchored here, the holder's, "the epoch carried by the
-  /// first request, acknowledgement or value from the holder, and no epoch
+  /// The incarnation this end records of the agent at the other end: for a goal of
+  /// a reader name anchored here, the holder's, "the incarnation carried by the
+  /// first request, acknowledgement or value from the holder, and no incarnation
   /// until one arrives" (IGLP db0a117, after Definition "madGLP Local
-  /// State"); for a goal of an imported writer, the anchor's, the epoch in
+  /// State"); for a goal of an imported writer, the anchor's, the incarnation in
   /// the name, which the goal's [globalName] carries and this repeats.
-  int? otherEpoch;
+  int? otherIncarnation;
 
   /// The requesters the anchor recorded among the link's holders, in the
   /// order their requests were authorised (IGLP §app:requests-acks: "the
@@ -56,17 +56,17 @@ class GlobalSendGoal {
     required this.readerAddr,
     required this.globalName,
     required this.destination,
-    this.otherEpoch,
+    this.otherIncarnation,
   });
 
   /// Create from a GlobalSendSpawn (conversion from spawn info to goal): a
-  /// goal of an imported writer records the anchor's epoch, the name's.
+  /// goal of an imported writer records the anchor's incarnation, the name's.
   factory GlobalSendGoal.fromSpawn(GlobalSendSpawn spawn) {
     return GlobalSendGoal(
       readerAddr: spawn.readerAddr,
       globalName: spawn.globalName,
       destination: spawn.destAgent,
-      otherEpoch: spawn.globalName.isWriter ? spawn.globalName.epoch : null,
+      otherIncarnation: spawn.globalName.isWriter ? spawn.globalName.incarnation : null,
     );
   }
 
@@ -91,9 +91,9 @@ class GlobalSendFiredResult {
   /// well as to [destination].
   final List<String> requesters;
 
-  /// The epoch the goal recorded of the agent at the other end
-  /// ([GlobalSendGoal.otherEpoch]), which the pending value then records.
-  final int? otherEpoch;
+  /// The incarnation the goal recorded of the agent at the other end
+  /// ([GlobalSendGoal.otherIncarnation]), which the pending value then records.
+  final int? otherIncarnation;
 
   /// The original value (before globalization)
   final Object? value;
@@ -111,7 +111,7 @@ class GlobalSendFiredResult {
     required this.globalName,
     required this.destination,
     this.requesters = const [],
-    this.otherEpoch,
+    this.otherIncarnation,
     required this.value,
     required this.newGoals,
     required this.extractedVariables,
@@ -165,14 +165,14 @@ class GlobalSendRegistry {
   bool redirectGoal(GlobalName globalName, String newHolder) =>
       recordHolder(globalName, newHolder);
 
-  /// [redirectGoal], recording [epoch] as the epoch the end records of the
-  /// holder where given (IGLP db0a117: "the epoch carried by the first
+  /// [redirectGoal], recording [incarnation] as the incarnation the end records of the
+  /// holder where given (IGLP db0a117: "the incarnation carried by the first
   /// request, acknowledgement or value from the holder").
-  bool recordHolder(GlobalName globalName, String newHolder, {int? epoch}) {
+  bool recordHolder(GlobalName globalName, String newHolder, {int? incarnation}) {
     final goal = _entryForLink(globalName)?.value;
     if (goal == null) return false;
     goal.destination = newHolder;
-    if (epoch != null) goal.otherEpoch = epoch;
+    if (incarnation != null) goal.otherIncarnation = incarnation;
     return true;
   }
 
@@ -193,11 +193,11 @@ class GlobalSendRegistry {
   /// production, so an earlier requester recorded before it still receives
   /// the value.  Returns false when no goal matches.
   bool recordRequester(GlobalName globalName, String requester,
-      {int? epoch}) {
+      {int? incarnation}) {
     final goal = _entryForLink(globalName)?.value;
     if (goal == null) return false;
     goal.destination = requester;
-    if (epoch != null) goal.otherEpoch = epoch;
+    if (incarnation != null) goal.otherIncarnation = incarnation;
     if (!goal.requesters.contains(requester)) {
       goal.requesters.add(requester);
     }
@@ -266,7 +266,7 @@ class GlobalSendRegistry {
     required Object? value,
     required GlobalWritersTable table,
     required ImportedWriterRecords records,
-    required int localEpoch,
+    required int localIncarnation,
     required List<TermVar> Function(Object?) extractVariables,
   }) {
     final goal = _goals.remove(writerAddr);
@@ -274,12 +274,12 @@ class GlobalSendRegistry {
 
     // Globalize the value (may spawn new goals for nested variables, and may
     // forward imported writers occurring in it — Globalize case 4), the names
-    // allocated in this agent's epoch [localEpoch]
+    // allocated in this agent's incarnation [localIncarnation]
     final variables = extractVariables(value);
     final globalizeResult = globalize(
       variables: variables,
       localAgent: agentId,
-      localEpoch: localEpoch,
+      localIncarnation: localIncarnation,
       remoteAgent: goal.destination,
       table: table,
       records: records,
@@ -294,7 +294,7 @@ class GlobalSendRegistry {
       globalName: goal.globalName,
       destination: goal.destination,
       requesters: List.unmodifiable(goal.requesters),
-      otherEpoch: goal.otherEpoch,
+      otherIncarnation: goal.otherIncarnation,
       value: value,
       newGoals: newGoals,
       extractedVariables: variables,
@@ -315,8 +315,8 @@ class GlobalSendRegistry {
       w.cell(goal.readerAddr);
       goal.globalName.save(w);
       w.str(goal.destination);
-      w.boolean(goal.otherEpoch != null);
-      if (goal.otherEpoch != null) w.uint(goal.otherEpoch!);
+      w.boolean(goal.otherIncarnation != null);
+      if (goal.otherIncarnation != null) w.uint(goal.otherIncarnation!);
       w.uint(goal.requesters.length);
       for (final q in goal.requesters) {
         w.str(q);
@@ -337,7 +337,7 @@ class GlobalSendRegistry {
         readerAddr: readerAddr,
         globalName: globalName,
         destination: destination,
-        otherEpoch: r.boolean() ? r.uint() : null,
+        otherIncarnation: r.boolean() ? r.uint() : null,
       );
       for (var j = r.uint(); j > 0; j--) {
         goal.requesters.add(r.str());

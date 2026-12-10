@@ -53,11 +53,11 @@ const List<int> artefactMagic = [0x47, 0x4C, 0x50, 0x57];
 /// Code-format version this implementation writes and accepts: 4 (IGLP
 /// db0a117, Code Format appendix, "Program Artefact": "u8 code-format version
 /// (this document: 4)").  "Version 2 added the message kind byte, version 3
-/// the serializer message's serial, version 4 the epoch in a global name, the
-/// sender's epoch in a message and the kind gone" ("Format Versioning"); the
+/// the serializer message's serial, version 4 the incarnation in a global name, the
+/// sender's incarnation in a message and the kind gone" ("Format Versioning"); the
 /// certified artefact layout above came with version 2.  The loader refuses a
 /// version it does not support, 3 among them: a version-3 runtime names no
-/// epoch, so its messages and this runtime's are not one another's; and a
+/// incarnation, so its messages and this runtime's are not one another's; and a
 /// version-2 runtime sends cold calls without a
 /// serial.
 const int wireFormatVersion = 4;

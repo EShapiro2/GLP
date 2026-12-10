@@ -31,4 +31,4 @@ Next: Code's main commit, then tell Calculus T28.
 
 - GLP PR #130 (Charter): answered Code that Charter:1 counts every vote Orga holds on Motion, as its pragma has it.
 - GLP PR #229 (Nimrod): reviewed GCE's part at a52ba7c51, b6a807334 and f0ec96072.  Merged to main at 001f8c0b3 with the Calculus's 111b12d87 (Chess's pragmas printed and certified).  Chess stays GCE's by its % Owner line (directories.py's line for programs/gce/chess to go, Coordination T21); os.glp withdrawn to #231, to GSA.
-- Waiting: Udi's yes to the name Chat, owned by GCE, with its definition marked (/mnt/project-files/gce/pr229/question-for-udi.txt, sent to the coordinator 2026-12-01 18:13 UTC).  Chat comes in its own PR; then the Calculus publishes it.
+- Udi approved, 2026-12-10 10:33 UTC (Calculus #20, record item 203 of GCC): Chat (#155), Consensus DAO (#129) and Charter (#130), each GCE's, Chat with no definition of a message; and the names Guild, Association, Names DAO and Grocery Cooperative (#61), texts not yet.  Next: Calculus T28's commit taking them into calc28; then adopt each by adopt.py and send Code the commit.

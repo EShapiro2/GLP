@@ -156,6 +156,7 @@ void registerStandardBodyKernels(BodyKernelRegistry registry) {
   registry.register('_punch_udp', 1, punchUdpKernel);
   registry.register('_declare', 1, declareKernel);
   registry.register('_remove', 1, removeKernel);
+  registry.register('_retire', 1, retireKernel);
 
   // Module-as-value: producer half. (`_run`/2 — the consumer — is registered by
   // the engine from engine_v2/module_kernels.dart, where CodeImage is in scope.)
@@ -940,7 +941,7 @@ BodyKernelResult sendKernel(GlpRuntime rt, List<Object?> args) {
   final termArg = deepDeref(rt, args[0] as Term);
 
   // The global name G (second argument), the 3-ary structure a program
-  // names a link by, '_w'(Agent, Epoch, Index) or '_r'(Agent, Epoch, Index)
+  // names a link by, '_w'(Agent, Incarnation, Index) or '_r'(Agent, Incarnation, Index)
   // (IGLP cec4682, "Global Variable Names"; the GLP paper 07835e1,
   // appendix-guards.tex, "Output to the network" and "Held links").
   final globalNameArg = _deref(rt, args[1]);
@@ -969,11 +970,11 @@ BodyKernelResult sendKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] \'_send\'/3: global name agent must be an atom, got $gnAgentArg');
   }
 
-  // Extract the epoch and the index from the global name (second and third
+  // Extract the incarnation and the index from the global name (second and third
   // args of _w/_r)
-  final gnEpoch = _intArg(rt, globalNameArg.args[1]);
-  if (gnEpoch == null) {
-    return kernelAbort('[ABORT] \'_send\'/3: global name epoch must be a number, got ${_deref(rt, globalNameArg.args[1])}');
+  final gnIncarnation = _intArg(rt, globalNameArg.args[1]);
+  if (gnIncarnation == null) {
+    return kernelAbort('[ABORT] \'_send\'/3: global name incarnation must be a number, got ${_deref(rt, globalNameArg.args[1])}');
   }
   final gnIndex = _intArg(rt, globalNameArg.args[2]);
   if (gnIndex == null) {
@@ -996,7 +997,7 @@ BodyKernelResult sendKernel(GlpRuntime rt, List<Object?> args) {
   final isWriter = functor == '\'_w\'' || functor == '_w';
 
   // Unified send handles both serializer (index 0) and normal (index > 0) cases
-  ctx.send(termArg, isWriter, gnAgent, gnEpoch, gnIndex, destAgent);
+  ctx.send(termArg, isWriter, gnAgent, gnIncarnation, gnIndex, destAgent);
 
   return BodyKernelResult.success;
 }
@@ -1046,7 +1047,7 @@ BodyKernelResult authoriseLinkKernel(GlpRuntime rt, List<Object?> args) {
 
 /// Parse a global name in its ground presentation: the 3-ary structures
 /// `'_r'(P, E, I)` and `'_w'(P, E, I)`, "the functor giving the polarity, the
-/// first argument the anchor, the second its epoch and the third the index"
+/// first argument the anchor, the second its incarnation and the third the index"
 /// (IGLP cec4682, "Global Variable Names").  Returns null when [arg] is not
 /// one.
 GlobalName? _parseGroundGlobalName(GlpRuntime rt, Object? arg) {
@@ -1066,13 +1067,13 @@ GlobalName? _parseGroundGlobalName(GlpRuntime rt, Object? arg) {
   }
   if (agent == null) return null;
 
-  final epoch = _intArg(rt, s.args[1]);
+  final incarnation = _intArg(rt, s.args[1]);
   final index = _intArg(rt, s.args[2]);
-  if (epoch == null || index == null) return null;
+  if (incarnation == null || index == null) return null;
 
   return isWriter
-      ? GlobalName.writer(agent, index, epoch: epoch)
-      : GlobalName.reader(agent, index, epoch: epoch);
+      ? GlobalName.writer(agent, index, incarnation: incarnation)
+      : GlobalName.reader(agent, index, incarnation: incarnation);
 }
 
 /// The integer [arg] is, dereferenced, or null where it is no number.
@@ -1640,8 +1641,6 @@ BodyKernelResult removeKernel(GlpRuntime rt, List<Object?> args) {
           _ => null,
         };
   switch (form) {
-    case 'peer/1':
-      return _removePeer(rt, a);
     case 'rendezvous/1':
       return _removeRendezvous(rt, a);
     case 'place/1':
@@ -1656,7 +1655,7 @@ BodyKernelResult removeKernel(GlpRuntime rt, List<Object?> args) {
       return _removeNetwork(rt);
   }
   return kernelAbort('[ABORT] $who: argument (R) must be a Removal --- '
-      'peer(P), rendezvous(P), place(P), nearby(U), reachable, public_address '
+      'rendezvous(P), place(P), nearby(U), reachable, public_address '
       'or network --- got $r');
 }
 
@@ -1691,6 +1690,9 @@ BodyKernelResult _layerCall(String who, String what, void Function() call) {
 /// `declare(peer(P))`: give the layer the public key P of a peer the program knows, `putKnownPeer(pk)` (GLP-Spec appendix-guards, "Networking seam": "peer(P) gives the networking layer the public key P of a peer the program knows").  The known-peer set is what Closed trust recognises (GNA, "Known Peers"); in the simulation the router answers a first contact from a declared peer under closed ("Simulation realisation").
 BodyKernelResult _declarePeer(GlpRuntime rt, List<Term> a) {
   const who = "'_declare'/1", what = 'peer(P)';
+  final name = _groundString(rt, a[0]);
+  final ctx = rt.madContext;
+  if (name != null && ctx is MadContext) ctx.readmitAgent(_agentNamed(ctx, name));
   return _peerCall(rt, who, what, a[0],
       (network, pk) {
     network.putKnownPeer(pk);
@@ -1937,14 +1939,35 @@ const String publicAddressKey = 'wan';
 /// The one key of [GlpRuntime.networkStreams]: an agent has at most one network declaration standing.
 const String networkKey = 'local';
 
-/// `remove(peer(P))`: take P, and any address recorded for it, off the layer's known peers, `removeKnownPeer(pk)` (GLP-Spec appendix-guards, "Networking seam"; GNA, "Known Peers").
-BodyKernelResult _removePeer(GlpRuntime rt, List<Term> a) {
-  const who = "'_remove'/1", what = 'peer(P)';
-  return _peerCall(rt, who, what, a[0],
-      (network, pk) {
+/// '_retire'(R?) — retire the agent R names, and assign nothing (IGLP 75e7baa, Definition "Retire an Agent" and the paragraph after it: "retire(peer(P)) retires P at q, and takes P, and any address recorded for it, off the layer's known peers.  Agent q then drops every message from P, until its program calls declare(peer(P)), which takes P out of B_q; the link ends retired stay retired").  R is `peer(P)`, P a key or a name the seam resolves to an agent; anything else is a violated precondition, and so an abort.  The agent retires P ([MadContext.retireAgent]) wherever it runs as a madGLP agent, a layer bound or none, the retired agents being part of its local state; where a layer is bound P is taken off its known peers, `removeKnownPeer(pk)` (GNA, "Known Peers"), with any address the record holds for it.  Outside a madGLP agent it returns having done nothing ("One interface").
+BodyKernelResult retireKernel(GlpRuntime rt, List<Object?> args) {
+  const who = "'_retire'/1", what = 'peer(P)';
+  if (args.length != 1) {
+    return kernelAbort('[ABORT] $who: expected 1 argument, got ${args.length}');
+  }
+  final r = _deref(rt, args[0]);
+  if (r is! StructTerm || r.functor != 'peer' || r.args.length != 1) {
+    return kernelAbort('[ABORT] $who: argument (R) must be peer(P), got $r');
+  }
+  final name = _groundString(rt, r.args[0]);
+  if (name == null) {
+    return kernelAbort('[ABORT] $who: $what: the key (P) must be a ground '
+        'constant naming a peer, got ${_deref(rt, r.args[0])}');
+  }
+  final ctx = rt.madContext;
+  if (ctx is MadContext) ctx.retireAgent(_agentNamed(ctx, name));
+  return _peerCall(rt, who, what, r.args[0], (network, pk) {
     network.removeKnownPeer(pk);
     rt.seamDeclarations.removePeer(pk.hex);
   });
+}
+
+/// The agent [name] stands for, as a message's sender names it: the seam's resolution where a simulation binds one ([MadContext.resolveAgent]), and otherwise the key, in lowercase hex where [name] is one.
+String _agentNamed(MadContext ctx, String name) {
+  final resolved = ctx.resolveAgent?.call(name);
+  if (resolved != null) return resolved;
+  if (RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(name)) return name.toLowerCase();
+  return name;
 }
 
 /// `remove(rendezvous(P))`: take the rendezvous server of key P off and end the layer's session with it, a key not declared doing nothing, `removeRendezvousServer(pk)` (GLP-Spec appendix-guards, "Networking seam"; GNA 776016c, Section 4.2, "Remove server": "behind remove(rendezvous(Key))").

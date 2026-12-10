@@ -58,7 +58,7 @@ class Probe {
 /// Section MB's checks, line for line (test/run_all_tests.sh, Section MB).
 const probes = [
   Probe('mad_held_links_boot.glp', [
-    // The link's name as the program sees it, the 3-ary '_w'(Key, Epoch,
+    // The link's name as the program sees it, the 3-ary '_w'(Key, Incarnation,
     // Index) (IGLP cec4682, "Global Variable Names").
     ('carol', r"held\({carol}, '?_w'?\({alice}, [0-9]+, [0-9]+\), {bob}\)"),
     ('alice', r"held\({alice}, '?_w'?\({alice}, [0-9]+, [0-9]+\), {carol}\)"),
