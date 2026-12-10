@@ -201,7 +201,10 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       final kept = script == null ? _persona : '$_persona-${script.mode}';
       final store = FileAgentStateStore('${support.path}/agents/$kept.state');
       // The app installed, as the platform names it, which the runtime keeps
-      // with the program and self_app/2 assigns (app_identity.dart).
+      // with the program and self_app/2 assigns (app_identity.dart).  On a
+      // phone an app always names its identity: where the platform names
+      // none, installedApp throws, and the app does not start, its status
+      // the reason.
       final installed = await installedApp();
       final host = SuperAppHost(
         agentId: _persona,
