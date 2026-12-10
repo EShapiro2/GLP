@@ -682,6 +682,7 @@ def verify(text):
         return out
     cs = clones()
     found = {}
+    named = [m.group(1) for m in re.finditer(r'\b(?:EShapiro2|udi-shapiro|danbachar)/([\w.-]+)', text, re.I)]
     for no, raw in enumerate(text.split('\n'), 1):
         # A commit in double quotes is mentioned, not named as a source read: "3f0e2b1", a wrong id reported.
         raw = re.sub(r'"[^"]*"|“[^”]*”', lambda q: ' ' * len(q.group(0)), raw)
@@ -689,7 +690,9 @@ def verify(text):
             sha = m.group(0)
             if sha in found:
                 continue
-            words = re.findall(r'[A-Za-z][\w-]+', raw[max(0, m.start() - 80):m.start()])[-8:][::-1]
+            # The repo is named in up to 8 words before the commit or after it, or as owner/repo anywhere in the text.
+            words = re.findall(r'[A-Za-z][\w-]+', raw[max(0, m.start() - 80):m.start()])[-8:][::-1] + \
+                re.findall(r'[A-Za-z][\w-]+', raw[m.end():m.end() + 80])[:8] + named
             repos = []
             for w in words:
                 repos += [r for r in repo_names(w) if r not in repos]

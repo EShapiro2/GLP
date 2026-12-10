@@ -83,3 +83,4 @@ right:mail	Code merged GLP de3b27488 on main.	Udi, 2026-12-09 18:12 and 18:14 UT
 right:udi	The handover is pushed to main at 1d93b718a.	Udi, 2026-12-09 18:12 and 18:14 UTC: "You can NEVER invent or hallucinate!!!!", "NEVER WORK FROM MEMORY only from prime sources"; the coordinator to Udi, 06:27 and 06:28 UTC
 wrong:mail	The mend is Grassroots-Mail 3f0e2b1, as its log shows.	the coordinator, 2026-12-09 18:59 UTC: a commit or a path named must exist; Code T46 named 3f0e2b1 at 18:59 UTC, before reading the log
 wrong:udi	The check is on main at 1d93b718a, in tools/myenglish/sources_check.py.	the coordinator, 2026-12-09 18:59 UTC: a commit or a path named must exist; Code T46 named 3f0e2b1 at 18:59 UTC, before reading the log
+right:mail	4f8031b4 is on calc28 of EShapiro2/gcc-grassroots-contracts-calculus.	Code T46, 2026-12-10 11:44 UTC: a repo named after the commit, or as owner/repo, was not looked up
