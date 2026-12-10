@@ -9487,6 +9487,11 @@ play_forged_join(alice, bob, F2).
 play_forged_root(alice, bob, F3).
 play_invite_declined(alice, bob, A2, B2).
 play_invite_timed(alice, bob, Ms).
+play_handshake(alice, bob, version(1, 1), same, H1).
+play_handshake(alice, bob, version(2, 1), same, H2).
+play_handshake(alice, bob, version(3, 2), same, H3).
+play_handshake(alice, bob, version(0, 0), same, H4).
+play_handshake(alice, bob, version(1, 1), other, H5).
 :quit
 HEREDOC
 2>&1)
@@ -9521,6 +9526,19 @@ check "SG super-app refuses a forgery: a root channel under an undertaking that 
 check "SG super-app: a declined invitation opens nothing at alice" "A2 = <unbound>" "$sg_core"
 check "SG super-app: a declined invitation opens nothing at bob" "B2 = <unbound>" "$sg_core"
 check "SG super-app: the handshake is timed" "Ms = [0-9]*" "$sg_core"
+# The handshake of a conversation (GSA paper, Section 8.1, "Mechanisms": "the
+# two Grassroots Apps exchange the program's version and the earliest version
+# it is compatible with, version(Current, Back) (Section 5), and the root
+# channel's type identity ...; they go on only if the two ranges intersect and
+# the type identities are equal"): alice's Grassroots App invites bob to
+# pingapp, version(1, 1), and bob's join carries a version and a type
+# identity; alice answers, root with her version, only where the ranges meet
+# and the type identities are equal (play_handshake/5).
+check "SG handshake: equal versions, equal type identities: alice answers with her version" "H1 = \[invited, answered(version(1, 1))\]" "$sg_core"
+check "SG handshake: ranges 1..1 and 1..2 intersect: alice answers" "H2 = \[invited, answered(version(1, 1))\]" "$sg_core"
+check "SG handshake: ranges 1..1 and 2..3 do not intersect: no answer" "H3 = \[invited\]$" "$sg_core"
+check "SG handshake: ranges 1..1 and 0..0 do not intersect: no answer" "H4 = \[invited\]$" "$sg_core"
+check "SG handshake: another root channel type identity: no answer" "H5 = \[invited\]$" "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
 # The signatures of a friendship (GSA paper, Appendix "The Operating System",

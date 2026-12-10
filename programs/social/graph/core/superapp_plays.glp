@@ -634,7 +634,7 @@ exported procedure play_forged_join(Key?, Key?, AgentToUserStream).
 play_forged_join(A, B, Out?) :-
     ground(A?), ground(B?) |
     agent # agent(A?, AliceIn?,
-                  [msg(B?, A?, join(src, t, forged)),
+                  [msg(B?, A?, join(src, version(1, 1), t, forged)),
                    msg(B?, A?, text(hello))],
                   [user_output(AliceOut), net_output(NetOut)]),
     until_received(AliceOut?, Out, AliceIn),
@@ -650,11 +650,75 @@ exported procedure play_forged_root(Key?, Key?, AgentToUserStream).
 play_forged_root(A, B, Out?) :-
     ground(A?), ground(B?) |
     agent # agent(B?, BobIn?,
-                  [msg(A?, B?, root(src, t, forged)),
+                  [msg(A?, B?, root(src, version(1, 1), t, forged)),
                    msg(A?, B?, text(hello))],
                   [user_output(BobOut), net_output(NetOut)]),
     until_received(BobOut?, Out, BobIn),
     sink(NetOut?).
+
+%% play_handshake(A, B, V, Kind, Sent): alice's super-app, A, installs pingapp,
+%% whose version(Current, Back) is version(1, 1), and invites bob, B; bob's
+%% join answers the invitation with an undertaking signed over its source
+%% identity, the version V, and as the root channel's type identity pingapp's
+%% own, Kind = same, or another, Kind = other; then a text.  Alice's
+%% Grassroots App goes on, sending bob its answer, root, with its own
+%% version, only if the two ranges intersect and the type identities are
+%% equal (GSA paper, Section 8.1, "Mechanisms": "they go on only if the two
+%% ranges intersect and the type identities are equal"); Sent is what it sent
+%% bob, invited for the invitation and answered(Vs) for an answer with the
+%% version Vs.
+%% Expected: Sent = [invited, answered(version(1, 1))] for V = version(1, 1)
+%% or version(2, 1) and Kind = same; Sent = [invited] for V = version(3, 2) or
+%% version(0, 0), whose ranges do not meet pingapp's, and for Kind = other;
+%% → suspended, the person channel held.  HandshakeSent is self.glp's.
+exported procedure play_handshake(Key?, Key?, ProgramVersion?, Constant?, Stream(HandshakeSent)).
+play_handshake(A, B, V, Kind, Sent?) :-
+    ground(A?), ground(B?) |
+    load_file("pingapp.glpw", C),
+    certified(C?, _, CSig),
+    new_channel(Ui, Person),
+    agent # agent(A?, AliceIn?, NetIn?, [user_output(AliceOut), net_output(NetOut), os_output(Os)]),
+    hs_alice(A?, B?, C?, CSig?, Ui?, AliceOut?, AliceIn),
+    hs_bob(B?, A?, C?, V?, Kind?, Os?, NetIn, Sent),
+    hold_person(Person?), sink(NetOut?).
+
+%% Alice's person: install pingapp and invite bob; then watch until bob's text
+%% arrives, and close.
+procedure hs_alice(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
+hs_alice(Me, Q, M, CSig, Ui, Outs,
+         [msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+          msg(person, Me?, invite(ping, Q?)) | Cmds?]) :-
+    ground(Me?), ground(Q?) |
+    until_received(Outs?, _, Cmds).
+
+%% Bob's side, played by hand on alice's network input: once alice's
+%% invitation is out, the join with the version V and the type identity Kind
+%% names, then a text; what alice sent bob from then on read off her messages.
+procedure hs_bob(Key?, Key?, Content?, ProgramVersion?, Constant?, OsStream?, NetInStream, Stream(HandshakeSent)).
+hs_bob(B, A, M, V, Kind, [msg(_, invite(Src, _, _)) | Os],
+       [msg(B?, A?, join(Src?, V?, T?, U?)), msg(B?, A?, text(hello))],
+       [invited | Sent?]) :-
+    module(M?), ground(Src?) |
+    hs_type(Kind?, M?, T),
+    self_key(K),
+    sign(undertaking(Src?), K?, U),
+    hs_sent(Os?, Sent).
+hs_bob(B, A, M, V, Kind, [_ | Os], In?, Sent?) :-
+    otherwise | hs_bob(B?, A?, M?, V?, Kind?, Os?, In, Sent).
+hs_bob(_, _, _, _, _, [], [], []).
+
+%% hs_type(Kind, M, T): the root channel's type identity of the program M,
+%% same, or a constant that is no type identity, other.
+procedure hs_type(Constant?, Module?, Constant).
+hs_type(same, M, T?) :-
+    opaque_type(miniapp/3, M?, H),
+    find_type(miniapp/3, H?, T).
+hs_type(other, _, other).
+
+procedure hs_sent(OsStream?, Stream(HandshakeSent)).
+hs_sent([msg(_, root(_, V, _, _)) | Os], [answered(V?) | Sent?]) :- hs_sent(Os?, Sent).
+hs_sent([_ | Os], Sent?) :- otherwise | hs_sent(Os?, Sent).
+hs_sent([], []).
 
 %% until_received(Outs, Seen, Cmds): the person watching the super-app's
 %% stream copies everything delivered up to the first text received, at which

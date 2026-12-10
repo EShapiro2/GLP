@@ -218,16 +218,23 @@ FriendContent ::= text(Constant)
                 %% source identity and one end of the root channel, at
                 %% Opaque, and nothing else, with the social graph's
                 %% invitation signed over the source identity and the
-                %% invitee; join carries the source identity, the type
-                %% identity of the entry template's opaque instance at the
-                %% mini-app's type, and the invitee's signed undertaking;
-                %% root, the inviter's answer, the same with its own; decline
-                %% the source identity.  Each super-app hands its end to its
-                %% execution only after the handshake succeeds.
+                %% invitee; join carries the source identity, the program's
+                %% version and the earliest version it is compatible with,
+                %% version(Current, Back), the type identity of the entry
+                %% template's opaque instance at the mini-app's type, and the
+                %% invitee's signed undertaking; root, the inviter's answer,
+                %% the same with its own; decline the source identity.  Each
+                %% super-app hands its end to its execution only after the
+                %% handshake succeeds (GSA paper, Section 8.1, "Mechanisms").
                 ; invite(String, String, RootChannel(Opaque))
-                ; join(String, Constant, String)
+                ; join(String, ProgramVersion, Constant, String)
                 ; decline(String)
-                ; root(String, Constant, String).
+                ; root(String, ProgramVersion, Constant, String).
+
+%% A program's version and the earliest version of itself it is compatible
+%% with, which the program answers (GSA paper, Section 5, "A grassroots program
+%% is compiled from its contract"): the range of versions from Back to Current.
+ProgramVersion ::= version(Integer, Integer).
 
 %% Friend messages and channels
 FriendMsg     ::= msg(Key, Key, FriendContent).
@@ -272,13 +279,13 @@ KnownChannel ::= ch(KnownStream, KnownStream?).
 AnchorFriend ::= none ; found(Key).
 
 %% Answers of the host's lookups and checks: an installed mini-app's module;
-%% a handshake's verdict; the type identity a join sends; an offer that has
+%% a handshake's verdict; the version and the type identity a join sends; an offer that has
 %% arrived, with the end of the root channel it carried; the person's consent
 %% given before the offer, with the name the mini-app is installed under; and
 %% an end kept for a conversation until its handshake, with that name.
 AppLookup ::= found(Module) ; missing.
 Verdict   ::= ok(Module) ; refused.
-Joined    ::= ok(Constant) ; refused.
+Joined    ::= ok(ProgramVersion, Constant) ; refused.
 Offer     ::= none ; offer(RootChannel(Opaque)).
 Consent   ::= none ; app(Constant).
 Kept      ::= none ; kept(Constant, RootChannel(Opaque)).

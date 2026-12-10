@@ -467,17 +467,18 @@ agent(Id, UserIn, [msg(From, Id1, invite(Src, InvSig, End))|NetIn], Outs,
                   host(Apps?, Atts?, Pend?, Trusted?)).
 
 %% The handshake, at the inviter: the invitee joins with its undertaking,
-%% which must be signed over the source identity, and the type identity of the
-%% entry template's opaque instance at the mini-app's type, as its super-app
-%% computes it; the mini-app this agent invited it to must have that source
-%% identity and that type identity.  Then this side's undertaking and type
-%% identity go to the invitee, and the end kept at the invitation goes to this
-%% side's execution of the mini-app.
-agent(Id, UserIn, [msg(From, Id1, join(Src, T, U))|NetIn], Outs,
+%% which must be signed over the source identity, its program's version and
+%% the earliest version it is compatible with, version(Current, Back), and the
+%% type identity of the entry template's opaque instance at the mini-app's
+%% type, as its super-app computes it; the two ranges must intersect and the
+%% type identities be equal (Section 8.1, "Mechanisms").  Then this side's
+%% undertaking, version and type identity go to the invitee, and the end kept
+%% at the invitation goes to this side's execution of the mini-app.
+agent(Id, UserIn, [msg(From, Id1, join(Src, V, T, U))|NetIn], Outs,
       host(Apps, Atts, Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?), ground(Src?) |
     signature(U?, Sg),
-    join_signed(Sg?, Id?, From?, Src?, T?, UserIn?, NetIn?, Outs?,
+    join_signed(Sg?, Id?, From?, Src?, V?, T?, UserIn?, NetIn?, Outs?,
                 Apps?, Atts?, Pend?, Trusted?).
 
 %% The invitee declined, or could not join: the end kept at the invitation is
@@ -489,15 +490,16 @@ agent(Id, UserIn, [msg(From, Id1, decline(Src))|NetIn], Outs,
     close_kept(I?),
     agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, Atts?, Pend1?, Trusted?)).
 
-%% The handshake, at the invitee: the inviter's undertaking and type identity
-%% arrive; verify them against the mini-app this agent joined; on success hand
-%% the end the invitation carried to this side's execution, on mismatch
-%% deliver nothing --- to the mini-app an aborted conversation is silent.
-agent(Id, UserIn, [msg(From, Id1, root(Src, T, Up))|NetIn], Outs,
+%% The handshake, at the invitee: the inviter's undertaking, version and type
+%% identity arrive; verify them against the mini-app this agent joined; on
+%% success hand the end the invitation carried to this side's execution, on
+%% disagreement deliver nothing --- to the mini-app an aborted conversation is
+%% silent.
+agent(Id, UserIn, [msg(From, Id1, root(Src, V, T, Up))|NetIn], Outs,
       host(Apps, Atts, Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?), ground(Src?) |
     signature(Up?, Sg),
-    root_signed(Sg?, Id?, From?, Src?, T?, UserIn?, NetIn?, Outs?,
+    root_signed(Sg?, Id?, From?, Src?, V?, T?, UserIn?, NetIn?, Outs?,
                 Apps?, Atts?, Pend?, Trusted?).
 
 %% The runtime reports a held link: an end that reached this agent under an
@@ -627,6 +629,35 @@ identities(M, Src?, T?) :-
     decompose_module(M?, _, Src, _),
     opaque_type(miniapp/3, M?, H),
     find_type(miniapp/3, H?, T).
+
+%% program_version(M, V): the program's version and the earliest version of
+%% itself it is compatible with, version(Current, Back), which the program
+%% answers (GSA paper, Section 5, "A grassroots program is compiled from its
+%% contract"; Appendix A, "Programs"): the goal version(C, B) posted to the
+%% module value by run/3 at the type identity of version/2's declaration in
+%% this scope, its two writers assigned by the program (GLP-Spec,
+%% appendix-guards, "Dynamic activation": "The readers and writers of Goal
+%% connect the caller and the activated module").
+procedure program_version(Module?, ProgramVersion).
+program_version(M, version(C?, B?)) :-
+    find_type(version/2, T),
+    run(version(C, B), T?, M?).
+
+%% version/2 is declared here so that find_type/2 has, in this scope, the type
+%% identity of what a program exports as version(Current, Back) --- the same
+%% automaton, a declaration's identity abstracting its name (TGLP, Section
+%% "Dynamic Activation").  The operating system answers no version itself:
+%% this clause is never called, run/3 posting the goal to the program.
+procedure version(Integer, Integer).
+version(0, 0).
+
+%% ranges_meet(V, V1, Ok): whether the two ranges of versions, from Back to
+%% Current, intersect: each side's earliest compatible version at or below
+%% the other's version (Section 8.1, "Mechanisms": "they go on only if the two
+%% ranges intersect").
+procedure ranges_meet(ProgramVersion?, ProgramVersion?, Constant).
+ranges_meet(version(C, B), version(C1, B1), true) :- B? =< C1?, B1? =< C? | true.
+ranges_meet(_, _, false) :- otherwise | true.
 
 %% --- The inviter ---
 
@@ -792,10 +823,10 @@ do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Tru
               host(Apps1?, Atts?, Pend?, Trusted?)).
 
 procedure join_step(Joined?, Key?, Constant?, Key?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-join_step(ok(T), Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+join_step(ok(V, T), Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
     self_key(K),
     sign(undertaking(Src?), K?, U),
-    send_os(msg(From?, join(Src?, T?, U?)), Outs?, Outs1),
+    send_os(msg(From?, join(Src?, V?, T?, U?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
           host(Apps?, Atts?, [joining(App?, From?, Src?, End?) | Pend?], Trusted?)).
 join_step(refused, Id, _, From, Src, ch(_, []), UserIn, NetIn, Outs, Host) :-
@@ -803,16 +834,20 @@ join_step(refused, Id, _, From, Src, ch(_, []), UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% join_verify(L, Src, Ok): the mini-app installed here, of source identity
-%% Src: the type identity of the entry template's opaque instance at its type.
+%% Src, the one the invitation names (Section 5, "Distribution with an
+%% invitation": "Bob's Grassroots App looks the source identity up in its
+%% registry"): its version(Current, Back) and the type identity of the entry
+%% template's opaque instance at its type, which the join carries.
 procedure join_verify(AppLookup?, String?, Joined).
 join_verify(found(M), Src, Ok?) :-
     identities(M?, Src1, T1),
-    source_match(Src?, Src1?, T1?, Ok).
+    program_version(M?, V1),
+    source_match(Src?, Src1?, V1?, T1?, Ok).
 join_verify(missing, _, refused).
 
-procedure source_match(String?, String?, Constant?, Joined).
-source_match(Src, Src1, T, ok(T?)) :- Src? =?= Src1? | true.
-source_match(_, _, _, refused) :- otherwise | true.
+procedure source_match(String?, String?, ProgramVersion?, Constant?, Joined).
+source_match(Src, Src1, V, T, ok(V?, T?)) :- Src? =?= Src1? | true.
+source_match(_, _, _, _, refused) :- otherwise | true.
 
 %% take_joining(From, Src, Pend, Pend1, I): the join of this agent to From's
 %% mini-app of source identity Src, removed: its name here and the end the
@@ -824,10 +859,13 @@ take_joining(From, Src, [P | Rest], [P? | Rest1?], I?) :-
     otherwise | take_joining(From?, Src?, Rest?, Rest1, I).
 take_joining(_, _, [], [], none).
 
-%% --- The handshake's checks (Section 6, Mechanisms: "the two super-apps
-%% exchange and compare the mini-app's source identity and the root channel's
-%% type identity, the type identity of the entry template's opaque instance at
-%% the mini-app's type, which must be equal at both ends") ---
+%% --- The handshake's checks (GSA paper, Section 8.1, "Mechanisms": "before
+%% any traffic flows, the two Grassroots Apps exchange the program's version
+%% and the earliest version it is compatible with, version(Current, Back)
+%% (Section 5), and the root channel's type identity, the type identity of the
+%% entry template's opaque instance at the program's types (Section 4); they
+%% go on only if the two ranges intersect and the type identities are equal";
+%% Appendix A, "Invitation") ---
 
 %% The undertaking is read inside the signed term, its functor matched in the
 %% head (TGLP, Type checking of guards); it must name the source identity,
@@ -836,47 +874,55 @@ procedure undertaking_check(Signature?, String?, Constant).
 undertaking_check(signed(_, _, undertaking(Src1)), Src, true) :- Src? =?= Src1? | true.
 undertaking_check(_, _, false) :- otherwise | true.
 
-%% handshake(Ok0, I, Apps, Apps1, Src, T, Ok, I1): the peer's undertaking
+%% handshake(Ok0, I, Apps, Apps1, V, T, Ok, I1): the peer's undertaking
 %% checked, an end kept for the conversation, the mini-app it was kept for
-%% installed here, and its two identities equal to the peer's; the kept end
-%% handed on as I1, a reader of a type that is not constant being read once.
-procedure handshake(Constant?, Kept?, AppList?, AppList, String?, Constant?, Verdict, Kept).
-handshake(true, kept(App, End), Apps, Apps1?, Src, T, Ok?, kept(App?, End?)) :-
+%% installed here, its range of versions intersecting the peer's, V, and its
+%% root channel's type identity equal to the peer's, T; the kept end handed on
+%% as I1, a reader of a type that is not constant being read once.
+procedure handshake(Constant?, Kept?, AppList?, AppList, ProgramVersion?, Constant?, Verdict, Kept).
+handshake(true, kept(App, End), Apps, Apps1?, V, T, Ok?, kept(App?, End?)) :-
     ground(App?) |
     app_module(App?, Apps?, Apps1, L),
-    identity_check(L?, Src?, T?, Ok).
+    identity_check(L?, V?, T?, Ok).
 handshake(_, I, Apps, Apps?, _, _, refused, I?) :- otherwise | true.
 
-procedure identity_check(AppLookup?, String?, Constant?, Verdict).
-identity_check(found(M), Src, T, Ok?) :-
-    identities(M?, Src1, T1),
-    identity_match(Src?, Src1?, T?, T1?, M?, Ok).
+procedure identity_check(AppLookup?, ProgramVersion?, Constant?, Verdict).
+identity_check(found(M), V, T, Ok?) :-
+    identities(M?, _, T1),
+    program_version(M?, V1),
+    ranges_meet(V?, V1?, R),
+    identity_match(R?, T?, T1?, M?, Ok).
 identity_check(missing, _, _, refused).
 
-procedure identity_match(String?, String?, Constant?, Constant?, Module?, Verdict).
-identity_match(Src, Src1, T, T1, M, ok(M?)) :- Src? =?= Src1?, T? =?= T1? | true.
-identity_match(_, _, _, _, _, refused) :- otherwise | true.
+procedure identity_match(Constant?, Constant?, Constant?, Module?, Verdict).
+identity_match(true, T, T1, M, ok(M?)) :- T? =?= T1? | true.
+identity_match(_, _, _, _, refused) :- otherwise | true.
 
 %% --- The inviter, on the invitee's undertaking ---
 
 %% join_signed(Sg, ...): the invitee's undertaking taken apart.  Where it
-%% verifies it is checked, with the invitee's type identity, against the
-%% mini-app installed here, and the conversation opens; where it is unsigned
-%% --- a forgery --- the join is refused, the end kept closed, and no
-%% conversation opens (Section 6.1).
-procedure join_signed(Signature?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
-join_signed(Sg, Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+%% verifies it is checked, with the invitee's version and type identity,
+%% against the mini-app installed here, and the conversation opens; where it is
+%% unsigned --- a forgery --- the join is refused, the end kept closed, and no
+%% conversation opens (Section 8.1).
+procedure join_signed(Signature?, Key?, Key?, String?, ProgramVersion?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
+join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     undertaking_check(Sg?, Src?, Ok0),
     take_invited(From?, Src?, Pend?, Pend1, I),
-    handshake(Ok0?, I?, Apps?, Apps1, Src?, T?, Ok, I1),
+    handshake(Ok0?, I?, Apps?, Apps1, V?, T?, Ok, I1),
     root_step(Ok?, I1?, Id?, From?, Src?, T?, UserIn?, NetIn?, Outs?,
               Apps1?, Atts?, Pend1?, Trusted?).
 
+%% root_step: where the handshake agreed, this side's undertaking, its
+%% program's version(Current, Back) and the root channel's type identity, the
+%% invitee's being equal to it, go to the invitee, and the end kept goes to
+%% this side's execution.
 procedure root_step(Verdict?, Kept?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 root_step(ok(M), kept(App, Mine), Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     self_key(K),
     sign(undertaking(Src?), K?, Up),
-    send_os(msg(From?, root(Src?, T?, Up?)), Outs?, Outs1),
+    program_version(M?, V),
+    send_os(msg(From?, root(Src?, V?, T?, Up?)), Outs?, Outs1),
     deliver(App?, From?, Mine?, Id?, M?, Apps?, Apps1, UserIn?, UserIn1),
     agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps1?, Atts?, Pend?, Trusted?)).
 %% A handshake that failed closes the end kept for it.
@@ -888,15 +934,15 @@ root_step(_, I, Id, _, _, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
 %% --- The invitee, on the inviter's undertaking ---
 
 %% root_signed(Sg, ...): the inviter's undertaking taken apart.  Where it
-%% verifies it is checked, with the inviter's type identity, against the
-%% mini-app installed here and the end the invitation carried is accepted;
-%% where it is unsigned --- a forgery --- no end is accepted, the end is
-%% closed, and nothing is delivered (Section 6.1).
-procedure root_signed(Signature?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
-root_signed(Sg, Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+%% verifies it is checked, with the inviter's version and type identity,
+%% against the mini-app installed here and the end the invitation carried is
+%% accepted; where it is unsigned --- a forgery --- no end is accepted, the end
+%% is closed, and nothing is delivered (Section 8.1).
+procedure root_signed(Signature?, Key?, Key?, String?, ProgramVersion?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
+root_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     undertaking_check(Sg?, Src?, Ok0),
     take_joining(From?, Src?, Pend?, Pend1, I),
-    handshake(Ok0?, I?, Apps?, Apps1, Src?, T?, Ok, I1),
+    handshake(Ok0?, I?, Apps?, Apps1, V?, T?, Ok, I1),
     accept_root_step(Ok?, I1?, Id?, From?, UserIn?, NetIn?, Outs?,
                      Apps1?, Atts?, Pend1?, Trusted?).
 

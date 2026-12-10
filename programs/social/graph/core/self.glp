@@ -603,6 +603,13 @@ imported procedure superapp_plays#play_forged_root(Key?, Key?, AgentToUserStream
 exported procedure play_forged_root(Key?, Key?, AgentToUserStream).
 play_forged_root(P, Q, O?) :- superapp_plays # play_forged_root(P?, Q?, O).
 
+%% What alice's Grassroots App sent bob in play_handshake/5: the invitation,
+%% and its answer to bob's join with the version it carried.
+HandshakeSent ::= invited ; answered(ProgramVersion).
+imported procedure superapp_plays#play_handshake(Key?, Key?, ProgramVersion?, Constant?, Stream(HandshakeSent)).
+exported procedure play_handshake(Key?, Key?, ProgramVersion?, Constant?, Stream(HandshakeSent)).
+play_handshake(P, Q, V, K, S?) :- superapp_plays # play_handshake(P?, Q?, V?, K?, S).
+
 imported procedure superapp_plays#play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 exported procedure play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_coins(P, Q, A?, B?) :- superapp_plays # play_coins(P?, Q?, A, B).
