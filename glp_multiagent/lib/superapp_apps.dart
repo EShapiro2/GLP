@@ -47,7 +47,11 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
   @override
   void initState() {
     super.initState();
+    // The host's own listener, where it has one, is told first
+    // (main_superapp.dart, the proposals of act_proposal.dart).
+    final prior = host.onAppsChange;
     host.onAppsChange = () {
+      prior?.call();
       if (mounted) setState(() {});
     };
   }

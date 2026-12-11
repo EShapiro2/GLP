@@ -196,6 +196,42 @@ String pathText(List<int> at) => '[${at.join(', ')}]';
 List<int> elementAt(List<int> at, int k) =>
     [...at, for (var j = 0; j < k; j++) 2, 1];
 
+/// Values put into the editor of the question at [at] of [construct] without
+/// granting them: the person sees them in the editor, may change them, and
+/// grants them only by the question's own submit button, as if she had typed
+/// them.  [alternatives] chooses an alternative of each menu, by the menu's
+/// position ([pathText]) and the alternative's index among the menu's; [texts]
+/// is the text of each text, number and peer field, by its position.  The
+/// editor at [at] is cleared before they are put in, so a fill with neither
+/// empties it.  Each fill is put in once, by the identity of the object, so a
+/// later fill replaces an earlier one (act_proposal.dart).
+class EditorFill {
+  final OpenConstruct construct;
+  final List<int> at;
+  final Map<String, int> alternatives;
+  final Map<String, String> texts;
+  const EditorFill(
+      {required this.construct,
+      required this.at,
+      this.alternatives = const {},
+      this.texts = const {}});
+}
+
+/// The fill the construct views under it put into their editors, where it
+/// is of their construct ([EditorFill]); with none above it, a construct view
+/// fills nothing.
+class EditorFills extends InheritedNotifier<ValueNotifier<EditorFill?>> {
+  const EditorFills(
+      {super.key, required ValueNotifier<EditorFill?> fill, required super.child})
+      : super(notifier: fill);
+
+  /// The fill above [context], read as a dependency, or null.
+  static EditorFill? of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<EditorFills>()
+      ?.notifier
+      ?.value;
+}
+
 /// One construct, drawn by [family] from its widget and view.
 class ConstructView extends StatefulWidget {
   final OpenConstruct construct;
@@ -242,6 +278,26 @@ class _ConstructViewState extends State<ConstructView> {
   final Set<String> _opened = {};
 
   int get _id => widget.construct.id;
+
+  /// The last fill put into the editors ([EditorFills]).
+  EditorFill? _filled;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fill(EditorFills.of(context));
+  }
+
+  /// Put [f] into the editors, where it is a fill not yet put in and of this
+  /// construct; nothing is granted.
+  void _fill(EditorFill? f) {
+    if (f == null || identical(f, _filled)) return;
+    if (!identical(f.construct, widget.construct)) return;
+    _filled = f;
+    _clear(f.at);
+    _alternative.addAll(f.alternatives);
+    f.texts.forEach((k, v) => _text(k).text = v);
+  }
 
   @override
   void dispose() {
