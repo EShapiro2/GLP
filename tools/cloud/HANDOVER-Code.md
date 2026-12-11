@@ -1,3 +1,14 @@
+# Code T46, 2026-12-11 ~09:20 UTC, after its 14th compaction (it stays)
+
+- **Main 67ddf86c5**: since the last entry, 5cc074a87 (this file), 7f2ba5871 (Website T7's dfd64fa2e: how.html and index.html), 4ee91ea25 (check.py finds a commit's repo named after it or as owner/repo; tests.tsv 83, 0 wrong), 67ddf86c5 (code/gsa-merge: GSA's handshake by version ranges and type identity, Audit issue 267; Currencies' version(1, 1); the app names its identity on a phone; self_app/2's R per IGLP a19eb54).
+- **GSA item 3** (d2b0e02b9 on code/gsa-handshake in wt-hs, with vGLP's ca03fa51f cherry-picked, not its merge a900d4a7b): merge when GSA T11 says Udi approved the marked Appendix A.  Patches in /mnt/project-files/code/gsa-handshake/.
+- **self_app's refused-update case**: code it when GLP T20 sends its paper commit.
+- **PR #240 (Relay)**: the three After lines stay as they are; merge at Udi's yes, which the coordinator passes, Relay.glp printed by adopt.py, owner GNA.
+- **Calculus T28's calc28 commits**: take them when Calculus #20 sends them; then PRs #155, #129, #130, and tell GCE T4.  PR #61 waits on Logic pragmas; #128 on Calculus's verdict.
+- **Unchanged**: code/iglp-sim-wan, code/iglp-persistence, code/gsa-channels, web view and file picker, PR #237.
+- **Held**: bae9c5954 with calc28; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-10 ~11:00 UTC, after its 13th compaction (it stays)
 
 - **Main a2a0dbd50**: since the last entry, 1d93b718a (this file), 8d1433e7b, 2c198eb22 and 4962d9a78 (check.py: a text from memory fails, a claim of a work, author, law or paper fails without its source, and each commit and path named is verified; tests.tsv 82, 0 wrong), 31ef2aa41 (Coordination's NEVER WORK FROM MEMORY in claude.md), b3e822b0c (Coordination's compaction rule for a Cowork session), a2a0dbd50 (GCE T4's HANDOVER-GCE.md).
