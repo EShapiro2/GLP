@@ -72,7 +72,8 @@
 # interface the cascade prints beside the platform's .vglp
 # (programs/sglp/cva/interface.sh), holding the declaration exported procedure
 # interface(SglpTerms) and the unit clause interface(V); in one REPL session it
-# calls transform_terms(V, S, Part) for Part cva_profiles and cva_population,
+# calls transform_uses(V, S, Ls, Part) for Part cva_profiles and cva_population,
+# transform_terms(V, S, Part) with S's items uses(Name) replaced (below),
 # the profiles and the population of a canonical platform, whose keys are its
 # Key, the population with the run's entries of one arity that the harness of
 # every canonical platform calls (programs/sglp/cva/), and writes the two parts to
@@ -80,6 +81,14 @@
 # those in <dir>.
 # The parts are written to <dir> and not beside the source, since a .glp in an
 # owner's directory is a module of the owner's program.
+# An item uses(Name) of such an S, at the list's top level (a term uses(Name)
+# inside an item, or inside a quoted atom, is no item), is replaced by the
+# transformation, transform_uses/4 of transform.glp, by the items of the
+# library programs/sglp/<Name>/library.glp, which this script reads and
+# passes to it, Ls, as it reads the source; the library holds the declaration
+# exported procedure library(SglpTerms) and the unit clause library(L), L a
+# non-empty list of items in the term form; a library may itself use another,
+# and a source names each library once (programs/sglp/graphs/README.md).
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -126,6 +135,37 @@ source_of() {
     fi
     printf '%s' "$f"
 }
+# libraries_of <S>: the list [library(Name, L), ...] that the transformation's
+# transform_uses/4 takes, one library for each Name that a text uses(Name) of
+# S, or of a library so read, names and whose file $HERE/<Name>/library.glp is
+# there, L its items, each library once.  Which items are replaced is the
+# transformation's (transform.glp, use_items/5), an item of the list at its
+# top level: a text uses(Name) here only names a file to read, and one with no
+# file is passed over, the transformation faulting an item uses(Name) that
+# names no library.  Exit 2, the fault named, for a library there that is not
+# the declaration and a clause library(L), L a non-empty list.
+libraries_of() {
+    local s="$1" seen=" " out= more name lib items t
+    while [ -n "$s" ]; do
+        more=
+        for name in $(printf '%s' "$s" | grep -oE 'uses\([a-z][a-z0-9_]*\)' | sed 's/^uses(//; s/)$//' | sort -u); do
+            case "$seen" in *" $name "*) continue ;; esac
+            seen="$seen$name "
+            lib="$HERE/$name/library.glp"
+            [ -f "$lib" ] || continue
+            items=$(term_of "$lib" library 1)
+            t=$(printf "%s" "$items" | tr -d "[:space:]")
+            if [ "${t:0:1}" != "[" ] || [ "${t: -1}" != "]" ] || [ "$t" = "[]" ]; then
+                echo "transform.sh: $lib is not the declaration and a clause library(L), L a non-empty list" >&2
+                return 2
+            fi
+            out="$out${out:+, }library($name, $items)"
+            more="$more $items"
+        done
+        s="$more"
+    done
+    printf '[%s]' "$out"
+}
 if [ $# -ge 1 ] && [ "$1" = "--interface" ]; then
     { { [ $# -eq 6 ] || { [ $# -eq 7 ] && [ "$7" = "--check" ]; }; } &&
       [ "$3" = "--source" ] && [ "$5" = "--out" ]; } || usage
@@ -146,6 +186,7 @@ if [ -n "$IFACE" ]; then
         echo "transform.sh: $SRCF is not the declaration and the clause source(S)" >&2
         exit 2
     fi
+    LIBS=$(libraries_of "$S") || exit 2
 fi
 if [ -n "$IFACE" ]; then
     :
@@ -168,8 +209,8 @@ if [ -n "$IFACE" ]; then
     {
         echo ':limit 1000000000000000'
         echo "$HERE/transform"
-        echo "transform_terms($V, $S, cva_profiles)."
-        echo "transform_terms($V, $S, cva_population)."
+        echo "transform_uses($V, $S, $LIBS, cva_profiles)."
+        echo "transform_uses($V, $S, $LIBS, cva_population)."
         echo ':quit'
     } > "$WORK/input"
 elif [ -n "$SRC" ]; then
