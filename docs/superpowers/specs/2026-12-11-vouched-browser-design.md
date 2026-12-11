@@ -1,0 +1,237 @@
+# Browsers as peers: vouched and unvouched
+
+Date: 2026-12-11.  Author: Dan Bachar, with Claude.  Status: design, for approval.
+
+## Intent
+
+People on smartphones should be able to talk with people on web browsers, knowing they are talking to an unattested peer (Dan, 2026-12-11).  "We could consider browsers as wards."
+
+A browser cannot prove which program it runs.  No browser mechanism attests a page's code: WebAuthn attests the authenticator, and passkeys carry no usable attestation.  So a browser is never *attested*.  This design admits browsers in two kinds, each marked as such on every screen:
+
+- **A vouched browser** is a ward of a person whose phone is attested.  The phone signs a statement that the browser is theirs, and peers who know that person accept the browser ("a person's attested phone stands behind this browser, and peers are told the browser itself is unverified", Dan).
+- **An unvouched browser** belongs to a person who has no smartphone.  Nobody stands behind it.  A peer comes to know such a person only directly, by the peer's own act (Dan, 2026-12-11: "Yes together").
+
+Both kinds run only the mini-apps that do not require attested peers (Dan: "Browsers should be able to run mini apps that do not require attested peers").
+
+This design is the demonstration for audit PR 266 (udi-shapiro/Grassroots-Audit#266).
+
+## Where things stand
+
+- **GSA's ruling** (GSA `docs/design-decisions.md`, item 38, 2026-12-10): "a person never knows an unattested peer, as on a web browser".  A service is known by key over an unattested channel, with no version exchange and no program conversation.  Dan's drafts `draft-unattested-optin` 6d7438e and `draft-unattested-social` a9e12e9 were not taken, because Section 8.1's crash-failure model rests on A1.
+- **This design reverses that ruling in full** (Dan: "GSA's ruling … must be overruled"): a person may know an unattested peer, vouched or not.  Only Udi approves it, in the GSA Cowork session.  GSA's verdict on GNA PR 1 (item 41) already ties the browser carrier to Udi's reply on PR 266 item 2.
+- **The code today.**  In GLP `main`, `programs/social/graph/core/channels.glp`, the operating system adopts a channel only where `peer_app/2` reports `app(D, N, V)`; an `unattested` end is closed (line 226).  The first message on each side is `version(E)`.  The link waits in `wait(V)` and then opens, and the agent is told `known(K)`.  `chans` adopts an attested `channel(From, End)` without checking that the agent committed `known(From)`.
+- **The browser** already runs the whole Grassroots App on this branch (`glp_multiagent/lib/main_web.dart`), over GNA's browser profile (WebSocket to the rendezvous server, WebRTC to each peer).  Its peers report it `unattested` (GNA `api.tex` l. 152), and its `self_app/2` gives its own build's version, self-declared.  The rendezvous agent already swaps WebRTC cards for a browser party (GNA PR 1), so an invitation link works between a phone and a browser.
+- **The browser's key** is a seed in the page's local storage (GNA `implementation-notes.tex`, "browser profile").  Noise derives its Curve25519 key from the Ed25519 identity key.
+- **What GLP already has:** `sign/3`, `signature/2` (`signed(Key, Hash, Term)` or `unsigned`), `self_key/1`, `now/1` and `wait_until/1`, in the root `self.glp`.  No new system predicate is needed.
+- **GnW** (GSC, `programs/gsc/Guardians.txt`):
+  - "Bob *trusts* Wendy, a ward of Alice, when he trusts Alice."
+  - Ward befriend: "Wendy and Bob may jointly become friends, with the consent of Alice, provided … Alice and Bob are friends."
+  - Enter: "Alice chooses Wendy's key pair."
+- **Precedent:** GNA's `programs/examples/rendezvous/Services.txt` says "A service is a ward operated by a machine…".
+
+## Goals
+
+1. A browser can be made a ward of Alice, whose phone is attested, and Alice's phone vouches for it.
+2. Bob, whose phone knows Alice, accepts Alice's browser when Alice introduces it and it presents a valid, unexpired vouch from her.
+3. Bob can befriend Alice's browser under GnW's rule: Bob is Alice's friend, and Alice consents on her phone.
+4. A person with no smartphone, using only a browser, can come to know Bob and befriend him.  Bob must do it directly, by scanning her code or redeeming her invitation link.
+5. Every screen marks such a peer:
+   - "browser, vouched for by Alice, unverified"; or
+   - "browser, unverified, nobody vouches for her".
+6. Browsers run the mini-apps whose contracts declare they admit unattested participants, and no others.
+7. Tested end to end on two Pixels and a laptop browser through Dan's rendezvous VM (136.108.40.104).
+
+## Non-goals
+
+- No attestation of a browser's code.
+- **No strangers for a vouched browser.**  A peer who does not know Alice refuses her browser.  The vouch carries no attestation chain (Dan chose option (i)).
+- No companion app (audit issue 271, route 1); that is a separate project after this one.
+- No relay and no TURN.
+
+## Anti-goals: it fails, even if it runs, if
+
+- a browser ever appears as attested, or without its mark;
+- a browser vouches for anyone (only an attested phone does);
+- a browser runs a mini-app whose contract does not admit unattested participants;
+- a browser introduces anyone or passes on a channel;
+- a vouch is honoured after expiry; or, by a peer connected to Alice, after Alice retires the ward.  A peer not connected to Alice at that moment drops the browser at expiry, at most 60 minutes later;
+- the layer makes a social decision (GSA's invariant).
+
+## Approaches considered
+
+- **A. A browser as a peer of its own, marked unattested** (Dan's opt-in draft).  Chosen for the person with no smartphone, since nobody can stand behind her.  Restricted to direct acquaintance.
+- **B. A browser as a remote screen of the phone.**  Rejected: the browser is not a peer, and the phone must be online for every action.
+- **C. A browser as Alice's ward, vouched for by her phone.**  Chosen where Alice has an attested phone.  The endorsement is the evidence, and GnW's ward relation is its social meaning.
+
+A and C run in one mechanism with two marks (Dan: "Yes together").
+
+**How a peer knows that Alice's phone is attested:** option (i), the peer already knows Alice.  Option (ii), carrying Alice's attestation chain in the vouch, was rejected: it needs a new system predicate and much more work.
+
+## Design
+
+### Papers first
+
+Nothing lands on GLP `main` until the papers say it.  Drafted papers-first, built on this branch as the demonstration, and merged once Udi accepts.
+
+1. **GSA**, a new branch `draft-unattested-browsers` built on the opt-in draft:
+   - Appendix A, "The channel to a person one knows": the operating system also adopts an unattested channel that presents a valid vouch from a person it knows, or that comes from a person the agent came to know directly.
+   - Section 6, "Mechanisms": such a channel is not attested, and carries no conversation of a program whose contract does not admit unattested participants.
+   - Section 8.1: an unattested peer may fail arbitrarily, and contracts that need attested peers exclude it.
+   - Ruling 38's finding 2 is reversed.
+2. **GSC (GnW), Enter:** "Alice chooses Wendy's key pair" becomes "Wendy's device makes Wendy's key pair and keeps the private key; Alice may create Wendy under the public key it shows her."  Sent to GSC through the audit repository.
+3. **The contract language:** a declaration that a contract admits unattested participants.  This is proposed to Udi, because it may be language design (`docs/DISCIPLINE.md` §1.14).
+4. **GNA:** no change in this build (see Risks).
+
+### The vouch
+
+```
+vouch(Ward, Guardian, Expiry)
+```
+
+Signed by Alice's phone with `sign/3` under `self_key/1`, as `attest(PkA, PkB)` is signed today.  Expiry is a `now/1` timestamp in milliseconds.
+
+### Messages
+
+Additions to the types in `programs/social/graph/self.glp`:
+
+- **KnownMsg, a browser's first message on a channel**, sent instead of `version(E)` and before it:
+  - `vouch(SignedTerm, Integer)`: its vouch and its self-declared version;
+  - `ward(Integer)`: to its own guardian;
+  - `bare(Integer)`: from an unvouched browser.
+- **KnownMsg `unvouch(Key)`:** sent by Alice on every open link when she retires her ward Key.
+- **OsMsg from the agent:**
+  - `ward(W)`: GnW Enter committed;
+  - `unward(W)`: GnW Retire committed.
+- **To the agent**, told just before `known(K)`:
+  - `unattested(K, vouched(G))`; or
+  - `unattested(K, nobody)`.
+- **To the agent, `vouch_ended(K)`:** when a vouched link closes for expiry or retirement.
+
+### The operating system (channels.glp)
+
+**The known set.**  The operating system keeps the set of persons the agent committed to knowing, and how:
+
+- `direct`: by Knowledge:2, `known(Q)`;
+- `via(V)`: by an introduction, `via(Q, V)`.
+
+The set includes persons whose channel is momentarily widowed.
+
+**Rules:**
+
+- **Unattested end, with no link held:** hold it in a new link state, `pending`.  This replaces the line-226 clause.  `none`, or a link already held, closes the end as today.
+- **Attested peers:** unchanged.
+- **`from(W, vouch(S, V))` on a pending link:**
+  - The link moves to `wait(V)`, remembering G and Expiry, where all of these hold:
+    - `signature(S)` is `signed(G, H, vouch(W, G, Expiry))`;
+    - W is the channel's key;
+    - G is in the known set;
+    - W is in the known set as `via(G)`, introduced by its own guardian;
+    - `now/1` < Expiry;
+    - H is the identity of the module that signs vouches.
+  - Otherwise the link is closed.
+- **`from(W, bare(V))` on a pending link:** `wait(V)` where W is in the known set as `direct`; otherwise closed.
+- **`from(W, ward(V))` on a pending link:** `wait(V)` where W is in this side's ward list; otherwise closed.
+- **Any other first message on a pending link:** closed.
+- **The version handshake** then runs as today: `E =< V`, and E2 at or below this side's own version.
+- **On opening:**
+  - tell the agent `unattested(W, …)`, then `known(W)`;
+  - for a vouched link, start a timer with `wait_until(Expiry)`.
+- **Renewals:** `from(W, vouch(S', V))` on an open vouched link is checked as above, and advances the expiry.
+- **Ending a vouch:** at expiry with no renewal, or on `from(G, unvouch(W))`, close W's link and tell the agent `vouch_ended(W)`.
+- **No introductions through a browser:** an unattested link's `relay` and `relayed` are dropped, and a `via(Q, V)` whose V is unattested is refused.
+- **Alice's side, as guardian:**
+  - `os(ward(W))` adds W to her ward list.
+  - When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3.
+  - `os(unward(W))` removes W, stops renewing, and sends `unvouch(W)` on every open link.
+- **The browser's side:**
+  - It keeps its guardian's key from pairing, and the latest vouch.
+  - On adopting an end it sends first:
+    - `ward(V)` to its guardian;
+    - `vouch(S, V)` to others;
+    - `bare(V)` where it has no guardian.
+  - It forwards each renewal on every open link.
+- **The same code runs on both sides.**
+
+**Expiry (my call):** 60 minutes, renewed every 20 minutes, set as a constant of the program.  Tests use 2 minutes.
+
+### Meeting and befriending
+
+- **A vouched browser meets Bob by Alice's introduction** (Knowledge:3, `via`).  Alice's agent knows W is her ward, so Bob's prompt reads "Alice introduces her browser".  A vouched browser cannot cold-call strangers.
+- **A browser-only person meets Bob directly** (Knowledge:2):
+  - Bob redeems her invitation link at the rendezvous server, which swaps WebRTC cards; or
+  - Bob scans her code face to face.
+
+  Before passing a cold call from an unattested sender to the agent, the operating system tells the agent `unattested(K, nobody)`, so Bob's prompt carries the mark before he consents.
+- **Befriending a vouched browser follows GnW's Ward befriend.**  Bob and W become friends only where Bob and Alice are friends, and Alice consents on her phone.  The consent request goes to Alice over her friend channel with W.
+- **Befriending a browser-only person** is plain Friendship:1.
+
+### Contracts and mini-apps
+
+**The declaration (my call, proposed to Udi):** a contract's program exports `participants(any)`.  When the export is absent, the contract is attested-only.  The agent reads it with `run/3`, as it reads `version/2`.
+
+**Enforcement:**
+
+- The attested side's agent refuses to open a conversation of an attested-only program with an unattested peer.
+- The browser's own agent offers only `participants(any)` mini-apps.
+- **Tests (my call):** the mini-app used for test 8 is the simplest messaging mini-app on this branch.  One attested-only mini-app is the control.
+
+### Screens
+
+- Wherever a person is listed, a browser peer shows its mark and line.
+- An attested-only mini-app shows as unavailable with that peer, with the reason.
+
+### Pairing (Enter)
+
+1. The browser shows its key as a QR code and as text.
+2. Alice's phone scans it and shows her own code, which the browser scans.  This is the same exchange as GNA's demo.
+3. Alice confirms "make this browser my ward".
+4. GnW Enter commits: Alice's agent writes `ward(W)` and `known(W)`.
+5. The browser stores Alice as its guardian, in local storage.
+6. The channel is made by the smaller key, as for any person known.
+
+## Test plan
+
+**Simulation, in the suite.**  The harness reports a connection unattested where it names no app (`isolate_manager.dart`).  The agents are:
+
+- A, attested;
+- B, attested;
+- C, attested, unknown to B;
+- W, unattested, A's ward;
+- P, unattested, a browser-only person.
+
+Cases:
+
+1. A introduces W to B, who knows A: open; B gets `unattested(W, vouched(A))`, then `known(W)`.
+2. W cold-calls B: refused.  C introduces W: refused.
+3. A forged vouch is refused: signed by W, or by C, or naming another key, or expired.
+4. No renewal: W's link closes at expiry.  A retires W: B closes at once.
+5. B befriends W:
+   - refused while B and A are not friends;
+   - with A's consent once they are friends: friends.
+6. B knows P directly: open, with `unattested(P, nobody)`, and they befriend.  P introduced by A: refused.
+7. W or P tries to introduce someone or relay an end: dropped.
+8. A `participants(any)` mini-app runs between B and W; an attested-only one is refused.
+9. Every earlier test still passes.
+
+**Devices.**  Pixel Alice, Pixel Bob, and a laptop browser, through Dan's VM only.
+
+1. Pair the browser to Alice.  Before Bob knows Alice the browser is refused.  After, Alice introduces it and Bob sees the mark.
+2. Messages flow both ways, and they befriend with Alice's consent.
+3. A `participants(any)` mini-app runs; the attested-only control is refused.
+4. With the test expiry, turn Alice's phone off: the browser drops at expiry.
+5. Retire the ward: Bob drops the browser at once.
+6. Clear the browser's site data, then reload it as a new person with no guardian.  Bob redeems its invitation link, sees "nobody vouches", and they befriend.
+
+## Risks and open items for the builder
+
+- **The browser's key can be extracted.**  The short expiry and Retire bound the harm for a vouched browser; for an unvouched one, nothing does.  A non-extractable WebCrypto key conflicts with Noise deriving its static key from the identity's private key.  A later GNA change would add a session key signed by the identity key.
+- **H, the module identity in a vouch:** confirm it against how the reconnection checks `attest(PkA, PkB)`.
+- **Where GnW's consent runs:** check whether the Grassroots App's social graph runs GnW today.  If it does not, the Ward-befriend consent is built in the social graph's befriend path, and noted as such.
+- **Reconnection:** a widowed vouched channel is remade with the vouch sent first.  Verify that this works.
+- **Ownership:**
+  - `channels.glp` and the social graph are GSA's;
+  - GnW is GSC's;
+  - the contract declaration is Udi's to approve;
+  - the browser app is ours.
+
+  Everything lands on `claude/continue-previous-session-rl29ml` as a demonstration, not on `main`.
