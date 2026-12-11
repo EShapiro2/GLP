@@ -1,0 +1,790 @@
+\documentclass[acmsmall,screen,review,anonymous]{acmart}
+\acmJournal{PACMHCI}
+\acmYear{2027}
+\acmVolume{11}
+\acmNumber{EICS}
+\setcopyright{none}
+\citestyle{acmauthoryear}
+\theoremstyle{acmdefinition}
+\newtheorem{remark}{Remark}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usetikzlibrary{positioning,fit,arrows.meta}
+
+\begin{document}
+
+\title{The Grassroots UI Layer: Checked Screens for Apps Compiled from Contracts}
+
+\author{Nimrod Talmon}
+\affiliation{%
+  \institution{Ben-Gurion University of the Negev}
+  \city{Beer-Sheva}
+  \country{Israel}}
+
+\begin{abstract}
+Some apps are compiled from a contract, a short text that says what people may do together, and run on each person's device with no server.
+Their screens are the last step of the compilation and the only one people see.
+Screens generated from the contract offer everything it allows but are hard to use; screens designed by hand are pleasant but may silently drop something the contract allows.
+We add a UI layer between the contract and the device, made of two texts.
+The \emph{UI structure} says which screens there are and what each offers, in a small language in the contract's own words; the \emph{UI style} says how the screens are drawn.
+A checker proves, before any device runs, that the UI structure is sound and complete, offering exactly what the contract allows, and that the UI style takes no option away.
+The layer also guides the person from the contract alone: where an act she cares about cannot be taken yet, it tells her what is in the way and offers the first step toward it.
+We implemented the layer in a web prototype, in a builder that lists what is missing as open goals, and in the renderer of a mobile app.
+We wrote UI structures for 62 contracts mechanically and for seven by hand, up to one of 84 acts; the checks found faults in UI structures and in contracts, and a walk over the apps of 44 contracts found faults in the compiled apps themselves.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10003120.10003121.10003129</concept_id><concept_desc>Human-centered computing~Interactive systems and tools</concept_desc><concept_significance>500</concept_significance></concept>
+<concept><concept_id>10011007.10011006.10011050.10011017</concept_id><concept_desc>Software and its engineering~Domain specific languages</concept_desc><concept_significance>300</concept_significance></concept>
+<concept><concept_id>10011007.10011074.10011099.10011692</concept_id><concept_desc>Software and its engineering~Formal software verification</concept_desc><concept_significance>300</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Human-centered computing~Interactive systems and tools}
+\ccsdesc[300]{Software and its engineering~Domain specific languages}
+\ccsdesc[300]{Software and its engineering~Formal software verification}
+
+\keywords{model-based user interfaces, user interface description languages, completeness, verification, decentralized applications}
+
+\maketitle
+
+
+\section{Introduction}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.24\linewidth]{figs/fr-home}\hfill
+\includegraphics[width=0.24\linewidth]{figs/fr-person}\hfill
+\includegraphics[width=0.24\linewidth]{figs/fr-ask}\hfill
+\includegraphics[width=0.24\linewidth]{figs/chess-bob}
+\caption{Screens drawn by the UI layer in our web prototype, from a contract and two short texts. From left: Alice's start screen in a friendship app, with the person she knows; her screen of Bob, after they became friends; Bob's start screen, asked to consent; and a game of chess between them, where it is Bob's turn.}
+\label{fig:teaser}
+\end{figure}
+
+Most apps that people use together run on a server, and the server decides what each person may do~\cite{kleppmann2019localfirst}.
+A different kind of app starts from a \emph{contract}: a short text, close to English, that says what people may do together, such as \emph{Alice and Bob may jointly become friends}.
+A cascade of compilers turns the contract into a program that runs on each person's device, takes acts with the devices of the other people involved, and needs no server~\cite{lewispye2026vmat,keidar2026vglp}.
+We call such an app a \emph{grassroots app}.
+A friendship app, groups that chat, a barter market, a DAO and a game of chess between friends are all grassroots apps.
+
+The program puts typed questions to its person: whether she agrees to a request, which friend to invite, what text to send~\cite{keidar2026vglp}.
+The screens through which she asks and answers are the last step of the cascade and the only one she sees.
+They meet the old tension of model-based user interfaces in a sharp form.
+Screens generated from the contract, one form for each act, offer everything the contract allows, but they are hard to use: for one contract we studied, such screens put 55 actions on one screen.
+Screens designed by hand are pleasant, but nothing guarantees that they keep the contract: if no screen can request an act, then for the people using the app the act does not exist, and no one notices.
+
+This paper adds a layer for the screens, between the contract and the device, made of two texts.
+The \emph{UI structure} says which screens there are, what each shows, and where each act is requested from; it is written in a small language, in the contract's own words.
+The \emph{UI style} says how the screens are drawn: colors, widgets, labels, where an action sits.
+A designer writes both freely, and a checker reads them against the contract before any device runs them.
+Figure~\ref{fig:teaser} shows such screens; those of the friendship app are drawn from a UI structure of twelve lines and a UI style of five.
+
+Our contributions are these.
+\begin{enumerate}
+\item Two languages, of the UI structure and of the UI style, each a few constructs in the contract's words (Sections~\ref{sec:language} and~\ref{sec:look}).
+\item Checks that make the layer trustworthy: the UI structure is \emph{sound}, offering only what the contract allows, and \emph{complete}, offering everything it allows; it can be \emph{visible}, showing every fact a person holds; and the UI style takes no option away.
+Each check is done act by act, on the two texts and the contract (Section~\ref{sec:checks}).
+\item Guidance read off the contract: notes, help, and, for the acts a UI style marks as important, what is in the way of each and the first step of a way to it, found by searching the contract's acts backward (Section~\ref{sec:guidance}).
+\item An implementation: a web prototype that draws the screens on simulated devices, a builder that lists what is missing as a proof assistant lists open goals, and a renderer in the mobile app of the platform, where each device runs its person's own agent (Section~\ref{sec:prototype}).
+\item A validation on the contracts of a public collection: UI structures for 62 contracts written mechanically and for seven written by hand, faults the checks found in UI structures and in contracts, and a walk over the apps of 44 contracts that found faults in the compiled apps themselves (Section~\ref{sec:validation}).
+\end{enumerate}
+The layer also keeps the app free of a center: it reads one person's state and answers her own questions, so people who run the same contract may each use a different UI structure and style and still act together (Section~\ref{sec:grassroots}).
+
+Section~\ref{sec:related} relates our work to model-based user interfaces and to formal checks of interfaces.
+Section~\ref{sec:background} introduces contracts by an example, and Section~\ref{sec:problem} states what the screens must do.
+
+\section{Related Work}\label{sec:related}
+
+Our setting builds on volition-guarded transactions~\cite{lewispye2026vmat} and on their implementation, whose programs put typed questions to people~\cite{keidar2026vglp}.
+We relate our work to five lines of earlier work.
+
+\paragraph{Model-based user interfaces.}
+The CAMELEON reference framework develops a user interface through levels of abstraction: task-oriented specifications of tasks and concepts, an abstract user interface of workspaces, a concrete user interface of interactors, and the final, running interface~\cite{calvary2001framework}.
+In our layer, the contract takes the place of the task and concept models, the UI structure is an abstract user interface, and the UI style picks the concrete one.
+The framework links tasks to the application's functional core at run time; it does not check that the interface offers each of the core's operations.
+That check is the center of our layer.
+
+\paragraph{Task models.}
+ConcurTaskTrees describe an interactive application as a hierarchy of tasks connected by temporal operators, among them \emph{enabling}: when the first task ends, the second becomes possible~\cite{paterno1997ctt}.
+They also classify tasks by who performs them: the user, the application, or the two interacting.
+A W3C Note standardizes the notation and adds task preconditions~\cite{w3c2014taskmodels}.
+In a grassroots app, too, the points at which the app needs something from a person become possible once others have happened, and each is answered by the person, by her program or by another source; here both the order and the sources come from the contract rather than from a designer.
+
+\paragraph{Abstract interface languages.}
+IFML models the front end of an application through view containers and view components bound to data, events, actions and navigation flows~\cite{omg2013ifml}, and a W3C Note defines a metamodel for abstract user interfaces, independent of platform and modality~\cite{w3c2014aui}.
+Neither checks a model against the application's logic: IFML asks tools to validate the well-formedness of models, and the completeness the W3C Note requires is that its metamodel can describe any user interface.
+Our language of the UI structure takes a small part of IFML, its containers, lists, details and actions, and checks it against the contract.
+
+\paragraph{Formal checks of interfaces.}
+Dix models an interactive system abstractly by the commands a user gives and the displays and results they produce, and states properties over such models, among them observability and reachability~\cite{dix1991formal}.
+Degani and Heymann compare a machine model with the user model that an interface and its manuals induce, and find, by reachability analysis of the two together, states where the user believes the machine is in another mode and states where the machine can take an event the user is unaware of~\cite{degani2002formal}.
+They later call an interface correct when it has no such states and, besides, no state in which it shows a transition that the machine cannot take, and they generate the information content of a correct interface, leaving its graphical form aside~\cite{heymann2007formal}.
+Our completeness and soundness are the counterparts of the last two conditions for an app derived from a contract, where acts have values and need the consent of other people; we check them from the contract and the UI structure, act by act, rather than by exploring states.
+Bowen's presentation models describe each widget of a design by its behaviors and relate each behavior that changes the system to an operation of the system's specification; the relation runs one way, so not every operation needs a widget, and models of navigation between windows are checked for reachability~\cite{bowen2008thesis}.
+We require both directions.
+Formal verification has also been used more broadly to check interface models for usability properties, among them that the interface can eventually reach a given state~\cite{bolton2013review}.
+
+\paragraph{Interfaces generated from types, and apps without servers.}
+The iTask system generates the forms of a workflow application from the types of its values by generic programming, and assigns each task to a user~\cite{plasmeijer2008itasks}.
+A grassroots app's questions are typed in the same spirit; what we add is the consent of other people and a completeness requirement on the whole interface.
+Local-first software keeps each person's data on her own devices, so that she can use it without depending on a server~\cite{kleppmann2019localfirst}.
+A grassroots app goes further, with no server at all, so its screens can read only the state of the person who uses them; Section~\ref{sec:grassroots} returns to this.
+Finally, in STRIPS an operator is applicable when its precondition formula holds, and applying it adds the clauses of its add list and deletes those of its delete list~\cite{fikes1971strips}; the acts of a contract have the same form, with guards added.
+
+\section{Contracts, by Example}\label{sec:background}
+
+We introduce the notions we need through one small contract, Friendship~\cite{lewispye2026vmat}.
+In it, Alice may establish an identity; Alice and Bob may jointly come to know each other; Alice may introduce Carol to Bob, if she knows both; Alice and Bob may jointly become friends, if they know each other; and Alice may end a friendship.
+
+Each person's device keeps the person's \emph{state}: a set of \emph{facts}, each a predicate with arguments, such as \emph{knows Bob} or \emph{friend of Bob}, or with no arguments, such as \emph{identity}.
+Each clause of the contract is an \emph{act}.
+An act has \emph{places}: the persons and values it is about, such as Alice and Bob in \emph{Alice and Bob may jointly become friends}.
+One place is the \emph{initiator}'s, the person who proposes the act; the other persons whose consent the act needs are its \emph{guards}.
+To take an act, the initiator gives each place a value, a \emph{binding}, and the guards consent.
+
+An act also has a precondition, and the initiator's device checks the part of it about her own state, its \emph{local precondition}: facts it \emph{requires} and facts it \emph{forbids}.
+A binding is \emph{allowed} if, with each place replaced by its value, every required fact is in the state and no forbidden one is.
+Table~\ref{tab:friendship} gives the local preconditions of Friendship's acts.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llll}
+Act & Requires & Forbids & Anchored places \\
+\hline
+Establish & --- & identity & --- \\
+Acquaint & --- & --- & --- \\
+Introduce & knows Bob, knows Carol & --- & Bob, Carol \\
+Befriend & knows Bob & friend of Bob & Bob \\
+Unfriend & friend of Bob & --- & Bob \\
+\end{tabular}
+\caption{The acts of Friendship that Alice initiates, with their local preconditions. Every act but Establish also requires identity and person.}
+\label{tab:friendship}
+\end{table}
+
+A place is \emph{anchored} if a required fact names it.
+The value of an anchored place is always among the things the person's state names, since the required fact is in the state; Befriend's Bob is someone Alice knows.
+A place that is not anchored, such as Acquaint's Bob, may hold anyone, including a person the state does not name.
+This distinction is what decides how screens can offer an act.
+
+\section{The Problem}\label{sec:problem}
+
+The screens of a grassroots app turn the person's state and questions into something she can see and use.
+We ask four things of them.
+
+\begin{enumerate}
+\item \textbf{Sound.} The screens offer only what the contract allows: every request they send is an allowed binding, and every answer they give answers a question the person was asked.
+\item \textbf{Complete.} In every state, every allowed binding of every act the person can initiate can be requested, by moving through the screens.
+\item \textbf{Visible.} Every fact of the person's state can be found on some screen.
+\item \textbf{Usable.} Beyond these, the screens should be pleasant: the person should find an act where she expects it, with its places already filled from where she is.
+\end{enumerate}
+
+The first three can be checked; the fourth is a matter of design, and the point of the layer is to leave it free while keeping the first three.
+
+Some things are not the screens' to decide.
+What the contract allows is the contract's: screens that offered only some of the allowed acts would be incomplete, and screens that offered more would be refused by the other devices.
+What a person can know is her state's: the screens show only her own facts, so if a person should see the messages she sent, then the contract must record them.
+
+Within these limits a screen may draw anything that is a function of the person's state: lists and conversations, but also a game's board, a map or a chart, moving as the state changes.
+What a person gives must be an answer to a question: a binding of an act or a consent.
+A fact may also point outside the state: a fact holding the link to a live video stream lets the screen play the stream, and the contract then governs who learns the link, while the stream itself flows outside the acts.
+
+\section{The UI Layer}\label{sec:layer}
+
+Figure~\ref{fig:arch} shows where the layer sits.
+The contract compiles to a platform, the program that runs on each device as the person's \emph{agent}: it holds her state, takes acts with the agents of other people, and asks her questions.
+The layer is on the device, between the agent and the person.
+The UI structure reads the agent's state and questions; the UI style draws them; the person's answers go back to the agent.
+The layer also guides the person, from the contract alone (Section~\ref{sec:guidance}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=2.3cm, minimum height=0.8cm, align=center, font=\small},
+  lay/.style={draw, rounded corners, fill=black!6, minimum width=2.6cm, minimum height=0.7cm, align=center, font=\small},
+  >=Stealth]
+\node[box] (contract) {Contract};
+\node[box, below=0.6cm of contract] (platform) {Platform};
+\draw[->] (contract) -- node[right, font=\footnotesize] {compiled} (platform);
+
+\node[box, below left=1.0cm and 0.2cm of platform] (agentA) {Alice's agent};
+\node[lay, below=0.35cm of agentA] (scrA) {Alice's UI structure};
+\node[lay, below=0.15cm of scrA] (lookA) {Alice's UI style};
+\node[font=\small, below=0.35cm of lookA] (alice) {Alice};
+\node[draw, dashed, rounded corners, fit=(agentA)(scrA)(lookA), inner sep=5pt, label={[font=\footnotesize]above left:Alice's device}] {};
+
+\node[box, below right=1.0cm and 0.2cm of platform] (agentB) {Bob's agent};
+\node[lay, below=0.35cm of agentB] (scrB) {Bob's UI structure};
+\node[lay, below=0.15cm of scrB] (lookB) {Bob's UI style};
+\node[font=\small, below=0.35cm of lookB] (bob) {Bob};
+\node[draw, dashed, rounded corners, fit=(agentB)(scrB)(lookB), inner sep=5pt, label={[font=\footnotesize]above right:Bob's device}] {};
+
+\draw[->] (platform) -- (agentA);
+\draw[->] (platform) -- (agentB);
+\draw[<->] (agentA) -- node[above, font=\footnotesize] {acts} (agentB);
+\draw[<->] (agentA) -- (scrA);
+\draw[<->] (agentB) -- (scrB);
+\draw[<->] (lookA) -- (alice);
+\draw[<->] (lookB) -- (bob);
+\end{tikzpicture}
+\caption{The UI layer. Every device runs the same platform, compiled from the contract; the UI structure and the UI style, shaded, are each person's own.}
+\label{fig:arch}
+\end{figure}
+
+The person is one \emph{source} of answers among others.
+A question may also be answered by a script, a fixed rule a person chooses, such as consenting to every befriending by someone she knows, or by a random choice, for testing; a \emph{routing} says, for each question of each person, which source answers it.
+A person may also give one of her own acts to a script for every app she opens, so that a new app asks nothing of her first; the layer offers this once, after she takes the act herself, and only for an act that every other act of the contract needs, such as establishing her identity.
+She may do the same for an act she takes jointly with another person, such as becoming friends: in each app she opens, the script takes it, or the first step of the way to it (Section~\ref{sec:guidance}), with each person she took it with in her app's home, and answers yes to their questions there about it or a step on its way; the other person's own script, if she chose one, answers in turn.
+The UI layer is the person's source, and the rest of this paper is about them.
+
+Two things follow from where the layer sits.
+First, the checks of the layer need only the contract and the two texts: the agent is compiled from the contract, so what it allows is known before any device runs.
+Second, the layer is each person's own: two people running the same contract may use different UI structures and different UI styles, and their agents still take acts together, since the acts are the platform's (Section~\ref{sec:grassroots}).
+
+\section{The UI Structure}\label{sec:language}
+
+The UI structure decides three things, and nothing else: which screens there are and what each is about; where each act is requested from, and what of it is filled by the screen; and where each other value comes from, picked from a list or typed.
+How things are drawn, and how they are grouped on a screen, is the UI style's (Section~\ref{sec:look}).
+
+We made four choices in designing the language.
+\begin{enumerate}
+\item \textbf{The contract's words.} A contract states each act as a sentence about named persons and values, such as \emph{Alice may introduce Carol to Bob}, and each predicate as a phrase, such as \emph{x is a member of y's g}.
+An action is written as the contract's sentence, with its names renamed at will, so a reader sees which clause each button takes.
+\item \textbf{Alice.} The person whose device it is, is always called Alice, as the contracts call the initiator; any other name is a place to fill.
+\item \textbf{Few constructs.} The constructs are those of IFML that a contract needs~\cite{omg2013ifml}: screens, landmarks, lists, details, an inbox and actions.
+We leave out IFML's conditions that enable or disable an element, its validation rules and its views by role: in a grassroots app, the contract decides all of these.
+Each is one line, and each line is one component of the checks of Section~\ref{sec:checks}, so the checker reads the text directly.
+\item \textbf{Capitals for keywords.} Keywords are in capitals, and everything else is the contract's English.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\small
+\begin{verbatim}
+structure ::= screen+
+screen ::= "SCREEN" Name "ABOUT" (Name | '"' fact '"') ":"
+             comp+
+comp   ::= "QUESTIONS"
+         | "SHOW" [Name] ":" preds
+         | "THREAD" ":" preds
+         | "LIST" Title ":" items ["WITH" preds]
+             ["STARTS" Name] ["OPENS" Name]
+         | Button ":" [sentence] ("," source)* ["," "THEN" Name]
+         | Button ":" Button "AND" Button ("," source)*
+items  ::= "PERSONS" | "FROM" pred | '"' fact '"'
+source ::= Name ("TYPED" | "FROM PERSONS"
+                 | "FROM" pred | "IS" Name)
+preds  ::= pred ("," pred)*
+\end{verbatim}
+\caption{The grammar of the UI structure. Name, Title and Button are words. A fact is a phrase of the contract's vocabulary, and a sentence is the contract's sentence for the button's act, each with names of one's choosing.}
+\label{fig:grammar}
+\end{figure}
+
+Figure~\ref{fig:grammar} gives the grammar, and Figure~\ref{fig:person-first} a UI structure for Friendship, which we read line by line.
+\begin{itemize}
+\item \texttt{SCREEN Home ABOUT Alice} starts the start screen. Every screen is about something: the start screen about Alice herself, any other about its \emph{parameter}, a person or value given by name, or a fact of Alice's, in the contract's words. Another screen about Alice herself is a \emph{landmark}: the person reaches it from every screen, by its name, without a list.
+\item \texttt{QUESTIONS} is the inbox: the requests waiting for Alice's consent, with yes and no.
+\item \texttt{SHOW Alice: identity, person} shows Alice's facts of these predicates; \texttt{SHOW Bob: knows, friend}, on a screen about Bob, shows those that name Bob.
+\item \texttt{LIST Contacts: PERSONS WITH knows, friend OPENS Person} lists every person Alice's state names, shows next to each the facts of these predicates about them, and opens the screen \texttt{Person} about the one picked. A list can also list the arguments of one predicate (\texttt{FROM knows}) or its facts themselves (\texttt{"Alice is a member of Bob's Hikers"}).
+\item Every other line is an action: the button, then the act's sentence. A place takes its value from the screen when it has the parameter's name; otherwise its source follows: \texttt{TYPED}, an open field, or \texttt{FROM} a predicate, a list to pick from.
+A place picked from a list whose name the screen's subject also has, or that is the subject itself, is kept there to the subject's value: on a group's screen, \texttt{Grupo FROM leader} offers only that group, and only if the person leads it.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\small
+\begin{verbatim}
+SCREEN Home ABOUT Alice:                 # the start screen
+  QUESTIONS                              # requests to answer
+  SHOW Alice: identity, person           # Alice's own facts
+  LIST Contacts: PERSONS WITH knows, friend OPENS Person
+  Establish: Alice may establish an identity
+  Acquaint: Alice and Bob may jointly come to
+    know each other, Bob TYPED           # Bob: anyone, by key
+
+SCREEN Person ABOUT Bob:         # Bob: the one picked in Contacts
+  SHOW Bob: knows, friend
+  Befriend: Alice and Bob may jointly become friends
+  Unfriend: Alice may end her friendship with Bob
+  Introduce: Alice may introduce Carol to Bob,
+    Carol FROM knows                     # Carol: one Alice knows
+  Introduce: Alice may introduce Bob to Carol,
+    Carol FROM knows
+\end{verbatim}
+\caption{A person-first UI structure for Friendship. Text after \# is a comment.}
+\label{fig:person-first}
+\end{figure}
+
+These screens put each act where the person expects it.
+Acquaint is on the start screen, with an open field, since its Bob is not anchored and may be someone Alice's state does not name.
+The other acts are on a person's screen, with Bob filled from the screen, since their Bob is anchored: Alice can only befriend, unfriend or introduce someone she knows, and everyone she knows is in the list.
+
+A screen about a fact fills several places at once.
+In a contract of groups, a person posts to a group named by its name and its leader, and the act requires that she be a member of that group.
+A screen \texttt{ABOUT "Alice is a member of the group Hikers of Bob"} has a membership as its parameter, and the action \texttt{Post: Alice may send Text to the group Hikers of Bob, Text TYPED} takes the group and the leader from it, by their names.
+On such a screen, a list of facts that shares a name with the screen's fact lists only the facts about the same thing: a DAO's screen, \texttt{ABOUT "Alice is a member of Bob's Delos"}, lists its own proposals by \texttt{LIST Proposals: "Alice holds Prop of Delos"}, through the shared name Delos.
+
+Two more forms save the person steps.
+An action may end with \texttt{THEN} and the start screen or a landmark, where the person goes once the act is done: starting a game from a friend's screen, \texttt{THEN Home} returns her to her games.
+It may also end with \texttt{THEN IT}, which takes her to the screen about the fact the act added, the one a list on the start screen or a landmark opens: installing a program takes her to the program's screen, where she opens it; the checker requires that such a list exist.
+And one button may take two acts in turn: \texttt{Make friends: Acquaint AND Befriend, Bob TYPED} proposes Acquaint and, once it is done, Befriend, the names the two acts share bound alike.
+A list of facts that name programs may say which name is the program, \texttt{LIST Apps: "Alice has App of Carol installed" STARTS App OPENS App}: a tap on an item starts the program it names, and the screen \texttt{App} about it opens on a longer press.
+The device starts the program; the UI structure only says which value is one.
+Each act is still proposed only when the contract allows it, and each is still covered by an action of its own, so the checks below are unchanged.
+
+\section{The UI Style}\label{sec:look}
+
+The UI style says how the screens are drawn.
+It is a second text, written as the UI structure is: one sentence a line, keyed by the names the UI structure uses (Figure~\ref{fig:look}).
+For a typed value, the UI style picks the widget: a short or a long text box, a slider, or a calendar.
+For a list, it picks rows, a grid or chips, and an order: newest first, oldest first or alphabetical; for an action, a bar, a menu, or the first place, marked.
+A few sentences set the whole app, such as its colors and whether its lists are sections or tabs.
+A button may be called by a plain label, \texttt{Acquaint IS CALLED "Add a contact".}; the contract's sentence is still what the person reads when she taps it.
+A typed name may be called by a label too, \texttt{Role IS CALLED "Your role".}, which titles its field.
+A sentence may be kept to one screen, as \texttt{Join ON Orgs IS CALLED "Join an organization".}, when one button serves two screens in two senses.
+A list may be told: \texttt{Calls ARE TOLD.} tells the person, by a note, of each new item in the list that her own act did not add, as a phone tells her by a notification.
+A typed name may start filled: \texttt{Game IS NEW AS Game1.} offers Game1, or Game2 if Game1 is already a name in the person's facts, and she may change it.
+Where things sit follows the UI structure: a screen shows its components in the order of its lines, from top to bottom.
+The UI style moves them only as wholes: the questions on top or behind a bell, the lists as sections or as tabs, the landmarks in a row on top, in a bar at the bottom, in a menu, or as icons at the foot of the start screen, and each action as a row under a heading the UI style names (\texttt{Publish IS UNDER "Developers".}), the acts that only end something last, or as the screen's one large button (\texttt{Install IS PRIMARY.}).
+A list may be drawn as icons, \texttt{Apps ARE ICONS.}, as a phone draws its apps, and a screen as a sheet over the screen it is opened from, \texttt{App IS A SHEET.}; an empty list may say what it will hold, \texttt{Apps ARE EMPTY AS "No apps yet."}.
+A screen drawn as an icon has the symbol the UI style gives it (\texttt{People IS MARKED} and the symbol, in quotes), and an app's icon is its contract's own symbol, from its \texttt{Look} line.
+Every screen says, on top, where the person is, and one tap takes her back to where she came from.
+It has no free layout, such as boxes placed side by side or at given positions, so that, again, it cannot hide anything.
+
+\begin{figure}[t]
+\centering
+\small
+\begin{verbatim}
+STYLE Market:
+COLOR IS PAPER.
+Markets ARE A GRID.
+Sum IS A SLIDER FROM 0 TO 100, OR TYPED.
+Item IS LONG.
+Bob IS SCANNED.
+\end{verbatim}
+\caption{A UI style for a barter market.}
+\label{fig:look}
+\end{figure}
+
+A UI style cannot hide anything: the language has no sentence for it, and a menu is one tap away.
+A UI style can still lose an option.
+If an amount that the contract allows to be 500 is drawn as a slider from 1 to 100, then no one can give 500, and a complete UI structure becomes an incomplete app.
+
+\begin{definition}[Losing an option]\label{def:lose}
+A UI style \emph{loses an option} if some answer that the UI structure offers cannot be given with the widgets the UI style picks.
+\end{definition}
+
+The only widget that can lose an option is the slider: a text box takes any text, a calendar any day, and a list or an action drawn otherwise offers the same items and answers.
+A slider may be followed by \texttt{OR TYPED}, which adds a box for any number beside it.
+
+\begin{proposition}\label{prop:look}
+If every slider of a UI style either covers every value that the act's local precondition allows for it or is followed by \texttt{OR TYPED}, then the UI style loses no option.
+\end{proposition}
+\begin{proof}
+Every other widget takes every value of its kind, and every other sentence changes where an item or an action is drawn and not which; a slider that covers the allowed values takes each of them, and one followed by \texttt{OR TYPED} takes any number.
+\end{proof}
+
+A UI style may also add ways to give a value.
+\texttt{Bob IS SCANNED.} lets Alice scan the code Bob's device shows, which holds his key, and still lets her type the key.
+It adds a way to give a value and takes none away, so it loses no option.
+
+A UI style may draw a value as a picture, by a \emph{drawing program} it names: \texttt{Board IS DRAWN BY chessboard.} draws a game's position as a board.
+A drawing program answers two questions: what the picture of a value is, a grid of cells, each with a symbol and a shade; and which value, if any, taps on such a picture give.
+\texttt{Move IS PICKED ON chessboard FROM Board.} lets the person give a move by tapping, on the game's board, the square it is from and then the square it is to (Section~\ref{sec:chess}); \texttt{Sum IS PICKED ON tens.} lets her give an amount by tapping one of ten coins, worth 10 to 100.
+The device draws only cells, so it is the same everywhere and knows nothing of chess, and a drawing program is shared and installed as other programs are.
+A drawing program decides nothing: the value it gives is proposed as any other, and the contract decides whether it is allowed.
+A box to type the value stays beside every picture to pick on, so a drawing program, too, adds a way to give a value and loses no option.
+When a screen shows the very picture an action picks on, the person picks on that picture itself: in a game, two taps on the board propose the move, and the action's button, with its box to type, moves to the menu.
+The picture then says whether the act is open to her now.
+An act with a place still open is offered where the contract's conditions that need none of the open places hold; so the board says whose turn it is before any move is chosen.
+
+The checker of the UI style also checks that each name is one the UI structure uses, and that each widget fits its value: a slider or a calendar only for a number, a text box only for a text, scanning only for a person, and a drawing program only for values of the kind it picks.
+
+
+\section{The Checks}\label{sec:checks}
+
+We now make the first three requirements of Section~\ref{sec:problem} precise for the UI structure and give conditions, checked act by act, under which they hold.
+The definitions below are what the checker reads; Section~\ref{sec:examples} applies them.
+
+\begin{definition}[Questions]
+A person's \emph{questions} are of two kinds: a \emph{proposal}, whose answers are the bindings of an act with the person as initiator that are allowed in her state; and a \emph{consent}, which asks whether she consents to an act another guard proposed, and whose answers are yes and no.
+\end{definition}
+
+\begin{definition}[Sound, complete and visible UI structure]
+A UI structure is \emph{sound} if every answer its screens give is an answer of its question.
+It is \emph{complete} if, in every reachable state, for every question and every one of its answers, the person can give that answer by moving through the screens from the current one.
+It is \emph{visible} if, in every state, every fact of the state is shown on some screen the person can reach.
+\end{definition}
+
+A list draws its items from the person's state in one of three ways, its \emph{kind}: \emph{persons}, every person the state names; \emph{of} a predicate, the arguments of its facts; or \emph{facts of} a predicate, the facts themselves.
+A screen other than the start screen and the landmarks is reached by a \emph{way}: a sequence of lists, the first on the start screen or on a landmark, each opening the screen of the next; the start screen and each landmark are reached by the empty way.
+A list of facts on a screen about a fact may be \emph{kept} to the parameter, listing only the facts that share an argument with it at a given position.
+
+\begin{definition}[Cover]
+A source \emph{reaches} a place if it is an open field; or if it is a list of persons and the place is an anchored place of a person; or if it is a list of a predicate and a required fact of that predicate holds the place.
+A screen's parameter reaches a place along a way when the way's last list reaches it, as a list does.
+When the parameter is a fact of a predicate~\(q\), its positions reach the places they give if some required fact of~\(q\) holds each of these places at its position and, for each list of the way kept to a position~\(i\), the act also requires a fact of the predicate of the list before it whose argument at~\(i\) is a place of the required fact taken for this list.
+An action \emph{covers} its act if, along some way into its screen, its sources reach their places, and the way is empty or the action takes a place from the parameter.
+\end{definition}
+
+For example, Befriend on the \texttt{Person} screen of Figure~\ref{fig:person-first} is reached by the way made of the list \texttt{Contacts}, of kind persons; its Bob is the parameter, and Bob is anchored, so the action covers Befriend.
+
+\begin{lemma}\label{lem:anchored}
+If a binding of an act is allowed in a state, then the value of each anchored place is named in the state, and it is an argument of a fact of every predicate whose required fact holds the place.
+\end{lemma}
+\begin{proof}
+Each required fact that holds the place, with each place replaced by its value, is in the state.
+\end{proof}
+
+\begin{proposition}\label{prop:cover}
+If every act with the person as initiator has an action that covers it, and the start screen holds the inbox, then the UI structure is sound and complete.
+\end{proposition}
+
+\begin{proof}
+Soundness: an action offers only allowed bindings, and the inbox offers yes and no to pending consents only.
+Completeness: take a state, an allowed binding of an act, and an action that covers the act along a way; from the current screen, the person first goes to the start screen or the landmark the way begins on.
+If the way is a single list and the parameter is the source of a place, then the list reaches the place, so by Lemma~\ref{lem:anchored} it lists that place's value, and picking it opens the screen.
+If instead the parameter's positions are the sources of some places, then the required facts taken for the lists of the way are, with the binding's values, in the state by Lemma~\ref{lem:anchored}.
+The first list lists its fact; each next list is kept to a position of the fact picked before it, which there names the value of a place of this list's fact, so it lists this fact too; picking them in turn opens the action's screen with each of the places' values at its position.
+Each list the action picks from lists the value of its place for the same reason, and each open field accepts its value.
+So the person reaches the action and forms the binding, which it offers because the binding is allowed.
+The answers of a consent are in the inbox.
+\end{proof}
+
+\begin{remark}
+The condition cannot be dropped: if an act has a single action and its source for a place that is not anchored is a list, then the UI structure misses every allowed binding in which the value of that place is named nowhere in the state.
+This is why Acquaint has an open field.
+The platform's default request widget picks each variable \emph{among the items the viewer holds where the proposer's role requires it held, and typed otherwise}~\cite{keidar2026vglp}, which is an action on the start screen with lists on anchored places and open fields on the others, so it meets the condition.
+\end{remark}
+
+A list or details component also names the predicates it \emph{shows}: a list shows, next to each item, the facts of those predicates that name the item, and a list of facts shows its own predicate; a details component shows the facts of those predicates about its subject, or, for the person, the facts with no arguments.
+
+\begin{proposition}\label{prop:visible}
+If every predicate with arguments is shown by a list of its facts on the start screen or a landmark or, if its facts each name a person, by a list of persons there or by a details component of the parameter of a screen that such a list opens; and every predicate without arguments is shown by a details component of the person on the start screen or a landmark, then the screens are visible.
+\end{proposition}
+
+\begin{proof}
+From the current screen, the person goes to the start screen or to the landmark that shows the fact.
+A fact of a predicate shown by a list of its facts is listed there.
+A fact that names a person: the list of persons lists that person, and shows the fact next to them, or picking them opens the screen whose details component shows it.
+A fact without arguments is shown there.
+\end{proof}
+
+\begin{remark}\label{rem:inner}
+A UI structure that shows facts on inner screens, such as a DAO's proposals on its own screen, may be visible without meeting Proposition~\ref{prop:visible}: that each such fact is found depends on other facts the person holds, a proposal on her membership of its DAO, which the contract keeps across states but which no condition on one act's local precondition can see.
+Showing it visible calls for invariants of the contract.
+\end{remark}
+
+\section{Guidance from the Contract}\label{sec:guidance}
+
+The checks make sure that every act can be requested.
+A person also needs to know what she can do now, and how to come to do what she cannot do yet.
+The layer knows the contract, so it can tell her both, with no text written for any one app.
+
+\paragraph{Notes and help.}
+After each act the person proposes, the layer tells her that it is done or why it is not: the fact in its way, or the function of the contract that says no to her values, in the contract's words.
+It also tells her of each new message a thread shows, by a note and by a mark on the list item that opens the thread.
+A screen whose lists are all empty points to where to start: its first marked action, or else its first.
+An empty list says how its items come: by the acts whose effects add a fact of its kind to the person, each by its button.
+An act whose effects only remove facts, such as ending a friendship, is shown in its sentence and taken on a second tap.
+And help is read off the contract: for each act, its sentence, the screens that offer it, and, if it cannot be taken now, the fact of the person's state in its way.
+
+\paragraph{Important acts.}
+Some acts are why a person opens an app: installing a program, starting a game, posting to a group.
+When such an act is not offered, its button is simply missing, and the person is left to guess why.
+A UI style may therefore mark an action as important: \texttt{Install IS IMPORTANT.}
+Wherever the UI structure places an important action and the act cannot be taken now, the screen shows, in its place, what is in the way and the first step toward it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.3\linewidth]{figs/guide-install}\qquad
+\includegraphics[width=0.3\linewidth]{figs/guide-game}
+\caption{Important acts that cannot be taken yet. Left, the screen of a program a friend offered: only trust is in the way of Install, and the hint opens the developer's screen, where Trust is. Right, a start screen in the chess app: starting a game needs a friend, and Make friends is the first step. Both hints are read off the contracts.}
+\label{fig:guidance}
+\end{figure}
+
+\begin{definition}[Blocking and enabling]
+An act is \emph{blocked} by a predicate~\(q\) in a state, for the values a screen fills, if a fact of~\(q\) it requires is missing from the state, or a fact of~\(q\) it forbids is in it.
+An act~\(b\) of the person \emph{enables}~\(q\) if an effect of~\(b\) adds a fact of~\(q\) to the person, when~\(q\) blocks by a missing fact, or removes one, when~\(q\) blocks by a fact present.
+\end{definition}
+
+\begin{definition}[Way to an act]
+A \emph{way} to an act~\(a\) in a state is a sequence of acts of the person, \(b_1, \ldots, b_k\), such that \(b_1\) is not blocked, each \(b_i\) enables a predicate that blocks \(b_{i+1}\), and \(b_k\) enables a predicate that blocks~\(a\).
+\end{definition}
+
+The layer finds a shortest way by searching backward from the important act, over predicates and up to three steps, as a planner regresses a goal through operators~\cite{fikes1971strips}; the steps it looks at are those the UI structure offers on the same screen, on the start screen or on a landmark (Figure~\ref{fig:guidance}), and on the screen about a person the blocking fact names, such as the developer one must trust.
+A step on such a screen is drawn as a button that opens it, where the step's own button is lit.
+It then draws, in the act's place, the fact that blocks it, in the words of the contract's vocabulary, and the way's first step as a button the person can tap.
+When no act of the person enables the predicate, the fact comes only from another person's act, and the hint names that act.
+No hint is drawn for an important action whose button another action on the same screen shares and offers: a UI structure may place one act several times, once for each list its places are picked from, and one copy on offer is enough.
+The checker of the UI style refuses an important mark that names no action, and warns when no act, of anyone, adds a fact that an important act requires: such an act could never be explained.
+The checker of the UI structure warns, too, of an action on the start screen or a landmark whose one open place is a person picked from a list, while no screen about a person offers its act: such an act is about that person, and belongs beside her.
+In the Grassroots App, for example, Install requires that the person hold the program and that she trust its developer.
+On the screen of a program a friend offered her, the first holds and the second does not; Trust enables it, and our UI structure places Trust on the screen of each person, so the screen says that she does not yet trust the developer and offers to open the developer's screen, where Trust is.
+Holding a program of another developer, in turn, is enabled by no act of hers: a hint for it names Offer, the act by which a friend gives her a program.
+
+\begin{remark}
+A way abstracts from the values of places and from the consent of other people: the person whom a step needs may refuse, and a step may add a fact about someone other than the one the important act needs.
+So a way is a suggestion and never a promise, and it changes nothing that the screens offer: an action still offers exactly the bindings its act allows, so the checks of Section~\ref{sec:checks} are unaffected.
+A finer search, over values and over what other people are likely to consent to, would give surer ways; the coarse one is cheap and needs nothing but the contract.
+\end{remark}
+
+\section{Examples}\label{sec:examples}
+
+We apply the checks to the two examples of this paper: Friendship, and a game of chess between friends.
+The UI structure of Figure~\ref{fig:person-first} is sound, complete and visible: every act of Table~\ref{tab:friendship} is covered, the start screen holds the inbox, and every predicate is shown, so Propositions~\ref{prop:cover} and~\ref{prop:visible} apply.
+Section~\ref{sec:validation} applies them to many more contracts.
+
+
+
+
+\subsection{A Game}\label{sec:chess}
+
+A game is a contract too: its players agree to play, take turns, and accept a result, and its rules say which moves are allowed.
+Figure~\ref{fig:chess} lets two friends play chess, with no server: each player's device holds the game's position and checks every move.
+
+\begin{figure}[t]
+\fbox{\begin{minipage}{0.95\linewidth}\small
+\textbf{Chess}\\
+Chess extends Friendship.\\
+Alice and Bob are persons.
+\begin{enumerate}
+\item[1.] $\blacksquare$ Start: Alice and Bob may jointly start a game of chess, provided they are friends; Alice then plays white and Bob black, from the first position.
+\item[2.] $\blacksquare$ Move: Alice may move in a game against Bob, provided it is her turn and the move is legal by the rules of chess; the game is then at the position after the move.
+\item[3.] $\blacksquare$ Win: Alice may claim a game against Bob, provided Bob is to move and is checkmated; Alice has then won the game.
+\item[4.] $\blacksquare$ Resign: Alice may resign a game against Bob; Bob has then won the game.
+\item[5.] $\blacksquare$ Draw: Alice and Bob may jointly agree a draw in a game.
+\item[6.] $\bigcirc$ Fair play. Alice will choose each of her moves herself, with no help from a chess engine.
+\end{enumerate}
+\end{minipage}}
+\caption{A contract for chess between friends. A clause marked $\blacksquare$ is enforced by the players' devices; one marked $\bigcirc$ is an undertaking.}
+\label{fig:chess}
+\end{figure}
+
+Whether a move is legal depends on the whole position, so no fixed list of facts states it.
+The contract therefore names four functions of positions and moves: whether a move is legal in a position, the position after a move, the side to move, and whether a position is checkmate.
+Each is written once, as a program, and every device computes it in the same way.
+
+The rules must be in the contract, and not in the UI structure.
+If the UI structure offered only legal moves while the contract allowed every move, then a person whose app has another UI structure could make an illegal move, and the other device would accept it.
+And by completeness, a UI structure must offer every move the contract allows, so it cannot narrow the rules either.
+
+The screen of a game is short:
+\begin{verbatim}
+SCREEN Game ABOUT "Alice plays Game against Bob at Board":
+    QUESTIONS
+    SHOW: at, color, made
+    Move: Alice may make Move in Game against Bob from Board
+          to Next, Move TYPED
+    Win: Alice may claim Game against Bob at Board
+    Resign: Alice may resign Game against Bob at Board
+\end{verbatim}
+The next position is not asked: the function computes it.
+Its UI style draws the position as a board and lets Alice give her move by tapping two squares:
+\begin{verbatim}
+STYLE Games:
+COLOR IS PAPER.
+Board IS DRAWN BY chessboard.
+Move IS PICKED ON chessboard FROM Board.
+\end{verbatim}
+
+\section{Grassroots by Construction}\label{sec:grassroots}
+
+The UI layer reads one person's state and answers that person's questions, and nothing else.
+On each device, the person's agent holds her own facts and puts her questions to her; the screens show the facts the UI structure names and return the answers she gives; the acts themselves are taken between the agents of their participants, with no server.
+So the layer adds no shared state and no central party: it is a view of one person's state and a way for her to answer.
+One consequence is that a list can hold only what the person's state names.
+An open field for a person cannot list everyone, as no device knows everyone; the person is given by a key, which people share in person, by a link, or by scanning a code one device shows and another reads.
+
+Another consequence is that the UI structure and the UI style are each person's choice.
+Two people who run the same contract run the same platform, so their agents take the same acts together, whatever UI structures and styles they use: Alice may use a person-first UI structure in a night style, and Bob a mechanical one in the default style, and they still become friends.
+Only the contract has to be shared.
+So a community can agree on a contract, and designers can compete on its UI structures and styles without asking anyone's permission.
+A designer's UI structure and style are programs, so they are shared the way grassroots programs are shared: listed in stores that people choose to trust, and installed from them.
+
+\section{Implementation}\label{sec:prototype}
+
+We implemented the layer three times: in a web page that simulates the contract, in a builder of UI structures, and in the mobile app of the platform, which runs the person's own agent.
+All three read the same two texts, checked by the same checker.
+
+\paragraph{The web prototype.}
+The first is a web page.
+It reads a contract's compiled acts and simulates the contract in the page: two persons have devices on the screen, and two more are scripts that consent to every request.
+The simulation keeps all the persons' states in one place, for convenience; each device's UI layer, however, reads only its person's facts and questions, as on a real device.
+Beside the devices, the page shows the UI structure and the UI style side by side, checks them by Propositions~\ref{prop:cover}, \ref{prop:visible} and~\ref{prop:look}, and marks each action as covering its act or not, with the reason; pointing at a clause, a line or a button lights up the others.
+A design panel rewrites the UI style's sentences for the whole app, such as its colors, lists as sections or as tabs, and conversations as bubbles or as plain lines.
+The contract, the UI structure and the UI style can be saved and shared together.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/builder}
+\caption{The builder, with Friendship's person-first UI structure missing its Acquaint line. Left, the contract's acts and predicates; middle, the screens; right, the one open goal and the text of the UI structure. Dragging Acquaint onto the start screen writes its line, with an open field for Bob, and closes the goal.}
+\label{fig:builder}
+\end{figure}
+
+\paragraph{The builder.}
+A second page builds a UI structure (Figure~\ref{fig:builder}).
+It lists the contract's acts, each as its sentence, and its predicates; dragging one onto a screen writes its line of the UI structure, filling each name of the act from the screen's parameter where it can and from a list or an open field otherwise.
+Beside the UI structure, the page keeps a list of open goals, as a proof assistant does: each act that no action covers, with the reason, and each predicate that nothing shows.
+When the list is empty, the UI structure is complete and visible, and the devices can run it.
+Beside it, the page takes a UI style and checks it as it is typed.
+
+\paragraph{The app.}
+The page simulates the contract, but the UI structure also draws the app itself.
+We compile the UI structure and the UI style with the contract into a form that names each act by its name in the compiled contract and each place by its position in the act's request, and the app of the platform draws its screens from that form.
+There each device runs the person's own agent, compiled from the contract; the screens read the person's state from her agent and answer her questions, and an action offers only the bindings her agent's state allows.
+With Friendship's UI structure, two such devices acquaint and befriend as they do in the page, and the one button \texttt{Make friends}, which takes Acquaint and then Befriend, does both once Bob consents to each.
+The renderer is general: nothing in it is particular to a contract.
+On a device, home is itself such an app: the Grassroots App, whose contract holds the person's installed apps and friends, drawn from its own UI structure and UI style.
+The device does what that contract's state says, such as installing an app it lists as installed, and takes no act of the person's by itself: an act of hers is taken by her, or by the script of a rule she chose (Section~\ref{sec:layer}).
+
+\paragraph{Tests on devices.}
+A regression suite walks the main flows of the web prototype as a person would, on a desktop browser, on an Android phone and on an iPhone, the last in the WebKit engine: opening a first app from App's start screen, the hints of important acts and their first steps, starting and playing a game, starting an organization, posting to a group, help, and confirming an act that ends something; it also runs the checker over every UI structure and style.
+The flows of App, Friendship and Groups run on the platform's own agents as well.
+The app's renderer has widget tests of its own, with two devices that each run their person's agent.
+
+
+\section{Validation}\label{sec:validation}
+
+We validate the layer by four questions.
+\begin{enumerate}
+\item[RQ1.] Can the two languages describe the screens of real contracts, from small ones to large compositions?
+\item[RQ2.] Do the checks find faults that designers make, and faults in contracts?
+\item[RQ3.] Do the screens drawn from a UI structure agree with what the compiled app allows?
+\item[RQ4.] What does a usable UI structure cost to write?
+\end{enumerate}
+Our contracts are those of the Grassroots Contracts Calculus, a public collection of 91 contracts, each with the acts its clauses compile to.
+
+\subsection{RQ1: Expressiveness}
+
+The language describes screens for every contract of the collection.
+Of its 91 contracts, 29 are parametric and have no app of their own.
+For each of the other 62 we wrote a UI structure mechanically: a start screen with the inbox, the person's facts without arguments, a list of persons that shows every predicate whose facts name a person and opens a screen of that person, a list of the facts of each other predicate, and an action for each act, with a list of a required fact's predicate as the source of each anchored place and an open field for each other one.
+By Propositions~\ref{prop:cover} and~\ref{prop:visible}, all are sound, complete and visible.
+Their acts have 2961 places besides the initiator's; 1849 of them take their value from a list, and the rest from open fields: 506 for persons, such as the one to acquaint, and 606 for values, such as a text or an amount.
+Such a UI structure puts up to 55 actions on one screen, which is complete but not usable.
+
+We also wrote UI structures by hand for seven contracts, chosen to cover the kinds of apps in the collection: knowing people, groups that chat, a barter market, a DAO, a game, the app that runs all the others, and a contract composed of fourteen.
+Table~\ref{tab:hand} lists them.
+All are complete, and each is visible by Proposition~\ref{prop:visible} or shows some facts on inner screens, as Remark~\ref{rem:inner} allows.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrrrrl}
+\toprule
+Contract & Acts & By a person & Screens & Actions & Structure lines & Style lines & Visible \\
+\midrule
+Friendship & 5 & 5 & 2 & 6 & 12 & 5 & yes \\
+Chess & 10 & 10 & 3 & 11 & 22 & 5 & inner screens \\
+Groups & 15 & 13 & 3 & 15 & 28 & 11 & inner screens \\
+DAO & 18 & 13 & 4 & 14 & 29 & 4 & inner screens \\
+Barter market & 31 & 29 & 8 & 31 & 62 & 7 & inner screens \\
+App & 51 & 50 & 6 & 52 & 74 & 10 & yes \\
+Village Social & 89 & 84 & 7 & 89 & 112 & 61 & inner screens \\
+\bottomrule
+\end{tabular}
+\caption{UI structures written by hand. Acts are all of the contract's acts, and those a person initiates are the ones the screens must offer; the others the device takes by itself. All seven UI structures are complete. A line counts every line of text but comments and blank ones.}
+\label{tab:hand}
+\end{table}
+
+\paragraph{The Grassroots App itself.}
+The app that runs all the others is specified by a contract too, App, which composes the contracts of knowing people, meeting them nearby, friendship, programs, stores, invitation links and directories~\cite{eitan2026superapp}.
+So its screens are described by a UI structure like any other app's.
+Ours lists the person's apps, the people she knows and the stores she trusts, each opening a screen of its own, and offers the acts that bring people in: opening her place to those nearby, signing and using an invitation link, and looking someone up in a directory.
+Checked against the 50 acts of App that a person initiates, it is complete and visible, so the device needs no screen of its own outside the layer.
+A screen about an installed app has one more button, which opens the app: the same renderer then draws that app's screens from its own contract, UI structure and UI style, and every app's start screen offers the way back to App's start screen.
+
+\paragraph{A contract made of others.}
+Village Social, a contract of the collection for a village's social life, inherits from seven contracts: Friendship, Encounters, Groups, Feeds, Children, Emergencies and Notices; with the contracts these inherit from, its chain has fourteen, and it has 89 acts, of which a person initiates 84.
+Our UI structure keeps people and meeting them on the start screen, gives the person's groups, her feed and the village's calls for help a landmark each, and puts the acts of families and organizations on one more; it is complete.
+Two inherited contracts may word two acts alike: Guardians and Organisation both have Resign, Unfriend and Retire, of a guardian and of an officer.
+The UI structure tells such twins apart by the names a line uses and by its sources, as \texttt{Resign: Alice may end her guardianship of Orga, Orga FROM officer}; a contract that words the two differently spares its designers this.
+
+Chess (Section~\ref{sec:chess}) needed one more construct, pictures, which the UI style provides; the barter market and the DAO are in Appendix~\ref{app:more}.
+
+\subsection{RQ2: Faults the Checks Find}
+
+The checks find two kinds of fault: in a UI structure, an act that no screen can request; and in a contract, a requirement missing for an act to be offered where people expect it.
+
+For the first kind, take Friendship again.
+A variant that moves Acquaint to the person's screen is not complete: once Alice has established her identity and knows no one, no screen offers to acquaint anyone.
+We also checked both exhaustively, walking each as a person would in every state of Alice among four persons built from these facts: 256 states with 560 allowed answers in all.
+The person-first UI structure offers every one of them; the variant misses 48, all of them Acquaint with a person not named in Alice's state.
+The checker reports the same fault, act by act, without exploring states: Acquaint's Bob is not anchored, so no list reaches it.
+In the builder, the fault is an open goal (Figure~\ref{fig:builder}).
+
+For the second kind, writing the hand-made UI structures changed one contract and showed what two others would need.
+A DAO's steward could decide a proposal without being a member of the DAO, so no screen of the DAO could offer the decision; we added the requirement to the contract.
+In the barter market, a member could withdraw a post that her own state does not record, so only open fields could offer it.
+And in Village Social, two inherited contracts word two different acts alike, which the UI structure must tell apart by its sources.
+Appendix~\ref{app:more} gives the details of the DAO and the barter market.
+
+\subsection{RQ3: Agreement with the Compiled App}
+
+We walked the apps of 44 contracts, each with a mechanical UI structure: five persons, each with the person's own agent, take random acts among those the screens offer, and every question is answered yes; over two runs, 4382 acts were offered and 2048 taken.
+At every step we compared the bindings the UI structure offers with those the platform's own request widget offers.
+They agree for every act but those a person takes on behalf of a ward, which our compiler does not yet place.
+The walk also found faults in the compiled apps: acts that no app can request, since a place of the act's request is neither bound by the person's facts nor a field of its form, such as the coins an issue creates; an agent whose goal failed when one place of a predicate held values of two kinds; and refusals that tell the person no reason when a condition on the act's values fails.
+
+\subsection{RQ4: The Cost of a Usable UI Structure}
+
+A mechanical UI structure is complete at no cost, but it is not usable: it puts up to 55 actions on one screen.
+The UI structures of Table~\ref{tab:hand} spread the acts over a few screens, each about one thing, with each act where a person expects it and its places filled from the screen.
+They take about one to two lines per act a person initiates, from 12 lines for Friendship's five acts to 112 for Village Social's 84.
+The UI styles are shorter, a few lines for most apps; Village Social's has 61, most of them plain labels for its buttons and the placement of rare actions in menus.
+In the builder, the checks run as the designer types, so a fault shows as an open goal the moment it is made.
+Guidance costs one line for each important act: our UI styles mark one to three acts each, and the checker found, for each of them, an act that adds every fact it requires.
+
+\subsection{Threats to Validity}
+
+The contracts are those of one collection, written in one style; contracts written by others may use constructs our language lacks, and the 62 mechanical UI structures show only that it covers this collection.
+The checks are sufficient conditions: a UI structure that is complete for reasons the contract keeps across states, such as a proposal found through its DAO, may fail them, as Remark~\ref{rem:inner} notes.
+The web prototype simulates the contract; the walk of RQ3 used the platform's own agents, and the app's renderer reads the person's own agent, so the agreement we report is with the compiled apps themselves.
+Finally, usability we judged as designers, by where acts are and how many screens a task takes; what the layer guarantees is that designing for usability cannot drop anything the contract allows, and studies with people are the next step.
+
+\section{Discussion and Outlook}
+
+The layer separates what screens may decide from what they may not.
+Where each act is requested, how the screens are grouped, what a button says, and how a value is given are the designer's; whether an act exists, and for whom, is the contract's.
+The constructs that make an app pleasant follow this division: a plain label for a button, one button that takes two acts in turn, a note when a new item arrives, a name filled in advance, a board to tap on.
+Each changes how an act is requested and never whether it can be, so none of them touches the checks.
+
+Three directions follow.
+\begin{itemize}
+\item \textbf{AI as a source.} A routing may give a question to any source, and an AI assistant is one more. Letting an assistant act for a person is then built in rather than added around the app, and it is chosen question by question: an assistant may draft Alice's posts and never answer a request for her consent.
+\item \textbf{Pictures.} A UI style draws a value as a picture, as a chessboard; maps of places and charts of numbers are the same kind of sentence, and so is picking a place on a map.
+\item \textbf{Visibility.} A hand-written UI structure that shows facts on inner screens calls for invariants of the contract to be shown visible.
+\end{itemize}
+
+\section{Conclusion}
+
+Apps compiled from contracts can keep, on their screens, exactly what their contracts allow.
+A UI structure in the contract's own words, a UI style for the look, and checks done act by act before any device runs let designers make such apps usable without the risk of hiding an act, and let each person choose her own screens for a contract she shares with others.
+
+\appendix
+
+\section{Two More UI Structures}\label{app:more}
+
+Here are two UI structures written by hand for contracts with many more acts than Friendship.
+
+\paragraph{A barter market.}
+The first is for a barter market, a contract with 29 acts with which a person makes and trades one-of-a-kind items, opens markets, posts to their walls, issues and pays coins, and holds items and coins in escrow.
+Its start screen lists the person's markets, the posts on their walls, her items, her coins and what she holds in escrow, and each of these opens a screen of its own; a market's screen offers to post to it, an item's to swap it, a coin's to pay with it.
+The UI structure is complete.
+An action need not cover its act: the screen of a post offers to swap one's item for the posted one, taking the other person and his item from the post, although the act does not require the post.
+Such a shortcut is sound, offering only allowed bindings, and the act is covered by another action, here on the item's screen.
+One act is covered only by open fields for all its places: a member withdraws her post without the contract requiring, in her own state, that she posted it, so no list can offer it.
+Requiring her own record of the post would let the UI structure list her posts instead.
+
+\paragraph{A DAO.}
+The second, for a DAO, lists the person's DAOs on the start screen; a DAO's screen lists its proposals, kept to the DAO by its name, and each proposal's screen shows who voted for and against it and offers to vote on it or, to the steward, to decide it.
+For the steward's decision to be covered along this way, deciding must also require that the steward be a member of the DAO, as proposing and voting do; we added this requirement to the contract, which changes no reachable state, since a DAO's founder is its first member and no member leaves.
+Deciding also requires a count, that more than half of the members voted one way, which the steward's agent checks on her own facts.
+Its screens offer the act only when the count allows it, and the checks are unaffected, since such a condition removes bindings and brings in no value of its own.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
