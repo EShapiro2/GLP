@@ -79,7 +79,8 @@ Nothing lands on GLP `main` until the papers say it.  Drafted papers-first, buil
    - Section 8.1: an unattested peer may fail arbitrarily, and contracts that need attested peers exclude it.
    - Ruling 38's finding 2 is reversed.
 2. **GSC (GnW), Enter:** "Alice chooses Wendy's key pair" becomes "Wendy's device makes Wendy's key pair and keeps the private key; Alice may create Wendy under the public key it shows her."  Sent to GSC through the audit repository.
-3. **The contract language:** a declaration that a contract admits unattested participants.  This is proposed to Udi, because it may be language design (`docs/DISCIPLINE.md` §1.14).
+3. **GPD's warranty:** the warranty `publish(Src, Cmp, any)` declares that a program admits unattested participants (see Contracts and mini-apps).  Proposed to Udi, as a change to how a contract's program is distributed.
+   <!-- Was: "The contract language: a declaration that a contract admits unattested participants.  This is proposed to Udi, because it may be language design (`docs/DISCIPLINE.md` §1.14)."  Moved into the warranty while planning, 2026-12-11. -->
 4. **GNA:** no change in this build (see Risks).
 
 ### The vouch
@@ -167,12 +168,14 @@ The set includes persons whose channel is momentarily widowed.
 
 ### Contracts and mini-apps
 
-**The declaration (my call, proposed to Udi):** a contract's program exports `participants(any)`.  When the export is absent, the contract is attested-only.  The agent reads it with `run/3`, as it reads `version/2`.
+**The declaration (my call, proposed to Udi):** the developer's warranty carries it.  Today the warranty is `publish(Src, Cmp)`, signed under GPD:1; it becomes `publish(Src, Cmp, any)` for a program that admits unattested participants.  The two-argument form stays attested-only.  The registry entry of an installed mini-app keeps the value.
+
+<!-- Replaced 2026-12-11 while planning: "a contract's program exports `participants(any)`.  When the export is absent, the contract is attested-only.  The agent reads it with `run/3`, as it reads `version/2`."  Why: `run/3` aborts on an export the module lacks (`programs/self.glp` l. 1025, "else an error"; `glp_runtime/lib/engine_v2/module_kernels.dart:167`, kernelAbort), so an absent export cannot mean attested-only.  The warranty is signed by the developer, so no peer can forge the declaration. -->
 
 **Enforcement:**
 
 - The attested side's agent refuses to open a conversation of an attested-only program with an unattested peer.
-- The browser's own agent offers only `participants(any)` mini-apps.
+- The browser's own agent offers only mini-apps whose warranty says `any`.
 - **Tests (my call):** the mini-app used for test 8 is the simplest messaging mini-app on this branch.  One attested-only mini-app is the control.
 
 ### Screens
@@ -210,14 +213,14 @@ Cases:
    - with A's consent once they are friends: friends.
 6. B knows P directly: open, with `unattested(P, nobody)`, and they befriend.  P introduced by A: refused.
 7. W or P tries to introduce someone or relay an end: dropped.
-8. A `participants(any)` mini-app runs between B and W; an attested-only one is refused.
+8. A mini-app warranted `any` runs between B and W; an attested-only one is refused.
 9. Every earlier test still passes.
 
 **Devices.**  Pixel Alice, Pixel Bob, and a laptop browser, through Dan's VM only.
 
 1. Pair the browser to Alice.  Before Bob knows Alice the browser is refused.  After, Alice introduces it and Bob sees the mark.
 2. Messages flow both ways, and they befriend with Alice's consent.
-3. A `participants(any)` mini-app runs; the attested-only control is refused.
+3. A mini-app warranted `any` runs; the attested-only control is refused.
 4. With the test expiry, turn Alice's phone off: the browser drops at expiry.
 5. Retire the ward: Bob drops the browser at once.
 6. Clear the browser's site data, then reload it as a new person with no guardian.  Bob redeems its invitation link, sees "nobody vouches", and they befriend.
