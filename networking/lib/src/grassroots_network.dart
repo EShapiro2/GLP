@@ -608,12 +608,6 @@ class GrassrootsNetwork {
 
   /// Deduplicate proactive auto-UDP workflows kicked off by repeated ANNOUNCEs.
   final Map<String, Future<void>> _autoUdpConnectInFlight = {};
-  final Map<String, String> _autoUdpLastAddress = {};
-  final Map<String, DateTime> _autoUdpRetryAfter = {};
-
-  /// Back off briefly after a failed proactive UDP attempt so repeated BLE
-  /// ANNOUNCEs don't start a fresh UDP dial every few seconds.
-  static const _autoUdpRetryBackoff = Duration(seconds: 15);
 
   /// FIFO outbound message queues keyed by recipient public-key hex.
   ///
@@ -662,11 +656,7 @@ class GrassrootsNetwork {
   /// cannot race a save-triggered connect or a signaling-triggered re-register.
   Future<void> _rendezvousTaskQueue = Future.value();
   final Map<String, Future<bool>> _rendezvousSyncInFlight = {};
-  final Map<String, DateTime> _rendezvousRetryAfter = {};
-  final Map<String, UdpConnectFailureKind?> _rendezvousLastFailureKind = {};
   final Map<String, String> _lastRendezvousSuppressionLogKey = {};
-
-  static const _rendezvousNetworkUnreachableBackoff = Duration(seconds: 15);
 
   // ===== Public callbacks =====
 
@@ -1397,7 +1387,7 @@ class GrassrootsNetwork {
 
       // Hold a session with each declared rendezvous server, as with a UDP
       // peer, so it can immediately learn or refresh our address.
-      _resetRendezvousBackoff();
+      _resetRendezvousLogSuppression();
       unawaited(_syncDeclaredRendezvous(reason: 'udp-initialized'));
 
       debugPrint('UDP transport initialized successfully');
@@ -1456,7 +1446,7 @@ class GrassrootsNetwork {
     _startAnnounceTimer();
     _startScanTimer();
     if (_udpAvailable) {
-      _resetRendezvousBackoff();
+      _resetRendezvousLogSuppression();
       unawaited(_syncDeclaredRendezvous(reason: 'transport-started'));
     }
   }
@@ -1519,12 +1509,12 @@ class GrassrootsNetwork {
     final previous = _rendezvousServers[server.pubkeyHex];
     _rendezvousServers[server.pubkeyHex] = server;
     if (previous != null && previous.address != server.address) {
-      _resetRendezvousBackoff(_rendezvousConfigKey(previous));
+      _resetRendezvousLogSuppression(_rendezvousConfigKey(previous));
       if (!_hasIpSession(server.publicKey)) {
         _endUdpSession(server.publicKey, 'its declared address was replaced');
       }
     }
-    _resetRendezvousBackoff(_rendezvousConfigKey(server));
+    _resetRendezvousLogSuppression(_rendezvousConfigKey(server));
     if (_udpService != null && _udpAvailable) {
       unawaited(_syncDeclaredRendezvous(configs: [server], reason: 'declared'));
     }
@@ -1537,7 +1527,7 @@ class GrassrootsNetwork {
   void _removeRendezvousServer(Uint8List pubkey) {
     final removed = _rendezvousServers.remove(_pubkeyToHex(pubkey));
     if (removed == null) return;
-    _resetRendezvousBackoff(_rendezvousConfigKey(removed));
+    _resetRendezvousLogSuppression(_rendezvousConfigKey(removed));
     _endUdpSession(pubkey, 'it is no longer a declared rendezvous server');
   }
 
@@ -1593,49 +1583,19 @@ class GrassrootsNetwork {
           ) !=
           null;
 
-  void _resetRendezvousBackoff([String? configKey]) {
+  void _resetRendezvousLogSuppression([String? configKey]) {
     if (configKey == null) {
-      _rendezvousRetryAfter.clear();
-      _rendezvousLastFailureKind.clear();
       _lastRendezvousSuppressionLogKey.clear();
       return;
     }
 
-    _rendezvousRetryAfter.remove(configKey);
-    _rendezvousLastFailureKind.remove(configKey);
     _lastRendezvousSuppressionLogKey.remove(configKey);
-  }
-
-  /// Clear per-friend proactive-UDP backoff state.
-  ///
-  /// Invoked when our own public address changes, because the prior failures
-  /// were observed through the previous network path: the OS UDP socket may
-  /// have been rebound and NAT mappings invalidated, so the reason for those
-  /// failures may no longer apply. Mirrors [_resetRendezvousBackoff].
-  void _resetAutoUdpBackoff() {
-    if (_autoUdpRetryAfter.isEmpty && _autoUdpLastAddress.isEmpty) return;
-    debugPrint(
-      '[auto-udp] Resetting per-friend backoff '
-      '(${_autoUdpRetryAfter.length} entries) after public-address change',
-    );
-    _autoUdpRetryAfter.clear();
-    _autoUdpLastAddress.clear();
   }
 
   void _logRendezvousSuppression(String configKey, String key, String message) {
     if (_lastRendezvousSuppressionLogKey[configKey] == key) return;
     _lastRendezvousSuppressionLogKey[configKey] = key;
     debugPrint(message);
-  }
-
-  Duration? _rendezvousBackoffForFailure(UdpConnectFailureKind? failureKind) {
-    switch (failureKind) {
-      case UdpConnectFailureKind.networkUnreachable:
-        return _rendezvousNetworkUnreachableBackoff;
-      case UdpConnectFailureKind.other:
-      case null:
-        return null;
-    }
   }
 
   String _describeRendezvousFailure(UdpConnectFailureKind? failureKind) {
@@ -1646,28 +1606,6 @@ class GrassrootsNetwork {
       case null:
         return 'connect failed';
     }
-  }
-
-  bool _isRendezvousBackoffActive(RendezvousServer rendezvous, String reason) {
-    final configKey = _rendezvousConfigKey(rendezvous);
-    final retryAfter = _rendezvousRetryAfter[configKey];
-    if (retryAfter == null) return false;
-
-    final remaining = retryAfter.difference(DateTime.now());
-    if (remaining <= Duration.zero) {
-      _rendezvousRetryAfter.remove(configKey);
-      _lastRendezvousSuppressionLogKey.remove(configKey);
-      return false;
-    }
-
-    _logRendezvousSuppression(
-      configKey,
-      'cooldown:${_rendezvousLastFailureKind[configKey] ?? "unknown"}',
-      '[rendezvous] Skipping $reason — '
-          '${_describeRendezvousFailure(_rendezvousLastFailureKind[configKey])}; '
-          'retrying in ${remaining.inSeconds}s',
-    );
-    return true;
   }
 
   Future<bool> _enqueueRendezvousTask(Future<bool> Function() task) {
@@ -1729,10 +1667,6 @@ class GrassrootsNetwork {
           return false;
         }
 
-        if (_isRendezvousBackoffActive(rendezvous, reason)) {
-          return false;
-        }
-
         _lastRendezvousSuppressionLogKey.remove(configKey);
 
         // A session stands: its heartbeat is ANNOUNCE inside it (GNA §2.5).
@@ -1742,7 +1676,7 @@ class GrassrootsNetwork {
         if (standing != null &&
             _noiseSessions.hasSession(standing, rendezvous.publicKey)) {
           await _announceInSession(standing, rendezvous.publicKey);
-          _resetRendezvousBackoff(configKey);
+          _resetRendezvousLogSuppression(configKey);
           debugPrint(
             '[rendezvous] Announced inside the standing session '
             '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
@@ -1774,7 +1708,7 @@ class GrassrootsNetwork {
           return false;
         }
         if (success) {
-          _resetRendezvousBackoff(configKey);
+          _resetRendezvousLogSuppression(configKey);
           debugPrint(
             '[rendezvous] Session established '
             '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
@@ -1783,22 +1717,11 @@ class GrassrootsNetwork {
         }
 
         final failureKind = _udpService!.lastConnectFailureKind;
-        _rendezvousLastFailureKind[configKey] = failureKind;
-        final backoff = _rendezvousBackoffForFailure(failureKind);
-        if (backoff != null) {
-          _rendezvousRetryAfter[configKey] = DateTime.now().add(backoff);
-          debugPrint(
-            '[rendezvous] Failed to connect '
-            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
-            '${_describeRendezvousFailure(failureKind)}; '
-            'backing off for ${backoff.inSeconds}s',
-          );
-        } else {
-          debugPrint(
-            '[rendezvous] Failed to connect '
-            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
-          );
-        }
+        debugPrint(
+          '[rendezvous] Failed to connect '
+          '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
+          '${_describeRendezvousFailure(failureKind)}',
+        );
         return false;
       }).whenComplete(() {
         if (identical(_rendezvousSyncInFlight[configKey], syncFuture)) {
@@ -3722,17 +3645,6 @@ class GrassrootsNetwork {
             udpAddress;
     final peerShort = pubkeyHex.substring(0, 8);
 
-    final retryAfter = _autoUdpRetryAfter[pubkeyHex];
-    if (retryAfter != null &&
-        _autoUdpLastAddress[pubkeyHex] == normalizedAddress &&
-        DateTime.now().isBefore(retryAfter)) {
-      debugPrint(
-        '[auto-udp] Suppressing retry to $peerShort at '
-        '$normalizedAddress until ${retryAfter.toIso8601String()}',
-      );
-      return;
-    }
-
     final inFlight = _autoUdpConnectInFlight[pubkeyHex];
     if (inFlight != null) {
       debugPrint(
@@ -3743,7 +3655,6 @@ class GrassrootsNetwork {
       return;
     }
 
-    _autoUdpLastAddress[pubkeyHex] = normalizedAddress;
 
     late final Future<void> task;
     task = () async {
@@ -3763,7 +3674,6 @@ class GrassrootsNetwork {
             '[auto-udp] Proactive UDP connection to '
             '${pubkeyHex.substring(0, 8)} established',
           );
-          _autoUdpRetryAfter.remove(pubkeyHex);
         } else {
           // Direct connection failed (likely NAT/firewall): the address
           // reaches the layer again from the social graph, by putPeerAddress
@@ -3772,17 +3682,11 @@ class GrassrootsNetwork {
             '[auto-udp] Proactive UDP connection to '
             '${pubkeyHex.substring(0, 8)} failed',
           );
-          _autoUdpRetryAfter[pubkeyHex] = DateTime.now().add(
-            _autoUdpRetryBackoff,
-          );
         }
       } catch (e) {
         debugPrint(
           '[auto-udp] Error connecting to '
           '${pubkeyHex.substring(0, 8)}: $e',
-        );
-        _autoUdpRetryAfter[pubkeyHex] = DateTime.now().add(
-          _autoUdpRetryBackoff,
         );
       }
     }();
@@ -4101,8 +4005,7 @@ class GrassrootsNetwork {
     );
     _publicAddress = reflected;
     store.dispatch(PublicAddressUpdatedAction(reflected));
-    _resetRendezvousBackoff();
-    _resetAutoUdpBackoff();
+    _resetRendezvousLogSuppression();
     unawaited(_syncDeclaredRendezvous(reason: 'reflected-address-updated'));
     // Spec onConnectivityStatus: RV-reflection-driven address change.
     wan?.onConnectivityStatusChanged?.call(previous, reflected);
@@ -4436,8 +4339,8 @@ class GrassrootsNetwork {
   /// Re-dial each declared rendezvous server with no connection standing
   /// (GNA §4.2, Address-change recovery: "The heartbeat sweep therefore
   /// re-initiates connections to the known peers and the declared rendezvous
-  /// servers"; §2.5, Heartbeat). The per-server backoff in
-  /// [_syncDeclaredRendezvous] spaces the attempts.
+  /// servers"; §2.5, Heartbeat): one attempt per server per tick, an attempt
+  /// in flight not repeated ([_syncDeclaredRendezvous]).
   void _holdRendezvousSessions() {
     final udp = _udpService;
     if (udp == null || !_udpAvailable) return;
@@ -4459,8 +4362,9 @@ class GrassrootsNetwork {
   /// over the session that address falls under (decision 8) — the WAN's, for
   /// a WAN address — whatever its other sessions: a live LAN session does not
   /// stand in for the WAN one.  A recorded address under no underlay this
-  /// layer runs is not dialed.  A dial in flight is not repeated, and one that
-  /// failed waits out its backoff ([_connectToPeerViaUdp]).  The session's
+  /// layer runs is not dialed.  A dial in flight is not repeated
+  /// ([_connectToPeerViaUdp]); one that failed is made again on the next
+  /// tick.  The session's
   /// attestation exchange makes the peer reachable, and that drains its
   /// queue.
   ///
