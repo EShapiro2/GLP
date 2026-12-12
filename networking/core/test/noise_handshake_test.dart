@@ -612,6 +612,163 @@ void main() {
         largeSessions.handshakeHashFor(transport, small.publicKey));
   });
 
+  /// GNA §3.3 (proximity.tex): "Upon BLE connection to a recognized
+  /// presence, the peers establish the IK session ... over the GATT
+  /// connection directly", and the Implementation Notes: "A new handshake
+  /// against a live session waits beside it and replaces it when it
+  /// completes".  A GATT leg that comes up while the pair's PAN session
+  /// stands runs its own IK handshake, so the leg is identified on both
+  /// sides by the handshake that completes on it (the redial storm of the
+  /// Pixel run of 2026-12-12: a leg that no handshake identified was
+  /// invisible to the dial guards).
+  test(
+      'IK over GATT: a new leg toward a peer with a standing session runs '
+      'its own handshake beside it, which replaces the session when it '
+      'completes, each side told the leg it completed on', () async {
+    if (skipped()) return;
+    final alice = await identityFromSeed(0x51);
+    final bob = await identityFromSeed(0x52);
+    final aliceSessions = manager(alice);
+    final bobSessions = manager(bob);
+    const transport = PeerTransport.bleDirect;
+    final completed = <String>[];
+    bobSessions.onSessionCompleted =
+        (t, pk, peerId) => completed.add('${hexOf(pk)} $peerId');
+
+    // The pair's session, made on the first leg.
+    final m1 = (await aliceSessions.startHandshake(transport, bob.publicKey,
+        pattern: NoisePattern.ik, peerId: 'central:first'))!;
+    final first = await bobSessions.handleHandshakePacket(handshake(m1),
+        transport: transport,
+        peerId: 'peripheral:first',
+        acceptFirstMessage: knownOnly(alice.publicKey));
+    await aliceSessions.handleHandshakePacket(
+        handshake(first.responsePayload!),
+        transport: transport,
+        peerId: 'central:first',
+        acceptFirstMessage: (_, __) => false);
+    final hash = aliceSessions.handshakeHashFor(transport, bob.publicKey)!;
+
+    // Without beside, a standing session starts nothing, as before.
+    expect(
+        await aliceSessions.startHandshake(transport, bob.publicKey,
+            pattern: NoisePattern.ik, peerId: 'central:second'),
+        isNull);
+
+    // A second leg comes up: its handshake runs beside the session.
+    final beside = await aliceSessions.startHandshake(
+        transport, bob.publicKey,
+        pattern: NoisePattern.ik,
+        peerId: 'central:second',
+        besideSession: true);
+    expect(beside, isNotNull);
+    expect(aliceSessions.handshakeHashFor(transport, bob.publicKey), hash,
+        reason: 'the standing session carries the pair meanwhile');
+    expect(aliceSessions.handshakeRetransmitPayload(transport, bob.publicKey),
+        beside,
+        reason: 'message 1 is retransmitted until message 2 arrives');
+
+    final answered = await bobSessions.handleHandshakePacket(
+        handshake(beside!),
+        transport: transport,
+        peerId: 'peripheral:second',
+        acceptFirstMessage: knownOnly(alice.publicKey));
+    expect(answered.responsePayload, isNotNull);
+    expect(bobSessions.handshakeHashFor(transport, alice.publicKey), hash);
+
+    final done = await aliceSessions.handleHandshakePacket(
+        handshake(answered.responsePayload!),
+        transport: transport,
+        peerId: 'central:second',
+        acceptFirstMessage: (_, __) => false);
+    expect(done.sessionEstablished, isTrue,
+        reason: 'message 2 completes the initiator\'s handshake');
+    final newHash = aliceSessions.handshakeHashFor(transport, bob.publicKey)!;
+    expect(newHash, isNot(hash), reason: 'the new session replaces the old');
+    expect(aliceSessions.handshakeRetransmitPayload(transport, bob.publicKey),
+        isNull);
+
+    // Alice's first packet under it opens at Bob, on the second leg, and
+    // replaces Bob's standing session there too.
+    final sealed = (await aliceSessions.encryptPacket(
+            GrassrootsPacket(
+                type: PacketType.fragment, payload: Uint8List.fromList([7])),
+            transport: transport,
+            remotePubkey: bob.publicKey))
+        .serialize();
+    final (opened, _, openedHash) = await bobSessions.decryptPacket(
+        GrassrootsPacket.deserialize(sealed),
+        transport: transport,
+        peerId: 'peripheral:second',
+        remotePubkey: alice.publicKey);
+    expect(opened.payload, [7]);
+    expect(hexOf(openedHash), hexOf(newHash));
+    expect(completed, ['${hexOf(alice.publicKey)} peripheral:second'],
+        reason: 'the responder learns the leg the handshake completed on');
+  });
+
+  test(
+      'glare beside a standing session: crossed first messages of two new '
+      'legs leave the smaller key\'s handshake, and the larger drops its own',
+      () async {
+    if (skipped()) return;
+    final x = await identityFromSeed(0x53);
+    final y = await identityFromSeed(0x54);
+    final (small, large) =
+        hexOf(x.publicKey).compareTo(hexOf(y.publicKey)) < 0 ? (x, y) : (y, x);
+    final smallSessions = manager(small);
+    final largeSessions = manager(large);
+    const transport = PeerTransport.bleDirect;
+    bool accept(NoisePattern p, Uint8List k) => p == NoisePattern.ik;
+
+    // The pair's session.
+    final m1 = (await smallSessions.startHandshake(transport, large.publicKey,
+        pattern: NoisePattern.ik, peerId: 'central:a'))!;
+    final r1 = await largeSessions.handleHandshakePacket(handshake(m1),
+        transport: transport, peerId: 'peripheral:a', acceptFirstMessage: accept);
+    await smallSessions.handleHandshakePacket(handshake(r1.responsePayload!),
+        transport: transport, peerId: 'central:a', acceptFirstMessage: accept);
+
+    // Each side's new leg starts a handshake beside it, and they cross.
+    final fromSmall = (await smallSessions.startHandshake(
+        transport, large.publicKey,
+        pattern: NoisePattern.ik, peerId: 'central:b', besideSession: true))!;
+    final fromLarge = (await largeSessions.startHandshake(
+        transport, small.publicKey,
+        pattern: NoisePattern.ik, peerId: 'central:c', besideSession: true))!;
+
+    final atSmall = await smallSessions.handleHandshakePacket(
+        handshake(fromLarge),
+        transport: transport,
+        peerId: 'peripheral:c',
+        acceptFirstMessage: accept);
+    expect(atSmall.responsePayload, isNull,
+        reason: 'the smaller key keeps its own handshake');
+    final atLarge = await largeSessions.handleHandshakePacket(
+        handshake(fromSmall),
+        transport: transport,
+        peerId: 'peripheral:b',
+        acceptFirstMessage: accept);
+    expect(atLarge.responsePayload, isNotNull,
+        reason: 'the larger key answers the smaller\'s');
+    expect(
+        largeSessions.handshakeRetransmitPayload(transport, small.publicKey),
+        isNull,
+        reason: 'and drops its own, which is retransmitted no more');
+    final done = await smallSessions.handleHandshakePacket(
+        handshake(atLarge.responsePayload!),
+        transport: transport,
+        peerId: 'central:b',
+        acceptFirstMessage: accept);
+    expect(done.sessionEstablished, isTrue);
+
+    // The larger key's next new-leg handshake starts afresh.
+    expect(
+        await largeSessions.startHandshake(transport, small.publicKey,
+            pattern: NoisePattern.ik, peerId: 'central:c', besideSession: true),
+        isNotNull);
+  });
+
   test('a version-6 handshake is refused at the handshake', () async {
     if (skipped()) return;
     final alice = await identityFromSeed(0x43);
