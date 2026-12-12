@@ -462,7 +462,9 @@ class GrassrootsNetwork {
       _handshakeRetransmits.remove(key);
       final payload =
           _noiseSessions.handshakeRetransmitPayload(transport, pubkey);
-      if (payload == null || attempt >= 5) return;
+      // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
+      // and 4.8 s, up to five attempts": the first send and four resends.
+      if (payload == null || attempt >= 4) return;
       attempt++;
       debugPrint('[noise] Retransmitting handshake to '
           '${_pubkeyToHex(pubkey).substring(0, 8)} over ${transport.name} '
