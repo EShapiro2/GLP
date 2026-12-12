@@ -3417,12 +3417,21 @@ class GrassrootsNetwork {
   /// under Open trust on the underlay: "under Closed trust ... no ANNOUNCE is
   /// sent or answered before the handshake", and an XX first contact follows
   /// one (GNA §2.5, §2.6).
+  ///
+  /// With [besideSession], an IK handshake runs on [peerId] even while a
+  /// session stands, beside it, and replaces it when it completes (GNA
+  /// Implementation Notes): a GATT leg to a recognized presence
+  /// ([_contactBleLeg]).
   Future<bool> _ensureNoiseSession({
     required PeerTransport transport,
     required Uint8List recipientPubkey,
     String? peerId,
+    bool besideSession = false,
   }) async {
-    if (_noiseSessions.hasSession(transport, recipientPubkey)) return true;
+    if (!besideSession &&
+        _noiseSessions.hasSession(transport, recipientPubkey)) {
+      return true;
+    }
 
     final pattern = _patternToward(transport, recipientPubkey);
     if (pattern == NoisePattern.xx) {
@@ -3450,6 +3459,7 @@ class GrassrootsNetwork {
         recipientPubkey,
         pattern: pattern,
         peerId: peerId,
+        besideSession: besideSession,
       );
       if (payload == null) return true;
       final sent = await _sendNoiseHandshakePacket(
@@ -4615,7 +4625,11 @@ class GrassrootsNetwork {
   /// Contact over the GATT leg [deviceId] (GNA §3.3): on a leg of a peer the
   /// pair holds a session with, ANNOUNCE inside it, which identifies the leg
   /// to the other side; on a leg to a recognized presence, the IK session
-  /// with the key its token names; on any other leg, under Open trust, the
+  /// with the key its token names, "over the GATT connection directly" (GNA
+  /// §3.3) even when the pair's session already stands, the new handshake
+  /// waiting beside it and replacing it when it completes (GNA
+  /// Implementation Notes), so the handshake that completes on the leg
+  /// identifies it on both sides; on any other leg, under Open trust, the
   /// ANNOUNCE of a first contact, before XX. Under Closed trust "no ANNOUNCE
   /// is sent or answered before the handshake" (GNA §2.5), and an
   /// unrecognized leg is left to the other side.
@@ -4635,6 +4649,7 @@ class GrassrootsNetwork {
         transport: PeerTransport.bleDirect,
         recipientPubkey: recognized,
         peerId: deviceId,
+        besideSession: true,
       ));
       return;
     }
