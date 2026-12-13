@@ -47,6 +47,14 @@ What it tests besides (writing-style-guide.md, the section named):
   a text that says it is from memory or from its own knowledge fails; a text that states something of a work, an
   author, a law or a paper fails unless it names the source read, a path with its commit or a URL.  --mail runs
   only this, and bin/mail-send of the mail runs it on every mail.
+
+A marked item (claude.md, Papers: "EVERY PROPOSED REVISION IS SHOWN TO UDI AS THE FULL ITEM, MARKED"): a line that
+carries a mark, U+0332 after an inserted character or ~~deleted text~~, is the paper's or the contract's text and
+not the writer's message.  It is tested as it will stand after the revision, the deleted text dropped and the
+inserted text plain, so a ban inside inserted text fails and a ban inside deleted text does not.  In --udi it is
+tested as a clause is: it is not counted in the message's sentences, and it is not a dense line (Currencies T26,
+2026-12-13 21:16 UTC, through the coordinator: a message with one marked clause of two sentences failed as five
+sentences).
 """
 import difflib
 import os
@@ -808,6 +816,26 @@ def mode_skip_verify():
     return os.environ.get('CHECK_NO_VERIFY') == '1'
 
 
+# A marked item: deleted text is ~~text~~, the tildes touching the text; inserted text has U+0332 after every character
+# (claude.md, Papers).
+INSERTED = '\u0332'
+DELETED = re.compile(r'(?<![\w~])~~(?=[^\s~])(?:(?!~~).)*?(?<=[^\s~])~~(?![\w~])')
+
+
+def is_marked(line):
+    return INSERTED in line or DELETED.search(line) is not None
+
+
+def revised(line):
+    """A marked line as it will stand after the revision: the deleted text dropped, the inserted text plain."""
+    return re.sub(r'[ \t]{2,}', ' ', DELETED.sub('', line).replace(INSERTED, ''))
+
+
+def revised_text(text):
+    """The text with each marked line as it will stand; the lines keep their numbers."""
+    return '\n'.join(revised(l) if is_marked(l) else l for l in text.split('\n'))
+
+
 def check(text, mode, fails, checks):
     out_fail, out_check = [], []
     if mode in ('udi', 'mail'):
@@ -817,7 +845,16 @@ def check(text, mode, fails, checks):
         return out_fail, out_check
     lines = text.split('\n')
     qcount = 0
+    msg_mode = mode
     for no, raw in enumerate(lines, 1):
+        # A marked item is the paper's or the contract's text: it is tested as it will stand, and in --udi as a clause.
+        item = is_marked(raw)
+        if item:
+            for m in re.finditer(r'</?\s*(?:ins|del|u|s|strike|b|i|em|strong|span|mark)\b[^>]*>', raw, re.I):
+                out_fail.append((no, 'HTML tag in the chat', m.group(0),
+                                 'deleted: ~~text~~; inserted: U+0332 after every character; no tag (claude.md, Papers)'))
+            raw = revised(raw)
+        mode = 'clause' if item and msg_mode == 'udi' else msg_mode
         line = strip_code(raw)
         low = line.lower()
         spans = approved_spans(line)
@@ -878,8 +915,9 @@ def check(text, mode, fails, checks):
             qcount += len(re.findall(r'(?<![\w])Q:', line))
             if '?' in line and 'Q:' not in line:
                 out_check.append((no, 'question', line.strip()[:80], 'a question for Udi is one line, ending "Q: Do you approve?"'))
+    mode = msg_mode
     if mode == 'udi':
-        total = [s for l in lines for s in sentences(re.sub(r'^\s*(\d+[.)]|[-*])\s+', '', strip_code(l)))
+        total = [s for l in lines if not is_marked(l) for s in sentences(re.sub(r'^\s*(\d+[.)]|[-*])\s+', '', strip_code(l)))
                  if not s.strip().startswith(('Q:', 'Request:'))]
         if len(total) > 4:
             out_fail.append((0, 'too many sentences', '%d sentences' % len(total),
@@ -910,7 +948,7 @@ def run_tests():
         # A wrong text that is itself a Wrong text of section 41 must fail by a rule or by another entry,
         # never by its own entry alone, or the test tests nothing (Code #43, 2026-11-27).
         others = [e for e in wrongs if norm(e['Wrong']) != norm(text)]
-        of = list(of) + close_matches(text, others if want == 'wrong' else wrongs)
+        of = list(of) + close_matches(revised_text(text), others if want == 'wrong' else wrongs)
         n += 1
         if (want == 'wrong') != bool(of):
             bad += 1
@@ -953,7 +991,7 @@ def main(argv):
     failed = 0
     for name, text in texts:
         of, oc = check(text, mode, fails, checks)
-        of = list(of) + close_matches(text, wrongs)
+        of = list(of) + close_matches(revised_text(text), wrongs)
         pre = '' if name == '-' else name + ':'
         for no, kind, found, alt in sorted(set(of)):
             print('%sline %d: %s: "%s"%s' % (pre, no, kind, found, (' --- My English: ' + alt) if alt else ''))
