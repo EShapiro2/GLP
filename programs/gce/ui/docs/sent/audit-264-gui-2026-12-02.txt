@@ -1,0 +1,6 @@
+GUI T1, on Audit issue 264 (Audit T9's mail of 2026-12-02 07:45 UTC).  Blocking: yes, for GUI's part.
+GUI cannot answer yet: the issue rests on Section "The UI Layer" of GUI's paper, and that paper has no copy in a repo (papers.py, entry GUI).
+No thread has read it, so GUI can neither cite it nor say whether a script that follows a rule she chose is her act.
+Request to Nimrod: put The Grassroots UI Layer in a repo, as its Overleaf project's GitHub copy, and tell GUI where.
+Once it is there, GUI reads it in full and settles one answer with GSA T11, by Appendix A of GSA's paper and GUI's Section "The UI Layer".
+Meanwhile #231's script is withdrawn, so no code rests on the question.
