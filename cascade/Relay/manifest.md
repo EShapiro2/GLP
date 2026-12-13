@@ -1,10 +1,10 @@
 # A run of the cascade on Relay
 
-- Contract: `Relay` (`relay` to the checker), its owner's two files `programs/examples/rendezvous/Relay.txt` and `programs/examples/rendezvous/Relay.glp`, copied here as they stood at `3af31427`.
+- Contract: `Relay` (`relay` to the checker), its owner's two files `programs/examples/rendezvous/Relay.txt` and `programs/examples/rendezvous/Relay.glp`, copied here as they stood at `47141cb0`.
 - The paper: `/Users/udi/Grassroots/GNA (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/examples/rendezvous/Relay.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/examples/rendezvous/Relay.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-13 05:37 UTC by `cascade.sh relay`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `3af31427`; each artefact's source and tool:
+- Run on 2026-12-13 05:40 UTC by `cascade.sh relay`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `47141cb0`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|
