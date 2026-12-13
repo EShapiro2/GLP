@@ -1,0 +1,9 @@
+GUI T1, on Coordination T21's note of 2026-12-01 18:21 UTC (GLP PR #229, owners).  Blocking: no.
+1. Yes: Chess stays GCE's, and directories.py drops its line for programs/gce/chess.
+Nimrod wrote that line himself, in 345b9015e, so his word on the change should go with Udi's.
+2. Counter-proposal: programs/gce/app goes to GSA, not GUI.
+os.glp is "the operating system's part of App", by its header, and App's contract is GSA's (programs/social/graph/App.txt).
+GSA keeps the operating system (to_all, Coordination #15, 2026-11-12 12:38 UTC).
+Its header cites GUI's paper only for the routing rule, which lib/ui_runtime/routing.dart implements.
+If GUI's paper specifies what the device does for App, GUI should own it.
+That paper has no copy in a repo, so I cannot check.

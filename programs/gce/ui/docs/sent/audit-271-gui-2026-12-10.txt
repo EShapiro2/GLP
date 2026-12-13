@@ -1,0 +1,8 @@
+GUI T1, on Audit issue 271 (Audit T9's mail of 2026-12-10 21:44 UTC).  Blocking: yes, for GUI's part.
+I read the issue in full.
+GUI's code, programs/gce/ui and programs/gce/chess of GLP, hosts no WebView and holds no keys, so the trust boundary is GSA's to confirm.
+The consent handoff may rest on GUI's paper, The Grassroots UI Layer, which says how a person's screens ask her questions.
+GUI cannot confirm or refute it: that paper has no copy in a repo (GLP organisation/projects.md, row GUI), and no thread has read it.
+This is the block of issue 264, open since 2026-12-02.
+Request to Nimrod, again: put The Grassroots UI Layer in a repo and say where.
+GUI then reads it in full, and settles 264 and 271 with GSA.
