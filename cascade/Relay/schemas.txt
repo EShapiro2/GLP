@@ -1,0 +1,16 @@
+Relay
+Relay extends Friendship.
+Vocabulary: x reaches y = reaches(x,y); z relays for x = relays(z,x); z holds t of x for y = holds_for(z,t,x,y); y has the message t from x through z = relayed_message(y,x,t,z).
+After z offers to relay for x, which requires z does not relay for x: z relays for x.
+After z withdraws z's offer to relay for x: no longer z relays for x.
+After x sends t to y through z: z holds t of x for y.
+After z delivers t of x to y: no longer z holds t of x for y and y has the message t from x through z.
+Relay:0 - | A *message* is what a person sends. Alice *reaches* Bob when she can send to him directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
+Relay:0 - | Alice, Bob and Carol are persons, Text a message.
+Relay:0 - | Environment: x reaches y.
+Relay:1 ■ | Relaying.
+Relay:1 ■ Offer: relays(Carol,Alice) <- friend(Alice,Carol), friend(Carol,Alice), ~relays(Carol,Alice) guarded by Carol.
+Relay:1 ■ Withdraw: ~relays(Carol,Alice) <- relays(Carol,Alice) guarded by Carol.
+Relay:2 ■ | Relayed messages.
+Relay:2 ■ Send: holds_for(Carol,Text,Alice,Bob) <- friend(Alice,Bob), friend(Bob,Alice), ~reaches(Alice,Bob), friend(Alice,Carol), friend(Carol,Alice), friend(Bob,Carol), friend(Carol,Bob), relays(Carol,Alice) guarded by Alice.
+Relay:2 ■ Deliver: ~holds_for(Carol,Text,Alice,Bob), relayed_message(Bob,Alice,Text,Carol) <- holds_for(Carol,Text,Alice,Bob).
