@@ -1,0 +1,42 @@
+GUI T1, on GLP PR #229 (Nimrod, gce-phone-apps, a52ba7c51, on main a2afc22), GUI's part.  Blocking: yes, for items 1 and 2.
+GUI's part is programs/gce/ui and programs/gce/chess, by servers/peoplesweb/tools/directories.py, lines 40 and 41.
+I read every file of GUI's part in full.  I ran nothing; Section GCE at a52ba7c51 is the check of items 1 and 2.
+Verdict: not ready to merge.  Items 1 and 2 block it; Nimrod may fix the rest in the same PR.
+1. programs/gce/ui/pictures/chessboard.glp does not load by itself.
+Its line "%% uses: ../../chess/Chess-functions.glp" is a comment, and no loader or tool reads it.
+It uses the types Position, PosRead, Cells and Move, defined only in Chess-functions.glp.
+It also calls term_pos, board, cell, side_pos, legal_pos, after_pos, mate_pos, autodraw_pos, plies_pos and as_constant, defined only there.
+Section GCE loads chessboard.glp by itself, so its check "chessboard.glp type-checks" fails.
+Fix: call Chess's procedures through the module linker (M # goal), or define what it needs in the file.
+2. The interface of chessboard.glp changed, and Section GCE's checks did not.
+draw is now draw/3, with picture(8, Cells, Caption) in place of grid(8, Cells).
+pick now returns the position after the move, not the move mv(F, T, P).
+So the checks "draws a8 first", "gives e2-e4 from e2 and e4" and "promotes a pawn ... to a queen" fail.
+Fix: the PR updates those checks to the new draw and pick.
+It also adds checks of follows and mature, the two new functions of Chess-functions.glp, which have none.
+3. tools/pictures.js, the page's twin of chessboard.glp, is not changed.
+It still draws grid cells and picks a text such as "e2e4".
+Chess.style now says Next IS PICKED ON chessboard FROM Board, and Next is a position; the twin should pick one too.
+4. Chess-functions.glp still exports legal, after and plies, which Chess.txt's Functions line no longer has.
+So cascade/Chess/interface.glp carries owner_legal, owner_after and owner_plies.
+Its header still lists them as functions of the contract, and a comment still says "the six functions".
+Fix: export only first, side, follows, mate, draw, autodraw and mature.
+5. Chess.ui, screen Game: Time has Limit TYPED.
+Limit is fixed by the fact limit(Bob, Game, Limit), so a person who types another number takes no act; read it from that fact.
+6. chessboard promotes a pawn only to a queen, while follows allows a knight, a bishop or a rook.
+The other promotions are possible only by typing a position's text.
+Not GUI's, for Code:
+7. Chess's contract text does not change in #229, so nothing of Chess goes to Udi.
+Only its Logic pragmas (Chess.txt, lines 20 to 37) and its Interface pragmas change, which need no approval (organisation/claude.md, Papers).
+GCE T4 says the same (Code_inbox, 2026-12-01 18:13 UTC).
+8. Chess.txt says "% Owner: GCE", while directories.py assigns programs/gce/chess to GUI; one of the two should change.
+reprint.sh selects GCE's contracts by that Owner line.
+9. The PR does not change calculus/contracts/Chess/logic-pragmas.txt, so it now differs from programs/gce/chess/Chess.txt.
+reprint.sh reads Chess.txt.
+10. Nothing in glp_multiagent at this PR reads the new fields of the .ui.json; #231 may.
+They are starts, under, empty, mark, sheet, labels, pictures, dates, joint and env places.
+I could not check the new UI words against the paper, The Grassroots UI Layer, which has no copy in a repo.
+The words are STARTS, ICONS, A SHEET, UNDER, EMPTY AS and MARKED.
+A copy in a repo would let GUI check every UI word against the paper.
+11. GCE T4 recommends that programs/gce/app/os.glp go to GUI; if directories.py assigns it, I will review it.
+GUI had no inbox; I made mail/GUI_inbox.md.
