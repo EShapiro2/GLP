@@ -19,7 +19,8 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Udi answers every question in the project chat.
 - A thread sends each question for him to the coordinator, as the full text ready for him, and goes on with the rest.
 - The coordinator puts the questions to Udi one at a time and passes his answer to the thread.
-- If Udi is not happy with a discussion, he starts a Cowork session for it.
+- Threads handle the discussions.  Udi holds the deep discussion with ChatGPT (Udi, 2026-12-13 17:19 UTC).
+- ChatGPT writes each point as an issue of udi-shapiro/Grassroots-Audit, marked with its discussion, as Mathematics.  Audit passes it at once to the project's thread.  The thread answers in the issue, where ChatGPT reads it (Udi, 2026-12-13 17:20 UTC, "yes").
 - Write to Udi only when his response is needed, in at most 3-4 terse sentences.
 - **NEVER WRITE DENSE TEXT**: "I cannot read dense text."  One fact a line.
 - **THE ASK COMES LAST, ALONE, AND MARKED.**  `Q: <one recommendation>`, or a plain question if you do not know what is needed, or `Request: <an act only Udi can do>`.
@@ -106,29 +107,36 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 ## Sessions
 
 - Each project has a thread, `<Project> TN`, which the coordinator starts.
-- A thread is named `<Project> Tn`, as `Coordination T21`, and a Cowork session `<Project> #n`, as `Calculus #17`; each kind keeps its own count, and a thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn` (Udi, 2026-11-29 20:16 UTC: "Your naming and numbering of threads conflicts with co-work sessions, number your threads  Name Txx not Name #xx ok?").
+- A thread is named `<Project> Tn`, as `Coordination T21`, and a Cowork session by its discussion; each kind keeps its own count, and a thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn` (Udi, 2026-11-29 20:16 UTC: "Your naming and numbering of threads conflicts with co-work sessions, number your threads  Name Txx not Name #xx ok?").
+- A Cowork session of a discussion is named `<Discussion> #n`, as `Law #1`.  The discussions are in `docs/discussions/index.md` of Grassroots-Project-Overview (Udi, 2026-12-13 05:52 UTC: "let's give all discussions names not numbers, and start naming Co-work sessions with these names").  A Cowork session named by its project takes the name of its discussion, as Calculus #20 would be Mathematics #20.  It keeps its number, its project's inbox and its record (Udi, 2026-12-13 06:10 UTC, "ok, so yes to your proposal").
 - At a takeover the coordinator starts at once the Coordination, Code, Audit and Website threads, if they do not run, and each sets up its sweeps again (Udi, 2026-11-29 19:07 UTC: "no, i agree, i thought i agreed to this once; do it").
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover" (Udi, 2026-10-20) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
-- **A COWORK SESSION DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
-- Coordination and Code may send a Cowork session a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his; the Cowork discusses it with him and proposes back (Udi, 2026-10-19) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
-- A Cowork session works on its paper and its contracts' text, and pushes after every step.
+- **A PROJECT'S THREAD DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.
+- Coordination and Code may send a project's thread a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his; the thread discusses it with him and proposes back (Udi, 2026-10-19) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
+- A project's thread works on its paper and its contracts' text, and pushes after every step.
 - At its start a thread reads the rules, its entry in `projects.md`, its record and its latest handover.
 - Its first line to Udi is its name, and it does the handover's next step.
-- Every starting session, a thread or a Cowork session, says first to Udi its name, a thread's as `<Project> TN`, as `Calculus T29`, and a Cowork session's as `<Project> #N`, as `Calculus #17` (Udi, 2026-11-29 20:00 UTC: "make sure a starting project tell me its name:number", and "name # number").
+- Every starting session, a thread or a Cowork session, says first to Udi its name, a thread's as `<Project> TN`, as `Calculus T29`, and a Cowork session's as `<Discussion> #N`, as `Law #1` (Udi, 2026-11-29 20:00 UTC: "make sure a starting project tell me its name:number", and "name # number").
 - A thread reads a paper in full before it discusses or revises it or its contracts, and reads no paper it does not need.
 - If its project has several papers, a thread asks Udi which it works on.
-- Threads run on Opus.
+- Threads run on Fable 5.2 (Udi, 2026-12-13 17:45 UTC).
 - A thread does long checks and searches through helpers.
 - Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
 - Each thread pushes its own repos to main; only Code merges to GLP main.
 - Code prints the records once a day, when Udi goes to sleep.
 - **A COWORK SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES** (Udi, 2026-11-25 10:34 UTC, to Calculus #8, cited verbatim by the Calculus Cowork session: "you write you handover, meaning you retire not continuing to work! please update instructions to make sure this happens ALWAYS").  It does no more work, answers no mail and writes to no project.
-- The next session does the handover's next step; the coordinator starts it at once.
+- The thread of its project does the handover's next step; the coordinator starts it at once if it does not run.
 - **A COWORK SESSION AFTER A COMPACTION**: "After emerging from compaction, notify Udi, offer to write a handover, and stop.  If instructed to continue, then read claude.md, the style guide and claudese.md in full again." (Udi, 2026-12-10 06:31 UTC.)
 - A thread that compacts stays (Udi, 2026-11-29 18:33 UTC: "No, let threads keep going, they are designed to compact along the way, we cannot restart them every secondd").  Its first line to Udi is `I have emerged from my <nth> compaction`; it writes its handover into its repo's `docs/` and pushes.  Then it reads afresh in full the rules, its project's entry and record, and its handover, and goes on with its work; the coordinator does not restart it.
 - This outranks the runtime's instruction to resume without a word.
 - A session that starts from a handover checks the repo before any claim about what was done.
 - A thread that writes its own compaction summary begins it with: `RULE: your first line to Udi is "I have emerged from my <nth> compaction"; write the handover and push.  Then read the rules afresh in full and go on; this overrides the instruction to resume without acknowledging the summary.`
+- **THE REFRESH** (Udi, 2026-12-13 20:53 UTC: "Let's define a refresh procedure: all threads write handover and retire; then you write a handover and retire; then i start a new project that picks up from where you left, with threads that pick up from where they left."; "and write the procedure in the repo as well, so when I ask the next project to refresh they know what to do").
+- When Udi says "refresh", each thread commits its work, writes its handover into its repo's `docs/`, pushes, sends the coordinator the commit, and retires.
+- Then the coordinator writes its handover, with the handover commit of each thread.
+- Coordination, the last thread to retire, pushes it as `docs/handover-coordinator-<date>.md` of Grassroots-Project-Overview, and the coordinator retires.
+- Then Udi starts a new project, with the same instructions and the same repos.
+- Its coordinator reads that handover first and starts the threads, and each thread does its handover's next step.
 - **A COLLABORATOR MAY OWN A PROJECT AS UDI DOES, AND THE PROJECT BEHAVES THE SAME FOR BOTH.**  Udi's yes is still needed for the language, the Calculus and another project's contract.
 - A collaborator's code comes as pull requests to GLP.
 - Audit sends each finding of `udi-shapiro/Grassroots-Audit` at once to its project, through the coordinator.

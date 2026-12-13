@@ -84,3 +84,18 @@ right:udi	The handover is pushed to main at 1d93b718a.	Udi, 2026-12-09 18:12 and
 wrong:mail	The mend is Grassroots-Mail 3f0e2b1, as its log shows.	the coordinator, 2026-12-09 18:59 UTC: a commit or a path named must exist; Code T46 named 3f0e2b1 at 18:59 UTC, before reading the log
 wrong:udi	The check is on main at 1d93b718a, in tools/myenglish/sources_check.py.	the coordinator, 2026-12-09 18:59 UTC: a commit or a path named must exist; Code T46 named 3f0e2b1 at 18:59 UTC, before reading the log
 right:mail	4f8031b4 is on calc28 of EShapiro2/gcc-grassroots-contracts-calculus.	Code T46, 2026-12-10 11:44 UTC: a repo named after the commit, or as owner/repo, was not looked up
+wrong:udi	I recommend that their threads go on from the repos and the mail, with no word from you to those sessions.	Udi, 2026-12-13 17:36 UTC: "dont talk Claudese to me!"
+wrong:udi	The threads carry on from their handovers.	Udi, 2026-12-13 17:36 UTC: "go on from" names no act
+wrong:udi	The coordinator starts the threads, without a word from you.	Udi, 2026-12-13 17:36 UTC: a negative tail on what Udi does not do
+right:udi	I recommend that their threads read the repos and the mail, and do the next step of their handovers.	Code T46, 2026-12-13, the sentence of Udi's 17:36 UTC message with the act named and the tail deleted
+right:udi	A thread that needs a repo adds it by add_repo, with push, and tells the coordinator, with no question to Udi.	organisation/claude.md, Repos (Udi, 2026-11-29 20:17 UTC)
+wrong:udi	Solution: each fact has the name of its activity, and an activity is the acts of a run with one name; the rules and the proofs stay as they are.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever"
+wrong:udi	An activity is the acts of a run with one name.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever": a "with" that may attach to either noun
+wrong:udi	Each fact has the name of its activity.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever": "has" for an argument of a fact
+wrong:udi	The branch is merged; the record is printed again.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever": facts joined by a semicolon
+right:udi	Each fact names its activity.	Code T46, 2026-12-13, the first fact of the text of Udi's 19:25 UTC message, with the plain verb
+wrong:udi	Solution: I propose that a contract that depends on Organisation may also be taken with any contract that inherits from Organisation, as Booking with Cooperative.	Udi, 2026-12-13 20:36 UTC: "may also be taken - NEVER TALK CLAUDESE TO ME"
+wrong:udi	A schema of Coins can be used with any contract.	Udi, 2026-12-13 20:36 UTC: "may also be taken - NEVER TALK CLAUDESE TO ME": a passive that names no act and no one who acts
+wrong:udi	No contract is made until a person asks for it.	Udi, 2026-12-13 20:37 UTC: "are you talking to me? try my english"
+wrong:udi	Booking is written once, of Organisation.	Udi, 2026-12-13 20:37 UTC: "are you talking to me? try my english"
+wrong:udi	It is Booking with each predicate of Organisation renamed to that predicate of Cooperative.	Udi, 2026-12-13 20:37 UTC: "are you talking to me? try my english"

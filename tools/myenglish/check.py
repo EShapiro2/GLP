@@ -491,6 +491,31 @@ SYNTAX = [
     ('"requires" with a clause and no "that"',
      r"\brequires?\s+(?!that\b)(?:(?!(?:that|how|what|which|who|whom|whether|where|when|if)\b)(?![\w-]+ing\b)[\w'-]+\s+){1,4}?(?:is|are|was|were|be|has|have|holds?|knows?)\b",
      '"requires that x and y are friends" (Udi, 2026-11-28 16:04 UTC)'),
+    # Udi, 2026-12-13 17:36 UTC, of the coordinator's "I recommend that their threads go on from the repos and the mail,
+    # with no word from you to those sessions": "dont talk Claudese to me!".
+    ('a verb that names no act', r"\b(?:go(?:es|ing)?|went|carr(?:y|ies|ied|ying)|proceed(?:s|ed|ing)?|continu(?:e|es|ed|ing)|pick(?:s|ed|ing)?\s+up|mov(?:e|es|ed|ing)\s+on)\s+(?:on\s+|ahead\s+|forward\s+)?from\b",
+     'name the act: "their threads read the repos and the mail, and do the next step of their handovers"'),
+    ('a negative tail on what the reader does not do', r",\s+(?:with\s+no|without(?:\s+an?|\s+any)?)\s+[\w-]+(?:\s+[\w-]+){0,3}?\s+(?:from|by|of)\s+(?:you|Udi|him|yours)\b",
+     'delete it: the sentence says what is done, and what he does not do follows from it (style guide, 17 and 20)'),
+    # Udi, 2026-12-13 19:25 UTC, of the coordinator's "Solution: each fact has the name of its activity, and an activity is
+    # the acts of a run with one name; the rules and the proofs stay as they are.": "this is Claudese".
+    ('a "with" that may attach to either of two nouns', r"\b[a-z]+s\s+of\s+(?:a|an|the|each|every|its|their)\s+[a-z]+\s+with\s+(?:one|a|an|the|its|their|no|two|three|some|each|every|the same)\s+[a-z]+",
+     'say which has it, with a verb: "the acts of a run that carry the same name"'),
+    ('"has" for what a thing names or carries', r"\bha(?:s|ve)\s+the\s+(?:name|number|type|key|label|identity|address|date|sign|signature)s?\s+of\b",
+     'the plain verb, with its object: "each fact names its activity"'),
+    # Udi, 2026-12-13 20:36 UTC, of the coordinator's "a contract that depends on Organisation may also be taken with any
+    # contract that inherits from Organisation": "may also be taken - NEVER TALK CLAUDESE TO ME".
+    ('a passive that names no act and no one who acts', r"\b(?:contract|subcontract|schema|clause|paper|program|platform|app|language|protocol|pragma|definition|theorem|rule)s?\b[^.;:?!]{0,70}?\b(?:may|can|could|must|will|might)\s+(?:also\s+|then\s+|now\s+)?be\s+(?:taken|used|had|put|run|made|done|combined|paired|joined|placed|set)\s+(?:together\s+)?(?:with|beside|alongside|next to)\b",
+     'name who does what: "Alice, a participant of a Cooperative, books in it by Booking:1"; or the defined relation: "is a subcontract of"'),
+    # Udi, 2026-12-13 20:37 UTC, of the coordinator's four lines "No contract is made until a person asks for it. / Booking
+    # is written once, of Organisation. / ... / It is Booking with each predicate of Organisation renamed to that predicate
+    # of Cooperative.": "are you talking to me? try my english".  The answer told as the mechanism, not as the fact.
+    ('a statement by what does not happen until', r"(?:^|[.;]\s+)No\s+[\w-]+(?:\s+[\w-]+)?\s+(?:is|are|was|were|will be|may be)\s+[a-z]+(?:ed|en|de|ne|wn|lt|nt)\s+(?:until|unless|before)\b",
+     'say what holds: "Booking is written once, for any organisation."'),
+    ('a phrase hung on a participle by a comma', r"\b(?:written|made|built|defined|stated|taken|given|printed|compiled)\s+(?:once|again|twice|anew),\s+of\s+\w",
+     'say what it is for: "Booking is written once, for any organisation"'),
+    ('the mechanism in place of the fact', r"\bwith\s+(?:each|every|all|its|the|their)\s+[\w-]+(?:\s+of\s+[\w-]+)?\s+(?:renamed|replaced|changed|mapped|rewritten|swapped|turned|bound|substituted)\s+(?:to|by|with|into|for)\b",
+     'say what holds for the person: "A cooperative is an organisation. So Alice, a participant of a cooperative, may book in it by Booking:1."'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
@@ -833,6 +858,15 @@ def check(text, mode, fails, checks):
             if len(ss) > 1:
                 out_fail.append((no, 'dense line', '%d sentences on one line' % len(ss),
                                  'one fact a line (Talking to Udi)'))
+            # Udi, 2026-12-13 19:25 UTC: three facts joined into one sentence by "and" and a semicolon.  One fact a line.
+            unq = re.sub(r'"[^"]*"|“[^”]*”', ' ', line)
+            for s1 in sentences(unq):
+                if ';' in s1 and re.search(r';\s+[a-z]', s1):
+                    out_fail.append((no, 'facts joined by a semicolon', s1.strip()[:60] + ' ...',
+                                     'one fact a sentence, one sentence a line (claude.md, "Answering Udi")'))
+                elif len(re.findall(r',\s+and\s+(?:a|an|the|it|its|they|their|each|every|he|she|we|I|this|that|[A-Z]\w+)\s+(?:[\w\'-]+\s+){0,3}?(?:is|are|was|were|has|have|will|may|must|can|stays?|does|do|did)\b', s1)) >= 2:
+                    out_fail.append((no, 'facts joined by "and"', s1.strip()[:60] + ' ...',
+                                     'one fact a sentence, one sentence a line (claude.md, "Answering Udi")'))
             if '—' in line or re.search(r'\s--\s', line) or '–' in line:
                 out_fail.append((no, 'dash', '—', 'write the sentence with its verb, or two sentences'))
             # Udi, 2026-11-28 15:09 UTC: "how come a session is showing this to me?" of <ins> in the chat.
