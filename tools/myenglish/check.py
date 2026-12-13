@@ -26,7 +26,8 @@ What it reads from the files:
      reason printed beside it.  This is the form in which Coordination adds a failure Udi points out.
 
   3. register.txt, beside this file: words the threads write and Udi has not written, learned from
-     their texts against 1,315 sentences of his; each fails as listed.
+     their texts against 1,315 sentences of his; each fails as listed.  "word (except in a term)" lets the word
+     stand inside a term of a paper, as "simply (except in simply undertaken)", the Calculus's term.
   4. Usage: SYNTAX, below, is a list of sentence constructions, each a pattern over the words and
      their order, from claudese.md's Constructions and the texts Udi rejected: a text or a tool as
      the actor of a verb of will or speech, "not X but Y", a cleft, "X is no Y", a bare possessive
@@ -292,7 +293,18 @@ def read_register(path):
         if not l or l.startswith('#'):
             continue
         w, _, alt = l.partition(' --- My English: ')
-        out.append(('a word Udi has not written', w, phrase_regex_literal_words(w), None,
+        # "word (except in a term)": the word stands inside a term of a paper, as "simply undertaken" of the Calculus.
+        ex = re.match(r'(.*?)\s+\(except in ([^)]*)\)$', w)
+        rx, exempt = None, None
+        if ex:
+            w, term = ex.group(1).strip(), ex.group(2).strip()
+            if norm(term).startswith(norm(w) + ' '):
+                rest = [re.escape(x) for x in norm(term)[len(norm(w)):].split()]
+                rx = re.compile(r'(?<![\w-])' + r'\s+'.join(re.escape(x) for x in norm(w).split(' '))
+                                + r'(?![\w-])(?!\s+' + r'\s+'.join(rest) + r'(?![\w-]))', re.I)
+            else:
+                exempt = term
+        out.append(('a word Udi has not written', w, rx or phrase_regex_literal_words(w), exempt,
                     alt or 'write the plain word Udi uses (register.txt)'))
     return out
 

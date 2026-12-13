@@ -106,3 +106,5 @@ right:udi	Guardianship ends by an act of a guardian ~~and by no act of the ward~
 wrong:udi	Guardianship ends by an act of a guardian and by no act of the ward.	Udi, 2026-10-18, reported by GAI #1, claudese.md: "and by no act of god, not by the rising sun, and more.  Delete.  This is Claudese."
 wrong:clause	which requires x and y are friends	Udi, 2026-11-28 16:04 UTC, to Calculus #13: "can you speak English?"
 right:clause	which requires t̲h̲a̲t̲ x and y are friends	Udi, 2026-11-28 16:04 UTC, style guide 41's Right text, its inserted word marked (Code T47, 2026-12-13)
+right	Simply undertaken (○): neither enforced nor attested.	the Calculus, box Grassroots Contracts, item 6 (GCC main f79d20c, main.tex line 121); Legal T2's report of 2026-12-13 21:22 UTC: the term failed on "simply"
+wrong	We simply merge the two branches.	register.txt, "simply", a word the threads write and Udi has not; it still fails outside the term "simply undertaken" (Code T47, 2026-12-13)
