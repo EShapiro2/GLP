@@ -1,5 +1,5 @@
 % Relay --- the contract, the one copy, its owner's (claude.md, "Sessions").
-% Owner: GNA, a paper of the GSA project, proposed by Dan Bachar, 2026-12-10; the name Relay and the owner each wait for Udi's ruling (docs/writing-a-contract.md, "How a contract reaches the repository").  GNA's paper, Section 6, is to print it in its box once its authors approve that revision.
+% Owner: GNA, a paper of the GSA project, proposed by Dan Bachar, 2026-12-10; the name Relay and the owner GNA approved by Udi, 2026-12-13 05:33 UTC.  GNA's paper, Section 6, is to print it in its box once Udi approves that revision.
 % Paper: GNA, GLP Networking API and Services, in preparation
 % Extends: Friendship, GSC's (programs/gsc/Friendship.txt), and through it Knowledge.
 % Defines: message, reaching a person and relaying a message, in the box after the first line.  Person, knowing a person and friend are defined with Knowledge and Friendship.
