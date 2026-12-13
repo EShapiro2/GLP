@@ -1,3 +1,10 @@
+# Code T46, 2026-12-13 19:03 UTC (it stays)
+
+- **Main 338edbd49**: since the last entry, 47141cb06 and 0694c3c84 (GSA's owner line of Relay.txt, cascade/Relay printed again), 6dd85a5f0, c06d56f8d, 5c9f00e87 and 338edbd49 (Coordination's lines of claude.md: a Cowork session is named by its discussion; threads handle the discussions and ChatGPT's points come as issues of Grassroots-Audit; threads run on Fable 5.2), 6fb9f1e58 (GLP/CLAUDE.md's names line), 388fdc1ad (check.py: "go on from" and ", with no word from you"; tests.tsv 88, 0 wrong).
+- **The papers branch** is published by the server's sweep, which deploy/main-watch.sh starts on each push to GLP main, and hourly; a session pushes no PDF.  To have a paper's new commit published at once, push main.
+- **GLP T20's persistence fix** (mail 17:49 UTC) is with Udi; code none of it before GLP T20 names the IGLP commit.
+- The rest is as the entry below has it.
+
 # Code T46, 2026-12-13 ~05:50 UTC, after its 15th compaction (it stays)
 
 - **Main**: since the last entry, 3af31427d (PR #240, Relay, GNA's, name and owner approved by Udi 05:33 UTC) and the Relay record (calculus/NAMES.txt row, cascade.sh row `relay`, cascade/Relay: verdict syntactically_grassroots, no platform, having no Interface pragmas; `cascade.sh relay --check` and `adopt.py --check Relay` ok; RV 223/223).  Relay.txt's % Owner line still says the name and owner wait for Udi's ruling: GNA's file, asked of GSA T11.
