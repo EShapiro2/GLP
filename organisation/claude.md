@@ -119,7 +119,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Every starting session, a thread or a Cowork session, says first to Udi its name, a thread's as `<Project> TN`, as `Calculus T29`, and a Cowork session's as `<Discussion> #N`, as `Law #1` (Udi, 2026-11-29 20:00 UTC: "make sure a starting project tell me its name:number", and "name # number").
 - A thread reads a paper in full before it discusses or revises it or its contracts, and reads no paper it does not need.
 - If its project has several papers, a thread asks Udi which it works on.
-- Threads run on Opus.
+- Threads run on Fable 5.2 (Udi, 2026-12-13 17:45 UTC).
 - A thread does long checks and searches through helpers.
 - Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
 - Each thread pushes its own repos to main; only Code merges to GLP main.
