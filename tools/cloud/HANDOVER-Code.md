@@ -1,12 +1,6 @@
-# Code T47, 2026-12-13 21:32 UTC (the new project, "Grassroots Coordination 2", after the refresh)
+# Code T47, 2026-12-13 21:52 UTC (stopped at Udi's word of 21:47 UTC)
 
-- **Read first** Code T46's handover at the refresh, `docs/handover-code-2026-12-13.md` (da52daa04, pushed at 21:20 UTC, after Code T47's start): what waits, the 14 stale verdicts, the records.  This entry adds what Code T47 did.
-- **Main de729ba3f**: 25c9a19bb (this file), 7dc861f71 (check.py: a marked item, a line with U+0332 or ~~deleted text~~, is tested as it will stand and in --udi as a clause, for Currencies T26), de729ba3f (register.txt's "word (except in a term)"; "simply undertaken" passes, for Legal T2).  tests.tsv: 107, 1 wrong, the text that names /mnt/project-files/coordination/speech-acts-2026-12-09/check.md of the old project, which this project does not have; the coordinator has it in Udi's queue.
-- **Code T46's four local branches are on GitHub**, taken from its bundle on claude/project-thread-y3lvve (c956e17e6): code/gsa-channels b0d8eccf0, code/gsa-handshake b6f3ed37c, code/iglp-persistence 7c0c56368, code/iglp-sim-wan ccd63411a.
-- **The DAO fix**: /home/claude/wt-dao, local branch code/dao-steward, is main f8b3e97ce with GCE T4's ae0ebfda3 merged; there `adopt.py --check` of DAO, Liquid DAO and Funded DAO says "verdict is of another text", so the Calculus runs its checker and sends its GLP branch.  The coordinator names the Calculus's port as GCC branch calc28-dao-steward 32367469, unchecked.  Then: merge both, `adopt.py --check`, `cascade.sh` and `--check` on dao, liquid_dao, funded_dao, cooperative_dao and liquid_cooperative, Sections GCE and CAS, the site check, push; tell GCE, the Calculus and the coordinator the commit.
-- **Scheduled in this project**: the hourly sweep at :10, trig_01Bs6NGRJ4saUGXe24QfooPj, and the daily print at 21:47 UTC, trig_016y9GraBAzP27iAzx4dGg5J.  Code T46's two tasks are disabled.  The open pull requests are those of Code T46's handover, none updated since 2026-12-10: #237, #230, #226, #225, #204, #198, #155, #130, #129, #128, #61.
-- **This container**: clones /home/claude/glp (main), integration, grassroots-mail, grassroots-project-overview, gcc-grassroots-contracts-calculus (read); git user EShapiro2 <udi.shapiro@gmail.com> set in glp, integration and grassroots-mail; Dart 3.13.7 at /home/claude/sdk/dart-sdk (`export PATH=/home/claude/sdk/dart-sdk/bin:$PATH`); node and playwright are there for the site check; no Flutter.
-- **The daily print of 2026-12-13** started at 21:13 UTC on f8b3e97ce: 95 rows over /home/claude/wt-p1 to wt-p4 by /home/claude/scratch/print-rows.sh, results in /home/claude/scratch/res1.txt to res4.txt (row, print's exit, check's exit, seconds).
+- Code T47's handover is `docs/handover-code-t47-2026-12-13.md`; Code T46's at the refresh is `docs/handover-code-2026-12-13.md`.  Read both before the entries below.
 
 # Code T46, 2026-12-13 19:03 UTC (it stays)
 
