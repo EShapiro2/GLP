@@ -491,6 +491,12 @@ SYNTAX = [
     ('"requires" with a clause and no "that"',
      r"\brequires?\s+(?!that\b)(?:(?!(?:that|how|what|which|who|whom|whether|where|when|if)\b)(?![\w-]+ing\b)[\w'-]+\s+){1,4}?(?:is|are|was|were|be|has|have|holds?|knows?)\b",
      '"requires that x and y are friends" (Udi, 2026-11-28 16:04 UTC)'),
+    # Udi, 2026-12-13 17:36 UTC, of the coordinator's "I recommend that their threads go on from the repos and the mail,
+    # with no word from you to those sessions": "dont talk Claudese to me!".
+    ('a verb that names no act', r"\b(?:go(?:es|ing)?|went|carr(?:y|ies|ied|ying)|proceed(?:s|ed|ing)?|continu(?:e|es|ed|ing)|pick(?:s|ed|ing)?\s+up|mov(?:e|es|ed|ing)\s+on)\s+(?:on\s+|ahead\s+|forward\s+)?from\b",
+     'name the act: "their threads read the repos and the mail, and do the next step of their handovers"'),
+    ('a negative tail on what the reader does not do', r",\s+(?:with\s+no|without(?:\s+an?|\s+any)?)\s+[\w-]+(?:\s+[\w-]+){0,3}?\s+(?:from|by|of)\s+(?:you|Udi|him|yours)\b",
+     'delete it: the sentence says what is done, and what he does not do follows from it (style guide, 17 and 20)'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
