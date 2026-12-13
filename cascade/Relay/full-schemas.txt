@@ -1,0 +1,23 @@
+Relay (expanded schemas)
+Knowledge:0 - | An *identity* is a unique cryptographic key pair.
+Knowledge:0 - | A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
+Relay:0 - | Alice, Bob and Carol are persons, Text a message.
+Knowledge:0 - | Reflexive: x knows y.
+Knowledge:1 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.
+Knowledge:1 ○ | Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Knowledge:3 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+Friendship:1 ○ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Friendship:1 ○ | Alice and Bob will become friends only if they trust each other.
+Friendship:2 ■ Unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Friendship:3 ○ | Loss of Trust.
+Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Relay:0 - | A *message* is what a person sends. Alice *reaches* Bob when she can send to him directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
+Relay:0 - | Environment: x reaches y.
+Relay:1 ■ | Relaying.
+Relay:1 ■ Offer: relays(Carol,Alice) <- friend(Alice,Carol), friend(Carol,Alice), ~relays(Carol,Alice) guarded by Carol.
+Relay:1 ■ Withdraw: ~relays(Carol,Alice) <- relays(Carol,Alice) guarded by Carol.
+Relay:2 ■ | Relayed messages.
+Relay:2 ■ Send: holds_for(Carol,Text,Alice,Bob) <- friend(Alice,Bob), friend(Bob,Alice), ~reaches(Alice,Bob), friend(Alice,Carol), friend(Carol,Alice), friend(Bob,Carol), friend(Carol,Bob), relays(Carol,Alice) guarded by Alice.
+Relay:2 ■ Deliver: ~holds_for(Carol,Text,Alice,Bob), relayed_message(Bob,Alice,Text,Carol) <- holds_for(Carol,Text,Alice,Bob).

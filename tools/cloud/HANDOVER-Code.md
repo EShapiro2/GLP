@@ -1,3 +1,14 @@
+# Code T46, 2026-12-13 ~05:50 UTC, after its 15th compaction (it stays)
+
+- **Main**: since the last entry, 3af31427d (PR #240, Relay, GNA's, name and owner approved by Udi 05:33 UTC) and the Relay record (calculus/NAMES.txt row, cascade.sh row `relay`, cascade/Relay: verdict syntactically_grassroots, no platform, having no Interface pragmas; `cascade.sh relay --check` and `adopt.py --check Relay` ok; RV 223/223).  Relay.txt's % Owner line still says the name and owner wait for Udi's ruling: GNA's file, asked of GSA T11.
+- **GNA PR #1** (GLP-Networking-API): GSA T11 agrees to my seven items; Dan's Android fix 3da895b99 may go first; item 5 waits on Udi's answer to Audit PR 266 Finding 2; items 1 to 4 on the papers; item 7 is in no paper.  /mnt/project-files/gsa/gna-pr1-2026-12-11/marked.md.
+- **GSA item 3** (d2b0e02b9 on code/gsa-handshake, wt-hs, with vGLP's ca03fa51f): merge when GSA T11 says Udi approved the marked Appendix A.
+- **self_app's refused-update case**: code it when GLP T20 sends its paper commit.
+- **Calculus T28's calc28 commits**: take them when they come; then PRs #155, #129, #130, and tell GCE T4.  PR #61 waits on Logic pragmas; #128 on Calculus's verdict.
+- **Unchanged**: code/iglp-sim-wan, code/iglp-persistence, code/gsa-channels, web view and file picker, PR #237.
+- **Held**: bae9c5954 with calc28; the question on 58f14ed36's 182 lines (do not act).  #128, #129, #230 and the translations wait on Udi.
+- Dart for cascade.sh in the cloud: `export PATH=/home/user/dart-sdk/bin:$PATH`.  wt-bp is scratch: never push it.  Scheduled: the hourly sweep at :10, the daily print at 21:47 UTC (only when main changed).
+
 # Code T46, 2026-12-11 ~09:20 UTC, after its 14th compaction (it stays)
 
 - **Main 67ddf86c5**: since the last entry, 5cc074a87 (this file), 7f2ba5871 (Website T7's dfd64fa2e: how.html and index.html), 4ee91ea25 (check.py finds a commit's repo named after it or as owner/repo; tests.tsv 83, 0 wrong), 67ddf86c5 (code/gsa-merge: GSA's handshake by version ranges and type identity, Audit issue 267; Currencies' version(1, 1); the app names its identity on a phone; self_app/2's R per IGLP a19eb54).
