@@ -2997,6 +2997,8 @@ class GrassrootsNetwork {
       bleCentralDeviceId: centralId,
       blePeripheralDeviceId: peripheralId,
     ));
+    debugPrint('[leg] ${transport.name} ${peerId ?? '-'} tied to '
+        '${_pubkeyToHex(pubkey).substring(0, 8)}');
     if (role != null) {
       store.dispatch(AssociateBleDeviceAction(
         publicKey: pubkey,
@@ -3810,6 +3812,10 @@ class GrassrootsNetwork {
           ),
         );
         final remote = result.remotePubkey;
+        debugPrint('[leg] ${result.pattern.name} handshake message from '
+            '${_pubkeyToHex(remote).substring(0, 8)} on ${transport.name} '
+            '${peerId ?? '-'}: established=${result.sessionEstablished} '
+            'answered=${result.responsePayload != null}');
         if (result.sessionEstablished) {
           // The handshake authenticated the connection's identity — map any
           // still-anonymous inbound UDP connection to the peer's pubkey, and
@@ -3832,7 +3838,8 @@ class GrassrootsNetwork {
           _scheduleHandshakeRetransmit(transport, remote, peerId: peerId);
         }
       } catch (e) {
-        debugPrint('[noise] Dropping handshake packet: $e');
+        debugPrint('[noise] Dropping handshake packet on ${transport.name} '
+            '${peerId ?? '-'}: $e');
       }
     };
 
@@ -3877,7 +3884,8 @@ class GrassrootsNetwork {
           remotePubkey: remotePubkey,
         );
       } catch (e) {
-        debugPrint('[noise] Failed to decrypt session packet: $e');
+        debugPrint('[noise] Failed to decrypt session packet on '
+            '${transport.name} ${peerId ?? '-'}: $e');
         return null;
       }
     };
@@ -4545,12 +4553,16 @@ class GrassrootsNetwork {
     final mapped = service.getPubkeyForPeerId(deviceId);
     if (mapped != null &&
         _noiseSessions.hasSession(PeerTransport.bleDirect, mapped)) {
+      debugPrint('[leg] bleDirect $deviceId already tied to '
+          '${_pubkeyToHex(mapped).substring(0, 8)}');
       unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
           peerId: deviceId));
       return;
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
     if (recognized != null) {
+      debugPrint('[leg] bleDirect $deviceId recognized as '
+          '${_pubkeyToHex(recognized).substring(0, 8)}: IK on it');
       unawaited(_ensureNoiseSession(
         transport: PeerTransport.bleDirect,
         recipientPubkey: recognized,
