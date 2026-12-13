@@ -84,3 +84,8 @@ right:udi	The handover is pushed to main at 1d93b718a.	Udi, 2026-12-09 18:12 and
 wrong:mail	The mend is Grassroots-Mail 3f0e2b1, as its log shows.	the coordinator, 2026-12-09 18:59 UTC: a commit or a path named must exist; Code T46 named 3f0e2b1 at 18:59 UTC, before reading the log
 wrong:udi	The check is on main at 1d93b718a, in tools/myenglish/sources_check.py.	the coordinator, 2026-12-09 18:59 UTC: a commit or a path named must exist; Code T46 named 3f0e2b1 at 18:59 UTC, before reading the log
 right:mail	4f8031b4 is on calc28 of EShapiro2/gcc-grassroots-contracts-calculus.	Code T46, 2026-12-10 11:44 UTC: a repo named after the commit, or as owner/repo, was not looked up
+wrong:udi	I recommend that their threads go on from the repos and the mail, with no word from you to those sessions.	Udi, 2026-12-13 17:36 UTC: "dont talk Claudese to me!"
+wrong:udi	The threads carry on from their handovers.	Udi, 2026-12-13 17:36 UTC: "go on from" names no act
+wrong:udi	The coordinator starts the threads, without a word from you.	Udi, 2026-12-13 17:36 UTC: a negative tail on what Udi does not do
+right:udi	I recommend that their threads read the repos and the mail, and do the next step of their handovers.	Code T46, 2026-12-13, the sentence of Udi's 17:36 UTC message with the act named and the tail deleted
+right:udi	A thread that needs a repo adds it by add_repo, with push, and tells the coordinator, with no question to Udi.	organisation/claude.md, Repos (Udi, 2026-11-29 20:17 UTC)
