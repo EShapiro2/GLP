@@ -503,6 +503,19 @@ SYNTAX = [
      'say which has it, with a verb: "the acts of a run that carry the same name"'),
     ('"has" for what a thing names or carries', r"\bha(?:s|ve)\s+the\s+(?:name|number|type|key|label|identity|address|date|sign|signature)s?\s+of\b",
      'the plain verb, with its object: "each fact names its activity"'),
+    # Udi, 2026-12-13 20:36 UTC, of the coordinator's "a contract that depends on Organisation may also be taken with any
+    # contract that inherits from Organisation": "may also be taken - NEVER TALK CLAUDESE TO ME".
+    ('a passive that names no act and no one who acts', r"\b(?:contract|subcontract|schema|clause|paper|program|platform|app|language|protocol|pragma|definition|theorem|rule)s?\b[^.;:?!]{0,70}?\b(?:may|can|could|must|will|might)\s+(?:also\s+|then\s+|now\s+)?be\s+(?:taken|used|had|put|run|made|done|combined|paired|joined|placed|set)\s+(?:together\s+)?(?:with|beside|alongside|next to)\b",
+     'name who does what: "Alice, a participant of a Cooperative, books in it by Booking:1"; or the defined relation: "is a subcontract of"'),
+    # Udi, 2026-12-13 20:37 UTC, of the coordinator's four lines "No contract is made until a person asks for it. / Booking
+    # is written once, of Organisation. / ... / It is Booking with each predicate of Organisation renamed to that predicate
+    # of Cooperative.": "are you talking to me? try my english".  The answer told as the mechanism, not as the fact.
+    ('a statement by what does not happen until', r"(?:^|[.;]\s+)No\s+[\w-]+(?:\s+[\w-]+)?\s+(?:is|are|was|were|will be|may be)\s+[a-z]+(?:ed|en|de|ne|wn|lt|nt)\s+(?:until|unless|before)\b",
+     'say what holds: "Booking is written once, for any organisation."'),
+    ('a phrase hung on a participle by a comma', r"\b(?:written|made|built|defined|stated|taken|given|printed|compiled)\s+(?:once|again|twice|anew),\s+of\s+\w",
+     'say what it is for: "Booking is written once, for any organisation"'),
+    ('the mechanism in place of the fact', r"\bwith\s+(?:each|every|all|its|the|their)\s+[\w-]+(?:\s+of\s+[\w-]+)?\s+(?:renamed|replaced|changed|mapped|rewritten|swapped|turned|bound|substituted)\s+(?:to|by|with|into|for)\b",
+     'say what holds for the person: "A cooperative is an organisation. So Alice, a participant of a cooperative, may book in it by Booking:1."'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
