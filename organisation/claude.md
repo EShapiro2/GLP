@@ -138,6 +138,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Coordination, the last thread to retire, pushes it as `docs/handover-coordinator-<date>.md` of Grassroots-Project-Overview, and the coordinator retires.
 - Then Udi starts a new project, with the same instructions and the same repos.
 - Its coordinator reads that handover first and starts the threads, and each thread does its handover's next step.
+- The coordinator's handover names the threads to start, each with its discussion or its items, and the next coordinator starts only those (Udi, 2026-12-13 21:12 UTC: "no just do it", to the coordinator's "I propose that a coordinator names in its handover the threads to start. The next coordinator then starts only those. Q: Would you like to see the marked lines of claude.md?").
 - **A COLLABORATOR MAY OWN A PROJECT AS UDI DOES, AND THE PROJECT BEHAVES THE SAME FOR BOTH.**  Udi's yes is still needed for the language, the Calculus and another project's contract.
 - A collaborator's code comes as pull requests to GLP.
 - Audit sends each finding of `udi-shapiro/Grassroots-Audit` at once to its project, through the coordinator.
