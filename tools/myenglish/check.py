@@ -503,6 +503,10 @@ SYNTAX = [
      'say which has it, with a verb: "the acts of a run that carry the same name"'),
     ('"has" for what a thing names or carries', r"\bha(?:s|ve)\s+the\s+(?:name|number|type|key|label|identity|address|date|sign|signature)s?\s+of\b",
      'the plain verb, with its object: "each fact names its activity"'),
+    # Udi, 2026-12-13 20:36 UTC, of the coordinator's "a contract that depends on Organisation may also be taken with any
+    # contract that inherits from Organisation": "may also be taken - NEVER TALK CLAUDESE TO ME".
+    ('a passive that names no act and no one who acts', r"\b(?:contract|subcontract|schema|clause|paper|program|platform|app|language|protocol|pragma|definition|theorem|rule)s?\b[^.;:?!]{0,70}?\b(?:may|can|could|must|will|might)\s+(?:also\s+|then\s+|now\s+)?be\s+(?:taken|used|had|put|run|made|done|combined|paired|joined|placed|set)\s+(?:together\s+)?(?:with|beside|alongside|next to)\b",
+     'name who does what: "Alice, a participant of a Cooperative, books in it by Booking:1"; or the defined relation: "is a subcontract of"'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
