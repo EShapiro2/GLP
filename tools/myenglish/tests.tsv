@@ -89,3 +89,8 @@ wrong:udi	The threads carry on from their handovers.	Udi, 2026-12-13 17:36 UTC: 
 wrong:udi	The coordinator starts the threads, without a word from you.	Udi, 2026-12-13 17:36 UTC: a negative tail on what Udi does not do
 right:udi	I recommend that their threads read the repos and the mail, and do the next step of their handovers.	Code T46, 2026-12-13, the sentence of Udi's 17:36 UTC message with the act named and the tail deleted
 right:udi	A thread that needs a repo adds it by add_repo, with push, and tells the coordinator, with no question to Udi.	organisation/claude.md, Repos (Udi, 2026-11-29 20:17 UTC)
+wrong:udi	Solution: each fact has the name of its activity, and an activity is the acts of a run with one name; the rules and the proofs stay as they are.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever"
+wrong:udi	An activity is the acts of a run with one name.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever": a "with" that may attach to either noun
+wrong:udi	Each fact has the name of its activity.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever": "has" for an argument of a fact
+wrong:udi	The branch is merged; the record is printed again.	Udi, 2026-12-13 19:25 UTC: "this is Claudese, STOP TALKING CLAUDES TO ME, from now till forever": facts joined by a semicolon
+right:udi	Each fact names its activity.	Code T46, 2026-12-13, the first fact of the text of Udi's 19:25 UTC message, with the plain verb

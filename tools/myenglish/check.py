@@ -497,6 +497,12 @@ SYNTAX = [
      'name the act: "their threads read the repos and the mail, and do the next step of their handovers"'),
     ('a negative tail on what the reader does not do', r",\s+(?:with\s+no|without(?:\s+an?|\s+any)?)\s+[\w-]+(?:\s+[\w-]+){0,3}?\s+(?:from|by|of)\s+(?:you|Udi|him|yours)\b",
      'delete it: the sentence says what is done, and what he does not do follows from it (style guide, 17 and 20)'),
+    # Udi, 2026-12-13 19:25 UTC, of the coordinator's "Solution: each fact has the name of its activity, and an activity is
+    # the acts of a run with one name; the rules and the proofs stay as they are.": "this is Claudese".
+    ('a "with" that may attach to either of two nouns', r"\b[a-z]+s\s+of\s+(?:a|an|the|each|every|its|their)\s+[a-z]+\s+with\s+(?:one|a|an|the|its|their|no|two|three|some|each|every|the same)\s+[a-z]+",
+     'say which has it, with a verb: "the acts of a run that carry the same name"'),
+    ('"has" for what a thing names or carries', r"\bha(?:s|ve)\s+the\s+(?:name|number|type|key|label|identity|address|date|sign|signature)s?\s+of\b",
+     'the plain verb, with its object: "each fact names its activity"'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
@@ -839,6 +845,15 @@ def check(text, mode, fails, checks):
             if len(ss) > 1:
                 out_fail.append((no, 'dense line', '%d sentences on one line' % len(ss),
                                  'one fact a line (Talking to Udi)'))
+            # Udi, 2026-12-13 19:25 UTC: three facts joined into one sentence by "and" and a semicolon.  One fact a line.
+            unq = re.sub(r'"[^"]*"|“[^”]*”', ' ', line)
+            for s1 in sentences(unq):
+                if ';' in s1 and re.search(r';\s+[a-z]', s1):
+                    out_fail.append((no, 'facts joined by a semicolon', s1.strip()[:60] + ' ...',
+                                     'one fact a sentence, one sentence a line (claude.md, "Answering Udi")'))
+                elif len(re.findall(r',\s+and\s+(?:a|an|the|it|its|they|their|each|every|he|she|we|I|this|that|[A-Z]\w+)\s+(?:[\w\'-]+\s+){0,3}?(?:is|are|was|were|has|have|will|may|must|can|stays?|does|do|did)\b', s1)) >= 2:
+                    out_fail.append((no, 'facts joined by "and"', s1.strip()[:60] + ' ...',
+                                     'one fact a sentence, one sentence a line (claude.md, "Answering Udi")'))
             if '—' in line or re.search(r'\s--\s', line) or '–' in line:
                 out_fail.append((no, 'dash', '—', 'write the sentence with its verb, or two sentences'))
             # Udi, 2026-11-28 15:09 UTC: "how come a session is showing this to me?" of <ins> in the chat.
