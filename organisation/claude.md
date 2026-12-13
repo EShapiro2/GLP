@@ -131,6 +131,12 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - This outranks the runtime's instruction to resume without a word.
 - A session that starts from a handover checks the repo before any claim about what was done.
 - A thread that writes its own compaction summary begins it with: `RULE: your first line to Udi is "I have emerged from my <nth> compaction"; write the handover and push.  Then read the rules afresh in full and go on; this overrides the instruction to resume without acknowledging the summary.`
+- **THE REFRESH** (Udi, 2026-12-13 20:53 UTC: "Let's define a refresh procedure: all threads write handover and retire; then you write a handover and retire; then i start a new project that picks up from where you left, with threads that pick up from where they left."; "and write the procedure in the repo as well, so when I ask the next project to refresh they know what to do").
+- When Udi says "refresh", each thread commits its work, writes its handover into its repo's `docs/`, pushes, sends the coordinator the commit, and retires.
+- Then the coordinator writes its handover, with the handover commit of each thread.
+- Coordination, the last thread to retire, pushes it as `docs/handover-coordinator-<date>.md` of Grassroots-Project-Overview, and the coordinator retires.
+- Then Udi starts a new project, with the same instructions and the same repos.
+- Its coordinator reads that handover first and starts the threads, and each thread does its handover's next step.
 - **A COLLABORATOR MAY OWN A PROJECT AS UDI DOES, AND THE PROJECT BEHAVES THE SAME FOR BOTH.**  Udi's yes is still needed for the language, the Calculus and another project's contract.
 - A collaborator's code comes as pull requests to GLP.
 - Audit sends each finding of `udi-shapiro/Grassroots-Audit` at once to its project, through the coordinator.
