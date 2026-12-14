@@ -1,0 +1,30 @@
+# Code
+
+A session reads this file before it writes or changes code, or says what a language or a program does.  Then it reads `GLP/CLAUDE.md`, which has every other GLP and Dart rule.  Before it codes an app it reads `contracts.md`.  The rules of a program shown in a paper are in `papers.md`.
+
+## The paper is the source of truth
+
+- **"YOU CANNOT CHANGE THE LANGUAGE OR ITS RUNTIME ENGINE WITHOUT MY APPROVAL."**  "Making the runtime comply with the spec does not need my approval; only runtime changes that go beyond the spec do."  This holds for every language of ours, its checker and its compiler.
+- **ALL RULINGS ON CODE COME FROM PAPERS, NOT FROM UDI.**  "you cannot ask me for a ruling to write code that is not specified in a paper".
+- **THE PAPER IS THE ONLY SOURCE OF TRUTH**: "implementation is NEVER the source of truth, only the paper is. And if there is a gap or an inconsistency between paper and implementation, this is a BLOCKER that must be fixed not bypassed or deferred."
+- What the code does is never evidence of what a language or a platform is.  Read the paper, and run no experiment on the code to settle what the paper says: "there is formal syntax, either its accepts its formal syntax or there is a bug, which is a blocker. what is there to test?"
+- An error in the paper found by coding is reported, and the coding stops.
+- Implementation decisions go in the owning paper's Implementation Notes appendix.
+
+## Ownership
+
+- Ownership follows the layer, and `directories.py` names each directory's one owner.  Code owns what has no paper.
+- A paper owns its implementation, with no spec/code split.  GLP-Spec is the authority on every language issue, and a construct enters the language only when a paper says why.
+- Each language of the cascade has one paper, which owns the language, its checker and its compiler.
+- What is written in a language is owned by the paper of the platform it specifies, in one copy.
+- A test belongs to what it exercises, not to the language it is written in.
+- Only its owner's thread and Code edit a paper's code; another thread sends Code the change it needs.
+- sGLP is a separate language, compiled to GLP, and "should not impose any burden on GLP".
+
+## Programs
+
+- A program that does not typecheck does not run.
+- **NO NEW GLP CODE IS WRITTEN UNTYPED, OR WITH OPEN TYPES**, by hand or by a tool (`GLP/docs/typed-glp-manual.md` §18).
+- A run of the cascade is recorded whole in `cascade/NAME/`; a simulation in `simulation/NAME/<date>/`.
+- The commit gate is the green count with the known red set unchanged, quoted with its commit.
+- Code prints the records once a day, when Udi goes to sleep.
