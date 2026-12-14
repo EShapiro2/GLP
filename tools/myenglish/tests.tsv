@@ -108,3 +108,11 @@ wrong:clause	which requires x and y are friends	Udi, 2026-11-28 16:04 UTC, to Ca
 right:clause	which requires t̲h̲a̲t̲ x and y are friends	Udi, 2026-11-28 16:04 UTC, style guide 41's Right text, its inserted word marked (Code T47, 2026-12-13)
 right	Simply undertaken (○): neither enforced nor attested.	the Calculus, box Grassroots Contracts, item 6 (GCC main f79d20c, main.tex line 121); Legal T2's report of 2026-12-13 21:22 UTC: the term failed on "simply"
 wrong	We simply merge the two branches.	register.txt, "simply", a word the threads write and Udi has not; it still fails outside the term "simply undertaken" (Code T47, 2026-12-13)
+wrong:udi	claudese.md stays as the list of the check.	Udi, 2026-12-14 05:19 UTC, of the coordinator's text of 05:18 UTC: "claudese.md stays as the list of the check. - my english?"; it passed at GLP main 8b9e7344c
+wrong:udi	So I propose that a session reads one page on Claudese, of about 1 KB, and claudese.md stays as the list of the check.	the coordinator's whole sentence, project chat, 2026-12-14 05:18 UTC; Udi, 05:19 UTC: "my english?"
+right:udi	The check will go on testing every text against claudese.md, and a session will not read it.	the coordinator's rewriting, project chat, 2026-12-14 05:20:03 UTC; Udi, 05:20:14 UTC: "ok"
+wrong	The style guide remains as the source of the tool.	Code T47, 2026-12-14: the like of "stays as the list of the check", a role named by "as" and a noun
+wrong	The file serves as a record of the run.	Code T47, 2026-12-14: the like of "stays as the list of the check"; My English: "the file records the run"
+wrong	The check reads claudese.md, the list of the check.	Code T47, 2026-12-14: a list named by the tool that reads it, with no "stays as"
+right	The check reads the list of the entries of claudese.md.	Code T47, 2026-12-14: a list "of" its entries passes
+right	The rules and the proofs stay as they are.	Udi, 2026-11-26 17:50 UTC, style guide 41, "the logic stays as it is": "as" with a clause passes

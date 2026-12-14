@@ -536,6 +536,16 @@ SYNTAX = [
      'say what it is for: "Booking is written once, for any organisation"'),
     ('the mechanism in place of the fact', r"\bwith\s+(?:each|every|all|its|the|their)\s+[\w-]+(?:\s+of\s+[\w-]+)?\s+(?:renamed|replaced|changed|mapped|rewritten|swapped|turned|bound|substituted)\s+(?:to|by|with|into|for)\b",
      'say what holds for the person: "A cooperative is an organisation. So Alice, a participant of a cooperative, may book in it by Booking:1."'),
+    # Udi, 2026-12-14 05:19 UTC, of the coordinator's "claudese.md stays as the list of the check.": "my english?".
+    # A file as the subject of "stays as" with a noun for its role, where the fact is what the check does with it;
+    # and a list named by "of" with the tool that reads it, where a list is "of" its entries.  "the logic stays as
+    # it is" (Udi, 2026-11-26 17:50 UTC, style guide 41) is not this: there "as" opens a clause.
+    ('a role named by "as" and a noun, where an act is meant',
+     r"\b(?:stays?|stayed|staying|remains?|remained|remaining|serves?|served|serving|functions?|functioned|functioning)\s*,?\s+as\s+(?:the|a|an|its|their|our|his|her|one|another)\s+[a-z][\w-]*",
+     'say who does what with it, with the plain verb: "The check will go on testing every text against claudese.md" (the coordinator\'s rewriting, 2026-12-14 05:20 UTC)'),
+    ('a list named by what reads it',
+     r"\blists?\s+of\s+(?:the|this|that|its|our|their)\s+(?!(?:people|children|men|women|staff|data|mail|work|rest|code|content|text|material|evidence|information|software|above|following|same|latter|former)\b)[a-z]+(?<!s)(?=\s*(?:[.,;:!?)]|$)|\s+(?:and|or|but|is|are|was|were|will|would|may|must|can|stays?|remains?|has|have|in|on|at|to|by|that|which)\b)",
+     'a list is "of" its entries; say who reads it, with the verb: "the list that the check reads"'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
