@@ -20,6 +20,7 @@ import 'package:glp_runtime/multiagent/isolate_manager.dart'
 import 'package:glp_runtime/runtime/scheduler.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 import 'package:glp_runtime/runtime/body_kernels.dart' show formatTerm;
+import 'package:glp_runtime/packages/package_channel.dart';
 
 void main() async {
   final gitCommit = await _getGitCommit();
@@ -57,6 +58,10 @@ void main() async {
   final engine =
       GlpEngine(rootSelfGlpPath: rootSelfGlpPath, identity: LayerSigner(replLayer));
   print('Loaded root self.glp');
+  // The package manager, the third channel beside the screen and the network,
+  // where the environment names a program's package map (GLP_PACKAGE_MAP).
+  final storePath = connectPackageManagerFromEnvironment();
+  if (storePath != null) print('Package store: $storePath');
   print('');
 
   // Whether a boot prints the messages delivered between its agents

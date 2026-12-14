@@ -1,0 +1,15 @@
+Tic-Tac-Toe
+Of Knowledge: An *identity* is a unique cryptographic key pair. A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity. Reflexive: x knows y.
+Of Friendship: Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+Of Tic-Tac-Toe: The *rules of tic-tac-toe*: two players take turns marking an empty cell of a board of three rows and three columns, X first; a player whose marks fill a row, a column or a diagonal wins, and a full board with no such line is a draw. A *board* is the nine cells with their marks. A *cell* is a number from 0 to 8, row by row. Functions: b is the empty board; s is the side to move of b; v is the legality of c on b; n is the board after c on b; w is the winner of b.
+Alice, Bob and Carol are persons, Game a game, Board and Next boards, Cell and Side numbers.
+Knowledge:1. ○ Establish: Alice may establish an identity. Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2. ■ Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person and Bob is a person.
+Knowledge:3. ■ Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows Carol.
+Friendship:1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.
+Friendship:2. ■ Unfriend: Alice may end her friendship with Bob, provided Alice is a person and Bob is a person.
+Friendship:3. ○ Loss of Trust. Alice will end her friendship with Bob if she ceases to trust him.
+Tic-Tac-Toe:1. ■ Start: Alice and Bob may jointly start Game at Board, provided Alice and Bob are friends and Board is the empty board.
+Tic-Tac-Toe:2. ■ Play: Alice may mark Cell in Game against Bob from Board to Next, provided Alice has the mark Side in Game, Side is the side to move of Board, 1 is the legality of Cell on Board and Next is the board after Cell on Board.
+Tic-Tac-Toe:3. ■ Win: Alice may claim Game against Bob at Board, provided Alice has the mark Side in Game and Side is the winner of Board.
+Tic-Tac-Toe:4. ■ Draw: Alice may claim a draw in Game against Bob at Board, provided 3 is the winner of Board.

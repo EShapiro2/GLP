@@ -118,6 +118,7 @@ void registerStandardBodyKernels(BodyKernelRegistry registry) {
   registry.register('_string_concat', 2, stringConcatKernel);
   registry.register('_term_to_string', 2, termToStringKernel);
   registry.register('_hash', 2, hashKernel);
+  installPackageCaller(registry, null);
   registry.register('_string_to_term', 2, stringToTermKernel);
 
   // Time operations
@@ -2198,6 +2199,62 @@ Term? _groundTermOf(ast.Term t) {
 /// later stated can be checked against it (GLP-Spec
 /// appendix-guards, "Text").  The clause of hash/2 guards S ground; a first
 /// argument that is no string is out of the kernel's domain, and it aborts.
+/// The package host's entry, the third channel of the VM beside the screen
+/// and the network (GPM, the tech report "GLP Package Manager"): the value of
+/// function [function] of the logic package [package], pinned by the
+/// program's package map, at [args] --- integers, reals and strings --- one Dart
+/// value for each of the function's results.  It throws where the call has
+/// no value: the package is not in the package map, an argument is not of its
+/// declared type, the package traps or its fuel runs out.
+typedef PackageCaller = List<Object> Function(
+    String package, String function, List<Object> args);
+
+/// The package manager of this process, which a runtime with no caller of
+/// its own uses: an app or the REPL sets it once, for every agent it runs
+/// (the REPL from the environment's GLP_PACKAGE_MAP, bin/glp_repl.dart).
+PackageCaller? processPackageCaller;
+
+/// Installs [call] as the body kernel `'_package_call'`/4, or, with null, a
+/// kernel that calls [processPackageCaller], and aborts for want of a package
+/// host where that is null too.  The kernel binds its
+/// fourth argument to the call's value, the one value of a function of one
+/// result and the list of its values otherwise, and aborts where the package
+/// or the function is no string, the arguments no list of integers, reals
+/// and strings, or the call has no value.
+void installPackageCaller(BodyKernelRegistry registry, PackageCaller? call) {
+  registry.register('_package_call', 4, (rt, args) {
+    const name = "'_package_call'/4";
+    if (args.length != 4) {
+      return kernelAbort('[ABORT] $name: expected 4 arguments, got ${args.length}');
+    }
+    final caller = call ?? processPackageCaller;
+    if (caller == null) return kernelAbort('[ABORT] $name: no package host');
+    final p = _deref(rt, args[0]);
+    final f = _deref(rt, args[1]);
+    if (p is! ConstTerm || p.value is! String || f is! ConstTerm || f.value is! String) {
+      return kernelAbort('[ABORT] $name: the package and the function are strings');
+    }
+    final items = _glpListToDartList(rt, args[2]);
+    if (items == null) return kernelAbort('[ABORT] $name: the arguments are not a list');
+    final values = <Object>[];
+    for (final i in items) {
+      final v = i is ConstTerm ? i.value : null;
+      if (v is! int && v is! double && v is! String) {
+        return kernelAbort('[ABORT] $name: an argument is no integer, real or string: $i');
+      }
+      values.add(v!);
+    }
+    final List<Object> out;
+    try {
+      out = caller(p.value as String, f.value as String, values);
+    } catch (e) {
+      return kernelAbort('[ABORT] $name: ${p.value}.${f.value}: $e');
+    }
+    if (out.length == 1) return bindResult(rt, args[3], out.single, kernel: name);
+    return bindResult(rt, args[3], _dartListToGlpList(out), kernel: name);
+  });
+}
+
 BodyKernelResult hashKernel(GlpRuntime rt, List<Object?> args) {
   if (args.length != 2) {
     return kernelAbort("[ABORT] '_hash'/2: expected 2 arguments, got ${args.length}");

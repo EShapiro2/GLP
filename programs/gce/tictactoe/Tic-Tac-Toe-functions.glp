@@ -1,0 +1,29 @@
+%% The functions of the logic package tictactoe 1.0.0, hash 1001e1702e06b9b20226aaa3d7a2cde23fd0f3e324530fdfdbefe3832f02dbbd,
+%% as packages/bin/gpm.dart prints them from its manifest: each procedure calls
+%% the package by package_call/4 (root programs/self.glp), named by its name and
+%% hash, so the program's own text pins the code it runs; its value is its last
+%% argument; an argument not of its type gives the value of none.  Do not edit:
+%% print it again.
+
+exported procedure empty(Constant).
+empty(V?) :- package_call('tictactoe@1001e1702e06b9b20226aaa3d7a2cde23fd0f3e324530fdfdbefe3832f02dbbd', 'empty', [], V).
+
+exported procedure turn(Constant?, Integer).
+turn(A1, V?) :- string(A1?) |
+    package_call('tictactoe@1001e1702e06b9b20226aaa3d7a2cde23fd0f3e324530fdfdbefe3832f02dbbd', 'turn', [A1?], V).
+turn(_, 0) :- otherwise | true.
+
+exported procedure legal(Integer?, Constant?, Integer).
+legal(A1, A2, V?) :- integer(A1?), string(A2?) |
+    package_call('tictactoe@1001e1702e06b9b20226aaa3d7a2cde23fd0f3e324530fdfdbefe3832f02dbbd', 'legal', [A1?, A2?], V).
+legal(_, _, 0) :- otherwise | true.
+
+exported procedure after(Integer?, Constant?, Constant).
+after(A1, A2, V?) :- integer(A1?), string(A2?) |
+    package_call('tictactoe@1001e1702e06b9b20226aaa3d7a2cde23fd0f3e324530fdfdbefe3832f02dbbd', 'after', [A1?, A2?], V).
+after(_, _, '') :- otherwise | true.
+
+exported procedure winner(Constant?, Integer).
+winner(A1, V?) :- string(A1?) |
+    package_call('tictactoe@1001e1702e06b9b20226aaa3d7a2cde23fd0f3e324530fdfdbefe3832f02dbbd', 'winner', [A1?], V).
+winner(_, 0) :- otherwise | true.

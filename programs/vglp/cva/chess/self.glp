@@ -1,0 +1,67 @@
+%% ---------------------------------------------------------------------------
+%% The play of the canonical CVA platform of Chess, GCE's contract
+%% (programs/gce/chess/Chess.txt and .glp), platform.vglp, copied from
+%% cascade/Chess/platform.vglp.  Its functions --- the first position, the
+%% side to move, the legality of a move, the position after it, mate and the
+%% draws --- are those of the logic package chess, which Chess-functions.glp
+%% beside the contract calls by package_call/4, so the play runs with the
+%% package manager connected: the store beside the contract holds the package
+%% (packages/tool/contracts.sh prints it).
+%%
+%% play_chess runs two agents, alice and bob, their persons scripted and paced
+%% on their screens (../self.glp), the phones' clock at day 0.  alice
+%% establishes her identity, comes to know bob and befriends him; she starts g1
+%% with him, the platform taking the first position from the package, alice
+%% white, a time limit of 7 days.  They play fool's mate, each request naming
+%% the move, the position and the position after it, which the agent requires
+%% to be the package's after(Move, Board): f2-f3, e7-e5, g2-g4, Qd8-h4.  bob
+%% first tries e7-e4, which the package's legality refuses.  White is then
+%% mated, and bob claims the game, the package's mate of the position.
+%% ---------------------------------------------------------------------------
+
+ScriptSteps ::= Steps(Drawn, Class, Atom, Approved, Reason).
+ScriptLog   ::= Logged(Class, Drawn, Atom, Approved, Reason, Tab).
+
+imported procedure platform#agent(Peer?, Stream(Net)?, Stream(Net),
+    Stream(Output), Stream(Ask(Question))).
+imported procedure platform#dispatch(Stream(Ask(Question))?,
+    PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
+
+exported procedure play_chess(Stream(ScriptLog), Stream(ScriptLog), Stream(Sent(Cargo))).
+play_chess(LA?, LB?, N?) :-
+    pair([clock(0),
+          own([A1], propose(establish(A1?))), wait(holds(identity)),
+          approval(acquaint(bob, alice), yes), wait(holds(knows(bob))),
+          own([A2], propose(befriend(A2?, bob))), wait(holds(friend(bob))),
+          own([A3], propose(start(A3?, bob, g1, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', 0, 7))), wait(holds(started(g1))),
+          own([A4], propose(move(A4?, bob, g1, 'mv(13, 21, 0)', 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', 0, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), -1, 0, [], 1)', 0))),
+          wait(holds(at(g1, bob, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), 44, 0, [], 2)', 0))),
+          own([A5], propose(move(A5?, bob, g1, 'mv(14, 30, 0)', 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), 44, 0, [], 2)', 0, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22, 0, [], 3)', 0))),
+          wait(lacks(at(g1, bob, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 25, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 0, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 1, [key([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22)], 4)', 0)))],
+         [clock(0),
+          own([B1], propose(establish(B1?))), wait(holds(identity)),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
+          approval(start(alice, bob, g1, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', 0, 7), yes),
+          wait(holds(at(g1, alice, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), -1, 0, [], 1)', 0))),
+          own([B3], propose(move(B3?, alice, g1, 'mv(52, 28, 0)', 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), -1, 0, [], 1)', 0, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), -1, 0, [], 1)', 0))),
+          own([B4], propose(move(B4?, alice, g1, 'mv(52, 36, 0)', 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), -1, 0, [], 1)', 0, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 11, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), 44, 0, [], 2)', 0))),
+          wait(holds(at(g1, alice, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22, 0, [], 3)', 0))),
+          own([B5], propose(move(B5?, alice, g1, 'mv(59, 31, 0)', 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22, 0, [], 3)', 0, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 25, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 0, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 1, [key([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22)], 4)', 0))),
+          wait(holds(at(g1, alice, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 25, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 0, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 1, [key([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22)], 4)', 0))),
+          own([B6], propose(win(B6?, alice, g1, 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 25, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 0, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 1, [key([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 0, 0, 11, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 0, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 2, cas(1, 1, 1, 1), 22)], 4)', 0))),
+          wait(holds(won(g1, alice)))],
+         LA, LB, N).
+
+procedure pair(ScriptSteps?, ScriptSteps?, Stream(ScriptLog), Stream(ScriptLog), Stream(Sent(Cargo))).
+pair(SA, SB, LA?, LB?, N?) :-
+    platform # agent(alice, InA?, OutA, TA, AsA),
+    platform # dispatch(AsA?, ch(GA?, DA), MA),
+    to_person(MA?, TA?),
+    person(DA?, GA, ps(nosess, [], [], SA?), LA),
+    platform # agent(bob, InB?, OutB, TB, AsB),
+    platform # dispatch(AsB?, ch(GB?, DB), MB),
+    to_person(MB?, TB?),
+    person(DB?, GB, ps(nosess, [], [], SB?), LB),
+    merge(OutA?, OutB?, Net),
+    route(Net?, alice, InA, bob, InB, N).

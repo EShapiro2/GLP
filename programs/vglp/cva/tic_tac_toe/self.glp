@@ -1,0 +1,72 @@
+%% ---------------------------------------------------------------------------
+%% The play of the canonical CVA platform of Tic-Tac-Toe, GCE's contract
+%% (programs/gce/tictactoe/Tic-Tac-Toe.txt and .glp), platform.vglp, copied
+%% from cascade/Tic-Tac-Toe/platform.vglp.  Its functions --- the empty board,
+%% the side to move, the legality of a mark, the board after it and the
+%% winner --- are those of the logic package tictactoe, which
+%% Tic-Tac-Toe-functions.glp beside the contract calls by package_call/4, so
+%% the play runs with the package manager connected: the store of the
+%% contract beside it holds the package (packages/tool/contracts.sh prints it).
+%%
+%% play_tictactoe runs two agents, alice and bob, their persons scripted and
+%% paced on their screens (../self.glp).  alice establishes her identity, comes
+%% to know bob and befriends him; she starts g1 with him, the platform taking
+%% the board from the package, the empty board, and alice playing X.  They
+%% mark in turn, each request naming the cell, the board and the board after
+%% the mark, which the agent requires to be the package's after(Cell, Board):
+%% X 0, O 3, X 1, O 4, X 2.  bob first tries cell 0, which X holds, and the
+%% package's legality refuses it.  X then fills the top row, and alice claims
+%% the game, the package's winner of the board being her mark.
+%%
+%% The types of platform.vglp, written again for the declarations of the
+%% procedures imported from its compiled module.
+%% ---------------------------------------------------------------------------
+
+ScriptSteps ::= Steps(Drawn, Class, Atom, Approved, Reason).
+ScriptLog   ::= Logged(Class, Drawn, Atom, Approved, Reason, Tab).
+
+imported procedure platform#agent(Peer?, Stream(Net)?, Stream(Net),
+    Stream(Output), Stream(Ask(Question))).
+imported procedure platform#dispatch(Stream(Ask(Question))?,
+    PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
+
+exported procedure play_tictactoe(Stream(ScriptLog), Stream(ScriptLog), Stream(Sent(Cargo))).
+play_tictactoe(LA?, LB?, N?) :-
+    pair([own([A1], propose(establish(A1?))), wait(holds(identity)),
+          approval(acquaint(bob, alice), yes), wait(holds(knows(bob))),
+          own([A2], propose(befriend(A2?, bob))), wait(holds(friend(bob))),
+          own([A3], propose(start(A3?, bob, g1, '.........'))), wait(holds(started(g1))),
+          own([A4], propose(play(A4?, bob, g1, 0, '.........', 'x........'))),
+          wait(holds(at(g1, bob, 'x..o.....'))),
+          own([A5], propose(play(A5?, bob, g1, 1, 'x..o.....', 'xx.o.....'))),
+          wait(holds(at(g1, bob, 'xx.oo....'))),
+          own([A6], propose(play(A6?, bob, g1, 2, 'xx.oo....', 'xxxoo....'))),
+          wait(holds(at(g1, bob, 'xxxoo....'))),
+          own([A7], propose(win(A7?, bob, g1, 'xxxoo....'))),
+          wait(holds(won(g1, bob)))],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+          own([B2], propose(acquaint(B2?, alice))), wait(holds(knows(alice))),
+          approval(befriend(alice, bob), yes), wait(holds(friend(alice))),
+          approval(start(alice, bob, g1, '.........'), yes),
+          wait(holds(at(g1, alice, 'x........'))),
+          own([B3], propose(play(B3?, alice, g1, 0, 'x........', 'x........'))),
+          own([B4], propose(play(B4?, alice, g1, 3, 'x........', 'x..o.....'))),
+          wait(holds(at(g1, alice, 'xx.o.....'))),
+          own([B5], propose(play(B5?, alice, g1, 4, 'xx.o.....', 'xx.oo....'))),
+          wait(lacks(at(g1, alice, 'xx.oo....')))],
+         LA, LB, N).
+
+%% alice and bob, each with its dispatcher and scripted person, their networks
+%% joined.
+procedure pair(ScriptSteps?, ScriptSteps?, Stream(ScriptLog), Stream(ScriptLog), Stream(Sent(Cargo))).
+pair(SA, SB, LA?, LB?, N?) :-
+    platform # agent(alice, InA?, OutA, TA, AsA),
+    platform # dispatch(AsA?, ch(GA?, DA), MA),
+    to_person(MA?, TA?),
+    person(DA?, GA, ps(nosess, [], [], SA?), LA),
+    platform # agent(bob, InB?, OutB, TB, AsB),
+    platform # dispatch(AsB?, ch(GB?, DB), MB),
+    to_person(MB?, TB?),
+    person(DB?, GB, ps(nosess, [], [], SB?), LB),
+    merge(OutA?, OutB?, Net),
+    route(Net?, alice, InA, bob, InB, N).

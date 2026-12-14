@@ -23,8 +23,8 @@ SCREEN Person ABOUT Bob:
 SCREEN Game ABOUT "Alice plays Game against Bob at Board since Day":
     QUESTIONS
     SHOW: at, colour, limit
-    Move: Alice may move Game against Bob from Board of Day to Next of Today, Next TYPED
-    Drawing move: Alice may move Game against Bob to a draw from Board of Day to Next, Next TYPED
+    Move: Alice may make Ply in Game against Bob from Board of Day to Next of Today, Ply TYPED
+    Drawing move: Alice may make Ply in Game against Bob to a draw from Board of Day to Next, Ply TYPED
     Win: Alice may claim Game against Bob at Board of Day
     Time: Alice may claim Game against Bob on time at Board of Day, Limit TYPED
     Resign: Alice may resign Game against Bob at Board of Day

@@ -1,0 +1,9 @@
+{
+  "name": "tens",
+  "version": "1.0.0",
+  "kind": "ui",
+  "language": "wasm",
+  "draws": "Integer",
+  "picks": "Integer",
+  "interfaces": ["canvas"]
+}

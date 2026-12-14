@@ -1,0 +1,698 @@
+[
+{
+"fn": "fib",
+"args": [
+0
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "fib",
+"args": [
+1
+],
+"result": [
+"1"
+]
+},
+{
+"fn": "fib",
+"args": [
+2
+],
+"result": [
+"1"
+]
+},
+{
+"fn": "fib",
+"args": [
+3
+],
+"result": [
+"2"
+]
+},
+{
+"fn": "fib",
+"args": [
+4
+],
+"result": [
+"3"
+]
+},
+{
+"fn": "fib",
+"args": [
+5
+],
+"result": [
+"5"
+]
+},
+{
+"fn": "fib",
+"args": [
+6
+],
+"result": [
+"8"
+]
+},
+{
+"fn": "fib",
+"args": [
+7
+],
+"result": [
+"13"
+]
+},
+{
+"fn": "fib",
+"args": [
+8
+],
+"result": [
+"21"
+]
+},
+{
+"fn": "fib",
+"args": [
+9
+],
+"result": [
+"34"
+]
+},
+{
+"fn": "fib",
+"args": [
+10
+],
+"result": [
+"55"
+]
+},
+{
+"fn": "fib",
+"args": [
+11
+],
+"result": [
+"89"
+]
+},
+{
+"fn": "fib",
+"args": [
+12
+],
+"result": [
+"144"
+]
+},
+{
+"fn": "fib",
+"args": [
+13
+],
+"result": [
+"233"
+]
+},
+{
+"fn": "fib",
+"args": [
+14
+],
+"result": [
+"377"
+]
+},
+{
+"fn": "fib",
+"args": [
+15
+],
+"result": [
+"610"
+]
+},
+{
+"fn": "fib",
+"args": [
+16
+],
+"result": [
+"987"
+]
+},
+{
+"fn": "fib",
+"args": [
+17
+],
+"result": [
+"1597"
+]
+},
+{
+"fn": "fib",
+"args": [
+18
+],
+"result": [
+"2584"
+]
+},
+{
+"fn": "fib",
+"args": [
+19
+],
+"result": [
+"4181"
+]
+},
+{
+"fn": "fib",
+"args": [
+20
+],
+"result": [
+"6765"
+]
+},
+{
+"fn": "sum_to",
+"args": [
+0
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "sum_to",
+"args": [
+1
+],
+"result": [
+"1"
+]
+},
+{
+"fn": "sum_to",
+"args": [
+10
+],
+"result": [
+"55"
+]
+},
+{
+"fn": "sum_to",
+"args": [
+1000
+],
+"result": [
+"500500"
+]
+},
+{
+"fn": "sum_to",
+"args": [
+65535
+],
+"result": [
+"2147450880"
+]
+},
+{
+"fn": "classify",
+"args": [
+0
+],
+"result": [
+"10"
+]
+},
+{
+"fn": "classify",
+"args": [
+1
+],
+"result": [
+"20"
+]
+},
+{
+"fn": "classify",
+"args": [
+2
+],
+"result": [
+"30"
+]
+},
+{
+"fn": "classify",
+"args": [
+3
+],
+"result": [
+"99"
+]
+},
+{
+"fn": "classify",
+"args": [
+4
+],
+"result": [
+"99"
+]
+},
+{
+"fn": "classify",
+"args": [
+-1
+],
+"result": [
+"99"
+]
+},
+{
+"fn": "classify",
+"args": [
+1000
+],
+"result": [
+"99"
+]
+},
+{
+"fn": "block_value",
+"args": [
+0
+],
+"result": [
+"1008"
+]
+},
+{
+"fn": "block_value",
+"args": [
+1
+],
+"result": [
+"1007"
+]
+},
+{
+"fn": "block_value",
+"args": [
+-5
+],
+"result": [
+"1007"
+]
+},
+{
+"fn": "apply",
+"args": [
+5,
+0
+],
+"trap": true
+},
+{
+"fn": "apply",
+"args": [
+5,
+1
+],
+"trap": true
+},
+{
+"fn": "apply",
+"args": [
+5,
+2
+],
+"trap": true
+},
+{
+"fn": "apply",
+"args": [
+7,
+3
+],
+"trap": true
+},
+{
+"fn": "apply",
+"args": [
+7,
+4
+],
+"trap": true
+},
+{
+"fn": "apply",
+"args": [
+7,
+-1
+],
+"trap": true
+},
+{
+"fn": "byte_at",
+"args": [
+16
+],
+"result": [
+"104"
+]
+},
+{
+"fn": "byte_at",
+"args": [
+17
+],
+"result": [
+"101"
+]
+},
+{
+"fn": "byte_at",
+"args": [
+32
+],
+"result": [
+"115"
+]
+},
+{
+"fn": "byte_at",
+"args": [
+0
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "byte_at",
+"args": [
+65535
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "byte_at",
+"args": [
+65536
+],
+"trap": true
+},
+{
+"fn": "store_load",
+"args": [
+0,
+123456789012345
+],
+"result": [
+"123456789012345"
+]
+},
+{
+"fn": "store_load",
+"args": [
+1000,
+-1
+],
+"result": [
+"-1"
+]
+},
+{
+"fn": "store_load",
+"args": [
+65525,
+7
+],
+"result": [
+"7"
+]
+},
+{
+"fn": "store_load",
+"args": [
+65530,
+7
+],
+"trap": true
+},
+{
+"fn": "load16s",
+"args": [
+305432421
+],
+"result": [
+"-30875"
+]
+},
+{
+"fn": "load16s",
+"args": [
+32767
+],
+"result": [
+"32767"
+]
+},
+{
+"fn": "load16s",
+"args": [
+-1
+],
+"result": [
+"-1"
+]
+},
+{
+"fn": "sel",
+"args": [
+1,
+2,
+0
+],
+"result": [
+"2"
+]
+},
+{
+"fn": "sel",
+"args": [
+1,
+2,
+1
+],
+"result": [
+"1"
+]
+},
+{
+"fn": "sel",
+"args": [
+1,
+2,
+-3
+],
+"result": [
+"1"
+]
+},
+{
+"fn": "swap",
+"args": [
+1,
+2
+],
+"result": [
+"2",
+"1"
+]
+},
+{
+"fn": "swap",
+"args": [
+-3,
+4
+],
+"result": [
+"4",
+"-3"
+]
+},
+{
+"fn": "multi_block",
+"args": [
+3
+],
+"result": [
+"15"
+]
+},
+{
+"fn": "multi_block",
+"args": [
+-4
+],
+"result": [
+"-20"
+]
+},
+{
+"fn": "loop_param",
+"args": [
+1
+],
+"result": [
+"3"
+]
+},
+{
+"fn": "loop_param",
+"args": [
+5
+],
+"result": [
+"15"
+]
+},
+{
+"fn": "loop_param",
+"args": [
+100
+],
+"result": [
+"300"
+]
+},
+{
+"fn": "nested_if",
+"args": [
+5
+],
+"result": [
+"1"
+]
+},
+{
+"fn": "nested_if",
+"args": [
+50
+],
+"result": [
+"2"
+]
+},
+{
+"fn": "nested_if",
+"args": [
+0
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "nested_if",
+"args": [
+-5
+],
+"result": [
+"-1"
+]
+},
+{
+"fn": "fill_copy",
+"args": [
+1
+],
+"result": [
+"102"
+]
+},
+{
+"fn": "fill_copy",
+"args": [
+255
+],
+"result": [
+"356"
+]
+},
+{
+"fn": "fill_copy",
+"args": [
+-1
+],
+"result": [
+"356"
+]
+},
+{
+"fn": "oob",
+"args": [
+0
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "oob",
+"args": [
+65532
+],
+"result": [
+"0"
+]
+},
+{
+"fn": "oob",
+"args": [
+65533
+],
+"trap": true
+},
+{
+"fn": "oob",
+"args": [
+-1
+],
+"trap": true
+},
+{
+"fn": "unreach",
+"args": [],
+"trap": true
+},
+{
+"fn": "seed",
+"args": [],
+"result": [
+"42"
+]
+}
+]

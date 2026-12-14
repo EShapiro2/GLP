@@ -1,7 +1,7 @@
 STYLE Games:
 COLOR IS PAPER.
-Board IS DRAWN BY chessboard.
-Next IS PICKED ON chessboard FROM Board.
+Board IS DRAWN BY chess-board.
+Ply IS PICKED ON chess-board FROM Board.
 Game IS NEW AS Game1.
 Limit IS A SLIDER FROM 1 TO 30, OR TYPED.
 Make friends IS PRIMARY.

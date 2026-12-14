@@ -1,0 +1,12 @@
+[package]
+name = "gpm-rt"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "The package side of the GLP package ABI, for packages written in Rust: gpm_alloc, text in and out."
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+alloc = []

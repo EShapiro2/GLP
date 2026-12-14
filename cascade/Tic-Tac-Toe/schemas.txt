@@ -1,0 +1,15 @@
+Tic-Tac-Toe
+Tic-Tac-Toe extends Friendship.
+Vocabulary: x plays g against y at b = at(x,g,y,b); x has the mark s in g = mark(x,g,s); x has started g = started(x,g); x has marked c in g = marked(x,g,c); x has won g against y = won(x,g,y); x has drawn g with y at b = drawn(x,g,y,b); b is the empty board = empty(b); s is the side to move of b = turn(s,b); v is the legality of c on b = legal(v,c,b); n is the board after c on b = after(n,c,b); w is the winner of b = winner(w,b).
+x and y play g at b: x plays g against y at b and y plays g against x at b.
+After x and y start g at b, which requires x has not started g and y has not started g: x has started g, y has started g, x and y play g at b, x has the mark 1 in g and y has the mark 2 in g.
+After x marks c in g against y from b to n: x has marked c in g, no longer x and y play g at b and x and y play g at n.
+After x claims g against y at b: no longer x and y play g at b and x has won g against y.
+After x claims a draw in g against y at b: no longer x and y play g at b, x has drawn g with y at b and y has drawn g with x at b.
+Tic-Tac-Toe:0 - | The *rules of tic-tac-toe*: two players take turns marking an empty cell of a board of three rows and three columns, X first; a player whose marks fill a row, a column or a diagonal wins, and a full board with no such line is a draw. A *board* is the nine cells with their marks. A *cell* is a number from 0 to 8, row by row.
+Tic-Tac-Toe:0 - | Alice and Bob are persons, Game a game, Board and Next boards, Cell and Side numbers.
+Tic-Tac-Toe:0 - | Functions: b is the empty board; s is the side to move of b; v is the legality of c on b; n is the board after c on b; w is the winner of b.
+Tic-Tac-Toe:1 ■ Start: started(Alice,Game), started(Bob,Game), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board), mark(Alice,Game,1), mark(Bob,Game,2) <- friend(Alice,Bob), friend(Bob,Alice), empty(Board), ~started(Alice,Game), ~started(Bob,Game) guarded by Alice, Bob.
+Tic-Tac-Toe:2 ■ Play: marked(Alice,Game,Cell), ~at(Alice,Game,Bob,Board), ~at(Bob,Game,Alice,Board), at(Alice,Game,Bob,Next), at(Bob,Game,Alice,Next) <- mark(Alice,Game,Side), turn(Side,Board), legal(1,Cell,Board), after(Next,Cell,Board), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board) guarded by Alice.
+Tic-Tac-Toe:3 ■ Win: ~at(Alice,Game,Bob,Board), ~at(Bob,Game,Alice,Board), won(Alice,Game,Bob) <- mark(Alice,Game,Side), winner(Side,Board), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board) guarded by Alice.
+Tic-Tac-Toe:4 ■ Draw: ~at(Alice,Game,Bob,Board), ~at(Bob,Game,Alice,Board), drawn(Alice,Game,Bob,Board), drawn(Bob,Game,Alice,Board) <- winner(3,Board), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board) guarded by Alice.

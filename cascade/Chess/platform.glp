@@ -2,8 +2,8 @@
 %% (vGLP, Definition "Canonical Compilation").  Do not edit: edit
 %% the .vglp source and compile again.
 
-Class ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; befriend(Peer, Peer) ; unfriend(Peer, Peer) ; start(Peer, Peer, Constant, Constant, Integer, Integer) ; start_as_black(Peer, Peer, Constant, Constant, Integer, Integer) ; move(Peer, Peer, Constant, Constant, Integer, Constant, Integer) ; drawing_move(Peer, Peer, Constant, Constant, Integer, Constant) ; win(Peer, Peer, Constant, Constant, Integer) ; time(Peer, Peer, Constant, Constant, Integer) ; resign(Peer, Peer, Constant, Constant, Integer) ; draw(Peer, Peer, Constant, Constant, Integer) ; claim_draw(Peer, Peer, Constant, Constant, Integer).
-Proposal ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; befriend(Peer, Peer) ; unfriend(Peer, Peer) ; start(Peer, Peer, Constant, Constant, Integer, Integer) ; start_as_black(Peer, Peer, Constant, Constant, Integer, Integer) ; move(Peer, Peer, Constant, Constant, Integer, Constant, Integer) ; drawing_move(Peer, Peer, Constant, Constant, Integer, Constant) ; win(Peer, Peer, Constant, Constant, Integer) ; time(Peer, Peer, Constant, Constant, Integer) ; resign(Peer, Peer, Constant, Constant, Integer) ; draw(Peer, Peer, Constant, Constant, Integer) ; claim_draw(Peer, Peer, Constant, Constant, Integer).
+Class ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; befriend(Peer, Peer) ; unfriend(Peer, Peer) ; start(Peer, Peer, Constant, Constant, Integer, Integer) ; start_as_black(Peer, Peer, Constant, Constant, Integer, Integer) ; move(Peer, Peer, Constant, Constant, Constant, Integer, Constant, Integer) ; drawing_move(Peer, Peer, Constant, Constant, Constant, Integer, Constant) ; win(Peer, Peer, Constant, Constant, Integer) ; time(Peer, Peer, Constant, Constant, Integer) ; resign(Peer, Peer, Constant, Constant, Integer) ; draw(Peer, Peer, Constant, Constant, Integer) ; claim_draw(Peer, Peer, Constant, Constant, Integer).
+Proposal ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; befriend(Peer, Peer) ; unfriend(Peer, Peer) ; start(Peer, Peer, Constant, Constant, Integer, Integer) ; start_as_black(Peer, Peer, Constant, Constant, Integer, Integer) ; move(Peer, Peer, Constant, Constant, Constant, Integer, Constant, Integer) ; drawing_move(Peer, Peer, Constant, Constant, Constant, Integer, Constant) ; win(Peer, Peer, Constant, Constant, Integer) ; time(Peer, Peer, Constant, Constant, Integer) ; resign(Peer, Peer, Constant, Constant, Integer) ; draw(Peer, Peer, Constant, Constant, Integer) ; claim_draw(Peer, Peer, Constant, Constant, Integer).
 Request ::= propose(Proposal).
 RequestMenu ::= social_menu(List(MenuEntry)).
 MenuEntry ::= button(String, List(MenuAct)) ; label(Constant, String) ; label(Constant, Integer, String).
@@ -14,7 +14,7 @@ MenuExpr ::= at(Integer) ; lit(Integer) ; plus(MenuExpr, MenuExpr) ; minus(MenuE
 MenuField ::= field(Integer, String, MenuFieldType).
 MenuFieldType ::= person ; key ; agent ; text ; number.
 MenuWord ::= say(String) ; at(Integer).
-Atom ::= identity ; person ; knows(Peer) ; friend(Peer) ; started(Constant) ; at(Constant, Peer, Constant, Integer) ; colour(Constant, Integer) ; limit(Constant, Integer) ; drawn(Constant, Peer, Constant) ; won(Constant, Peer).
+Atom ::= identity ; person ; knows(Peer) ; friend(Peer) ; started(Constant) ; at(Constant, Peer, Constant, Integer) ; colour(Constant, Integer) ; limit(Constant, Integer) ; made(Constant, Constant) ; drawn(Constant, Peer, Constant) ; won(Constant, Peer).
 MayOne ::= may_one(Integer, Integer).
 MayOnes ::= [] ; [MayOne | MayOnes].
 VOne ::= vone(Var, Var) ; vone_any(Var) ; vone_all.
@@ -63,14 +63,6 @@ PLook ::= nolook ; look(String, String).
 PVersion ::= version(Integer, Integer).
 RPragmas ::= pragmas(PLists, PActs, PStands, PLook, PVersion).
 Exported ::= with(RDeclared, RPragmas).
-Cells ::= [] ; [Integer | Cells].
-Castling ::= cas(Integer, Integer, Integer, Integer).
-PosKey ::= key(Cells, Integer, Castling, Integer).
-PosKeys ::= [] ; [PosKey | PosKeys].
-Position ::= pos(Cells, Integer, Castling, Integer, Integer, PosKeys, Integer).
-Move ::= mv(Integer, Integer, Integer).
-PosRead ::= read(Position) ; none.
-MoveRead ::= read(Move) ; none.
 Peer ::= Key.
 Speech ::= speech(Utterance, Peer).
 Utterance ::= utterance(String) ; program(Module) ; Speech.
@@ -243,12 +235,13 @@ atom_of(g(started, [v(V1)]), shown(started(V1?))).
 atom_of(g(at, [v(V1), p(V2), v(V3), n(V4)]), shown(at(V1?, V2?, V3?, V4?))).
 atom_of(g(colour, [v(V1), n(V2)]), shown(colour(V1?, V2?))).
 atom_of(g(limit, [v(V1), n(V2)]), shown(limit(V1?, V2?))).
+atom_of(g(made, [v(V1), v(V2)]), shown(made(V1?, V2?))).
 atom_of(g(drawn, [v(V1), p(V2), v(V3)]), shown(drawn(V1?, V2?, V3?))).
 atom_of(g(won, [v(V1), p(V2)]), shown(won(V1?, V2?))).
 atom_of(_, unshown) :- otherwise | true.
 
 procedure contract_schemas(Schemas).
-contract_schemas([schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, [], [rs(guarded, [atom(knows, [role(3)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], []), rs(guarded, [], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)]), atom(knows, [role(3)])], []), rs(unguarded, [], [], [atom(identity, []), atom(person, [])], [])]), schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)])], [atom(friend, [role(1)])])]), schema(unfriend, [], [rs(guarded, [], [atom(friend, [role(2)])], [atom(identity, []), atom(person, [])], []), rs(unguarded, [], [atom(friend, [role(1)])], [atom(identity, []), atom(person, [])], [])]), schema(start, [num('Game'), num('Board'), num('Day'), num('Limit')], [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), schema(start_as_black, [num('Game'), num('Board'), num('Day'), num('Limit')], [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), schema(move, [num('Game'), num('Board'), num('Day'), num('Next'), num('Today')], [rs(guarded, [atom(at, [num('Game'), role(2), num('Next'), num('Today')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(today, [num('Today')])], []), rs(unguarded, [atom(at, [num('Game'), role(1), num('Next'), num('Today')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(drawing_move, [num('Game'), num('Board'), num('Day'), num('Next')], [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Next')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Next')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(win, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], [])]), schema(time, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(today, [num('Today')])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(limit, [num('Game'), num('Limit')])], [])]), schema(resign, [num('Game'), num('Board'), num('Day')], [rs(guarded, [], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [atom(won, [num('Game'), role(1)])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(draw, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(guarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(claim_draw, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])]).
+contract_schemas([schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, [], [rs(guarded, [atom(knows, [role(3)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], []), rs(guarded, [], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)]), atom(knows, [role(3)])], []), rs(unguarded, [], [], [atom(identity, []), atom(person, [])], [])]), schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)])], [atom(friend, [role(1)])])]), schema(unfriend, [], [rs(guarded, [], [atom(friend, [role(2)])], [atom(identity, []), atom(person, [])], []), rs(unguarded, [], [atom(friend, [role(1)])], [atom(identity, []), atom(person, [])], [])]), schema(start, [num('Game'), num('Board'), num('Day'), num('Limit')], [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), schema(start_as_black, [num('Game'), num('Board'), num('Day'), num('Limit')], [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), schema(move, [num('Game'), num('Ply'), num('Board'), num('Day'), num('Next'), num('Today')], [rs(guarded, [atom(made, [num('Game'), num('Ply')]), atom(at, [num('Game'), role(2), num('Next'), num('Today')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(today, [num('Today')])], []), rs(unguarded, [atom(at, [num('Game'), role(1), num('Next'), num('Today')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(drawing_move, [num('Game'), num('Ply'), num('Board'), num('Day'), num('Next')], [rs(guarded, [atom(made, [num('Game'), num('Ply')]), atom(drawn, [num('Game'), role(2), num('Next')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Next')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(win, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], [])]), schema(time, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(today, [num('Today')])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(limit, [num('Game'), num('Limit')])], [])]), schema(resign, [num('Game'), num('Board'), num('Day')], [rs(guarded, [], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [atom(won, [num('Game'), role(1)])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(draw, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(guarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), schema(claim_draw, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])]).
 
 procedure schema_entry(Constant?, Schema).
 schema_entry(establish, schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])])).
@@ -258,8 +251,8 @@ schema_entry(befriend, schema(befriend, [], [rs(guarded, [atom(friend, [role(2)]
 schema_entry(unfriend, schema(unfriend, [], [rs(guarded, [], [atom(friend, [role(2)])], [atom(identity, []), atom(person, [])], []), rs(unguarded, [], [atom(friend, [role(1)])], [atom(identity, []), atom(person, [])], [])])).
 schema_entry(start, schema(start, [num('Game'), num('Board'), num('Day'), num('Limit')], [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])])).
 schema_entry(start_as_black, schema(start_as_black, [num('Game'), num('Board'), num('Day'), num('Limit')], [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])])).
-schema_entry(move, schema(move, [num('Game'), num('Board'), num('Day'), num('Next'), num('Today')], [rs(guarded, [atom(at, [num('Game'), role(2), num('Next'), num('Today')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(today, [num('Today')])], []), rs(unguarded, [atom(at, [num('Game'), role(1), num('Next'), num('Today')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])).
-schema_entry(drawing_move, schema(drawing_move, [num('Game'), num('Board'), num('Day'), num('Next')], [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Next')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Next')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])).
+schema_entry(move, schema(move, [num('Game'), num('Ply'), num('Board'), num('Day'), num('Next'), num('Today')], [rs(guarded, [atom(made, [num('Game'), num('Ply')]), atom(at, [num('Game'), role(2), num('Next'), num('Today')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(today, [num('Today')])], []), rs(unguarded, [atom(at, [num('Game'), role(1), num('Next'), num('Today')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])).
+schema_entry(drawing_move, schema(drawing_move, [num('Game'), num('Ply'), num('Board'), num('Day'), num('Next')], [rs(guarded, [atom(made, [num('Game'), num('Ply')]), atom(drawn, [num('Game'), role(2), num('Next')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Next')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])).
 schema_entry(win, schema(win, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], [])])).
 schema_entry(time, schema(time, [num('Game'), num('Board'), num('Day')], [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(today, [num('Today')])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(limit, [num('Game'), num('Limit')])], [])])).
 schema_entry(resign, schema(resign, [num('Game'), num('Board'), num('Day')], [rs(guarded, [], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [atom(won, [num('Game'), role(1)])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])).
@@ -275,8 +268,8 @@ schema_numeric(befriend, numeric([cj(every, true)], [], [])).
 schema_numeric(unfriend, numeric([cj(every, true)], [], [])).
 schema_numeric(start, numeric([cj(every, eq(num('Board'), fn(first, [])))], [], [])).
 schema_numeric(start_as_black, numeric([cj(every, eq(num('Board'), fn(first, [])))], [], [])).
-schema_numeric(move, numeric([cj(at(1), eq(num('Side'), fn(side, [num('Board')]))), cj(every, eq(num(1), fn(follows, [num('Next'), num('Board')]))), cj(every, eq(num(0), fn(autodraw, [num('Next')])))], [num('Side')], [])).
-schema_numeric(drawing_move, numeric([cj(at(1), eq(num('Side'), fn(side, [num('Board')]))), cj(every, eq(num(1), fn(follows, [num('Next'), num('Board')]))), cj(every, eq(num(1), fn(autodraw, [num('Next')])))], [num('Side')], [])).
+schema_numeric(move, numeric([cj(at(1), eq(num('Side'), fn(side, [num('Board')]))), cj(every, eq(num(1), fn(legal, [num('Ply'), num('Board')]))), cj(every, eq(num('Next'), fn(after, [num('Ply'), num('Board')]))), cj(every, eq(num(0), fn(autodraw, [num('Next')])))], [num('Side')], [])).
+schema_numeric(drawing_move, numeric([cj(at(1), eq(num('Side'), fn(side, [num('Board')]))), cj(every, eq(num(1), fn(legal, [num('Ply'), num('Board')]))), cj(every, eq(num('Next'), fn(after, [num('Ply'), num('Board')]))), cj(every, eq(num(1), fn(autodraw, [num('Next')])))], [num('Side')], [])).
 schema_numeric(win, numeric([cj(at(2), eq(num('Side'), fn(side, [num('Board')]))), cj(every, eq(num(1), fn(mate, [num('Board')])))], [num('Side')], [])).
 schema_numeric(time, numeric([cj(at(2), eq(num('Side'), fn(side, [num('Board')]))), cj(at(2), eq(num('Due'), plus(num('Day'), num('Limit')))), cj(cond, gt(num('Today'), num('Due')))], [num('Due'), num('Side'), num('Limit'), num('Today')], [read(1, [num('Today')], []), read(2, [num('Due')], [])])).
 schema_numeric(resign, numeric([cj(every, true)], [], [])).
@@ -347,8 +340,8 @@ binding_of(befriend(V1, V2), befriend, [b(role(1), p(V1?)), b(role(2), p(V2?))])
 binding_of(unfriend(V1, V2), unfriend, [b(role(1), p(V1?)), b(role(2), p(V2?))]).
 binding_of(start(V1, V2, V3, V4, V5, V6), start, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?)), b(num('Limit'), n(V6?))]).
 binding_of(start_as_black(V1, V2, V3, V4, V5, V6), start_as_black, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?)), b(num('Limit'), n(V6?))]).
-binding_of(move(V1, V2, V3, V4, V5, V6, V7), move, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?)), b(num('Next'), v(V6?)), b(num('Today'), n(V7?)), b(num('Side'), lv(move, 'Side'))]).
-binding_of(drawing_move(V1, V2, V3, V4, V5, V6), drawing_move, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?)), b(num('Next'), v(V6?)), b(num('Side'), lv(drawing_move, 'Side'))]).
+binding_of(move(V1, V2, V3, V4, V5, V6, V7, V8), move, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Ply'), v(V4?)), b(num('Board'), v(V5?)), b(num('Day'), n(V6?)), b(num('Next'), v(V7?)), b(num('Today'), n(V8?)), b(num('Side'), lv(move, 'Side'))]).
+binding_of(drawing_move(V1, V2, V3, V4, V5, V6, V7), drawing_move, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Ply'), v(V4?)), b(num('Board'), v(V5?)), b(num('Day'), n(V6?)), b(num('Next'), v(V7?)), b(num('Side'), lv(drawing_move, 'Side'))]).
 binding_of(win(V1, V2, V3, V4, V5), win, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?)), b(num('Side'), lv(win, 'Side'))]).
 binding_of(time(V1, V2, V3, V4, V5), time, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?)), b(num('Due'), lv(time, 'Due')), b(num('Side'), lv(time, 'Side')), b(num('Limit'), lv(time, 'Limit')), b(num('Today'), lv(time, 'Today'))]).
 binding_of(resign(V1, V2, V3, V4, V5), resign, [b(role(1), p(V1?)), b(role(2), p(V2?)), b(num('Game'), v(V3?)), b(num('Board'), v(V4?)), b(num('Day'), n(V5?))]).
@@ -363,8 +356,8 @@ class_of(befriend, B, D, befriend(V1?, V2?)) :- ground(B?), ground(D?) | val_pee
 class_of(unfriend, B, D, unfriend(V1?, V2?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2).
 class_of(start, B, D, start(V1?, V2?, V3?, V4?, V5?, V6?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5), val_num(num('Limit'), B?, V6).
 class_of(start_as_black, B, D, start_as_black(V1?, V2?, V3?, V4?, V5?, V6?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5), val_num(num('Limit'), B?, V6).
-class_of(move, B, D, move(V1?, V2?, V3?, V4?, V5?, V6?, V7?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5), val_const(num('Next'), B?, V6), val_num(num('Today'), B?, V7).
-class_of(drawing_move, B, D, drawing_move(V1?, V2?, V3?, V4?, V5?, V6?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5), val_const(num('Next'), B?, V6).
+class_of(move, B, D, move(V1?, V2?, V3?, V4?, V5?, V6?, V7?, V8?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Ply'), B?, V4), val_const(num('Board'), B?, V5), val_num(num('Day'), B?, V6), val_const(num('Next'), B?, V7), val_num(num('Today'), B?, V8).
+class_of(drawing_move, B, D, drawing_move(V1?, V2?, V3?, V4?, V5?, V6?, V7?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Ply'), B?, V4), val_const(num('Board'), B?, V5), val_num(num('Day'), B?, V6), val_const(num('Next'), B?, V7).
 class_of(win, B, D, win(V1?, V2?, V3?, V4?, V5?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5).
 class_of(time, B, D, time(V1?, V2?, V3?, V4?, V5?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5).
 class_of(resign, B, D, resign(V1?, V2?, V3?, V4?, V5?)) :- ground(B?), ground(D?) | val_peer(role(1), B?, D?, V1), val_peer(role(2), B?, D?, V2), val_const(num('Game'), B?, V3), val_const(num('Board'), B?, V4), val_num(num('Day'), B?, V5).
@@ -379,8 +372,8 @@ name_class(befriend(V1, V2), _, befriend(V1?, V2?)).
 name_class(unfriend(V1, V2), _, unfriend(V1?, V2?)).
 name_class(start(V1, V2, V3, V4, V5, V6), _, start(V1?, V2?, V3?, V4?, V5?, V6?)).
 name_class(start_as_black(V1, V2, V3, V4, V5, V6), _, start_as_black(V1?, V2?, V3?, V4?, V5?, V6?)).
-name_class(move(V1, V2, V3, V4, V5, V6, V7), _, move(V1?, V2?, V3?, V4?, V5?, V6?, V7?)).
-name_class(drawing_move(V1, V2, V3, V4, V5, V6), _, drawing_move(V1?, V2?, V3?, V4?, V5?, V6?)).
+name_class(move(V1, V2, V3, V4, V5, V6, V7, V8), _, move(V1?, V2?, V3?, V4?, V5?, V6?, V7?, V8?)).
+name_class(drawing_move(V1, V2, V3, V4, V5, V6, V7), _, drawing_move(V1?, V2?, V3?, V4?, V5?, V6?, V7?)).
 name_class(win(V1, V2, V3, V4, V5), _, win(V1?, V2?, V3?, V4?, V5?)).
 name_class(time(V1, V2, V3, V4, V5), _, time(V1?, V2?, V3?, V4?, V5?)).
 name_class(resign(V1, V2, V3, V4, V5), _, resign(V1?, V2?, V3?, V4?, V5?)).
@@ -395,8 +388,8 @@ request_name(befriend(V1, V2), pname(befriend(V1?, V2?))).
 request_name(unfriend(V1, V2), pname(unfriend(V1?, V2?))).
 request_name(start(V1, V2, V3, V4, V5, V6), pname(start(V1?, V2?, V3?, V4?, V5?, V6?))).
 request_name(start_as_black(V1, V2, V3, V4, V5, V6), pname(start_as_black(V1?, V2?, V3?, V4?, V5?, V6?))).
-request_name(move(V1, V2, V3, V4, V5, V6, V7), pname(move(V1?, V2?, V3?, V4?, V5?, V6?, V7?))).
-request_name(drawing_move(V1, V2, V3, V4, V5, V6), pname(drawing_move(V1?, V2?, V3?, V4?, V5?, V6?))).
+request_name(move(V1, V2, V3, V4, V5, V6, V7, V8), pname(move(V1?, V2?, V3?, V4?, V5?, V6?, V7?, V8?))).
+request_name(drawing_move(V1, V2, V3, V4, V5, V6, V7), pname(drawing_move(V1?, V2?, V3?, V4?, V5?, V6?, V7?))).
 request_name(win(V1, V2, V3, V4, V5), pname(win(V1?, V2?, V3?, V4?, V5?))).
 request_name(time(V1, V2, V3, V4, V5), pname(time(V1?, V2?, V3?, V4?, V5?))).
 request_name(resign(V1, V2, V3, V4, V5), pname(resign(V1?, V2?, V3?, V4?, V5?))).
@@ -411,13 +404,13 @@ procedure sentence_of(Class?, Peer?, Asked).
 sentence_of(acquaint(V1, V2), Me, Ws?) :- ground(V2?), ground(V1?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' wishes that you know each other.')])], Me?, Ws).
 sentence_of(introduce(V1, V2, V3), Me, Ws?) :- ground(V1?), ground(V2?), ground(V3?), ground(Me?) | ask_of([q(V1?, 2, [person(V2?), text(' asks to introduce '), person(V3?), text(' to you.')])], Me?, Ws).
 sentence_of(befriend(V1, V2), Me, Ws?) :- ground(V2?), ground(V1?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' asks to be your friend.')])], Me?, Ws).
-sentence_of(start(V1, V2, V3, V4, _, V6), Me, Ws?) :- ground(V2?), ground(V1?), ground(V3?), ground(V4?), ground(V6?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' asks you to play a game of chess, with '), person(V1?), text(' as white.'), shown(game, v(V3?)), shown(board, v(V4?)), valued(limit, V6?)])], Me?, Ws).
-sentence_of(start_as_black(V1, V2, V3, V4, _, V6), Me, Ws?) :- ground(V2?), ground(V1?), ground(V3?), ground(V4?), ground(V6?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' asks you to play a game of chess, with '), person(V1?), text(' as black.'), shown(game, v(V3?)), shown(board, v(V4?)), valued(limit, V6?)])], Me?, Ws).
+sentence_of(start(V1, V2, V3, _, _, V6), Me, Ws?) :- ground(V2?), ground(V1?), ground(V3?), ground(V6?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' asks you to play a game of chess, with '), person(V1?), text(' as white.'), shown(game, v(V3?)), valued(limit, V6?)])], Me?, Ws).
+sentence_of(start_as_black(V1, V2, V3, _, _, V6), Me, Ws?) :- ground(V2?), ground(V1?), ground(V3?), ground(V6?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' asks you to play a game of chess, with '), person(V1?), text(' as black.'), shown(game, v(V3?)), valued(limit, V6?)])], Me?, Ws).
 sentence_of(draw(V1, V2, _, _, _), Me, Ws?) :- ground(V2?), ground(V1?), ground(Me?) | ask_of([q(V2?, 1, [person(V1?), text(' offers a draw.')])], Me?, Ws).
 sentence_of(_, _, asked(0, [])) :- otherwise | true.
 
 exported procedure contract(String, Exported).
-contract('Chess\nChess inherits from Friendship.\nThe *rules of chess* are the Laws of Chess of FIDE, the International Chess Federation. A *position* is the board with the side to move, the rights to castle and to capture en passant, the positions since the last capture or pawn move and the number of moves made, so that it shows a draw by repetition or by the fifty-move or seventy-five-move rule. The *time limit* of a game is the number of days a player has for each move.\nAlice and Bob are persons.\n1. ■ Start. Start: Alice and Bob may jointly start a game of chess with a time limit, provided they are friends and neither has started a game of that name; Alice then plays white and Bob black, from the first position. Start as black: Alice and Bob may jointly start a game of chess with a time limit, provided they are friends and neither has started a game of that name; Alice then plays black and Bob white, from the first position.\n2. ■ Move. Move: Alice may move in a game against Bob, provided it is her turn, the move is legal by the rules of chess and the position after it does not end the game drawn; the game is then at the position after the move, from the date of the move. Drawing move: Alice may move in a game against Bob, provided it is her turn, the move is legal by the rules of chess and the position after it ends the game drawn by the rules of chess, by stalemate, a dead position, the position the fifth time or the seventy-five-move rule; the game is then drawn.\n3. ■ Win: Alice may claim a game against Bob, provided Bob is to move and is checkmated; Alice has then won the game.\n4. ■ Time: Alice may claim a game against Bob on time, provided Bob is to move and the time limit has passed since the last move; Alice has then won the game.\n5. ■ Resign: Alice may resign a game against Bob; Bob has then won the game.\n6. ■ Draw. Draw: Alice and Bob may jointly agree a draw in a game, provided each has made a move in it. Claim draw: Alice may claim a draw in a game against Bob, provided it is her turn and the position may be claimed drawn by the rules of chess, by the position the third time or the fifty-move rule; the game is then drawn.\n7. ○ Fair play. Alice will choose each of her moves herself, with no help from a chess engine.', with(environment([today], reflexive([knows], [schema(establish, ['Alice'], [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, ['Alice', 'Bob'], [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, ['Bob', 'Alice', 'Carol'], [], [rs(guarded, [atom(knows, [role(3)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], []), rs(guarded, [], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)]), atom(knows, [role(3)])], []), rs(unguarded, [], [], [atom(identity, []), atom(person, [])], [])]), schema(befriend, ['Alice', 'Bob'], [], [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)])], [atom(friend, [role(1)])])]), schema(unfriend, ['Alice', 'Bob'], [], [rs(guarded, [], [atom(friend, [role(2)])], [atom(identity, []), atom(person, [])], []), rs(unguarded, [], [atom(friend, [role(1)])], [atom(identity, []), atom(person, [])], [])]), nschema(start, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Limit')], eq(num('Board'), fn(first, [])), [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), nschema(start_as_black, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Limit')], eq(num('Board'), fn(first, [])), [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), nschema(move, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), const('Next'), num('Today'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), and(eq(num(1), fn(follows, [num('Next'), num('Board')])), eq(num(0), fn(autodraw, [num('Next')])))), [rs(guarded, [atom(at, [num('Game'), role(2), num('Next'), num('Today')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(today, [num('Today')])], []), rs(unguarded, [atom(at, [num('Game'), role(1), num('Next'), num('Today')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(drawing_move, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), const('Next'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), and(eq(num(1), fn(follows, [num('Next'), num('Board')])), eq(num(1), fn(autodraw, [num('Next')])))), [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Next')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Next')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(win, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), eq(num(1), fn(mate, [num('Board')]))), [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], [])]), nschema(time, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Side'), num('Limit'), num('Due'), num('Today')], and(eq(num('Side'), fn(side, [num('Board')])), and(eq(num('Due'), plus(num('Day'), num('Limit'))), gt(num('Today'), num('Due')))), [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(today, [num('Today')])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(limit, [num('Game'), num('Limit')])], [])]), schema(resign, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day')], [rs(guarded, [], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [atom(won, [num('Game'), role(1)])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(draw, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day')], eq(num(1), fn(mature, [num('Board')])), [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(guarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(claim_draw, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), eq(num(1), fn(draw, [num('Board')]))), [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])])), pragmas([list('Contacts', [knows]), list('Friends', [friend]), list('Games', [at]), list('Won', [won])], [act(establish, 'Establish', [], none, 'Contacts', by([1])), act(acquaint, 'Acquaint', ['', person], said([[], [person(1), text(' wishes that you know each other.')]]), 'Contacts', by([1])), act(introduce, 'Introduce', [], said([[person(2), text(' asks to introduce '), person(3), text(' to you.')], []]), 'Contacts', by([2])), act(befriend, 'Befriend', [], said([[], [person(1), text(' asks to be your friend.')]]), 'Friends', by([1])), act(unfriend, 'Unfriend', [], none, 'Friends', by([1])), act(start, 'Start', ['', '', game, board, '', limit], said([[], [person(1), text(' asks you to play a game of chess, with '), person(1), text(' as white.')]]), 'Games', by([1])), act(start_as_black, 'Start as black', ['', '', game, board, '', limit], said([[], [person(1), text(' asks you to play a game of chess, with '), person(1), text(' as black.')]]), 'Games', by([1])), act(move, 'Move', ['', '', '', '', '', next], none, 'Games', by([1])), act(drawing_move, 'Drawing move', ['', '', '', '', '', next], none, 'Games', by([1])), act(win, 'Win', [], none, 'Games', by([1])), act(time, 'Time', [], none, 'Games', by([1])), act(resign, 'Resign', [], none, 'Games', by([1])), act(draw, 'Draw', [], said([[], [person(1), text(' offers a draw.')]]), 'Games', by([1])), act(claim_draw, 'Claim draw', [], none, 'Games', by([1]))], [], look('♟️', social), version(1, 1)))).
+contract('Chess\nChess inherits from Friendship.\nThe *rules of chess* are the Laws of Chess of FIDE, the International Chess Federation. A *position* is the board with the side to move, the rights to castle and to capture en passant, the positions since the last capture or pawn move and the number of moves made, so that it shows a draw by repetition or by the fifty-move or seventy-five-move rule. The *time limit* of a game is the number of days a player has for each move.\nAlice and Bob are persons.\n1. ■ Start. Start: Alice and Bob may jointly start a game of chess with a time limit, provided they are friends and neither has started a game of that name; Alice then plays white and Bob black, from the first position. Start as black: Alice and Bob may jointly start a game of chess with a time limit, provided they are friends and neither has started a game of that name; Alice then plays black and Bob white, from the first position.\n2. ■ Move. Move: Alice may move in a game against Bob, provided it is her turn, the move is legal by the rules of chess and the position after it does not end the game drawn; the game is then at the position after the move, from the date of the move. Drawing move: Alice may move in a game against Bob, provided it is her turn, the move is legal by the rules of chess and the position after it ends the game drawn by the rules of chess, by stalemate, a dead position, the position the fifth time or the seventy-five-move rule; the game is then drawn.\n3. ■ Win: Alice may claim a game against Bob, provided Bob is to move and is checkmated; Alice has then won the game.\n4. ■ Time: Alice may claim a game against Bob on time, provided Bob is to move and the time limit has passed since the last move; Alice has then won the game.\n5. ■ Resign: Alice may resign a game against Bob; Bob has then won the game.\n6. ■ Draw. Draw: Alice and Bob may jointly agree a draw in a game, provided each has made a move in it. Claim draw: Alice may claim a draw in a game against Bob, provided it is her turn and the position may be claimed drawn by the rules of chess, by the position the third time or the fifty-move rule; the game is then drawn.\n7. ○ Fair play. Alice will choose each of her moves herself, with no help from a chess engine.', with(environment([today], reflexive([knows], [schema(establish, ['Alice'], [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, ['Alice', 'Bob'], [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, ['Bob', 'Alice', 'Carol'], [], [rs(guarded, [atom(knows, [role(3)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], []), rs(guarded, [], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)]), atom(knows, [role(3)])], []), rs(unguarded, [], [], [atom(identity, []), atom(person, [])], [])]), schema(befriend, ['Alice', 'Bob'], [], [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)])], [atom(friend, [role(1)])])]), schema(unfriend, ['Alice', 'Bob'], [], [rs(guarded, [], [atom(friend, [role(2)])], [atom(identity, []), atom(person, [])], []), rs(unguarded, [], [atom(friend, [role(1)])], [atom(identity, []), atom(person, [])], [])]), nschema(start, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Limit')], eq(num('Board'), fn(first, [])), [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), nschema(start_as_black, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Limit')], eq(num('Board'), fn(first, [])), [rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(2), num('Board'), num('Day')]), atom(colour, [num('Game'), num(2)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(2)]), atom(today, [num('Day')])], [atom(started, [num('Game')])]), rs(guarded, [atom(started, [num('Game')]), atom(at, [num('Game'), role(1), num('Board'), num('Day')]), atom(colour, [num('Game'), num(1)]), atom(limit, [num('Game'), num('Limit')])], [], [atom(identity, []), atom(friend, [role(1)])], [atom(started, [num('Game')])])]), nschema(move, ['Alice', 'Bob'], [const('Game'), const('Ply'), const('Board'), num('Day'), const('Next'), num('Today'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), and(eq(num(1), fn(legal, [num('Ply'), num('Board')])), and(eq(num('Next'), fn(after, [num('Ply'), num('Board')])), eq(num(0), fn(autodraw, [num('Next')]))))), [rs(guarded, [atom(made, [num('Game'), num('Ply')]), atom(at, [num('Game'), role(2), num('Next'), num('Today')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(today, [num('Today')])], []), rs(unguarded, [atom(at, [num('Game'), role(1), num('Next'), num('Today')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(drawing_move, ['Alice', 'Bob'], [const('Game'), const('Ply'), const('Board'), num('Day'), const('Next'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), and(eq(num(1), fn(legal, [num('Ply'), num('Board')])), and(eq(num('Next'), fn(after, [num('Ply'), num('Board')])), eq(num(1), fn(autodraw, [num('Next')]))))), [rs(guarded, [atom(made, [num('Game'), num('Ply')]), atom(drawn, [num('Game'), role(2), num('Next')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Next')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(win, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), eq(num(1), fn(mate, [num('Board')]))), [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], [])]), nschema(time, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Side'), num('Limit'), num('Due'), num('Today')], and(eq(num('Side'), fn(side, [num('Board')])), and(eq(num('Due'), plus(num('Day'), num('Limit'))), gt(num('Today'), num('Due')))), [rs(guarded, [atom(won, [num('Game'), role(2)])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(today, [num('Today')])], []), rs(unguarded, [], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')]), atom(limit, [num('Game'), num('Limit')])], [])]), schema(resign, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day')], [rs(guarded, [], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(unguarded, [atom(won, [num('Game'), role(1)])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(draw, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day')], eq(num(1), fn(mature, [num('Board')])), [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, [])], []), rs(guarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])]), nschema(claim_draw, ['Alice', 'Bob'], [const('Game'), const('Board'), num('Day'), num('Side')], and(eq(num('Side'), fn(side, [num('Board')])), eq(num(1), fn(draw, [num('Board')]))), [rs(guarded, [atom(drawn, [num('Game'), role(2), num('Board')])], [atom(at, [num('Game'), role(2), num('Board'), num('Day')])], [atom(identity, []), atom(colour, [num('Game'), num('Side')])], []), rs(unguarded, [atom(drawn, [num('Game'), role(1), num('Board')])], [atom(at, [num('Game'), role(1), num('Board'), num('Day')])], [atom(identity, [])], [])])])), pragmas([list('Contacts', [knows]), list('Friends', [friend]), list('Games', [at]), list('Won', [won])], [act(establish, 'Establish', [], none, 'Contacts', by([1])), act(acquaint, 'Acquaint', ['', person], said([[], [person(1), text(' wishes that you know each other.')]]), 'Contacts', by([1])), act(introduce, 'Introduce', [], said([[person(2), text(' asks to introduce '), person(3), text(' to you.')], []]), 'Contacts', by([2])), act(befriend, 'Befriend', [], said([[], [person(1), text(' asks to be your friend.')]]), 'Friends', by([1])), act(unfriend, 'Unfriend', [], none, 'Friends', by([1])), act(start, 'Start', ['', '', game, '', '', limit], said([[], [person(1), text(' asks you to play a game of chess, with '), person(1), text(' as white.')]]), 'Games', by([1])), act(start_as_black, 'Start as black', ['', '', game, '', '', limit], said([[], [person(1), text(' asks you to play a game of chess, with '), person(1), text(' as black.')]]), 'Games', by([1])), act(move, 'Move', ['', '', '', ply], none, 'Games', by([1])), act(drawing_move, 'Drawing move', ['', '', '', ply], none, 'Games', by([1])), act(win, 'Win', [], none, 'Games', by([1])), act(time, 'Time', [], none, 'Games', by([1])), act(resign, 'Resign', [], none, 'Games', by([1])), act(draw, 'Draw', [], said([[], [person(1), text(' offers a draw.')]]), 'Games', by([1])), act(claim_draw, 'Claim draw', [], none, 'Games', by([1]))], [], look('♟️', social), version(1, 1)))).
 
 exported procedure version(Integer, Integer).
 version(1, 1).
@@ -427,20 +420,31 @@ meeting_peer(acquaint(V1, V2), Me, P?) :- ground(V1?), ground(V2?), ground(Me?) 
 meeting_peer(_, _, nopeer) :- otherwise | true.
 
 procedure owner_val(Constant?, Exprs?, Binding?, NumRes).
+owner_val(legal, [E1, E2], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), expr_term(E2?, B?, A2), owner_legal(A1?, A2?, R).
 owner_val(side, [E1], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), owner_side(A1?, R).
 owner_val(mate, [E1], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), owner_mate(A1?, R).
 owner_val(draw, [E1], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), owner_draw(A1?, R).
 owner_val(autodraw, [E1], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), owner_autodraw(A1?, R).
-owner_val(follows, [E1, E2], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), expr_term(E2?, B?, A2), owner_follows(A1?, A2?, R).
 owner_val(mature, [E1], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), owner_mature(A1?, R).
+owner_val(follows, [E1, E2], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), expr_term(E2?, B?, A2), owner_follows(A1?, A2?, R).
+owner_val(plies, [E1], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), owner_plies(A1?, R).
 owner_val(_, _, _, no_num) :- otherwise | true.
 
 procedure owner_term(Constant?, Exprs?, Binding?, Found).
 owner_term(first, [], B, R?) :- ground(B?) | owner_first(R).
+owner_term(after, [E1, E2], B, R?) :- ground(B?) | expr_term(E1?, B?, A1), expr_term(E2?, B?, A2), owner_after(A1?, A2?, R).
 owner_term(_, _, _, free) :- otherwise | true.
 
 procedure owner_first(Found).
 owner_first(found(v(R?))) :- first(R).
+
+procedure owner_legal(Found?, Found?, NumRes).
+owner_legal(found(v(X1)), found(v(X2)), num_is(R?)) :- ground(X1?), ground(X2?) | legal(X1?, X2?, R).
+owner_legal(_, _, no_num) :- otherwise | true.
+
+procedure owner_after(Found?, Found?, Found).
+owner_after(found(v(X1)), found(v(X2)), found(v(R?))) :- ground(X1?), ground(X2?) | after(X1?, X2?, R).
+owner_after(_, _, free) :- otherwise | true.
 
 procedure owner_side(Found?, NumRes).
 owner_side(found(v(X1)), num_is(R?)) :- ground(X1?) | side(X1?, R).
@@ -458,430 +462,62 @@ procedure owner_autodraw(Found?, NumRes).
 owner_autodraw(found(v(X1)), num_is(R?)) :- ground(X1?) | autodraw(X1?, R).
 owner_autodraw(_, no_num) :- otherwise | true.
 
-procedure owner_follows(Found?, Found?, NumRes).
-owner_follows(found(v(X1)), found(v(X2)), num_is(R?)) :- ground(X1?), ground(X2?) | follows(X1?, X2?, R).
-owner_follows(_, _, no_num) :- otherwise | true.
-
 procedure owner_mature(Found?, NumRes).
 owner_mature(found(v(X1)), num_is(R?)) :- ground(X1?) | mature(X1?, R).
 owner_mature(_, no_num) :- otherwise | true.
 
+procedure owner_follows(Found?, Found?, NumRes).
+owner_follows(found(v(X1)), found(v(X2)), num_is(R?)) :- ground(X1?), ground(X2?) | follows(X1?, X2?, R).
+owner_follows(_, _, no_num) :- otherwise | true.
+
+procedure owner_plies(Found?, NumRes).
+owner_plies(found(v(X1)), num_is(R?)) :- ground(X1?) | plies(X1?, R).
+owner_plies(_, no_num) :- otherwise | true.
+
 procedure first(Constant).
-first(S?) :- first_s(T), as_constant(T?, S).
-
-procedure first_s(String).
-first_s(S?) :- first_pos(P), term_to_string(P?, S).
-
-procedure as_constant(String?, Constant).
-as_constant(S, S?) :- string(S?) | true.
-
-procedure side_s(String?, Integer).
-side_s(B, S?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), side_r(R?, S).
-
-procedure legal_s(String?, String?, Integer).
-legal_s(M, B, V?) :- string(M?), string(B?) | string_to_term(M?, Tm), string_to_term(B?, Tb), term_move(Tm?, Rm), term_pos(Tb?, R), legal_r(Rm?, R?, V).
-
-procedure after_s(String?, String?, String).
-after_s(M, B, C?) :- string(M?), string(B?) | string_to_term(M?, Tm), string_to_term(B?, Tb), term_move(Tm?, Rm), term_pos(Tb?, R), after_r(Rm?, R?, B?, C).
-
-procedure mate_s(String?, Integer).
-mate_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), mate_r(R?, V).
-
-procedure draw_s(String?, Integer).
-draw_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), draw_r(R?, V).
-
-procedure autodraw_s(String?, Integer).
-autodraw_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), autodraw_r(R?, V).
-
-procedure plies_s(String?, Integer).
-plies_s(B, V?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), plies_r(R?, V).
-
-procedure side(Constant?, Integer).
-side(B, S?) :- string(B?) | side_s(B?, S).
-side(_, 0) :- otherwise | true.
+first(V?) :- package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', first, [], V).
 
 procedure legal(Constant?, Constant?, Integer).
-legal(M, B, V?) :- string(M?), string(B?) | legal_s(M?, B?, V).
+legal(A1, A2, V?) :- string(A1?), string(A2?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', legal, [A1?, A2?], V).
 legal(_, _, 0) :- otherwise | true.
 
 procedure after(Constant?, Constant?, Constant).
-after(M, B, C?) :- string(M?), string(B?) | after_s(M?, B?, S), as_constant(S?, C).
-after(_, B, B?) :- otherwise | true.
+after(A1, A2, V?) :- string(A1?), string(A2?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', after, [A1?, A2?], V).
+after(_, _, '') :- otherwise | true.
+
+procedure side(Constant?, Integer).
+side(A1, V?) :- string(A1?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', side, [A1?], V).
+side(_, 0) :- otherwise | true.
 
 procedure mate(Constant?, Integer).
-mate(B, V?) :- string(B?) | mate_s(B?, V).
+mate(A1, V?) :- string(A1?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', mate, [A1?], V).
 mate(_, 0) :- otherwise | true.
 
 procedure draw(Constant?, Integer).
-draw(B, V?) :- string(B?) | draw_s(B?, V).
+draw(A1, V?) :- string(A1?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', draw, [A1?], V).
 draw(_, 0) :- otherwise | true.
 
 procedure autodraw(Constant?, Integer).
-autodraw(B, V?) :- string(B?) | autodraw_s(B?, V).
+autodraw(A1, V?) :- string(A1?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', autodraw, [A1?], V).
 autodraw(_, 0) :- otherwise | true.
 
-procedure plies(Constant?, Integer).
-plies(B, V?) :- string(B?) | plies_s(B?, V).
-plies(_, 0) :- otherwise | true.
-
-procedure follows(Constant?, Constant?, Integer).
-follows(C, B, V?) :- string(C?), string(B?) | follows_s(C?, B?, V).
-follows(_, _, 0) :- otherwise | true.
-
 procedure mature(Constant?, Integer).
-mature(B, V?) :- string(B?) | plies_s(B?, N), mature_n(N?, V).
+mature(A1, V?) :- string(A1?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', mature, [A1?], V).
 mature(_, 0) :- otherwise | true.
 
-procedure mature_n(Integer?, Integer).
-mature_n(N, 1) :- (N? > 1) | true.
-mature_n(N, 0) :- (N? =< 1) | true.
-
-procedure follows_s(String?, String?, Integer).
-follows_s(C, B, V?) :- string(C?), string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), follows_r(R?, C?, V).
-
-procedure follows_r(PosRead?, String?, Integer).
-follows_r(read(P), C, V?) :- fl_from(P?, C?, 0, V).
-follows_r(none, _, 0).
-
-procedure fl_from(Position?, String?, Integer?, Integer).
-fl_from(_, _, 64, 0).
-fl_from(P, C, F, V?) :- ground(P?), (F? < 64) | board(P?, B), side_pos(P?, S), cell(F?, B?, X), fl_own(X?, S?, P?, C?, F?, V).
-
-procedure fl_own(Integer?, Integer?, Position?, String?, Integer?, Integer).
-fl_own(X, S, P, C, F, V?) :- ground(P?), ground(C?), ((X? // 10) =:= S?) | fl_to(X?, P?, C?, F?, 0, A), fl_next(A?, P?, C?, F?, V).
-fl_own(X, S, P, C, F, V?) :- ((X? // 10) =\= S?) | F1 := (F? + 1), fl_from(P?, C?, F1?, V).
-
-procedure fl_next(Integer?, Position?, String?, Integer?, Integer).
-fl_next(1, _, _, _, 1).
-fl_next(0, P, C, F, V?) :- F1 := (F? + 1), fl_from(P?, C?, F1?, V).
-
-procedure fl_to(Integer?, Position?, String?, Integer?, Integer?, Integer).
-fl_to(_, _, _, _, 64, 0).
-fl_to(X, P, C, F, T, V?) :- ground(P?), ground(C?), (T? < 64) | fl_prs(X?, T?, Prs), fl_pr(P?, C?, F?, T?, Prs?, A), fl_tnext(A?, X?, P?, C?, F?, T?, V).
-
-procedure fl_tnext(Integer?, Integer?, Position?, String?, Integer?, Integer?, Integer).
-fl_tnext(1, _, _, _, _, _, 1).
-fl_tnext(0, X, P, C, F, T, V?) :- T1 := (T? + 1), fl_to(X?, P?, C?, F?, T1?, V).
-
-procedure fl_prs(Integer?, Integer?, Cells).
-fl_prs(X, T, [5, 4, 3, 2]) :- ((X? mod 10) =:= 1), (T? < 8) | true.
-fl_prs(X, T, [5, 4, 3, 2]) :- ((X? mod 10) =:= 1), (T? > 55) | true.
-fl_prs(_, _, [0]) :- otherwise | true.
-
-procedure fl_pr(Position?, String?, Integer?, Integer?, Cells?, Integer).
-fl_pr(_, _, _, _, [], 0).
-fl_pr(P, C, F, T, [Pr | Prs], V?) :- ground(P?), integer(Pr?) | legal_pos(mv(F?, T?, Pr?), P?, A), fl_chk(A?, P?, C?, F?, T?, Pr?, Prs?, V).
-
-procedure fl_chk(Integer?, Position?, String?, Integer?, Integer?, Integer?, Cells?, Integer).
-fl_chk(1, P, C, F, T, Pr, Prs, V?) :- ground(P?), ground(Prs?) | after_pos(mv(F?, T?, Pr?), P?, Q), term_to_string(Q?, S), fl_same(S?, C?, P?, F?, T?, Prs?, V).
-fl_chk(0, P, C, F, T, _, Prs, V?) :- fl_pr(P?, C?, F?, T?, Prs?, V).
-
-procedure fl_same(String?, String?, Position?, Integer?, Integer?, Cells?, Integer).
-fl_same(S, C, _, _, _, _, 1) :- (S? =?= C?) | true.
-fl_same(_, C, P, F, T, Prs, V?) :- otherwise | fl_pr(P?, C?, F?, T?, Prs?, V).
-
-procedure side_r(PosRead?, Integer).
-side_r(read(P), S?) :- side_pos(P?, S).
-side_r(none, 0).
-
-procedure legal_r(MoveRead?, PosRead?, Integer).
-legal_r(read(M), read(P), V?) :- legal_pos(M?, P?, V).
-legal_r(_, _, 0) :- otherwise | true.
-
-procedure after_r(MoveRead?, PosRead?, String?, String).
-after_r(read(M), read(P), _, C?) :- after_pos(M?, P?, Q), term_to_string(Q?, C).
-after_r(_, _, B, B?) :- otherwise | true.
-
-procedure mate_r(PosRead?, Integer).
-mate_r(read(P), V?) :- mate_pos(P?, V).
-mate_r(none, 0).
-
-procedure draw_r(PosRead?, Integer).
-draw_r(read(P), V?) :- draw_pos(P?, V).
-draw_r(none, 0).
-
-procedure autodraw_r(PosRead?, Integer).
-autodraw_r(read(P), V?) :- autodraw_pos(P?, V).
-autodraw_r(none, 0).
-
-procedure plies_r(PosRead?, Integer).
-plies_r(read(P), V?) :- plies_pos(P?, V).
-plies_r(none, 0).
-
-procedure term_pos(Term?, PosRead).
-term_pos(pos(Cs, S, cas(A, B, C, D), E, H, Ks, N), R?) :- integer(S?), integer(A?), integer(B?), integer(C?), integer(D?), integer(E?), integer(H?), integer(N?) | term_cells(Cs?, K1, Cs1), term_keys(Ks?, K2, Ks1), pos_ok(K1?, K2?, pos(Cs1?, S?, cas(A?, B?, C?, D?), E?, H?, Ks1?, N?), R).
-term_pos(_, none) :- otherwise | true.
-
-procedure pos_ok(Integer?, Integer?, Position?, PosRead).
-pos_ok(1, 1, P, read(P?)).
-pos_ok(_, _, _, none) :- otherwise | true.
-
-procedure term_move(Term?, MoveRead).
-term_move(mv(F, T, P), read(mv(F?, T?, P?))) :- integer(F?), integer(T?), integer(P?) | true.
-term_move(_, none) :- otherwise | true.
-
-procedure term_cells(Term?, Integer, Cells).
-term_cells([], 1, []).
-term_cells([X | Xs], K?, [X? | Ys?]) :- integer(X?) | term_cells(Xs?, K, Ys).
-term_cells(_, 0, []) :- otherwise | true.
-
-procedure term_keys(Term?, Integer, PosKeys).
-term_keys([], 1, []).
-term_keys([key(Cs, S, cas(A, B, C, D), E) | Ks], K?, [key(Cs1?, S?, cas(A?, B?, C?, D?), E?) | Ks1?]) :- integer(S?), integer(A?), integer(B?), integer(C?), integer(D?), integer(E?) | term_cells(Cs?, K1, Cs1), term_keys(Ks?, K2, Ks1), and01(K1?, K2?, K).
-term_keys(_, 0, []) :- otherwise | true.
-
-procedure first_pos(Position).
-first_pos(pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)).
-
-procedure side_pos(Position?, Integer).
-side_pos(pos(_, S, _, _, _, _, _), S?).
-
-procedure legal_pos(Move?, Position?, Integer).
-legal_pos(mv(F, T, Pr), pos(B, Side, Cas, Ep, _, _, _), V?) :- ground(B?), (F? >= 0), (F? =< 63), (T? >= 0), (T? =< 63), (F? =\= T?) | cell(F?, B?, P), cell(T?, B?, Q), legal_own(P?, Q?, F?, T?, Pr?, B?, Side?, Cas?, Ep?, V).
-legal_pos(_, _, 0) :- otherwise | true.
-
-procedure after_pos(Move?, Position?, Position).
-after_pos(mv(F, T, Pr), pos(B, Side, Cas, Ep, H, Ks, N), pos(B2?, S2?, Cas2?, Ep2?, H2?, Ks2?, N2?)) :- ground(B?), ground(Cas?) | cell(F?, B?, P), cell(T?, B?, Q), move_board(B?, F?, T?, Pr?, Ep?, B2), S2 := (3 - Side?), N2 := (N? + 1), rights(Cas?, F?, T?, Cas2), new_ep(P?, F?, T?, Ep2), half(P?, Q?, H?, Z, H2), hist(Z?, B?, Side?, Cas?, Ep?, Ks?, Ks2).
-
-procedure mate_pos(Position?, Integer).
-mate_pos(P, V?) :- ground(P?) | board(P?, B), side_pos(P?, S), in_check(B?, S?, C), mate2(C?, P?, V).
-
-procedure draw_pos(Position?, Integer).
-draw_pos(P, V?) :- ground(P?) | reps(P?, N), atleast(N?, 2, A1), fifty(P?, A2), or4(A1?, A2?, 0, 0, V).
-
-procedure autodraw_pos(Position?, Integer).
-autodraw_pos(P, V?) :- ground(P?) | board(P?, B1), board(P?, B2), side_pos(P?, S), in_check(B1?, S?, C), stale(C?, P?, A1), material(B2?, 0, 0, A2), reps(P?, N), atleast(N?, 4, A3), seventyfive(P?, A4), or4(A1?, A2?, A3?, A4?, W), mate_pos(P?, M), unless(M?, W?, V).
-
-procedure unless(Integer?, Integer?, Integer).
-unless(1, _, 0).
-unless(0, W, W?).
-
-procedure plies_pos(Position?, Integer).
-plies_pos(pos(_, _, _, _, _, _, N), N?).
-
-procedure board(Position?, Cells).
-board(pos(B, _, _, _, _, _, _), B?).
-
-procedure cell(Integer?, Cells?, Integer).
-cell(0, [X | _], X?).
-cell(I, [_ | Xs], V?) :- (I? > 0) | I1 := (I? - 1), cell(I1?, Xs?, V).
-cell(_, [], 0).
-
-procedure set(Integer?, Integer?, Cells?, Cells).
-set(0, V, [_ | Xs], [V? | Xs?]).
-set(I, V, [X | Xs], [X? | Ys?]) :- (I? > 0) | I1 := (I? - 1), set(I1?, V?, Xs?, Ys).
-set(_, _, [], []).
-
-procedure legal_own(Integer?, Integer?, Integer?, Integer?, Integer?, Cells?, Integer?, Castling?, Integer?, Integer).
-legal_own(P, Q, F, T, Pr, B, Side, Cas, Ep, V?) :- ground(B?), ((P? // 10) =:= Side?), ((Q? // 10) =\= Side?) | K := (P? mod 10), pseudo(K?, P?, Q?, F?, T?, Pr?, B?, Side?, Cas?, Ep?, A), legal_safe(A?, F?, T?, Pr?, B?, Side?, Ep?, V).
-legal_own(_, _, _, _, _, _, _, _, _, 0) :- otherwise | true.
-
-procedure legal_safe(Integer?, Integer?, Integer?, Integer?, Cells?, Integer?, Integer?, Integer).
-legal_safe(1, F, T, Pr, B, Side, Ep, V?) :- move_board(B?, F?, T?, Pr?, Ep?, B2), in_check(B2?, Side?, C), neg01(C?, V).
-legal_safe(0, _, _, _, _, _, _, 0).
-
-procedure pseudo(Integer?, Integer?, Integer?, Integer?, Integer?, Integer?, Cells?, Integer?, Castling?, Integer?, Integer).
-pseudo(K, P, _, F, T, 0, B, _, _, _, A?) :- (K? >= 2), (K? =< 5) | attacks(B?, F?, T?, P?, A).
-pseudo(6, P, _, F, T, 0, B, _, _, _, A?) :- (abs((T? - F?)) =\= 2) | attacks(B?, F?, T?, P?, A).
-pseudo(6, _, Q, F, T, 0, B, Side, Cas, _, A?) :- (abs((T? - F?)) =:= 2) | castle(Side?, F?, T?, Q?, B?, Cas?, A).
-pseudo(1, _, Q, F, T, Pr, B, Side, _, Ep, A?) :- pshape(Side?, Q?, F?, T?, B?, Ep?, A1), prom(Side?, T?, Pr?, A2), and01(A1?, A2?, A).
-pseudo(_, _, _, _, _, _, _, _, _, _, 0) :- otherwise | true.
-
-procedure pshape(Integer?, Integer?, Integer?, Integer?, Cells?, Integer?, Integer).
-pshape(Side, 0, F, T, _, _, 1) :- ((T? mod 8) =:= (F? mod 8)), (((T? // 8) - (F? // 8)) =:= (3 - (2 * Side?))) | true.
-pshape(Side, 0, F, T, B, _, A?) :- ((T? mod 8) =:= (F? mod 8)), (((T? // 8) - (F? // 8)) =:= (6 - (4 * Side?))), ((F? // 8) =:= ((5 * Side?) - 4)) | M := ((F? + 24) - (16 * Side?)), cell(M?, B?, X), zero01(X?, A).
-pshape(Side, Q, F, T, _, _, 1) :- (abs(((T? mod 8) - (F? mod 8))) =:= 1), (((T? // 8) - (F? // 8)) =:= (3 - (2 * Side?))), (Q? =\= 0) | true.
-pshape(Side, 0, F, T, _, Ep, 1) :- (abs(((T? mod 8) - (F? mod 8))) =:= 1), (((T? // 8) - (F? // 8)) =:= (3 - (2 * Side?))), (T? =:= Ep?) | true.
-pshape(_, _, _, _, _, _, 0) :- otherwise | true.
-
-procedure prom(Integer?, Integer?, Integer?, Integer).
-prom(Side, T, Pr, 1) :- ((T? // 8) =:= (14 - (7 * Side?))), (Pr? >= 2), (Pr? =< 5) | true.
-prom(Side, T, 0, 1) :- ((T? // 8) =\= (14 - (7 * Side?))) | true.
-prom(_, _, _, 0) :- otherwise | true.
-
-procedure castle(Integer?, Integer?, Integer?, Integer?, Cells?, Castling?, Integer).
-castle(1, 4, 6, 0, B, cas(1, _, _, _), A?) :- ground(B?) | cell(5, B?, X), cell(7, B?, R), attacked(B?, 4, 2, A1), attacked(B?, 5, 2, A2), cs(X?, 0, R?, 14, A1?, A2?, A).
-castle(1, 4, 2, 0, B, cas(_, 1, _, _), A?) :- ground(B?) | cell(3, B?, X), cell(1, B?, Y), cell(0, B?, R), attacked(B?, 4, 2, A1), attacked(B?, 3, 2, A2), cs(X?, Y?, R?, 14, A1?, A2?, A).
-castle(2, 60, 62, 0, B, cas(_, _, 1, _), A?) :- ground(B?) | cell(61, B?, X), cell(63, B?, R), attacked(B?, 60, 1, A1), attacked(B?, 61, 1, A2), cs(X?, 0, R?, 24, A1?, A2?, A).
-castle(2, 60, 58, 0, B, cas(_, _, _, 1), A?) :- ground(B?) | cell(59, B?, X), cell(57, B?, Y), cell(56, B?, R), attacked(B?, 60, 1, A1), attacked(B?, 59, 1, A2), cs(X?, Y?, R?, 24, A1?, A2?, A).
-castle(_, _, _, _, _, _, 0) :- otherwise | true.
-
-procedure cs(Integer?, Integer?, Integer?, Integer?, Integer?, Integer?, Integer).
-cs(0, 0, R, R0, 0, 0, 1) :- (R? =:= R0?) | true.
-cs(_, _, _, _, _, _, 0) :- otherwise | true.
-
-procedure attacks(Cells?, Integer?, Integer?, Integer?, Integer).
-attacks(B, F, T, P, A?) :- DF := ((T? mod 8) - (F? mod 8)), DR := ((T? // 8) - (F? // 8)), K := (P? mod 10), C := (P? // 10), att(K?, C?, B?, F?, T?, DF?, DR?, A).
-
-procedure att(Integer?, Integer?, Cells?, Integer?, Integer?, Integer?, Integer?, Integer).
-att(1, C, _, _, _, DF, DR, 1) :- (abs(DF?) =:= 1), (DR? =:= (3 - (2 * C?))) | true.
-att(2, _, _, _, _, DF, DR, 1) :- ((abs(DF?) * abs(DR?)) =:= 2) | true.
-att(3, _, B, F, T, DF, DR, A?) :- (abs(DF?) =:= abs(DR?)), (DF? =\= 0) | path(B?, F?, DF?, DR?, T?, A).
-att(4, _, B, F, T, DF, DR, A?) :- (DF? =:= 0), (DR? =\= 0) | path(B?, F?, DF?, DR?, T?, A).
-att(4, _, B, F, T, DF, DR, A?) :- (DR? =:= 0), (DF? =\= 0) | path(B?, F?, DF?, DR?, T?, A).
-att(5, _, B, F, T, DF, DR, A?) :- (abs(DF?) =:= abs(DR?)), (DF? =\= 0) | path(B?, F?, DF?, DR?, T?, A).
-att(5, _, B, F, T, DF, DR, A?) :- (DF? =:= 0), (DR? =\= 0) | path(B?, F?, DF?, DR?, T?, A).
-att(5, _, B, F, T, DF, DR, A?) :- (DR? =:= 0), (DF? =\= 0) | path(B?, F?, DF?, DR?, T?, A).
-att(6, _, _, _, _, DF, DR, 1) :- (abs(DF?) =< 1), (abs(DR?) =< 1) | true.
-att(_, _, _, _, _, _, _, 0) :- otherwise | true.
-
-procedure path(Cells?, Integer?, Integer?, Integer?, Integer?, Integer).
-path(B, F, DF, DR, T, A?) :- sgn(DF?, SF), sgn(DR?, SR), D := ((8 * SR?) + SF?), S := (F? + D?), clear(B?, S?, T?, D?, A).
-
-procedure clear(Cells?, Integer?, Integer?, Integer?, Integer).
-clear(_, S, T, _, 1) :- (S? =:= T?) | true.
-clear(B, S, T, D, A?) :- ground(B?), (S? =\= T?) | cell(S?, B?, X), clear2(X?, B?, S?, T?, D?, A).
-
-procedure clear2(Integer?, Cells?, Integer?, Integer?, Integer?, Integer).
-clear2(0, B, S, T, D, A?) :- S1 := (S? + D?), clear(B?, S1?, T?, D?, A).
-clear2(X, _, _, _, _, 0) :- (X? =\= 0) | true.
-
-procedure sgn(Integer?, Integer).
-sgn(X, 1) :- (X? > 0) | true.
-sgn(X, -1) :- (X? < 0) | true.
-sgn(X, 0) :- (X? =:= 0) | true.
-
-procedure attacked(Cells?, Integer?, Integer?, Integer).
-attacked(B, Sq, C, V?) :- ground(B?) | att_scan(B?, B?, 0, Sq?, C?, V).
-
-procedure att_scan(Cells?, Cells?, Integer?, Integer?, Integer?, Integer).
-att_scan(_, [], _, _, _, 0).
-att_scan(B, [P | Ps], I, Sq, C, V?) :- ground(B?), ((P? // 10) =:= C?) | attacks(B?, I?, Sq?, P?, A), att_next(A?, B?, Ps?, I?, Sq?, C?, V).
-att_scan(B, [P | Ps], I, Sq, C, V?) :- ((P? // 10) =\= C?) | I1 := (I? + 1), att_scan(B?, Ps?, I1?, Sq?, C?, V).
-
-procedure att_next(Integer?, Cells?, Cells?, Integer?, Integer?, Integer?, Integer).
-att_next(1, _, _, _, _, _, 1).
-att_next(0, B, Ps, I, Sq, C, V?) :- I1 := (I? + 1), att_scan(B?, Ps?, I1?, Sq?, C?, V).
-
-procedure in_check(Cells?, Integer?, Integer).
-in_check(B, Side, V?) :- ground(B?) | K := ((10 * Side?) + 6), kpos(B?, 0, K?, S), O := (3 - Side?), attacked(B?, S?, O?, V).
-
-procedure kpos(Cells?, Integer?, Integer?, Integer).
-kpos([], _, _, -1).
-kpos([P | _], I, K, I?) :- (P? =:= K?) | true.
-kpos([P | Ps], I, K, S?) :- (P? =\= K?) | I1 := (I? + 1), kpos(Ps?, I1?, K?, S).
-
-procedure move_board(Cells?, Integer?, Integer?, Integer?, Integer?, Cells).
-move_board(B, F, T, Pr, Ep, B4?) :- ground(B?) | cell(F?, B?, P), mb(P?, B?, F?, T?, Pr?, Ep?, B4).
-
-procedure mb(Integer?, Cells?, Integer?, Integer?, Integer?, Integer?, Cells).
-mb(P, B, F, T, Pr, Ep, B4?) :- K := (P? mod 10), C := (P? // 10), placed(P?, Pr?, Pl), set(F?, 0, B?, B1), set(T?, Pl?, B1?, B2), special(K?, C?, F?, T?, Ep?, B2?, B4).
-
-procedure placed(Integer?, Integer?, Integer).
-placed(P, 0, P?).
-placed(P, Pr, X?) :- (Pr? > 0) | X := ((10 * (P? // 10)) + Pr?).
-
-procedure special(Integer?, Integer?, Integer?, Integer?, Integer?, Cells?, Cells).
-special(1, C, F, T, Ep, B, B2?) :- (T? =:= Ep?), ((F? mod 8) =\= (T? mod 8)) | S := ((T? - 24) + (16 * C?)), set(S?, 0, B?, B2).
-special(6, C, F, T, _, B, B2?) :- ((T? - F?) =:= 2) | R1 := (F? + 3), R2 := (F? + 1), Rk := ((10 * C?) + 4), set(R1?, 0, B?, B1), set(R2?, Rk?, B1?, B2).
-special(6, C, F, T, _, B, B2?) :- ((F? - T?) =:= 2) | R1 := (F? - 4), R2 := (F? - 1), Rk := ((10 * C?) + 4), set(R1?, 0, B?, B1), set(R2?, Rk?, B1?, B2).
-special(_, _, _, _, _, B, B?) :- otherwise | true.
-
-procedure rights(Castling?, Integer?, Integer?, Castling).
-rights(cas(WK, WQ, BK, BQ), F, T, cas(WK2?, WQ2?, BK2?, BQ2?)) :- kp(WK?, F?, T?, 4, 7, WK2), kp(WQ?, F?, T?, 4, 0, WQ2), kp(BK?, F?, T?, 60, 63, BK2), kp(BQ?, F?, T?, 60, 56, BQ2).
-
-procedure kp(Integer?, Integer?, Integer?, Integer?, Integer?, Integer).
-kp(_, F, _, K, _, 0) :- (F? =:= K?) | true.
-kp(_, F, _, _, R, 0) :- (F? =:= R?) | true.
-kp(_, _, T, K, _, 0) :- (T? =:= K?) | true.
-kp(_, _, T, _, R, 0) :- (T? =:= R?) | true.
-kp(X, _, _, _, _, X?) :- otherwise | true.
-
-procedure new_ep(Integer?, Integer?, Integer?, Integer).
-new_ep(P, F, T, E?) :- ((P? mod 10) =:= 1), (abs((T? - F?)) =:= 16) | E := ((F? + T?) // 2).
-new_ep(_, _, _, -1) :- otherwise | true.
-
-procedure half(Integer?, Integer?, Integer?, Integer, Integer).
-half(P, _, _, 1, 0) :- ((P? mod 10) =:= 1) | true.
-half(_, Q, _, 1, 0) :- (Q? =\= 0) | true.
-half(_, _, H, 0, H2?) :- otherwise | H2 := (H? + 1).
-
-procedure hist(Integer?, Cells?, Integer?, Castling?, Integer?, PosKeys?, PosKeys).
-hist(1, _, _, _, _, _, []).
-hist(0, B, S, C, E, Ks, [key(B?, S?, C?, E?) | Ks?]).
-
-procedure mate2(Integer?, Position?, Integer).
-mate2(1, P, V?) :- has_move(P?, M), neg01(M?, V).
-mate2(0, _, 0).
-
-procedure stale(Integer?, Position?, Integer).
-stale(1, _, 0).
-stale(0, P, V?) :- has_move(P?, M), neg01(M?, V).
-
-procedure fifty(Position?, Integer).
-fifty(pos(_, _, _, _, H, _, _), 1) :- (H? >= 100) | true.
-fifty(pos(_, _, _, _, H, _, _), 0) :- (H? < 100) | true.
-
-procedure seventyfive(Position?, Integer).
-seventyfive(pos(_, _, _, _, H, _, _), 1) :- (H? >= 150) | true.
-seventyfive(pos(_, _, _, _, H, _, _), 0) :- (H? < 150) | true.
-
-procedure reps(Position?, Integer).
-reps(pos(B, S, C, E, _, Ks, _), N?) :- count(key(B?, S?, C?, E?), Ks?, 0, N).
-
-procedure count(PosKey?, PosKeys?, Integer?, Integer).
-count(_, [], N, N?).
-count(K, [K1 | Ks], N, M?) :- ground(K?), (K? =?= K1?) | N1 := (N? + 1), count(K?, Ks?, N1?, M).
-count(K, [_ | Ks], N, M?) :- otherwise | count(K?, Ks?, N?, M).
-
-procedure atleast(Integer?, Integer?, Integer).
-atleast(N, K, 1) :- (N? >= K?) | true.
-atleast(N, K, 0) :- (N? < K?) | true.
-
-procedure material(Cells?, Integer?, Integer?, Integer).
-material([], N, M, V?) :- insufficient(N?, M?, V).
-material([P | Ps], N, M, V?) :- (P? =:= 0) | material(Ps?, N?, M?, V).
-material([P | Ps], N, M, V?) :- ((P? mod 10) =:= 6) | material(Ps?, N?, M?, V).
-material([P | Ps], N, M, V?) :- ((P? mod 10) >= 2), ((P? mod 10) =< 3) | N1 := (N? + 1), M1 := (M? + 1), material(Ps?, N1?, M1?, V).
-material([P | Ps], N, M, V?) :- (P? =\= 0), ((P? mod 10) =\= 6), ((P? mod 10) =\= 2), ((P? mod 10) =\= 3) | N1 := (N? + 1), material(Ps?, N1?, M?, V).
-
-procedure insufficient(Integer?, Integer?, Integer).
-insufficient(0, _, 1).
-insufficient(1, 1, 1).
-insufficient(_, _, 0) :- otherwise | true.
-
-procedure has_move(Position?, Integer).
-has_move(P, V?) :- hm_from(P?, 0, V).
-
-procedure hm_from(Position?, Integer?, Integer).
-hm_from(_, 64, 0).
-hm_from(P, F, V?) :- ground(P?), (F? < 64) | board(P?, B), side_pos(P?, S), cell(F?, B?, X), hm_own(X?, S?, P?, F?, V).
-
-procedure hm_own(Integer?, Integer?, Position?, Integer?, Integer).
-hm_own(X, S, P, F, V?) :- ground(P?), ((X? // 10) =:= S?) | hm_to(P?, F?, 0, A), hm_next(A?, P?, F?, V).
-hm_own(X, S, P, F, V?) :- ((X? // 10) =\= S?) | F1 := (F? + 1), hm_from(P?, F1?, V).
-
-procedure hm_next(Integer?, Position?, Integer?, Integer).
-hm_next(1, _, _, 1).
-hm_next(0, P, F, V?) :- F1 := (F? + 1), hm_from(P?, F1?, V).
-
-procedure hm_to(Position?, Integer?, Integer?, Integer).
-hm_to(_, _, 64, 0).
-hm_to(P, F, T, V?) :- ground(P?), (T? < 64) | legal_pos(mv(F?, T?, 0), P?, A), legal_pos(mv(F?, T?, 5), P?, A2), hm_tnext(A?, A2?, P?, F?, T?, V).
-
-procedure hm_tnext(Integer?, Integer?, Position?, Integer?, Integer?, Integer).
-hm_tnext(A, A2, _, _, _, 1) :- ((A? + A2?) > 0) | true.
-hm_tnext(A, A2, P, F, T, V?) :- ((A? + A2?) =:= 0) | T1 := (T? + 1), hm_to(P?, F?, T1?, V).
-
-procedure neg01(Integer?, Integer).
-neg01(1, 0).
-neg01(0, 1).
-
-procedure zero01(Integer?, Integer).
-zero01(0, 1).
-zero01(X, 0) :- (X? =\= 0) | true.
-
-procedure and01(Integer?, Integer?, Integer).
-and01(1, 1, 1).
-and01(_, _, 0) :- otherwise | true.
-
-procedure or4(Integer?, Integer?, Integer?, Integer?, Integer).
-or4(A, B, C, D, 1) :- ((((A? + B?) + C?) + D?) > 0) | true.
-or4(A, B, C, D, 0) :- ((((A? + B?) + C?) + D?) =:= 0) | true.
+procedure follows(Constant?, Constant?, Integer).
+follows(A1, A2, V?) :- string(A1?), string(A2?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', follows, [A1?, A2?], V).
+follows(_, _, 0) :- otherwise | true.
+
+procedure plies(Constant?, Integer).
+plies(A1, V?) :- string(A1?) | package_call('chess@fa576538de0de0c1b2634077ffd947801318cbca09ab82a85ab51681fc66e0db', plies, [A1?], V).
+plies(_, 0) :- otherwise | true.
 
 procedure complete(Proposal?, Proposal).
 complete(start(V1, V2, V3, V4, V5, V6), C?) :- ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?) | binding_of(start(V1?, V2?, V3?, V4?, V5?, V6?), _, B), complete_start(B?, start(V1?, V2?, V3?, V4?, V5?, V6?), C).
 complete(start_as_black(V1, V2, V3, V4, V5, V6), C?) :- ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?) | binding_of(start_as_black(V1?, V2?, V3?, V4?, V5?, V6?), _, B), complete_start_as_black(B?, start_as_black(V1?, V2?, V3?, V4?, V5?, V6?), C).
+complete(move(V1, V2, V3, V4, V5, V6, V7, V8), C?) :- ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?), ground(V7?), ground(V8?) | binding_of(move(V1?, V2?, V3?, V4?, V5?, V6?, V7?, V8?), _, B), complete_move(B?, move(V1?, V2?, V3?, V4?, V5?, V6?, V7?, V8?), C).
+complete(drawing_move(V1, V2, V3, V4, V5, V6, V7), C?) :- ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?), ground(V7?) | binding_of(drawing_move(V1?, V2?, V3?, V4?, V5?, V6?, V7?), _, B), complete_drawing_move(B?, drawing_move(V1?, V2?, V3?, V4?, V5?, V6?, V7?), C).
 complete(C, C?) :- otherwise | true.
 
 procedure complete_start(Binding?, Proposal?, Proposal).
@@ -891,6 +527,14 @@ complete_start(_, C, C?) :- otherwise | true.
 procedure complete_start_as_black(Binding?, Proposal?, Proposal).
 complete_start_as_black(B, start_as_black(V1, V2, V3, V4, V5, V6), C?) :- ground(B?), ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?) | calc_term(fn(first, []), B?, V4?, W4), C = start_as_black(V1?, V2?, V3?, W4?, V5?, V6?).
 complete_start_as_black(_, C, C?) :- otherwise | true.
+
+procedure complete_move(Binding?, Proposal?, Proposal).
+complete_move(B, move(V1, V2, V3, V4, V5, V6, V7, V8), C?) :- ground(B?), ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?), ground(V7?), ground(V8?) | calc_term(fn(after, [num('Ply'), num('Board')]), B?, V7?, W7), C = move(V1?, V2?, V3?, V4?, V5?, V6?, W7?, V8?).
+complete_move(_, C, C?) :- otherwise | true.
+
+procedure complete_drawing_move(Binding?, Proposal?, Proposal).
+complete_drawing_move(B, drawing_move(V1, V2, V3, V4, V5, V6, V7), C?) :- ground(B?), ground(V1?), ground(V2?), ground(V3?), ground(V4?), ground(V5?), ground(V6?), ground(V7?) | calc_term(fn(after, [num('Ply'), num('Board')]), B?, V7?, W7), C = drawing_move(V1?, V2?, V3?, V4?, V5?, V6?, W7?).
+complete_drawing_move(_, C, C?) :- otherwise | true.
 
 procedure calc_num(Expr?, Binding?, Integer?, Integer).
 calc_num(E, B, V, W?) :- ground(B?) | expr_val(E?, B?, R), calc_num1(R?, V?, W).
@@ -5497,9 +5141,9 @@ remove_route(_, [], [], Xs, Xs?).
 procedure(T) run_end(Integer?, Done?, Stream(Draw(T))).
 run_end(Id, done, [withdraw(Id?)]).
 
-procedure path_1(Path?, Integer?, Path).
-path_1([I | P], J, [I? | Q?]) :- path_1(P?, J?, Q).
-path_1([], J, [J?]).
+procedure path(Path?, Integer?, Path).
+path([I | P], J, [I? | Q?]) :- path(P?, J?, Q).
+path([], J, [J?]).
 
 procedure(T) form_string(T?, Formed(String)).
 form_string(R, F?) :- string(R?) | F = formed(R?).
@@ -5518,15 +5162,15 @@ form_constant(_, refused) :- otherwise | true.
 Drawn ::= request_r(View_request_r) ; approval_w(View_approval) ; output(List(Output)) ; Request ; YesNo ; last_state ; social_menu(List(MenuEntry)) ; approval_sentence.
 
 exported procedure dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
-dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(named(last_state, thread(menu([form(view, [field('Key', shown), field('List(Atom)', thread(menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])]))), field('List(Key)', thread), field('List(Approved)', thread(menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))), field('List(Tab)', thread(menu([form(tab, [field('String', shown), field('Constant', shown)]), form(tab, [field('String', shown), field('Constant', shown), field('Constant', shown)])])))]), form(refused, [field('Approved', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])])), field('Key', shown), field('Reason', menu([shown, shown, form(unable, [field('List(Atom)', thread(menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])]))), field('List(Atom)', thread(menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])]))), field('List(String)', thread)])]))])]))), MOut?, G0s?, ODs), constructs(Ss?).
+dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(named(last_state, thread(menu([form(view, [field('Key', shown), field('List(Atom)', thread(menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(made, [field('Constant', shown), field('Constant', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])]))), field('List(Key)', thread), field('List(Approved)', thread(menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))), field('List(Tab)', thread(menu([form(tab, [field('String', shown), field('Constant', shown)]), form(tab, [field('String', shown), field('Constant', shown), field('Constant', shown)])])))]), form(refused, [field('Approved', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])])), field('Key', shown), field('Reason', menu([shown, shown, form(unable, [field('List(Atom)', thread(menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(made, [field('Constant', shown), field('Constant', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])]))), field('List(Atom)', thread(menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(made, [field('Constant', shown), field('Constant', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])]))), field('List(String)', thread)])]))])]))), MOut?, G0s?, ODs), constructs(Ss?).
 
 procedure constructs(Stream(Spawn(Question, Drawn))?).
 constructs([spawn(Id, Q, Gs, Ds?) | Ss]) :- construct(Id?, Q?, Gs?, Ds), constructs(Ss?).
 constructs([]).
 
 procedure construct(Integer?, Question?, Inputs(Drawn)?, Stream(Draw(Drawn))).
-construct(Id, request_r(X?), Gs, Ds?) :- answer_request([], X, Gs1?, _, Done), run_request_r(Id?, named(social_menu([button('Establish', [act(establish, 1, [1], [forb(identity, [])], [], [], [], [])]), button('Acquaint', [act(acquaint, 1, [1, 2], [req(identity, []), req(person, [])], [], [field(2, person, key)], [], [])]), button('Introduce', [act(introduce, 2, [1, 2, 3], [req(identity, []), req(person, []), req(knows, [at(1)]), req(knows, [at(3)])], [1, 3], [], [], [])]), button('Befriend', [act(befriend, 1, [1, 2], [req(identity, []), req(person, []), req(knows, [at(2)]), forb(friend, [at(2)])], [2], [], [], [])]), button('Unfriend', [act(unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)])], [2], [], [], [])]), button('Start', [act(start, 1, [1, 2], [req(identity, []), req(friend, [at(2)]), forb(started, [at(3)])], [2], [field(3, game, text), field(4, board, text), field(6, limit, number)], [calc(4, fn(first, []), const)], [])]), button('Start as black', [act(start_as_black, 1, [1, 2], [req(identity, []), req(friend, [at(2)]), forb(started, [at(3)])], [2], [field(3, game, text), field(4, board, text), field(6, limit, number)], [calc(4, fn(first, []), const)], [])]), button('Move', [act(move, 1, [1, 2], [req(identity, []), req(colour, [at(3), any]), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [field(6, next, text)], [], [])]), button('Drawing move', [act(drawing_move, 1, [1, 2], [req(identity, []), req(colour, [at(3), any]), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [field(6, next, text)], [], [])]), button('Win', [act(win, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Time', [act(time, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Resign', [act(resign, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Draw', [act(draw, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Claim draw', [act(claim_draw, 1, [1, 2], [req(identity, []), req(colour, [at(3), any]), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])])]), form(propose, [field('Proposal', menu([label('Establish', form(establish, [field('Peer', peer)])), label('Acquaint', form(acquaint, [field('Peer', peer), field(person, peer)])), label('Introduce', form(introduce, [field('Peer', peer), field('Peer', peer), field('Peer', peer)])), label('Befriend', form(befriend, [field('Peer', peer), field('Peer', peer)])), label('Unfriend', form(unfriend, [field('Peer', peer), field('Peer', peer)])), label('Start', form(start, [field('Peer', peer), field('Peer', peer), field(game, text), field(board, text), field('Integer', number), field(limit, number)])), label('Start as black', form(start_as_black, [field('Peer', peer), field('Peer', peer), field(game, text), field(board, text), field('Integer', number), field(limit, number)])), label('Move', form(move, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number), field(next, text), field('Integer', number)])), label('Drawing move', form(drawing_move, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number), field(next, text)])), label('Win', form(win, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Time', form(time, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Resign', form(resign, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Draw', form(draw, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Claim draw', form(claim_draw, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)]))]))])), [input([])], Done?, Gs?, Gs1, Ds).
-construct(Id, approval_w(X), Gs, Ds?) :- present_approval([], X?, Gs1?, _, Vs, Done), run_approval_w(Id?, named(approval_sentence, form(approval, [field('Asking', menu([form(attempt, [field('Peer', shown), field('Integer', shown), field('Integer', shown), field('Class', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])])), field('Names', menu([shown, form(request, [field('Rho', menu([form(one, [field('Class', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))]), form(rho, [field('Proposal', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))])])), field('Integer', shown)])]))]), form(hello, [field('Peer', shown), field('Proposal', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))])])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Peer', shown)]), form(named, [field('String', shown), field('Peer', shown)]), form(valued, [field('String', shown), field('Number', shown)]), form(held, [field('Atom', menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])])), field('Integer', shown)]), form(shown, [field('String', shown), field('Val', menu([form(p, [field('Peer', shown)]), form(s, [field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(c, [field('CName', rec('CName', menu([form(community, [field('Peer', shown)]), form(dot, [field('CName', ref('CName')), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(dot_any, [field('CName', ref('CName'))])])))]), form(n, [field('Integer', shown)]), form(r, [field('Real', shown)]), form(i, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])])))]), form(lv, [field('Constant', shown), field('Constant', shown)]), shown, form(v, [field('Constant', shown)])]))])]))), field('YesNo', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
+construct(Id, request_r(X?), Gs, Ds?) :- answer_request([], X, Gs1?, _, Done), run_request_r(Id?, named(social_menu([button('Establish', [act(establish, 1, [1], [forb(identity, [])], [], [], [], [])]), button('Acquaint', [act(acquaint, 1, [1, 2], [req(identity, []), req(person, [])], [], [field(2, person, key)], [], [])]), button('Introduce', [act(introduce, 2, [1, 2, 3], [req(identity, []), req(person, []), req(knows, [at(1)]), req(knows, [at(3)])], [1, 3], [], [], [])]), button('Befriend', [act(befriend, 1, [1, 2], [req(identity, []), req(person, []), req(knows, [at(2)]), forb(friend, [at(2)])], [2], [], [], [])]), button('Unfriend', [act(unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)])], [2], [], [], [])]), button('Start', [act(start, 1, [1, 2], [req(identity, []), req(friend, [at(2)]), forb(started, [at(3)])], [2], [field(3, game, text), field(6, limit, number)], [calc(4, fn(first, []), const)], [])]), button('Start as black', [act(start_as_black, 1, [1, 2], [req(identity, []), req(friend, [at(2)]), forb(started, [at(3)])], [2], [field(3, game, text), field(6, limit, number)], [calc(4, fn(first, []), const)], [])]), button('Move', [act(move, 1, [1, 2], [req(identity, []), req(colour, [at(3), any]), req(at, [at(3), at(2), at(5), at(6)])], [3, 2, 5, 6], [field(4, ply, text)], [calc(7, fn(after, [at(4), at(5)]), const)], [])]), button('Drawing move', [act(drawing_move, 1, [1, 2], [req(identity, []), req(colour, [at(3), any]), req(at, [at(3), at(2), at(5), at(6)])], [3, 2, 5, 6], [field(4, ply, text)], [calc(7, fn(after, [at(4), at(5)]), const)], [])]), button('Win', [act(win, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Time', [act(time, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Resign', [act(resign, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Draw', [act(draw, 1, [1, 2], [req(identity, []), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])]), button('Claim draw', [act(claim_draw, 1, [1, 2], [req(identity, []), req(colour, [at(3), any]), req(at, [at(3), at(2), at(4), at(5)])], [3, 2, 4, 5], [], [], [])])]), form(propose, [field('Proposal', menu([label('Establish', form(establish, [field('Peer', peer)])), label('Acquaint', form(acquaint, [field('Peer', peer), field(person, peer)])), label('Introduce', form(introduce, [field('Peer', peer), field('Peer', peer), field('Peer', peer)])), label('Befriend', form(befriend, [field('Peer', peer), field('Peer', peer)])), label('Unfriend', form(unfriend, [field('Peer', peer), field('Peer', peer)])), label('Start', form(start, [field('Peer', peer), field('Peer', peer), field(game, text), field('Constant', text), field('Integer', number), field(limit, number)])), label('Start as black', form(start_as_black, [field('Peer', peer), field('Peer', peer), field(game, text), field('Constant', text), field('Integer', number), field(limit, number)])), label('Move', form(move, [field('Peer', peer), field('Peer', peer), field('Constant', text), field(ply, text), field('Constant', text), field('Integer', number), field('Constant', text), field('Integer', number)])), label('Drawing move', form(drawing_move, [field('Peer', peer), field('Peer', peer), field('Constant', text), field(ply, text), field('Constant', text), field('Integer', number), field('Constant', text)])), label('Win', form(win, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Time', form(time, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Resign', form(resign, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Draw', form(draw, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)])), label('Claim draw', form(claim_draw, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Integer', number)]))]))])), [input([])], Done?, Gs?, Gs1, Ds).
+construct(Id, approval_w(X), Gs, Ds?) :- present_approval([], X?, Gs1?, _, Vs, Done), run_approval_w(Id?, named(approval_sentence, form(approval, [field('Asking', menu([form(attempt, [field('Peer', shown), field('Integer', shown), field('Integer', shown), field('Class', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])])), field('Names', menu([shown, form(request, [field('Rho', menu([form(one, [field('Class', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))]), form(rho, [field('Proposal', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))])])), field('Integer', shown)])]))]), form(hello, [field('Peer', shown), field('Proposal', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(befriend, [field('Peer', shown), field('Peer', shown)]), form(unfriend, [field('Peer', shown), field('Peer', shown)]), form(start, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(start_as_black, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Integer', shown)]), form(move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown), field('Integer', shown)]), form(drawing_move, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown), field('Constant', shown)]), form(win, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(time, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(resign, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)]), form(claim_draw, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Integer', shown)])]))])])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Peer', shown)]), form(named, [field('String', shown), field('Peer', shown)]), form(valued, [field('String', shown), field('Number', shown)]), form(held, [field('Atom', menu([shown, shown, form(knows, [field('Peer', shown)]), form(friend, [field('Peer', shown)]), form(started, [field('Constant', shown)]), form(at, [field('Constant', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(colour, [field('Constant', shown), field('Integer', shown)]), form(limit, [field('Constant', shown), field('Integer', shown)]), form(made, [field('Constant', shown), field('Constant', shown)]), form(drawn, [field('Constant', shown), field('Peer', shown), field('Constant', shown)]), form(won, [field('Constant', shown), field('Peer', shown)])])), field('Integer', shown)]), form(shown, [field('String', shown), field('Val', menu([form(p, [field('Peer', shown)]), form(s, [field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(c, [field('CName', rec('CName', menu([form(community, [field('Peer', shown)]), form(dot, [field('CName', ref('CName')), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(dot_any, [field('CName', ref('CName'))])])))]), form(n, [field('Integer', shown)]), form(r, [field('Real', shown)]), form(i, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])])))]), form(lv, [field('Constant', shown), field('Constant', shown)]), shown, form(v, [field('Constant', shown)])]))])]))), field('YesNo', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 
 procedure output(Widget(Drawn)?, Stream(Output)?, Inputs(Drawn)?, Stream(Draw(Drawn))).
 output(W, Ms, Gs, [draw(0, W?, output([])) | Ds?]) :- ground(W?) | output_more(W?, Ms?, [], Gs?, Ds).
@@ -5591,24 +5235,26 @@ join_proposal_start_as_black_6(_, _, _, refused, _, _, refused).
 join_proposal_start_as_black_6(_, _, _, _, refused, _, refused).
 join_proposal_start_as_black_6(_, _, _, _, _, refused, refused).
 
-procedure join_proposal_move_7(Formed(Peer)?, Formed(Peer)?, Formed(Constant)?, Formed(Constant)?, Formed(Integer)?, Formed(Constant)?, Formed(Integer)?, Formed(Proposal)).
-join_proposal_move_7(formed(X1), formed(X2), formed(X3), formed(X4), formed(X5), formed(X6), formed(X7), formed(move(X1?, X2?, X3?, X4?, X5?, X6?, X7?))).
-join_proposal_move_7(refused, _, _, _, _, _, _, refused).
-join_proposal_move_7(_, refused, _, _, _, _, _, refused).
-join_proposal_move_7(_, _, refused, _, _, _, _, refused).
-join_proposal_move_7(_, _, _, refused, _, _, _, refused).
-join_proposal_move_7(_, _, _, _, refused, _, _, refused).
-join_proposal_move_7(_, _, _, _, _, refused, _, refused).
-join_proposal_move_7(_, _, _, _, _, _, refused, refused).
+procedure join_proposal_move_8(Formed(Peer)?, Formed(Peer)?, Formed(Constant)?, Formed(Constant)?, Formed(Constant)?, Formed(Integer)?, Formed(Constant)?, Formed(Integer)?, Formed(Proposal)).
+join_proposal_move_8(formed(X1), formed(X2), formed(X3), formed(X4), formed(X5), formed(X6), formed(X7), formed(X8), formed(move(X1?, X2?, X3?, X4?, X5?, X6?, X7?, X8?))).
+join_proposal_move_8(refused, _, _, _, _, _, _, _, refused).
+join_proposal_move_8(_, refused, _, _, _, _, _, _, refused).
+join_proposal_move_8(_, _, refused, _, _, _, _, _, refused).
+join_proposal_move_8(_, _, _, refused, _, _, _, _, refused).
+join_proposal_move_8(_, _, _, _, refused, _, _, _, refused).
+join_proposal_move_8(_, _, _, _, _, refused, _, _, refused).
+join_proposal_move_8(_, _, _, _, _, _, refused, _, refused).
+join_proposal_move_8(_, _, _, _, _, _, _, refused, refused).
 
-procedure join_proposal_drawing_move_6(Formed(Peer)?, Formed(Peer)?, Formed(Constant)?, Formed(Constant)?, Formed(Integer)?, Formed(Constant)?, Formed(Proposal)).
-join_proposal_drawing_move_6(formed(X1), formed(X2), formed(X3), formed(X4), formed(X5), formed(X6), formed(drawing_move(X1?, X2?, X3?, X4?, X5?, X6?))).
-join_proposal_drawing_move_6(refused, _, _, _, _, _, refused).
-join_proposal_drawing_move_6(_, refused, _, _, _, _, refused).
-join_proposal_drawing_move_6(_, _, refused, _, _, _, refused).
-join_proposal_drawing_move_6(_, _, _, refused, _, _, refused).
-join_proposal_drawing_move_6(_, _, _, _, refused, _, refused).
-join_proposal_drawing_move_6(_, _, _, _, _, refused, refused).
+procedure join_proposal_drawing_move_7(Formed(Peer)?, Formed(Peer)?, Formed(Constant)?, Formed(Constant)?, Formed(Constant)?, Formed(Integer)?, Formed(Constant)?, Formed(Proposal)).
+join_proposal_drawing_move_7(formed(X1), formed(X2), formed(X3), formed(X4), formed(X5), formed(X6), formed(X7), formed(drawing_move(X1?, X2?, X3?, X4?, X5?, X6?, X7?))).
+join_proposal_drawing_move_7(refused, _, _, _, _, _, _, refused).
+join_proposal_drawing_move_7(_, refused, _, _, _, _, _, refused).
+join_proposal_drawing_move_7(_, _, refused, _, _, _, _, refused).
+join_proposal_drawing_move_7(_, _, _, refused, _, _, _, refused).
+join_proposal_drawing_move_7(_, _, _, _, refused, _, _, refused).
+join_proposal_drawing_move_7(_, _, _, _, _, refused, _, refused).
+join_proposal_drawing_move_7(_, _, _, _, _, _, refused, refused).
 
 procedure join_proposal_win_5(Formed(Peer)?, Formed(Peer)?, Formed(Constant)?, Formed(Constant)?, Formed(Integer)?, Formed(Proposal)).
 join_proposal_win_5(formed(X1), formed(X2), formed(X3), formed(X4), formed(X5), formed(win(X1?, X2?, X3?, X4?, X5?))).
@@ -5658,8 +5304,8 @@ form_proposal(befriend(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?, F2
 form_proposal(unfriend(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?, F2), join_proposal_unfriend_2(F1?, F2?, F).
 form_proposal(start(R1, R2, R3, R4, R5, R6), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), form_integer(R6?, F6), join_proposal_start_6(F1?, F2?, F3?, F4?, F5?, F6?, F).
 form_proposal(start_as_black(R1, R2, R3, R4, R5, R6), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), form_integer(R6?, F6), join_proposal_start_as_black_6(F1?, F2?, F3?, F4?, F5?, F6?, F).
-form_proposal(move(R1, R2, R3, R4, R5, R6, R7), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), form_constant(R6?, F6), form_integer(R7?, F7), join_proposal_move_7(F1?, F2?, F3?, F4?, F5?, F6?, F7?, F).
-form_proposal(drawing_move(R1, R2, R3, R4, R5, R6), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), form_constant(R6?, F6), join_proposal_drawing_move_6(F1?, F2?, F3?, F4?, F5?, F6?, F).
+form_proposal(move(R1, R2, R3, R4, R5, R6, R7, R8), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_constant(R5?, F5), form_integer(R6?, F6), form_constant(R7?, F7), form_integer(R8?, F8), join_proposal_move_8(F1?, F2?, F3?, F4?, F5?, F6?, F7?, F8?, F).
+form_proposal(drawing_move(R1, R2, R3, R4, R5, R6, R7), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_constant(R5?, F5), form_integer(R6?, F6), form_constant(R7?, F7), join_proposal_drawing_move_7(F1?, F2?, F3?, F4?, F5?, F6?, F7?, F).
 form_proposal(win(R1, R2, R3, R4, R5), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), join_proposal_win_5(F1?, F2?, F3?, F4?, F5?, F).
 form_proposal(time(R1, R2, R3, R4, R5), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), join_proposal_time_5(F1?, F2?, F3?, F4?, F5?, F).
 form_proposal(resign(R1, R2, R3, R4, R5), F?) :- form_string(R1?, F1), form_string(R2?, F2), form_constant(R3?, F3), form_constant(R4?, F4), form_integer(R5?, F5), join_proposal_resign_5(F1?, F2?, F3?, F4?, F5?, F).
@@ -5719,7 +5365,7 @@ take_yesNo(refused, P, X?, G, Gs, [G? | Gs1?], Done?) :- answer_yesNo(P?, X, Gs?
 
 View_approval ::= approval(Asking, List(Word), Questioned(YesNo)).
 procedure present_approval(Path?, Approval?, Inputs(Drawn)?, Inputs(Drawn), Stream(View_approval), Done).
-present_approval(P, approval(H1, H2, H3?), Gs, Gs1?, [approval(H1?, H2?, input(M3?))], D3?) :- ground(P?), ground(H1?), ground(H2?) | path_1(P?, 3, M3), path_1(P?, 3, Q3), answer_yesNo(Q3?, H3, Gs?, Gs1, D3).
+present_approval(P, approval(H1, H2, H3?), Gs, Gs1?, [approval(H1?, H2?, input(M3?))], D3?) :- ground(P?), ground(H1?), ground(H2?) | path(P?, 3, M3), path(P?, 3, Q3), answer_yesNo(Q3?, H3, Gs?, Gs1, D3).
 
 procedure run_approval_w(Integer?, Widget(Drawn)?, Stream(View_approval)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_approval_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, approval_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_approval_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).

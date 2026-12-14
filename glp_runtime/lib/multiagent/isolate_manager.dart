@@ -21,6 +21,7 @@
 ///
 /// See: IGLP app:in-execution (Agent Execution and Boot).
 
+import '../packages/package_channel.dart';
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -705,6 +706,8 @@ void _agentIsolateEntry(AgentConfig config) async {
   }
 
   log('Starting isolate');
+  // The package manager's channel, in this isolate too (GPM).
+  connectPackageManagerFromEnvironment();
 
   // The networking seam (IGLP, Implementation Notes, "Networking Seam"): the
   // agent talks to a GlpNetwork, the simulation's client, made with the
