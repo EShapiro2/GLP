@@ -531,6 +531,10 @@ class MessageRouter {
         deviceId: resolvedBleDeviceId,
         role: resolvedBleRole,
       ));
+      if (!inSession) {
+        debugPrint('[stage 3] Peer identified: GATT link $resolvedBleDeviceId '
+            'is ${data.pubkeyHex.substring(0, 8)}, by ANNOUNCE');
+      }
     }
 
     debugPrint('Peer ${isNew ? "connected" : "updated"}: '

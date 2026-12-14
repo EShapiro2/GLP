@@ -2813,6 +2813,12 @@ class GrassrootsNetwork {
       ),
     );
     store.dispatch(MessageDeliveredAction(messageId: messageId));
+    if (underlay == Underlay.pan &&
+        _awaitingStage5.remove(_pubkeyToHex(recipientPubkey))) {
+      debugPrint('[stage 5] Link usable: message $messageId to '
+          '${_pubkeyToHex(recipientPubkey).substring(0, 8)} delivered and '
+          'acknowledged over the PAN session');
+    }
     unawaited(_persistedQueue.remove(messageId));
     _outboundMessageQueue[_pubkeyToHex(recipientPubkey)]
         ?.removeWhere((m) => m.messageId == messageId);
@@ -2997,8 +3003,12 @@ class GrassrootsNetwork {
       bleCentralDeviceId: centralId,
       blePeripheralDeviceId: peripheralId,
     ));
-    debugPrint('[leg] ${transport.name} ${peerId ?? '-'} tied to '
-        '${_pubkeyToHex(pubkey).substring(0, 8)}');
+    if (role != null) {
+      _logHandshakeComplete(pubkey, peerId!);
+    } else {
+      debugPrint('[session] Noise handshake complete on ${transport.name} '
+          '${peerId ?? '-'} with ${_pubkeyToHex(pubkey).substring(0, 8)}');
+    }
     if (role != null) {
       store.dispatch(AssociateBleDeviceAction(
         publicKey: pubkey,
@@ -3812,10 +3822,10 @@ class GrassrootsNetwork {
           ),
         );
         final remote = result.remotePubkey;
-        debugPrint('[leg] ${result.pattern.name} handshake message from '
+        debugPrint('[handshake] ${result.pattern.name} message from '
             '${_pubkeyToHex(remote).substring(0, 8)} on ${transport.name} '
-            '${peerId ?? '-'}: established=${result.sessionEstablished} '
-            'answered=${result.responsePayload != null}');
+            '${peerId ?? '-'}: session established='
+            '${result.sessionEstablished}');
         if (result.sessionEstablished) {
           // The handshake authenticated the connection's identity — map any
           // still-anonymous inbound UDP connection to the peer's pubkey, and
@@ -4091,6 +4101,7 @@ class GrassrootsNetwork {
         _onBleLegReady(event.peerId);
       } else {
         debugPrint('BLE device disconnected: ${event.peerId}');
+        _logLinkDropped(event.peerId);
         _clearAnnouncedOn.remove('ble:${event.peerId}');
       }
     });
@@ -4523,6 +4534,7 @@ class GrassrootsNetwork {
 
   /// A GATT leg came up (GNA §3.3, Connection and Identity).
   void _onBleLegReady(String deviceId) {
+    debugPrint('[stage 2] Connection established: GATT link $deviceId');
     if (deviceId.startsWith('peripheral:') &&
         store.state.settings.isOpenOn(ProximityUnderlay.pan) &&
         _bleService?.getPubkeyForPeerId(deviceId) == null) {
@@ -4553,16 +4565,19 @@ class GrassrootsNetwork {
     final mapped = service.getPubkeyForPeerId(deviceId);
     if (mapped != null &&
         _noiseSessions.hasSession(PeerTransport.bleDirect, mapped)) {
-      debugPrint('[leg] bleDirect $deviceId already tied to '
-          '${_pubkeyToHex(mapped).substring(0, 8)}');
+      debugPrint('[stage 4] Session holds on GATT link $deviceId with '
+          '${_pubkeyToHex(mapped).substring(0, 8)}: in-session ANNOUNCE');
       unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
           peerId: deviceId));
       return;
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
     if (recognized != null) {
-      debugPrint('[leg] bleDirect $deviceId recognized as '
-          '${_pubkeyToHex(recognized).substring(0, 8)}: IK on it');
+      if (_stage3Links.add(deviceId)) {
+        debugPrint('[stage 3] Peer identified: GATT link $deviceId is '
+            '${_pubkeyToHex(recognized).substring(0, 8)}, by its recognition '
+            'token; IK handshake on it');
+      }
       unawaited(_ensureNoiseSession(
         transport: PeerTransport.bleDirect,
         recipientPubkey: recognized,
@@ -4586,6 +4601,63 @@ class GrassrootsNetwork {
   /// leg disconnects, a UDP path's when no path stands at its address
   /// ([UdpTransportService.onPathClosed]).
   final Set<String> _clearAnnouncedOn = {};
+
+  // ===== Link-stage logging (TUM thesis, "Link states") =====
+
+  /// GATT links logged at stage 3, Peer identified.
+  final Set<String> _stage3Links = {};
+
+  /// The GATT links at stage 4, Noise handshake complete, by peer key hex.
+  final Map<String, Set<String>> _stage4Links = {};
+
+  /// Peers whose pair is at stage 6, Link settled.
+  final Set<String> _settledPeers = {};
+
+  /// Peers with a GATT link at stage 4 and no PAN message settled since:
+  /// the next one settled is stage 5, Link usable.
+  final Set<String> _awaitingStage5 = {};
+
+  /// Stage 4 on the GATT link [deviceId] with [pubkey] (stage 3 too, where
+  /// the handshake is what identified it), and stage 6 once the pair holds
+  /// a link at stage 4 in each direction.
+  void _logHandshakeComplete(Uint8List pubkey, String deviceId) {
+    final hex = _pubkeyToHex(pubkey);
+    final short = hex.substring(0, 8);
+    if (_stage3Links.add(deviceId)) {
+      debugPrint('[stage 3] Peer identified: GATT link $deviceId is $short, '
+          'by the Noise handshake');
+    }
+    debugPrint('[stage 4] Noise handshake complete: GATT link $deviceId '
+        'with $short');
+    _awaitingStage5.add(hex);
+    final links = _stage4Links.putIfAbsent(hex, () => <String>{})
+      ..add(deviceId);
+    final central = links.where((l) => l.startsWith('central:'));
+    final peripheral = links.where((l) => l.startsWith('peripheral:'));
+    if (central.isNotEmpty &&
+        peripheral.isNotEmpty &&
+        _settledPeers.add(hex)) {
+      debugPrint('[stage 6] Link settled with $short: GATT links '
+          '${central.join(',')} and ${peripheral.join(',')}, each with a '
+          'Noise session');
+    }
+  }
+
+  /// The GATT link [deviceId] dropped: it leaves every stage, and a pair it
+  /// settled is settled no longer.
+  void _logLinkDropped(String deviceId) {
+    _stage3Links.remove(deviceId);
+    for (final entry in _stage4Links.entries) {
+      if (!entry.value.remove(deviceId)) continue;
+      final hex = entry.key;
+      final settled = entry.value.any((l) => l.startsWith('central:')) &&
+          entry.value.any((l) => l.startsWith('peripheral:'));
+      if (!settled && _settledPeers.remove(hex)) {
+        debugPrint('[stage 6] Link settled no longer with '
+            '${hex.substring(0, 8)}: GATT link $deviceId dropped');
+      }
+    }
+  }
 
   String? _clearAnnounceKey(PeerTransport transport, String connection) {
     switch (transport) {
