@@ -227,6 +227,86 @@ void main() {
   });
 
   test(
+      'a second GATT leg joins the standing PAN session: the router reports '
+      'the leg joined once, when the ANNOUNCE its session carries first maps '
+      'it, and the session that opened it is not replaced (decision 50)',
+      () async {
+    if (skipped()) return;
+    final alice = await identityFromSeed(0x38);
+    final bob = await identityFromSeed(0x39);
+    final aliceSessions = manager(alice);
+    final bobSessions = manager(bob);
+    const transport = PeerTransport.bleDirect;
+
+    final m1 = (await aliceSessions.startHandshake(transport, bob.publicKey,
+        pattern: NoisePattern.ik, peerId: 'central:bob-adv'))!;
+    final atBob = await bobSessions.handleHandshakePacket(handshake(m1),
+        transport: transport,
+        peerId: 'peripheral:alice-conn',
+        acceptFirstMessage: knownOnly(alice.publicKey));
+    await aliceSessions.handleHandshakePacket(handshake(atBob.responsePayload!),
+        transport: transport,
+        peerId: 'central:bob-adv',
+        acceptFirstMessage: (_, __) => false);
+
+    final store = Store<AppState>(appReducer, initialState: const AppState());
+    final router = MessageRouter(
+      store: store,
+      protocolHandler: ProtocolHandler(identity: alice, sodium: sodium!),
+      fragmentHandler: FragmentHandler(),
+    );
+    router.decryptSessionPacket = (packet, t, {String? peerId}) async {
+      try {
+        return await aliceSessions.decryptPacket(packet,
+            transport: t, peerId: peerId);
+      } catch (_) {
+        return null;
+      }
+    };
+    final joined = <(String, String)>[];
+    router.onBleLegJoined =
+        (pubkey, deviceId) => joined.add((hexOf(pubkey), deviceId));
+
+    Future<GrassrootsPacket> bobAnnounce() async => GrassrootsPacket.deserialize(
+        (await bobSessions.encryptPacket(
+                GrassrootsPacket(
+                  type: PacketType.announce,
+                  payload: ProtocolHandler(identity: bob, sodium: sodium!)
+                      .createAnnouncePayload(),
+                ),
+                transport: transport,
+                remotePubkey: alice.publicKey))
+            .serialize());
+
+    // A packet sealed before the reverse leg comes up, still in flight on
+    // the first leg.
+    final inFlight = await bobSessions.encryptPacket(
+        GrassrootsPacket(type: PacketType.announce, payload: Uint8List(3)),
+        transport: transport,
+        remotePubkey: alice.publicKey);
+
+    // Bob's reverse leg reaches Alice as a peripheral path: the join.
+    await router.processPacket(await bobAnnounce(),
+        transport: transport,
+        bleDeviceId: 'peripheral:bob-reverse',
+        bleRole: BleRole.peripheral);
+    expect(joined, [(hexOf(bob.publicKey), 'peripheral:bob-reverse')]);
+
+    // The heartbeat on the same leg maps nothing new and is no join.
+    await router.processPacket(await bobAnnounce(),
+        transport: transport,
+        bleDeviceId: 'peripheral:bob-reverse',
+        bleRole: BleRole.peripheral);
+    expect(joined, hasLength(1));
+
+    // The packet sealed before the join still opens: no session replaced.
+    final (opened, sender, _) = await aliceSessions.decryptPacket(inFlight,
+        transport: transport, peerId: 'central:bob-adv');
+    expect(opened.payload, Uint8List(3));
+    expect(sender, bob.publicKey);
+  });
+
+  test(
       'XX for an Open first contact: three messages, each delivered key '
       'checked against the claim, the initiator sending the final one',
       () async {

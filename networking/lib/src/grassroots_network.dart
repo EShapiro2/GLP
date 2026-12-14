@@ -3901,6 +3901,8 @@ class GrassrootsNetwork {
     };
 
     // Peer ANNOUNCE processed
+    _messageRouter.onBleLegJoined = _onBleLegJoined;
+
     _messageRouter.onPeerAnnounced = (data, transport,
         {String? udpPeerId, bool inSession = false}) {
       final pubkeyHex = _pubkeyToHex(data.publicKey);
@@ -4103,6 +4105,8 @@ class GrassrootsNetwork {
         debugPrint('BLE device disconnected: ${event.peerId}');
         _logLinkDropped(event.peerId);
         _clearAnnouncedOn.remove('ble:${event.peerId}');
+        _joiningLegs.remove(event.peerId)?.cancel();
+        _joinFellBack.remove(event.peerId);
       }
     });
   }
@@ -4550,12 +4554,13 @@ class GrassrootsNetwork {
 
   /// Contact over the GATT leg [deviceId] (GNA §3.3): on a leg of a peer the
   /// pair holds a session with, ANNOUNCE inside it, which identifies the leg
-  /// to the other side; on a leg to a recognized presence, the IK session
+  /// to the other side; on a leg to a recognized presence the pair holds a
+  /// PAN session with, that session, joined by the ANNOUNCE it carries
+  /// ([_joinPanSession]), no handshake run on it (GNA §3.3, decision 50);
+  /// on a leg to a recognized presence with no PAN session, the IK session
   /// with the key its token names, "over the GATT connection directly" (GNA
-  /// §3.3) even when the pair's session already stands, the new handshake
-  /// waiting beside it and replacing it when it completes (GNA
-  /// Implementation Notes), so the handshake that completes on the leg
-  /// identifies it on both sides; on any other leg, under Open trust, the
+  /// §3.3), so the handshake that completes on the leg identifies it on both
+  /// sides; on any other leg, under Open trust, the
   /// ANNOUNCE of a first contact, before XX. Under Closed trust "no ANNOUNCE
   /// is sent or answered before the handshake" (GNA §2.5), and an
   /// unrecognized leg is left to the other side.
@@ -4572,6 +4577,12 @@ class GrassrootsNetwork {
       return;
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
+    if (recognized != null &&
+        !_joinFellBack.contains(deviceId) &&
+        _noiseSessions.hasSession(PeerTransport.bleDirect, recognized)) {
+      _joinPanSession(deviceId, recognized);
+      return;
+    }
     if (recognized != null) {
       if (_stage3Links.add(deviceId)) {
         debugPrint('[stage 3] Peer identified: GATT link $deviceId is '
@@ -4602,6 +4613,62 @@ class GrassrootsNetwork {
   /// ([UdpTransportService.onPathClosed]).
   final Set<String> _clearAnnouncedOn = {};
 
+  /// GATT legs this side joined to a standing PAN session by the in-session
+  /// ANNOUNCE, each with its fallback timer: a leg on which nothing opens
+  /// under the session within one heartbeat interval runs IK as a first leg
+  /// does (GNA Implementation Notes, "Dual-role BLE", decision 50).
+  final Map<String, Timer> _joiningLegs = {};
+
+  /// GATT legs whose join fell back to IK: the heartbeat's contact of such a
+  /// leg runs IK, not the join again.
+  final Set<String> _joinFellBack = {};
+
+  /// The GATT leg [deviceId], dialled to the recognized presence [pubkey]
+  /// while the pair's PAN session stands, carries that session and runs no
+  /// handshake (GNA §3.3; Implementation Notes, "Dual-role BLE", decision
+  /// 50): the in-session ANNOUNCE on it at once, the peer mapping the leg by
+  /// the session whose keys open it and answering with its own, which maps
+  /// it here ([_onBleLegJoined]).  The session is not replaced, so packets
+  /// in flight under it on the other leg still open.  The leg is not this
+  /// side's peer's until the answer opens under the session: the token alone
+  /// is a hint, which a spoofed advertisement could carry.
+  void _joinPanSession(String deviceId, Uint8List pubkey) {
+    if (_joiningLegs.containsKey(deviceId)) return;
+    final short = _pubkeyToHex(pubkey).substring(0, 8);
+    debugPrint('[stage 3] Peer identified: GATT link $deviceId is $short, by '
+        'its recognition token; joins the PAN session by the in-session '
+        'ANNOUNCE');
+    _stage3Links.add(deviceId);
+    _joiningLegs[deviceId] = Timer(config.announceInterval, () {
+      _joiningLegs.remove(deviceId);
+      final service = _bleService;
+      if (service == null || !service.isDeviceConnected(deviceId)) return;
+      if (service.getPubkeyForPeerId(deviceId) != null) return;
+      debugPrint('[stage 3] Nothing opened under the PAN session on GATT '
+          'link $deviceId within ${config.announceInterval.inSeconds} s: IK '
+          'handshake on it');
+      _joinFellBack.add(deviceId);
+      _contactBleLeg(deviceId);
+    });
+    unawaited(_announceInSession(PeerTransport.bleDirect, pubkey,
+        peerId: deviceId));
+  }
+
+  /// The ANNOUNCE [pubkey]'s PAN session carried mapped the GATT leg
+  /// [deviceId] to it, the leg running no handshake (decision 50).  The
+  /// peripheral end answers with its own in-session ANNOUNCE, which maps the
+  /// leg at the central; the central, whose join this answer is, does not
+  /// answer again.
+  void _onBleLegJoined(Uint8List pubkey, String deviceId) {
+    final joining = _joiningLegs.remove(deviceId);
+    joining?.cancel();
+    _logLegJoined(pubkey, deviceId);
+    if (joining == null) {
+      unawaited(_announceInSession(PeerTransport.bleDirect, pubkey,
+          peerId: deviceId));
+    }
+  }
+
   // ===== Link-stage logging (TUM thesis, "Link states") =====
 
   /// GATT links logged at stage 3, Peer identified.
@@ -4629,6 +4696,26 @@ class GrassrootsNetwork {
     }
     debugPrint('[stage 4] Noise handshake complete: GATT link $deviceId '
         'with $short');
+    _logLegSecured(hex, deviceId);
+  }
+
+  /// Stage 4 on a GATT link that joined the pair's standing PAN session
+  /// (decision 50): it is secured by that session, with no handshake of its
+  /// own.
+  void _logLegJoined(Uint8List pubkey, String deviceId) {
+    final hex = _pubkeyToHex(pubkey);
+    final short = hex.substring(0, 8);
+    if (_stage3Links.add(deviceId)) {
+      debugPrint('[stage 3] Peer identified: GATT link $deviceId is $short, '
+          'by the ANNOUNCE its session carried');
+    }
+    debugPrint('[stage 4] Joined the PAN session: GATT link $deviceId with '
+        '$short, no handshake run on it');
+    _logLegSecured(hex, deviceId);
+  }
+
+  void _logLegSecured(String hex, String deviceId) {
+    final short = hex.substring(0, 8);
     _awaitingStage5.add(hex);
     final links = _stage4Links.putIfAbsent(hex, () => <String>{})
       ..add(deviceId);
@@ -4638,8 +4725,8 @@ class GrassrootsNetwork {
         peripheral.isNotEmpty &&
         _settledPeers.add(hex)) {
       debugPrint('[stage 6] Link settled with $short: GATT links '
-          '${central.join(',')} and ${peripheral.join(',')}, each with a '
-          'Noise session');
+          '${central.join(',')} and ${peripheral.join(',')}, under the '
+          'pair\'s PAN session');
     }
   }
 
