@@ -1,0 +1,38 @@
+# Sessions
+
+A session reads this file before it names, starts, refreshes or retires a session, coordinates threads, works with a collaborator, or answers an audit finding or a pull request.  The rules of a session's start, compaction and handover are in `claude.md`.
+
+## Threads and Cowork sessions
+
+- Each project has a thread, which the coordinator starts.  A thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn`.
+- A Cowork session is named by its discussion; the discussions are in `docs/discussions/index.md` of Grassroots-Project-Overview.  A Cowork session named by its project takes the name of its discussion, as Calculus #20 would be Mathematics #20.  It keeps its number, its project's inbox and its record.
+- A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover".
+- Threads run on Fable 5.2.
+- Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
+- When a Cowork session retires, the coordinator starts at once the thread of its project, if it does not run.
+- Coordination and Code may send a project's thread a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his.  The thread discusses it with him and proposes back.
+
+## The discussions
+
+- Threads handle the discussions.  Udi holds the deep discussion with ChatGPT.
+- ChatGPT writes each point as an issue of udi-shapiro/Grassroots-Audit, marked with its discussion, as Mathematics.  Audit passes it at once to the project's thread.  The thread answers in the issue, where ChatGPT reads it.
+
+## The audit and pull requests
+
+- Audit sends each finding of `udi-shapiro/Grassroots-Audit` at once to its project, through the coordinator, which starts the project's thread if it does not run.
+- The project answers at once, `Corrected: <commit>` or `See: <place>`, and Audit submits it.  No finding is held.  A finding is a claim to check.
+- **AUDIT'S HOURLY SWEEP COVERS OPEN PULL REQUESTS**: each pull request in the project's repos not opened by Udi is routed to its owner within the hour; an author with no answer for 24 hours is raised to Udi.
+
+## Collaborators
+
+- **A COLLABORATOR MAY OWN A PROJECT AS UDI DOES, AND THE PROJECT BEHAVES THE SAME FOR BOTH.**  Udi's yes is still needed for the language, the Calculus and another project's contract.
+- A collaborator's code comes as pull requests to GLP.
+
+## The coordinator and the refresh
+
+- The coordinator's handover names the threads to start, each with its discussion or its items.  The next coordinator starts only those, and each sets up its sweeps again.
+- **THE REFRESH**: "all threads write handover and retire; then you write a handover and retire; then i start a new project that picks up from where you left, with threads that pick up from where they left."
+- When Udi says "refresh", each thread applies every change that Udi approved: "but before you retire, apply all approved changes".
+- Then it commits its work, writes its handover into its repo's `docs/`, pushes, sends the coordinator the commit, and retires.
+- Then the coordinator writes its handover, with the handover commit of each thread.  Coordination, the last thread to retire, pushes it as `docs/handover-coordinator-<date>.md` of Grassroots-Project-Overview, and the coordinator retires.
+- Then Udi starts a new project, with the same instructions and the same repos.  Its coordinator reads that handover first and starts the threads, and each thread does its handover's next step.
