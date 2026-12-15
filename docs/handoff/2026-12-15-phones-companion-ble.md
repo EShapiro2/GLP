@@ -91,6 +91,22 @@ the step now: it would repeat the 2026-12-08 result (the channel closed to the u
 networks, and show only whether a WebRTC pair forms across the two NATs with no relay, which likely needs the
 forwarded port again.  So Dan decides: make the merge for that alone, or wait for the unattested-browsers work.
 Nothing is built until he does.
+
+Dan decided, the same day (GLP-NET relayed it; Dan confirmed it in this session's chat: "Yes, do it in subagents"):
+merge `companion-on-main` (`659554b42`) into `claude/continue-previous-session-rl29ml` in a new worktree,
+`/Users/dbachar/git/technion/GLP-worktrees/companion-webrtc-merge`, and push the result to that branch after the
+networking tests (`flutter test` in `networking/` and `networking/glue`, `dart test` in `networking/core`) and
+`glp_runtime`'s `dart test`; then execute `docs/superpowers/plans/2026-12-11-unattested-browsers.md` by subagents.
+A dry run (`git merge-tree --write-tree`, tree `9aacf334f`) gave 5 conflicting files, 6 hunks, each mechanical:
+three comments in `glp_runtime` (`root_scope.dart`, `certification.dart`, `glp_network.dart`), keeping both texts;
+the handshake resend limit in `networking/core/.../headless_grassroots_network.dart`, keeping decision 50's
+`attempt >= 4` with its paper comment and the WebRTC side's `!_started`; and two in
+`networking/lib/src/grassroots_network.dart`, keeping `_resetRendezvousLogSuppression` (no backoff) with
+`_endIpSession`, and both decision 50's `besideSession` test and the WebRTC side's `_refusesOnWebRtcPath`.  The merge
+is not in `/Users/dbachar/git/technion/GLP` because that checkout holds an uncommitted change to
+`glp_multiagent/lib/main_superapp.dart` (a `GLP_TRACE` hook, not ours) that the merge also touches.  At the 1st
+compaction of this session the merge had not started.  The APK build and a redeploy of the VM's web app each wait
+on Dan's word.
 <!-- Replaced 2026-12-15 (answered by Dan: P1 went on the hotspot "Infinite Power"): "How to put P1 on a second
 internet path for the WAN steps (a message each way, a reconnection after a loss, browser to phone), since P1 has
 neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example)." -->
@@ -100,8 +116,9 @@ Also undecided by Dan:
 - whether to file findings 1 to 3 as issues;
 - #267;
 - the rendezvous no-retry bug;
-- the stage-5 measurement;
-- executing `docs/superpowers/plans/2026-12-11-unattested-browsers.md`.
+- the stage-5 measurement.
+<!-- Replaced 2026-12-15 (Dan: execute it by subagents, after the merge): "- the stage-5 measurement;
+- executing `docs/superpowers/plans/2026-12-11-unattested-browsers.md`." -->
 
 ## Do not
 
