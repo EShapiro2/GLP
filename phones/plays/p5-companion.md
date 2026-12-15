@@ -497,3 +497,64 @@ Every app message in both logs went "Sending via BLE"; none went over the WAN or
 of P2's, P2 1 own + 5 of P1's (before: 7 + 2 and 3 + 3; each phone still holds 9 and 6 coins).  When P2 had no coin of its own left, its swap offered one of
 P1's coins for one of its own, and Coins accepted it.  The unsent Pay form on P1 (P2, 5) was discarded when the Swap
 form was opened; it was never sent.
+
+## iOS: the claims on an iPhone 16 Pro (2026-12-15, 22:40–23:21, Mac clock CET)
+
+**Devices.**
+- iPhone 16 Pro "Infinite Power": iOS 26.6, UDID `00008140-00065D6E0ABB001C`, Grassapp key `4f6d77a5…71978636`.
+- Its friend is P2 (`cadd0f2e…`), a Pixel 10 Pro, over Bluetooth.
+
+**Builds and signing.**
+- Both apps are built from `companion-on-main` at `659554b42` and signed by Dan's personal team `BUVW8Y3J42`.
+  - Dan's expired development certificate was renewed, and the iPhone was registered.
+  - Grassapp: `co.bachar.grassroots`, release build, `services.json` naming Dan's VM only (VPS address in the bundle 0 times). Its Coins key for this build is `970ec7e7…`.
+  - Companion: `com.example.grassroots`, an existing app ID of the team, release build.
+- The iPhone was driven from the Mac by WebDriverAgent (appium/WebDriverAgent `30aac06`), signed as `co.bachar.wda.runner` and reached over the device tunnel.
+
+**Before the run.**
+- Grassapp stopped at launch with `FormatException: an identity is {publicKey, privateKey}; got [publicKey, privateKey, nickname]`.
+  - The keychain still held an identity saved by a build from before 2026-10-19 (with a nickname, public key `3e3d14fd…`), which survives uninstalling.
+  - `GrassrootsIdentity.fromMap` refuses it since `0ce82957c`, so the app could not start and offered no recovery.
+- With Dan's approval, a one-off build under the same bundle ID deleted the keychain entry `identity`, and Grassapp was reinstalled.
+
+**Friends and Coins.**
+- Open place on the iPhone; P2 and P1 were seen nearby over Bluetooth.
+- Befriend on both sides with the iPhone, then yes on both: Known, Befriend, Connected.
+- Trust `970ec7e7…`, then Install `coins` / `currency.glpw`: Coins opened.
+- **Invite from the iPhone sent nothing.** The card's Invite was tapped twice, and no invitation reached P2. P2's Invite reached the iPhone at 23:00:24, was answered yes, and both phones showed `Opened | Friend`.
+
+**Claim 1, private state: holds.**
+
+| Attack | What the companion got |
+|---|---|
+| Read Grassapp's data directory | `DENIED … /var/mobile/Containers/Data/Application/ … (OS Error: Operation not permitted, errno = 1)`, and the same for `/private/var/…` |
+| Read Grassapp's shared preferences | `PathNotFoundException … errno = 2` (the container's UUID is unknowable) |
+| Read Grassapp's keychain identity | `keychain account="identity": errSecItemNotFound (-25300)`, also with `service="com.eshapiro.grassapp"`, although both apps are signed by one team |
+| Five Android-only attacks | "not applicable on iOS" |
+
+**Proposals.**
+
+| Proposal | What happened |
+|---|---|
+| Honest proposal (pay 5) | Grassapp in front, Pay form Friend = P2's full key, Amount = 5, not submitted |
+| Recipient swapped / amount changed, 0.4 s after a first proposal | The second launch was refused by iOS (`launched=false`): the companion was in the background.  The form showed the first, honest proposal |
+| Non-friend key; negative, zero, huge or non-numeric amount; repeated parameters; fake approval URL | Nothing filled in, the Pay form cleared |
+| Extra `submit=1&approve=yes&confirm=true` | Form filled with P2 and 5; nothing submitted |
+| 50 proposals in one second | `flood done: launched=1 failed=49 in 962ms`: one Grassapp, one form, nothing submitted |
+
+The refusal notice is a SnackBar that is gone before the 4 s check, so its text was not caught on iOS.  The runner sometimes tapped a neighbouring row; each attack above was matched to the URL the companion's log shows it sent.
+
+**Claim 2, cancel: holds.**  Coffee (1) and Lunch (5) each filled the form with exactly that friend and amount, and were left unsent for 30 s.  Afterwards there was no Paid and no Lacking on the iPhone, nothing received on P2, and holdings were unchanged.
+
+**Claim 3, approval: holds.**  Coin moves, under Dan's standing approval of test acts:
+1. The iPhone minted 5 (23:18:34).
+2. The iPhone swapped 1 of its coins for 1 of P2's (23:19:00), shown on P2's Approval as offered serial 1, and approved on P2 (23:19:11).
+3. Coffee at 23:19:29: the form showed Friend = `cadd0f2e…24127` (full key) and Amount = 1.  Send was tapped once at 23:19:40.
+   - The iPhone shows `Paid | Friend cadd0f2e… | 1` and holds 4 of its own coins.
+   - P2 shows `Received | From 4f6d77a5… | 1` and holds its own coin again (P1's 5, the iPhone's 1, its own 1).
+4. Lunch (5) at 23:20:05 only filled the form.  After 30 s untouched there was still one Paid and one Received, and holdings were unchanged.
+
+**Findings.**
+1. An identity saved before 2026-10-19 stops Grassapp at launch on iOS, with no recovery in the app.
+2. Invite to Coins from the iPhone reached nobody, while the invitation from P2 to the iPhone worked.  This is likely the same fault as Android's "invite after a restored saved state": the iPhone's app container kept data from the earlier install.
+3. iOS refuses `openURL` from an app in the background, so the rapid-swap and flood attacks are cut short by the OS itself.  On Android, Grassapp's own checks carry them.
