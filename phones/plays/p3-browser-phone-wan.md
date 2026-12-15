@@ -155,3 +155,39 @@ public 176.4.44.199; Pixel 2 on the gateway's Wi-Fi, 192.150.0.236, public 84.16
   start, so the forward holds only until Pixel 2's app restarts.
 - **Not run:** befriending and a message each way, the reconnection after a loss, and steps 3 to 5 across two
   networks.
+
+**2026-12-15, the Grassroots App, two phones on two networks with Bluetooth off (step 2, two phones in place of two
+browsers: a message each way and the reconnection after a loss).**  The two Pixel 10 Pro of the p5 runs that day,
+friends since then (befriended by Open place over Bluetooth), running `companion-on-main` 659554b42 (APK sha256
+`1b6fbe92…`), `services.json` naming only this VM.  P1 (`56261FDCH00B50`, key `f3452219…`) on an iPhone's hotspot,
+172.20.10.10, public 176.0.63.176; P2 (`55281FDCH002QK`, key `cadd0f2e…`) on a Wi-Fi behind the same gateway as on
+2026-12-09, 192.150.0.222, public 84.164.48.162.  A message each way is a 1-for-1 Coins swap started on each phone,
+the offer one way and the approval back, as in p5.  Approved by Dan: Bluetooth off on both for the run, four swaps of
+1 for 1, and P1's Wi-Fi off for 30 s.  Times are P1's clock (IST); P2's runs about 1 s behind.  Logs are in the
+session's scratchpad and are not committed.
+
+- **Before the forward, no packet crossed.**  P1 joined the hotspot at about 19:47 and reached the server at
+  19:47:51, Bluetooth still on.  Each phone held the other's WAN address with only Bluetooth between them, and dialed
+  it: P2 to 176.0.63.176:39885 from 19:48:01, P1 to 84.164.48.162:55224 from 19:48:21, each again every 10 to 40 s.  How
+  each learned the other's address is not traced.  Neither handshake was answered, as on 2026-12-09: the hotspot is
+  symmetric, and the gateway takes nothing from the ports P1 actually sends from.
+- **The app's port moves.**  P2's app was bound to IPv4 45742 until 19:48:01, when its local network changed (`Local
+  network changed`, on the same Wi-Fi) and it restarted its UDP transport on 55224.  A forward holds only until the
+  next such restart.
+- **The forward.**  Dan forwarded UDP 55224 to 192.150.0.222:55224 on the gateway.  At 19:51:31 (P2's clock) the
+  handshake completed from 176.0.63.176:40015, each phone attesting the other (`com.eshapiro.grassapp`, 1).
+- **Bluetooth off** on both at 19:52:07–08: both GATT links dropped, and the WAN session held.
+
+| Round | What | Result |
+|---|---|---|
+| 1, two networks | P1's swap at 19:53:22 (1 of its own for 1 of P2's): the card on P2 at the first look, 2 s after Send; Yes 19:53:33; "Swap done" on both.  P2's swap at 19:54:29 (1 of P1's for 1 of its own): the card on P1 at the first look; Yes 19:54:37 | PASS |
+| 2, loss | P1's Wi-Fi off from 19:54:56 to 19:55:28.  P1 dropped its WAN sessions at once (local network changed, UDP transport restarted); P2 dropped P1 at 19:55:11 (its clock) after 20 s with no traffic, and redialed the old address, 176.0.63.176:40015, unanswered.  On rejoining the hotspot P1 restarted its transport three times as its network settled, at 19:55:32, :33 and :41, each on a new port; after each it dialed P2's recorded address, 84.164.48.162:55224, at once, and the session completed within 1 s, the first at 19:55:33, 5 s after the Wi-Fi came on, attested on both.  P1's own redial through the forward did it, with no rendezvous: P1's session with the server came back only at 19:55:51.  Swaps at 19:56:37 and 19:57:33, each card at the first look; Yes 19:56:43 and 19:57:42 | PASS |
+
+- Every app message after Bluetooth went off, 18 on the two phones, went "Sending via WAN"; none went over BLE or the
+  LAN.  Holdings at the end are as at the start: P1 5 own and 4 of P2's, P2 1 own and 5 of P1's.
+- **Seen in passing.**  While joining the hotspot, at 19:47:37, P1 ran a Noise handshake with its own key over the
+  LAN (`[handshake] xx message from f3452219 on lan`), until its transport restarted at 19:47:41.  Not traced.
+- **Not run: browser to phone (step 3).**  Build 659554b42 has no WebRTC transport: no `flutter_webrtc`,
+  `RTCPeerConnection` or `wss://` in `networking/`, `glp_multiagent/lib` or `glp_multiagent/pubspec.yaml`, and
+  d595f9deb, the phone's WebRTC offer, is not in it.  A browser has no path to these phones until they run a build
+  with that transport.  Steps 4 and 5 were not run either.
