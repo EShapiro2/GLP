@@ -3,6 +3,8 @@
  "look": {
   "theme": "candy"
  },
+ "pictures": {},
+ "dates": [],
  "effects": {
   "establish": {
    "button": "Establish",
@@ -17,19 +19,22 @@
    "adds": [
     "knows"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "introduce": {
    "button": "Introduce",
    "adds": [],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "befriend": {
    "button": "Befriend",
    "adds": [
     "friend"
    ],
-   "removes": []
+   "removes": [],
+   "joint": true
   },
   "unfriend": {
    "button": "Unfriend",
@@ -131,6 +136,8 @@
       "friend"
      ],
      "opens": "Person",
+     "starts": null,
+     "empty": null,
      "look": null,
      "order": null,
      "told": false
@@ -148,6 +155,7 @@
      "covers": true,
      "where": null,
      "label": "Set up my identity",
+     "under": null,
      "important": false
     },
     {
@@ -176,6 +184,7 @@
        "covers": false,
        "where": null,
        "label": "Add someone",
+       "under": null,
        "important": false
       },
       {
@@ -199,6 +208,7 @@
        "covers": false,
        "where": null,
        "label": null,
+       "under": null,
        "important": false
       }
      ],
@@ -206,6 +216,7 @@
      "thenIt": null,
      "important": true,
      "where": "primary",
+     "under": null,
      "places": {
       "2": {
        "typed": true,
@@ -237,6 +248,7 @@
      "covers": true,
      "where": null,
      "label": "Add someone",
+     "under": null,
      "important": false
     },
     {
@@ -257,9 +269,12 @@
      "covers": true,
      "where": null,
      "label": null,
+     "under": null,
      "important": false
     }
-   ]
+   ],
+   "look": null,
+   "mark": null
   },
   "Person": {
    "about": {
@@ -293,6 +308,7 @@
      "covers": true,
      "where": null,
      "label": null,
+     "under": null,
      "important": false
     },
     {
@@ -313,6 +329,7 @@
      "covers": true,
      "where": "menu",
      "label": null,
+     "under": null,
      "important": false
     },
     {
@@ -337,6 +354,7 @@
      "covers": true,
      "where": null,
      "label": null,
+     "under": null,
      "important": false
     },
     {
@@ -361,9 +379,12 @@
      "covers": true,
      "where": null,
      "label": null,
+     "under": null,
      "important": false
     }
-   ]
+   ],
+   "look": null,
+   "mark": null
   }
  },
  "personPos": {

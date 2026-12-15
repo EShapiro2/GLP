@@ -1,0 +1,29 @@
+Websites
+1. ○ Establish.  Alice may establish an identity once.
+2. ■ Acquaint.  Alice and Bob may jointly come to know each other.
+3. ■ Introduce.  Alice may introduce Carol to Bob with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
+4. ○ Befriend.  Alice and Bob, who trust each other and are not friends, may jointly become friends.
+5. ■ Unfriend.  Alice may end her friendship with Bob.
+6. ■ Open.  Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".
+7. ■ Publish.  Alice, who has opened her website, may publish a page, public or private, under a new path, by signing it.
+8. ■ Supersede.  Alice may replace a page of her website by a new version, under the same path.
+9. ■ Supersede homepage.  Alice may replace a page of her website by a new version, under the same path.
+10. ■ Retract.  Alice may remove from her website a page other than her homepage.
+11. ■ Read.  Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
+12. ■ Read homepage.  Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
+Pragmas
+Establish: Alice [Establish]
+Acquaint: Alice [Acquaint] <bob>
+  Bob: Alice asks for your consent to acquaint.
+Introduce: Alice [Introduce]
+  Bob: Alice asks for your consent to introduce.
+Befriend: Alice [Befriend]
+  Bob: Alice asks for your consent to befriend.
+Unfriend: Alice [Unfriend]
+Open: Alice [Open] <page>
+Publish: Alice [Publish] <path> <page> <vis>
+Supersede: Alice [Supersede] <page>
+Supersede homepage: Alice [Supersede homepage] <page>
+Retract: Alice [Retract]
+Read: Bob [Read] <path> <page>
+Read homepage: Bob [Read homepage] <page>

@@ -16,7 +16,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
-import 'package:glp_runtime/multiagent/glp_network.dart' show PubKey;
+import 'package:glp_runtime/multiagent/glp_network.dart' show Application, PubKey;
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart';
@@ -60,7 +60,7 @@ void main() {
 
   AgentRuntime host(String id, String program, AgentStateStore store,
       ({PubKey pub, Uint8List priv}) kp,
-      {StoredProgram? compiled}) {
+      {StoredProgram? compiled, Application? installed}) {
     final agent = AgentRuntime(
       agentId: id,
       program: program,
@@ -68,6 +68,7 @@ void main() {
       keyPair: kp,
       stateStore: store,
       compiled: compiled,
+      installedApp: installed,
     );
     agent.onOutput = out.putIfAbsent(id, () => []).add;
     agent.onSendMadMessage = (to, payload) async {};
@@ -111,6 +112,45 @@ void main() {
     await a.injectUserInput(ConstTerm('go'));
     expect(out['a']!.join('\n'), contains('< went'));
     a.dispose();
+  });
+
+  test('self_app/2: R is the app the host names at this start, never the app '
+      'saved with a compiled program, at a first start and at a restart',
+      () async {
+    // IGLP a19eb54, madglp-spec.tex, Seam Predicates: "self_app assigns R
+    // app(D, N, V) for the app whose program the agent runs, which is the app
+    // the layer attests to the agent's peers, and I the same for the app
+    // installed on the device, the two differing after an update the runtime
+    // refused"; at a restart under the new version R is I, the app the host
+    // names at this start, and nothing saved is read for it (GLP T20,
+    // 2026-12-10 12:46 UTC).  Until then R was the app saved with the program
+    // the host gave, none where it was saved with none (EShapiro2/GLP#238).
+    Application app(int v) =>
+        Application(developer: 'TEAM', name: 'app.grassroots', version: v);
+    final kp = generateKeyPair();
+    final store = MemoryAgentStateStore();
+    // A first start, given a program compiled with no app.
+    final given = StoredProgram.compile(echo,
+        rootSelfGlpPath: root, host: PersonIdentity.generate());
+    expect(given.app, isNull);
+    final a1 = host('a', '${dir.path}/no_such_source.glp', store, kp,
+        compiled: StoredProgram.fromBytes(given.toBytes()),
+        installed: app(7));
+    await a1.initialize();
+    expect(a1.runningApp, app(7));
+    expect(a1.runtime!.selfApps!.installed, app(7));
+    expect(await a1.save(), isTrue);
+    a1.dispose();
+
+    // A restart under the same program, given the program its store keeps,
+    // saved with app 7, while the host names app 8.
+    final kept = StoredProgram.fromBytes((await store.loadProgram())!);
+    final a2 = host('a', '${dir.path}/no_such_source.glp', store, kp,
+        compiled: kept, installed: app(8));
+    await a2.initialize();
+    expect(a2.updateRefusal, isNull);
+    expect(a2.runningApp, app(8));
+    a2.dispose();
   });
 
   test('four agents of four keys are given the same bytes', () async {

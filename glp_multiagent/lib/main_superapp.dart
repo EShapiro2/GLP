@@ -28,10 +28,16 @@
 /// Notes, "Boot"; invitation_link.dart).  A scripted build's person is its
 /// script, and it takes no such act.
 ///
+/// A proposal of an act another app hands the app, the companion browser of
+/// Grassroots-Audit #271, a test prototype, is never the person's act: it only
+/// fills Coins' pay form, which the person submits or leaves
+/// (act_proposal.dart).
+///
 /// The demonstration with scripted peers in one heap, `superapp_ui/4`, is
 /// `main_superapp_ui.dart`.
 library;
 
+import 'act_proposal.dart';
 import 'app_identity.dart' show installedApp;
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
@@ -59,12 +65,15 @@ void main() {
   // them as the program writes them (ui_runtime/plain_look.dart).
   plainLook.value = true;
   // Before runApp, so that the addresses the phone hands the app reach the
-  // links before the app's navigator (invitation_link.dart, [InvitationLinks.listen]).
-  runApp(GrassrootsApp(links: InvitationLinks.listen()));
+  // links before the app's navigator (invitation_link.dart, [InvitationLinks.listen]);
+  // the proposals before the links, which take every address pushed
+  // (act_proposal.dart, [ActProposals.listen]).
+  final proposals = ActProposals.listen();
+  runApp(GrassrootsApp(links: InvitationLinks.listen(), proposals: proposals));
 }
 
 class GrassrootsApp extends StatelessWidget {
-  const GrassrootsApp({super.key, this.script, this.links});
+  const GrassrootsApp({super.key, this.script, this.links, this.proposals});
 
   /// A scripted build's person, made when the app starts, where a fault in
   /// the build's defines is the app's to report; null, and the person is on
@@ -75,23 +84,32 @@ class GrassrootsApp extends StatelessWidget {
   /// act that opens it; null, and none is taken.
   final InvitationLinks? links;
 
+  /// The proposals other apps hand the app, each only filling Coins' pay
+  /// form; null, and none is taken.
+  final ActProposals? proposals;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Grassroots',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(useMaterial3: true),
-        home: GrassrootsScreen(script: script, links: links),
+        home: GrassrootsScreen(
+            script: script, links: links, proposals: proposals),
       );
 }
 
 class GrassrootsScreen extends StatefulWidget {
-  const GrassrootsScreen({super.key, this.script, this.links});
+  const GrassrootsScreen(
+      {super.key, this.script, this.links, this.proposals});
 
   /// [GrassrootsApp.script].
   final ScriptedPerson Function()? script;
 
   /// [GrassrootsApp.links].
   final InvitationLinks? links;
+
+  /// [GrassrootsApp.proposals].
+  final ActProposals? proposals;
   @override
   State<GrassrootsScreen> createState() => _GrassrootsScreenState();
 }
@@ -201,7 +219,10 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       final kept = script == null ? _persona : '$_persona-${script.mode}';
       final store = FileAgentStateStore('${support.path}/agents/$kept.state');
       // The app installed, as the platform names it, which the runtime keeps
-      // with the program and self_app/2 assigns (app_identity.dart).
+      // with the program and self_app/2 assigns (app_identity.dart).  On a
+      // phone an app always names its identity: where the platform names
+      // none, installedApp throws, and the app does not start, its status
+      // the reason.
       final installed = await installedApp();
       final host = SuperAppHost(
         agentId: _persona,
@@ -229,6 +250,11 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
         if (mounted) setState(() {});
         _screenChanged();
       };
+      // A proposal another app handed the app fills Coins' pay form once its
+      // request form is on Coins' screen, and is never granted
+      // (act_proposal.dart).
+      host.onAppsChange =
+          () => widget.proposals?.deliver(host.apps[coinsApp]?.bridge);
       host.onOutput = (line) {
         if (debugLogOn) reporter?.runtimeOutput(line);
         if (line.startsWith('[ERROR]') && mounted) {
@@ -274,6 +300,14 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
     }
   }
 
+  /// [child] under the proposals' scope, where the app takes proposals.
+  Widget _withProposals(Widget child) {
+    final proposals = widget.proposals;
+    return proposals == null
+        ? child
+        : ActProposalScope(proposals: proposals, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final host = _host;
@@ -301,7 +335,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
                       key: _surface,
                       // Home, and each mini-app the person installed on a screen of its own
                       // (superapp_apps.dart).
-                      child: SuperAppScreens(
+                      child: _withProposals(SuperAppScreens(
                         host: host,
                         home: _look == null
                             ? AgentSurface(agentId: _persona, runtime: host.ui)
@@ -311,7 +345,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
                                     agentId: _persona,
                                     runtime: host.ui,
                                     icon: _look!.icon)),
-                      ),
+                      )),
                     ),
                   ),
                 ],

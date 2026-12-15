@@ -23,38 +23,38 @@ enum GlobalNameType {
 }
 
 /// Global variable name: `_w(p, e, i)` or `_r(p, e, i)`, where p is the
-/// allocating agent, the link's anchor, e the epoch of p at the allocation
+/// allocating agent, the link's anchor, e the incarnation of p at the allocation
 /// and i the index p allocated (IGLP db0a117, Definition "Global Variable
-/// Name").  A name's epoch is fixed: "a name of p allocated in one epoch is
+/// Name").  A name's incarnation is fixed: "a name of p allocated in one incarnation is
 /// allocated again in no later one" (Termination and Restart), so names are
-/// unique across p's crashes, whose restarts open new epochs.  The
-/// serializer is `_w(p, 0, 0)`, "of epoch 0 and of every epoch of p"
+/// unique across p's crashes, whose restarts open new incarnations.  The
+/// serializer is `_w(p, 0, 0)`, "of incarnation 0 and of every incarnation of p"
 /// (Definition "Index-0 Serializer").  To a program a name is the 2-ary
-/// structure `'_w'(P, I)` or `'_r'(P, I)`, the epoch not at issue ([toStruct];
-/// "Where the epoch is not at issue we write _w(p, i) for _w(p, e_p, i)").
+/// structure `'_w'(P, I)` or `'_r'(P, I)`, the incarnation not at issue ([toStruct];
+/// "Where the incarnation is not at issue we write _w(p, i) for _w(p, e_p, i)").
 ///
 /// See: IGLP Definition Global Variable Name (app:global-variable-names)
 class GlobalName {
   final GlobalNameType type;
   final String agent;
-  final int epoch;
+  final int incarnation;
   final int index;
 
-  GlobalName(this.type, this.agent, this.epoch, this.index);
+  GlobalName(this.type, this.agent, this.incarnation, this.index);
 
-  /// Create a writer global name `_w(agent, epoch, index)`.  [epoch] is the
-  /// anchor's epoch at the allocation; where not given, 0 for the serializer,
-  /// index 0, and 1 otherwise, the epoch of every agent at its first start,
-  /// which an agent that never crashed is in still (Definition "Epoch").
-  GlobalName.writer(this.agent, this.index, {int? epoch})
+  /// Create a writer global name `_w(agent, incarnation, index)`.  [incarnation] is the
+  /// anchor's incarnation at the allocation; where not given, 0 for the serializer,
+  /// index 0, and 1 otherwise, the incarnation of every agent at its first start,
+  /// which an agent that never crashed is in still (Definition "Incarnation").
+  GlobalName.writer(this.agent, this.index, {int? incarnation})
       : type = GlobalNameType.writer,
-        epoch = epoch ?? (index == 0 ? 0 : 1);
+        incarnation = incarnation ?? (index == 0 ? 0 : 1);
 
-  /// Create a reader global name `_r(agent, epoch, index)`; [epoch] as
+  /// Create a reader global name `_r(agent, incarnation, index)`; [incarnation] as
   /// [GlobalName.writer] takes it.
-  GlobalName.reader(this.agent, this.index, {int? epoch})
+  GlobalName.reader(this.agent, this.index, {int? incarnation})
       : type = GlobalNameType.reader,
-        epoch = epoch ?? (index == 0 ? 0 : 1);
+        incarnation = incarnation ?? (index == 0 ? 0 : 1);
 
   bool get isWriter => type == GlobalNameType.writer;
   bool get isReader => type == GlobalNameType.reader;
@@ -64,53 +64,53 @@ class GlobalName {
 
   @override
   String toString() => type == GlobalNameType.writer
-      ? '_w($agent, $epoch, $index)'
-      : '_r($agent, $epoch, $index)';
+      ? '_w($agent, $incarnation, $index)'
+      : '_r($agent, $incarnation, $index)';
 
   @override
   bool operator ==(Object other) =>
       other is GlobalName &&
       type == other.type &&
       agent == other.agent &&
-      epoch == other.epoch &&
+      incarnation == other.incarnation &&
       index == other.index;
 
   @override
-  int get hashCode => Object.hash(type, agent, epoch, index);
+  int get hashCode => Object.hash(type, agent, incarnation, index);
 
   /// The name [t] stands for, a global name in the place of a variable.  A
   /// structure `'_w'(P, I)` or `'_r'(P, I)` presents no such name: it is a
   /// program's term (IGLP madglp-spec.tex:17, at IGLP 1e01638).
   static GlobalName fromTerm(GlobalNameTerm t) => t.isReader
-      ? GlobalName.reader(t.agent, t.index, epoch: t.epoch)
-      : GlobalName.writer(t.agent, t.index, epoch: t.epoch);
+      ? GlobalName.reader(t.agent, t.index, incarnation: t.incarnation)
+      : GlobalName.writer(t.agent, t.index, incarnation: t.incarnation);
 
   /// This name in the place of a variable, as Globalize puts it in T↑.
   GlobalNameTerm toTerm() => GlobalNameTerm(
-      isReader: isReader, agent: agent, epoch: epoch, index: index);
+      isReader: isReader, agent: agent, incarnation: incarnation, index: index);
 
   /// This name as the 3-ary structure a program sees, `'_w'(P, E, I)` or
   /// `'_r'(P, E, I)`, "the functor giving the polarity, the first argument
-  /// the anchor, the second its epoch and the third the index" (IGLP
+  /// the anchor, the second its incarnation and the third the index" (IGLP
   /// cec4682, "Global Variable Names"; the GLP paper 07835e1,
   /// appendix-guards.tex, "Held links": `GlobalName ::= '_r'(Key, Integer,
   /// Integer) ; '_w'(Key, Integer, Integer)`).
   StructTerm toStruct() => StructTerm(isWriter ? '_w' : '_r',
-      [ConstTerm(agent), ConstTerm(epoch), ConstTerm(index)]);
+      [ConstTerm(agent), ConstTerm(incarnation), ConstTerm(index)]);
 
   /// The name of the other polarity, the paired end's: `_r(p, e, i)` for
   /// `_w(p, e, i)` and the converse.
   GlobalName get paired => GlobalName(
       isWriter ? GlobalNameType.reader : GlobalNameType.writer,
       agent,
-      epoch,
+      incarnation,
       index);
 
   /// Write this name into an agent's saved state.
   void save(StateWriter w) {
     w.boolean(isWriter);
     w.str(agent);
-    w.uint(epoch);
+    w.uint(incarnation);
     w.uint(index);
   }
 
@@ -118,11 +118,11 @@ class GlobalName {
   static GlobalName restore(StateReader r) {
     final isWriter = r.boolean();
     final agent = r.str();
-    final epoch = r.uint();
+    final incarnation = r.uint();
     final index = r.uint();
     return isWriter
-        ? GlobalName.writer(agent, index, epoch: epoch)
-        : GlobalName.reader(agent, index, epoch: epoch);
+        ? GlobalName.writer(agent, index, incarnation: incarnation)
+        : GlobalName.reader(agent, index, incarnation: incarnation);
   }
 }
 
@@ -281,7 +281,7 @@ class LocalizeResult {
 GlobalizeResult globalize({
   required List<TermVar> variables,
   required String localAgent,
-  required int localEpoch,
+  required int localIncarnation,
   required String remoteAgent,
   required GlobalWritersTable table,
   required ImportedWriterRecords records,
@@ -312,7 +312,7 @@ GlobalizeResult globalize({
       //        No goal is spawned—p will receive the assignment on this link."
       // Entry stores the writer address Y for later binding when value arrives.
       final index = table.addGlobalizeEntry(v.writerAddr, remoteAgent);
-      globalNames.add(GlobalName.writer(localAgent, index, epoch: localEpoch));
+      globalNames.add(GlobalName.writer(localAgent, index, incarnation: localIncarnation));
       continue;
     }
 
@@ -334,7 +334,7 @@ GlobalizeResult globalize({
     //        and spawn global_send(Y?, _r(p,i), q). No entry is created—
     //        the global_send goal handles outgoing communication."
     final index = table.allocateIndex();
-    final globalName = GlobalName.reader(localAgent, index, epoch: localEpoch);
+    final globalName = GlobalName.reader(localAgent, index, incarnation: localIncarnation);
     globalNames.add(globalName);
 
     // Spawn global_send(Y?, _r(p,i), q)

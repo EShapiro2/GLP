@@ -22,15 +22,16 @@ Directory
 21. ■ Sign link.  Alice may register with Dave an invitation link of hers that names Dave, with a new serial.
 22. ■ Invite by link.  Alice may register with Dave an invitation link of hers that names Dave, with a new serial.
 23. ■ Use link.  Bob may present to Dave an invitation link of Alice's registered with Dave that has not expired; Dave then gives Alice Bob's address and Bob Alice's, and the link is spent.
-24. ■ Present.  Alice and Bob, who are friends, may each present to Dave the other's signature over their friendship.
-25. ■ Match.  Dave then gives each the address of the other.
-26. ■ Open directory.  Carol may make her service Dora a directory.
-27. ■ List me.  Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.
-28. ■ List me unshown.  Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.
-29. ■ Delist me.  Alice may delist herself.
-30. ■ Delist me unshown.  Alice may delist herself.
-31. ■ Lookup.  Bob may look Alice up, on Dora's page if she is shown there, and by her email address and name if not; Dora then gives Bob an invitation link of Alice's.
-32. ■ Lookup by address.  Bob may look Alice up, on Dora's page if she is shown there, and by her email address and name if not; Dora then gives Bob an invitation link of Alice's.
+24. ■ Permit.  Bob may give Alice, who knows him, a permission of his that names her and Dave.
+25. ■ Reach.  Alice may present the permission to Dave; Dave then gives Alice Bob's address and Bob Alice's.
+26. ■ Withdraw.  Bob may withdraw the permission with Dave.
+27. ■ Open directory.  Carol may make her service Dora a directory.
+28. ■ List me.  Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.
+29. ■ List me unshown.  Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.
+30. ■ Delist me.  Alice may delist herself.
+31. ■ Delist me unshown.  Alice may delist herself.
+32. ■ Lookup.  Bob may look Alice up, on Dora's page if she is shown there, and by her email address and name if not; Dora then gives Bob an invitation link of Alice's.
+33. ■ Lookup by address.  Bob may look Alice up, on Dora's page if she is shown there, and by her email address and name if not; Dora then gives Bob an invitation link of Alice's.
 Pragmas
 Establish: Alice [Establish]
 Acquaint: Alice [Acquaint] <bob>
@@ -71,7 +72,9 @@ Open server: Carol [Open server]
 Sign link: Alice [Sign link] <link>
 Invite by link: Alice [Invite by link]
 Use link: Bob [Use link] <alice> <link>
-Present: Alice [Present]
+Permit: Bob [Permit] <alice> <perm>
+Reach: Alice [Reach]
+Withdraw: Bob [Withdraw] <perm>
 Open directory: Carol [Open directory]
 List me: Alice [List me] <mail> <name>
   Dora: Alice asks for your consent to list me.

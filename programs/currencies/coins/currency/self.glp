@@ -40,3 +40,7 @@ play_swap(A?, B?) :- plays # play_swap(A, B).
 imported procedure plays#play_same(Stream(ScreenContent), Stream(ScreenContent)).
 exported procedure play_same(Stream(ScreenContent), Stream(ScreenContent)).
 play_same(A?, B?) :- plays # play_same(A, B).
+
+%% version(Current, Back): the program's version and the earliest version of itself it is compatible with, which the handshake reads (GSA, Appendix A, "Programs": a program answers contract(Text, Schemas) and version(Current, Back)).
+exported procedure version(Integer, Integer).
+version(1, 1).

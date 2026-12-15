@@ -199,6 +199,14 @@ class NoiseSessionManager {
   /// Returns the encoded first handshake message to send, or null if the
   /// caller should simply wait for the existing session or handshake.
   ///
+  /// With [besideSession], an IK handshake starts even while a session
+  /// stands, and waits beside it: the standing session carries the pair until
+  /// message 2 arrives, and the session it completes replaces it ("A new
+  /// handshake against a live session waits beside it and replaces it when
+  /// it completes", GNA Implementation Notes).  A GATT leg that comes up
+  /// toward a recognized presence runs one, "the peers establish the IK
+  /// session ... over the GATT connection directly" (GNA §3.3).
+  ///
   /// For IK, [remotePubkey] is the key the initiator expects: the first
   /// message is encrypted to its X25519 image, so only its holder can read or
   /// answer it (GNA §2.6).
@@ -207,10 +215,12 @@ class NoiseSessionManager {
     Uint8List remotePubkey, {
     required NoisePattern pattern,
     String? peerId,
+    bool besideSession = false,
   }) async {
     final key = _SessionKey(transport, _hex(remotePubkey));
     final entry = _entries.putIfAbsent(key, _SessionEntry.new);
-    if (entry.session != null || entry.handshake != null) {
+    final beside = besideSession && pattern == NoisePattern.ik;
+    if (entry.handshake != null || (entry.session != null && !beside)) {
       return null;
     }
 
@@ -249,10 +259,9 @@ class NoiseSessionManager {
           signature: _signIdentityClaim(body),
         );
     }
+    if (entry.session == null) entry.finalSent = null;
     entry
-      ..session = null
       ..handshake = handshake
-      ..finalSent = null
       ..connectionId = peerId
       // Keep a pending waiter: the dialer may already be awaiting the
       // session (waitForSession registers before the handshake starts).
@@ -300,9 +309,16 @@ class NoiseSessionManager {
   ) {
     final entry = _entries[_SessionKey(transport, _hex(remotePubkey))];
     if (entry == null) return null;
-    // An XX handshake answered while a session stands: its message 2 until
-    // message 3 arrives.
-    if (entry.session != null) return entry.pendingXx?.sentEncoded;
+    if (entry.session != null) {
+      // Our own IK handshake beside the standing session ([startHandshake]):
+      // its message 1 until message 2 arrives.
+      if (entry.handshake?.role == NoiseHandshakeRole.initiator) {
+        return entry.lastSentEncoded;
+      }
+      // An XX handshake answered while a session stands: its message 2 until
+      // message 3 arrives.
+      return entry.pendingXx?.sentEncoded;
+    }
     if (entry.handshake == null) return null;
     return entry.lastSentEncoded;
   }
@@ -828,6 +844,11 @@ class NoiseSessionManager {
     // only the holder of message 1's ephemeral key can send.  A replayed
     // message 1 never completes, and ends nothing.
     if (entry.session != null) {
+      // Glare beside the standing session, the larger key: drop our own
+      // handshake and answer theirs ([_yieldsToOwnInitiation]).
+      if (entry.handshake?.role == NoiseHandshakeRole.initiator) {
+        entry.handshake = null;
+      }
       entry.pending.add(_PendingSession(
         session: session,
         inboundBody: body,
@@ -917,19 +938,21 @@ class NoiseSessionManager {
     for (final entry in _entries.entries) {
       if (entry.key.transport != transport) continue;
       final handshake = entry.value.handshake;
+      // A retransmitted message 2 after we completed: nothing to answer.
+      if (entry.value.session != null &&
+          entry.value.lastInboundBody != null &&
+          _bytesEqual(entry.value.lastInboundBody!, body)) {
+        return NoiseHandshakeResult(
+          remotePubkey: _bytes(entry.key.pubkeyHex),
+          pattern: NoisePattern.ik,
+        );
+      }
+      // Our IK handshakes in flight, a standing session or not: one beside a
+      // standing session replaces it when message 2 completes it
+      // ([startHandshake]).
       if (handshake == null ||
           handshake.role != NoiseHandshakeRole.initiator ||
-          handshake.pattern != NoisePattern.ik ||
-          entry.value.session != null) {
-        // A retransmitted message 2 after we completed: nothing to answer.
-        if (entry.value.session != null &&
-            entry.value.lastInboundBody != null &&
-            _bytesEqual(entry.value.lastInboundBody!, body)) {
-          return NoiseHandshakeResult(
-            remotePubkey: _bytes(entry.key.pubkeyHex),
-            pattern: NoisePattern.ik,
-          );
-        }
+          handshake.pattern != NoisePattern.ik) {
         continue;
       }
       if (peerId != null && entry.value.connectionId == peerId) {

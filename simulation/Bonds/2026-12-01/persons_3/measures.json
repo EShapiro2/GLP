@@ -1,0 +1,47 @@
+{
+ "effect": {
+  "acquaint": 18,
+  "issue": 10,
+  "swap": 82,
+  "pay_issuer": 123,
+  "redeem_coin_against_bond": 27,
+  "introduce": 27,
+  "deposit": 30,
+  "release": 46,
+  "pay": 21,
+  "redeem": 20,
+  "redeem_bond": 37,
+  "return": 3,
+  "redeem_bond_against_bond": 6
+ },
+ "refused": {
+  "swap": 36,
+  "redeem_bond": 24,
+  "redeem_bond_against_bond": 28,
+  "redeem_coin_against_bond": 28,
+  "redeem": 2,
+  "deposit": 1,
+  "pay_issuer": 7
+ },
+ "issued": 70,
+ "held_end": 70,
+ "deals": 30,
+ "deals_released": 26,
+ "deals_returned": 3,
+ "goods": 149,
+ "goods_escrow": 26,
+ "refused_by_cause": {
+  "partner short": 33,
+  "bond not mature": 27,
+  "redeem guessed wrong": 55,
+  "too early or out of date": 11
+ },
+ "bonds_issued": 18,
+ "bonds_held_end": 18,
+ "bonds_bought": 25,
+ "bonds_redeemed": 37,
+ "bonds_rolled": 6,
+ "coins_for_bonds": 27,
+ "persons": 3,
+ "days": 5.99
+}

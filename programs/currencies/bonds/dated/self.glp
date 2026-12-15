@@ -93,3 +93,7 @@ person_grants([], Ps?) :- new_channel(A, B), hold_grants(A?, B?, Ps).
 
 procedure hold_grants(Channel(PersonOut(Drawn), PersonIn(Drawn))?, Channel(PersonIn(Drawn), PersonOut(Drawn))?, PersonIn(Drawn)).
 hold_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_grants(ch(Ds?, Gs), B?, Ps).
+
+%% version(Current, Back): the program's version and the earliest version of itself it is compatible with, which the handshake reads (GSA, Appendix A, "Programs": a program answers contract(Text, Schemas) and version(Current, Back)).
+exported procedure version(Integer, Integer).
+version(1, 1).

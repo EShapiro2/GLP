@@ -31,6 +31,13 @@ EndEvs    ::= [] ; [EndEv | EndEvs].
 EndConv   ::= conv(Key, Stream(EndMsg)?).
 EndConvs  ::= [] ; [EndConv | EndConvs].
 
+%% The program's version and the earliest version of itself it is
+%% compatible with, version(Current, Back), which a program answers and the
+%% handshake of a conversation exchanges (GSA paper, Section 5, "A grassroots
+%% program is compiled from its contract"; Section 8.1, "Mechanisms").
+exported procedure version(Integer, Integer).
+version(1, 1).
+
 imported procedure miniapp#miniapp(Key?, PersonChannel(EndShown)?, SgChannel(EndMsg)?).
 exported procedure miniapp(Key?, PersonChannel(EndShown)?, SgChannel(EndMsg)?).
 miniapp(Id, Ui, Sg) :- miniapp # miniapp(Id?, Ui?, Sg?).

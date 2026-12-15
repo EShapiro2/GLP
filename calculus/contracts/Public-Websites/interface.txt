@@ -1,0 +1,81 @@
+Public Websites
+1. ○ Establish.  Alice may establish an identity once.
+2. ■ Acquaint.  Alice and Bob may jointly come to know each other.
+3. ■ Introduce.  Alice may introduce Carol to Bob with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
+4. ○ Befriend.  Alice and Bob, who trust each other and are not friends, may jointly become friends.
+5. ■ Person unfriend.  Alice may end her friendship with Bob.
+6. ■ Open.  Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".
+7. ■ Publish.  Alice, who has opened her website, may publish a page, public or private, under a new path, by signing it.
+8. ■ Supersede.  Alice may replace a page of her website by a new version, under the same path.
+9. ■ Supersede homepage.  Alice may replace a page of her website by a new version, under the same path.
+10. ■ Retract.  Alice may remove from her website a page other than her homepage.
+11. ■ Read.  Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
+12. ■ Read homepage.  Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
+13. ■ Enter.  Alice may create a ward, Wendy, and establish Wendy's identity by choosing Wendy's key pair, and Wendy must consent.
+14. ■ Make guardian.  Those who decide for Wendy may make Bob, a friend of a guardian of Wendy, a guardian and a friend of Wendy, with the consent of Bob.
+15. ■ Resign.  Bob may end his guardianship of Wendy.
+16. ■ End guardian.  Those who decide for Wendy, other than Bob, may end Bob's guardianship.
+17. ■ Guardian unfriend.  Bob may end his friendship with Wendy, which ends his guardianship.
+18. ■ Ward acquaint.  Wendy, a ward of Alice, and Bob may jointly come to know each other.
+19. ■ Ward befriend.  Wendy may enter a relation with Bob with the consent of Bob and Alice, provided Wendy and Bob know each other and Alice and Bob are friends.
+20. ■ Ward end.  Wendy, Bob or Alice may end the relation of Bob and Wendy.
+21. ■ Unfriend.  Wendy, Bob or Alice may end the relation of Bob and Wendy.
+22. ■ Ward unfriend.  Wendy, Bob or Alice may end the relation of Bob and Wendy.
+23. ■ Wards acquaint.  Wendy, a ward of Alice, and Will, a ward of Bob, may jointly come to know each other.
+24. ■ Wards befriend.  Wendy may enter a relation with Will with the consent of Will, Alice and Bob, provided Wendy and Will know each other, Alice knows Will and is a friend of Bob, Alice and Bob possibly one person.
+25. ■ Wards of one guardian befriend.  Wendy may enter a relation with Will with the consent of Will, Alice and Bob, provided Wendy and Will know each other, Alice knows Will and is a friend of Bob, Alice and Bob possibly one person.
+26. ■ Retire.  Those who decide for Wendy may retire Wendy; every guardianship and relation of Wendy then ends and Wendy can take no act.
+27. ■ Open mirror.  Carol may make her service Mira a mirroring server.
+28. ■ Adopt.  Alice, who has opened her website, may adopt Mira, with the consent of Mira, under a web address that is free with Mira; Mira then holds a copy of her public pages.
+29. ■ Push.  Alice may send Mira her public pages after she changed them; Mira then holds them.
+30. ■ Abandon.  Either Alice or Mira may end the adoption; Mira then holds no copy of her pages, and the web address is free.
+31. ■ Drop.  Mira may drop Alice under Addr with Pages.
+Pragmas
+Establish: Alice [Establish]
+Acquaint: Alice [Acquaint] <bob>
+  Bob: Alice asks for your consent to acquaint.
+Introduce: Alice [Introduce]
+  Bob: Alice asks for your consent to introduce.
+Befriend: Alice [Befriend]
+  Bob: Alice asks for your consent to befriend.
+Person unfriend: Alice [Person unfriend]
+Open: Alice [Open] <page>
+Publish: Alice [Publish] <path> <page> <vis>
+Supersede: Alice [Supersede] <page>
+Supersede homepage: Alice [Supersede homepage] <page>
+Retract: Alice [Retract]
+Read: Bob [Read] <path> <page>
+Read homepage: Bob [Read homepage] <page>
+Enter: Alice [Enter] <wendy>
+Make guardian: Bob [Make guardian] <wendy>
+  Decider: Bob asks for your consent to make guardian.
+  Codecider: Bob asks for your consent to make guardian.
+Resign: Bob [Resign]
+End guardian: Decider [End guardian] <bob>
+  Codecider: Decider asks for your consent to end guardian.
+Guardian unfriend: Bob [Guardian unfriend]
+Ward acquaint: Wendy [Ward acquaint] <bob>
+  Bob: Wendy asks for your consent to ward acquaint.
+Ward befriend: Wendy [Ward befriend]
+  Bob: Wendy asks for your consent to ward befriend.
+  Alice: Wendy asks for your consent to ward befriend.
+Ward end: Wendy [Ward end]
+Unfriend: Bob [Unfriend]
+Ward unfriend: Alice [Ward unfriend] <wendy> <bob>
+Wards acquaint: Wendy [Wards acquaint] <will>
+  Will: Wendy asks for your consent to wards acquaint.
+Wards befriend: Wendy [Wards befriend] <bob>
+  Will: Wendy asks for your consent to wards befriend.
+  Alice: Wendy asks for your consent to wards befriend.
+  Bob: Wendy asks for your consent to wards befriend.
+Wards of one guardian befriend: Wendy [Wards of one guardian befriend]
+  Will: Wendy asks for your consent to wards of one guardian befriend.
+  Alice: Wendy asks for your consent to wards of one guardian befriend.
+Retire: Decider [Retire]
+  Codecider: Decider asks for your consent to retire.
+Open mirror: Carol [Open mirror]
+Adopt: Alice [Adopt] <mira> <addr> <pages>
+  Mira: Alice asks for your consent to adopt.
+Push: Alice [Push] <mira> <pages>
+Abandon: Alice [Abandon] <mira>
+Drop: Mira [Drop]

@@ -23,6 +23,7 @@ After x puts t on x's shelf under a new name of x's, which requires x has not sh
 After x lends y t from x's shelf until e: no longer x has t on the shelf and y holds t of x until e.
 After y returns t borrowed from x until e: no longer y holds t of x until e and x has t on the shelf.
 Interface pragmas
+Look: 📚, sharing
 Shelf: the things on Alice's shelf.
 Lent: the things borrowed from Alice.
 Borrowed: what Alice borrowed.

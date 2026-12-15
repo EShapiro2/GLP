@@ -1,0 +1,29 @@
+STYLE Games:
+COLOR IS PAPER.
+Board IS DRAWN BY chessboard.
+Next IS PICKED ON chessboard FROM Board.
+Game IS NEW AS Game1.
+Limit IS A SLIDER FROM 1 TO 30, OR TYPED.
+Make friends IS PRIMARY.
+Start IS CALLED "New game".
+Start IS PRIMARY.
+Start as black IS CALLED "New game, I play black".
+Establish IS CALLED "Set up my identity".
+Acquaint IS CALLED "Add a contact (no friendship)".
+Acquaint IS IN THE MENU.
+Unfriend IS CALLED "End friendship".
+Unfriend IS IN THE MENU.
+Introduce IS IN THE MENU.
+Drawing move IS IN THE MENU.
+Time IS CALLED "Claim on time".
+Time IS IN THE MENU.
+Claim draw IS IN THE MENU.
+Win IS CALLED "Claim the win".
+Draw IS CALLED "Offer a draw".
+Start IS IMPORTANT.
+Make friends IS IMPORTANT.
+Day IS A DATE.
+Move IS IN THE MENU.
+Draw IS IN THE MENU.
+Resign IS IN THE MENU.
+Win IS IN THE MENU.

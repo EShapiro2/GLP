@@ -1,0 +1,1115 @@
+{
+ "version": 1,
+ "look": {
+  "theme": "paper"
+ },
+ "pictures": {
+  "Board": "chessboard"
+ },
+ "dates": [
+  "Day"
+ ],
+ "effects": {
+  "establish": {
+   "button": "Establish",
+   "adds": [
+    "identity",
+    "person"
+   ],
+   "removes": []
+  },
+  "acquaint": {
+   "button": "Acquaint",
+   "adds": [
+    "knows"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "introduce": {
+   "button": "Introduce",
+   "adds": [],
+   "removes": [],
+   "joint": true
+  },
+  "befriend": {
+   "button": "Befriend",
+   "adds": [
+    "friend"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "unfriend": {
+   "button": "Unfriend",
+   "adds": [],
+   "removes": [
+    "friend"
+   ]
+  },
+  "start": {
+   "button": "Start",
+   "adds": [
+    "started",
+    "at",
+    "colour",
+    "limit"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "start_as_black": {
+   "button": "Start as black",
+   "adds": [
+    "started",
+    "at",
+    "colour",
+    "limit"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "move": {
+   "button": "Move",
+   "adds": [
+    "at"
+   ],
+   "removes": [
+    "at"
+   ]
+  },
+  "drawing_move": {
+   "button": "Drawing move",
+   "adds": [
+    "drawn"
+   ],
+   "removes": [
+    "at"
+   ]
+  },
+  "win": {
+   "button": "Win",
+   "adds": [
+    "won"
+   ],
+   "removes": [
+    "at"
+   ]
+  },
+  "time": {
+   "button": "Time",
+   "adds": [
+    "won"
+   ],
+   "removes": [
+    "at"
+   ]
+  },
+  "resign": {
+   "button": "Resign",
+   "adds": [],
+   "removes": [
+    "at"
+   ]
+  },
+  "draw": {
+   "button": "Draw",
+   "adds": [
+    "drawn"
+   ],
+   "removes": [
+    "at"
+   ],
+   "joint": true
+  },
+  "claim_draw": {
+   "button": "Claim draw",
+   "adds": [
+    "drawn"
+   ],
+   "removes": [
+    "at"
+   ]
+  }
+ },
+ "addedBy": {
+  "identity": [
+   {
+    "schema": "establish",
+    "button": "Establish",
+    "mine": true
+   }
+  ],
+  "person": [
+   {
+    "schema": "establish",
+    "button": "Establish",
+    "mine": true
+   }
+  ],
+  "knows": [
+   {
+    "schema": "acquaint",
+    "button": "Acquaint",
+    "mine": true
+   },
+   {
+    "schema": "introduce",
+    "button": "Introduce",
+    "mine": false
+   }
+  ],
+  "friend": [
+   {
+    "schema": "befriend",
+    "button": "Befriend",
+    "mine": true
+   }
+  ],
+  "started": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   },
+   {
+    "schema": "start_as_black",
+    "button": "Start as black",
+    "mine": true
+   }
+  ],
+  "at": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   },
+   {
+    "schema": "start_as_black",
+    "button": "Start as black",
+    "mine": true
+   },
+   {
+    "schema": "move",
+    "button": "Move",
+    "mine": true
+   }
+  ],
+  "colour": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   },
+   {
+    "schema": "start_as_black",
+    "button": "Start as black",
+    "mine": true
+   }
+  ],
+  "limit": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   },
+   {
+    "schema": "start_as_black",
+    "button": "Start as black",
+    "mine": true
+   }
+  ],
+  "drawn": [
+   {
+    "schema": "drawing_move",
+    "button": "Drawing move",
+    "mine": true
+   },
+   {
+    "schema": "draw",
+    "button": "Draw",
+    "mine": true
+   },
+   {
+    "schema": "claim_draw",
+    "button": "Claim draw",
+    "mine": true
+   }
+  ],
+  "won": [
+   {
+    "schema": "win",
+    "button": "Win",
+    "mine": true
+   },
+   {
+    "schema": "time",
+    "button": "Time",
+    "mine": true
+   },
+   {
+    "schema": "resign",
+    "button": "Resign",
+    "mine": false
+   }
+  ]
+ },
+ "vocab": {
+  "identity": {
+   "phrase": "x has an identity",
+   "vars": [
+    "x"
+   ]
+  },
+  "person": {
+   "phrase": "x is a person",
+   "vars": [
+    "x"
+   ]
+  },
+  "knows": {
+   "phrase": "x knows y",
+   "vars": [
+    "x",
+    "y"
+   ]
+  },
+  "friend": {
+   "phrase": "x counts y as a friend",
+   "vars": [
+    "x",
+    "y"
+   ]
+  },
+  "at": {
+   "phrase": "x plays g against y at b since d",
+   "vars": [
+    "x",
+    "g",
+    "y",
+    "b",
+    "d"
+   ]
+  },
+  "colour": {
+   "phrase": "x has the colour s in g",
+   "vars": [
+    "x",
+    "g",
+    "s"
+   ]
+  },
+  "limit": {
+   "phrase": "x has the time limit l in g",
+   "vars": [
+    "x",
+    "g",
+    "l"
+   ]
+  },
+  "started": {
+   "phrase": "x has started g",
+   "vars": [
+    "x",
+    "g"
+   ]
+  },
+  "won": {
+   "phrase": "x has won g against y",
+   "vars": [
+    "x",
+    "g",
+    "y"
+   ]
+  },
+  "drawn": {
+   "phrase": "x has drawn g with y at b",
+   "vars": [
+    "x",
+    "g",
+    "y",
+    "b"
+   ]
+  },
+  "first": {
+   "phrase": "b is the first position",
+   "vars": [
+    "b"
+   ]
+  },
+  "follows": {
+   "phrase": "v is the legality of c after b",
+   "vars": [
+    "v",
+    "c",
+    "b"
+   ]
+  },
+  "side": {
+   "phrase": "s is the side to move of b",
+   "vars": [
+    "s",
+    "b"
+   ]
+  },
+  "mate": {
+   "phrase": "v is the mate of b",
+   "vars": [
+    "v",
+    "b"
+   ]
+  },
+  "draw": {
+   "phrase": "v is the draw of b",
+   "vars": [
+    "v",
+    "b"
+   ]
+  },
+  "autodraw": {
+   "phrase": "v is the automatic draw of b",
+   "vars": [
+    "v",
+    "b"
+   ]
+  },
+  "mature": {
+   "phrase": "v is the maturity of b",
+   "vars": [
+    "v",
+    "b"
+   ]
+  },
+  "today": {
+   "phrase": "the current date is e",
+   "vars": [
+    "x",
+    "e"
+   ]
+  }
+ },
+ "start": "Games",
+ "landmarks": [],
+ "screens": {
+  "Games": {
+   "about": null,
+   "components": [
+    {
+     "kind": "questions"
+    },
+    {
+     "kind": "show",
+     "of": "me",
+     "pos": null,
+     "preds": [
+      "identity",
+      "person"
+     ]
+    },
+    {
+     "kind": "list",
+     "title": "Games",
+     "items": {
+      "facts": "at",
+      "keep": null
+     },
+     "with": [],
+     "opens": "Game",
+     "starts": null,
+     "empty": null,
+     "look": null,
+     "order": null,
+     "told": false
+    },
+    {
+     "kind": "list",
+     "title": "Friends",
+     "items": {
+      "everyone": true
+     },
+     "with": [
+      "knows",
+      "friend",
+      "won",
+      "drawn"
+     ],
+     "opens": "Person",
+     "starts": null,
+     "empty": null,
+     "look": null,
+     "order": null,
+     "told": false
+    },
+    {
+     "kind": "action",
+     "schema": "establish",
+     "button": "Establish",
+     "sentence": "Alice may establish an identity",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 1,
+     "places": {},
+     "covers": true,
+     "where": null,
+     "label": "Set up my identity",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "chain",
+     "button": "Make friends",
+     "label": null,
+     "steps": [
+      {
+       "kind": "action",
+       "schema": "acquaint",
+       "button": "Acquaint",
+       "sentence": "Alice and Bob may jointly come to know each other",
+       "then": null,
+       "thenIt": null,
+       "me": 1,
+       "arity": 2,
+       "places": {
+        "2": {
+         "from": "everyone",
+         "name": "Bob"
+        }
+       },
+       "covers": false,
+       "where": "menu",
+       "label": "Add a contact (no friendship)",
+       "under": null,
+       "important": false
+      },
+      {
+       "kind": "action",
+       "schema": "befriend",
+       "button": "Befriend",
+       "sentence": null,
+       "then": null,
+       "thenIt": null,
+       "me": 1,
+       "arity": 2,
+       "places": {
+        "2": {
+         "from": "everyone",
+         "name": "Bob"
+        }
+       },
+       "covers": false,
+       "where": null,
+       "label": null,
+       "under": null,
+       "important": false
+      }
+     ],
+     "then": null,
+     "thenIt": null,
+     "important": true,
+     "where": "primary",
+     "under": null,
+     "places": {
+      "2": {
+       "from": "everyone",
+       "name": "Bob"
+      }
+     }
+    },
+    {
+     "kind": "action",
+     "schema": "start",
+     "button": "Start",
+     "sentence": "Alice and Bob may jointly start Game at Board on Day with Limit days a move",
+     "then": "IT",
+     "thenIt": {
+      "screen": "Game",
+      "pred": "at",
+      "of": "fact",
+      "from": "Games"
+     },
+     "me": 1,
+     "arity": 6,
+     "places": {
+      "2": {
+       "from": "friend",
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": {
+        "fresh": {
+         "stem": "Game",
+         "n": 1
+        }
+       },
+       "name": "Game"
+      },
+      "5": {
+       "env": "today",
+       "name": "Day"
+      },
+      "6": {
+       "typed": true,
+       "look": {
+        "as": "slider",
+        "from": 1,
+        "to": 30,
+        "typed": true
+       },
+       "name": "Limit"
+      }
+     },
+     "covers": true,
+     "where": "primary",
+     "label": "New game",
+     "under": null,
+     "important": true
+    },
+    {
+     "kind": "action",
+     "schema": "acquaint",
+     "button": "Acquaint",
+     "sentence": "Alice and Bob may jointly come to know each other",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "typed": true,
+       "look": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Add a contact (no friendship)",
+     "under": null,
+     "important": false
+    }
+   ],
+   "look": null,
+   "mark": null
+  },
+  "Person": {
+   "about": {
+    "name": "Bob"
+   },
+   "components": [
+    {
+     "kind": "questions"
+    },
+    {
+     "kind": "show",
+     "of": "it",
+     "pos": null,
+     "preds": [
+      "knows",
+      "friend",
+      "won",
+      "drawn",
+      "started"
+     ]
+    },
+    {
+     "kind": "action",
+     "schema": "start",
+     "button": "Start",
+     "sentence": "Alice and Bob may jointly start Game at Board on Day with Limit days a move",
+     "then": "IT",
+     "thenIt": {
+      "screen": "Game",
+      "pred": "at",
+      "of": "fact",
+      "from": "Games"
+     },
+     "me": 1,
+     "arity": 6,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": {
+        "fresh": {
+         "stem": "Game",
+         "n": 1
+        }
+       },
+       "name": "Game"
+      },
+      "5": {
+       "env": "today",
+       "name": "Day"
+      },
+      "6": {
+       "typed": true,
+       "look": {
+        "as": "slider",
+        "from": 1,
+        "to": 30,
+        "typed": true
+       },
+       "name": "Limit"
+      }
+     },
+     "covers": true,
+     "where": "primary",
+     "label": "New game",
+     "under": null,
+     "important": true
+    },
+    {
+     "kind": "action",
+     "schema": "start_as_black",
+     "button": "Start as black",
+     "sentence": "Alice and Bob may jointly start Game as black at Board on Day with Limit days a move",
+     "then": "IT",
+     "thenIt": {
+      "screen": "Game",
+      "pred": "at",
+      "of": "fact",
+      "from": "Games"
+     },
+     "me": 1,
+     "arity": 6,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": {
+        "fresh": {
+         "stem": "Game",
+         "n": 1
+        }
+       },
+       "name": "Game"
+      },
+      "5": {
+       "env": "today",
+       "name": "Day"
+      },
+      "6": {
+       "typed": true,
+       "look": {
+        "as": "slider",
+        "from": 1,
+        "to": 30,
+        "typed": true
+       },
+       "name": "Limit"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": "New game, I play black",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "befriend",
+     "button": "Befriend",
+     "sentence": "Alice and Bob may jointly become friends",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "unfriend",
+     "button": "Unfriend",
+     "sentence": "Alice may end her friendship with Bob",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "End friendship",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "introduce",
+     "button": "Introduce",
+     "sentence": "Alice may introduce Carol to Bob",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 3,
+     "places": {
+      "1": {
+       "subject": null,
+       "name": "Bob"
+      },
+      "3": {
+       "from": "knows",
+       "name": "Carol"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "introduce",
+     "button": "Introduce",
+     "sentence": "Alice may introduce Bob to Carol",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 3,
+     "places": {
+      "1": {
+       "from": "knows",
+       "name": "Carol"
+      },
+      "3": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    }
+   ],
+   "look": null,
+   "mark": null
+  },
+  "Game": {
+   "about": {
+    "fact": "at",
+    "names": {
+     "Game": 1,
+     "Bob": 2,
+     "Board": 3,
+     "Day": 4
+    }
+   },
+   "components": [
+    {
+     "kind": "questions"
+    },
+    {
+     "kind": "show",
+     "of": "it",
+     "pos": null,
+     "preds": [
+      "at",
+      "colour",
+      "limit"
+     ]
+    },
+    {
+     "kind": "action",
+     "schema": "move",
+     "button": "Move",
+     "sentence": "Alice may move Game against Bob from Board of Day to Next of Today",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 7,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      },
+      "6": {
+       "typed": true,
+       "look": {
+        "as": "picked",
+        "on": "chessboard",
+        "from": "Board"
+       },
+       "name": "Next"
+      },
+      "7": {
+       "env": "today",
+       "name": "Today"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "drawing_move",
+     "button": "Drawing move",
+     "sentence": "Alice may move Game against Bob to a draw from Board of Day to Next",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 6,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      },
+      "6": {
+       "typed": true,
+       "look": {
+        "as": "picked",
+        "on": "chessboard",
+        "from": "Board"
+       },
+       "name": "Next"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "win",
+     "button": "Win",
+     "sentence": "Alice may claim Game against Bob at Board of Day",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 5,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Claim the win",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "time",
+     "button": "Time",
+     "sentence": "Alice may claim Game against Bob on time at Board of Day",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 5,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Claim on time",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "resign",
+     "button": "Resign",
+     "sentence": "Alice may resign Game against Bob at Board of Day",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 5,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "draw",
+     "button": "Draw",
+     "sentence": "Alice and Bob may jointly draw Game at Board of Day",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 5,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Offer a draw",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "claim_draw",
+     "button": "Claim draw",
+     "sentence": "Alice may claim a draw in Game against Bob at Board of Day",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 5,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "5": {
+       "subject": 4,
+       "name": "Day"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    }
+   ],
+   "look": null,
+   "mark": null
+  }
+ },
+ "personPos": {
+  "knows": [
+   1
+  ],
+  "friend": [
+   1
+  ],
+  "at": [
+   2
+  ],
+  "drawn": [
+   2
+  ],
+  "won": [
+   2
+  ]
+ },
+ "complete": true,
+ "visible": false,
+ "warnings": [
+  "time: Limit is no place of the request"
+ ]
+}

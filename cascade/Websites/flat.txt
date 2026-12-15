@@ -1,0 +1,24 @@
+Websites (flat text)
+Knowledge:0 - | An *identity* is a unique cryptographic key pair.
+Knowledge:0 - | A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
+Websites:0 - | Alice, Bob and Carol are persons, Page and Old pages, Path a path, Vis a visibility.
+Knowledge:0 - | Reflexive: x knows y.
+Knowledge:1 ○ Establish: Alice may Alice has an identity and Alice is a person, provided not Alice has an identity.
+Knowledge:1 ○ | Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Knowledge:3 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+Friendship:1 ○ Befriend: Alice and Bob may jointly Alice counts Bob as a friend and Bob counts Alice as a friend, provided Alice is a person, Bob is a person, Alice knows Bob, Bob knows Alice, not Alice counts Bob as a friend and not Bob counts Alice as a friend.
+Friendship:1 ○ | Alice and Bob will become friends only if they trust each other.
+Friendship:2 ■ Unfriend: Alice may no longer Alice counts Bob as a friend and no longer Bob counts Alice as a friend, provided Alice is a person and Bob is a person.
+Friendship:3 ○ | Loss of Trust.
+Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Websites:0 - | A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Websites:1 ■ Open: Alice may Alice has opened Alice's website and Alice has the homepage Page, provided Alice is a person and not Alice has opened Alice's website.
+Websites:2 ■ | Pages.
+Websites:2 ■ Publish: Alice may Alice has the page Page under Path as Vis, provided Alice is a person, Alice has opened Alice's website and not Alice has the page anyone under Path as anyone.
+Websites:2 ■ Supersede: Alice may no longer Alice has the page Old under Path as Vis and Alice has the page Page under Path as Vis, provided Alice is a person.
+Websites:2 ■ Supersede homepage: Alice may no longer Alice has the homepage Old and Alice has the homepage Page, provided Alice is a person.
+Websites:2 ■ Retract: Alice may no longer Alice has the page Page under Path as Vis, provided Alice is a person.
+Websites:3 ■ Read: Bob may Bob has received Page under Path from Alice, provided Bob is a person, Alice counts Bob as a friend, Bob counts Alice as a friend, Alice has the page Page under Path as Vis and not Bob has received Page under Path from Alice.
+Websites:3 ■ Read homepage: Bob may Bob has received the homepage Page of Alice, provided Bob is a person, Alice counts Bob as a friend, Bob counts Alice as a friend, Alice has the homepage Page and not Bob has received the homepage Page of Alice.

@@ -8,7 +8,7 @@
 $ORIGIN peoplesweb.org.
 $TTL 86400
 @       SOA     ns1.peoplesweb.org. hostmaster.peoplesweb.org. (
-                2026110801      ; serial (YYYYMMDDnn)
+                2026110802      ; serial (YYYYMMDDnn)
                 3600            ; refresh
                 900             ; retry
                 1209600         ; expire (14 days)
@@ -20,3 +20,6 @@ $TTL 86400
 @       3600    TXT     "v=spf1 ip4:162.35.126.126 include:spf-c.mailbaby.net ~all"
 ns1             A       162.35.126.126
 ns2             A       162.35.126.126
+@       300     AAAA    2604:a00:200:201::1
+ns1     86400   AAAA    2604:a00:200:201::1
+ns2     86400   AAAA    2604:a00:200:201::1

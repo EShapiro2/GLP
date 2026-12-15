@@ -15,7 +15,7 @@
 ///
 /// Fixture: programs/tests/typed/widowed.glp.  The link ends' side, a
 /// variable sent to another agent occurring in its link end until the end is
-/// retired, is test/multiagent/epochs_test.dart's.
+/// retired, is test/multiagent/incarnations_test.dart's.
 @Timeout.none
 library;
 
@@ -87,7 +87,7 @@ void main() {
     // Its success in one agent no well-typed program brings about, the
     // checker refusing a head that leaves an output unassigned: the writer
     // goes with a link end retired, at a crash of the agent that holds it,
-    // test/multiagent/epochs_test.dart.
+    // test/multiagent/incarnations_test.dart.
     test('a reader whose writer is assigned is not widowed', () async {
       final r = await _engine().runGoal('wait(R?, O), assign(R)');
       expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');

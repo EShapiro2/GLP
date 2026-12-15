@@ -68,8 +68,8 @@ void main() {
     expect(await attestation.applicationVersion(), 5);
   });
 
-  test('the installed app is what the platform names, and none where it names '
-      'none or has no channel', () async {
+  test('off a phone, the installed app is what the platform names, and none '
+      'where it names none or has no channel', () async {
     const channel = MethodChannel('grassroots/app_identity_test');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -82,12 +82,39 @@ void main() {
       expect(call.method, 'identity');
       return answer;
     });
-    expect(await installedApp(channel: channel),
+    expect(await installedApp(channel: channel, phone: false),
         const Application(developer: 'TEAM', name: 'app.grassroots', version: 7));
     answer = null;
-    expect(await installedApp(channel: channel), isNull);
+    expect(await installedApp(channel: channel, phone: false), isNull);
     messenger.setMockMethodCallHandler(channel, null);
-    expect(await installedApp(channel: channel), isNull,
+    expect(await installedApp(channel: channel, phone: false), isNull,
         reason: 'no channel, as on a desktop or in a test');
+  });
+
+  test('on a phone an app always names its identity: where the platform names '
+      'none, or has no channel, the app does not start', () async {
+    const channel = MethodChannel('grassroots/app_identity_phone_test');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    Object? answer = {
+      'developer': 'TEAM',
+      'name': 'app.grassroots',
+      'version': 7,
+    };
+    messenger.setMockMethodCallHandler(channel, (call) async => answer);
+    expect(await installedApp(channel: channel, phone: true),
+        const Application(developer: 'TEAM', name: 'app.grassroots', version: 7));
+    answer = null;
+    await expectLater(installedApp(channel: channel, phone: true),
+        throwsA(isA<AppIdentityMissing>()),
+        reason: 'a build signed with no team names none (EShapiro2/GLP#238)');
+    answer = {'developer': 'TEAM', 'name': 'app.grassroots', 'version': '7'};
+    await expectLater(installedApp(channel: channel, phone: true),
+        throwsA(isA<AppIdentityMissing>()),
+        reason: 'a version that is no whole number');
+    messenger.setMockMethodCallHandler(channel, null);
+    await expectLater(installedApp(channel: channel, phone: true),
+        throwsA(isA<AppIdentityMissing>()),
+        reason: 'a phone with no channel, as Android before EShapiro2/GLP#239');
   });
 }

@@ -1,0 +1,34 @@
+{
+ "effect": {
+  "acquaint": 3,
+  "issue": 3,
+  "swap": 68,
+  "introduce": 43,
+  "deposit": 35,
+  "release": 51,
+  "pay_issuer": 100,
+  "redeem": 38,
+  "pay": 33,
+  "return": 9
+ },
+ "refused": {
+  "swap": 6,
+  "redeem": 8,
+  "pay_issuer": 4,
+  "deposit": 1
+ },
+ "issued": 60,
+ "held_end": 60,
+ "deals": 35,
+ "deals_released": 25,
+ "deals_returned": 9,
+ "goods": 125,
+ "goods_escrow": 25,
+ "refused_by_cause": {
+  "partner short": 3,
+  "redeem guessed wrong": 8,
+  "too early or out of date": 8
+ },
+ "persons": 3,
+ "minutes": 29.9
+}

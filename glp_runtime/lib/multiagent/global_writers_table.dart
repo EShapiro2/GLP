@@ -24,25 +24,25 @@ class GlobalizeEntry {
   /// Agent who will send the callback
   final String remoteAgent;
 
-  /// The epoch this end records of the agent at the other end, the holder:
-  /// "for an end at the anchor, the epoch carried by the first request,
-  /// acknowledgement or value from the holder, and no epoch until one
+  /// The incarnation this end records of the agent at the other end, the holder:
+  /// "for an end at the anchor, the incarnation carried by the first request,
+  /// acknowledgement or value from the holder, and no incarnation until one
   /// arrives" (IGLP cec4682, after Definition "madGLP Local State").  Null
-  /// until one arrives; an end with none is retired by no epoch the agent
+  /// until one arrives; an end with none is retired by no incarnation the agent
   /// learns, and by the agent's own crash: "a holder that crashes before it
-  /// has sent on a link is not learnt of by the anchor from its epoch, but
+  /// has sent on a link is not learnt of by the anchor from its incarnation, but
   /// from the gone its next message on the link draws".
-  int? holderEpoch;
+  int? holderIncarnation;
 
   GlobalizeEntry({
     required this.writerAddr,
     required this.remoteAgent,
-    this.holderEpoch,
+    this.holderIncarnation,
   });
 
   @override
   String toString() => 'GlobalizeEntry(writer=$writerAddr, remote=$remoteAgent'
-      '${holderEpoch == null ? '' : ', holder epoch $holderEpoch'})';
+      '${holderIncarnation == null ? '' : ', holder incarnation $holderIncarnation'})';
 }
 
 /// Entry created by Localize (when importing a reader global name)
@@ -56,10 +56,10 @@ class LocalizeEntry {
   /// Agent who created the global name (p in `_r(p, e, i)`)
   final String remoteAgent;
 
-  /// The epoch in the name, e in `_r(p, e, i)`: the epoch this end records
-  /// of the anchor, "for an end whose other end is at the anchor, the epoch
+  /// The incarnation in the name, e in `_r(p, e, i)`: the incarnation this end records
+  /// of the anchor, "for an end whose other end is at the anchor, the incarnation
   /// in the name" (IGLP cec4682, after Definition "madGLP Local State").
-  final int remoteEpoch;
+  final int remoteIncarnation;
 
   /// Index from the remote agent's global name (i in `_r(p, e, i)`)
   final int remoteIndex;
@@ -67,13 +67,13 @@ class LocalizeEntry {
   LocalizeEntry({
     required this.writerAddr,
     required this.remoteAgent,
-    required this.remoteEpoch,
+    required this.remoteIncarnation,
     required this.remoteIndex,
   });
 
   /// The reader name this entry was made for, `_r(p, e, i)`.
   GlobalName get name =>
-      GlobalName.reader(remoteAgent, remoteIndex, epoch: remoteEpoch);
+      GlobalName.reader(remoteAgent, remoteIndex, incarnation: remoteIncarnation);
 
   @override
   String toString() => 'LocalizeEntry(writer=$writerAddr, $name)';
@@ -107,11 +107,11 @@ class GlobalWritersTable {
   HeapCell? _serializerWriterAddr;
 
   /// The D_p of the serializer entry `(N_p, D_p)` (IGLP db0a117, Definition
-  /// Index-0 Serializer): "the set of (sender, epoch, serial) triples of the
+  /// Index-0 Serializer): "the set of (sender, incarnation, serial) triples of the
   /// cold calls appended so far: a cold call carries a serial its sender
-  /// allocates in its epoch, and one delivered twice is appended once", empty
-  /// at boot.  A serial is unique by (sender, epoch, serial): a sender that
-  /// crashed allocates serials again in its next epoch.
+  /// allocates in its incarnation, and one delivered twice is appended once", empty
+  /// at boot.  A serial is unique by (sender, incarnation, serial): a sender that
+  /// crashed allocates serials again in its next incarnation.
   final Set<(String, int, int)> _serializerAppended = {};
 
   /// GlobalizeEntries: direct index lookup
@@ -168,21 +168,21 @@ class GlobalWritersTable {
   /// Check if the serializer entry is initialized.
   bool get hasSerializerEntry => _serializerWriterAddr != null;
 
-  /// Whether the cold call of serial [serial] from [sender] in its epoch
-  /// [epoch] is in the serializer entry's D_p: appended before, so a repeat
+  /// Whether the cold call of serial [serial] from [sender] in its incarnation
+  /// [incarnation] is in the serializer entry's D_p: appended before, so a repeat
   /// (IGLP db0a117, Definition madGLP Send Transaction, Serializer case: "If
   /// (p, e, i) ∈ D_q, m is a repeat").
-  bool serializerHasAppended(String sender, int epoch, int serial) =>
-      _serializerAppended.contains((sender, epoch, serial));
+  bool serializerHasAppended(String sender, int incarnation, int serial) =>
+      _serializerAppended.contains((sender, incarnation, serial));
 
-  /// Add the triple ([sender], [epoch], [serial]) to the serializer entry's
+  /// Add the triple ([sender], [incarnation], [serial]) to the serializer entry's
   /// D_p, as the Serializer case does when it appends the cold call: "The
   /// entry at index 0 in W'_q becomes (N'_q, D_q ∪ {(p, e, i)})".
-  void recordSerializerAppend(String sender, int epoch, int serial) {
+  void recordSerializerAppend(String sender, int incarnation, int serial) {
     if (_serializerWriterAddr == null) {
       throw StateError('Cannot record a cold call: serializer not initialized');
     }
-    _serializerAppended.add((sender, epoch, serial));
+    _serializerAppended.add((sender, incarnation, serial));
   }
 
   /// The number of pairs in the serializer entry's D_p.
@@ -232,7 +232,7 @@ class GlobalWritersTable {
     _localizeEntries.add(LocalizeEntry(
       writerAddr: writerAddr,
       remoteAgent: name.agent,
-      remoteEpoch: name.epoch,
+      remoteIncarnation: name.incarnation,
       remoteIndex: name.index,
     ));
   }
@@ -262,12 +262,12 @@ class GlobalWritersTable {
   /// Search for LocalizeEntry matching the reader name [name], `_r(p, e, i)`.
   ///
   /// Used when receiving `_r(p, e, i) := T`:
-  /// - Search for entry with remoteAgent=p, remoteEpoch=e and remoteIndex=i
+  /// - Search for entry with remoteAgent=p, remoteIncarnation=e and remoteIndex=i
   /// - That entry's writerAddr is the local writer to assign
   LocalizeEntry? findByRemote(GlobalName name) {
     for (final entry in _localizeEntries) {
       if (entry.remoteAgent == name.agent &&
-          entry.remoteEpoch == name.epoch &&
+          entry.remoteIncarnation == name.incarnation &&
           entry.remoteIndex == name.index) {
         return entry;
       }
@@ -308,7 +308,7 @@ class GlobalWritersTable {
     _localizeEntries.removeWhere(
       (e) =>
           e.remoteAgent == name.agent &&
-          e.remoteEpoch == name.epoch &&
+          e.remoteIncarnation == name.incarnation &&
           e.remoteIndex == name.index,
     );
   }
@@ -331,25 +331,32 @@ class GlobalWritersTable {
   }
 
   /// Retire every entry whose other end is at [agent] and whose recorded
-  /// epoch of [agent] is below [epoch] (IGLP db0a117, Definition "madGLP Send
+  /// incarnation of [agent] is below [incarnation] (IGLP db0a117, Definition "madGLP Send
   /// Transaction": "q retires every link end whose other end is at p and
-  /// whose recorded epoch of p is below it"): a LocalizeEntry of a name
-  /// anchored at [agent] in an earlier epoch, and a GlobalizeEntry exported
-  /// to [agent] that recorded a holder epoch below it.  Returns the entries
-  /// retired.
+  /// whose recorded incarnation of p is below it"): a LocalizeEntry of a name
+  /// anchored at [agent] in an earlier incarnation, and a GlobalizeEntry exported
+  /// to [agent] that recorded a holder incarnation below it.  With [incarnation]
+  /// null, every entry whose other end is at [agent], whatever incarnation it
+  /// records or none (IGLP 75e7baa, Definition "Retire an Agent": "retiring
+  /// every link end whose other end is at p").  Returns the entries retired.
   ({List<(int, GlobalizeEntry)> globalize, List<LocalizeEntry> localize})
-      retireEndsAt(String agent, int epoch) {
+      retireEndsAt(String agent, int? incarnation) {
     final globalize = <(int, GlobalizeEntry)>[];
     for (final MapEntry(key: i, value: e) in _globalizeEntries.entries) {
-      final h = e.holderEpoch;
-      if (e.remoteAgent == agent && h != null && h < epoch) globalize.add((i, e));
+      final h = e.holderIncarnation;
+      if (e.remoteAgent == agent &&
+          (incarnation == null || (h != null && h < incarnation))) {
+        globalize.add((i, e));
+      }
     }
     for (final (i, _) in globalize) {
       _globalizeEntries.remove(i);
     }
     final localize = [
       for (final e in _localizeEntries)
-        if (e.remoteAgent == agent && e.remoteEpoch < epoch) e
+        if (e.remoteAgent == agent &&
+            (incarnation == null || e.remoteIncarnation < incarnation))
+          e
     ];
     _localizeEntries.removeWhere(localize.contains);
     return (globalize: globalize, localize: localize);
@@ -386,9 +393,9 @@ class GlobalWritersTable {
     w.uint(_nextIndex);
     w.optCell(_serializerWriterAddr);
     w.uint(_serializerAppended.length);
-    for (final (sender, epoch, serial) in _serializerAppended) {
+    for (final (sender, incarnation, serial) in _serializerAppended) {
       w.str(sender);
-      w.uint(epoch);
+      w.uint(incarnation);
       w.uint(serial);
     }
     w.uint(_globalizeEntries.length);
@@ -396,14 +403,14 @@ class GlobalWritersTable {
       w.uint(index);
       w.cell(e.writerAddr);
       w.str(e.remoteAgent);
-      w.boolean(e.holderEpoch != null);
-      if (e.holderEpoch != null) w.uint(e.holderEpoch!);
+      w.boolean(e.holderIncarnation != null);
+      if (e.holderIncarnation != null) w.uint(e.holderIncarnation!);
     }
     w.uint(_localizeEntries.length);
     for (final e in _localizeEntries) {
       w.cell(e.writerAddr);
       w.str(e.remoteAgent);
-      w.uint(e.remoteEpoch);
+      w.uint(e.remoteIncarnation);
       w.uint(e.remoteIndex);
     }
   }
@@ -415,27 +422,27 @@ class GlobalWritersTable {
     _serializerAppended.clear();
     for (var i = r.uint(); i > 0; i--) {
       final sender = r.str();
-      final epoch = r.uint();
-      _serializerAppended.add((sender, epoch, r.uint()));
+      final incarnation = r.uint();
+      _serializerAppended.add((sender, incarnation, r.uint()));
     }
     _globalizeEntries.clear();
     for (var i = r.uint(); i > 0; i--) {
       final index = r.uint();
       final writer = r.cell();
       final agent = r.str();
-      final holderEpoch = r.boolean() ? r.uint() : null;
+      final holderIncarnation = r.boolean() ? r.uint() : null;
       _globalizeEntries[index] = GlobalizeEntry(
-          writerAddr: writer, remoteAgent: agent, holderEpoch: holderEpoch);
+          writerAddr: writer, remoteAgent: agent, holderIncarnation: holderIncarnation);
     }
     _localizeEntries.clear();
     for (var i = r.uint(); i > 0; i--) {
       final writer = r.cell();
       final agent = r.str();
-      final epoch = r.uint();
+      final incarnation = r.uint();
       _localizeEntries.add(LocalizeEntry(
           writerAddr: writer,
           remoteAgent: agent,
-          remoteEpoch: epoch,
+          remoteIncarnation: incarnation,
           remoteIndex: r.uint()));
     }
   }

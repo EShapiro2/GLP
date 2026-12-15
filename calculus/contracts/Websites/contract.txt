@@ -1,0 +1,7 @@
+Websites
+Websites inherits from Friendship.
+A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Alice and Bob are persons.
+1. ■ Open: Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".
+2. ■ Pages. Publish: Alice, who has opened her website, may publish a page, public or private, under a new path, by signing it. Supersede: Alice may replace a page of her website by a new version, under the same path. Retract: Alice may remove from her website a page other than her homepage.
+3. ■ Read: Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.

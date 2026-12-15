@@ -134,16 +134,16 @@ List<(Term, String)> _reports(_Net net, String id) {
 
 /// Assert [term] is the ground presentation of the named link: the 3-ary
 /// structure `'_r'(P, E, I)` or `'_w'(P, E, I)`, functor giving polarity,
-/// first argument the anchor, second its epoch, third the index (IGLP
+/// first argument the anchor, second its incarnation, third the index (IGLP
 /// cec4682, "Global Variable Names").
 void _expectGroundName(Term term, String anchor, int index, bool isWriter,
-    {int epoch = 1}) {
+    {int incarnation = 1}) {
   expect(term, isA<StructTerm>());
   final s = term as StructTerm;
   expect(s.functor, isWriter ? '_w' : '_r');
   expect(s.args.length, 3);
   expect((s.args[0] as ConstTerm).value, anchor);
-  expect((s.args[1] as ConstTerm).value, epoch);
+  expect((s.args[1] as ConstTerm).value, incarnation);
   expect((s.args[2] as ConstTerm).value, index);
 }
 
@@ -160,7 +160,7 @@ void _expectGroundName(Term term, String anchor, int index, bool isWriter,
   final gres = globalize(
     variables: [TermVar.reader(restR, writerAddr: restW)],
     localAgent: 'charlie',
-    localEpoch: 1,
+    localIncarnation: 1,
     remoteAgent: 'bob',
     table: ctxCharlie.wp,
     records: ctxCharlie.up,

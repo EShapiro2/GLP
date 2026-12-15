@@ -144,6 +144,12 @@ class MessageRouter {
   void Function(AnnounceData data, PeerTransport transport,
       {String? ipPeerId, bool inSession})? onPeerAnnounced;
 
+  /// Called when the ANNOUNCE a session carried maps a GATT leg [deviceId]
+  /// that was not yet [publicKey]'s: a leg opened while the pair's PAN
+  /// session stood, which carries that session and runs no handshake (GNA
+  /// §3.3; Implementation Notes, "Dual-role BLE", decision 50).
+  void Function(Uint8List publicKey, String deviceId)? onBleLegJoined;
+
   /// Called when a signaling packet is received.
   /// The coordinator acts on what a rendezvous server sends.
   /// [observedIp] / [observedPort] carry the UDP source address observed by
@@ -501,6 +507,13 @@ class MessageRouter {
 
     final isNew = _peersState.getPeerByPubkey(pubkey) == null;
 
+    // Whether the GATT leg was this peer's before this ANNOUNCE: one it maps
+    // afresh under the session joined the pair's PAN session (decision 50).
+    final before = _peersState.getPeerByPubkey(pubkey);
+    final alreadyMapped = resolvedBleRole == BleRole.central
+        ? before?.bleCentralDeviceId == resolvedBleDeviceId
+        : before?.blePeripheralDeviceId == resolvedBleDeviceId;
+
     // ANNOUNCE is identity beacon and heartbeat only (spec §ANNOUNCE and
     // Liveness): it carries no addresses. Peer addresses reach the layer via
     // putPeerAddress, fed by GLP.
@@ -532,6 +545,12 @@ class MessageRouter {
         deviceId: resolvedBleDeviceId,
         role: resolvedBleRole,
       ));
+      if (!inSession) {
+        debugPrint('[stage 3] Peer identified: GATT link $resolvedBleDeviceId '
+            'is ${data.pubkeyHex.substring(0, 8)}, by ANNOUNCE');
+      } else if (!alreadyMapped) {
+        onBleLegJoined?.call(pubkey, resolvedBleDeviceId);
+      }
     }
 
     debugPrint('Peer ${isNew ? "connected" : "updated"}: '

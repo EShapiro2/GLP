@@ -41,7 +41,7 @@ void main() {
     test('createGlobalSendPayload / deserialize round-trips the global names',
         () {
       final g = GlobalName.writer('alice', 7);
-      final payload = PayloadCodec.createGlobalSendPayload(g, _globalized(), senderEpoch: 1);
+      final payload = PayloadCodec.createGlobalSendPayload(g, _globalized(), senderIncarnation: 1);
       final (gn, term) = PayloadCodec.deserializeGlobalSendPayload(payload);
       expect(gn.isWriter, isTrue);
       expect(gn.agent, 'alice');
@@ -60,7 +60,7 @@ void main() {
       // serial (code format, Messages, version 3).
       final payload = Uint8List.fromList(PayloadCodec.createSerializerPayload(
           GlobalName.writer('alice', 0), _globalized(),
-          serial: 1, senderEpoch: 1));
+          serial: 1, senderIncarnation: 1));
       // A tag-3 structure would embed the functor string "_w"/"_r" verbatim.
       expect(_contains(payload, '_w'.codeUnits), isFalse);
       expect(_contains(payload, '_r'.codeUnits), isFalse);
@@ -73,7 +73,7 @@ void main() {
         GlobalName.writer('queen', 0),
         StructTerm('intro', [ConstTerm('hi')]),
         serial: 1,
-        senderEpoch: 1,
+        senderIncarnation: 1,
       );
       final (gn, value) = PayloadCodec.deserializeGlobalSendPayload(payload);
       expect(gn.isWriter, isTrue);
@@ -92,8 +92,8 @@ void main() {
     test('the serial rides with the message and decodes back', () {
       final payload = PayloadCodec.createSerializerPayload(
           GlobalName.writer('queen', 0), ConstTerm('hi'),
-          serial: 17, senderEpoch: 1);
-      final (:name, :value, :serial, senderEpoch: _) =
+          serial: 17, senderIncarnation: 1);
+      final (:name, :value, :serial, senderIncarnation: _) =
           PayloadCodec.deserializeValuePayload(payload);
       expect('$name', '_w(queen, 0, 0)');
       expect(serial, 17);
@@ -102,7 +102,7 @@ void main() {
       expect(
           PayloadCodec.deserializeValuePayload(PayloadCodec
                   .createGlobalSendPayload(GlobalName.reader('queen', 3),
-                      ConstTerm('hi'), senderEpoch: 1))
+                      ConstTerm('hi'), senderIncarnation: 1))
               .serial,
           isNull);
     });
@@ -114,7 +114,7 @@ void main() {
   // Remark "Serializer vs Regular Global Links": '_send' on index 0 sends
   // "under a fresh serial".
   group("'_send' on index 0 takes a serial from the global-name counter", () {
-    List<({GlobalName name, Term value, int? serial, int senderEpoch})> sendAll(
+    List<({GlobalName name, Term value, int? serial, int senderIncarnation})> sendAll(
         void Function(MadContext ctx, GlpRuntime rt) sends) {
       final rt = GlpRuntime();
       final ctx = MadContext(agentId: 'alice', runtime: rt);

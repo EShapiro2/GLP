@@ -134,6 +134,12 @@ void main() {
     // a file of the repository the app reads when it is built"), which the
     // asset sync stages and SuperAppHost reads.
     expected.add('programs/social/graph/core/services.json');
+    // The drawing programs of the UI layer, which the asset sync stages
+    // beside them: the renderer loads each in an engine of its own
+    // (lib/ui_runtime/pictures.dart).
+    for (final f in Directory('$programs/gce/ui/pictures').listSync().whereType<File>()) {
+      if (f.path.endsWith('.glp')) expected.add(rel(f.path));
+    }
     // The look of each app, which the asset sync stages where the site's
     // build reads it (lib/ui_runtime/look.dart): the families' colours,
     // every contract's NAME.txt, a .txt with a "% Owner:" line, and the

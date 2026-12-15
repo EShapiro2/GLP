@@ -1,0 +1,26 @@
+% Written by tools/expand.py from rev/; do not edit.
+Public Websites
+An *identity* is a unique cryptographic key pair.
+A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
+Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+A *relation* is a friendship or the membership of a group. Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. The *decision rule*, which the creator of a ward decides, says who decides for a ward and how. A ward takes an act of a party by those who decide for the ward.
+A *service* is a ward operated by a machine at an address every person can reach.
+A *mirroring server* is a service that holds a copy of the public pages of each person who adopted it, which anyone may read on the web at the *web address* of that person with it.
+Alice, Bob and Carol are persons, Wendy and Will wards, Mira a service.
+Knowledge:1. ○ Establish: Alice may establish an identity once. Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2. ■ Acquaint: Alice and Bob may jointly come to know each other.
+Knowledge:3. ■ Introduce: Alice may introduce Carol to Bob with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
+Friendship:1. ○ Befriend: Alice and Bob, who trust each other and are not friends, may jointly become friends.
+Friendship:2. ■ Unfriend: Alice may end her friendship with Bob.
+Friendship:3. ○ Loss of Trust. Alice will end her friendship with Bob if she ceases to trust him.
+Websites:1. ■ Open: Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".
+Websites:2. ■ Pages. Publish: Alice, who has opened her website, may publish a page, public or private, under a new path, by signing it. Supersede: Alice may replace a page of her website by a new version, under the same path. Retract: Alice may remove from her website a page other than her homepage.
+Websites:3. ■ Read: Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
+Guardians:1. ■ Enter: Alice may create a ward, Wendy, and establish Wendy's identity by choosing Wendy's key pair. Alice is then the creator, a guardian and a friend of Wendy.
+Guardians:2. ■ Guardian decisions. Make guardian: Those who decide for Wendy may make Bob, a friend of a guardian of Wendy, a guardian and a friend of Wendy, with the consent of Bob. Resign: Bob may end his guardianship of Wendy. End guardian: Those who decide for Wendy, other than Bob, may end Bob's guardianship. Guardian unfriend: Bob may end his friendship with Wendy, which ends his guardianship. Wendy may not end a friendship with her guardian.
+Guardians:3. ■ Ward and person. Ward acquaint: Wendy, a ward of Alice, and Bob may jointly come to know each other. Ward befriend: Wendy may enter a relation with Bob with the consent of Bob and Alice, provided Wendy and Bob know each other and Alice and Bob are friends. Ward end, Unfriend, Ward unfriend: Wendy, Bob or Alice may end the relation of Bob and Wendy.
+Guardians:4. ■ Wards. Wards acquaint: Wendy, a ward of Alice, and Will, a ward of Bob, may jointly come to know each other. Wards befriend: Wendy may enter a relation with Will with the consent of Will, Alice and Bob, provided Wendy and Will know each other, Alice knows Will and is a friend of Bob, Alice and Bob possibly one person.
+Guardians:5. ■ Retire: Those who decide for Wendy may retire Wendy; every guardianship and relation of Wendy then ends and Wendy can take no act.
+Public Websites:1. ■ Open mirror: Carol may make her service Mira a mirroring server.
+Public Websites:2. ■ Mirroring. Adopt: Alice, who has opened her website, may adopt Mira, with the consent of Mira, under a web address that is free with Mira; Mira then holds a copy of her public pages. Push: Alice may send Mira her public pages after she changed them; Mira then holds them. Abandon: Either Alice or Mira may end the adoption; Mira then holds no copy of her pages, and the web address is free.

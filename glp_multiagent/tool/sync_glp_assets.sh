@@ -64,6 +64,11 @@ done
 # configuration is a file of the repository the app reads when it is built"),
 # beside the program; SuperAppHost reads it (readServices).
 stage social/graph/core/services.json
+# The drawing programs of the UI language (lib/ui_runtime/pictures.dart): GLP programs the device runs
+# for a screen, each loading on its own.
+for f in "$SRC"/gce/ui/pictures/*.glp; do
+  [ -f "$f" ] && stage "${f#"$SRC"/}"
+done
 # The look of each app, read where the site's build reads it
 # (lib/ui_runtime/look.dart; GSA #2, 2026-11-09): each family's colours,
 # apps/look.json; each contract's NAME.txt, whose interface pragmas open with

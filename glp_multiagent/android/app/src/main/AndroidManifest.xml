@@ -63,10 +63,17 @@
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- singleTask, not singleTop: an intent from another app (a
+             companion's act proposal, Grassroots-Audit #271) must reach
+             the one running Grassapp by onNewIntent, never start a second
+             one in the sender's task.  With singleTop the p5 companion
+             test (phones/plays/p5-companion.md) started a second Grassapp
+             per proposal, 51 for a flood of 50, each with its own
+             transports and reads of the secure key store. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -97,6 +104,18 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="peoplesweb.org" android:path="/i"/>
+            </intent-filter>
+            <!-- A proposal of an act from another app, the companion browser
+                 of Grassroots-Audit #271 (a test prototype):
+                 grassroots-propose://act?app=coins&act=pay&friend=<key>&amount=<n>.
+                 Flutter's deep linking hands the address to
+                 lib/act_proposal.dart, which only fills Coins' pay form and
+                 never grants it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="grassroots-propose"/>
             </intent-filter>
             <meta-data
                 android:name="flutter_deeplinking_enabled"

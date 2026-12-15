@@ -1795,7 +1795,11 @@ class HeadlessGrassrootsNetwork {
       _handshakeRetransmits.remove(hex);
       final payload = _noiseSessions.handshakeRetransmitPayload(
           PeerTransport.wan, pubkey);
-      if (payload == null || attempt >= 5 || !_started) return;
+      // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
+      // and 4.8 s, up to five attempts": the first send and four resends.
+      if (payload == null || attempt >= 4 || !_started || _udpService == null) {
+        return;
+      }
       attempt++;
       debugPrint('[headless][noise] Retransmitting handshake to '
           '${hex.substring(0, 8)} (attempt $attempt)');

@@ -3,9 +3,9 @@ Of Knowledge: An *identity* is a unique cryptographic key pair. A *party* to a c
 Of Friendship: Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
 Of Guardians: Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. The *decision rule*, which the creator of a ward decides, says who decides for a ward and how. A ward takes an act of a party by those who decide for the ward. In clause 4 Alice and Bob are possibly one person.
 Of Services: A *service* is a ward operated by a machine at an address every person can reach.
-Of Rendezvous: An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
+Of Rendezvous: An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry. A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
 Of Anonymous Rendezvous: A *one-time key* is a key pair its maker uses for one meeting. Environment: x holds the one-time key k; x knows the public key of k.
-Alice, Bob and Carol are persons, Wendy and Will wards, Dave a service, Link an invitation link, Key and Other one-time keys.
+Alice, Bob and Carol are persons, Wendy and Will wards, Dave a service, Link an invitation link, Perm a permission, Key and Other one-time keys.
 Knowledge:1. ○ Establish: Alice may establish an identity. Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
 Knowledge:2. ■ Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person and Bob is a person.
 Knowledge:3. ■ Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows Carol.
@@ -20,5 +20,5 @@ Guardians:5. ■ Retire: Those who decide for Wendy may retire Wendy. Wendy can 
 Rendezvous:1. ■ Open server: Carol may make Dave a rendezvous server, provided Carol is a guardian of Dave.
 Rendezvous:2. ■ Invite by link. Sign link: Alice may sign Link as an invitation link that names Dave, provided Alice knows Dave. Invite by link: Alice may register Link with Dave, provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave, Dave is a rendezvous server and Dave does not hold Link spent for Alice. Link has a new serial.
 Rendezvous:3. ■ Use link: Bob may present Link of Alice to Dave, provided Bob knows Dave and Dave does not hold Link expired. The link is then spent.
-Rendezvous:4. ■ Reconnection. Present: Alice may present to Dave the signature of Bob over the friendship of Alice and Bob, provided Alice and Bob are friends, Alice knows Dave and Dave is a rendezvous server. Match: Dave matches Alice and Bob.
+Rendezvous:4. ■ Reconnection. Permit: Bob may give Alice Perm that names Dave, provided Alice knows Bob and Bob knows Dave. Reach: Alice may present Perm of Bob to Dave as a permission, provided Alice knows Dave, Dave is a rendezvous server and Dave does not hold the permission Perm withdrawn. Withdraw: Bob may withdraw Perm with Dave, provided Bob knows Dave.
 Anonymous Rendezvous:1. ■ Meet. Present: Alice may present to Dave the keys Key and Other signed with Key, provided Alice holds the one-time key Key, Alice knows the public key of Other, Alice knows Dave and Dave is a rendezvous server. Match: Dave matches Alice and Bob on Key and Other.

@@ -360,7 +360,7 @@ void main() {
       final globalizeResult = globalize(
         variables: [TermVar.reader(readerXp, writerAddr: writerXp)],
         localAgent: 'p',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
@@ -435,7 +435,7 @@ void main() {
       final globalizeResult = globalize(
         variables: [TermVar.writer(writerVp, readerAddr: readerVp)],
         localAgent: 'p',
-        localEpoch: 1,
+        localIncarnation: 1,
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,

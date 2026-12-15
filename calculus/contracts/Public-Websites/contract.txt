@@ -1,0 +1,6 @@
+Public Websites
+Public Websites inherits from Websites and Services (GNA, GLP Networking API and Services, in preparation).
+A *mirroring server* is a service that holds a copy of the public pages of each person who adopted it, which anyone may read on the web at the *web address* of that person with it.
+Alice and Carol are persons, Mira a service.
+1. ■ Open mirror: Carol may make her service Mira a mirroring server.
+2. ■ Mirroring. Adopt: Alice, who has opened her website, may adopt Mira, with the consent of Mira, under a web address that is free with Mira; Mira then holds a copy of her public pages. Push: Alice may send Mira her public pages after she changed them; Mira then holds them. Abandon: Either Alice or Mira may end the adoption; Mira then holds no copy of her pages, and the web address is free.

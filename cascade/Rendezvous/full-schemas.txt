@@ -1,7 +1,7 @@
 Rendezvous (expanded schemas)
 Knowledge:0 - | An *identity* is a unique cryptographic key pair.
 Knowledge:0 - | A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
-Rendezvous:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Dave a service, Link an invitation link.
+Rendezvous:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Dave a service, Link an invitation link, Perm a permission.
 Knowledge:0 - | Reflexive: x knows y.
 Knowledge:1 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.
 Knowledge:1 ○ | Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
@@ -37,6 +37,7 @@ Guardians:5 ■ Retire: retired(Wendy), ~guardian(_,Wendy), ~has_guardian(Wendy,
 Guardians:5 ■ | Wendy can then take no act.
 Services:0 - | A *service* is a ward operated by a machine at an address every person can reach.
 Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
+Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
 Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
@@ -45,5 +46,6 @@ Rendezvous:2 ■ | Link has a new serial.
 Rendezvous:3 ■ Use link: ~registered(Dave,Link,Alice), spent(Dave,Link,Alice), address(Alice,Bob), address(Bob,Alice) <- knows(Bob,Dave), ~expired(Dave,Link), registered(Dave,Link,Alice) guarded by Bob.
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
-Rendezvous:4 ■ Present: presented(Dave,Alice,Bob) <- friend(Alice,Bob), friend(Bob,Alice), knows(Alice,Dave), rendezvous_server(Dave), ~presented(Dave,Alice,Bob) guarded by Alice.
-Rendezvous:4 ■ Match: ~presented(Dave,Alice,Bob), ~presented(Dave,Bob,Alice), address(Alice,Bob), address(Bob,Alice) <- ~address(Alice,Bob), ~address(Bob,Alice), presented(Dave,Alice,Bob), presented(Dave,Bob,Alice).
+Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- knows(Alice,Bob), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
+Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice), address(Alice,Bob), address(Bob,Alice) <- knows(Alice,Dave), rendezvous_server(Dave), ~permission_withdrawn(Dave,Perm), permission(Alice,Bob,Perm,Dave) guarded by Alice.
+Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.

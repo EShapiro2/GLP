@@ -1,37 +1,41 @@
-# Home: the Grassroots App's own screens, from its contract App. Apps, people and the apps offered first, with
-# making friends; trusting a developer is on the developer's own screen; the rarer acts on More, a landmark screen reached from every screen.
+# Home: the Grassroots App's own screens, from its contract App, laid out as a phone: the start screen the person's
+# apps, each started with a tap and shared or removed from its sheet, held; People, the Store and Settings beside
+# them, landmarks, each reached from the start screen.
 
 SCREEN Home ABOUT Alice:
     QUESTIONS
-    SHOW Alice: identity, person, open_place, ward, retired, store, rendezvous_server, directory
-    LIST Apps: "Alice has App of Carol installed" OPENS App
-    LIST New apps: "Alice holds Prog of Carol" OPENS Program
-    LIST People: PERSONS WITH knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, presented, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed OPENS Person
-    LIST Stores: FROM trusts_store OPENS Store
-    Establish: Alice may establish an identity
-    Make friends: Acquaint AND Befriend, Bob TYPED
+    LIST Apps: "Alice has App of Carol installed" STARTS App OPENS App
 
-SCREEN More ABOUT Alice:
+SCREEN People ABOUT Alice:
+    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, presented, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed OPENS Person
+    Make friends: Acquaint AND Befriend, Bob FROM nearby
     Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
+    Encounter: Bob TYPED
+
+SCREEN Store ABOUT Alice:
+    LIST Available apps: "Alice holds Prog of Carol" OPENS Program
+    LIST Stores: FROM trusts_store OPENS Shop
+    Install from store: Alice may install from a store Prog of Bob, Dave FROM trusts_store, Bob TYPED, Prog TYPED
+    Publish: Alice may publish Prog by signing it, Prog TYPED
+
+SCREEN Settings ABOUT Alice:
+    SHOW Alice: identity, person, open_place, ward, retired, store, rendezvous_server, directory
+    Establish: Alice may establish an identity
     Open place: Alice may declare her place open
     Close place: Alice may close her place
     Sign link: Alice may sign Link as an invitation link that names Dave, Dave FROM knows, Link TYPED
     Invite by link: Alice may register Link with Dave, Dave FROM link, Link FROM link
     Use link: Alice may present Link of Bob to Dave, Dave FROM knows, Bob TYPED, Link TYPED
-    Lookup: Alice may look Bob up on Dora's page, Dora FROM knows, Bob TYPED, Mail TYPED, Name TYPED
-    Install from store: Alice may install from a store Prog of Bob, Dave FROM trusts_store, Bob TYPED, Prog TYPED
     LIST Links: "Alice has signed Link as an invitation link that names Dave"
-    LIST Items: "Alice holds the item Item"
     LIST Expired: "Alice holds Link expired"
-    Encounter: Bob TYPED
+    Lookup: Alice may look Bob up on Dora's page, Dora FROM knows, Bob TYPED, Mail TYPED, Name TYPED
     Lookup by address: Alice may look Bob up with Dora by address, Dora FROM knows, Bob TYPED, Mail TYPED, Name TYPED
     List me: Alice may list with Dora by Mail under Name on its page, Dora FROM knows, Mail TYPED, Name TYPED
     List me unshown: Alice may list with Dora by Mail under Name off its page, Dora FROM knows, Mail TYPED, Name TYPED
     Delist me: Alice may delist from Dora by Mail under Name on its page, Dora TYPED, Mail TYPED, Name TYPED
     Delist me unshown: Alice may delist from Dora by Mail under Name off its page, Dora TYPED, Mail TYPED, Name TYPED
-    Person unfriend: Bob FROM friend
     Sign: Alice may create Item by signing it, Item TYPED
-    Publish: Alice may publish Prog by signing it, Prog TYPED
+    LIST Items: "Alice holds the item Item"
     Enter: Alice may create Wendy, and Wendy must consent, Wendy TYPED
     Make guardian: Those who decide for Wendy may make Alice a guardian of Wendy, Wendy TYPED, Decider FROM friend, Codecider TYPED
     End guardian: Those who decide for Wendy, other than Bob, may end Bob's guardianship of Wendy, Bob TYPED, Wendy FROM guardian, Codecider TYPED
@@ -51,7 +55,7 @@ SCREEN App ABOUT "Alice has App of Carol installed":
 
 SCREEN Program ABOUT "Alice holds Prog of Carol":
     QUESTIONS
-    Install: Alice may install Prog of Carol, THEN IT
+    Install: Alice may install Prog of Carol, THEN Home
     Install own: Alice may install her own Prog
     Offer: Alice may offer Prog of Carol to Bob, Bob FROM friend
 
@@ -78,7 +82,7 @@ SCREEN Person ABOUT Bob:
     Open directory: Alice may make Bob a directory
     List: Alice may list in Bob Prog of Carol, Carol FROM trusts_developer, Prog FROM program
 
-SCREEN Store ABOUT Dave:
+SCREEN Shop ABOUT Dave:
     QUESTIONS
     SHOW Dave: store, lists_program, listing_signed
     Install from store: Alice may install from a store Prog of Bob, Bob TYPED, Prog TYPED

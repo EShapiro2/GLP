@@ -952,19 +952,9 @@ Board
 1
 =
 \mathrm{
-legal
+follows
 }(
-Move
-,
-Board
-)
-\land
 Next
-=
-\mathrm{
-after
-}(
-Move
 ,
 Board
 )
@@ -1020,6 +1010,8 @@ drawn
 Game
 ,
 \Bob
+,
+Next
 )
 \}
 , \qquad 
@@ -1056,6 +1048,8 @@ drawn
 Game
 ,
 \Alice
+,
+Next
 )
 \}
 ,\\
@@ -1125,19 +1119,9 @@ Board
 1
 =
 \mathrm{
-legal
+follows
 }(
-Move
-,
-Board
-)
-\land
 Next
-=
-\mathrm{
-after
-}(
-Move
 ,
 Board
 )
@@ -1610,6 +1594,8 @@ drawn
 Game
 ,
 \Bob
+,
+Board
 )
 \}
 , \qquad 
@@ -1646,6 +1632,8 @@ drawn
 Game
 ,
 \Alice
+,
+Board
 )
 \}
 ,\\
@@ -1695,17 +1683,13 @@ Day
 ,\\
 &
 \text{provided } 
-Made
+1
 =
 \mathrm{
-plies
+mature
 }(
 Board
 )
-\land
-Made
->
-1
 ,\\
 &
 \text{guarded by } \{
@@ -1752,6 +1736,8 @@ drawn
 Game
 ,
 \Bob
+,
+Board
 )
 \}
 , \qquad 
@@ -1788,6 +1774,8 @@ drawn
 Game
 ,
 \Alice
+,
+Board
 )
 \}
 ,\\

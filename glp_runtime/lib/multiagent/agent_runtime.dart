@@ -170,11 +170,18 @@ class AgentRuntime {
   final AgentStateStore? stateStore;
 
   /// The app installed on the device, its developer, its name and its version
-  /// number, as the host gives it; null where it gives none, as the
-  /// simulation does.  The store keeps it with the compiled program, and
-  /// `self_app/2` assigns it, and, as the app whose program the agent runs,
-  /// the one the store keeps where a restart refused an update (GLP-Spec
-  /// cce13ce, appendix-guards, "Networking seam"; IGLP 59c40e2).
+  /// number, as the host names it at this start; null where it names none, as
+  /// the simulation does.  The store keeps it with the compiled program, and
+  /// `self_app/2` assigns it as I, and as R, the app whose program the agent
+  /// runs, at every start but one that refused an update: R is the app the
+  /// host names at this start, and nothing saved is read for it, though the
+  /// host give a compiled program or the store keep one saved with another
+  /// app or with none (IGLP a19eb54, madglp-spec.tex, Seam Predicates:
+  /// "self_app assigns R app(D, N, V) for the app whose program the agent
+  /// runs, ... and I the same for the app installed on the device, the two
+  /// differing after an update the runtime refused"; GLP T20, 2026-12-10
+  /// 12:46 UTC).  Where a restart refused an update, R is the app the store
+  /// keeps with the program it runs ([_setUp]'s runsKept, which an update taken sets up again with the installed app).
   final Application? installedApp;
 
   /// The simulation's coordinator is told that the message of [messageId] is acknowledged: the simulation's layer, which the host builds where it is given none, hands its `acknowledge(messageId)` here ([SimulationNetworkClient.acknowledgeToRouter]).  The runtime acknowledges a message once the cycle that applied it is complete (IGLP d70ec2e, Implementation Notes, "Persistence": "a delivered message acknowledged to the layer, in the cycle that makes or applies it"), by the layer's [GlpNetwork.acknowledge] (GNA, Section 2.9); over a given network the layer is told, and this is not called.  Until 2026-11-03 [GlpNetwork] had no `acknowledge`, and this was the runtime's one call, which a host was to bind to the layer's and none did.
@@ -209,7 +216,7 @@ class AgentRuntime {
   /// Whether the application is suspended ([save], [resume]).
   bool get suspended => _suspended;
 
-  /// Whether the running mark was set in the store at this start, so that the restart was one after a crash (IGLP db0a117, Definition "Restart after a Crash"; Persistence, Restart): the epoch was incremented and every link end retired.
+  /// Whether the running mark was set in the store at this start, so that the restart was one after a crash (IGLP db0a117, Definition "Restart after a Crash"; Persistence, Restart): the incarnation was incremented and every link end retired.
   bool get restartedAfterCrash => _restartedAfterCrash;
   bool _restartedAfterCrash = false;
 
@@ -491,7 +498,7 @@ class AgentRuntime {
     if (store != null) await _keepProgram(store);
     // A crash before the first suspension: the agent restarts from "its
     // initial local state where it was never suspended, with e_p incremented
-    // by one" (IGLP db0a117, Definition "Restart after a Crash"), the epoch
+    // by one" (IGLP db0a117, Definition "Restart after a Crash"), the incarnation
     // opened before the boot allocates a name.
     if (crashed && saved == null) await _restartAfterCrash(store, fresh: true);
     if (store != null) await store.saveRunning(true);
@@ -503,10 +510,10 @@ class AgentRuntime {
 
   /// The restart after a crash (IGLP db0a117, Definition "Restart after a
   /// Crash"; Persistence, Restart: "If the running mark is set at a start,
-  /// the application crashed: the runtime increments the epoch and retires
+  /// the application crashed: the runtime increments the incarnation and retires
   /// the link ends, and saves the state at once, so that a second crash
-  /// before the next suspension opens a further epoch"): the context opens
-  /// the next epoch and retires every link end but the serializer entry
+  /// before the next suspension opens a further incarnation"): the context opens
+  /// the next incarnation and retires every link end but the serializer entry
   /// ([MadContext.crashRestart]), and the state is saved at once, the one
   /// save made at no suspension.  [fresh], the agent was never suspended:
   /// its initial state is saved once the boot has run, by [initialize].
@@ -515,13 +522,13 @@ class AgentRuntime {
     _restartedAfterCrash = true;
     final retired = _ctx!.crashRestart();
     _log('INIT: the running mark was set at this start, so the application '
-        'crashed: the agent restarts in epoch ${_ctx!.epoch}, '
+        'crashed: the agent restarts in incarnation ${_ctx!.incarnation}, '
         '${retired.length} link ends retired');
-    _output('[INIT] The agent restarts after a crash, in epoch '
-        '${_ctx!.epoch}, every link end retired');
+    _output('[INIT] The agent restarts after a crash, in incarnation '
+        '${_ctx!.incarnation}, every link end retired');
     if (!fresh && !await _saveNow()) {
       _log('[ERROR] the state of the restart after a crash was not saved: a '
-          'second crash before the next suspension restarts in this epoch '
+          'second crash before the next suspension restarts in this incarnation '
           'again');
     }
   }
@@ -616,7 +623,7 @@ class AgentRuntime {
   /// [program]'s compilation, and nothing is compiled: the version it
   /// terminated under, where a restart refused an update (IGLP 61f3283,
   /// Termination and Restart).
-  void _setUp({StoredProgram? stored}) {
+  void _setUp({StoredProgram? stored, bool runsKept = false}) {
     final selfName = name; // its key over a given network ([name])
     _output('[INIT] Creating MadContext...');
 
@@ -689,7 +696,7 @@ class AgentRuntime {
 
     _runtime = engine.runtime;
     _runtime!.selfApps = (
-      running: stored != null ? stored.app : installedApp,
+      running: runsKept ? stored!.app : installedApp,
       installed: installedApp,
     );
     _ctx = engine.madContext;
@@ -888,7 +895,7 @@ class AgentRuntime {
     final newModule = _appModule;
     _log('INIT: the saved state is of the version the store keeps, and '
         '$program compiles to a new version');
-    _setUp(stored: kept);
+    _setUp(stored: kept, runsKept: true);
     _restore(saved);
     final programs = _runtime!.goalPrograms;
     final (:refused, :entries) = _compareVersions(
@@ -1213,7 +1220,7 @@ class AgentRuntime {
         await store.saveRunning(true);
       } catch (e) {
         _log('[ERROR] the running mark was not set at the resumption: $e; a '
-            'crash before the next suspension would restart in this epoch');
+            'crash before the next suspension would restart in this incarnation');
       }
     }
     _suspended = false;

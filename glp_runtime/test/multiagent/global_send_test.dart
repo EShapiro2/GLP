@@ -43,7 +43,7 @@ void main() {
         value: 42,
         table: table,
         records: records,
-        localEpoch: 1,
+        localIncarnation: 1,
         extractVariables: (_) => [],
         // No nested variables
       );
@@ -76,7 +76,7 @@ void main() {
         value: 'hello',
         table: table,
         records: records,
-        localEpoch: 1,
+        localIncarnation: 1,
         extractVariables: (_) => [],
       );
 
@@ -112,7 +112,7 @@ void main() {
         // Symbolic - actual term contains reader Y?
         table: table,
         records: records,
-        localEpoch: 1,
+        localIncarnation: 1,
         extractVariables: (_) => [TermVar.reader(_c(401), writerAddr: _c(400))],
         // Y? is a reader at 401
       );
@@ -150,7 +150,7 @@ void main() {
         value: 'done',
         table: table,
         records: records,
-        localEpoch: 1,
+        localIncarnation: 1,
         extractVariables: (_) => [],
       );
 
@@ -210,7 +210,7 @@ void main() {
         value: 'ignored',
         table: table,
         records: records,
-        localEpoch: 1,
+        localIncarnation: 1,
         extractVariables: (_) => [],
       );
 

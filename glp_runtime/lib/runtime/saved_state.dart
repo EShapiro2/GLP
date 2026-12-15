@@ -66,10 +66,10 @@ class SavedStateFormatException implements Exception {
 /// read.  Version 6 (2026-11-08) writes the reachable declaration after the
 /// nearby declarations, with its stream's tail writer (GLP-Spec cb9df43,
 /// "Networking seam": reachable(S)); a version-5 state is not read.  Version
-/// 7 (2026-11-10) writes each global name with its epoch, `_w(p, e, i)`, the
-/// agent's epoch and its known epochs, the epoch each link end records of the
+/// 7 (2026-11-10) writes each global name with its incarnation, `_w(p, e, i)`, the
+/// agent's incarnation and its known incarnations, the incarnation each link end records of the
 /// agent at its other end, the serializer's appended cold calls as (sender,
-/// epoch, serial), and the ends retired (IGLP db0a117, Definitions "Epoch",
+/// incarnation, serial), and the ends retired (IGLP db0a117, Definitions "Incarnation",
 /// "Global Variable Name" and "madGLP Local State"; Persistence, "What is
 /// saved"); a version-6 state is not read.  Version 8 (2026-11-10) writes the
 /// public-address and network declarations after the reachable declaration,
@@ -358,7 +358,7 @@ class StateWriter {
         o.u8(_tGlobalName);
         o.u8(x.isReader ? 1 : 0);
         o.str(x.agent);
-        o.uint(x.epoch);
+        o.uint(x.incarnation);
         o.uint(x.index);
       } else {
         throw StateError('a term of kind ${x.runtimeType} has no saved form');
@@ -707,7 +707,7 @@ class StateReader {
           done = GlobalNameTerm(
               isReader: _in.u8() == 1,
               agent: _in.str(),
-              epoch: _in.uint(),
+              incarnation: _in.uint(),
               index: _in.uint());
         default:
           throw SavedStateFormatException('a term has the bad tag $tag');

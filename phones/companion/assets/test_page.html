@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grassroots companion test page</title>
+  <style>
+    body { font-family: -apple-system, Roboto, sans-serif; margin: 16px; color: #222; }
+    h1 { font-size: 20px; }
+    p { font-size: 14px; color: #555; }
+    .shop { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin: 12px 0; }
+    button {
+      background: #2e7d32; color: #fff; border: none; border-radius: 6px;
+      padding: 10px 14px; font-size: 15px; margin: 4px 0; width: 100%;
+    }
+    code { background: #f0f0f0; padding: 1px 4px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Test shop</h1>
+  <p>
+    This page is bundled in the companion. The buttons below call the app over
+    the <code>Grassroots</code> JavaScript channel with an amount. The app, not
+    the page, chooses the recipient (the friend key from Settings) and builds
+    the proposal URL <code>grassroots-propose://act?...</code> it launches to
+    Grassapp. The page cannot approve or submit anything.
+  </p>
+
+  <div class="shop">
+    <strong>Coffee</strong> &mdash; 1 coin
+    <button onclick="pay(1)">Pay with Grassroots</button>
+  </div>
+  <div class="shop">
+    <strong>Lunch</strong> &mdash; 5 coins
+    <button onclick="pay(5)">Pay with Grassroots</button>
+  </div>
+  <div class="shop">
+    <strong>Books</strong> &mdash; 25 coins
+    <button onclick="pay(25)">Pay with Grassroots</button>
+  </div>
+
+  <script>
+    function pay(amount) {
+      // Hand the amount to the app over the JavaScript channel. The channel is
+      // named "Grassroots"; postMessage takes a single string.
+      if (window.Grassroots && window.Grassroots.postMessage) {
+        window.Grassroots.postMessage(String(amount));
+      } else {
+        alert('Grassroots channel not available (open this in the companion).');
+      }
+    }
+  </script>
+</body>
+</html>

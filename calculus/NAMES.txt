@@ -134,3 +134,5 @@ Village Money | Village Money | Village-Money | village_money | village_money
 Village Services | Village Services | Village-Services | village_services | village_services
 Villagers | Villagers | Villagers | villagers | villagers
 Chess | Chess | Chess | chess | chess
+Websites | Websites | Websites | websites | websites
+Public Websites | Public Websites | Public-Websites | public_websites | public_websites

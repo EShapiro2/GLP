@@ -1,6 +1,6 @@
 # Grassroots: rules for Claude
 
-Every thread and every Cowork session reads this file, `writing-style-guide.md` and `claudese.md`, in `organisation/` of GLP, in full, at its start and after every compaction.  Only Coordination edits the three.  🔴 **NO SESSION DELETES, SHORTENS OR REWORDS A RULE OF UDI'S IN THIS FILE WITHOUT HIS YES TO THAT CHANGE, SHOWN MARKED** (Udi, 2026-11-28 22:42 UTC, "yes"; on 26 rules lost when the file was shortened on 2026-11-20 and 2026-11-22, restored at 3ab504b77).  A rule is added, never cut to make room; a commit that removes or rewords a rule line names Udi's approval in its message, and the text check fails it otherwise.  The full rules as they stood before the cuts are at GLP 29aeba870.  Udi's own words are in capitals or in quotes.  Every project and paper, with its repo and its record, is in the table of `organisation/projects.md`.
+Every thread and every Cowork session reads this file, `writing-style-guide.md` and `claudese.md`, in `organisation/` of GLP, in full, at its start.  A thread reads them again at once after every compaction; a Cowork session, if Udi instructs it to continue ("Sessions").  Only Coordination edits the three.  🔴 **NO SESSION DELETES, SHORTENS OR REWORDS A RULE OF UDI'S IN THIS FILE WITHOUT HIS YES TO THAT CHANGE, SHOWN MARKED** (Udi, 2026-11-28 22:42 UTC, "yes"; on 26 rules lost when the file was shortened on 2026-11-20 and 2026-11-22, restored at 3ab504b77).  A rule is added, never cut to make room; a commit that removes or rewords a rule line names Udi's approval in its message, and the text check fails it otherwise.  The full rules as they stood before the cuts are at GLP 29aeba870.  Udi's own words are in capitals or in quotes.  Every project and paper, with its repo and its record, is in the table of `organisation/projects.md`.
 
 ## The first three rules
 
@@ -58,6 +58,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 ## Sources
 
 - **NEVER FABRICATE.**  If you cannot access a resource, STOP AND REPORT.
+- **"NEVER WORK FROM MEMORY only from prime sources"** (Udi, 2026-12-09 18:14 UTC).
 - **NEVER BYPASS A SOURCE.**  Read the complete original you were sent to, fetched by you, and check its page count and a line of it.
 - Work only from the complete original: never from a summary, an excerpt, a fragment, memory or a secondary account, the fetch tool's summary included, and never present one as a finding (Udi, 2026-09-05, 2026-09-13) (restored 2026-11-28 from the rules as they stood at 29aeba870, cut at bb69629f and 7d0e901d).
 - If you cannot fetch it, ask Udi in one line and do the rest.
@@ -123,6 +124,7 @@ Every thread and every Cowork session reads this file, `writing-style-guide.md` 
 - Code prints the records once a day, when Udi goes to sleep.
 - **A COWORK SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES** (Udi, 2026-11-25 10:34 UTC, to Calculus #8, cited verbatim by the Calculus Cowork session: "you write you handover, meaning you retire not continuing to work! please update instructions to make sure this happens ALWAYS").  It does no more work, answers no mail and writes to no project.
 - The next session does the handover's next step; the coordinator starts it at once.
+- **A COWORK SESSION AFTER A COMPACTION**: "After emerging from compaction, notify Udi, offer to write a handover, and stop.  If instructed to continue, then read claude.md, the style guide and claudese.md in full again." (Udi, 2026-12-10 06:31 UTC.)
 - A thread that compacts stays (Udi, 2026-11-29 18:33 UTC: "No, let threads keep going, they are designed to compact along the way, we cannot restart them every secondd").  Its first line to Udi is `I have emerged from my <nth> compaction`; it writes its handover into its repo's `docs/` and pushes.  Then it reads afresh in full the rules, its project's entry and record, and its handover, and goes on with its work; the coordinator does not restart it.
 - This outranks the runtime's instruction to resume without a word.
 - A session that starts from a handover checks the repo before any claim about what was done.
