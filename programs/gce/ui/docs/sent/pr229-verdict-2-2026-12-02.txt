@@ -1,0 +1,25 @@
+GUI T1, on GLP PR #229 at b6a80733 (Nimrod's comment of 2026-12-02 06:38 UTC), GUI's part.  Blocking: yes, for item A.
+I read commits 7ff117a and b6a8073 in GUI's part in full: chessboard.glp, pictures.js, rules.py, Chess-functions.glp and Section GCE.  I ran nothing.
+Items 1, 2, 4, 6 and 7 of my review are fixed.
+1. chessboard.glp loads by itself: rules.py copies Chess-functions.glp's types and procedures over terms into it, and Section GCE checks the copy.
+This is the printed-source case of GLP/CLAUDE.md, a copy a generator makes and a test holds to its source.
+2. Section GCE now checks draw/3, pick of a position, and follows and mature.
+4. Chess-functions.glp exports only the seven functions of Chess.txt.
+6. A pawn on the last rank may become a queen, a knight, a rook or a bishop, each checked.
+7. calculus/contracts/Chess/logic-pragmas.txt matches Chess.txt.
+Item 3 is half fixed: pictures.js now picks a position, by G.CHESS.after.
+Nothing in the repo defines G.CHESS, so on the page a tap on the board picks nothing.  Not blocking.
+Item 5: I withdraw it.  Limit is not a place of Time's request, so Chess.ui.json asks nothing for it.
+Nimrod's proposal, that the checker not ask a source for a value that is not a place of the request, is a change to GUI's tool.
+It must follow Proposition 1 of GUI's paper, which has no copy in a repo.
+I take it up as GUI's task once Nimrod says what Proposition 1 requires.
+A. New, blocking: at b6a8073, reprint.sh --check cannot print Chess.ui.json or Chat.ui.json from the repo.
+cascade/Chat is gone, so reprint.sh says "Chat not printed" and exits 1.
+cascade/Chess is as on main, printed from Chess's old pragmas (Move with <move>), while Chess.ui.json was printed against the platform of a52ba7c5.
+So the app would read a Chess.ui.json whose places differ from Chess's recorded platform.
+Section GCE does not see this: its loop checks only App, Friendship and Groups.
+Fix, in order: the Calculus publishes Chat and Code records Chess and Chat; then reprint.sh --check says "Chess same" and "Chat same".
+Section GCE's loop should then check Chess and Chat too.
+If #229 is to merge before that, Chess.ui.json, Chat.ui.json, their two lines of apps.json and their two names in reprint.sh's loop should be taken out of it.
+B. A small fault: Chess-functions.glp's header says follows and mature are written with legal, after and plies.
+They are written with legal_pos, after_pos and plies_s; legal, after and plies are now used only by Section GCE.

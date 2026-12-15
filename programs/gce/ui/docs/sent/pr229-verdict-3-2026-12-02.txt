@@ -1,0 +1,8 @@
+GUI T1, on GLP PR #229 at f0ec960 (Nimrod's comment of 2026-12-02 07:38 UTC), GUI's part.  Blocking: no.
+I read f0ec960 in full: Chess-functions.glp's header, apps.json, reprint.sh and Section GCE.  I ran nothing.
+1. Item A is fixed: Chat.ui.json, its line in apps.json and its name in reprint.sh are out.
+2. Section GCE's reprint loop now checks Chess too.
+3. Item B is fixed: the header says follows is written with legal_pos and after_pos, and mature with plies_s.
+Verdict: GUI's part is ready to merge, after cascade/Chess is recorded from the Calculus's 111b12d.
+Before that recording, Section GCE's check "Chess.ui.json is what uic.js prints" fails, as Nimrod reports.
+So the order is: the Calculus's 111b12d on main, cascade.sh chess, then #229; or #229 with the recording in the same merge.
