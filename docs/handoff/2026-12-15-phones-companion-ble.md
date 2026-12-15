@@ -1,13 +1,24 @@
-# Handoff 2026-12-15: companion claim 3 and the p3 steps over BLE, on two Pixels
+# Handoff 2026-12-15: companion claim 3, and the p3 steps over BLE and over the WAN, on two Pixels
+<!-- Replaced 2026-12-15 (the WAN steps added): "# Handoff 2026-12-15: companion claim 3 and the p3 steps over BLE, on two Pixels" -->
 
 ## Where
 
 - Repo: `/Users/dbachar/git/technion/GLP`, branch `claude/continue-previous-session-rl29ml`, base commit
-  `1bffacac0` (this handoff and `phones/plays/p5-companion.md` are committed on top of it).
+  `1bffacac0`; the p5 records and the first version of this handoff are `4429801fe`, the WAN record is `fbb2a32cb`,
+  and this update is committed on top of it.
+<!-- Replaced 2026-12-15 (the WAN record and this update committed since): "Repo: `/Users/dbachar/git/technion/GLP`,
+  branch `claude/continue-previous-session-rl29ml`, base commit `1bffacac0` (this handoff and
+  `phones/plays/p5-companion.md` are committed on top of it)." -->
 - The APK on both phones was built from worktree `/Users/dbachar/git/technion/GLP-worktrees/companion-on-main`, branch
-  `companion-on-main` at `659554b42` (GNA decision 50; 9 commits ahead of `main`, 49 behind, **not pushed**).
+  `companion-on-main` at `659554b42` (GNA decision 50; 9 commits ahead of `main`, 49 behind).  Pushed to origin at
+  `659554b42`; no pull request.
   APK sha256 `1b6fbe92c1758dc126ec47283962704b172ed1be1da73b1ddc244df9cc04824a`.
+<!-- Replaced 2026-12-15 (Dan: companion-on-main is now pushed): "(GNA decision 50; 9 commits ahead of `main`, 49
+  behind, **not pushed**)." -->
 - Phones: P1 = Pixel 10 Pro `56261FDCH00B50`, P2 = `55281FDCH002QK`.  Rendezvous: Dan's VM `136.108.40.104:9516`.
+- Networks at the end of the WAN run: P1 on an iPhone's hotspot, "Infinite Power" (172.20.10.10, public 176.0.63.176,
+  a symmetric NAT); P2 on "Villa Bernadotte" (192.150.0.222, public 84.164.48.162), whose gateway forwards UDP 55224
+  to 192.150.0.222:55224, P2's app port.  Bluetooth is on on both again.
 
 ## What changed and why
 
@@ -20,32 +31,71 @@
   - **The p3 steps over BLE alone.** P1 had no network.  A "message each way" was a 1-for-1 Coins swap started on
     each phone.  Baseline, the loss (P1's Bluetooth off for 30 s, the session back 6 s after it came on), and Grassapp
     on P2 in the background for 60 s all PASS.  Every app message went "Sending via BLE".
+- `phones/plays/p3-browser-phone-wan.md`: one record appended, "2026-12-15, the Grassroots App, two phones on two
+  networks with Bluetooth off".  Approved by Dan: Bluetooth off on both, four 1-for-1 swaps, P1's Wi-Fi off for 30 s.
+  - Before the gateway forwarded P2's app port, no packet crossed: each phone dialed the other's public address and
+    no handshake was answered, as on 2026-12-09.
+  - With the forward: a message each way PASS (two swaps, each card within 2 s), and the reconnection after P1's
+    Wi-Fi was off for 32 s PASS (the session back 5 s after the Wi-Fi came on, by P1 redialing P2's recorded
+    address through the forward, with no rendezvous; then two more swaps).  All 18 app messages went "Sending via
+    WAN".
+  - Browser to phone (step 3) not run: `659554b42` has no WebRTC transport.
 - Findings recorded there, not filed as issues:
   1. Invite to Coins sends nothing after a restored saved state; a fresh install works.
   2. An invite link opened in Grassapp ends in `Rejected | open_link`; only Open place befriends.
   3. Before the friendship, P2 dialled P1 over GATT 42 times in about a minute, each refused by P1's closed trust.
   4. Opening the invite link with a plain VIEW intent sent it to Chrome, which loaded a page from peoplesweb.org once
      (Udi's domain; the `#` fragment is not sent).  Always add `-p com.eshapiro.grassapp`.
+  5. While joining the hotspot, P1 ran a Noise handshake with its own key over the LAN for 4 s, until its UDP
+     transport restarted.  Not traced.
+  6. The app's UDP port changes at every local network change, even on the same Wi-Fi: P2's went from 45742 to
+     55224 at 19:48:01 (phone clock).
 
 ## Reproduce
 
-Read the records: `sed -n '/## Claim 3 with a coin that moves/,$p' phones/plays/p5-companion.md`.  The helper scripts
+Read the records: `sed -n '/## Claim 3 with a coin that moves/,$p' phones/plays/p5-companion.md` and
+`sed -n '/^\*\*2026-12-15/,$p' phones/plays/p3-browser-phone-wan.md`.  The helper scripts
 (`ui.sh`, `shot.sh`, `fill.sh`, `swap.sh`, `send.sh`, `round.sh`, `approve.sh`, `hold.sh`) and the logcats
-(`c4-*`, `c5-*`) are in the session scratchpad `/private/tmp/claude-502/s/998645087044/scratchpad/p5/`.  It may be
-gone; the scripts are short and can be rewritten from the coordinates in the record.
+(`c4-*`, `c5-*`) are in the session scratchpad `/private/tmp/claude-502/s/998645087044/scratchpad/p5/`.  The WAN
+run's scripts (`await.sh`, `yes.sh`), marks and logcats (`w-<serial>.log`) are in
+`/private/tmp/claude-502/s/765768083124/scratchpad/p3wan/`.  Either may be gone; the scripts are short and can be
+rewritten from the records.  A swap: tap the Swap chip by its bounds from `ui.sh`, then
+`swap.sh <serial> <friend> <give issuer> <want issuer>`, `send.sh <serial>`, `await.sh <tag> <approver>` and
+`yes.sh <tag> <approver> <initiator>`.
 
 ## Test state
 
 There were no code changes, and no suite was run.  Phone results: claim 3 PASS (2 of 2 checks); BLE p3 steps PASS (3
-of 3: baseline, loss, background), six swaps all "Swap done" on both phones.  The phones are friends, both in Open
-place, and Coins is open.  Holdings: P1 5 own + 4 of P2's; P2 1 own + 5 of P1's.
+of 3: baseline, loss, background); WAN p3 steps PASS (2 of 2: a message each way across two networks, and the
+reconnection after a loss); browser to phone not run.  Ten swaps that day, six over BLE and four over the WAN, all
+"Swap done" on both phones.  The phones are friends, both in Open place, and Coins is open.  Holdings: P1 5 own + 4
+of P2's; P2 1 own + 5 of P1's.
 
 ## Open question
 
-How to put P1 on a second internet path for the WAN steps (a message each way, a reconnection after a loss, browser
-to phone), since P1 has neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example).
+Which build the phones need for p3 step 3 (browser to phone across two networks).  `659554b42` has decision 50 and
+no WebRTC transport; `claude/continue-previous-session-rl29ml` has the transport (`d595f9deb`) and not decision 50
+(112 commits of `companion-on-main` are not in it).  Dan had this asked of the GLP-NET session on 2026-12-15 at
+18:04 UTC, with two more questions: whether the web app on the VM (deployed 2026-12-08) needs redeploying, and
+whether the step is worth running while `programs/social/graph/core/channels.glp:226` closes the channel to an
+unattested browser.  Installing a new APK restarts Grassapp, so P2's port changes and Dan must move the gateway's
+forward.
+
+GLP-NET's answer, the same day: no branch has both decision 50 and WebRTC (checked here too: `origin/main`
+`f81efc5e3`, `ble-leg-identity`, `companion-on-main` and `webrtc-transport` lack one or the other).  The only
+candidate is a new branch merging `companion-on-main` into `claude/continue-previous-session-rl29ml`, about 112
+commits against 80, with conflicts expected in `networking/`; GLP-NET has not made it.  The VM's web app should
+interoperate with such a merge if its WebRTC carrier is unchanged; otherwise redeploy with
+`networking/glue/deploy/staging/deploy.sh`, `services.json` naming only Dan's VM.  GLP-NET recommends not running
+the step now: it would repeat the 2026-12-08 result (the channel closed to the unattested browser) across two
+networks, and show only whether a WebRTC pair forms across the two NATs with no relay, which likely needs the
+forwarded port again.  So Dan decides: make the merge for that alone, or wait for the unattested-browsers work.
+Nothing is built until he does.
+<!-- Replaced 2026-12-15 (answered by Dan: P1 went on the hotspot "Infinite Power"): "How to put P1 on a second
+internet path for the WAN steps (a message each way, a reconnection after a loss, browser to phone), since P1 has
+neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example)." -->
 Also undecided by Dan:
-- pushing `companion-on-main`;
+<!-- Replaced 2026-12-15 (Dan: companion-on-main is pushed, no pull request): "- pushing `companion-on-main`;" -->
 - the webrtc-browsers GNA duplicates of decisions 49 and 50;
 - whether to file findings 1 to 3 as issues;
 - #267;
@@ -66,3 +116,7 @@ Also undecided by Dan:
 - Do not stage `glp_multiagent/lib/main_superapp.dart` (not ours), `networking/ios/*`, `gradle.properties`,
   `analysis_options.yaml` or `pubspec.lock`.  Never use `git add -A`.  Logs are never committed.
 - Push only to `claude/continue-previous-session-rl29ml` unless Dan says otherwise.
+- Do not expect two phones on these two networks to connect without the gateway's forward: P1's hotspot is
+  symmetric.  Before a WAN test, read P2's app port (`UDP transport bound` in logcat, or `/proc/net/udp` for the
+  app's uid) and have Dan point the forward at it; do not restart Grassapp on P2 while the forward is needed.
+- Do not change a phone's network or Bluetooth without asking Dan first.
