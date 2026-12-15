@@ -22,8 +22,9 @@ for dir in sinsq vectors chess chess-board tens tictactoe tictactoe-board standa
     cp "examples/$dir/manifest.json" "$OUT/$dir.json"
   fi
 done
-# The themes: the standard UI package in other colours, and grid, in another layout, one package each (Cargo features).
-for theme in night paper grid; do
+# The layouts: the standard UI package, and grid, in another layout, a package each (Cargo feature grid); the
+# colours are the person's UI style, which both read.
+for theme in grid; do
   (cd examples/standard-ui && cargo build --quiet --release --target wasm32-unknown-unknown --features "$theme" --target-dir "target-$theme")
   built="examples/standard-ui/target-$theme/wasm32-unknown-unknown/release/standard_ui.wasm"
   if [ "$1" = "--check" ]; then

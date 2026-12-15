@@ -108,6 +108,20 @@ fn rect(o: &mut Out, x: i64, y: i64, s: i64, fill: &str) {
 }
 
 fn label(o: &mut Out, x: i64, y: i64, size: i64, t: &str) {
+    label_in(o, x, y, size, INK, t)
+}
+
+/// The line above the board in the ink of the screen it is on: light on a dark screen (the UI style's
+/// `COLOR IS NIGHT.`), dark otherwise.  The pieces keep their own ink, on the board's own squares.
+fn caption_ink(settings: &str) -> &'static str {
+    if settings.lines().any(|l| l.trim().trim_end_matches('.') == "COLOR IS NIGHT") {
+        "#e8eaed"
+    } else {
+        INK
+    }
+}
+
+fn label_in(o: &mut Out, x: i64, y: i64, size: i64, ink: &str, t: &str) {
     o.push("{\"op\":\"text\",\"x\":");
     o.int(x);
     o.push(",\"y\":");
@@ -115,14 +129,14 @@ fn label(o: &mut Out, x: i64, y: i64, size: i64, t: &str) {
     o.push(",\"size\":");
     o.int(size);
     o.push(",\"fill\":\"");
-    o.push(INK);
+    o.push(ink);
     o.push("\",\"text\":\"");
     o.push(t);
     o.push("\"}");
 }
 
 #[no_mangle]
-pub extern "C" fn ui_draw(vp: i32, vl: i32, sp: i32, sl: i32, _cp: i32, _cl: i32, w: i32, h: i32) -> i64 {
+pub extern "C" fn ui_draw(vp: i32, vl: i32, sp: i32, sl: i32, cp: i32, cl: i32, w: i32, h: i32) -> i64 {
     let mut o = Out::new(32768);
     let g = geometry(w, h);
     let p = rules::position(text(vp, vl));
@@ -149,7 +163,7 @@ pub extern "C" fn ui_draw(vp: i32, vl: i32, sp: i32, sl: i32, _cp: i32, _cl: i32
             let c = caption(p);
             if !c.is_empty() {
                 sep(&mut o);
-                label(&mut o, g.size * 4, g.top / 2, 18, &c);
+                label_in(&mut o, g.size * 4, g.top / 2, 18, caption_ink(text(cp, cl)), &c);
             }
         }
     }

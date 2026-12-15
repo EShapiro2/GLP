@@ -10,7 +10,8 @@
 //! draws natively, with the phone's own text, focus and accessibility.
 //!
 //! It also draws the Grassroots App's own screens, the shell around the apps
-//! (shell.rs): a value of kind "shell".
+//! (shell.rs): a value of kind "shell"; and a mini-app's screens inside it, in
+//! the same look (app.rs): a value of kind "app".
 #![no_std]
 extern crate alloc;
 
@@ -20,6 +21,7 @@ use alloc::vec::Vec;
 use gpm_rt::{text, Out};
 use serde_json::{json, Value};
 
+mod app;
 mod shell;
 
 struct Style {
@@ -157,8 +159,12 @@ fn screen_of(vp: i32, vl: i32) -> Value {
 #[no_mangle]
 pub extern "C" fn ui_draw(vp: i32, vl: i32, sp: i32, sl: i32, cp: i32, cl: i32, w: i32, h: i32) -> i64 {
     let v = screen_of(vp, vl);
-    if v["kind"] == "shell" {
-        let sh = shell::layout(&v, text(sp, sl), text(cp, cl), w as i64, h as i64);
+    if v["kind"] == "shell" || v["kind"] == "app" {
+        let sh = if v["kind"] == "app" {
+            app::layout(&v, text(cp, cl), w as i64, h as i64)
+        } else {
+            shell::layout(&v, text(sp, sl), text(cp, cl), w as i64, h as i64)
+        };
         let mut o = Out::new(1024);
         o.push(&serde_json::to_string(&Value::Array(sh.ops)).unwrap_or_default());
         return o.give();
@@ -176,8 +182,12 @@ pub extern "C" fn ui_draw(vp: i32, vl: i32, sp: i32, sl: i32, cp: i32, cl: i32, 
 pub extern "C" fn ui_tap(vp: i32, vl: i32, sp: i32, sl: i32, cp: i32, cl: i32, w: i32, h: i32, x: i32, y: i32) -> i64 {
     let sel = text(sp, sl);
     let v = screen_of(vp, vl);
-    if v["kind"] == "shell" {
-        let sh = shell::layout(&v, sel, text(cp, cl), w as i64, h as i64);
+    if v["kind"] == "shell" || v["kind"] == "app" {
+        let sh = if v["kind"] == "app" {
+            app::layout(&v, text(cp, cl), w as i64, h as i64)
+        } else {
+            shell::layout(&v, sel, text(cp, cl), w as i64, h as i64)
+        };
         let mut o = Out::new(256);
         if let Some(does) = sh.tap(x as i64, y as i64) {
             o.push(does);
