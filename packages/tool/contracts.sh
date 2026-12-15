@@ -39,14 +39,14 @@ ROWS
 # The UI packages the UI styles name (programs/gce/ui/*.style: "Board IS DRAWN BY
 # chess-board"), in the store beside them, programs/gce/ui/store, which the UI
 # style's checker reads (tools/ui_packages.js) and the app's bundle carries; and the
-# themes, night-ui and paper-ui, the standard UI package in other colours, and grid-ui, in another layout.
+# layouts: standard-ui and grid-ui, the standard UI package in another layout; the colours are the UI style's.
 UI=../programs/gce/ui
 OUT=$UI
 [ "${1:-}" = "--check" ] && OUT=$(mktemp -d)
 mkdir -p "$OUT/store/packages"
 # The store holds these packages and no other: a package built again replaces its earlier build.
 [ "${1:-}" = "--check" ] || rm -f "$OUT"/store/packages/*.gpkg
-for PKG in chess-board tens standard-ui night-ui paper-ui grid-ui; do
+for PKG in chess-board tens standard-ui grid-ui; do
   P=$(mktemp -d)
   $DART run bin/gpm.dart pack "test/fixtures/packages/$PKG.json" "test/fixtures/packages/$PKG.wasm" "$P/$PKG.gpkg" > /dev/null
   $DART run bin/gpm.dart add "$OUT/store" "$P/$PKG.gpkg" > /dev/null
@@ -56,6 +56,6 @@ if [ "${1:-}" = "--check" ]; then
     cmp -s "$f" "$UI/store/packages/$(basename "$f")" || { echo "differs: $UI/store/packages/$(basename "$f")"; status=1; }
   done
   n=$(ls "$UI"/store/packages/*.gpkg | wc -l | tr -d ' ')
-  [ "$n" = 6 ] || { echo "differs: $UI/store holds $n packages, not 6"; status=1; }
+  [ "$n" = 4 ] || { echo "differs: $UI/store holds $n packages, not 4"; status=1; }
 fi
 exit $status
