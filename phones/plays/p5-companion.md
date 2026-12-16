@@ -641,3 +641,15 @@ to its end, reading each screen by `uiautomator dump`; nothing else was tapped.
 So the iPhone → P2 invitations were not lost either.  Finding 2 of the iOS record ("Invite to Coins from the iPhone
 reached nobody") and the "never arrive" result are **withdrawn**, as finding 7 was: both invitations reached P2 and
 were shown below the fold.  They were left unanswered.
+
+**Answered yes, with Dan's approval (17:09:56 and 17:10:07 UTC).**  yes was tapped on each of the two cards on P2.
+Both cards went, and each answer was queued: "Cannot send now: peer not found", 6 and then 7 messages pending for
+`4f6d77a5`.  GrassApp was not running on the iPhone (`devicectl device info processes`).  It was launched from the Mac
+at 17:17:49 UTC (`devicectl device process launch … co.bachar.grassroots`, with Dan's approval).  Within 6 s P2 sent
+all 7 queued messages "via LAN to 4f6d77a5", the iPhone reaching P2 from the hotspot's address `172.20.10.1`; a
+Bluetooth session followed at 17:18:21.
+
+P2's Coins log, which already held one "Opened | Friend 4f6d77a5" from 2026-12-15 and the swaps since, now ends with
+**two more** "Opened | Friend 4f6d77a5": each yes opened a further Coins channel with a friend P2 already ran Coins
+with.  Whether a second invitation between the same two friends should open a second channel is not judged here.
+The iPhone's side was not read.
