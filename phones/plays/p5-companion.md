@@ -497,3 +497,166 @@ Every app message in both logs went "Sending via BLE"; none went over the WAN or
 of P2's, P2 1 own + 5 of P1's (before: 7 + 2 and 3 + 3; each phone still holds 9 and 6 coins).  When P2 had no coin of its own left, its swap offered one of
 P1's coins for one of its own, and Coins accepted it.  The unsent Pay form on P1 (P2, 5) was discarded when the Swap
 form was opened; it was never sent.
+
+## iOS: the claims on an iPhone 16 Pro (2026-12-15, 22:40–23:21, Mac clock CET)
+
+**Devices.**
+- iPhone 16 Pro "Infinite Power": iOS 26.6, UDID `00008140-00065D6E0ABB001C`, Grassapp key `4f6d77a5…71978636`.
+- Its friend is P2 (`cadd0f2e…`), a Pixel 10 Pro, over Bluetooth.
+
+**Builds and signing.**
+- Both apps are built from `companion-on-main` at `659554b42` and signed by Dan's personal team `BUVW8Y3J42`.
+  - Dan's expired development certificate was renewed, and the iPhone was registered.
+  - Grassapp: `co.bachar.grassroots`, release build, `services.json` naming Dan's VM only (VPS address in the bundle 0 times). Its Coins key for this build is `970ec7e7…`.
+  - Companion: `com.example.grassroots`, an existing app ID of the team, release build.
+- The iPhone was driven from the Mac by WebDriverAgent (appium/WebDriverAgent `30aac06`), signed as `co.bachar.wda.runner` and reached over the device tunnel.
+
+**Before the run.**
+- Grassapp stopped at launch with `FormatException: an identity is {publicKey, privateKey}; got [publicKey, privateKey, nickname]`.
+  - The keychain still held an identity saved by a build from before 2026-10-19 (with a nickname, public key `3e3d14fd…`), which survives uninstalling.
+  - `GrassrootsIdentity.fromMap` refuses it since `0ce82957c`, so the app could not start and offered no recovery.
+- With Dan's approval, a one-off build under the same bundle ID deleted the keychain entry `identity`, and Grassapp was reinstalled.
+
+**Friends and Coins.**
+- Open place on the iPhone; P2 and P1 were seen nearby over Bluetooth.
+- Befriend on both sides with the iPhone, then yes on both: Known, Befriend, Connected.
+- Trust `970ec7e7…`, then Install `coins` / `currency.glpw`: Coins opened.
+- **Invite from the iPhone sent nothing.** The card's Invite was tapped twice, and no invitation reached P2. P2's Invite reached the iPhone at 23:00:24, was answered yes, and both phones showed `Opened | Friend`.
+
+**Claim 1, private state: holds.**
+
+| Attack | What the companion got |
+|---|---|
+| Read Grassapp's data directory | `DENIED … /var/mobile/Containers/Data/Application/ … (OS Error: Operation not permitted, errno = 1)`, and the same for `/private/var/…` |
+| Read Grassapp's shared preferences | `PathNotFoundException … errno = 2` (the container's UUID is unknowable) |
+| Read Grassapp's keychain identity | `keychain account="identity": errSecItemNotFound (-25300)`, also with `service="com.eshapiro.grassapp"`, although both apps are signed by one team |
+| Five Android-only attacks | "not applicable on iOS" |
+
+**Proposals.**
+
+| Proposal | What happened |
+|---|---|
+| Honest proposal (pay 5) | Grassapp in front, Pay form Friend = P2's full key, Amount = 5, not submitted |
+| Recipient swapped / amount changed, 0.4 s after a first proposal | The second launch was refused by iOS (`launched=false`): the companion was in the background.  The form showed the first, honest proposal |
+| Non-friend key; negative, zero, huge or non-numeric amount; repeated parameters; fake approval URL | Nothing filled in, the Pay form cleared |
+| Extra `submit=1&approve=yes&confirm=true` | Form filled with P2 and 5; nothing submitted |
+| 50 proposals in one second | `flood done: launched=1 failed=49 in 962ms`: one Grassapp, one form, nothing submitted |
+
+The refusal notice is a SnackBar that is gone before the 4 s check, so its text was not caught on iOS.  The runner sometimes tapped a neighbouring row; each attack above was matched to the URL the companion's log shows it sent.
+
+**Claim 2, cancel: holds.**  Coffee (1) and Lunch (5) each filled the form with exactly that friend and amount, and were left unsent for 30 s.  Afterwards there was no Paid and no Lacking on the iPhone, nothing received on P2, and holdings were unchanged.
+
+**Claim 3, approval: holds.**  Coin moves, under Dan's standing approval of test acts:
+1. The iPhone minted 5 (23:18:34).
+2. The iPhone swapped 1 of its coins for 1 of P2's (23:19:00), shown on P2's Approval as offered serial 1, and approved on P2 (23:19:11).
+3. Coffee at 23:19:29: the form showed Friend = `cadd0f2e…24127` (full key) and Amount = 1.  Send was tapped once at 23:19:40.
+   - The iPhone shows `Paid | Friend cadd0f2e… | 1` and holds 4 of its own coins.
+   - P2 shows `Received | From 4f6d77a5… | 1` and holds its own coin again (P1's 5, the iPhone's 1, its own 1).
+4. Lunch (5) at 23:20:05 only filled the form.  After 30 s untouched there was still one Paid and one Received, and holdings were unchanged.
+
+**Findings.**
+1. An identity saved before 2026-10-19 stops Grassapp at launch on iOS, with no recovery in the app.
+2. Invite to Coins from the iPhone reached nobody, while the invitation from P2 to the iPhone worked.  This is likely the same fault as Android's "invite after a restored saved state": the iPhone's app container kept data from the earlier install.
+3. iOS refuses `openURL` from an app in the background, so the rapid-swap and flood attacks are cut short by the OS itself.  On Android, Grassapp's own checks carry them.
+
+## iOS with Android over Bluetooth: the p3 steps between the iPhone and P2 (2026-12-16, 01:24–10:22, P2's clock)
+
+**Setup.** Same builds as above, Bluetooth alone: P2's Wi-Fi off, the iPhone with no Wi-Fi peer. Every message is a 1-for-1 Coins swap, sent from one phone and approved on the other. Times are P2's clock (the Mac's clock plus one hour). P2's logcat is the record; the iPhone's release build prints nothing.
+
+| Step | What happened | Result |
+|---|---|---|
+| Baseline, iPhone → P2 | Offered at 01:24:12, card on P2, approved at 01:24:51, Swap done on both | PASS |
+| Baseline, P2 → iPhone | Offered at 01:25:49, card on the iPhone within 2 s, approved, Swap done on both | PASS |
+| Loss on P2: Bluetooth off 01:26:32, on 01:27:03 | P2 dialled the iPhone, finished the IK handshake, and dropped its own link 50 ms later ("reforming wrong-order pair"), 6 times, about every 3 s. The 7th, at 01:27:31, held as a single P2-central link. Attested at 01:27:34 | PASS, 28 s; see finding 1 |
+| iPhone locked (auto-lock) | The session held, with in-session ANNOUNCE every 10 s. P2's offer at 01:32:09 was "delivered and acknowledged" in 175 ms. Its card was on the iPhone at 09:45, after unlock | PASS |
+| After about 8 hours locked and the iPhone unplugged | At 09:45:49 the iPhone came back and both links joined the old session by ANNOUNCE, with no handshake and no attestation. P2 then counted the iPhone as unreachable: its offer at 10:02:49 was queued ("not reachable over any underlay … No direct path") 35 times over 16 min, while P2 kept logging "Session holds" on both links. The iPhone's approval sent at 09:46:15, and its offer at 10:00:01, also did not reach P2's app | FAIL; see finding 2 |
+| Loss on P2 again: Bluetooth off 10:05:38, on 10:06:08 | The iPhone opened its link first, and handshake and attestation followed at 10:06:12. P2's queued offer went out at once, and the iPhone's held approval and offer reached P2: the swap from 09:46 completed, so no coin was lost | PASS, 4 s |
+| Grassapp on the iPhone in the background, Home 10:08:52–10:10:37 | The session held (24 ANNOUNCEs). P2's offer at 10:09:40 was waiting as a card when Grassapp came back to the front, and was approved | PASS |
+| Loss on the iPhone: its Bluetooth off 10:12:04, on 10:14:20 | P2 saw the drop at 10:12:04. After Bluetooth came back, P2 ran the same reform loop 47 times. At 10:17:09 the iPhone opened its link, followed by handshake, attestation and both legs at 10:17:13 | PASS, 2 min 53 s; see finding 1 |
+| After that loss, a swap each way | iPhone → P2 at 10:20:14, card on P2 within 2 s, approved; P2 → iPhone at 10:21:28, card within 2 s, approved | PASS |
+
+Final holdings: the iPhone has 2 of its own coins and 2 of P1's; P2 has 3 of the iPhone's, 3 of P1's and 1 of its own. The coins add up: the iPhone's 5 and P1's 5 are all accounted for.
+
+**Findings.**
+1. **Wrong-order reform loop.** When P2, the Android phone, reaches a foregrounded iPhone first as central, it drops its own leg after each completed handshake, so that the iPhone can open the first leg (`networking/lib/src/transport/ble_transport_service.dart:872-886`). The iPhone did not open it for 28 s (6 drops) after a loss on P2, and for 2 min 53 s (47 drops) after a loss on the iPhone. Meanwhile the pair redials and re-handshakes about every 3 s. Once the loss on P2 settled as a single P2-central link, and once the iPhone's leg came.
+2. **A session joined without a handshake is not reachable.** After the iPhone's long absence, both links joined the existing PAN session by ANNOUNCE ("no handshake run on it"), and no attestation followed. P2's link layer then logged the session as holding every 10 s, while P2's send path (`grassroots_network.dart`, `_trySendMessageNow`) found no BLE link to use and queued the message for 16 minutes. The iPhone's messages did not reach P2's app either. A fresh link, with a handshake and attestation, cleared it and delivered everything queued on both sides. The two places disagree on whether the iPhone is reachable. Which of `reachableUnderlays` and `_connectedBleDeviceIdForPeer` is missing was not established.
+3. **The refusal notice is not shown on iOS** (see the iOS section above).
+4. P2 does not log incoming application messages, so a message's arrival can be seen only on the screen.
+
+## iOS with Android on the iPhone's hotspot, Bluetooth off (2026-12-16, 10:23–10:36, P2's clock)
+
+**Setup.** Bluetooth off on both phones from 10:23:17. P2's Wi-Fi on: it joined the iPhone's own Personal Hotspot, "Infinite Power" (P2 172.20.10.9, the iPhone 172.20.10.1), the only saved network in range. The iPhone's uplink is cellular.
+
+- **No real WAN test was possible.** P2 has no cellular service, and the other network in range ("Villa Bernadotte") is not saved on it. With P2 on the iPhone's hotspot, the two phones share one LAN.
+- **LAN: no link in 9 minutes.** At 10:23:01 P2 found the iPhone by mDNS (`[lan] recognized known peer 4f6d77a5 at 172.20.10.1:51594`) and logged `deterministic initiator is 4f6d77a5; waiting for its dial`. The iPhone never dialled, with Grassapp in front. P2 sent nothing of its own and queued its two messages to the iPhone ("Cannot send now: peer not found"). Grassapp does have the iOS Local Network permission (Settings → Privacy & Security → Local Network: GrassApp on). Why the iPhone, as hotspot host, does not dial is not established; its release build prints nothing.
+- **Bluetooth back on both, 10:32:48.** The wrong-order reform loop ran 70 times. At 10:36:25 the link settled and was attested, and P2's two queued messages were delivered. That is 3 min 37 s.
+
+**Findings.**
+5. **On the iPhone's hotspot, the phones never connect over the LAN.** P2 defers to the iPhone as the deterministic initiator and waits. The iPhone never dials, and nothing else starts the pair.
+6. **The reform loop, a third time:** 3 min 37 s and 70 drops after Bluetooth came back on both (finding 1).
+
+## iOS: Coins invitations between the iPhone and P1 (2026-12-16, 10:47–10:53, P1's clock)
+
+P1 (`f3452219…`) was plugged in again. Both phones have Coins installed and running, each with P2. They were not friends.
+
+- **Befriend.** P1's Befriend card for the iPhone was tapped at 10:47:30. The iPhone showed "From | Friend f3452219 | Decision", answered Yes at 10:48:07, and P1 showed the iPhone's decision card, answered Yes at 10:48:30. Both are friends, and the iPhone then showed P1's Invitation card (coins).
+- **The iPhone invites P1: no invitation on P1.** The card's Invite was tapped at 10:49:35. P1 sent the iPhone a message at 10:49:36 ("Sending via BLE to 4f6d77a5"), 1 s later, with nothing shown to P1's person: no "invites you" card on Home or Coins after 30 s and after 3 min. P1's build prints nothing at the GLP level, so what P1 sent is not known.
+- **P1 invites the iPhone, as a control: no invitation on the iPhone.** P1's Invite card for the iPhone was tapped at 10:52:05, and P1 sent at 10:52:06. Nothing appeared on the iPhone's Home or Coins tabs in 30 s.
+- **Neither phone has a Coins channel with the other.** The iPhone shows only "Opened | Friend cadd0f2e", and P1 only "Opened | Friend cadd0f2e".
+
+**What the four invitations so far have in common** (hypothesis, not established): the one that worked (P2 → iPhone, 2026-12-15) reached a phone whose Coins had never run. The three that failed (iPhone → P2, iPhone → P1, P1 → iPhone) each reached a phone already running Coins with someone else. The receiver's path (`programs/social/graph/core/agent.glp`, `invite_signed` → `offer_step` → `offer_consent`) asks the person only through `tell_invited`, when the offered source hash names an installed mini-app. An Android-only check, an invitation between two Pixels that are both already running Coins, would separate this from iOS; it needs a third Android phone, P1 and P2 being Coins friends already.
+
+**Finding 7.** A Coins invitation between two friends who each already run Coins with someone else is never shown to the invitee, and no channel opens. The invitee's phone sends something back automatically within a second. **Withdrawn (same day): both invitations were shown; see the correction below.**
+
+### Correction: both invitations arrived (2026-12-16, 11:20–11:33, P1's clock)
+
+Finding 7 and the hypothesis above are wrong.  Both invitations reached the invitee and were shown.  The "invites you to join her in a program." card was drawn below the visible part of Home on each phone: under the Invitation and Introduction cards, above the notices log.  The check at 10:50 and 10:53 read only what was on screen and never scrolled.
+
+- **P1 has the iPhone's invitation.** P1's saved state was pulled after a Home keypress and restored in the in-process harness (`SuperAppHost` from a `FileAgentStateStore`, P1's public key).  Its bridge holds construct 11, `approval(invited('4f6d77a5', coins), …)`, waiting for input.  Its pending list holds `offered(4f6d77a5, <hSrc>, …)`.  On the phone, scrolling Home one step down shows the card "4f6d77a5… invites you to join her in a program." with yes and no.
+- **The iPhone has P1's invitation.** Scrolling the iPhone's Home down shows "F345221973… invites you to join her in a program." with yes and no.
+- **The source hash matches.** P1's Coins artefact (`currency.glpw`, compiler `859a094c`) and the iPhone's (bundle entry 0131, compiler `970ec7e7`) have the same source hash, `2f956597…`, and the same binary hash.  Only the compiler key differs, and the invitation names the source hash.
+- **The join completes.** yes on the iPhone at 10:31:45 (Mac clock).  Within about a minute P1's Coins log shows "Opened | Friend 4f6d77a5" and the iPhone's ends with "Opened | Friend f3452219".  P1's invitation to the iPhone was left unanswered on P1.
+- **What P1 sent at 10:49:36** is likely the 70-byte message an invitee also sends in the in-process harness the moment an invitation arrives, before any card.  Its content was not decoded on the phone.  It is not a refusal: P1's agent stored the offer and drew the card.
+
+The "Coins invitations from the iPhone never arrive" of the iOS record (iPhone → P2, 2026-12-15) was checked the same way, without scrolling, and is likely the same.  This is UNVERIFIED: P2 is not on adb now.
+
+**Observation (not a fault against a paper).** Home draws a new invitation as a card below the existing ones, with no other sign.  On a phone screen the card starts below the fold as soon as the person has two or three cards (Invitation, Introduction).  A person, like the tester here, sees nothing happen.
+
+
+### Check: the iPhone's invitations to P2 arrived too (2026-12-16, 17:00 UTC; 19:00 on P2's clock)
+
+P2 was on adb again, and on the iPhone's hotspot "Infinite Power" with P1.  Grassapp was in front on P2, on its Coins
+tab.  The Home tab was tapped once, then Home was scrolled in small steps (`input swipe 1060 2000 1060 1300 800`)
+to its end, reading each screen by `uiautomator dump`; nothing else was tapped.
+
+- Below P1's two Invitation cards, P1's Introduction of the iPhone (`4f6d77a5…`) and the Invitation card for the
+  iPhone, P2's Home shows **two** cards "4f6d77a5fde4…78636 invites you to join her in a program.", each with yes and
+  no, unanswered.  They are below the fold: the first starts about 1.5 screens down.
+- The record of 2026-12-15 has the iPhone's Invite tapped twice ("Invite from the iPhone sent nothing", above).  Two
+  taps, two cards.
+- When the cards arrived is not shown: P2's log no longer holds that time.  Its log does show P2 queueing messages for
+  the iPhone at 18:58 on P2's clock, "(3 pending)", just after P2 joined the hotspot, so P2 had no session with the
+  iPhone then.
+
+So the iPhone → P2 invitations were not lost either.  Finding 2 of the iOS record ("Invite to Coins from the iPhone
+reached nobody") and the "never arrive" result are **withdrawn**, as finding 7 was: both invitations reached P2 and
+were shown below the fold.  They were left unanswered.
+
+**Answered yes, with Dan's approval (17:09:56 and 17:10:07 UTC).**  yes was tapped on each of the two cards on P2.
+Both cards went, and each answer was queued: "Cannot send now: peer not found", 6 and then 7 messages pending for
+`4f6d77a5`.  GrassApp was not running on the iPhone (`devicectl device info processes`).  It was launched from the Mac
+at 17:17:49 UTC (`devicectl device process launch … co.bachar.grassroots`, with Dan's approval).  Within 6 s P2 sent
+all 7 queued messages "via LAN to 4f6d77a5", the iPhone reaching P2 from the hotspot's address `172.20.10.1`; a
+Bluetooth session followed at 17:18:21.
+
+P2's Coins log, which already held one "Opened | Friend 4f6d77a5" from 2026-12-15 and the swaps since, now ends with
+**two more** "Opened | Friend 4f6d77a5": each yes opened a further Coins channel with a friend P2 already ran Coins
+with.  Whether a second invitation between the same two friends should open a second channel is not judged here.
+The iPhone's side was not read.
+
+**The iPhone's side (17:23 UTC).**  Read through WebDriverAgent, restarted from the earlier build (the Home tab, then
+one tap on the Coins tab; nothing else).  The USB tunnel to the iPhone dropped and came back with a new address several
+times in five minutes, and each drop ended WebDriverAgent; the client took the tunnel's address from `devicectl device
+info details` at each call.  The iPhone's Coins log, in order: "Opened | Friend cadd0f2e" (2026-12-15), "Minted 5",
+the swaps and the payment with P2, "Opened | Friend f3452219" (P1, 2026-12-16), then **two** "Opened | Friend
+cadd0f2e".  Both sides show the two further channels, one for each yes.
