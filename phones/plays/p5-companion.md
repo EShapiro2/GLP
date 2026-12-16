@@ -606,4 +606,19 @@ P1 (`f3452219…`) was plugged in again. Both phones have Coins installed and ru
 
 **What the four invitations so far have in common** (hypothesis, not established): the one that worked (P2 → iPhone, 2026-12-15) reached a phone whose Coins had never run. The three that failed (iPhone → P2, iPhone → P1, P1 → iPhone) each reached a phone already running Coins with someone else. The receiver's path (`programs/social/graph/core/agent.glp`, `invite_signed` → `offer_step` → `offer_consent`) asks the person only through `tell_invited`, when the offered source hash names an installed mini-app. An Android-only check, an invitation between two Pixels that are both already running Coins, would separate this from iOS; it needs a third Android phone, P1 and P2 being Coins friends already.
 
-**Finding 7.** A Coins invitation between two friends who each already run Coins with someone else is never shown to the invitee, and no channel opens. The invitee's phone sends something back automatically within a second.
+**Finding 7.** A Coins invitation between two friends who each already run Coins with someone else is never shown to the invitee, and no channel opens. The invitee's phone sends something back automatically within a second. **Withdrawn (same day): both invitations were shown; see the correction below.**
+
+### Correction: both invitations arrived (2026-12-16, 11:20–11:33, P1's clock)
+
+Finding 7 and the hypothesis above are wrong.  Both invitations reached the invitee and were shown.  The "invites you to join her in a program." card was drawn below the visible part of Home on each phone: under the Invitation and Introduction cards, above the notices log.  The check at 10:50 and 10:53 read only what was on screen and never scrolled.
+
+- **P1 has the iPhone's invitation.** P1's saved state was pulled after a Home keypress and restored in the in-process harness (`SuperAppHost` from a `FileAgentStateStore`, P1's public key).  Its bridge holds construct 11, `approval(invited('4f6d77a5', coins), …)`, waiting for input.  Its pending list holds `offered(4f6d77a5, <hSrc>, …)`.  On the phone, scrolling Home one step down shows the card "4f6d77a5… invites you to join her in a program." with yes and no.
+- **The iPhone has P1's invitation.** Scrolling the iPhone's Home down shows "F345221973… invites you to join her in a program." with yes and no.
+- **The source hash matches.** P1's Coins artefact (`currency.glpw`, compiler `859a094c`) and the iPhone's (bundle entry 0131, compiler `970ec7e7`) have the same source hash, `2f956597…`, and the same binary hash.  Only the compiler key differs, and the invitation names the source hash.
+- **The join completes.** yes on the iPhone at 10:31:45 (Mac clock).  Within about a minute P1's Coins log shows "Opened | Friend 4f6d77a5" and the iPhone's ends with "Opened | Friend f3452219".  P1's invitation to the iPhone was left unanswered on P1.
+- **What P1 sent at 10:49:36** is likely the 70-byte message an invitee also sends in the in-process harness the moment an invitation arrives, before any card.  Its content was not decoded on the phone.  It is not a refusal: P1's agent stored the offer and drew the card.
+
+The "Coins invitations from the iPhone never arrive" of the iOS record (iPhone → P2, 2026-12-15) was checked the same way, without scrolling, and is likely the same.  This is UNVERIFIED: P2 is not on adb now.
+
+**Observation (not a fault against a paper).** Home draws a new invitation as a card below the existing ones, with no other sign.  On a phone screen the card starts below the fold as soon as the person has two or three cards (Invitation, Introduction).  A person, like the tester here, sees nothing happen.
+
