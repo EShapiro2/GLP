@@ -622,3 +622,22 @@ The "Coins invitations from the iPhone never arrive" of the iOS record (iPhone �
 
 **Observation (not a fault against a paper).** Home draws a new invitation as a card below the existing ones, with no other sign.  On a phone screen the card starts below the fold as soon as the person has two or three cards (Invitation, Introduction).  A person, like the tester here, sees nothing happen.
 
+
+### Check: the iPhone's invitations to P2 arrived too (2026-12-16, 17:00 UTC; 19:00 on P2's clock)
+
+P2 was on adb again, and on the iPhone's hotspot "Infinite Power" with P1.  Grassapp was in front on P2, on its Coins
+tab.  The Home tab was tapped once, then Home was scrolled in small steps (`input swipe 1060 2000 1060 1300 800`)
+to its end, reading each screen by `uiautomator dump`; nothing else was tapped.
+
+- Below P1's two Invitation cards, P1's Introduction of the iPhone (`4f6d77a5…`) and the Invitation card for the
+  iPhone, P2's Home shows **two** cards "4f6d77a5fde4…78636 invites you to join her in a program.", each with yes and
+  no, unanswered.  They are below the fold: the first starts about 1.5 screens down.
+- The record of 2026-12-15 has the iPhone's Invite tapped twice ("Invite from the iPhone sent nothing", above).  Two
+  taps, two cards.
+- When the cards arrived is not shown: P2's log no longer holds that time.  Its log does show P2 queueing messages for
+  the iPhone at 18:58 on P2's clock, "(3 pending)", just after P2 joined the hotspot, so P2 had no session with the
+  iPhone then.
+
+So the iPhone → P2 invitations were not lost either.  Finding 2 of the iOS record ("Invite to Coins from the iPhone
+reached nobody") and the "never arrive" result are **withdrawn**, as finding 7 was: both invitations reached P2 and
+were shown below the fold.  They were left unanswered.
