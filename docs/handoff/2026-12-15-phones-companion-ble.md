@@ -107,6 +107,29 @@ is not in `/Users/dbachar/git/technion/GLP` because that checkout holds an uncom
 `glp_multiagent/lib/main_superapp.dart` (a `GLP_TRACE` hook, not ours) that the merge also touches.  At the 1st
 compaction of this session the merge had not started.  The APK build and a redeploy of the VM's web app each wait
 on Dan's word.
+
+At the 2nd compaction (2026-12-16, about 17:00 UTC), the state of that work:
+- The merge is made in `/Users/dbachar/git/technion/GLP-worktrees/companion-webrtc-merge`, local branch
+  `companion-webrtc-merge`: `cb5b3986b` merges `companion-on-main` with the conflicts resolved as above, and
+  `64a765160` merges `origin/main` (`f81efc5e3`; three comment conflicts).  Neither is pushed.  Origin's
+  `claude/continue-previous-session-rl29ml` has since moved to `7a31786eb` (GLP-NET's iPhone records), which the
+  merge must take in before it is pushed; never force.
+- Tests on the merge: `flutter test` in `networking/`, 653 passed, none failed.  In `networking/glue`, 28 passed,
+  then `test/rendezvous_server_test.dart` hung at its 4th test ("a link made by invite_link on one phone ... both
+  punch, and the two befriend"), printing only "Peer updated: ... via wan" lines: for 4 h 41 min overnight, and again
+  for almost 3 h on 2026-12-16 when it was run alone, both times stopped by hand.  The tests are on the Mac's loopback
+  and reach no outside server.  Not yet known: whether the hang is the merge's, or already on `8713d7352` or
+  `659554b42`.  `networking/core`'s `dart test`, `glp_runtime`'s `dart test` and the `SG TY VG` sections are not run.
+  The ledger and the outputs are in the worktree's `.superpowers/sdd/2026-12-11-unattested-browsers/` (git-ignored).
+- The plan's paper task is drafted in the GSA paper's repository, worktree
+  `/Users/dbachar/git/technion/GSA-paper-browsers`, branch `draft-unattested-browsers`, commit `38552f1`, local only:
+  Dan asked why it would go to that repository, and it is not pushed without his word.
+- Dan chose, for the plan: a browser is a ward, and meets a person only by its guardian's introduction, as the spec
+  has it.  Neither attestation nor the vouch has a social contract; attestation is a platform assumption of the GSA
+  paper (§6.1).  Two issue texts for the papers' owners are drafted in the same ledger directory (`audit/`), not
+  filed.
+- Phones at 16:56 UTC: P1 has Wi-Fi on and no network; P2 is on "Villa Bernadotte" at −83 dBm.  Bluetooth is on on
+  both.  Dan reported the iPhone's hotspot on and the three devices connected.
 <!-- Replaced 2026-12-15 (answered by Dan: P1 went on the hotspot "Infinite Power"): "How to put P1 on a second
 internet path for the WAN steps (a message each way, a reconnection after a loss, browser to phone), since P1 has
 neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example)." -->
