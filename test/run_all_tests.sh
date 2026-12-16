@@ -9653,9 +9653,18 @@ check_not "SG unattested: bob unattested, alice adopts no channel and holds no s
 # sends bob a channel's end by cold call, bare(V) first, which bob closes,
 # and a cold call asking to know him, which reaches bob after
 # unattested(sam, nobody).
+# Every cold call from an unattested sender reaches the agent after the mark
+# (the browser design, "Meeting and befriending"): sam's befriend_propose too.
+# No message of an unattested peer's link reaches the agent before it is told
+# unattested(K, nobody) and known(K), and none from a link closed before it
+# opens: carl, attested, knows amy, ann and bea, browsers, directly; bea
+# sends bare(V), its version message and a text, which carl is shown after
+# the two notices; ann a text between bare(V) and its version message, amy a
+# text after a version message above carl's own, each link closed and
+# nothing of it shown.
 sg_bare=$("$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
-:unattested pat sam
+:unattested pat sam amy ann bea
 :boot $GLP_DIR/programs/social/bare_boot.glp $SG_CORE
 :quit
 HEREDOC
@@ -9664,6 +9673,10 @@ boot_same "SG unattested: alice is told pat is unattested, nobody vouching, then
 check "SG unattested: pat, a browser, opens the channel to alice, attested, and knows her" "\[pat\] known(alice)" "$sg_bare"
 check_not "SG unattested: an unattested peer never known directly is closed" "known(sam)" "$sg_bare"
 check "SG unattested: a cold call from an unattested sender reaches the agent marked" "unattested(sam, nobody)" "$sg_bare"
+check "SG unattested: a befriend_propose cold call from an unattested sender reaches the agent after unattested(sam, nobody)" "unattested(sam, nobody), befriend(sam)" "$(boot_person bob "$sg_bare")"
+boot_same "SG unattested: a browser known directly reaches the agent only after unattested(bea, nobody) and known(bea)" "[unattested(bea, nobody), known(bea), text(bea, hello)]" "$(boot_person carl "$sg_bare")"
+check_not "SG unattested: a message before the version message on a bare link reaches no agent" "text(ann" "$sg_bare"
+check_not "SG unattested: after a version mismatch on a bare link nothing more of it reaches the agent" "text(amy" "$sg_bare"
 # The first message on a pending link, by pending_step/7 of channels.glp
 # directly, the link constructed, found(Out, pending): a first message that is
 # no standing message, msg(text(hi)), closes the link, Out = [], drops it and

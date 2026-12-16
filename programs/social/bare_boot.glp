@@ -1,6 +1,6 @@
-%% bare_boot.glp --- a person on a web browser whom a person knows directly, unvouched (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)" and "Meeting and befriending"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person, what the channels tell each agent shown to its person.  alice and bob are attested phones; pat and sam are browsers, unattested (:unattested).  alice and pat know each other at the start: alice, the smaller key, makes the channel, holds pat's end pending until its first message, bare(V), shows pat's standing as a person alice knows directly, and opens it after the version messages, alice told unattested(pat, nobody) and then known(pat).  sam, whom bob does not know, bob's place open so that his layer answers a stranger's first contact, makes a channel to bob itself and sends him its end by cold call, bare(V) first, which bob closes; and asks bob by cold call to know it, which reaches bob after unattested(sam, nobody).  The program is graph/core, named as :boot's second argument:
-%%   :app TEAM app.grassroots 7, :unattested pat sam, then :boot programs/social/bare_boot.glp programs/social/graph/core
-%% Expected: [alice] unattested(pat, nobody), [alice] known(pat); [pat] known(alice); [bob] unattested(sam, nobody), [bob] acquaint(sam); never known(sam).
+%% bare_boot.glp --- a person on a web browser whom a person knows directly, unvouched (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)" and "Meeting and befriending"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person, what the channels tell each agent shown to its person.  alice and bob are attested phones; pat and sam are browsers, unattested (:unattested).  alice and pat know each other at the start: alice, the smaller key, makes the channel, holds pat's end pending until its first message, bare(V), shows pat's standing as a person alice knows directly, and opens it after the version messages, alice told unattested(pat, nobody) and then known(pat).  sam, whom bob does not know, bob's place open so that his layer answers a stranger's first contact, makes a channel to bob itself and sends him its end by cold call, bare(V) first, which bob closes; and asks bob by cold call to know it and to befriend it, each of which reaches bob after unattested(sam, nobody).  carl, attested, his place open, knows three browsers directly, amy, ann and bea, smaller keys than his, each making a channel to carl itself and sending him its end by cold call, its first messages written by its role: bea's bare(V), its version message and a text, which carl is shown after unattested(bea, nobody) and known(bea); ann's bare(V) and a text before its version message, the link closed and nothing of it shown; amy's bare(V) and a version message whose earliest version is above carl's own, then a text, the link closed and nothing of it shown.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested pat sam amy ann bea, then :boot programs/social/bare_boot.glp programs/social/graph/core
+%% Expected: [alice] unattested(pat, nobody), [alice] known(pat); [pat] known(alice); [bob] unattested(sam, nobody), [bob] acquaint(sam), [bob] unattested(sam, nobody), [bob] befriend(sam); never known(sam); [carl] unattested(bea, nobody), [carl] known(bea), [carl] text(bea, hello), and nothing else of carl's.
 
 procedure boot.
 boot :-
@@ -11,7 +11,15 @@ boot :-
     agent(ch(_?, _), ch(_?, _))@bob,
     say(bob, bare_place, [], ch(_?, _))@bob,
     agent(ch(_?, _), ch(_?, _))@sam,
-    say(sam, bare_cold, [bob], ch(_?, _))@sam.
+    say(sam, bare_cold, [bob], ch(_?, _))@sam,
+    agent(ch(_?, _), ch(_?, _))@carl,
+    say(carl, bare_place, [amy, ann, bea], ch(_?, _))@carl,
+    agent(ch(_?, _), ch(_?, _))@amy,
+    say(amy, bare_mismatch, [carl], ch(_?, _))@amy,
+    agent(ch(_?, _), ch(_?, _))@ann,
+    say(ann, bare_early, [carl], ch(_?, _))@ann,
+    agent(ch(_?, _), ch(_?, _))@bea,
+    say(bea, bare_polite, [carl], ch(_?, _))@bea.
 
 %% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
 SayAct ::= sg_init(Key, Constant, List(Key)).

@@ -922,7 +922,13 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% it adopts begins with its standing; under bare_cold a browser that Q does
 %% not know makes a channel itself, sends Q its end by cold call, bare(V) the
 %% first message on it, V its own version by self_app/2, and asks Q by cold
-%% call to know it, Knowledge:2.
+%% call to know it, Knowledge:2, and to befriend it, befriend_propose.  Under
+%% bare_polite, bare_early and bare_mismatch a browser that Q knows directly
+%% makes a channel itself and sends Q its end by cold call, its first messages
+%% on it written by the role (bare_said/3): bare(V), its version message and a
+%% text, in that order; bare(V), a text before its version message; and
+%% bare(V), a version message whose earliest version, 9, is above Q's own,
+%% and a text.
 sg_init(Me, bare, Ks, NetIn) :-
     ground(Me?), ground(Ks?) |
     channels # channels(Me?, 1, Ks?, Os?, NetIn?, [], ToAgent, Net, _),
@@ -947,7 +953,23 @@ sg_init(Me, bare_cold, [Q], _) :-
     ground(Me?), ground(Q?), new_channel(Mine, Theirs) |
     self_app(Own, _),
     bare_first(Own?, Mine?),
-    send_to_net([msg(Q?, channel(Me?, Theirs?)), msg(Q?, acquaint(Me?, _))]).
+    send_to_net([msg(Q?, channel(Me?, Theirs?)), msg(Q?, acquaint(Me?, _)),
+                 msg(Q?, befriend_propose(Me?, yes, _))]).
+sg_init(Me, bare_polite, [Q], _) :-
+    ground(Me?), ground(Q?), new_channel(Mine, Theirs) |
+    self_app(Own, _),
+    bare_said(Own?, polite, Mine?),
+    send_to_net([msg(Q?, channel(Me?, Theirs?))]).
+sg_init(Me, bare_early, [Q], _) :-
+    ground(Me?), ground(Q?), new_channel(Mine, Theirs) |
+    self_app(Own, _),
+    bare_said(Own?, early, Mine?),
+    send_to_net([msg(Q?, channel(Me?, Theirs?))]).
+sg_init(Me, bare_mismatch, [Q], _) :-
+    ground(Me?), ground(Q?), new_channel(Mine, Theirs) |
+    self_app(Own, _),
+    bare_said(Own?, mismatch, Mine?),
+    send_to_net([msg(Q?, channel(Me?, Theirs?))]).
 sg_init(Me, attest, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], ToAgent, Net, Sigs),
@@ -1698,16 +1720,21 @@ open_until([], []).
 %% shown to the person: the operating system's notices as they are, and a cold
 %% call asking to know the person by its caller, acquaint(F), which the person
 %% declines, no, so that nothing waits on it; a peer's message, whose content
-%% may hold a variable for the person to write, is not shown.  The stream to
-%% the channels stays open until the agent's input ends.
+%% may hold a variable for the person to write, is not shown, but for a text
+%% from K over the link, which holds none, shown text(K, T).  The stream to
+%% the channels stays open until the agent's input ends.  A cold call asking
+%% to befriend the person, befriend_propose, by its caller, befriend(F), the
+%% person declining it, no, as an acquaint.
 BareShown ::= known(Key) ; unknown(Key) ; unattested(Key, Voucher) ; vouch_ended(Key)
-            ; acquaint(Key).
+            ; acquaint(Key) ; befriend(Key) ; text(Key, Constant).
 procedure bare_shown(NetInStream?, Stream(BareShown), OsStream).
 bare_shown([known(K) | Ms], [known(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([unknown(K) | Ms], [unknown(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([unattested(K, V) | Ms], [unattested(K?, V?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([vouch_ended(K) | Ms], [vouch_ended(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([msg(_, acquaint(F, no)) | Ms], [acquaint(F?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([msg(_, befriend_propose(F, _, no)) | Ms], [befriend(F?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([msg(K, _, text(T)) | Ms], [text(K?, T?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([_ | Ms], Ss?, Os?) :- otherwise | bare_shown(Ms?, Ss, Os).
 bare_shown([], [], []).
 
@@ -1728,6 +1755,19 @@ procedure bare_first(SelfApp?, KnownChannel?).
 bare_first(app(_, _, V), ch(_, [bare(V?), version(1)])).
 bare_first(unattested, ch(_, [])).
 bare_first(none, ch(_, [])).
+
+%% bare_said(Own, How, End): a browser's first messages on the end of a
+%% channel it made, as its role writes them: polite, bare(V), its version
+%% message and a text; early, bare(V), a text and then its version message;
+%% mismatch, bare(V), a version message whose earliest version, 9, is above
+%% the other's own, and a text.  Where self_app/2 names no app, none.
+BareHow ::= polite ; early ; mismatch.
+procedure bare_said(SelfApp?, BareHow?, KnownChannel?).
+bare_said(app(_, _, V), polite, ch(_, [bare(V?), version(1), msg(text(hello))])).
+bare_said(app(_, _, V), early, ch(_, [bare(V?), msg(text(early)), version(1)])).
+bare_said(app(_, _, V), mismatch, ch(_, [bare(V?), version(9), msg(text(late))])).
+bare_said(unattested, _, ch(_, [])).
+bare_said(none, _, ch(_, [])).
 
 %% attest_shown(Sigs, Shown): the friend's signature of attest(PkA, PkB), as
 %% the channels give it to the reconnection, taken apart: the pair signed and
