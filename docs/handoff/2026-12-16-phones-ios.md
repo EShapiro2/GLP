@@ -60,6 +60,10 @@ Whether the iPhone → P2 invitation of 2026-12-15 ("Coins invitations from the 
 was also only below the fold.  It is likely, but UNVERIFIED.  To check it, plug P2 in and scroll its Home.  If it is
 the same, withdraw that finding as finding 7 was withdrawn.
 
+Answered on 2026-12-16 at 17:00 UTC: it was the same.  P2's Home holds the iPhone's two invitations below the fold,
+unanswered, and the finding is withdrawn in `phones/plays/p5-companion.md` ("Check: the iPhone's invitations to P2
+arrived too").
+
 ## Do not
 
 - Everything in the 2026-12-15 handoff's "Do not" still holds, except Coins acts on the test phones.  Dan has given
