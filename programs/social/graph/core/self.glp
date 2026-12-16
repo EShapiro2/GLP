@@ -38,6 +38,20 @@ FriendSig ::= sig(Key, SignedTerm).
 RcEvent   ::= sig(Key, SignedTerm) ; Reach.
 SigLookup ::= found(SignedTerm) ; none.
 
+%% The known set of the operating system's channels (channels.glp; the browser
+%% design, docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The
+%% operating system (channels.glp)"): each person the agent committed to
+%% knowing, and how, directly (Knowledge:2, or the start list) or by the
+%% introduction of V (Knowledge:3).  And the verdict of the check of a vouch,
+%% vouch_check/5 in channels.glp: ok(G, X), G the guardian who signed the vouch
+%% and X its expiry, or refused (the plan's Verdict, named so here,
+%% ../self.glp's Verdict being agent.glp's verdict of a handshake).  Here, and
+%% not in channels.glp, since the plays (superapp_plays.glp) name them too, in
+%% their import of channels#vouch_check and in the cases they show of it.
+KnownHow ::= direct ; via(Key).
+Known ::= known(Key, KnownHow).
+VouchVerdict ::= ok(Key, Integer) ; refused.
+
 %% A service the app is configured with, which the person's first act names
 %% (GSA paper, Appendix "The Operating System", "Boot", 1d430b6: "the
 %% services the app is configured with, its rendezvous servers and its

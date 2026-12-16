@@ -1,0 +1,20 @@
+%% vouch_stranger_boot.glp --- a vouch signed by a guardian the peer does not know (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)", from(W, vouch(S, V)) on a pending link: the link goes on where "G is in the known set"; otherwise it is closed): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person, what the channels tell each agent shown to its person (superapp_plays.glp, sg_init/4 under vouch_guardian, vouch_ward and vouch_via_stranger).  carol and bob are attested phones; wendy is a browser, unattested (:unattested), carol's ward, whose play tells its operating system browser and then guardian(carol) at its start, before anything else, and knows carol and bob.  carol commits ward(wendy, 600000) and knows wendy at the start, and not bob; wendy's first message to carol is ward(V), carol opens the bare link and signs vouch(wendy, carol, Expiry) and sends it to wendy, who keeps it and presents it first, vouch(S, V), on her channel to bob.  bob knows wendy at the start and holds her as introduced by carol, via(wendy, carol), committed at his start, before any message of wendy's can reach him, and does not know carol: so W is in bob's known set as via(G), and G is not in it, and bob's operating system refuses the vouch, the link closed and bob told nothing of wendy.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/vouch_stranger_boot.glp programs/social/graph/core
+%% Expected: nothing of bob's; never unattested(wendy, vouched(carol)).  With the condition "G is in the known set" dropped from vouch_check/5, bob is told unattested(wendy, vouched(carol)) and then known(wendy).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@carol,
+    say(carol, vouch_guardian, [wendy], ch(_?, _))@carol,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, vouch_ward, [carol, bob], ch(_?, _))@wendy,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, vouch_via_stranger, [wendy, carol], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

@@ -9694,6 +9694,73 @@ check "SG unattested: a pending link whose first message is not a standing messa
 check "SG unattested: and none of its later messages is taken" "G1 = no" "$sg_pending"
 check "SG unattested: a pending link whose first message is bare(V), from a person known directly, waits for the version message" "L2 = \[link(pat2, .*, bwait(7))\]" "$sg_pending"
 
+# The check of a browser's vouch (the browser design, "The vouch" and "The
+# operating system (channels.glp)"; graph/core/channels.glp, vouch_check/5),
+# called directly by one attested agent, bob (vouch_cases_boot.glp), whose
+# play signs vouches under his own key, the only key it can sign under, for
+# the channel of the ward w, and shows each verdict as the line
+# case<N> = <verdict>: a vouch signed by a guardian known, the ward known via
+# her, unexpired, is ok; the signer not known, a vouch naming another ward,
+# one expired, a term unsigned, and the ward known directly and not via its
+# guardian, are refused.
+sg_vc=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/vouch_cases_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a vouch signed by a known guardian, ward introduced by her, unexpired, is ok" "case1 = ok(bob, " "$sg_vc"
+check "SG vouch: signer not known is refused" "case2 = refused" "$sg_vc"
+check "SG vouch: names another ward is refused" "case3 = refused" "$sg_vc"
+check "SG vouch: expired is refused" "case4 = refused" "$sg_vc"
+check "SG vouch: an unsigned term is refused" "case5 = refused" "$sg_vc"
+check "SG vouch: ward known directly, not via its guardian, is refused" "case6 = refused" "$sg_vc"
+
+# A person on a web browser vouched for by its guardian (the browser design,
+# "The vouch", "The operating system (channels.glp)" and "Meeting and
+# befriending"), on five isolates (vouch_boot.glp), the channels alone:
+# alice, bob, carol and dave attested, wendy a browser, unattested, alice's
+# ward, its guardian alice.  alice commits ward(wendy, 600000), opens wendy's
+# bare link on its first message, ward(V), signs a vouch for wendy and sends
+# it to her; wendy presents it first on every other channel.  alice and bob
+# are friends, and alice introduces wendy to bob (Knowledge:3), each
+# consenting: bob is told unattested(wendy, vouched(alice)) and then
+# known(wendy).  dave knows wendy directly as well and is introduced to her by
+# alice: the vouch's path wins.  carol, who knows wendy and not alice, refuses
+# wendy's vouch; carol's introduction of wendy to bob, whom carol does not
+# know, is never sent (channels.glp sends it only over an open link), so the
+# case of a guardian the peer does not know is the next play's.
+sg_vouch=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/vouch_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG vouch: bob is told wendy is unattested, vouched by alice, then knows her" "[unattested(wendy, vouched(alice)), known(wendy)]" "$(boot_person bob "$sg_vouch")"
+boot_same "SG vouch: wendy known directly and introduced by alice is marked vouched by alice, not nobody" "[unattested(wendy, vouched(alice)), known(wendy)]" "$(boot_person dave "$sg_vouch")"
+check "SG vouch: wendy, a browser vouched for by alice, opens the channel to bob and knows him" "\[wendy\] known(bob)" "$sg_vouch"
+
+# A vouch signed by a guardian the peer does not know (the browser design,
+# "The operating system (channels.glp)": "G is in the known set"), on three
+# isolates (vouch_stranger_boot.glp): carol, attested, wendy's guardian, knows
+# wendy and not bob, and signs wendy's vouch; bob holds wendy as introduced by
+# carol, via(wendy, carol), and does not know carol.  wendy presents carol's
+# vouch to bob, and bob's operating system refuses it: bob is never told wendy
+# vouched by carol.  With the condition dropped from vouch_check/5 bob is told
+# unattested(wendy, vouched(carol)), and the check_not fails.
+# wendy's knowing bob shows the play ran and her channel to bob carried the
+# vouch.
+sg_vouch_stranger=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/vouch_stranger_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: wendy, vouched for by carol, opens her channel to bob, who does not know carol" "\[wendy\] known(bob)" "$sg_vouch_stranger"
+check_not "SG vouch: carol, unknown to bob, introducing wendy is refused" "unattested(wendy, vouched(carol))" "$sg_vouch_stranger"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each

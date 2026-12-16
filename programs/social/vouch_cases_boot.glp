@@ -1,0 +1,16 @@
+%% vouch_cases_boot.glp --- the check of a browser's vouch (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The vouch" and "The operating system (channels.glp)"; graph/core/channels.glp, vouch_check/5), called directly, under the boot harness: one attested agent, bob, whose play signs vouches under his own key, the only key it can sign under, takes each apart by signature/2 and checks it at the time now/1 gives, for the channel of the ward w, w2 the key of another ward, the two named in the play and not as bob's peers, each verdict shown as the line case<N> = <verdict> (superapp_plays.glp, sg_init/4 under vouch_cases).  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, then :boot programs/social/vouch_cases_boot.glp programs/social/graph/core
+%% Expected: [bob] case1 = ok(bob, X), X the vouch's expiry, a vouch signed by a known guardian, the ward introduced by her, unexpired; and case2 to case6 = refused: the signer not known, a vouch naming another ward, a vouch expired, a term unsigned, and the ward known directly, not via its guardian.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, vouch_cases, [], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

@@ -10,21 +10,25 @@
 %%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
 %%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
 %%   A person on a web browser (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)"): an end whose peer is unattested is held pending, link(K, Out, pending), this side's first messages sent on it as on any end, until K's first message shows its standing (pending_step/7): bare(V), from an unvouched browser, where K is in the known set as direct, gives bwait(V), V K's self-declared version; any other first message closes the link, and nothing more of it is taken.  Its next message is held too (second_step/9): K's version message opens the bare link, bare_open, where the two ranges intersect, the agent told unattested(K, nobody) and then known(K), and only then are its later messages taken; any other message there, or a version message outside the ranges, closes the link, and nothing more of it is taken; so no message of an unattested peer's link reaches the agent before the two notices, and none from a link closed before it opens.  The known set holds the persons the agent committed to knowing and how, known(K, direct) by known(K) or the start list, known(K, via(V)) by via(K, V), and keeps those whose channel is widowed.  Every cold call to the agent from a caller F whom peer_app/2 reports unattested reaches it after unattested(F, nobody) (the spec, "Meeting and befriending": "Before passing a cold call from an unattested sender to the agent, the operating system tells the agent unattested(K, nobody)"), F the caller its content names, the first argument of each form of NetColdCall (mark_call/4), the first argument of msg(Me, C) being this side's own key.  A side told browser is a browser: on adopting an end it sends its standing first, bare(V) where it has no guardian, V its own version by self_app/2, and then version(E); guardian(G) sets its guardian.  A side never told browser is a phone and sends version(E) first, as before.
+%%   A browser vouched for by its guardian (the browser design, "The vouch" and "The operating system (channels.glp)").  The guardian's side: ward(W, Ttl), GnW Enter committed, adds W to this side's wards; W's first message on its pending link, ward(V), gives bwait(V) where W is among them, the guardian's own link to its ward being a bare one, and otherwise closes it (first_step/8); when W's link opens, vouch(W, Me, Now + Ttl) is signed with sign/3 under self_key/1 and sent on it, vouch(S, 0), and its renewal set for Now + Ttl/3 (ward_opened/8; the renewal itself is not built yet).  The ward's side: a browser keeps the latest vouch(S, _) from its guardian G, guardian(G, S), and on adopting an end sends ward(V) first to G and vouch(S, V) first to any other (opening/5); with no vouch yet it holds an end to any other among its links, held(K, App, End), until one comes, and then adopts it (adopt_or_hold/10, release_held/4).  The peer's side: vouch(S, V), the first message on a pending link to W, is checked by vouch_check/5 (below, "The check of a vouch"): S signed by G over vouch(W, G, X), G known, W known via(G), and the time by now/1 before X; ok(G, X) gives vwait(V, G, X), refused closes the link (pending_step/7); W's version message then opens it, vouched(G, X), the agent told unattested(W, vouched(G)) and then known(W), through the same gate as a bare link's (second_step/9).
 
 %% A link to a person known: the key, this side's writer of the channel, and its state: an attested peer's, wait(V) until its version message and then open; an unattested peer's, pending until its first message, and then, a bare link, bwait(V) and bare_open, or, a vouched one, vwait(V, G, X) and vouched(G, X), G its guardian and X the vouch's expiry.
 LinkState ::= wait(Integer) ; open ; pending ; bwait(Integer) ; bare_open
             ; vwait(Integer, Key, Integer) ; vouched(Key, Integer).
-Link ::= link(Key, KnownStream?, LinkState).
+%% And, on a browser with a guardian and no vouch from it yet, an end to K held, not yet adopted, held(K, App, End), App what peer_app/2 reported of K, until the guardian's vouch comes (held_for/3).
+%% Was: Link ::= link(Key, KnownStream?, LinkState).
+Link ::= link(Key, KnownStream?, LinkState) ; held(Key, PeerApp, KnownChannel).
 LinkList ::= [] ; [Link | LinkList].
 
-%% The known set: each person the agent committed to knowing, and how, directly (Knowledge:2, or the start list) or by the introduction of V (Knowledge:3).
-KnownHow ::= direct ; via(Key).
-Known ::= known(Key, KnownHow).
+%% The known set: each person the agent committed to knowing, and how, directly (Knowledge:2, or the start list) or by the introduction of V (Knowledge:3).  Its types, KnownHow and Known, are in self.glp, since the plays (superapp_plays.glp) name them too, in their import of the check of a vouch, vouch_check/5 (below), which reads the set.
+%% Were here: KnownHow ::= direct ; via(Key).  Known ::= known(Key, KnownHow).
 
-%% This side: a phone until the agent writes browser, and its guardian, none until the agent writes guardian(G).
+%% This side: a phone until the agent writes browser; its guardian, none until the agent writes guardian(G), and then guardian(G, S) once a vouch S from G has come, the latest kept; and its wards, ward(W, Ttl) for each ward(W, Ttl) the agent writes, Ttl the lifetime of the vouches it signs for W.
+%% Was: "This side: a phone until the agent writes browser, and its guardian, none until the agent writes guardian(G)."  Guardian ::= none ; guardian(Key).  Side ::= side(Device, Guardian).
 Device ::= phone ; browser.
-Guardian ::= none ; guardian(Key).
-Side ::= side(Device, Guardian).
+Guardian ::= none ; guardian(Key) ; guardian(Key, SignedTerm).
+Ward ::= ward(Key, Integer).
+Side ::= side(Device, Guardian, List(Ward)).
 
 %% What peer_app/2 assigns (the root's App, programs/self.glp; the parent's App, the super-app's installed program, shadowing its name here).
 PeerApp ::= app(String, String, Integer) ; unattested ; none.
@@ -32,11 +36,12 @@ PeerApp ::= app(String, String, Integer) ; unattested ; none.
 Range ::= range(Integer, PeerApp).
 
 %% What channels/9 reads.
-%% first(K, M, Go): the first message M on a pending link to K, and whether the link's next message is taken, held for its version message, Go, which the process writes.  second(K, M, Go): that next message M, and whether the link's later messages are taken.
+%% first(K, M, Go): the first message M on a pending link to K, and whether the link's next message is taken, held for its version message, Go, which the process writes.  second(K, M, Go): that next message M, and whether the link's later messages are taken.  renew(W): the time to renew the vouch for the ward W.
 ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
          ; from(Key, KnownMsg) ; closed(Key)
          ; adopt(Key, PeerApp, KnownChannel) ; ended
-         ; first(Key, KnownMsg, Decision?) ; second(Key, KnownMsg, Decision?).
+         ; first(Key, KnownMsg, Decision?) ; second(Key, KnownMsg, Decision?)
+         ; renew(Key).
 
 %% channels(Me, E, Known, Os, NetIn, Pub, ToAgent, Net, Sigs): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and the friends' signatures to the reconnection on Sigs.
 exported procedure channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
@@ -49,7 +54,7 @@ channels(Me, E, Known, Os, NetIn, Pub, A?, N?, S?) :-
     merge(T12?, T3?, Evs0),
     knowing(Known?, Evs0?, Evs),
     self_app(Own, _),
-    chans(Me?, range(E?, Own?), [], [], [], side(phone, none), Evs?, A, N, S).
+    chans(Me?, range(E?, Own?), [], [], [], side(phone, none, []), Evs?, A, N, S).
 
 %% knowing(Known, Evs, Evs1): the persons known at the start, each as if known(K) had been written.
 procedure knowing(List(Key)?, Stream(ChanEv)?, Stream(ChanEv)).
@@ -119,12 +124,17 @@ chans(Me, E, Ls, Fs, Kn, Sd, [os(friend(Q)) | Evs], A?, N?, S?) :-
     link_send(Q?, attest(Sig?), Ls?, Ls1),
     add(Q?, Fs?, Fs1),
     chans(Me?, E?, Ls1?, Fs1?, Kn?, Sd?, Evs?, A, N, S).
-%% This side is a browser: every end it adopts from now on begins with its standing (opening/4).
-chans(Me, E, Ls, Fs, Kn, side(_, G), [os(browser) | Evs], A?, N?, S?) :-
-    chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?), Evs?, A, N, S).
-%% This side's guardian, kept from pairing.
-chans(Me, E, Ls, Fs, Kn, side(D, _), [os(guardian(G)) | Evs], A?, N?, S?) :-
-    chans(Me?, E?, Ls?, Fs?, Kn?, side(D?, guardian(G?)), Evs?, A, N, S).
+%% This side is a browser: every end it adopts from now on begins with its standing (opening/5).
+chans(Me, E, Ls, Fs, Kn, side(_, G, Ws), [os(browser) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, Ws?), Evs?, A, N, S).
+%% This side's guardian, kept from pairing, with no vouch from it yet.
+chans(Me, E, Ls, Fs, Kn, side(D, _, Ws), [os(guardian(G)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(D?, guardian(G?), Ws?), Evs?, A, N, S).
+%% GnW Enter committed: W this side's ward, the vouches it signs for W living Ttl ms (the browser design, "Alice's side, as guardian": "os(ward(W)) adds W to her ward list").
+chans(Me, E, Ls, Fs, Kn, side(D, G, Ws), [os(ward(W, Ttl)) | Evs], A?, N?, S?) :-
+    ground(W?), ground(Ttl?) |
+    add_ward(ward(W?, Ttl?), Ws?, Ws1),
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(D?, G?, Ws1?), Evs?, A, N, S).
 
 %% A channel offered by cold call: adopted where the peer is attested, held pending where it is unattested (adopt_step/10).
 chans(Me, E, Ls, Fs, Kn, Sd, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
@@ -150,24 +160,31 @@ chans(Me, E, Ls, Fs, Kn, Sd, [pub(address(Ad)) | Evs], A?, N?, S?) :-
 chans(Me, E, Ls, Fs, Kn, Sd, [pub(none) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
-%% An end to adopt, with what peer_app/2 reported of its peer.
+%% An end to adopt, with what peer_app/2 reported of its peer: adopted (adopt_step/10), or, on a browser with a guardian and no vouch from it yet, an end to any other kept among the links, held(K, App, End), until the guardian's vouch comes (held_for/3, adopt_or_hold/10).
 chans(Me, E, Ls, Fs, Kn, Sd, [adopt(K, App, End) | Evs], A?, N?, S?) :-
     ground(K?), ground(E?), ground(Sd?) |
-    link_has(K?, Ls?, Ls1, D),
-    adopt_step(D?, App?, K?, E?, Sd?, End?, Ls1?, Ls2, Evs?, Evs1),
+    held_for(Sd?, K?, H),
+    adopt_or_hold(H?, K?, App?, E?, Sd?, End?, Ls?, Ls2, Evs?, Evs1),
     chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
-%% The first message on a pending link: the link moves on by K's standing, its next message held for its version message, or is closed and nothing more of it is taken (pending_step/7).
+%% Was: "An end to adopt, with what peer_app/2 reported of its peer.", the body link_has(K?, Ls?, Ls1, D), adopt_step(D?, App?, K?, E?, Sd?, End?, Ls1?, Ls2, Evs?, Evs1), now adopt_or_hold/10's first clause.
+%% The first message on a pending link: the link moves on by K's standing, its next message held for its version message, or is closed and nothing more of it is taken (first_step/8: ward(V) by this side's wards, any other by pending_step/7).
 chans(Me, E, Ls, Fs, Kn, Sd, [first(K, M, Go?) | Evs], A?, N?, S?) :-
-    ground(K?), ground(Kn?) |
+    ground(K?), ground(Kn?), ground(Sd?) |
     take_link(K?, Ls?, Ls1, L),
-    pending_step(L?, K?, M?, Kn?, Go, Ls1?, Ls2),
+    first_step(Sd?, L?, K?, M?, Kn?, Go, Ls1?, Ls2),
     chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A, N, S).
-%% The message after a bare link's standing, held for its version message: the link opens, the agent told unattested(K, nobody) and then known(K), and its later messages are taken; or it is closed and nothing more of it is taken (second_step/9).
+%% The message after a link's standing, held for its version message: the link opens, the agent told unattested(K, nobody), on a bare link, or unattested(K, vouched(G)), on a vouched one, and then known(K), and its later messages are taken; or it is closed and nothing more of it is taken (second_step/9).  Where it opens and K is this side's ward, a vouch for K is signed and sent on it (ward_opened/8).
 chans(Me, E, Ls, Fs, Kn, Sd, [second(K, M, Go?) | Evs], A?, N?, S?) :-
-    ground(K?), ground(E?) |
+    ground(Me?), ground(K?), ground(E?), ground(Sd?) |
     take_link(K?, Ls?, Ls1, L),
-    second_step(L?, K?, M?, E?, Go, Ls1?, Ls2, A, A1?),
-    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A1, N, S).
+    second_step(L?, K?, M?, E?, Go0, Ls1?, Ls2, A, A1?),
+    go_twice(Go0?, Go, Op),
+    ward_opened(Op?, Sd?, Me?, K?, Ls2?, Ls3, Evs?, Evs1),
+    chans(Me?, E?, Ls3?, Fs?, Kn?, Sd?, Evs1?, A1, N, S).
+%% Was: "The message after a bare link's standing, held for its version message: the link opens, the agent told unattested(K, nobody) and then known(K), and its later messages are taken; or it is closed and nothing more of it is taken (second_step/9).", with second_step/9's Go the event's and nothing after it.
+%% The time to renew the vouch for the ward W, every lifetime/3 (the browser design, "Alice's side, as guardian": "renews it every Expiry/3"): the renewal, signing and sending a new vouch, is not built yet, and the event is dropped.
+chans(Me, E, Ls, Fs, Kn, Sd, [renew(_) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
 %% K's version message, K's earliest compatible version E2: the link opens where the two ranges intersect, each side checking both halves (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
 chans(Me, E, Ls, Fs, Kn, Sd, [from(K, version(E2)) | Evs], A?, N?, S?) :-
@@ -203,12 +220,23 @@ chans(Me, E, Ls, Fs, Kn, Sd, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :-
     peer_app(P?, App),
     await_app(P?, App?, End?, Evs?, Evs1),
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
-%% A standing message, bare(V), ward(V) or vouch(S, V), past a link's first message, and a guardian's unvouch(W): dropped.
+%% A vouch from this browser's guardian G on G's link: kept, the latest in place of any earlier, to be presented first on every end it adopts from now on (opening/5; the browser design, "The browser's side": "It keeps its guardian's key from pairing, and the latest vouch"); every end held until a vouch came adopted now (release_held/4).
+chans(Me, E, Ls, Fs, Kn, side(browser, guardian(G), Ws), [from(K, vouch(Sg, _)) | Evs], A?, N?, S?) :-
+    K? =?= G?, ground(G?) |
+    release_held(Ls?, Ls1, Evs?, Evs1),
+    chans(Me?, E?, Ls1?, Fs?, Kn?, side(browser, guardian(G?, Sg?), Ws?), Evs1?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, side(browser, guardian(G, _), Ws), [from(K, vouch(Sg, _)) | Evs], A?, N?, S?) :-
+    K? =?= G?, ground(G?) |
+    release_held(Ls?, Ls1, Evs?, Evs1),
+    chans(Me?, E?, Ls1?, Fs?, Kn?, side(browser, guardian(G?, Sg?), Ws?), Evs1?, A, N, S).
+%% A standing message, bare(V), ward(V) or any other vouch(S, V), past a link's first message, and a guardian's unvouch(W): dropped.
+%% Was: "A standing message, bare(V), ward(V) or vouch(S, V), past a link's first message, and a guardian's unvouch(W): dropped."
 chans(Me, E, Ls, Fs, Kn, Sd, [from(_, bare(_)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 chans(Me, E, Ls, Fs, Kn, Sd, [from(_, ward(_)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 chans(Me, E, Ls, Fs, Kn, Sd, [from(_, vouch(_, _)) | Evs], A?, N?, S?) :-
+    otherwise |
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 chans(Me, E, Ls, Fs, Kn, Sd, [from(_, unvouch(_)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
@@ -269,22 +297,53 @@ await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, E
 procedure adopt_step(Decision?, PeerApp?, Key?, Range?, Side?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
 adopt_step(no, app(_, _, V), K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
     ground(K?) |
-    opening(Sd?, R?, Out0, Out?),
+    opening(Sd?, K?, R?, Out0, Out?),
     tag_from(K?, In?, T),
     merge(Evs?, T?, Evs1).
 adopt_step(no, unattested, K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, pending) | Ls?], Evs, Evs1?) :-
     ground(K?) |
-    opening(Sd?, R?, Out0, Out?),
+    opening(Sd?, K?, R?, Out0, Out?),
     tag_pending(K?, In?, T),
     merge(Evs?, T?, Evs1).
 adopt_step(no, none, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
 adopt_step(yes, _, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
 
-%% opening(Sd, R, Out, Out1): this side's first messages on an end it adopts, and then Out1.  A phone's: version(E), E its earliest compatible version (Section 6, "Mechanisms").  A browser's with no guardian: its standing, bare(V), V its own version by self_app/2, and then version(E) (the browser design, "The browser's side": "On adopting an end it sends first ... bare(V) where it has no guardian").  A browser's with a guardian, whose standing is ward(V) or its vouch, or with no app named: version(E) alone, no standing, so that a peer holding the end pending closes it.
-procedure opening(Side?, Range?, KnownStream, KnownStream?).
-opening(side(phone, _), range(E, _), [version(E?) | Out1?], Out1).
-opening(side(browser, none), range(E, app(_, _, V)), [bare(V?), version(E?) | Out1?], Out1).
-opening(side(browser, _), range(E, _), [version(E?) | Out1?], Out1) :- otherwise | true.
+%% Whether an end is adopted now, go, or held until a vouch from this side's guardian comes, hold.
+Hold ::= go ; hold.
+
+%% held_for(Sd, K, H): an end to K, on a browser whose guardian is G with no vouch from G yet and K not G: held, hold, for the browser sends vouch(S, V) first to others (the browser design, "The browser's side") and has none to send yet, and sends it once a vouch has come.  Any other: adopted now, go.
+procedure held_for(Side?, Key?, Hold).
+held_for(side(browser, guardian(G), _), K, hold) :- K? =?\= G? | true.
+held_for(_, _, go) :- otherwise | true.
+
+%% adopt_or_hold(H, K, App, R, Sd, End, Ls, Ls1, Evs, Evs1): go, the end adopted where no link to K is held (adopt_step/10); hold, the end kept among the links as it came, held(K, App, End), none of its messages taken and nothing written on it, until a vouch from the guardian comes, when it is adopted again (release_held/4).
+procedure adopt_or_hold(Hold?, Key?, PeerApp?, Range?, Side?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+adopt_or_hold(go, K, App, R, Sd, End, Ls, Ls2?, Evs, Evs1?) :-
+    ground(K?) |
+    link_has(K?, Ls?, Ls1, D),
+    adopt_step(D?, App?, K?, R?, Sd?, End?, Ls1?, Ls2, Evs?, Evs1).
+adopt_or_hold(hold, K, App, _, _, End, Ls, [held(K?, App?, End?) | Ls?], Evs, Evs?).
+
+%% release_held(Ls, Ls1, Evs, Evs1): every end held among the links Ls taken out, each to be adopted as it came, adopt(K, App, End), before the events Evs.
+procedure release_held(LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+release_held([held(K, App, End) | Ls], Ls1?, Evs, [adopt(K?, App?, End?) | Evs1?]) :-
+    release_held(Ls?, Ls1, Evs?, Evs1).
+release_held([L | Ls], [L? | Ls1?], Evs, Evs1?) :-
+    otherwise | release_held(Ls?, Ls1, Evs?, Evs1).
+release_held([], [], Evs, Evs?).
+
+%% opening(Sd, K, R, Out, Out1): this side's first messages on an end to K it adopts, and then Out1.  A phone's: version(E), E its earliest compatible version (Section 6, "Mechanisms").  A browser's, its standing first and then version(E), V its own version by self_app/2 (the browser design, "The browser's side": "On adopting an end it sends first: ward(V) to its guardian; vouch(S, V) to others; bare(V) where it has no guardian"): with no guardian, bare(V); to its guardian G, ward(V); to any other, once it holds a vouch S from G, vouch(S, V).  With no app named, or a guardian and no vouch yet, whose end to another held_for/3 holds and never gives here: version(E) alone, no standing, so that a peer holding the end pending closes it.
+%% Was: "opening(Sd, R, Out, Out1): ... A browser's with a guardian, whose standing is ward(V) or its vouch, or with no app named: version(E) alone, no standing, so that a peer holding the end pending closes it."
+procedure opening(Side?, Key?, Range?, KnownStream, KnownStream?).
+opening(side(phone, _, _), _, range(E, _), [version(E?) | Out1?], Out1).
+opening(side(browser, none, _), _, range(E, app(_, _, V)), [bare(V?), version(E?) | Out1?], Out1).
+opening(side(browser, guardian(G), _), K, range(E, app(_, _, V)), [ward(V?), version(E?) | Out1?], Out1) :-
+    K? =?= G? | true.
+opening(side(browser, guardian(G, _), _), K, range(E, app(_, _, V)), [ward(V?), version(E?) | Out1?], Out1) :-
+    K? =?= G? | true.
+opening(side(browser, guardian(G, Sg), _), K, range(E, app(_, _, V)), [vouch(Sg?, V?), version(E?) | Out1?], Out1) :-
+    K? =?\= G? | true.
+opening(side(browser, _, _), _, range(E, _), [version(E?) | Out1?], Out1) :- otherwise | true.
 
 %% tag_pending(K, In, Ts): the first message M of the channel from K, held pending, first(K, M, Go), and, where pending_step/7 writes Go yes, the next message held for the version message (tag_second/3), and where no, nothing more; at the channel's end before any message, closed(K).
 procedure tag_pending(Key?, KnownStream?, Stream(ChanEv)).
@@ -305,11 +364,18 @@ second_gate(yes, K, Ms, Ts?) :- tag_from(K?, Ms?, Ts).
 second_gate(no, _, _, []).
 
 %% pending_step(L, K, M, Kn, Go, Ls, Ls1): K's first message M on the link L taken out, held pending, Kn the known set.  bare(V), from an unvouched browser: where K is in the known set as direct, the link waits for K's version message, bwait(V), V K's self-declared version, and its next message is taken, held for that message (second_step/9), Go yes; otherwise the link is closed, Go no.  Any other first message, or a link in another state: the link closed, Go no (the browser design: "Any other first message on a pending link: closed").  No link: Go no.
+%%   vouch(S, V), from a vouched browser (the browser design, "from(W, vouch(S, V)) on a pending link"): S taken apart by signature/2 and checked by vouch_check/5 (below) against K, the known set and the time by now/1; where it is ok(G, X), G the guardian and X the vouch's expiry, the link waits for K's version message, vwait(V, G, X), and its next message is taken, held for that message, Go yes; where it is refused the link is closed, Go no.
 procedure pending_step(LinkFound?, Key?, KnownMsg?, List(Known)?, Decision, LinkList?, LinkList).
 pending_step(found(Out?, pending), K, bare(V), Kn, Go?, Ls, Ls1?) :-
     ground(K?) |
     known_how(K?, direct, Kn?, D),
     bare_step(D?, Out, K?, V?, Go, Ls?, Ls1).
+pending_step(found(Out?, pending), K, vouch(Sg, V), Kn, Go?, Ls, Ls1?) :-
+    ground(K?) |
+    signature(Sg?, Sig),
+    now(T),
+    vouch_check(Sig?, K?, Kn?, T?, Vd),
+    vouch_step(Vd?, Out, K?, V?, Go, Ls?, Ls1).
 pending_step(found([], _), _, _, _, no, Ls, Ls?) :- otherwise | true.
 pending_step(none, _, _, _, no, Ls, Ls?).
 
@@ -317,10 +383,27 @@ procedure bare_step(Decision?, KnownStream, Key?, Integer?, Decision, LinkList?,
 bare_step(yes, Out?, K, V, yes, Ls, [link(K?, Out, bwait(V?)) | Ls?]).
 bare_step(no, [], _, _, no, Ls, Ls?).
 
+procedure vouch_step(VouchVerdict?, KnownStream, Key?, Integer?, Decision, LinkList?, LinkList).
+vouch_step(ok(G, X), Out?, K, V, yes, Ls, [link(K?, Out, vwait(V?, G?, X?)) | Ls?]).
+vouch_step(refused, [], _, _, no, Ls, Ls?).
+
+%% first_step(Sd, L, K, M, Kn, Go, Ls, Ls1): K's first message M on the link L taken out.  ward(V), from this side's ward (the browser design, "from(W, ward(V)) on a pending link: wait(V) where W is in this side's ward list; otherwise closed"): where K is among this side's wards, the link waits for K's version message as a bare link does, bwait(V), the guardian's own link to its ward being a bare one, and its next message is taken, held for that message (second_step/9), Go yes; otherwise the link is closed, Go no.  Any other first message: by pending_step/7.
+procedure first_step(Side?, LinkFound?, Key?, KnownMsg?, List(Known)?, Decision, LinkList?, LinkList).
+first_step(side(_, _, Ws), found(Out?, pending), K, ward(V), _, Go?, Ls, Ls1?) :-
+    ground(K?), ground(Ws?) |
+    ward_has(K?, Ws?, D),
+    bare_step(D?, Out, K?, V?, Go, Ls?, Ls1).
+first_step(_, L, K, M, Kn, Go?, Ls, Ls1?) :-
+    otherwise |
+    pending_step(L?, K?, M?, Kn?, Go, Ls?, Ls1).
+
 %% second_step(L, K, M, R, Go, Ls, Ls1, A, A1): K's message M after its standing on the link L taken out, in state bwait(V), R this side's range(E, App).  K's version message, version(E2): where K's earliest is at or below this side's version, E2 =< W, App being app(_, _, W) by self_app/2, and this side's earliest at or below K's self-declared version, E =< V, the link opens, bare_open, the agent is told unattested(K, nobody) and then known(K) (the browser design, "On opening"), and the link's later messages are taken, Go yes.  Any other message there, a version message outside the two ranges, or a link in another state: the link closed and nothing more of it taken, Go no.  No link: Go no.
 procedure second_step(LinkFound?, Key?, KnownMsg?, Range?, Decision, LinkList?, LinkList, NetInStream, NetInStream?).
 second_step(found(Out?, bwait(V)), K, version(E2), range(E, app(_, _, W)), yes, Ls, [link(K?, Out, bare_open) | Ls?], [unattested(K?, nobody), known(K?) | A1?], A1) :-
     E? =< V?, E2? =< W?, ground(K?) | true.
+%% In state vwait(V, G, X), a vouched link, K's version message within the two ranges, as above: the link opens, vouched(G, X), the agent is told unattested(K, vouched(G)) and then known(K) (the browser design, "On opening"), and the link's later messages are taken, Go yes.
+second_step(found(Out?, vwait(V, G, X)), K, version(E2), range(E, app(_, _, W)), yes, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?], [unattested(K?, vouched(G?)), known(K?) | A1?], A1) :-
+    E? =< V?, E2? =< W?, ground(K?), ground(G?) | true.
 second_step(found([], _), _, _, _, no, Ls, Ls?, A1?, A1) :- otherwise | true.
 second_step(none, _, _, _, no, Ls, Ls?, A1?, A1).
 
@@ -407,10 +490,12 @@ link_has(K, [link(K1, Out?, St) | Ls], [link(K1?, Out, St?) | Ls?], yes) :- K? =
 link_has(K, [L | Ls], [L? | Ls1?], D?) :- otherwise | link_has(K?, Ls?, Ls1, D).
 link_has(_, [], [], no).
 
-%% link_send(K, M, Ls, Ls1): M sent over the open link to K, open or, a bare link, bare_open; where there is none, not sent.
+%% link_send(K, M, Ls, Ls1): M sent over the open link to K, open or, a bare link, bare_open, or, a vouched one, vouched(G, X); where there is none, not sent.
+%% Was: "link_send(K, M, Ls, Ls1): M sent over the open link to K, open or, a bare link, bare_open; where there is none, not sent."
 procedure link_send(Key?, KnownMsg?, LinkList?, LinkList).
 link_send(K, M, [link(K1, [M? | Out1?], open) | Ls], [link(K1?, Out1, open) | Ls?]) :- K? =?= K1? | true.
 link_send(K, M, [link(K1, [M? | Out1?], bare_open) | Ls], [link(K1?, Out1, bare_open) | Ls?]) :- K? =?= K1? | true.
+link_send(K, M, [link(K1, [M? | Out1?], vouched(G, X)) | Ls], [link(K1?, Out1, vouched(G?, X?)) | Ls?]) :- K? =?= K1? | true.
 link_send(K, M, [L | Ls], [L? | Ls1?]) :- otherwise | link_send(K?, M?, Ls?, Ls1).
 link_send(_, _, [], []).
 
@@ -430,6 +515,7 @@ tell_all([], _, Ls, Ls?).
 
 procedure close_links(LinkList?).
 close_links([link(_, [], _) | Ls]) :- close_links(Ls?).
+close_links([held(_, _, ch(_, [])) | Ls]) :- close_links(Ls?).
 close_links([]).
 
 procedure drain(Stream(ChanEv)?).
@@ -472,3 +558,92 @@ procedure known_how(Key?, KnownHow?, List(Known)?, Decision).
 known_how(K, H, [known(K1, H1) | _], yes) :- K? =?= K1?, H? =?= H1? | true.
 known_how(K, H, [_ | Kn], D?) :- otherwise | known_how(K?, H?, Kn?, D).
 known_how(_, _, [], no).
+
+%% =============================================================================
+%% The check of a vouch
+%% =============================================================================
+
+%% The check of a browser's vouch, pure, called on a pending link's first message vouch(S, V) (pending_step/7) and by the plays (superapp_plays.glp, vouch_cases).  The specification (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The vouch"): "vouch(Ward, Guardian, Expiry) Signed by Alice's phone with sign/3 under self_key/1, as attest(PkA, PkB) is signed today.  Expiry is a now/1 timestamp in milliseconds."  "The operating system (channels.glp)", from(W, vouch(S, V)) on a pending link: the link goes on where "signature(S) is signed(G, H, vouch(W, G, Expiry)); W is the channel's key; G is in the known set; W is in the known set as via(G), introduced by its own guardian; now/1 < Expiry"; otherwise it is closed.
+%% vouch_check(Sg, W, Kn, T, V): Sg what signature/2 gives of the vouch S, W the key of the channel S came on, Kn the known set, T the time by now/1.  ok(G, X) where Sg is signed(G, H, vouch(W, G, X)), G in Kn in any way, W in Kn as via(G) (known_how/4), and T < X; refused otherwise, an unsigned term included.  The verdict's type, VouchVerdict, is in self.glp, the plays naming it too.
+%%   H, the identity of the module that signed the vouch, is not read, as the reconnection does not read it of attest(PkA, PkB): reconnect.glp checks no signature and hands the friend's to the rendezvous server, whose check (programs/examples/rendezvous/rv_agent.glp, admit_present/7) matches signed(K, _, attest(P1, P2)) and reads no Hash, "the agent checks keys and no program identity, so a signature made under an earlier version of the Grassroots App stays good" (rv_agent.glp, the comment at its head).  So a vouch signed under an earlier version of the Grassroots App stays good until its expiry.
+exported procedure vouch_check(Signature?, Key?, List(Known)?, Integer?, VouchVerdict).
+vouch_check(signed(G, _, vouch(W1, G1, X)), W, Kn, T, V?) :-
+    ground(G?), ground(W?), ground(Kn?), W? =?= W1?, G? =?= G1?,
+    integer(X?), integer(T?), T? < X? |
+    known_key(G?, Kn?, D1),
+    known_how(W?, via(G?), Kn?, D2),
+    vouch_verdict(D1?, D2?, G?, X?, V).
+vouch_check(_, _, _, _, refused) :- otherwise | true.
+
+%% vouch_verdict(D1, D2, G, X, V): ok(G, X) where both lookups found, refused otherwise.
+procedure vouch_verdict(Decision?, Decision?, Key?, Integer?, VouchVerdict).
+vouch_verdict(yes, yes, G, X, ok(G?, X?)).
+vouch_verdict(_, _, _, _, refused) :- otherwise | true.
+
+%% known_key(K, Kn, D): whether K is in the known set, directly or by anyone's introduction.
+procedure known_key(Key?, List(Known)?, Decision).
+known_key(K, [known(K1, _) | _], yes) :- K? =?= K1? | true.
+known_key(K, [_ | Kn], D?) :- otherwise | known_key(K?, Kn?, D).
+known_key(_, [], no).
+
+%% =============================================================================
+%% The guardian's wards
+%% =============================================================================
+
+%% add_ward(N, Ws, Ws1): the ward N, ward(W, Ttl), added to the wards Ws, in place of any earlier entry for W.
+procedure add_ward(Ward?, List(Ward)?, List(Ward)).
+add_ward(ward(W, T), Ws, [ward(W?, T?) | Ws1?]) :- ground(W?) | drop_ward(W?, Ws?, Ws1).
+
+procedure drop_ward(Key?, List(Ward)?, List(Ward)).
+drop_ward(W, [ward(W1, _) | Ws], Ws1?) :- W? =?= W1? | drop_ward(W?, Ws?, Ws1).
+drop_ward(W, [N | Ws], [N? | Ws1?]) :- otherwise | drop_ward(W?, Ws?, Ws1).
+drop_ward(_, [], []).
+
+%% ward_has(K, Ws, D): whether K is among the wards Ws.
+procedure ward_has(Key?, List(Ward)?, Decision).
+ward_has(K, [ward(K1, _) | _], yes) :- K? =?= K1? | true.
+ward_has(K, [_ | Ws], D?) :- otherwise | ward_has(K?, Ws?, D).
+ward_has(_, [], no).
+
+%% ward_ttl(K, Ws, L): the lifetime of the vouches for the ward K, ttl(Ttl), or none where K is no ward.
+WardTtl ::= ttl(Integer) ; none.
+procedure ward_ttl(Key?, List(Ward)?, WardTtl).
+ward_ttl(K, [ward(K1, T) | _], ttl(T?)) :- K? =?= K1? | true.
+ward_ttl(K, [_ | Ws], L?) :- otherwise | ward_ttl(K?, Ws?, L).
+ward_ttl(_, [], none).
+
+%% go_twice(Go, Go1, Go2): the decision Go, twice.
+procedure go_twice(Decision?, Decision, Decision).
+go_twice(yes, yes, yes).
+go_twice(no, no, no).
+
+%% ward_opened(Op, Sd, Me, K, Ls, Ls1, Evs, Evs1): the link to K just opened, Op yes, and K this side's ward: a vouch for K signed and sent on it (vouch_ward/7).  Not opened, or K no ward: nothing.
+procedure ward_opened(Decision?, Side?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+ward_opened(yes, side(_, _, Ws), Me, K, Ls, Ls1?, Evs, Evs1?) :-
+    ground(K?), ground(Ws?) |
+    ward_ttl(K?, Ws?, L),
+    vouch_ward(L?, Me?, K?, Ls?, Ls1, Evs?, Evs1).
+ward_opened(no, _, _, _, Ls, Ls?, Evs, Evs?).
+
+%% vouch_ward(L, Me, W, Ls, Ls1, Evs, Evs1): for the ward W whose vouches live Ttl ms, L ttl(Ttl): at the time Now by now/1, vouch(W, Me, Now + Ttl) signed with sign/3 under self_key/1, as attest(PkA, PkB) is, and sent on W's link, vouch(S, 0), the guardian having no version of its own to present; and the renewal set for Now + Ttl/3, renew(W) joined to the events then (renew_at/4; the browser design, "Alice's side, as guardian": "When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3").  L none: nothing.
+procedure vouch_ward(WardTtl?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+vouch_ward(ttl(T), Me, W, Ls, Ls1?, Evs, Evs1?) :-
+    now(Now),
+    sign_ward(Now?, T?, Me?, W?, Ls?, Ls1, Evs?, Evs1).
+vouch_ward(none, _, _, Ls, Ls?, Evs, Evs?).
+
+procedure sign_ward(Integer?, Integer?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+sign_ward(Now, T, Me, W, Ls, Ls1?, Evs, Evs1?) :-
+    integer(Now?), integer(T?), ground(W?) |
+    X := Now? + T?,
+    R := Now? + T? // 3,
+    self_key(SK),
+    sign(vouch(W?, Me?, X?), SK?, Sg),
+    link_send(W?, vouch(Sg?, 0), Ls?, Ls1),
+    renew_at(R?, W?, Evs?, Evs1).
+
+%% renew_at(R, W, Evs, Evs1): the events, and at the time R, renew(W) among them; where they end first, nothing.
+procedure renew_at(Integer?, Key?, Stream(ChanEv)?, Stream(ChanEv)).
+renew_at(R, W, [Ev | Evs], [Ev? | Evs1?]) :- renew_at(R?, W?, Evs?, Evs1).
+renew_at(_, _, [], []).
+renew_at(R, W, Evs, [renew(W?) | Evs?]) :- wait_until(R?) | true.

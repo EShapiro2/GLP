@@ -1,0 +1,27 @@
+%% vouch_boot.glp --- a person on a web browser vouched for by its guardian (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The vouch", "The operating system (channels.glp)" and "Meeting and befriending"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person, what the channels tell each agent shown to its person (superapp_plays.glp, sg_init/4 under vouch_guardian, vouch_peer, vouch_ward and vouch_introducer).  alice, bob, carol and dave are attested phones; wendy is a browser, unattested (:unattested), alice's ward, whose play tells its operating system browser and then guardian(alice) at its start, before anything else.  alice commits ward(wendy, 600000) and knows wendy, bob and dave at the start; bob and dave know alice, and alice and each of them are friends, Friendship:1 committed once their channel is open.  wendy's first message to alice is ward(V); alice opens the bare link, signs vouch(wendy, alice, Expiry) and sends it to wendy, who keeps it and presents it first, vouch(S, V), on every other channel, holding any end it adopts until it has one.  alice introduces wendy to bob and to dave, Knowledge:3, each consenting, so that each knows wendy via alice: bob is told unattested(wendy, vouched(alice)) and then known(wendy).  dave also knows wendy directly, from the start: the vouch's path wins, and dave too is told unattested(wendy, vouched(alice)), never nobody.  carol, attested, knows wendy and not alice, and refuses wendy's vouch; her introduction of wendy to bob, whom she does not know, is never sent, channels.glp sending a message not of a cold call's kind only over an open link, so a vouch signed by a guardian the peer does not know is vouch_stranger_boot.glp's.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/vouch_boot.glp programs/social/graph/core
+%% Each phone, standing in for the agent and the person, declares the person introduced to it a peer, as the operating system does every person its person knows, and authorises the links the runtime holds for an introduction it accepted, as agent.glp does (superapp_plays.glp, vouched_os/8).
+%% Expected: [bob] unattested(wendy, vouched(alice)), [bob] known(wendy), and nothing else of bob's; [dave] the same; [wendy] known(alice), known(bob), known(carol), known(dave) in some order, known(dave) twice in a run where dave refuses wendy's first vouch, which reaches him before he commits via(wendy, alice), and a second channel is made over alice; never unattested(wendy, vouched(carol)), never unattested(wendy, nobody) at bob or dave.
+%% Was, of carol: "carol, attested, knows wendy and not bob, and introduces wendy to bob: bob is never told wendy vouched by carol."
+%% Was: "Expected: [bob] unattested(wendy, vouched(alice)), [bob] known(wendy), and nothing else of bob's; [dave] the same; [wendy] known(alice), known(bob), known(dave) in some order; never unattested(wendy, vouched(carol)), never unattested(wendy, nobody) at bob or dave."
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, vouch_guardian, [wendy, bob, dave], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, vouch_peer, [alice], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@dave,
+    say(dave, vouch_peer, [alice, wendy], ch(_?, _))@dave,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, vouch_ward, [alice, dave, carol], ch(_?, _))@wendy,
+    agent(ch(_?, _), ch(_?, _))@carol,
+    say(carol, vouch_introducer, [wendy, bob], ch(_?, _))@carol.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
