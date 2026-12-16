@@ -130,6 +130,29 @@ At the 2nd compaction (2026-12-16, about 17:00 UTC), the state of that work:
   filed.
 - Phones at 16:56 UTC: P1 has Wi-Fi on and no network; P2 is on "Villa Bernadotte" at −83 dBm.  Bluetooth is on on
   both.  Dan reported the iPhone's hotspot on and the three devices connected.
+
+Later on 2026-12-16 (to about 17:50 UTC):
+- **The merge is pushed**: `claude/continue-previous-session-rl29ml` at `cf49483f3` (fast-forward from `e93e46218`),
+  holding `companion-on-main`, `origin/main` `f81efc5e3` and the day's phones records.  Tests on it: `networking/`
+  653 passed; `networking/glue` 28 + 25 passed and `rendezvous_server_test.dart` hangs at its 4th test (the
+  invite_link test); `networking/core` 361 passed, 2 failed (`ip_address_test.dart`); `glp_runtime` 2972 passed, 6
+  skipped; `GLP_SECTIONS="SG TY VG"` 1698 of 1698.  The hang and the two core failures are on
+  `8713d7352` too, the hang also on `659554b42`: they came with the branches, not the merge, and are not diagnosed.
+  To check for the final review: the merged handshake resend guard, `!_started || _udpService == null`, never
+  resends after a start with WebSocket only.
+- **The plan runs by subagents** from the worktree above, which is now on the pushed branch; the ledger is its
+  `.superpowers/sdd/2026-12-11-unattested-browsers/progress.md` (git-ignored).  Task 1 (the GSA paper draft) is local
+  only, as above.  Task 2 (`:unattested` in the REPL, `IsolateManager.boot`'s `unattested` set) is `9c1393054`,
+  reviewed.  Tasks 3 to 10 follow, one implementer and one reviewer each; Task 11, on the phones, waits for Dan.
+- **Phones**: the iPhone's two Coins invitations to P2 were found below the fold, answered yes on P2 with Dan's
+  approval, and delivered once GrassApp was launched on the iPhone; each opened a further Coins channel on both
+  phones (`phones/plays/p5-companion.md`; posted on Grassroots-Audit #271).  WebDriverAgent was restarted from the
+  build in `/private/tmp/claude-502/s/998645087044/scratchpad/wda-src/WebDriverAgent` (`xcodebuild
+  test-without-building ... PRODUCT_BUNDLE_IDENTIFIER=co.bachar.wda.runner`); the iPhone's USB tunnel dropped and
+  came back with a new address every minute or so, so the client must read `tunnelIPAddress` from `xcrun devicectl
+  device info details` at each call.
+- **Dan took the iPhone away at about 17:40 UTC**: no hotspot.  P1 has no network; P2 has only "Villa Bernadotte",
+  which was unusable at −83 dBm.  The iPhone handoff's "never turn off the hotspot" no longer applies.
 <!-- Replaced 2026-12-15 (answered by Dan: P1 went on the hotspot "Infinite Power"): "How to put P1 on a second
 internet path for the WAN steps (a message each way, a reconnection after a loss, browser to phone), since P1 has
 neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example)." -->
