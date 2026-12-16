@@ -9641,6 +9641,46 @@ HEREDOC
 2>&1)
 check_not "SG unattested: bob unattested, alice adopts no channel and holds no signature" "\[alice\] attestation(" "$sg_unatt"
 
+# A person on a web browser whom a person knows directly, unvouched
+# (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating
+# system (channels.glp)" and "Meeting and befriending"), on four isolates
+# (bare_boot.glp), the channels alone: alice and bob attested, pat and sam
+# browsers, unattested.  alice and pat know each other at the start; alice
+# holds pat's end pending until its first message, bare(V), takes it as from a
+# person she knows directly, and on the version messages is told
+# unattested(pat, nobody) and then known(pat).  sam, whom bob does not know,
+# bob's place open so that his layer answers a stranger's first contact,
+# sends bob a channel's end by cold call, bare(V) first, which bob closes,
+# and a cold call asking to know him, which reaches bob after
+# unattested(sam, nobody).
+sg_bare=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested pat sam
+:boot $GLP_DIR/programs/social/bare_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG unattested: alice is told pat is unattested, nobody vouching, then knows her" "[unattested(pat, nobody), known(pat)]" "$(boot_person alice "$sg_bare")"
+check "SG unattested: pat, a browser, opens the channel to alice, attested, and knows her" "\[pat\] known(alice)" "$sg_bare"
+check_not "SG unattested: an unattested peer never known directly is closed" "known(sam)" "$sg_bare"
+check "SG unattested: a cold call from an unattested sender reaches the agent marked" "unattested(sam, nobody)" "$sg_bare"
+# The first message on a pending link, by pending_step/7 of channels.glp
+# directly, the link constructed, found(Out, pending): a first message that is
+# no standing message, msg(text(hi)), closes the link, Out = [], drops it and
+# tags none of its later messages, no; bare(V) from a person known directly
+# moves it to bwait(V), yes.  (A play cannot send msg(text(hi)) first through the
+# operating system, which writes the first message on an end it adopts.)
+sg_pending=$("$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+pending_step(found(O1, pending), pat2, msg(text(hi)), [known(pat2, direct)], G1, [], L1).
+pending_step(found(O2, pending), pat2, bare(7), [known(pat2, direct)], G2, [], L2).
+:quit
+HEREDOC
+2>&1)
+check "SG unattested: a pending link whose first message is not a standing message is closed" "O1 = \[\]" "$sg_pending"
+check "SG unattested: and none of its later messages is taken" "G1 = no" "$sg_pending"
+check "SG unattested: a pending link whose first message is bare(V), from a person known directly, waits for the version message" "L2 = \[link(pat2, .*, bwait(7))\]" "$sg_pending"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each

@@ -258,7 +258,15 @@ NetOutStream ::= [] ; [NetOutMsg | NetOutStream].
 %% with Q, known(Q), Knowledge:3 with Q introduced by the friend V, via(Q, V),
 %% and Friendship:1 with Q, friend(Q), on which it signs attest(PkA, PkB).
 PeerContent ::= NetColdCall ; FriendContent.
-OsMsg    ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ; friend(Key).
+%% A person on a web browser (docs/superpowers/specs/2026-12-11-vouched-browser-design.md,
+%% "Messages" and "The operating system"): the agent's GnW Enter of the ward W,
+%% ward(W, Ttl), the vouch's lifetime Ttl in ms, and Retire, unward(W); on the
+%% browser, its guardian's key, guardian(G), kept from pairing; and browser,
+%% that this side is a browser, written first by the browser's start, after
+%% which the operating system presents its standing first on every channel it
+%% adopts (a side never told so is a phone, and sends version(E) first).
+OsMsg    ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ; friend(Key)
+           ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser.
 OsStream ::= [] ; [OsMsg | OsStream].
 
 %% The channel to a person one knows, which the operating system makes, adopts
@@ -270,8 +278,14 @@ OsStream ::= [] ; [OsMsg | OsStream].
 %% introduction, an end of a channel to the person introduced, which the
 %% introducer passes on, relay(Q, End) to the introducer and relayed(P, End)
 %% from it.
+%% A browser's first message, its standing, sent instead of version(E) and
+%% before it (the browser design, "Messages"): its vouch and its self-declared
+%% version, vouch(S, V); to its own guardian, ward(V); from an unvouched
+%% browser, bare(V).  And unvouch(W), sent by a guardian on every open link
+%% when she retires her ward W.
 KnownMsg ::= version(Integer) ; msg(PeerContent) ; attest(SignedTerm)
-           ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel).
+           ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel)
+           ; vouch(SignedTerm, Integer) ; ward(Integer) ; bare(Integer) ; unvouch(Key).
 KnownStream  ::= [] ; [KnownMsg | KnownStream].
 KnownChannel ::= ch(KnownStream, KnownStream?).
 
@@ -432,8 +446,18 @@ NetInMsg     ::= msg(Key, NetColdCall)
                %% The operating system's notice that the channel to K is open,
                %% and that it is gone (core/channels.glp).
                ; known(Key)
-               ; unknown(Key).
+               ; unknown(Key)
+               %% The operating system's notice, just before known(K) and
+               %% before a cold call from K, that K is unattested, vouched for
+               %% by its guardian G, vouched(G), or by nobody; and that a
+               %% vouched link to K closed for expiry or retirement (the
+               %% browser design, "Messages").  Each is the operating
+               %% system's own, as known(K) is, never a peer's message,
+               %% which reaches the agent as msg(K, Me, C).
+               ; unattested(Key, Voucher)
+               ; vouch_ended(Key).
 NetInStream  ::= [] ; [NetInMsg | NetInStream].
+Voucher      ::= vouched(Key) ; nobody.
 
 %% Pending entries
 PendingEntry ::= pending(ReqId, PendingValue).

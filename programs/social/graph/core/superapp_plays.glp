@@ -909,6 +909,45 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% again once her execution has ended, and her stream stays open.
 %%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
 %%   activate_alice, activate_bob: play_activate's, the currency activated alone.
+%%   bare, bare_browser, bare_cold: a person on a web browser whom a person
+%% knows directly (docs/superpowers/specs/2026-12-11-vouched-browser-design.md,
+%% "The operating system (channels.glp)" and "Meeting and befriending";
+%% ../../bare_boot.glp), the channels alone, what the channels tell the agent
+%% shown to the person (bare_shown/3).  Under bare the side is a phone; under
+%% bare_place a phone whose place is open, its PAN trust open, so that the
+%% layer answers a first contact from a person it does not know (GPE:1, Open
+%% place; GLP-Spec appendix-guards, "Networking seam", declare(trust(U, L)));
+%% under bare_browser a browser with no guardian, which tells its operating
+%% system browser first and only then the persons it knows, so that every end
+%% it adopts begins with its standing; under bare_cold a browser that Q does
+%% not know makes a channel itself, sends Q its end by cold call, bare(V) the
+%% first message on it, V its own version by self_app/2, and asks Q by cold
+%% call to know it, Knowledge:2.
+sg_init(Me, bare, Ks, NetIn) :-
+    ground(Me?), ground(Ks?) |
+    channels # channels(Me?, 1, Ks?, Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    bare_shown(ToAgent?, Shown, Os),
+    send_to_user(Shown?).
+sg_init(Me, bare_place, Ks, NetIn) :-
+    ground(Me?), ground(Ks?) |
+    declare(trust(pan, open)),
+    channels # channels(Me?, 1, Ks?, Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    bare_shown(ToAgent?, Shown, Os),
+    send_to_user(Shown?).
+sg_init(Me, bare_browser, Ks, NetIn) :-
+    ground(Me?), ground(Ks?) |
+    os_known(Ks?, Os1, Os?),
+    channels # channels(Me?, 1, [], [browser | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    bare_shown(ToAgent?, Shown, Os),
+    send_to_user(Shown?).
+sg_init(Me, bare_cold, [Q], _) :-
+    ground(Me?), ground(Q?), new_channel(Mine, Theirs) |
+    self_app(Own, _),
+    bare_first(Own?, Mine?),
+    send_to_net([msg(Q?, channel(Me?, Theirs?)), msg(Q?, acquaint(Me?, _))]).
 sg_init(Me, attest, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], ToAgent, Net, Sigs),
@@ -1654,6 +1693,41 @@ friend_on_known(_, [], []).
 procedure open_until(NetInStream?, OsStream).
 open_until([_ | Ms], Os?) :- open_until(Ms?, Os).
 open_until([], []).
+
+%% bare_shown(ToAgent, Shown, Os): what the channels tell the agent, each
+%% shown to the person: the operating system's notices as they are, and a cold
+%% call asking to know the person by its caller, acquaint(F), which the person
+%% declines, no, so that nothing waits on it; a peer's message, whose content
+%% may hold a variable for the person to write, is not shown.  The stream to
+%% the channels stays open until the agent's input ends.
+BareShown ::= known(Key) ; unknown(Key) ; unattested(Key, Voucher) ; vouch_ended(Key)
+            ; acquaint(Key).
+procedure bare_shown(NetInStream?, Stream(BareShown), OsStream).
+bare_shown([known(K) | Ms], [known(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([unknown(K) | Ms], [unknown(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([unattested(K, V) | Ms], [unattested(K?, V?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([vouch_ended(K) | Ms], [vouch_ended(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([msg(_, acquaint(F, no)) | Ms], [acquaint(F?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([_ | Ms], Ss?, Os?) :- otherwise | bare_shown(Ms?, Ss, Os).
+bare_shown([], [], []).
+
+%% os_known(Ks, Os, Os1): each person known at the start, as if known(K) had
+%% been written to the operating system, and then the stream Os1.
+procedure os_known(List(Key)?, OsStream, OsStream?).
+os_known([K | Ks], [known(K?) | Os?], Os1) :- os_known(Ks?, Os, Os1?).
+os_known([], Os1?, Os1).
+
+%% What self_app/2 assigns (the root's App, programs/self.glp, which this
+%% program's App, an installed mini-app, shadows here).
+SelfApp ::= app(String, String, Integer) ; unattested ; none.
+
+%% bare_first(Own, End): an unvouched browser's first messages on the end of a
+%% channel it made, bare(V), V its own version, then its earliest compatible
+%% version, 1, and nothing after; where self_app/2 names no app, none.
+procedure bare_first(SelfApp?, KnownChannel?).
+bare_first(app(_, _, V), ch(_, [bare(V?), version(1)])).
+bare_first(unattested, ch(_, [])).
+bare_first(none, ch(_, [])).
 
 %% attest_shown(Sigs, Shown): the friend's signature of attest(PkA, PkB), as
 %% the channels give it to the reconnection, taken apart: the pair signed and

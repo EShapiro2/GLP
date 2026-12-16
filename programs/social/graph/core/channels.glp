@@ -5,15 +5,26 @@
 %% The process.  channels/9 reads one stream of events: what the agent and the place write to the operating system, os(M) (OsMsg: msg(Q, C), and the commits known(Q), via(Q, V) and friend(Q)); the cold calls from the network, net(M); the person's public address as the layer gives it, pub(A); and, from each channel it holds, each message, from(K, M), and the channel's end, closed(K).  It holds a link to each person known, link(K, Out, St), Out its writer of the channel to K and St wait(V) until K's version message has come, V K's version from the attestation, then open.
 %%   A message msg(Q, C) of a cold call's kind --- Knowledge:2's acquaint, the place's encounter --- goes to the network; any other goes over the open link to Q, and where there is none it is not sent (the agent writes a friend's message only to a friend, whose channel is open).  unfriend leaves the link as it is, the person known and no longer a friend.
 %%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).
-%%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.
+%%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.  (Since the browser design, an end whose peer is unattested is held pending instead; see the paragraph "A person on a web browser" below.)
 %%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
 %%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
 %%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
+%%   A person on a web browser (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)"): an end whose peer is unattested is held pending, link(K, Out, pending), this side's first messages sent on it as on any end, until K's first message shows its standing (pending_step/7): bare(V), from an unvouched browser, where K is in the known set as direct, gives bwait(V), V K's self-declared version; any other first message closes the link, and nothing more of it is taken.  On K's version message the bare link opens, bare_open, where the two ranges intersect, and the agent is told unattested(K, nobody) and then known(K).  The known set holds the persons the agent committed to knowing and how, known(K, direct) by known(K) or the start list, known(K, via(V)) by via(K, V), and keeps those whose channel is widowed.  A cold call asking to know the person, acquaint(F, D), or an encounter, encounter(F, D), from a caller F whom peer_app/2 reports unattested, reaches the agent after unattested(F, nobody) (the spec, "Meeting and befriending"), F the caller the cold call names, the first argument of msg(Me, C) being this side's own key.  A side told browser is a browser: on adopting an end it sends its standing first, bare(V) where it has no guardian, V its own version by self_app/2, and then version(E); guardian(G) sets its guardian.  A side never told browser is a phone and sends version(E) first, as before.
 
-%% A link to a person known: the key, this side's writer of the channel, and its state.
-LinkState ::= wait(Integer) ; open.
+%% A link to a person known: the key, this side's writer of the channel, and its state: an attested peer's, wait(V) until its version message and then open; an unattested peer's, pending until its first message, and then, a bare link, bwait(V) and bare_open, or, a vouched one, vwait(V, G, X) and vouched(G, X), G its guardian and X the vouch's expiry.
+LinkState ::= wait(Integer) ; open ; pending ; bwait(Integer) ; bare_open
+            ; vwait(Integer, Key, Integer) ; vouched(Key, Integer).
 Link ::= link(Key, KnownStream?, LinkState).
 LinkList ::= [] ; [Link | LinkList].
+
+%% The known set: each person the agent committed to knowing, and how, directly (Knowledge:2, or the start list) or by the introduction of V (Knowledge:3).
+KnownHow ::= direct ; via(Key).
+Known ::= known(Key, KnownHow).
+
+%% This side: a phone until the agent writes browser, and its guardian, none until the agent writes guardian(G).
+Device ::= phone ; browser.
+Guardian ::= none ; guardian(Key).
+Side ::= side(Device, Guardian).
 
 %% What peer_app/2 assigns (the root's App, programs/self.glp; the parent's App, the super-app's installed program, shadowing its name here).
 PeerApp ::= app(String, String, Integer) ; unattested ; none.
@@ -21,9 +32,11 @@ PeerApp ::= app(String, String, Integer) ; unattested ; none.
 Range ::= range(Integer, PeerApp).
 
 %% What channels/9 reads.
+%% first(K, M, Go): the first message M on a pending link to K, and whether the link's later messages are taken, Go, which the process writes.
 ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
          ; from(Key, KnownMsg) ; closed(Key)
-         ; adopt(Key, PeerApp, KnownChannel) ; ended.
+         ; adopt(Key, PeerApp, KnownChannel) ; ended
+         ; first(Key, KnownMsg, Decision?).
 
 %% channels(Me, E, Known, Os, NetIn, Pub, ToAgent, Net, Sigs): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and the friends' signatures to the reconnection on Sigs.
 exported procedure channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
@@ -36,7 +49,7 @@ channels(Me, E, Known, Os, NetIn, Pub, A?, N?, S?) :-
     merge(T12?, T3?, Evs0),
     knowing(Known?, Evs0?, Evs),
     self_app(Own, _),
-    chans(Me?, range(E?, Own?), [], [], Evs?, A, N, S).
+    chans(Me?, range(E?, Own?), [], [], [], side(phone, none), Evs?, A, N, S).
 
 %% knowing(Known, Evs, Evs1): the persons known at the start, each as if known(K) had been written.
 procedure knowing(List(Key)?, Stream(ChanEv)?, Stream(ChanEv)).
@@ -64,120 +77,154 @@ tag_from(K, [], [closed(K?)]).
 %% The process
 %% =============================================================================
 
-%% chans(Me, E, Ls, Fs, Evs, A, N, S): the links Ls, the friends Fs.
-procedure chans(Key?, Range?, LinkList?, List(Key)?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
+%% chans(Me, E, Ls, Fs, Kn, Sd, Evs, A, N, S): the links Ls, the friends Fs, the known set Kn, and this side Sd.
+procedure chans(Key?, Range?, LinkList?, List(Key)?, List(Known)?, Side?, Stream(ChanEv)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The agent's and the place's messages of a cold call's kind: to the network.
-chans(Me, E, Ls, Fs, [os(msg(Q, acquaint(F, D?))) | Evs], A?, [msg(Q?, acquaint(F?, D)) | N?], S?) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
-chans(Me, E, Ls, Fs, [os(msg(Q, encounter(F, D?))) | Evs], A?, [msg(Q?, encounter(F?, D)) | N?], S?) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [os(msg(Q, acquaint(F, D?))) | Evs], A?, [msg(Q?, acquaint(F?, D)) | N?], S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [os(msg(Q, encounter(F, D?))) | Evs], A?, [msg(Q?, encounter(F?, D)) | N?], S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% Friendship:2 at the person who ends it: unfriend sent over the link, which stays, Q known and no longer a friend, the channel no longer a friend channel (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 3; Appendix A, "Leaving").
-chans(Me, E, Ls, Fs, [os(msg(Q, unfriend)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [os(msg(Q, unfriend)) | Evs], A?, N?, S?) :-
     ground(Q?) |
     link_send(Q?, msg(unfriend), Ls?, Ls1),
     drop(Q?, Fs?, Fs1),
-    chans(Me?, E?, Ls1?, Fs1?, Evs?, A, N, S).
+    chans(Me?, E?, Ls1?, Fs1?, Kn?, Sd?, Evs?, A, N, S).
 %% Any other message of the agent's: over the open link to Q.
-chans(Me, E, Ls, Fs, [os(msg(Q, C)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [os(msg(Q, C)) | Evs], A?, N?, S?) :-
     otherwise, ground(Q?) |
     link_send(Q?, msg(C?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
-%% Knowledge:2 commits, or the place's Encounters:2, or a person known at the start: a channel made where none is held and this key is the smaller.
-chans(Me, E, Ls, Fs, [os(known(Q)) | Evs], A?, N?, S?) :-
+%% Knowledge:2 commits, or the place's Encounters:2, or a person known at the start: a channel made where none is held and this key is the smaller; Q in the known set as direct.
+chans(Me, E, Ls, Fs, Kn, Sd, [os(known(Q)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?) |
     link_has(Q?, Ls?, Ls1, D),
     make_if(D?, Me?, Q?, cold, N, N1?, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Evs1?, A, N1, S).
-%% Knowledge:3 commits, introduced by V: the end goes over the link to V.
-chans(Me, E, Ls, Fs, [os(via(Q, V)) | Evs], A?, N?, S?) :-
+    add_known(known(Q?, direct), Kn?, Kn1),
+    chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N1, S).
+%% Knowledge:3 commits, introduced by V: the end goes over the link to V; Q in the known set as via(V).
+chans(Me, E, Ls, Fs, Kn, Sd, [os(via(Q, V)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?), ground(V?) |
     via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Evs1?, A, N, S).
+    add_known(known(Q?, via(V?)), Kn?, Kn1),
+    chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N, S).
 %% Friendship:1 commits: attest(PkA, PkB) signed, PkA the smaller key, and sent over the link.
-chans(Me, E, Ls, Fs, [os(friend(Q)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [os(friend(Q)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?) |
     attest_pair(Me?, Q?, P),
     self_key(SK),
     sign(P?, SK?, Sig),
     link_send(Q?, attest(Sig?), Ls?, Ls1),
     add(Q?, Fs?, Fs1),
-    chans(Me?, E?, Ls1?, Fs1?, Evs?, A, N, S).
+    chans(Me?, E?, Ls1?, Fs1?, Kn?, Sd?, Evs?, A, N, S).
+%% This side is a browser: every end it adopts from now on begins with its standing (opening/4).
+chans(Me, E, Ls, Fs, Kn, side(_, G), [os(browser) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?), Evs?, A, N, S).
+%% This side's guardian, kept from pairing.
+chans(Me, E, Ls, Fs, Kn, side(D, _), [os(guardian(G)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(D?, guardian(G?)), Evs?, A, N, S).
 
-%% A channel offered by cold call: adopted where the peer is attested.
-chans(Me, E, Ls, Fs, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
+%% A channel offered by cold call: adopted where the peer is attested, held pending where it is unattested (adopt_step/10).
+chans(Me, E, Ls, Fs, Kn, Sd, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
     ground(From?) |
     peer_app(From?, App),
     await_app(From?, App?, End?, Evs?, Evs1),
-    chans(Me?, E?, Ls?, Fs?, Evs1?, A, N, S).
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
+%% A cold call asking to know the person, Knowledge:2, or an encounter, from the caller F it names: to the agent, after unattested(F, nobody) where peer_app/2 reports F unattested, so that the person's prompt carries the mark before she consents (the browser design, "Meeting and befriending").
+chans(Me, E, Ls, Fs, Kn, Sd, [net(msg(I, acquaint(F, D?))) | Evs], A?, N?, S?) :-
+    ground(F?) |
+    peer_app(F?, App),
+    mark_cold(App?, F?, msg(I?, acquaint(F?, D)), A, A1?),
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A1, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [net(msg(I, encounter(F, D?))) | Evs], A?, N?, S?) :-
+    ground(F?) |
+    peer_app(F?, App),
+    mark_cold(App?, F?, msg(I?, encounter(F?, D)), A, A1?),
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A1, N, S).
 %% Any other cold call: to the agent.
-chans(Me, E, Ls, Fs, [net(M) | Evs], [M? | A?], N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [net(M) | Evs], [M? | A?], N?, S?) :-
     otherwise |
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
 %% The person's public address changed: told to every friend.
-chans(Me, E, Ls, Fs, [pub(address(Ad)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [pub(address(Ad)) | Evs], A?, N?, S?) :-
     ground(Ad?), ground(Fs?) |
     tell_all(Fs?, address(Ad?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).
-chans(Me, E, Ls, Fs, [pub(none) | Evs], A?, N?, S?) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [pub(none) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
 %% An end to adopt, with what peer_app/2 reported of its peer.
-chans(Me, E, Ls, Fs, [adopt(K, App, End) | Evs], A?, N?, S?) :-
-    ground(K?), ground(E?) |
+chans(Me, E, Ls, Fs, Kn, Sd, [adopt(K, App, End) | Evs], A?, N?, S?) :-
+    ground(K?), ground(E?), ground(Sd?) |
     link_has(K?, Ls?, Ls1, D),
-    adopt_step(D?, App?, K?, E?, End?, Ls1?, Ls2, Evs?, Evs1),
-    chans(Me?, E?, Ls2?, Fs?, Evs1?, A, N, S).
+    adopt_step(D?, App?, K?, E?, Sd?, End?, Ls1?, Ls2, Evs?, Evs1),
+    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
+%% The first message on a pending link: the link moves on by K's standing, or is closed, and its later messages are taken or not (pending_step/7).
+chans(Me, E, Ls, Fs, Kn, Sd, [first(K, M, Go?) | Evs], A?, N?, S?) :-
+    ground(K?), ground(Kn?) |
+    take_link(K?, Ls?, Ls1, L),
+    pending_step(L?, K?, M?, Kn?, Go, Ls1?, Ls2),
+    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
 %% K's version message, K's earliest compatible version E2: the link opens where the two ranges intersect, each side checking both halves (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
-chans(Me, E, Ls, Fs, [from(K, version(E2)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, version(E2)) | Evs], A?, N?, S?) :-
     ground(K?), ground(E?) |
     take_link(K?, Ls?, Ls1, L),
     version_step(L?, K?, E?, E2?, Ls1?, Ls2, A, A1?),
-    chans(Me?, E?, Ls2?, Fs?, Evs?, A1, N, S).
+    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A1, N, S).
 %% Friendship:2 from K: unfriend to the agent; the link stays, K known and no longer a friend.
-chans(Me, E, Ls, Fs, [from(K, msg(unfriend)) | Evs], [msg(K?, Me?, unfriend) | A?], N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, msg(unfriend)) | Evs], [msg(K?, Me?, unfriend) | A?], N?, S?) :-
     ground(K?), ground(Me?) |
     drop(K?, Fs?, Fs1),
-    chans(Me?, E?, Ls?, Fs1?, Evs?, A, N, S).
+    chans(Me?, E?, Ls?, Fs1?, Kn?, Sd?, Evs?, A, N, S).
 %% The platform's message from K: to the agent.
-chans(Me, E, Ls, Fs, [from(K, msg(C)) | Evs], [msg(K?, Me?, C?) | A?], N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, msg(C)) | Evs], [msg(K?, Me?, C?) | A?], N?, S?) :-
     otherwise, ground(Me?) |
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% K's signature of attest(PkA, PkB): to the reconnection.
-chans(Me, E, Ls, Fs, [from(K, attest(Sig)) | Evs], A?, N?, [sig(K?, Sig?) | S?]) :-
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, attest(Sig)) | Evs], A?, N?, [sig(K?, Sig?) | S?]) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% K's new public address: declared to the layer.
-chans(Me, E, Ls, Fs, [from(K, address(Ad)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, address(Ad)) | Evs], A?, N?, S?) :-
     ground(K?), ground(Ad?) |
     declare(address(K?, Ad?)),
-    chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% At an introduction K made: the end K's other friend Q is to have, passed on to Q.
-chans(Me, E, Ls, Fs, [from(K, relay(Q, End)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, relay(Q, End)) | Evs], A?, N?, S?) :-
     ground(K?), ground(Q?) |
     link_send(Q?, relayed(K?, End?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% An end relayed by the introducer K, from P: adopted where P is attested.
-chans(Me, E, Ls, Fs, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :-
     ground(P?) |
     peer_app(P?, App),
     await_app(P?, App?, End?, Evs?, Evs1),
-    chans(Me?, E?, Ls?, Fs?, Evs1?, A, N, S).
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
+%% A standing message, bare(V), ward(V) or vouch(S, V), past a link's first message, and a guardian's unvouch(W): dropped.
+chans(Me, E, Ls, Fs, Kn, Sd, [from(_, bare(_)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(_, ward(_)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(_, vouch(_, _)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(_, unvouch(_)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
 %% The channel from K has ended.  Its link held: widowed, dropped, and made again where this key is the smaller; not held: nothing.
-chans(Me, E, Ls, Fs, [closed(K) | Evs], A?, N?, S?) :-
+chans(Me, E, Ls, Fs, Kn, Sd, [closed(K) | Evs], A?, N?, S?) :-
     ground(Me?), ground(K?) |
     link_close(K?, Ls?, Ls1, W),
     make_if(W?, Me?, K?, widowed, N, N1?, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Evs1?, A, N1, S).
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs1?, A, N1, S).
 
 %% Every stream of events has ended.
-chans(_, _, Ls, _, [], [], [], []) :- close_links(Ls?).
+chans(_, _, Ls, _, _, _, [], [], [], []) :- close_links(Ls?).
 
 %% The agent's stream has ended, and with it the Grassroots App: every link closed, nothing more to the agent, the network or the reconnection.
-chans(_, _, Ls, _, [ended | Evs], [], [], []) :-
+chans(_, _, Ls, _, _, _, [ended | Evs], [], [], []) :-
     close_links(Ls?),
     drain(Evs?).
 
@@ -217,15 +264,56 @@ await_app(K, unattested, End, Evs, [adopt(K?, unattested, End?) | Evs?]).
 await_app(K, none, End, Evs, [adopt(K?, none, End?) | Evs?]).
 await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, Evs?, Evs1).
 
-%% adopt_step(D, App, K, E, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed.
-procedure adopt_step(Decision?, PeerApp?, Key?, Range?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-adopt_step(no, app(_, _, V), K, range(E, _), ch(In, [version(E?) | Out?]), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
+%% adopt_step(D, App, K, R, Sd, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, this side's first messages on it (opening/4), version(E) on a phone, the link held in state wait(V), and its messages joined to the events.  No link held and K unattested: the end adopted the same way and held pending, its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).  A link held already, or no session with K: the end closed.
+%% Was, before the browser design: "no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed."
+procedure adopt_step(Decision?, PeerApp?, Key?, Range?, Side?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+adopt_step(no, app(_, _, V), K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
     ground(K?) |
+    opening(Sd?, R?, Out0, Out?),
     tag_from(K?, In?, T),
     merge(Evs?, T?, Evs1).
-adopt_step(no, unattested, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
-adopt_step(no, none, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
-adopt_step(yes, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
+adopt_step(no, unattested, K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, pending) | Ls?], Evs, Evs1?) :-
+    ground(K?) |
+    opening(Sd?, R?, Out0, Out?),
+    tag_pending(K?, In?, T),
+    merge(Evs?, T?, Evs1).
+adopt_step(no, none, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
+adopt_step(yes, _, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
+
+%% opening(Sd, R, Out, Out1): this side's first messages on an end it adopts, and then Out1.  A phone's: version(E), E its earliest compatible version (Section 6, "Mechanisms").  A browser's with no guardian: its standing, bare(V), V its own version by self_app/2, and then version(E) (the browser design, "The browser's side": "On adopting an end it sends first ... bare(V) where it has no guardian").  A browser's with a guardian, whose standing is ward(V) or its vouch, or with no app named: version(E) alone, no standing, so that a peer holding the end pending closes it.
+procedure opening(Side?, Range?, KnownStream, KnownStream?).
+opening(side(phone, _), range(E, _), [version(E?) | Out1?], Out1).
+opening(side(browser, none), range(E, app(_, _, V)), [bare(V?), version(E?) | Out1?], Out1).
+opening(side(browser, _), range(E, _), [version(E?) | Out1?], Out1) :- otherwise | true.
+
+%% tag_pending(K, In, Ts): the first message M of the channel from K, held pending, first(K, M, Go), and, where pending_step/7 writes Go yes, the rest as tag_from/3 tags them, and where no, nothing more; at the channel's end before any message, closed(K).
+procedure tag_pending(Key?, KnownStream?, Stream(ChanEv)).
+tag_pending(K, [M | Ms], [first(K?, M?, Go) | Ts?]) :- ground(K?) | pending_gate(Go?, K?, Ms?, Ts).
+tag_pending(K, [], [closed(K?)]).
+
+procedure pending_gate(Decision?, Key?, KnownStream?, Stream(ChanEv)).
+pending_gate(yes, K, Ms, Ts?) :- tag_from(K?, Ms?, Ts).
+pending_gate(no, _, _, []).
+
+%% pending_step(L, K, M, Kn, Go, Ls, Ls1): K's first message M on the link L taken out, held pending, Kn the known set.  bare(V), from an unvouched browser: where K is in the known set as direct, the link waits for K's version message, bwait(V), V K's self-declared version, and its later messages are taken, Go yes; otherwise the link is closed, Go no.  Any other first message: the link closed, Go no (the browser design: "Any other first message on a pending link: closed").  A link in another state: put back as it was, Go yes; no link: Go no.
+procedure pending_step(LinkFound?, Key?, KnownMsg?, List(Known)?, Decision, LinkList?, LinkList).
+pending_step(found(Out?, pending), K, bare(V), Kn, Go?, Ls, Ls1?) :-
+    ground(K?) |
+    known_how(K?, direct, Kn?, D),
+    bare_step(D?, Out, K?, V?, Go, Ls?, Ls1).
+pending_step(found([], pending), _, _, _, no, Ls, Ls?) :- otherwise | true.
+pending_step(found(Out?, St), K, _, _, yes, Ls, [link(K?, Out, St?) | Ls?]) :- otherwise | true.
+pending_step(none, _, _, _, no, Ls, Ls?).
+
+procedure bare_step(Decision?, KnownStream, Key?, Integer?, Decision, LinkList?, LinkList).
+bare_step(yes, Out?, K, V, yes, Ls, [link(K?, Out, bwait(V?)) | Ls?]).
+bare_step(no, [], _, _, no, Ls, Ls?).
+
+%% mark_cold(App, F, M, A, A1): the cold call M from the caller F to the agent, after unattested(F, nobody) where peer_app/2 reports F unattested; then A1.
+procedure mark_cold(PeerApp?, Key?, NetInMsg?, NetInStream, NetInStream?).
+mark_cold(unattested, F, M, [unattested(F?, nobody), M? | A1?], A1).
+mark_cold(app(_, _, _), _, M, [M? | A1?], A1).
+mark_cold(none, _, M, [M? | A1?], A1).
 
 %% version_step(L, K, R, E2, Ls, Ls1, A, A1): K's version message, its earliest compatible version E2, on the link L taken out.  In state wait(V), R this side's range(E, App): where K's earliest is at or below this side's version, E2 =< W, App being app(_, _, W) by self_app/2, and this side's earliest at or below K's version, E =< V, by peer_app/2, the link opens and the agent is told known(K); otherwise it is closed.  No such link, or one open already: nothing.
 procedure version_step(LinkFound?, Key?, Range?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).
@@ -234,6 +322,15 @@ version_step(found(Out?, wait(V)), K, range(E, app(_, _, W)), E2, Ls, [link(K?, 
 version_step(found([], wait(_)), _, _, _, Ls, Ls?, A1?, A1) :- otherwise | true.
 version_step(found(Out?, open), K, _, _, Ls, [link(K?, Out, open) | Ls?], A1?, A1) :- ground(K?) | true.
 version_step(none, _, _, _, Ls, Ls?, A1?, A1).
+%% In state bwait(V), a bare link, V K's self-declared version from its standing: as in wait(V), and where it opens, bare_open, the agent is told unattested(K, nobody) and then known(K) (the browser design, "On opening").  One open already: nothing.
+version_step(found(Out?, bwait(V)), K, range(E, app(_, _, W)), E2, Ls, [link(K?, Out, bare_open) | Ls?], [unattested(K?, nobody), known(K?) | A1?], A1) :-
+    E? =< V?, E2? =< W?, ground(K?) | true.
+version_step(found([], bwait(_)), _, _, _, Ls, Ls?, A1?, A1) :- otherwise | true.
+version_step(found(Out?, bare_open), K, _, _, Ls, [link(K?, Out, bare_open) | Ls?], A1?, A1) :- ground(K?) | true.
+%% A version message as the first message of a pending link, which tag_pending/3 gives to pending_step/7 and never here: closed.  A vouched link's, vwait(V, G, X) or vouched(G, X), the vouch's to open: put back as it was, nothing told.
+version_step(found([], pending), _, _, _, Ls, Ls?, A1?, A1).
+version_step(found(Out?, vwait(V, G, X)), K, _, _, Ls, [link(K?, Out, vwait(V?, G?, X?)) | Ls?], A1?, A1) :- ground(K?) | true.
+version_step(found(Out?, vouched(G, X)), K, _, _, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?], A1?, A1) :- ground(K?) | true.
 
 %% =============================================================================
 %% The links
@@ -253,9 +350,10 @@ link_has(K, [link(K1, Out?, St) | Ls], [link(K1?, Out, St?) | Ls?], yes) :- K? =
 link_has(K, [L | Ls], [L? | Ls1?], D?) :- otherwise | link_has(K?, Ls?, Ls1, D).
 link_has(_, [], [], no).
 
-%% link_send(K, M, Ls, Ls1): M sent over the open link to K; where there is none, not sent.
+%% link_send(K, M, Ls, Ls1): M sent over the open link to K, open or, a bare link, bare_open; where there is none, not sent.
 procedure link_send(Key?, KnownMsg?, LinkList?, LinkList).
 link_send(K, M, [link(K1, [M? | Out1?], open) | Ls], [link(K1?, Out1, open) | Ls?]) :- K? =?= K1? | true.
+link_send(K, M, [link(K1, [M? | Out1?], bare_open) | Ls], [link(K1?, Out1, bare_open) | Ls?]) :- K? =?= K1? | true.
 link_send(K, M, [L | Ls], [L? | Ls1?]) :- otherwise | link_send(K?, M?, Ls?, Ls1).
 link_send(_, _, [], []).
 
@@ -298,3 +396,22 @@ procedure drop(Key?, List(Key)?, List(Key)).
 drop(K, [K1 | Ks], Ks1?) :- K? =?= K1? | drop(K?, Ks?, Ks1).
 drop(K, [K1 | Ks], [K1? | Ks1?]) :- otherwise | drop(K?, Ks?, Ks1).
 drop(_, [], []).
+
+%% =============================================================================
+%% The known set
+%% =============================================================================
+
+%% add_known(N, Kn, Kn1): the entry N, known(K, How), added to the known set Kn, once.
+procedure add_known(Known?, List(Known)?, List(Known)).
+add_known(N, Kn, [N? | Kn1?]) :- ground(N?) | drop_known(N?, Kn?, Kn1).
+
+procedure drop_known(Known?, List(Known)?, List(Known)).
+drop_known(N, [N1 | Kn], Kn1?) :- N? =?= N1? | drop_known(N?, Kn?, Kn1).
+drop_known(N, [N1 | Kn], [N1? | Kn1?]) :- otherwise | drop_known(N?, Kn?, Kn1).
+drop_known(_, [], []).
+
+%% known_how(K, H, Kn, D): whether K is in the known set Kn as H, direct or via(V).
+procedure known_how(Key?, KnownHow?, List(Known)?, Decision).
+known_how(K, H, [known(K1, H1) | _], yes) :- K? =?= K1?, H? =?= H1? | true.
+known_how(K, H, [_ | Kn], D?) :- otherwise | known_how(K?, H?, Kn?, D).
+known_how(_, _, [], no).
