@@ -653,3 +653,10 @@ P2's Coins log, which already held one "Opened | Friend 4f6d77a5" from 2026-12-1
 **two more** "Opened | Friend 4f6d77a5": each yes opened a further Coins channel with a friend P2 already ran Coins
 with.  Whether a second invitation between the same two friends should open a second channel is not judged here.
 The iPhone's side was not read.
+
+**The iPhone's side (17:23 UTC).**  Read through WebDriverAgent, restarted from the earlier build (the Home tab, then
+one tap on the Coins tab; nothing else).  The USB tunnel to the iPhone dropped and came back with a new address several
+times in five minutes, and each drop ended WebDriverAgent; the client took the tunnel's address from `devicectl device
+info details` at each call.  The iPhone's Coins log, in order: "Opened | Friend cadd0f2e" (2026-12-15), "Minted 5",
+the swaps and the payment with P2, "Opened | Friend f3452219" (P1, 2026-12-16), then **two** "Opened | Friend
+cadd0f2e".  Both sides show the two further channels, one for each yes.
