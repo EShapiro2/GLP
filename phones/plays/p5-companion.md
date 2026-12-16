@@ -594,3 +594,16 @@ Final holdings: the iPhone has 2 of its own coins and 2 of P1's; P2 has 3 of the
 **Findings.**
 5. **On the iPhone's hotspot, the phones never connect over the LAN.** P2 defers to the iPhone as the deterministic initiator and waits. The iPhone never dials, and nothing else starts the pair.
 6. **The reform loop, a third time:** 3 min 37 s and 70 drops after Bluetooth came back on both (finding 1).
+
+## iOS: Coins invitations between the iPhone and P1 (2026-12-16, 10:47–10:53, P1's clock)
+
+P1 (`f3452219…`) was plugged in again. Both phones have Coins installed and running, each with P2. They were not friends.
+
+- **Befriend.** P1's Befriend card for the iPhone was tapped at 10:47:30. The iPhone showed "From | Friend f3452219 | Decision", answered Yes at 10:48:07, and P1 showed the iPhone's decision card, answered Yes at 10:48:30. Both are friends, and the iPhone then showed P1's Invitation card (coins).
+- **The iPhone invites P1: no invitation on P1.** The card's Invite was tapped at 10:49:35. P1 sent the iPhone a message at 10:49:36 ("Sending via BLE to 4f6d77a5"), 1 s later, with nothing shown to P1's person: no "invites you" card on Home or Coins after 30 s and after 3 min. P1's build prints nothing at the GLP level, so what P1 sent is not known.
+- **P1 invites the iPhone, as a control: no invitation on the iPhone.** P1's Invite card for the iPhone was tapped at 10:52:05, and P1 sent at 10:52:06. Nothing appeared on the iPhone's Home or Coins tabs in 30 s.
+- **Neither phone has a Coins channel with the other.** The iPhone shows only "Opened | Friend cadd0f2e", and P1 only "Opened | Friend cadd0f2e".
+
+**What the four invitations so far have in common** (hypothesis, not established): the one that worked (P2 → iPhone, 2026-12-15) reached a phone whose Coins had never run. The three that failed (iPhone → P2, iPhone → P1, P1 → iPhone) each reached a phone already running Coins with someone else. The receiver's path (`programs/social/graph/core/agent.glp`, `invite_signed` → `offer_step` → `offer_consent`) asks the person only through `tell_invited`, when the offered source hash names an installed mini-app. An Android-only check, an invitation between two Pixels that are both already running Coins, would separate this from iOS; it needs a third Android phone, P1 and P2 being Coins friends already.
+
+**Finding 7.** A Coins invitation between two friends who each already run Coins with someone else is never shown to the invitee, and no channel opens. The invitee's phone sends something back automatically within a second.
