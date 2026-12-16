@@ -558,3 +558,27 @@ The refusal notice is a SnackBar that is gone before the 4 s check, so its text 
 1. An identity saved before 2026-10-19 stops Grassapp at launch on iOS, with no recovery in the app.
 2. Invite to Coins from the iPhone reached nobody, while the invitation from P2 to the iPhone worked.  This is likely the same fault as Android's "invite after a restored saved state": the iPhone's app container kept data from the earlier install.
 3. iOS refuses `openURL` from an app in the background, so the rapid-swap and flood attacks are cut short by the OS itself.  On Android, Grassapp's own checks carry them.
+
+## iOS with Android over Bluetooth: the p3 steps between the iPhone and P2 (2026-12-16, 01:24–10:22, P2's clock)
+
+**Setup.** Same builds as above, Bluetooth alone: P2's Wi-Fi off, the iPhone with no Wi-Fi peer. Every message is a 1-for-1 Coins swap, sent from one phone and approved on the other. Times are P2's clock (the Mac's clock plus one hour). P2's logcat is the record; the iPhone's release build prints nothing.
+
+| Step | What happened | Result |
+|---|---|---|
+| Baseline, iPhone → P2 | Offered at 01:24:12, card on P2, approved at 01:24:51, Swap done on both | PASS |
+| Baseline, P2 → iPhone | Offered at 01:25:49, card on the iPhone within 2 s, approved, Swap done on both | PASS |
+| Loss on P2: Bluetooth off 01:26:32, on 01:27:03 | P2 dialled the iPhone, finished the IK handshake, and dropped its own link 50 ms later ("reforming wrong-order pair"), 6 times, about every 3 s. The 7th, at 01:27:31, held as a single P2-central link. Attested at 01:27:34 | PASS, 28 s; see finding 1 |
+| iPhone locked (auto-lock) | The session held, with in-session ANNOUNCE every 10 s. P2's offer at 01:32:09 was "delivered and acknowledged" in 175 ms. Its card was on the iPhone at 09:45, after unlock | PASS |
+| After about 8 hours locked and the iPhone unplugged | At 09:45:49 the iPhone came back and both links joined the old session by ANNOUNCE, with no handshake and no attestation. P2 then counted the iPhone as unreachable: its offer at 10:02:49 was queued ("not reachable over any underlay … No direct path") 35 times over 16 min, while P2 kept logging "Session holds" on both links. The iPhone's approval sent at 09:46:15, and its offer at 10:00:01, also did not reach P2's app | FAIL; see finding 2 |
+| Loss on P2 again: Bluetooth off 10:05:38, on 10:06:08 | The iPhone opened its link first, and handshake and attestation followed at 10:06:12. P2's queued offer went out at once, and the iPhone's held approval and offer reached P2: the swap from 09:46 completed, so no coin was lost | PASS, 4 s |
+| Grassapp on the iPhone in the background, Home 10:08:52–10:10:37 | The session held (24 ANNOUNCEs). P2's offer at 10:09:40 was waiting as a card when Grassapp came back to the front, and was approved | PASS |
+| Loss on the iPhone: its Bluetooth off 10:12:04, on 10:14:20 | P2 saw the drop at 10:12:04. After Bluetooth came back, P2 ran the same reform loop 47 times. At 10:17:09 the iPhone opened its link, followed by handshake, attestation and both legs at 10:17:13 | PASS, 2 min 53 s; see finding 1 |
+| After that loss, a swap each way | iPhone → P2 at 10:20:14, card on P2 within 2 s, approved; P2 → iPhone at 10:21:28, card within 2 s, approved | PASS |
+
+Final holdings: the iPhone has 2 of its own coins and 2 of P1's; P2 has 3 of the iPhone's, 3 of P1's and 1 of its own. The coins add up: the iPhone's 5 and P1's 5 are all accounted for.
+
+**Findings.**
+1. **Wrong-order reform loop.** When P2, the Android phone, reaches a foregrounded iPhone first as central, it drops its own leg after each completed handshake, so that the iPhone can open the first leg (`networking/lib/src/transport/ble_transport_service.dart:872-886`). The iPhone did not open it for 28 s (6 drops) after a loss on P2, and for 2 min 53 s (47 drops) after a loss on the iPhone. Meanwhile the pair redials and re-handshakes about every 3 s. Once the loss on P2 settled as a single P2-central link, and once the iPhone's leg came.
+2. **A session joined without a handshake is not reachable.** After the iPhone's long absence, both links joined the existing PAN session by ANNOUNCE ("no handshake run on it"), and no attestation followed. P2's link layer then logged the session as holding every 10 s, while P2's send path (`grassroots_network.dart`, `_trySendMessageNow`) found no BLE link to use and queued the message for 16 minutes. The iPhone's messages did not reach P2's app either. A fresh link, with a handshake and attestation, cleared it and delivered everything queued on both sides. The two places disagree on whether the iPhone is reachable. Which of `reachableUnderlays` and `_connectedBleDeviceIdForPeer` is missing was not established.
+3. **The refusal notice is not shown on iOS** (see the iOS section above).
+4. P2 does not log incoming application messages, so a message's arrival can be seen only on the screen.
