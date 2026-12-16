@@ -436,11 +436,16 @@ class IsolateManager {
   /// peer connected attested with it, its developer, name and version (IGLP
   /// 4a9ad28, "Simulation realisation"), so peer_app/2 assigns app(D, N, V).
   /// Where the harness names none, a connection is reported unattested.
+  /// [unattested] names agents reported unattested whatever [application]
+  /// is, as a web browser is: a connection whose peer is one of them is
+  /// reported with no application.  The agent's own self_app/2 still gives
+  /// [application].
   ///
   /// Returns when all agents are ready (but not yet started).
   Future<void> boot(BootConfig config,
       {TraceConfig traceConfig = TraceConfig.off,
-      Application? application}) async {
+      Application? application,
+      Set<String> unattested = const {}}) async {
     _traceConfig = traceConfig;
     final readyCompleter = Completer<void>();
     _booting = readyCompleter;
@@ -509,7 +514,9 @@ class IsolateManager {
       if (peerId == null) return; // the router reports only agents it holds
       _noteWorkSent(toId);
       port.send(PeerConnectivity(peerId, underlay, event,
-          event == ConnectivityEvent.connected ? application : null));
+          event == ConnectivityEvent.connected && !unattested.contains(peerId)
+              ? application
+              : null));
     };
 
     // Single listener for all messages

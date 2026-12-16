@@ -9627,6 +9627,20 @@ HEREDOC
 check "SG super-app: on Friendship:1 each signs attest(PkA, PkB), PkA the smaller key, and alice holds bob's signature" "\[alice\] attestation(attest(alice, bob), bob)" "$sg_attest"
 check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] attestation(attest(alice, bob), alice)" "$sg_attest"
 
+# A browser is unattested: the harness reports a connection whose peer is
+# named by :unattested with no application, while the named app still gives
+# that agent's own self_app/2 (a browser names its own build).  Here bob is
+# unattested, so alice, whose only peer is bob, adopts no channel and holds
+# no signature.
+sg_unatt=$("$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested bob
+:boot $GLP_DIR/programs/social/attest_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check_not "SG unattested: bob unattested, alice adopts no channel and holds no signature" "\[alice\] attestation(" "$sg_unatt"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each
