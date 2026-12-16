@@ -582,3 +582,15 @@ Final holdings: the iPhone has 2 of its own coins and 2 of P1's; P2 has 3 of the
 2. **A session joined without a handshake is not reachable.** After the iPhone's long absence, both links joined the existing PAN session by ANNOUNCE ("no handshake run on it"), and no attestation followed. P2's link layer then logged the session as holding every 10 s, while P2's send path (`grassroots_network.dart`, `_trySendMessageNow`) found no BLE link to use and queued the message for 16 minutes. The iPhone's messages did not reach P2's app either. A fresh link, with a handshake and attestation, cleared it and delivered everything queued on both sides. The two places disagree on whether the iPhone is reachable. Which of `reachableUnderlays` and `_connectedBleDeviceIdForPeer` is missing was not established.
 3. **The refusal notice is not shown on iOS** (see the iOS section above).
 4. P2 does not log incoming application messages, so a message's arrival can be seen only on the screen.
+
+## iOS with Android on the iPhone's hotspot, Bluetooth off (2026-12-16, 10:23–10:36, P2's clock)
+
+**Setup.** Bluetooth off on both phones from 10:23:17. P2's Wi-Fi on: it joined the iPhone's own Personal Hotspot, "Infinite Power" (P2 172.20.10.9, the iPhone 172.20.10.1), the only saved network in range. The iPhone's uplink is cellular.
+
+- **No real WAN test was possible.** P2 has no cellular service, and the other network in range ("Villa Bernadotte") is not saved on it. With P2 on the iPhone's hotspot, the two phones share one LAN.
+- **LAN: no link in 9 minutes.** At 10:23:01 P2 found the iPhone by mDNS (`[lan] recognized known peer 4f6d77a5 at 172.20.10.1:51594`) and logged `deterministic initiator is 4f6d77a5; waiting for its dial`. The iPhone never dialled, with Grassapp in front. P2 sent nothing of its own and queued its two messages to the iPhone ("Cannot send now: peer not found"). Grassapp does have the iOS Local Network permission (Settings → Privacy & Security → Local Network: GrassApp on). Why the iPhone, as hotspot host, does not dial is not established; its release build prints nothing.
+- **Bluetooth back on both, 10:32:48.** The wrong-order reform loop ran 70 times. At 10:36:25 the link settled and was attested, and P2's two queued messages were delivered. That is 3 min 37 s.
+
+**Findings.**
+5. **On the iPhone's hotspot, the phones never connect over the LAN.** P2 defers to the iPhone as the deterministic initiator and waits. The iPhone never dials, and nothing else starts the pair.
+6. **The reform loop, a third time:** 3 min 37 s and 70 drops after Bluetooth came back on both (finding 1).
