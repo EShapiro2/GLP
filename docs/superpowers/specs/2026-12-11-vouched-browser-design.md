@@ -141,6 +141,7 @@ The set includes persons whose channel is momentarily widowed.
 - **Renewals:** `from(W, vouch(S', V))` on an open vouched link is checked as above, and advances the expiry.
 - **Ending a vouch:** at expiry with no renewal, or on `from(G, unvouch(W))`, close W's link and tell the agent `vouch_ended(W)`.
 - **No introductions through a browser:** an unattested link's `relay` and `relayed` are dropped, and a `via(Q, V)` whose V is unattested is refused.
+- **At an introduction between a phone and a browser** (Dan, 2026-12-17): the phone makes the channel, whatever the key order, once its own `via(Q, V)` commits; the browser never makes it.  So the browser's vouch always arrives after the phone has recorded the introduction, and no early vouch is held (holding one would let any acquaintance's wards, minted at will, occupy the phone).
 - **Alice's side, as guardian:**
   - `os(ward(W))` adds W to her ward list.
   - When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3.
@@ -152,6 +153,7 @@ The set includes persons whose channel is momentarily widowed.
     - `vouch(S, V)` to others;
     - `bare(V)` where it has no guardian.
   - It forwards each renewal on every open link.
+  - It makes no channel at an introduction: the phone it is introduced to makes it (Rules, above).
   - A link to a peer that closes before the peer's version message arrives is a refusal (Dan, 2026-12-17): the browser does not remake that channel, and its agent is told nothing of that peer.
 - **The same code runs on both sides.**
 
