@@ -133,6 +133,7 @@ The set includes persons whose channel is momentarily widowed.
 - **`from(W, bare(V))` on a pending link:** `wait(V)` where W is in the known set as `direct`; otherwise closed.
 - **`from(W, ward(V))` on a pending link:** `wait(V)` where W is in this side's ward list; otherwise closed.
 - **Any other first message on a pending link:** closed.
+- **This side's version message on a pending link** (Dan, 2026-12-17: "Add the two rules"): held until the end's standing is accepted --- the vouch, `bare(V)` or `ward(V)` passes the checks above --- and sent only then, so that a browser's link opens only once its peer has accepted it.  A refused link is closed with no version message sent on it.
 - **The version handshake** then runs as today: `E =< V`, and E2 at or below this side's own version.
 - **On opening:**
   - tell the agent `unattested(W, …)`, then `known(W)`;
@@ -151,6 +152,7 @@ The set includes persons whose channel is momentarily widowed.
     - `vouch(S, V)` to others;
     - `bare(V)` where it has no guardian.
   - It forwards each renewal on every open link.
+  - A link to a peer that closes before the peer's version message arrives is a refusal (Dan, 2026-12-17): the browser does not remake that channel, and its agent is told nothing of that peer.
 - **The same code runs on both sides.**
 
 **Expiry (my call):** 60 minutes, renewed every 20 minutes, set as a constant of the program.  Tests use 2 minutes.
