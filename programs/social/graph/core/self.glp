@@ -384,7 +384,12 @@ NoticeContent ::= befriend(Key)
                 %% rendering the design's Task 9's), and a befriending
                 %% declined (agent.glp, ward_ask/9 and ward_answered).
                 ; ward_befriend(Key, Key)
-                ; declined(Key).
+                ; declined(Key)
+                %% Since the browser design's Task 8: an invitation not sent,
+                %% the mini-app attested-only and the peer unattested
+                %% (agent.glp, invite_admitted/9; its rendering, "<App> is not
+                %% available with <K>", the design's Task 9's).
+                ; not_admitted(Constant, Key).
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
@@ -431,6 +436,10 @@ notice(msg(A, P, ward_befriend(W, B, V)), msg(A?, P?, ward_befriend(W?, B?)), ms
     ground(A?), ground(P?), ground(W?), ground(B?) | true.
 notice(msg(A, P, declined(K)), msg(A?, P?, declined(K?)), msg(A?, P?, declined(K?))) :-
     ground(A?), ground(P?), ground(K?) | true.
+%% Since the browser design's Task 8: an invitation not sent, the mini-app
+%% admitting attested participants only and the peer unattested.
+notice(msg(A, P, not_admitted(C, K)), msg(A?, P?, not_admitted(C?, K?)), msg(A?, P?, not_admitted(C?, K?))) :-
+    ground(A?), ground(P?), ground(C?), ground(K?) | true.
 %% The person is shown the link as its web address, which opens the Grassroots
 %% App when tapped (GSA, Section 4, Legacy online connections: "hands the link
 %% to its person as a web address, https://peoplesweb.org/i followed by # and
@@ -732,6 +741,13 @@ HandshakeSent ::= invited ; answered(ProgramVersion).
 imported procedure superapp_plays#play_handshake(Key?, Key?, ProgramVersion?, Constant?, Stream(HandshakeSent)).
 exported procedure play_handshake(Key?, Key?, ProgramVersion?, Constant?, Stream(HandshakeSent)).
 play_handshake(P, Q, V, K, S?) :- superapp_plays # play_handshake(P?, Q?, V?, K?, S).
+
+%% Since the browser design's Task 8: an offer of an attested-only mini-app
+%% from an unattested peer, declined at the receiver, its end closed (the
+%% browser design, "Contracts and mini-apps", "Enforcement").
+imported procedure superapp_plays#play_offer(Key?, Key?, Constant?, Participants?, Constant?, Constant, Constant).
+exported procedure play_offer(Key?, Key?, Constant?, Participants?, Constant?, Constant, Constant).
+play_offer(B, W, Mark, P, Case, S?, E?) :- superapp_plays # play_offer(B?, W?, Mark?, P?, Case?, S, E).
 
 imported procedure superapp_plays#play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 exported procedure play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).

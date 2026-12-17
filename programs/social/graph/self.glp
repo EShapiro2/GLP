@@ -156,7 +156,16 @@ AgentContent ::= befriend(Key, PendingValue)
                %% who would befriend W, that the befriending is declined: W's
                %% guardian not a friend, or her consent no.
                ; ward_befriend(Key, Key, PendingValue)
-               ; declined(Key).
+               ; declined(Key)
+               %% Since the browser design's Task 8: an invitation the person
+               %% asked for that the agent does not send, the mini-app App's
+               %% developer's warranty admitting attested participants only
+               %% and K a peer the agent was told is unattested,
+               %% not_admitted(App, K) (the browser design, "Contracts and
+               %% mini-apps", "Enforcement": "The attested side's agent
+               %% refuses to open a conversation of an attested-only program
+               %% with an unattested peer").
+               ; not_admitted(Constant, Key).
 
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the
@@ -326,8 +335,16 @@ AnchorFriend ::= none ; found(Key).
 %% arrived, with the end of the root channel it carried; the person's consent
 %% given before the offer, with the name the mini-app is installed under; and
 %% an end kept for a conversation until its handshake, with that name.
-AppLookup ::= found(Module) ; missing.
+%% Since the browser design's Task 8, an installed mini-app's lookup carries
+%% whom its warranty admits, found(Module, Participants).
+%% Was: AppLookup ::= found(Module) ; missing.
+AppLookup ::= found(Module, Participants) ; missing.
 Verdict   ::= ok(Module) ; refused.
+%% Since the browser design's Task 8: the verdict of an installation, the
+%% module installed with whom its developer's warranty admits,
+%% ok(Module, Participants), or refused (agent.glp, verify_install/4 and
+%% warranty_check/8).
+Warranted ::= ok(Module, Participants) ; refused.
 Joined    ::= ok(ProgramVersion, Constant) ; refused.
 Offer     ::= none ; offer(RootChannel(Opaque)).
 Consent   ::= none ; app(Constant).
@@ -348,7 +365,18 @@ Kept      ::= none ; kept(Constant, RootChannel(Opaque)).
 %%   mini-app's types (GSG paper, Section 3, "Activation and joining").
 AppStatus ::= idle(PersonChannel(Opaque))
             ; running(Stream(SgToApp(Opaque))?).
-App       ::= app(Constant, Module, String, AppStatus).
+%% Since the browser design's Task 8: whom the mini-app admits, by its
+%% developer's warranty (the browser design, "Contracts and mini-apps": "the
+%% warranty is publish(Src, Cmp), signed under GPD:1; it becomes
+%% publish(Src, Cmp, any) for a program that admits unattested
+%% participants.  The two-argument form stays attested-only.  The registry
+%% entry of an installed mini-app keeps the value"): attested participants
+%% only, attested, or unattested ones too, any.
+Participants ::= attested ; any.
+%% Since the browser design's Task 8, an entry keeps whom the mini-app admits,
+%% app(Name, Content, CreatorSig, Status, Participants).
+%% Was: App       ::= app(Constant, Module, String, AppStatus).
+App       ::= app(Constant, Module, String, AppStatus, Participants).
 AppList   ::= [] ; [App | AppList].
 %% The persons the person knows, by the channels the operating system holds,
 %% and the person's friends, the agent's own list (GSA paper, Appendix "The
@@ -386,7 +414,10 @@ PendingInv   ::= [] ; [Pending | PendingInv].
 Trust ::= trust(Stream(String), List(Key)).
 Host ::= host(AppList, Kin, PendingInv, Trust).
 %% The name a mini-app is installed under, found by its source identity, or none.
-Named ::= named(Constant) ; none.
+%% Since the browser design's Task 8, with whom it admits, named(Name,
+%% Participants).
+%% Was: Named ::= named(Constant) ; none.
+Named ::= named(Constant, Participants) ; none.
 
 %% The vocabulary of the super-app's own person interface (core/home.vglp, its
 %% compilation home.glp): an ask on its ask stream, and the person's grants on

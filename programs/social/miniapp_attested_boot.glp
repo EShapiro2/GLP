@@ -1,0 +1,20 @@
+%% miniapp_attested_boot.glp --- a mini-app whose developer's warranty admits attested participants only is refused with a vouched browser, and the person is told (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Contracts and mini-apps": "The two-argument form stays attested-only", and "Enforcement": "The attested side's agent refuses to open a conversation of an attested-only program with an unattested peer"; its test 8: "an attested-only one is refused"): each person's agent itself (graph/core/agent.glp) over the operating system's channels, under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under ward_guardian_yes, mini_peer_attested and mini_browser_attested).  The cast and the acts are those of miniapp_any_boot.glp, but bob and wendy each install pingapp under a warranty publish(Src, Cmp), attested-only.  bob, once told connected(wendy), invites her; his agent, wendy marked vouched by alice and pingapp admitting attested participants only, sends nothing and tells him not_admitted(ping, wendy); no conversation opens.  The program is graph/core, named as :boot's second argument:
+%%   :artefact programs/social/graph/pingapp programs/social/graph/core, :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/miniapp_attested_boot.glp programs/social/graph/core
+%% Expected: [bob] known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), connected(wendy), not_admitted(ping, wendy), in that order; [wendy] known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob), and no screen of pingapp's.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ward_guardian_yes, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, mini_peer_attested, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, mini_browser_attested, [alice, bob], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

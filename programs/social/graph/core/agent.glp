@@ -825,7 +825,10 @@ agent(_, _, [], Outs, Host) :- close_outputs(Outs?), close_host(Host?).
 %% Install own), or by a developer they trust (GPD:2, GPD:4).  The check that
 %% the schemas pass the checker waits on reading a module's contract from GLP
 %% (docs/compiled-home.md, Section 5, blocker 3).
-procedure verify_install(Content?, String?, Trust?, Verdict).
+%% Since the browser design's Task 8, the verdict carries whom the warranty
+%% admits, ok(M, Participants) (warranty_check/8).
+%% Was: procedure verify_install(Content?, String?, Trust?, Verdict).
+procedure verify_install(Content?, String?, Trust?, Warranted).
 verify_install(M, W, trust(Cs, Ds), V?) :-
     module(M?) |
     decompose_module(M?, CK, Src, Cmp),
@@ -844,11 +847,25 @@ key_trusted(_, [], false).
 %% the warranty signed over publish(Src, Cmp) of this very program; anything
 %% else --- a term that is not a signed term, signed over another term or over
 %% another program's identities --- is refused.
-procedure warranty_check(Constant?, Signature?, String?, String?, Key?, List(Key)?, Module?, Verdict).
+%% Since the browser design's Task 8, the warranty declares whom the program
+%% admits (the browser design, "Contracts and mini-apps": "Today the warranty
+%% is publish(Src, Cmp), signed under GPD:1; it becomes publish(Src, Cmp, any)
+%% for a program that admits unattested participants.  The two-argument form
+%% stays attested-only.  The registry entry of an installed mini-app keeps the
+%% value"): publish(Src, Cmp) gives attested, publish(Src, Cmp, any) gives
+%% any, and a third argument other than any is refused, as any other term is.
+%% Was: procedure warranty_check(Constant?, Signature?, String?, String?, Key?, List(Key)?, Module?, Verdict).
+%% Was: the first clause's body developer_trusted(K?, Me?, Ds?, D),
+%% installable(D?, M?, V).
+procedure warranty_check(Constant?, Signature?, String?, String?, Key?, List(Key)?, Module?, Warranted).
 warranty_check(true, signed(K, _, publish(Src1, Cmp1)), Src, Cmp, Me, Ds, M, V?) :-
     Src? =?= Src1?, Cmp? =?= Cmp1? |
     developer_trusted(K?, Me?, Ds?, D),
-    installable(D?, M?, V).
+    installable(D?, M?, attested, V).
+warranty_check(true, signed(K, _, publish(Src1, Cmp1, any)), Src, Cmp, Me, Ds, M, V?) :-
+    Src? =?= Src1?, Cmp? =?= Cmp1? |
+    developer_trusted(K?, Me?, Ds?, D),
+    installable(D?, M?, any, V).
 warranty_check(_, _, _, _, _, _, _, refused) :- otherwise | true.
 
 %% developer_trusted(K, Me, Ds, D): the warranty's signer is the person, who
@@ -862,15 +879,25 @@ key_member(K, [K1 | _], true) :- K? =?= K1? | true.
 key_member(K, [_ | Ks], T?) :- otherwise | key_member(K?, Ks?, T).
 key_member(_, [], false).
 
-procedure installable(Constant?, Module?, Verdict).
-installable(true, M, ok(M?)).
-installable(false, _, refused).
+%% Since the browser design's Task 8, with whom the warranty admits, P.
+%% Was: procedure installable(Constant?, Module?, Verdict).
+%% Was: installable(true, M, ok(M?)).  installable(false, _, refused).
+procedure installable(Constant?, Module?, Participants?, Warranted).
+installable(true, M, P, ok(M?, P?)).
+installable(false, _, _, refused).
 
 %% install_step(V, App, CSig, Ui, Apps, Apps1): a mini-app installed is held
 %% idle with its end of its person channel; one refused has its person
 %% channel read for good, the channel never ending (idle_channel/1).
-procedure install_step(Verdict?, Constant?, String?, PersonChannel(Opaque)?, AppList?, AppList).
-install_step(ok(M), App, CSig, Ui, Apps, [app(App?, M?, CSig?, idle(Ui?)) | Apps?]).
+%% Since the browser design's Task 8, the registry entry keeps whom the
+%% developer's warranty admits, P, attested or any ("The registry entry of an
+%% installed mini-app keeps the value").  The registry is the agent's own, in
+%% memory, begun empty (agent/4), so no entry of the form before, app/4, is
+%% ever read.
+%% Was: procedure install_step(Verdict?, Constant?, String?, PersonChannel(Opaque)?, AppList?, AppList).
+%% Was: install_step(ok(M), App, CSig, Ui, Apps, [app(App?, M?, CSig?, idle(Ui?)) | Apps?]).
+procedure install_step(Warranted?, Constant?, String?, PersonChannel(Opaque)?, AppList?, AppList).
+install_step(ok(M, P), App, CSig, Ui, Apps, [app(App?, M?, CSig?, idle(Ui?), P?) | Apps?]).
 install_step(refused, _, _, Ui, Apps, Apps?) :- idle_channel(Ui?).
 
 %% app_idle(App, Apps, Apps1): the mini-app's entry returns from running to
@@ -879,8 +906,10 @@ install_step(refused, _, _, Ui, Apps, Apps?) :- idle_channel(Ui?).
 %% did at installation; the next activation posts it with the entry goal.  An entry that is not
 %% running is left as it is, so a report that arrives twice, or for a mini-app
 %% never activated, changes nothing.
+%% Since the browser design's Task 8, app/5, whom the mini-app admits passed
+%% through (was app/4).
 procedure app_idle(Constant?, AppList?, AppList).
-app_idle(App, [app(A, M, C, running([])) | Rest], [app(A?, M?, C?, idle(Ui?)) | Rest?]) :-
+app_idle(App, [app(A, M, C, running([]), P) | Rest], [app(A?, M?, C?, idle(Ui?), P?) | Rest?]) :-
     App? =?= A? |
     new_channel(Ui, Person),
     hold_person(Person?).
@@ -891,8 +920,10 @@ app_idle(_, [], []).
 
 %% app_module(App, Apps, Apps1, L): the installed mini-app's module value, the
 %% list passed through.
+%% Since the browser design's Task 8, with whom it admits, found(M, P).
+%% Was: app_module(App, [app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest?], found(M?)) :-
 procedure app_module(Constant?, AppList?, AppList, AppLookup).
-app_module(App, [app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest?], found(M?)) :-
+app_module(App, [app(A, M, C, St, P) | Rest], [app(A?, M?, C?, St?, P?) | Rest?], found(M?, P?)) :-
     App? =?= A? | true.
 app_module(App, [E | Rest], [E? | Rest1?], L?) :-
     otherwise | app_module(App?, Rest?, Rest1, L).
@@ -947,8 +978,48 @@ ranges_meet(_, _, false) :- otherwise | true.
 %% installed: its source identity and one end of a fresh root channel, signed;
 %% the other end kept, with the friend and the source identity, until the
 %% handshake.
+%% Since the browser design's Task 8, only where the mini-app admits the
+%% friend (the browser design, "Contracts and mini-apps", "Enforcement": "The
+%% attested side's agent refuses to open a conversation of an attested-only
+%% program with an unattested peer"): a mini-app whose warranty admits any
+%% participant, any, admits every friend; one attested-only, attested, admits
+%% a friend the agent was told no mark of, an attested peer, and no friend it
+%% was told is unattested, marked vouched(G) or nobody (mark_of/3).  An
+%% invitation not admitted is not sent, and the person is told
+%% not_admitted(App, Friend) (invite_admitted/9).
+%% Was: invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+%%     decompose_module(M?, _, Src, _),
+%%     new_channel(Mine, Theirs),
+%%     self_key(K),
+%%     sign(invitation(Src?, Friend?), K?, InvSig),
+%%     send_os(msg(Friend?, invite(Src?, InvSig?, Theirs?)), Outs?, Outs1),
+%%     agent(Id?, UserIn?, NetIn?, Outs1?,
+%%           host(Apps?, Atts?, [invited(App?, Friend?, Src?, Mine?) | Pend?], Trusted?)).
 procedure invite_step(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+invite_step(found(M, P), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    ground(Friend?), ground(Kin?) |
+    mark_of(Friend?, Kin?, Mk),
+    admitted(P?, Mk?, Ad),
+    invite_admitted(Ad?, M?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?,
+                    host(Apps?, Kin?, Pend?, Trusted?)).
+invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
+    agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+
+%% admitted(P, Mk, Ad): whether a mini-app whose warranty admits P admits a
+%% peer of mark Mk: any admits every peer; attested admits a peer unmarked,
+%% an attested peer (a phone), and no peer marked unattested, vouched(G) or
+%% nobody.
+procedure admitted(Participants?, Marked?, Decision).
+admitted(any, _, yes).
+admitted(attested, unmarked, yes).
+admitted(attested, marked(_), no).
+
+%% invite_admitted(Ad, M, Id, App, Friend, ...): the invitation sent, as
+%% before the browser design's Task 8, where the mini-app admits the friend;
+%% where it does not, nothing is sent and the person is told
+%% not_admitted(App, Friend).
+procedure invite_admitted(Decision?, Module?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
+invite_admitted(yes, M, Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
     decompose_module(M?, _, Src, _),
     new_channel(Mine, Theirs),
     self_key(K),
@@ -956,8 +1027,9 @@ invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pen
     send_os(msg(Friend?, invite(Src?, InvSig?, Theirs?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
           host(Apps?, Atts?, [invited(App?, Friend?, Src?, Mine?) | Pend?], Trusted?)).
-invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
-    agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+invite_admitted(no, _, Id, App, Friend, UserIn, NetIn, Outs, Host) :-
+    send_user(msg(agent, person, not_admitted(App?, Friend?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% take_invited(From, Src, Pend, Pend1, I): the invitation of From to the
 %% mini-app of source identity Src, removed: the mini-app's name here and the
@@ -982,7 +1054,9 @@ close_kept(none).
 %% it from From has arrived, join; where it has not, the consent waits for it.
 %% A mini-app not installed here is nothing to consent to.
 procedure consent_lookup(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-consent_lookup(found(M), Id, App, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+%% Since the browser design's Task 8, found(M, P), whom it admits not read here
+%% (was found(M)).
+consent_lookup(found(M, _), Id, App, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
     decompose_module(M?, _, Src, _),
     take_offer(Src?, From?, Pend?, Pend1, Offer),
     consent_step(Offer?, Id?, App?, From?, Src?, UserIn?, NetIn?, Outs?,
@@ -993,7 +1067,8 @@ consent_lookup(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %% decline_lookup(L, Id, From, ...): the person declines the offer from From
 %% of the mini-app installed here, by its source identity.
 procedure decline_lookup(AppLookup?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-decline_lookup(found(M), Id, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+%% Since the browser design's Task 8, found(M, P) (was found(M)).
+decline_lookup(found(M, _), Id, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
     decompose_module(M?, _, Src, _),
     take_offer(Src?, From?, Pend?, Pend1, Offer),
     decline_step(Offer?, Id?, From?, Src?, UserIn?, NetIn?, Outs?,
@@ -1038,10 +1113,34 @@ decline_step(offer(ch(_, [])), Id, From, Src, UserIn, NetIn, Outs, Host) :-
 %% is checked and the offer proceeds; where it is unsigned --- a forgery ---
 %% the offer is refused by the path an invitation that does not check takes,
 %% its end closed, and nothing is delivered (Section 6.1).
+%% Since the browser design's Task 8, an offer from a peer the agent was told
+%% is unattested, marked vouched(G) or nobody, of a mini-app installed here
+%% whose warranty admits attested participants only is declined, decline(Src)
+%% sent back, and its end closed (the browser design, "Contracts and
+%% mini-apps", "Enforcement": "The attested side's agent refuses to open a
+%% conversation of an attested-only program with an unattested peer";
+%% offer_step/11).  An offer of a mini-app not installed here waits, as
+%% before, and is checked so at the join, where the person installs it and
+%% consents (join_verify/4).
+%% Was: invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, Host) :-
+%%     invite_check(Sg?, Src?, Id?, Ok),
+%%     offer_step(Ok?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?, Host?).
 procedure invite_signed(Signature?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, Host) :-
+invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    ground(From?), ground(Src?), ground(Kin?) |
     invite_check(Sg?, Src?, Id?, Ok),
-    offer_step(Ok?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?, Host?).
+    app_of_source(Src?, Apps?, Apps1, Named),
+    mark_of(From?, Kin?, Mk),
+    named_admits(Named?, Mk?, Ad),
+    offer_step(Ok?, Ad?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?,
+               host(Apps1?, Kin?, Pend?, Trusted?)).
+
+%% named_admits(N, Mk, Ad): whether the mini-app installed here under the
+%% offered source identity admits a peer of mark Mk (admitted/3); a mini-app
+%% not installed here is decided at the join.
+procedure named_admits(Named?, Marked?, Decision).
+named_admits(named(_, P), Mk, Ad?) :- admitted(P?, Mk?, Ad).
+named_admits(none, _, yes).
 
 %% The invitation is read inside the signed term, its functor matched in the
 %% head (TGLP, Type checking of guards); it must name the offered source
@@ -1050,12 +1149,23 @@ procedure invite_check(Signature?, String?, Constant?, Constant).
 invite_check(signed(_, _, invitation(Src1, Me)), Src, Id, true) :- Src? =?= Src1?, Me? =?= Id? | true.
 invite_check(_, _, _, false) :- otherwise | true.
 
-procedure offer_step(Constant?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-offer_step(true, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+%% Since the browser design's Task 8, offer_step(Ok, Ad, ...): Ad, whether
+%% the mini-app installed here admits the peer (named_admits/3).  An offer
+%% that checks and is not admitted is declined, decline(Src) sent back, and
+%% its end closed; the person's consent, if given before, is left as a
+%% forged offer leaves it.
+%% Was: procedure offer_step(Constant?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
+%% Was: offer_step(true, Id, ...) and offer_step(false, Id, ...), with the
+%% bodies below, and no Ad.
+procedure offer_step(Constant?, Decision?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
+offer_step(true, yes, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
     take_consent(Src?, From?, Pend?, Pend1, C),
     offer_consent(C?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?,
                   host(Apps?, Atts?, Pend1?, Trusted?)).
-offer_step(false, Id, _, _, _, ch(_, []), UserIn, NetIn, Outs, Host) :-
+offer_step(true, no, Id, From, Src, _, ch(_, []), UserIn, NetIn, Outs, Host) :-
+    send_os(msg(From?, decline(Src?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+offer_step(false, _, Id, _, _, _, ch(_, []), UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 
 procedure offer_consent(Consent?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
@@ -1072,23 +1182,32 @@ offer_consent(none, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, 
 %% installed here, told to the person under the name it is installed under,
 %% for her to consent to on home's card; an offer of a mini-app not installed
 %% here is told nothing, the person having nothing to join it with.
+%% Since the browser design's Task 8, named(App, P) (was named(App)).
 procedure tell_invited(Named?, Key?, OutputsList?, OutputsList).
-tell_invited(named(App), From, Outs, Outs1?) :-
+tell_invited(named(App, _), From, Outs, Outs1?) :-
     send_user(msg(agent, person, invited(From?, App?)), Outs?, Outs1).
 tell_invited(none, _, Outs, Outs?).
 
 %% app_of_source(Src, Apps, Apps1, Named): the name of the mini-app installed
 %% here whose source identity is Src, from its certificate; none where none is.
+%% Since the browser design's Task 8, with whom it admits, named(A, P), from
+%% the entry's fifth field.
+%% Was: app_of_source(Src, [app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest1?], N?) :-
+%%     ground(Src?), ground(A?) |
+%%     decompose_module(M?, _, S, _),
+%%     source_step(S?, Src?, A?, Rest?, Rest1, N).
+%% Was: source_step(S, Src, A, Rest, Rest?, named(A?)) :- S? =?= Src? | true.
+%% Was: source_step(_, Src, _, Rest, Rest1?, N?) :- otherwise | app_of_source(Src?, Rest?, Rest1, N).
 procedure app_of_source(String?, AppList?, AppList, Named).
-app_of_source(Src, [app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest1?], N?) :-
-    ground(Src?), ground(A?) |
+app_of_source(Src, [app(A, M, C, St, P) | Rest], [app(A?, M?, C?, St?, P?) | Rest1?], N?) :-
+    ground(Src?), ground(A?), ground(P?) |
     decompose_module(M?, _, S, _),
-    source_step(S?, Src?, A?, Rest?, Rest1, N).
+    source_step(S?, Src?, A?, P?, Rest?, Rest1, N).
 app_of_source(_, [], [], none).
 
-procedure source_step(String?, String?, Constant?, AppList?, AppList, Named).
-source_step(S, Src, A, Rest, Rest?, named(A?)) :- S? =?= Src? | true.
-source_step(_, Src, _, Rest, Rest1?, N?) :- otherwise | app_of_source(Src?, Rest?, Rest1, N).
+procedure source_step(String?, String?, Constant?, Participants?, AppList?, AppList, Named).
+source_step(S, Src, A, P, Rest, Rest?, named(A?, P?)) :- S? =?= Src? | true.
+source_step(_, Src, _, _, Rest, Rest1?, N?) :- otherwise | app_of_source(Src?, Rest?, Rest1, N).
 
 %% do_join: the person having consented, where the mini-app is installed here
 %% with the offered source identity, sign the undertaking to keep its contract
@@ -1097,12 +1216,24 @@ source_step(_, Src, _, Rest, Rest1?, N?) :- otherwise | app_of_source(Src?, Rest
 %% carried kept until the inviter answers; otherwise decline, the end closed.
 %% (Shipping the certified program to an invitee that lacks it is not
 %% implemented: such an invitee declines.)
+%% Since the browser design's Task 8, the join is refused where the mini-app
+%% admits attested participants only and the peer was told unattested
+%% (join_verify/4): an offer that came before the mini-app was installed
+%% here, and so was not checked on its arrival (invite_signed/10), is
+%% declined so, its end closed.
+%% Was: do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+%%     app_module(App?, Apps?, Apps1, L),
+%%     join_verify(L?, Src?, Ok),
+%%     join_step(Ok?, Id?, App?, From?, Src?, End?, UserIn?, NetIn?, Outs?,
+%%               host(Apps1?, Atts?, Pend?, Trusted?)).
 procedure do_join(Key?, Constant?, Key?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    ground(From?), ground(Kin?) |
     app_module(App?, Apps?, Apps1, L),
-    join_verify(L?, Src?, Ok),
+    mark_of(From?, Kin?, Mk),
+    join_verify(L?, Src?, Mk?, Ok),
     join_step(Ok?, Id?, App?, From?, Src?, End?, UserIn?, NetIn?, Outs?,
-              host(Apps1?, Atts?, Pend?, Trusted?)).
+              host(Apps1?, Kin?, Pend?, Trusted?)).
 
 procedure join_step(Joined?, Key?, Constant?, Key?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
 join_step(ok(V, T), Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
@@ -1120,12 +1251,27 @@ join_step(refused, Id, _, From, Src, ch(_, []), UserIn, NetIn, Outs, Host) :-
 %% invitation": "Bob's Grassroots App looks the source identity up in its
 %% registry"): its version(Current, Back) and the type identity of the entry
 %% template's opaque instance at its type, which the join carries.
-procedure join_verify(AppLookup?, String?, Joined).
-join_verify(found(M), Src, Ok?) :-
+%% Since the browser design's Task 8, join_verify(L, Src, Mk, Ok): and only
+%% where the mini-app admits a peer of mark Mk (admitted/3); refused where it
+%% does not.
+%% Was: procedure join_verify(AppLookup?, String?, Joined).
+%% Was: join_verify(found(M), Src, Ok?) :-
+%%     identities(M?, Src1, T1),
+%%     program_version(M?, V1),
+%%     source_match(Src?, Src1?, V1?, T1?, Ok).
+%% Was: join_verify(missing, _, refused).
+procedure join_verify(AppLookup?, String?, Marked?, Joined).
+join_verify(found(M, P), Src, Mk, Ok?) :-
+    admitted(P?, Mk?, Ad),
+    join_admitted(Ad?, M?, Src?, Ok).
+join_verify(missing, _, _, refused).
+
+procedure join_admitted(Decision?, Module?, String?, Joined).
+join_admitted(yes, M, Src, Ok?) :-
     identities(M?, Src1, T1),
     program_version(M?, V1),
     source_match(Src?, Src1?, V1?, T1?, Ok).
-join_verify(missing, _, refused).
+join_admitted(no, _, _, refused).
 
 procedure source_match(String?, String?, ProgramVersion?, Constant?, Joined).
 source_match(Src, Src1, V, T, ok(V?, T?)) :- Src? =?= Src1? | true.
@@ -1168,8 +1314,12 @@ handshake(true, kept(App, End), Apps, Apps1?, V, T, Ok?, kept(App?, End?)) :-
     identity_check(L?, V?, T?, Ok).
 handshake(_, I, Apps, Apps?, _, _, refused, I?) :- otherwise | true.
 
+%% Since the browser design's Task 8, found(M, P) (was found(M)): whom the
+%% mini-app admits was decided before the invitation was sent or the join
+%% (invite_step/8, join_verify/4), the entries this handshake reads,
+%% invited and joining, made only after.
 procedure identity_check(AppLookup?, ProgramVersion?, Constant?, Verdict).
-identity_check(found(M), V, T, Ok?) :-
+identity_check(found(M, _), V, T, Ok?) :-
     identities(M?, _, T1),
     program_version(M?, V1),
     ranges_meet(V?, V1?, R),
@@ -1247,15 +1397,16 @@ accept_root_step(_, I, Id, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
 %% two grants: the end of its person channel held since installation, and the
 %% social-graph channel.  Where it runs already the new conversation goes to
 %% that execution (Section 3, "Activation and joining").
+%% Since the browser design's Task 8, app/5 (was app/4).
 procedure deliver(Constant?, Key?, RootChannel(Opaque)?, Key?, Module?, AppList?, AppList, UserInStream?, UserInStream).
-deliver(App, Friend, End, Id, M, [app(A, M1, C, idle(Ui)) | Rest],
-        [app(A?, M1?, C?, running(Sg1)) | Rest?], UserIn, UserIn1?) :-
+deliver(App, Friend, End, Id, M, [app(A, M1, C, idle(Ui), P) | Rest],
+        [app(A?, M1?, C?, running(Sg1), P?) | Rest?], UserIn, UserIn1?) :-
     App? =?= A? |
     activate(M?, Id?, Ui?, Sg?, Up),
     open_conv(Friend?, End?, Sg, Sg1?),
     inject_requests(App?, Up?, UserIn?, UserIn1).
-deliver(App, Friend, End, _, _, [app(A, M1, C, running(Sg?)) | Rest],
-        [app(A?, M1?, C?, running(Sg1)) | Rest?], UserIn, UserIn?) :-
+deliver(App, Friend, End, _, _, [app(A, M1, C, running(Sg?), P) | Rest],
+        [app(A?, M1?, C?, running(Sg1), P?) | Rest?], UserIn, UserIn?) :-
     App? =?= A? |
     open_conv(Friend?, End?, Sg, Sg1?).
 deliver(App, Friend, End, Id, M, [E | Rest], [E? | Rest1?], UserIn, UserIn1?) :-
@@ -1270,9 +1421,10 @@ deliver(_, _, _, _, _, [], [], UserIn, UserIn?).
 %% open; the entry is then running, its writer of that channel kept, so that a
 %% later invitation's root channel goes to this execution.  An entry running
 %% already is passed over, and so is every entry of another name.
+%% Since the browser design's Task 8, app/5 (was app/4).
 procedure activate_app(Constant?, Key?, AppList?, AppList, UserInStream?, UserInStream).
-activate_app(App, Id, [app(A, M, C, idle(Ui)) | Rest],
-             [app(A?, M?, C?, running(Sg)) | Rest?], UserIn, UserIn1?) :-
+activate_app(App, Id, [app(A, M, C, idle(Ui), P) | Rest],
+             [app(A?, M?, C?, running(Sg), P?) | Rest?], UserIn, UserIn1?) :-
     App? =?= A? |
     activate(M?, Id?, Ui?, Sg?, Up),
     inject_requests(App?, Up?, UserIn?, UserIn1).
@@ -1330,9 +1482,10 @@ close_pending([joining(_, _, _, ch(_, [])) | Rest]) :- close_pending(Rest?).
 close_pending([_ | Rest]) :- otherwise | close_pending(Rest?).
 close_pending([]).
 
+%% Since the browser design's Task 8, app/5 (was app/4).
 procedure close_apps(AppList?).
-close_apps([app(_, _, _, idle(Ui)) | Rest]) :- idle_channel(Ui?), close_apps(Rest?).
-close_apps([app(_, _, _, running([])) | Rest]) :- close_apps(Rest?).
+close_apps([app(_, _, _, idle(Ui), _) | Rest]) :- idle_channel(Ui?), close_apps(Rest?).
+close_apps([app(_, _, _, running([]), _) | Rest]) :- close_apps(Rest?).
 close_apps([]).
 
 %% idle_channel(Ui?): the person channel of a mini-app never activated, which
@@ -1343,8 +1496,9 @@ close_apps([]).
 procedure(T) idle_channel(PersonChannel(T)?).
 idle_channel(ch([_ | Gs], Ds?)) :- idle_channel(ch(Gs?, Ds)).
 
+%% Since the browser design's Task 8, app/5 (was app/4).
 procedure app_names(AppList?, AppList, Stream(Constant)).
-app_names([app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest1?], [A? | Names?]) :-
+app_names([app(A, M, C, St, P) | Rest], [app(A?, M?, C?, St?, P?) | Rest1?], [A? | Names?]) :-
     app_names(Rest?, Rest1, Names).
 app_names([], [], []).
 
@@ -1449,8 +1603,9 @@ pending_step(false, Name, S, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted)
 %% forward_pending(Name, S, Apps, Apps1, Name1): the report to every running
 %% mini-app, the name handed on as Name1 to be remembered: a reader of a type
 %% that is not constant is read once.
+%% Since the browser design's Task 8, app/5 (was app/4).
 procedure forward_pending(GlobalName?, Key?, AppList?, AppList, GlobalName).
-forward_pending(Name, S, [app(A, M, C, running(Sg?)) | Rest], [app(A?, M?, C?, running(Sg1)) | Rest1?], Name1?) :-
+forward_pending(Name, S, [app(A, M, C, running(Sg?), P) | Rest], [app(A?, M?, C?, running(Sg1), P?) | Rest1?], Name1?) :-
     ground(Name?) |
     push_down(held(Name?, S?), Sg, Sg1?),
     forward_pending(Name?, S?, Rest?, Rest1, Name1).

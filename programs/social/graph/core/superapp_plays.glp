@@ -90,6 +90,27 @@ certified(M, CK?, CSig?) :-
     self_key(K),
     sign(publish(Src?, Cmp?), K?, CSig).
 
+%% Since the browser design's Task 8: warranted(P, M, CK, CSig), certified/3
+%% with the warranty's optional third argument (the browser design,
+%% "Contracts and mini-apps": "Today the warranty is publish(Src, Cmp),
+%% signed under GPD:1; it becomes publish(Src, Cmp, any) for a program that
+%% admits unattested participants.  The two-argument form stays
+%% attested-only"): the person publishes the program, signing publish(Src,
+%% Cmp) where it admits attested participants only, P = attested, and
+%% publish(Src, Cmp, any) where it admits unattested participants too, P =
+%% any.
+procedure warranted(Participants?, Content?, String, String).
+warranted(attested, M, CK?, CSig?) :-
+    module(M?) |
+    decompose_module(M?, CK, Src, Cmp),
+    self_key(K),
+    sign(publish(Src?, Cmp?), K?, CSig).
+warranted(any, M, CK?, CSig?) :-
+    module(M?) |
+    decompose_module(M?, CK, Src, Cmp),
+    self_key(K),
+    sign(publish(Src?, Cmp?, any), K?, CSig).
+
 %% =============================================================================
 %% play_invite(A, B, AliceUi, BobUi): alice, A, installs the mini-app, befriends bob and invites him;
 %% bob installs it and consents; the handshake opens the root channel and the
@@ -583,6 +604,12 @@ verdict_cert(word, M, CSig?) :-
 %% docs/compiled-home.md in GSA's repository, Section 4.3, check 1).
 %% Expected: Installed = [] for each Kind --- against
 %% play_install(Me, "pingapp.glpw", ping, I), I = [ping]; → succeeds.
+%% Since the browser design's Task 8, two more Kinds, each over pingapp's own
+%% two identities: any, the warranty with the third argument any,
+%% publish(Src, Cmp, any), which admits unattested participants and
+%% installs, Installed = [ping]; and all, a third argument the design does
+%% not name, publish(Src, Cmp, all), which installs nothing, Installed = []
+%% (the browser design, "Contracts and mini-apps").
 %% =============================================================================
 exported procedure play_warranty(Key?, Constant?, Stream(Constant)).
 play_warranty(Me, Kind, Installed?) :-
@@ -608,6 +635,16 @@ warranty_of(source, M, O, M?, W?) :-
     decompose_module(O?, _, _, Cmp),
     self_key(K),
     sign(publish(Src?, Cmp?), K?, W).
+warranty_of(any, M, O, M?, W?) :-
+    module(M?), module(O?) |
+    decompose_module(M?, _, Src, Cmp),
+    self_key(K),
+    sign(publish(Src?, Cmp?, any), K?, W).
+warranty_of(all, M, O, M?, W?) :-
+    module(M?), module(O?) |
+    decompose_module(M?, _, Src, Cmp),
+    self_key(K),
+    sign(publish(Src?, Cmp?, all), K?, W).
 
 %% play_forged_invite(A, B, Out): bob's super-app, B, receives from alice, A, an invitation
 %% that is not a signed term, with one end of a root channel, and then a
@@ -735,6 +772,114 @@ until_received([], [], []).
 %% makes it, the other end dropped.
 procedure root_end(RootChannel(Opaque)).
 root_end(E?) :- new_channel(E, _) | true.
+
+%% =============================================================================
+%% Since the browser design's Task 8: play_offer(B, W, Mark, P, Case, Sent,
+%% Ended): bob's super-app, B, is offered pingapp by W, whose end of the root
+%% channel the play keeps, over W's link: its operating system tells it first
+%% that W is unattested, unattested(W, nobody), where Mark = nobody, and
+%% nothing where Mark = none, W then an attested peer; then known(W), W's
+%% invitation, signed over pingapp's source identity and bob, and a text from
+%% W.  bob's person installs pingapp under a warranty that admits P, attested
+%% or any (warranted/4): before the offer arrives, Case = installed, and
+%% consents to it before it arrives as well, Case = consented; or, Case =
+%% late, once told the text, which follows the offer, and consents then.  At
+%% the receiver, an offer from an unattested peer of an attested-only mini-app
+%% is declined and its end closed (the browser design, "Contracts and
+%% mini-apps", "Enforcement": "The attested side's agent refuses to open a
+%% conversation of an attested-only program with an unattested peer"), on
+%% its arrival where the mini-app is installed here then, and at the join
+%% where it is installed after.  Sent is what bob's super-app sent W first:
+%% declined, decline(Src); joined, its join; nothing, unbound.  Ended is
+%% closed where bob closed his end of the root channel.  Neither stream to
+%% bob's agent ends, so its ends are closed by nothing but its answer.
+%% Expected: Sent = declined, Ended = closed for Mark = nobody, P = attested,
+%% each Case; Sent = joined, Ended unbound, for Mark = nobody, P = any, Case
+%% consented or late, and for Mark = none, P = attested, Case consented or
+%% late; → suspended.
+%% =============================================================================
+exported procedure play_offer(Key?, Key?, Constant?, Participants?, Constant?, Constant, Constant).
+play_offer(B, W, Mark, P, Case, Sent?, Ended?) :-
+    ground(B?), ground(W?) |
+    load_file("pingapp.glpw", C),
+    warranted(P?, C?, _, CSig),
+    new_channel(Ui, Person),
+    new_channel(Mine, Theirs),
+    agent # agent(B?, BobIn?, NetIn?, [user_output(BobOut), net_output(NetOut), os_output(Os)]),
+    offer_person(Case?, B?, W?, C?, CSig?, Ui?, BobOut?, BobIn),
+    offer_net(Mark?, W?, B?, C?, Theirs?, Rest?, NetIn),
+    offer_sent(Os?, Rest, Sent),
+    offer_ended(Mine?, Ended),
+    hold_person(Person?), sink(NetOut?).
+
+%% offer_person(Case, Me, Q, M, CSig, Ui, Outs, Cmds): bob's person, Me, by
+%% Case: install the mini-app M under the warranty CSig, with its end Ui of
+%% the person channel, before the offer, installed; and consent to Q's offer
+%% of it as well, consented; or watch until told a text from Q, which follows
+%% the offer, and then install and consent, late.  The person's stream does
+%% not end: it is passed on as long as the agent's to her lasts
+%% (bob_until_closed/2), which is as long as the agent runs.
+procedure offer_person(Constant?, Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
+offer_person(installed, Me, _, M, CSig, Ui, Outs,
+             [msg(person, Me?, install(ping, M?, CSig?, Ui?)) | Cmds?]) :-
+    bob_until_closed(Outs?, Cmds).
+offer_person(consented, Me, Q, M, CSig, Ui, Outs,
+             [msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+              msg(person, Me?, accept_invite(ping, Q?)) | Cmds?]) :-
+    ground(Me?) |
+    bob_until_closed(Outs?, Cmds).
+offer_person(late, Me, Q, M, CSig, Ui, Outs, Cmds?) :-
+    offer_late(Me?, Q?, M?, CSig?, Ui?, Outs?, Cmds).
+
+procedure offer_late(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
+offer_late(Me, Q, M, CSig, Ui, [msg(agent, person, received(F, _)) | Outs],
+           [msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+            msg(person, Me?, accept_invite(ping, Q?)) | Cmds?]) :-
+    ground(Me?), F? =?= Q? |
+    bob_until_closed(Outs?, Cmds).
+offer_late(Me, Q, M, CSig, Ui, [_ | Outs], Cmds?) :-
+    otherwise | offer_late(Me?, Q?, M?, CSig?, Ui?, Outs?, Cmds).
+offer_late(_, _, _, _, _, [], []).
+
+%% offer_net(Mark, W, B, M, Theirs, Rest, NetIn): what bob's agent hears
+%% from the operating system and from W: by Mark, that W is unattested,
+%% nobody vouching for it, or nothing; then known(W), W's invitation to the
+%% mini-app M, signed over M's source identity and bob, with the end Theirs
+%% of the root channel, and a text from W; then Rest, which carries nothing
+%% and does not end while bob's agent runs (offer_sent/3).
+procedure offer_net(Constant?, Key?, Key?, Content?, RootChannel(Opaque)?, NetInStream?, NetInStream).
+offer_net(Mark, W, B, M, Theirs, Rest, NetIn?) :-
+    module(M?), ground(W?), ground(B?) |
+    decompose_module(M?, _, Src, _),
+    self_key(K),
+    sign(invitation(Src?, B?), K?, InvSig),
+    offer_marked(Mark?, W?, [known(W?), msg(W?, B?, invite(Src?, InvSig?, Theirs?)), msg(W?, B?, text(hello)) | Rest?], NetIn).
+
+procedure offer_marked(Constant?, Key?, NetInStream?, NetInStream).
+offer_marked(nobody, W, Ms, [unattested(W?, nobody) | Ms?]).
+offer_marked(none, _, Ms, Ms?).
+
+%% offer_sent(Os, Rest, Sent): the first answer bob's super-app sent to the
+%% peer, read off its messages to the operating system: declined, its
+%% decline; joined, its join.  Rest, the rest of what bob's agent hears, ends
+%% only when its messages to the operating system end (os_until_closed/2),
+%% which is when it ends.
+procedure offer_sent(OsStream?, NetInStream, Constant).
+offer_sent([msg(_, decline(_)) | Os], Ms?, declined) :- os_until_closed(Os?, Ms).
+offer_sent([msg(_, join(_, _, _, _)) | Os], Ms?, joined) :- os_until_closed(Os?, Ms).
+offer_sent([_ | Os], Ms?, S?) :- otherwise | offer_sent(Os?, Ms, S).
+offer_sent([], [], none).
+
+procedure os_until_closed(OsStream?, NetInStream).
+os_until_closed([_ | Os], Ms?) :- os_until_closed(Os?, Ms).
+os_until_closed([], []).
+
+%% offer_ended(Mine, Ended): the play's end of the root channel, closed where
+%% bob's super-app closed its own, and written on where it wrote; the play's
+%% end closed then too.
+procedure offer_ended(RootChannel(Opaque)?, Constant).
+offer_ended(ch([], []), closed).
+offer_ended(ch([_ | _], []), written).
 
 %% =============================================================================
 %% A held link on three smartphones (../../superapp3_boot.glp): alice, bob
@@ -1438,6 +1583,40 @@ sg_init(Me, ward_bare_browser, [Q], NetIn) :-
     ward_os(Me?, [], [browser, known(Q?)], NetIn?, Cmds?, Out),
     ward_person(Me?, idle, Out?, Seen, Cmds),
     send_to_user(Seen?).
+%%   Since the browser design's Task 8: mini_peer_any, mini_peer_attested,
+%% mini_browser_any and mini_browser_attested, a mini-app between a phone and
+%% a vouched browser, each warranted by the developer as admitting
+%% unattested participants, publish(Src, Cmp, any), or attested ones only,
+%% publish(Src, Cmp) (the browser design, "Contracts and mini-apps" and its
+%% test 8: "A mini-app warranted any runs between B and W; an attested-only
+%% one is refused"; ../../miniapp_any_boot.glp and
+%% ../../miniapp_attested_boot.glp), each person's agent itself (agent.glp)
+%% over the channels alone (ward_os/6), as the Ward befriend modes above.
+%% Each person trusts the compiler's key, installs pingapp, read from its
+%% artefact beside this program, under her own warranty, any or attested by
+%% the mode (warranted/4), with her end of its person channel, and its
+%% scripted person, under the role greet toward the one peer named, shows its
+%% screen to her; what the agent tells her is shown as under the Ward
+%% befriend modes (ward_person/5).  Under mini_peer_any and
+%% mini_peer_attested, [G, T], a phone that knows G at the start, consents to
+%% every befriending and introduction as ward_peer does, befriends T once told
+%% known(T), and invites T to pingapp once told connected(T)
+%% (befriend_invite).  Under mini_browser_any and mini_browser_attested,
+%% [G, B], a browser whose guardian is G, which tells its operating system
+%% browser, guardian(G) and known(G) first, acts as ward_browser does, and
+%% consents to B's invitation to pingapp before it comes.
+sg_init(Me, mini_peer_any, [G, T], NetIn) :-
+    ground(Me?), ground(G?), ground(T?) |
+    mini_os(Me?, any, [G?], [], befriend_invite(T?, ping), none, T?, NetIn?).
+sg_init(Me, mini_peer_attested, [G, T], NetIn) :-
+    ground(Me?), ground(G?), ground(T?) |
+    mini_os(Me?, attested, [G?], [], befriend_invite(T?, ping), none, T?, NetIn?).
+sg_init(Me, mini_browser_any, [G, B], NetIn) :-
+    ground(Me?), ground(G?), ground(B?) |
+    mini_os(Me?, any, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, NetIn?).
+sg_init(Me, mini_browser_attested, [G, B], NetIn) :-
+    ground(Me?), ground(G?), ground(B?) |
+    mini_os(Me?, attested, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, NetIn?).
 %% A mode or a list of peers no clause above takes starts nothing.
 sg_init(_, _, _, _) :- otherwise | true.
 
@@ -2513,9 +2692,14 @@ os_first([], Os, Os?).
 
 %% What a person of the Ward befriend boots is shown: what the agent tells
 %% her, by its term, the pending value of a request left out.
+%% Since the browser design's Task 8, also an invitation the agent did not
+%% send, not_admitted(App, K).
+%% Was: WardShown ::= known(Key) ; befriend(Key) ; befriend_intro(Key, Key) ; connected(Key)
+%%            ; rejected ; rejected(Constant) ; unfriended(Constant) ; not_a_friend(Key)
+%%            ; declined(Key) ; ward_befriend(Key, Key).
 WardShown ::= known(Key) ; befriend(Key) ; befriend_intro(Key, Key) ; connected(Key)
             ; rejected ; rejected(Constant) ; unfriended(Constant) ; not_a_friend(Key)
-            ; declined(Key) ; ward_befriend(Key, Key).
+            ; declined(Key) ; ward_befriend(Key, Key) ; not_admitted(Constant, Key).
 
 %% What a person of the Ward befriend boots does once told known(T): befriend
 %% T, Friendship:1, connect(T); unfriend G, Friendship:2, and then befriend T;
@@ -2527,8 +2711,15 @@ WardShown ::= known(Key) ; befriend(Key) ; befriend_intro(Key, Key) ; connected(
 %% Since Task 7's fix round 1, part 2, also: befriend T, and once then told a
 %% text from G unfriend G, befriend_unfriend_told(T, G), unfriend_told(G)
 %% once T is befriended.
+%% Since the browser design's Task 8, also: befriend T, and invite T to the
+%% mini-app App once then told connected(T), befriend_invite(T, App),
+%% invite_on(T, App) once T is befriended.
+%% Was: WardAct ::= befriend(Key) ; unfriend_befriend(Key, Key) ; befriend_unfriend(Key, Key)
+%%          ; yes_unfriend(Key, Key) ; befriend_unfriend_told(Key, Key) ; unfriend_told(Key)
+%%          ; idle.
 WardAct ::= befriend(Key) ; unfriend_befriend(Key, Key) ; befriend_unfriend(Key, Key)
           ; yes_unfriend(Key, Key) ; befriend_unfriend_told(Key, Key) ; unfriend_told(Key)
+          ; befriend_invite(Key, Constant) ; invite_on(Key, Constant)
           ; idle.
 
 %% ward_person(Me, A, Outs, Seen, Cmds): the person of key Me, told Outs by
@@ -2556,6 +2747,12 @@ ward_person(Me, unfriend_told(G), [msg(agent, person, received(K, _)) | Outs], S
             [msg(person, Me?, unfriend(G?)) | Cmds?]) :-
     ground(Me?), ground(G?), K? =?= G? |
     ward_person(Me?, idle, Outs?, Seen, Cmds).
+%% Since the browser design's Task 8: told connected(T), under invite_on(T,
+%% App), she invites T to the mini-app App.
+ward_person(Me, invite_on(T, App), [msg(agent, person, connected(K)) | Outs], [connected(K?) | Seen?],
+            [msg(person, Me?, invite(App?, T?)) | Cmds?]) :-
+    ground(Me?), ground(K?), K? =?= T? |
+    ward_person(Me?, idle, Outs?, Seen, Cmds).
 ward_person(Me, A, [msg(agent, person, befriend(F, P)) | Outs], [befriend(F?) | Seen?],
             [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
     ground(Me?), ground(F?) |
@@ -2577,6 +2774,9 @@ ward_person(Me, A, [msg(agent, person, not_a_friend(K)) | Outs], [not_a_friend(K
     ward_person(Me?, A?, Outs?, Seen, Cmds).
 ward_person(Me, A, [msg(agent, person, declined(K)) | Outs], [declined(K?) | Seen?], Cmds?) :-
     ward_person(Me?, A?, Outs?, Seen, Cmds).
+%% Since the browser design's Task 8: an invitation the agent did not send.
+ward_person(Me, A, [msg(agent, person, not_admitted(App, K)) | Outs], [not_admitted(App?, K?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
 ward_person(Me, A, [_ | Outs], Seen?, Cmds?) :-
     otherwise | ward_person(Me?, A?, Outs?, Seen, Cmds).
 ward_person(_, _, [], [], []).
@@ -2596,6 +2796,12 @@ ward_act(befriend_unfriend(T, G), K, Me, idle,
 %% Since Task 7's fix round 1, part 2: befriend T, and unfriend G once then
 %% told a text from G (ward_person/5 under unfriend_told(G)).
 ward_act(befriend_unfriend_told(T, G), K, Me, unfriend_told(G?),
+         [msg(person, Me?, connect(T?)) | Cs?], Cs) :-
+    T? =?= K? | true.
+%% Since the browser design's Task 8: befriend T, and invite T to the
+%% mini-app App once then told connected(T) (ward_person/5 under
+%% invite_on(T, App)).
+ward_act(befriend_invite(T, App), K, Me, invite_on(T?, App?),
          [msg(person, Me?, connect(T?)) | Cs?], Cs) :-
     T? =?= K? | true.
 ward_act(A, _, _, A?, Cs?, Cs) :- otherwise | true.
@@ -2710,3 +2916,49 @@ held_befriend(F, P, G, [msg(agent, person, received(K, C)) | Outs],
     K? =?= G? | true.
 held_befriend(F, P, G, [M | Outs], [M? | Outs1?]) :- otherwise | held_befriend(F?, P?, G?, Outs?, Outs1).
 held_befriend(_, _, _, [], []).
+
+%% =============================================================================
+%% Since the browser design's Task 8: a mini-app between a phone and a vouched
+%% browser under the boot harness (the browser design, "Contracts and
+%% mini-apps"; sg_init/4 under mini_peer_any and the modes after it)
+%% =============================================================================
+
+%% What a person of these boots consents to before it comes: B's invitation
+%% to pingapp, accept(B), or nothing, none.
+MiniAccept ::= none ; accept(Key).
+
+%% mini_os(Me, P, Ks, Pre, A, Acc, Q, NetIn): the person of key Me with her
+%% agent over the channels (ward_os/6), the channels told Pre first, Ks
+%% known at the start; she trusts the compiler's key of pingapp's
+%% certificate, installs pingapp under her own warranty admitting P
+%% (warranted/4) with her end of its person channel, and consents first by
+%% Acc (mini_accept/4); the scripted person of pingapp, under the role greet
+%% toward Q, shows her its screen; what the agent tells her is shown, and
+%% she acts by A on it (ward_person/5).
+procedure mini_os(Key?, Participants?, List(Key)?, OsStream?, WardAct?, MiniAccept?, Key?, NetInStream?).
+mini_os(Me, P, Ks, Pre, A, Acc, Q, NetIn) :-
+    ground(Me?) |
+    ward_os(Me?, Ks?, Pre?, NetIn?, Cmds?, Out),
+    load_file("pingapp.glpw", C),
+    warranted(P?, C?, CK, CSig),
+    new_channel(App, Person),
+    miniapp_person_run(C?, Me?, greet, [Q?], Person?, Screen),
+    send_to_user(Screen?),
+    ward_person(Me?, A?, Out?, Seen, Cmds2),
+    send_to_user(Seen?),
+    mini_accept(Acc?, Me?, Cmds2?, Cmds1),
+    mini_install(Me?, CK?, C?, CSig?, App?, Cmds1?, Cmds).
+
+%% mini_accept(Acc, Me, Cs, Cmds): the consent Acc names, given first, and
+%% then Cs.
+procedure mini_accept(MiniAccept?, Key?, UserInStream?, UserInStream).
+mini_accept(none, _, Cs, Cs?).
+mini_accept(accept(B), Me, Cs, [msg(person, Me?, accept_invite(ping, B?)) | Cs?]).
+
+%% mini_install(Me, CK, M, CSig, Ui, Cs, Cmds): the compiler's key CK
+%% trusted and the mini-app M installed as ping under the warranty CSig,
+%% with the end Ui of its person channel, and then Cs.
+procedure mini_install(Key?, String?, Content?, String?, PersonChannel(Opaque)?, UserInStream?, UserInStream).
+mini_install(Me, CK, M, CSig, Ui, Cs,
+             [msg(person, Me?, trust(CK?)), msg(person, Me?, install(ping, M?, CSig?, Ui?)) | Cs?]) :-
+    ground(Me?) | true.

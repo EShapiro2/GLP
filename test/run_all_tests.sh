@@ -9571,6 +9571,15 @@ play_handshake(alice, bob, version(2, 1), same, H2).
 play_handshake(alice, bob, version(3, 2), same, H3).
 play_handshake(alice, bob, version(0, 0), same, H4).
 play_handshake(alice, bob, version(1, 1), other, H5).
+play_warranty(alice, any, W3).
+play_warranty(alice, all, W4).
+play_offer(bob, wendy, nobody, attested, installed, Os1, Oe1).
+play_offer(bob, wendy, nobody, attested, consented, Os2, Oe2).
+play_offer(bob, wendy, nobody, attested, late, Os3, Oe3).
+play_offer(bob, wendy, nobody, any, consented, Os4, Oe4).
+play_offer(bob, wendy, nobody, any, late, Os5, Oe5).
+play_offer(bob, wendy, none, attested, consented, Os6, Oe6).
+play_offer(bob, wendy, none, attested, late, Os7, Oe7).
 :quit
 HEREDOC
 2>&1)
@@ -9618,6 +9627,35 @@ check "SG handshake: ranges 1..1 and 1..2 intersect: alice answers" "H2 = \[invi
 check "SG handshake: ranges 1..1 and 2..3 do not intersect: no answer" "H3 = \[invited\]$" "$sg_core"
 check "SG handshake: ranges 1..1 and 0..0 do not intersect: no answer" "H4 = \[invited\]$" "$sg_core"
 check "SG handshake: another root channel type identity: no answer" "H5 = \[invited\]$" "$sg_core"
+# Since the browser design's Task 8: the developer's warranty declares whether
+# the program admits unattested participants (the browser design, "Contracts
+# and mini-apps": "Today the warranty is publish(Src, Cmp), signed under
+# GPD:1; it becomes publish(Src, Cmp, any) for a program that admits
+# unattested participants.  The two-argument form stays attested-only"):
+# publish(Src, Cmp, any) over pingapp's own identities installs it, and a
+# third argument the design does not name installs nothing (play_warranty/3).
+# At the receiver, an offer of an attested-only mini-app from a peer the
+# agent was told is unattested, unattested(wendy, nobody), is declined,
+# decline(Src) sent back, and its end of the root channel closed ("The
+# attested side's agent refuses to open a conversation of an attested-only
+# program with an unattested peer"): on its arrival where pingapp is
+# installed here, whether or not the person consented before it came, and at
+# the join where she installs it and consents only after it came.  Warranted
+# any, or the peer attested (no mark told), the join is sent and the end kept
+# (play_offer/7).
+check "SG super-app: a developer's warranty publish(Src, Cmp, any) installs" "W3 = \[ping\]" "$sg_core"
+check "SG super-app: a developer's warranty with a third argument other than any installs nothing" "W4 = \[\]" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of an attested-only mini-app installed here is declined" "Os1 = declined" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of an attested-only mini-app installed here has its end closed" "Oe1 = closed" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of an attested-only mini-app consented to before it came is declined" "Os2 = declined" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of an attested-only mini-app consented to before it came has its end closed" "Oe2 = closed" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of an attested-only mini-app installed after it came is declined at the join" "Os3 = declined" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of an attested-only mini-app installed after it came has its end closed" "Oe3 = closed" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of a mini-app warranted any is joined" "Os4 = joined" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of a mini-app warranted any has its end kept" "Oe4 = <unbound>" "$sg_core"
+check "SG mini-app: an offer from an unattested peer of a mini-app warranted any, installed after it came, is joined" "Os5 = joined" "$sg_core"
+check "SG mini-app: an offer from an attested peer of an attested-only mini-app is joined" "Os6 = joined" "$sg_core"
+check "SG mini-app: an offer from an attested peer of an attested-only mini-app, installed after it came, is joined" "Os7 = joined" "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
 # The signatures of a friendship (GSA paper, Appendix "The Operating System",
@@ -10376,6 +10414,49 @@ check "SG ward befriend: bob unfriends alice after her yes, and she was asked" "
 boot_same "SG ward befriend: bob unfriends alice after her yes, refused at wendy's yes" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), unfriended(alice), not_a_friend(alice), declined(wendy)]" "$(boot_person bob "$sg_wb_unfriend_later")"
 boot_same "SG ward befriend: bob unfriends alice after her yes, and wendy, having said yes, is told unfriend" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob), unfriended(bob)]" "$(boot_person wendy "$sg_wb_unfriend_later")"
 check_not "SG ward befriend: bob unfriends alice after her yes, and bob's agent commits nothing" "connected(wendy)" "$(boot_person bob "$sg_wb_unfriend_later")"
+
+# Since the browser design's Task 8: mini-apps declare in the developer's
+# warranty that they admit browsers (the browser design, "Contracts and
+# mini-apps": "it becomes publish(Src, Cmp, any) for a program that admits
+# unattested participants.  The two-argument form stays attested-only";
+# "Enforcement": "The attested side's agent refuses to open a conversation of
+# an attested-only program with an unattested peer"; its test 8: "A mini-app
+# warranted any runs between B and W; an attested-only one is refused"), each
+# person's agent itself (agent.glp) over the channels, under the boot harness
+# (miniapp_any_boot.glp and miniapp_attested_boot.glp): alice, wendy's
+# guardian, befriends wendy and bob, introduces wendy to bob and consents to
+# their befriending; bob and wendy install pingapp, both under publish(Src,
+# Cmp, any) or both under publish(Src, Cmp); wendy consents to bob's
+# invitation before it comes; bob befriends wendy and, once they are
+# friends, invites her.  Warranted any, the two executions greet each other
+# across bob's link to the vouched browser.  Attested-only, bob's agent,
+# wendy marked vouched by alice, sends nothing and tells bob
+# not_admitted(ping, wendy), and no conversation opens.  With the warranty's
+# third argument not accepted, bob installs nothing under any and invites
+# nobody; with no refusal, the attested-only pingapp runs with the browser.
+sg_mini_any=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/miniapp_any_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG mini-app: pingapp warranted any, the play settles" "Boot settled" "$sg_mini_any"
+boot_same "SG mini-app: a pingapp warranted any runs between bob and a vouched browser" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), connected(wendy), opened(wendy), greeted(wendy)]" "$(boot_person bob "$sg_mini_any")"
+boot_same "SG mini-app: a pingapp warranted any runs at the vouched browser, wendy, too" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob), opened(bob), greeted(bob)]" "$(boot_person wendy "$sg_mini_any")"
+sg_mini_attested=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/miniapp_attested_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG mini-app: pingapp attested-only, the play settles" "Boot settled" "$sg_mini_attested"
+boot_same "SG mini-app: an attested-only pingapp is refused, the person told not_admitted" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), connected(wendy), not_admitted(ping, wendy)]" "$(boot_person bob "$sg_mini_attested")"
+boot_same "SG mini-app: an attested-only pingapp, the vouched browser is never offered it" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob)]" "$(boot_person wendy "$sg_mini_attested")"
+check_not "SG mini-app: an attested-only pingapp opens no conversation at bob" "\[bob\] opened(" "$sg_mini_attested"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
