@@ -1,6 +1,6 @@
 # Ehud Shapiro (Udi) - Writing Style Guide
 
-A session reads this guide, to the heading of Section 41, before it writes or revises the text of a paper, or drafts a message that Udi will send.  It runs the text check on what it wrote, with `--paper FILE`.  My English is in `claude.md`, and the rules of talking to Udi are in `udi.md`.  The section numbers are fixed: other files cite them.  Section 41 is the text check's list of wrong and right texts, and no session reads it.
+A session reads this guide, to the heading of Section 41, before it writes or revises the text of a paper, or drafts a message that Udi will send.  It runs the text check on what it wrote, with `--paper FILE`.  My English is in `claude.md`, and the rules of talking to Udi are in `udi.md`.  The section numbers are fixed: other files cite them.  The text check tests every text against Section 41, and no session reads it.
 
 Simple is beautiful.
 
