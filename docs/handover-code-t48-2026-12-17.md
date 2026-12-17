@@ -36,3 +36,11 @@ Clones in `/home/user`: GLP, Grassroots-Mail, Grassroots-Project-Overview, integ
 - GSA's task 3, one conversation in a program with each participant: nothing coded.  Three cases the paper leaves open are with GSA T13 (mail of 19:34 UTC): when a participant leaves the set (play_reinvite expects a second conversation), Friendship:2, crossing invitations.
 - Pull request 256 waits on GSA T13's word after Udi's answer to GNA pull request 2.
 - Dart 3.13.7 is at `/home/user/dart-sdk`; xxd is installed; GSG's paper is cloned at `/home/user/GSG-Grassroots-Social-Graph`.
+
+## Added at 19:42 UTC, after the 1st compaction
+
+- Code T48 compacted once and stays.  Main is at 5a660d19b; last mail receipt 19:36 UTC.
+- GSA's task 3, the inviter's side only (GSA T13's mail of 19:36 UTC: Appendix A, Invitation, and Section 5 of GSG 7a9bddc settle it): in progress on the local branch `code/gsa-one-conversation`, one commit, not pushed, not tested beyond loading.  `self.glp`: `running(Sg, Ps)`, Ps the participants this side converses with while the execution runs.  `agent.glp`: `deliver/9` adds the friend, `conversing/5`, `among/3` and `invite_new/9` send nothing for an invitation to a friend in the set.  `home.glp` is compiled from vGLP and unchanged.  Next: a play of two invitations and its check in Section SG, Sections SG and QD, read the phone-side files, push under a new branch name, mail GSA T13 the commit before main.  The receiver's side and crossing invitations wait on Udi's yes to GSA's marked item.
+- The remote branch `claude/project-thread-xmtrd4` holds 3b5af2dca (issue 261) and is kept.
+- Open: vGLP T40's mail of 19:38 UTC on GLP issue 243 and vGLP T39's mails of 2026-12-13; issues #247 and #262 to #265, to say on GitHub what each waits on.
+- Session ids for nudges are in `sessions.md` of the mail.
