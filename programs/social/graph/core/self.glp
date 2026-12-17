@@ -378,7 +378,13 @@ NoticeContent ::= befriend(Key)
                 ; received(Key, Constant)
                 ; invited(Key, Constant)
                 ; not_a_friend(Key)
-                ; nearby(List(Key)).
+                ; nearby(List(Key))
+                %% Since the browser design's Task 7: Ward befriend, GnW, its
+                %% consent asked of the guardian by a card of home's (its
+                %% rendering the design's Task 9's), and a befriending
+                %% declined (agent.glp, ward_ask/9 and ward_answered).
+                ; ward_befriend(Key, Key)
+                ; declined(Key).
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
@@ -418,6 +424,13 @@ notice(msg(A, P, not_a_friend(K)), msg(A?, P?, not_a_friend(K?)), msg(A?, P?, no
     ground(A?), ground(P?), ground(K?) | true.
 notice(msg(A, P, nearby(Ks)), msg(A?, P?, nearby(Ks?)), msg(A?, P?, nearby(Ks?))) :-
     ground(A?), ground(P?), ground(Ks?) | true.
+%% Since the browser design's Task 7: Ward befriend at the guardian, the
+%% pending value of her consent going with the message alone, as a
+%% befriending's does; and a befriending declined.
+notice(msg(A, P, ward_befriend(W, B, V)), msg(A?, P?, ward_befriend(W?, B?)), msg(A?, P?, ward_befriend(W?, B?, V?))) :-
+    ground(A?), ground(P?), ground(W?), ground(B?) | true.
+notice(msg(A, P, declined(K)), msg(A?, P?, declined(K?)), msg(A?, P?, declined(K?))) :-
+    ground(A?), ground(P?), ground(K?) | true.
 %% The person is shown the link as its web address, which opens the Grassroots
 %% App when tapped (GSA, Section 4, Legacy online connections: "hands the link
 %% to its person as a web address, https://peoplesweb.org/i followed by # and

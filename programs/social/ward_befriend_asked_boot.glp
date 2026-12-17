@@ -1,0 +1,20 @@
+%% ward_befriend_asked_boot.glp --- a vouched browser's own request to befriend needs its guardian's consent too (GnW's Ward befriend, programs/gsc/Guardians.txt; docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Meeting and befriending"), on ward_befriend_boot.glp's cast of alice, bob and wendy (superapp_plays.glp, sg_init/4 under ward_guardian_yes, ward_peer_asked and ward_browser_asks).  As ward_befriend_boot.glp, but bob befriends nobody, and wendy, once told known(bob), asks bob to befriend her; bob consents, and his agent, wendy marked vouched by alice and alice his friend, asks alice before it answers wendy; alice consents, and bob's agent answers wendy yes: bob and wendy are friends.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/ward_befriend_asked_boot.glp programs/social/graph/core
+%% Expected: [bob] known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), befriend(wendy), connected(wendy), in that order; [wendy] known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), connected(bob); [alice] ward_befriend(wendy, bob).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ward_guardian_yes, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, ward_peer_asked, [alice], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ward_browser_asks, [alice, bob], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

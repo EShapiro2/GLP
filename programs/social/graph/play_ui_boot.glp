@@ -51,7 +51,12 @@ ActorNoticeContent ::= befriend(Key)
                      ; received(Key, Constant)
                      ; invited(Key, Constant)
                      ; not_a_friend(Key)
-                     ; nearby(List(Key)).
+                     ; nearby(List(Key))
+                     %% Since the browser design's Task 7, as core/self.glp's
+                     %% NoticeContent: Ward befriend put to the guardian, and
+                     %% the befriending of a vouched browser refused.
+                     ; ward_befriend(Key, Key)
+                     ; declined(Key).
 ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).
 imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNotice), UserInStream?, UserInStream).
 

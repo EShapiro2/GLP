@@ -41,6 +41,11 @@ PendingValue ::= propose(ProposerConsent(FriendChannel)?, AcceptorConsent)
                ; knows(Decision?)
                ; friends(Decision?)
                ; intro(Decision?, Decision)
+               %% The guardian's consent to a befriending of her ward, GnW's
+               %% Ward befriend (the browser design, "Meeting and
+               %% befriending"; core/agent.glp, ward_befriend_ask), to write,
+               %% by her answer.
+               ; ward(Decision?)
                ; error.
 
 %% --- Content types for messages ---
@@ -140,7 +145,18 @@ AgentContent ::= befriend(Key, PendingValue)
                ; verify(String)
                %% List again, for an address the directory already holds
                %% verified for the person: the listing replaced, no mail sent.
-               ; listed(String).
+               ; listed(String)
+               %% Ward befriend, GnW (programs/gsc/Guardians.txt; the browser
+               %% design, "Meeting and befriending"), at the guardian: the
+               %% person B asks that he and her ward W befriend,
+               %% ward_befriend(W, B, ward(Consent)), her consent to write
+               %% (GnW's Interface line "Bob: Alice asks that you and her ward
+               %% Wendy befriend", with the roles of this flow: "Bob asks that
+               %% he and your browser Wendy befriend").  And, at the person
+               %% who would befriend W, that the befriending is declined: W's
+               %% guardian not a friend, or her consent no.
+               ; ward_befriend(Key, Key, PendingValue)
+               ; declined(Key).
 
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the
@@ -214,6 +230,11 @@ FriendContent ::= text(Constant)
                 %% them"): the requester and the consent of the person asked,
                 %% for that person's agent to write.
                 ; befriend_ask(Key, Decision?)
+                %% Ward befriend, GnW, to the guardian G of a browser W,
+                %% over the friend channel with G: W, the person who would
+                %% befriend W, and G's consent, for G's agent to write (the
+                %% browser design, "Meeting and befriending").
+                ; ward_befriend_ask(Key, Key, Decision?)
                 %% Knowledge:3, an introduction by a mutual friend: the other
                 %% party, the recipient's own consent, for it to write, and the
                 %% reader of the other's.
@@ -333,7 +354,15 @@ AppList   ::= [] ; [App | AppList].
 %% and the person's friends, the agent's own list (GSA paper, Appendix "The
 %% Operating System", "The program": the platform knows persons by their
 %% keys).
-Kin ::= kin(List(Key), List(Key)).
+%% Since the browser design's Task 7: and the marks the agent was told, the
+%% operating system's unattested(K, V), mark(K, V), V vouched(G) or nobody,
+%% the latest for each K, kept when K's vouch ends (the browser design,
+%% "Messages" and "Meeting and befriending").
+%% Was: Kin ::= kin(List(Key), List(Key)).
+Kin ::= kin(List(Key), List(Key), List(Mark)).
+Mark ::= mark(Key, Voucher).
+%% The mark of a key, or none.
+Marked ::= marked(Voucher) ; unmarked.
 %% A pending invitation, at the inviter: the mini-app's name here, the
 %% friend invited, its source identity and the end of the root channel kept
 %% for this side's execution until the handshake; at the invitee: the offer
@@ -434,6 +463,12 @@ UserInMsg    ::= msg(Constant, Key, UserContent)
                %% other, found(V) or none.
                ; answered(Constant, Key, Decision)
                ; introduced(Key, AnchorFriend, Decision)
+               %% Ward befriend: the answer of the guardian of the browser W
+               %% to a befriending of W, injected once it is known
+               %% (core/agent.glp, await_ward/5), no where the guardian is not
+               %% a friend; and whether this side asked W, asking, or was
+               %% asked by W, asked(D), D its answer to W's request, to write.
+               ; ward_answered(Key, Decision, WardAsk)
                %% A running mini-app's request up its social-graph channel.
                ; app_request(Constant, AppToSg)
                %% A mini-app's execution has ended: the stream it writes up to
@@ -461,6 +496,9 @@ NetInMsg     ::= msg(Key, NetColdCall)
                ; vouch_ended(Key).
 NetInStream  ::= [] ; [NetInMsg | NetInStream].
 Voucher      ::= vouched(Key) ; nobody.
+%% Ward befriend, by which side of the befriending this one is: it asked the
+%% browser, asking; or the browser asked it, asked(D), its answer D to write.
+WardAsk      ::= asking ; asked(Decision?).
 
 %% Pending entries
 PendingEntry ::= pending(ReqId, PendingValue).

@@ -1310,6 +1310,81 @@ sg_init(Me, encounter_befriend, Ks, NetIn) :- nearby_phone(Me?, encounter_befrie
 sg_init(Me, encounter, Ks, NetIn) :- nearby_phone(Me?, encounter, Ks?, NetIn?).
 sg_init(Me, befriend_known, Ks, NetIn) :- nearby_phone(Me?, befriend_known, Ks?, NetIn?).
 sg_init(Me, encounter_introduce, Ks, NetIn) :- nearby_phone(Me?, encounter_introduce, Ks?, NetIn?).
+%%   ward_guardian_yes, ward_guardian_no, ward_peer, ward_peer_unfriend,
+%% ward_peer_asked, ward_browser, ward_browser_asks, ward_bare_peer and
+%% ward_bare_browser: Ward befriend, GnW (programs/gsc/Guardians.txt: "Wendy
+%% and Bob may jointly become friends, with the consent of Alice, provided
+%% ... Alice and Bob are friends"; the browser design, "Meeting and
+%% befriending" and its test 5; ../../ward_befriend_boot.glp and the boots
+%% beside it), each person's agent itself (agent.glp) over the channels alone
+%% (ward_os/6), with no place, rendezvous server or directory; what the agent
+%% tells the person shown by its term, the pending value left out
+%% (WardShown).  Under ward_guardian_yes, [W, B], a phone, W's guardian, that
+%% tells its operating system ward(W, 600000) first, knows W and B at the
+%% start, befriends each once told known of it, Friendship:1, introduces W to
+%% B, Knowledge:3, once both are friends, and consents to every Ward befriend
+%% put to her, ward_befriend(W, B, P) answered decision(yes, B, P)
+%% (ward_guardian/9); under ward_guardian_no the same, but she declines each,
+%% decision(no, B, P).  Under ward_peer, [G, T], a phone that knows G at the
+%% start, consents to every befriending and every introduction, declaring the
+%% person introduced to its layer as a known peer, declare(peer(O)), as
+%% place.glp does every person its person comes to know, and befriends T
+%% once told known(T) (ward_person/5); under ward_peer_unfriend, [G, T], the
+%% same, but once told known(T) it unfriends G, Friendship:2, before it
+%% befriends T; under ward_peer_asked, [G], the same as ward_peer, befriending
+%% nobody.  Under ward_browser, [G], a browser whose guardian is G, which
+%% tells its operating system browser, guardian(G) and known(G) first,
+%% before anything else, and acts as ward_peer_asked does; under
+%% ward_browser_asks, [G, T], the same, and it befriends T once told
+%% known(T).  Under ward_bare_peer, [P], a phone that knows P at the start and
+%% befriends P once told known(P); and under ward_bare_browser, [Q], a browser
+%% with no guardian, which tells its operating system browser and known(Q)
+%% first, and acts as ward_peer_asked does.
+sg_init(Me, ward_guardian_yes, [W, B], NetIn) :-
+    ground(Me?), ground(W?), ground(B?) |
+    ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
+    ward_guardian(Me?, W?, B?, no, no, yes, Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_guardian_no, [W, B], NetIn) :-
+    ground(Me?), ground(W?), ground(B?) |
+    ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
+    ward_guardian(Me?, W?, B?, no, no, no, Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_peer, [G, T], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [G?], [], NetIn?, Cmds?, Out),
+    ward_person(Me?, befriend(T?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_peer_unfriend, [G, T], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [G?], [], NetIn?, Cmds?, Out),
+    ward_person(Me?, unfriend_befriend(G?, T?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_peer_asked, [G], NetIn) :-
+    ground(Me?) |
+    ward_os(Me?, [G?], [], NetIn?, Cmds?, Out),
+    ward_person(Me?, idle, Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_browser, [G], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [], [browser, guardian(G?), known(G?)], NetIn?, Cmds?, Out),
+    ward_person(Me?, idle, Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_browser_asks, [G, T], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [], [browser, guardian(G?), known(G?)], NetIn?, Cmds?, Out),
+    ward_person(Me?, befriend(T?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_bare_peer, [P], NetIn) :-
+    ground(Me?), ground(P?) |
+    ward_os(Me?, [P?], [], NetIn?, Cmds?, Out),
+    ward_person(Me?, befriend(P?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_bare_browser, [Q], NetIn) :-
+    ground(Me?) |
+    ward_os(Me?, [], [browser, known(Q?)], NetIn?, Cmds?, Out),
+    ward_person(Me?, idle, Out?, Seen, Cmds),
+    send_to_user(Seen?).
 %% A mode or a list of peers no clause above takes starts nothing.
 sg_init(_, _, _, _) :- otherwise | true.
 
@@ -2357,3 +2432,126 @@ reinvite_boot_wait(_, _, [], _, []).
 procedure again_after_end(Key?, Key?, Stream(Opaque)?, AgentToUserStream?, UserInStream).
 again_after_end(Me, Q, [], Outs, [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :- bob_until_closed(Outs?, Cmds).
 again_after_end(Me, Q, [_ | Seen], Outs, Cmds?) :- again_after_end(Me?, Q?, Seen?, Outs?, Cmds).
+
+%% =============================================================================
+%% Ward befriend under the boot harness (the browser design, "Meeting and
+%% befriending"; sg_init/4 under ward_guardian_yes and the modes after it)
+%% =============================================================================
+
+%% ward_os(Me, Ks, Pre, NetIn, Cmds, Out): the agent of the person of key Me
+%% (agent.glp) over the operating system's channels alone (channels.glp),
+%% with no place, rendezvous server or directory, its network the isolate's:
+%% the channels told first the messages Pre, a browser's browser and
+%% guardian(G) or a guardian's ward(W, Ttl) before anything else, and then
+%% what the agent writes to the operating system; Ks the persons known at the
+%% start; the person's acts Cmds; what the agent tells the person on Out.
+procedure ward_os(Key?, List(Key)?, OsStream?, NetInStream?, UserInStream?, AgentToUserStream).
+ward_os(Me, Ks, Pre, NetIn, Cmds, Out?) :-
+    ground(Me?) |
+    agent # agent(Me?, Cmds?, ANet?, [user_output(Out), os_output(AOs)]),
+    os_first(Pre?, AOs?, Os),
+    channels # channels(Me?, 1, Ks?, Os?, NetIn?, [], ANet, Net, _),
+    send_to_net(Net?).
+
+%% os_first(Pre, Os, Os1): the messages Pre, and then Os.
+procedure os_first(OsStream?, OsStream?, OsStream).
+os_first([M | Ms], Os, [M? | Os1?]) :- os_first(Ms?, Os?, Os1).
+os_first([], Os, Os?).
+
+%% What a person of the Ward befriend boots is shown: what the agent tells
+%% her, by its term, the pending value of a request left out.
+WardShown ::= known(Key) ; befriend(Key) ; befriend_intro(Key, Key) ; connected(Key)
+            ; rejected ; rejected(Constant) ; unfriended(Constant) ; not_a_friend(Key)
+            ; declined(Key) ; ward_befriend(Key, Key).
+
+%% What a person of the Ward befriend boots does once told known(T): befriend
+%% T, Friendship:1, connect(T); unfriend G, Friendship:2, and then befriend T;
+%% or nothing.
+WardAct ::= befriend(Key) ; unfriend_befriend(Key, Key) ; idle.
+
+%% ward_person(Me, A, Outs, Seen, Cmds): the person of key Me, told Outs by
+%% her agent, shown Seen, her acts Cmds: she consents to every befriending,
+%% decision(yes, F, P), the pending value passed back as it came, and to every
+%% introduction, accept_intro(O, P), declaring O to her layer as a known
+%% peer, declare(peer(O)), as place.glp does every person its person comes to
+%% know (GSA paper, Appendix, "Nearby"); once told known(K) she does A where it
+%% names K (ward_act/6), and nothing again.  Her stream stays open until the
+%% agent's to her closes.
+procedure ward_person(Key?, WardAct?, AgentToUserStream?, Stream(WardShown), UserInStream).
+ward_person(Me, A, [msg(agent, person, known(K)) | Outs], [known(K?) | Seen?], Cmds?) :-
+    ground(Me?), ground(K?) |
+    ward_act(A?, K?, Me?, A1, Cmds, Cmds1?),
+    ward_person(Me?, A1?, Outs?, Seen, Cmds1).
+ward_person(Me, A, [msg(agent, person, befriend(F, P)) | Outs], [befriend(F?) | Seen?],
+            [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
+    ground(Me?), ground(F?) |
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, befriend_intro(V, O, P)) | Outs], [befriend_intro(V?, O?) | Seen?],
+            [msg(person, Me?, accept_intro(O?, P?)) | Cmds?]) :-
+    ground(Me?), ground(O?) |
+    declare(peer(O?)),
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, connected(K)) | Outs], [connected(K?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, rejected(K)) | Outs], [rejected(K?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, rejected) | Outs], [rejected | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, unfriended(K)) | Outs], [unfriended(K?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, not_a_friend(K)) | Outs], [not_a_friend(K?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [msg(agent, person, declined(K)) | Outs], [declined(K?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(Me, A, [_ | Outs], Seen?, Cmds?) :-
+    otherwise | ward_person(Me?, A?, Outs?, Seen, Cmds).
+ward_person(_, _, [], [], []).
+
+%% ward_act(A, K, Me, A1, Cmds, Cmds1): told known(K), the act A where it names
+%% K, A1 then idle; nothing otherwise, A1 A.  Then Cmds1.
+procedure ward_act(WardAct?, Key?, Key?, WardAct, UserInStream, UserInStream?).
+ward_act(befriend(T), K, Me, idle, [msg(person, Me?, connect(T?)) | Cs?], Cs) :-
+    T? =?= K? | true.
+ward_act(unfriend_befriend(G, T), K, Me, idle,
+         [msg(person, Me?, unfriend(G?)), msg(person, Me?, connect(T?)) | Cs?], Cs) :-
+    ground(Me?), T? =?= K? | true.
+ward_act(A, _, _, A?, Cs?, Cs) :- otherwise | true.
+
+%% ward_guardian(Me, W, B, Fw, Fb, Ans, Outs, Seen, Cmds): the person of key
+%% Me, W her ward, told Outs by her agent, shown Seen, her acts Cmds: she
+%% befriends every person she is told she knows, connect(K); once she is
+%% told connected(W) and connected(B), in either order, Fw and Fb whether
+%% she has been told each so far, she introduces W to B, Knowledge:3
+%% (intro_both/6); and she answers every Ward befriend put to her,
+%% ward_befriend(W1, B1, P), Ans, decision(Ans, B1, P), the pending value
+%% passed back as it came.  She is shown known, connected of W and B,
+%% ward_befriend and unfriended; her stream stays open until the agent's to
+%% her closes.
+procedure ward_guardian(Key?, Key?, Key?, Decision?, Decision?, Decision?, AgentToUserStream?, Stream(WardShown), UserInStream).
+ward_guardian(Me, W, B, Fw, Fb, Ans, [msg(agent, person, known(K)) | Outs], [known(K?) | Seen?],
+              [msg(person, Me?, connect(K?)) | Cmds?]) :-
+    ground(Me?), ground(K?) |
+    ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
+ward_guardian(Me, W, B, _, Fb, Ans, [msg(agent, person, connected(K)) | Outs], [connected(K?) | Seen?], Cmds?) :-
+    ground(Me?), ground(W?), ground(B?), ground(K?), K? =?= W? |
+    intro_both(Fb?, Me?, W?, B?, Cmds, Cmds1?),
+    ward_guardian(Me?, W?, B?, yes, Fb?, Ans?, Outs?, Seen, Cmds1).
+ward_guardian(Me, W, B, Fw, _, Ans, [msg(agent, person, connected(K)) | Outs], [connected(K?) | Seen?], Cmds?) :-
+    ground(Me?), ground(W?), ground(B?), ground(K?), K? =?= B? |
+    intro_both(Fw?, Me?, W?, B?, Cmds, Cmds1?),
+    ward_guardian(Me?, W?, B?, Fw?, yes, Ans?, Outs?, Seen, Cmds1).
+ward_guardian(Me, W, B, Fw, Fb, Ans, [msg(agent, person, ward_befriend(W1, B1, P)) | Outs],
+              [ward_befriend(W1?, B1?) | Seen?], [msg(person, Me?, decision(Ans?, B1?, P?)) | Cmds?]) :-
+    ground(Me?), ground(Ans?), ground(B1?) |
+    ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
+ward_guardian(Me, W, B, Fw, Fb, Ans, [msg(agent, person, unfriended(K)) | Outs], [unfriended(K?) | Seen?], Cmds?) :-
+    ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
+ward_guardian(Me, W, B, Fw, Fb, Ans, [_ | Outs], Seen?, Cmds?) :-
+    otherwise | ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
+ward_guardian(_, _, _, _, _, _, [], [], []).
+
+%% intro_both(D, Me, W, B, Cmds, Cmds1): where D is yes, the other already a
+%% friend, W introduced to B, introduce(W, B); then Cmds1.
+procedure intro_both(Decision?, Key?, Key?, Key?, UserInStream, UserInStream?).
+intro_both(yes, Me, W, B, [msg(person, Me?, introduce(W?, B?)) | Cs?], Cs).
+intro_both(no, _, _, _, Cs?, Cs).

@@ -10248,6 +10248,86 @@ check "SG unattested: an unvouch from a peer whose link is vouched, a browser, r
 check "SG unattested: an unvouch from a peer whose link is open, attested, records the retirement as before" "G3 = no" "$sg_unvouch_from"
 check "SG unattested: an unvouch from a browser closes no link, the agent told nothing but the text after it" "A4 = \[msg(wendy, zoe, text(hi))\]" "$sg_unvouch_from"
 
+# Befriending a vouched browser needs its guardian's consent, GnW's Ward
+# befriend (programs/gsc/Guardians.txt: "Wendy and Bob may jointly become
+# friends, with the consent of Alice, provided ... Alice and Bob are friends";
+# the browser design, "Meeting and befriending" and its test 5: "B befriends
+# W: refused while B and A are not friends; with A's consent once they are
+# friends: friends"), each person's agent itself (agent.glp) over the
+# channels, under the boot harness (ward_befriend_boot.glp and the boots
+# beside it): alice, wendy's guardian, befriends wendy and bob and introduces
+# wendy to bob; bob's agent, told unattested(wendy, vouched(alice)) and then
+# known(wendy), keeps wendy's mark, and when bob befriends wendy it asks
+# alice over his friend channel with her, ward_befriend_ask(wendy, bob,
+# Consent), before it asks wendy.  alice consents: bob and wendy are friends.
+# bob unfriends alice first: his agent asks nobody, and tells him
+# not_a_friend(alice) and declined(wendy).  alice declines: declined(wendy),
+# and wendy is never asked.  wendy asks bob herself and bob consents: his
+# agent asks alice before it answers wendy, yes where alice consents, and no,
+# declined(wendy), where she declines.  carol befriends pat, a browser nobody
+# vouches for, whom she knows directly: plain Friendship:1, nobody else asked.
+# With no gate, bob befriends wendy in every case and alice is never asked;
+# with no mark kept, the agent's network input stops at the operating
+# system's unattested(wendy, vouched(alice)), and bob is never told
+# known(wendy).
+sg_wb=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy pat
+:boot $GLP_DIR/programs/social/ward_befriend_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG ward befriend: alice consents, the play settles" "Boot settled" "$sg_wb"
+boot_same "SG ward befriend: alice's friend, alice consents, friends" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), connected(wendy)]" "$(boot_person bob "$sg_wb")"
+check "SG ward befriend: alice is asked that bob and her browser wendy befriend" "\[alice\] ward_befriend(wendy, bob)" "$sg_wb"
+boot_same "SG ward befriend: wendy, asked by bob once alice consents, befriends him" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob)]" "$(boot_person wendy "$sg_wb")"
+boot_same "SG ward befriend: a bare person befriends without anyone's consent" "[known(pat), connected(pat)]" "$(boot_person carol "$sg_wb")"
+boot_same "SG ward befriend: pat, nobody vouching for her, asked by carol alone, befriends her" "[known(carol), befriend(carol), connected(carol)]" "$(boot_person pat "$sg_wb")"
+sg_wb_unfriended=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ward_befriend_unfriended_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG ward befriend: bob unfriends alice first, the play settles" "Boot settled" "$sg_wb_unfriended"
+boot_same "SG ward befriend: bob not alice's friend, refused" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), unfriended(alice), not_a_friend(alice), declined(wendy)]" "$(boot_person bob "$sg_wb_unfriended")"
+check_not "SG ward befriend: bob, not alice's friend, never asks her" "\[alice\] ward_befriend(" "$sg_wb_unfriended"
+boot_same "SG ward befriend: bob not alice's friend, wendy is never asked" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob)]" "$(boot_person wendy "$sg_wb_unfriended")"
+sg_wb_declined=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ward_befriend_declined_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG ward befriend: alice declines, the play settles" "Boot settled" "$sg_wb_declined"
+boot_same "SG ward befriend: alice declines, refused" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), declined(wendy)]" "$(boot_person bob "$sg_wb_declined")"
+check "SG ward befriend: alice declines, asked that bob and her browser wendy befriend" "\[alice\] ward_befriend(wendy, bob)" "$sg_wb_declined"
+check_not "SG ward befriend: alice declines, and wendy is never asked to befriend bob" "befriend(bob)" "$(boot_person wendy "$sg_wb_declined")"
+sg_wb_asked=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ward_befriend_asked_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG ward befriend: wendy asks bob herself, the play settles" "Boot settled" "$sg_wb_asked"
+boot_same "SG ward befriend: wendy asks bob herself, alice consents, friends" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), befriend(wendy), connected(wendy)]" "$(boot_person bob "$sg_wb_asked")"
+boot_same "SG ward befriend: wendy asks bob herself, and bob's agent answers yes once alice consents" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), connected(bob)]" "$(boot_person wendy "$sg_wb_asked")"
+check "SG ward befriend: wendy asks bob herself, and alice is asked" "\[alice\] ward_befriend(wendy, bob)" "$sg_wb_asked"
+sg_wb_asked_declined=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ward_befriend_asked_declined_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG ward befriend: wendy asks bob herself, alice declines, the play settles" "Boot settled" "$sg_wb_asked_declined"
+boot_same "SG ward befriend: wendy asks bob herself, alice declines, refused" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), befriend(wendy), declined(wendy)]" "$(boot_person bob "$sg_wb_asked_declined")"
+boot_same "SG ward befriend: wendy asks bob herself, alice declines, and wendy is told bob rejected her" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), rejected(bob)]" "$(boot_person wendy "$sg_wb_asked_declined")"
+check_not "SG ward befriend: wendy asks bob herself, alice declines, and bob's agent commits nothing" "connected(wendy)" "$(boot_person bob "$sg_wb_asked_declined")"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each

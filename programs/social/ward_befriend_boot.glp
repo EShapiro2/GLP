@@ -1,0 +1,24 @@
+%% ward_befriend_boot.glp --- befriending a vouched browser needs its guardian's consent, GnW's Ward befriend (programs/gsc/Guardians.txt: "Wendy and Bob may jointly become friends, with the consent of Alice, provided ... Alice and Bob are friends"; docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Meeting and befriending" and its test 5: "B befriends W ... with A's consent once they are friends: friends"), and a browser with nobody vouching befriended by plain Friendship:1 ("Befriending a browser-only person is plain Friendship:1"): each person's agent itself (graph/core/agent.glp) over the operating system's channels, under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under ward_guardian_yes, ward_peer, ward_browser, ward_bare_peer and ward_bare_browser).  alice, bob and carol are attested phones; wendy and pat are browsers, unattested (:unattested).  alice, wendy's guardian, commits ward(wendy, 600000), knows wendy and bob at the start, befriends each, and introduces wendy to bob once both are friends; bob knows alice, and wendy, a browser whose guardian is alice, knows alice; each consents to every befriending and introduction.  Once told known(wendy), bob befriends her: his agent, wendy marked vouched by alice and alice his friend, asks alice, ward_befriend_ask(wendy, bob, Consent), over his friend channel with her; alice consents, and only then does bob's agent ask wendy, who consents: bob and wendy are friends.  carol knows pat, a browser with no guardian, and pat knows carol, directly, at the start; once told known(pat), carol befriends her, and nobody is asked but pat.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy pat, then :boot programs/social/ward_befriend_boot.glp programs/social/graph/core
+%% Expected: [bob] known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), connected(wendy), in that order; [wendy] known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob); [alice] known and connected of wendy and bob, in some order, and ward_befriend(wendy, bob); [carol] known(pat), connected(pat); [pat] known(carol), befriend(carol), connected(carol).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ward_guardian_yes, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, ward_peer, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ward_browser, [alice], ch(_?, _))@wendy,
+    agent(ch(_?, _), ch(_?, _))@carol,
+    say(carol, ward_bare_peer, [pat], ch(_?, _))@carol,
+    agent(ch(_?, _), ch(_?, _))@pat,
+    say(pat, ward_bare_browser, [carol], ch(_?, _))@pat.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
