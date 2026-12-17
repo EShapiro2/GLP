@@ -30,6 +30,9 @@ imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
 imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+%% own_app/3 of channels.glp, and what it compares, as peer_app/2 and self_app/2 assign it.
+AttestedApp ::= app(String, String, Integer) ; unattested ; none.
+imported procedure channels#own_app(AttestedApp?, AttestedApp?, Decision).
 
 %% The network between the two agents of a play, A and B: their network
 %% outputs merged, and each message delivered to the agent its destination
@@ -193,6 +196,14 @@ bob_wait(Me, Q, W, [_ | Outs], Seen, Cmds?) :- otherwise | bob_wait(Me?, Q?, W?,
 bob_wait(_, _, _, [], _, []).
 
 %% =============================================================================
+%% play_own_app(A, B, C, D): whether a channel is adopted from a peer by the app it is attested to run, this side's own being app("TEAM", "app.grassroots", 7) (GSA paper, Section 8.1, A1 and "Mechanisms"; GLP issue 261): A of the same developer and name at another version, yes; B of another developer, no; C of another name, no; D unattested, no.
+exported procedure play_own_app(Decision, Decision, Decision, Decision).
+play_own_app(A?, B?, C?, D?) :-
+    channels # own_app(app("TEAM", "app.grassroots", 9), app("TEAM", "app.grassroots", 7), A),
+    channels # own_app(app("OTHER", "app.grassroots", 7), app("TEAM", "app.grassroots", 7), B),
+    channels # own_app(app("TEAM", "app.other", 7), app("TEAM", "app.grassroots", 7), C),
+    channels # own_app(unattested, app("TEAM", "app.grassroots", 7), D).
+
 %% play_attest(A, B, S, K, H, T): alice, A, and bob, B, befriend; alice reads back the attestation her
 %% social graph minted at the commit, and the play takes it apart.
 %% Expected: T = attest(alice, bob), K the person's key, H this program's

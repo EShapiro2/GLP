@@ -5,7 +5,7 @@
 %% The process.  channels/9 reads one stream of events: what the agent and the place write to the operating system, os(M) (OsMsg: msg(Q, C), and the commits known(Q), via(Q, V) and friend(Q)); the cold calls from the network, net(M); the person's public address as the layer gives it, pub(A); and, from each channel it holds, each message, from(K, M), and the channel's end, closed(K).  It holds a link to each person known, link(K, Out, St), Out its writer of the channel to K and St wait(V) until K's version message has come, V K's version from the attestation, then open.
 %%   A message msg(Q, C) of a cold call's kind --- Knowledge:2's acquaint, the place's encounter --- goes to the network; any other goes over the open link to Q, and where there is none it is not sent (the agent writes a friend's message only to a friend, whose channel is open).  unfriend leaves the link as it is, the person known and no longer a friend.
 %%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).
-%%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.
+%%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V), with D and N the developer and the name of this side's own app, which self_app/2 gives (Section 8.1, A1: "the application published under a given developer key, by its name and version"; "Mechanisms": each "requests, receives, and verifies the other's attestation that the peer's smartphone runs the Grassroots App"; GLP issue 261; until 2026-12-17 whatever app the peer was attested to run): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested or attested as running another app, or to a person a link to whom is held already, is closed.
 %%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
 %%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
 %%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
@@ -126,9 +126,11 @@ chans(Me, E, Ls, Fs, [pub(none) | Evs], A?, N?, S?) :-
 
 %% An end to adopt, with what peer_app/2 reported of its peer.
 chans(Me, E, Ls, Fs, [adopt(K, App, End) | Evs], A?, N?, S?) :-
-    ground(K?), ground(E?) |
+    ground(K?), ground(E?), ground(App?) |
     link_has(K?, Ls?, Ls1, D),
-    adopt_step(D?, App?, K?, E?, End?, Ls1?, Ls2, Evs?, Evs1),
+    own_of(E?, Own),
+    own_app(App?, Own?, Same),
+    adopt_step(D?, Same?, App?, K?, E?, End?, Ls1?, Ls2, Evs?, Evs1),
     chans(Me?, E?, Ls2?, Fs?, Evs1?, A, N, S).
 
 %% K's version message, K's earliest compatible version E2: the link opens where the two ranges intersect, each side checking both halves (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
@@ -217,15 +219,22 @@ await_app(K, unattested, End, Evs, [adopt(K?, unattested, End?) | Evs?]).
 await_app(K, none, End, Evs, [adopt(K?, none, End?) | Evs?]).
 await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, Evs?, Evs1).
 
-%% adopt_step(D, App, K, E, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed.
-procedure adopt_step(Decision?, PeerApp?, Key?, Range?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-adopt_step(no, app(_, _, V), K, range(E, _), ch(In, [version(E?) | Out?]), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
+%% own_of(R, Own): this side's own app, of its range.
+procedure own_of(Range?, PeerApp).
+own_of(range(_, Own), Own?).
+
+%% own_app(App, Own, D): yes where App, what peer_app/2 reports of a peer, and Own, what self_app/2 gives of this side, are attested apps of one developer and one name: the peer runs this side's own app, the Grassroots App (GSA paper, Section 8.1, A1 and "Mechanisms"; GLP issue 261).  no otherwise: the peer unattested, or attested as running an app of another developer or another name.
+exported procedure own_app(PeerApp?, PeerApp?, Decision).
+own_app(app(D, Nm, _), app(D1, Nm1, _), yes) :- D? =?= D1?, Nm? =?= Nm1? | true.
+own_app(_, _, no) :- otherwise | true.
+
+%% adopt_step(D, Same, App, K, E, End, Ls, Ls1, Evs, Evs1): no link to K held, D no, and K attested as running this side's own app, Same yes (own_app/3): the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not so attested: the end closed.
+procedure adopt_step(Decision?, Decision?, PeerApp?, Key?, Range?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+adopt_step(no, yes, app(_, _, V), K, range(E, _), ch(In, [version(E?) | Out?]), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
     ground(K?) |
     tag_from(K?, In?, T),
     merge(Evs?, T?, Evs1).
-adopt_step(no, unattested, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
-adopt_step(no, none, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
-adopt_step(yes, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
+adopt_step(_, _, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?) :- otherwise | true.
 
 %% version_step(L, K, R, E2, Ls, Ls1, A, A1): K's version message, its earliest compatible version E2, on the link L taken out.  In state wait(V), R this side's range(E, App): where K's earliest is at or below this side's version, E2 =< W, App being app(_, _, W) by self_app/2, and this side's earliest at or below K's version, E =< V, by peer_app/2, the link opens and the agent is told known(K); otherwise it is closed.  No such link, or one open already: nothing.
 procedure version_step(LinkFound?, Key?, Range?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).
