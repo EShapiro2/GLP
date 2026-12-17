@@ -145,3 +145,68 @@ designer's to decide.  Nothing was patched for this run.
 
 **Not run:** steps 1 (after the pairing) to 6.  Nothing was stopped on either phone; Grassapp was left running on
 both, freshly installed.
+
+## Rerun after the pairing fix
+
+**2026-12-17, 21:51 to 21:56 UTC: pairing only; the codes now carry the cards and each side hands the card it read
+to its layer, but the connection is not made because both phones had no network.  Not a pass, not a fault in the
+fix: BLOCKED until the phones are back on the Wi-Fi.**
+
+The fix: commit `9957fb977` (Task 10b).  The pairing's codes are GNA's demo's connection codes (`gna1:` and JSON,
+`networking/lib/connect_codes.dart`), and the exchange is its demo's: the browser's code (key), the phone's code (key
+and card), the browser's next code (key and card), each card handed to the layer by `putKnownPeer`, `webRtcCard`
+and `punchWebRtc`.  The phone gained "Paste a browser's code", as GNA's demo's phone has.
+
+Build: as above, from `9957fb977`, with the same two local changes (`services.json` naming only the VM, key
+`bbae7bb3…6eabc` read again from the VM's served bundle; `ward(W?, 120000)` in `home.vglp` and `home.glp`), both
+restored afterwards (sha256 `f6aecb83…`, `8fbe05a6…`, `04adade9…`, as before them).  APK sha256
+`5b64da2572442244dc6042bb2eb5385c981f13f1d38a2e34c9483e82e283476a`; its bundle and the web build's name
+`136.108.40.104` in the services file and `162.35.126.126` nowhere; both carry `ward(W?, 120000)`.  Installed afresh
+on Alice only (`pm clear`, `adb uninstall`, `adb install -g`); Bob was not used, since the introduction has no
+network path yet (see Task 10b's report).  The browser: Playwright's Chromium (the Playwright MCP), at
+`http://127.0.0.1:8090/?new`, served by `python3 -I -m http.server 8090 --bind 127.0.0.1`.
+
+Keys: Alice `1f1a49749a3fc31783582eaea081d2722702accd1b911daa78cf29a93ce00575`, the browser
+`0a35547c35cc6abd3ee84085e295a9aebea7e14a7337bbb043546f31d632f7a9` (the smaller).
+
+- **Start.**  The browser reached the server over its WebSocket (`[headless] over WebSockets to its rendezvous
+  servers`, `Peer updated: bbae7bb3... via wan` every 10 s) and told its agent `browser`.  Alice's app started, but
+  logged at 21:51:16 `[rendezvous] Skipping declared for bbae7bb3... — no usable IPv4 route`.
+- **Pairing 1, PASS.**  The browser's My code: "This browser's code, for your phone to scan",
+  `gna1:{"k":"0a35547c…f7a9"}`, "Copy the code", "No guardian yet", "Scan the phone's code", "Paste the phone's code".
+- **Pairing 2 and 3, PASS.**  Alice's My code: "My code, for a browser to scan", `gna1:{"k":"1f1a4974…0575"}`,
+  "Scan a browser's code", "Paste a browser's code".  Paste a browser's code, the dialog "Paste their code", the
+  browser's code typed by `adb shell input text`, Use; the dialog "Make this browser my ward" with the browser's key,
+  Cancel / Yes; Yes at 21:53:01.  Alice's My code then read "My code, for this browser to scan" and
+  `gna1:{"k":"1f1a4974…0575","c":"{\"u\":\"BMAN\",…}"}` (1091 characters), and "Show this code to the browser, then
+  scan or paste its next code."  Her card's candidates were loopback only (`127.0.0.1`, `::1`), no Wi-Fi host and no
+  server-reflexive candidate.
+- **Pairing 2, the browser's side, PASS.**  Paste the phone's code, Alice's code typed by Playwright, Use (a first
+  Use, 21:53:2x, read "That is not a phone's code."; the dialog's text field read back whole the second time, and
+  the second Use took it: the first fill did not reach the field, a driver matter).  At 21:53:55 the browser read
+  "This browser's next code, for your phone to scan, to finish",
+  `gna1:{"k":"0a35547c…f7a9","c":"{\"u\":\"YeM0\",…}"}`, its card naming a `.local` host candidate and the
+  server-reflexive `91.1.94.90:51301`, and "Guardian: 1f1a4974…0575"; its console `AGENT > guardian(1f1a4974…)` and
+  two `[headless] Queued message … for 1f1a4974…`.
+- **Pairing 4 of GNA's exchange, the phone's side, PASS as a hand-off.**  Alice: Paste a browser's code, the browser's
+  next code typed, Use at 21:54:43.  The screen read "Connecting to the browser."; logcat: `Changing
+  IceConnectionState new => checking` at 21:54:42.
+- **Pairing 6: no connection.  BLOCKED.**  At 21:54:58 Alice's logcat: `Changing IceConnectionState checking =>
+  failed`, `onConnectionChangeFAILED`.  The browser's two messages stayed queued.  Alice's Home shows the request
+  menu and no notice.  No vouch was signed.
+
+**Why: the phones were off the network.**  Read-only, at 21:55: Alice `ip -4 addr` shows only `127.0.0.1`, and
+`dumpsys wifi`: `mWifiInfo SSID: <unknown ssid> … IP: null … Supplicant state: DISCONNECTED`, its last record a
+`NETWORK_DISCONNECTION_EVENT` from "Infinite Power" at 23:16:57 phone time (21:16:57 UTC), before this run.  Bob the
+same (`IP: null`, `DISCONNECTED`).  So Alice's card had no address the browser could reach, and Alice had no session
+with the server either.  The phones' networks were not changed (Dan's rule).
+
+| Step | Verdict |
+|---|---|
+| 1, pairing: the codes carry the cards, each side hands the card to its layer | PASS on screen (the phone's ICE checks began) |
+| 1, pairing: the browser and Alice connect, Alice signs a vouch, the browser is told | NOT JUDGED: the phones had no network |
+| 1, the rest; 2 to 6 | NOT RUN |
+
+Left: Grassapp running on Alice with the browser as her ward (`ward(W, 120000)`); Bob untouched since the run above.
+To rerun: the phones back on the Wi-Fi, then the same pairing within 2 minutes of the phone's card (GNA's card
+lifetime).
