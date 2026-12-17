@@ -9593,6 +9593,11 @@ play_browser_race(wendy, bob, any, Bs2, Bt2).
 play_browser_offer(wendy, bob, attested, installed, Bo1, Be1).
 play_browser_offer(wendy, bob, attested, late, Bo2, Be2).
 play_browser_offer(wendy, bob, any, consented, Bo3, Be3).
+play_side(wendy, [browser, ward(bob, 3600000)], Sw1).
+play_side(wendy, [browser, guardian(alice), ward(bob, 3600000)], Sw2).
+play_side(alice, [ward(bob, 3600000)], Sw3).
+play_side_mark(wendy, [browser, ward(bob, 3600000)], bob, nobody, Mt1).
+play_side_mark(alice, [ward(bob, 3600000)], bob, nobody, Mt2).
 :quit
 HEREDOC
 2>&1)
@@ -9697,6 +9702,21 @@ check "SG side: told again at a restart, browser and the same guardian are dropp
 check "SG side: a new guardian is told the operating system" "Sd3 = \[browser, guardian(alice), known(alice), guardian(carol), known(carol)\]$" "$sg_core"
 check "SG side: a phone, never told browser, takes no guardian" "Sd4 = \[\]$" "$sg_core"
 check "SG side: the app's grants browser and guardian(G) go to the agent as the person's acts" "Sg1 = \[msg(person, wendy, browser), msg(person, wendy, guardian(alice)), msg(person, wendy, activate(ping))\]$" "$sg_core"
+# Since the browser design's Task 10, fix round 1: a browser vouches for no
+# one (the browser design, its anti-goals: "a browser vouches for anyone
+# (only an attested phone does)"): its agent drops the person's ward(W,
+# Ttl), on a browser and on a ward, writing nothing to the operating system
+# and keeping W among no wards, as the operating system drops it on a
+# browser (channels.glp); a phone's agent still writes ward(W, Ttl) and
+# known(W) (play_side/3).  So a person W the browser was asked to ward, and
+# whom the operating system marks vouched for by nobody, is told so, not
+# vouched for by the browser; and a phone's own ward is told vouched for by
+# her, the ward taken before the mark (play_side_mark/5).
+check "SG side: a browser's agent drops the person's ward(W, Ttl), writing nothing to the operating system" "Sw1 = \[browser\]$" "$sg_core"
+check "SG side: a ward's agent drops the person's ward(W, Ttl) too" "Sw2 = \[browser, guardian(alice), known(alice)\]$" "$sg_core"
+check "SG side: a phone's agent writes ward(W, Ttl) and known(W)" "Sw3 = \[ward(bob, 3600000), known(bob)\]$" "$sg_core"
+check "SG side: a person a browser was asked to ward is told vouched for by nobody, the operating system's mark" "Mt1 = told(nobody)$" "$sg_core"
+check "SG side: a phone's own ward is told vouched for by her" "Mt2 = told(vouched(alice))$" "$sg_core"
 # Since the browser design's Task 10: the browser's own agent offers only
 # mini-apps whose warranty says any (the browser design, "Contracts and
 # mini-apps", "Enforcement"): told browser, it sends no invitation with an

@@ -366,9 +366,10 @@ void main() {
 
   // Since the browser design's Task 10: the phone's own code, for a browser
   // to scan, at the row's end, My code (docs/superpowers/specs/
-  // 2026-12-11-vouched-browser-design.md, "Pairing (Enter)", 5: "The phone
-  // shows its key G as a QR code"); and home's live request form offers Make
-  // this browser my ward, which a browser's code scanned grants (pairing.dart).
+  // 2026-12-11-vouched-browser-design.md, "Pairing (Enter)", 2: "Alice's
+  // phone scans it and shows her own code, which the browser scans"); and
+  // home's live request form offers Make this browser my ward, which a
+  // browser's code scanned grants (pairing.dart).
   testWidgets('the phone\'s screens: My code shows the phone\'s own key, as a QR code and as text', (tester) async {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SuperAppScreens(host: alice.host, home: const Text('home')))));
     expect(find.byType(PhoneCode), findsNothing);

@@ -365,13 +365,23 @@ agent(Id, [msg(person, Id1, acquaint(Target))|UserIn],
 %% longer among her wards, and the operating system told unward(W)
 %% ("unward(W): GnW Retire committed").  Neither makes W a friend: the
 %% pairing alone lets the person introduce W to a friend (introduce_step/10).
+%% Since the browser design's Task 10, fix round 1: on a phone only
+%% (ward_step/7).  On a browser, or a ward, ward(W, Ttl) is dropped: W not
+%% kept among her wards, and nothing told the operating system, a browser
+%% vouching for no one (the browser design, its anti-goals: "a browser
+%% vouches for anyone (only an attested phone does)"; "a browser introduces
+%% anyone or passes on a channel"), as the operating system drops it on a
+%% browser (core/channels.glp, its os(ward(W, Ttl)) clauses).  So no person
+%% is told vouched for by a browser (told_mark/6), and a browser's home
+%% offers no ward's introduction.
+%% Was: the body add_key(W?, Ws?, Ws1), send_os(ward(W?, Ttl?), Outs?,
+%% Outs1), send_os(known(W?), Outs1?, Outs2), and the agent/5 call below with
+%% Outs2?.
 agent(Id, [msg(person, Id1, ward(W, Ttl))|UserIn],
       NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
-    Id? =?= Id1?, ground(W?), ground(Ttl?) |
-    add_key(W?, Ws?, Ws1),
-    send_os(ward(W?, Ttl?), Outs?, Outs1),
-    send_os(known(W?), Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
+    Id? =?= Id1?, ground(W?), ground(Ttl?), ground(Sd?) |
+    ward_step(Sd?, W?, Ttl?, Ws?, Ws1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
 agent(Id, [msg(person, Id1, unward(W))|UserIn],
       NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     Id? =?= Id1?, ground(W?) |
@@ -1914,6 +1924,19 @@ introduce_step(_, _, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %% the person's word browser on the agent's side Sd: on a phone, the
 %% operating system told browser, and the agent a browser; on a browser,
 %% with or without a guardian, nothing (agent/5's browser clause).
+%% Since the browser design's Task 10, fix round 1: ward_step(Sd, W, Ttl, Ws,
+%% Ws1, Outs, Outs1), the person's ward(W, Ttl) on this side Sd: on a phone,
+%% W kept among her wards Ws, and the operating system told ward(W, Ttl) and
+%% then known(W); on a browser or a ward, nothing.
+procedure ward_step(OwnSide?, Key?, Integer?, List(Key)?, List(Key), OutputsList?, OutputsList).
+ward_step(phone, W, Ttl, Ws, Ws1?, Outs, Outs2?) :-
+    ground(W?), ground(Ttl?) |
+    add_key(W?, Ws?, Ws1),
+    send_os(ward(W?, Ttl?), Outs?, Outs1),
+    send_os(known(W?), Outs1?, Outs2).
+ward_step(browser, _, _, Ws, Ws?, Outs, Outs?).
+ward_step(ward_of(_), _, _, Ws, Ws?, Outs, Outs?).
+
 procedure browser_step(OwnSide?, OwnSide, OutputsList?, OutputsList).
 browser_step(phone, browser, Outs, Outs1?) :-
     send_os(browser, Outs?, Outs1).

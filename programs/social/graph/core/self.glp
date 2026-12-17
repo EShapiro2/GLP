@@ -978,6 +978,14 @@ play_grants(Id, Gs, Cmds?) :-
     drop_app_grants(As?),
     app_acts(Id?, Xs?, Cmds).
 
+%% Since the browser design's Task 10, fix round 1: the mark a person is told
+%% of K after her acts, told(V), or untold where her agent ended first, a
+%% browser taking no ward.
+MarkTold ::= told(Voucher) ; untold.
+imported procedure superapp_plays#play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
+exported procedure play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
+play_side_mark(P, As, K, V, T?) :- superapp_plays # play_side_mark(P?, As?, K?, V?, T).
+
 imported procedure superapp_plays#play_browser_race(Key?, Key?, Participants?, Stream(HandshakeSent), Constant).
 exported procedure play_browser_race(Key?, Key?, Participants?, Stream(HandshakeSent), Constant).
 play_browser_race(A, W, P, S?, T?) :- superapp_plays # play_browser_race(A?, W?, P?, S, T).

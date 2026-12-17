@@ -1,14 +1,25 @@
-/// The pairing of a browser and its guardian's phone, in the apps (the browser design,
-/// docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Pairing (Enter)"):
+/// The pairing of a browser and its guardian's phone, in the apps.  The browser design,
+/// docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Pairing (Enter)", verbatim:
 ///
-///   1. The browser shows its key W as a QR code ([BrowserCode]).
-///   2. Alice's phone scans it ([PhoneCode], the app's scanner for a value given face to face).
-///   3. Alice confirms "make this browser my ward": home's request make_this_browser_my_ward(W)
-///      ([wardGrant]; programs/social/graph/core/home.vglp), the person's act ward(W, 3600000).
-///   5. The phone shows its key G as a QR code ([PhoneCode]); the browser scans it ([BrowserCode]).
-///   6. The browser's agent writes guardian(G) and known(G): the browser keeps G ([GuardianKeeper]) and
-///      tells its agent `guardian(G)` ([BrowserSide]), which writes both to the operating system
-///      (programs/social/graph/core/agent.glp).
+///   1. The browser shows its key as a QR code and as text.
+///   2. Alice's phone scans it and shows her own code, which the browser scans.  This is the same exchange
+///      as GNA's demo.
+///   3. Alice confirms "make this browser my ward".
+///   4. GnW Enter commits: Alice's agent writes `ward(W)` and `known(W)`.
+///   5. The browser stores Alice as its guardian, in local storage.
+///   6. The channel is made by the smaller key, as for any person known.
+///
+/// Here: 1 is [BrowserCode]; 2 is [PhoneCode], the phone's own code and its scanning of the browser's with
+/// the app's scanner for a value given face to face, and the browser's scanning or pasting of the phone's
+/// code in [BrowserCode]; 3 is the confirmation in [PhoneCode], whose yes grants home's request
+/// make_this_browser_my_ward(W) ([wardGrant]; programs/social/graph/core/home.vglp), the person's act
+/// ward(W, 3600000), which the agent commits (4); 5 is [GuardianKeeper] and [BrowserSide.pair].
+///
+/// My reading, not the spec's text: for 6, the browser's agent, told `guardian(G)` ([BrowserSide]), writes
+/// `guardian(G)` and then `known(G)` to its operating system (programs/social/graph/core/agent.glp), so that
+/// the channel to the guardian is made as for any person known; the operating system's guardian clause adds
+/// nothing to the set of persons known (core/channels.glp).  The spec does not say who writes `known(G)` on
+/// the browser's side.
 ///
 /// At each start the browser tells its agent its side, `browser`, and the guardian it keeps, `guardian(G)`,
 /// each the person's act, which the agent forwards to the operating system (programs/social/graph/self.glp,

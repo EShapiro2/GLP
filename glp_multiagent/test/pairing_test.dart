@@ -1,9 +1,19 @@
-// The pairing of a browser and its guardian's phone in the apps (the browser
+// The pairing of a browser and its guardian's phone in the apps.  The browser
 // design, docs/superpowers/specs/2026-12-11-vouched-browser-design.md,
-// "Pairing (Enter)"): "1. The browser shows its key W as a QR code. 2.
-// Alice's phone scans it ... 3. Alice confirms 'make this browser my ward'
-// ... 5. The phone shows its key G as a QR code; the browser scans it. 6. The
-// browser's agent writes guardian(G) and known(G)".
+// "Pairing (Enter)", verbatim:
+//
+//   1. The browser shows its key as a QR code and as text.
+//   2. Alice's phone scans it and shows her own code, which the browser
+//      scans.  This is the same exchange as GNA's demo.
+//   3. Alice confirms "make this browser my ward".
+//   4. GnW Enter commits: Alice's agent writes `ward(W)` and `known(W)`.
+//   5. The browser stores Alice as its guardian, in local storage.
+//   6. The channel is made by the smaller key, as for any person known.
+//
+// My reading, not the spec's text: the browser tells its agent guardian(G),
+// and its agent writes guardian(G) and then known(G) to the operating system,
+// for 6 (lib/pairing.dart; the REPL checks "SG side" in
+// test/run_all_tests.sh).
 //
 // The tests: the browser shows its key as a QR code and as text; the guardian
 // it is given, by the phone's code, is kept, and told the agent again after a

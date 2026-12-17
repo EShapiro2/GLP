@@ -967,6 +967,46 @@ side_acts(Me, [A | As], [msg(person, Me?, A?) | Cs?], N?) :-
 side_acts(_, [], [], []).
 
 %% =============================================================================
+%% Since the browser design's Task 10, fix round 1: play_side_mark(Me, Acts, K,
+%% V, Told): the agent of Me alone, its person's acts Acts, each msg(person,
+%% Me, A), and, once the acts are all on the person's stream, its network
+%% input unattested(K, V), the mark of K the operating system gives
+%% (mark_acts/8); Told the mark its person is told of K, told(V1), both
+%% streams closed then, or untold where the agent ended first (mark_told/5).  The agent takes a person's act before a network
+%% message where both wait, its clauses on the person's acts coming first.
+%% Expected: Told = told(nobody) for Acts = [browser, ward(bob, 3600000)], K = bob,
+%% V = nobody: a browser's agent takes no ward, so it tells no vouch of its
+%% own (the browser design, its anti-goals: "a browser vouches for anyone
+%% (only an attested phone does)"); Told = told(vouched(alice)) for Me = alice,
+%% Acts = [ward(bob, 3600000)], a phone's own ward (told_mark/6);
+%% → succeeds.
+%% =============================================================================
+exported procedure play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
+play_side_mark(Me, Acts, K, V, Told?) :-
+    ground(Me?), ground(K?) |
+    mark_acts(Me?, Acts?, K?, V?, T?, N?, Cmds, NetIn),
+    agent # agent(Me?, Cmds?, NetIn?, [user_output(Out), os_output(Os)]),
+    mark_told(K?, Out?, T, N, Told),
+    sink(Os?).
+
+%% mark_acts(Me, Acts, K, V, T, N, Cmds, NetIn): each act on the person's
+%% stream Cmds, its tail T; then the network input unattested(K, V), its tail
+%% N.
+procedure mark_acts(Key?, List(UserContent)?, Key?, Voucher?, UserInStream?, NetInStream?, UserInStream, NetInStream).
+mark_acts(Me, [A | As], K, V, T, N, [msg(person, Me?, A?) | Cs?], NetIn?) :-
+    ground(Me?) | mark_acts(Me?, As?, K?, V?, T?, N?, Cs, NetIn).
+mark_acts(_, [], K, V, T, N, T?, [unattested(K?, V?) | N?]).
+
+%% mark_told(K, Outs, T, N, Told): the mark the person is told of K, and the
+%% person's stream and the network input closed then.
+procedure mark_told(Key?, AgentToUserStream?, UserInStream, NetInStream, MarkTold).
+mark_told(K, [msg(agent, person, unattested(K1, V)) | _], [], [], told(V?)) :-
+    K? =?= K1? | true.
+mark_told(K, [_ | Outs], T?, N?, M?) :-
+    otherwise | mark_told(K?, Outs?, T, N, M).
+mark_told(_, [], [], [], untold).
+
+%% =============================================================================
 %% Since the browser design's Task 10: play_browser_race(A, W, P, Sent, Told):
 %% play_race/6's alice, A, a browser: her person's first act browser, then
 %% pingapp installed under a warranty that admits P (warranted/4) and W
