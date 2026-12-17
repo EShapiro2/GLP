@@ -2,5 +2,6 @@
   "app": "App.ui.json",
   "friendship": "Friendship.ui.json",
   "groups": "Groups.ui.json",
-  "chess": "Chess.ui.json"
+  "chess": "Chess.ui.json",
+  "tictactoe": "Tic-Tac-Toe.ui.json"
 }

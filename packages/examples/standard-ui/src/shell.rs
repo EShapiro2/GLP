@@ -24,7 +24,8 @@
 //!
 //! Slots: the activity of contract `i` is slot `i`; the super-app's own
 //! questions (adding someone, the store) are the slot after the contracts.
-//! Picks: `invite:<contract>:<person>`, an invitation to the contract the
+//! Picks: `offer:<contract>:<person>`, the contract's program given to the
+//! person (GPD:3); `invite:<contract>:<person>`, an invitation to the contract the
 //! host asks the super-app's program to send; `answer:<construct>:<value>`,
 //! the person's answer to one of the program's questions; `request:<act>`, a
 //! request to it; `copy:<text>`, `input:me`,
@@ -429,11 +430,10 @@ pub fn layout(world: &Value, sel: &str, settings: &str, w: i64, h: i64) -> Shell
             d.hit(16, y, bw, 48, go("add"));
             y += 60;
         }
-        if waiting_all > 0 {
-            y = d.section(y, "Waiting for you");
-            if home_waiting > 0 {
-                y = d.row(y, Mark::Plus, "Your Grassroots", &plural(home_waiting, "request", "requests"), home_waiting, go("add"));
-            }
+        // What the super-app's program asks her, and whom she may befriend, answered here; then the apps that wait.
+        y = asking(&mut d, y, w, &world["home"]);
+        if waiting_all > home_waiting {
+            y = d.section(y + 8, "Waiting for you");
             for &i in order.iter().filter(|&&i| n(&contracts[i]["waiting"]) > 0) {
                 let c = &contracts[i];
                 y = d.row(y, Mark::Icon(s(&c["icon"]), s(&c["id"])), s(&c["name"]), s(&c["line"]), n(&c["waiting"]), go(&format!("act:{}", s(&c["id"]))));
@@ -480,10 +480,22 @@ pub fn layout(world: &Value, sel: &str, settings: &str, w: i64, h: i64) -> Shell
         mark = Some((String::from(name), String::from(id), true));
         y = d.row(y + 8, Mark::Plus, "Give them a name", "Only you see it", 0, format!("pick:input:person:{}", id));
         y = d.section(y + 4, "Start something");
+        if order.is_empty() {
+            y = d.para(16, y + 8, w - 32, 15, pal().mute, "No apps yet. Install one from Home, where your friends offer theirs.") + 8;
+        }
         for &i in &order {
             let c = &contracts[i];
             y = d.row(y, Mark::Icon(s(&c["icon"]), s(&c["id"])), s(&c["name"]), &format!("Invite {}", name), 0,
                       format!("pick:invite:{}:{}", s(&c["id"]), id));
+        }
+        // GPD:3, Offer: the person gives the friend an app she has, its program forwarded to them.
+        if !order.is_empty() {
+            y = d.section(y + 4, "Give them an app");
+        }
+        for &i in &order {
+            let c = &contracts[i];
+            y = d.row(y, Mark::Icon(s(&c["icon"]), s(&c["id"])), s(&c["name"]), &format!("Give it to {}", name), 0,
+                      format!("pick:offer:{}:{}", s(&c["id"]), id));
         }
         let _ = y;
     } else if let Some(id) = page.strip_prefix("contract:") {
@@ -558,7 +570,7 @@ pub fn layout(world: &Value, sel: &str, settings: &str, w: i64, h: i64) -> Shell
             y = d.row(y, Mark::Person(s(&v["name"]), s(&v["id"])), s(&v["name"]), "Accepted without proof", 0, String::new());
         }
         let top = y;
-        y = d.row(y, Mark::Plus, "Accept a device", "A bot, without proof", 0, String::from("pick:ask:vouch:Key/k"));
+        y = d.row(y, Mark::Plus, "Accept a device", "A bot: paste its link to befriend it", 0, String::from("pick:ask:vouch:Its link or key/k"));
         d.action(top, "Accept", String::from("pick:ask:vouch:Key/k"), false);
         y += 8;
         let pk = world["packages"].as_array().map(|a| a.len()).unwrap_or(0) as i64;
@@ -579,44 +591,7 @@ pub fn layout(world: &Value, sel: &str, settings: &str, w: i64, h: i64) -> Shell
     } else if page == "add" {
         title = String::from("Add someone");
         let hm = &world["home"];
-        let asks = hm["asks"].as_array().cloned().unwrap_or_default();
-        if !asks.is_empty() {
-            y = d.section(y + 4, "Asking you");
-            for a in &asks {
-                let who = s(&a["who"]);
-                let top = y;
-                d.rect(0, y, w, 8, pal().surf);
-                d.avatar(40, y + 32, 22, s(&a["name"]), who);
-                let yy = d.para(76, y + 22, w - 92, 15, pal().ink, s(&a["text"]));
-                let by = yy.max(y + 58) + 4;
-                d.rect(0, y + 8, w, by + 48 - y - 8, pal().surf);
-                d.avatar(40, y + 32, 22, s(&a["name"]), who);
-                d.para(76, y + 22, w - 92, 15, pal().ink, s(&a["text"]));
-                let answers: Vec<&str> = a["answers"].as_array().map(|v| v.iter().map(s).collect()).unwrap_or_default();
-                let mut x = 76;
-                for (k, ans) in answers.iter().enumerate() {
-                    let label = match *ans { "yes" => "Yes", "no" => "No", other => other };
-                    let pw = 24 + label.chars().count() as i64 * 9;
-                    d.round(x, by, pw.max(72), 34, 17, if k == 0 { pal().acc } else { pal().surf2 });
-                    d.text(x + pw.max(72) / 2, by + 17, 14, if k == 0 { pal().on_acc } else { pal().ink }, label);
-                    d.hit(x, by - 4, pw.max(72), 42, format!("pick:answer:{}:{}", s(&a["cid"]), ans));
-                    x += pw.max(72) + 10;
-                }
-                y = by + 48;
-                d.line(76, y, w, y);
-                let _ = top;
-            }
-        }
-        // The persons she knows and may befriend: met nearby, or come to know by a link or a key.
-        let nearby = hm["nearby"].as_array().cloned().unwrap_or_default();
-        if !nearby.is_empty() {
-            y = d.section(y + 8, "Ready to befriend");
-            for p in &nearby {
-                let top = y;
-                y = d.row(y, Mark::Person(s(&p["name"]), s(&p["id"])), s(&p["name"]), "You know each other", 0, String::new());
-                d.action(top, "Befriend", format!("pick:answer:{}:befriend", s(&p["cid"])), true);
-            }
-        }
+        y = asking(&mut d, y, w, hm);
         y = d.section(y + 8, "Nearby");
         let top = y;
         y = d.row(y, Mark::Plus, "Open your place", "People near you can find you", 0, String::from("pick:request:open_place"));
@@ -624,7 +599,7 @@ pub fn layout(world: &Value, sel: &str, settings: &str, w: i64, h: i64) -> Shell
         let top = y;
         y = d.row(y, Mark::Plus, "Close your place", "No one can find you nearby", 0, String::from("pick:request:close_place"));
         d.action(top, "Close", String::from("pick:request:close_place"), false);
-        if nearby.is_empty() {
+        if hm["nearby"].as_array().map_or(true, |v| v.is_empty()) {
             y = d.para(16, y + 18, w - 32, 13, pal().mute, "When you and someone near you both open your place, you meet, and can become friends.") + 4;
         }
         y = d.section(y + 8, "By link");
@@ -697,7 +672,7 @@ pub fn layout(world: &Value, sel: &str, settings: &str, w: i64, h: i64) -> Shell
         y = d.row(y, Mark::Plus, "Get to know someone", "By their key, no friendship", 0, String::from("pick:ask:acquaint:Key/k"));
         d.action(top, "Ask", String::from("pick:ask:acquaint:Key/k"), false);
         let top = y;
-        y = d.row(y, Mark::Plus, "Accept a device", "A bot, without proof", 0, String::from("pick:ask:vouch:Key/k"));
+        y = d.row(y, Mark::Plus, "Accept a device", "A bot: paste its link to befriend it", 0, String::from("pick:ask:vouch:Its link or key/k"));
         d.action(top, "Accept", String::from("pick:ask:vouch:Key/k"), false);
         let notes = world["home"]["notes"].as_array().cloned().unwrap_or_default();
         if !notes.is_empty() {
@@ -786,4 +761,67 @@ fn finish(mut d: Draw, all: &[String], tab: &str, foot: i64, w: i64, waiting_all
         d.hit(x, foot, tw, BAR, format!("sel:{}", t));
     }
     Shell { ops: d.ops, hits: d.hits }
+}
+
+/// What the super-app's program asks of the person, each question with its answers, and the persons she may
+/// befriend, each with Befriend: drawn where she is, on Home and on Add someone, so that she answers where she sees
+/// it.  The y after them.
+fn asking(d: &mut Draw, mut y: i64, w: i64, hm: &Value) -> i64 {
+    // A device she accepted by its link asks nothing of her: her choice answered it (the joining rows, below).
+    let joined: Vec<String> = hm["joining"].as_array().map(|v| v.iter().map(|p| s(&p["id"]).to_string()).collect()).unwrap_or_default();
+    let asks: Vec<Value> = hm["asks"].as_array().cloned().unwrap_or_default().into_iter().filter(|a| !joined.contains(&s(&a["who"]).to_string())).collect();
+    if !asks.is_empty() {
+        y = d.section(y + 4, "Asking you");
+        for a in &asks {
+            let who = s(&a["who"]);
+            let top = y;
+            d.rect(0, y, w, 8, pal().surf);
+            d.avatar(40, y + 32, 22, s(&a["name"]), who);
+            let yy = d.para(76, y + 22, w - 92, 15, pal().ink, s(&a["text"]));
+            let by = yy.max(y + 58) + 4;
+            d.rect(0, y + 8, w, by + 48 - y - 8, pal().surf);
+            d.avatar(40, y + 32, 22, s(&a["name"]), who);
+            d.para(76, y + 22, w - 92, 15, pal().ink, s(&a["text"]));
+            let answers: Vec<&str> = a["answers"].as_array().map(|v| v.iter().map(s).collect()).unwrap_or_default();
+            let mut x = 76;
+            for (k, ans) in answers.iter().enumerate() {
+                let label = match *ans { "yes" => "Yes", "no" => "No", other => other };
+                let pw = 24 + label.chars().count() as i64 * 9;
+                d.round(x, by, pw.max(72), 34, 17, if k == 0 { pal().acc } else { pal().surf2 });
+                d.text(x + pw.max(72) / 2, by + 17, 14, if k == 0 { pal().on_acc } else { pal().ink }, label);
+                d.hit(x, by - 4, pw.max(72), 42, format!("pick:answer:{}:{}", s(&a["cid"]), ans));
+                x += pw.max(72) + 10;
+            }
+            y = by + 48;
+            d.line(76, y, w, y);
+            let _ = top;
+        }
+    }
+    // The devices she accepted by their link, until each is her friend: where each stands, and Try again where
+    // it could not be reached.
+    let joining = hm["joining"].as_array().cloned().unwrap_or_default();
+    if !joining.is_empty() {
+        y = d.section(y + 8, "Getting connected");
+        for p in &joining {
+            let top = y;
+            let id = s(&p["id"]);
+            y = d.row(y, Mark::Person(s(&p["name"]), id), s(&p["name"]), s(&p["line"]), 0, String::new());
+            if s(&p["state"]) == "unreachable" {
+                d.action(top, "Try again", format!("pick:retry:{}", id), true);
+            }
+        }
+    }
+    // The persons she knows and may befriend: met nearby, or come to know by a link or a key; the devices she
+    // accepted by their link are befriended by that choice, and shown above.
+    let linked: Vec<String> = joining.iter().map(|p| s(&p["id"]).to_string()).collect();
+    let nearby: Vec<Value> = hm["nearby"].as_array().cloned().unwrap_or_default().into_iter().filter(|p| !linked.contains(&s(&p["id"]).to_string())).collect();
+    if !nearby.is_empty() {
+        y = d.section(y + 8, "Ready to befriend");
+        for p in &nearby {
+            let top = y;
+            y = d.row(y, Mark::Person(s(&p["name"]), s(&p["id"])), s(&p["name"]), "You know each other", 0, String::new());
+            d.action(top, "Befriend", format!("pick:answer:{}:befriend", s(&p["cid"])), true);
+        }
+    }
+    y
 }
