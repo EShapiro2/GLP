@@ -233,6 +233,14 @@ At the 4th compaction (2026-12-17, later):
   browser-only person befriends by plain Friendship:1.  `MB SG TY N2 N3 N4 APPS G` 931 of 931 (20 known red);
   `flutter test` +320 -3, the same three red as before the branch's GLP changes (each fails loading a font on this
   Mac, so they test nothing here).  Next: Task 8.
+- **Task 8 is complete** (`94b77557a`, fix round `e2bf60b81`): a mini-app admits browsers only where its developer's
+  warranty is `publish(Src, Cmp, any)`; `publish(Src, Cmp)` stays attested-only, and the registry entry is `app/5`
+  with the value.  A phone refuses an attested-only app with a peer marked unattested when it would invite, when an
+  offer arrives, and again at the join (an invite sent before the mark arrived is refused there), telling its person
+  `not_admitted(App, K)`.  Not built: the browser's own agent hiding attested-only apps (it does not yet know it is a
+  browser; Task 10).  Carried to Task 9: home's `publication/2` signs only `publish(Src, Cmp)`, so the app cannot yet
+  publish an `any` app, which the device test's step 3 needs.  `MB SG TY N2 N3 N4 APPS G` 956 of 956 (20 known red);
+  `flutter test` +320 -3, the same three.  Next: Task 9.
 - **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
   open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
   yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
