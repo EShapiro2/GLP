@@ -1,0 +1,800 @@
+{
+ "version": 1,
+ "look": {
+  "theme": "paper"
+ },
+ "pictures": {
+  "Board": "tictactoe-board"
+ },
+ "dates": [],
+ "effects": {
+  "establish": {
+   "button": "Establish",
+   "adds": [
+    "identity",
+    "person"
+   ],
+   "removes": []
+  },
+  "acquaint": {
+   "button": "Acquaint",
+   "adds": [
+    "knows"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "introduce": {
+   "button": "Introduce",
+   "adds": [],
+   "removes": [],
+   "joint": true
+  },
+  "befriend": {
+   "button": "Befriend",
+   "adds": [
+    "friend"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "unfriend": {
+   "button": "Unfriend",
+   "adds": [],
+   "removes": [
+    "friend"
+   ]
+  },
+  "start": {
+   "button": "Start",
+   "adds": [
+    "started",
+    "at",
+    "mark"
+   ],
+   "removes": [],
+   "joint": true
+  },
+  "play": {
+   "button": "Play",
+   "adds": [
+    "marked",
+    "at"
+   ],
+   "removes": [
+    "at"
+   ]
+  },
+  "win": {
+   "button": "Win",
+   "adds": [
+    "won"
+   ],
+   "removes": [
+    "at"
+   ]
+  },
+  "draw": {
+   "button": "Draw",
+   "adds": [
+    "drawn"
+   ],
+   "removes": [
+    "at"
+   ]
+  }
+ },
+ "addedBy": {
+  "identity": [
+   {
+    "schema": "establish",
+    "button": "Establish",
+    "mine": true
+   }
+  ],
+  "person": [
+   {
+    "schema": "establish",
+    "button": "Establish",
+    "mine": true
+   }
+  ],
+  "knows": [
+   {
+    "schema": "acquaint",
+    "button": "Acquaint",
+    "mine": true
+   },
+   {
+    "schema": "introduce",
+    "button": "Introduce",
+    "mine": false
+   }
+  ],
+  "friend": [
+   {
+    "schema": "befriend",
+    "button": "Befriend",
+    "mine": true
+   }
+  ],
+  "started": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   }
+  ],
+  "at": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   },
+   {
+    "schema": "play",
+    "button": "Play",
+    "mine": true
+   }
+  ],
+  "mark": [
+   {
+    "schema": "start",
+    "button": "Start",
+    "mine": true
+   }
+  ],
+  "marked": [
+   {
+    "schema": "play",
+    "button": "Play",
+    "mine": true
+   }
+  ],
+  "won": [
+   {
+    "schema": "win",
+    "button": "Win",
+    "mine": true
+   }
+  ],
+  "drawn": [
+   {
+    "schema": "draw",
+    "button": "Draw",
+    "mine": true
+   }
+  ]
+ },
+ "vocab": {
+  "identity": {
+   "phrase": "x has an identity",
+   "vars": [
+    "x"
+   ]
+  },
+  "person": {
+   "phrase": "x is a person",
+   "vars": [
+    "x"
+   ]
+  },
+  "knows": {
+   "phrase": "x knows y",
+   "vars": [
+    "x",
+    "y"
+   ]
+  },
+  "friend": {
+   "phrase": "x counts y as a friend",
+   "vars": [
+    "x",
+    "y"
+   ]
+  },
+  "at": {
+   "phrase": "x plays g against y at b",
+   "vars": [
+    "x",
+    "g",
+    "y",
+    "b"
+   ]
+  },
+  "mark": {
+   "phrase": "x has the mark s in g",
+   "vars": [
+    "x",
+    "g",
+    "s"
+   ]
+  },
+  "started": {
+   "phrase": "x has started g",
+   "vars": [
+    "x",
+    "g"
+   ]
+  },
+  "marked": {
+   "phrase": "x has marked c in g",
+   "vars": [
+    "x",
+    "g",
+    "c"
+   ]
+  },
+  "won": {
+   "phrase": "x has won g against y",
+   "vars": [
+    "x",
+    "g",
+    "y"
+   ]
+  },
+  "drawn": {
+   "phrase": "x has drawn g with y at b",
+   "vars": [
+    "x",
+    "g",
+    "y",
+    "b"
+   ]
+  },
+  "empty": {
+   "phrase": "b is the empty board",
+   "vars": [
+    "b"
+   ]
+  },
+  "turn": {
+   "phrase": "s is the side to move of b",
+   "vars": [
+    "s",
+    "b"
+   ]
+  },
+  "legal": {
+   "phrase": "v is the legality of c on b",
+   "vars": [
+    "v",
+    "c",
+    "b"
+   ]
+  },
+  "after": {
+   "phrase": "n is the board after c on b",
+   "vars": [
+    "n",
+    "c",
+    "b"
+   ]
+  },
+  "winner": {
+   "phrase": "w is the winner of b",
+   "vars": [
+    "w",
+    "b"
+   ]
+  }
+ },
+ "start": "Games",
+ "landmarks": [],
+ "screens": {
+  "Games": {
+   "about": null,
+   "components": [
+    {
+     "kind": "questions"
+    },
+    {
+     "kind": "list",
+     "title": "Games",
+     "items": {
+      "facts": "at",
+      "keep": null
+     },
+     "with": [],
+     "opens": "Game",
+     "starts": null,
+     "empty": null,
+     "look": null,
+     "order": null,
+     "told": false
+    },
+    {
+     "kind": "list",
+     "title": "Friends",
+     "items": {
+      "everyone": true
+     },
+     "with": [
+      "knows",
+      "friend",
+      "won",
+      "drawn"
+     ],
+     "opens": "Person",
+     "starts": null,
+     "empty": null,
+     "look": null,
+     "order": null,
+     "told": false
+    },
+    {
+     "kind": "action",
+     "schema": "establish",
+     "button": "Establish",
+     "sentence": "Alice may establish an identity",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 1,
+     "places": {},
+     "covers": true,
+     "where": null,
+     "label": "Set up my identity",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "chain",
+     "button": "Make friends",
+     "label": null,
+     "steps": [
+      {
+       "kind": "action",
+       "schema": "acquaint",
+       "button": "Acquaint",
+       "sentence": "Alice and Bob may jointly come to know each other",
+       "then": null,
+       "thenIt": null,
+       "me": 1,
+       "arity": 2,
+       "places": {
+        "2": {
+         "from": "everyone",
+         "name": "Bob"
+        }
+       },
+       "covers": false,
+       "where": "menu",
+       "label": "Add a contact (no friendship)",
+       "under": null,
+       "important": false
+      },
+      {
+       "kind": "action",
+       "schema": "befriend",
+       "button": "Befriend",
+       "sentence": "Alice and Bob may jointly become friends",
+       "then": null,
+       "thenIt": null,
+       "me": 1,
+       "arity": 2,
+       "places": {
+        "2": {
+         "from": "everyone",
+         "name": "Bob"
+        }
+       },
+       "covers": false,
+       "where": null,
+       "label": null,
+       "under": null,
+       "important": false
+      }
+     ],
+     "then": null,
+     "thenIt": null,
+     "important": false,
+     "where": "primary",
+     "under": null,
+     "places": {
+      "2": {
+       "from": "everyone",
+       "name": "Bob"
+      }
+     }
+    },
+    {
+     "kind": "action",
+     "schema": "befriend",
+     "button": "Befriend",
+     "sentence": "Alice and Bob may jointly become friends",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "from": "knows",
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "start",
+     "button": "Start",
+     "sentence": "Alice and Bob may jointly start Game at Board",
+     "then": "IT",
+     "thenIt": {
+      "screen": "Game",
+      "pred": "at",
+      "of": "fact",
+      "from": "Games"
+     },
+     "me": 1,
+     "arity": 4,
+     "places": {
+      "2": {
+       "from": "friend",
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": {
+        "fresh": {
+         "stem": "Game",
+         "n": 1
+        }
+       },
+       "name": "Game"
+      }
+     },
+     "covers": true,
+     "where": "primary",
+     "label": "New game",
+     "under": null,
+     "important": true
+    },
+    {
+     "kind": "action",
+     "schema": "acquaint",
+     "button": "Acquaint",
+     "sentence": "Alice and Bob may jointly come to know each other",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "typed": true,
+       "look": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Add a contact (no friendship)",
+     "under": null,
+     "important": false
+    }
+   ],
+   "look": null,
+   "mark": null
+  },
+  "Person": {
+   "about": {
+    "name": "Bob"
+   },
+   "components": [
+    {
+     "kind": "questions"
+    },
+    {
+     "kind": "show",
+     "of": "it",
+     "pos": null,
+     "preds": [
+      "knows",
+      "friend",
+      "won",
+      "drawn"
+     ]
+    },
+    {
+     "kind": "action",
+     "schema": "start",
+     "button": "Start",
+     "sentence": "Alice and Bob may jointly start Game at Board",
+     "then": "IT",
+     "thenIt": {
+      "screen": "Game",
+      "pred": "at",
+      "of": "fact",
+      "from": "Games"
+     },
+     "me": 1,
+     "arity": 4,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": {
+        "fresh": {
+         "stem": "Game",
+         "n": 1
+        }
+       },
+       "name": "Game"
+      }
+     },
+     "covers": true,
+     "where": "primary",
+     "label": "New game",
+     "under": null,
+     "important": true
+    },
+    {
+     "kind": "action",
+     "schema": "acquaint",
+     "button": "Acquaint",
+     "sentence": "Alice and Bob may jointly come to know each other",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": false,
+     "where": "menu",
+     "label": "Add a contact (no friendship)",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "befriend",
+     "button": "Befriend",
+     "sentence": "Alice and Bob may jointly become friends",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "unfriend",
+     "button": "Unfriend",
+     "sentence": "Alice may end her friendship with Bob",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "End friendship",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "introduce",
+     "button": "Introduce",
+     "sentence": "Alice may introduce Carol to Bob",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 3,
+     "places": {
+      "1": {
+       "subject": null,
+       "name": "Bob"
+      },
+      "3": {
+       "from": "knows",
+       "name": "Carol"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "introduce",
+     "button": "Introduce",
+     "sentence": "Alice may introduce Bob to Carol",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 3,
+     "places": {
+      "1": {
+       "from": "knows",
+       "name": "Carol"
+      },
+      "3": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": null,
+     "under": null,
+     "important": false
+    }
+   ],
+   "look": null,
+   "mark": null
+  },
+  "Game": {
+   "about": {
+    "fact": "at",
+    "names": {
+     "Game": 1,
+     "Bob": 2,
+     "Board": 3
+    }
+   },
+   "components": [
+    {
+     "kind": "questions"
+    },
+    {
+     "kind": "show",
+     "of": "it",
+     "pos": null,
+     "preds": [
+      "at",
+      "mark",
+      "marked"
+     ]
+    },
+    {
+     "kind": "action",
+     "schema": "play",
+     "button": "Play",
+     "sentence": "Alice may mark Cell in Game against Bob from Board to Next",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 6,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "typed": true,
+       "look": {
+        "as": "picked",
+        "on": "tictactoe-board",
+        "from": "Board"
+       },
+       "name": "Cell"
+      },
+      "5": {
+       "subject": 3,
+       "name": "Board"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Mark a cell",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "win",
+     "button": "Win",
+     "sentence": "Alice may claim Game against Bob at Board",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 4,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Claim the win",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "draw",
+     "button": "Draw",
+     "sentence": "Alice may claim a draw in Game against Bob at Board",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 4,
+     "places": {
+      "2": {
+       "subject": 2,
+       "name": "Bob"
+      },
+      "3": {
+       "subject": 1,
+       "name": "Game"
+      },
+      "4": {
+       "subject": 3,
+       "name": "Board"
+      }
+     },
+     "covers": true,
+     "where": "menu",
+     "label": "Claim a draw",
+     "under": null,
+     "important": false
+    }
+   ],
+   "look": null,
+   "mark": null
+  }
+ },
+ "personPos": {
+  "knows": [
+   1
+  ],
+  "friend": [
+   1
+  ],
+  "at": [
+   2
+  ],
+  "won": [
+   2
+  ],
+  "drawn": [
+   2
+  ]
+ },
+ "complete": true,
+ "visible": false,
+ "warnings": []
+}

@@ -303,8 +303,20 @@
    ],
    "removes": []
   },
-  "present": {
-   "button": "Present",
+  "permit": {
+   "button": "Permit",
+   "adds": [],
+   "removes": []
+  },
+  "reach": {
+   "button": "Reach",
+   "adds": [
+    "address"
+   ],
+   "removes": []
+  },
+  "withdraw": {
+   "button": "Withdraw",
    "adds": [],
    "removes": []
   },
@@ -622,12 +634,31 @@
     "schema": "use_link",
     "button": "Use link",
     "mine": true
+   },
+   {
+    "schema": "reach",
+    "button": "Reach",
+    "mine": true
    }
   ],
-  "presented": [
+  "permission": [
    {
-    "schema": "present",
-    "button": "Present",
+    "schema": "permit",
+    "button": "Permit",
+    "mine": false
+   }
+  ],
+  "permission_received": [
+   {
+    "schema": "reach",
+    "button": "Reach",
+    "mine": false
+   }
+  ],
+  "permission_withdrawn": [
+   {
+    "schema": "withdraw",
+    "button": "Withdraw",
     "mine": false
    }
   ],
@@ -782,12 +813,28 @@
     "y"
    ]
   },
-  "presented": {
-   "phrase": "d has the signature of y over the friendship of x and y presented",
+  "permission": {
+   "phrase": "x holds n of y that names d",
+   "vars": [
+    "x",
+    "y",
+    "n",
+    "d"
+   ]
+  },
+  "permission_withdrawn": {
+   "phrase": "d holds the permission n withdrawn",
    "vars": [
     "d",
-    "x",
-    "y"
+    "n"
+   ]
+  },
+  "permission_received": {
+   "phrase": "d has received the permission n from x",
+   "vars": [
+    "d",
+    "n",
+    "x"
    ]
   },
   "directory": {
@@ -1320,6 +1367,66 @@
      "where": null,
      "label": "Use an invitation link",
      "under": "Invitation links",
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "permit",
+     "button": "Permit",
+     "sentence": "Alice may give Bob Perm that names Dave",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 4,
+     "places": {
+      "1": {
+       "typed": true,
+       "look": {
+        "as": "scanned"
+       },
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Dave"
+      },
+      "4": {
+       "typed": true,
+       "look": null,
+       "name": "Perm"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": null,
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "withdraw",
+     "button": "Withdraw",
+     "sentence": "Alice may withdraw Perm with Dave",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 3,
+     "places": {
+      "1": {
+       "from": "knows",
+       "name": "Dave"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Perm"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": null,
+     "under": null,
      "important": false
     },
     {
@@ -2125,13 +2232,13 @@
     },
     {
      "kind": "action",
-     "schema": "present",
-     "button": "Present",
-     "sentence": "Alice may present to Dave the signature of Bob over the friendship of Alice and Bob",
+     "schema": "reach",
+     "button": "Reach",
+     "sentence": "Alice may present Perm of Bob to Dave as a permission",
      "then": null,
      "thenIt": null,
      "me": 2,
-     "arity": 3,
+     "arity": 4,
      "places": {
       "1": {
        "from": "knows",
@@ -2140,12 +2247,17 @@
       "3": {
        "subject": null,
        "name": "Bob"
+      },
+      "4": {
+       "typed": true,
+       "look": null,
+       "name": "Perm"
       }
      },
      "covers": true,
      "where": null,
-     "label": "Show our friendship to a contact",
-     "under": "More",
+     "label": null,
+     "under": null,
      "important": false
     },
     {
@@ -2547,8 +2659,11 @@
   "address": [
    1
   ],
-  "presented": [
+  "permission": [
    1,
+   3
+  ],
+  "permission_received": [
    2
   ],
   "lists_shown": [
@@ -2563,8 +2678,10 @@
   ]
  },
  "complete": true,
- "visible": true,
+ "visible": false,
  "warnings": [
+  "permit: not in the platform",
+  "withdraw: not in the platform",
   "lookup: Alice is no place of the request",
   "lookup: Mail is no place of the request",
   "lookup: Name is no place of the request",
@@ -2581,6 +2698,7 @@
   "wards_acquaint: Alice is no place of the request",
   "wards_acquaint: Bob is no place of the request",
   "leave: Carol is no place of the request",
+  "reach: not in the platform",
   "ward_end: G1 is no place of the request",
   "retire: Codecider is no place of the request"
  ]

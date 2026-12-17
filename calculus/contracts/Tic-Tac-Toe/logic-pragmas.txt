@@ -1,0 +1,16 @@
+Tic-Tac-Toe
+Tic-Tac-Toe extends Friendship.
+The *rules of tic-tac-toe*: two players take turns marking an empty cell of a board of three rows and three columns, X first; a player whose marks fill a row, a column or a diagonal wins, and a full board with no such line is a draw. A *board* is the nine cells with their marks. A *cell* is a number from 0 to 8, row by row.
+Alice and Bob are persons, Game a game, Board and Next boards, Cell and Side numbers.
+1. ■ Start: Alice and Bob may jointly start Game at Board, provided Alice and Bob are friends and Board is the empty board.
+2. ■ Play: Alice may mark Cell in Game against Bob from Board to Next, provided Alice has the mark Side in Game, Side is the side to move of Board, 1 is the legality of Cell on Board and Next is the board after Cell on Board.
+3. ■ Win: Alice may claim Game against Bob at Board, provided Alice has the mark Side in Game and Side is the winner of Board.
+4. ■ Draw: Alice may claim a draw in Game against Bob at Board, provided 3 is the winner of Board.
+Logic pragmas.
+Vocabulary: x plays g against y at b = at(x,g,y,b); x has the mark s in g = mark(x,g,s); x has started g = started(x,g); x has marked c in g = marked(x,g,c); x has won g against y = won(x,g,y); x has drawn g with y at b = drawn(x,g,y,b); b is the empty board = empty(b); s is the side to move of b = turn(s,b); v is the legality of c on b = legal(v,c,b); n is the board after c on b = after(n,c,b); w is the winner of b = winner(w,b).
+Functions: b is the empty board; s is the side to move of b; v is the legality of c on b; n is the board after c on b; w is the winner of b.
+x and y play g at b: x plays g against y at b and y plays g against x at b.
+After x and y start g at b, which requires x has not started g and y has not started g: x has started g, y has started g, x and y play g at b, x has the mark 1 in g and y has the mark 2 in g.
+After x marks c in g against y from b to n: x has marked c in g, no longer x and y play g at b and x and y play g at n.
+After x claims g against y at b: no longer x and y play g at b and x has won g against y.
+After x claims a draw in g against y at b: no longer x and y play g at b, x has drawn g with y at b and y has drawn g with x at b.

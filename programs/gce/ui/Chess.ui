@@ -2,11 +2,11 @@
 
 SCREEN Games ABOUT Alice:
     QUESTIONS
-    SHOW Alice: identity, person
     LIST Games: "Alice plays Game against Bob at Board since Day" OPENS Game
     LIST Friends: PERSONS WITH knows, friend, won, drawn OPENS Person
     Establish: Alice may establish an identity
     Make friends: Acquaint AND Befriend, Bob FROM PERSONS
+    Befriend: Alice and Bob may jointly become friends, Bob FROM knows
     Start: Alice and Bob may jointly start Game at Board on Day with Limit days a move, Bob FROM friend, Game TYPED, Limit TYPED, THEN IT
     Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
 
@@ -15,6 +15,7 @@ SCREEN Person ABOUT Bob:
     SHOW Bob: knows, friend, won, drawn, started
     Start: Alice and Bob may jointly start Game at Board on Day with Limit days a move, Game TYPED, Limit TYPED, THEN IT
     Start as black: Alice and Bob may jointly start Game as black at Board on Day with Limit days a move, Game TYPED, Limit TYPED, THEN IT
+    Acquaint: Alice and Bob may jointly come to know each other
     Befriend: Alice and Bob may jointly become friends
     Unfriend: Alice may end her friendship with Bob
     Introduce: Alice may introduce Carol to Bob, Carol FROM knows
@@ -23,8 +24,8 @@ SCREEN Person ABOUT Bob:
 SCREEN Game ABOUT "Alice plays Game against Bob at Board since Day":
     QUESTIONS
     SHOW: at, colour, limit
-    Move: Alice may move Game against Bob from Board of Day to Next of Today, Next TYPED
-    Drawing move: Alice may move Game against Bob to a draw from Board of Day to Next, Next TYPED
+    Move: Alice may make Ply in Game against Bob from Board of Day to Next of Today, Ply TYPED
+    Drawing move: Alice may make Ply in Game against Bob to a draw from Board of Day to Next, Ply TYPED
     Win: Alice may claim Game against Bob at Board of Day
     Time: Alice may claim Game against Bob on time at Board of Day, Limit TYPED
     Resign: Alice may resign Game against Bob at Board of Day

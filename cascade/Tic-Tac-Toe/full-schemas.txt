@@ -1,0 +1,21 @@
+Tic-Tac-Toe (expanded schemas)
+Knowledge:0 - | An *identity* is a unique cryptographic key pair.
+Knowledge:0 - | A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
+Tic-Tac-Toe:0 - | Alice, Bob and Carol are persons, Game a game, Board and Next boards, Cell and Side numbers.
+Knowledge:0 - | Reflexive: x knows y.
+Knowledge:1 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.
+Knowledge:1 ○ | Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
+Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Knowledge:3 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
+Friendship:1 ○ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Friendship:1 ○ | Alice and Bob will become friends only if they trust each other.
+Friendship:2 ■ Unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Friendship:3 ○ | Loss of Trust.
+Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Tic-Tac-Toe:0 - | The *rules of tic-tac-toe*: two players take turns marking an empty cell of a board of three rows and three columns, X first; a player whose marks fill a row, a column or a diagonal wins, and a full board with no such line is a draw. A *board* is the nine cells with their marks. A *cell* is a number from 0 to 8, row by row.
+Tic-Tac-Toe:0 - | Functions: b is the empty board; s is the side to move of b; v is the legality of c on b; n is the board after c on b; w is the winner of b.
+Tic-Tac-Toe:1 ■ Start: started(Alice,Game), started(Bob,Game), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board), mark(Alice,Game,1), mark(Bob,Game,2) <- friend(Alice,Bob), friend(Bob,Alice), empty(Board), ~started(Alice,Game), ~started(Bob,Game) guarded by Alice, Bob.
+Tic-Tac-Toe:2 ■ Play: marked(Alice,Game,Cell), ~at(Alice,Game,Bob,Board), ~at(Bob,Game,Alice,Board), at(Alice,Game,Bob,Next), at(Bob,Game,Alice,Next) <- mark(Alice,Game,Side), turn(Side,Board), legal(1,Cell,Board), after(Next,Cell,Board), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board) guarded by Alice.
+Tic-Tac-Toe:3 ■ Win: ~at(Alice,Game,Bob,Board), ~at(Bob,Game,Alice,Board), won(Alice,Game,Bob) <- mark(Alice,Game,Side), winner(Side,Board), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board) guarded by Alice.
+Tic-Tac-Toe:4 ■ Draw: ~at(Alice,Game,Bob,Board), ~at(Bob,Game,Alice,Board), drawn(Alice,Game,Bob,Board), drawn(Bob,Game,Alice,Board) <- winner(3,Board), at(Alice,Game,Bob,Board), at(Bob,Game,Alice,Board) guarded by Alice.

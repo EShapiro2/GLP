@@ -8,7 +8,8 @@ shown).
   one tap with Make friends (a chain: Acquaint AND Befriend), and a screen for each person.
 - `Friendship.style`: its UI style, how it is drawn, one sentence a line, by the names the UI structure uses: a typed value
   LONG or a SLIDER, a list A GRID and NEWEST FIRST or ALPHABETICAL, an action IN THE MENU or PRIMARY, a value
-  DRAWN BY a drawing program or PICKED ON one (`tools/pictures.js`: chessboard, tens), the colors of the whole app.  Its checker
+  DRAWN BY a UI package or PICKED ON one (the packages of `store/`, read by `tools/ui_packages.js`: chess-board,
+  tens; GPM), the colors of the whole app.  Its checker
   refuses a UI style that loses an option the contract allows, such as a slider narrower than the values allowed.
 - `Groups.ui`, `Groups.style` and `Groups.ui.json`: Groups (GSN's app, `programs/apps/gsn`), conversations first:
   the person's groups and contacts on the start screen, a chat with each contact, a screen for each group.

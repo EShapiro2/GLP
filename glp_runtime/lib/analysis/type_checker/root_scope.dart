@@ -140,6 +140,7 @@ const Set<String> builtinProcedures = {
   '_string_concat/2',
   '_term_to_string/2',
   '_hash/2',
+  '_package_call/4',
   '_string_to_term/2',
   // Time and random
   '_now/1',

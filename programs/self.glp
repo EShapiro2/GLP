@@ -502,6 +502,7 @@ procedure '_tuple_to_list'(_?, Stream(_)).
 procedure '_string_concat'(List(String)?, String).
 procedure '_term_to_string'(_?, String).
 procedure '_hash'(String?, Hash).
+procedure(X) '_package_call'(String?, String?, List(Constant)?, X).
 procedure(X) '_string_to_term'(String?, X).
 
 % Time and random
@@ -980,6 +981,18 @@ procedure hash(String?, Hash).
 hash(S, H?) :-
   ground(S?) |
   '_hash'(S?, H).
+
+% package_call(P, F, Args, V): V is the value of the function F of the logic
+% package P, which the program's package map pins by hash, at the arguments
+% Args, a list of integers, reals and strings (a value of a type the package
+% declares is a string); the package manager runs it, the same at every
+% participant, and the kernel aborts where the call has no value (GPM, the
+% tech report "GLP Package Manager").  V is of the type its reader expects,
+% as string_to_term's is.
+procedure(X) package_call(String?, String?, List(Constant)?, X).
+package_call(P, F, Args, V?) :-
+  string(P?), string(F?), ground(Args?) |
+  '_package_call'(P?, F?, Args?, V).
 
 % string_to_term(S, T): T is the ground term the reader reads from the string
 % S, the converse of term_to_string: term_to_string(T, S), string_to_term(S?,

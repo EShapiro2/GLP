@@ -19,7 +19,7 @@ function compile(sim, text, platformText, lookText) {
   const P = G.resolve(spec, G.read(text)), R = G.check(spec, P.ui);
   if (P.errors.length) throw new Error(P.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
   if (!R.complete) throw new Error('not complete: ' + Object.values(R.acts).filter(a => !a.covered).map(a => a.button).join(', '));
-  const LK = G.readLook(lookText || ''), LR = G.checkLook(spec, P.ui, LK, require('./pictures.js'));
+  const LK = G.readLook(lookText || ''), LR = G.checkLook(spec, P.ui, LK, require('./ui_packages.js'));
   if (!LR.ok) throw new Error('the look: ' + LR.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
   let AT = null;
   /* a button's look: the style's sentences on it, then those kept to the screen it is on ("Join ON Group") */
@@ -92,7 +92,7 @@ function compile(sim, text, platformText, lookText) {
   }
   /* the contract's phrase of each predicate, its first variable the holder: how the app says a fact in words */
   const vocab = Object.fromEntries(Object.entries(spec.vocab || {}).filter(([, v]) => v && v.phrase).map(([p, v]) => [p, {phrase: v.phrase, vars: v.vars}]));
-  /* the values the UI style draws as pictures, by name: "Board IS DRAWN BY chessboard" */
+  /* the values the UI style draws by a UI package, by name: "Board IS DRAWN BY chess-board" */
   const pictures = Object.fromEntries(Object.entries(LK.of || {}).filter(([, v]) => v && v.as === 'drawn').map(([n, v]) => [n, v.by]));
   /* the values the UI style shows as dates, by name: "Day IS A DATE" */
   const dates = Object.keys(LK.of || {}).filter(n => LK.of[n] && LK.of[n].as === 'date');

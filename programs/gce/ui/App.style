@@ -98,8 +98,6 @@ Introduce IS CALLED "Introduce to a contact".
 Trust store IS CALLED "Trust them as a store".
 Trust store IS UNDER "Stores".
 Untrust store IS CALLED "Stop trusting this store".
-Present IS CALLED "Show our friendship to a contact".
-Present IS UNDER "More".
 Forward IS CALLED "Send an item".
 Ward befriend IS CALLED "Befriend for my ward".
 Ward befriend IS UNDER "Wards".

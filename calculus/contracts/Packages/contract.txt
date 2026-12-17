@@ -1,0 +1,7 @@
+Packages
+Packages inherits from Programs.
+A *package* is an item: code with its manifest, named by its hash, whose *developer* is its author. A program *pins* a package when its package map names the package's hash; the program runs only where every package it pins is installed.
+Alice, Bob and Carol are persons.
+1. ◆ Publish package: Carol may publish a package by signing it, attesting that it does what its manifest says, the same on every device.
+2. ■ Offer package: Carol may offer a package she holds to her friend Alice by forwarding it.
+3. ■ Install package: Alice may install a package she published, as well as a package offered to her whose developer she trusts.

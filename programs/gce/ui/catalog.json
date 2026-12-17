@@ -1,0 +1,4 @@
+[
+  {"name": "chess", "file": "chess.glpw", "title": "Chess", "line": "Play chess with a friend"},
+  {"name": "tictactoe", "file": "tictactoe.glpw", "title": "Tic-Tac-Toe", "line": "Three in a row, with a friend"}
+]

@@ -1,0 +1,28 @@
+# Tic-Tac-Toe: one's games on the start screen, a screen for each game with its board, and a friend's screen to start one.
+
+SCREEN Games ABOUT Alice:
+    QUESTIONS
+    LIST Games: "Alice plays Game against Bob at Board" OPENS Game
+    LIST Friends: PERSONS WITH knows, friend, won, drawn OPENS Person
+    Establish: Alice may establish an identity
+    Make friends: Acquaint AND Befriend, Bob FROM PERSONS
+    Befriend: Alice and Bob may jointly become friends, Bob FROM knows
+    Start: Alice and Bob may jointly start Game at Board, Bob FROM friend, Game TYPED, THEN IT
+    Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
+
+SCREEN Person ABOUT Bob:
+    QUESTIONS
+    SHOW Bob: knows, friend, won, drawn
+    Start: Alice and Bob may jointly start Game at Board, Game TYPED, THEN IT
+    Acquaint: Alice and Bob may jointly come to know each other
+    Befriend: Alice and Bob may jointly become friends
+    Unfriend: Alice may end her friendship with Bob
+    Introduce: Alice may introduce Carol to Bob, Carol FROM knows
+    Introduce: Alice may introduce Bob to Carol, Carol FROM knows
+
+SCREEN Game ABOUT "Alice plays Game against Bob at Board":
+    QUESTIONS
+    SHOW: at, mark, marked
+    Play: Alice may mark Cell in Game against Bob from Board to Next, Cell TYPED
+    Win: Alice may claim Game against Bob at Board
+    Draw: Alice may claim a draw in Game against Bob at Board
