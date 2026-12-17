@@ -213,6 +213,14 @@ At the 4th compaction (2026-12-17, later):
 - **A retirement sticks** (Dan: "Bob remembers it"), in the design, commit `5582fd545` (pushed): `unvouch(W, X)`,
   and the peer refuses G's vouches for W expiring at or before X.
 - **Task 5** (renewal, expiry, retirement) is being built in `companion-webrtc-merge`, base `ecf2f621a`.
+- **Task 5 is complete** (`721ad7bdd`, fix round `06ca571b6`, review clean after one round): the guardian renews its
+  ward's vouch every Ttl/3 by one timer per ward, the ward forwards each renewal, each peer keeps one expiry timer per
+  vouched link (ended with the link), and a retirement sticks: `unvouch(W, X)` closes the link in any state, the
+  larger X is kept on both sides, and Alice keeps a retired ward's record.  `MB SG TY N2 N3 N4 APPS G` 864 of 864
+  (20 known red).  Filed for Udi, on Dan's yes: Grassroots-Audit #287 (timers in IGLP), with what it enables for
+  the connection model.  For Dan at the final review: a browser can grow a phone's retirement list (a phone accepts
+  `unvouch` from any link), and messages from a browser already in flight still reach the agent after
+  `vouch_ended`.  Next: Task 6.
 - **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
   open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
   yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
