@@ -197,13 +197,40 @@ Also undecided by Dan:
 <!-- Replaced 2026-12-15 (Dan: execute it by subagents, after the merge): "- the stage-5 measurement;
 - executing `docs/superpowers/plans/2026-12-11-unattested-browsers.md`." -->
 
+At the 4th compaction (2026-12-17, later):
+- **The timer fix is complete and pushed**, as a step Dan added before Task 5 ("Fix it on this branch"):
+  `90171175a` and `ecf2f621a`, reviewed twice, no Critical or Important finding.  A fired `wait_until` is now an
+  event of its agent's (in the REPL harness and in AgentRuntime; while the app is suspended it is applied at
+  resumption).  A REPL boot that depends on timers names its settle horizon, `:timers <ms>`, measured from the settle
+  call; with none, settle waits for no timer, so every existing play is unchanged.  At a restart a restored wait is
+  re-armed from its saved deadline, firing at once where it is due (Dan: "if they should fire (current time >= last
+  fire + time left or interval) they should fire").  The saved state's format goes from 8 to 9, and a version-8
+  state is not read: the Pixels start afresh at the next install (Dan: "Unless I say otherwise, you can ALWAYS do a
+  fresh start").  Tests: `MB SG TY N2 N3 N4 APPS G` 839 of 839 (20 known red); `glp_runtime` `dart test` +2978 ~6;
+  `glp_multiagent` `flutter test` +320 -3, the same three red at the base (`coins_screen_test`,
+  `superapp_screen_test`, `village_market_screens_test`).  `run_all_tests.sh` cannot run Section Q on this Mac: it
+  writes to `/Users/udi/Grassroots/tmp` (about line 11796); QD and QF were run directly.
+- **A retirement sticks** (Dan: "Bob remembers it"), in the design, commit `5582fd545` (pushed): `unvouch(W, X)`,
+  and the peer refuses G's vouches for W expiring at or before X.
+- **Task 5** (renewal, expiry, retirement) is being built in `companion-webrtc-merge`, base `ecf2f621a`.
+- **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
+  open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
+  yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
+  saved, each wait's deadline.
+- Deferred to the final review: the Flutter tests' harness (`glp_multiagent/test/isolate_agents.dart`) does not
+  count a fired timer as work; the other minor findings are in the ledger.
+
 ## Do not
 
 - Never use Udi's VPS (162.35.126.126 / peoplesweb.org); only `136.108.40.104`.  Never touch the glp-rendezvous VM
   (us-east5-a).  For a build, set `services.json` to Dan's VM only, and restore the file afterwards.
+<!-- Lifted 2026-12-17 (Dan: "You can also clear or uninstall Grassapp with adb, and you can also press Back in it"):
 - Never clear Grassapp's data or uninstall it on the Pixels without Dan's explicit approval for that task.
 - Never press Back in Grassapp (it destroys the activity and the agent loses its unsaved state).  Use Home, then
   `monkey -p com.eshapiro.grassapp -c android.intent.category.LAUNCHER 1`.
+-->
+- Grassapp may be cleared, uninstalled with adb, or started afresh, and Back may be pressed in it (Dan, 2026-12-17);
+  Back still loses the agent's unsaved state.
 - No Coins payment or swap without Dan's approval of the exact moves.
 - No backoff in connection establishment unless the GNA paper specifies one; no change to
   `grassroots_bluetooth_layer`.
