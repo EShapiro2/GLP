@@ -1293,7 +1293,15 @@ class AgentRuntime {
         _boot();
       case _Resume():
         // The restart binds nothing.
-        break;
+        // It arms again the timer of every restored goal that waits on one,
+        // from the wait's deadline: one whose deadline has passed, or whose
+        // timer had fired and whose firing was not yet applied, fires at
+        // once, and the rest are armed for the time left; each firing is an
+        // event of the agent's, after this cycle ([GlpRuntime.waitFiredSink],
+        // [GlpRuntime.rearmRestoredWaits]; GLP Task 5a, requirement 5, Dan,
+        // 2026-12-17).  Until 2026-12-17 a restored goal waited on its
+        // timer's reader for ever.
+        _runtime!.rearmRestoredWaits();
       case _Retry():
         // The layer's report binds nothing.
         break;

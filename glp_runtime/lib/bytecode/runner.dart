@@ -1313,49 +1313,13 @@ GuardResult _waitOnTimer(RunnerContext cx, int deadline) {
   // Store wait state for this goal
   cx.rt.setWaitReader(cx.goalId, readerAddr);
 
-  // Track pending timer
-  cx.rt.incrementPendingTimers();
-
-  // Start timer that binds writer when it fires.  The goal's record keeps
-  // it while it has not fired, so that a goal reduced with another clause,
-  // or ended, cancels it ([Runtime.releaseWait]).
-  final rt = cx.rt;
-  final goalId = cx.goalId;
-  rt.startWaitTimer(goalId, deadline, () {
-    rt.waitTimerFired(goalId);
-    // The firing: bind the writer, which re-enqueues the goal waiting on the
-    // reader, and the timer is no longer pending.  An agent's host applies it
-    // as an event of the agent's own, in a cycle of its own after the events
-    // before it ([GlpRuntime.waitFiredSink]; IGLP, Implementation Notes,
-    // "Event-driven execution", where a fired timer is one more event, a
-    // point for the paper's owner); with no host it is applied now.  A goal
-    // whose wait is over by the time it is applied --- reduced with another
-    // clause, or ended, after the timer fired and before the host's cycle
-    // came --- is not woken by it: its record no longer holds this reader
-    // ([Runtime.releaseWait]), as a cancelled timer would not have woken it.
-    // Until 2026-12-17 the firing was always applied as the timer fired, and
-    // in an agent the goal it woke waited in the queue for the agent's next
-    // event.
-    void apply() {
-      if (rt.getWaitReader(goalId) == readerAddr) {
-        // Bind writer to 0 (any value works)
-        final reactivated = rt.heap.bindVariableConst(writerAddr, 0);
-        // Enqueue reactivated goals and clean up suspended map
-        for (final goalRef in reactivated) {
-          rt.enqueueReactivatedGoal(goalRef);
-        }
-      }
-      // Decrement pending timer count
-      rt.decrementPendingTimers();
-    }
-
-    final sink = rt.waitFiredSink;
-    if (sink == null) {
-      apply();
-    } else {
-      sink(apply);
-    }
-  });
+  // Arm the timer that binds the writer when it fires, and count it pending
+  // until its firing is applied ([GlpRuntime.armWait], where the firing's
+  // comments are).  Until 2026-12-17 the timer was armed here, in the code
+  // GlpRuntime.armWait now holds, which a restart shares to re-arm a
+  // restored wait ([GlpRuntime.rearmRestoredWaits]; GLP Task 5a,
+  // requirement 5).
+  cx.rt.armWait(cx.goalId, deadline, writerAddr, readerAddr);
 
   // Suspend on the timer's reader, which the runtime binds: it is no
   // reader of the guard's argument ([_guardUndecided] decides those).

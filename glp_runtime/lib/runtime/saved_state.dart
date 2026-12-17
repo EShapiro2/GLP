@@ -77,11 +77,16 @@ class SavedStateFormatException implements Exception {
 /// (the GLP paper f265fec, "Networking seam": public_address(S) and
 /// network(S); IGLP 07a2b00, "Persistence", What is saved: "the nearby,
 /// reachable, public-address and network declarations"); a version-7 state is
-/// not read.  A state of an earlier version is
+/// not read.  Version 9 (2026-12-17) writes, with each goal waiting on a
+/// timer, the deadline of its wait on the machine's clock, or none where the
+/// timer had fired and its firing was not yet applied, so that a restart
+/// re-arms the timer from it (GLP Task 5a, requirement 5, Dan, 2026-12-17;
+/// [GlpRuntime.rearmRestoredWaits]); a version-8 state is not read.  A state
+/// of an earlier version is
 /// lost at the restart, and the agent starts afresh (IGLP db0a117,
 /// "Persistence", Failure; [SavedStateFormatException]).
 const List<int> savedStateMagic = [0x47, 0x4C, 0x50, 0x53];
-const int savedStateVersion = 8;
+const int savedStateVersion = 9;
 
 // Term tags.
 const int _tVar = 0;
@@ -279,6 +284,7 @@ class StateWriter {
 
   void u8(int v) => _roots.u8(v);
   void uint(int v) => _roots.uint(v);
+  void sint(int v) => _roots.sint(v);
   void boolean(bool v) => _roots.u8(v ? 1 : 0);
   void str(String s) => _roots.str(s);
   void optStr(String? s) {
@@ -294,6 +300,11 @@ class StateWriter {
   void optCell(HeapCell? c) {
     boolean(c != null);
     if (c != null) cell(c);
+  }
+
+  void optSint(int? v) {
+    boolean(v != null);
+    if (v != null) sint(v);
   }
 
   void term(Term t) => _term(_roots, t);
@@ -746,6 +757,8 @@ class StateReader {
 
   int u8() => _in.u8();
   int uint() => _in.uint();
+  int sint() => _in.sint();
+  int? optSint() => boolean() ? sint() : null;
   bool boolean() => _in.u8() == 1;
   String str() => _in.str();
   String? optStr() => boolean() ? str() : null;

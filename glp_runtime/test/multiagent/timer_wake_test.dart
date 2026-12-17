@@ -16,14 +16,27 @@
 /// decides it.  The settle test names its horizon, as a play that depends on
 /// timers does ([IsolateManager.settle]), its timers falling well inside and
 /// well outside it.
+///
+/// A restart re-arms the timer of every restored goal that waits on one (GLP
+/// Task 5a, requirement 5, Dan, 2026-12-17): from its deadline T, firing at
+/// once where the agent's clock is at or past T at the restart, and
+/// otherwise armed for the time left, T minus now; a wait whose timer fired
+/// and whose firing was not yet applied when the state was saved, the app
+/// suspended, is due, and fires at once.  Until 2026-12-17 a restored goal
+/// waited on its timer's reader for ever.
 @Timeout.none
 library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
+import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/glp_network.dart' show PubKey;
 import 'package:glp_runtime/multiagent/isolate_manager.dart';
+import 'package:glp_runtime/multiagent/simulation_network.dart'
+    show generateKeyPair;
 import 'package:glp_runtime/runtime/terms.dart' show ConstTerm, Term;
 import 'package:test/test.dart';
 
@@ -78,10 +91,11 @@ void main() {
 
     test('settle with a horizon waits for a timer due within it, and not for '
         'one due beyond it', () async {
-      // The horizon is 60 s from the start; near's timer, 200 ms, falls well
-      // inside it, and far's, 600 s, well outside, as a recurring renewal's
-      // later timers do: the boot settles once near's has fired and its work
-      // is done, and far's is never waited for.
+      // The horizon is 60 s from the settle call, made as soon as the agents
+      // are started; near's timer, 200 ms, falls well inside it, and far's,
+      // 600 s, well outside, as a recurring renewal's later timers do: the
+      // boot settles once near's has fired and its work is done, and far's
+      // is never waited for.
       final config = bootWithProgram(
           _aliceAlone, _waits([(200, 'near'), (600000, 'far')]));
       await manager.boot(config);
@@ -124,6 +138,142 @@ void main() {
       await fired.future;
       expect([for (final t in told) (t as ConstTerm).value], ['fired']);
       agent.dispose();
+    }, timeout: Timeout.none);
+  });
+
+  group('AgentRuntime: a restart re-arms the timer a restored goal waits on',
+      () {
+    late Directory dir;
+    late String root;
+    final programs = <int, String>{};
+
+    setUpAll(() {
+      // Under the root, programs/, as agent_restart_test.dart's.
+      dir = Directory('../programs/tests').createTempSync('glp_timer_rearm_');
+      root = File('../programs/self.glp').absolute.path;
+    });
+    tearDownAll(() => dir.deleteSync(recursive: true));
+
+    /// The program of an agent that, at its start, tells its person
+    /// armed(T), T being [ms] milliseconds on, waits until T by wait_until/1,
+    /// and then tells its person fired(T2), T2 the time it runs: one file per
+    /// [ms], so that the agent restarted runs the code it was saved under.
+    String program(int ms) => programs.putIfAbsent(ms, () {
+          final path = '${dir.path}/rearm_$ms.glp';
+          File(path).writeAsStringSync('''
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(_, []), ch(_, [])) :- now(T), arm(T?).
+
+procedure arm(Integer?).
+arm(T) :- integer(T?) | T1 := T? + $ms, send_to_user([armed(T1?)]), waiter(T1?).
+
+procedure waiter(Integer?).
+waiter(T) :- wait_until(T?) | now(T2), send_to_user([fired(T2?)]).
+''');
+          return path;
+        });
+
+    /// alice over [store] under [kp], running [path], with the times she
+    /// tells her person: the deadline she arms, and the time her waiter runs.
+    ({AgentRuntime agent, Future<int> armed, Future<int> fired}) host(
+        String path,
+        MemoryAgentStateStore store,
+        ({PubKey pub, Uint8List priv}) kp) {
+      final agent = AgentRuntime(
+        agentId: 'alice',
+        program: path,
+        rootSelfGlpPath: root,
+        keyPair: kp,
+        stateStore: store,
+      );
+      final armed = Completer<int>();
+      final fired = Completer<int>();
+      agent.onOutput = (line) {
+        final m = RegExp(r'^< (armed|fired)\((-?[0-9]+)\)$').firstMatch(line);
+        if (m == null) return;
+        final told = m[1] == 'armed' ? armed : fired;
+        if (!told.isCompleted) told.complete(int.parse(m[2]!));
+      };
+      return (agent: agent, armed: armed.future, fired: fired.future);
+    }
+
+    test('restarted before the deadline, the goal acts when the time left '
+        'has passed, and not at once', () async {
+      // The deadline is 10 s on: the save, the termination and the restart
+      // fall well before it.
+      final store = MemoryAgentStateStore();
+      final kp = generateKeyPair();
+      final first = host(program(10000), store, kp);
+      await first.agent.initialize();
+      final deadline = await first.armed;
+      expect(await first.agent.save(), isTrue);
+      first.agent.dispose();
+
+      final second = host(program(10000), store, kp);
+      await second.agent.initialize();
+      final restartedAt = DateTime.now().millisecondsSinceEpoch;
+      expect(restartedAt, lessThan(deadline),
+          reason: 'the case under test: the restart comes before the deadline');
+      final ran = await second.fired;
+      expect(ran, greaterThanOrEqualTo(deadline),
+          reason: 'the timer is armed for the time left, T minus now: the '
+              'goal does not act before its deadline');
+      second.agent.dispose();
+    }, timeout: Timeout.none);
+
+    test('restarted after the deadline, the timer fires at once, and the goal '
+        'acts', () async {
+      final store = MemoryAgentStateStore();
+      final kp = generateKeyPair();
+      final first = host(program(200), store, kp);
+      await first.agent.initialize();
+      final deadline = await first.armed;
+      expect(await first.agent.save(), isTrue);
+      first.agent.dispose();
+
+      // The restart comes after the deadline: this waits for the clock to
+      // pass it, and decides nothing.
+      while (DateTime.now().millisecondsSinceEpoch <= deadline) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final second = host(program(200), store, kp);
+      await second.agent.initialize();
+      final ran = await second.fired;
+      expect(ran, greaterThanOrEqualTo(deadline));
+      second.agent.dispose();
+    }, timeout: Timeout.none);
+
+    test('a wait whose timer fired while the app was suspended, the firing '
+        'not yet applied when the state was saved again, is due: the restart '
+        'fires it at once', () async {
+      // The deadline is 1 s on, after the first save.  The firing finds the
+      // app suspended and waits for the resumption; a second save, at a
+      // second announcement of termination, holds the wait with its timer
+      // fired and its deadline cleared ([GlpRuntime.waitTimerFired]).
+      final store = MemoryAgentStateStore();
+      final kp = generateKeyPair();
+      final first = host(program(1000), store, kp);
+      await first.agent.initialize();
+      final deadline = await first.armed;
+      final fired = Completer<bool>();
+      final sink = first.agent.runtime!.waitFiredSink!;
+      first.agent.runtime!.waitFiredSink = (apply) {
+        if (!fired.isCompleted) fired.complete(first.agent.suspended);
+        sink(apply);
+      };
+      expect(await first.agent.save(), isTrue);
+      expect(await fired.future, isTrue,
+          reason: 'the case under test: the timer fires while the app is '
+              'suspended');
+      expect(await first.agent.save(), isTrue);
+      expect(store.saves, 2);
+      first.agent.dispose();
+
+      final second = host(program(1000), store, kp);
+      await second.agent.initialize();
+      final ran = await second.fired;
+      expect(ran, greaterThanOrEqualTo(deadline));
+      second.agent.dispose();
     }, timeout: Timeout.none);
   });
 }
