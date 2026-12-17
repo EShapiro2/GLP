@@ -1,0 +1,28 @@
+%% vouch_relay_boot.glp --- no introductions through a browser (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Rules": "No introductions through a browser: an unattested link's relay and relayed are dropped, and a via(Q, V) whose V is unattested is refused"; its anti-goals: "a browser introduces anyone or passes on a channel"; its test 7: "W or P tries to introduce someone or relay an end: dropped"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under vouch_guardian, intro_peer, ward_introducer and bare_introducer), built on vouch_boot.glp's cast.  alice, bob, carol, dan and eve are attested phones; wendy and pat are browsers, unattested (:unattested).  alice, wendy's guardian, commits ward(wendy, 600000), knows wendy, bob and carol at the start, befriends bob and carol and introduces wendy to each, as in vouch_boot.glp; bob and carol know alice and not each other, consent to every introduction, committing via(O, V), and are shown every notice.  wendy, a browser whose guardian is alice, knows alice, consents to every introduction, and, once told known(bob) and known(carol), introduces bob to carol, Knowledge:3, over her links to them; each consents and commits via(carol, wendy) and via(bob, wendy), and each operating system refuses it, wendy's link being a vouched one: no channel is made, and bob is never told known(carol), nor carol known(bob).  pat, a browser with no guardian, knows dan and eve at the start, who know her directly, and, once told known(dan) and known(eve), introduces dan to eve: refused the same way.  Without the rule the one of bob and carol with the smaller key makes the channel and sends the other's end over its link to wendy, relay(Q, End); wendy's operating system passes it on, relayed(P, End), the other adopts it, and the two are told known of each other; and dan and eve likewise, over pat.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy pat, then :boot programs/social/vouch_relay_boot.glp programs/social/graph/core
+%% Expected: [bob] known(alice), unattested(wendy, vouched(alice)), known(wendy), and nothing else of bob's; [carol] the same; [wendy] known(alice), known(bob), known(carol) in some order; [dan] unattested(pat, nobody), known(pat), and nothing else of dan's; [eve] the same; [pat] known(dan), known(eve) in some order; never known(carol) at bob, known(bob) at carol, known(eve) at dan or known(dan) at eve.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, vouch_guardian, [wendy, bob, carol], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, intro_peer, [alice], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@carol,
+    say(carol, intro_peer, [alice], ch(_?, _))@carol,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ward_introducer, [alice, bob, carol], ch(_?, _))@wendy,
+    agent(ch(_?, _), ch(_?, _))@pat,
+    say(pat, bare_introducer, [dan, eve], ch(_?, _))@pat,
+    agent(ch(_?, _), ch(_?, _))@dan,
+    say(dan, intro_peer, [pat], ch(_?, _))@dan,
+    agent(ch(_?, _), ch(_?, _))@eve,
+    say(eve, intro_peer, [pat], ch(_?, _))@eve.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

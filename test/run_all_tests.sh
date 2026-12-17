@@ -10102,6 +10102,152 @@ HEREDOC
 2>&1)
 check "SG vouch: a renewed link's timer, set again at its time for the renewed expiry, closes the link then" "A1 = \[unattested(wendy, vouched(.*)), known(wendy), vouch_ended(wendy) | " "$sg_vouch_rearm"
 
+# No introductions through a browser (the browser design, "Rules": "No
+# introductions through a browser: an unattested link's relay and relayed are
+# dropped, and a via(Q, V) whose V is unattested is refused"; its anti-goals:
+# "a browser introduces anyone or passes on a channel"; its test 7: "W or P
+# tries to introduce someone or relay an end: dropped"), vouch_relay_boot.glp,
+# built on vouch_boot.glp's cast, the channels alone: alice, wendy's guardian,
+# introduces wendy, a browser, to bob and to carol, attested phones who know
+# alice and not each other; wendy, once told known(bob) and known(carol),
+# introduces bob to carol, and each consents, committing via(carol, wendy) and
+# via(bob, wendy).  Each operating system refuses the introduction, wendy's
+# link being a vouched one, and no channel is made: bob is never told
+# known(carol), nor carol known(bob).  pat, a browser with no guardian whom dan
+# and eve, attested phones, know directly, introduces dan to eve, refused the
+# same way, her links being bare ones.  Without the rule the one of bob and
+# carol with the smaller key makes the channel and sends the other's end over
+# its link to wendy, relay(Q, End); wendy's operating system passes it on,
+# relayed(P, End), and the other adopts it: bob is told known(carol), carol
+# known(bob), and dan and eve likewise over pat.  Either half of the rule alone
+# keeps bob from carol here, the refusal of the via at bob and carol or the
+# drop of the relayed end at the phone it reaches over wendy's link, so the
+# blocks after this one take each half alone.
+sg_vouch_relay=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy pat
+:boot $GLP_DIR/programs/social/vouch_relay_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG unattested: wendy, a browser, and pat, one with no guardian, introducing, the play settles" "Boot settled" "$sg_vouch_relay"
+check "SG unattested: wendy, a browser vouched for by alice, knows bob, whom she introduces" "\[wendy\] known(bob)" "$sg_vouch_relay"
+check "SG unattested: wendy, a browser vouched for by alice, knows carol, to whom she introduces bob" "\[wendy\] known(carol)" "$sg_vouch_relay"
+check_not "SG unattested: a browser's relay is dropped" "known(carol)" "$(boot_person bob "$sg_vouch_relay")"
+check_not "SG unattested: carol, introduced to bob by wendy, a browser, is never told she knows bob" "known(bob)" "$(boot_person carol "$sg_vouch_relay")"
+boot_same "SG unattested: bob, introduced to carol by wendy, a browser, is told of alice and wendy alone" "[known(alice), unattested(wendy, vouched(alice)), known(wendy)]" "$(boot_person bob "$sg_vouch_relay")"
+check "SG unattested: pat, a browser with no guardian, knows dan and eve, and so introduces them" "\[pat\] known(eve)" "$sg_vouch_relay"
+check_not "SG unattested: dan, introduced to eve by pat, a browser with no guardian, is never told he knows eve" "known(eve)" "$(boot_person dan "$sg_vouch_relay")"
+boot_same "SG unattested: eve, introduced to dan by pat, a browser with no guardian, is told of pat alone" "[unattested(pat, nobody), known(pat)]" "$(boot_person eve "$sg_vouch_relay")"
+
+# An unattested link's relay and relayed are dropped (the browser design,
+# "Rules", as above), by chans/10 of channels.glp directly: relay(carol, End)
+# from wendy, whose link is vouched(alice, X), or from pat, whose link is
+# bare_open, is dropped, nothing sent to carol, bob's link to carol carrying
+# only his own message after it, msg(text(hi)); from dan, whose link is open,
+# an attested peer's, it is passed on to carol as before, relayed(dan, End).
+# relayed(carol, End) from wendy or pat is dropped, the end neither adopted nor
+# closed, its writer left unbound; from dan it is adopted as before, and, the
+# REPL having no layer, peer_app/2 giving none, closed, its writer [].
+sg_relay=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O0, vouched(alice, 99999999999999)), link(carol, O1, open)], [], [], side(phone, none, [], []), [from(wendy, relay(carol, ch([], E1))), os(msg(carol, text(hi)))], A1, N1, S1).
+chans(bob, range(1, app(t, a, 7)), [link(pat, O0, bare_open), link(carol, O2, open)], [], [], side(phone, none, [], []), [from(pat, relay(carol, ch([], E2))), os(msg(carol, text(hi)))], A2, N2, S2).
+chans(bob, range(1, app(t, a, 7)), [link(dan, O0, open), link(carol, O3, open)], [], [], side(phone, none, [], []), [from(dan, relay(carol, ch([], E3))), os(msg(carol, text(hi)))], A3, N3, S3).
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O0, vouched(alice, 99999999999999))], [], [], side(phone, none, [], []), [from(wendy, relayed(carol, ch([], E4)))], A4, N4, S4).
+chans(bob, range(1, app(t, a, 7)), [link(pat, O0, bare_open)], [], [], side(phone, none, [], []), [from(pat, relayed(carol, ch([], E5)))], A5, N5, S5).
+chans(bob, range(1, app(t, a, 7)), [link(dan, O0, open)], [], [], side(phone, none, [], []), [from(dan, relayed(carol, ch([], E6)))], A6, N6, S6).
+:quit
+HEREDOC
+2>&1)
+check "SG unattested: a relay from a browser vouched for, its link vouched, is dropped, nothing sent on" "O1 = \[msg(text(hi))\]" "$sg_relay"
+check "SG unattested: a relay from a browser with no guardian, its link bare, is dropped, nothing sent on" "O2 = \[msg(text(hi))\]" "$sg_relay"
+check "SG unattested: a relay from an attested peer, its link open, is passed on as before" "O3 = \[relayed(dan, ch(\[\], .*)), msg(text(hi))\]" "$sg_relay"
+check "SG unattested: a relayed end from a browser vouched for, its link vouched, is dropped, neither adopted nor closed" "E4 = <unbound>" "$sg_relay"
+check "SG unattested: a relayed end from a browser with no guardian, its link bare, is dropped, neither adopted nor closed" "E5 = <unbound>" "$sg_relay"
+check "SG unattested: a relayed end from an attested peer, its link open, is adopted as before" "E6 = \[\]" "$sg_relay"
+
+# A via(Q, V) whose V is unattested is refused (the browser design, "Rules", as
+# above), by chans/10 directly: abe's via(carol, wendy), wendy's link
+# vouched(alice, X), and via(carol, pat), pat's link bare_open, make no
+# channel, abe's link to the introducer carrying only his own message after it,
+# msg(text(hi)), where without the rule abe, the smaller key, would send it the
+# end first, relay(carol, End); via(carol, dan), dan's link open, makes it as
+# before.  And the person introduced is not put in the known set as introduced
+# by V: zoe's via(carol, K), K the key self_key/1 gives the REPL, K's link
+# bare_open, and then, K's link closed, carol's vouch signed by K, presented on
+# her pending link, is refused, Go no, as carol is not known via K; with K's
+# link open, the via is taken and the same vouch accepted, Go yes.
+sg_via=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+chans(abe, range(1, app(t, a, 7)), [link(wendy, O1, vouched(alice, 99999999999999))], [], [], side(phone, none, [], []), [os(via(carol, wendy)), os(msg(wendy, text(hi)))], A1, N1, S1).
+chans(abe, range(1, app(t, a, 7)), [link(pat, O2, bare_open)], [], [], side(phone, none, [], []), [os(via(carol, pat)), os(msg(pat, text(hi)))], A2, N2, S2).
+chans(abe, range(1, app(t, a, 7)), [link(dan, O3, open)], [], [], side(phone, none, [], []), [os(via(carol, dan)), os(msg(dan, text(hi)))], A3, N3, S3).
+self_key(K), sign(vouch(carol, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O4, bare_open), link(carol, O5, pending)], [], [known(K?, direct)], side(phone, none, [], []), [os(via(carol, K?)), closed(K?), first(carol, vouch(Sg?, 7), G4)], A4, N4, S4).
+self_key(K), sign(vouch(carol, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O6, open), link(carol, O7, pending)], [], [known(K?, direct)], side(phone, none, [], []), [os(via(carol, K?)), closed(K?), first(carol, vouch(Sg?, 7), G6)], A6, N6, S6).
+:quit
+HEREDOC
+2>&1)
+check "SG unattested: a via(Q, V), V a browser vouched for, its link vouched, makes no channel" "O1 = \[msg(text(hi))\]" "$sg_via"
+check "SG unattested: a via(Q, V), V a browser with no guardian, its link bare, makes no channel" "O2 = \[msg(text(hi))\]" "$sg_via"
+check "SG unattested: a via(Q, V), V attested, its link open, makes the channel as before" "O3 = \[relay(carol, ch(" "$sg_via"
+check "SG unattested: a via(Q, V), V's link bare, puts Q in no known set as introduced by V, a vouch from V for Q refused" "G4 = no" "$sg_via"
+check "SG unattested: a via(Q, V), V's link open, puts Q in the known set as introduced by V, a vouch from V for Q accepted" "G6 = yes" "$sg_via"
+
+# A vouch whose signer is a peer this side knows only as unattested is refused
+# (the browser design, its anti-goals: "a browser vouches for anyone (only an
+# attested phone does)"), by chans/10 directly, as guardian the key self_key/1
+# gives the REPL, K, wendy known by K's introduction: wendy's vouch signed by K,
+# presented on her pending link, is refused, Go no, where K's link is bare_open
+# or vouched(alice, X), and accepted, Go yes, where it is open.  And a renewal
+# signed by K, on wendy's link vouched(K, X0), its expiry X1 after X0: where
+# K's link is bare_open it is ignored, so that at X0 the link is closed, the
+# timer answered over and the agent told vouch_ended(wendy); where it is open,
+# the link advances, and the timer is set again for X1, again(X1).  (The
+# timer's event is given directly; a link constructed vouched has no timer.)
+sg_signer=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O1, bare_open), link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [first(wendy, vouch(Sg?, 7), G1)], A1, N1, S1).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O2, vouched(alice, 99999999999999)), link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [first(wendy, vouch(Sg?, 7), G2)], A2, N2, S2).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O3, open), link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [first(wendy, vouch(Sg?, 7), G3)], A3, N3, S3).
+self_key(K), sign(vouch(wendy, K?, 99999999999995), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O4, bare_open), link(wendy, O, vouched(K?, 99999999999990))], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [from(wendy, vouch(Sg?, 7)), expire(wendy, 99999999999990, Re4)], A4, N4, S4).
+self_key(K), sign(vouch(wendy, K?, 99999999999995), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O5, open), link(wendy, O, vouched(K?, 99999999999990))], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [from(wendy, vouch(Sg?, 7)), expire(wendy, 99999999999990, Re5)], A5, N5, S5).
+:quit
+HEREDOC
+2>&1)
+check "SG unattested: a vouch signed by a peer whose link is bare, a browser, is refused" "G1 = no" "$sg_signer"
+check "SG unattested: a vouch signed by a peer whose link is vouched, a browser, is refused" "G2 = no" "$sg_signer"
+check "SG unattested: a vouch signed by a peer whose link is open, attested, is accepted" "G3 = yes" "$sg_signer"
+check "SG unattested: a renewal signed by a peer whose link is bare is ignored, the link closed at its expiry" "Re4 = over" "$sg_signer"
+check "SG unattested: and the agent is told vouch_ended(wendy)" "A4 = \[vouch_ended(wendy)\]" "$sg_signer"
+check "SG unattested: a renewal signed by a peer whose link is open advances the link, its timer set again" "Re5 = again(99999999999995)" "$sg_signer"
+
+# A browser is never a guardian, so an unvouch(W, X) from a peer whose link is
+# an unattested one, bare_open or vouched(G, X), is dropped and records nothing
+# (the browser design, "Ending a vouch" and "A retirement sticks", the message
+# from G, W's guardian; its anti-goals: "a browser vouches for anyone (only an
+# attested phone does)"), by chans/10 directly: K's unvouch(wendy, X), K the
+# key self_key/1 gives the REPL, X far in the future, K's link bare_open or
+# vouched(alice, X); then K's link closes, and wendy's vouch signed by K, its
+# expiry before X, is accepted on her pending link, Go yes, no retirement kept;
+# with K's link open, the retirement is kept, and the vouch refused, Go no.
+# And an unvouch(wendy, X) from pat, whose link is bare_open, closes no link,
+# though wendy's link is vouched(pat, X): wendy's text after it reaches the
+# agent, and nothing before it.
+sg_unvouch_from=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O1, bare_open), link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [from(K?, unvouch(wendy, 99999999999999)), closed(K?), first(wendy, vouch(Sg?, 7), G1)], A1, N1, S1).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O2, vouched(alice, 99999999999999)), link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [from(K?, unvouch(wendy, 99999999999999)), closed(K?), first(wendy, vouch(Sg?, 7), G2)], A2, N2, S2).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(K?, O3, open), link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [from(K?, unvouch(wendy, 99999999999999)), closed(K?), first(wendy, vouch(Sg?, 7), G3)], A3, N3, S3).
+chans(zoe, range(1, app(t, a, 7)), [link(pat, O0, bare_open), link(wendy, O4, vouched(pat, 99999999999999))], [], [], side(phone, none, [], []), [from(pat, unvouch(wendy, 99999999999999)), from(wendy, msg(text(hi)))], A4, N4, S4).
+:quit
+HEREDOC
+2>&1)
+check "SG unattested: an unvouch from a peer whose link is bare, a browser, records no retirement" "G1 = yes" "$sg_unvouch_from"
+check "SG unattested: an unvouch from a peer whose link is vouched, a browser, records no retirement" "G2 = yes" "$sg_unvouch_from"
+check "SG unattested: an unvouch from a peer whose link is open, attested, records the retirement as before" "G3 = no" "$sg_unvouch_from"
+check "SG unattested: an unvouch from a browser closes no link, the agent told nothing but the text after it" "A4 = \[msg(wendy, zoe, text(hi))\]" "$sg_unvouch_from"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each

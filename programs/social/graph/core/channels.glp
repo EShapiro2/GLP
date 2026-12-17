@@ -14,6 +14,7 @@
 %%   Was, in the paragraph above: "sent on it, vouch(S, 0), and its renewal set for Now + Ttl/3 (ward_opened/8; the renewal itself is not built yet)."; and "(first_step/8)", before first_step/9 gave back the side.
 %%   Renewal, expiry and retirement (the browser design, "Renewals", "Ending a vouch", "A retirement sticks", "Alice's side, as guardian" and "The browser's side"; Dan, 2026-12-17, the message unvouch(W, X) and "Bob remembers it").  The guardian's side: each ward is kept as ward(W, Ttl, X, R), X the expiry of the latest vouch signed for W, 0 for none, and R the time of the one renewal timer set for W, 0 for none.  When W's link opens a vouch is signed and sent, and a renewal timer set for Now + Ttl/3 only where none is set, so that a link that closes and opens again sets no second one (vouch_ward/10, renew_arm/7); at the timer, its event renew(W, R), where R is still W's timer and W's link is open, a new vouch is signed with a new expiry and sent, vouch(S, 0), and the next timer set; where W's link is not open, none is set, the next opening setting one; and an event of a timer no longer W's, or of a ward retired, is dropped (renew_step/12).  unward(W), GnW Retire committed, takes W out of the wards, so that no renewal follows, and sends unvouch(W, X) on every open link, X the latest expiry signed for W (unward_step/3, open_send/3).  The ward's side: a browser forwards each renewal from its guardian G, vouch(S, V), V its own version, on every open link but G's (forward/5); it drops unvouch, as before.  The peer's side: when a vouched link opens, vouched(G, X), a timer is set for X, its event expire(W, X) (vouch_timer/5); a renewal from W on the open link, vouch(S, V), that vouch_check/5 passes, signed by the same G, with an expiry X1 after X, advances the link to vouched(G, X1) and sets a timer for X1; any other is ignored (renewal/11, advance/10).  At expire(W, X), where the link to W is vouched(G, X1) with X1 not after X, the expiry not advanced, the link is closed and the agent told vouch_ended(W); otherwise nothing (expire_step/7).  from(G, unvouch(W, X)), on a phone: the operating system keeps retired(W, G, X), in place of any earlier entry for W and G, and where the link to W is vouched(G, _), closes it and tells the agent vouch_ended(W) (unvouch_step/7).  A vouch from G for W, presented on a pending link or as a renewal, whose expiry is at or before X while the time by now/1 is before X, is refused: on a pending link the link is closed, Go no, as any refused standing is (first_step/9, retired_step/9), and a renewal is ignored; one whose expiry is after X is checked as usual; and an entry met at or after its X is dropped then, no timer keeping it (retired_vouch/6).  A renewal or a timer's event that comes after the link it was for has closed finds no link, and is dropped.
 %%   Since the review of Task 5 (fix round 1): a ward retired is kept, ward(W, Ttl, X, R, no), so that X stays the latest expiry signed for W across unward and ward, and X is the latest of the expiries signed, a lowered Ttl lowering nothing (vouch_ward/10, later/3); retire/5 keeps the larger of two expiries for W and G, so that an unvouch carrying a smaller one wipes nothing; an unvouch(W, X) from G while W's link waits for W's version message, vwait(V, G, X1), closes the link, telling the agent nothing (unvouch_step/7); and a vouched link has one expiry timer, expiry/6, standing between the link's writer and the channel, which ends when the link closes and, at its time, asks the process whether to go on, expire(W, X, Re), Re again(X1) where a renewal has advanced the link to X1 (expire_step/8), a renewal setting no timer of its own.
+%%   Since Task 6, no introductions through a browser (the browser design, "Rules": "No introductions through a browser: an unattested link's relay and relayed are dropped, and a via(Q, V) whose V is unattested is refused"; its anti-goals: "a browser vouches for anyone (only an attested phone does)" and "a browser introduces anyone or passes on a channel"; its test 7: "W or P tries to introduce someone or relay an end: dropped").  A peer is unattested to this side where its link is in state pending, bwait, bare_open, vwait or vouched, and attested where it is wait or open; where no link to it is held, the message or commit is taken as before (link_unattested/4).  from(K, relay(Q, End)) and from(K, relayed(P, End)), K unattested, are dropped: nothing passed on, and the end neither adopted nor closed (relay_step/6, relayed_step/5).  via(Q, V), V unattested, is refused: no channel made, and Q not put in the known set as introduced by V (via_step/11).  A vouch that vouch_check/5 passes, presented on a pending link or as a renewal, signed by a G this side knows only as unattested, is refused, a browser vouching for no one (signer_check/4).  And on a phone an unvouch from K unattested is dropped, recording nothing and closing nothing, a browser being no guardian (unvouch_from/10).
 
 %% A link to a person known: the key, this side's writer of the channel, and its state: an attested peer's, wait(V) until its version message and then open; an unattested peer's, pending until its first message, and then, a bare link, bwait(V) and bare_open, or, a vouched one, vwait(V, G, X) and vouched(G, X), G its guardian and X the vouch's expiry.
 LinkState ::= wait(Integer) ; open ; pending ; bwait(Integer) ; bare_open
@@ -122,11 +123,13 @@ chans(Me, E, Ls, Fs, Kn, Sd, [os(known(Q)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N1, S).
 %% Knowledge:3 commits, introduced by V: the end goes over the link to V, made by this side as via_if/8 decides; Q in the known set as via(V).
 %% Was: the guard ground(Me?), ground(Q?), ground(V?), and the call via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1), which made the channel on either side where this key is the smaller.
+%% Since Task 6: refused where V's link is an unattested peer's, no channel made and Q not put in the known set (the browser design, "Rules": "a via(Q, V) whose V is unattested is refused"; link_unattested/4, via_step/11).
+%% Was: the body via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1), add_known(known(Q?, via(V?)), Kn?, Kn1), chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N, S), now via_step/11's first clause.
 chans(Me, E, Ls, Fs, Kn, Sd, [os(via(Q, V)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?), ground(V?), ground(Sd?) |
-    via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
-    add_known(known(Q?, via(V?)), Kn?, Kn1),
-    chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N, S).
+    link_unattested(V?, Ls?, Ls1, U),
+    via_step(U?, Sd?, Me?, Q?, V?, Kn?, Kn1, Ls1?, Ls2, Evs?, Evs1),
+    chans(Me?, E?, Ls2?, Fs?, Kn1?, Sd?, Evs1?, A, N, S).
 %% Friendship:1 commits: attest(PkA, PkB) signed, PkA the smaller key, and sent over the link.
 chans(Me, E, Ls, Fs, Kn, Sd, [os(friend(Q)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?) |
@@ -255,16 +258,21 @@ chans(Me, E, Ls, Fs, Kn, Sd, [from(K, address(Ad)) | Evs], A?, N?, S?) :-
     declare(address(K?, Ad?)),
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% At an introduction K made: the end K's other friend Q is to have, passed on to Q.
+%% Since Task 6: where K's link is an unattested peer's, dropped, nothing passed on (the browser design, "Rules": "No introductions through a browser: an unattested link's relay and relayed are dropped"; link_unattested/4, relay_step/6).
+%% Was: the guard ground(K?), ground(Q?), and the body link_send(Q?, relayed(K?, End?), Ls?, Ls1), chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S), now relay_step/6's first clause.
 chans(Me, E, Ls, Fs, Kn, Sd, [from(K, relay(Q, End)) | Evs], A?, N?, S?) :-
     ground(K?), ground(Q?) |
-    link_send(Q?, relayed(K?, End?), Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+    link_unattested(K?, Ls?, Ls1, U),
+    relay_step(U?, K?, Q?, End?, Ls1?, Ls2),
+    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% An end relayed by the introducer K, from P: adopted where P is attested.
-chans(Me, E, Ls, Fs, Kn, Sd, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :-
-    ground(P?) |
-    peer_app(P?, App),
-    await_app(P?, App?, End?, Evs?, Evs1),
-    chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
+%% Since Task 6: where K's link is an unattested peer's, dropped, the end neither adopted nor closed (the browser design, "Rules", as above; link_unattested/4, relayed_step/5).
+%% Was: chans(Me, E, Ls, Fs, Kn, Sd, [from(_, relayed(P, End)) | Evs], A?, N?, S?) :- ground(P?) | peer_app(P?, App), await_app(P?, App?, End?, Evs?, Evs1), chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, relayed(P, End)) | Evs], A?, N?, S?) :-
+    ground(K?), ground(P?) |
+    link_unattested(K?, Ls?, Ls1, U),
+    relayed_step(U?, P?, End?, Evs?, Evs1),
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
 %% A vouch from this browser's guardian G on G's link: kept, the latest in place of any earlier, to be presented first on every end it adopts from now on (opening/5; the browser design, "The browser's side": "It keeps its guardian's key from pairing, and the latest vouch"); every end held until a vouch came adopted now (release_held/4).
 %% Since Task 5, a renewal, a vouch from G once one has come, is also forwarded on every open link but G's, vouch(S, V), V this side's own version (the browser design, "The browser's side": "It forwards each renewal on every open link"; forward/5).
 %% Was, the second clause: release_held(Ls?, Ls1, Evs?, Evs1) and chans(Me?, E?, Ls1?, ...), the renewal forwarded nowhere.
@@ -295,11 +303,12 @@ chans(Me, E, Ls, Fs, Kn, side(D, G, Ws, Rs), [from(K, vouch(Sg, _)) | Evs], A?, 
 %% Was, before the review of Task 5, the renewal setting a timer of its own: renewal(L?, K?, Sg?, T?, Kn?, Rs?, Rs1, Ls1?, Ls2, Evs?, Evs1), and chans(..., Evs1?, A, N, S).
 chans(Me, E, Ls, Fs, Kn, side(browser, G, Ws, Rs), [from(_, unvouch(_, _)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, Ws?, Rs?), Evs?, A, N, S).
+%% Since Task 6, on a phone: an unvouch from K whose link is an unattested peer's, bare or vouched, dropped, recording nothing, a browser being no guardian (the browser design, its anti-goals: "a browser vouches for anyone (only an attested phone does)"; link_unattested/4, unvouch_from/10).
+%% Was: the body retire(W?, K?, X?, Rs?, Rs1), take_link(W?, Ls?, Ls1, L), unvouch_step(L?, W?, K?, Ls1?, Ls2, A, A1?), chans(Me?, E?, Ls2?, Fs?, Kn?, side(phone, G?, Ws?, Rs1?), Evs?, A1, N, S), now unvouch_from/10's first clause.
 chans(Me, E, Ls, Fs, Kn, side(phone, G, Ws, Rs), [from(K, unvouch(W, X)) | Evs], A?, N?, S?) :-
     ground(K?), ground(W?), integer(X?) |
-    retire(W?, K?, X?, Rs?, Rs1),
-    take_link(W?, Ls?, Ls1, L),
-    unvouch_step(L?, W?, K?, Ls1?, Ls2, A, A1?),
+    link_unattested(K?, Ls?, Ls1, U),
+    unvouch_from(U?, K?, W?, X?, Rs?, Rs1, Ls1?, Ls2, A, A1?),
     chans(Me?, E?, Ls2?, Fs?, Kn?, side(phone, G?, Ws?, Rs1?), Evs?, A1, N, S).
 
 %% The channel from K has ended.  Its link held: widowed, dropped, and made again where this key is the smaller; not held: nothing.  On a browser, a link that ends before K's version message has come, in state wait(V), pending, bwait(V) or vwait(V, G, X), is K's refusal: dropped, and not made again, the agent told nothing of K (remake/3; the browser design, "The browser's side": "A link to a peer that closes before the peer's version message arrives is a refusal: the browser does not remake that channel, and its agent is told nothing of that peer").
@@ -463,6 +472,7 @@ second_gate(no, _, _, []).
 
 %% pending_step(L, K, M, Kn, Go, Ls, Ls1): K's first message M on the link L taken out, held pending, Kn the known set.  bare(V), from an unvouched browser: where K is in the known set as direct, the link waits for K's version message, bwait(V), V K's self-declared version, and its next message is taken, held for that message (second_step/9), Go yes; otherwise the link is closed, Go no.  Any other first message, or a link in another state: the link closed, Go no (the browser design: "Any other first message on a pending link: closed").  No link: Go no.
 %%   vouch(S, V), from a vouched browser (the browser design, "from(W, vouch(S, V)) on a pending link"): S taken apart by signature/2 and checked by vouch_check/5 (below) against K, the known set and the time by now/1; where it is ok(G, X), G the guardian and X the vouch's expiry, the link waits for K's version message, vwait(V, G, X), and its next message is taken, held for that message, Go yes; where it is refused the link is closed, Go no.
+%%   Since Task 6, a vouch that vouch_check/5 passes is refused where its signer G is a peer this side knows only as unattested, its link to G an unattested peer's, G a browser (the browser design, its anti-goals: "a browser vouches for anyone (only an attested phone does)"; signer_check/4).  Was, the vouch clause's last call: vouch_step(Vd?, Out, K?, V?, Go, Ls?, Ls1).
 procedure pending_step(LinkFound?, Key?, KnownMsg?, List(Known)?, Decision, LinkList?, LinkList).
 pending_step(found(Out?, pending), K, bare(V), Kn, Go?, Ls, Ls1?) :-
     ground(K?) |
@@ -473,7 +483,8 @@ pending_step(found(Out?, pending), K, vouch(Sg, V), Kn, Go?, Ls, Ls1?) :-
     signature(Sg?, Sig),
     now(T),
     vouch_check(Sig?, K?, Kn?, T?, Vd),
-    vouch_step(Vd?, Out, K?, V?, Go, Ls?, Ls1).
+    signer_check(Vd?, Ls?, Ls0, Vd1),
+    vouch_step(Vd1?, Out, K?, V?, Go, Ls0?, Ls1).
 pending_step(found([], _), _, _, _, no, Ls, Ls?) :- otherwise | true.
 pending_step(none, _, _, _, no, Ls, Ls?).
 
@@ -954,13 +965,15 @@ expire_step(none, _, _, over, Ls, Ls?, A1?, A1).
 %% renewal(L, K, Sg, T, Kn, Rs, Rs1, Ls, Ls1, Evs, Evs1): a vouch Sg from K past its link's first message, a renewal, L K's link taken out, T the time by now/1, Kn the known set and Rs this side's retirements.  In state vouched(G, X): checked against the retirements (retired_vouch/6, an entry met at or after its time dropped, Rs1) and by vouch_check/5, and the link advanced where both pass, signed by G, its expiry after X (advance/10); otherwise put back as it was (the browser design, "Renewals: from(W, vouch(S', V)) on an open vouched link is checked as above, and advances the expiry").  Any other link: put back, nothing done.  No link, as after the link closed: nothing, the renewal ignored.
 %% Since the review of Task 5 (renewal/9): no timer set by a renewal, the link's one timer set again at its time (expire_step/8).
 %% Was: renewal/11, its last two arguments the events, Evs and Evs1, passed to advance/10 and otherwise passed on.
+%% Since Task 6, the renewal checked against its signer too, refused where this side knows the signer only as unattested (signer_check/4), and so ignored.  Was, the last call: advance(Rv?, Vd?, Out, K?, G?, X?, Ls?, Ls1).
 procedure renewal(LinkFound?, Key?, SignedTerm?, Integer?, List(Known)?, List(Retired)?, List(Retired), LinkList?, LinkList).
 renewal(found(Out?, vouched(G, X)), K, Sg, T, Kn, Rs, Rs1?, Ls, Ls1?) :-
     ground(K?), ground(Sg?), integer(T?), ground(G?), integer(X?) |
     retired_vouch(Rs?, Sg?, K?, T?, Rs1, Rv),
     signature(Sg?, Sig),
     vouch_check(Sig?, K?, Kn?, T?, Vd),
-    advance(Rv?, Vd?, Out, K?, G?, X?, Ls?, Ls1).
+    signer_check(Vd?, Ls?, Ls0, Vd1),
+    advance(Rv?, Vd1?, Out, K?, G?, X?, Ls0?, Ls1).
 renewal(found(Out?, St), K, _, _, _, Rs, Rs?, Ls, [link(K?, Out, St?) | Ls?]) :- otherwise | true.
 renewal(none, _, _, _, _, Rs, Rs?, Ls, Ls?).
 
@@ -1021,3 +1034,68 @@ retired_find([retired(W1, G1, Xr) | Rs], W, G, X, T, [retired(W1?, G1?, Xr?) | R
     W? =?= W1?, G? =?= G1?, T? < Xr?, Xr? < X? | true.
 retired_find([R | Rs], W, G, X, T, [R? | Rs1?], Rv?) :- otherwise | retired_find(Rs?, W?, G?, X?, T?, Rs1, Rv).
 retired_find([], _, _, _, _, [], clear).
+
+%% =============================================================================
+%% No introductions through a browser
+%% =============================================================================
+
+%% The browser design, "Rules": "No introductions through a browser: an unattested link's relay and relayed are dropped, and a via(Q, V) whose V is unattested is refused"; its anti-goals: "a browser vouches for anyone (only an attested phone does)" and "a browser introduces anyone or passes on a channel".  A peer is unattested where this side's link to it is an unattested peer's, in state pending, bwait(V), bare_open, vwait(V, G, X) or vouched(G, X), the states an end whose peer peer_app/2 reported unattested goes through (adopt_step/10); attested where its link is in state wait(V) or open.  Where no link to it is held, this side does not know, and the message or commit is taken as before the rule: the paths of attested peers are unchanged.
+
+%% link_unattested(K, Ls, Ls1, U): whether the link to K is an unattested peer's, U yes; held in state wait(V) or open, or none held, U no.
+procedure link_unattested(Key?, LinkList?, LinkList, Decision).
+link_unattested(K, [link(K1, Out?, St) | Ls], [link(K1?, Out, St?) | Ls?], U?) :-
+    K? =?= K1?, ground(St?) |
+    unattested_state(St?, U).
+link_unattested(K, [L | Ls], [L? | Ls1?], U?) :- otherwise | link_unattested(K?, Ls?, Ls1, U).
+link_unattested(_, [], [], no).
+
+procedure unattested_state(LinkState?, Decision).
+unattested_state(wait(_), no).
+unattested_state(open, no).
+unattested_state(pending, yes).
+unattested_state(bwait(_), yes).
+unattested_state(bare_open, yes).
+unattested_state(vwait(_, _, _), yes).
+unattested_state(vouched(_, _), yes).
+
+%% via_step(U, Sd, Me, Q, V, Kn, Kn1, Ls, Ls1, Evs, Evs1): this side's via(Q, V) committed, U whether V's link is an unattested peer's.  No: as before the rule, the channel made as via_if/8 decides and Q put in the known set as introduced by V, known(Q, via(V)).  Yes: refused, no channel made and the known set as it was.
+procedure via_step(Decision?, Side?, Key?, Key?, Key?, List(Known)?, List(Known), LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+via_step(no, Sd, Me, Q, V, Kn, Kn1?, Ls, Ls1?, Evs, Evs1?) :-
+    ground(Q?), ground(V?) |
+    via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
+    add_known(known(Q?, via(V?)), Kn?, Kn1).
+via_step(yes, _, _, _, _, Kn, Kn?, Ls, Ls?, Evs, Evs?).
+
+%% relay_step(U, K, Q, End, Ls, Ls1): relay(Q, End) from K, U whether K's link is an unattested peer's.  No: the end passed on to Q, relayed(K, End), as before the rule.  Yes: dropped, nothing passed on.
+procedure relay_step(Decision?, Key?, Key?, KnownChannel?, LinkList?, LinkList).
+relay_step(no, K, Q, End, Ls, Ls1?) :- link_send(Q?, relayed(K?, End?), Ls?, Ls1).
+relay_step(yes, _, _, _, Ls, Ls?).
+
+%% relayed_step(U, P, End, Evs, Evs1): relayed(P, End) from the introducer K, U whether K's link is an unattested peer's.  No: the end adopted once peer_app/2 answers of P, as before the rule.  Yes: dropped, the end neither adopted nor closed.
+procedure relayed_step(Decision?, Key?, KnownChannel?, Stream(ChanEv)?, Stream(ChanEv)).
+relayed_step(no, P, End, Evs, Evs1?) :-
+    ground(P?) |
+    peer_app(P?, App),
+    await_app(P?, App?, End?, Evs?, Evs1).
+relayed_step(yes, _, _, Evs, Evs?).
+
+%% unvouch_from(U, K, W, X, Rs, Rs1, Ls, Ls1, A, A1): unvouch(W, X) from K, on a phone, U whether K's link is an unattested peer's.  No: as before the rule, retired(W, K, X) kept (retire/5) and W's link closed where it is vouched(K, _) or vwait(_, K, _) (unvouch_step/7).  Yes: dropped, recording nothing and closing nothing, a browser being no guardian.
+procedure unvouch_from(Decision?, Key?, Key?, Integer?, List(Retired)?, List(Retired), LinkList?, LinkList, NetInStream, NetInStream?).
+unvouch_from(no, K, W, X, Rs, Rs1?, Ls, Ls2?, A?, A1) :-
+    ground(K?), ground(W?) |
+    retire(W?, K?, X?, Rs?, Rs1),
+    take_link(W?, Ls?, Ls1, L),
+    unvouch_step(L?, W?, K?, Ls1?, Ls2, A, A1?).
+unvouch_from(yes, _, _, _, Rs, Rs?, Ls, Ls?, A1?, A1).
+
+%% signer_check(Vd, Ls, Ls1, Vd1): the verdict Vd of vouch_check/5, and Ls this side's links but the ward's.  ok(G, X), G the signer: refused where G's link is an unattested peer's, this side knowing G only as unattested, a browser; ok(G, X) otherwise, G's link open or waiting for its version message, or none held.  refused: refused.  The check is the operating system's and not vouch_check/5's, which is pure and reads no link.
+procedure signer_check(VouchVerdict?, LinkList?, LinkList, VouchVerdict).
+signer_check(ok(G, X), Ls, Ls1?, Vd?) :-
+    ground(G?) |
+    link_unattested(G?, Ls?, Ls1, U),
+    signer_verdict(U?, G?, X?, Vd).
+signer_check(refused, Ls, Ls?, refused).
+
+procedure signer_verdict(Decision?, Key?, Integer?, VouchVerdict).
+signer_verdict(no, G, X, ok(G?, X?)).
+signer_verdict(yes, _, _, refused).

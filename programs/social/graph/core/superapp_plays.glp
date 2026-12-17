@@ -1057,6 +1057,21 @@ sg_init(Me, bare_mismatch, [Q], _) :-
 %% the channel to W over it back to G, so that G's operating system, stopped
 %% when told known(W) itself, would close that link before W's channel to this
 %% phone was made.
+%%   intro_peer, ward_introducer and bare_introducer: no introductions through
+%% a browser (the browser design, "Rules": "No introductions through a
+%% browser: an unattested link's relay and relayed are dropped, and a via(Q, V)
+%% whose V is unattested is refused"; ../../vouch_relay_boot.glp), the channels
+%% alone.  Under intro_peer, Ks, a phone that knows Ks at the start, commits no
+%% friendship, consents to every introduction as vouch_peer does, and is shown
+%% every notice.  Under ward_introducer, [G, Q1, Q2], a browser whose guardian
+%% is G, which tells its operating system browser and guardian(G) first, before
+%% anything else, knows G, consents to every introduction and is shown every
+%% notice as vouch_ward is, and introduces Q1 to Q2, Knowledge:3, once told
+%% known(Q1) and known(Q2), in either order (intro_on_known/7).  Under
+%% bare_introducer, [Q1, Q2], a browser with no guardian, which tells its
+%% operating system browser first, knows Q1 and Q2, introduces Q1 to Q2 once
+%% told known of both (intro_when_known/7), commits nothing else, and is shown
+%% every notice.
 sg_init(Me, vouch_cases, [], _) :-
     ground(Me?) |
     now(T),
@@ -1130,6 +1145,28 @@ sg_init(Me, vouch_introducer, [W, Q], NetIn) :-
     send_to_net(Net?),
     introduce_to(W?, Q?, Os, Os1?),
     vouched_os(all, [], ToAgent?, [], [], [], Os1, Shown),
+    send_to_user(Shown?).
+sg_init(Me, intro_peer, Ks, NetIn) :-
+    ground(Me?), ground(Ks?) |
+    channels # channels(Me?, 1, Ks?, Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    vouched_os(all, [], ToAgent?, [], [], [], Os, Shown),
+    send_to_user(Shown?).
+sg_init(Me, ward_introducer, [G, Q1, Q2], NetIn) :-
+    ground(Me?), ground(G?), ground(Q1?), ground(Q2?) |
+    os_known([G?], Os1, Os?),
+    channels # channels(Me?, 1, [], [browser, guardian(G?) | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    intro_on_known(Q1?, Q2?, ToAgent?, Ms, no, no, Os2),
+    vouched_os(all, [], Ms?, [], [], [], Os3, Shown),
+    merge(Os3?, Os2?, Os),
+    send_to_user(Shown?).
+sg_init(Me, bare_introducer, [Q1, Q2], NetIn) :-
+    ground(Me?), ground(Q1?), ground(Q2?) |
+    os_known([Q1?, Q2?], Os1, Os?),
+    channels # channels(Me?, 1, [], [browser | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    intro_when_known(Q1?, Q2?, ToAgent?, no, no, Os, Shown),
     send_to_user(Shown?).
 sg_init(Me, renew_guardian, [W, Q], NetIn) :-
     ground(Me?), ground(W?), ground(Q?) |
@@ -2080,6 +2117,26 @@ intro_when_known(_, _, [], _, _, [], []).
 procedure intro_if(Decision?, Key?, Key?, OsStream, OsStream?).
 intro_if(yes, W, Q, Os?, Os1) :- introduce_to(W?, Q?, Os, Os1?).
 intro_if(no, _, _, Os1?, Os1).
+
+%% intro_on_known(W, Q, Ms, Ms1, Kw, Kq, Os): what the channels tell the agent,
+%% Ms, passed on as it comes in Ms1, and W introduced to Q, Knowledge:3
+%% (introduce_to/4), on Os once told known(W) and known(Q), in either order,
+%% Kw and Kq whether it has been told each so far; nothing else on Os.  As
+%% intro_when_known/7, but showing nothing and passing every message on, so
+%% that a person who also consents to introductions (vouched_os/8) can
+%% introduce.
+procedure intro_on_known(Key?, Key?, NetInStream?, NetInStream, Decision?, Decision?, OsStream).
+intro_on_known(W, Q, [known(K) | Ms], [known(K?) | Ms1?], _, Kq, Os?) :-
+    ground(W?), ground(Q?), ground(K?), ground(Kq?), K? =?= W? |
+    intro_if(Kq?, W?, Q?, Os, Os1?),
+    intro_on_known(W?, Q?, Ms?, Ms1, yes, Kq?, Os1).
+intro_on_known(W, Q, [known(K) | Ms], [known(K?) | Ms1?], Kw, _, Os?) :-
+    ground(W?), ground(Q?), ground(K?), ground(Kw?), K? =?= Q? |
+    intro_if(Kw?, W?, Q?, Os, Os1?),
+    intro_on_known(W?, Q?, Ms?, Ms1, Kw?, yes, Os1).
+intro_on_known(W, Q, [M | Ms], [M? | Ms1?], Kw, Kq, Os?) :-
+    otherwise | intro_on_known(W?, Q?, Ms?, Ms1, Kw?, Kq?, Os).
+intro_on_known(_, _, [], [], _, _, []).
 
 %% introduce_all(How, W, Qs, Os, Os1): W introduced to each of Qs as How says, and then Os1.
 %% Was: introduce_all/4, with no How, by introduce_to/4.
