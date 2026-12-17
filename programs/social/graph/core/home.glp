@@ -33,8 +33,9 @@ WardParties ::= ward_befriend(Ward, Friend).
 WardRequest ::= approval(WardParties, List(Word), Decision?).
 Dismiss ::= dismiss.
 Unavailable ::= not_available(MiniApp, Friend, List(Word), Dismiss?).
-Made ::= friend(Key, Marked) ; installed(Constant).
+Made ::= friend(Key, Marked) ; installed(Constant) ; remarked(Key, Marked).
 Told ::= told(Key, Marked).
+Telling ::= told(Key, Marked) ; remarked(Key, Marked).
 Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
 
 Question ::= friendRequest_w(FriendRequest) ; acquaintRequest_w(AcquaintRequest) ; inviteRequest_w(InviteRequest) ; invitation_w(Invitation) ; introRequest_w(IntroRequest) ; wardRequest_w(WardRequest) ; unavailable_w(Unavailable) ; nearbyPerson_w(NearbyPerson) ; introduction_w(Introduction) ; stream_request_r(Stream(Request)?).
@@ -79,17 +80,19 @@ made([msg(person, Id, install(App, M, CSig, Ui)) | Cs], [msg(person, Id?, instal
 made([C | Cs], [C? | Cs1?], Ms?) :- otherwise | made(Cs?, Cs1, Ms).
 made([], [], []).
 
-procedure friends_made(Stream(Told)?, Stream(Made)).
+procedure friends_made(Stream(Telling)?, Stream(Made)).
 friends_made([told(K, M) | Ks], [friend(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
+friends_made([remarked(K, M) | Ks], [remarked(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
 friends_made([], []).
 
-procedure copy_told(Stream(Told)?, Stream(Told), Stream(Told)).
+procedure copy_told(Stream(Telling)?, Stream(Telling), Stream(Telling)).
 copy_told([T | Ts], [T1? | Ts1?], [T2? | Ts2?]) :- ground(T?) | T1 = T?, T2 = T?, copy_told(Ts?, Ts1, Ts2).
 copy_told([], [], []).
 
 procedure invitations(Key?, List(Told)?, List(Constant)?, Stream(Made)?, Stream(UserInMsg), Stream(Ask(Question))).
 invitations(Id, Fs, As, [friend(K, M) | Ms], Cmds?, D?) :- ground(Id?), ground(Fs?), ground(As?), ground(K?), ground(M?) | friend_cards(Id?, K?, M?, As?, C1, D1), invitations(Id?, [told(K?, M?) | Fs?], As?, Ms?, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
 invitations(Id, Fs, As, [installed(A) | Ms], Cmds?, D?) :- ground(Id?), ground(Fs?), ground(As?), ground(A?) | app_cards(Id?, A?, Fs?, C1, D1), invitations(Id?, Fs?, [A? | As?], Ms?, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
+invitations(Id, Fs, As, [remarked(K, M) | Ms], Cmds?, D?) :- ground(K?), ground(M?) | remark_told(K?, M?, Fs?, Fs1), invitations(Id?, Fs1?, As?, Ms?, Cmds, D).
 invitations(_, _, _, [], [], []).
 
 procedure friend_cards(Key?, Key?, Marked?, List(Constant)?, Stream(UserInMsg), Stream(Ask(Question))).
@@ -143,11 +146,12 @@ introduce_card1(Id, P, K, Ws, Cmds?, introduction(P?, K?, Ws?, I), []) :- ground
 procedure introduce_pick(Introduce?, Key?, Key?, Key?, Stream(UserInMsg)).
 introduce_pick(introduce, Id, P, K, [msg(person, Id?, introduce(K?, P?))]).
 
-procedure introductions(Key?, List(Told)?, Stream(Told)?, Stream(UserInMsg), Stream(Ask(Question))).
+procedure introductions(Key?, List(Told)?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
 introductions(Id, Fr, [told(K, M) | Ks], Cmds?, D1?) :- ground(Id?), ground(Fr?), ground(K?) | in_told(K?, Fr?, D), introductions_one(D?, Id?, Fr?, K?, M?, Ks?, Cmds, D1).
+introductions(Id, Fr, [remarked(K, M) | Ks], Cmds?, D?) :- ground(K?), ground(M?) | remark_told(K?, M?, Fr?, Fr1), introductions(Id?, Fr1?, Ks?, Cmds, D).
 introductions(_, _, [], [], []).
 
-procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Told)?, Stream(UserInMsg), Stream(Ask(Question))).
+procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
 introductions_one(yes, Id, Fr, _, _, Ks, Cmds?, D?) :- introductions(Id?, Fr?, Ks?, Cmds, D).
 introductions_one(no, Id, Fr, K, M, Ks, Cmds?, D?) :- ground(Id?), ground(Fr?), ground(K?), ground(M?) | pair_cards(Id?, Fr?, K?, M?, C1, D1), introductions(Id?, [told(K?, M?) | Fr?], Ks?, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
 
@@ -160,10 +164,15 @@ in_told(K, [told(K1, _) | _], yes) :- (K? =?= K1?) | true.
 in_told(K, [_ | Ts], D?) :- otherwise | in_told(K?, Ts?, D).
 in_told(_, [], no).
 
-procedure friends_told(AgentToUserStream?, List(Mark)?, AgentToUserStream, Stream(Told)).
+procedure remark_told(Key?, Marked?, List(Told)?, List(Told)).
+remark_told(K, M, [told(K1, _) | Ts], [told(K1?, M?) | Ts1?]) :- (K? =?= K1?), ground(M?) | remark_told(K?, M?, Ts?, Ts1).
+remark_told(K, M, [T | Ts], [T? | Ts1?]) :- otherwise | remark_told(K?, M?, Ts?, Ts1).
+remark_told(_, _, [], []).
+
+procedure friends_told(AgentToUserStream?, List(Mark)?, AgentToUserStream, Stream(Telling)).
 friends_told([msg(A, P, connected(K)) | Ms], Mk, [msg(A?, P?, connected(K?)) | Out?], [told(K?, M?) | Ks?]) :- ground(K?), ground(Mk?) | mark_for(K?, Mk?, M), friends_told(Ms?, Mk?, Out, Ks).
-friends_told([msg(A, P, unattested(K, V)) | Ms], Mk, [msg(A?, P?, unattested(K?, V?)) | Out?], Ks?) :- ground(K?), ground(V?) | keep_mark(K?, V?, Mk?, Mk1), friends_told(Ms?, Mk1?, Out, Ks).
-friends_told([msg(A, P, vouch_ended(K)) | Ms], Mk, [msg(A?, P?, vouch_ended(K?)) | Out?], Ks?) :- ground(K?) | keep_mark(K?, nobody, Mk?, Mk1), friends_told(Ms?, Mk1?, Out, Ks).
+friends_told([msg(A, P, unattested(K, V)) | Ms], Mk, [msg(A?, P?, unattested(K?, V?)) | Out?], [remarked(K?, marked(V?)) | Ks?]) :- ground(K?), ground(V?) | keep_mark(K?, V?, Mk?, Mk1), friends_told(Ms?, Mk1?, Out, Ks).
+friends_told([msg(A, P, vouch_ended(K)) | Ms], Mk, [msg(A?, P?, vouch_ended(K?)) | Out?], [remarked(K?, marked(nobody)) | Ks?]) :- ground(K?) | keep_mark(K?, nobody, Mk?, Mk1), friends_told(Ms?, Mk1?, Out, Ks).
 friends_told([M | Ms], Mk, [M? | Out?], Ks?) :- otherwise | friends_told(Ms?, Mk?, Out, Ks).
 friends_told([], _, [], []).
 

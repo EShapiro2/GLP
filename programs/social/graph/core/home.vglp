@@ -299,9 +299,18 @@ invite_pick(invite, Id, K, App, [msg(person, Id?, invite(App?, K?))]).
 %% Since the browser design's Task 9, a friend with her mark, as the person
 %% was told it when told the friend, Marked (graph/self.glp).
 %% Was: Made ::= friend(Key) ; installed(Constant).
-Made ::= friend(Key, Marked) ; installed(Constant).
+%% Since Task 9's fix round 1, a friend's mark changed, remarked(K, M), as
+%% Telling has it.
+%% Was: Made ::= friend(Key, Marked) ; installed(Constant).
+Made ::= friend(Key, Marked) ; installed(Constant) ; remarked(Key, Marked).
 %% A friend the person is told of, with her mark.
 Told ::= told(Key, Marked).
+%% Since Task 9's fix round 1: what friends_told/4 tells of the friends, each
+%% friend with her mark, told(K, M), and each mark the person is told after,
+%% remarked(K, M), K's mark now M, so that a card drawn after it names K
+%% with it (the browser design, "Screens": "Wherever a person is listed, a
+%% browser peer shows its mark and line").
+Telling ::= told(Key, Marked) ; remarked(Key, Marked).
 
 %% made(Cmds, Cmds1, Ms): the person's commands passed on whole, each install
 %% of hers, installed(App), on Ms as well.
@@ -315,15 +324,20 @@ made([], [], []).
 %% Since the browser design's Task 9, each with her mark.
 %% Was: procedure friends_made(Stream(Key)?, Stream(Made)).
 %% friends_made([K | Ks], [friend(K?) | Ms?]) :- friends_made(Ks?, Ms).
-procedure friends_made(Stream(Told)?, Stream(Made)).
+%% Since Task 9's fix round 1, each mark changed passed on, remarked(K, M).
+%% Was: procedure friends_made(Stream(Told)?, Stream(Made)).
+procedure friends_made(Stream(Telling)?, Stream(Made)).
 friends_made([told(K, M) | Ks], [friend(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
+friends_made([remarked(K, M) | Ks], [remarked(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
 friends_made([], []).
 
 %% copy_told(Ts, Ts1, Ts2): the friends, twice.
 %% Since the browser design's Task 9, each with her mark.  Was: copy_keys/3,
 %% procedure copy_keys(Stream(Key)?, Stream(Key), Stream(Key)), its clauses
 %% as these.
-procedure copy_told(Stream(Told)?, Stream(Told), Stream(Told)).
+%% Since Task 9's fix round 1, with the marks changed after, Telling.
+%% Was: procedure copy_told(Stream(Told)?, Stream(Told), Stream(Told)).
+procedure copy_told(Stream(Telling)?, Stream(Telling), Stream(Telling)).
 copy_told([T | Ts], [T1? | Ts1?], [T2? | Ts2?]) :- ground(T?) | T1 = T?, T2 = T?, copy_told(Ts?, Ts1, Ts2).
 copy_told([], [], []).
 
@@ -345,6 +359,12 @@ invitations(Id, Fs, As, [installed(A) | Ms], Cmds?) :-
     app_cards(Id?, A?, Fs?, C1),
     invitations(Id?, Fs?, [A? | As?], Ms?, C2),
     merge(C1?, C2?, Cmds).
+%% Since Task 9's fix round 1: a friend's mark changed, kept in Fs for the
+%% cards of the mini-apps installed after it (remark_told/4).
+invitations(Id, Fs, As, [remarked(K, M) | Ms], Cmds?) :-
+    ground(K?), ground(M?) |
+    remark_told(K?, M?, Fs?, Fs1),
+    invitations(Id?, Fs1?, As?, Ms?, Cmds).
 invitations(_, _, _, [], []).
 
 %% Since the browser design's Task 9, the friend's mark M, her card's words
@@ -454,14 +474,22 @@ introduce_pick(introduce, Id, P, K, [msg(person, Id?, introduce(K?, P?))]).
 %% Was: procedure introductions(Key?, List(Key)?, Stream(Key)?, Stream(UserInMsg)),
 %% reading [K | Ks], its membership in_keys(K?, Fr?, D); introductions_one/6
 %% and pair_cards/4 with no marks, the card introduce_card(Id?, P?, K?, C1).
-procedure introductions(Key?, List(Told)?, Stream(Told)?, Stream(UserInMsg)).
+%% Since Task 9's fix round 1, with the marks changed after, Telling, each
+%% kept in Fr for the cards of the friends made after it (remark_told/4).
+%% Was: procedure introductions(Key?, List(Told)?, Stream(Told)?, Stream(UserInMsg)).
+procedure introductions(Key?, List(Told)?, Stream(Telling)?, Stream(UserInMsg)).
 introductions(Id, Fr, [told(K, M) | Ks], Cmds?) :-
     ground(Id?), ground(Fr?), ground(K?) |
     in_told(K?, Fr?, D),
     introductions_one(D?, Id?, Fr?, K?, M?, Ks?, Cmds).
+introductions(Id, Fr, [remarked(K, M) | Ks], Cmds?) :-
+    ground(K?), ground(M?) |
+    remark_told(K?, M?, Fr?, Fr1),
+    introductions(Id?, Fr1?, Ks?, Cmds).
 introductions(_, _, [], []).
 
-procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Told)?, Stream(UserInMsg)).
+%% Was: procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Told)?, Stream(UserInMsg)).
+procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Telling)?, Stream(UserInMsg)).
 introductions_one(yes, Id, Fr, _, _, Ks, Cmds?) :-
     introductions(Id?, Fr?, Ks?, Cmds).
 introductions_one(no, Id, Fr, K, M, Ks, Cmds?) :-
@@ -489,6 +517,16 @@ in_told(K, [told(K1, _) | _], yes) :- K? =?= K1? | true.
 in_told(K, [_ | Ts], D?) :- otherwise | in_told(K?, Ts?, D).
 in_told(_, [], no).
 
+%% Since Task 9's fix round 1: remark_told(K, M, Ts, Ts1): Ts with K's mark
+%% M where K is a friend of Ts, as it was otherwise.
+procedure remark_told(Key?, Marked?, List(Told)?, List(Told)).
+remark_told(K, M, [told(K1, _) | Ts], [told(K1?, M?) | Ts1?]) :-
+    K? =?= K1?, ground(M?) |
+    remark_told(K?, M?, Ts?, Ts1).
+remark_told(K, M, [T | Ts], [T? | Ts1?]) :-
+    otherwise | remark_told(K?, M?, Ts?, Ts1).
+remark_told(_, _, [], []).
+
 %% friends_told(Outs, Outs1, Ks): what the super-app tells the person, passed
 %% on whole, each friend it tells of, connected(K), on Ks as well.
 %% Since the browser design's Task 9, Mk the marks the person was told,
@@ -496,16 +534,23 @@ in_told(_, [], no).
 %% nobody from then on, and each friend on Ks with her mark, told(K, M).
 %% Was: procedure friends_told(AgentToUserStream?, AgentToUserStream, Stream(Key)),
 %% its first clause writing K? on Ks, with no marks.
-procedure friends_told(AgentToUserStream?, List(Mark)?, AgentToUserStream, Stream(Told)).
+%% Since Task 9's fix round 1, each mark the person is told on Ks as well,
+%% remarked(K, M), M the mark kept, for the cards drawn after it; K need
+%% not be a friend, and where she is none the mark is read again when she
+%% is befriended (mark_for/3).
+%% Was: procedure friends_told(AgentToUserStream?, List(Mark)?, AgentToUserStream, Stream(Told)),
+%% its unattested and vouch_ended clauses writing nothing on Ks, Ks? for
+%% [remarked(K?, marked(V?)) | Ks?] and [remarked(K?, marked(nobody)) | Ks?].
+procedure friends_told(AgentToUserStream?, List(Mark)?, AgentToUserStream, Stream(Telling)).
 friends_told([msg(A, P, connected(K)) | Ms], Mk, [msg(A?, P?, connected(K?)) | Out?], [told(K?, M?) | Ks?]) :-
     ground(K?), ground(Mk?) |
     mark_for(K?, Mk?, M),
     friends_told(Ms?, Mk?, Out, Ks).
-friends_told([msg(A, P, unattested(K, V)) | Ms], Mk, [msg(A?, P?, unattested(K?, V?)) | Out?], Ks?) :-
+friends_told([msg(A, P, unattested(K, V)) | Ms], Mk, [msg(A?, P?, unattested(K?, V?)) | Out?], [remarked(K?, marked(V?)) | Ks?]) :-
     ground(K?), ground(V?) |
     keep_mark(K?, V?, Mk?, Mk1),
     friends_told(Ms?, Mk1?, Out, Ks).
-friends_told([msg(A, P, vouch_ended(K)) | Ms], Mk, [msg(A?, P?, vouch_ended(K?)) | Out?], Ks?) :-
+friends_told([msg(A, P, vouch_ended(K)) | Ms], Mk, [msg(A?, P?, vouch_ended(K?)) | Out?], [remarked(K?, marked(nobody)) | Ks?]) :-
     ground(K?) |
     keep_mark(K?, nobody, Mk?, Mk1),
     friends_told(Ms?, Mk1?, Out, Ks).

@@ -10563,6 +10563,41 @@ check "SG screens home: a later mark replaces it again" "card(from, 'wendy, brow
 check "SG screens home: a befriending declined, the thread's line naming K with her mark" "declined('wendy, browser, vouched for by carol, unverified')" "$sg_screens_home"
 check "SG screens home: not a friend, the thread's line naming an attested peer as she is" "not_a_friend(alice)" "$sg_screens_home"
 check_not "SG screens home: no failed goal" "→ failed" "$sg_screens_home"
+# The cards home draws after a friend's mark has changed name her with her
+# mark now (the browser design, "Screens": "Wherever a person is listed, a
+# browser peer shows its mark and line"): wendy befriended vouched for by
+# alice, her vouch then ended, and only after it carol befriended, the
+# introduction card of the two, and pingapp installed, its invitation card
+# for wendy; and, in a second run, a later mark, vouched for by dave,
+# replacing the one before on both cards.  pingapp's artefact is written
+# beside the program first, as for the mini-app plays above; the notices'
+# stream is left open, its tail T? never bound, for home's serve ends where
+# it ends, and the install comes after the notices.
+sg_screens_cards_ended=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+$SG_CORE
+:limit 5000000
+worded_home(bob, [install(ping, "pingapp.glpw")], [msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, connected(wendy)), msg(agent, person, vouch_ended(wendy)), msg(agent, person, connected(carol)) | T?], N, C, O, [], I).
+:quit
+HEREDOC
+2>&1)
+check "SG screens home cards: a vouch ended, the introduction card drawn after it names K unverified, nobody vouches for her" "card(introduction, 'wendy, browser, unverified, nobody vouches for her, and carol')" "$sg_screens_cards_ended"
+check_not "SG screens home cards: a vouch ended, no introduction card drawn after it names K vouched for" "card(introduction, 'wendy, browser, vouched for by" "$sg_screens_cards_ended"
+check "SG screens home cards: a vouch ended, the invitation card drawn after it names K unverified, nobody vouches for her" "card(invitation, 'wendy, browser, unverified, nobody vouches for her')" "$sg_screens_cards_ended"
+check_not "SG screens home cards: a vouch ended, no invitation card drawn after it names K vouched for" "card(invitation, 'wendy, browser, vouched for by" "$sg_screens_cards_ended"
+check_not "SG screens home cards: a vouch ended, no failed goal" "→ failed" "$sg_screens_cards_ended"
+sg_screens_cards_remarked=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+$SG_CORE
+:limit 5000000
+worded_home(bob, [install(ping, "pingapp.glpw")], [msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, connected(wendy)), msg(agent, person, vouch_ended(wendy)), msg(agent, person, unattested(wendy, vouched(dave))), msg(agent, person, connected(carol)) | T?], N, C, O, [], I).
+:quit
+HEREDOC
+2>&1)
+check "SG screens home cards: a later mark replaces it on the introduction card drawn after it" "card(introduction, 'wendy, browser, vouched for by dave, unverified, and carol')" "$sg_screens_cards_remarked"
+check "SG screens home cards: a later mark replaces it on the invitation card drawn after it" "card(invitation, 'wendy, browser, vouched for by dave, unverified')" "$sg_screens_cards_remarked"
+check_not "SG screens home cards: a later mark, no card drawn after it names K vouched for by the first voucher" "card(in[a-z]*, 'wendy, browser, vouched for by alice" "$sg_screens_cards_remarked"
+check_not "SG screens home cards: a later mark, no card drawn after it names K by the vouch ended before it" "card(in[a-z]*, 'wendy, browser, unverified, nobody" "$sg_screens_cards_remarked"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
