@@ -1012,12 +1012,22 @@ sg_init(Me, bare_mismatch, [Q], _) :-
 %% is the smaller, the cold call's channel is held first and that one closed;
 %% where W's is (../../vouch_refused_boot.glp), that one is held, and the
 %% channel W makes is closed on arrival as a second link.  Under
-%% vouch_via_known, [W, V] (../../browser_ward_boot.glp), the same, V known at
-%% the start as well.  Under browser_ward, [W | Ks] (../../browser_ward_boot.glp),
-%% a browser with no guardian that tells its operating system browser and then
-%% ward(W, 600000), the act of a guardian, before anything else, knows W and Ks,
-%% consents to every introduction as vouch_peer does, and is shown every
-%% notice.  Under vouch_guardian_first, [W | Qs] (../../vouch_order_boot.glp),
+%% vouch_introduced, [K] (../../browser_ward_boot.glp), a phone that knows K
+%% and nobody else, commits no friendship, consents to every introduction,
+%% which reaches it only over an open link to its introducer, and is shown as
+%% vouch_peer is.  Under browser_ward, [W, Q] (../../browser_ward_boot.glp), a
+%% browser with no guardian that tells its operating system browser and then
+%% ward(W, 600000), the act of a guardian, before anything else, knows W and Q,
+%% introduces W to Q once told known(W) and known(Q) (intro_when_known/7),
+%% commits nothing else, and is shown every notice.
+%% Was (fix round 1): "Under vouch_via_known, [W, V] (../../browser_ward_boot.glp),
+%% the same, V known at the start as well.  Under browser_ward, [W | Ks]
+%% (../../browser_ward_boot.glp), a browser with no guardian that tells its
+%% operating system browser and then ward(W, 600000), the act of a guardian,
+%% before anything else, knows W and Ks, consents to every introduction as
+%% vouch_peer does, and is shown every notice."  vouch_via_known's via(W, V),
+%% committed at its start with no link to V, made a channel to W that held
+%% W's own channel off before any vouch was checked (fix round 2).  Under vouch_guardian_first, [W | Qs] (../../vouch_order_boot.glp),
 %% as vouch_guardian, but W introduced to each Q with W asked first and Q only
 %% once W has consented (introduce_seq/4), so that W's person consents before
 %% Q's.  Under vouch_peer_told and vouch_ward_told (../../vouch_order_boot.glp),
@@ -1079,18 +1089,18 @@ sg_init(Me, vouch_via_stranger, [W, V], NetIn) :-
     send_to_net(Net?),
     vouched_os(marked, [], ToAgent?, [], [], [], Os, Shown),
     send_to_user(Shown?).
-sg_init(Me, vouch_via_known, [W, V], NetIn) :-
-    ground(Me?), ground(W?), ground(V?) |
-    channels # channels(Me?, 1, [W?, V?], [via(W?, V?) | Os?], NetIn?, [], ToAgent, Net, _),
+sg_init(Me, vouch_introduced, [K], NetIn) :-
+    ground(Me?), ground(K?) |
+    channels # channels(Me?, 1, [K?], Os?, NetIn?, [], ToAgent, Net, _),
     send_to_net(Net?),
     vouched_os(marked, [], ToAgent?, [], [], [], Os, Shown),
     send_to_user(Shown?).
-sg_init(Me, browser_ward, [W | Ks], NetIn) :-
-    ground(Me?), ground(W?), ground(Ks?) |
-    os_known([W? | Ks?], Os1, Os?),
+sg_init(Me, browser_ward, [W, Q], NetIn) :-
+    ground(Me?), ground(W?), ground(Q?) |
+    os_known([W?, Q?], Os1, Os?),
     channels # channels(Me?, 1, [], [browser, ward(W?, 600000) | Os1?], NetIn?, [], ToAgent, Net, _),
     send_to_net(Net?),
-    vouched_os(all, [], ToAgent?, [], [], [], Os, Shown),
+    intro_when_known(W?, Q?, ToAgent?, no, no, Os, Shown),
     send_to_user(Shown?).
 sg_init(Me, vouch_introducer, [W, Q], NetIn) :-
     ground(Me?), ground(W?), ground(Q?) |
@@ -1982,6 +1992,33 @@ guardian_os(H, W, [unattested(K, V) | Ms], Wk, Pend, Os?, [unattested(K?, V?) | 
 guardian_os(H, W, [_ | Ms], Wk, Pend, Os?, Ss?) :-
     otherwise | guardian_os(H?, W?, Ms?, Wk?, Pend?, Os, Ss).
 guardian_os(_, _, [], _, _, [], []).
+
+%% intro_when_known(W, Q, Ms, Kw, Kq, Os, Ss): a person over the channels
+%% alone, Ms what the channels tell its agent, who introduces W to Q,
+%% Knowledge:3 (introduce_to/4), once told known(W) and known(Q), in either
+%% order, Kw and Kq whether it has been told each so far; it commits nothing
+%% else, and is shown every unattested(K, V) and known(K).
+procedure intro_when_known(Key?, Key?, NetInStream?, Decision?, Decision?, OsStream, Stream(BareShown)).
+intro_when_known(W, Q, [known(K) | Ms], _, Kq, Os?, [known(K?) | Ss?]) :-
+    ground(W?), ground(Q?), ground(K?), ground(Kq?), K? =?= W? |
+    intro_if(Kq?, W?, Q?, Os, Os1?),
+    intro_when_known(W?, Q?, Ms?, yes, Kq?, Os1, Ss).
+intro_when_known(W, Q, [known(K) | Ms], Kw, _, Os?, [known(K?) | Ss?]) :-
+    ground(W?), ground(Q?), ground(K?), ground(Kw?), K? =?= Q? |
+    intro_if(Kw?, W?, Q?, Os, Os1?),
+    intro_when_known(W?, Q?, Ms?, Kw?, yes, Os1, Ss).
+intro_when_known(W, Q, [known(K) | Ms], Kw, Kq, Os?, [known(K?) | Ss?]) :-
+    otherwise | intro_when_known(W?, Q?, Ms?, Kw?, Kq?, Os, Ss).
+intro_when_known(W, Q, [unattested(K, V) | Ms], Kw, Kq, Os?, [unattested(K?, V?) | Ss?]) :-
+    intro_when_known(W?, Q?, Ms?, Kw?, Kq?, Os, Ss).
+intro_when_known(W, Q, [_ | Ms], Kw, Kq, Os?, Ss?) :-
+    otherwise | intro_when_known(W?, Q?, Ms?, Kw?, Kq?, Os, Ss).
+intro_when_known(_, _, [], _, _, [], []).
+
+%% intro_if(D, W, Q, Os, Os1): where D is yes, W introduced to Q (introduce_to/4); then Os1.
+procedure intro_if(Decision?, Key?, Key?, OsStream, OsStream?).
+intro_if(yes, W, Q, Os?, Os1) :- introduce_to(W?, Q?, Os, Os1?).
+intro_if(no, _, _, Os1?, Os1).
 
 %% introduce_all(How, W, Qs, Os, Os1): W introduced to each of Qs as How says, and then Os1.
 %% Was: introduce_all/4, with no How, by introduce_to/4.

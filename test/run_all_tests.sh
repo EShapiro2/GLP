@@ -9822,11 +9822,17 @@ boot_same "SG refused: bob, who refuses ada's bare(V), is told nothing of her" "
 
 # A browser signs no vouch (the browser design's anti-goal: "a browser vouches
 # for anyone (only an attested phone does)"), browser_ward_boot.glp: kim, a
-# browser, is told ward(lou, 600000); lou, a browser whose guardian is kim,
-# would present kim's vouch to max, who knows kim and holds lou as introduced
-# by kim, and who would accept it.  kim's operating system takes no ward and
-# signs nothing, so max is never told lou vouched by kim; max and kim know each
-# other directly, which shows the play ran.
+# browser, is told ward(lou, 600000), and introduces lou, a browser whose
+# guardian is kim, to max, a phone who knows kim, once told it knows both.
+# Had kim taken the ward and signed lou's vouch, max, his via(lou, kim)
+# committed over his open link to kim, would make the channel to lou and
+# accept the vouch lou presents on it.  kim's operating system takes no ward
+# and signs nothing, so max is never told lou vouched by kim; max and kim know
+# each other directly, which shows the play ran.  (Fix round 2: max held lou
+# as introduced by kim from his start, with no link to kim, and his own
+# channel to lou closed lou's before any vouch was checked, so the check_not
+# could not fail; it now fails where a browser's operating system takes the
+# ward and signs, t4-fix2-mutation.txt.)
 sg_browser_ward=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
 :unattested kim lou
