@@ -5,7 +5,7 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 ## Threads and Cowork sessions
 
 - Each project has a thread, which the coordinator starts.  A thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn`.
-- A Cowork session is named by its discussion; the discussions are in `docs/discussions/index.md` of Grassroots-Project-Overview.  A Cowork session named by its project takes the name of its discussion, as Calculus #20 would be Mathematics #20.  It keeps its number, its project's inbox and its record.
+- A Cowork session is named by its discussion; the discussions are in `docs/discussions/index.md` of Grassroots-Project-Overview.  A Cowork session named by its project takes the name of its discussion, as Calculus #20 would be Maths #20.  It keeps its number, its project's inbox and its record.
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover".
 - Threads run on Fable 5.2.
 - Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
@@ -15,7 +15,7 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 ## The discussions
 
 - Threads handle the discussions.  Udi holds the deep discussion with ChatGPT.
-- ChatGPT writes each point as an issue of udi-shapiro/Grassroots-Audit, marked with its discussion, as Mathematics.  Audit passes it at once to the project's thread.  The thread answers in the issue, where ChatGPT reads it.
+- ChatGPT writes each point as an issue of udi-shapiro/Grassroots-Audit, marked with its discussion, as Maths.  Audit passes it at once to the project's thread.  The thread answers in the issue, where ChatGPT reads it.
 
 ## The audit and pull requests
 
