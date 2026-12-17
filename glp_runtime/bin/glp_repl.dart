@@ -34,7 +34,7 @@ void main() async {
   print('Working directory: ${Directory.current.path}');
   print('');
   print('Input: filename.glp to load, or goal to execute');
-  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :boot, :deliveries, :reductions');
+  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :timers, :boot, :deliveries, :reductions');
   print('');
 
   // Resolve programs/self.glp relative to this script's location.
@@ -72,6 +72,12 @@ void main() async {
   // 4a9ad28, "Simulation realisation").  Null until :app names one, and a
   // connection is then reported unattested.
   Application? bootApplication;
+
+  // The horizon a :boot's settle waits for timers within (:timers): the boot
+  // settles once every wait's timer due within it, from the agents' start,
+  // has fired and its work is done (IsolateManager.settle).  Null until
+  // :timers names one, and a :boot then waits for no timer.
+  Duration? bootTimers;
 
   while (true) {
     stdout.write('GLP> ');
@@ -206,7 +212,7 @@ void main() async {
         final manager = IsolateManager();
         await manager.boot(config, application: bootApplication);
         manager.start();
-        await manager.settle();
+        await manager.settle(timers: bootTimers);
         await manager.shutdown();
         final agents = config.directives.map((d) => d.agentId).join(', ');
         print('✓ Boot settled: ${config.directives.length} agents ($agents)');
@@ -305,6 +311,39 @@ void main() async {
           Application(developer: parts[1], name: parts[2], version: version);
       print('App named: app(${parts[1]}, ${parts[2]}, $version): a :boot '
           'reports every peer attested with it');
+      continue;
+    }
+
+    if (trimmed == ':timers' || trimmed.startsWith(':timers ')) {
+      // :timers <ms> --- every :boot after it settles once every wait's timer
+      // due within <ms> milliseconds of the agents' start has fired and its
+      // work is done, and waits for no timer due beyond it, so that a play
+      // whose timers recur, as a guardian's renewal does, still settles
+      // (IsolateManager.settle); :timers none names none, and a :boot waits
+      // for no timer, as before any :timers; :timers alone shows the horizon.
+      // A play that depends on a timer names its horizon, its timers well
+      // inside it (GLP Task 5a, 2026-12-17).
+      final parts = trimmed.split(RegExp(r'\s+'));
+      if (parts.length == 1) {
+        final t = bootTimers;
+        print(t == null
+            ? 'No timer horizon: a :boot waits for no timer'
+            : 'Timer horizon: ${t.inMilliseconds} ms');
+        continue;
+      }
+      if (parts.length == 2 && parts[1] == 'none') {
+        bootTimers = null;
+        print('No timer horizon: a :boot waits for no timer');
+        continue;
+      }
+      final ms = parts.length == 2 ? int.tryParse(parts[1]) : null;
+      if (ms == null || ms < 0) {
+        print('Usage: :timers <milliseconds>; or :timers none');
+        continue;
+      }
+      bootTimers = Duration(milliseconds: ms);
+      print('Timer horizon: $ms ms: a :boot settles once every timer due '
+          'within it has fired');
       continue;
     }
 
@@ -496,6 +535,7 @@ void _printHelp() {
   print('  :mad <agent>           Enter madGLP mode as <agent> (seam predicates run)');
   print('  :boot <f>_boot.glp     Run a multi-agent boot program (one isolate per agent)');
   print('  :app <d> <n> <v>       Name the app a :boot reports every peer attested with (:app none: unattested)');
+  print('  :timers <ms>           Make a :boot settle once the timers due within <ms> of its start have fired (:timers none: none)');
   print('  :deliveries            Toggle printing, after a boot, the messages delivered between each pair of agents');
   print('  :reductions            Toggle printing, after each goal, the numbers of its reductions and of the goals it tried');
   print('  :artefact <dir> [<to>] Write a program directory\'s certified artefact (<to>/<name>.glpw)');

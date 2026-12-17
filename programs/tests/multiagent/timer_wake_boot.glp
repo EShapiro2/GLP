@@ -1,0 +1,23 @@
+%% timer_wake_boot.glp --- a fired timer wakes its agent, under :boot (GLP Task 5a, 2026-12-17).
+%
+% alice alone, with no peer, no person's act and no message, arms
+% wait_until(T + 500) at her start, T read by now/1, and tells her person
+% armed(T); when the timer fires her waiter runs and tells her person
+% fired(T2), T2 the time it ran.  The fired timer is an event of the agent's
+% own: its cycle applies the firing, reduces and performs the Sends, as a
+% delivered message's does (IGLP, Implementation Notes, "Event-driven
+% execution", which lists the start, a delivered message, the person's act
+% and a place event; a fired timer is one more, a point for the paper's
+% owner).  Until 2026-12-17 the firing woke the waiter and nothing ran it, and
+% the boot settled at once with armed(T) alone.  Section MB, MB9, runs it
+% under :timers 2000, the play's horizon: the boot settles once every timer
+% due within 2000 ms of the agents' start has fired and its work is done, and
+% the play's one timer, 500 ms, falls well inside it.
+%
+%% The agents' program is the program directory timer_wake/ beside this file,
+%% which the agents load, this file carrying its boot clause and nothing else
+%% (TGLP 6ce148a, modules.tex, "Entry and the absence of a boot module"; IGLP,
+%% Implementation Notes, "Boot").
+
+procedure boot.
+boot :- agent(ch(_?, _), ch(_?, _))@alice.
