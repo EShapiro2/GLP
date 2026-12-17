@@ -267,6 +267,14 @@ At the 6th compaction (2026-12-17, evening):
   EShapiro2/GLP, then the Enter issue pointing at it (Dan already approved filing it).
 - The iPhone hotspot "Infinite Power" is gone (Dan took the iPhone).  Ask Dan which networks the phones use before
   the device test.
+- **Task 9 is complete** (`82b565e4e`, fix round `f0e0abf1e`, review clean after one round): the invitation and
+  introduction cards now name a friend by her current mark, so a vouch that ends shows "nobody vouches for her" there
+  too.  `MB SG TY VG N2 N3 N4 APPS G` 2506 of 2506 (24 known red).  The spec now has the approved consent route and
+  the pairing-alone introduction, the old sentence kept in a comment.  Next: Task 10 (the browser's own app: pairing,
+  its code, its guardian kept in local storage; home's ward act).
+- **Test runs may overlap** (Dan, 2026-12-17: "yes, run them in parallel"): suite runs of the REPL and contract
+  sections in separate worktrees run side by side; `flutter test`, `dart test` and any run with Section Q stay
+  alone.
 - **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
   open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
   yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
