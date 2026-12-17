@@ -166,6 +166,24 @@ At the 3rd compaction (2026-12-16, evening):
   `vouch_check` goes in `channels.glp`, with no `vouch.glp`, so Task 3's direct test of `channels.glp` still loads it.
   The ledger lists the minor findings deferred to the final review.
 - **The phones are offline** (no hotspot), so Task 11 waits for Dan and a network.
+
+On 2026-12-17:
+- **Task 4 (the vouch) is complete and pushed**, with two fix rounds (`1cf507539`, `afd0897f4`, `34f5a5471`).  The
+  review found that a refused browser redialled the refusing phone without end whenever its key sorted first (the
+  plays had passed only because "wendy" sorts last).  Dan approved three rules, now in the design
+  (`docs/superpowers/specs/2026-12-11-vouched-browser-design.md`, commits `87ac26672` and `d7cb6079f`): a phone sends
+  its version message to a browser only after accepting it; a browser does not remake a link that closed before the
+  phone's version arrived; at an introduction between a phone and a browser, the phone makes the channel.  Dan
+  rejected holding a vouch that arrives before its introduction (any acquaintance's wards could occupy the phone).
+  A browser takes no ward and signs no vouch.  `GLP_SECTIONS="SG TY"` 228 of 228 (20 known red); `N2 N3 N4 APPS G`
+  552 of 552.
+- **Dan's proposal** that a guardian's vouch name its browser's version is Grassroots-Audit #285, with its pros and
+  cons; nothing is built for it.
+- **Next, decided by Dan:** Tasks 5 to 10 by subagents, then the end-to-end tests on both Pixels and a browser on the
+  Mac that needs no further permission.  Dan approved building the APK from the branch (`services.json` naming only
+  `136.108.40.104`, restored after; the repository's copy names Udi's VPS) and installing it over Grassapp on both
+  Pixels, and serving the web build from the Mac, with no redeploy of the VM.  Both Pixels are on "Infinite Power"
+  (P1 `172.20.10.10`, P2 `172.20.10.9`) with internet; the Mac is on another network (`192.150.0.237`).
 <!-- Replaced 2026-12-15 (answered by Dan: P1 went on the hotspot "Infinite Power"): "How to put P1 on a second
 internet path for the WAN steps (a message each way, a reconnection after a loss, browser to phone), since P1 has
 neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example)." -->
