@@ -294,6 +294,13 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
   were #240 (Relay) merged on 2026-12-13 with Udi's approval, and GW's answer on #271 the same day: Udi has not
   approved moving where the Grassroots Browser runs, and a web contract comes first.
 - Task 10 is being built in the merge worktree, base `149ebad69`.
+- **Task 10 is complete** (`f75dde854`, fix round `973051a0a`, review clean after one round).
+  - The browser shows its code and scans its guardian's; it keeps the guardian in local storage and tells its agent `browser`, `guardian(G)` and `known(G)` as the person's acts, which the agent forwards to the operating system.  The phone shows its own code and offers "Make this browser my ward"; home offers to introduce each ward to each friend; a browser offers only `any` apps.
+  - The fix: a browser's agent takes no ward (the anti-goal "a browser vouches for anyone"), and the pairing steps are quoted verbatim, the browser's `known(G)` marked as a reading of step 6.
+  - `MB SG TY VG N2 N3 N4 APPS G` 2531 of 2531 (24 known red); `flutter test` +327 -3 before the fix, the same three font reds; `flutter build web` builds.
+  - Deferred to the final review, among the 12 minors in the ledger: the phone leaves My code right after the ward is confirmed, though spec step 2 has the browser scan it then.
+- **Nimrod's Grassroots-Audit #282** (a person accepts a device without proof of its app, `os(vouch(K))`, on `nimrodtalmon/GLP-nimrod` at `efb8f594c` and `72bf81891`) overlaps this design in the same clauses, and uses the name `vouch` for another thing.  On Dan's yes a comment comparing the two is posted there (issuecomment-7818627463).
+- Next: Task 11, the device test.  Ask Dan which networks the phones use first (no hotspot).
 
 ## Do not
 
