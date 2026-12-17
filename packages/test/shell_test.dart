@@ -153,6 +153,26 @@ void main() {
     expect(ui.draw(world, 'home/add/more', w, h).whereType<SlotOp>(), isEmpty, reason: 'no form of the program drawn raw');
   });
 
+  test('Home: a device accepted by its link, where it stands, with Try again where it cannot be reached; it asks nothing', () {
+    final j = jsonDecode(world) as Map<String, dynamic>;
+    final home = j['home'] as Map<String, dynamic>;
+    home['joining'] = [
+      {'id': 'carol', 'name': 'Chess bot', 'state': 'unreachable', 'line': "Can't reach it from this network. Try mobile data, then Try again."},
+    ];
+    final w2 = jsonEncode(j);
+    final t = [for (final o in ui.draw(w2, '', w, h)) if (o is TextOp) o.text];
+    expect(t, containsAll(['GETTING CONNECTED', 'Chess bot', 'Try again']));
+    expect(t, isNot(contains('Carol wants to be your friend.')), reason: 'her choice answered it');
+    final picks = <String>{};
+    for (var y = 64; y < h - 64; y += 8) {
+      for (var x = 4; x < w; x += 24) {
+        final r = ui.tap(w2, '', w, h, x, y);
+        if (r is TapPick) picks.add(r.value);
+      }
+    }
+    expect(picks, contains('retry:carol'));
+  });
+
   test('a long page scrolls: drawn below the screen, seen through the window between head and bar', () {
     final ops = ui.draw(world, 'settings', w, h);
     final sc = scrollOf(ops)!;
