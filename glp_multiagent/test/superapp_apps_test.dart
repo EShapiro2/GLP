@@ -377,8 +377,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('home'), findsNothing);
     expect(tester.widget<PhoneCode>(find.byType(PhoneCode)).me, alice.host.key);
-    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, alice.host.key);
-    expect(tester.widget<SelectableText>(find.byKey(pairingCodeKey)).data, alice.host.key);
+    // Since Task 10b: the code is GNA's connection code, and the cards the pairing reads and makes go to and
+    // come from the host's own networking layer.
+    final code = gna.ConnectCode(key: alice.host.key).encode();
+    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, code);
+    expect(tester.widget<SelectableText>(find.byKey(pairingCodeKey)).data, code);
+    expect(tester.widget<PhoneCode>(find.byType(PhoneCode)).network, same(alice.host.network));
     final g = wardGrant(alice.host.ui.bridge, 'c3' * 32);
     expect(g, isNotNull, reason: 'home\'s request form offers Make this browser my ward');
     expect(formatTerm(g!.$3), 'make_this_browser_my_ward(${'c3' * 32})');

@@ -20,9 +20,21 @@
 // reload, with browser before it; the phone shows its own key as a QR code
 // and as text, and a browser's code it scans is, once the person confirms,
 // home's request Make this browser my ward (lib/pairing.dart).
+//
+// Since the device test of the vouched browser failed at pairing (Task 10b;
+// phones/plays/p4-vouched-browser.md): the codes are GNA's demo's connection
+// codes (networking/lib/connect_codes.dart), `gna1:` and JSON, and carry what
+// GNA's demo codes carry, the key and the WebRTC card, each side handing the
+// card it reads to its networking layer as GNA's demo does
+// (networking/lib/main_web.dart, _usePhoneCode; connect_browser_screen.dart):
+// the browser's code carries its card once it has read the phone's; the
+// phone's code read by the browser hands its card to the browser's layer; and
+// the browser's code read by the phone does the same on the phone's side.  A
+// bare key typed is still taken as a code that carries the key alone.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/pairing.dart';
+import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_multiagent/ui_runtime/bridge.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:grassroots_networking/connect_codes.dart' as gna;
@@ -30,6 +42,36 @@ import 'package:grassroots_networking/connect_codes.dart' as gna;
 /// The browser's key and the phone's, 64 lowercase hex digits each.
 final String _browser = 'c3' * 32;
 final String _phone = 'b2' * 32;
+
+/// The code that carries [key] alone, and the code that carries [key] and [card], in GNA's format.
+String _code(String key, [String? card]) => gna.ConnectCode(key: key, card: card).encode();
+
+/// The cards the fake layers make: the browser's toward the phone, and the phone's toward the browser.
+const _browserCard = 'card-of-the-browser';
+const _phoneCard = 'card-of-the-phone';
+
+/// A networking layer that records what the pairing hands it, in order: a peer declared known, a card made
+/// toward a peer (the card it returns is [card]), and a peer's card punched.  Nothing else of it is used.
+class _Layer implements GlpNetwork {
+  final String card;
+  final List<String> calls = [];
+  _Layer(this.card);
+
+  @override
+  void putKnownPeer(PubKey pk) => calls.add('known ${pk.hex}');
+
+  @override
+  Future<String> webRtcCard(PubKey pk) async {
+    calls.add('card ${pk.hex}');
+    return card;
+  }
+
+  @override
+  Future<void> punchWebRtc(PubKey pk, String card) async => calls.add('punch ${pk.hex} $card');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Home's request form, as programs/social/graph/core/home.glp draws it.
 const _requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]), "
@@ -56,8 +98,9 @@ void main() {
     final side = BrowserSide(MemoryGuardianKeeper(), (_) async {});
     await _show(tester, BrowserCode(me: _browser, side: side));
     expect(find.byType(gna.QrView), findsOneWidget);
-    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _browser);
-    expect(_selectable(tester, pairingCodeKey), _browser);
+    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _code(_browser));
+    expect(_selectable(tester, pairingCodeKey), _code(_browser));
+    expect(gna.ConnectCode.decode(_selectable(tester, pairingCodeKey))?.key, _browser);
     expect(tester.widget<Text>(find.byKey(pairingGuardianKey)).data, 'No guardian yet');
   });
 
@@ -110,8 +153,8 @@ void main() {
           scan: (_) async => _browser,
           onWard: (b) async => warded.add(b),
         ));
-    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _phone);
-    expect(_selectable(tester, pairingCodeKey), _phone);
+    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _code(_phone));
+    expect(_selectable(tester, pairingCodeKey), _code(_phone));
     await tester.tap(find.byKey(pairingScanKey));
     await tester.pumpAndSettle();
     expect(find.text('Make this browser my ward'), findsOneWidget);
@@ -140,6 +183,91 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(warded, isEmpty);
+  });
+
+  testWidgets('the browser\'s code carries its card once the phone\'s code, pasted, hands the phone\'s card to '
+      'its layer', (tester) async {
+    final kept = MemoryGuardianKeeper();
+    final acts = <String>[];
+    final layer = _Layer(_browserCard);
+    final side = BrowserSide(kept, (t) async => acts.add(formatTerm(t)), network: layer);
+    await _show(tester, BrowserCode(me: _browser, side: side));
+    expect(gna.ConnectCode.decode(_selectable(tester, pairingCodeKey))?.card, isNull,
+        reason: 'before the phone\'s code, the browser\'s code carries its key alone');
+
+    await tester.tap(find.byKey(pairingPasteKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), _code(_phone, _phoneCard));
+    await tester.tap(find.text('Use'));
+    await tester.pumpAndSettle();
+
+    expect(layer.calls, ['known $_phone', 'card $_phone', 'punch $_phone $_phoneCard'],
+        reason: 'as GNA\'s demo: the phone declared known, the browser\'s card toward it made, the phone\'s punched');
+    expect(acts, ['guardian($_phone)']);
+    expect(kept.read(), _phone);
+    expect(tester.widget<Text>(find.byKey(pairingGuardianKey)).data, 'Guardian: $_phone');
+    final shown = gna.ConnectCode.decode(_selectable(tester, pairingCodeKey));
+    expect(shown?.key, _browser);
+    expect(shown?.card, _browserCard, reason: 'the browser\'s code now carries its card, for the phone to read');
+    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _code(_browser, _browserCard));
+  });
+
+  testWidgets('a bare key typed in the browser is still the guardian\'s code, and hands its layer nothing',
+      (tester) async {
+    final kept = MemoryGuardianKeeper();
+    final layer = _Layer(_browserCard);
+    final side = BrowserSide(kept, (_) async {}, network: layer);
+    await _show(tester, BrowserCode(me: _browser, side: side));
+    await tester.tap(find.byKey(pairingPasteKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), _phone);
+    await tester.tap(find.text('Use'));
+    await tester.pumpAndSettle();
+    expect(kept.read(), _phone);
+    expect(layer.calls, isEmpty, reason: 'a code with no card gives the layer no card to punch');
+    expect(gna.ConnectCode.decode(_selectable(tester, pairingCodeKey))?.card, isNull);
+  });
+
+  testWidgets('the phone, reading a browser\'s code, shows its card, and the browser\'s next code hands the '
+      'browser\'s card to its layer', (tester) async {
+    final warded = <String>[];
+    final layer = _Layer(_phoneCard);
+    var scanned = _code(_browser);
+    await _show(
+        tester,
+        PhoneCode(
+          me: _phone,
+          network: layer,
+          scan: (_) async => scanned,
+          onWard: (b) async => warded.add(b),
+        ));
+    await tester.tap(find.byKey(pairingScanKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Make this browser my ward'), findsOneWidget);
+    await tester.tap(find.byKey(pairingWardYesKey));
+    await tester.pumpAndSettle();
+    expect(warded, [_browser]);
+    expect(layer.calls, ['known $_browser', 'card $_browser'],
+        reason: 'as GNA\'s demo: the browser declared known, and the phone\'s card toward it made');
+    final shown = gna.ConnectCode.decode(_selectable(tester, pairingCodeKey));
+    expect(shown?.key, _phone);
+    expect(shown?.card, _phoneCard, reason: 'the phone\'s code now carries its card, for the browser to read');
+
+    // Another browser's carded code: not this browser's next code, nothing punched.
+    scanned = _code('d4' * 32, _browserCard);
+    await tester.tap(find.byKey(pairingScanKey));
+    await tester.pumpAndSettle();
+    expect(layer.calls, hasLength(2));
+
+    // The browser's next code, pasted: its card handed to the phone's layer, with no second confirmation.
+    await tester.tap(find.byKey(pairingPasteKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), _code(_browser, _browserCard));
+    await tester.tap(find.text('Use'));
+    await tester.pumpAndSettle();
+    expect(find.text('Make this browser my ward'), findsNothing);
+    expect(warded, [_browser]);
+    expect(layer.calls, ['known $_browser', 'card $_browser', 'punch $_browser $_browserCard']);
   });
 
   test('the ward act is home\'s request Make this browser my ward, the browser\'s key in its field', () {

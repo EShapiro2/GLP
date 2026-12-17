@@ -177,7 +177,8 @@ class _WebScreenState extends State<WebScreen> {
       await host.start();
       // This side, a browser, and its guardian, where it keeps one, told the agent at each start, after the act
       // that starts the Grassroots App at the first (pairing.dart, BrowserSide).
-      final side = BrowserSide(_WebGuardianKeeper(), (t) => host.act(runtimeTermOf(t)));
+      // The cards of the pairing go to the browser's layer through the host's network (Task 10b).
+      final side = BrowserSide(_WebGuardianKeeper(), (t) => host.act(runtimeTermOf(t)), network: host.network);
       _side = side;
       await side.start();
       // The agent's state is kept when the page is hidden or left, as a phone keeps it when the app goes to the

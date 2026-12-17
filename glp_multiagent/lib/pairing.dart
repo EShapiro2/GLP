@@ -26,12 +26,30 @@
 /// UserContent; core/self.glp, split_grants/4 and app_acts/3).  A phone tells neither.
 ///
 /// The QR code and the browser's scanning and pasting are GNA's demo's (networking/lib/connect_codes.dart,
-/// as networking/lib/main_web.dart shows a code and takes the phone's); a code here is a key alone, 64
-/// lowercase hex digits.
+/// as networking/lib/main_web.dart shows a code and takes the phone's).  Was (Task 10): "a code here is a key
+/// alone, 64 lowercase hex digits."
+///
+/// Since Task 10b (the device test, phones/plays/p4-vouched-browser.md, failed at 6: a browser has a session
+/// only with a peer whose WebRTC card was swapped, and the codes carried none): the codes are GNA's demo's
+/// connection codes, [gna.ConnectCode], `gna1:` and JSON, and carry what its codes carry, the key and the
+/// card, read by its own parsing, [gna.ConnectCode.decode].  The exchange is its demo's (connect_codes.dart's
+/// header), with no rendezvous server in the browser's first code, the two sides' operating systems each
+/// declaring their own (services.json):
+///   1. The browser shows its key, [BrowserCode].
+///   2. The phone reads it, and once the person confirms the ward, declares the browser a known peer, makes
+///      its card toward it, `webRtcCard`, and shows its key and its card, [PhoneCode].
+///   3. The browser reads that code: it declares the phone a known peer, makes its own card toward it, punches
+///      the phone's card, `punchWebRtc`, and shows its key and its card ([BrowserSide.pair]).
+///   4. The phone reads the browser's second code and punches its card.
+/// Each side hands its layer the card it read through the runtime's network, [GlpNetwork] (`putKnownPeer`,
+/// `webRtcCard`, `punchWebRtc`), the same functions punch_webrtc/3 stands on.  The connection opened, the
+/// smaller key starts the session in it (GNA, the WebRTC carrier), and the channel of step 6 finds its path.
+/// A bare key typed is still taken as a code that carries the key alone ([codeOf]); it gives no card.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:grassroots_networking/connect_codes.dart' as gna;
 
 import 'ui_runtime/bridge.dart';
@@ -53,11 +71,16 @@ const ValueKey<String> pairingWardYesKey = ValueKey('pairing:ward-yes');
 /// A person's key, 64 lowercase hex digits (GNA's keys, as `ConnectCode` reads them).
 final RegExp _personKey = RegExp(r'^[0-9a-f]{64}$');
 
-/// The key a code's text carries, surrounding white space ignored, or null where it carries none.
-String? keyOfCode(String text) {
+/// The code [text] carries, surrounding white space ignored: GNA's connection code, or a bare key, taken as a
+/// code that carries the key alone; null where it is neither.
+gna.ConnectCode? codeOf(String text) {
   final t = text.trim();
-  return _personKey.hasMatch(t) ? t : null;
+  return _personKey.hasMatch(t) ? gna.ConnectCode(key: t) : gna.ConnectCode.decode(t);
 }
+
+/// The key a code's text carries, surrounding white space ignored, or null where it carries none.
+/// Was (Task 10): a bare key only, `_personKey.hasMatch(t) ? t : null`.
+String? keyOfCode(String text) => codeOf(text)?.key;
 
 /// Where the browser keeps its guardian's key across reloads.
 abstract class GuardianKeeper {
@@ -84,15 +107,23 @@ class MemoryGuardianKeeper implements GuardianKeeper {
 
 /// The browser's side, as its app tells its agent: `browser` at each start, and `guardian(G)` for the
 /// guardian it keeps, at each start and when the phone's code gives one.  [act] hands a person's act to
-/// the agent ([SuperAppHost.act]).
+/// the agent ([SuperAppHost.act]).  Since Task 10b, [network], the runtime's network over the browser's
+/// layer, takes the card the phone's code carries, and makes this browser's toward the phone.
 class BrowserSide extends ChangeNotifier {
   final GuardianKeeper kept;
   final Future<void> Function(GTerm act) act;
 
+  /// The network the cards go to, or null where there is none (the browser's code then never carries one).
+  final GlpNetwork? network;
+
   /// The guardian's key, or null where the browser has none yet.
   String? guardian;
 
-  BrowserSide(this.kept, this.act) : guardian = kept.read();
+  /// This browser's card toward its guardian, made when the phone's code gave the phone's card, for the
+  /// phone to read in the browser's next code; null until then, and after a reload.
+  String? card;
+
+  BrowserSide(this.kept, this.act, {this.network}) : guardian = kept.read();
 
   static GTerm _guardian(String g) => GStruct('guardian', [GAtom(g)]);
 
@@ -103,20 +134,35 @@ class BrowserSide extends ChangeNotifier {
     if (g != null) await act(_guardian(g));
   }
 
-  /// The phone's code [text]: its key the guardian, kept and told the agent.  False where the text
-  /// carries no key, and nothing is kept or told.
+  /// The phone's code [text]: its key the guardian, kept and told the agent; and where it carries the
+  /// phone's card, as GNA's demo does (networking/lib/main_web.dart, _usePhoneCode): the phone declared a
+  /// known peer, this browser's card toward it made, the phone's punched, and this browser's kept in [card]
+  /// to show.  False where the text carries no key, and nothing is kept or told.  A failure of the layer
+  /// is thrown, the guardian kept and told already.
   Future<bool> pair(String text) async {
-    final g = keyOfCode(text);
-    if (g == null) return false;
+    final code = codeOf(text);
+    if (code == null) return false;
+    final g = code.key;
     kept.write(g);
     guardian = g;
+    card = null;
     notifyListeners();
     await act(_guardian(g));
+    final theirs = code.card, net = network;
+    if (theirs != null && net != null) {
+      final pk = PubKey.fromHex(g);
+      net.putKnownPeer(pk);
+      final mine = await net.webRtcCard(pk);
+      await net.punchWebRtc(pk, theirs);
+      card = mine;
+      notifyListeners();
+    }
     return true;
   }
 }
 
-/// A key shown as a QR code and as text, with a button that copies it.
+/// A code shown as a QR code and as text, with a button that copies it.  Was (Task 10): "A key shown as a
+/// QR code and as text"; since Task 10b it is GNA's connection code, [gna.ConnectCode.encode].
 class _Code extends StatelessWidget {
   final String me;
   const _Code(this.me);
@@ -172,20 +218,27 @@ class _BrowserCodeState extends State<BrowserCode> {
 
   Future<void> _use(String? text) async {
     if (text == null) return;
-    final ok = await widget.side.pair(text);
-    if (mounted) setState(() => _said = ok ? null : 'That is not a phone\'s code.');
+    String? said;
+    try {
+      if (!await widget.side.pair(text)) said = 'That is not a phone\'s code.';
+    } catch (e) {
+      said = 'Could not connect to the phone: $e';
+    }
+    if (mounted) setState(() => _said = said);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final g = widget.side.guardian;
+    final card = widget.side.card;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('This browser\'s code, for your phone to scan', style: theme.textTheme.titleMedium),
+        Text(card == null ? 'This browser\'s code, for your phone to scan' : 'This browser\'s next code, for your phone to scan, to finish',
+            style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        _Code(widget.me),
+        _Code(gna.ConnectCode(key: widget.me, card: card).encode()),
         const Divider(),
         Text(g == null ? 'No guardian yet' : 'Guardian: $g', key: pairingGuardianKey),
         const SizedBox(height: 8),
@@ -208,20 +261,48 @@ class _BrowserCodeState extends State<BrowserCode> {
 /// The phone's code, [me], for a browser to scan, and the scanning of a browser's code: once the person
 /// confirms "Make this browser my ward", [onWard] with the browser's key.  [scan] is the app's scanner for
 /// a value given face to face (ui_runtime/qr_code.dart).
-class PhoneCode extends StatelessWidget {
+///
+/// Since Task 10b, as GNA's demo's phone does (networking/lib/connect_browser_screen.dart): a browser's code
+/// is scanned or pasted; once the ward is confirmed, where there is a [network], the browser is declared a
+/// known peer, the phone's card toward it is made and shown in the phone's code, and the browser's next code,
+/// which carries its card, is read the same way and its card punched, with no second confirmation.  The
+/// card waits for the browser's for two minutes (GNA's WebRTC carrier, cardLifetime).
+class PhoneCode extends StatefulWidget {
   final String me;
   final Future<void> Function(String browser) onWard;
   final Future<String?> Function(BuildContext context) scan;
-  const PhoneCode({super.key, required this.me, required this.onWard, this.scan = face_to_face.scanCode});
 
-  Future<void> _scan(BuildContext context) async {
-    final text = await scan(context);
-    if (text == null || !context.mounted) return;
-    final w = keyOfCode(text);
-    if (w == null) {
+  /// The network the cards go to and come from, the host's ([SuperAppHost.network]), or null where there
+  /// is none: then a browser's code is only the ward act, as before Task 10b.
+  final GlpNetwork? network;
+  const PhoneCode({super.key, required this.me, required this.onWard, this.scan = face_to_face.scanCode, this.network});
+
+  @override
+  State<PhoneCode> createState() => _PhoneCodeState();
+}
+
+class _PhoneCodeState extends State<PhoneCode> {
+  /// The browser whose code was read and confirmed, and this phone's card toward it.
+  String? _browser;
+  String? _card;
+
+  /// What the screen says of the last step, or null.
+  String? _said;
+
+  void _say(String? s) {
+    if (mounted) setState(() => _said = s);
+  }
+
+  Future<void> _use(String? text) async {
+    if (text == null || !mounted) return;
+    final code = codeOf(text);
+    if (code == null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('That is not a browser\'s code.')));
       return;
     }
+    final theirs = code.card;
+    if (theirs != null) return _punch(code.key, theirs);
+    final w = code.key;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -233,21 +314,65 @@ class PhoneCode extends StatelessWidget {
         ],
       ),
     );
-    if (yes == true) await onWard(w);
+    if (yes != true) return;
+    await widget.onWard(w);
+    final net = widget.network;
+    if (net == null) return;
+    try {
+      final pk = PubKey.fromHex(w);
+      net.putKnownPeer(pk);
+      final card = await net.webRtcCard(pk);
+      if (mounted) {
+        setState(() {
+          _browser = w;
+          _card = card;
+          _said = 'Show this code to the browser, then scan or paste its next code.';
+        });
+      }
+    } catch (e) {
+      _say('Could not make this phone\'s card: $e');
+    }
+  }
+
+  /// The browser's next code, its key [b] and its card [theirs]: punched where [b] is the browser this
+  /// phone's card was made for.
+  Future<void> _punch(String b, String theirs) async {
+    final net = widget.network;
+    if (net == null || b != _browser) {
+      _say('That is not the next code of the browser this phone\'s code is for.');
+      return;
+    }
+    try {
+      await net.punchWebRtc(PubKey.fromHex(b), theirs);
+      _say('Connecting to the browser.');
+    } catch (e) {
+      _say('Could not connect to the browser: $e');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final card = _card;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('My code, for a browser to scan', style: theme.textTheme.titleMedium),
+        Text(card == null ? 'My code, for a browser to scan' : 'My code, for this browser to scan',
+            style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        _Code(me),
+        _Code(gna.ConnectCode(key: widget.me, card: card).encode()),
         const Divider(),
-        OutlinedButton(
-            key: pairingScanKey, onPressed: () => _scan(context), child: const Text('Scan a browser\'s code')),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton(
+              key: pairingScanKey,
+              onPressed: () async => _use(await widget.scan(context)),
+              child: const Text('Scan a browser\'s code')),
+          OutlinedButton(
+              key: pairingPasteKey,
+              onPressed: () async => _use(await gna.pasteCode(context)),
+              child: const Text('Paste a browser\'s code')),
+        ]),
+        if (_said != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_said!)),
       ]),
     );
   }

@@ -81,15 +81,18 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
 
   /// The phone's code: its key, and a browser's code scanned and confirmed, home's request Make this browser
   /// my ward granted for it, as the person would enter the key in its form (pairing.dart, [wardGrant]).
+  /// Since Task 10b the cards of the pairing go to and come from the host's network, and the person stays
+  /// at My code once the ward is granted, its code then carrying the phone's card for the browser to read.
+  /// Was: after the grant, `if (mounted) setState(() => _atCode = false);`, back to Home.
   Widget _phoneCode() => SingleChildScrollView(
         child: PhoneCode(
           me: host.key,
+          network: host.network,
           onWard: (w) async {
             final g = wardGrant(host.ui.bridge, w);
             if (g == null) return;
             final (id, path, raw) = g;
             host.ui.bridge.grant(id, path, raw);
-            if (mounted) setState(() => _atCode = false);
           },
         ),
       );
