@@ -60,7 +60,13 @@ ActorNoticeContent ::= befriend(Key)
                      %% Since the browser design's Task 8, as core/self.glp's
                      %% NoticeContent: an invitation not sent, the mini-app
                      %% attested-only and the peer unattested.
-                     ; not_admitted(Constant, Key).
+                     ; not_admitted(Constant, Key)
+                     %% Since the browser design's Task 9, as core/self.glp's
+                     %% NoticeContent: a mark told, a vouch ended, and the
+                     %% introduction of the introducer's own ward.
+                     ; unattested(Key, Voucher)
+                     ; vouch_ended(Key)
+                     ; befriend_intro_ward(Key, Key).
 ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).
 imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNotice), UserInStream?, UserInStream).
 

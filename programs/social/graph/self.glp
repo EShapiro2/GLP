@@ -104,7 +104,13 @@ UserContent ::= connect(Key)
               %% box GDS; core/links.glp).
               ; list(String, String)
               ; list_unlisted(String, String)
-              ; unlist.
+              ; unlist
+              %% Since the browser design's Task 9: GnW Enter, the person's
+              %% ward W, its vouch's lifetime in ms, ward(W, Ttl), and GnW
+              %% Retire, unward(W) (the browser design, "Messages" and
+              %% "Pairing"; core/agent.glp).
+              ; ward(Key, Integer)
+              ; unward(Key).
 
 %% Content carried inside agent-to-user messages (msg(agent, person, Content)).
 %% befriend and befriend_intro carry the pending value, which the person's
@@ -165,7 +171,17 @@ AgentContent ::= befriend(Key, PendingValue)
                %% mini-apps", "Enforcement": "The attested side's agent
                %% refuses to open a conversation of an attested-only program
                %% with an unattested peer").
-               ; not_admitted(Constant, Key).
+               ; not_admitted(Constant, Key)
+               %% Since the browser design's Task 9: the mark of K, the
+               %% operating system's unattested(K, V), V vouched(G) or nobody,
+               %% vouched(Me) where K is the person's own ward; that K's
+               %% vouched link closed, vouch_ended(K); and the introduction of
+               %% the introducer's own ward W, befriend_intro_ward(From, W,
+               %% P), its prompt "Alice introduces her browser W" (the browser
+               %% design, "Meeting and befriending" and "Screens").
+               ; unattested(Key, Voucher)
+               ; vouch_ended(Key)
+               ; befriend_intro_ward(Key, Key, PendingValue).
 
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the
@@ -248,6 +264,11 @@ FriendContent ::= text(Constant)
                 %% party, the recipient's own consent, for it to write, and the
                 %% reader of the other's.
                 ; introduce(Key, Decision?, Decision)
+                %% Since the browser design's Task 9: the same, the other
+                %% party the introducer's own ward ("Alice's agent knows W is
+                %% her ward, so Bob's prompt reads 'Alice introduces her
+                %% browser'").
+                ; introduce_ward(Key, Decision?, Decision)
                 %% Distribution with an invitation and the handshake (GSG
                 %% paper, Sections 3 and 6): the offer carries the mini-app's
                 %% source identity and one end of the root channel, at
@@ -387,7 +408,10 @@ AppList   ::= [] ; [App | AppList].
 %% the latest for each K, kept when K's vouch ends (the browser design,
 %% "Messages" and "Meeting and befriending").
 %% Was: Kin ::= kin(List(Key), List(Key)).
-Kin ::= kin(List(Key), List(Key), List(Mark)).
+%% Since the browser design's Task 9: and the person's wards, those she
+%% entered by GnW Enter, ward(W, Ttl), and has not retired, unward(W).
+%% Was: Kin ::= kin(List(Key), List(Key), List(Mark)).
+Kin ::= kin(List(Key), List(Key), List(Mark), List(Key)).
 Mark ::= mark(Key, Voucher).
 %% The mark of a key, or none.
 Marked ::= marked(Voucher) ; unmarked.

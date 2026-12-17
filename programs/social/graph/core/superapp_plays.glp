@@ -1674,6 +1674,68 @@ sg_init(Me, mini_browser_any, [G, B], NetIn) :-
 sg_init(Me, mini_browser_attested, [G, B], NetIn) :-
     ground(Me?), ground(G?), ground(B?) |
     mini_os(Me?, attested, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, NetIn?).
+%%   Since the browser design's Task 9: screens_guardian, screens_peer,
+%% screens_bare_browser, screens_mini_any and screens_mini_attested, the
+%% marks on the screens (the browser design, "Screens": "Wherever a person is
+%% listed, a browser peer shows its mark and line.  An attested-only mini-app
+%% shows as unavailable with that peer, with the reason"; Goals, 5: "Every
+%% screen marks such a peer: browser, vouched for by Alice, unverified; or
+%% browser, unverified, nobody vouches for her"; ../../screens_boot.glp and
+%% the boots beside it), each person's agent itself (agent.glp) over the
+%% channels alone (ward_os/6), and the person's own home (home.vglp) with
+%% its dispatcher, a person who answers its cards and shows each card's
+%% words, and the notices of what the agent tells her (worded_home/8,
+%% core/self.glp's); the person acts on the keys she is told, read before
+%% the notices name them with their marks (key_tap/3).  Under
+%% screens_guardian, [W, B], a phone that makes W her ward through her
+%% agent, GnW Enter, ward(W, 600000) her first act, knows B at the start,
+%% befriends every person she is told she knows but W, Friendship:1, and
+%% introduces W to B, Knowledge:3, once she is told known(W) and B is her
+%% friend, the pairing alone letting her introduce her own ward, with no
+%% befriending of it (screens_guardian/7); her yes on the card of each Ward
+%% befriend put to her is her consent.  Under
+%% screens_peer, [G, W, P], a phone that knows G and P at the start and
+%% befriends W once told known(W) (screens_peer/5); under
+%% screens_bare_browser, [Q], a browser with no guardian, which tells its
+%% operating system browser and known(Q) first, consents to every befriending
+%% and introduction, and befriends Q once told known(Q) (ward_person/5).
+%% Under screens_mini_any and screens_mini_attested, [G, W], a phone that
+%% knows G at the start, trusts the compiler's key of pingapp's certificate
+%% and installs pingapp, read from its artefact beside this program, by home's
+%% requests, install_any or install, home publishing it as admitting
+%% unattested participants or attested ones only (home.vglp, publication/3),
+%% befriends W once told known(W) and invites W to pingapp once told
+%% connected(W); the scripted person of pingapp, under the role greet toward
+%% W, shows her its screen (screens_opened/3).
+sg_init(Me, screens_guardian, [W, B], NetIn) :-
+    ground(Me?), ground(W?), ground(B?) |
+    ward_os(Me?, [B?], [], NetIn?, Cmds?, Out),
+    key_tap(Out?, Out1, Events),
+    worded_home(Me?, [], Out1?, Notices, Cards, Os, Script?, Cmds),
+    hold_opened(Os?),
+    send_to_user(Notices?),
+    send_to_user(Cards?),
+    screens_guardian(Me?, W?, B?, no, no, Events?, Script).
+sg_init(Me, screens_peer, [G, W, P], NetIn) :-
+    ground(Me?), ground(G?), ground(P?) |
+    ward_os(Me?, [G?, P?], [], NetIn?, Cmds?, Out),
+    key_tap(Out?, Out1, Events),
+    worded_home(Me?, [], Out1?, Notices, Cards, Os, Script?, Cmds),
+    hold_opened(Os?),
+    send_to_user(Notices?),
+    send_to_user(Cards?),
+    screens_peer(Me?, W?, none, Events?, Script).
+sg_init(Me, screens_bare_browser, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    ward_os(Me?, [], [browser, known(Q?)], NetIn?, Cmds?, Out),
+    ward_person(Me?, befriend(Q?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, screens_mini_any, [G, W], NetIn) :-
+    ground(Me?), ground(G?) |
+    screens_mini(Me?, any, G?, W?, NetIn?).
+sg_init(Me, screens_mini_attested, [G, W], NetIn) :-
+    ground(Me?), ground(G?) |
+    screens_mini(Me?, attested, G?, W?, NetIn?).
 %% A mode or a list of peers no clause above takes starts nothing.
 sg_init(_, _, _, _) :- otherwise | true.
 
@@ -3019,3 +3081,121 @@ procedure mini_install(Key?, String?, Content?, String?, PersonChannel(Opaque)?,
 mini_install(Me, CK, M, CSig, Ui, Cs,
              [msg(person, Me?, trust(CK?)), msg(person, Me?, install(ping, M?, CSig?, Ui?)) | Cs?]) :-
     ground(Me?) | true.
+
+%% =============================================================================
+%% Since the browser design's Task 9: the marks on the screens under the boot
+%% harness (the browser design, "Screens"; sg_init/4 under screens_guardian
+%% and the modes after it)
+%% =============================================================================
+
+%% What a person of these boots acts on: a person she is told she knows, a
+%% friend she is told of, and the other party of an introduction put to her,
+%% each by its key.
+ScreensEvent ::= known(Key) ; connected(Key) ; intro(Key).
+
+%% key_tap(Outs, Outs1, Es): what the agent tells the person, Outs, passed on
+%% whole as Outs1, and the keys of known(K), connected(K) and the other
+%% party of an introduction on Es, before the notices name them with their
+%% marks.
+procedure key_tap(AgentToUserStream?, AgentToUserStream, Stream(ScreensEvent)).
+key_tap([msg(agent, person, known(K)) | Ms], [msg(agent, person, known(K?)) | Ms1?], [known(K?) | Es?]) :-
+    ground(K?) | key_tap(Ms?, Ms1, Es).
+key_tap([msg(agent, person, connected(K)) | Ms], [msg(agent, person, connected(K?)) | Ms1?], [connected(K?) | Es?]) :-
+    ground(K?) | key_tap(Ms?, Ms1, Es).
+key_tap([msg(agent, person, befriend_intro(V, O, P)) | Ms], [msg(agent, person, befriend_intro(V?, O?, P?)) | Ms1?], [intro(O?) | Es?]) :-
+    ground(O?) | key_tap(Ms?, Ms1, Es).
+key_tap([msg(agent, person, befriend_intro_ward(V, O, P)) | Ms], [msg(agent, person, befriend_intro_ward(V?, O?, P?)) | Ms1?], [intro(O?) | Es?]) :-
+    ground(O?) | key_tap(Ms?, Ms1, Es).
+key_tap([M | Ms], [M? | Ms1?], Es?) :- otherwise | key_tap(Ms?, Ms1, Es).
+key_tap([], [], []).
+
+%% screens_guardian(Me, W, B, Fw, Fb, Es, Cmds): the person of key Me makes W
+%% her ward, ward(W, 600000), GnW Enter, through her agent, and then she
+%% befriends every person she is told she knows but W, connect(K), and, once
+%% she is told known(W) and connected(B), in either order, Fw and Fb whether
+%% she has been told each so far, she introduces her ward W to B,
+%% Knowledge:3, introduce(B, W) (intro_both/6, its arguments B and W); she
+%% does not befriend W, the pairing alone letting her introduce it; her
+%% stream stays open until the agent's to her closes.
+procedure screens_guardian(Key?, Key?, Key?, Decision?, Decision?, Stream(ScreensEvent)?, UserInStream).
+screens_guardian(Me, W, B, Fw, Fb, Es, [msg(person, Me?, ward(W?, 600000)) | Cmds?]) :-
+    ground(Me?), ground(W?) |
+    guardian_acts(Me?, W?, B?, Fw?, Fb?, Es?, Cmds).
+
+procedure guardian_acts(Key?, Key?, Key?, Decision?, Decision?, Stream(ScreensEvent)?, UserInStream).
+guardian_acts(Me, W, B, _, Fb, [known(K) | Es], Cmds?) :-
+    ground(Me?), ground(W?), ground(B?), K? =?= W? |
+    intro_both(Fb?, Me?, B?, W?, Cmds, Cmds1?),
+    guardian_acts(Me?, W?, B?, yes, Fb?, Es?, Cmds1).
+guardian_acts(Me, W, B, Fw, Fb, [known(K) | Es], [msg(person, Me?, connect(K?)) | Cmds?]) :-
+    ground(Me?), ground(K?), K? =?\= W? |
+    guardian_acts(Me?, W?, B?, Fw?, Fb?, Es?, Cmds).
+guardian_acts(Me, W, B, Fw, _, [connected(K) | Es], Cmds?) :-
+    ground(Me?), ground(W?), ground(B?), K? =?= B? |
+    intro_both(Fw?, Me?, B?, W?, Cmds, Cmds1?),
+    guardian_acts(Me?, W?, B?, Fw?, yes, Es?, Cmds1).
+guardian_acts(Me, W, B, Fw, Fb, [_ | Es], Cmds?) :-
+    otherwise | guardian_acts(Me?, W?, B?, Fw?, Fb?, Es?, Cmds).
+guardian_acts(_, _, _, _, _, [], []).
+
+%% What a person of these boots invites W to once they are friends: nothing,
+%% or the mini-app App, invite(App).
+ScreensInvite ::= none ; invite(Constant).
+
+%% screens_peer(Me, W, Inv, Es, Cmds): the person of key Me befriends W once
+%% told known(W), connect(W), and, under invite(App), invites W to App once
+%% told connected(W); the other party of an introduction put to her she
+%% declares to her layer as a known peer, declare(peer(O)), as ward_person/5
+%% does; her stream stays open until the agent's to her closes.
+procedure screens_peer(Key?, Key?, ScreensInvite?, Stream(ScreensEvent)?, UserInStream).
+screens_peer(Me, W, Inv, [known(K) | Es], [msg(person, Me?, connect(W?)) | Cmds?]) :-
+    ground(Me?), ground(W?), K? =?= W? |
+    screens_peer(Me?, W?, Inv?, Es?, Cmds).
+screens_peer(Me, W, invite(App), [connected(K) | Es], [msg(person, Me?, invite(App?, W?)) | Cmds?]) :-
+    ground(Me?), ground(W?), K? =?= W? |
+    screens_peer(Me?, W?, none, Es?, Cmds).
+screens_peer(Me, W, Inv, [intro(O) | Es], Cmds?) :-
+    ground(O?) |
+    declare(peer(O?)),
+    screens_peer(Me?, W?, Inv?, Es?, Cmds).
+screens_peer(Me, W, Inv, [_ | Es], Cmds?) :-
+    otherwise | screens_peer(Me?, W?, Inv?, Es?, Cmds).
+screens_peer(_, _, _, [], []).
+
+%% screens_mini(Me, Pt, G, W, NetIn): the person of key Me, of mode
+%% screens_mini_any or screens_mini_attested, Pt the participants her
+%% publication of pingapp admits.
+procedure screens_mini(Key?, Participants?, Key?, Key?, NetInStream?).
+screens_mini(Me, Pt, G, W, NetIn) :-
+    ground(Me?), ground(W?) |
+    ward_os(Me?, [G?], [], NetIn?, Cmds?, Out),
+    load_file("pingapp.glpw", C),
+    mini_requests(Pt?, C?, Rs),
+    key_tap(Out?, Out1, Events),
+    worded_home(Me?, Rs?, Out1?, Notices, Cards, Os, Script?, Cmds),
+    screens_opened(Me?, W?, Os?),
+    send_to_user(Notices?),
+    send_to_user(Cards?),
+    screens_peer(Me?, W?, invite(ping), Events?, Script).
+
+%% mini_requests(Pt, M, Rs): the person's requests on home's question: trust
+%% the compiler's key of the certificate of M, and install pingapp from its
+%% artefact, by install where Pt is attested and by install_any where it is
+%% any.
+procedure mini_requests(Participants?, Content?, List(Request)).
+mini_requests(attested, M, [trust(CK?), install(ping, "pingapp.glpw")]) :-
+    module(M?) | decompose_module(M?, CK, _, _).
+mini_requests(any, M, [trust(CK?), install_any(ping, "pingapp.glpw")]) :-
+    module(M?) | decompose_module(M?, CK, _, _).
+
+%% screens_opened(Me, W, Os): pingapp, opened by home, with its scripted
+%% person under the role greet toward W showing the person its screen; any
+%% other mini-app's end held for good.
+procedure screens_opened(Key?, Key?, Stream(Opened)?).
+screens_opened(Me, W, [opened(_, P) | Os]) :-
+    ground(Me?), ground(W?) |
+    load_file("pingapp.glpw", C),
+    miniapp_person_run(C?, Me?, greet, [W?], P?, Screen),
+    send_to_user(Screen?),
+    hold_opened(Os?).
+screens_opened(_, _, []).

@@ -10473,6 +10473,97 @@ boot_same "SG mini-app: an attested-only pingapp is refused, the person told not
 boot_same "SG mini-app: an attested-only pingapp, the vouched browser is never offered it" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob)]" "$(boot_person wendy "$sg_mini_attested")"
 check_not "SG mini-app: an attested-only pingapp opens no conversation at bob" "\[bob\] opened(" "$sg_mini_attested"
 
+# Since the browser design's Task 9: the marks on the screens (the browser
+# design, "Screens": "Wherever a person is listed, a browser peer shows its
+# mark and line.  An attested-only mini-app shows as unavailable with that
+# peer, with the reason"; Goals, 5: "Every screen marks such a peer:
+# browser, vouched for by Alice, unverified; or browser, unverified, nobody
+# vouches for her"; "Meeting and befriending": "Alice's agent knows W is her
+# ward, so Bob's prompt reads Alice introduces her browser"), each person's
+# agent itself (agent.glp) over the channels, under the boot harness
+# (screens_boot.glp), and, at alice and bob, the person's own home
+# (home.vglp) with its dispatcher, the notices of what the agent tells her,
+# one line each, and the words of each card home draws, as one string
+# (worded_home/8, core/self.glp's).  alice makes wendy her ward through her
+# agent, GnW Enter, her agent writing ward(wendy, 600000) and known(wendy) to
+# the operating system and telling her unattested(wendy, vouched(alice)) of
+# her own ward; she befriends bob, and introduces wendy to bob by the pairing
+# alone, with no befriending of wendy, her agent sending bob introduce_ward
+# and wendy introduce over the link it holds to her ward; she consents on her
+# card to bob's Ward befriend.  bob knows alice and pat, a browser with no guardian,
+# who befriends him.  There is no list of contacts on the screen: each check
+# reads the line of the output thread, the notice, that names the person,
+# the patterns the design's words as they are.  Then home installs pingapp by
+# the person's request (screens_miniapp_any_boot.glp and
+# screens_miniapp_attested_boot.glp): install_any publishes it as admitting
+# unattested participants, publish(Src, Cmp, any) ("Contracts and mini-apps":
+# "it becomes publish(Src, Cmp, any) for a program that admits unattested
+# participants.  The two-argument form stays attested-only"), and it runs
+# with the vouched browser; install publishes it attested-only, and bob's
+# home shows it unavailable with wendy, with the reason.  And home on a
+# stream of the agent's messages written out (worded_home/8 under the plain
+# REPL): a vouch ended, vouch_ended(K), marks K vouched for by nobody, the
+# mark not dropped, and a later mark replaces it again.
+sg_screens=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy pat
+:boot $GLP_DIR/programs/social/screens_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+sg_screens_bob_known=$(echo "$sg_screens" | grep "\[bob\] msg(agent, person, known(")
+check "SG screens: the play settles" "Boot settled" "$sg_screens"
+check "SG screens: bob's thread shows wendy vouched by alice" "wendy, browser, vouched for by alice, unverified" "$sg_screens_bob_known"
+check "SG screens: bob's thread shows pat unverified, nobody vouches" "pat, browser, unverified, nobody vouches for her" "$sg_screens_bob_known"
+check "SG screens: bob's thread shows the mark told, wendy vouched by alice" "\[bob\] msg(agent, person, unattested('wendy, browser, vouched for by alice, unverified', vouched(alice)))" "$sg_screens"
+check "SG screens: alice's thread shows her own ward vouched by her, her agent knowing its ward" "\[alice\] msg(agent, person, known('wendy, browser, vouched for by alice, unverified'))" "$sg_screens"
+check "SG screens: bob's prompt for alice's own ward reads alice introduces her browser wendy" "\[bob\] card(intro, 'alice introduces her browser wendy')" "$sg_screens"
+check_not "SG screens: bob's prompt for alice's own ward is not the plain introduction" "\[bob\] card(intro, 'alice asks to introduce wendy" "$sg_screens"
+check "SG screens: alice's card of bob's Ward befriend, in GnW's words" "\[alice\] card(ward, 'bob asks that he and your browser wendy befriend')" "$sg_screens"
+check "SG screens: on alice's yes bob and wendy are friends, bob's thread naming wendy with her mark" "\[bob\] msg(agent, person, connected('wendy, browser, vouched for by alice, unverified'))" "$sg_screens"
+check "SG screens: pat's request to befriend bob, its card naming her with her mark" "\[bob\] card(from, 'pat, browser, unverified, nobody vouches for her')" "$sg_screens"
+check_not "SG screens: an attested peer, alice, is named with no mark" "alice, browser" "$sg_screens"
+boot_same "SG screens: wendy, introduced to bob by her guardian, befriends bob alone, never asked to befriend alice" "[known(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob)]" "$(boot_person wendy "$sg_screens")"
+check_not "SG screens: alice and her ward are never friends, the pairing alone letting her introduce it" "\[alice\] msg(agent, person, connected('*wendy" "$sg_screens"
+boot_same "SG screens: pat befriends bob" "[known(bob), connected(bob)]" "$(boot_person pat "$sg_screens")"
+sg_screens_any=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/screens_miniapp_any_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG screens mini-app: installed by home's install_any, the play settles" "Boot settled" "$sg_screens_any"
+check "SG screens mini-app: installed by home's install_any, admitting unattested participants, pingapp runs at bob with the vouched browser" "\[bob\] greeted(wendy)" "$sg_screens_any"
+check "SG screens mini-app: installed by home's install_any, pingapp runs at wendy too" "\[wendy\] greeted(bob)" "$sg_screens_any"
+check "SG screens mini-app: bob's card inviting wendy names her with her mark" "\[bob\] card(invitation, 'wendy, browser, vouched for by alice, unverified')" "$sg_screens_any"
+sg_screens_attested=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/screens_miniapp_attested_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG screens mini-app: installed by home's install, the play settles" "Boot settled" "$sg_screens_attested"
+check "SG screens mini-app: installed by home's install, attested-only, shown unavailable with wendy, with the reason" "\[bob\] card(not_available, 'ping is not available with wendy, browser, vouched for by alice, unverified: it needs attested peers')" "$sg_screens_attested"
+check_not "SG screens mini-app: installed by home's install, attested-only, no conversation opens at bob" "\[bob\] opened(" "$sg_screens_attested"
+sg_screens_home=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+:limit 5000000
+worded_home(bob, [], [msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, befriend(wendy, error)), msg(agent, person, vouch_ended(wendy)), msg(agent, person, befriend(wendy, error)), msg(agent, person, unattested(wendy, vouched(carol))), msg(agent, person, befriend(wendy, error)), msg(agent, person, declined(wendy)), msg(agent, person, not_a_friend(alice))], N, C, O, [], I).
+:quit
+HEREDOC
+2>&1)
+check "SG screens home: a vouch ended, the thread's line names K unverified, nobody vouches for her" "vouch_ended('wendy, browser, unverified, nobody vouches for her')" "$sg_screens_home"
+check "SG screens home: a vouch ended, the card after it names K unverified, nobody vouches for her" "card(from, 'wendy, browser, unverified, nobody vouches for her')" "$sg_screens_home"
+check_not "SG screens home: a vouch ended does not drop K's mark" "card(from, wendy)" "$sg_screens_home"
+check "SG screens home: a later mark replaces it again" "card(from, 'wendy, browser, vouched for by carol, unverified')" "$sg_screens_home"
+check "SG screens home: a befriending declined, the thread's line naming K with her mark" "declined('wendy, browser, vouched for by carol, unverified')" "$sg_screens_home"
+check "SG screens home: not a friend, the thread's line naming an attested peer as she is" "not_a_friend(alice)" "$sg_screens_home"
+check_not "SG screens home: no failed goal" "→ failed" "$sg_screens_home"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each
@@ -10525,8 +10616,14 @@ play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, pers
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
+check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
 check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
+# Since the browser design's Task 9: the output thread draws what the agent
+# tells the person of Ward befriend, a befriending declined, an invitation
+# not sent, a mark told, a vouch ended and the introduction of the
+# introducer's own ward (core/self.glp, NoticeContent), each line naming K
+# with her mark (notice/5).
+check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended and befriend_intro_ward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\])\]))" "$sg_home"
 
 # The same home on two smartphones (home_boot.glp): each isolate runs
 # superapp/5 of core/, home/3 and its dispatcher between the person and the

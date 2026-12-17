@@ -59,10 +59,14 @@ send_os(_, [], []).
 %% marks the agent was told (graph/self.glp, Kin; mark_of/3 below); every
 %% kin(Kn, Fs) of this file before it is kin(Kn, Fs, Ms) or kin(Kn, Fs, _),
 %% the marks passed on as they were.
+%% Since the browser design's Task 9, Kin is kin(Known, Friends, Marks,
+%% Wards), the person's wards (graph/self.glp, Kin); every kin(Kn, Fs, Ms)
+%% of this file before it is kin(Kn, Fs, Ms, Ws) or kin(Kn, Fs, Ms, _), the
+%% wards passed on as they were.
 Tie ::= friend ; known ; stranger.
 
 procedure tie(Key?, Kin?, Tie).
-tie(K, kin(Kn, Fs, _), T?) :-
+tie(K, kin(Kn, Fs, _, _), T?) :-
     ground(K?), ground(Kn?), ground(Fs?) |
     member_key(K?, Fs?, F),
     member_key(K?, Kn?, N),
@@ -109,7 +113,7 @@ drop_mark(_, [], []).
 %% mark_of(K, Kin, M): K's mark, marked(V), or unmarked where the agent was
 %% told none, an attested peer's.
 procedure mark_of(Key?, Kin?, Marked).
-mark_of(K, kin(_, _, Ms), M?) :-
+mark_of(K, kin(_, _, Ms, _), M?) :-
     ground(K?), ground(Ms?) |
     mark_in(K?, Ms?, M).
 
@@ -209,7 +213,7 @@ befriend_yes(_, Kin, Kin1?, _, W, yes, UserIn, UserIn?, Outs, Outs1?) :-
 %% befriended(W, Kin, Kin1, Outs, Outs1): Friendship:1 with W commits: W a
 %% friend, the operating system told friend(W) and the person connected(W).
 procedure befriended(Key?, Kin?, Kin, OutputsList?, OutputsList).
-befriended(W, kin(Kn, Fs, Ms), kin(Kn?, Fs1?, Ms?), Outs, Outs2?) :-
+befriended(W, kin(Kn, Fs, Ms, Ws), kin(Kn?, Fs1?, Ms?, Ws?), Outs, Outs2?) :-
     ground(W?) |
     add_key(W?, Fs?, Fs1),
     send_os(friend(W?), Outs?, Outs1),
@@ -315,7 +319,7 @@ exported procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 %% compiler bundled with the super-app being trusted by installing it.
 agent(Id, UserIn, NetIn, Outs) :-
     self_key(K),
-    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], []), [], trust([K?], []))).
+    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], [], []), [], trust([K?], []))).
 
 procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 
@@ -345,6 +349,30 @@ agent(Id, [msg(person, Id1, acquaint(Target))|UserIn],
     acquaint_tie(T?, T1),
     connect_step(T1?, Id?, Target?, UserIn?, UserIn1, Outs?, Outs1),
     agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
+
+%% Since the browser design's Task 9: GnW Enter, the person's ward W, its
+%% vouch's lifetime Ttl in ms: W kept among her wards, and the operating
+%% system told ward(W, Ttl), and then known(W) (the browser design,
+%% "Messages", OsMsg from the agent: "ward(W): GnW Enter committed"; "Alice's
+%% side, as guardian": "os(ward(W)) adds W to her ward list"; "Pairing
+%% (Enter)": "GnW Enter commits: Alice's agent writes ward(W) and known(W)"),
+%% so W's link opens with W on the ward list.  And Retire, unward(W): W no
+%% longer among her wards, and the operating system told unward(W)
+%% ("unward(W): GnW Retire committed").  Neither makes W a friend: the
+%% pairing alone lets the person introduce W to a friend (introduce_step/10).
+agent(Id, [msg(person, Id1, ward(W, Ttl))|UserIn],
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+    Id? =?= Id1?, ground(W?), ground(Ttl?) |
+    add_key(W?, Ws?, Ws1),
+    send_os(ward(W?, Ttl?), Outs?, Outs1),
+    send_os(known(W?), Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?), Pend?, Trusted?)).
+agent(Id, [msg(person, Id1, unward(W))|UserIn],
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+    Id? =?= Id1?, ground(W?) |
+    drop_key(W?, Ws?, Ws1),
+    send_os(unward(W?), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?), Pend?, Trusted?)).
 
 %% The person's answer to a request put to her, the pending value passed back
 %% as it came, her answer written into it: Knowledge:2, on whose yes the two
@@ -428,12 +456,24 @@ agent(Id, [msg(person, Id1, unfriend(Target))|UserIn], NetIn, Outs,
 %% introduces only two of its friends; introduce_step/9 mints the two consent
 %% variables and sends each party an introduction to the other, with its own
 %% consent to write and the other's to read.
+%% Since the browser design's Task 9: and whether Q is one of the person's
+%% wards whom she knows (ward_known/3), her own ward introduced to her friend
+%% P by its pairing alone, introduce_ward, the two not friends
+%% (introduce_step/10; the browser design, "Meeting and befriending": "A
+%% vouched browser meets Bob by Alice's introduction (Knowledge:3, via).
+%% Alice's agent knows W is her ward, so Bob's prompt reads 'Alice
+%% introduces her browser'"; "Pairing (Enter)": "GnW Enter commits: Alice's
+%% agent writes ward(W) and known(W)").
+%% Was: the body is_friend(P?, Kin?, FP), is_friend(Q?, Kin?, FQ),
+%% introduce_step(FP?, FQ?, Id?, P?, Q?, UserIn?, NetIn?, Outs?,
+%% host(Apps?, Kin?, Pend?, Trusted?)).
 agent(Id, [msg(person, Id1, introduce(P, Q))|UserIn],
       NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
     Id? =?= Id1?, ground(P?), ground(Q?), P? =?\= Q?, ground(Kin?) |
     is_friend(P?, Kin?, FP),
     is_friend(Q?, Kin?, FQ),
-    introduce_step(FP?, FQ?, Id?, P?, Q?, UserIn?, NetIn?,
+    ward_known(Q?, Kin?, WQ),
+    introduce_step(FP?, FQ?, WQ?, Id?, P?, Q?, UserIn?, NetIn?,
                    Outs?, host(Apps?, Kin?, Pend?, Trusted?)).
 
 %% The person accepts an introduction: her consent written, the other's
@@ -468,12 +508,12 @@ agent(Id, [answered(knows, K, yes)|UserIn], NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 %% The other's answer to Friendship:1, at the requester: on yes the two are
 %% friends, the person told connected(K) and the operating system friend(K).
-agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs, Ms), Pend, Trusted)) :-
+agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     add_key(K?, Fs?, Fs1),
     send_os(friend(K?), Outs?, Outs1),
     send_user(msg(agent, person, connected(K?)), Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?, Ms?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?), Pend?, Trusted?)).
 %% The other declined: tell the person.
 agent(Id, [answered(_, K, no)|UserIn], NetIn, Outs, Host) :-
     ground(Id?) |
@@ -674,17 +714,17 @@ agent(Id, UserIn, [msg(From, Id1, ward_befriend_ask(W, _, Mine?))|NetIn], Outs, 
 
 %% The operating system's notice that the channel to K is open: the two know
 %% each other, and the person is told.
-agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms), Pend, Trusted)) :-
+agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     add_key(K?, Kn?, Kn1),
     send_user(msg(agent, person, known(K?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn1?, Fs?, Ms?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn1?, Fs?, Ms?, Ws?), Pend?, Trusted?)).
 %% ... and that it is gone: K is neither known nor a friend.
-agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms), Pend, Trusted)) :-
+agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     drop_key(K?, Kn?, Kn1),
     drop_key(K?, Fs?, Fs1),
-    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn1?, Fs1?, Ms?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn1?, Fs1?, Ms?, Ws?), Pend?, Trusted?)).
 
 %% Since the browser design's Task 7: the operating system's notice, just
 %% before known(K) and before a cold call from K, that K is unattested,
@@ -694,15 +734,30 @@ agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms), Pend, Tr
 %% needs a clause of its own: the network catch-all below waits, otherwise,
 %% while the person's stream does, so a notice it would take stops the
 %% network input until the person acts.
-agent(Id, UserIn, [unattested(K, V)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms), Pend, Trusted)) :-
-    ground(Id?), ground(K?), ground(V?) |
+%% Since the browser design's Task 9: and the person told the mark, for
+%% every screen to show it (the browser design, "Screens": "Wherever a
+%% person is listed, a browser peer shows its mark and line"), K marked
+%% vouched for by the person herself where K is one of her wards, the
+%% operating system's link to its own ward being a bare one (told_mark/6);
+%% the mark kept as the operating system gave it.
+%% Was: the body set_mark(K?, V?, Ms?, Ms1), and the agent/5 call below
+%% with Outs?.
+agent(Id, UserIn, [unattested(K, V)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+    ground(Id?), ground(K?), ground(V?), ground(Ws?) |
     set_mark(K?, V?, Ms?, Ms1),
-    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn?, Fs?, Ms1?), Pend?, Trusted?)).
+    member_key(K?, Ws?, D),
+    told_mark(D?, Id?, K?, V?, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms1?, Ws?), Pend?, Trusted?)).
 %% ... and that K's vouched link closed for expiry or retirement: K's mark is
 %% kept, the friendship rule reading the mark only when K is befriended.
-agent(Id, UserIn, [vouch_ended(_)|NetIn], Outs, Host) :-
-    ground(Id?) |
-    agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+%% Since the browser design's Task 9: the person told, vouch_ended(K), her
+%% screens marking K vouched for by nobody from now on.
+%% Was: agent(Id, UserIn, [vouch_ended(_)|NetIn], Outs, Host) :- ground(Id?)
+%% | agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+agent(Id, UserIn, [vouch_ended(K)|NetIn], Outs, Host) :-
+    ground(Id?), ground(K?) |
+    send_user(msg(agent, person, vouch_ended(K?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% Text from friend
 agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
@@ -713,11 +768,11 @@ agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
 %% Unfriended by From --- comply (SGSG Section 3: unfriending is guarded by
 %% either): From is no longer a friend and stays known, and the person is
 %% told.  The channel stays.
-agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms), Pend, Trusted)) :-
+agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?) |
     drop_key(From?, Fs?, Fs1),
     send_user(msg(agent, person, unfriended(From?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs1?, Ms?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?), Pend?, Trusted?)).
 
 %% Introduction from a friend (Knowledge:3): presented to the person with the
 %% pending value, her consent to write and the other's to read; who
@@ -729,6 +784,16 @@ agent(Id, UserIn, [msg(From, Id1, introduce(Other, Mine?, Theirs))|NetIn], Outs,
       host(Apps, Kin, Pend, Trusted)) :-
     Id? =?= Id1?, ground(Other?), ground(From?) |
     send_user(msg(agent, person, befriend_intro(From?, Other?, intro(Mine, Theirs?))), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?,
+          host(Apps?, Kin?, [intro_via(Other?, From?) | Pend?], Trusted?)).
+%% Since the browser design's Task 9: the introduction of the introducer's
+%% own ward, introduce_ward, presented as one, befriend_intro_ward, for the
+%% person's prompt to read "Alice introduces her browser W" (the browser
+%% design, "Meeting and befriending"), and answered as any introduction is.
+agent(Id, UserIn, [msg(From, Id1, introduce_ward(Other, Mine?, Theirs))|NetIn], Outs,
+      host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(Other?), ground(From?) |
+    send_user(msg(agent, person, befriend_intro_ward(From?, Other?, intro(Mine, Theirs?))), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
           host(Apps?, Kin?, [intro_via(Other?, From?) | Pend?], Trusted?)).
 
@@ -1671,7 +1736,7 @@ push_down(Msg, [Msg? | Sg1?], Sg1).
 %% is_friend(K, Kin, F): found(K) where K is the person's friend, by the
 %% agent's own friend list; none otherwise.
 procedure is_friend(Key?, Kin?, AnchorFriend).
-is_friend(K, kin(_, Fs, _), F?) :-
+is_friend(K, kin(_, Fs, _, _), F?) :-
     ground(K?), ground(Fs?) |
     member_key(K?, Fs?, D),
     found_if(D?, K?, F).
@@ -1690,7 +1755,7 @@ keep_via(none, none, none).
 %% person who ends it, where Target is a friend: unfriend sent on the channel,
 %% which stays, Target known and no longer a friend, and the person told.
 procedure unfriend_step(Tie?, Key?, Kin?, Kin, OutputsList?, OutputsList).
-unfriend_step(friend, T, kin(Kn, Fs, Ms), kin(Kn?, Fs1?, Ms?), Outs, Outs2?) :-
+unfriend_step(friend, T, kin(Kn, Fs, Ms, Ws), kin(Kn?, Fs1?, Ms?, Ws?), Outs, Outs2?) :-
     ground(T?) |
     drop_key(T?, Fs?, Fs1),
     send_os(msg(T?, unfriend), Outs?, Outs1),
@@ -1710,8 +1775,35 @@ unfriend_step(_, T, Kin, Kin?, Outs, Outs1?) :-
 %% variable to write and the other's to read, by its role, the smaller
 %% identity proposing; where either does not, it does nothing beyond not
 %% introducing.
-procedure introduce_step(AnchorFriend?, AnchorFriend?, Key?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-introduce_step(found(_), found(_), Id, P, Q, UserIn, NetIn,
+%% Since the browser design's Task 9: WQ whether Q is one of the person's
+%% wards whom she knows.  Where it is and P is a friend, Q need not be a
+%% friend: P is sent introduce_ward(Q, ...), Q introduce(P, ...), Q's going
+%% over the link the operating system holds to the ward, the one it opened
+%% at the pairing, known(Q); the person's own ward is introduced by its
+%% pairing, with no befriending.  Otherwise, as before, both friends, each
+%% sent introduce, and nothing where either is not a friend.
+%% Was:
+%% procedure introduce_step(AnchorFriend?, AnchorFriend?, Key?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
+%% introduce_step(found(_), found(_), Id, P, Q, UserIn, NetIn,
+%%                Outs, Host) :-
+%%     ground(P?), ground(Q?) |
+%%     send_os(msg(P?, introduce(Q?, PSay, QSay?)),
+%%         Outs?, Outs1),
+%%     send_os(msg(Q?, introduce(P?, QSay, PSay?)),
+%%         Outs1?, Outs2),
+%%     agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
+%% introduce_step(_, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
+%%     otherwise | agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+procedure introduce_step(AnchorFriend?, AnchorFriend?, Decision?, Key?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
+introduce_step(found(_), _, yes, Id, P, Q, UserIn, NetIn,
+               Outs, Host) :-
+    ground(P?), ground(Q?) |
+    send_os(msg(P?, introduce_ward(Q?, PSay, QSay?)),
+        Outs?, Outs1),
+    send_os(msg(Q?, introduce(P?, QSay, PSay?)),
+        Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
+introduce_step(found(_), found(_), no, Id, P, Q, UserIn, NetIn,
                Outs, Host) :-
     ground(P?), ground(Q?) |
     send_os(msg(P?, introduce(Q?, PSay, QSay?)),
@@ -1719,8 +1811,38 @@ introduce_step(found(_), found(_), Id, P, Q, UserIn, NetIn,
     send_os(msg(Q?, introduce(P?, QSay, PSay?)),
         Outs1?, Outs2),
     agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
-introduce_step(_, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
+introduce_step(_, _, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
     otherwise | agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+
+%% ward_known(K, Kin, D): yes where K is one of the person's wards and she
+%% knows K, a friend or known; no otherwise.
+procedure ward_known(Key?, Kin?, Decision).
+ward_known(K, Kin, D?) :-
+    ground(K?), ground(Kin?) |
+    is_ward(K?, Kin?, W),
+    tie(K?, Kin?, T),
+    ward_tie(W?, T?, D).
+
+procedure ward_tie(Decision?, Tie?, Decision).
+ward_tie(yes, friend, yes).
+ward_tie(yes, known, yes).
+ward_tie(yes, stranger, no).
+ward_tie(no, _, no).
+
+%% is_ward(K, Kin, D): whether K is one of the person's wards.
+procedure is_ward(Key?, Kin?, Decision).
+is_ward(K, kin(_, _, _, Ws), D?) :-
+    ground(K?), ground(Ws?) |
+    member_key(K?, Ws?, D).
+
+%% told_mark(D, Id, K, V, Outs, Outs1): the person told K's mark,
+%% unattested(K, V), the operating system's; where K is one of her wards, D
+%% yes, unattested(K, vouched(Id)), vouched for by the person herself.
+procedure told_mark(Decision?, Key?, Key?, Voucher?, OutputsList?, OutputsList).
+told_mark(yes, Id, K, _, Outs, Outs1?) :-
+    send_user(msg(agent, person, unattested(K?, vouched(Id?))), Outs?, Outs1).
+told_mark(no, _, K, V, Outs, Outs1?) :-
+    send_user(msg(agent, person, unattested(K?, V?)), Outs?, Outs1).
 
 %% =============================================================================
 %% A MESSAGE TO A FRIEND (Section 5.1)

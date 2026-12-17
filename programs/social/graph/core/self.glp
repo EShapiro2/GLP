@@ -241,9 +241,23 @@ directory_of([], none).
 %% hold; until it is answered the message is not ground, so a copy of it
 %% would wait for the very answer it carries the card for.  superapp/4 above
 %% and superapp_ui/4 (home_ui.glp) reach it by scope.
+%% Since the browser design's Task 9: the marks the person is told are kept,
+%% mark(K, V), from the messages split, unattested(K, V) and vouch_ended(K),
+%% the latter marking K vouched for by nobody from then on, and each notice's
+%% line naming a marked K names it followed by its mark (split_marked/4,
+%% notice/5; the browser design, "Screens": "Wherever a person is listed, a
+%% browser peer shows its mark and line").
+%% Was: split_out([M | Ms], [N? | Ns?], [M1? | Seen?]) :- notice(M?, N, M1),
+%% split_out(Ms?, Ns, Seen).  split_out([], [], []).
 procedure split_out(AgentToUserStream?, Stream(Output), AgentToUserStream).
-split_out([M | Ms], [N? | Ns?], [M1? | Seen?]) :- notice(M?, N, M1), split_out(Ms?, Ns, Seen).
-split_out([], [], []).
+split_out(Ms, Ns?, Seen?) :- split_marked(Ms?, [], Ns, Seen).
+
+%% split_marked(Ms, Mk, Ns, Seen): split_out/3, Mk the marks told so far.
+procedure split_marked(AgentToUserStream?, List(Mark)?, Stream(Output), AgentToUserStream).
+split_marked([M | Ms], Mk, [N? | Ns?], [M1? | Seen?]) :-
+    notice(M?, Mk?, N, M1, Mk1),
+    split_marked(Ms?, Mk1?, Ns, Seen).
+split_marked([], _, [], []).
 
 %% A scripted person on the super-app's person interface (home.vglp), for
 %% the plays (superapp_plays.glp, home_ui.glp, ../play_ui_boot.glp): what the
@@ -273,8 +287,11 @@ hold_output(ch(_, [])).
 %% introduction, at the path of its decision, once the card is drawn with it.
 %% The person channel never closes, so the person holds its grant writer for
 %% good.
+%% Since the browser design's Task 9, the card of a friend's request carries
+%% the words naming the friend, from(F, Ws, D) (home.vglp, FriendRequest).
+%% Was: its first clause reading friendRequest_w(from(_, input(Q))).
 procedure yes_person(PersonOut(Drawn)?, PersonIn(Drawn)).
-yes_person([draw(N, _, friendRequest_w(from(_, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
+yes_person([draw(N, _, friendRequest_w(from(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | yes_person(Ds?, Gs).
 yes_person([draw(N, _, introRequest_w(approval(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | yes_person(Ds?, Gs).
@@ -305,16 +322,96 @@ picking_home(Id, Pick, Out, Notices?, ScriptCmds, In?) :-
 %% The person: yes on each card of a friend's request or an introduction;
 %% befriend on the first card of a person nearby, under first.  The person
 %% channel never closes, so the person holds its grant writer for good.
+%% Since the browser design's Task 9, the cards of a friend's request and of
+%% two friends carry words, from(F, Ws, D) and introduction(P, K, Ws, I)
+%% (home.vglp).  Was: their clauses reading from(_, input(Q)) and
+%% introduction(_, _, input(Q)).
 procedure picking_person(PickMode?, PersonOut(Drawn)?, PersonIn(Drawn)).
-picking_person(P, [draw(N, _, friendRequest_w(from(_, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
+picking_person(P, [draw(N, _, friendRequest_w(from(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
 picking_person(P, [draw(N, _, introRequest_w(approval(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
 picking_person(first, [draw(N, _, nearbyPerson_w(nearby(_, input(Q)))) | Ds], [input(N?, Q?, befriend) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(none, Ds?, Gs).
-picking_person(introduce, [draw(N, _, introduction_w(introduction(_, _, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?]) :-
+picking_person(introduce, [draw(N, _, introduction_w(introduction(_, _, _, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(none, Ds?, Gs).
 picking_person(P, [_ | Ds], Gs?) :- otherwise | picking_person(P?, Ds?, Gs).
+
+%% Since the browser design's Task 9: worded_home(Id, Rs, Out, Notices, Cards,
+%% Os, ScriptCmds, In), scripted_home/5 with a person who renders each card
+%% home draws as its words, one string, and shows it, card(Kind, S), Kind the
+%% card's (Worded): so the plays read the marks of the screens as the person
+%% reads them (the browser design, "Screens": "Wherever a person is listed, a
+%% browser peer shows its mark and line"; "Every screen marks such a peer").
+%% The person answers yes on each card of a friend's request to connect, of an
+%% introduction and of a Ward befriend put to her as guardian, and grants the
+%% requests Rs on home's question of requests, once it is drawn; she answers
+%% no other card.  Each mini-app home installs is opened on Os.
+Worded ::= card(Constant, String).
+exported procedure worded_home(Key?, List(Request)?, AgentToUserStream?, Stream(Output), Stream(Worded), Stream(Opened), UserInStream?, UserInStream).
+worded_home(Id, Rs, Out, Notices?, Cards?, Os?, ScriptCmds, In?) :-
+    ground(Id?) |
+    split_out(Out?, Notices, Seen),
+    home # home(Id?, Seen?, Home, Os, Asks),
+    home # dispatch(Asks?, ch(Grants?, Draws), MCh),
+    hold_output(MCh?),
+    worded_person(Rs?, Draws?, Grants, Cards),
+    merge(ScriptCmds?, Home?, In).
+
+%% worded_person(Rs, Draws, Grants, Cards): the person of worded_home/8.
+procedure worded_person(List(Request)?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Worded)).
+worded_person(Rs, [draw(N, _, stream_request_r(input(P))) | Ds], Gs?, Cs?) :-
+    ground(N?), ground(P?) |
+    granted(Rs?, N?, P?, Gs, Gs1?),
+    worded_person([], Ds?, Gs1, Cs).
+worded_person(Rs, [draw(N, _, friendRequest_w(from(_, Ws, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?], [card(from, S?) | Cs?]) :-
+    ground(N?), ground(Q?) |
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(N, _, introRequest_w(approval(_, Ws, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?], [card(intro, S?) | Cs?]) :-
+    ground(N?), ground(Q?) |
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(N, _, wardRequest_w(approval(_, Ws, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?], [card(ward, S?) | Cs?]) :-
+    ground(N?), ground(Q?) |
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(_, _, acquaintRequest_w(approval(_, Ws, _))) | Ds], Gs?, [card(acquaint, S?) | Cs?]) :-
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(_, _, inviteRequest_w(approval(_, Ws, _))) | Ds], Gs?, [card(invited, S?) | Cs?]) :-
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(_, _, invitation_w(invitation(_, _, Ws, _))) | Ds], Gs?, [card(invitation, S?) | Cs?]) :-
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(_, _, introduction_w(introduction(_, _, Ws, _))) | Ds], Gs?, [card(introduction, S?) | Cs?]) :-
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [draw(_, _, unavailable_w(not_available(_, _, Ws, _))) | Ds], Gs?, [card(not_available, S?) | Cs?]) :-
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
+worded_person(Rs, [_ | Ds], Gs?, Cs?) :-
+    otherwise | worded_person(Rs?, Ds?, Gs, Cs).
+
+%% granted(Rs, N, P, Gs, Gs1): each request of Rs granted on the question N
+%% at the path P, and then Gs1.
+procedure granted(List(Request)?, Integer?, Path?, PersonIn(Drawn), PersonIn(Drawn)?).
+granted([R | Rs], N, P, [input(N?, P?, R?) | Gs?], Gs1) :-
+    ground(N?), ground(P?) |
+    granted(Rs?, N?, P?, Gs, Gs1?).
+granted([], _, _, Gs1?, Gs1).
+
+%% words_string(Ws, S): the words Ws as one string, each person by her key.
+procedure words_string(List(Word)?, String).
+words_string(Ws, S?) :-
+    word_strings(Ws?, Ss),
+    string_concat(Ss?, S).
+
+procedure word_strings(List(Word)?, List(String)).
+word_strings([text(T) | Ws], [T? | Ss?]) :- word_strings(Ws?, Ss).
+word_strings([person(K) | Ws], [K? | Ss?]) :- word_strings(Ws?, Ss).
+word_strings([], []).
 
 %% play_home(Id?, Answer?, Notices?, Cmds, Log): home/5 on the agent's notices,
 %% with its dispatcher, and a person who answers each card, a friend's request
@@ -338,9 +435,12 @@ play_home(Id, Ans, Notices, Cmds?, Log?) :-
 %% request by the friend, an introduction by its introducer and the other party,
 %% a friend's invitation by the friend, the mini-app and the words the card
 %% asks the person in, a person nearby, and two friends introduced.
+%% Since the browser design's Task 9, the cards of a friend's request and of
+%% two friends carry words (home.vglp); the log as before.  Was: the clauses
+%% reading from(F, input(Q)) and introduction(P, K, input(Q)).
 Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key).
 procedure answering(Drawn?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Answered)).
-answering(A, [draw(N, _, friendRequest_w(from(F, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
+answering(A, [draw(N, _, friendRequest_w(from(F, _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
     ground(A?), ground(N?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
 answering(A, [draw(N, _, introRequest_w(approval(intro(I, F), _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(I?, F?) | Log?]) :-
     ground(A?), ground(N?), ground(I?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
@@ -348,7 +448,7 @@ answering(A, [draw(N, _, inviteRequest_w(approval(invited(F, P), Ws, input(Q))))
     ground(A?), ground(N?), ground(F?), ground(P?), ground(Q?) | answering(A?, Ds?, Gs, Log).
 answering(befriend, [draw(N, _, nearbyPerson_w(nearby(F, input(Q)))) | Ds], [input(N?, Q?, befriend) | Gs?], [nearby(F?) | Log?]) :-
     ground(N?), ground(F?), ground(Q?) | answering(befriend, Ds?, Gs, Log).
-answering(introduce, [draw(N, _, introduction_w(introduction(P, K, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?], [introduction(P?, K?) | Log?]) :-
+answering(introduce, [draw(N, _, introduction_w(introduction(P, K, _, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?], [introduction(P?, K?) | Log?]) :-
     ground(N?), ground(P?), ground(K?), ground(Q?) | answering(introduce, Ds?, Gs, Log).
 answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
 
@@ -389,7 +489,14 @@ NoticeContent ::= befriend(Key)
                 %% the mini-app attested-only and the peer unattested
                 %% (agent.glp, invite_admitted/9; its rendering, "<App> is not
                 %% available with <K>", the design's Task 9's).
-                ; not_admitted(Constant, Key).
+                ; not_admitted(Constant, Key)
+                %% Since the browser design's Task 9: a mark told, a vouch
+                %% ended, and the introduction of the introducer's own ward
+                %% (agent.glp, told_mark/6 and the introduce_ward clause), each
+                %% K named with its mark.
+                ; unattested(Key, Voucher)
+                ; vouch_ended(Key)
+                ; befriend_intro_ward(Key, Key).
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
@@ -404,53 +511,136 @@ relay([], []).
 
 %% The notice of a message the agent tells the person, and the message, whole,
 %% for the person interface: the pending value goes with the message alone.
-procedure notice(AgentToUserMsg?, Notice, AgentToUserMsg).
-notice(msg(A, P, befriend(K, V)), msg(A?, P?, befriend(K?)), msg(A?, P?, befriend(K?, V?))) :-
-    ground(A?), ground(P?), ground(K?) | true.
-notice(msg(A, P, befriend_intro(C, K, V)), msg(A?, P?, befriend_intro(C?, K?)), msg(A?, P?, befriend_intro(C?, K?, V?))) :-
-    ground(A?), ground(P?), ground(C?), ground(K?) | true.
-notice(msg(A, P, acquaint(K, V)), msg(A?, P?, acquaint(K?)), msg(A?, P?, acquaint(K?, V?))) :-
-    ground(A?), ground(P?), ground(K?) | true.
-notice(msg(A, P, known(C)), msg(A?, P?, known(C?)), msg(A?, P?, known(C?))) :-
-    ground(A?), ground(P?), ground(C?) | true.
-notice(msg(A, P, connected(C)), msg(A?, P?, connected(C?)), msg(A?, P?, connected(C?))) :-
-    ground(A?), ground(P?), ground(C?) | true.
-notice(msg(A, P, rejected), msg(A?, P?, rejected), msg(A?, P?, rejected)) :-
+%% Since the browser design's Task 9: Mk the marks told before the message and
+%% Mk1 those after it, unattested(K, V) marking K so, mark(K, V), and
+%% vouch_ended(K) marking K vouched for by nobody; each K the notice names,
+%% named by key_name/3, followed by its mark where it has one (the browser
+%% design, "Screens").
+%% Was: procedure notice(AgentToUserMsg?, Notice, AgentToUserMsg), each clause
+%% as below with no marks, the notice naming each K as it came.
+procedure notice(AgentToUserMsg?, List(Mark)?, Notice, AgentToUserMsg, List(Mark)).
+notice(msg(A, P, befriend(K, V)), Mk, msg(A?, P?, befriend(S?)), msg(A?, P?, befriend(K?, V?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(Mk?) |
+    key_name(K?, Mk?, S).
+notice(msg(A, P, befriend_intro(C, K, V)), Mk, msg(A?, P?, befriend_intro(S1?, S2?)), msg(A?, P?, befriend_intro(C?, K?, V?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(K?), ground(Mk?) |
+    key_name(C?, Mk?, S1),
+    key_name(K?, Mk?, S2).
+notice(msg(A, P, acquaint(K, V)), Mk, msg(A?, P?, acquaint(S?)), msg(A?, P?, acquaint(K?, V?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(Mk?) |
+    key_name(K?, Mk?, S).
+notice(msg(A, P, known(C)), Mk, msg(A?, P?, known(S?)), msg(A?, P?, known(C?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(Mk?) |
+    key_name(C?, Mk?, S).
+notice(msg(A, P, connected(C)), Mk, msg(A?, P?, connected(S?)), msg(A?, P?, connected(C?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(Mk?) |
+    key_name(C?, Mk?, S).
+notice(msg(A, P, rejected), Mk, msg(A?, P?, rejected), msg(A?, P?, rejected), Mk?) :-
     ground(A?), ground(P?) | true.
-notice(msg(A, P, rejected(C)), msg(A?, P?, rejected(C?)), msg(A?, P?, rejected(C?))) :-
-    ground(A?), ground(P?), ground(C?) | true.
-notice(msg(A, P, unfriended(C)), msg(A?, P?, unfriended(C?)), msg(A?, P?, unfriended(C?))) :-
-    ground(A?), ground(P?), ground(C?) | true.
-notice(msg(A, P, received(K, C)), msg(A?, P?, received(K?, C?)), msg(A?, P?, received(K?, C?))) :-
-    ground(A?), ground(P?), ground(K?), ground(C?) | true.
-notice(msg(A, P, invited(K, C)), msg(A?, P?, invited(K?, C?)), msg(A?, P?, invited(K?, C?))) :-
-    ground(A?), ground(P?), ground(K?), ground(C?) | true.
-notice(msg(A, P, not_a_friend(K)), msg(A?, P?, not_a_friend(K?)), msg(A?, P?, not_a_friend(K?))) :-
-    ground(A?), ground(P?), ground(K?) | true.
-notice(msg(A, P, nearby(Ks)), msg(A?, P?, nearby(Ks?)), msg(A?, P?, nearby(Ks?))) :-
-    ground(A?), ground(P?), ground(Ks?) | true.
+notice(msg(A, P, rejected(C)), Mk, msg(A?, P?, rejected(S?)), msg(A?, P?, rejected(C?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(Mk?) |
+    const_name(C?, Mk?, S).
+notice(msg(A, P, unfriended(C)), Mk, msg(A?, P?, unfriended(S?)), msg(A?, P?, unfriended(C?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(Mk?) |
+    const_name(C?, Mk?, S).
+notice(msg(A, P, received(K, C)), Mk, msg(A?, P?, received(S?, C?)), msg(A?, P?, received(K?, C?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(C?), ground(Mk?) |
+    key_name(K?, Mk?, S).
+notice(msg(A, P, invited(K, C)), Mk, msg(A?, P?, invited(S?, C?)), msg(A?, P?, invited(K?, C?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(C?), ground(Mk?) |
+    key_name(K?, Mk?, S).
+notice(msg(A, P, not_a_friend(K)), Mk, msg(A?, P?, not_a_friend(S?)), msg(A?, P?, not_a_friend(K?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(Mk?) |
+    key_name(K?, Mk?, S).
+notice(msg(A, P, nearby(Ks)), Mk, msg(A?, P?, nearby(Ss?)), msg(A?, P?, nearby(Ks?)), Mk?) :-
+    ground(A?), ground(P?), ground(Ks?), ground(Mk?) |
+    names_of(Ks?, Mk?, Ss).
 %% Since the browser design's Task 7: Ward befriend at the guardian, the
 %% pending value of her consent going with the message alone, as a
 %% befriending's does; and a befriending declined.
-notice(msg(A, P, ward_befriend(W, B, V)), msg(A?, P?, ward_befriend(W?, B?)), msg(A?, P?, ward_befriend(W?, B?, V?))) :-
-    ground(A?), ground(P?), ground(W?), ground(B?) | true.
-notice(msg(A, P, declined(K)), msg(A?, P?, declined(K?)), msg(A?, P?, declined(K?))) :-
-    ground(A?), ground(P?), ground(K?) | true.
+notice(msg(A, P, ward_befriend(W, B, V)), Mk, msg(A?, P?, ward_befriend(S1?, S2?)), msg(A?, P?, ward_befriend(W?, B?, V?)), Mk?) :-
+    ground(A?), ground(P?), ground(W?), ground(B?), ground(Mk?) |
+    key_name(W?, Mk?, S1),
+    key_name(B?, Mk?, S2).
+notice(msg(A, P, declined(K)), Mk, msg(A?, P?, declined(S?)), msg(A?, P?, declined(K?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(Mk?) |
+    key_name(K?, Mk?, S).
 %% Since the browser design's Task 8: an invitation not sent, the mini-app
 %% admitting attested participants only and the peer unattested.
-notice(msg(A, P, not_admitted(C, K)), msg(A?, P?, not_admitted(C?, K?)), msg(A?, P?, not_admitted(C?, K?))) :-
-    ground(A?), ground(P?), ground(C?), ground(K?) | true.
+notice(msg(A, P, not_admitted(C, K)), Mk, msg(A?, P?, not_admitted(C?, S?)), msg(A?, P?, not_admitted(C?, K?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(K?), ground(Mk?) |
+    key_name(K?, Mk?, S).
+%% Since the browser design's Task 9: the mark told, kept, K named with it;
+%% a vouch ended, K marked vouched for by nobody, and named so; and the
+%% introduction of the introducer's own ward, the pending value going with
+%% the message alone, as an introduction's does.
+notice(msg(A, P, unattested(K, V)), Mk, msg(A?, P?, unattested(S?, V?)), msg(A?, P?, unattested(K?, V?)), Mk1?) :-
+    ground(A?), ground(P?), ground(K?), ground(V?) |
+    put_mark(K?, V?, Mk?, Mk1),
+    named_key(V?, K?, S).
+notice(msg(A, P, vouch_ended(K)), Mk, msg(A?, P?, vouch_ended(S?)), msg(A?, P?, vouch_ended(K?)), Mk1?) :-
+    ground(A?), ground(P?), ground(K?) |
+    put_mark(K?, nobody, Mk?, Mk1),
+    named_key(nobody, K?, S).
+notice(msg(A, P, befriend_intro_ward(C, W, V)), Mk, msg(A?, P?, befriend_intro_ward(S1?, S2?)), msg(A?, P?, befriend_intro_ward(C?, W?, V?)), Mk?) :-
+    ground(A?), ground(P?), ground(C?), ground(W?), ground(Mk?) |
+    key_name(C?, Mk?, S1),
+    key_name(W?, Mk?, S2).
 %% The person is shown the link as its web address, which opens the Grassroots
 %% App when tapped (GSA, Section 4, Legacy online connections: "hands the link
 %% to its person as a web address, https://peoplesweb.org/i followed by # and
 %% the link's text"); the message, whole, keeps the link.
-notice(msg(A, P, invitation(L)), msg(A?, P?, invitation(Address?)), msg(A?, P?, invitation(L?))) :-
+notice(msg(A, P, invitation(L)), Mk, msg(A?, P?, invitation(Address?)), msg(A?, P?, invitation(L?)), Mk?) :-
     ground(A?), ground(P?), ground(L?) |
     string_concat(["https://peoplesweb.org/i#", L?], Address).
-notice(msg(A, P, verify(E)), msg(A?, P?, verify(E?)), msg(A?, P?, verify(E?))) :-
+notice(msg(A, P, verify(E)), Mk, msg(A?, P?, verify(E?)), msg(A?, P?, verify(E?)), Mk?) :-
     ground(A?), ground(P?), ground(E?) | true.
-notice(msg(A, P, listed(E)), msg(A?, P?, listed(E?)), msg(A?, P?, listed(E?))) :-
+notice(msg(A, P, listed(E)), Mk, msg(A?, P?, listed(E?)), msg(A?, P?, listed(E?)), Mk?) :-
     ground(A?), ground(P?), ground(E?) | true.
+
+%% Since the browser design's Task 9: the marks of the screens.
+%% put_mark(K, V, Mk, Mk1): the mark mark(K, V) kept, replacing any earlier
+%% mark of K.
+procedure put_mark(Key?, Voucher?, List(Mark)?, List(Mark)).
+put_mark(K, V, Mk, [mark(K?, V?) | Mk1?]) :-
+    ground(K?) |
+    unmark(K?, Mk?, Mk1).
+
+procedure unmark(Key?, List(Mark)?, List(Mark)).
+unmark(K, [mark(K1, _) | Mk], Mk1?) :- K? =?= K1? | unmark(K?, Mk?, Mk1).
+unmark(K, [M | Mk], [M? | Mk1?]) :- otherwise | unmark(K?, Mk?, Mk1).
+unmark(_, [], []).
+
+%% key_name(K, Mk, S): K named for a line: K, followed by its mark where Mk
+%% holds one (named_key/3); K as it is otherwise, an attested peer's.
+procedure key_name(Key?, List(Mark)?, Key).
+key_name(K, [mark(K1, V) | _], S?) :- K? =?= K1? | named_key(V?, K1?, S).
+key_name(K, [_ | Mk], S?) :- otherwise | key_name(K?, Mk?, S).
+key_name(K, [], K?).
+
+%% const_name(C, Mk, S): key_name/3 of a line's constant that may be a key,
+%% as rejected(C) and unfriended(C) carry.
+procedure const_name(Constant?, List(Mark)?, Constant).
+const_name(C, [mark(K1, V) | _], S?) :- C? =?= K1? | named_key(V?, K1?, S).
+const_name(C, [_ | Mk], S?) :- otherwise | const_name(C?, Mk?, S).
+const_name(C, [], C?).
+
+%% names_of(Ks, Mk, Ss): each of Ks named by key_name/3.
+procedure names_of(List(Key)?, List(Mark)?, List(Key)).
+names_of([K | Ks], Mk, [S? | Ss?]) :-
+    ground(Mk?) |
+    key_name(K?, Mk?, S),
+    names_of(Ks?, Mk?, Ss).
+names_of([], _, []).
+
+%% named_key(V, K, S): K followed by the mark V, in the browser design's
+%% words ("Every screen marks such a peer": "browser, vouched for by Alice,
+%% unverified" or "browser, unverified, nobody vouches for her").
+procedure named_key(Voucher?, Key?, Key).
+named_key(vouched(G), K, S?) :-
+    string_concat([K?, ", browser, vouched for by ", G?, ", unverified"], S).
+named_key(nobody, K, S?) :-
+    string_concat([K?, ", browser, unverified, nobody vouches for her"], S).
 
 %% The person's end of a mini-app's person channel that no screen shows ---
 %% a re-idled mini-app's fresh one (agent.glp, app_idle/3), or one a play
@@ -535,12 +725,14 @@ play_link_open(Out?, Net?) :-
     open_made(L?, Out, Net).
 
 %% What the person is shown of a link made by Invite by link: its notice.
+%% Since the browser design's Task 9, with no marks told (notice/5).  Was:
+%% notice(msg(agent, person, invitation(L?)), N, _).
 exported procedure play_link_notice(Notice).
 play_link_notice(N?) :-
     self_key(K),
     links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [invite_link], O1, _, _),
     link_told(O1?, L),
-    notice(msg(agent, person, invitation(L?)), N, _).
+    notice(msg(agent, person, invitation(L?)), [], N, _, _).
 
 exported procedure play_link_expired(AgentToUserStream).
 play_link_expired(Out?) :-
