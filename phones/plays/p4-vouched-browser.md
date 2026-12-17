@@ -210,3 +210,60 @@ with the server either.  The phones' networks were not changed (Dan's rule).
 Left: Grassapp running on Alice with the browser as her ward (`ward(W, 120000)`); Bob untouched since the run above.
 To rerun: the phones back on the Wi-Fi, then the same pairing within 2 minutes of the phone's card (GNA's card
 lifetime).
+
+## Rerun after the pairing fix's round 1, the phones back on the Wi-Fi
+
+**2026-12-17, 22:17 to 22:21 UTC: pairing only.  The codes and the hand-offs passed again, but ICE failed: the
+browser and the phones were on two networks, and no path between them was found.  Not a pass, and not shown to be a
+fault in the fix: BLOCKED on the bench's networks.**
+
+Build: from `c6b7feba1` (the fix and its round 1: the phone shows no code before it has read a browser's), with the
+same two local changes, restored afterwards (sha256 as before them).  APK sha256
+`aa6b0eb91def18caef91306941a09ea89e17ec49f0d74a6064c65283cf8255a3`.  In both bundles the services file names
+`136.108.40.104`, `162.35.126.126` appears nowhere, and `home.glp` carries `ward(W?, 120000)`.  Installed afresh on
+Alice only.  The browser: Playwright's Chromium at `http://127.0.0.1:8090/?as=r2`.  A first try, `?new`, did not
+start: "Could not start: Bad state: grassroots.queue holds the queue of 0a35547c…, not of b752569e…".  The profile
+kept the previous person's queue, and `?new` forgets it only after the layer has opened it.  That fault predates
+this fix and is reported, not fixed.
+
+Networks, read-only.  Alice `172.20.10.9` and Bob `172.20.10.10`, both on "Infinite Power" (`dumpsys wifi`).  The Mac
+on `192.150.0.237` (en0) and `192.150.0.223` (en1), not associated with any Wi-Fi.  In p3 and in the run of
+2026-12-17 20:33, the Mac was on the phones' Wi-Fi.
+
+Keys: Alice `0154666346f63f6a8ebbdf9ca5a62e7e1744aed38a49cd6574809e25ae1a7512`, the smaller this time; the browser
+`6c210f98b4d82245eb48abd559c91bf68cd3e73ecac9b4d935396ec0d6b30dcb`.
+
+- **Start.**  Alice: `[rendezvous] Session established (bbae7bb3..., declared)` at 22:17:17, then the server
+  reflected her address.  The browser reached the server over its WebSocket.
+- **Alice's My code before any code is read, PASS (round 1):** "Scan or paste the browser's code.  This phone then
+  shows its own code, for the browser.", "Scan a browser's code", "Paste a browser's code".  No QR code and no key.
+- **Pairing 1, PASS.**  The browser's My code: "This browser's code, for your phone to scan",
+  `gna1:{"k":"6c210f98…0dcb"}`, "No guardian yet".
+- **Pairing 2 and 3, PASS.**  Alice: Paste a browser's code, the code typed, Use; "Make this browser my ward" with
+  the browser's key; Yes at 22:18:59.
+  - Alice: "My code, for this browser to scan", `gna1:{"k":"01546663…7512","c":…}` (2346 characters).  Her card
+    names her Wi-Fi address `172.20.10.9:36702` and the server-reflexive `176.0.70.136:48466`.
+  - Her logcat at 22:18:58: `6c210f98... is not reachable over any underlay; holding the message until it is`, and two
+    `Queued message … for 6c210f98`: she, the smaller key, made the channel.
+- **The browser's side, PASS.**  Paste the phone's code; Playwright's first fill again did not reach the field, and
+  the second did (2346 characters).  Use.
+  - The browser: "This browser's next code, for your phone to scan, to finish", its card naming a `.local` host and
+    the server-reflexive `91.1.94.90:50248`, and "Guardian: 01546663…7512".
+  - Its console: `AGENT > guardian(01546663…)`.
+- **Alice takes the browser's next code, PASS as a hand-off.**  Paste a browser's code, typed, Use at 22:20:09.
+  "Connecting to the browser."  Logcat at 22:20:08: `Changing IceConnectionState new => checking`.
+- **The connection: FAIL on the bench.**  At 22:20:23: `IceConnectionState checking => failed`,
+  `onConnectionChangeFAILED`.  Alice's two messages stay queued, and her Home shows only the request menu.  No vouch.
+
+| Step | Verdict |
+|---|---|
+| 1, pairing: no phone code before a scan; codes with cards; each side hands its card to its layer | PASS |
+| 1, pairing: the browser and Alice connect, Alice signs a vouch, the browser is told | NOT JUDGED: ICE found no path between the Mac's network and the phones' Wi-Fi |
+| 1, the rest; 2 to 6 | NOT RUN |
+
+Why, as far as can be read: the two sides are on two networks.  Their only candidates for each other are the
+server-reflexive ones, `91.1.94.90` and `176.0.70.136`.  The second is the phones' hotspot uplink.  There is no TURN,
+by GNA's design.  UNVERIFIED: the NAT types.  To rerun: put the Mac on "Infinite Power", as in p3 and the first run
+(a change to the Mac's network, Dan's to make), or open the browser on a machine on that Wi-Fi.
+
+Left: Grassapp on Alice with the browser `6c210f98…` as her ward (120000).  Bob untouched.
