@@ -13,6 +13,7 @@
 %%   A browser vouched for by its guardian (the browser design, "The vouch" and "The operating system (channels.glp)").  The guardian's side: ward(W, Ttl), GnW Enter committed, adds W to this side's wards; W's first message on its pending link, ward(V), gives bwait(V) where W is among them, the guardian's own link to its ward being a bare one, and otherwise closes it (first_step/9); when W's link opens, vouch(W, Me, Now + Ttl) is signed with sign/3 under self_key/1 and sent on it, vouch(S, 0), and its renewal set for Now + Ttl/3 (ward_opened/9; renewed as the next paragraph says).  The ward's side: a browser keeps the latest vouch(S, _) from its guardian G, guardian(G, S), and on adopting an end sends ward(V) first to G and vouch(S, V) first to any other (opening/5); with no vouch yet it holds an end to any other among its links, held(K, App, End), until one comes, and then adopts it (adopt_or_hold/10, release_held/4).  The peer's side: vouch(S, V), the first message on a pending link to W, is checked by vouch_check/5 (below, "The check of a vouch"): S signed by G over vouch(W, G, X), G known, W known via(G), and the time by now/1 before X; ok(G, X) gives vwait(V, G, X), refused closes the link (pending_step/7); W's version message then opens it, vouched(G, X), the agent told unattested(W, vouched(G)) and then known(W), through the same gate as a bare link's (second_step/9).
 %%   Was, in the paragraph above: "sent on it, vouch(S, 0), and its renewal set for Now + Ttl/3 (ward_opened/8; the renewal itself is not built yet)."; and "(first_step/8)", before first_step/9 gave back the side.
 %%   Renewal, expiry and retirement (the browser design, "Renewals", "Ending a vouch", "A retirement sticks", "Alice's side, as guardian" and "The browser's side"; Dan, 2026-12-17, the message unvouch(W, X) and "Bob remembers it").  The guardian's side: each ward is kept as ward(W, Ttl, X, R), X the expiry of the latest vouch signed for W, 0 for none, and R the time of the one renewal timer set for W, 0 for none.  When W's link opens a vouch is signed and sent, and a renewal timer set for Now + Ttl/3 only where none is set, so that a link that closes and opens again sets no second one (vouch_ward/10, renew_arm/7); at the timer, its event renew(W, R), where R is still W's timer and W's link is open, a new vouch is signed with a new expiry and sent, vouch(S, 0), and the next timer set; where W's link is not open, none is set, the next opening setting one; and an event of a timer no longer W's, or of a ward retired, is dropped (renew_step/12).  unward(W), GnW Retire committed, takes W out of the wards, so that no renewal follows, and sends unvouch(W, X) on every open link, X the latest expiry signed for W (unward_step/3, open_send/3).  The ward's side: a browser forwards each renewal from its guardian G, vouch(S, V), V its own version, on every open link but G's (forward/5); it drops unvouch, as before.  The peer's side: when a vouched link opens, vouched(G, X), a timer is set for X, its event expire(W, X) (vouch_timer/5); a renewal from W on the open link, vouch(S, V), that vouch_check/5 passes, signed by the same G, with an expiry X1 after X, advances the link to vouched(G, X1) and sets a timer for X1; any other is ignored (renewal/11, advance/10).  At expire(W, X), where the link to W is vouched(G, X1) with X1 not after X, the expiry not advanced, the link is closed and the agent told vouch_ended(W); otherwise nothing (expire_step/7).  from(G, unvouch(W, X)), on a phone: the operating system keeps retired(W, G, X), in place of any earlier entry for W and G, and where the link to W is vouched(G, _), closes it and tells the agent vouch_ended(W) (unvouch_step/7).  A vouch from G for W, presented on a pending link or as a renewal, whose expiry is at or before X while the time by now/1 is before X, is refused: on a pending link the link is closed, Go no, as any refused standing is (first_step/9, retired_step/9), and a renewal is ignored; one whose expiry is after X is checked as usual; and an entry met at or after its X is dropped then, no timer keeping it (retired_vouch/6).  A renewal or a timer's event that comes after the link it was for has closed finds no link, and is dropped.
+%%   Since the review of Task 5 (fix round 1): a ward retired is kept, ward(W, Ttl, X, R, no), so that X stays the latest expiry signed for W across unward and ward, and X is the latest of the expiries signed, a lowered Ttl lowering nothing (vouch_ward/10, later/3); retire/5 keeps the larger of two expiries for W and G, so that an unvouch carrying a smaller one wipes nothing; an unvouch(W, X) from G while W's link waits for W's version message, vwait(V, G, X1), closes the link, telling the agent nothing (unvouch_step/7); and a vouched link has one expiry timer, expiry/6, standing between the link's writer and the channel, which ends when the link closes and, at its time, asks the process whether to go on, expire(W, X, Re), Re again(X1) where a renewal has advanced the link to X1 (expire_step/8), a renewal setting no timer of its own.
 
 %% A link to a person known: the key, this side's writer of the channel, and its state: an attested peer's, wait(V) until its version message and then open; an unattested peer's, pending until its first message, and then, a bare link, bwait(V) and bare_open, or, a vouched one, vwait(V, G, X) and vouched(G, X), G its guardian and X the vouch's expiry.
 LinkState ::= wait(Integer) ; open ; pending ; bwait(Integer) ; bare_open
@@ -30,7 +31,9 @@ LinkList ::= [] ; [Link | LinkList].
 %% Was: "This side: a phone until the agent writes browser, and its guardian, none until the agent writes guardian(G)."  Guardian ::= none ; guardian(Key).  Side ::= side(Device, Guardian).
 Device ::= phone ; browser.
 Guardian ::= none ; guardian(Key) ; guardian(Key, SignedTerm).
-Ward ::= ward(Key, Integer, Integer, Integer).
+%% Since the review of Task 5: ward(W, Ttl, X, R, L), L yes for a ward, no for one retired, kept so that X stays the latest expiry signed for W, the latest of all signed.
+%% Was: Ward ::= ward(Key, Integer, Integer, Integer).
+Ward ::= ward(Key, Integer, Integer, Integer, Decision).
 Retired ::= retired(Key, Key, Integer).
 Side ::= side(Device, Guardian, List(Ward), List(Retired)).
 
@@ -46,7 +49,10 @@ ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
          ; from(Key, KnownMsg) ; closed(Key)
          ; adopt(Key, PeerApp, KnownChannel) ; ended
          ; first(Key, KnownMsg, Decision?) ; second(Key, KnownMsg, Decision?)
-         ; renew(Key, Integer) ; expire(Key, Integer).
+         ; renew(Key, Integer) ; expire(Key, Integer, Rearm?).
+%% Was, before the review of Task 5: expire(Key, Integer), the timer of a vouched link answered by nothing.
+%% expire(W, X, Re): the time X of the timer of the vouched link to W (expiry/6), and the process's answer, which it writes: again(X1), the timer set again for X1, the link's expiry advanced to X1 by a renewal; or over, the timer ended.
+Rearm ::= again(Integer) ; over.
 
 %% channels(Me, E, Known, Os, NetIn, Pub, ToAgent, Net, Sigs): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and the friends' signatures to the reconnection on Sigs.
 exported procedure channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
@@ -146,11 +152,12 @@ chans(Me, E, Ls, Fs, Kn, side(phone, G, Ws, Rs), [os(ward(W, Ttl)) | Evs], A?, N
 chans(Me, E, Ls, Fs, Kn, side(browser, G, Ws, Rs), [os(ward(_, _)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, Ws?, Rs?), Evs?, A, N, S).
 %% GnW Retire committed: W taken out of this side's wards, so that no renewal of its vouch follows, and unvouch(W, X), X the expiry of the latest vouch signed for W, sent on every open link (the browser design, "Alice's side, as guardian": "os(unward(W)) removes W, stops renewing, and sends unvouch(W) on every open link"; Dan, 2026-12-17: "the message is unvouch(W, X), X the latest expiry she signed for W"; unward_step/3).  W no ward of this side's: nothing.
+%% Since the review of Task 5, W's entry is kept, marked retired, its expiry kept (unward_step/6).  Was: unward_step(F?, W?, Ls?, Ls1), and the side's wards Ws1, W's entry dropped.
 chans(Me, E, Ls, Fs, Kn, side(D, G, Ws, Rs), [os(unward(W)) | Evs], A?, N?, S?) :-
     ground(W?), ground(Ws?) |
     take_ward(W?, Ws?, Ws1, F),
-    unward_step(F?, W?, Ls?, Ls1),
-    chans(Me?, E?, Ls1?, Fs?, Kn?, side(D?, G?, Ws1?, Rs?), Evs?, A, N, S).
+    unward_step(F?, W?, Ws1?, Ws2, Ls?, Ls1),
+    chans(Me?, E?, Ls1?, Fs?, Kn?, side(D?, G?, Ws2?, Rs?), Evs?, A, N, S).
 
 %% A channel offered by cold call: adopted where the peer is attested, held pending where it is unattested (adopt_step/10).
 chans(Me, E, Ls, Fs, Kn, Sd, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
@@ -216,10 +223,12 @@ chans(Me, E, Ls, Fs, Kn, side(D, G, Ws, Rs), [renew(W, R) | Evs], A?, N?, S?) :-
     renew_step(F?, Op?, R?, Now?, Me?, W?, Ws1?, Ws2, Ls1?, Ls2, Evs?, Evs1),
     chans(Me?, E?, Ls2?, Fs?, Kn?, side(D?, G?, Ws2?, Rs?), Evs1?, A, N, S).
 %% The time X, the expiry of a vouch on the link to W: where the link is vouched(G, X1), its expiry not advanced past X, it is closed and the agent told vouch_ended(W) (the browser design, "Ending a vouch: at expiry with no renewal ... close W's link and tell the agent vouch_ended(W)"); otherwise nothing (expire_step/7).
-chans(Me, E, Ls, Fs, Kn, Sd, [expire(W, X) | Evs], A?, N?, S?) :-
+%% Since the review of Task 5, the timer is answered, Re: again(X1) where the link is vouched(G, X1), X1 after X, the timer then set for X1; over otherwise (expire_step/8).
+%% Was: chans(Me, E, Ls, Fs, Kn, Sd, [expire(W, X) | Evs], A?, N?, S?) :- ground(W?), integer(X?) | take_link(W?, Ls?, Ls1, L), expire_step(L?, W?, X?, Ls1?, Ls2, A, A1?), chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A1, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [expire(W, X, Re?) | Evs], A?, N?, S?) :-
     ground(W?), integer(X?) |
     take_link(W?, Ls?, Ls1, L),
-    expire_step(L?, W?, X?, Ls1?, Ls2, A, A1?),
+    expire_step(L?, W?, X?, Re, Ls1?, Ls2, A, A1?),
     chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A1, N, S).
 
 %% K's version message, K's earliest compatible version E2: the link opens where the two ranges intersect, each side checking both halves (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
@@ -281,8 +290,9 @@ chans(Me, E, Ls, Fs, Kn, side(D, G, Ws, Rs), [from(K, vouch(Sg, _)) | Evs], A?, 
     otherwise, ground(K?), ground(Sg?), ground(Kn?) |
     take_link(K?, Ls?, Ls1, L),
     now(T),
-    renewal(L?, K?, Sg?, T?, Kn?, Rs?, Rs1, Ls1?, Ls2, Evs?, Evs1),
-    chans(Me?, E?, Ls2?, Fs?, Kn?, side(D?, G?, Ws?, Rs1?), Evs1?, A, N, S).
+    renewal(L?, K?, Sg?, T?, Kn?, Rs?, Rs1, Ls1?, Ls2),
+    chans(Me?, E?, Ls2?, Fs?, Kn?, side(D?, G?, Ws?, Rs1?), Evs?, A, N, S).
+%% Was, before the review of Task 5, the renewal setting a timer of its own: renewal(L?, K?, Sg?, T?, Kn?, Rs?, Rs1, Ls1?, Ls2, Evs?, Evs1), and chans(..., Evs1?, A, N, S).
 chans(Me, E, Ls, Fs, Kn, side(browser, G, Ws, Rs), [from(_, unvouch(_, _)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, Ws?, Rs?), Evs?, A, N, S).
 chans(Me, E, Ls, Fs, Kn, side(phone, G, Ws, Rs), [from(K, unvouch(W, X)) | Evs], A?, N?, S?) :-
@@ -710,27 +720,32 @@ known_key(_, [], no).
 %%   drop_ward(W, [ward(W1, _) | Ws], Ws1?) :- W? =?= W1? | drop_ward(W?, Ws?, Ws1).
 %%   drop_ward(W, [N | Ws], [N? | Ws1?]) :- otherwise | drop_ward(W?, Ws?, Ws1).
 %%   drop_ward(_, [], []).
+%% Since the review of Task 5: an entry for W retired, ward(W, Ttl, X, R, no), is a ward again, its X and R kept as any earlier entry's are.
+%% Was: add_ward(W, T, Ws, [ward(W?, T?, X?, R?) | Ws1?]) :- ground(W?) | take_ward(W?, Ws?, Ws1, F), ward_times(F?, X, R).  ward_times(ward_is(_, X, R), X?, R?).  ward_times(none, 0, 0).
 procedure add_ward(Key?, Integer?, List(Ward)?, List(Ward)).
-add_ward(W, T, Ws, [ward(W?, T?, X?, R?) | Ws1?]) :-
+add_ward(W, T, Ws, [ward(W?, T?, X?, R?, yes) | Ws1?]) :-
     ground(W?) |
     take_ward(W?, Ws?, Ws1, F),
     ward_times(F?, X, R).
 
 procedure ward_times(WardFound?, Integer, Integer).
-ward_times(ward_is(_, X, R), X?, R?).
+ward_times(ward_is(_, X, R, _), X?, R?).
 ward_times(none, 0, 0).
 
 %% take_ward(W, Ws, Ws1, F): the entry for the ward W taken out of the wards Ws, F ward_is(Ttl, X, R), its lifetime, the expiry of the latest vouch signed for W and its renewal timer; or none where W is no ward.
-WardFound ::= ward_is(Integer, Integer, Integer) ; none.
+%% Since the review of Task 5, F ward_is(Ttl, X, R, L), L whether W is a ward, yes, or one retired, no.
+%% Was: WardFound ::= ward_is(Integer, Integer, Integer) ; none.  take_ward(W, [ward(W1, T, X, R) | Ws], Ws?, ward_is(T?, X?, R?)) :- W? =?= W1? | true.
+WardFound ::= ward_is(Integer, Integer, Integer, Decision) ; none.
 procedure take_ward(Key?, List(Ward)?, List(Ward), WardFound).
-take_ward(W, [ward(W1, T, X, R) | Ws], Ws?, ward_is(T?, X?, R?)) :- W? =?= W1? | true.
+take_ward(W, [ward(W1, T, X, R, L) | Ws], Ws?, ward_is(T?, X?, R?, L?)) :- W? =?= W1? | true.
 take_ward(W, [N | Ws], [N? | Ws1?], F?) :- otherwise | take_ward(W?, Ws?, Ws1, F).
 take_ward(_, [], [], none).
 
 %% ward_has(K, Ws, D): whether K is among the wards Ws.
 %% Was: the first clause ward_has(K, [ward(K1, _) | _], yes), the entry ward(W, Ttl).
+%% Since the review of Task 5, an entry retired, ward(K, Ttl, X, R, no), is no ward.  Was: ward_has(K, [ward(K1, _, _, _) | _], yes) :- K? =?= K1? | true.
 procedure ward_has(Key?, List(Ward)?, Decision).
-ward_has(K, [ward(K1, _, _, _) | _], yes) :- K? =?= K1? | true.
+ward_has(K, [ward(K1, _, _, _, yes) | _], yes) :- K? =?= K1? | true.
 ward_has(K, [_ | Ws], D?) :- otherwise | ward_has(K?, Ws?, D).
 ward_has(_, [], no).
 
@@ -770,14 +785,23 @@ ward_opened(no, Sd, _, _, Ls, Ls?, Sd?, Evs, Evs?).
 %%   vouch_ward(none, _, _, Ls, Ls?, Evs, Evs?).
 %%   procedure sign_ward(Integer?, Integer?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
 %%   sign_ward(Now, T, Me, W, Ls, Ls1?, Evs, Evs1?) :- integer(Now?), integer(T?), ground(W?) | X := Now? + T?, R := Now? + T? // 3, self_key(SK), sign(vouch(W?, Me?, X?), SK?, Sg), link_send(W?, vouch(Sg?, 0), Ls?, Ls1), renew_at(R?, W?, Evs?, Evs1).
+%% Since the review of Task 5: the entry keeps the later of its X and the expiry just signed, so that a lowered Ttl lowers nothing (later/3); and an entry retired, L no, signs nothing and is put back as it was.
+%% Was: vouch_ward(ward_is(T, _, R), Now, Me, W, Ws, [ward(W?, T?, X?, R1?) | Ws?], Ls, Ls1?, Evs, Evs1?) :- integer(Now?), integer(T?), integer(R?), ground(W?) | X := Now? + T?, X1 := Now? + T?, sign_send(X1?, Me?, W?, Ls?, Ls1), renew_arm(R?, Now?, T?, W?, R1, Evs?, Evs1).
 procedure vouch_ward(WardFound?, Integer?, Key?, Key?, List(Ward)?, List(Ward), LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-vouch_ward(ward_is(T, _, R), Now, Me, W, Ws, [ward(W?, T?, X?, R1?) | Ws?], Ls, Ls1?, Evs, Evs1?) :-
+vouch_ward(ward_is(T, X, R, yes), Now, Me, W, Ws, [ward(W?, T?, X2?, R1?, yes) | Ws?], Ls, Ls1?, Evs, Evs1?) :-
     integer(Now?), integer(T?), integer(R?), ground(W?) |
-    X := Now? + T?,
     X1 := Now? + T?,
+    X3 := Now? + T?,
+    later(X?, X3?, X2),
     sign_send(X1?, Me?, W?, Ls?, Ls1),
     renew_arm(R?, Now?, T?, W?, R1, Evs?, Evs1).
+vouch_ward(ward_is(T, X, R, no), _, _, W, Ws, [ward(W?, T?, X?, R?, no) | Ws?], Ls, Ls?, Evs, Evs?).
 vouch_ward(none, _, _, _, Ws, Ws?, Ls, Ls?, Evs, Evs?).
+
+%% later(X, X1, X2): the later of the times X and X1, X2.
+procedure later(Integer?, Integer?, Integer).
+later(X, X1, X?) :- X1? =< X? | true.
+later(X, X1, X1?) :- X? < X1? | true.
 
 %% sign_send(X, Me, W, Ls, Ls1): vouch(W, Me, X) signed with sign/3 under self_key/1 and sent on W's link, vouch(S, 0).
 procedure sign_send(Integer?, Key?, Key?, LinkList?, LinkList).
@@ -812,12 +836,16 @@ event_at(_, _, [], []).
 
 %% renew_step(F, Op, R, Now, Me, W, Ws, Ws1, Ls, Ls1, Evs, Evs1): the renewal timer set for R has fired for the ward W, whose entry, taken out of the wards Ws, is F, and Op whether W's link is open (link_open/4).  R still W's timer, ward_is(Ttl, X, R), and the link open: a new vouch signed, with the new expiry Now + Ttl, and sent, and the next timer set (vouch_ward/10, its timer given as none, 0).  R still W's timer and the link not open: the entry put back with no timer, 0, the link's next opening setting one (ward_opened/9).  A timer no longer W's: the entry put back as it was, and nothing more.  W no ward, retired (unward_step/3): nothing.
 procedure renew_step(WardFound?, Decision?, Integer?, Integer?, Key?, Key?, List(Ward)?, List(Ward), LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-renew_step(ward_is(T, X, R0), yes, R, Now, Me, W, Ws, Ws1?, Ls, Ls1?, Evs, Evs1?) :-
+%% Since the review of Task 5: a ward retired, L no, its timer R firing, is put back with no timer, 0, nothing signed.
+%% Was, the first three clauses, the entry ward_is(T, X, R0) and ward(W, T, X, R): renew_step(ward_is(T, X, R0), yes, R, ...) :- R0? =?= R? | vouch_ward(ward_is(T?, X?, 0), ...).  renew_step(ward_is(T, X, R0), no, R, ...) :- R0? =?= R? | true, the entry put back with 0.  renew_step(ward_is(T, X, R0), _, _, ...) :- otherwise | true, put back as it was.
+renew_step(ward_is(T, X, R0, yes), yes, R, Now, Me, W, Ws, Ws1?, Ls, Ls1?, Evs, Evs1?) :-
     R0? =?= R? |
-    vouch_ward(ward_is(T?, X?, 0), Now?, Me?, W?, Ws?, Ws1, Ls?, Ls1, Evs?, Evs1).
-renew_step(ward_is(T, X, R0), no, R, _, _, W, Ws, [ward(W?, T?, X?, 0) | Ws?], Ls, Ls?, Evs, Evs?) :-
+    vouch_ward(ward_is(T?, X?, 0, yes), Now?, Me?, W?, Ws?, Ws1, Ls?, Ls1, Evs?, Evs1).
+renew_step(ward_is(T, X, R0, yes), no, R, _, _, W, Ws, [ward(W?, T?, X?, 0, yes) | Ws?], Ls, Ls?, Evs, Evs?) :-
     R0? =?= R? | true.
-renew_step(ward_is(T, X, R0), _, _, _, _, W, Ws, [ward(W?, T?, X?, R0?) | Ws?], Ls, Ls?, Evs, Evs?) :-
+renew_step(ward_is(T, X, R0, no), _, R, _, _, W, Ws, [ward(W?, T?, X?, 0, no) | Ws?], Ls, Ls?, Evs, Evs?) :-
+    R0? =?= R? | true.
+renew_step(ward_is(T, X, R0, L), _, _, _, _, W, Ws, [ward(W?, T?, X?, R0?, L?) | Ws?], Ls, Ls?, Evs, Evs?) :-
     otherwise | true.
 renew_step(none, _, _, _, _, _, Ws, Ws?, Ls, Ls?, Evs, Evs?).
 
@@ -836,9 +864,14 @@ open_state(vouched(_, _), yes).
 open_state(_, no) :- otherwise | true.
 
 %% unward_step(F, W, Ls, Ls1): the ward W retired, its entry F taken out of the wards: unvouch(W, X), X the expiry of the latest vouch signed for W, sent on every open link (open_send/3).  W no ward: nothing.
-procedure unward_step(WardFound?, Key?, LinkList?, LinkList).
-unward_step(ward_is(_, X, _), W, Ls, Ls1?) :- open_send(unvouch(W?, X?), Ls?, Ls1).
-unward_step(none, _, Ls, Ls?).
+%% Since the review of Task 5 (unward_step/6): the entry put back retired, ward(W, Ttl, X, R, no), its X kept, so that X stays the latest expiry signed for W when W is a ward again and retired again, never 0 once a vouch was signed; its timer R kept, so that a ward entered again before it fires has the one timer.  W retired already, or no ward: nothing sent.
+%% Was: procedure unward_step(WardFound?, Key?, LinkList?, LinkList).  unward_step(ward_is(_, X, _), W, Ls, Ls1?) :- open_send(unvouch(W?, X?), Ls?, Ls1).  unward_step(none, _, Ls, Ls?).
+procedure unward_step(WardFound?, Key?, List(Ward)?, List(Ward), LinkList?, LinkList).
+unward_step(ward_is(T, X, R, yes), W, Ws, [ward(W?, T?, X?, R?, no) | Ws?], Ls, Ls1?) :-
+    ground(W?), integer(X?) |
+    open_send(unvouch(W?, X?), Ls?, Ls1).
+unward_step(ward_is(T, X, R, no), W, Ws, [ward(W?, T?, X?, R?, no) | Ws?], Ls, Ls?).
+unward_step(none, _, Ws, Ws?, Ls, Ls?).
 
 %% open_send(M, Ls, Ls1): M sent over every open link of Ls, open, bare_open or vouched(G, X); the others, and any end held, kept as they are.
 procedure open_send(KnownMsg?, LinkList?, LinkList).
@@ -874,56 +907,95 @@ put_back(_, none, Ls, Ls?).
 %% =============================================================================
 
 %% vouch_timer(K, Ls, Ls1, Evs, Evs1): where the link to K is vouched(G, X), a timer set for X, its event expire(K, X) joined to the events then (expire_timer/4; the browser design, "On opening: ... for a vouched link, start a timer with wait_until(Expiry)"); otherwise nothing.
+%% Since the review of Task 5: the timer is expiry/6, standing between the link's writer, a new one, Ms, and the channel, Out, so that it ends when the link closes, whatever closes it, and is the link's one timer, answered at its time (expire_step/8).
+%% Was: vouch_timer(K, [link(K1, Out?, vouched(G, X)) | Ls], [link(K1?, Out, vouched(G?, X?)) | Ls?], Evs, Evs1?) :- K? =?= K1?, integer(X?) | expire_timer(X?, K?, Evs?, Evs1).
 procedure vouch_timer(Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-vouch_timer(K, [link(K1, Out?, vouched(G, X)) | Ls], [link(K1?, Out, vouched(G?, X?)) | Ls?], Evs, Evs1?) :-
-    K? =?= K1?, integer(X?) |
-    expire_timer(X?, K?, Evs?, Evs1).
+vouch_timer(K, [link(K1, Out?, vouched(G, X)) | Ls], [link(K1?, Ms, vouched(G?, X?)) | Ls?], Evs, Evs1?) :-
+    K? =?= K1?, ground(K?), integer(X?) |
+    expiry(K?, X?, Ms?, Out, Evs?, Evs1).
 vouch_timer(K, [L | Ls], [L? | Ls1?], Evs, Evs1?) :- otherwise | vouch_timer(K?, Ls?, Ls1, Evs?, Evs1).
 vouch_timer(_, [], [], Evs, Evs?).
 
-procedure expire_timer(Integer?, Key?, Stream(ChanEv)?, Stream(ChanEv)).
-expire_timer(X, K, Evs, Evs1?) :- integer(X?), ground(K?) | event_at(X?, expire(K?, X?), Evs?, Evs1).
+%% Was, before the review of Task 5, the timer set at each opening and at each renewal advancing the link, each living until its own time, the link closed or not:
+%%   procedure expire_timer(Integer?, Key?, Stream(ChanEv)?, Stream(ChanEv)).
+%%   expire_timer(X, K, Evs, Evs1?) :- integer(X?), ground(K?) | event_at(X?, expire(K?, X?), Evs?, Evs1).
+
+%% expiry(K, X, Ms, Out, Evs, Evs1): the one expiry timer of the vouched link to K, for the time X.  It passes the link's messages, Ms, on to the channel, Out, and the events, Evs, on to the process, Evs1.  The link closed, Ms ending: the channel closed and the timer ended, the events passed on as they come, no timer outliving the link.  At the time X, by wait_until/1: expire(K, X, Re) joined to the events, and the process's answer Re awaited (expiry_next/6).  The events ended: the messages passed on, and nothing more.  The link's closing is tried first, so that a link closed sets off nothing; and the timer before the messages and the events, so that it fires at the first reduction at or after X, however busy they are.
+procedure expiry(Key?, Integer?, KnownStream?, KnownStream, Stream(ChanEv)?, Stream(ChanEv)).
+expiry(_, _, [], [], Evs, Evs?).
+expiry(K, X, Ms, Out?, Evs, [expire(K?, X?, Re) | Evs1?]) :-
+    wait_until(X?), ground(K?) |
+    expiry_next(Re?, K?, Ms?, Out, Evs?, Evs1).
+expiry(K, X, [M | Ms], [M? | Out1?], Evs, Evs1?) :-
+    expiry(K?, X?, Ms?, Out1, Evs?, Evs1).
+expiry(K, X, Ms, Out?, [E | Evs], [E? | Evs1?]) :-
+    expiry(K?, X?, Ms?, Out, Evs?, Evs1).
+expiry(_, _, Ms, Ms?, [], []).
+
+%% expiry_next(Re, K, Ms, Out, Evs, Evs1): the timer of the link to K has fired, and awaits the process's answer Re, passing the link's messages and the events on meanwhile.  The link closed: the channel closed and the timer ended.  again(X1): the timer set again, for X1 (expiry/6).  over: the timer ended, the messages and the events passed on.
+procedure expiry_next(Rearm?, Key?, KnownStream?, KnownStream, Stream(ChanEv)?, Stream(ChanEv)).
+expiry_next(_, _, [], [], Evs, Evs?).
+expiry_next(again(X1), K, Ms, Out?, Evs, Evs1?) :- expiry(K?, X1?, Ms?, Out, Evs?, Evs1).
+expiry_next(over, _, Ms, Ms?, Evs, Evs?).
+expiry_next(Re, K, [M | Ms], [M? | Out1?], Evs, Evs1?) :- expiry_next(Re?, K?, Ms?, Out1, Evs?, Evs1).
+expiry_next(Re, K, Ms, Out?, [E | Evs], [E? | Evs1?]) :- expiry_next(Re?, K?, Ms?, Out, Evs?, Evs1).
+expiry_next(_, _, Ms, Ms?, [], []).
 
 %% expire_step(L, W, X, Ls, Ls1, A, A1): the timer set for X, the expiry of a vouch on the link to W, has fired, L that link taken out.  In state vouched(G, X1), its expiry X1 not after X, not advanced by a renewal: the link closed, the agent told vouch_ended(W) (the browser design, "Ending a vouch: at expiry with no renewal ... close W's link and tell the agent vouch_ended(W)").  Any other: put back as it was, nothing told.  No link, as after the link closed on unvouch: nothing.
-procedure expire_step(LinkFound?, Key?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).
-expire_step(found([], vouched(_, X1)), W, X, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- X1? =< X? | true.
-expire_step(found(Out?, St), W, _, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.
-expire_step(none, _, _, Ls, Ls?, A1?, A1).
+%% Since the review of Task 5 (expire_step/8), the timer answered, Re: over where the link is closed here, or is in any state but vouched, or none is held; again(X1) where the link is vouched(G, X1), X1 after X, advanced by a renewal, the link put back and its timer set again for X1.
+%% Was: procedure expire_step(LinkFound?, Key?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).  expire_step(found([], vouched(_, X1)), W, X, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- X1? =< X? | true.  expire_step(found(Out?, St), W, _, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.  expire_step(none, _, _, Ls, Ls?, A1?, A1).
+procedure expire_step(LinkFound?, Key?, Integer?, Rearm, LinkList?, LinkList, NetInStream, NetInStream?).
+expire_step(found([], vouched(_, X1)), W, X, over, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- X1? =< X? | true.
+expire_step(found(Out?, vouched(G, X1)), W, X, again(X1?), Ls, [link(W?, Out, vouched(G?, X1?)) | Ls?], A1?, A1) :-
+    X? < X1?, integer(X1?) | true.
+expire_step(found(Out?, St), W, _, over, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.
+expire_step(none, _, _, over, Ls, Ls?, A1?, A1).
 
 %% renewal(L, K, Sg, T, Kn, Rs, Rs1, Ls, Ls1, Evs, Evs1): a vouch Sg from K past its link's first message, a renewal, L K's link taken out, T the time by now/1, Kn the known set and Rs this side's retirements.  In state vouched(G, X): checked against the retirements (retired_vouch/6, an entry met at or after its time dropped, Rs1) and by vouch_check/5, and the link advanced where both pass, signed by G, its expiry after X (advance/10); otherwise put back as it was (the browser design, "Renewals: from(W, vouch(S', V)) on an open vouched link is checked as above, and advances the expiry").  Any other link: put back, nothing done.  No link, as after the link closed: nothing, the renewal ignored.
-procedure renewal(LinkFound?, Key?, SignedTerm?, Integer?, List(Known)?, List(Retired)?, List(Retired), LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-renewal(found(Out?, vouched(G, X)), K, Sg, T, Kn, Rs, Rs1?, Ls, Ls1?, Evs, Evs1?) :-
+%% Since the review of Task 5 (renewal/9): no timer set by a renewal, the link's one timer set again at its time (expire_step/8).
+%% Was: renewal/11, its last two arguments the events, Evs and Evs1, passed to advance/10 and otherwise passed on.
+procedure renewal(LinkFound?, Key?, SignedTerm?, Integer?, List(Known)?, List(Retired)?, List(Retired), LinkList?, LinkList).
+renewal(found(Out?, vouched(G, X)), K, Sg, T, Kn, Rs, Rs1?, Ls, Ls1?) :-
     ground(K?), ground(Sg?), integer(T?), ground(G?), integer(X?) |
     retired_vouch(Rs?, Sg?, K?, T?, Rs1, Rv),
     signature(Sg?, Sig),
     vouch_check(Sig?, K?, Kn?, T?, Vd),
-    advance(Rv?, Vd?, Out, K?, G?, X?, Ls?, Ls1, Evs?, Evs1).
-renewal(found(Out?, St), K, _, _, _, Rs, Rs?, Ls, [link(K?, Out, St?) | Ls?], Evs, Evs?) :- otherwise | true.
-renewal(none, _, _, _, _, Rs, Rs?, Ls, Ls?, Evs, Evs?).
+    advance(Rv?, Vd?, Out, K?, G?, X?, Ls?, Ls1).
+renewal(found(Out?, St), K, _, _, _, Rs, Rs?, Ls, [link(K?, Out, St?) | Ls?]) :- otherwise | true.
+renewal(none, _, _, _, _, Rs, Rs?, Ls, Ls?).
 
 %% advance(Rv, Vd, Out, K, G, X, Ls, Ls1, Evs, Evs1): the vouched link to K, its writer Out, put back: where the renewal is no retired guardian's, clear, and vouch_check/5 gives ok(G1, X1), G1 the link's guardian G and X1 after X, as vouched(G, X1), and a timer set for X1 (expire_timer/4); otherwise as vouched(G, X), the renewal ignored.
-procedure advance(RetiredVerdict?, VouchVerdict?, KnownStream, Key?, Key?, Integer?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-advance(clear, ok(G1, X1), Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X1?)) | Ls?], Evs, Evs1?) :-
-    G1? =?= G?, X? < X1?, ground(K?), integer(X1?) |
-    expire_timer(X1?, K?, Evs?, Evs1).
-advance(_, _, Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?], Evs, Evs?) :- otherwise | true.
+%% Since the review of Task 5 (advance/8): no timer set for X1.
+%% Was: advance(clear, ok(G1, X1), Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X1?)) | Ls?], Evs, Evs1?) :- G1? =?= G?, X? < X1?, ground(K?), integer(X1?) | expire_timer(X1?, K?, Evs?, Evs1).  advance(_, _, Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?], Evs, Evs?) :- otherwise | true.
+procedure advance(RetiredVerdict?, VouchVerdict?, KnownStream, Key?, Key?, Integer?, LinkList?, LinkList).
+advance(clear, ok(G1, X1), Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X1?)) | Ls?]) :-
+    G1? =?= G?, X? < X1? | true.
+advance(_, _, Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?]) :- otherwise | true.
 
 %% unvouch_step(L, W, K, Ls, Ls1, A, A1): unvouch(W, X) from K, L the link to W taken out.  In state vouched(G, _), G being K: the link closed, the agent told vouch_ended(W) (the browser design, "Ending a vouch: ... on from(G, unvouch(W)), close W's link and tell the agent vouch_ended(W)").  Any other: put back as it was.  No link: nothing.
 procedure unvouch_step(LinkFound?, Key?, Key?, LinkList?, LinkList, NetInStream, NetInStream?).
 unvouch_step(found([], vouched(G, _)), W, K, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- G? =?= K? | true.
+%% Since the review of Task 5: in state vwait(V, G, X), the vouch from G accepted and W's version message not yet come, G being K: the link closed, and the agent told nothing, the link never having opened (the browser design: "a browser's link opens only once its peer has accepted it.  A refused link is closed with no version message sent on it").  Was: put back as it was, by the clause after, so that W's version message opened it.
+unvouch_step(found([], vwait(_, G, _)), _, K, Ls, Ls?, A1?, A1) :- G? =?= K? | true.
 unvouch_step(found(Out?, St), W, _, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.
 unvouch_step(none, _, _, Ls, Ls?, A1?, A1).
 
 %% retire(W, G, X, Rs, Rs1): retired(W, G, X) kept among this side's retirements, in place of any earlier entry for W and G (the browser design, "A retirement sticks": "on from(G, unvouch(W, X)) ... the operating system keeps retired(W, G, X)").
+%% Since the review of Task 5: with the larger of X and any earlier entry's expiry, so that an unvouch carrying a smaller expiry, 0 among them, wipes no retirement (unretire/6).
+%% Was: retire(W, G, X, Rs, [retired(W?, G?, X?) | Rs1?]) :- ground(W?), ground(G?) | unretire(W?, G?, Rs?, Rs1).  procedure unretire(Key?, Key?, List(Retired)?, List(Retired)).  unretire(W, G, [retired(W1, G1, _) | Rs], Rs1?) :- W? =?= W1?, G? =?= G1? | unretire(W?, G?, Rs?, Rs1).  unretire(W, G, [R | Rs], [R? | Rs1?]) :- otherwise | unretire(W?, G?, Rs?, Rs1).  unretire(_, _, [], []).
 procedure retire(Key?, Key?, Integer?, List(Retired)?, List(Retired)).
-retire(W, G, X, Rs, [retired(W?, G?, X?) | Rs1?]) :-
+retire(W, G, X, Rs, [retired(W?, G?, X1?) | Rs1?]) :-
     ground(W?), ground(G?) |
-    unretire(W?, G?, Rs?, Rs1).
+    unretire(W?, G?, X?, Rs?, Rs1, X1).
 
-procedure unretire(Key?, Key?, List(Retired)?, List(Retired)).
-unretire(W, G, [retired(W1, G1, _) | Rs], Rs1?) :- W? =?= W1?, G? =?= G1? | unretire(W?, G?, Rs?, Rs1).
-unretire(W, G, [R | Rs], [R? | Rs1?]) :- otherwise | unretire(W?, G?, Rs?, Rs1).
-unretire(_, _, [], []).
+%% unretire(W, G, X, Rs, Rs1, X1): every entry for W and G taken out of Rs, X1 the latest of X and their expiries.
+procedure unretire(Key?, Key?, Integer?, List(Retired)?, List(Retired), Integer).
+unretire(W, G, X, [retired(W1, G1, Xr) | Rs], Rs1?, X1?) :-
+    W? =?= W1?, G? =?= G1?, Xr? =< X? | unretire(W?, G?, X?, Rs?, Rs1, X1).
+unretire(W, G, X, [retired(W1, G1, Xr) | Rs], Rs1?, X1?) :-
+    W? =?= W1?, G? =?= G1?, X? < Xr? | unretire(W?, G?, Xr?, Rs?, Rs1, X1).
+unretire(W, G, X, [R | Rs], [R? | Rs1?], X1?) :- otherwise | unretire(W?, G?, X?, Rs?, Rs1, X1).
+unretire(_, _, X, [], [], X?).
 
 %% The check of a vouch against this side's retirements: retired where it must be refused, clear where it is checked as usual.
 RetiredVerdict ::= clear ; retired.

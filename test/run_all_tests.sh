@@ -9975,16 +9975,20 @@ boot_same "SG vouch: amy, retired, makes her channel to bob again by cold call b
 # wendy: the agent is told vouch_ended(wendy) and nothing more, never a second
 # known(wendy); the expiry's timer firing after the unvouch's close is ignored
 # too.  (A play cannot order a renewal after the close: the two come over two
-# channels.)
+# channels.)  Since the review of Task 5 the timer's event carries the
+# process's answer, expire(wendy, 5, Re), and the timer is answered over both
+# times; was expire(wendy, 5) in both goals.
 sg_vouch_late=$("$REPL_RUN" <<HEREDOC
 load $SG_CORE/channels.glp
-chans(bob, range(1, app(t, a, 7)), [link(wendy, O1, vouched(alice, 5))], [], [], side(phone, none, [], []), [expire(wendy, 5), from(wendy, vouch(s, 7))], A1, N1, S1).
-chans(bob, range(1, app(t, a, 7)), [link(wendy, O2, vouched(alice, 5))], [], [], side(phone, none, [], []), [from(alice, unvouch(wendy, 5)), from(wendy, vouch(s, 7)), expire(wendy, 5)], A2, N2, S2).
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O1, vouched(alice, 5))], [], [], side(phone, none, [], []), [expire(wendy, 5, Re1), from(wendy, vouch(s, 7))], A1, N1, S1).
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O2, vouched(alice, 5))], [], [], side(phone, none, [], []), [from(alice, unvouch(wendy, 5)), from(wendy, vouch(s, 7)), expire(wendy, 5, Re2)], A2, N2, S2).
 :quit
 HEREDOC
 2>&1)
 check "SG vouch: a renewal delivered after the close at expiry is ignored, the agent told vouch_ended(wendy) and nothing more" "A1 = \[vouch_ended(wendy)\]" "$sg_vouch_late"
 check "SG vouch: a renewal delivered after the close on unvouch is ignored, the agent told vouch_ended(wendy) and nothing more" "A2 = \[vouch_ended(wendy)\]" "$sg_vouch_late"
+check "SG vouch: the timer of a link closed at its expiry is answered over" "Re1 = over" "$sg_vouch_late"
+check "SG vouch: the timer of a link closed before its expiry is answered over" "Re2 = over" "$sg_vouch_late"
 
 # The check of a vouch against the retirements a side keeps (the browser
 # design, "A retirement sticks": "refuses any vouch from G for W whose expiry
@@ -10009,6 +10013,94 @@ check "SG vouch: the retirement is kept after it refuses a vouch" "R1 = \[retire
 check "SG vouch: a later vouch, its expiry after the retirement's, is checked as usual" "V2 = clear" "$sg_retired"
 check "SG vouch: a retirement met at its time is dropped and refuses nothing" "R3 = \[\]" "$sg_retired"
 check "SG vouch: a retirement by another guardian refuses nothing of this guardian's" "V4 = clear" "$sg_retired"
+
+# A retirement that comes while the link waits for the browser's version
+# message (the browser design, "A retirement sticks", and the gate: "a
+# browser's link opens only once its peer has accepted it.  A refused link is
+# closed with no version message sent on it"), by chans/10 directly: bob's link
+# to wendy in state vwait(7, alice, X), her vouch accepted and her version
+# message not yet come, X far in the future; alice's unvouch(wendy, X) comes,
+# and then wendy's version message.  The link is closed at the unvouch, with
+# nothing told the agent, the version message opens nothing, Go no, and the
+# agent is told nothing of wendy, neither known(wendy) nor vouch_ended(wendy).
+# No timer outlives the goal.
+sg_vouch_vwait=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O1, vwait(7, alice, 99999999999999))], [], [], side(phone, none, [], []), [from(alice, unvouch(wendy, 99999999999999)), second(wendy, version(1), G1)], A1, N1, S1).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a retirement while the link waits for the version message closes it, the version message opening nothing" "G1 = no" "$sg_vouch_vwait"
+check "SG vouch: a retirement while the link waits for the version message tells the agent nothing" "A1 = \[\]" "$sg_vouch_vwait"
+
+# A retirement whose expiry comes as 0 does not wipe a later one (the browser
+# design, "A retirement sticks": X "the latest expiry Alice signed for W").
+# The peer's side, by chans/10 directly, as guardian the key self_key/1 gives
+# the REPL, K, wendy known by K's introduction: K's unvouch(wendy, X), X far in
+# the future, then K's unvouch(wendy, 0), then wendy's vouch signed by K with
+# its expiry before X, on her pending link: refused, Go no; and with no
+# retirement, the same vouch accepted, Go yes.  And by
+# retire/5 directly: the larger expiry of the two kept, either way round.
+sg_vouch_zero=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(bob, range(1, app(t, a, 7)), [link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [from(K?, unvouch(wendy, 99999999999999)), from(K?, unvouch(wendy, 0)), first(wendy, vouch(Sg?, 7), G1)], A1, N1, S1).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, Sg), chans(bob, range(1, app(t, a, 7)), [link(wendy, O, pending)], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [first(wendy, vouch(Sg?, 7), G2)], A2, N2, S2).
+retire(wendy, alice, 0, [retired(wendy, alice, 12345)], R3).
+retire(wendy, alice, 20000, [retired(wendy, alice, 12345)], R4).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a retirement's unvouch with expiry 0 does not wipe the retirement, the retired vouch refused" "G1 = no" "$sg_vouch_zero"
+check "SG vouch: the same vouch with no retirement is accepted" "G2 = yes" "$sg_vouch_zero"
+check "SG vouch: a retirement keeps the larger expiry, an unvouch with a smaller one leaving it" "R3 = \[retired(wendy, alice, 12345)\]" "$sg_vouch_zero"
+check "SG vouch: a retirement keeps the larger expiry, an unvouch with a larger one raising it" "R4 = \[retired(wendy, alice, 20000)\]" "$sg_vouch_zero"
+
+# The guardian's side of the same (the browser design, "Alice's side, as
+# guardian": unvouch(W, X), "X the latest expiry she signed for W"), by chans/10
+# directly: alice's link to wendy in state bwait(7), wendy her ward; wendy's
+# version message opens it and alice signs a vouch for her; then alice retires
+# wendy, enters her again and retires her again, the link open throughout.
+# Both unvouch messages carry the expiry alice signed, the same one, never 0.
+sg_vouch_unward=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+chans(alice, range(1, app(t, a, 7)), [link(wendy, O1, bwait(7))], [], [], side(phone, none, [], []), [os(ward(wendy, 600000)), second(wendy, version(1), G1), os(unward(wendy)), os(ward(wendy, 600000)), os(unward(wendy))], A1, N1, S1).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a ward retired, entered again and retired again, both unvouch messages carry the expiry signed for it" "unvouch(wendy, \([1-9][0-9]*\)), unvouch(wendy, \1)\]" "$sg_vouch_unward"
+
+# One expiry timer for a vouched link, and none once it has closed (the browser
+# design, "On opening: ... for a vouched link, start a timer with
+# wait_until(Expiry)"), by chans/10 directly: zoe's link to wendy in state
+# vwait(7, K, X0), K the key self_key/1 gives the REPL, X0 far in the future;
+# wendy's version message opens it, its timer set for X0; wendy's renewal
+# signed by K, its expiry X1 after X0, advances it; and the channel from wendy
+# ends, closed(wendy), zoe's key the larger, so that nothing is made again.  The
+# events then wait, their tail unbound: the goal settles, suspended, only when
+# no timer is left, the REPL waiting on any timer pending; a timer that outlives
+# the link never settles, and the REPL is stopped at 30 s and prints nothing.
+sg_vouch_timers=$(perl -e 'alarm shift; exec @ARGV or die' 30 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+self_key(K), sign(vouch(wendy, K?, 99999999999995), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(wendy, O1, vwait(7, K?, 99999999999990))], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [second(wendy, version(1), G1), from(wendy, vouch(Sg?, 7)), closed(wendy) | Tail?], A1, N1, S1).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: once a vouched link, opened and renewed, has closed, no expiry timer is left" "A1 = \[unattested(wendy, vouched(.*)), known(wendy) | " "$sg_vouch_timers"
+
+# The link's one timer set again at its time, where a renewal has advanced the
+# link (expire_step/8, again(X1)), by chans/10 directly: as above, X0 300 ms
+# after the time by now/1 and the renewal's expiry X1 900 ms after it, the
+# events then waiting.  The timer fires at X0, finds the link advanced to X1,
+# and is set again for X1, where it closes the link and the agent is told
+# vouch_ended(wendy); nothing is left then, and the goal settles.  Horizon: the
+# goal settles about 0.9 s after it starts; the REPL is stopped at 30 s.
+sg_vouch_rearm=$(perl -e 'alarm shift; exec @ARGV or die' 30 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+now(T), X0 := T? + 300, X1 := T? + 900, self_key(K), sign(vouch(wendy, K?, X1?), K?, Sg), chans(zoe, range(1, app(t, a, 7)), [link(wendy, O1, vwait(7, K?, X0?))], [], [known(K?, direct), known(wendy, via(K?))], side(phone, none, [], []), [second(wendy, version(1), G1), from(wendy, vouch(Sg?, 7)) | Tail?], A1, N1, S1).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a renewed link's timer, set again at its time for the renewed expiry, closes the link then" "A1 = \[unattested(wendy, vouched(.*)), known(wendy), vouch_ended(wendy) | " "$sg_vouch_rearm"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
