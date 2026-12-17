@@ -4,6 +4,8 @@
 # contract clauses he approved, the My English of claudese.md), chosen from them by hand where the
 # word is a word of style and not of the system.  check.py fails each in the form listed.
 # One word a line; a line "word --- My English: <alt>" gives the alternative.
+# "word (except in a term)" lets the word stand inside a term of a paper: "simply undertaken" is the Calculus's term,
+# item 6 of its box Grassroots Contracts (GCC main f79d20c, main.tex line 121; Legal T2, 2026-12-13 21:22 UTC).
 mend
 mends
 mended
@@ -70,7 +72,7 @@ effectively
 arguably
 deliberately
 implicitly
-simply
+simply (except in simply undertaken)
 wholesale
 faithfully
 neatly

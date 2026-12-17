@@ -1,3 +1,11 @@
+# Code T47, 2026-12-14 05:25 UTC, after its 1st compaction (it stays)
+
+- Code T47's handover is `docs/handover-code-t47-2026-12-14.md`, which adds to `docs/handover-code-t47-2026-12-13.md`; Code T46's at the refresh is `docs/handover-code-2026-12-13.md`.  Read the three before the entries below.
+
+# Code T47, 2026-12-13 21:52 UTC (stopped at Udi's word of 21:47 UTC)
+
+- Code T47's handover is `docs/handover-code-t47-2026-12-13.md`; Code T46's at the refresh is `docs/handover-code-2026-12-13.md`.  Read both before the entries below.
+
 # Code T46, 2026-12-13 19:03 UTC (it stays)
 
 - **Main 338edbd49**: since the last entry, 47141cb06 and 0694c3c84 (GSA's owner line of Relay.txt, cascade/Relay printed again), 6dd85a5f0, c06d56f8d, 5c9f00e87 and 338edbd49 (Coordination's lines of claude.md: a Cowork session is named by its discussion; threads handle the discussions and ChatGPT's points come as issues of Grassroots-Audit; threads run on Fable 5.2), 6fb9f1e58 (GLP/CLAUDE.md's names line), 388fdc1ad (check.py: "go on from" and ", with no word from you"; tests.tsv 88, 0 wrong).
