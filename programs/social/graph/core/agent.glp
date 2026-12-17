@@ -327,13 +327,18 @@ agent(Id, [msg(person, Id1, activate(App))|UserIn], NetIn, Outs,
 %% with an invitation"): over the friend channel, two things and nothing else,
 %% the mini-app's source identity and one end of a fresh root channel, at
 %% Opaque, with the social graph's invitation signed over the source identity
-%% and the friend.  The other end is kept until the handshake succeeds.
+%% and the friend.  The other end is kept until the handshake succeeds.  A
+%% friend the person converses with in the mini-app already is not invited
+%% (GSA paper 7a9bddc, Appendix A, "Invitation": "An installed program asks
+%% for an invitation when it first sends a message to a friend it has no
+%% conversation with"; GSA T13, 2026-12-17 19:36 UTC).
 agent(Id, [msg(person, Id1, invite(App, Friend))|UserIn], NetIn, Outs,
       host(Apps, Atts, Pend, Trusted)) :-
     Id? =?= Id1?, ground(App?), ground(Friend?) |
     app_module(App?, Apps?, Apps1, L),
-    invite_step(L?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?,
-                host(Apps1?, Atts?, Pend?, Trusted?)).
+    conversing(App?, Friend?, Apps1?, Apps2, D),
+    invite_new(D?, L?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?,
+               host(Apps2?, Atts?, Pend?, Trusted?)).
 
 %% The person's consent to an offer of the mini-app installed here as App: the
 %% volitional guard of joining.  Where the offer of its source identity has
@@ -598,7 +603,7 @@ install_step(refused, _, _, Ui, Apps, Apps?) :- idle_channel(Ui?).
 %% running is left as it is, so a report that arrives twice, or for a mini-app
 %% never activated, changes nothing.
 procedure app_idle(Constant?, AppList?, AppList).
-app_idle(App, [app(A, M, C, running([])) | Rest], [app(A?, M?, C?, idle(Ui?)) | Rest?]) :-
+app_idle(App, [app(A, M, C, running([], _)) | Rest], [app(A?, M?, C?, idle(Ui?)) | Rest?]) :-
     App? =?= A? |
     new_channel(Ui, Person),
     hold_person(Person?).
@@ -675,6 +680,31 @@ invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pen
     agent(Id?, UserIn?, NetIn?, Outs1?,
           host(Apps?, Atts?, [invited(App?, Friend?, Src?, Mine?) | Pend?], Trusted?)).
 invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
+    agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+
+%% conversing(App, K, Apps, Apps1, D): whether K is among the participants the
+%% person converses with in the mini-app installed as App, which its entry
+%% keeps while it runs; no where it is idle or not installed.
+procedure conversing(Constant?, Key?, AppList?, AppList, Decision).
+conversing(App, K, [app(A, M, C, running(Sg?, Ps)) | Rest], [app(A?, M?, C?, running(Sg, Ps?)) | Rest?], D?) :-
+    App? =?= A?, ground(Ps?) |
+    among(K?, Ps?, D).
+conversing(App, K, [E | Rest], [E? | Rest1?], D?) :-
+    otherwise | conversing(App?, K?, Rest?, Rest1, D).
+conversing(_, _, [], [], no).
+
+procedure among(Key?, List(Key)?, Decision).
+among(K, [K1 | _], yes) :- K? =?= K1? | true.
+among(K, [_ | Ks], D?) :- otherwise | among(K?, Ks?, D).
+among(_, [], no).
+
+%% invite_new(D, L, ...): the invitation goes on where the friend is no
+%% participant yet, D no; where the person converses with the friend in the
+%% mini-app already, nothing is sent.
+procedure invite_new(Decision?, AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
+invite_new(no, L, Id, App, Friend, UserIn, NetIn, Outs, Host) :-
+    invite_step(L?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?, Host?).
+invite_new(yes, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 
 %% take_invited(From, Src, Pend, Pend1, I): the invitation of From to the
@@ -964,17 +994,19 @@ accept_root_step(_, I, Id, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
 %% social-graph channel.  An idle mini-app is activated first, with exactly its
 %% two grants: the end of its person channel held since installation, and the
 %% social-graph channel.  Where it runs already the new conversation goes to
-%% that execution (Section 3, "Activation and joining").
+%% that execution (Section 3, "Activation and joining").  The friend joins the
+%% participants the person converses with in the mini-app, which the entry
+%% keeps while it runs (GSA paper, Section 5, "Activation and joining").
 procedure deliver(Constant?, Key?, RootChannel(Opaque)?, Key?, Module?, AppList?, AppList, UserInStream?, UserInStream).
 deliver(App, Friend, End, Id, M, [app(A, M1, C, idle(Ui)) | Rest],
-        [app(A?, M1?, C?, running(Sg1)) | Rest?], UserIn, UserIn1?) :-
-    App? =?= A? |
+        [app(A?, M1?, C?, running(Sg1, [Friend?])) | Rest?], UserIn, UserIn1?) :-
+    App? =?= A?, ground(Friend?) |
     activate(M?, Id?, Ui?, Sg?, Up),
     open_conv(Friend?, End?, Sg, Sg1?),
     inject_requests(App?, Up?, UserIn?, UserIn1).
-deliver(App, Friend, End, _, _, [app(A, M1, C, running(Sg?)) | Rest],
-        [app(A?, M1?, C?, running(Sg1)) | Rest?], UserIn, UserIn?) :-
-    App? =?= A? |
+deliver(App, Friend, End, _, _, [app(A, M1, C, running(Sg?, Ps)) | Rest],
+        [app(A?, M1?, C?, running(Sg1, [Friend? | Ps?])) | Rest?], UserIn, UserIn?) :-
+    App? =?= A?, ground(Friend?) |
     open_conv(Friend?, End?, Sg, Sg1?).
 deliver(App, Friend, End, Id, M, [E | Rest], [E? | Rest1?], UserIn, UserIn1?) :-
     otherwise | deliver(App?, Friend?, End?, Id?, M?, Rest?, Rest1, UserIn?, UserIn1).
@@ -990,7 +1022,7 @@ deliver(_, _, _, _, _, [], [], UserIn, UserIn?).
 %% already is passed over, and so is every entry of another name.
 procedure activate_app(Constant?, Key?, AppList?, AppList, UserInStream?, UserInStream).
 activate_app(App, Id, [app(A, M, C, idle(Ui)) | Rest],
-             [app(A?, M?, C?, running(Sg)) | Rest?], UserIn, UserIn1?) :-
+             [app(A?, M?, C?, running(Sg, [])) | Rest?], UserIn, UserIn1?) :-
     App? =?= A? |
     activate(M?, Id?, Ui?, Sg?, Up),
     inject_requests(App?, Up?, UserIn?, UserIn1).
@@ -1050,7 +1082,7 @@ close_pending([]).
 
 procedure close_apps(AppList?).
 close_apps([app(_, _, _, idle(Ui)) | Rest]) :- idle_channel(Ui?), close_apps(Rest?).
-close_apps([app(_, _, _, running([])) | Rest]) :- close_apps(Rest?).
+close_apps([app(_, _, _, running([], _)) | Rest]) :- close_apps(Rest?).
 close_apps([]).
 
 %% idle_channel(Ui?): the person channel of a mini-app never activated, which
@@ -1168,7 +1200,7 @@ pending_step(false, Name, S, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted)
 %% mini-app, the name handed on as Name1 to be remembered: a reader of a type
 %% that is not constant is read once.
 procedure forward_pending(GlobalName?, Key?, AppList?, AppList, GlobalName).
-forward_pending(Name, S, [app(A, M, C, running(Sg?)) | Rest], [app(A?, M?, C?, running(Sg1)) | Rest1?], Name1?) :-
+forward_pending(Name, S, [app(A, M, C, running(Sg?, Ps)) | Rest], [app(A?, M?, C?, running(Sg1, Ps?)) | Rest1?], Name1?) :-
     ground(Name?) |
     push_down(held(Name?, S?), Sg, Sg1?),
     forward_pending(Name?, S?, Rest?, Rest1, Name1).

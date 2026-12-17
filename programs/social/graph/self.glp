@@ -297,14 +297,17 @@ Kept      ::= none ; kept(Constant, RootChannel(Opaque)).
 %%   app(Name, Content, CreatorSig, Status), Content the module value load_file/2
 %%   gave (a Module where the certificate verified): Status is idle(Ui),
 %%   holding the mini-app's end of its person channel until activation, or
-%%   running(SgEnd) once run/3 has activated it, SgEnd the super-app's writer
+%%   running(SgEnd, Ps) once run/3 has activated it, Ps the participants the
+%%   person converses with in it, by key (GSA paper, Section 5, "Activation and
+%%   joining": "The social graph keeps, for each program, the set of participants
+%%   the person converses with in it"), SgEnd the super-app's writer
 %%   of the mini-app's social-graph stream.  A mini-app is granted its two
 %%   channels and no dates (GSA paper, Section 2, "What the Grassroots App
 %%   grants a program"; the root's entry template miniapp/3).  Every mini-app
 %%   is held alike, at Opaque: the super-app holds no declaration of a
 %%   mini-app's types (GSG paper, Section 3, "Activation and joining").
 AppStatus ::= idle(PersonChannel(Opaque))
-            ; running(Stream(SgToApp(Opaque))?).
+            ; running(Stream(SgToApp(Opaque))?, List(Key)).
 App       ::= app(Constant, Module, String, AppStatus).
 AppList   ::= [] ; [App | AppList].
 %% The persons the person knows, by the channels the operating system holds,
