@@ -4,12 +4,12 @@
 %%
 %% The process.  channels/9 reads one stream of events: what the agent and the place write to the operating system, os(M) (OsMsg: msg(Q, C), and the commits known(Q), via(Q, V) and friend(Q)); the cold calls from the network, net(M); the person's public address as the layer gives it, pub(A); and, from each channel it holds, each message, from(K, M), and the channel's end, closed(K).  It holds a link to each person known, link(K, Out, St), Out its writer of the channel to K and St wait(V) until K's version message has come, V K's version from the attestation, then open.
 %%   A message msg(Q, C) of a cold call's kind --- Knowledge:2's acquaint, the place's encounter --- goes to the network; any other goes over the open link to Q, and where there is none it is not sent (the agent writes a friend's message only to a friend, whose channel is open).  unfriend leaves the link as it is, the person known and no longer a friend.
-%%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).
+%%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).  (Since the browser design, at an introduction a phone makes the channel where this key is the smaller or Q is unattested, and a browser makes none; see via_if/8.)
 %%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.  (Since the browser design, an end whose peer is unattested is held pending instead; see the paragraph "A person on a web browser" below.)
 %%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
 %%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
 %%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
-%%   A person on a web browser (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)"): an end whose peer is unattested is held pending, link(K, Out, pending), this side's first messages sent on it as on any end, until K's first message shows its standing (pending_step/7): bare(V), from an unvouched browser, where K is in the known set as direct, gives bwait(V), V K's self-declared version; any other first message closes the link, and nothing more of it is taken.  Its next message is held too (second_step/9): K's version message opens the bare link, bare_open, where the two ranges intersect, the agent told unattested(K, nobody) and then known(K), and only then are its later messages taken; any other message there, or a version message outside the ranges, closes the link, and nothing more of it is taken; so no message of an unattested peer's link reaches the agent before the two notices, and none from a link closed before it opens.  The known set holds the persons the agent committed to knowing and how, known(K, direct) by known(K) or the start list, known(K, via(V)) by via(K, V), and keeps those whose channel is widowed.  Every cold call to the agent from a caller F whom peer_app/2 reports unattested reaches it after unattested(F, nobody) (the spec, "Meeting and befriending": "Before passing a cold call from an unattested sender to the agent, the operating system tells the agent unattested(K, nobody)"), F the caller its content names, the first argument of each form of NetColdCall (mark_call/4), the first argument of msg(Me, C) being this side's own key.  A side told browser is a browser: on adopting an end it sends its standing first, bare(V) where it has no guardian, V its own version by self_app/2, and then version(E); guardian(G) sets its guardian.  A side never told browser is a phone and sends version(E) first, as before.
+%%   A person on a web browser (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)"): an end whose peer is unattested is held pending, link(K, Out, pending), this side's first messages sent on it as on any end, until K's first message shows its standing (pending_step/7): bare(V), from an unvouched browser, where K is in the known set as direct, gives bwait(V), V K's self-declared version; any other first message closes the link, and nothing more of it is taken.  Its next message is held too (second_step/9): K's version message opens the bare link, bare_open, where the two ranges intersect, the agent told unattested(K, nobody) and then known(K), and only then are its later messages taken; any other message there, or a version message outside the ranges, closes the link, and nothing more of it is taken; so no message of an unattested peer's link reaches the agent before the two notices, and none from a link closed before it opens.  The known set holds the persons the agent committed to knowing and how, known(K, direct) by known(K) or the start list, known(K, via(V)) by via(K, V), and keeps those whose channel is widowed.  Every cold call to the agent from a caller F whom peer_app/2 reports unattested reaches it after unattested(F, nobody) (the spec, "Meeting and befriending": "Before passing a cold call from an unattested sender to the agent, the operating system tells the agent unattested(K, nobody)"), F the caller its content names, the first argument of each form of NetColdCall (mark_call/4), the first argument of msg(Me, C) being this side's own key.  A side told browser is a browser: on adopting an end it sends its standing first, bare(V) where it has no guardian, V its own version by self_app/2, and then version(E); guardian(G) sets its guardian.  A side never told browser is a phone and sends version(E) first, as before.  Since Dan's rules of 2026-12-17 (the browser design, "Rules" and "The browser's side"): on an end held pending, this side sends its standing alone, its version message held until K's standing is accepted and sent only then, and a refused link is closed with no version message sent on it (standing/5, version_on/5), so that what is said above of this side's first messages holds of an attested peer's end only; on a browser, a link that closes before its peer's version message has come is a refusal, not made again, and its agent is told nothing of that peer (remake/3); at an introduction a phone makes the channel where its key is the smaller or the person introduced is unattested, and a browser makes none (via_if/8); and a browser takes no ward and signs no vouch.
 %%   A browser vouched for by its guardian (the browser design, "The vouch" and "The operating system (channels.glp)").  The guardian's side: ward(W, Ttl), GnW Enter committed, adds W to this side's wards; W's first message on its pending link, ward(V), gives bwait(V) where W is among them, the guardian's own link to its ward being a bare one, and otherwise closes it (first_step/8); when W's link opens, vouch(W, Me, Now + Ttl) is signed with sign/3 under self_key/1 and sent on it, vouch(S, 0), and its renewal set for Now + Ttl/3 (ward_opened/8; the renewal itself is not built yet).  The ward's side: a browser keeps the latest vouch(S, _) from its guardian G, guardian(G, S), and on adopting an end sends ward(V) first to G and vouch(S, V) first to any other (opening/5); with no vouch yet it holds an end to any other among its links, held(K, App, End), until one comes, and then adopts it (adopt_or_hold/10, release_held/4).  The peer's side: vouch(S, V), the first message on a pending link to W, is checked by vouch_check/5 (below, "The check of a vouch"): S signed by G over vouch(W, G, X), G known, W known via(G), and the time by now/1 before X; ok(G, X) gives vwait(V, G, X), refused closes the link (pending_step/7); W's version message then opens it, vouched(G, X), the agent told unattested(W, vouched(G)) and then known(W), through the same gate as a bare link's (second_step/9).
 
 %% A link to a person known: the key, this side's writer of the channel, and its state: an attested peer's, wait(V) until its version message and then open; an unattested peer's, pending until its first message, and then, a bare link, bwait(V) and bare_open, or, a vouched one, vwait(V, G, X) and vouched(G, X), G its guardian and X the vouch's expiry.
@@ -109,10 +109,11 @@ chans(Me, E, Ls, Fs, Kn, Sd, [os(known(Q)) | Evs], A?, N?, S?) :-
     make_if(D?, Me?, Q?, cold, N, N1?, Evs?, Evs1),
     add_known(known(Q?, direct), Kn?, Kn1),
     chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N1, S).
-%% Knowledge:3 commits, introduced by V: the end goes over the link to V; Q in the known set as via(V).
+%% Knowledge:3 commits, introduced by V: the end goes over the link to V, made by this side as via_if/8 decides; Q in the known set as via(V).
+%% Was: the guard ground(Me?), ground(Q?), ground(V?), and the call via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1), which made the channel on either side where this key is the smaller.
 chans(Me, E, Ls, Fs, Kn, Sd, [os(via(Q, V)) | Evs], A?, N?, S?) :-
-    ground(Me?), ground(Q?), ground(V?) |
-    via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
+    ground(Me?), ground(Q?), ground(V?), ground(Sd?) |
+    via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
     add_known(known(Q?, via(V?)), Kn?, Kn1),
     chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N, S).
 %% Friendship:1 commits: attest(PkA, PkB) signed, PkA the smaller key, and sent over the link.
@@ -124,17 +125,21 @@ chans(Me, E, Ls, Fs, Kn, Sd, [os(friend(Q)) | Evs], A?, N?, S?) :-
     link_send(Q?, attest(Sig?), Ls?, Ls1),
     add(Q?, Fs?, Fs1),
     chans(Me?, E?, Ls1?, Fs1?, Kn?, Sd?, Evs?, A, N, S).
-%% This side is a browser: every end it adopts from now on begins with its standing (opening/5).
-chans(Me, E, Ls, Fs, Kn, side(_, G, Ws), [os(browser) | Evs], A?, N?, S?) :-
-    chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, Ws?), Evs?, A, N, S).
+%% This side is a browser: every end it adopts from now on begins with its standing (opening/5, standing/5); and it has no wards, a browser vouching for no one (the browser design, its anti-goals: "a browser vouches for anyone (only an attested phone does)").
+%% Was: "This side is a browser: every end it adopts from now on begins with its standing (opening/5).", the side's wards kept, side(browser, G, Ws).
+chans(Me, E, Ls, Fs, Kn, side(_, G, _), [os(browser) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, []), Evs?, A, N, S).
 %% This side's guardian, kept from pairing, with no vouch from it yet.
 chans(Me, E, Ls, Fs, Kn, side(D, _, Ws), [os(guardian(G)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, side(D?, guardian(G?), Ws?), Evs?, A, N, S).
-%% GnW Enter committed: W this side's ward, the vouches it signs for W living Ttl ms (the browser design, "Alice's side, as guardian": "os(ward(W)) adds W to her ward list").
-chans(Me, E, Ls, Fs, Kn, side(D, G, Ws), [os(ward(W, Ttl)) | Evs], A?, N?, S?) :-
+%% GnW Enter committed: W this side's ward, the vouches it signs for W living Ttl ms (the browser design, "Alice's side, as guardian": "os(ward(W)) adds W to her ward list"), on a phone only.  On a browser: dropped, a browser vouching for no one (the browser design, its anti-goals: "a browser vouches for anyone (only an attested phone does)").
+%% Was: the clause for any side, side(D, G, Ws), D a phone or a browser.
+chans(Me, E, Ls, Fs, Kn, side(phone, G, Ws), [os(ward(W, Ttl)) | Evs], A?, N?, S?) :-
     ground(W?), ground(Ttl?) |
     add_ward(ward(W?, Ttl?), Ws?, Ws1),
-    chans(Me?, E?, Ls?, Fs?, Kn?, side(D?, G?, Ws1?), Evs?, A, N, S).
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(phone, G?, Ws1?), Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, side(browser, G, Ws), [os(ward(_, _)) | Evs], A?, N?, S?) :-
+    chans(Me?, E?, Ls?, Fs?, Kn?, side(browser, G?, Ws?), Evs?, A, N, S).
 
 %% A channel offered by cold call: adopted where the peer is attested, held pending where it is unattested (adopt_step/10).
 chans(Me, E, Ls, Fs, Kn, Sd, [net(msg(_, channel(From, End))) | Evs], A?, N?, S?) :-
@@ -167,12 +172,15 @@ chans(Me, E, Ls, Fs, Kn, Sd, [adopt(K, App, End) | Evs], A?, N?, S?) :-
     adopt_or_hold(H?, K?, App?, E?, Sd?, End?, Ls?, Ls2, Evs?, Evs1),
     chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs1?, A, N, S).
 %% Was: "An end to adopt, with what peer_app/2 reported of its peer.", the body link_has(K?, Ls?, Ls1, D), adopt_step(D?, App?, K?, E?, Sd?, End?, Ls1?, Ls2, Evs?, Evs1), now adopt_or_hold/10's first clause.
-%% The first message on a pending link: the link moves on by K's standing, its next message held for its version message, or is closed and nothing more of it is taken (first_step/8: ward(V) by this side's wards, any other by pending_step/7).
+%% The first message on a pending link: the link moves on by K's standing, its next message held for its version message, or is closed and nothing more of it is taken (first_step/8: ward(V) by this side's wards, any other by pending_step/7).  Where K's standing is accepted, and only then, this side's version message is sent on the link (version_on/5; the browser design, "This side's version message on a pending link ... held until the end's standing is accepted ... and sent only then, so that a browser's link opens only once its peer has accepted it.  A refused link is closed with no version message sent on it").
+%% Was: "The first message on a pending link: the link moves on by K's standing, its next message held for its version message, or is closed and nothing more of it is taken (first_step/8: ward(V) by this side's wards, any other by pending_step/7).", this side's version message sent when the end was adopted (opening/5).
 chans(Me, E, Ls, Fs, Kn, Sd, [first(K, M, Go?) | Evs], A?, N?, S?) :-
-    ground(K?), ground(Kn?), ground(Sd?) |
+    ground(K?), ground(E?), ground(Kn?), ground(Sd?) |
     take_link(K?, Ls?, Ls1, L),
-    first_step(Sd?, L?, K?, M?, Kn?, Go, Ls1?, Ls2),
-    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+    first_step(Sd?, L?, K?, M?, Kn?, Go0, Ls1?, Ls2),
+    go_twice(Go0?, Go, Ac),
+    version_on(Ac?, K?, E?, Ls2?, Ls3),
+    chans(Me?, E?, Ls3?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% The message after a link's standing, held for its version message: the link opens, the agent told unattested(K, nobody), on a bare link, or unattested(K, vouched(G)), on a vouched one, and then known(K), and its later messages are taken; or it is closed and nothing more of it is taken (second_step/9).  Where it opens and K is this side's ward, a vouch for K is signed and sent on it (ward_opened/8).
 chans(Me, E, Ls, Fs, Kn, Sd, [second(K, M, Go?) | Evs], A?, N?, S?) :-
     ground(Me?), ground(K?), ground(E?), ground(Sd?) |
@@ -241,10 +249,12 @@ chans(Me, E, Ls, Fs, Kn, Sd, [from(_, vouch(_, _)) | Evs], A?, N?, S?) :-
 chans(Me, E, Ls, Fs, Kn, Sd, [from(_, unvouch(_)) | Evs], A?, N?, S?) :-
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 
-%% The channel from K has ended.  Its link held: widowed, dropped, and made again where this key is the smaller; not held: nothing.
+%% The channel from K has ended.  Its link held: widowed, dropped, and made again where this key is the smaller; not held: nothing.  On a browser, a link that ends before K's version message has come, in state wait(V), pending, bwait(V) or vwait(V, G, X), is K's refusal: dropped, and not made again, the agent told nothing of K (remake/3; the browser design, "The browser's side": "A link to a peer that closes before the peer's version message arrives is a refusal: the browser does not remake that channel, and its agent is told nothing of that peer").
+%% Was: the body link_close(K?, Ls?, Ls1, W), make_if(W?, Me?, K?, widowed, N, N1?, Evs?, Evs1), W yes for any link held.
 chans(Me, E, Ls, Fs, Kn, Sd, [closed(K) | Evs], A?, N?, S?) :-
-    ground(Me?), ground(K?) |
-    link_close(K?, Ls?, Ls1, W),
+    ground(Me?), ground(K?), ground(Sd?) |
+    link_close(K?, Ls?, Ls1, C),
+    remake(Sd?, C?, W),
     make_if(W?, Me?, K?, widowed, N, N1?, Evs?, Evs1),
     chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs1?, A, N1, S).
 
@@ -276,14 +286,26 @@ make(Me, Q, [msg(Q?, channel(Me?, Theirs?)) | N0?], N0, Evs, Evs1?) :-
     await_app(Q?, App?, Mine?, Evs?, Evs1).
 make(_, _, N0?, N0, Evs, Evs?) :- otherwise | true.
 
-%% via_if(Me, Q, V, Ls, Ls1, Evs, Evs1): at an introduction by V, where this key is the smaller, a channel made, one end sent over the link to V, relay(Q, End), the other adopted once peer_app/2 answers.
-procedure via_if(Key?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-via_if(Me, Q, V, Ls, Ls1?, Evs, Evs1?) :-
+%% via_if(Sd, Me, Q, V, Ls, Ls1, Evs, Evs1): at an introduction by V, this side's own via(Q, V) committed: on a phone, a channel made where this key is the smaller or peer_app/2 reports Q unattested, whatever the key order (via_make/8); on a browser, none (the browser design, "Rules": "At an introduction between a phone and a browser: the phone makes the channel, whatever the key order, once its own via(Q, V) commits; the browser never makes it"; "The browser's side": "It makes no channel at an introduction: the phone it is introduced to makes it").
+%% Was: "via_if(Me, Q, V, Ls, Ls1, Evs, Evs1): at an introduction by V, where this key is the smaller, a channel made, one end sent over the link to V, relay(Q, End), the other adopted once peer_app/2 answers.", on either side; its first clause is via_make/8's second.
+procedure via_if(Side?, Key?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+via_if(side(phone, _, _), Me, Q, V, Ls, Ls1?, Evs, Evs1?) :-
+    ground(Q?) |
+    peer_app(Q?, App),
+    via_make(App?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1).
+via_if(side(browser, _, _), _, _, _, Ls, Ls?, Evs, Evs?).
+
+%% via_make(App, Me, Q, V, Ls, Ls1, Evs, Evs1): App what peer_app/2 reports of Q.  Q unattested, or this key the smaller: a channel made, one end sent over the link to V, relay(Q, End), the other adopted with App (await_app/5).  Otherwise: nothing, Q making it.  Where the layer has no session with Q, App none, the key order decides, as before the browser design.
+procedure via_make(PeerApp?, Key?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+via_make(unattested, _, Q, V, Ls, Ls1?, Evs, Evs1?) :-
+    ground(Q?), new_channel(Mine, Theirs) |
+    link_send(V?, relay(Q?, Theirs?), Ls?, Ls1),
+    await_app(Q?, unattested, Mine?, Evs?, Evs1).
+via_make(App, Me, Q, V, Ls, Ls1?, Evs, Evs1?) :-
     Me? @< Q?, ground(Q?), new_channel(Mine, Theirs) |
     link_send(V?, relay(Q?, Theirs?), Ls?, Ls1),
-    peer_app(Q?, App),
     await_app(Q?, App?, Mine?, Evs?, Evs1).
-via_if(_, _, _, Ls, Ls?, Evs, Evs?) :- otherwise | true.
+via_make(_, _, _, _, Ls, Ls?, Evs, Evs?) :- otherwise | true.
 
 %% await_app(K, App, End, Evs, Evs1): what peer_app/2 reports of K, with the end to adopt, joined to the events once it is known.
 procedure await_app(Key?, PeerApp?, KnownChannel?, Stream(ChanEv)?, Stream(ChanEv)).
@@ -292,7 +314,8 @@ await_app(K, unattested, End, Evs, [adopt(K?, unattested, End?) | Evs?]).
 await_app(K, none, End, Evs, [adopt(K?, none, End?) | Evs?]).
 await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, Evs?, Evs1).
 
-%% adopt_step(D, App, K, R, Sd, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, this side's first messages on it (opening/4), version(E) on a phone, the link held in state wait(V), and its messages joined to the events.  No link held and K unattested: the end adopted the same way and held pending, its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).  A link held already, or no session with K: the end closed.
+%% adopt_step(D, App, K, R, Sd, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, this side's first messages on it (opening/4), version(E) on a phone, the link held in state wait(V), and its messages joined to the events.  No link held and K unattested: the end adopted and held pending, this side's standing alone written on it (standing/5), its version message held until K's standing is accepted (the chans/10 clause for first(K, M, Go), version_on/5), its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).  A link held already, or no session with K: the end closed.
+%% Was: "No link held and K unattested: the end adopted the same way and held pending, its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).", this side's first messages, opening/5's, written on it at once.
 %% Was, before the browser design: "no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed."
 procedure adopt_step(Decision?, PeerApp?, Key?, Range?, Side?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
 adopt_step(no, app(_, _, V), K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
@@ -302,7 +325,7 @@ adopt_step(no, app(_, _, V), K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, wait(V?
     merge(Evs?, T?, Evs1).
 adopt_step(no, unattested, K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, pending) | Ls?], Evs, Evs1?) :-
     ground(K?) |
-    opening(Sd?, K?, R?, Out0, Out?),
+    standing(Sd?, K?, R?, Out0, Out?),
     tag_pending(K?, In?, T),
     merge(Evs?, T?, Evs1).
 adopt_step(no, none, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
@@ -344,6 +367,28 @@ opening(side(browser, guardian(G, _), _), K, range(E, app(_, _, V)), [ward(V?), 
 opening(side(browser, guardian(G, Sg), _), K, range(E, app(_, _, V)), [vouch(Sg?, V?), version(E?) | Out1?], Out1) :-
     K? =?\= G? | true.
 opening(side(browser, _, _), _, range(E, _), [version(E?) | Out1?], Out1) :- otherwise | true.
+
+%% standing(Sd, K, R, Out, Out1): this side's standing on an end to K held pending, and then Out1, its version message held (adopt_step/10): opening/5's first messages without version(E).  A phone's: none.  A browser's: with no guardian, bare(V); to its guardian G, ward(V); to any other, once it holds a vouch S from G, vouch(S, V); with no app named, or a guardian and no vouch yet, none.
+procedure standing(Side?, Key?, Range?, KnownStream, KnownStream?).
+standing(side(browser, none, _), _, range(_, app(_, _, V)), [bare(V?) | Out1?], Out1).
+standing(side(browser, guardian(G), _), K, range(_, app(_, _, V)), [ward(V?) | Out1?], Out1) :-
+    K? =?= G? | true.
+standing(side(browser, guardian(G, _), _), K, range(_, app(_, _, V)), [ward(V?) | Out1?], Out1) :-
+    K? =?= G? | true.
+standing(side(browser, guardian(G, Sg), _), K, range(_, app(_, _, V)), [vouch(Sg?, V?) | Out1?], Out1) :-
+    K? =?\= G? | true.
+standing(_, _, _, Out1?, Out1) :- otherwise | true.
+
+%% version_on(Ac, K, R, Ls, Ls1): K's standing accepted, Ac yes: this side's version message, version(E), R being range(E, App), sent on the link to K, waiting for K's version message in state bwait(V) or vwait(V, G, X) (link_version/4).  Refused, Ac no: nothing, the link closed with no version message sent on it.
+procedure version_on(Decision?, Key?, Range?, LinkList?, LinkList).
+version_on(yes, K, range(E, _), Ls, Ls1?) :- link_version(K?, E?, Ls?, Ls1).
+version_on(no, _, _, Ls, Ls?).
+
+procedure link_version(Key?, Integer?, LinkList?, LinkList).
+link_version(K, E, [link(K1, [version(E?) | Out1?], bwait(V)) | Ls], [link(K1?, Out1, bwait(V?)) | Ls?]) :- K? =?= K1? | true.
+link_version(K, E, [link(K1, [version(E?) | Out1?], vwait(V, G, X)) | Ls], [link(K1?, Out1, vwait(V?, G?, X?)) | Ls?]) :- K? =?= K1? | true.
+link_version(K, E, [L | Ls], [L? | Ls1?]) :- otherwise | link_version(K?, E?, Ls?, Ls1).
+link_version(_, _, [], []).
 
 %% tag_pending(K, In, Ts): the first message M of the channel from K, held pending, first(K, M, Go), and, where pending_step/7 writes Go yes, the next message held for the version message (tag_second/3), and where no, nothing more; at the channel's end before any message, closed(K).
 procedure tag_pending(Key?, KnownStream?, Stream(ChanEv)).
@@ -499,11 +544,22 @@ link_send(K, M, [link(K1, [M? | Out1?], vouched(G, X)) | Ls], [link(K1?, Out1, v
 link_send(K, M, [L | Ls], [L? | Ls1?]) :- otherwise | link_send(K?, M?, Ls?, Ls1).
 link_send(_, _, [], []).
 
-%% link_close(K, Ls, Ls1, W): the link to K closed and dropped, W yes; none held, W no.
-procedure link_close(Key?, LinkList?, LinkList, Decision).
-link_close(K, [link(K1, [], _) | Ls], Ls?, yes) :- K? =?= K1? | true.
-link_close(K, [L | Ls], [L? | Ls1?], W?) :- otherwise | link_close(K?, Ls?, Ls1, W).
-link_close(_, [], [], no).
+%% link_close(K, Ls, Ls1, C): the link to K closed and dropped, C was(St), St the state it was in; none held, C none.
+%% Was: "link_close(K, Ls, Ls1, W): the link to K closed and dropped, W yes; none held, W no."
+Ended ::= was(LinkState) ; none.
+procedure link_close(Key?, LinkList?, LinkList, Ended).
+link_close(K, [link(K1, [], St) | Ls], Ls?, was(St?)) :- K? =?= K1? | true.
+link_close(K, [L | Ls], [L? | Ls1?], C?) :- otherwise | link_close(K?, Ls?, Ls1, C).
+link_close(_, [], [], none).
+
+%% remake(Sd, C, W): whether a channel whose link ended, C, is made again where this key is the smaller, W.  None held: no.  On a browser, a link that had not opened, its peer's version message not yet come, wait(V), pending, bwait(V) or vwait(V, G, X): no, the peer's refusal.  Any other link held, open, bare_open or vouched(G, X), or any on a phone: yes, a widowed channel.
+procedure remake(Side?, Ended?, Decision).
+remake(_, none, no).
+remake(side(browser, _, _), was(wait(_)), no).
+remake(side(browser, _, _), was(pending), no).
+remake(side(browser, _, _), was(bwait(_)), no).
+remake(side(browser, _, _), was(vwait(_, _, _)), no).
+remake(_, was(_), yes) :- otherwise | true.
 
 %% tell_all(Fs, M, Ls, Ls1): M sent over the link to each of Fs.
 procedure tell_all(List(Key)?, KnownMsg?, LinkList?, LinkList).
@@ -617,12 +673,14 @@ procedure go_twice(Decision?, Decision, Decision).
 go_twice(yes, yes, yes).
 go_twice(no, no, no).
 
-%% ward_opened(Op, Sd, Me, K, Ls, Ls1, Evs, Evs1): the link to K just opened, Op yes, and K this side's ward: a vouch for K signed and sent on it (vouch_ward/7).  Not opened, or K no ward: nothing.
+%% ward_opened(Op, Sd, Me, K, Ls, Ls1, Evs, Evs1): the link to K just opened, Op yes, this side a phone and K its ward: a vouch for K signed and sent on it (vouch_ward/7).  Not opened, K no ward, or this side a browser, which signs no vouch (the browser design, its anti-goals: "a browser vouches for anyone (only an attested phone does)"): nothing.
+%% Was: "ward_opened(Op, Sd, Me, K, Ls, Ls1, Evs, Evs1): the link to K just opened, Op yes, and K this side's ward: a vouch for K signed and sent on it (vouch_ward/7).  Not opened, or K no ward: nothing.", for a side of either device.
 procedure ward_opened(Decision?, Side?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-ward_opened(yes, side(_, _, Ws), Me, K, Ls, Ls1?, Evs, Evs1?) :-
+ward_opened(yes, side(phone, _, Ws), Me, K, Ls, Ls1?, Evs, Evs1?) :-
     ground(K?), ground(Ws?) |
     ward_ttl(K?, Ws?, L),
     vouch_ward(L?, Me?, K?, Ls?, Ls1, Evs?, Evs1).
+ward_opened(yes, side(browser, _, _), _, _, Ls, Ls?, Evs, Evs?).
 ward_opened(no, _, _, _, Ls, Ls?, Evs, Evs?).
 
 %% vouch_ward(L, Me, W, Ls, Ls1, Evs, Evs1): for the ward W whose vouches live Ttl ms, L ttl(Ttl): at the time Now by now/1, vouch(W, Me, Now + Ttl) signed with sign/3 under self_key/1, as attest(PkA, PkB) is, and sent on W's link, vouch(S, 0), the guardian having no version of its own to present; and the renewal set for Now + Ttl/3, renew(W) joined to the events then (renew_at/4; the browser design, "Alice's side, as guardian": "When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3").  L none: nothing.

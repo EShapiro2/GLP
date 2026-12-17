@@ -9740,6 +9740,8 @@ HEREDOC
 boot_same "SG vouch: bob is told wendy is unattested, vouched by alice, then knows her" "[unattested(wendy, vouched(alice)), known(wendy)]" "$(boot_person bob "$sg_vouch")"
 boot_same "SG vouch: wendy known directly and introduced by alice is marked vouched by alice, not nobody" "[unattested(wendy, vouched(alice)), known(wendy)]" "$(boot_person dave "$sg_vouch")"
 check "SG vouch: wendy, a browser vouched for by alice, opens the channel to bob and knows him" "\[wendy\] known(bob)" "$sg_vouch"
+check_not "SG vouch: carol, who does not know alice, refuses wendy's vouch, and wendy is never told she knows carol" "\[wendy\] known(carol)" "$sg_vouch"
+check_not "SG vouch: carol, who refuses wendy's vouch, is never told wendy unattested" "\[carol\] unattested(wendy" "$sg_vouch"
 
 # A vouch signed by a guardian the peer does not know (the browser design,
 # "The operating system (channels.glp)": "G is in the known set"), on three
@@ -9748,18 +9750,118 @@ check "SG vouch: wendy, a browser vouched for by alice, opens the channel to bob
 # carol, via(wendy, carol), and does not know carol.  wendy presents carol's
 # vouch to bob, and bob's operating system refuses it: bob is never told wendy
 # vouched by carol.  With the condition dropped from vouch_check/5 bob is told
-# unattested(wendy, vouched(carol)), and the check_not fails.
-# wendy's knowing bob shows the play ran and her channel to bob carried the
-# vouch.
+# unattested(wendy, vouched(carol)), and the check_not fails.  wendy's
+# messages delivered to bob show the play ran and her channel to bob carried
+# them, the vouch first.  bob sends no version message on the link he refuses
+# (the browser design, "This side's version message on a pending link"), so
+# wendy is never told she knows bob.
+# Was: "wendy's knowing bob shows the play ran and her channel to bob carried
+# the vouch.", with the check
+# "SG vouch: wendy, vouched for by carol, opens her channel to bob, who does not know carol" "\[wendy\] known(bob)",
+# which held only while bob sent his version message before checking the vouch.
 sg_vouch_stranger=$("$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
 :unattested wendy
+:deliveries
 :boot $GLP_DIR/programs/social/vouch_stranger_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
-check "SG vouch: wendy, vouched for by carol, opens her channel to bob, who does not know carol" "\[wendy\] known(bob)" "$sg_vouch_stranger"
+check "SG vouch: wendy, vouched for by carol, sends on her channel to bob, who does not know carol" "Delivered: wendy > bob" "$sg_vouch_stranger"
 check_not "SG vouch: carol, unknown to bob, introducing wendy is refused" "unattested(wendy, vouched(carol))" "$sg_vouch_stranger"
+check_not "SG vouch: wendy is told she knows bob only once he accepts her vouch, never when he refuses it" "\[wendy\] known(bob)" "$sg_vouch_stranger"
+
+# A browser refused by a peer whose key is the larger, so that the browser
+# makes the channel and would make it again on its end (the browser design,
+# "This side's version message on a pending link": "A refused link is closed
+# with no version message sent on it"; "The browser's side": "A link to a peer
+# that closes before the peer's version message arrives is a refusal: the
+# browser does not remake that channel, and its agent is told nothing of that
+# peer").  Vouched, vouch_refused_boot.glp, the review's play: amy, carol's
+# ward, makes a channel to bob, who holds amy as introduced by carol and does
+# not know carol; bob's own via(amy, carol) has made a channel to amy already,
+# amy being unattested (channels.glp, via_if/8), so amy's is closed on arrival
+# as a second link.  Vouched, vouch_direct_refused_boot.glp: amy presents
+# carol's vouch to bob, who knows her directly and holds no introduction of
+# her, and refuses it at its check.  Unvouched, bare_refused_boot.glp: ada,
+# with no guardian, sends bare(V) to bob, who does not know her.  Each play
+# settles, the browser is never told it knows bob, and bob is told nothing of
+# it.  A play whose browser remakes the
+# channel never settles, so each runs under a limit of 120 s, perl's alarm,
+# there on macOS and Linux alike, which ends the run without "Boot settled".
+sg_vouch_refused=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested amy
+:boot $GLP_DIR/programs/social/vouch_refused_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG refused: amy's channel to bob, who holds her as introduced by a stranger, closed by him, her key the smaller, the play settles" "Boot settled" "$sg_vouch_refused"
+check_not "SG refused: amy, whose channel bob closes, is never told she knows bob" "\[amy\] known(bob)" "$sg_vouch_refused"
+boot_same "SG refused: bob, who closes amy's channel, is told nothing of her" "[]" "$(boot_person bob "$sg_vouch_refused")"
+sg_vouch_direct_refused=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested amy
+:boot $GLP_DIR/programs/social/vouch_direct_refused_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG refused: amy's vouch refused at its check by bob, who knows her directly, her key the smaller, the play settles" "Boot settled" "$sg_vouch_direct_refused"
+check_not "SG refused: amy, whose vouch bob refuses at its check, is never told she knows bob" "\[amy\] known(bob)" "$sg_vouch_direct_refused"
+boot_same "SG refused: bob, who refuses amy's vouch at its check, is told nothing of her" "[]" "$(boot_person bob "$sg_vouch_direct_refused")"
+sg_bare_refused=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested ada
+:boot $GLP_DIR/programs/social/bare_refused_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG refused: ada's bare(V) refused by bob, her key the smaller, the play settles" "Boot settled" "$sg_bare_refused"
+check_not "SG refused: ada, whose bare(V) bob refuses, is never told she knows bob" "\[ada\] known(bob)" "$sg_bare_refused"
+boot_same "SG refused: bob, who refuses ada's bare(V), is told nothing of her" "[]" "$(boot_person bob "$sg_bare_refused")"
+
+# A browser signs no vouch (the browser design's anti-goal: "a browser vouches
+# for anyone (only an attested phone does)"), browser_ward_boot.glp: kim, a
+# browser, is told ward(lou, 600000); lou, a browser whose guardian is kim,
+# would present kim's vouch to max, who knows kim and holds lou as introduced
+# by kim, and who would accept it.  kim's operating system takes no ward and
+# signs nothing, so max is never told lou vouched by kim; max and kim know each
+# other directly, which shows the play ran.
+sg_browser_ward=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested kim lou
+:boot $GLP_DIR/programs/social/browser_ward_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: max and kim, a browser, know each other directly" "\[max\] known(kim)" "$sg_browser_ward"
+check_not "SG vouch: kim, a browser told ward(lou), signs no vouch, and max is never told lou vouched by kim" "unattested(lou, vouched(kim))" "$sg_browser_ward"
+
+# At an introduction between a phone and a browser the phone makes the
+# channel, whatever the key order, once its own via(Q, V) commits, and the
+# browser never makes it (the browser design, "Rules" and "The browser's
+# side"), vouch_order_boot.glp: cal, eve's guardian, introduces eve, a browser
+# whose key is the smaller, to ron, a phone, eve asked first and ron only once
+# she has consented.  ron is told unattested(eve, vouched(cal)) and then
+# known(eve), and eve known(ron).  Who made the channel shows in the link ends
+# the runtime holds, held(A, S), A the agent that made the link: eve is given
+# ron's end, passed on by cal, and no link is ever anchored at eve.  Without the
+# rule eve makes the channel, and ron is told held(eve, cal); ron's two notices
+# come all the same, the runtime holding eve's end until ron's person accepts
+# the introduction, so only the held links tell the two apart.  ron's notices
+# are compared with his held links left out.
+sg_vouch_order=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested eve
+:boot $GLP_DIR/programs/social/vouch_order_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG order: the introduction of eve, a browser whose key is the smaller, to ron settles" "Boot settled" "$sg_vouch_order"
+boot_same "SG order: ron, consenting after eve, is told unattested(eve, vouched(cal)) and then known(eve)" "[unattested(eve, vouched(cal)), known(eve)]" "$(boot_person ron "$(echo "$sg_vouch_order" | grep -v ' held(')")"
+check "SG order: eve opens her link to ron and knows him" "\[eve\] known(ron)" "$sg_vouch_order"
+check "SG order: the end eve is given is one ron made, passed on by cal" "\[eve\] held(ron, cal)" "$sg_vouch_order"
+check_not "SG order: eve, a browser, makes no channel at the introduction, no link anchored at her" "held(eve," "$sg_vouch_order"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two

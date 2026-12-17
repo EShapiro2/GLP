@@ -1,0 +1,18 @@
+%% bare_refused_boot.glp --- an unvouched browser's bare(V) refused by a peer whose key is the larger (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)": "from(W, bare(V)) on a pending link: wait(V) where W is in the known set as direct; otherwise closed", and "This side's version message on a pending link ... held until the end's standing is accepted ... A refused link is closed with no version message sent on it"; "The browser's side": "A link to a peer that closes before the peer's version message arrives is a refusal: the browser does not remake that channel, and its agent is told nothing of that peer"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under bare_browser and bare_place).  bob is an attested phone whose place is open, so that his layer answers a stranger's first contact, and who knows nobody; ada is a browser, unattested (:unattested), with no guardian, who knows bob, her key the smaller, so that she makes the channel to bob, sends him its end by cold call and bare(V) first on it, and would make it again on its end.  bob refuses bare(V), ada not being in his known set as direct, and closes the link, sending no version message on it: ada does not remake the channel, and neither agent is told anything of the other.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested ada, then :boot programs/social/bare_refused_boot.glp programs/social/graph/core
+%% Expected: the boot settles; nothing of ada's, nothing of bob's.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@ada,
+    say(ada, bare_browser, [bob], ch(_?, _))@ada,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, bare_place, [], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

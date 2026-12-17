@@ -1006,7 +1006,25 @@ sg_init(Me, bare_mismatch, [Q], _) :-
 %% cold call, there being no link to V for the introduction's channel to go
 %% over; it consents to every introduction and is shown as vouch_peer is.  V is
 %% declared to its layer at the start, as every key of the start list is
-%% (self.glp, known_peers/1), which puts V in no known set.
+%% (self.glp, known_peers/1), which puts V in no known set.  Its via(W, V),
+%% W unattested, makes a channel as well, whatever the key order (channels.glp,
+%% via_if/8), its end going nowhere, there being no link to V: where this key
+%% is the smaller, the cold call's channel is held first and that one closed;
+%% where W's is (../../vouch_refused_boot.glp), that one is held, and the
+%% channel W makes is closed on arrival as a second link.  Under
+%% vouch_via_known, [W, V] (../../browser_ward_boot.glp), the same, V known at
+%% the start as well.  Under browser_ward, [W | Ks] (../../browser_ward_boot.glp),
+%% a browser with no guardian that tells its operating system browser and then
+%% ward(W, 600000), the act of a guardian, before anything else, knows W and Ks,
+%% consents to every introduction as vouch_peer does, and is shown every
+%% notice.  Under vouch_guardian_first, [W | Qs] (../../vouch_order_boot.glp),
+%% as vouch_guardian, but W introduced to each Q with W asked first and Q only
+%% once W has consented (introduce_seq/4), so that W's person consents before
+%% Q's.  Under vouch_peer_told and vouch_ward_told (../../vouch_order_boot.glp),
+%% as vouch_peer and vouch_ward, and each link end the runtime holds shown as
+%% well, held(A, S), A the agent it is anchored at, the one that made it, and
+%% S the agent it came from (held_seen/3), so that what the agent is told is
+%% shown, the links held included.
 sg_init(Me, vouch_cases, [], _) :-
     ground(Me?) |
     now(T),
@@ -1017,7 +1035,13 @@ sg_init(Me, vouch_guardian, [W | Qs], NetIn) :-
     ground(Me?), ground(W?), ground(Qs?) |
     channels # channels(Me?, 1, [W? | Qs?], [ward(W?, 600000) | Os?], NetIn?, [], ToAgent, Net, _),
     send_to_net(Net?),
-    guardian_os(W?, ToAgent?, no, [], Os, Shown),
+    guardian_os(together, W?, ToAgent?, no, [], Os, Shown),
+    send_to_user(Shown?).
+sg_init(Me, vouch_guardian_first, [W | Qs], NetIn) :-
+    ground(Me?), ground(W?), ground(Qs?) |
+    channels # channels(Me?, 1, [W? | Qs?], [ward(W?, 600000) | Os?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    guardian_os(ward_first, W?, ToAgent?, no, [], Os, Shown),
     send_to_user(Shown?).
 sg_init(Me, vouch_peer, [G | Ks], NetIn) :-
     ground(Me?), ground(G?), ground(Ks?) |
@@ -1032,11 +1056,41 @@ sg_init(Me, vouch_ward, [G | Ks], NetIn) :-
     send_to_net(Net?),
     vouched_os(all, [], ToAgent?, [], [], [], Os, Shown),
     send_to_user(Shown?).
+sg_init(Me, vouch_peer_told, [G | Ks], NetIn) :-
+    ground(Me?), ground(G?), ground(Ks?) |
+    channels # channels(Me?, 1, [G? | Ks?], Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    held_seen(ToAgent?, Ms, Held),
+    vouched_os(marked, [G?], Ms?, [], [], [], Os, Shown),
+    merge(Shown?, Held?, All),
+    send_to_user(All?).
+sg_init(Me, vouch_ward_told, [G | Ks], NetIn) :-
+    ground(Me?), ground(G?), ground(Ks?) |
+    os_known([G? | Ks?], Os1, Os?),
+    channels # channels(Me?, 1, [], [browser, guardian(G?) | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    held_seen(ToAgent?, Ms, Held),
+    vouched_os(all, [], Ms?, [], [], [], Os, Shown),
+    merge(Shown?, Held?, All),
+    send_to_user(All?).
 sg_init(Me, vouch_via_stranger, [W, V], NetIn) :-
     ground(Me?), ground(W?), ground(V?) |
     channels # channels(Me?, 1, [W?], [via(W?, V?) | Os?], NetIn?, [], ToAgent, Net, _),
     send_to_net(Net?),
     vouched_os(marked, [], ToAgent?, [], [], [], Os, Shown),
+    send_to_user(Shown?).
+sg_init(Me, vouch_via_known, [W, V], NetIn) :-
+    ground(Me?), ground(W?), ground(V?) |
+    channels # channels(Me?, 1, [W?, V?], [via(W?, V?) | Os?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    vouched_os(marked, [], ToAgent?, [], [], [], Os, Shown),
+    send_to_user(Shown?).
+sg_init(Me, browser_ward, [W | Ks], NetIn) :-
+    ground(Me?), ground(W?), ground(Ks?) |
+    os_known([W? | Ks?], Os1, Os?),
+    channels # channels(Me?, 1, [], [browser, ward(W?, 600000) | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    vouched_os(all, [], ToAgent?, [], [], [], Os, Shown),
     send_to_user(Shown?).
 sg_init(Me, vouch_introducer, [W, Q], NetIn) :-
     ground(Me?), ground(W?), ground(Q?) |
@@ -1801,7 +1855,7 @@ open_until([], []).
 %% to befriend the person, befriend_propose, by its caller, befriend(F), the
 %% person declining it, no, as an acquaint.
 BareShown ::= known(Key) ; unknown(Key) ; unattested(Key, Voucher) ; vouch_ended(Key)
-            ; acquaint(Key) ; befriend(Key) ; text(Key, Constant).
+            ; acquaint(Key) ; befriend(Key) ; text(Key, Constant) ; held(Key, Key).
 procedure bare_shown(NetInStream?, Stream(BareShown), OsStream).
 bare_shown([known(K) | Ms], [known(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([unknown(K) | Ms], [unknown(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
@@ -1903,36 +1957,60 @@ case_line(P, V, L?) :-
     term_to_string(V?, Tx),
     string_concat([P?, Tx?], L).
 
-%% guardian_os(W, Ms, Wk, Pend, Os, Ss): the guardian's person over the
+%% guardian_os(How, W, Ms, Wk, Pend, Os, Ss): the guardian's person over the
 %% channels alone, W her ward, Ms what the channels tell her agent.  On
 %% known(Q), Q any other, Friendship:1 with Q committed, friend(Q), and W
-%% introduced to Q, Knowledge:3, once she is told known(W) as well, Wk; the
-%% persons told known before W wait in Pend.  Every notice is shown.
-procedure guardian_os(Key?, NetInStream?, Decision?, List(Key)?, OsStream, Stream(BareShown)).
-guardian_os(W, [known(K) | Ms], _, Pend, Os?, [known(K?) | Ss?]) :-
-    ground(W?), ground(K?), K? =?= W? |
-    introduce_all(W?, Pend?, Os, Os1?),
-    guardian_os(W?, Ms?, yes, [], Os1, Ss).
-guardian_os(W, [known(K) | Ms], yes, Pend, [friend(K?) | Os?], [known(K?) | Ss?]) :-
+%% introduced to Q, Knowledge:3, once she is told known(W) as well, Wk, as How
+%% says (introduce_how/5); the persons told known before W wait in Pend.  Every
+%% notice is shown.
+%% Was: guardian_os/6, with no How, W introduced to Q by introduce_to/4.
+IntroOrder ::= together ; ward_first.
+procedure guardian_os(IntroOrder?, Key?, NetInStream?, Decision?, List(Key)?, OsStream, Stream(BareShown)).
+guardian_os(H, W, [known(K) | Ms], _, Pend, Os?, [known(K?) | Ss?]) :-
+    ground(H?), ground(W?), ground(K?), K? =?= W? |
+    introduce_all(H?, W?, Pend?, Os, Os1?),
+    guardian_os(H?, W?, Ms?, yes, [], Os1, Ss).
+guardian_os(H, W, [known(K) | Ms], yes, Pend, [friend(K?) | Os?], [known(K?) | Ss?]) :-
+    ground(H?), ground(W?), ground(K?), K? =?\= W? |
+    introduce_how(H?, W?, K?, Os, Os1?),
+    guardian_os(H?, W?, Ms?, yes, Pend?, Os1, Ss).
+guardian_os(H, W, [known(K) | Ms], no, Pend, [friend(K?) | Os?], [known(K?) | Ss?]) :-
     ground(W?), ground(K?), K? =?\= W? |
-    introduce_to(W?, K?, Os, Os1?),
-    guardian_os(W?, Ms?, yes, Pend?, Os1, Ss).
-guardian_os(W, [known(K) | Ms], no, Pend, [friend(K?) | Os?], [known(K?) | Ss?]) :-
-    ground(W?), ground(K?), K? =?\= W? |
-    guardian_os(W?, Ms?, no, [K? | Pend?], Os, Ss).
-guardian_os(W, [unattested(K, V) | Ms], Wk, Pend, Os?, [unattested(K?, V?) | Ss?]) :-
-    guardian_os(W?, Ms?, Wk?, Pend?, Os, Ss).
-guardian_os(W, [_ | Ms], Wk, Pend, Os?, Ss?) :-
-    otherwise | guardian_os(W?, Ms?, Wk?, Pend?, Os, Ss).
-guardian_os(_, [], _, _, [], []).
+    guardian_os(H?, W?, Ms?, no, [K? | Pend?], Os, Ss).
+guardian_os(H, W, [unattested(K, V) | Ms], Wk, Pend, Os?, [unattested(K?, V?) | Ss?]) :-
+    guardian_os(H?, W?, Ms?, Wk?, Pend?, Os, Ss).
+guardian_os(H, W, [_ | Ms], Wk, Pend, Os?, Ss?) :-
+    otherwise | guardian_os(H?, W?, Ms?, Wk?, Pend?, Os, Ss).
+guardian_os(_, _, [], _, _, [], []).
 
-%% introduce_all(W, Qs, Os, Os1): W introduced to each of Qs, and then Os1.
-procedure introduce_all(Key?, List(Key)?, OsStream, OsStream?).
-introduce_all(W, [Q | Qs], Os?, Os2) :-
-    ground(W?) |
-    introduce_to(W?, Q?, Os, Os1?),
-    introduce_all(W?, Qs?, Os1, Os2?).
-introduce_all(_, [], Os1?, Os1).
+%% introduce_all(How, W, Qs, Os, Os1): W introduced to each of Qs as How says, and then Os1.
+%% Was: introduce_all/4, with no How, by introduce_to/4.
+procedure introduce_all(IntroOrder?, Key?, List(Key)?, OsStream, OsStream?).
+introduce_all(H, W, [Q | Qs], Os?, Os2) :-
+    ground(H?), ground(W?) |
+    introduce_how(H?, W?, Q?, Os, Os1?),
+    introduce_all(H?, W?, Qs?, Os1, Os2?).
+introduce_all(_, _, [], Os1?, Os1).
+
+%% introduce_how(How, W, Q, Os, Os1): W introduced to Q, the two asked
+%% together (introduce_to/4), or W first and Q once W has consented
+%% (introduce_seq/4); then Os1.
+procedure introduce_how(IntroOrder?, Key?, Key?, OsStream, OsStream?).
+introduce_how(together, W, Q, Os?, Os1) :- introduce_to(W?, Q?, Os, Os1?).
+introduce_how(ward_first, W, Q, Os?, Os1) :- introduce_seq(W?, Q?, Os, Os1?).
+
+%% introduce_seq(W, Q, Os, Os1): the introduction of W and Q, Knowledge:3, W
+%% asked first, its consent to write and Q's to read, and Q asked only once W
+%% has consented, W's consent yes and Q's own to write (introduce_after/6);
+%% where W declines, Q is not asked.  Then Os1.
+procedure introduce_seq(Key?, Key?, OsStream, OsStream?).
+introduce_seq(W, Q, [msg(W?, introduce(Q?, WSay, QSay?)) | Os2?], Os1) :-
+    ground(W?), ground(Q?) |
+    introduce_after(WSay?, W?, Q?, QSay, Os2, Os1?).
+
+procedure introduce_after(Decision?, Key?, Key?, Decision, OsStream, OsStream?).
+introduce_after(yes, W, Q, QSay?, [msg(Q?, introduce(W?, QSay, yes)) | Os1?], Os1).
+introduce_after(no, _, _, no, Os1?, Os1).
 
 %% introduce_to(W, Q, Os, Os1): the introduction of W and Q by a person who
 %% knows both, Knowledge:3, as introduce_step/9 of agent.glp sends it: to
@@ -2003,6 +2081,17 @@ procedure release_one(Decision?, Decision?, GlobalName?, Key?, List(HeldLink)?, 
 release_one(yes, _, Name, _, Hs1, Hs1?) :- authorise_link(Name?, authorise).
 release_one(no, yes, Name, _, Hs1, Hs1?) :- authorise_link(Name?, authorise).
 release_one(no, no, Name, S, Hs1, [held_link(Name?, S?) | Hs1?]).
+
+%% held_seen(Ms, Ms1, Hs): every message of Ms passed on in Ms1, and for each
+%% held link reported, pending_link(Name, S), held(A, S) in Hs, A the agent
+%% the link is anchored at (name_anchor/2).
+procedure held_seen(NetInStream?, NetInStream, Stream(BareShown)).
+held_seen([pending_link(Name, S) | Ms], [pending_link(Name?, S?) | Ms1?], [held(A?, S?) | Hs?]) :-
+    ground(Name?), ground(S?) |
+    name_anchor(Name?, A),
+    held_seen(Ms?, Ms1, Hs).
+held_seen([M | Ms], [M? | Ms1?], Hs?) :- otherwise | held_seen(Ms?, Ms1, Hs).
+held_seen([], [], []).
 
 %% name_anchor(Name, A): the agent the link of global name Name is anchored at.
 procedure name_anchor(GlobalName?, Key).

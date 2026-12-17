@@ -1,0 +1,20 @@
+%% vouch_order_boot.glp --- an introduction of a browser whose key is the smaller, its person consenting before the phone's (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Rules": "At an introduction between a phone and a browser: the phone makes the channel, whatever the key order, once its own via(Q, V) commits; the browser never makes it.  So the browser's vouch always arrives after the phone has recorded the introduction, and no early vouch is held"; "The browser's side": "It makes no channel at an introduction: the phone it is introduced to makes it"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under vouch_guardian_first, vouch_ward_told and vouch_peer_told, which show what the agent is told, the link ends the runtime holds included, held(A, S), A the agent that made the link and S the one it came from).  cal and ron are attested phones; eve is a browser, unattested (:unattested), cal's ward, her key the smaller of eve and ron.  cal commits ward(eve, 600000), knows eve and ron, signs eve's vouch once eve's link opens, and introduces eve to ron, eve asked first and ron only once eve has consented.  eve commits via(ron, cal) first and makes no channel; ron commits via(eve, cal) after, and, eve being unattested, makes the channel himself, the end sent over his link to cal, who passes it on to eve, whose runtime holds it, eve told held(ron, cal), until her person's acceptance of cal's introduction releases it.  eve presents cal's vouch on it; ron, knowing cal and eve as introduced by cal, accepts it, and only then sends his version message: ron is told unattested(eve, vouched(cal)) and then known(eve), and eve known(ron).  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested eve, then :boot programs/social/vouch_order_boot.glp programs/social/graph/core
+%% Expected: the boot settles; [ron] unattested(eve, vouched(cal)), [ron] known(eve), and nothing else of ron's; [eve] held(ron, cal), [eve] known(ron); never held(eve, ...), a link made by eve.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@cal,
+    say(cal, vouch_guardian_first, [eve, ron], ch(_?, _))@cal,
+    agent(ch(_?, _), ch(_?, _))@eve,
+    say(eve, vouch_ward_told, [cal], ch(_?, _))@eve,
+    agent(ch(_?, _), ch(_?, _))@ron,
+    say(ron, vouch_peer_told, [cal], ch(_?, _))@ron.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

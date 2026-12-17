@@ -1,0 +1,20 @@
+%% browser_ward_boot.glp --- a browser signs no vouch (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, the anti-goals: "a browser vouches for anyone (only an attested phone does)"; "Alice's side, as guardian": "os(ward(W)) adds W to her ward list.  When W's link opens, her operating system signs a vouch"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under browser_ward, vouch_ward and vouch_via_known).  kim and lou are browsers, unattested (:unattested); max is an attested phone.  kim, with no guardian, tells its operating system browser and then ward(lou, 600000), and knows lou and max; lou is a browser whose guardian is kim, and knows kim and max; max knows lou and kim at the start and holds lou as introduced by kim, via(lou, kim).  A browser's operating system takes no ward, so kim signs no vouch for lou: kim closes lou's link on its first message, ward(V), lou not being its ward, and lou, holding no vouch, never adopts its end to max.  Had kim signed one, max, knowing kim and lou via kim, would accept it and be told unattested(lou, vouched(kim)).  kim and max know each other directly: max is told unattested(kim, nobody) and then known(kim).  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested kim lou, then :boot programs/social/browser_ward_boot.glp programs/social/graph/core
+%% Expected: the boot settles; [max] unattested(kim, nobody), [max] known(kim), and nothing else of max's; never unattested(lou, vouched(kim)).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@kim,
+    say(kim, browser_ward, [lou, max], ch(_?, _))@kim,
+    agent(ch(_?, _), ch(_?, _))@lou,
+    say(lou, vouch_ward, [kim, max], ch(_?, _))@lou,
+    agent(ch(_?, _), ch(_?, _))@max,
+    say(max, vouch_via_known, [lou, kim], ch(_?, _))@max.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

@@ -1,0 +1,20 @@
+%% vouch_direct_refused_boot.glp --- a browser's vouch refused by a peer whose key is the larger, at the check of the vouch (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)": "from(W, vouch(S, V)) on a pending link: ... W in the known set as via(G) ... otherwise closed"; "This side's version message on a pending link ... held until the end's standing is accepted ... A refused link is closed with no version message sent on it"; and "The browser's side": "A link to a peer that closes before the peer's version message arrives is a refusal: the browser does not remake that channel, and its agent is told nothing of that peer").  The operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under vouch_guardian, vouch_ward and vouch_peer).  carol and bob are attested phones; amy is a browser, unattested (:unattested), carol's ward, who knows carol and bob, her key the smaller of amy and bob.  carol commits ward(amy, 600000), knows amy, and signs amy's vouch once amy's link opens.  bob knows amy directly and nobody else, and holds no introduction of her.  amy makes the channel to bob, sends him its end by cold call and presents carol's vouch on it; bob, holding amy as known directly and not as introduced by carol, refuses the vouch and closes the link, sending no version message on it.  amy's link to bob closes before bob's version message, a refusal: amy does not remake the channel, and neither agent is told anything of the other.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested amy, then :boot programs/social/vouch_direct_refused_boot.glp programs/social/graph/core
+%% Expected: the boot settles; [carol] unattested(amy, nobody), [carol] known(amy), [amy] known(carol); nothing of bob's; never [amy] known(bob).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@carol,
+    say(carol, vouch_guardian, [amy], ch(_?, _))@carol,
+    agent(ch(_?, _), ch(_?, _))@amy,
+    say(amy, vouch_ward, [carol, bob], ch(_?, _))@amy,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, vouch_peer, [amy], ch(_?, _))@bob.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
