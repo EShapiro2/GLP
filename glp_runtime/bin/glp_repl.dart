@@ -74,8 +74,9 @@ void main() async {
   Application? bootApplication;
 
   // The horizon a :boot's settle waits for timers within (:timers): the boot
-  // settles once every wait's timer due within it, from the agents' start,
-  // has fired and its work is done (IsolateManager.settle).  Null until
+  // settles once every wait's timer due within it, measured from the boot's
+  // call to settle, which it makes as soon as it has started the agents, has
+  // fired and its work is done (IsolateManager.settle).  Null until
   // :timers names one, and a :boot then waits for no timer.
   Duration? bootTimers;
 
@@ -316,8 +317,9 @@ void main() async {
 
     if (trimmed == ':timers' || trimmed.startsWith(':timers ')) {
       // :timers <ms> --- every :boot after it settles once every wait's timer
-      // due within <ms> milliseconds of the agents' start has fired and its
-      // work is done, and waits for no timer due beyond it, so that a play
+      // due within <ms> milliseconds of its call to settle, which it makes as
+      // soon as it has started the agents, has fired and its work is done, and
+      // waits for no timer due beyond it, so that a play
       // whose timers recur, as a guardian's renewal does, still settles
       // (IsolateManager.settle); :timers none names none, and a :boot waits
       // for no timer, as before any :timers; :timers alone shows the horizon.
@@ -535,7 +537,7 @@ void _printHelp() {
   print('  :mad <agent>           Enter madGLP mode as <agent> (seam predicates run)');
   print('  :boot <f>_boot.glp     Run a multi-agent boot program (one isolate per agent)');
   print('  :app <d> <n> <v>       Name the app a :boot reports every peer attested with (:app none: unattested)');
-  print('  :timers <ms>           Make a :boot settle once the timers due within <ms> of its start have fired (:timers none: none)');
+  print('  :timers <ms>           Make a :boot settle once the timers due within <ms> of its settle call have fired (:timers none: none)');
   print('  :deliveries            Toggle printing, after a boot, the messages delivered between each pair of agents');
   print('  :reductions            Toggle printing, after each goal, the numbers of its reductions and of the goals it tried');
   print('  :artefact <dir> [<to>] Write a program directory\'s certified artefact (<to>/<name>.glpw)');

@@ -11,8 +11,9 @@
 % owner).  Until 2026-12-17 the firing woke the waiter and nothing ran it, and
 % the boot settled at once with armed(T) alone.  Section MB, MB9, runs it
 % under :timers 2000, the play's horizon: the boot settles once every timer
-% due within 2000 ms of the agents' start has fired and its work is done, and
-% the play's one timer, 500 ms, falls well inside it.
+% due within 2000 ms of its call to settle, made as soon as the agents are
+% started, has fired and its work is done, and the play's one timer, 500 ms,
+% falls well inside it.
 %
 %% The agents' program is the program directory timer_wake/ beside this file,
 %% which the agents load, this file carrying its boot clause and nothing else
