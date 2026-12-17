@@ -379,9 +379,10 @@ void main() {
     expect(tester.widget<PhoneCode>(find.byType(PhoneCode)).me, alice.host.key);
     // Since Task 10b: the code is GNA's connection code, and the cards the pairing reads and makes go to and
     // come from the host's own networking layer.
-    final code = gna.ConnectCode(key: alice.host.key).encode();
-    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, code);
-    expect(tester.widget<SelectableText>(find.byKey(pairingCodeKey)).data, code);
+    // Since Task 10b's fix round 1: no code before a browser's code is read (Was: `final code =
+    // gna.ConnectCode(key: alice.host.key).encode();` shown as QR and as text).
+    expect(find.byType(gna.QrView), findsNothing);
+    expect(find.byKey(pairingCodeKey), findsNothing);
     expect(tester.widget<PhoneCode>(find.byType(PhoneCode)).network, same(alice.host.network));
     final g = wardGrant(alice.host.ui.bridge, 'c3' * 32);
     expect(g, isNotNull, reason: 'home\'s request form offers Make this browser my ward');

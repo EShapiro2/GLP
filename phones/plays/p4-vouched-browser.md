@@ -149,8 +149,8 @@ both, freshly installed.
 ## Rerun after the pairing fix
 
 **2026-12-17, 21:51 to 21:56 UTC: pairing only; the codes now carry the cards and each side hands the card it read
-to its layer, but the connection is not made because both phones had no network.  Not a pass, not a fault in the
-fix: BLOCKED until the phones are back on the Wi-Fi.**
+to its layer, but the connection is not made because both phones had no network.  Not a pass, not shown to be a fault in
+the fix: BLOCKED until the phones are back on the Wi-Fi.**
 
 The fix: commit `9957fb977` (Task 10b).  The pairing's codes are GNA's demo's connection codes (`gna1:` and JSON,
 `networking/lib/connect_codes.dart`), and the exchange is its demo's: the browser's code (key), the phone's code (key

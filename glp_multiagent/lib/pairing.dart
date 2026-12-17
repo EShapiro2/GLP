@@ -258,7 +258,8 @@ class _BrowserCodeState extends State<BrowserCode> {
   }
 }
 
-/// The phone's code, [me], for a browser to scan, and the scanning of a browser's code: once the person
+/// The phone's code, [me], for a browser to scan (since Task 10b's fix round 1, shown only once a browser's
+/// code is read and the phone's card made), and the scanning of a browser's code: once the person
 /// confirms "Make this browser my ward", [onWard] with the browser's key.  [scan] is the app's scanner for
 /// a value given face to face (ui_runtime/qr_code.dart).
 ///
@@ -357,10 +358,19 @@ class _PhoneCodeState extends State<PhoneCode> {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(card == null ? 'My code, for a browser to scan' : 'My code, for this browser to scan',
-            style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        _Code(gna.ConnectCode(key: widget.me, card: card).encode()),
+        // Since Task 10b's fix round 1 (review I1): no code until the phone has read a browser's and made its
+        // card, as spec step 2 orders it ("Alice's phone scans it and shows her own code") and GNA's phone
+        // does; a code with the key alone, scanned by the browser, would pair the two with no path.  Was:
+        // the title 'My code, for a browser to scan' and `_Code(gna.ConnectCode(key: widget.me, card:
+        // card).encode())` shown before any code was read.
+        if (card == null)
+          Text('Scan or paste the browser\'s code.  This phone then shows its own code, for the browser.',
+              style: theme.textTheme.titleMedium)
+        else ...[
+          Text('My code, for this browser to scan', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _Code(gna.ConnectCode(key: widget.me, card: card).encode()),
+        ],
         const Divider(),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton(

@@ -153,8 +153,10 @@ void main() {
           scan: (_) async => _browser,
           onWard: (b) async => warded.add(b),
         ));
-    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _code(_phone));
-    expect(_selectable(tester, pairingCodeKey), _code(_phone));
+    // Since Task 10b's fix round 1: no code before the phone has read a browser's (Was: the phone's key
+    // shown, in GNA's format, `_code(_phone)`, as QR and as text).
+    expect(find.byType(gna.QrView), findsNothing);
+    expect(find.byKey(pairingCodeKey), findsNothing);
     await tester.tap(find.byKey(pairingScanKey));
     await tester.pumpAndSettle();
     expect(find.text('Make this browser my ward'), findsOneWidget);
@@ -183,6 +185,34 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(warded, isEmpty);
+  });
+
+  // Task 10b's fix round 1 (review I1): a code with the phone's key and no card, scanned by the browser,
+  // would pair the two with no path; so, as spec step 2's order ("Alice's phone scans it and shows her own
+  // code") and GNA's phone have it, the phone shows no code until it has read a browser's.
+  testWidgets('the phone shows no scannable code before it has read a browser\'s code', (tester) async {
+    final layer = _Layer(_phoneCard);
+    await _show(
+        tester,
+        PhoneCode(
+          me: _phone,
+          network: layer,
+          scan: (_) async => _browser,
+          onWard: (_) async {},
+        ));
+    expect(find.byType(gna.QrView), findsNothing, reason: 'no QR code to scan before a browser\'s code is read');
+    expect(find.byKey(pairingCodeKey), findsNothing);
+    expect(find.textContaining(_phone), findsNothing, reason: 'the phone\'s key is not shown as a code either');
+    expect(find.byKey(pairingScanKey), findsOneWidget);
+    expect(find.byKey(pairingPasteKey), findsOneWidget);
+
+    // A bare key typed (scanned here) is still a browser's code; once confirmed, the phone shows its code with
+    // its card.
+    await tester.tap(find.byKey(pairingScanKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(pairingWardYesKey));
+    await tester.pumpAndSettle();
+    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, _code(_phone, _phoneCard));
   });
 
   testWidgets('the browser\'s code carries its card once the phone\'s code, pasted, hands the phone\'s card to '
