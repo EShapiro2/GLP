@@ -282,6 +282,19 @@ At the 6th compaction (2026-12-17, evening):
 - Deferred to the final review: the Flutter tests' harness (`glp_multiagent/test/isolate_agents.dart`) does not
   count a fired timer as work; the other minor findings are in the ledger.
 
+At the 7th compaction (2026-12-17, 18:56 UTC):
+
+- **The Enter pull request is open**, EShapiro2/GLP#266 (base `main`, not a draft): Sections GSC, CAS and GCE gave
+  2103 tests, 1948 passed and 155 failed, the same before and after; all 155 already fail on `main`.  Its issue is
+  filed, Grassroots-Audit #290, pointing at the pull request and at #289.  Written in both, for Udi: the Calculus's
+  own copy of Guardians still has the old Enter, which `adopt.py --write` would print back, and 13 records still
+  quote it.
+- **No answer from Udi's side since 2026-12-13** on any of Dan's open items (checked 18:56 UTC): pull requests
+  #225, #256 and #266; Grassroots-Audit #285 and #287 to #290; GLP issues #206 to #227 and #250 to #255.  The last
+  were #240 (Relay) merged on 2026-12-13 with Udi's approval, and GW's answer on #271 the same day: Udi has not
+  approved moving where the Grassroots Browser runs, and a web contract comes first.
+- Task 10 is being built in the merge worktree, base `149ebad69`.
+
 ## Do not
 
 - Never use Udi's VPS (162.35.126.126 / peoplesweb.org); only `136.108.40.104`.  Never touch the glp-rendezvous VM
