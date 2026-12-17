@@ -100,6 +100,7 @@ Additions to the types in `programs/social/graph/self.glp`:
   - `ward(Integer)`: to its own guardian;
   - `bare(Integer)`: from an unvouched browser.
 - **KnownMsg `unvouch(Key)`:** sent by Alice on every open link when she retires her ward Key.
+  (Dan, 2026-12-17, below: it carries the latest expiry Alice signed for the ward, `unvouch(Key, Integer)`.)
 - **OsMsg from the agent:**
   - `ward(W)`: GnW Enter committed;
   - `unward(W)`: GnW Retire committed.
@@ -140,12 +141,14 @@ The set includes persons whose channel is momentarily widowed.
   - for a vouched link, start a timer with `wait_until(Expiry)`.
 - **Renewals:** `from(W, vouch(S', V))` on an open vouched link is checked as above, and advances the expiry.
 - **Ending a vouch:** at expiry with no renewal, or on `from(G, unvouch(W))`, close W's link and tell the agent `vouch_ended(W)`.
+- **A retirement sticks** (Dan, 2026-12-17: "Bob remembers it"): on `from(G, unvouch(W, X))`, X the latest expiry G signed for W, the operating system keeps `retired(W, G, X)` and refuses any vouch from G for W whose expiry is at or before X.  So a channel W remakes, or a cold call from W, is not accepted again before X, whatever the browser's code.  A later vouch, its expiry after X, is checked as usual.  The entry is dropped when it is next met at or after X; no timer keeps it.
 - **No introductions through a browser:** an unattested link's `relay` and `relayed` are dropped, and a `via(Q, V)` whose V is unattested is refused.
 - **At an introduction between a phone and a browser** (Dan, 2026-12-17): the phone makes the channel, whatever the key order, once its own `via(Q, V)` commits; the browser never makes it.  So the browser's vouch always arrives after the phone has recorded the introduction, and no early vouch is held (holding one would let any acquaintance's wards, minted at will, occupy the phone).
 - **Alice's side, as guardian:**
   - `os(ward(W))` adds W to her ward list.
   - When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3.
   - `os(unward(W))` removes W, stops renewing, and sends `unvouch(W)` on every open link.
+    (Dan, 2026-12-17: the message is `unvouch(W, X)`, X the latest expiry she signed for W.)
 - **The browser's side:**
   - It keeps its guardian's key from pairing, and the latest vouch.
   - On adopting an end it sends first:
