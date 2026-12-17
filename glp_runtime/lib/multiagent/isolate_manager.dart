@@ -2,7 +2,8 @@
 ///
 /// Spawns agent isolates based on BootConfig and routes messages between them.
 /// Execution is event-driven: agents drain+flush on Start and on each incoming
-/// NetworkMsg. There is no tick loop or external clock.
+/// NetworkMsg, and on each wait's timer that fires in them ([TimerFired]).
+/// There is no tick loop or external clock.
 ///
 /// Termination is external: the caller shuts down isolates when done.
 ///
@@ -22,6 +23,7 @@
 /// See: IGLP app:in-execution (Agent Execution and Boot).
 
 import 'dart:async';
+import 'dart:collection' show Queue;
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -142,15 +144,40 @@ class PeerConnectivity extends IsolateMessage {
 }
 
 /// An agent reports that it has finished one unit of work — a `Start`, a
-/// `Deliver` or a [PeerConnectivity] — having drained its queue and flushed everything the drain
+/// `Deliver`, a [PeerConnectivity] or a wait's timer that fired at it
+/// ([TimerFired]) — having drained its queue and flushed everything the drain
 /// produced. It is sent after the flush, so the traffic that work generated is
 /// already on its way to the manager when this arrives: a port delivers in
 /// order, so the manager never sees an agent idle while its own output is still
 /// unaccounted for.
 class AgentIdle extends IsolateMessage {
   final String agentId;
-  AgentIdle(this.agentId);
+
+  /// The time on the system clock, in milliseconds since the epoch, at which
+  /// the agent's earliest armed wait fires once this unit is done
+  /// ([GlpRuntime.nextWaitFiring]); null where none is armed.  A [settle]
+  /// with a horizon reads it.
+  final int? nextTimer;
+
+  AgentIdle(this.agentId, [this.nextTimer]);
 }
+
+/// Agent → manager: a wait's timer fired at the agent, a unit of work the
+/// agent takes of its own, answered with [AgentIdle] as a unit handed to it
+/// is: the agent applies the firing, which wakes the goal waiting on it,
+/// drains and flushes ([GlpRuntime.waitFiredSink]; IGLP, Implementation
+/// Notes, "Event-driven execution", where a fired timer is one more event, a
+/// point for the paper's owner; GLP Task 5a, 2026-12-17).  Sent as the timer
+/// fires, before the agent applies it, so the manager counts the unit before
+/// its AgentIdle can arrive: a port delivers in order.
+class TimerFired extends IsolateMessage {
+  final String agentId;
+  TimerFired(this.agentId);
+}
+
+/// An agent isolate to its own port: apply the next of the timers that have
+/// fired ([TimerFired]), in its turn among the events the isolate takes.
+class _ApplyFiring extends IsolateMessage {}
 
 /// One line an agent sent to its person (`send_to_user/1`), forwarded to the
 /// manager so a harness can assert what a play produced rather than that it
@@ -268,11 +295,21 @@ class IsolateManager {
   /// Trace configuration (set via boot)
   TraceConfig _traceConfig = TraceConfig.off;
 
-  /// Units of work handed to each agent — one per `Start`, one per `Deliver`.
+  /// Units of work handed to each agent — one per `Start`, one per `Deliver`
+  /// — and those it takes of its own, one per wait's timer that fires at it
+  /// ([TimerFired]).
   final Map<String, int> _workSent = {};
 
   /// Units of work each agent has reported finished, via [AgentIdle].
   final Map<String, int> _workDone = {};
+
+  /// The time on the system clock at which each agent's earliest armed wait
+  /// fires, as its last [AgentIdle] reported it; null where none is armed.
+  final Map<String, int?> _nextTimer = {};
+
+  /// The end, on the system clock, of the horizon the running [settle] waits
+  /// for timers within; null where it waits for none.
+  int? _timerHorizon;
 
   /// Awaiting [settle]; completed when the system is quiescent.
   Completer<void>? _settle;
@@ -312,6 +349,11 @@ class IsolateManager {
   List<String> outputOf(String agentId) =>
       List.unmodifiable(_outputs[agentId] ?? const []);
 
+  /// Where set, told each line an agent sends its person as it arrives, the
+  /// agent's name first, so that a harness can wait on the line it expects
+  /// rather than on quiescence (test/multiagent/timer_wake_test.dart).
+  void Function(String agentId, String line)? onOutput;
+
   /// The messages the router has delivered, by sender and destination.
   final Map<(String, String), int> _delivered = {};
 
@@ -323,7 +365,9 @@ class IsolateManager {
   /// sender first, with the number delivered, in order of the first delivery.
   Map<(String, String), int> get deliveries => Map.unmodifiable(_delivered);
 
-  /// Whether every agent has finished every unit of work handed to it.
+  /// Whether every agent has finished every unit of work handed to it, and,
+  /// where the running [settle] names a horizon, no agent has a wait armed
+  /// that fires within it ([_timerHorizon]).
   ///
   /// A message parked in the router (a pair under [cut] or [holdDelivery]) was
   /// never handed to anyone, so it does not keep the system busy — parking is
@@ -331,6 +375,12 @@ class IsolateManager {
   bool get _quiescent {
     for (final id in _workSent.keys) {
       if ((_workDone[id] ?? 0) < _workSent[id]!) return false;
+    }
+    final horizon = _timerHorizon;
+    if (horizon != null) {
+      for (final next in _nextTimer.values) {
+        if (next != null && next <= horizon) return false;
+      }
     }
     return true;
   }
@@ -363,28 +413,55 @@ class IsolateManager {
   /// clocks while their agents were still being booted).  A run that never
   /// settles is the suite's watchdog's to report (test/run_all_tests.sh,
   /// Section Q).
+  ///
+  /// [timers] is the horizon of a play that depends on timers (the REPL's
+  /// `:timers`): settle then also waits until no agent has a wait armed that
+  /// fires within [timers] of this call, every such timer having fired and
+  /// the work it woke being done, a fired timer being a unit of work the
+  /// agent takes of its own ([TimerFired]).  A timer due beyond the horizon
+  /// is not waited for, so a play whose timers recur, as a guardian's renewal
+  /// does, still settles; one that fires while settle waits for other work
+  /// is counted as that work is.  Given none, the default, settle waits for
+  /// no timer, as it did before timers woke their agents (GLP Task 5a,
+  /// 2026-12-17): a play that depends on a timer names its horizon, its
+  /// timers well inside it.
   Future<void> settle(
-      {Duration? timeout}) async {
+      {Duration? timeout, Duration? timers}) async {
     if (_faults.isNotEmpty) {
       throw StateError('an agent faulted before settling: ${_faults.first}');
     }
-    if (_quiescent) return;
-    final c = Completer<void>();
-    _settle = c;
-    if (timeout == null) {
-      await c.future;
-      return;
-    }
-    await c.future.timeout(timeout, onTimeout: () {
-      _settle = null;
-      final outstanding = <String>[];
-      for (final id in _workSent.keys) {
-        final owed = _workSent[id]! - (_workDone[id] ?? 0);
-        if (owed > 0) outstanding.add('$id owes $owed');
+    _timerHorizon = timers == null
+        ? null
+        : DateTime.now().millisecondsSinceEpoch + timers.inMilliseconds;
+    try {
+      if (_quiescent) return;
+      final c = Completer<void>();
+      _settle = c;
+      if (timeout == null) {
+        await c.future;
+        return;
       }
-      throw StateError(
-          'agents did not settle within $timeout: ${outstanding.join(', ')}');
-    });
+      await c.future.timeout(timeout, onTimeout: () {
+        _settle = null;
+        final outstanding = <String>[];
+        for (final id in _workSent.keys) {
+          final owed = _workSent[id]! - (_workDone[id] ?? 0);
+          if (owed > 0) outstanding.add('$id owes $owed');
+        }
+        final horizon = _timerHorizon;
+        if (horizon != null) {
+          for (final MapEntry(key: id, value: next) in _nextTimer.entries) {
+            if (next != null && next <= horizon) {
+              outstanding.add('$id has a timer due within the horizon');
+            }
+          }
+        }
+        throw StateError(
+            'agents did not settle within $timeout: ${outstanding.join(', ')}');
+      });
+    } finally {
+      _timerHorizon = null;
+    }
   }
 
   /// Record that [agentId] faulted, and fail any pending [settle] and any
@@ -642,13 +719,18 @@ class IsolateManager {
       _agentPorts[msg.agentId] = msg.sendPort;
 
     } else if (msg is AgentIdle) {
+      _nextTimer[msg.agentId] = msg.nextTimer;
       _noteWorkDone(msg.agentId);
+
+    } else if (msg is TimerFired) {
+      _noteWorkSent(msg.agentId);
 
     } else if (msg is AgentFaulted) {
       _recordFault(msg.agentId, msg.error);
 
     } else if (msg is AgentOutput) {
       _outputs.putIfAbsent(msg.agentId, () => []).add(msg.line);
+      onOutput?.call(msg.agentId, msg.line);
 
     } else if (msg is RouterSend || msg is RouterTrust ||
         msg is RouterKnownPeer) {
@@ -753,11 +835,29 @@ void _agentIsolateEntry(AgentConfig config) async {
   _wireOutput(runtime, config);
   _wireTracing(tc, agentId, scheduler, ctx);
 
+  // A wait's timer that fires is an event of the agent's own (IGLP,
+  // Implementation Notes, "Event-driven execution", lists the start, a
+  // delivered message, the person's act and a place event; a fired timer is
+  // one more, a point for the paper's owner; GLP Task 5a, 2026-12-17): the
+  // firing is kept and the isolate's own port told, so that the event loop
+  // applies it in its turn, after the events before it, and runs the agent
+  // ([_eventLoop], [_ApplyFiring]).  The manager is told first, as the timer
+  // fires, that the agent owes a unit of work of its own ([TimerFired]), so
+  // that a settle never takes the agent for idle between the firing and its
+  // run.  Until 2026-12-17 the firing woke the goal at once and nothing ran
+  // it, and a boot settled with the goal unrun.
+  final firings = Queue<void Function()>();
+  runtime.waitFiredSink = (apply) {
+    firings.add(apply);
+    config.mainPort.send(TimerFired(agentId));
+    receivePort.sendPort.send(_ApplyFiring());
+  };
+
   // Signal ready
   config.mainPort.send(Ready(agentId, receivePort.sendPort));
 
-  await _eventLoop(
-      receivePort, config, ctx, network, directory, runEvent, log);
+  await _eventLoop(receivePort, config, ctx, network, directory, runEvent,
+      firings, () => runtime.nextWaitFiring, log);
 }
 
 /// The agent's engine, in madGLP mode, signing by [simulation], the
@@ -1026,9 +1126,11 @@ void _wireTracing(
   }
 }
 
-/// The agent's event loop over [receivePort]: [Start], and the simulation
-/// router's [Deliver]s and [PeerConnectivity] reports, each one unit of work,
-/// answered with [AgentIdle].
+/// The agent's event loop over [receivePort]: [Start], the simulation
+/// router's [Deliver]s and [PeerConnectivity] reports, and the agent's own
+/// timers that fired, [firings] in the order they fired, one at each
+/// [_ApplyFiring]: each one unit of work, answered with [AgentIdle], which
+/// carries the time its earliest armed wait fires, [nextTimer].
 Future<void> _eventLoop(
     ReceivePort receivePort,
     AgentConfig config,
@@ -1036,6 +1138,8 @@ Future<void> _eventLoop(
     GlpNetwork network,
     NetworkDirectory directory,
     Future<void> Function() runEvent,
+    Queue<void Function()> firings,
+    int? Function() nextTimer,
     void Function(String) log) async {
   final agentId = config.agentId;
   // Event-driven message handling loop
@@ -1044,7 +1148,14 @@ Future<void> _eventLoop(
     if (msg is Start) {
       // Initial drain+flush: kicks off the agent's goal.
       await runEvent();
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
+
+    } else if (msg is _ApplyFiring) {
+      // A wait's timer fired ([TimerFired]): the firing applied, which wakes
+      // the goal waiting on it, then a drain and flush, as for a delivery.
+      firings.removeFirst()();
+      await runEvent();
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
 
     } else if (msg is Deliver) {
       // The simulation router's delivery.
@@ -1068,7 +1179,7 @@ Future<void> _eventLoop(
       // is acknowledged to the layer (IGLP, Implementation Notes,
       // "Persistence"; GNA, Section 2.9, acknowledge(messageId)).
       network.acknowledge(msg.messageId);
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
 
     } else if (msg is PeerConnectivity) {
       // What the layer reports of a peer, surfaced through the network's
@@ -1116,7 +1227,7 @@ Future<void> _eventLoop(
           await runEvent();
         }
       }
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
     }
     } catch (e, st) {
       // An uncaught throw used to end the isolate here, silently. Report it, and
@@ -1125,7 +1236,7 @@ Future<void> _eventLoop(
       print('[$agentId] ERROR: uncaught while handling ${msg.runtimeType}: $e');
       print(st);
       config.mainPort.send(AgentFaulted(agentId, '$e'));
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
     }
   }
 }

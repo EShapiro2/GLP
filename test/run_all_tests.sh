@@ -8877,6 +8877,18 @@ check "MB8 nearby: remove(nearby(pan)) closes the stream" "\[alice\] closed$" "$
 check_not "MB8 nearby: nothing is gone while the adjacency stands" "\[alice\] gone(" "$mb8"
 check_not "MB8 no failed goal" "→ failed" "$mb8"
 
+# MB9: a fired timer wakes its agent (GLP Task 5a, 2026-12-17; IGLP, Implementation Notes, "Event-driven execution", which lists the start, a delivered message, the person's act and a place event as an agent's events: a fired timer is one more, a point for the paper's owner).  alice alone, with no peer, no person's act and no message, arms wait_until(T + 500) at her start and tells her person armed(T); when the timer fires her waiter runs and tells her person fired(T2) (timer_wake_boot.glp).  The play's horizon is :timers 2000: the boot settles once every timer due within 2000 ms of the agents' start has fired and its work is done, and the play's one timer, 500 ms, falls well inside it.  Until 2026-12-17 the firing woke the waiter and nothing ran it, and the boot settled at once with armed(T) alone.
+mb9=$("$REPL_RUN" <<HEREDOC
+:timers 2000
+:boot $GLP_DIR/programs/tests/multiagent/timer_wake_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "MB9 timer wake: the boot settles with one agent" "Boot settled: 1 agents" "$mb9"
+check "MB9 timer wake: alice arms the timer at her start" "\[alice\] armed([0-9]*)$" "$mb9"
+check "MB9 timer wake: the fired timer runs alice's waiter with no other event, the boot settling only after it" "\[alice\] fired([0-9]*)$" "$mb9"
+check_not "MB9 no failed goal" "→ failed" "$mb9"
+
 echo ""
 fi  # Section MB
 

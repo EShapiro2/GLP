@@ -103,6 +103,41 @@ class GlpRuntime {
   void incrementPendingTimers() => _pendingTimers++;
   void decrementPendingTimers() => _pendingTimers--;
 
+  /// Where set, the host's: a wait's timer that fired is handed to it as an
+  /// event of the agent's own, [apply] being the firing --- the binding of
+  /// the wait's reader, which re-enqueues the goal waiting on it --- and the
+  /// event's cycle applies it, reduces until quiescent and performs its
+  /// Sends, as a delivered message's does.  IGLP, Implementation Notes,
+  /// "Event-driven execution", lists an agent's events as the start, a
+  /// delivered message, the person's act and a place event; a fired timer is
+  /// one more, a point for the paper's owner (GLP Task 5a, 2026-12-17).
+  /// Where it is not set, the firing is applied as the timer fires: the
+  /// REPL's one machine, whose run waits on its queue while a timer is
+  /// pending ([Scheduler.drainAsyncWithStatus]).  Until 2026-12-17 it was
+  /// always applied so, and in an agent the goal it woke waited in the queue
+  /// for the agent's next event: in a simulation none might come, and the
+  /// boot settled with the goal unrun.
+  void Function(void Function() apply)? waitFiredSink;
+
+  /// The records of the goals whose wait's timer is armed and has not fired
+  /// ([GoalRecord.waitTimer]), for [nextWaitFiring].
+  final Set<GoalRecord> _armedWaits = {};
+
+  /// The time on the system clock, in milliseconds since the epoch, at which
+  /// the earliest armed wait's timer fires; null where none is armed.  A
+  /// harness that waits for the timers due within a horizon reads it
+  /// ([IsolateManager.settle]).  A wait's deadline is on the machine's clock
+  /// ([machineNow]), which set_clock/1 may have put ahead of the system
+  /// clock.
+  int? get nextWaitFiring {
+    int? next;
+    for (final rec in _armedWaits) {
+      final at = rec.waitDeadline! - _clockAhead;
+      if (next == null || at < next) next = at;
+    }
+    return next;
+  }
+
   // Wait state tracking for wait() guards: the reader the timer will signal
   // is the goal's record's ([GoalRecord.waitReader]); when the goal resumes,
   // it checks whether that reader is bound (the timer fired).
@@ -271,6 +306,7 @@ class GlpRuntime {
     rec.waitDeadline = deadline;
     rec.waitFire = fire;
     rec.waitTimer = _waitTimer(deadline, fire);
+    _armedWaits.add(rec);
   }
 
   /// The timer of [goalId]'s wait fired.
@@ -280,6 +316,7 @@ class GlpRuntime {
     rec.waitTimer = null;
     rec.waitDeadline = null;
     rec.waitFire = null;
+    _armedWaits.remove(rec);
   }
 
   /// The wait of the goal [goalId] is over though its timer has not fired:
@@ -303,6 +340,7 @@ class GlpRuntime {
       rec.waitTimer = null;
       rec.waitDeadline = null;
       rec.waitFire = null;
+      _armedWaits.remove(rec);
       decrementPendingTimers();
     }
     rec.waitReader = null;

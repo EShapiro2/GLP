@@ -32,7 +32,7 @@
 /// 64 lowercase hex characters, as self_key/1 presents it.  Until 2026-10-12 the host built the
 /// simulation's network itself, always.
 ///
-/// Termination and restart (IGLP d70ec2e, Definition "Restart", madglp-spec.tex, Termination and Restart; Implementation Notes, "Persistence"): where the host is given an [AgentStateStore], the agent's local state survives a termination the platform announces, kept by the store, which the runtime writes "when the application goes to the background, which the platform announces before it may kill the application, and at no other time": the host calls [save] then --- the phone app at AppLifecycleState.paused, a headless host at its termination signal --- and the whole state the Persistence note lists is saved.  The agent is event-driven (Implementation Notes, "Event-driven execution"): each event --- the initial start, a message the layer delivers, the person's act, a place event --- is one cycle, which applies the event, reduces to quiescence, hands its Sends to the layer and acknowledges the message it applied, at once, with or without a store ("A message is handed to the layer, and a delivered message acknowledged to the layer, in the cycle that makes or applies it"); the cycles are taken one at a time, in order of arrival, and a save is taken between them.  At restart the agent goes on from the state the store holds, with no entry goal posted, and hands to the layer the messages that state holds undelivered.  A crash loses the cycles since the last save: "the agent restarts from the state last saved", and its recovery from its peers is SPM's, above madGLP (Termination and Restart).  Where a save fails, the store keeps the state saved before it, and the failure is reported on [onLog]; a saved state the runtime cannot read or cannot restore, one written under an earlier format of the store or under a program the store no longer keeps, is lost, reported, and the agent starts afresh from the program under the key pair the store keeps ([initialize]; IGLP db0a117, Implementation Notes, "Persistence", Failure).  Until 2026-11-10 the state was saved in every event cycle, before its Sends were handed over, and a state that could not be read threw (GLP #14, Code_inbox 2026-11-10 08:11 UTC, Udi approving: "the state is saved when the app goes to the background, and at no other time").  The store keeps the compiled program the agent runs, and a restart may load a new version of it: the state is restored under the new version when every procedure called by a goal of the resolvent is defined in it with the same type identity, and otherwise the update is refused and the agent restarts under the version it terminated under (IGLP 61f3283, Termination and Restart; [StoredProgram]).  Until 2026-11-08 a state saved under other code than the program compiled to was refused, and the restart threw.
+/// Termination and restart (IGLP d70ec2e, Definition "Restart", madglp-spec.tex, Termination and Restart; Implementation Notes, "Persistence"): where the host is given an [AgentStateStore], the agent's local state survives a termination the platform announces, kept by the store, which the runtime writes "when the application goes to the background, which the platform announces before it may kill the application, and at no other time": the host calls [save] then --- the phone app at AppLifecycleState.paused, a headless host at its termination signal --- and the whole state the Persistence note lists is saved.  The agent is event-driven (Implementation Notes, "Event-driven execution"): each event --- the initial start, a message the layer delivers, the person's act, a place event, and a wait's timer that fired (GLP Task 5a, 2026-12-17, one more than the note lists) --- is one cycle, which applies the event, reduces to quiescence, hands its Sends to the layer and acknowledges the message it applied, at once, with or without a store ("A message is handed to the layer, and a delivered message acknowledged to the layer, in the cycle that makes or applies it"); the cycles are taken one at a time, in order of arrival, and a save is taken between them.  At restart the agent goes on from the state the store holds, with no entry goal posted, and hands to the layer the messages that state holds undelivered.  A crash loses the cycles since the last save: "the agent restarts from the state last saved", and its recovery from its peers is SPM's, above madGLP (Termination and Restart).  Where a save fails, the store keeps the state saved before it, and the failure is reported on [onLog]; a saved state the runtime cannot read or cannot restore, one written under an earlier format of the store or under a program the store no longer keeps, is lost, reported, and the agent starts afresh from the program under the key pair the store keeps ([initialize]; IGLP db0a117, Implementation Notes, "Persistence", Failure).  Until 2026-11-10 the state was saved in every event cycle, before its Sends were handed over, and a state that could not be read threw (GLP #14, Code_inbox 2026-11-10 08:11 UTC, Udi approving: "the state is saved when the app goes to the background, and at no other time").  The store keeps the compiled program the agent runs, and a restart may load a new version of it: the state is restored under the new version when every procedure called by a goal of the resolvent is defined in it with the same type identity, and otherwise the update is refused and the agent restarts under the version it terminated under (IGLP 61f3283, Termination and Restart; [StoredProgram]).  Until 2026-11-08 a state saved under other code than the program compiled to was refused, and the restart threw.
 library;
 
 import 'dart:async';
@@ -766,6 +766,22 @@ class AgentRuntime {
     _ctx!.webRtcCardSink = (writer, card) => unawaited(
         _submit(_WebRtcCard(writer, card)).catchError((Object _) {}));
 
+    // A wait's timer that fires likewise: its cycle applies the firing, which
+    // wakes the goal waiting on it, reduces and performs its Sends, as a
+    // delivered message's does ([GlpRuntime.waitFiredSink]).  IGLP,
+    // Implementation Notes, "Event-driven execution", lists an agent's events
+    // as the start, a delivered message, the person's act and a place event;
+    // a fired timer is one more, a point for the paper's owner (GLP Task 5a,
+    // 2026-12-17).  Its cycle is taken in turn, after the cycles before it,
+    // and not while the application is suspended: a timer that fires then
+    // takes effect when the application resumes, since "a suspended agent
+    // takes no transition" (IGLP db0a117, Definition "Suspension,
+    // Termination, Crash").  Until 2026-12-17 the firing woke the goal at
+    // once, suspended or not, and nothing ran it: it waited in the queue for
+    // the agent's next event.
+    _runtime!.waitFiredSink = (apply) => unawaited(
+        _submit(_TimerFired(apply)).catchError((Object _) {}));
+
     _output('[INIT] Loaded GLP program');
   }
 
@@ -1321,6 +1337,8 @@ class AgentRuntime {
         _ctx!.deliverNetwork(network, declaration: declaration);
       case _WebRtcCard(:final writer, :final card):
         _ctx!.deliverWebRtcCard(writer, card);
+      case _TimerFired(:final apply):
+        apply();
     }
     return true;
   }
@@ -1695,6 +1713,7 @@ class AgentRuntime {
       ctx.networkSink = null;
       ctx.webRtcCardSink = null;
     }
+    _runtime?.waitFiredSink = null;
     onOutput = null;
   }
 
@@ -1707,7 +1726,8 @@ class AgentRuntime {
 /// assignment message, the person's input on the UI channel, or a place event
 /// from the networking layer"), a presence on a nearby stream, a card the
 /// layer makes (proposed for that list in docs/superpowers/papers/
-/// 2026-12-03-webrtc-glp-spec-iglp.md §2.2), and the restart.
+/// 2026-12-03-webrtc-glp-spec-iglp.md §2.2), the restart, and a wait's timer
+/// that fired (GLP Task 5a, 2026-12-17, a point for the paper's owner).
 sealed class _AgentEvent {
   const _AgentEvent();
 }
@@ -1838,6 +1858,16 @@ final class _WebRtcCard extends _AgentEvent {
   const _WebRtcCard(this.writer, this.card);
   @override
   String toString() => 'the WebRTC card for writer $writer';
+}
+
+/// A wait's timer that fired ([GlpRuntime.waitFiredSink]): its cycle applies
+/// the firing, [apply], which wakes the goal waiting on it, then reduces and
+/// performs the Sends.
+final class _TimerFired extends _AgentEvent {
+  final void Function() apply;
+  const _TimerFired(this.apply);
+  @override
+  String toString() => 'a wait\'s timer that fired';
 }
 
 /// A restart's refusal of an update (IGLP 61f3283, madglp-spec.tex,
