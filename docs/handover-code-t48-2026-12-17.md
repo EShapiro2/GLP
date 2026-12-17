@@ -28,3 +28,11 @@ The hourly sweep, `3 * * * *`, trig_0117rfBCS7eLxrcejxAY21VQ.  The daily print, 
 ## The container
 
 Clones in `/home/user`: GLP, Grassroots-Mail, Grassroots-Project-Overview, integration (8f6c85e, `CLAUDE.md` not yet read).  Dart is not installed yet.
+
+## Added at 19:40 UTC
+
+- Main: f15ac4a1b mends GLP issue 259 (runner.dart, a head writer matches a goal argument in a value cell; Section SL two checks; Section QD 2956 passed).  Phones T2's handover is merged.
+- GLP issue 261: Code T48's mistake.  3b5af2dca (own_app/3, a channel adopted only from a peer of this side's developer and name) went to main at f15f4de9a and was reverted at 2036251f7: an iPhone and an Android phone name different developers.  The change is kept on the branch `claude/project-thread-xmtrd4`.  It waits on GSA's paper, which goes to Udi with audit issue 284.  Lesson: before a change to what the phones attest, read `AppDelegate.swift` and `MainActivity.kt`.
+- GSA's task 3, one conversation in a program with each participant: nothing coded.  Three cases the paper leaves open are with GSA T13 (mail of 19:34 UTC): when a participant leaves the set (play_reinvite expects a second conversation), Friendship:2, crossing invitations.
+- Pull request 256 waits on GSA T13's word after Udi's answer to GNA pull request 2.
+- Dart 3.13.7 is at `/home/user/dart-sdk`; xxd is installed; GSG's paper is cloned at `/home/user/GSG-Grassroots-Social-Graph`.
