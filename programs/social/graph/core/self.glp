@@ -749,6 +749,12 @@ imported procedure superapp_plays#play_offer(Key?, Key?, Constant?, Participants
 exported procedure play_offer(Key?, Key?, Constant?, Participants?, Constant?, Constant, Constant).
 play_offer(B, W, Mark, P, Case, S?, E?) :- superapp_plays # play_offer(B?, W?, Mark?, P?, Case?, S, E).
 
+%% Since the browser design's Task 8, fix round 1: an invitation sent before
+%% the peer's mark was read, its join refused at the inviter's handshake.
+imported procedure superapp_plays#play_race(Key?, Key?, Constant?, Participants?, Stream(HandshakeSent), Constant).
+exported procedure play_race(Key?, Key?, Constant?, Participants?, Stream(HandshakeSent), Constant).
+play_race(A, W, Mark, P, S?, T?) :- superapp_plays # play_race(A?, W?, Mark?, P?, S, T).
+
 imported procedure superapp_plays#play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 exported procedure play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_coins(P, Q, A?, B?) :- superapp_plays # play_coins(P?, Q?, A, B).

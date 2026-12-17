@@ -9580,6 +9580,9 @@ play_offer(bob, wendy, nobody, any, consented, Os4, Oe4).
 play_offer(bob, wendy, nobody, any, late, Os5, Oe5).
 play_offer(bob, wendy, none, attested, consented, Os6, Oe6).
 play_offer(bob, wendy, none, attested, late, Os7, Oe7).
+play_race(alice, wendy, nobody, attested, Rs1, Rt1).
+play_race(alice, wendy, nobody, any, Rs2, Rt2).
+play_race(alice, wendy, none, attested, Rs3, Rt3).
 :quit
 HEREDOC
 2>&1)
@@ -9656,6 +9659,18 @@ check "SG mini-app: an offer from an unattested peer of a mini-app warranted any
 check "SG mini-app: an offer from an unattested peer of a mini-app warranted any, installed after it came, is joined" "Os5 = joined" "$sg_core"
 check "SG mini-app: an offer from an attested peer of an attested-only mini-app is joined" "Os6 = joined" "$sg_core"
 check "SG mini-app: an offer from an attested peer of an attested-only mini-app, installed after it came, is joined" "Os7 = joined" "$sg_core"
+# Since Task 8's fix round 1: the inviter's join handshake decides
+# admission on the marks as they are when the join arrives.  alice's agent
+# takes her invitation of wendy before it reads wendy's mark, both being there
+# at the start, her person's stream coming first; wendy's join, which follows
+# the mark on the same stream, is refused for an attested-only pingapp, alice
+# told not_admitted(ping, wendy), and her answer, root, never sent; warranted
+# any, or wendy attested (no mark), it is answered (play_race/6).
+check "SG mini-app: an invitation sent before the peer's mark is read, the unattested peer's join to an attested-only mini-app is not answered" "Rs1 = \[invited\]$" "$sg_core"
+check "SG mini-app: an invitation sent before the peer's mark is read, the person is told not_admitted at the join" "Rt1 = not_admitted" "$sg_core"
+check "SG mini-app: an invitation sent before the peer's mark is read, warranted any, the join is answered" "Rs2 = \[invited, answered(version(1, 1))\]" "$sg_core"
+check "SG mini-app: an invitation sent before the peer's mark is read, warranted any, the person is told nothing" "Rt2 = none" "$sg_core"
+check "SG mini-app: an invitation of an attested peer to an attested-only mini-app, the join is answered" "Rs3 = \[invited, answered(version(1, 1))\]" "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
 # The signatures of a friendship (GSA paper, Appendix "The Operating System",

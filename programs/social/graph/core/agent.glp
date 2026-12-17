@@ -1317,7 +1317,9 @@ handshake(_, I, Apps, Apps?, _, _, refused, I?) :- otherwise | true.
 %% Since the browser design's Task 8, found(M, P) (was found(M)): whom the
 %% mini-app admits was decided before the invitation was sent or the join
 %% (invite_step/8, join_verify/4), the entries this handshake reads,
-%% invited and joining, made only after.
+%% invited and joining, made only after; and, since fix round 1, at the
+%% inviter again when the join arrives (join_signed/13), the peer's mark
+%% possibly read only after the invitation was sent.
 procedure identity_check(AppLookup?, ProgramVersion?, Constant?, Verdict).
 identity_check(found(M, _), V, T, Ok?) :-
     identities(M?, _, T1),
@@ -1337,13 +1339,61 @@ identity_match(_, _, _, _, refused) :- otherwise | true.
 %% against the mini-app installed here, and the conversation opens; where it is
 %% unsigned --- a forgery --- the join is refused, the end kept closed, and no
 %% conversation opens (Section 8.1).
+%% Since the browser design's Task 8, fix round 1: admission is decided
+%% again here, on the marks as they are when the join arrives (the browser
+%% design, "Contracts and mini-apps", "Enforcement": "The attested side's
+%% agent refuses to open a conversation of an attested-only program with an
+%% unattested peer").  The person's invitation can be taken before the
+%% operating system's word that the peer is unattested is read, the two
+%% coming on different streams (invite_step/8 then finds the peer unmarked);
+%% the peer's join comes after that word on the same stream.  Where the
+%% mini-app the invitation was kept for admits attested participants only
+%% and the peer is marked (admitted/3), the join is refused: the invitation's
+%% entry is dropped (take_invited/5), the end kept for it closed, as a failed
+%% handshake closes it (root_step/13), nothing sent to the peer, and the
+%% person told not_admitted(App, From) (join_admission/15).
+%% Was: join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+%%     undertaking_check(Sg?, Src?, Ok0),
+%%     take_invited(From?, Src?, Pend?, Pend1, I),
+%%     handshake(Ok0?, I?, Apps?, Apps1, V?, T?, Ok, I1),
+%%     root_step(Ok?, I1?, Id?, From?, Src?, T?, UserIn?, NetIn?, Outs?,
+%%               Apps1?, Atts?, Pend1?, Trusted?).
 procedure join_signed(Signature?, Key?, Key?, String?, ProgramVersion?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+    ground(From?), ground(Atts?) |
     undertaking_check(Sg?, Src?, Ok0),
     take_invited(From?, Src?, Pend?, Pend1, I),
+    mark_of(From?, Atts?, Mk),
+    kept_admits(I?, Mk?, Apps?, Apps1, Ad, I1),
+    join_admission(Ad?, Ok0?, I1?, Id?, From?, Src?, V?, T?, UserIn?, NetIn?, Outs?,
+                   Apps1?, Atts?, Pend1?, Trusted?).
+
+%% kept_admits(I, Mk, Apps, Apps1, Ad, I1): whether the mini-app an end was
+%% kept for admits a peer of mark Mk (admitted/3), the kept end handed on as
+%% I1; where no end was kept, or the mini-app is not installed here, yes, the
+%% handshake refusing it as before.
+procedure kept_admits(Kept?, Marked?, AppList?, AppList, Decision, Kept).
+kept_admits(kept(App, End), Mk, Apps, Apps1?, Ad?, kept(App?, End?)) :-
+    ground(App?) |
+    app_module(App?, Apps?, Apps1, L),
+    lookup_admits(L?, Mk?, Ad).
+kept_admits(none, _, Apps, Apps?, yes, none).
+
+procedure lookup_admits(AppLookup?, Marked?, Decision).
+lookup_admits(found(_, P), Mk, Ad?) :- admitted(P?, Mk?, Ad).
+lookup_admits(missing, _, yes).
+
+%% join_admission(Ad, Ok0, I, Id, From, Src, V, T, ...): the join admitted
+%% goes on to the handshake as before; not admitted, the end kept closed,
+%% nothing sent to the peer, and the person told not_admitted(App, From).
+procedure join_admission(Decision?, Constant?, Kept?, Key?, Key?, String?, ProgramVersion?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
+join_admission(yes, Ok0, I, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
     handshake(Ok0?, I?, Apps?, Apps1, V?, T?, Ok, I1),
     root_step(Ok?, I1?, Id?, From?, Src?, T?, UserIn?, NetIn?, Outs?,
-              Apps1?, Atts?, Pend1?, Trusted?).
+              Apps1?, Atts?, Pend?, Trusted?).
+join_admission(no, _, kept(App, ch(_, [])), Id, From, _, _, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+    send_user(msg(agent, person, not_admitted(App?, From?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Atts?, Pend?, Trusted?)).
 
 %% root_step: where the handshake agreed, this side's undertaking, its
 %% program's version(Current, Back) and the root channel's type identity, the

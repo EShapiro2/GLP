@@ -882,6 +882,63 @@ offer_ended(ch([], []), closed).
 offer_ended(ch([_ | _], []), written).
 
 %% =============================================================================
+%% Since the browser design's Task 8, fix round 1: play_race(A, W, Mark, P,
+%% Sent, Told): alice's super-app, A, installs pingapp under a warranty that
+%% admits P (warranted/4) and invites W, both on her person's stream at the
+%% start; on her network input at the start, by Mark, her operating system's
+%% word that W is unattested, unattested(W, nobody), Mark = nobody, or
+%% nothing, Mark = none; then known(W).  The agent takes the person's
+%% invitation before it reads the mark, the person's stream coming first
+%% (agent/5's clauses in order), so the invitation goes out.  W's join then
+%% answers it, as play_handshake/5's bob does (hs_bob/8: pingapp's version
+%% and its own root channel type identity, an undertaking signed over its
+%% source identity), and a text.  The join handshake decides admission on the
+%% marks as they are when the join arrives (the browser design, "Contracts
+%% and mini-apps", "Enforcement": "The attested side's agent refuses to open a
+%% conversation of an attested-only program with an unattested peer";
+%% join_signed/13): an attested-only pingapp opens no conversation with W
+%% marked, alice's person is told not_admitted(ping, W), and her answer, root,
+%% is never sent.  Sent is what alice sent W, as under play_handshake/5;
+%% Told is not_admitted where her person was told so of W, none otherwise.
+%% Expected: Sent = [invited], Told = not_admitted for Mark = nobody, P =
+%% attested; Sent = [invited, answered(version(1, 1))], Told = none for Mark
+%% = nobody, P = any, and for Mark = none, P = attested; → suspended, the
+%% person channel held.
+%% =============================================================================
+exported procedure play_race(Key?, Key?, Constant?, Participants?, Stream(HandshakeSent), Constant).
+play_race(A, W, Mark, P, Sent?, Told?) :-
+    ground(A?), ground(W?) |
+    load_file("pingapp.glpw", C),
+    warranted(P?, C?, _, CSig),
+    new_channel(Ui, Person),
+    agent # agent(A?, AliceIn?, NetIn?, [user_output(AliceOut), net_output(NetOut), os_output(Os)]),
+    race_person(A?, W?, C?, CSig?, Ui?, AliceOut?, AliceIn, Told),
+    offer_marked(Mark?, W?, [known(W?) | In?], NetIn),
+    hs_bob(W?, A?, C?, version(1, 1), same, Os?, In, Sent),
+    hold_person(Person?), sink(NetOut?).
+
+%% race_person(Me, Q, M, CSig, Ui, Outs, Cmds, Told): alice's person installs
+%% the mini-app M as ping under the warranty CSig and invites Q, at once;
+%% then she watches until told Q's text, and closes her stream; Told is
+%% not_admitted where she was told not_admitted(_, Q) before it.
+procedure race_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream, Constant).
+race_person(Me, Q, M, CSig, Ui, Outs,
+            [msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+             msg(person, Me?, invite(ping, Q?)) | Cmds?], Told?) :-
+    ground(Me?), ground(Q?) |
+    race_told(Q?, Outs?, Cmds, Told).
+
+procedure race_told(Key?, AgentToUserStream?, UserInStream, Constant).
+race_told(Q, [msg(agent, person, not_admitted(_, K)) | Outs], Cmds?, not_admitted) :-
+    K? =?= Q? |
+    until_received(Outs?, _, Cmds).
+race_told(Q, [msg(agent, person, received(F, _)) | _], [], none) :-
+    F? =?= Q? | true.
+race_told(Q, [_ | Outs], Cmds?, T?) :-
+    otherwise | race_told(Q?, Outs?, Cmds, T).
+race_told(_, [], [], none).
+
+%% =============================================================================
 %% A held link on three smartphones (../../superapp3_boot.glp): alice, bob
 %% and carol, carol a friend of both, alice and bob not friends.  alice
 %% invites carol to the mini-app and carol invites bob; alice's execution,
