@@ -218,23 +218,50 @@ befriended(W, kin(Kn, Fs, Ms), kin(Kn?, Fs1?, Ms?), Outs, Outs2?) :-
 %% ward_ask(F, G, Id, A, W, Us, Us1, Outs, Outs1): the befriending of W, by
 %% A, asking or asked(P), put to W's guardian G, F whether G is a friend.  A
 %% friend: msg(G, ward_befriend_ask(W, Id, C)) over the friend channel with
-%% G, and G's answer C awaited (await_ward/5).  Not a friend: G is not asked,
+%% G, and G's answer C awaited (await_ward/6).  Not a friend: G is not asked,
 %% the person told not_a_friend(G), and the answer no injected at once.
+%% Since Task 7's fix round 1, the answer injected names G, for G's
+%% friendship to be read again when it comes (the agent's ward_answered
+%% clauses).  Was: ward_answered(W?, no, A?) in the second clause, and
+%% await_ward(W?, C?, A?, UserIn?, UserIn1) in the first.
 procedure ward_ask(AnchorFriend?, Key?, Key?, WardAsk?, Key?, UserInStream?, UserInStream, OutputsList?, OutputsList).
 ward_ask(found(_), G, Id, A, W, UserIn, UserIn1?, Outs, Outs1?) :-
-    ground(W?) |
+    ground(W?), ground(G?) |
     send_os(msg(G?, ward_befriend_ask(W?, Id?, C)), Outs?, Outs1),
-    await_ward(W?, C?, A?, UserIn?, UserIn1).
-ward_ask(none, G, _, A, W, UserIn, [ward_answered(W?, no, A?) | UserIn?], Outs, Outs1?) :-
+    await_ward(W?, G?, C?, A?, UserIn?, UserIn1).
+ward_ask(none, G, _, A, W, UserIn, [ward_answered(W?, G?, no, A?) | UserIn?], Outs, Outs1?) :-
+    ground(G?) |
     send_user(msg(agent, person, not_a_friend(G?)), Outs?, Outs1).
 
-%% await_ward(W, D, A, Us, Us1): the guardian's answer D to the befriending
-%% of W, injected into the agent's input once it is known, with A.
-procedure await_ward(Key?, Decision?, WardAsk?, UserInStream?, UserInStream).
-await_ward(W, yes, A, Us, [ward_answered(W?, yes, A?) | Us?]).
-await_ward(W, no, A, Us, [ward_answered(W?, no, A?) | Us?]).
-await_ward(W, D, A, [U | Us], [U? | Us1?]) :- await_ward(W?, D?, A?, Us?, Us1).
-await_ward(_, _, _, [], []).
+%% await_ward(W, G, D, A, Us, Us1): the answer D of W's guardian G to the
+%% befriending of W, injected into the agent's input once it is known, with
+%% A.  Since Task 7's fix round 1 it carries G.  Was: await_ward(W, D, A, Us,
+%% Us1), procedure await_ward(Key?, Decision?, WardAsk?, UserInStream?,
+%% UserInStream), each clause without G.
+procedure await_ward(Key?, Key?, Decision?, WardAsk?, UserInStream?, UserInStream).
+await_ward(W, G, yes, A, Us, [ward_answered(W?, G?, yes, A?) | Us?]).
+await_ward(W, G, no, A, Us, [ward_answered(W?, G?, no, A?) | Us?]).
+await_ward(W, G, D, A, [U | Us], [U? | Us1?]) :- await_ward(W?, G?, D?, A?, Us?, Us1).
+await_ward(_, _, _, _, [], []).
+
+%% Since Task 7's fix round 1: ward_yes(F, A, Id, W, G, Kin, Kin1, Us, Us1,
+%% Outs, Outs1), the guardian G's yes to the befriending of W, F whether G is
+%% a friend when her yes comes, on the agent's Kin then.  A friend: where
+%% this side asked W, asking, Friendship:1 with W, W asked over the channel
+%% and its answer awaited (connect_step/7); where W asked, asked(P), W's
+%% request answered yes and the two friends (befriended/5).  No longer a
+%% friend: as her no, W's request, where W asked, answered no (ward_no/1),
+%% nothing committed, and the person told not_a_friend(G) and declined(W).
+procedure ward_yes(AnchorFriend?, WardAsk?, Key?, Key?, Key?, Kin?, Kin, UserInStream?, UserInStream, OutputsList?, OutputsList).
+ward_yes(found(_), asking, Id, W, _, Kin, Kin?, UserIn, UserIn1?, Outs, Outs1?) :-
+    connect_step(known, Id?, W?, UserIn?, UserIn1, Outs?, Outs1).
+ward_yes(found(_), asked(yes), _, W, _, Kin, Kin1?, UserIn, UserIn?, Outs, Outs1?) :-
+    befriended(W?, Kin?, Kin1, Outs?, Outs1).
+ward_yes(none, A, _, W, G, Kin, Kin?, UserIn, UserIn?, Outs, Outs2?) :-
+    ground(W?), ground(G?) |
+    ward_no(A?),
+    send_user(msg(agent, person, not_a_friend(G?)), Outs?, Outs1),
+    send_user(msg(agent, person, declined(W?)), Outs1?, Outs2).
 
 %% ward_no(A): where W asked, its request answered no; where this side
 %% asked, nothing to answer.
@@ -429,22 +456,38 @@ agent(Id, [introduced(O, _, no)|UserIn], NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% Since the browser design's Task 7: the answer of the guardian of the
-%% browser W to Ward befriend (await_ward/5).  Yes, where this side asked W:
+%% browser W to Ward befriend (await_ward/6).  Yes, where this side asked W:
 %% Friendship:1 with W, W asked over the channel and its answer awaited
 %% (connect_step/7).  Yes, where W asked this side: W's request answered yes,
 %% the two friends, the person told connected(W) and the operating system
 %% friend(W).  No, or the guardian not a friend (ward_ask/9): W's request,
 %% where W asked, answered no (ward_no/1), nothing committed, and the person
 %% told declined(W).
-agent(Id, [ward_answered(W, yes, asking)|UserIn], NetIn, Outs, Host) :-
-    ground(Id?), ground(W?) |
-    connect_step(known, Id?, W?, UserIn?, UserIn1, Outs?, Outs1),
-    agent(Id?, UserIn1?, NetIn?, Outs1?, Host?).
-agent(Id, [ward_answered(W, yes, asked(yes))|UserIn], NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
-    ground(Id?), ground(W?) |
-    befriended(W?, Kin?, Kin1, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
-agent(Id, [ward_answered(W, no, A)|UserIn], NetIn, Outs, Host) :-
+%% Since Task 7's fix round 1: G's yes is acted on only where G is still a
+%% friend when it comes, read again then on the agent's Kin (ward_yes/11),
+%% the friendship having been read only when G was asked: either may end it
+%% while her answer is awaited.  Where G no longer is, as her no, and the
+%% person told not_a_friend(G) too.
+%% Was:
+%% agent(Id, [ward_answered(W, yes, asking)|UserIn], NetIn, Outs, Host) :-
+%%     ground(Id?), ground(W?) |
+%%     connect_step(known, Id?, W?, UserIn?, UserIn1, Outs?, Outs1),
+%%     agent(Id?, UserIn1?, NetIn?, Outs1?, Host?).
+%% agent(Id, [ward_answered(W, yes, asked(yes))|UserIn], NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+%%     ground(Id?), ground(W?) |
+%%     befriended(W?, Kin?, Kin1, Outs?, Outs1),
+%%     agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
+%% agent(Id, [ward_answered(W, no, A)|UserIn], NetIn, Outs, Host) :-
+%%     ground(Id?) |
+%%     ward_no(A?),
+%%     send_user(msg(agent, person, declined(W?)), Outs?, Outs1),
+%%     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+agent(Id, [ward_answered(W, G, yes, A)|UserIn], NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    ground(Id?), ground(W?), ground(G?), ground(Kin?) |
+    is_friend(G?, Kin?, F),
+    ward_yes(F?, A?, Id?, W?, G?, Kin?, Kin1, UserIn?, UserIn1, Outs?, Outs1),
+    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
+agent(Id, [ward_answered(W, _, no, A)|UserIn], NetIn, Outs, Host) :-
     ground(Id?) |
     ward_no(A?),
     send_user(msg(agent, person, declined(W?)), Outs?, Outs1),

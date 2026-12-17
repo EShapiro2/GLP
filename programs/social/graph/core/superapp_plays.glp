@@ -1340,6 +1340,32 @@ sg_init(Me, encounter_introduce, Ks, NetIn) :- nearby_phone(Me?, encounter_intro
 %% befriends P once told known(P); and under ward_bare_browser, [Q], a browser
 %% with no guardian, which tells its operating system browser and known(Q)
 %% first, and acts as ward_peer_asked does.
+%%   Since Task 7's fix round 1, a friendship ended while the guardian's
+%% answer is awaited (../../ward_befriend_unfriend_late_boot.glp and
+%% ../../ward_befriend_asked_unfriend_late_boot.glp): under
+%% ward_guardian_held, [W, B], the same as ward_guardian_yes, but each Ward
+%% befriend put to her waits until she is told unfriended(B1) of its asker
+%% B1, and is answered then (hold_ward/2), so that her yes follows B1's
+%% unfriend; under ward_peer_befriend_unfriend, [G, T], the same as
+%% ward_peer, but once told known(T) it befriends T and then unfriends G;
+%% and under ward_peer_yes_unfriend, [G, T], the same as ward_peer_asked, but
+%% to T's request to befriend it, it answers yes and then unfriends G.
+sg_init(Me, ward_guardian_held, [W, B], NetIn) :-
+    ground(Me?), ground(W?), ground(B?) |
+    ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
+    hold_ward(Out?, Out1),
+    ward_guardian(Me?, W?, B?, no, no, yes, Out1?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_peer_befriend_unfriend, [G, T], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [G?], [], NetIn?, Cmds?, Out),
+    ward_person(Me?, befriend_unfriend(T?, G?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
+sg_init(Me, ward_peer_yes_unfriend, [G, T], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [G?], [], NetIn?, Cmds?, Out),
+    ward_person(Me?, yes_unfriend(T?, G?), Out?, Seen, Cmds),
+    send_to_user(Seen?).
 sg_init(Me, ward_guardian_yes, [W, B], NetIn) :-
     ground(Me?), ground(W?), ground(B?) |
     ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
@@ -2467,7 +2493,12 @@ WardShown ::= known(Key) ; befriend(Key) ; befriend_intro(Key, Key) ; connected(
 %% What a person of the Ward befriend boots does once told known(T): befriend
 %% T, Friendship:1, connect(T); unfriend G, Friendship:2, and then befriend T;
 %% or nothing.
-WardAct ::= befriend(Key) ; unfriend_befriend(Key, Key) ; idle.
+%% Since Task 7's fix round 1, also: befriend T and then unfriend G,
+%% befriend_unfriend(T, G); and, asked by T to befriend her rather than told
+%% known(T), answer yes and then unfriend G, yes_unfriend(T, G) (ward_person/5).
+%% Was: WardAct ::= befriend(Key) ; unfriend_befriend(Key, Key) ; idle.
+WardAct ::= befriend(Key) ; unfriend_befriend(Key, Key) ; befriend_unfriend(Key, Key)
+          ; yes_unfriend(Key, Key) ; idle.
 
 %% ward_person(Me, A, Outs, Seen, Cmds): the person of key Me, told Outs by
 %% her agent, shown Seen, her acts Cmds: she consents to every befriending,
@@ -2482,6 +2513,12 @@ ward_person(Me, A, [msg(agent, person, known(K)) | Outs], [known(K?) | Seen?], C
     ground(Me?), ground(K?) |
     ward_act(A?, K?, Me?, A1, Cmds, Cmds1?),
     ward_person(Me?, A1?, Outs?, Seen, Cmds1).
+%% Since Task 7's fix round 1: asked by T to befriend her, under
+%% yes_unfriend(T, G), she answers yes and then unfriends G.
+ward_person(Me, yes_unfriend(T, G), [msg(agent, person, befriend(F, P)) | Outs], [befriend(F?) | Seen?],
+            [msg(person, Me?, decision(yes, F?, P?)), msg(person, Me?, unfriend(G?)) | Cmds?]) :-
+    ground(Me?), ground(F?), F? =?= T? |
+    ward_person(Me?, idle, Outs?, Seen, Cmds).
 ward_person(Me, A, [msg(agent, person, befriend(F, P)) | Outs], [befriend(F?) | Seen?],
             [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
     ground(Me?), ground(F?) |
@@ -2514,6 +2551,10 @@ ward_act(befriend(T), K, Me, idle, [msg(person, Me?, connect(T?)) | Cs?], Cs) :-
     T? =?= K? | true.
 ward_act(unfriend_befriend(G, T), K, Me, idle,
          [msg(person, Me?, unfriend(G?)), msg(person, Me?, connect(T?)) | Cs?], Cs) :-
+    ground(Me?), T? =?= K? | true.
+%% Since Task 7's fix round 1: befriend T, and then unfriend G.
+ward_act(befriend_unfriend(T, G), K, Me, idle,
+         [msg(person, Me?, connect(T?)), msg(person, Me?, unfriend(G?)) | Cs?], Cs) :-
     ground(Me?), T? =?= K? | true.
 ward_act(A, _, _, A?, Cs?, Cs) :- otherwise | true.
 
@@ -2555,3 +2596,23 @@ ward_guardian(_, _, _, _, _, _, [], [], []).
 procedure intro_both(Decision?, Key?, Key?, Key?, UserInStream, UserInStream?).
 intro_both(yes, Me, W, B, [msg(person, Me?, introduce(W?, B?)) | Cs?], Cs).
 intro_both(no, _, _, _, Cs?, Cs).
+
+%% Since Task 7's fix round 1: hold_ward(Outs, Outs1), what the agent tells
+%% the guardian, Outs, passed on as Outs1, but a Ward befriend put to her,
+%% ward_befriend(W, B, P), held until she is told unfriended(B) of its asker
+%% B, and passed on right after it (held_ward/5): her answer then follows the
+%% end of her friendship with B, which B's agent ends after it asks her.
+procedure hold_ward(AgentToUserStream?, AgentToUserStream).
+hold_ward([msg(agent, person, ward_befriend(W, B, P)) | Outs], Outs1?) :-
+    ground(B?) |
+    held_ward(W?, B?, P?, Outs?, Outs1).
+hold_ward([M | Outs], [M? | Outs1?]) :- otherwise | hold_ward(Outs?, Outs1).
+hold_ward([], []).
+
+procedure held_ward(Key?, Key?, PendingValue?, AgentToUserStream?, AgentToUserStream).
+held_ward(W, B, P, [msg(agent, person, unfriended(K)) | Outs],
+          [msg(agent, person, unfriended(K?)), msg(agent, person, ward_befriend(W?, B?, P?)) | Outs1?]) :-
+    K? =?= B? |
+    hold_ward(Outs?, Outs1).
+held_ward(W, B, P, [M | Outs], [M? | Outs1?]) :- otherwise | held_ward(W?, B?, P?, Outs?, Outs1).
+held_ward(_, _, _, [], []).

@@ -465,10 +465,14 @@ UserInMsg    ::= msg(Constant, Key, UserContent)
                ; introduced(Key, AnchorFriend, Decision)
                %% Ward befriend: the answer of the guardian of the browser W
                %% to a befriending of W, injected once it is known
-               %% (core/agent.glp, await_ward/5), no where the guardian is not
+               %% (core/agent.glp, await_ward/6), no where the guardian is not
                %% a friend; and whether this side asked W, asking, or was
                %% asked by W, asked(D), D its answer to W's request, to write.
-               ; ward_answered(Key, Decision, WardAsk)
+               %% Since Task 7's fix round 1 it carries the guardian G too,
+               %% ward_answered(W, G, D, A), for her friendship to be read
+               %% again when her answer comes.
+               %% Was: ; ward_answered(Key, Decision, WardAsk)
+               ; ward_answered(Key, Key, Decision, WardAsk)
                %% A running mini-app's request up its social-graph channel.
                ; app_request(Constant, AppToSg)
                %% A mini-app's execution has ended: the stream it writes up to
