@@ -1,0 +1,30 @@
+# Code T48's handover, 2026-12-17 19:05 UTC (it stays)
+
+Code T48 started on 2026-12-17 at 18:58 UTC in the project Grassroots Coordinator 3.  Read first `docs/handover-code-t47-2026-12-14.md`, `docs/handover-code-t47-2026-12-13.md` and `docs/handover-code-2026-12-13.md`, which this file adds to.
+
+## Main
+
+- Main is a7edda7fe.  Code T48 merged a939f8ac3 (Coordination T22's three reworded lines of the slim rules; merge 5a0473b63) and a0489263b (the discussion Mathematics named Maths in `organisation/sessions.md`; merge a7edda7fe).
+- Code T47's three tasks of 2026-12-14 are on main: 7b4edf7da, 743ed87d3, f81efc5e3.
+- `check.py --test`: 115 tests, 2 wrong in this container: line 81 of `tests.tsv`, and the test that needs a clone of the Calculus's repo beside GLP.
+
+## The pull requests, each answered on GitHub on 2026-12-17
+
+- #245 (Nimrod, `packages/`): waits on Udi's approval of audit issue 280 and of the project GPM, and on a repo for the tech report.  Then the row in `directories.py`, the key in `papers.py`, `dart test` in `packages/`, merge.
+- #246 (Nimrod): waits on `package_call/4` in GLP-Spec (GLP thread, Udi's approval), on vGLP for `pragmas.sh` (issue #243), on the Calculus for Chess, Tic-Tac-Toe and Packages, and on #245.
+- #256 (Dan, `networking/`): waits on the GSA thread's yes and on EShapiro2/GLP-Networking-API pull request 2.  Then Section NET, merge.
+- #266 (Dan, Guardians Enter, audit issue 290): waits on Udi's approval of the two marked sentences and on the Calculus's texts of Guardians.  No GSC thread runs.
+- #237: waits on a paper repo for GUI.
+- Not read by Code T48: issues #242 to #244 and #247 to #265; the coordinator gave each to its owner's thread.  GCE and GUI have no thread: #247 and #262 to #265 have no answer yet.
+
+## Mail
+
+Last receipt: 2026-12-17 19:02 UTC.  Sent: Coordination (the merges), Audit (the answers).  Still open from Code T47's handovers: vGLP T39's questions of 2026-12-13, the 14 stale verdicts, line 81 of `tests.tsv`, the DAO fix, the records (54 rows not checked).
+
+## Scheduled tasks
+
+The hourly sweep, `3 * * * *`, trig_0117rfBCS7eLxrcejxAY21VQ.  The daily print, `47 21 * * *`, trig_01LQC3JK5yfsmHsJqqubVx81.
+
+## The container
+
+Clones in `/home/user`: GLP, Grassroots-Mail, Grassroots-Project-Overview, integration (8f6c85e, `CLAUDE.md` not yet read).  Dart is not installed yet.
