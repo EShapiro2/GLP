@@ -4170,6 +4170,26 @@ mixin OpExecutors {
         } else if (storedValue is StructTerm && storedValue.functor != arg.functor) {
           return StepOutcome.nextClause;
         }
+      } else if (arg is VarRef && cx.rt.heap.isValue(arg.addr)) {
+        // The goal's argument is a value in a value cell, neither writer
+        // nor reader: put_variable passes so a ground term that is no
+        // constant and no structure, as a module (GLP-Spec appendix-guards,
+        // "Module as a value").  It is matched as a bound goal writer's
+        // value is, above: `X? = X` on `M1 = M?`, M a module, assigns M1
+        // the module (GLP issue 259; until 2026-12-17 no case took it, and
+        // the goal reduced with M1 left unassigned).
+        final argValue = cx.rt.heap.getValue(arg.addr);
+        if (storedValue is HeapCell) {
+          if (cx.rt.heap.isFullyBound(storedValue)) {
+            if (!matches(argValue, cx.rt.heap.getValue(storedValue))) {
+              return StepOutcome.nextClause;
+            }
+          } else {
+            cx.sigmaHat[storedValue] = argValue;
+          }
+        } else if (storedValue is Term && storedValue is! VarRef) {
+          if (!matches(argValue, storedValue)) return StepOutcome.nextClause;
+        }
       }
     } else {
       // GetReaderValue logic: the head has a reader here, whose variable an

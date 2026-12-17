@@ -14,3 +14,7 @@ load(N, C?) :- probe # load(N?, C).
 
 exported procedure activate(String?, Stream(Constant)).
 activate(N, Z?) :- probe # activate(N?, Z).
+
+imported procedure probe#copy(String?, String).
+exported procedure copy(String?, String).
+copy(N, R?) :- probe # copy(N?, R).
