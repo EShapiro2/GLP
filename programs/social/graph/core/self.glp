@@ -465,10 +465,6 @@ imported procedure superapp_plays#play_invite_declined(Key?, Key?, Stream(Opaque
 exported procedure play_invite_declined(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_invite_declined(P, Q, A?, B?) :- superapp_plays # play_invite_declined(P?, Q?, A, B).
 
-imported procedure superapp_plays#play_own_app(Decision, Decision, Decision, Decision).
-exported procedure play_own_app(Decision, Decision, Decision, Decision).
-play_own_app(A?, B?, C?, D?) :- superapp_plays # play_own_app(A, B, C, D).
-
 imported procedure superapp_plays#play_attest(Key?, Key?, String, String, String, Attestation).
 exported procedure play_attest(Key?, Key?, String, String, String, Attestation).
 play_attest(P, Q, S?, K?, H?, T?) :- superapp_plays # play_attest(P?, Q?, S, K, H, T).
