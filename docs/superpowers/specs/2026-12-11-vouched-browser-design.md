@@ -170,7 +170,9 @@ The set includes persons whose channel is momentarily widowed.
   - Bob scans her code face to face.
 
   Before passing a cold call from an unattested sender to the agent, the operating system tells the agent `unattested(K, nobody)`, so Bob's prompt carries the mark before he consents.
-- **Befriending a vouched browser follows GnW's Ward befriend.**  Bob and W become friends only where Bob and Alice are friends, and Alice consents on her phone.  The consent request goes to Alice over her friend channel with W.
+- **Befriending a vouched browser follows GnW's Ward befriend.**  Bob and W become friends only where Bob and Alice are friends, and Alice consents on her phone.  Bob's phone sends the consent request to Alice over the friend channel between Bob and Alice; nothing the browser sends counts as consent.
+<!-- Replaced 2026-12-17 (Dan: "This route is good, do it like that."): "The consent request goes to Alice over her friend channel with W." -->
+- **Alice introduces her browser by the pairing alone.**  Alice and W need not be friends: Alice introduces W, her ward and known to her, to Bob, her friend (Dan, 2026-12-17: "it should be just pairing no?").
 - **Befriending a browser-only person** is plain Friendship:1.
 
 ### Contracts and mini-apps
