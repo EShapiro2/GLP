@@ -1,3 +1,7 @@
+# Code T48, 2026-12-17 19:05 UTC (it stays)
+
+- Code T48's handover is `docs/handover-code-t48-2026-12-17.md`, which adds to the three handovers of Code T47 and Code T46 named below.
+
 # Code T47, 2026-12-14 05:25 UTC, after its 1st compaction (it stays)
 
 - Code T47's handover is `docs/handover-code-t47-2026-12-14.md`, which adds to `docs/handover-code-t47-2026-12-13.md`; Code T46's at the refresh is `docs/handover-code-2026-12-13.md`.  Read the three before the entries below.

@@ -24,7 +24,7 @@ Write My English, which is Udi's plain and terse English, everywhere: to Udi, to
 10. "ok, so call it repo not disc, disc is on my Mac".  A paragraph is one line of source, in every text.
 11. Run the text check on every text for Udi and every contract clause, in a clone of GLP main, and rewrite what fails: `python3 -I tools/myenglish/check.py --udi < message.txt` (`--clause`, `--paper FILE`).  A text that passes may still be Claudese.
 
-The check's lists are `claudese.md` and Section 41 of `writing-style-guide.md`; no session reads them at its start.  Coordination adds there each text that Udi calls Claudese, and Code improves the check: "wrong syntax and usage, not just words".
+The check tests every text against `claudese.md` and Section 41 of `writing-style-guide.md`; no session reads them at its start.  Coordination adds there each text that Udi calls Claudese, and Code improves the check: "wrong syntax and usage, not just words".
 
 ## Talking to Udi
 

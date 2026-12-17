@@ -15,3 +15,18 @@ run_it(S, [not_a_module]) :- string(S?) | true.
 %% same automaton as the artefact's exported hello/1; the clause never runs.
 procedure hello(Stream(Constant)).
 hello([]).
+
+%% copy(N, R): GLP issue 259.  Load the file, and where it holds a module,
+%% assign the module to another variable by M1 = M? and test that variable
+%% by module/1.  GLP-Spec appendix-guards, "Defined guard predicates":
+%% "unification is defined by the unit clause X? = X."; "Module as a value".
+exported procedure copy(String?, String).
+copy(N, R?) :- load_file(N?, M), cp(M?, R).
+
+procedure cp(Content?, String).
+cp(M, R?) :- module(M?) | M1 = M?, chk(M1?, R).
+cp(_, "notmodule") :- otherwise | true.
+
+procedure chk(Content?, String).
+chk(M, "module") :- module(M?) | true.
+chk(_, "lost") :- otherwise | true.

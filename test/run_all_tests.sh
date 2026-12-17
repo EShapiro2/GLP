@@ -8926,6 +8926,8 @@ load("note.txt", T).
 load("forged.glpw", F).
 load("../cert_ok/self.glp", E).
 load("/etc/hosts", A).
+copy("run_module_probe.glpw", R).
+copy("note.txt", N).
 :quit
 HEREDOC
 2>&1 | tr -cd '\11\12\15\40-\176')
@@ -8935,6 +8937,9 @@ check "SL1 a text file loads as its text" "T = 'hello world\\\\n'" "$sl1"
 check "SL1 an artefact whose certificate does not verify loads as text, not a Module" "F = 'GLPW" "$sl1"
 check "SL1 a name that leaves the caller's directory is an error" "_load_file/2: ../cert_ok/self.glp is not resolved within the calling module's directory" "$sl1"
 check "SL1 an absolute name is an error" "_load_file/2: /etc/hosts is not resolved within the calling module's directory" "$sl1"
+# GLP issue 259 (GLP-Spec appendix-guards, "Defined guard predicates", X? = X., and "Module as a value"): M1 = M? assigns M1 the module.
+check "SL1 M1 = M? assigns M1 a module, which module/1 then finds" "R = module" "$sl1"
+check "SL1 a text is no module to the same procedure" "N = notmodule" "$sl1"
 
 # Under the boot harness: an agent reads the artefact beside its program and
 # activates it --- the super-app installing a mini-app it did not compile.

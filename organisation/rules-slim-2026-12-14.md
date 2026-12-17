@@ -7,7 +7,7 @@ Udi asked for it on 2026-12-14 (05:14 UTC: "the startup cost of a session is way
 - `claude.md` is the start file.  Until 2026-12-14 a session read `claude.md`, `writing-style-guide.md` and `claudese.md` at its start, 148 KB.
 - `udi.md`, `papers.md`, `contracts.md`, `code.md`, `mail.md`, `sessions.md` and `repos.md` hold the rules that `claude.md` held, by the act they bind.
 - `writing-style-guide.md` keeps its section numbers.  Its part "Talking to Udi" is in `udi.md` and `claude.md`.
-- `claudese.md` and Section 41 of the style guide are unchanged.  They are the lists of the text check.
+- `claudese.md` and Section 41 of the style guide are unchanged.  The text check tests every text against them.
 
 ## Cut
 
