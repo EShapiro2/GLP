@@ -226,6 +226,13 @@ At the 4th compaction (2026-12-17, later):
   and a browser's `unvouch` is dropped and records nothing.  A link to an attested phone (`wait`, `open`) is never
   read as a browser's.  Where no link to the sender is held, the old behaviour stays (the parked "messages after a
   link closed" cases, for the final review).  `MB SG TY N2 N3 N4 APPS G` 894 of 894 (20 known red).  Next: Task 7.
+- **Task 7 is complete** (`c52d4cf5b`, fix round `b63a2e696` and `e64f1ff40`): befriending a vouched browser needs
+  its guardian's consent.  Bob's agent asks G over Bob's own friend channel (the controller's reading of the design's
+  "over her friend channel with W", asked of Dan, not yet answered) and commits only on G's yes, reading G's
+  friendship again at G's yes and at W's yes; where it has ended, nothing is committed and W is sent unfriend.  A
+  browser-only person befriends by plain Friendship:1.  `MB SG TY N2 N3 N4 APPS G` 931 of 931 (20 known red);
+  `flutter test` +320 -3, the same three red as before the branch's GLP changes (each fails loading a font on this
+  Mac, so they test nothing here).  Next: Task 8.
 - **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
   open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
   yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
