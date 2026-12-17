@@ -375,6 +375,41 @@ class _ConstructViewState extends State<ConstructView> {
                 color: Colors.grey.shade600, fontStyle: FontStyle.italic)));
   }
 
+  /// Since the browser design's Task 10: the words [v] as one line, where
+  /// [w], the widget of a word, is a menu of the forms text and person, each
+  /// with one field the program writes, `menu([form(text, [field(S,
+  /// shown)]), form(person, [field(K, shown)])])`, and [v] holds words
+  /// alone, each written whole: each `text(S)` as it is and each `person(K)`
+  /// by name ([personName]).  Null otherwise.
+  static String? _wordsLine(GTerm w, GList v) {
+    final (mk, ms) = ctorArgs(w);
+    if (mk != 'menu' || ms.length != 1 || ms[0] is! GList) return null;
+    final forms = <String>{};
+    for (final a in (ms[0] as GList).items) {
+      final (fk, fs) = ctorArgs(a);
+      if (fk != 'form' || fs.length != 2 || fs[1] is! GList) return null;
+      final fields = (fs[1] as GList).items;
+      if (fields.length != 1) return null;
+      final (dk, ds) = ctorArgs(fields.single);
+      if (dk != 'field' || ds.length != 2 || formatTerm(ds[1]) != 'shown') return null;
+      forms.add(ctorArgs(fs[0]).$1);
+    }
+    if (forms.length != 2 || !forms.contains('text') || !forms.contains('person')) return null;
+    final said = StringBuffer();
+    for (final e in v.items) {
+      if (pendingAt(e) != null) return null;
+      switch (ctorArgs(e)) {
+        case ('text', [final t]) when pendingAt(t) == null:
+          said.write(displayText(t));
+        case ('person', [final q]) when pendingAt(q) == null:
+          said.write(personName(q));
+        default:
+          return null;
+      }
+    }
+    return said.toString();
+  }
+
   /// A position the program writes, drawn by its widget; [name], where
   /// given, the label its widget carries, drawn in place of its type's name.
   Widget _shown(GTerm w, GTerm v, List<int> at,
@@ -436,6 +471,14 @@ class _ConstructViewState extends State<ConstructView> {
                   ),
               ],
             ));
+      case 'thread' when ws.length == 1 && v is GList && _wordsLine(ws[0], v) != null:
+        // Since the browser design's Task 10: a card's words, each text(S)
+        // or person(K), which home writes naming a person with her mark
+        // (programs/social/graph/core/home.vglp, named/5), drawn as one
+        // line, each text as it is and each person by name, as
+        // approval_sentence draws an approval question's words
+        // (named_widgets.dart; the browser design, "Screens").
+        return _keyed('thread', at, Text(_wordsLine(ws[0], v)!));
       case 'thread' when ws.length == 1 && v is GList:
         // A stream or a list the program writes whose elements hold
         // questions: each element drawn by the widget of its type, at its

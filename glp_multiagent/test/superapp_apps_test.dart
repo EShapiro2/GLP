@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/pairing.dart';
 import 'package:glp_multiagent/superapp_apps.dart';
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
 import 'package:glp_multiagent/manifests/superapp_ui.dart';
@@ -23,6 +24,7 @@ import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
 import 'package:glp_runtime/wire/artefact.dart' show Artefact;
+import 'package:grassroots_networking/connect_codes.dart' as gna;
 
 import 'helpers/air.dart';
 import 'programs_dir.dart';
@@ -357,6 +359,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('home'), findsNothing);
     expect(find.byType(AgentSurface), findsOneWidget, reason: 'the mini-app\'s own screen');
+    await tester.tap(find.byKey(const ValueKey('superapp:tab:home')));
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  // Since the browser design's Task 10: the phone's own code, for a browser
+  // to scan, at the row's end, My code (docs/superpowers/specs/
+  // 2026-12-11-vouched-browser-design.md, "Pairing (Enter)", 5: "The phone
+  // shows its key G as a QR code"); and home's live request form offers Make
+  // this browser my ward, which a browser's code scanned grants (pairing.dart).
+  testWidgets('the phone\'s screens: My code shows the phone\'s own key, as a QR code and as text', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SuperAppScreens(host: alice.host, home: const Text('home')))));
+    expect(find.byType(PhoneCode), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('superapp:tab:code')));
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsNothing);
+    expect(tester.widget<PhoneCode>(find.byType(PhoneCode)).me, alice.host.key);
+    expect(tester.widget<gna.QrView>(find.byType(gna.QrView)).data, alice.host.key);
+    expect(tester.widget<SelectableText>(find.byKey(pairingCodeKey)).data, alice.host.key);
+    final g = wardGrant(alice.host.ui.bridge, 'c3' * 32);
+    expect(g, isNotNull, reason: 'home\'s request form offers Make this browser my ward');
+    expect(formatTerm(g!.$3), 'make_this_browser_my_ward(${'c3' * 32})');
     await tester.tap(find.byKey(const ValueKey('superapp:tab:home')));
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);

@@ -939,6 +939,108 @@ race_told(Q, [_ | Outs], Cmds?, T?) :-
 race_told(_, [], [], none).
 
 %% =============================================================================
+%% Since the browser design's Task 10: play_side(Me, Acts, Os): the agent of
+%% Me alone, its person's acts Acts, each msg(person, Me, A), the browser
+%% app's word of its side, browser and guardian(G) (graph/self.glp,
+%% UserContent), and then its person's stream closed; its network input
+%% closed only once the acts are all on the person's stream (side_acts/4), so
+%% that the agent takes each before it ends.  Os is what the agent wrote to
+%% its operating system, closed when it ends.
+%% Expected: [browser, guardian(alice), known(alice)] for Acts = [browser,
+%% guardian(alice)], and for the same twice, a repeat dropped; [browser,
+%% guardian(alice), known(alice), guardian(carol), known(carol)] for a new
+%% guardian after the first; [] for Acts = [guardian(bob)], a phone having
+%% no guardian; → succeeds.
+%% =============================================================================
+exported procedure play_side(Key?, List(UserContent)?, OsStream).
+play_side(Me, Acts, Os?) :-
+    ground(Me?) |
+    side_acts(Me?, Acts?, Cmds, NetIn),
+    agent # agent(Me?, Cmds?, NetIn?, [user_output(Out), os_output(Os)]),
+    sink(Out?).
+
+%% side_acts(Me, Acts, Cmds, NetIn): each act on the person's stream, the
+%% stream closed, and then the network input closed.
+procedure side_acts(Key?, List(UserContent)?, UserInStream, NetInStream).
+side_acts(Me, [A | As], [msg(person, Me?, A?) | Cs?], N?) :-
+    ground(Me?) | side_acts(Me?, As?, Cs, N).
+side_acts(_, [], [], []).
+
+%% =============================================================================
+%% Since the browser design's Task 10: play_browser_race(A, W, P, Sent, Told):
+%% play_race/6's alice, A, a browser: her person's first act browser, then
+%% pingapp installed under a warranty that admits P (warranted/4) and W
+%% invited, W an attested peer, no mark told, on her network input known(W);
+%% W's join answers any invitation that goes out, and a text follows, as
+%% play_handshake/5's bob does (hs_bob/8).  Sent is what alice sent W; Told
+%% is not_admitted where her person was told so of W, none where she was told
+%% W's text, her person's stream closing on either (browser_told/4).
+%% Expected: Sent = [], Told = not_admitted for P = attested, the invitation
+%% not sent (the browser design, "Contracts and mini-apps", "Enforcement":
+%% "The browser's own agent offers only mini-apps whose warranty says any");
+%% Sent = [invited, answered(version(1, 1))], Told = none for P = any;
+%% → suspended, the person channel held.
+%% =============================================================================
+exported procedure play_browser_race(Key?, Key?, Participants?, Stream(HandshakeSent), Constant).
+play_browser_race(A, W, P, Sent?, Told?) :-
+    ground(A?), ground(W?) |
+    load_file("pingapp.glpw", C),
+    warranted(P?, C?, _, CSig),
+    new_channel(Ui, Person),
+    agent # agent(A?, AliceIn?, NetIn?, [user_output(AliceOut), net_output(NetOut), os_output(Os)]),
+    browser_race_person(A?, W?, C?, CSig?, Ui?, AliceOut?, AliceIn, Told),
+    offer_marked(none, W?, [known(W?) | In?], NetIn),
+    hs_bob(W?, A?, C?, version(1, 1), same, Os?, In, Sent),
+    hold_person(Person?), sink(NetOut?).
+
+%% browser_race_person(Me, Q, M, CSig, Ui, Outs, Cmds, Told): alice's person
+%% tells her agent browser, installs the mini-app M as ping under the
+%% warranty CSig and invites Q, at once; then she watches until told
+%% not_admitted of Q, or Q's text, and closes her stream.
+procedure browser_race_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream, Constant).
+browser_race_person(Me, Q, M, CSig, Ui, Outs,
+                    [msg(person, Me?, browser),
+                     msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+                     msg(person, Me?, invite(ping, Q?)) | Cmds?], Told?) :-
+    ground(Me?), ground(Q?) |
+    browser_told(Q?, Outs?, Cmds, Told).
+
+procedure browser_told(Key?, AgentToUserStream?, UserInStream, Constant).
+browser_told(Q, [msg(agent, person, not_admitted(_, K)) | _], [], not_admitted) :-
+    K? =?= Q? | true.
+browser_told(Q, [msg(agent, person, received(F, _)) | _], [], none) :-
+    F? =?= Q? | true.
+browser_told(Q, [_ | Outs], Cmds?, T?) :-
+    otherwise | browser_told(Q?, Outs?, Cmds, T).
+browser_told(_, [], [], none).
+
+%% =============================================================================
+%% Since the browser design's Task 10: play_browser_offer(B, W, P, Case, Sent,
+%% Ended): play_offer/7's bob, B, a browser: his person's first act browser,
+%% and then his acts by Case (offer_person/8); W an attested peer, no mark
+%% told (offer_net/7 under none), offering pingapp.  Sent and Ended as under
+%% play_offer/7.
+%% Expected: Sent = declined, Ended = closed for P = attested, Case
+%% installed or late, the offer declined on its arrival or at the join (the
+%% browser design, "Contracts and mini-apps", "Enforcement": "The browser's
+%% own agent offers only mini-apps whose warranty says any"); Sent = joined,
+%% Ended unbound, for P = any, Case consented; → suspended.
+%% =============================================================================
+exported procedure play_browser_offer(Key?, Key?, Participants?, Constant?, Constant, Constant).
+play_browser_offer(B, W, P, Case, Sent?, Ended?) :-
+    ground(B?), ground(W?) |
+    load_file("pingapp.glpw", C),
+    warranted(P?, C?, _, CSig),
+    new_channel(Ui, Person),
+    new_channel(Mine, Theirs),
+    agent # agent(B?, [msg(person, B?, browser) | BobIn?], NetIn?, [user_output(BobOut), net_output(NetOut), os_output(Os)]),
+    offer_person(Case?, B?, W?, C?, CSig?, Ui?, BobOut?, BobIn),
+    offer_net(none, W?, B?, C?, Theirs?, Rest?, NetIn),
+    offer_sent(Os?, Rest, Sent),
+    offer_ended(Mine?, Ended),
+    hold_person(Person?), sink(NetOut?).
+
+%% =============================================================================
 %% A held link on three smartphones (../../superapp3_boot.glp): alice, bob
 %% and carol, carol a friend of both, alice and bob not friends.  alice
 %% invites carol to the mini-app and carol invites bob; alice's execution,

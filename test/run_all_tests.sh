@@ -9583,6 +9583,16 @@ play_offer(bob, wendy, none, attested, late, Os7, Oe7).
 play_race(alice, wendy, nobody, attested, Rs1, Rt1).
 play_race(alice, wendy, nobody, any, Rs2, Rt2).
 play_race(alice, wendy, none, attested, Rs3, Rt3).
+play_side(wendy, [browser, guardian(alice)], Sd1).
+play_side(wendy, [browser, guardian(alice), browser, guardian(alice)], Sd2).
+play_side(wendy, [browser, guardian(alice), guardian(carol)], Sd3).
+play_side(alice, [guardian(bob)], Sd4).
+play_grants(wendy, [browser, guardian(alice), activate(ping)], Sg1).
+play_browser_race(wendy, bob, attested, Bs1, Bt1).
+play_browser_race(wendy, bob, any, Bs2, Bt2).
+play_browser_offer(wendy, bob, attested, installed, Bo1, Be1).
+play_browser_offer(wendy, bob, attested, late, Bo2, Be2).
+play_browser_offer(wendy, bob, any, consented, Bo3, Be3).
 :quit
 HEREDOC
 2>&1)
@@ -9671,6 +9681,37 @@ check "SG mini-app: an invitation sent before the peer's mark is read, the perso
 check "SG mini-app: an invitation sent before the peer's mark is read, warranted any, the join is answered" "Rs2 = \[invited, answered(version(1, 1))\]" "$sg_core"
 check "SG mini-app: an invitation sent before the peer's mark is read, warranted any, the person is told nothing" "Rt2 = none" "$sg_core"
 check "SG mini-app: an invitation of an attested peer to an attested-only mini-app, the join is answered" "Rs3 = \[invited, answered(version(1, 1))\]" "$sg_core"
+# Since the browser design's Task 10: the browser app's word of its side
+# reaches the operating system through the agent (graph/self.glp,
+# UserContent; channels.glp: "This side: a phone until the agent writes
+# browser; its guardian, none until the agent writes guardian(G)"): the
+# agent forwards browser, and guardian(G) and then known(G), the guardian a
+# person known whose channel is made by the smaller key (the browser design,
+# "Pairing (Enter)", 5 and 6); the app tells both at each start, so a repeat
+# is dropped, the operating system's vouch kept; a new guardian is told; a
+# phone has no guardian (play_side/3).  The app's grants browser and
+# guardian(G) go to the agent as the person's acts, beside activate
+# (core/self.glp, split_grants/4 and app_acts/3; play_grants/3).
+check "SG side: browser and guardian(G) reach the operating system, then known(G)" "Sd1 = \[browser, guardian(alice), known(alice)\]$" "$sg_core"
+check "SG side: told again at a restart, browser and the same guardian are dropped" "Sd2 = \[browser, guardian(alice), known(alice)\]$" "$sg_core"
+check "SG side: a new guardian is told the operating system" "Sd3 = \[browser, guardian(alice), known(alice), guardian(carol), known(carol)\]$" "$sg_core"
+check "SG side: a phone, never told browser, takes no guardian" "Sd4 = \[\]$" "$sg_core"
+check "SG side: the app's grants browser and guardian(G) go to the agent as the person's acts" "Sg1 = \[msg(person, wendy, browser), msg(person, wendy, guardian(alice)), msg(person, wendy, activate(ping))\]$" "$sg_core"
+# Since the browser design's Task 10: the browser's own agent offers only
+# mini-apps whose warranty says any (the browser design, "Contracts and
+# mini-apps", "Enforcement"): told browser, it sends no invitation with an
+# attested-only mini-app, its person told not_admitted, the peer attested;
+# with one warranted any the invitation goes and the join is answered
+# (play_browser_race/5); and it declines an attested peer's offer of an
+# attested-only mini-app, on arrival or at the join, and joins one warranted
+# any (play_browser_offer/6).
+check "SG mini-app: a browser's agent sends no invitation with an attested-only mini-app" "Bs1 = \[\]$" "$sg_core"
+check "SG mini-app: a browser's agent tells its person not_admitted for an attested-only mini-app" "Bt1 = not_admitted" "$sg_core"
+check "SG mini-app: a browser's agent invites with a mini-app warranted any, and answers the join" "Bs2 = \[invited, answered(version(1, 1))\]$" "$sg_core"
+check "SG mini-app: a browser's agent declines an attested peer's offer of an attested-only mini-app installed here" "Bo1 = declined" "$sg_core"
+check "SG mini-app: a browser's agent closes its end of that offer" "Be1 = closed" "$sg_core"
+check "SG mini-app: a browser's agent declines an attested-only mini-app installed after the offer, at the join" "Bo2 = declined" "$sg_core"
+check "SG mini-app: a browser's agent joins an attested peer's offer of a mini-app warranted any" "Bo3 = joined" "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
 # The signatures of a friendship (GSA paper, Appendix "The Operating System",
@@ -10520,6 +10561,7 @@ check "SG screens: alice's thread shows her own ward vouched by her, her agent k
 check "SG screens: bob's prompt for alice's own ward reads alice introduces her browser wendy" "\[bob\] card(intro, 'alice introduces her browser wendy')" "$sg_screens"
 check_not "SG screens: bob's prompt for alice's own ward is not the plain introduction" "\[bob\] card(intro, 'alice asks to introduce wendy" "$sg_screens"
 check "SG screens: alice's card of bob's Ward befriend, in GnW's words" "\[alice\] card(ward, 'bob asks that he and your browser wendy befriend')" "$sg_screens"
+check "SG screens: alice's card offering to introduce her browser wendy to her friend bob (since the browser design's Task 10)" "\[alice\] card(ward_introduction, 'Introduce your browser wendy to bob')" "$sg_screens"
 check "SG screens: on alice's yes bob and wendy are friends, bob's thread naming wendy with her mark" "\[bob\] msg(agent, person, connected('wendy, browser, vouched for by alice, unverified'))" "$sg_screens"
 check "SG screens: pat's request to befriend bob, its card naming her with her mark" "\[bob\] card(from, 'pat, browser, unverified, nobody vouches for her')" "$sg_screens"
 check_not "SG screens: an attested peer, alice, is named with no mark" "alice, browser" "$sg_screens"
@@ -10648,10 +10690,16 @@ play_home(alice, yes, [msg(agent, person, befriend_intro(carol, bob, error))], C
 play_home(alice, no, [msg(agent, person, befriend_intro(carol, bob, error))], CN, LN).
 play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, connected(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob, carol, dave]))], CB, LB).
 play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, person, connected(carol))], CX, LX).
+play_home(alice, introduce, [msg(agent, person, connected(bob)), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy))], CW1, LW1).
+play_home(alice, introduce, [msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy)), msg(agent, person, connected(bob))], CW2, LW2).
+play_home(alice, introduce, [msg(agent, person, connected(bob)), msg(agent, person, unattested(wendy, vouched(carol))), msg(agent, person, known(wendy))], CW3, LW3).
+play_home(alice, introduce, [msg(agent, person, connected(bob)), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, connected(carol))], CW4, LW4).
+worded_home(alice, [make_this_browser_my_ward(wendy)], WT?, WN, WC, WO, [], WI).
+worded_home(alice, [], [msg(agent, person, unattested(pat, nobody)), msg(agent, person, connected(pat)), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy)) | PT?], PN, PC, PO, [], PI).
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
+check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\]), form(make_this_browser_my_ward, \[field(Browser, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
 check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
 # Since the browser design's Task 9: the output thread draws what the agent
 # tells the person of Ward befriend, a befriending declined, an invitation
@@ -10687,6 +10735,26 @@ check "SG super-app home: each person nearby whom the person knows gets a card w
 check "SG super-app home: picking befriend on a card is the person's request to befriend that person, no key typed" "CB = \[msg(person, alice, connect(bob)), msg(person, alice, connect(dave))\]" "$sg_home"
 check "SG super-app home: two friends, home draws a card of the two with the button introduce (GKK's pragma Introduction, Alice [Introduce])" "LX = \[introduction(alice, carol) | " "$sg_home"
 check "SG super-app home: picking introduce is the person's act of GKK:3, the later friend introduced to the earlier" "CX = \[msg(person, bob, introduce(carol, alice))\]" "$sg_home"
+# Since the browser design's Task 10: Make this browser my ward (the browser
+# design, "Pairing (Enter)", 3 and 4), a request with the browser's key, is
+# the person's act ward(W, 3600000), its vouches living 60 minutes, which
+# her agent commits, writing ward(W) and known(W) (home.vglp; agent.glp).
+# And home offers to introduce her ward to each friend by the pairing alone
+# ("Meeting and befriending": "Alice introduces her browser by the pairing
+# alone"): a person told vouched for by herself, unattested(W,
+# vouched(Id)), which her agent tells her of her own ward only, is her ward;
+# for each friend and each ward a card of the two, its words naming the
+# ward her browser and the friend with her mark, and picking introduce is
+# introduce(P, W), W second; the friend told before the ward or after it;
+# a browser vouched for by another is no ward of hers; a ward told twice
+# has one card with each friend (play_home/5 and worded_home/8).
+check "SG super-app home: Make this browser my ward is the person's act ward(W, 3600000)" "WI = \[msg(person, alice, ward(wendy, 3600000)) | " "$sg_home"
+check "SG super-app home: a friend and a ward, home draws a card of the two with the button introduce" "LW1 = \[ward_introduction(wendy, bob) | " "$sg_home"
+check "SG super-app home: picking introduce on it introduces the ward to the friend, introduce(P, W), and no card of two friends offers the ward" "CW1 = \[msg(person, alice, introduce(bob, wendy))\]$" "$sg_home"
+check "SG super-app home: the ward told before the friend, the same card and act" "CW2 = \[msg(person, alice, introduce(bob, wendy))\]$" "$sg_home"
+check "SG super-app home: a browser vouched for by another is no ward of hers, and has no card" "CW3 = \[\]$" "$sg_home"
+check "SG super-app home: a ward told twice has one card with each friend, a friend made after it one too" "CW4 = \[msg(person, alice, introduce(bob, wendy)), msg(person, alice, introduce(carol, bob)), msg(person, alice, introduce(carol, wendy))\]$" "$sg_home"
+check "SG super-app home: the card's words name the ward her browser and the friend with her mark" "PC = \[card(ward_introduction, 'Introduce your browser wendy to pat, browser, unverified, nobody vouches for her') | " "$sg_home"
 check_not "SG super-app home: no failed goal" "→ failed" "$sg_home"
 
 # The operating system's invitation links (core/links.glp; GNA Section 6,

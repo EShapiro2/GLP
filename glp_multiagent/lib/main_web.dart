@@ -12,6 +12,11 @@
 ///
 /// The page's address may name the person, `?as=bob`, so that one browser holds two (each kept apart), and start
 /// over, `?new`.
+///
+/// Since the browser design's Task 10 (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Pairing
+/// (Enter)"): the browser shows its key as a QR code and as text, under My code, takes its guardian's key from the
+/// phone's code, scanned or pasted, keeps it in the browser's storage, and at each start tells its agent its side,
+/// `browser`, and the guardian it keeps, `guardian(G)`, each the person's act (pairing.dart, [BrowserSide]).
 library;
 
 import 'dart:async';
@@ -22,7 +27,9 @@ import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart' show Application;
 import 'package:web/web.dart' as web;
 
+import 'isolate_protocol.dart' show runtimeTermOf;
 import 'manifests/superapp_ui.dart';
+import 'pairing.dart';
 import 'superapp_apps.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
@@ -88,6 +95,16 @@ class _Frame extends StatelessWidget {
   }
 }
 
+/// The browser's guardian, kept in the browser's storage with its other things, the person's under `?as=`, and
+/// forgotten with them at `?new` (web/web_files.dart, [WebKept]).
+class _WebGuardianKeeper implements GuardianKeeper {
+  @override
+  String? read() => WebKept.get('guardian');
+
+  @override
+  bool write(String key) => WebKept.set('guardian', key);
+}
+
 class WebScreen extends StatefulWidget {
   const WebScreen({super.key});
   @override
@@ -97,6 +114,7 @@ class WebScreen extends StatefulWidget {
 class _WebScreenState extends State<WebScreen> {
   String _status = 'Starting…';
   SuperAppHost? _host;
+  BrowserSide? _side;
   WebNetwork? _net;
   ContractLook? _look;
 
@@ -157,6 +175,11 @@ class _WebScreenState extends State<WebScreen> {
       };
       _say('Starting your agent…');
       await host.start();
+      // This side, a browser, and its guardian, where it keeps one, told the agent at each start, after the act
+      // that starts the Grassroots App at the first (pairing.dart, BrowserSide).
+      final side = BrowserSide(_WebGuardianKeeper(), (t) => host.act(runtimeTermOf(t)));
+      _side = side;
+      await side.start();
       // The agent's state is kept when the page is hidden or left, as a phone keeps it when the app goes to the
       // background, and the agent goes on: a page in another tab, or behind a locked screen, still answers the
       // people it knows while the browser lets it run.
@@ -192,9 +215,11 @@ class _WebScreenState extends State<WebScreen> {
     }
     // Home, and each mini-app the person installed on a screen of its own, as on a phone (main_superapp.dart).
     final home = AgentSurface(agentId: 'person', runtime: host.ui, icon: _look?.icon);
+    // My code: the browser's key, for the guardian's phone to scan, and its guardian (pairing.dart).
     return SuperAppScreens(
       host: host,
       home: _look == null ? home : Theme(data: _look!.theme(), child: home),
+      code: SingleChildScrollView(child: BrowserCode(me: host.key, side: _side!)),
     );
   }
 }

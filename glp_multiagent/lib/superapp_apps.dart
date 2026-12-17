@@ -6,10 +6,16 @@
 /// (activate).  Installing a mini-app, inviting a friend to one and answering a friend's
 /// invitation are home's own requests and cards (home.vglp: trust and install, invite_card/4,
 /// respond_invite/4), drawn with the rest of home.
+///
+/// Since the browser design's Task 10, the row ends in My code: the person's own key as a QR code and as
+/// text, for a browser to scan, and on a phone the scanning of a browser's code that makes it her ward
+/// (pairing.dart; docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Pairing (Enter)").  A host
+/// may draw it otherwise, as the browser does with its own code and its guardian's ([SuperAppScreens.code]).
 library;
 
 import 'package:flutter/material.dart';
 
+import 'pairing.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
 
@@ -29,7 +35,10 @@ class SuperAppScreens extends StatefulWidget {
 
   /// The mini-app's screen, its surface wrapped.
   final AppScreenBuilder? appScreen;
-  const SuperAppScreens({super.key, required this.host, required this.home, this.appScreen});
+
+  /// The screen My code: by default the phone's, its key and the scanning of a browser's code ([PhoneCode]).
+  final Widget? code;
+  const SuperAppScreens({super.key, required this.host, required this.home, this.appScreen, this.code});
 
   @override
   State<SuperAppScreens> createState() => _SuperAppScreensState();
@@ -41,6 +50,9 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
 
   /// The mini-apps the person opened here, begun once each.
   final Set<String> _begun = {};
+
+  /// Whether the person is at My code.
+  bool _atCode = false;
 
   SuperAppHost get host => widget.host;
 
@@ -59,10 +71,28 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
   String _title(String app) => carriedTitles[app] ?? app;
 
   void _open(String app) {
-    setState(() => _at = app);
+    setState(() {
+      _at = app;
+      _atCode = false;
+    });
     final ui = host.apps[app];
     if (ui != null && ui.bridge.constructs.isEmpty && _begun.add(app)) host.activate(app);
   }
+
+  /// The phone's code: its key, and a browser's code scanned and confirmed, home's request Make this browser
+  /// my ward granted for it, as the person would enter the key in its form (pairing.dart, [wardGrant]).
+  Widget _phoneCode() => SingleChildScrollView(
+        child: PhoneCode(
+          me: host.key,
+          onWard: (w) async {
+            final g = wardGrant(host.ui.bridge, w);
+            if (g == null) return;
+            final (id, path, raw) = g;
+            host.ui.bridge.grant(id, path, raw);
+            if (mounted) setState(() => _atCode = false);
+          },
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -83,16 +113,29 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
                 child: ChoiceChip(
                   key: ValueKey('superapp:tab:${a ?? 'home'}'),
                   label: Text(label),
-                  selected: _at == a,
-                  onSelected: (_) => a == null ? setState(() => _at = null) : _open(a),
+                  selected: !_atCode && _at == a,
+                  onSelected: (_) => a == null
+                      ? setState(() {
+                          _at = null;
+                          _atCode = false;
+                        })
+                      : _open(a),
                 ),
               ),
+            ChoiceChip(
+              key: const ValueKey('superapp:tab:code'),
+              label: const Text('My code'),
+              selected: _atCode,
+              onSelected: (_) => setState(() => _atCode = true),
+            ),
           ]),
         ),
       ),
       const Divider(height: 1),
       Expanded(
-        child: at == null || ui == null
+        child: _atCode
+            ? widget.code ?? _phoneCode()
+            : at == null || ui == null
             ? widget.home
             : ui.bridge.constructs.isEmpty
                 ? Center(child: Text('Opening ${_title(at)}…', style: const TextStyle(color: Colors.grey)))

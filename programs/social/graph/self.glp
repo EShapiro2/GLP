@@ -110,7 +110,17 @@ UserContent ::= connect(Key)
               %% Retire, unward(W) (the browser design, "Messages" and
               %% "Pairing"; core/agent.glp).
               ; ward(Key, Integer)
-              ; unward(Key).
+              ; unward(Key)
+              %% Since the browser design's Task 10: the browser app's word to
+              %% its agent of its side, browser, sent at each start, and its
+              %% guardian G from pairing, guardian(G), sent at each start
+              %% where one is kept and when one is scanned (the browser
+              %% design, "Pairing (Enter)", 5: "The browser stores Alice as
+              %% its guardian, in local storage"; "The browser's side"; the
+              %% agent forwards each to the operating system, core/agent.glp).
+              %% A phone sends neither.
+              ; browser
+              ; guardian(Key).
 
 %% Content carried inside agent-to-user messages (msg(agent, person, Content)).
 %% befriend and befriend_intro carry the pending value, which the person's
@@ -411,7 +421,15 @@ AppList   ::= [] ; [App | AppList].
 %% Since the browser design's Task 9: and the person's wards, those she
 %% entered by GnW Enter, ward(W, Ttl), and has not retired, unward(W).
 %% Was: Kin ::= kin(List(Key), List(Key), List(Mark)).
-Kin ::= kin(List(Key), List(Key), List(Mark), List(Key)).
+%% Since the browser design's Task 10: and the agent's own side, OwnSide: a
+%% phone until its person tells it browser; then a browser, and, once its
+%% person tells it guardian(G), a browser whose guardian is G, ward_of(G)
+%% (the browser design, "The browser's side": "It keeps its guardian's key
+%% from pairing"; "Contracts and mini-apps": "The browser's own agent offers
+%% only mini-apps whose warranty says any").
+%% Was: Kin ::= kin(List(Key), List(Key), List(Mark), List(Key)).
+Kin ::= kin(List(Key), List(Key), List(Mark), List(Key), OwnSide).
+OwnSide ::= phone ; browser ; ward_of(Key).
 Mark ::= mark(Key, Voucher).
 %% The mark of a key, or none.
 Marked ::= marked(Voucher) ; unmarked.

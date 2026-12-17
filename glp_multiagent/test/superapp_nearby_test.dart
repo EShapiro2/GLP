@@ -238,13 +238,17 @@ void main() {
       // implementation pragma Contact), and List, List unlisted and Unlist
       // (GDS's interface pragma Listing), and Acquaint, a person picked
       // (Knowledge:2's interface pragma, programs/gsc/Knowledge.txt).
+      // Since the browser design's Task 10, and Make this browser my ward,
+      // the browser's key, as its code gives it (the browser design,
+      // "Pairing (Enter)", 3; lib/pairing.dart).
       expect(
           w,
           endsWith('button(open_place), button(close_place), '
               "button(invite_link), form(open_link, [field('Link', text)]), "
               "form(list, [field('Email', text), field('Name', text)]), "
               "form(list_unlisted, [field('Email', text), field('Name', text)]), "
-              "button(unlist), form(acquaint, [field('Person', peer)])]))"));
+              "button(unlist), form(acquaint, [field('Person', peer)]), "
+              "form(make_this_browser_my_ward, [field('Browser', peer)])]))"));
       await p.host.idle;
       expect(p.net.declared, ['pan closed', 'lan closed'],
           reason: 'both trusts are declared closed at start, and stay so '

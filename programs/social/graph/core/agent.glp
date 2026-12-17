@@ -63,10 +63,15 @@ send_os(_, [], []).
 %% Wards), the person's wards (graph/self.glp, Kin); every kin(Kn, Fs, Ms)
 %% of this file before it is kin(Kn, Fs, Ms, Ws) or kin(Kn, Fs, Ms, _), the
 %% wards passed on as they were.
+%% Since the browser design's Task 10, Kin is kin(Known, Friends, Marks,
+%% Wards, Side), the agent's own side, phone, browser or ward_of(G)
+%% (graph/self.glp, Kin, OwnSide); every kin(Kn, Fs, Ms, Ws) of this file
+%% before it is kin(Kn, Fs, Ms, Ws, Sd) or kin(Kn, Fs, Ms, Ws, _), the side
+%% passed on as it was, and the agent starts a phone.
 Tie ::= friend ; known ; stranger.
 
 procedure tie(Key?, Kin?, Tie).
-tie(K, kin(Kn, Fs, _, _), T?) :-
+tie(K, kin(Kn, Fs, _, _, _), T?) :-
     ground(K?), ground(Kn?), ground(Fs?) |
     member_key(K?, Fs?, F),
     member_key(K?, Kn?, N),
@@ -113,7 +118,7 @@ drop_mark(_, [], []).
 %% mark_of(K, Kin, M): K's mark, marked(V), or unmarked where the agent was
 %% told none, an attested peer's.
 procedure mark_of(Key?, Kin?, Marked).
-mark_of(K, kin(_, _, Ms, _), M?) :-
+mark_of(K, kin(_, _, Ms, _, _), M?) :-
     ground(K?), ground(Ms?) |
     mark_in(K?, Ms?, M).
 
@@ -213,7 +218,7 @@ befriend_yes(_, Kin, Kin1?, _, W, yes, UserIn, UserIn?, Outs, Outs1?) :-
 %% befriended(W, Kin, Kin1, Outs, Outs1): Friendship:1 with W commits: W a
 %% friend, the operating system told friend(W) and the person connected(W).
 procedure befriended(Key?, Kin?, Kin, OutputsList?, OutputsList).
-befriended(W, kin(Kn, Fs, Ms, Ws), kin(Kn?, Fs1?, Ms?, Ws?), Outs, Outs2?) :-
+befriended(W, kin(Kn, Fs, Ms, Ws, Sd), kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Outs, Outs2?) :-
     ground(W?) |
     add_key(W?, Fs?, Fs1),
     send_os(friend(W?), Outs?, Outs1),
@@ -319,7 +324,7 @@ exported procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 %% compiler bundled with the super-app being trusted by installing it.
 agent(Id, UserIn, NetIn, Outs) :-
     self_key(K),
-    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], [], []), [], trust([K?], []))).
+    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], [], [], phone), [], trust([K?], []))).
 
 procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 
@@ -361,18 +366,47 @@ agent(Id, [msg(person, Id1, acquaint(Target))|UserIn],
 %% ("unward(W): GnW Retire committed").  Neither makes W a friend: the
 %% pairing alone lets the person introduce W to a friend (introduce_step/10).
 agent(Id, [msg(person, Id1, ward(W, Ttl))|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     Id? =?= Id1?, ground(W?), ground(Ttl?) |
     add_key(W?, Ws?, Ws1),
     send_os(ward(W?, Ttl?), Outs?, Outs1),
     send_os(known(W?), Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
 agent(Id, [msg(person, Id1, unward(W))|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     Id? =?= Id1?, ground(W?) |
     drop_key(W?, Ws?, Ws1),
     send_os(unward(W?), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
+
+%% Since the browser design's Task 10: the browser app's word of its side
+%% (graph/self.glp, UserContent), forwarded to the operating system, which
+%% takes browser and guardian(G) as messages the agent writes
+%% (core/channels.glp: "This side: a phone until the agent writes browser;
+%% its guardian, none until the agent writes guardian(G)"), and kept as the
+%% agent's own side (graph/self.glp, OwnSide).  browser, on a phone: the
+%% operating system told browser, the agent a browser from now on.
+%% guardian(G), on a browser: the operating system told guardian(G) and then
+%% known(G), the guardian kept from pairing being a person known, whose
+%% channel is made by the smaller key (the browser design, "Pairing
+%% (Enter)", 5: "The browser stores Alice as its guardian"; 6: "The channel
+%% is made by the smaller key, as for any person known"), the agent a ward
+%% of G; a new guardian G1 likewise.  The app tells its agent both at each
+%% start (glp_multiagent/lib/main_web.dart), and the agent's state survives a
+%% restart: so browser on a browser, and guardian(G) on a ward of G, are
+%% dropped, the operating system's side, and the vouch from G it keeps,
+%% guardian(G, S), left as they are.  guardian(G) on a phone is dropped, a
+%% phone having no guardian.
+agent(Id, [msg(person, Id1, browser)|UserIn],
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+    Id? =?= Id1? |
+    browser_step(Sd?, Sd1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
+agent(Id, [msg(person, Id1, guardian(G))|UserIn],
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+    Id? =?= Id1? |
+    guardian_step(Sd?, G?, Sd1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
 
 %% The person's answer to a request put to her, the pending value passed back
 %% as it came, her answer written into it: Knowledge:2, on whose yes the two
@@ -508,12 +542,12 @@ agent(Id, [answered(knows, K, yes)|UserIn], NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 %% The other's answer to Friendship:1, at the requester: on yes the two are
 %% friends, the person told connected(K) and the operating system friend(K).
-agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     add_key(K?, Fs?, Fs1),
     send_os(friend(K?), Outs?, Outs1),
     send_user(msg(agent, person, connected(K?)), Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
 %% The other declined: tell the person.
 agent(Id, [answered(_, K, no)|UserIn], NetIn, Outs, Host) :-
     ground(Id?) |
@@ -714,17 +748,17 @@ agent(Id, UserIn, [msg(From, Id1, ward_befriend_ask(W, _, Mine?))|NetIn], Outs, 
 
 %% The operating system's notice that the channel to K is open: the two know
 %% each other, and the person is told.
-agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     add_key(K?, Kn?, Kn1),
     send_user(msg(agent, person, known(K?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn1?, Fs?, Ms?, Ws?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn1?, Fs?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
 %% ... and that it is gone: K is neither known nor a friend.
-agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     drop_key(K?, Kn?, Kn1),
     drop_key(K?, Fs?, Fs1),
-    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn1?, Fs1?, Ms?, Ws?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn1?, Fs1?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
 
 %% Since the browser design's Task 7: the operating system's notice, just
 %% before known(K) and before a cold call from K, that K is unattested,
@@ -742,12 +776,12 @@ agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend
 %% the mark kept as the operating system gave it.
 %% Was: the body set_mark(K?, V?, Ms?, Ms1), and the agent/5 call below
 %% with Outs?.
-agent(Id, UserIn, [unattested(K, V)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+agent(Id, UserIn, [unattested(K, V)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     ground(Id?), ground(K?), ground(V?), ground(Ws?) |
     set_mark(K?, V?, Ms?, Ms1),
     member_key(K?, Ws?, D),
     told_mark(D?, Id?, K?, V?, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms1?, Ws?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms1?, Ws?, Sd?), Pend?, Trusted?)).
 %% ... and that K's vouched link closed for expiry or retirement: K's mark is
 %% kept, the friendship rule reading the mark only when K is befriended.
 %% Since the browser design's Task 9: the person told, vouch_ended(K), her
@@ -768,11 +802,11 @@ agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
 %% Unfriended by From --- comply (SGSG Section 3: unfriending is guarded by
 %% either): From is no longer a friend and stays known, and the person is
 %% told.  The channel stays.
-agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws), Pend, Trusted)) :-
+agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?) |
     drop_key(From?, Fs?, Fs1),
     send_user(msg(agent, person, unfriended(From?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
 
 %% Introduction from a friend (Knowledge:3): presented to the person with the
 %% pending value, her consent to write and the other's to read; who
@@ -1060,11 +1094,21 @@ ranges_meet(_, _, false) :- otherwise | true.
 %%     send_os(msg(Friend?, invite(Src?, InvSig?, Theirs?)), Outs?, Outs1),
 %%     agent(Id?, UserIn?, NetIn?, Outs1?,
 %%           host(Apps?, Atts?, [invited(App?, Friend?, Src?, Mine?) | Pend?], Trusted?)).
+%% Since the browser design's Task 10, and only where the mini-app admits this
+%% side: on a browser, the agent's own side browser or ward_of(G), one whose
+%% warranty says any, and none attested-only, whatever the friend's mark
+%% (the browser design, "Contracts and mini-apps", "Enforcement": "The
+%% browser's own agent offers only mini-apps whose warranty says any";
+%% side_admitted/4).  An invitation not admitted is not sent, and the person
+%% told not_admitted(App, Friend), as above.
+%% Was: the body mark_of(Friend?, Kin?, Mk), admitted(P?, Mk?, Ad), and the
+%% invite_admitted/9 call below.
 procedure invite_step(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 invite_step(found(M, P), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
     ground(Friend?), ground(Kin?) |
     mark_of(Friend?, Kin?, Mk),
-    admitted(P?, Mk?, Ad),
+    side_of(Kin?, Sd),
+    side_admitted(Sd?, P?, Mk?, Ad),
     invite_admitted(Ad?, M?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?,
                     host(Apps?, Kin?, Pend?, Trusted?)).
 invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
@@ -1078,6 +1122,27 @@ procedure admitted(Participants?, Marked?, Decision).
 admitted(any, _, yes).
 admitted(attested, unmarked, yes).
 admitted(attested, marked(_), no).
+
+%% Since the browser design's Task 10: side_of(Kin, Sd), the agent's own
+%% side; side_admitted(Sd, P, Mk, Ad), whether a mini-app whose warranty
+%% admits P admits a conversation of this side with a peer of mark Mk: on a
+%% phone, as admitted/3 has it; on a browser, with a guardian or none, only
+%% where P is any, the browser itself an unattested participant (the browser
+%% design, "Contracts and mini-apps", "Enforcement": "The browser's own
+%% agent offers only mini-apps whose warranty says any"; its anti-goals: "a
+%% browser runs a mini-app whose contract does not admit unattested
+%% participants").
+procedure side_of(Kin?, OwnSide).
+side_of(kin(_, _, _, _, Sd), Sd?).
+
+procedure side_admitted(OwnSide?, Participants?, Marked?, Decision).
+side_admitted(phone, P, Mk, Ad?) :- admitted(P?, Mk?, Ad).
+side_admitted(browser, P, _, Ad?) :- browser_admits(P?, Ad).
+side_admitted(ward_of(_), P, _, Ad?) :- browser_admits(P?, Ad).
+
+procedure browser_admits(Participants?, Decision).
+browser_admits(any, yes).
+browser_admits(attested, no).
 
 %% invite_admitted(Ad, M, Id, App, Friend, ...): the invitation sent, as
 %% before the browser design's Task 8, where the mini-app admits the friend;
@@ -1190,22 +1255,32 @@ decline_step(offer(ch(_, [])), Id, From, Src, UserIn, NetIn, Outs, Host) :-
 %% Was: invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, Host) :-
 %%     invite_check(Sg?, Src?, Id?, Ok),
 %%     offer_step(Ok?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?, Host?).
+%% Since the browser design's Task 10, on this side as well: on a browser, an
+%% offer of a mini-app installed here whose warranty admits attested
+%% participants only is declined, whatever the peer's mark (side_admitted/4).
+%% Was: the body's named_admits(Named?, Mk?, Ad), with no side.
 procedure invite_signed(Signature?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
 invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
     ground(From?), ground(Src?), ground(Kin?) |
     invite_check(Sg?, Src?, Id?, Ok),
     app_of_source(Src?, Apps?, Apps1, Named),
     mark_of(From?, Kin?, Mk),
-    named_admits(Named?, Mk?, Ad),
+    side_of(Kin?, Sd),
+    named_admits(Named?, Sd?, Mk?, Ad),
     offer_step(Ok?, Ad?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?,
                host(Apps1?, Kin?, Pend?, Trusted?)).
 
 %% named_admits(N, Mk, Ad): whether the mini-app installed here under the
 %% offered source identity admits a peer of mark Mk (admitted/3); a mini-app
 %% not installed here is decided at the join.
-procedure named_admits(Named?, Marked?, Decision).
-named_admits(named(_, P), Mk, Ad?) :- admitted(P?, Mk?, Ad).
-named_admits(none, _, yes).
+%% Since the browser design's Task 10, named_admits(N, Sd, Mk, Ad), on this
+%% side Sd (side_admitted/4).
+%% Was: procedure named_admits(Named?, Marked?, Decision).
+%% named_admits(named(_, P), Mk, Ad?) :- admitted(P?, Mk?, Ad).
+%% named_admits(none, _, yes).
+procedure named_admits(Named?, OwnSide?, Marked?, Decision).
+named_admits(named(_, P), Sd, Mk, Ad?) :- side_admitted(Sd?, P?, Mk?, Ad).
+named_admits(none, _, _, yes).
 
 %% The invitation is read inside the signed term, its functor matched in the
 %% head (TGLP, Type checking of guards); it must name the offered source
@@ -1296,7 +1371,8 @@ do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trus
     ground(From?), ground(Kin?) |
     app_module(App?, Apps?, Apps1, L),
     mark_of(From?, Kin?, Mk),
-    join_verify(L?, Src?, Mk?, Ok),
+    side_of(Kin?, Sd),
+    join_verify(L?, Src?, Sd?, Mk?, Ok),
     join_step(Ok?, Id?, App?, From?, Src?, End?, UserIn?, NetIn?, Outs?,
               host(Apps1?, Kin?, Pend?, Trusted?)).
 
@@ -1325,11 +1401,18 @@ join_step(refused, Id, _, From, Src, ch(_, []), UserIn, NetIn, Outs, Host) :-
 %%     program_version(M?, V1),
 %%     source_match(Src?, Src1?, V1?, T1?, Ok).
 %% Was: join_verify(missing, _, refused).
-procedure join_verify(AppLookup?, String?, Marked?, Joined).
-join_verify(found(M, P), Src, Mk, Ok?) :-
-    admitted(P?, Mk?, Ad),
+%% Since the browser design's Task 10, join_verify(L, Src, Sd, Mk, Ok), on this
+%% side Sd: on a browser, refused where the mini-app admits attested
+%% participants only (side_admitted/4).
+%% Was: procedure join_verify(AppLookup?, String?, Marked?, Joined).
+%% join_verify(found(M, P), Src, Mk, Ok?) :- admitted(P?, Mk?, Ad),
+%%     join_admitted(Ad?, M?, Src?, Ok).
+%% join_verify(missing, _, _, refused).
+procedure join_verify(AppLookup?, String?, OwnSide?, Marked?, Joined).
+join_verify(found(M, P), Src, Sd, Mk, Ok?) :-
+    side_admitted(Sd?, P?, Mk?, Ad),
     join_admitted(Ad?, M?, Src?, Ok).
-join_verify(missing, _, _, refused).
+join_verify(missing, _, _, _, refused).
 
 procedure join_admitted(Decision?, Module?, String?, Joined).
 join_admitted(yes, M, Src, Ok?) :-
@@ -1429,7 +1512,8 @@ join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trus
     undertaking_check(Sg?, Src?, Ok0),
     take_invited(From?, Src?, Pend?, Pend1, I),
     mark_of(From?, Atts?, Mk),
-    kept_admits(I?, Mk?, Apps?, Apps1, Ad, I1),
+    side_of(Atts?, Sd),
+    kept_admits(I?, Sd?, Mk?, Apps?, Apps1, Ad, I1),
     join_admission(Ad?, Ok0?, I1?, Id?, From?, Src?, V?, T?, UserIn?, NetIn?, Outs?,
                    Apps1?, Atts?, Pend1?, Trusted?).
 
@@ -1437,16 +1521,28 @@ join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trus
 %% kept for admits a peer of mark Mk (admitted/3), the kept end handed on as
 %% I1; where no end was kept, or the mini-app is not installed here, yes, the
 %% handshake refusing it as before.
-procedure kept_admits(Kept?, Marked?, AppList?, AppList, Decision, Kept).
-kept_admits(kept(App, End), Mk, Apps, Apps1?, Ad?, kept(App?, End?)) :-
+%% Since the browser design's Task 10, kept_admits(I, Sd, Mk, Apps, Apps1, Ad,
+%% I1) and lookup_admits(L, Sd, Mk, Ad), on this side Sd as well
+%% (side_admitted/4).
+%% Was: procedure kept_admits(Kept?, Marked?, AppList?, AppList, Decision, Kept).
+%% kept_admits(kept(App, End), Mk, Apps, Apps1?, Ad?, kept(App?, End?)) :-
+%%     ground(App?) |
+%%     app_module(App?, Apps?, Apps1, L),
+%%     lookup_admits(L?, Mk?, Ad).
+%% kept_admits(none, _, Apps, Apps?, yes, none).
+%% Was: procedure lookup_admits(AppLookup?, Marked?, Decision).
+%% lookup_admits(found(_, P), Mk, Ad?) :- admitted(P?, Mk?, Ad).
+%% lookup_admits(missing, _, yes).
+procedure kept_admits(Kept?, OwnSide?, Marked?, AppList?, AppList, Decision, Kept).
+kept_admits(kept(App, End), Sd, Mk, Apps, Apps1?, Ad?, kept(App?, End?)) :-
     ground(App?) |
     app_module(App?, Apps?, Apps1, L),
-    lookup_admits(L?, Mk?, Ad).
-kept_admits(none, _, Apps, Apps?, yes, none).
+    lookup_admits(L?, Sd?, Mk?, Ad).
+kept_admits(none, _, _, Apps, Apps?, yes, none).
 
-procedure lookup_admits(AppLookup?, Marked?, Decision).
-lookup_admits(found(_, P), Mk, Ad?) :- admitted(P?, Mk?, Ad).
-lookup_admits(missing, _, yes).
+procedure lookup_admits(AppLookup?, OwnSide?, Marked?, Decision).
+lookup_admits(found(_, P), Sd, Mk, Ad?) :- side_admitted(Sd?, P?, Mk?, Ad).
+lookup_admits(missing, _, _, yes).
 
 %% join_admission(Ad, Ok0, I, Id, From, Src, V, T, ...): the join admitted
 %% goes on to the handshake as before; not admitted, the end kept closed,
@@ -1736,7 +1832,7 @@ push_down(Msg, [Msg? | Sg1?], Sg1).
 %% is_friend(K, Kin, F): found(K) where K is the person's friend, by the
 %% agent's own friend list; none otherwise.
 procedure is_friend(Key?, Kin?, AnchorFriend).
-is_friend(K, kin(_, Fs, _, _), F?) :-
+is_friend(K, kin(_, Fs, _, _, _), F?) :-
     ground(K?), ground(Fs?) |
     member_key(K?, Fs?, D),
     found_if(D?, K?, F).
@@ -1755,7 +1851,7 @@ keep_via(none, none, none).
 %% person who ends it, where Target is a friend: unfriend sent on the channel,
 %% which stays, Target known and no longer a friend, and the person told.
 procedure unfriend_step(Tie?, Key?, Kin?, Kin, OutputsList?, OutputsList).
-unfriend_step(friend, T, kin(Kn, Fs, Ms, Ws), kin(Kn?, Fs1?, Ms?, Ws?), Outs, Outs2?) :-
+unfriend_step(friend, T, kin(Kn, Fs, Ms, Ws, Sd), kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Outs, Outs2?) :-
     ground(T?) |
     drop_key(T?, Fs?, Fs1),
     send_os(msg(T?, unfriend), Outs?, Outs1),
@@ -1814,6 +1910,34 @@ introduce_step(found(_), found(_), no, Id, P, Q, UserIn, NetIn,
 introduce_step(_, _, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
     otherwise | agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 
+%% Since the browser design's Task 10: browser_step(Sd, Sd1, Outs, Outs1),
+%% the person's word browser on the agent's side Sd: on a phone, the
+%% operating system told browser, and the agent a browser; on a browser,
+%% with or without a guardian, nothing (agent/5's browser clause).
+procedure browser_step(OwnSide?, OwnSide, OutputsList?, OutputsList).
+browser_step(phone, browser, Outs, Outs1?) :-
+    send_os(browser, Outs?, Outs1).
+browser_step(browser, browser, Outs, Outs?).
+browser_step(ward_of(G), ward_of(G?), Outs, Outs?).
+
+%% Since the browser design's Task 10: guardian_step(Sd, G, Sd1, Outs,
+%% Outs1), the person's word guardian(G) on the agent's side Sd: on a
+%% browser, or on a ward of another guardian, the operating system told
+%% guardian(G) and then known(G), and the agent a ward of G; on a ward of G,
+%% nothing; on a phone, nothing (agent/5's guardian clause).
+procedure guardian_step(OwnSide?, Key?, OwnSide, OutputsList?, OutputsList).
+guardian_step(phone, _, phone, Outs, Outs?).
+guardian_step(browser, G, ward_of(G?), Outs, Outs2?) :-
+    ground(G?) |
+    send_os(guardian(G?), Outs?, Outs1),
+    send_os(known(G?), Outs1?, Outs2).
+guardian_step(ward_of(G1), G, ward_of(G1?), Outs, Outs?) :-
+    G? =?= G1? | true.
+guardian_step(ward_of(_), G, ward_of(G?), Outs, Outs2?) :-
+    otherwise, ground(G?) |
+    send_os(guardian(G?), Outs?, Outs1),
+    send_os(known(G?), Outs1?, Outs2).
+
 %% ward_known(K, Kin, D): yes where K is one of the person's wards and she
 %% knows K, a friend or known; no otherwise.
 procedure ward_known(Key?, Kin?, Decision).
@@ -1831,7 +1955,7 @@ ward_tie(no, _, no).
 
 %% is_ward(K, Kin, D): whether K is one of the person's wards.
 procedure is_ward(Key?, Kin?, Decision).
-is_ward(K, kin(_, _, _, Ws), D?) :-
+is_ward(K, kin(_, _, _, Ws, _), D?) :-
     ground(K?), ground(Ws?) |
     member_key(K?, Ws?, D).
 

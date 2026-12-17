@@ -114,7 +114,10 @@ superapp(Id, Known, Services, Grants, NetIn) :-
 %% mini-app's types is known here, its draws and
 %% grants held at Opaque (GSG paper, Section 3, "What the super-app grants a
 %% mini-app").
-procedure shown_superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, Stream(AppEvent)?, Stream(AppAct)?, NetInStream?).
+%% Since the browser design's Task 10, AppActs carries the browser app's word
+%% of its side too (HostAct).
+%% Was: procedure shown_superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, Stream(AppEvent)?, Stream(AppAct)?, NetInStream?).
+procedure shown_superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, Stream(AppEvent)?, Stream(HostAct)?, NetInStream?).
 shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn) :-
     ground(Id?), ground(Known?), ground(Services?) |
     servers_of(Services?, Servers),
@@ -391,6 +394,11 @@ worded_person(Rs, [draw(_, _, introduction_w(introduction(_, _, Ws, _))) | Ds], 
 worded_person(Rs, [draw(_, _, unavailable_w(not_available(_, _, Ws, _))) | Ds], Gs?, [card(not_available, S?) | Cs?]) :-
     words_string(Ws?, S),
     worded_person(Rs?, Ds?, Gs, Cs).
+%% Since the browser design's Task 10: the card of a ward and a friend, its
+%% words shown, not answered, as the card of two friends.
+worded_person(Rs, [draw(_, _, wardIntroduction_w(ward_introduction(_, _, Ws, _))) | Ds], Gs?, [card(ward_introduction, S?) | Cs?]) :-
+    words_string(Ws?, S),
+    worded_person(Rs?, Ds?, Gs, Cs).
 worded_person(Rs, [_ | Ds], Gs?, Cs?) :-
     otherwise | worded_person(Rs?, Ds?, Gs, Cs).
 
@@ -438,7 +446,13 @@ play_home(Id, Ans, Notices, Cmds?, Log?) :-
 %% Since the browser design's Task 9, the cards of a friend's request and of
 %% two friends carry words (home.vglp); the log as before.  Was: the clauses
 %% reading from(F, input(Q)) and introduction(P, K, input(Q)).
-Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key).
+%% Since the browser design's Task 10, and a ward introduced to a friend,
+%% ward_introduction(W, P), on the card of the ward and the friend
+%% (home.vglp, WardIntroduction), picked introduce where Answer is
+%% introduce.
+%% Was: Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key).
+Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
+           ; ward_introduction(Key, Key).
 procedure answering(Drawn?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Answered)).
 answering(A, [draw(N, _, friendRequest_w(from(F, _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
     ground(A?), ground(N?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
@@ -450,6 +464,8 @@ answering(befriend, [draw(N, _, nearbyPerson_w(nearby(F, input(Q)))) | Ds], [inp
     ground(N?), ground(F?), ground(Q?) | answering(befriend, Ds?, Gs, Log).
 answering(introduce, [draw(N, _, introduction_w(introduction(P, K, _, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?], [introduction(P?, K?) | Log?]) :-
     ground(N?), ground(P?), ground(K?), ground(Q?) | answering(introduce, Ds?, Gs, Log).
+answering(introduce, [draw(N, _, wardIntroduction_w(ward_introduction(W, P, _, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?], [ward_introduction(W?, P?) | Log?]) :-
+    ground(N?), ground(W?), ground(P?), ground(Q?) | answering(introduce, Ds?, Gs, Log).
 answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
 
 %% The super-app's output to its person, of the reserved type Output: "A
@@ -947,6 +963,29 @@ imported procedure superapp_plays#play_race(Key?, Key?, Constant?, Participants?
 exported procedure play_race(Key?, Key?, Constant?, Participants?, Stream(HandshakeSent), Constant).
 play_race(A, W, Mark, P, S?, T?) :- superapp_plays # play_race(A?, W?, Mark?, P?, S, T).
 
+%% Since the browser design's Task 10: the browser app's word of its side, on
+%% the agent alone, and as the grants the app sends (split_grants/4,
+%% app_acts/3); the browser's own agent inviting and offered with a mini-app
+%% attested-only or any (the browser design, "Contracts and mini-apps",
+%% "Enforcement").
+imported procedure superapp_plays#play_side(Key?, List(UserContent)?, OsStream).
+exported procedure play_side(Key?, List(UserContent)?, OsStream).
+play_side(P, As, Os?) :- superapp_plays # play_side(P?, As?, Os).
+
+exported procedure play_grants(Key?, Grants?, UserInStream).
+play_grants(Id, Gs, Cmds?) :-
+    split_grants(Gs?, _, As, Xs),
+    drop_app_grants(As?),
+    app_acts(Id?, Xs?, Cmds).
+
+imported procedure superapp_plays#play_browser_race(Key?, Key?, Participants?, Stream(HandshakeSent), Constant).
+exported procedure play_browser_race(Key?, Key?, Participants?, Stream(HandshakeSent), Constant).
+play_browser_race(A, W, P, S?, T?) :- superapp_plays # play_browser_race(A?, W?, P?, S, T).
+
+imported procedure superapp_plays#play_browser_offer(Key?, Key?, Participants?, Constant?, Constant, Constant).
+exported procedure play_browser_offer(Key?, Key?, Participants?, Constant?, Constant, Constant).
+play_browser_offer(B, W, P, Case, S?, E?) :- superapp_plays # play_browser_offer(B?, W?, P?, Case?, S, E).
+
 imported procedure superapp_plays#play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 exported procedure play_coins(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_coins(P, Q, A?, B?) :- superapp_plays # play_coins(P?, Q?, A, B).
@@ -1016,13 +1055,25 @@ CoreIn  ::= [] ; [CoreAct | Grants].
 %% A grant of the person's: on a construct of home's, input(Id, P, R) or
 %% refresh, or on one of an installed mini-app's, under its name, app(App, Input).
 Grants  ::= [] ; [Grant | Grants].
+%% Since the browser design's Task 10, and the browser app's word of its side,
+%% DeviceAct.
+%% Was: Grant ::= input(Integer, Path, Drawn) ; refresh ; app(Constant, Input(Opaque)) ; AppAct.
 Grant   ::= input(Integer, Path, Drawn) ; refresh ; app(Constant, Input(Opaque))
-          ; AppAct.
+          ; AppAct ; DeviceAct.
 %% The person's act on an installed mini-app from its screen: opening it, an
 %% instance begun with her alone (agent.glp, activate; GSA paper, Section 3,
 %% "Activation and joining").  Installing, inviting and answering an
 %% invitation are home's requests and cards (home.vglp).
 AppAct  ::= activate(Constant).
+%% Since the browser design's Task 10: the browser app's word of its side,
+%% browser at each start, and guardian(G), its guardian from pairing, at each
+%% start where one is kept and when one is scanned (the browser design,
+%% "Pairing (Enter)", 5; glp_multiagent/lib/main_web.dart): each goes to the
+%% agent beside home's acts, as the person's own (app_acts/3), which forwards
+%% it to the operating system (agent.glp).  A phone's app sends neither.
+DeviceAct ::= browser ; guardian(Key).
+%% What app_acts/3 takes: the acts on the mini-apps and the word of the side.
+HostAct ::= AppAct ; DeviceAct.
 
 %% The smartphones of the apps' boots (programs/apps/<app>_boot.glp) and of
 %% the currencies' plays' boots (programs/currencies/<program>_<play>_boot.glp),
@@ -1096,25 +1147,37 @@ person_grants(Gs, Ps?) :- split_grants(Gs?, Ps, As, Xs), drop_app_grants(As?), d
 
 %% split_grants(Grants, Ps, As): the person's grants on home's constructs, onto
 %% the super-app's person channel, and those on a mini-app's, under its name.
-procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(AppAct)).
+%% Since the browser design's Task 10, the browser app's word of its side,
+%% browser and guardian(G), with the acts on the mini-apps (HostAct).
+%% Was: procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(AppAct)).
+procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(HostAct)).
 split_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([refresh | Gs], [refresh | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([app(App, G) | Gs], Ps?, [app(App?, G?) | As?], Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([activate(App) | Gs], Ps?, As?, [activate(App?) | Xs?]) :- split_grants(Gs?, Ps, As, Xs).
+split_grants([browser | Gs], Ps?, As?, [browser | Xs?]) :- split_grants(Gs?, Ps, As, Xs).
+split_grants([guardian(G) | Gs], Ps?, As?, [guardian(G?) | Xs?]) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([], Ps?, [], []) :- new_channel(A, B), hold_grants(A?, B?, Ps).
 
 procedure drop_app_grants(Stream(AppEvent)?).
 drop_app_grants([_ | As]) :- drop_app_grants(As?).
 drop_app_grants([]).
 
-procedure drop_app_acts(Stream(AppAct)?).
+%% Was: procedure drop_app_acts(Stream(AppAct)?).
+procedure drop_app_acts(Stream(HostAct)?).
 drop_app_acts([_ | Xs]) :- drop_app_acts(Xs?).
 drop_app_acts([]).
 
 %% app_acts(Id, Acts, Cmds): the person's acts on her mini-apps, each the act
 %% it puts on her stream to the agent.
-procedure app_acts(Key?, Stream(AppAct)?, UserInStream).
+%% Since the browser design's Task 10, and the browser app's word of its
+%% side, browser and guardian(G), each put on her stream to the agent as it
+%% came.
+%% Was: procedure app_acts(Key?, Stream(AppAct)?, UserInStream).
+procedure app_acts(Key?, Stream(HostAct)?, UserInStream).
 app_acts(Id, [activate(App) | Xs], [msg(person, Id?, activate(App?)) | Cs?]) :- ground(Id?) | app_acts(Id?, Xs?, Cs).
+app_acts(Id, [browser | Xs], [msg(person, Id?, browser) | Cs?]) :- ground(Id?) | app_acts(Id?, Xs?, Cs).
+app_acts(Id, [guardian(G) | Xs], [msg(person, Id?, guardian(G?)) | Cs?]) :- ground(Id?) | app_acts(Id?, Xs?, Cs).
 app_acts(_, [], []).
 
 

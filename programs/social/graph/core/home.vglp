@@ -94,6 +94,9 @@ Link        ::= String.
 Email       ::= String.
 Name        ::= String.
 Person      ::= Key.
+%% Since the browser design's Task 10: the browser the person makes her ward,
+%% its key as scanned from its code (the browser design, "Pairing (Enter)").
+Browser     ::= Key.
 
 %% A request: one alternative per request clause of serve --- trust, install,
 %% invite, Open place, Close place, Invite by link, the opening of a link,
@@ -115,6 +118,15 @@ Person      ::= Key.
 %% participants.  The two-argument form stays attested-only"; publication/3).
 %% Was: Request ::= trust(CompilerKey) ; install(AppName, Artefact) ;
 %% invite(AppName, Friend) ; ... (the rest as below).
+%% Since the browser design's Task 10: make_this_browser_my_ward, GnW Enter,
+%% "Make this browser my ward", with the browser's key, scanned from its code
+%% (the browser design, "Pairing (Enter)", 3: "Alice confirms 'make this
+%% browser my ward'"; 4: "GnW Enter commits: Alice's agent writes ward(W)
+%% and known(W)"): the person's act ward(W, 3600000), its vouches living 60
+%% minutes ("Expiry": "60 minutes, renewed every 20 minutes"), which the
+%% agent commits, writing ward(W, 3600000) and known(W) to the operating
+%% system (agent.glp, its ward clause).
+%% Was: the alternatives above ending in ; acquaint(Person).
 Request ::= trust(CompilerKey)
           ; install(AppName, Artefact)
           ; install_any(AppName, Artefact)
@@ -126,7 +138,8 @@ Request ::= trust(CompilerKey)
           ; list(Email, Name)
           ; list_unlisted(Email, Name)
           ; unlist
-          ; acquaint(Person).
+          ; acquaint(Person)
+          ; make_this_browser_my_ward(Browser).
 
 %% The card of a friend and a mini-app the person installed: the two, which
 %% the program writes for the person to see, and the button invite, which the
@@ -191,6 +204,17 @@ IntroRequest =::= approval_sentence.
 %% Was: Introduction ::= introduction(Friend, Other, Introduce?).
 Introduce    ::= introduce.
 Introduction ::= introduction(Friend, Other, List(Word), Introduce?).
+
+%% Since the browser design's Task 10: the card of one of the person's wards
+%% and a friend of hers: the two, and the words "Introduce your browser W to
+%% P", P named with her mark where she has one, which the program writes for
+%% the person to see, and the button introduce, which the person picks: her
+%% introduction of her ward W to her friend P by the pairing alone, with no
+%% friendship between her and W (the browser design, "Meeting and
+%% befriending": "Alice introduces her browser by the pairing alone ... Alice
+%% introduces W, her ward and known to her, to Bob, her friend"; agent.glp,
+%% introduce(P, W), W second).
+WardIntroduction ::= ward_introduction(Ward, Friend, List(Word), Introduce?).
 
 %% The card of a person nearby whom the person knows: the person, which the
 %% program writes for the person to see, and the button befriend, which the
@@ -467,6 +491,18 @@ procedure (Introduction)*introduce_card(Key?, Key?, Key?, List(Word)?, Stream(Us
 procedure introduce_pick(Introduce?, Key?, Key?, Key?, Stream(UserInMsg)).
 introduce_pick(introduce, Id, P, K, [msg(person, Id?, introduce(K?, P?))]).
 
+%% Since the browser design's Task 10: show the person her ward W and her
+%% friend P, and, on introduce, introduce W to P: the person's act of GKK:3
+%% by the pairing alone, introduce(P, W), W second (agent.glp, its introduce
+%% clause on a ward).
+procedure (WardIntroduction)*ward_introduce_card(Key?, Key?, Key?, List(Word)?, Stream(UserInMsg)).
+(ward_introduction(W?, P?, Ws?, I))*ward_introduce_card(Id, W, P, Ws, Cmds?) :-
+    ground(Id?), ground(W?), ground(P?) |
+    ward_introduce_pick(I?, Id?, W?, P?, Cmds).
+
+procedure ward_introduce_pick(Introduce?, Key?, Key?, Key?, Stream(UserInMsg)).
+ward_introduce_pick(introduce, Id, W, P, [msg(person, Id?, introduce(P?, W?))]).
+
 %% introductions(Id, Fr, Ks, Cmds): for each friend made, K of Ks, not one of
 %% the friends Fr made before, a card for K with each of Fr.
 %% Since the browser design's Task 9, each friend with her mark, told(K, M),
@@ -476,27 +512,114 @@ introduce_pick(introduce, Id, P, K, [msg(person, Id?, introduce(K?, P?))]).
 %% and pair_cards/4 with no marks, the card introduce_card(Id?, P?, K?, C1).
 %% Since Task 9's fix round 1, with the marks changed after, Telling, each
 %% kept in Fr for the cards of the friends made after it (remark_told/4).
-%% Was: procedure introductions(Key?, List(Told)?, Stream(Told)?, Stream(UserInMsg)).
-procedure introductions(Key?, List(Told)?, Stream(Telling)?, Stream(UserInMsg)).
-introductions(Id, Fr, [told(K, M) | Ks], Cmds?) :-
+%% Since the browser design's Task 10, introductions(Id, Fr, Ws, Ks, Cmds): and
+%% Ws the person's wards she was told of before, and for each friend made a
+%% card for K with each of Ws, and for each ward told, a card for it with each
+%% of Fr (ward_cards/4, friend_ward_cards/5).  A ward is a person the person
+%% is told is marked vouched for by herself, unattested(W, vouched(Id)),
+%% remarked(W, marked(vouched(Id))) here, which the agent tells her of her
+%% own ward only, just before known(W) (agent.glp, told_mark/6); she and her
+%% ward need not be friends, so no card of two friends offers it (the
+%% browser design, "Meeting and befriending": "Alice introduces her browser
+%% by the pairing alone").
+%% Was: procedure introductions(Key?, List(Told)?, Stream(Telling)?, Stream(UserInMsg)).
+%% introductions(Id, Fr, [told(K, M) | Ks], Cmds?) :-
+%%     ground(Id?), ground(Fr?), ground(K?) |
+%%     in_told(K?, Fr?, D),
+%%     introductions_one(D?, Id?, Fr?, K?, M?, Ks?, Cmds).
+%% introductions(Id, Fr, [remarked(K, M) | Ks], Cmds?) :-
+%%     ground(K?), ground(M?) |
+%%     remark_told(K?, M?, Fr?, Fr1),
+%%     introductions(Id?, Fr1?, Ks?, Cmds).
+%% introductions(_, _, [], []).
+procedure introductions(Key?, List(Told)?, List(Key)?, Stream(Telling)?, Stream(UserInMsg)).
+introductions(Id, Fr, Ws, [told(K, M) | Ks], Cmds?) :-
     ground(Id?), ground(Fr?), ground(K?) |
     in_told(K?, Fr?, D),
-    introductions_one(D?, Id?, Fr?, K?, M?, Ks?, Cmds).
-introductions(Id, Fr, [remarked(K, M) | Ks], Cmds?) :-
-    ground(K?), ground(M?) |
+    introductions_one(D?, Id?, Fr?, Ws?, K?, M?, Ks?, Cmds).
+introductions(Id, Fr, Ws, [remarked(K, M) | Ks], Cmds?) :-
+    ground(Id?), ground(Ws?), ground(K?), ground(M?) |
     remark_told(K?, M?, Fr?, Fr1),
-    introductions(Id?, Fr1?, Ks?, Cmds).
-introductions(_, _, [], []).
+    own_ward(Id?, M?, O),
+    in_keys(K?, Ws?, D),
+    ward_one(O?, D?, Id?, Fr1?, Ws?, K?, Ks?, Cmds).
+introductions(_, _, _, [], []).
 
 %% Was: procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Told)?, Stream(UserInMsg)).
-procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Telling)?, Stream(UserInMsg)).
-introductions_one(yes, Id, Fr, _, _, Ks, Cmds?) :-
-    introductions(Id?, Fr?, Ks?, Cmds).
-introductions_one(no, Id, Fr, K, M, Ks, Cmds?) :-
-    ground(Id?), ground(Fr?), ground(K?), ground(M?) |
+%% Since the browser design's Task 10, with the wards Ws, a friend made having
+%% a card with each of them too.
+%% Was: procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Telling)?, Stream(UserInMsg)).
+%% introductions_one(yes, Id, Fr, _, _, Ks, Cmds?) :-
+%%     introductions(Id?, Fr?, Ks?, Cmds).
+%% introductions_one(no, Id, Fr, K, M, Ks, Cmds?) :-
+%%     ground(Id?), ground(Fr?), ground(K?), ground(M?) |
+%%     pair_cards(Id?, Fr?, K?, M?, C1),
+%%     introductions(Id?, [told(K?, M?) | Fr?], Ks?, C2),
+%%     merge(C1?, C2?, Cmds).
+procedure introductions_one(Decision?, Key?, List(Told)?, List(Key)?, Key?, Marked?, Stream(Telling)?, Stream(UserInMsg)).
+introductions_one(yes, Id, Fr, Ws, _, _, Ks, Cmds?) :-
+    introductions(Id?, Fr?, Ws?, Ks?, Cmds).
+introductions_one(no, Id, Fr, Ws, K, M, Ks, Cmds?) :-
+    ground(Id?), ground(Fr?), ground(Ws?), ground(K?), ground(M?) |
     pair_cards(Id?, Fr?, K?, M?, C1),
-    introductions(Id?, [told(K?, M?) | Fr?], Ks?, C2),
+    friend_ward_cards(Id?, Ws?, K?, M?, C3),
+    introductions(Id?, [told(K?, M?) | Fr?], Ws?, Ks?, C2),
+    merge(C1?, C3?, C13),
+    merge(C13?, C2?, Cmds).
+
+%% Since the browser design's Task 10: own_ward(Id, M, O), yes where the mark
+%% M is vouched for by the person herself, Id, no otherwise.
+procedure own_ward(Key?, Marked?, Decision).
+own_ward(Id, marked(vouched(G)), yes) :- Id? =?= G? | true.
+own_ward(_, _, no) :- otherwise | true.
+
+%% Since the browser design's Task 10: ward_one(O, D, Id, Fr, Ws, W, Ks,
+%% Cmds): W told marked vouched for by the person herself, O yes, and not
+%% one of her wards Ws before, D no: a card for W with each of her friends
+%% Fr, and W among her wards from now on; otherwise nothing more.
+procedure ward_one(Decision?, Decision?, Key?, List(Told)?, List(Key)?, Key?, Stream(Telling)?, Stream(UserInMsg)).
+ward_one(yes, no, Id, Fr, Ws, W, Ks, Cmds?) :-
+    ground(Id?), ground(Fr?), ground(W?) |
+    ward_cards(Id?, W?, Fr?, C1),
+    introductions(Id?, Fr?, [W? | Ws?], Ks?, C2),
     merge(C1?, C2?, Cmds).
+ward_one(yes, yes, Id, Fr, Ws, _, Ks, Cmds?) :-
+    introductions(Id?, Fr?, Ws?, Ks?, Cmds).
+ward_one(no, _, Id, Fr, Ws, _, Ks, Cmds?) :-
+    introductions(Id?, Fr?, Ws?, Ks?, Cmds).
+
+%% Since the browser design's Task 10: ward_cards(Id, W, Fr, Cmds), a card for
+%% the ward W with each friend of Fr but W herself; friend_ward_cards(Id, Ws,
+%% P, M, Cmds), a card for the friend P, of mark M, with each ward of Ws but
+%% P herself; ward_card(Id, W, P, M, Cmds), the card, its words "Introduce
+%% your browser W to P", P named with her mark where she has one (named/5).
+procedure ward_cards(Key?, Key?, List(Told)?, Stream(UserInMsg)).
+ward_cards(Id, W, [told(P, _) | Ps], Cmds?) :-
+    W? =?= P? |
+    ward_cards(Id?, W?, Ps?, Cmds).
+ward_cards(Id, W, [told(P, M) | Ps], Cmds?) :-
+    otherwise, ground(Id?), ground(W?) |
+    ward_card(Id?, W?, P?, M?, C1),
+    ward_cards(Id?, W?, Ps?, C2),
+    merge(C1?, C2?, Cmds).
+ward_cards(_, _, [], []).
+
+procedure friend_ward_cards(Key?, List(Key)?, Key?, Marked?, Stream(UserInMsg)).
+friend_ward_cards(Id, [W | Ws], P, M, Cmds?) :-
+    W? =?= P? |
+    friend_ward_cards(Id?, Ws?, P?, M?, Cmds).
+friend_ward_cards(Id, [W | Ws], P, M, Cmds?) :-
+    otherwise, ground(Id?), ground(P?), ground(M?) |
+    ward_card(Id?, W?, P?, M?, C1),
+    friend_ward_cards(Id?, Ws?, P?, M?, C2),
+    merge(C1?, C2?, Cmds).
+friend_ward_cards(_, [], _, _, []).
+
+procedure ward_card(Key?, Key?, Key?, Marked?, Stream(UserInMsg)).
+ward_card(Id, W, P, M, Cmds?) :-
+    ground(W?), ground(P?) |
+    named(M?, P?, "", [], PWs),
+    ward_introduce_card(Id?, W?, P?, [text("Introduce your browser "), person(W?), text(" to ") | PWs?], Cmds).
 
 %% pair_cards(Id, Fr, K, M, Cmds): a card for K, of mark M, with each of Fr,
 %% its words naming the earlier and then K, "<P> and <K>", each one's mark
@@ -641,13 +764,15 @@ exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(User
 %% told, none at the start.
 %% Was: friends_told(Outs?, Outs1, Friends), copy_keys(Friends?, Fr1, Fr2),
 %% serve(Reqs?, Id?, [], Outs1?, Cmds0, Os), the rest as below.
+%% Since the browser design's Task 10, introductions with no ward at the start
+%% (introductions/5).  Was: introductions(Id?, [], Fr1?, Cmds2).
 (Reqs)*home(Id, Outs, Cmds?, Os?) :-
     ground(Id?) |
     friends_told(Outs?, [], Outs1, Friends),
     copy_told(Friends?, Fr1, Fr2),
     serve(Reqs?, Id?, [], [], Outs1?, Cmds0, Os),
     made(Cmds0?, Cmds1, Installed),
-    introductions(Id?, [], Fr1?, Cmds2),
+    introductions(Id?, [], [], Fr1?, Cmds2),
     friends_made(Fr2?, Befriended),
     merge(Befriended?, Installed?, Made),
     invitations(Id?, [], [], Made?, Cmds3),
@@ -839,6 +964,15 @@ serve([unlist | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
 serve([acquaint(P) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
     ground(Id?), ground(P?) |
     place_act(acquaint(P?), Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
+
+%% Since the browser design's Task 10: Make this browser my ward, GnW Enter
+%% (the browser design, "Pairing (Enter)", 3 and 4): the person's act
+%% ward(W, 3600000), the browser W her ward, its vouches living 60 minutes
+%% ("Expiry"); her agent writes ward(W, 3600000) and known(W) to the
+%% operating system (agent.glp), and home writes known(W) nowhere.
+serve([make_this_browser_my_ward(W) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(W?) |
+    place_act(ward(W?, 3600000), Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
 
 %% The willed acts, each the command it puts on the person's stream.
 %% Since the browser design's Task 9, each with the marks, Mk, passed on to
