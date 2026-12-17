@@ -281,11 +281,14 @@ OsStream ::= [] ; [OsMsg | OsStream].
 %% A browser's first message, its standing, sent instead of version(E) and
 %% before it (the browser design, "Messages"): its vouch and its self-declared
 %% version, vouch(S, V); to its own guardian, ward(V); from an unvouched
-%% browser, bare(V).  And unvouch(W), sent by a guardian on every open link
-%% when she retires her ward W.
+%% browser, bare(V).  And unvouch(W, X), sent by a guardian on every open link
+%% when she retires her ward W, X the latest expiry she signed for W (the
+%% browser design, "Messages", Dan, 2026-12-17).
+%% Was: "And unvouch(W), sent by a guardian on every open link when she retires
+%% her ward W.", the form unvouch(Key).
 KnownMsg ::= version(Integer) ; msg(PeerContent) ; attest(SignedTerm)
            ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel)
-           ; vouch(SignedTerm, Integer) ; ward(Integer) ; bare(Integer) ; unvouch(Key).
+           ; vouch(SignedTerm, Integer) ; ward(Integer) ; bare(Integer) ; unvouch(Key, Integer).
 KnownStream  ::= [] ; [KnownMsg | KnownStream].
 KnownChannel ::= ch(KnownStream, KnownStream?).
 

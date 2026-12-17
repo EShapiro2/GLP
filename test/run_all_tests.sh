@@ -9881,6 +9881,135 @@ check "SG order: eve opens her link to ron and knows him" "\[eve\] known(ron)" "
 check "SG order: the end eve is given is one ron made, passed on by cal" "\[eve\] held(ron, cal)" "$sg_vouch_order"
 check_not "SG order: eve, a browser, makes no channel at the introduction, no link anchored at her" "held(eve," "$sg_vouch_order"
 
+# A vouch renewed past one lifetime (the browser design, "Renewals", "Alice's
+# side, as guardian": "renews it every Expiry/3", and "The browser's side":
+# "It forwards each renewal on every open link"), vouch_expiry_boot.glp: alice,
+# wendy's guardian, signs vouches for wendy that live 3000 ms and renews each
+# every 1000 ms; wendy forwards each renewal to bob, whose operating system
+# advances his link's expiry.  bob, once told known(wendy), waits 5000 ms by
+# wait_until, past one lifetime, and sends wendy a text, which reaches her only
+# over a link still open.  Horizon: :timers 8000; bob's wait, 5000 ms, and the
+# renewals that keep his link open, every 1000 ms, fall well inside it, and
+# the boot settles with the renewals recurring beyond it.  Without the renewal
+# bob's operating system closes the link at about 3000 ms and tells him
+# vouch_ended(wendy), and the text is never sent.
+sg_vouch_renewed=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:timers 8000
+:boot $GLP_DIR/programs/social/vouch_expiry_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG vouch: renewed, wendy stays known past one lifetime" "[unattested(wendy, vouched(alice)), known(wendy)]" "$(boot_person bob "$sg_vouch_renewed")"
+check "SG vouch: renewed, bob's text to wendy after one lifetime reaches her" "\[wendy\] text(bob, hello)" "$sg_vouch_renewed"
+
+# A vouch ended at its expiry, its guardian's operating system stopped (the
+# browser design, "On opening: ... for a vouched link, start a timer with
+# wait_until(Expiry)"; "Ending a vouch: at expiry with no renewal ... close
+# W's link and tell the agent vouch_ended(W)"), vouch_stopped_boot.glp: as
+# above, but bob, once told known(wendy), sends alice a text, and alice's play
+# then ends the stream to her operating system, which closes every link and
+# renews nothing more.  bob's operating system closes his link to wendy at the
+# expiry of the last vouch alice signed, about 3000 ms after she signed it.
+# alice's operating system is stopped only once bob's link to wendy is open,
+# since bob's end of the channel to wendy goes over his link to alice; stopped
+# when she is told known(wendy) herself, it would close that link first.
+# Horizon: :timers 6000; the expiry, about 3000 ms, and alice's one renewal
+# timer, 1000 ms, fall well inside it.
+sg_vouch_stopped=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:timers 6000
+:boot $GLP_DIR/programs/social/vouch_stopped_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: alice's operating system stopped, bob drops wendy at expiry" "vouch_ended(wendy)" "$sg_vouch_stopped"
+boot_same "SG vouch: alice's operating system stopped, bob is told vouch_ended(wendy) after known(wendy), and nothing more" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_vouch_stopped")"
+
+# A vouch ended by its guardian's retirement of the ward (the browser design,
+# "Ending a vouch: ... on from(G, unvouch(W)), close W's link and tell the
+# agent vouch_ended(W)"; "Alice's side, as guardian": "os(unward(W)) removes
+# W, stops renewing, and sends unvouch(W) on every open link", the message
+# unvouch(W, X), X the latest expiry she signed), vouch_retire_boot.glp: alice
+# commits ward(wendy, 600000), and, once bob tells her he knows wendy, retires
+# her, unward(wendy); bob's operating system closes his link to wendy at once
+# and tells him vouch_ended(wendy).  No timer horizon: the boot waits for no
+# timer, and the vouch's expiry, 600000 ms, is far beyond the run.
+sg_vouch_retired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/vouch_retire_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: alice retires wendy, bob drops her at once" "vouch_ended(wendy)" "$sg_vouch_retired"
+boot_same "SG vouch: alice retires wendy, bob is told vouch_ended(wendy) after known(wendy), and nothing more" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_vouch_retired")"
+
+# A retirement sticks (the browser design, "A retirement sticks": the operating
+# system keeps retired(W, G, X) "and refuses any vouch from G for W whose
+# expiry is at or before X.  So a channel W remakes, or a cold call from W, is
+# not accepted again before X"), vouch_remake_boot.glp: as above, the ward amy,
+# whose key is the smaller of hers and bob's, so that when bob closes his link
+# to her on alice's unvouch, amy makes the channel again, by cold call, and
+# presents on it the last vouch alice signed, whose expiry is X.  bob's
+# operating system refuses it: he is told unattested(amy, vouched(alice)) and
+# known(amy) once, and then vouch_ended(amy), and nothing more.  Without the
+# check of a retirement, bob accepts the vouch on the channel made again and is
+# told both a second time.  No timer horizon, as above.
+sg_vouch_remake=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested amy
+:boot $GLP_DIR/programs/social/vouch_remake_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG vouch: amy, retired, makes her channel to bob again by cold call before her vouch's expiry, and is refused" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy)]" "$(boot_person bob "$sg_vouch_remake")"
+
+# A renewal delivered after the close (the brief's Review Focus 4), by the
+# operating system's process chans/10 of channels.glp directly, its link to
+# wendy constructed in state vouched(alice, 5): closed at the expiry, by its
+# timer's event expire(wendy, 5), or on alice's unvouch(wendy, 5), and then
+# a renewal from wendy, vouch(s, 7), which is ignored, no link being held to
+# wendy: the agent is told vouch_ended(wendy) and nothing more, never a second
+# known(wendy); the expiry's timer firing after the unvouch's close is ignored
+# too.  (A play cannot order a renewal after the close: the two come over two
+# channels.)
+sg_vouch_late=$("$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O1, vouched(alice, 5))], [], [], side(phone, none, [], []), [expire(wendy, 5), from(wendy, vouch(s, 7))], A1, N1, S1).
+chans(bob, range(1, app(t, a, 7)), [link(wendy, O2, vouched(alice, 5))], [], [], side(phone, none, [], []), [from(alice, unvouch(wendy, 5)), from(wendy, vouch(s, 7)), expire(wendy, 5)], A2, N2, S2).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a renewal delivered after the close at expiry is ignored, the agent told vouch_ended(wendy) and nothing more" "A1 = \[vouch_ended(wendy)\]" "$sg_vouch_late"
+check "SG vouch: a renewal delivered after the close on unvouch is ignored, the agent told vouch_ended(wendy) and nothing more" "A2 = \[vouch_ended(wendy)\]" "$sg_vouch_late"
+
+# The check of a vouch against the retirements a side keeps (the browser
+# design, "A retirement sticks": "refuses any vouch from G for W whose expiry
+# is at or before X ... A later vouch, its expiry after X, is checked as usual.
+# The entry is dropped when it is next met at or after X; no timer keeps it"),
+# by retired_find/7 of channels.glp directly, the entry retired(w, g, 50): a
+# vouch from g for w expiring at 30, at the time 10, is refused, retired, the
+# entry kept; one expiring at 60, after the entry's 50, is checked as usual,
+# clear, the entry kept; at the time 50 the entry is met at its time and
+# dropped, clear; and an entry of another guardian, h, refuses nothing of g's.
+sg_retired=$("$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+retired_find([retired(w, g, 50)], w, g, 30, 10, R1, V1).
+retired_find([retired(w, g, 50)], w, g, 60, 10, R2, V2).
+retired_find([retired(w, g, 50)], w, g, 30, 50, R3, V3).
+retired_find([retired(w, h, 50)], w, g, 30, 10, R4, V4).
+:quit
+HEREDOC
+2>&1)
+check "SG vouch: a vouch whose expiry is at or before a retirement's, before its time, is refused" "V1 = retired" "$sg_retired"
+check "SG vouch: the retirement is kept after it refuses a vouch" "R1 = \[retired(w, g, 50)\]" "$sg_retired"
+check "SG vouch: a later vouch, its expiry after the retirement's, is checked as usual" "V2 = clear" "$sg_retired"
+check "SG vouch: a retirement met at its time is dropped and refuses nothing" "R3 = \[\]" "$sg_retired"
+check "SG vouch: a retirement by another guardian refuses nothing of this guardian's" "V4 = clear" "$sg_retired"
+
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
 # smartphones (naf_boot.glp), the two knowing each other at the start, each

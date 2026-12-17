@@ -1035,6 +1035,28 @@ sg_init(Me, bare_mismatch, [Q], _) :-
 %% well, held(A, S), A the agent it is anchored at, the one that made it, and
 %% S the agent it came from (held_seen/3), so that what the agent is told is
 %% shown, the links held included.
+%%   renew_guardian, stop_guardian, retire_guardian, renew_peer and
+%% signal_peer: a vouch renewed, ended at its expiry, and retired (the browser
+%% design, "Renewals", "Ending a vouch", "A retirement sticks" and "Alice's
+%% side, as guardian"; ../../vouch_expiry_boot.glp,
+%% ../../vouch_stopped_boot.glp, ../../vouch_retire_boot.glp and
+%% ../../vouch_remake_boot.glp), the channels alone.  Under renew_guardian,
+%% [W, Q], a phone as vouch_guardian, [W, Q], but whose vouches for W live
+%% 3000 ms, ward(W, 3000), so that its operating system renews them every
+%% 1000 ms.  Under stop_guardian, [W, Q], the same, and her operating system
+%% stopped, the stream to it ended, once she is told a text from Q
+%% (told_text/4, os_until/3).  Under retire_guardian, [W, Q], as
+%% vouch_guardian, [W, Q], ward(W, 600000), and W retired, unward(W)
+%% committed, once she is told a text from Q (unward_on/3).  Under
+%% renew_peer, [G, W], a phone as vouch_peer, [G], which once told known(W)
+%% waits 5000 ms by wait_until and then sends W a text, msg(W, text(hello))
+%% (known_then/5, text_later).  Under signal_peer, [G, W], the same, which
+%% once told known(W) sends G a text at once, msg(G, text(up)) (text_now), so
+%% that G's person acts only once W's link to this phone has opened: G's
+%% introduction of W goes over G's link to this phone, and this phone's end of
+%% the channel to W over it back to G, so that G's operating system, stopped
+%% when told known(W) itself, would close that link before W's channel to this
+%% phone was made.
 sg_init(Me, vouch_cases, [], _) :-
     ground(Me?) |
     now(T),
@@ -1108,6 +1130,45 @@ sg_init(Me, vouch_introducer, [W, Q], NetIn) :-
     send_to_net(Net?),
     introduce_to(W?, Q?, Os, Os1?),
     vouched_os(all, [], ToAgent?, [], [], [], Os1, Shown),
+    send_to_user(Shown?).
+sg_init(Me, renew_guardian, [W, Q], NetIn) :-
+    ground(Me?), ground(W?), ground(Q?) |
+    channels # channels(Me?, 1, [W?, Q?], [ward(W?, 3000) | Os?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    guardian_os(together, W?, ToAgent?, no, [], Os, Shown),
+    send_to_user(Shown?).
+sg_init(Me, stop_guardian, [W, Q], NetIn) :-
+    ground(Me?), ground(W?), ground(Q?) |
+    channels # channels(Me?, 1, [W?, Q?], [ward(W?, 3000) | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    told_text(Q?, ToAgent?, Ms, Told),
+    guardian_os(together, W?, Ms?, no, [], Os, Shown),
+    os_until(Told?, Os?, Os1),
+    send_to_user(Shown?).
+sg_init(Me, retire_guardian, [W, Q], NetIn) :-
+    ground(Me?), ground(W?), ground(Q?) |
+    channels # channels(Me?, 1, [W?, Q?], [ward(W?, 600000) | Os1?], NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    told_text(Q?, ToAgent?, Ms, Told),
+    guardian_os(together, W?, Ms?, no, [], Os, Shown),
+    unward_on(Told?, W?, Os2),
+    merge(Os?, Os2?, Os1),
+    send_to_user(Shown?).
+sg_init(Me, renew_peer, [G, W], NetIn) :-
+    ground(Me?), ground(G?), ground(W?) |
+    channels # channels(Me?, 1, [G?], Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    known_then(W?, text_later(W?, 5000), ToAgent?, Ms, Os2),
+    vouched_os(marked, [G?], Ms?, [], [], [], Os1, Shown),
+    merge(Os1?, Os2?, Os),
+    send_to_user(Shown?).
+sg_init(Me, signal_peer, [G, W], NetIn) :-
+    ground(Me?), ground(G?), ground(W?) |
+    channels # channels(Me?, 1, [G?], Os?, NetIn?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    known_then(W?, text_now(G?), ToAgent?, Ms, Os2),
+    vouched_os(marked, [G?], Ms?, [], [], [], Os1, Shown),
+    merge(Os1?, Os2?, Os),
     send_to_user(Shown?).
 sg_init(Me, attest, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
@@ -2065,7 +2126,10 @@ introduce_to(W, Q, [msg(Q?, introduce(W?, QSay, WSay?)), msg(W?, introduce(Q?, W
 %% layer, as a known peer, every person its person knows"); it commits Friendship:1 with each of Fs
 %% once told known of it; and it is shown unattested(K, V), K then counted
 %% among the unattested peers Us, and known(K): under all every known(K), under
-%% marked only an unattested peer's.  Nothing else is shown.  A link end the
+%% marked only an unattested peer's; and, under either, vouch_ended(K), the
+%% operating system's notice that K's vouched link closed for expiry or
+%% retirement, and a text from K over the link, text(K, T).  Nothing else is
+%% shown.  A link end the
 %% runtime holds, reported pending_link(Name, S), S the agent it came from
 %% (IGLP madglp-spec, "Held Links": the links of an introduction are held at
 %% both ends), is authorised as agent.glp authorises it once the person has
@@ -2073,6 +2137,9 @@ introduce_to(W, Q, [msg(Q?, introduce(W?, QSay, WSay?)), msg(W?, introduce(Q?, W
 %% agent the link is anchored at, is the introducer or the person introduced of
 %% an introduction accepted, Oks; at once where it is one already, and
 %% otherwise kept in Hs and authorised when such an introduction is accepted.
+%% Was (before Task 5, renewal, expiry and retirement): "... and known(K):
+%% under all every known(K), under marked only an unattested peer's.  Nothing
+%% else is shown.", vouch_ended(K) and a text not shown.
 ShowMode ::= all ; marked.
 HeldLink ::= held_link(GlobalName, Key).
 procedure vouched_os(ShowMode?, List(Key)?, NetInStream?, List(Key)?, List(Key)?, List(HeldLink)?, OsStream, Stream(BareShown)).
@@ -2094,6 +2161,10 @@ vouched_os(H, Fs, [pending_link(Name, S) | Ms], Us, Oks, Hs, Os?, Ss?) :-
     ground(Oks?) |
     release_held_links(Oks?, [held_link(Name?, S?) | Hs?], Hs1),
     vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs1?, Os, Ss).
+vouched_os(H, Fs, [vouch_ended(K) | Ms], Us, Oks, Hs, Os?, [vouch_ended(K?) | Ss?]) :-
+    vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs?, Os, Ss).
+vouched_os(H, Fs, [msg(K, _, text(T)) | Ms], Us, Oks, Hs, Os?, [text(K?, T?) | Ss?]) :-
+    vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs?, Os, Ss).
 vouched_os(H, Fs, [_ | Ms], Us, Oks, Hs, Os?, Ss?) :-
     otherwise | vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs?, Os, Ss).
 vouched_os(_, _, [], _, _, _, [], []).
@@ -2154,6 +2225,57 @@ procedure key_in(Key?, List(Key)?, Decision).
 key_in(K, [K1 | _], yes) :- K? =?= K1? | true.
 key_in(K, [_ | Ks], D?) :- otherwise | key_in(K?, Ks?, D).
 key_in(_, [], no).
+
+%% told_text(Q, Ms, Ms1, D): what the channels tell the agent, Ms, passed on in
+%% Ms1, and D yes once a text from Q has come, msg(Q, Me, text(T)), that
+%% message taken out and the rest passed on as they come; D no where Ms ends
+%% first.
+procedure told_text(Key?, NetInStream?, NetInStream, Decision).
+told_text(Q, [msg(K, _, text(_)) | Ms], Ms?, yes) :- K? =?= Q? | true.
+told_text(Q, [M | Ms], [M? | Ms1?], D?) :- otherwise | told_text(Q?, Ms?, Ms1, D).
+told_text(_, [], [], no).
+
+%% os_until(D, Os, Os1): the stream to the operating system, Os, passed on in
+%% Os1 until D is yes, and then ended, the operating system stopped
+%% (channels.glp: "The agent's stream has ended ... every link closed, nothing
+%% more to the agent, the network or the reconnection").
+procedure os_until(Decision?, OsStream?, OsStream).
+os_until(yes, _, []).
+os_until(D, [M | Os], [M? | Os1?]) :- os_until(D?, Os?, Os1).
+os_until(_, [], []).
+
+%% unward_on(D, W, Os): where D is yes, GnW Retire of the ward W committed,
+%% unward(W), and nothing more; where no, nothing.
+procedure unward_on(Decision?, Key?, OsStream).
+unward_on(yes, W, [unward(W?)]).
+unward_on(no, _, []).
+
+%% known_then(W, Act, Ms, Ms1, Os): what the channels tell the agent, Ms,
+%% passed on in Ms1, and, once told known(W), the act Act on Os, and nothing
+%% more there: text_later(Q, D), a text sent to Q D ms later, by wait_until
+%% (text_at/4); text_now(Q), a text sent to Q at once.
+KnownAct ::= text_later(Key, Integer) ; text_now(Key).
+procedure known_then(Key?, KnownAct?, NetInStream?, NetInStream, OsStream).
+known_then(W, H, [known(K) | Ms], [known(K?) | Ms?], Os?) :-
+    ground(K?), K? =?= W? |
+    known_act(H?, Os).
+known_then(W, H, [M | Ms], [M? | Ms1?], Os?) :- otherwise | known_then(W?, H?, Ms?, Ms1, Os).
+known_then(_, _, [], [], []).
+
+procedure known_act(KnownAct?, OsStream).
+known_act(text_now(Q), [msg(Q?, text(up))]).
+known_act(text_later(Q, D), Os?) :- now(T), text_at(T?, D?, Q?, Os).
+
+%% text_at(T, D, Q, Os): at the time T + D, by wait_until, a text to Q,
+%% msg(Q, text(hello)), and nothing more.
+procedure text_at(Integer?, Integer?, Key?, OsStream).
+text_at(T, D, Q, Os?) :-
+    integer(T?), integer(D?) |
+    T1 := T? + D?,
+    text_when(T1?, Q?, Os).
+
+procedure text_when(Integer?, Key?, OsStream).
+text_when(T, Q, [msg(Q?, text(hello))]) :- wait_until(T?) | true.
 
 %% Alice's person of play_reinvite on a smartphone: install the mini-app,
 %% befriend Q and invite Q once connected; once her execution has ended of its

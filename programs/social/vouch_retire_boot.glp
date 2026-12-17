@@ -1,0 +1,20 @@
+%% vouch_retire_boot.glp --- a vouch ended by its guardian's retirement of the ward (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)": "Ending a vouch: ... on from(G, unvouch(W)), close W's link and tell the agent vouch_ended(W)"; "Alice's side, as guardian": "os(unward(W)) removes W, stops renewing, and sends unvouch(W) on every open link", the message unvouch(W, X), X the latest expiry she signed for W): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under retire_guardian, signal_peer and vouch_ward).  alice and bob are attested phones; wendy is a browser, unattested (:unattested), alice's ward.  alice commits ward(wendy, 600000), knows wendy and bob, befriends bob and introduces wendy to him, as in vouch_boot.glp.  bob, once told known(wendy), sends alice a text, and alice's play, told it, commits GnW Retire of wendy, unward(wendy): alice's operating system sends unvouch(wendy, X) on every open link, and bob's closes his link to wendy at once and tells him vouch_ended(wendy).  wendy's key being the larger, she does not make the channel to bob again; vouch_remake_boot.glp is the play of a ward whose key is the smaller.  The vouch lives 600000 ms and the boot names no timer horizon, so the boot settles waiting for no timer, and bob's notice comes long before the vouch's expiry.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/vouch_retire_boot.glp programs/social/graph/core
+%% Expected: [bob] unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy), in that order, and nothing else of bob's.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, retire_guardian, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, signal_peer, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, vouch_ward, [alice], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

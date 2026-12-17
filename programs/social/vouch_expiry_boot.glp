@@ -1,0 +1,21 @@
+%% vouch_expiry_boot.glp --- a vouch renewed past one lifetime (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)": "Renewals", and "Alice's side, as guardian": "When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3"; "The browser's side": "It forwards each renewal on every open link"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person, what the channels tell each agent shown to its person (superapp_plays.glp, sg_init/4 under renew_guardian, renew_peer and vouch_ward).  alice and bob are attested phones; wendy is a browser, unattested (:unattested), alice's ward, whose play tells its operating system browser and then guardian(alice) at its start.  alice commits ward(wendy, 3000), the vouches she signs for wendy living 3000 ms, and knows wendy and bob at the start; bob knows alice; alice and bob are friends, Friendship:1 committed once their channel is open, and alice introduces wendy to bob, Knowledge:3, each consenting.  bob is told unattested(wendy, vouched(alice)) and then known(wendy), his link to wendy open until the vouch's expiry.  alice renews the vouch every 1000 ms, Ttl/3, and wendy forwards each renewal to bob, whose operating system advances the link's expiry.  bob, once told known(wendy), waits 5000 ms by wait_until, past one lifetime, and sends wendy a text, msg(wendy, text(hello)), which reaches her only over a link still open.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy, :timers 8000, then :boot programs/social/vouch_expiry_boot.glp programs/social/graph/core
+%% The play's horizon is :timers 8000: bob's wait, 5000 ms, and the renewals that keep his link open, every 1000 ms, fall well inside it; the renewals recur beyond it, and the boot settles all the same.
+%% Expected: [bob] unattested(wendy, vouched(alice)), [bob] known(wendy), and nothing else of bob's, never vouch_ended(wendy); [wendy] text(bob, hello).  Without the renewal, bob's operating system closes the link at the expiry, about 3000 ms after alice signs, and tells him vouch_ended(wendy), and his text is never sent.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, renew_guardian, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, renew_peer, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, vouch_ward, [alice], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

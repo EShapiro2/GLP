@@ -1,0 +1,20 @@
+%% vouch_remake_boot.glp --- a retirement sticks: a retired ward that makes its channel again, by cold call, before the expiry of its last vouch is refused (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The operating system (channels.glp)": "A retirement sticks (Dan, 2026-12-17: "Bob remembers it"): on from(G, unvouch(W, X)), X the latest expiry G signed for W, the operating system keeps retired(W, G, X) and refuses any vouch from G for W whose expiry is at or before X.  So a channel W remakes, or a cold call from W, is not accepted again before X, whatever the browser's code"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under retire_guardian, signal_peer and vouch_ward).  alice and bob are attested phones; amy is a browser, unattested (:unattested), alice's ward, whose key is the smaller of amy's and bob's.  As in vouch_retire_boot.glp, alice commits ward(amy, 600000), introduces amy to bob, and, once bob tells her he knows amy, retires amy, unward(amy): bob's operating system closes his link to amy, tells him vouch_ended(amy), and keeps retired(amy, alice, X).  amy's link to bob, open, ends: a widowed channel, which amy, her key the smaller, makes again, sending one end to bob as a cold call, msg(bob, channel(amy, End)), and presenting on it the latest vouch alice signed, whose expiry is X.  bob's operating system holds the end pending and refuses the vouch, its expiry at X, closing the link with no version message sent on it; amy, her link closed before bob's version message came, does not make it again (the browser design, "The browser's side").  A remade channel is a cold call: make/6 of channels.glp sends its end by msg(Q, channel(Me, End)), so this play is the case of a remade channel and of a cold call alike.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested amy, then :boot programs/social/vouch_remake_boot.glp programs/social/graph/core
+%% Expected: [bob] unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), in that order, and nothing else of bob's.  Without the check of a retirement, bob accepts amy's vouch on the channel she makes again and is told unattested(amy, vouched(alice)) and known(amy) a second time.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, retire_guardian, [amy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, signal_peer, [alice, amy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@amy,
+    say(amy, vouch_ward, [alice], ch(_?, _))@amy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
