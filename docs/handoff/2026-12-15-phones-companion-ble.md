@@ -221,6 +221,11 @@ At the 4th compaction (2026-12-17, later):
   the connection model.  For Dan at the final review: a browser can grow a phone's retirement list (a phone accepts
   `unvouch` from any link), and messages from a browser already in flight still reach the agent after
   `vouch_ended`.  Next: Task 6.
+- **Task 6 is complete** (`9336ef91e`, review clean, no fix round): on a phone, a browser's `relay` and `relayed` are
+  dropped, a `via(Q, V)` over a browser's link is refused (Q is not recorded), a vouch signed by a browser is refused,
+  and a browser's `unvouch` is dropped and records nothing.  A link to an attested phone (`wait`, `open`) is never
+  read as a browser's.  Where no link to the sender is held, the old behaviour stays (the parked "messages after a
+  link closed" cases, for the final review).  `MB SG TY N2 N3 N4 APPS G` 894 of 894 (20 known red).  Next: Task 7.
 - **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
   open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
   yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
