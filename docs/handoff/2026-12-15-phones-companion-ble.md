@@ -241,6 +241,32 @@ At the 4th compaction (2026-12-17, later):
   browser; Task 10).  Carried to Task 9: home's `publication/2` signs only `publish(Src, Cmp)`, so the app cannot yet
   publish an `any` app, which the device test's step 3 needs.  `MB SG TY N2 N3 N4 APPS G` 956 of 956 (20 known red);
   `flutter test` +320 -3, the same three.  Next: Task 9.
+
+At the 6th compaction (2026-12-17, evening):
+- **Task 7's consent route is approved** (Dan: "This route is good, do it like that."): Bob's phone asks Alice over
+  the Bob–Alice friend channel, and nothing the browser sends counts as consent.  It is what Task 7 built.  Still to
+  do: the spec's sentence at `docs/superpowers/specs/2026-12-11-vouched-browser-design.md:173` ("The consent request
+  goes to Alice over her friend channel with W.") is to be commented out, not deleted, and the approved route written
+  beside it.
+- **Introducing a ward needs the pairing alone** (Dan: "it should be just pairing no?"): Alice introduces her
+  browser W to her friend Bob with no friendship between Alice and W.  `introduce_ward` needs W to be her ward and
+  known, and Bob to be her friend; plain `introduce` is unchanged.
+- **Task 9 is built, under review** (`82b565e4e`, not pushed until the review is clean): every line naming a
+  browser shows its mark; the agent takes `ward(W, Ttl)` and `unward(W)` from its person, writes `os(ward(W, Ttl))`
+  and `os(known(W))`, and introduces its own ward by the pairing alone; home serves the ward-befriend and
+  not-available cards and an `install_any` request that signs `publish(Src, Cmp, any)`.  `MB SG TY VG N2 N3 N4 APPS
+  G` 2497 of 2497 (24 known red; 2468 before); `flutter test` +320 -3, the same three.  Left: the Dart rendering of
+  the cards' new words fields; `superapp_screen_test.dart:181` and `invitation_link_test.dart:22` pin a request form
+  that already lacked `acquaint` and now also lacks `install_any`.
+- **For Udi**, filed on Dan's yes: Grassroots-Audit #288 (GSA: a signed publication declares whether a program admits
+  browsers) and #289 (GSC: Guardians Ward acquaint by the guardian's introduction).  For Enter (a ward's device makes
+  its own key pair), Dan chose "PR on GLP, plus issue": branch `claude/gnw-enter-ward-key` off `origin/main`
+  (`f81efc5e3`), worktree `/Users/dbachar/git/technion/GLP-worktrees/gnw-enter-ward-key`, changing
+  `programs/gsc/Guardians.txt` clause 1 (contract and pragma) and the 186 files derived from it.  The contract
+  sections before the change took 1 h 35 min; the run after it waits for Task 9's runs.  Then the pull request on
+  EShapiro2/GLP, then the Enter issue pointing at it (Dan already approved filing it).
+- The iPhone hotspot "Infinite Power" is gone (Dan took the iPhone).  Ask Dan which networks the phones use before
+  the device test.
 - **For Udi, through Grassroots-Audit issues** (Dan, 2026-12-17: "if you need input from Udi, the way to do it is to
   open issues on the audit repo according to the format we agreed", the format of #285), each filed only on Dan's
   yes: IGLP's "Event-driven execution" needs a fired timer among an agent's events, and its "Persistence", What is
