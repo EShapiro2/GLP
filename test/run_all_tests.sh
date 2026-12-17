@@ -10357,6 +10357,25 @@ check "SG ward befriend: wendy asks bob, bob unfriends alice after asking her, a
 boot_same "SG ward befriend: wendy asks bob, bob unfriends alice after asking her, refused at her yes" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), befriend(wendy), unfriended(alice), not_a_friend(alice), declined(wendy)]" "$(boot_person bob "$sg_wb_asked_unfriend_late")"
 boot_same "SG ward befriend: wendy asks bob, bob unfriends alice after asking her, and wendy is told bob rejected her" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), rejected(bob)]" "$(boot_person wendy "$sg_wb_asked_unfriend_late")"
 check_not "SG ward befriend: wendy asks bob, bob unfriends alice after asking her, and bob's agent commits nothing" "connected(wendy)" "$(boot_person bob "$sg_wb_asked_unfriend_late")"
+# Since Task 7's fix round 1, part 2: the guardian a friend when the
+# browser's own yes comes, after hers.  Bob asks for wendy; alice consents
+# and texts bob; bob, told her text, unfriends her; alice, told so, texts
+# wendy; wendy, told her text, answers bob yes (superapp_plays.glp,
+# relay_guardian/8 and hold_befriend/4).  Bob's agent, alice no longer his
+# friend, commits nothing, and sends wendy unfriend, wendy having committed
+# her side (the controller's ruling).
+sg_wb_unfriend_later=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ward_befriend_unfriend_later_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG ward befriend: bob unfriends alice after her yes, the play settles" "Boot settled" "$sg_wb_unfriend_later"
+check "SG ward befriend: bob unfriends alice after her yes, and she was asked" "\[alice\] ward_befriend(wendy, bob)" "$sg_wb_unfriend_later"
+boot_same "SG ward befriend: bob unfriends alice after her yes, refused at wendy's yes" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), unfriended(alice), not_a_friend(alice), declined(wendy)]" "$(boot_person bob "$sg_wb_unfriend_later")"
+boot_same "SG ward befriend: bob unfriends alice after her yes, and wendy, having said yes, is told unfriend" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob), unfriended(bob)]" "$(boot_person wendy "$sg_wb_unfriend_later")"
+check_not "SG ward befriend: bob unfriends alice after her yes, and bob's agent commits nothing" "connected(wendy)" "$(boot_person bob "$sg_wb_unfriend_later")"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two

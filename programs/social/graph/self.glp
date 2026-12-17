@@ -473,6 +473,12 @@ UserInMsg    ::= msg(Constant, Key, UserContent)
                %% again when her answer comes.
                %% Was: ; ward_answered(Key, Decision, WardAsk)
                ; ward_answered(Key, Key, Decision, WardAsk)
+               %% Since Task 7's fix round 1, part 2: W's answer to this
+               %% side's request to befriend W, the browser G vouches for, G
+               %% having consented, ward_friends(W, G, D), injected once it
+               %% is known (core/agent.glp, await_friends/5), for G's
+               %% friendship to be read again at this side's commit.
+               ; ward_friends(Key, Key, Decision)
                %% A running mini-app's request up its social-graph channel.
                ; app_request(Constant, AppToSg)
                %% A mini-app's execution has ended: the stream it writes up to

@@ -252,9 +252,16 @@ await_ward(_, _, _, _, [], []).
 %% request answered yes and the two friends (befriended/5).  No longer a
 %% friend: as her no, W's request, where W asked, answered no (ward_no/1),
 %% nothing committed, and the person told not_a_friend(G) and declined(W).
+%% Since Task 7's fix round 1, part 2 (the controller's ruling): where this
+%% side asked W, W's answer is awaited with G (await_friends/5), for G's
+%% friendship to be read again when W's yes comes, this side's commit (the
+%% agent's ward_friends clauses).  Was: the asking clause's body
+%% connect_step(known, Id?, W?, UserIn?, UserIn1, Outs?, Outs1), its G `_`.
 procedure ward_yes(AnchorFriend?, WardAsk?, Key?, Key?, Key?, Kin?, Kin, UserInStream?, UserInStream, OutputsList?, OutputsList).
-ward_yes(found(_), asking, Id, W, _, Kin, Kin?, UserIn, UserIn1?, Outs, Outs1?) :-
-    connect_step(known, Id?, W?, UserIn?, UserIn1, Outs?, Outs1).
+ward_yes(found(_), asking, Id, W, G, Kin, Kin?, UserIn, UserIn1?, Outs, Outs1?) :-
+    ground(W?) |
+    send_os(msg(W?, befriend_ask(Id?, Theirs)), Outs?, Outs1),
+    await_friends(W?, G?, Theirs?, UserIn?, UserIn1).
 ward_yes(found(_), asked(yes), _, W, _, Kin, Kin1?, UserIn, UserIn?, Outs, Outs1?) :-
     befriended(W?, Kin?, Kin1, Outs?, Outs1).
 ward_yes(none, A, _, W, G, Kin, Kin?, UserIn, UserIn?, Outs, Outs2?) :-
@@ -262,6 +269,33 @@ ward_yes(none, A, _, W, G, Kin, Kin?, UserIn, UserIn?, Outs, Outs2?) :-
     ward_no(A?),
     send_user(msg(agent, person, not_a_friend(G?)), Outs?, Outs1),
     send_user(msg(agent, person, declined(W?)), Outs1?, Outs2).
+
+%% Since Task 7's fix round 1, part 2: await_friends(W, G, D, Us, Us1), W's
+%% answer D to this side's request to befriend W, the browser G vouches for,
+%% injected into the agent's input once it is known, ward_friends(W, G, D),
+%% as await_answer/5 injects answered(friends, W, D) for any other.
+procedure await_friends(Key?, Key?, Decision?, UserInStream?, UserInStream).
+await_friends(W, G, yes, Us, [ward_friends(W?, G?, yes) | Us?]).
+await_friends(W, G, no, Us, [ward_friends(W?, G?, no) | Us?]).
+await_friends(W, G, D, [U | Us], [U? | Us1?]) :- await_friends(W?, G?, D?, Us?, Us1).
+await_friends(_, _, _, [], []).
+
+%% Since Task 7's fix round 1, part 2 (the controller's ruling):
+%% ward_commit(F, W, G, Kin, Kin1, Outs, Outs1), W's yes to this side's
+%% request to befriend it, F whether W's guardian G is a friend when W's yes
+%% comes, on the agent's Kin then.  A friend: the two friends
+%% (befriended/5).  No longer a friend: nothing committed, the person told
+%% not_a_friend(G) and declined(W), and W, which committed its side when it
+%% answered yes, sent unfriend, Friendship:2, as unfriend_step/6 sends it
+%% (the spec silent on W's side; the controller's ruling).
+procedure ward_commit(AnchorFriend?, Key?, Key?, Kin?, Kin, OutputsList?, OutputsList).
+ward_commit(found(_), W, _, Kin, Kin1?, Outs, Outs1?) :-
+    befriended(W?, Kin?, Kin1, Outs?, Outs1).
+ward_commit(none, W, G, Kin, Kin?, Outs, Outs3?) :-
+    ground(W?), ground(G?) |
+    send_user(msg(agent, person, not_a_friend(G?)), Outs?, Outs1),
+    send_user(msg(agent, person, declined(W?)), Outs1?, Outs2),
+    send_os(msg(W?, unfriend), Outs2?, Outs3).
 
 %% ward_no(A): where W asked, its request answered no; where this side
 %% asked, nothing to answer.
@@ -491,6 +525,23 @@ agent(Id, [ward_answered(W, _, no, A)|UserIn], NetIn, Outs, Host) :-
     ground(Id?) |
     ward_no(A?),
     send_user(msg(agent, person, declined(W?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+
+%% Since Task 7's fix round 1, part 2 (the controller's ruling): W's answer
+%% to this side's request to befriend it, the browser G vouches for, G having
+%% consented (await_friends/5).  Yes: this side's commit, made only where G
+%% is still a friend, read again then on the agent's Kin (ward_commit/7);
+%% where G no longer is, nothing committed, the person told not_a_friend(G)
+%% and declined(W), and W sent unfriend.  No: as answered(_, K, no), the
+%% person told rejected(W).
+agent(Id, [ward_friends(W, G, yes)|UserIn], NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    ground(Id?), ground(W?), ground(G?), ground(Kin?) |
+    is_friend(G?, Kin?, F),
+    ward_commit(F?, W?, G?, Kin?, Kin1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
+agent(Id, [ward_friends(W, _, no)|UserIn], NetIn, Outs, Host) :-
+    ground(Id?) |
+    send_user(msg(agent, person, rejected(W?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% --- The super-app (SGSG paper, Section 3): install, invite, consent,

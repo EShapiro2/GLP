@@ -1,0 +1,20 @@
+%% ward_befriend_unfriend_later_boot.glp --- befriending a vouched browser commits only where its guardian is a friend when the browser's own yes comes, after the guardian's (GnW's Ward befriend, programs/gsc/Guardians.txt: "provided ... Alice and Bob are friends"; docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Meeting and befriending"; the brief: Bob's agent "commits friend(W) only where G is a friend"), on ward_befriend_boot.glp's cast of alice, bob and wendy (superapp_plays.glp, sg_init/4 under ward_guardian_relay, ward_peer_unfriend_told and ward_browser_held).  Once told known(wendy), bob befriends wendy, and his agent, wendy marked vouched by alice, his friend, asks alice; alice consents and then texts bob; told her text, bob unfriends alice, Friendship:2; alice, told unfriended(bob), texts wendy; and wendy, told her text, answers bob's request yes.  Bob's agent, alice no longer his friend when wendy's yes comes, commits nothing, tells him not_a_friend(alice) and declined(wendy), and sends wendy unfriend, wendy having committed her side (the controller's ruling of fix round 1, part 2).  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/ward_befriend_unfriend_later_boot.glp programs/social/graph/core
+%% Expected: [bob] known(alice), befriend(alice), connected(alice), befriend_intro(alice, wendy), known(wendy), unfriended(alice), not_a_friend(alice), declined(wendy), in that order; [wendy] known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob), unfriended(bob), in that order; [alice] ward_befriend(wendy, bob), then unfriended(bob).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ward_guardian_relay, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, ward_peer_unfriend_told, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ward_browser_held, [alice, bob], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).
