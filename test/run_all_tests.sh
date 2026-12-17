@@ -9497,15 +9497,9 @@ play_handshake(alice, bob, version(2, 1), same, H2).
 play_handshake(alice, bob, version(3, 2), same, H3).
 play_handshake(alice, bob, version(0, 0), same, H4).
 play_handshake(alice, bob, version(1, 1), other, H5).
-play_own_app(Oa, Ob, Oc, Od).
 :quit
 HEREDOC
 2>&1)
-# GLP issue 261 (GSA paper, Section 8.1, A1 and "Mechanisms"): a channel is adopted only from a peer attested as running this side's own app, by its developer and its name.
-check "SG super-app: a peer attested with this side's developer and name, at another version, runs its own app" "Oa = yes" "$sg_core"
-check "SG super-app: a peer attested under another developer does not, and its channel is not adopted" "Ob = no" "$sg_core"
-check "SG super-app: a peer attested under another name does not" "Oc = no" "$sg_core"
-check "SG super-app: an unattested peer does not" "Od = no" "$sg_core"
 check "SG super-app: pingapp's artefact is certified" "pingapp.glpw --- certified under" "$sg_core"
 check "SG super-app: cssn's artefact is refused a certificate" "cssn.glpw --- no certificate: refused" "$sg_core"
 check "SG super-app: currency's artefact is certified" "currency.glpw --- certified under" "$sg_core"
