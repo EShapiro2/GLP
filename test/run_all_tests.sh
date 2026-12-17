@@ -9878,6 +9878,26 @@ boot_same "SG registry: alice's execution ends of its own accord" "[opened(bob),
 boot_same "SG registry: the entry returns to idle and the second invitation is activated afresh" "[opened(alice), greeted(alice), opened(alice), greeted(alice)]" "$(boot_person bob "$sg_reinvite")"
 check_not "SG registry no failed play" "→ failed" "$sg_reinvite"
 
+# One conversation in a program with each participant (GSG paper, Appendix A,
+# "Invitation": a program asks for an invitation only at its first message to
+# a friend it has no conversation with; Section 5: "The social graph keeps, for
+# each program, the set of participants the person converses with in it").  On
+# two smartphones (twice_boot.glp) alice invites bob to pingapp, whose
+# executions do not end, and invites him again once her screen shows the
+# conversation open and greeted; bob has consented twice.  Her agent sends no
+# second invitation, and each screen shows one conversation; without the set
+# each shows two.
+sg_twice=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/social/twice_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG one conversation: the inviter's second invitation opens nothing at the inviter" "[greeted(bob), opened(bob)]" "$(boot_person_sorted alice "$sg_twice")"
+boot_same "SG one conversation: the inviter's second invitation opens nothing at the invited" "[greeted(alice), opened(alice)]" "$(boot_person_sorted bob "$sg_twice")"
+check_not "SG one conversation no failed play" "→ failed" "$sg_twice"
+
 # The denominated currencies mini-app (programs/currencies/sovereign/denominated, Currencies'
 # own) hosted by the super-app.  The super-app holds no declaration of a
 # mini-app's types: it activates every mini-app alike, by run/3 at the type

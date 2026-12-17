@@ -905,6 +905,8 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% committing Friendship:1 once the channel is open; the friend's signature of
 %% attest(PkA, PkB) is taken apart and shown, attestation(T, K).
 %%   naf_alice, naf_bob: play_not_a_friend's two persons.
+%%   twice_alice, twice_bob: pingapp; alice invites bob, and again once the
+%%     conversation is open and greeted; one conversation opens;
 %%   reinvite_alice, reinvite_bob: play_reinvite's, endapp; alice invites bob
 %% again once her execution has ended, and her stream stays open.
 %%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
@@ -941,6 +943,27 @@ sg_init(Me, reinvite_bob, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("endapp.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(App, Person),
+    miniapp_person_run(C?, Me?, watch, [Q?], Person?, Screen),
+    send_to_user(Screen?),
+    bob_reinvite(Me?, Q?, C?, CSig?, App?, Out?, Cmds),
+    trusting(Me?, CK?, Cmds?, In).
+sg_init(Me, twice_alice, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("pingapp.glpw", C),
+    certified(C?, CK, CSig),
+    new_channel(App, Person),
+    miniapp_person_run(C?, Me?, watch, [Q?], Person?, Screen),
+    tee(Screen?, Show, Seen),
+    send_to_user(Show?),
+    alice_twice(Me?, Q?, C?, CSig?, App?, Out?, Seen?, Cmds),
+    trusting(Me?, CK?, Cmds?, In).
+sg_init(Me, twice_bob, [Q], NetIn) :-
+    ground(Me?), ground(Q?) |
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
     new_channel(App, Person),
     miniapp_person_run(C?, Me?, watch, [Q?], Person?, Screen),
@@ -1529,6 +1552,44 @@ procedure after_items(Integer?, Stream(Opaque)?, UserInStream).
 after_items(0, _, []).
 after_items(N, [_ | Seen], Cmds?) :- N? > 0 | N1 := N? - 1, after_items(N1?, Seen?, Cmds).
 after_items(N, [], []) :- N? > 0 | true.
+
+%% =============================================================================
+%% twice_alice, twice_bob (sg_init/4; ../../twice_boot.glp): one conversation in a program with
+%% each participant (GSG paper, Appendix A, "Invitation": a program asks for an
+%% invitation only at its first message to a friend it has no conversation
+%% with; Section 5: "The social graph keeps, for each program, the set of
+%% participants the person converses with in it").  Alice invites bob to
+%% pingapp, whose executions do not end; once her screen shows the conversation
+%% open and greeted she invites him again.  Bob has consented twice, as in
+%% play_reinvite, so a second invitation that reached him would open a second
+%% conversation.  Her agent sends none, bob being among the participants her
+%% execution converses with.
+%% Expected: [alice] opened(bob), greeted(bob); [bob] opened(alice),
+%% greeted(alice), and no more.
+%% =============================================================================
+%% Alice's person, Me: install the mini-app, befriend Q, invite Q once
+%% connected, and invite Q again once her screen has shown two items, the
+%% conversation open and greeted; her stream stays open.
+procedure alice_twice(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
+alice_twice(Me, Q, M, CSig, Ui, Outs, Seen,
+            [msg(person, Me?, install(ping, M?, CSig?, Ui?)),
+             msg(person, Me?, connect(Q?)) | Cmds?]) :-
+    ground(Me?), ground(Q?) |
+    alice_twice_wait(Me?, Q?, Outs?, Seen?, Cmds).
+
+procedure alice_twice_wait(Key?, Key?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
+alice_twice_wait(Me, Q, [msg(agent, person, connected(F)) | Outs], Seen,
+                 [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :-
+    F? =?= Q?, ground(Me?), ground(Q?) |
+    again_after_two(Me?, Q?, Seen?, Outs?, Cmds).
+alice_twice_wait(Me, Q, [_ | Outs], Seen, Cmds?) :-
+    otherwise | alice_twice_wait(Me?, Q?, Outs?, Seen?, Cmds).
+alice_twice_wait(_, _, [], _, []).
+
+procedure again_after_two(Key?, Key?, Stream(Opaque)?, AgentToUserStream?, UserInStream).
+again_after_two(Me, Q, [_, _ | _], Outs, [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :- bob_until_closed(Outs?, Cmds).
+again_after_two(_, _, [], Outs, Cmds?) :- bob_until_closed(Outs?, Cmds).
+again_after_two(_, _, [_], Outs, Cmds?) :- bob_until_closed(Outs?, Cmds).
 
 %% Bob's person: install the mini-app and consent to BOTH invitations before
 %% either offer arrives, as bob_person consents once --- the two consents
