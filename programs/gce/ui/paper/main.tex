@@ -234,8 +234,9 @@ The layer also guides the person, from the contract alone (Section~\ref{sec:guid
 
 The person is one \emph{source} of answers among others.
 A question may also be answered by a script, a fixed rule a person chooses, such as consenting to every befriending by someone she knows, or by a random choice, for testing; a \emph{routing} says, for each question of each person, which source answers it.
-A person may also give one of her own acts to a script for every app she opens, so that a new app asks nothing of her first; the layer offers this once, after she takes the act herself, and only for an act that every other act of the contract needs, such as establishing her identity.
+A person may also give one of her own acts to a script for every app she opens, so that a new app asks nothing of her first; the layer offers this once, as she first opens an app or after she takes the act herself, and only for an act that every other act of the contract needs, such as establishing her identity.
 She may do the same for an act she takes jointly with another person, such as becoming friends: in each app she opens, the script takes it, or the first step of the way to it (Section~\ref{sec:guidance}), with each person she took it with in her app's home, and answers yes to their questions there about it or a step on its way; the other person's own script, if she chose one, answers in turn.
+Where her home has friends, the layer offers both together as she first opens an app, in one question; and accepting a device by its link is her choice to befriend it, so the layer answers the questions on the way to that friendship.
 The UI layer is the person's source, and the rest of this paper is about them.
 
 Two things follow from where the layer sits.
@@ -389,12 +390,13 @@ A UI style may also add ways to give a value.
 \texttt{Bob IS SCANNED.} lets Alice scan the code Bob's device shows, which holds his key, and still lets her type the key.
 It adds a way to give a value and takes none away, so it loses no option.
 
-A UI style may draw a value as a picture, by a \emph{drawing program} it names: \texttt{Board IS DRAWN BY chessboard.} draws a game's position as a board.
-A drawing program answers two questions: what the picture of a value is, a grid of cells, each with a symbol and a shade; and which value, if any, taps on such a picture give.
-\texttt{Move IS PICKED ON chessboard FROM Board.} lets the person give a move by tapping, on the game's board, the square it is from and then the square it is to (Section~\ref{sec:chess}); \texttt{Sum IS PICKED ON tens.} lets her give an amount by tapping one of ten coins, worth 10 to 100.
-The device draws only cells, so it is the same everywhere and knows nothing of chess, and a drawing program is shared and installed as other programs are.
-A drawing program decides nothing: the value it gives is proposed as any other, and the contract decides whether it is allowed.
-A box to type the value stays beside every picture to pick on, so a drawing program, too, adds a way to give a value and loses no option.
+A UI style may draw a value as a picture, by a \emph{UI package} it names: \texttt{Board IS DRAWN BY chess-board.} draws a game's position as a board.
+A UI package is a small program in WebAssembly that the person installs and her device runs in a sandbox~\cite{talmon2026gpm}.
+It answers two questions: what to draw for a value, a list of shapes and text; and what a tap on that drawing does, which is to mark a selection, such as a piece about to move, or to give a value.
+\texttt{Ply IS PICKED ON chess-board FROM Board.} lets the person give a move, Ply, by tapping, on the game's board, the square it is from and then the square it is to (Section~\ref{sec:chess}); \texttt{Sum IS PICKED ON tens.} lets her give an amount by tapping one of ten coins, worth 10 to 100.
+The device draws only shapes and text, so it is the same everywhere and knows nothing of chess, and each person may install a different UI package for the same value.
+A UI package decides nothing: the value it gives is proposed as any other, and the contract decides whether it is allowed.
+A box to type the value stays beside every picture to pick on, so a UI package, too, adds a way to give a value and loses no option.
 When a screen shows the very picture an action picks on, the person picks on that picture itself: in a game, two taps on the board propose the move, and the action's button, with its box to type, moves to the menu.
 The picture then says whether the act is open to her now.
 An act with a place still open is offered where the contract's conditions that need none of the open places hold; so the board says whose turn it is before any move is chosen.
@@ -564,7 +566,7 @@ Alice and Bob are persons.
 
 Whether a move is legal depends on the whole position, so no fixed list of facts states it.
 The contract therefore names four functions of positions and moves: whether a move is legal in a position, the position after a move, the side to move, and whether a position is checkmate.
-Each is written once, as a program, and every device computes it in the same way.
+Each is written once, in a shared logic package that every participant's device runs~\cite{talmon2026gpm}, so every device computes it in the same way.
 
 The rules must be in the contract, and not in the UI structure.
 If the UI structure offered only legal moves while the contract allowed every move, then a person whose app has another UI structure could make an illegal move, and the other device would accept it.
@@ -575,18 +577,18 @@ The screen of a game is short:
 SCREEN Game ABOUT "Alice plays Game against Bob at Board":
     QUESTIONS
     SHOW: at, color, made
-    Move: Alice may make Move in Game against Bob from Board
-          to Next, Move TYPED
+    Move: Alice may make Ply in Game against Bob from Board
+          to Next, Ply TYPED
     Win: Alice may claim Game against Bob at Board
     Resign: Alice may resign Game against Bob at Board
 \end{verbatim}
-The next position is not asked: the function computes it.
+Alice gives only her move, Ply; the next position is not asked: the function computes it.
 Its UI style draws the position as a board and lets Alice give her move by tapping two squares:
 \begin{verbatim}
 STYLE Games:
 COLOR IS PAPER.
-Board IS DRAWN BY chessboard.
-Move IS PICKED ON chessboard FROM Board.
+Board IS DRAWN BY chess-board.
+Ply IS PICKED ON chess-board FROM Board.
 \end{verbatim}
 
 \section{Grassroots by Construction}\label{sec:grassroots}
@@ -633,6 +635,7 @@ Beside it, the page takes a UI style and checks it as it is typed.
 \paragraph{The app.}
 The page simulates the contract, but the UI structure also draws the app itself.
 We compile the UI structure and the UI style with the contract into a form that names each act by its name in the compiled contract and each place by its position in the act's request, and the app of the platform draws its screens from that form.
+It draws them with UI packages~\cite{talmon2026gpm}: the app reads each screen off the form and the person's state, its title, facts, lists, questions, and actions, and the standard UI package draws it in the colors the person's UI style names, with a value that a UI package of its own draws, such as a chess position, in its place on the screen.
 There each device runs the person's own agent, compiled from the contract; the screens read the person's state from her agent and answer her questions, and an action offers only the bindings her agent's state allows.
 With Friendship's UI structure, two such devices acquaint and befriend as they do in the page, and the one button \texttt{Make friends}, which takes Acquaint and then Befriend, does both once Bob consents to each.
 The renderer is general: nothing in it is particular to a contract.
