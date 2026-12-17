@@ -153,6 +153,19 @@ Later on 2026-12-16 (to about 17:50 UTC):
   device info details` at each call.
 - **Dan took the iPhone away at about 17:40 UTC**: no hotspot.  P1 has no network; P2 has only "Villa Bernadotte",
   which was unusable at −83 dBm.  The iPhone handoff's "never turn off the hotspot" no longer applies.
+
+At the 3rd compaction (2026-12-16, evening):
+- **Task 3 is complete and pushed**: `claude/continue-previous-session-rl29ml` at `c08c2f7f2` (Task 3 `9ed5ef687`,
+  its one fix round `c08c2f7f2`).  An unattested peer is held `pending`; a browser known directly sends `bare(V)` and
+  then its version, and its messages reach the person only after `unattested(K, nobody)` and `known(K)`; every cold
+  call from an unattested caller is marked.  `GLP_SECTIONS="SG TY"` 198 of 198 (20 known red); `N2 N3 N4 APPS G` 552
+  of 552.  Parked for Dan and the final review: the mark of a cold call rests on the key the caller names; bob's
+  place was opened in the play so that sam's cold call reaches him (the spec is silent on a closed receiver).
+- **Task 4 (the vouch) is in progress** in the merge worktree `/Users/dbachar/git/technion/GLP-worktrees/
+  companion-webrtc-merge`, nothing committed yet (its work in the tree and in the workspace's `t4-wip.patch`).  Ruled:
+  `vouch_check` goes in `channels.glp`, with no `vouch.glp`, so Task 3's direct test of `channels.glp` still loads it.
+  The ledger lists the minor findings deferred to the final review.
+- **The phones are offline** (no hotspot), so Task 11 waits for Dan and a network.
 <!-- Replaced 2026-12-15 (answered by Dan: P1 went on the hotspot "Infinite Power"): "How to put P1 on a second
 internet path for the WAN steps (a message each way, a reconnection after a loss, browser to phone), since P1 has
 neither Wi-Fi nor cellular service.  Dan must provide the network (a hotspot, for example)." -->
