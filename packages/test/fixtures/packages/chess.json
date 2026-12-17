@@ -1,0 +1,19 @@
+{
+  "name": "chess",
+  "version": "1.0.0",
+  "kind": "logic",
+  "language": "wasm",
+  "types": ["Position", "Move"],
+  "functions": [
+    {"name": "first", "params": [], "results": ["Position"]},
+    {"name": "legal", "params": ["Move", "Position"], "results": ["Integer"]},
+    {"name": "after", "params": ["Move", "Position"], "results": ["Position"]},
+    {"name": "side", "params": ["Position"], "results": ["Integer"]},
+    {"name": "mate", "params": ["Position"], "results": ["Integer"]},
+    {"name": "draw", "params": ["Position"], "results": ["Integer"]},
+    {"name": "autodraw", "params": ["Position"], "results": ["Integer"]},
+    {"name": "mature", "params": ["Position"], "results": ["Integer"]},
+    {"name": "follows", "params": ["Position", "Position"], "results": ["Integer"]},
+    {"name": "plies", "params": ["Position"], "results": ["Integer"]}
+  ]
+}

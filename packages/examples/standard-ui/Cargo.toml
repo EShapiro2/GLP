@@ -1,0 +1,23 @@
+[package]
+name = "standard-ui"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+gpm-rt = { path = "../gpm-rt", features = ["alloc"] }
+serde_json = { version = "=1.0.133", default-features = false, features = ["alloc"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+
+[features]
+night = []
+paper = []
+grid = []
