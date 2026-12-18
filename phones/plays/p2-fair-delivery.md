@@ -1,6 +1,6 @@
 # p2-fair-delivery: a message to an absent friend waits and arrives once
 
-Phones Mac, 2026-12-01.  The devices are two Android phones, Alice's and Bob's, already friends from `p1-two-phones-lan.md`.  The message is a mini-app invitation: Alice trusts the ping mini-app's compiler, installs ping and invites Bob to it (GSG paper, Section 3).  What must happen is GNA's Sections "Point-to-Point Communication", "Message Protocol" and "Networking Assumptions" ("Fair message delivery": the queue survives the termination of the application; a delivered message is delivered again until it is acknowledged).
+Dan Bachar, 2026-12-01.  The devices are two Android phones, Alice's and Bob's, already friends from `p1-two-phones-lan.md`.  The message is a mini-app invitation: Alice trusts the ping mini-app's compiler, installs ping and invites Bob to it (GSG paper, Section 3).  What must happen is GNA's Sections "Point-to-Point Communication", "Message Protocol" and "Networking Assumptions" ("Fair message delivery": the queue survives the termination of the application; a delivered message is delivered again until it is acknowledged).
 
 ## Functions
 
@@ -12,7 +12,7 @@ Both phones on one local network; Bluetooth off on both.
 
 ## Script
 
-1. Alice: open the app.  Bob: open the app.  Both connected over `lan`.  Each, where not done before: Trust the compiler key `7743be72598e5079408ac48517f260900ba02c72c4ebd20b1841186509439162`; Install `ping` from `pingapp.glpw` (an invitation is shown only to a person who has the mini-app, GSG paper, Section 3).
+1. Alice: open the app.  Bob: open the app.  Both connected over `lan`.  Each, where not done before: Trust the compiler key `7743be72598e5079408ac48517f260900ba02c72c4ebd20b1841186509439162`; Install `ping` from `pingapp.glpw`, as setup: "The invitation is the same whether Bob has the program or not" (GSA, Section 5, "Distribution with an invitation").
 2. Bob: go Home, then close the app (force-stop).
 3. When Alice's `layer` reports `onPeerDisconnected` of Bob: Alice: Invite Bob to ping.
 4. Wait 30 s.  Alice: go Home, close the app, open it again.
