@@ -100,3 +100,126 @@ Both phones on one local network with a path to the Internet; Bluetooth off on b
 - Reachability and Scan stand on three seam predicates no paper specifies yet (`peer_reachable/2`, `peer_underlays/2`, `discovered_peers/2`, commit `3eafab665`).
 - Pixel A (55281FDCH002QK) loses Wi-Fi traffic once the app connects over Bluetooth (EShapiro2/GLP#207): keep its Bluetooth off.
 -->
+
+## Record, 2026-12-18, Pixel Alice and Pixel Bob
+
+Run by Claude for Dan on two Pixel 10 Pro phones: Alice `55281FDCH002QK`, key `8a5288f514b8f705359ae2ab27f7eafa9ab1f46f752fa53364d1590802f60769`; Bob `56261FDCH00B50`, key `4c30c7acf8dca013bbc40291285687c9e5827df9bc3b8dd794e0b0af9ee64d58`.  Both were on the Wi-Fi network "Infinite Power" (172.20.10.9 and 172.20.10.10), on mains power, with location on (mode 3).  Times are the phones' clock.  The public IP the server reflected is withheld here, as elsewhere on this branch; its port is kept.
+
+### Build
+
+- Commit `b9c8fbb3859a267682af98e3b801ef2ebb075b31`, branch `claude/phones-tester-harness`.  The tree was clean apart from the first substitution below.
+- **Substitution 1, the server.**  For the build, `programs/social/graph/core/services.json` was set to exactly `{"rendezvous":[{"key":"bbae7bb3ed031576123a8f562060c4395ec78d06a6cc1e787c39df86bd53eabc","address":"136.108.40.104:9516"}]}`, Dan's VM only, with no directory.  It was restored byte for byte afterwards.  So in step 7 Remove rendezvous named `bbae7bb3…`, not `bc18e1f9…`.
+- **Substitution 2, no log service.**  `phones/tools/build.sh` was not used, because it defines `GLP_DEBUGLOG`.  The builds followed its `tester` mode by hand, with `GLP_KNOWN` as the only define.  The run was read from `adb logcat`, where the layer's own lines appear, and from the screen (`uiautomator dump`, screenshots).  Without the reporter, the runtime's transcript (`[INIT]`, `[ABORT]`) and the layer-action log (`KnownPeerPutAction`, trust levels) do not reach logcat.  The harness's notices were read from the screen, which a poller dumped every 2 to 4 s.
+- Commands, from `glp_multiagent/`:
+  1. To find the keys: `flutter clean`, then `bash tool/sync_glp_assets.sh --tester`, then `flutter build apk --profile -t lib/main_tester.dart --dart-define=GLP_KNOWN=`.  On each phone: `adb -s <serial> uninstall com.eshapiro.grassapp`, which removed the other branch's test build; `adb -s <serial> install -r app-profile.apk`; and `adb -s <serial> shell pm grant com.eshapiro.grassapp android.permission.<P>` for BLUETOOTH_SCAN, BLUETOOTH_CONNECT, BLUETOOTH_ADVERTISE, ACCESS_COARSE_LOCATION, POST_NOTIFICATIONS and CAMERA.  Each phone was opened once to read `tester(<own key>)`, then force-stopped.
+  2. Alice's build: `flutter clean`, then `bash tool/sync_glp_assets.sh --tester`, then `flutter build apk --profile -t lib/main_tester.dart --dart-define=GLP_KNOWN=4c30c7acf8dca013bbc40291285687c9e5827df9bc3b8dd794e0b0af9ee64d58`.
+  3. Bob's build: `bash tool/sync_glp_assets.sh --tester`, then `flutter build apk --profile -t lib/main_tester.dart --dart-define=GLP_KNOWN=8a5288f514b8f705359ae2ab27f7eafa9ab1f46f752fa53364d1590802f60769`.
+  4. Install: `adb -s <serial> install -r <apk>`, which kept the key pair.  Then `adb -s <serial> shell run-as com.eshapiro.grassapp rm -rf files/agents`, so the agent started afresh with the new `GLP_KNOWN`.  The bundle's manifest held the harness (`phones/harness`, 1 entry).
+- The app's id is `com.eshapiro.grassapp`, so the tester build replaced what the phones held.  Nothing was reinstalled after the run.
+- "Precise" location could not be granted.  The manifest caps `ACCESS_FINE_LOCATION` at `maxSdkVersion 30`, and the phones run Android 16, so the app holds coarse location only.
+- Network changes, all within the play:
+  - Bluetooth off on both at 16:40:01 and 16:40:05, before step 1.
+  - Bob's Wi-Fi off at 16:50:21 and on at 16:51:31, in step 6.
+  - Bluetooth on again on both at 16:57:20 and 16:57:23.
+  - At the end both were back on "Infinite Power" (172.20.10.9 and .10).
+- At every start, both phones log the following line.  The harness runs regardless.
+  `[CERTIFICATE REFUSED] harness reaches the network or the person: phones/harness:tester_start/1 calls declare/1; … acts/2 calls remove/1`
+
+### Steps and verdicts
+
+1. **Open the app.**  Alice was opened at 16:47:06 and Bob at 16:47:09.  **PASS.**
+   - Alice's screen, by 16:47:13:
+     - `tester('8a5288f5…')`
+     - `public_address(none)`
+     - `network(attached('86a5d9d3df1172f571e079c5b645d594'))`
+     - `reach(connected(bbae7bb3…))`
+     - `public_address(address('<public>:36404'))`
+     - `nearby(lan, seen('4c30c7ac…'))`
+   - Bob's screen, by 16:47:16: the same, with `nearby(lan, seen('8a5288f5…'))` and `public_address(address('<public>:36458'))`.
+   - Alice's log:
+     - 16:47:08.139 `[rendezvous] Session established (bbae7bb3..., declared)`
+     - 16:47:11.349 `UDP peer connected: lan/4c30c7ac…`
+     - 16:47:12.157 `[lan] recognized known peer 4c30c7ac at 172.20.10.10:46684`
+   - Bob's log:
+     - 16:47:13.212 `[lan] unmatched instance 7014146a8ff83049 ignored (lan trust=closed)`
+     - 16:47:13.225 `[lan] recognized known peer 8a5288f5`
+     - 16:47:13.226 `UDP peer connected: lan/8a5288f5…`
+   - The layer's declarations are seen only through their effects, since no layer-action log runs in this build: the server's session "declared", "recognized known peer", and "lan trust=closed".  The `pan` trust was not observed, with Bluetooth off.
+2. **Alice: My address**, at 16:47:57.  **PASS.**
+   - At 16:48:00 the screen showed `public_address(address('<public>:36404'))` and `network(attached('86a5d9d3df1172f571e079c5b645d594'))`.
+   - These match the layer's last reports: `Public address updated via reflection: null → <public>:36404` at 16:47:08.645, and `[local-network] null -> 86a5d9d3…` at 16:47:07.659.
+3. **Alice: Peer app, Bob**, at 16:48:06.  **PASS.**
+   - At 16:48:09 the screen showed `peer_app('4c30c7ac…', app('8f9d56e91960ada00576a04cd85b2714938effb8072a556b099996ba33a577d3', 'com.eshapiro.grassapp', 1))`.
+   - This matches 16:47:11.634 `[attest] 4c30c7ac attested: Application(8f9d56e9…, com.eshapiro.grassapp, 1)`.
+4. **Alice: Peer address, Bob**, at 16:48:15.  **OPEN, recorded.**
+   - At 16:48:18 the screen showed `peer_address('4c30c7ac…', address('172.20.10.10:46684'))`.  This is Bob's LAN address and port, as in `[lan] recognized known peer 4c30c7ac at 172.20.10.10:46684`.
+   - The layer reported the LAN session's address, as the Implementation Notes have it, not `none`.
+5. **Alice: Declare place `home`, radius 100**, at 16:48:26.  **FAIL.**
+   - Timeline:
+     - 16:48:36: nothing new on the screen, no error on the status line, and no app line in logcat.
+     - 16:49:06: Home.
+     - 16:49:36: back to the app.
+     - 16:49:46: Remove place.
+     - 16:49:54: still nothing.
+     - 16:50:37.685: the next layer event, Alice's `UDP peer disconnected: lan/4c30c7ac…` in step 6.
+     - By 16:50:40 the screen showed `place_declared(home, 100)`, `place_removed(home)`, `nearby(lan, gone('4c30c7ac…'))` and `place_closed(home)`, in that order.
+   - So `place_declared` came about 2 minutes 10 s after the act, not within 5 s, and only with the next event.  No `place_event` was told: no `unobservable`, no `observable`.
+   - The play expects a failure here: the phone build has no geofence backend ("Known at writing").  The notices being held until the next event is a separate fault, below.
+   - **Failing goal:** `'_declare'(place(home, 100, E))`, in `acts([declare_place(home, 100) | As], Out)`.  The same applies to `remove(place(home))` in `acts([remove_place(home) | As], Out)`.
+   - **Type and procedure declarations:**
+     - `TesterAct ::= … ; declare_place(Constant, Number) ; remove_place(Constant)`
+     - `procedure acts(Stream(TesterAct)?, Stream(TesterNotice))`
+     - `place_events(Constant?, Stream(PlaceEvent)?, Stream(TesterNotice))`
+     - `Declaration ::= … ; place(Constant, Number, Stream(PlaceEvent)?)` (`programs/self.glp`, "Networking seam")
+   - **Suspected clause(s)**, from reading the code, not from a transcript (UNVERIFIED):
+     - `GrassrootsNetwork.declarePlace` and `removePlace` throw `StateError` synchronously when no `PlaceGeofenceBackend` is given (`networking/lib/src/grassroots_network.dart`, lines 2436–2460).
+     - `_layerCall` catches `UnsupportedError` only (`glp_runtime/lib/runtime/body_kernels.dart`, lines 1681–1688).
+     - So the error leaves the body kernel of `_declarePlace` (`body_kernels.dart`, line 1773).  The goals the cycle had left, the merges that carry the notices, appear to run only at the agent's next event.
+6. **Bob: Wi-Fi off; Alice: Peer app; Bob: Wi-Fi on.**  **PASS.**
+   - Wi-Fi off at 16:50:21.
+     - Bob logged `UDP peer disconnected: lan/8a5288f5…` at 16:50:22.293.
+     - Alice logged `[udp-stale] No LAN traffic from 4c30c7ac... for 20s` and `UDP peer disconnected: lan/4c30c7ac…` at 16:50:37.685, 16 s after Wi-Fi off.
+     - `nearby(lan, gone('4c30c7ac…'))` was recorded by 16:50:40.
+   - Peer app at 16:50:59.  By 16:51:03 the screen showed `peer_app('4c30c7ac…', none)`.
+   - Wi-Fi on at 16:51:31.  Alice logged `UDP peer connected: lan/4c30c7ac…` at 16:51:34.300, 3 s later, then `[attest] 4c30c7ac attested` at 16:51:34.679.
+   - Recorded, not expected: by 16:51:46 Alice's screen showed `nearby(lan, seen('4c30c7ac…'))` followed by `nearby(lan, gone('4c30c7ac…'))`.  Yet the LAN session stood: `Peer updated: 4c30c7ac... via lan` every 10 s until step 8.  Alice's layer logged no loss.
+     - Bob's network identity went `86a5d9d3… → aa9b2454… → 5e2535c7… → 86a5d9d3…`.
+     - Bob restarted his UDP transport three times between 16:51:33 and 16:51:43.
+     - Bob logged `[rendezvous] Skipping udp-initialized for bbae7bb3... — no usable IPv4 route` and `[rendezvous] Failed to connect (bbae7bb3..., heartbeat)`.  His screen nevertheless showed `reach(connected(bbae7bb3…))` again by 16:51:56.
+7. **Alice: Remove rendezvous `bbae7bb3…`**, at 16:51:56, after the chip `rv bbae7bb3` was tapped.  **PASS.**
+   - 16:51:56.708: `[udp] Ending the sessions with bbae7bb3: it is no longer a declared rendezvous server`, then `UDP peer disconnected: wan/bbae7bb3…`.
+   - By 16:52:01 the screen showed `rendezvous_removed(bbae7bb3…)` and `reach(lost(bbae7bb3…))`.
+   - No `[rendezvous]` or `[udp-send] Associating bbae7bb3` line from then to the end of the run.
+   - My address at 16:52:26.  At 16:52:29 the screen showed `public_address(address('<public>:36404'))` and `network(attached('86a5d9d3…'))`: the last known address, unchanged.
+8. **Alice: Forget Bob**, at 16:52:49.  **PASS.**
+   - 16:52:49.944: `[udp] Ending the sessions with 4c30c7ac: its key was removed`, then `UDP peer disconnected: lan/4c30c7ac…`.
+   - By 16:52:53 the screen showed `forgotten('4c30c7ac…')`.
+   - From 16:53:21: `[noise] Dropping handshake packet: Bad state: Noise IK message 1 from 4c30c7ac refused by the trust level`, four times.
+   - Bob's side:
+     - 16:53:13.025: `[udp-stale] … disconnecting stale session`, then `UDP peer disconnected: lan/8a5288f5…`.
+     - His screen showed `nearby(lan, gone('8a5288f5…'))`.
+     - He then logged `[noise] Retransmitting handshake to 8a5288f5 over lan` and received no answer.
+   - Peer app at 16:53:30.  By 16:53:34 the screen showed `peer_app('4c30c7ac…', none)`.
+9. **Alice: Home at 16:53:54, force-stop at 16:53:59, open at 16:54:03.**  **FAIL.**
+   - Home saved `files/agents/person-tester.state` at 16:53.
+   - After reopening:
+     - 16:54:04.398: `[lan] unmatched instance aa5de140e756373d ignored (lan trust=closed)`, and the same for instances (2) and (3).  Bob stayed unrecognised.
+     - No rendezvous dial.
+     - The screen showed `public_address(none)` and `network(attached('86a5d9d3…'))`.
+   - The `INIT: N standing declarations` line is the runtime's transcript and is not in logcat in this build: not observed.
+   - Peer app at 16:54:43: nothing was told in 50 s.  It was tapped once more at 16:55:45, to rule out a lost tap: again nothing.
+   - **Failing goal:** `acts(As, Out)` after the restart.  No act of the tester is taken.
+   - **Type and procedure declarations:**
+     - `TesterIn ::= [] ; [TesterStart | Stream(TesterAct)]`
+     - `TesterAct ::= forget(Key) ; remember(Key) ; peer_address(Key) ; peer_app(Key) ; my_address ; remove_rendezvous(Key) ; declare_place(Constant, Number) ; remove_place(Constant)`
+     - `procedure acts(Stream(TesterAct)?, Stream(TesterNotice))`
+   - **Suspected clause(s)**, from reading the code, not from a transcript (UNVERIFIED):
+     - At a restart, `AgentRuntime` grants `refresh` on the person channel in the person's place.  This happens where it holds the person writer (`glp_runtime/lib/multiagent/agent_runtime.dart`, lines 486–489), which the tester's host does.
+     - `refresh` is no `TesterAct`, and `acts/2` (`programs/phones/harness/self.glp`) has no clause for it.  So the person stream would stop at `refresh`, and every later act would go untaken.
+10. **Alice: Remember Bob**, at 16:56:05.  **FAIL.**
+    - Nothing was told in 35 s: no `remembered`.
+    - Alice's layer logged nothing: no LAN connection, no recognition of Bob.
+    - Bob logged `[lan] recognized known peer 8a5288f5` at 16:54:07 and no session afterwards.
+    - The failure follows from step 9's fault.
+
+Verdicts: 1 PASS, 2 PASS, 3 PASS, 4 OPEN (recorded: `address('172.20.10.10:46684')`, Bob's LAN address), 5 FAIL, 6 PASS, 7 PASS, 8 PASS, 9 FAIL, 10 FAIL.
