@@ -563,3 +563,78 @@ Keys: Alice `4674e85332a30ce14c5be4f43c4b3dcaeafc88b347e183ae93dc6e870a340317`, 
 Left: Grassapp from this build on both phones (the 120000 test lifetime, the VM only); Alice with no ward (retired)
 and Bob as a friend; Bob friends with Alice and the browsers 9bdf…, 3d1b… and 876e…, and the retired 861e… marked
 "Vouch ended".  Nothing served on the Mac.
+
+## Device run after the Retire fix (2026-12-18, MoHo)
+
+**2026-12-18, 17:57 to 18:12 UTC, from `68397228b`.  Setup PASS.  5a PASS: after Alice's app was saved, stopped
+and reopened, the Retire card for W was on her screen 4 s after the reopen, before W reconnected (W never did).  5
+NOT JUDGED for "at once": W's link to Bob had already closed at the vouch's expiry, because W was not reconnected to
+Alice after her restart; the Retire itself went to Bob at once over Bluetooth.  5b PASS: W paired again, a new
+Retire card.**
+
+Bench, read-only: the Wi-Fi "MoHo", Alice `192.150.0.245`, Bob `192.150.0.244`, the Mac's en1 `192.150.0.223`;
+checked every 10 s, always "MoHo".  Server: Dan's VM only, `136.108.40.104:9516`.  Nothing was changed on the
+phones' or the Mac's networks or Bluetooth.
+
+Build, under the Flutter lock (17:57:53 to 18:00:43; 4.4 GB free before, 4.3 GB after), reusing the build folder (no
+`flutter clean`): the default `sync_glp_assets.sh`, `flutter build apk --profile -t lib/main_superapp.dart` (APK
+sha256 `4c57adfd89f6b405a87cfa84d633f18fe37556629d4a13b9753188371670f4c6`) and `flutter build web --wasm
+--pwa-strategy=none -t lib/main_web.dart`, both exit 0.  The same two local changes as before (`services.json` the
+VM only; `ward(W?, 120000)`), restored and checked by `shasum -c`; no `GLP_DEBUGLOG`.  `build.txt`:
+`68397228bf74c689d2adc1b825b01e305c0f4dca-dirty`; the services file names `136.108.40.104` only; `162.35.126.126`
+nowhere; `home.glp` carries `ward(W?, 120000)` and `retire_ward`; the APK's and the web build's asset trees
+identical.  Both phones: the previous Grassapp uninstalled, this APK installed (`install -g`).  The browser:
+Playwright's Chromium at `http://127.0.0.1:8090/?new`.
+
+Keys: Alice `e2dac261fdfa84d6cdb696294ebdff19aba0ca9e3c03a2291e22a26ef7008b6b`, Bob
+`71f2560d4519d70f4300bba8ff766a9eb8de0a7350f131df0b20e5bf99a22ac2`, the browser W
+`251e6354727d02568f8b5ef3f03585d4c8d8c8a25144f96d664721cf4f8354c1`.
+
+### Setup: PASS
+
+- Pairing: Alice's Yes at 18:03:11, the browser's Use at 18:03:27, Alice's Use at 18:04:08; ICE connected at
+  18:04:08.  Alice's card: "Ward retirement / Ward / 251e… / Retire your browser 251e… / Retire ward".
+- Alice and Bob: Open place on both, Alice's Befriend at 18:05:14, Bob's Yes at 18:05:27.  Ward introduction,
+  Introduce at 18:05:44; Bob's yes at 18:05:58; the browser's yes at 18:06:07.  Bob's Befriend on W's card at
+  18:06:29; Alice: "71f2… asks that he and your browser 251e… befriend"; no prompt in the browser at 18:06:45;
+  Alice's yes at 18:06:45; the browser's Yes at 18:06:53.  Bob: "Connected / Key 251e…, browser, vouched for by
+  e2da…, unverified"; the browser: "Connected Key 71f2…".
+
+### 5a: Alice's app saved, stopped and reopened: PASS
+
+- Alice: Home at 18:07:20.7 (the app to the background, where it saves its state); `am force-stop` at 18:07:25.9
+  (no process left); Grassapp launched again at 18:07:29.4.
+- Her screen, read every 4.5 s from 18:07:33.8 to 18:08:05: the card "Ward retirement / … / Retire your browser
+  251e… / Retire ward" each time.
+- W had not reconnected: at 18:07:34.1 her logcat reads `251e6354... is not reachable over any underlay; holding the
+  message until it is` and queues a message for W, and again at 18:08:14 (the renewals).  She rejoined Bob over
+  Bluetooth and the LAN by 18:08:00.  The browser's console shows no contact from Alice after 18:07:24.
+- W did not reconnect to Alice afterwards either.  The last renewal to reach W was sent at 18:06:49.9, so at
+  18:08:49.9 Bob closed W's link at expiry: his screen at 18:08:59, "Vouch ended / Key 251e…, browser, unverified,
+  nobody vouches for her" (his logcat: two sends to W at 18:08:49.98).
+
+### 5: Retire: NOT JUDGED for "Bob drops the browser at once"
+
+- Alice tapped "Retire ward" at 18:09:22.5.  Her logcat: at 18:09:22.643 `Sending via BLE to 71f2560d...` (Bob),
+  and the message for W queued (W unreachable).  Bob sent to Alice over BLE at 18:09:22.544, before; nothing from
+  Bob to W after the tap.  The card left Alice's screen.
+- Bob's W was already "Vouch ended" (at expiry, above), so whether he drops the browser at once on Retire could not
+  be seen in this run.  The run with `32312c1ee` above saw it: 2 s after the tap.
+
+### 5b: W paired again: PASS
+
+- Alice: Paste a browser's code, W's code, "Make this browser my ward", Yes at 18:09:55; the browser (still showing
+  its guardian) pasted Alice's new code, Use at 18:10:10; Alice's Use at 18:10:49; ICE connected at 18:10:49.
+- Alice's screen at 18:11:17: a new card "Ward retirement / Ward / 251e… / Retire your browser 251e… / Retire ward".
+- Bob's link to W was not remade within 70 s (no line naming W in his logcat from 18:10:40 to 18:12:02; his screen
+  still "Vouch ended").  Alice was offered no new Ward introduction card for W.
+
+| Step | Verdict |
+|---|---|
+| Setup: pairing, introduction, befriending with Alice's consent | PASS |
+| 5a: the Retire card after a saved stop and reopen, before W reconnects | PASS (shown 4 s after the reopen; W never reconnected) |
+| 5: Retire: Bob drops the browser at once | NOT JUDGED (Bob had already dropped W at expiry); Alice's Retire reached Bob at once |
+| 5b: W paired again: a new Retire card | PASS |
+
+Left: Grassapp from this build on both phones (the 120000 test lifetime, the VM only); Alice with W her ward again,
+connected to it; Bob friends with Alice and with W, W marked "Vouch ended".  Nothing served on the Mac.
