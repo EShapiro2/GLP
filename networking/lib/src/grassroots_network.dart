@@ -239,6 +239,28 @@ RecognizedLegContact recognizedLegContact({
   return RecognizedLegContact.ikHandshake;
 }
 
+/// The teardown of the silent BLE attachment of [peer], the liveness sweep's
+/// and the exhausted-attempts path's: it ends the pair's PAN session in
+/// [sessions] and returns the GATT legs to sever, so the session does not
+/// outlive its legs.  A session silent for two heartbeat intervals is stale
+/// and ends (GNA §2.5, Heartbeat: "A peer silent for two consecutive
+/// intervals is stale on that underlay"; Role per underlay: "When this check
+/// marks a connection as stale, the agent severs both GATT legs before
+/// synthesizing the disconnect").  The legs' later path drop finds no peer to
+/// report once the store has cleared them, so the session is ended here or
+/// not at all, and a session left standing was joined by ANNOUNCE hours
+/// later (Grassroots-Audit #271, finding 2).  The peer's LAN and WAN
+/// sessions are not touched.
+@visibleForTesting
+List<String> endStaleBleAttachment(
+    PeerState peer, NoiseSessionManager sessions) {
+  sessions.reset(PeerTransport.bleDirect, peer.publicKey);
+  return [
+    if (peer.bleCentralDeviceId case final id?) id,
+    if (peer.blePeripheralDeviceId case final id?) id,
+  ];
+}
+
 /// Main Grassroots transport API.
 ///
 /// This is the entry point for GSG to use Grassroots as a transport layer.
@@ -4978,7 +5000,8 @@ class GrassrootsNetwork {
   }
 
   /// Tear down a silent BLE attachment: the liveness sweep's teardown, also
-  /// taken when a message's attempts are exhausted on the BLE path.
+  /// taken when a message's attempts are exhausted on the BLE path.  The
+  /// pair's PAN session ends with the legs ([endStaleBleAttachment]).
   void _disconnectStaleBle(PeerState peer) {
     // Redux is a strict projection of transport facts — so when we
     // synthesize a disconnect, make it a fact: physically tear down any
@@ -4989,13 +5012,9 @@ class GrassrootsNetwork {
     // linked with (20s connecting-wedge on iOS, GATT-133 churn on
     // Android). Tearing the radio down first makes the recovery dial a
     // legitimate first link.
-    final centralId = peer.bleCentralDeviceId;
-    if (centralId != null) {
-      unawaited(_bleService?.disconnectDevice(centralId, forget: true));
-    }
-    final peripheralId = peer.blePeripheralDeviceId;
-    if (peripheralId != null) {
-      unawaited(_bleService?.disconnectDevice(peripheralId, forget: true));
+    // The pair's PAN session ends with its legs ([endStaleBleAttachment]).
+    for (final leg in endStaleBleAttachment(peer, _noiseSessions)) {
+      unawaited(_bleService?.disconnectDevice(leg, forget: true));
     }
     // role: null clears both central and peripheral attachments.
     store.dispatch(PeerBleDisconnectedAction(peer.publicKey));
