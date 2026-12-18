@@ -159,6 +159,11 @@ The set includes persons whose channel is momentarily widowed.
   - It forwards each renewal on every open link.
   - It makes no channel at an introduction: the phone it is introduced to makes it (Rules, above).
   - A link to a peer that closes before the peer's version message arrives is a refusal (Dan, 2026-12-17): the browser does not remake that channel, and its agent is told nothing of that peer.
+  - **A fresh vouch remakes the ward's links** (Dan, 2026-12-18: "Do B1").  When the browser receives a vouch newer than the last one it presented, it makes a channel, the vouch sent first, to each person it knows by `via(G)` with no open link.  This sits beside the rule above: a refusal under the same vouch is still not remade.  No backoff, no timer, no retry loop: the trigger is the arrival of the fresh vouch.
+    - Newer: its expiry is after that of the vouch the browser holds, the last it presented; the first vouch from G is newer than none.
+    - The channel is made whatever the key order, its end sent by cold call, as a widowed channel's is.  This is not an introduction, at which the browser still makes no channel (above).
+    - "With no open link" is read as no link to that person held in any state, and no end from that person held awaiting a vouch: a link waiting for the peer's version message is a channel already made.
+    - It works only while a path to that person stands (Task 10f).  So it brings back Bob's link to W once W is paired to Alice again and her fresh vouch reaches W, Bob having closed the link at the expiry and refused W's remade channel with the expired vouch.
 - **The same code runs on both sides.**
 
 **Expiry (my call):** 60 minutes, renewed every 20 minutes, set as a constant of the program.  Tests use 2 minutes.
