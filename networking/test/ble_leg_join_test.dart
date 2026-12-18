@@ -82,4 +82,36 @@ void main() {
       RecognizedLegContact.ikHandshake,
     );
   }, timeout: Timeout.none);
+
+  MappedLegContact mapped({required DateTime? lastSeen}) => mappedLegContact(
+        panSessionLastSeen: lastSeen,
+        staleThreshold: staleThreshold,
+        now: now,
+      );
+
+  test(
+      'a leg already the peer\'s, under a live PAN session, carries the '
+      'in-session ANNOUNCE (the heartbeat)', () {
+    expect(
+      mapped(lastSeen: now.subtract(interval)),
+      MappedLegContact.announceInSession,
+    );
+  }, timeout: Timeout.none);
+
+  test(
+      'a leg already the peer\'s, under a PAN session held but silent past '
+      'two heartbeat intervals or with no traffic on record, runs IK rather '
+      'than announce into the stale session', () {
+    expect(
+      mapped(lastSeen: now.subtract(const Duration(hours: 8))),
+      MappedLegContact.ikHandshake,
+    );
+    expect(
+      mapped(
+        lastSeen: now.subtract(staleThreshold + const Duration(milliseconds: 1)),
+      ),
+      MappedLegContact.ikHandshake,
+    );
+    expect(mapped(lastSeen: null), MappedLegContact.ikHandshake);
+  }, timeout: Timeout.none);
 }

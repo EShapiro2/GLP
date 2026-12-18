@@ -231,13 +231,41 @@ RecognizedLegContact recognizedLegContact({
   DateTime? now,
 }) {
   final live = panSessionHeld &&
-      panSessionLastSeen != null &&
-      (now ?? DateTime.now()).difference(panSessionLastSeen) <= staleThreshold;
+      isSessionClockLive(panSessionLastSeen, staleThreshold, now: now);
   if (live && !joinFellBack) {
     return RecognizedLegContact.joinPanSession;
   }
   return RecognizedLegContact.ikHandshake;
 }
+
+/// What a GATT leg already the peer's runs at its contact, the heartbeat's
+/// among them (GNA §2.5, Heartbeat; §3.3).
+@visibleForTesting
+enum MappedLegContact {
+  /// ANNOUNCE inside the pair's live PAN session.
+  announceInSession,
+
+  /// The IK handshake with the peer, as on a first leg.
+  ikHandshake,
+}
+
+/// Whether a GATT leg already the peer's, under a PAN session the pair
+/// holds, carries the in-session ANNOUNCE or runs IK.  The ANNOUNCE goes "on
+/// every live connection" (GNA §2.5, Heartbeat), and a session silent past
+/// [staleThreshold], two heartbeat intervals, or with no traffic on record
+/// ([panSessionLastSeen], [PeerState.lastBleSeen]) is stale and is not
+/// announced into: the leg runs IK as a first leg does (decision 50;
+/// Grassroots-Audit #271, finding 2: a stale session's legs logged it as
+/// holding every 10 s while nothing reached the peer).
+@visibleForTesting
+MappedLegContact mappedLegContact({
+  required DateTime? panSessionLastSeen,
+  required Duration staleThreshold,
+  DateTime? now,
+}) =>
+    isSessionClockLive(panSessionLastSeen, staleThreshold, now: now)
+        ? MappedLegContact.announceInSession
+        : MappedLegContact.ikHandshake;
 
 /// The teardown of the silent BLE attachment of [peer], the liveness sweep's
 /// and the exhausted-attempts path's: it ends the pair's PAN session in
@@ -910,6 +938,9 @@ class GrassrootsNetwork {
       protocolHandler: _protocolHandler,
       fragmentHandler: _fragmentHandler,
     );
+    // A leg not yet the peer's joins only a PAN session live within two
+    // heartbeat intervals (GNA §2.5, Heartbeat; decision 50).
+    _messageRouter.panStaleThreshold = config.announceInterval * 2;
     _setupRouterCallbacks();
     _persistedQueue = PersistentOutboundQueue(
       store: outboundQueueStore ?? const SharedPreferencesOutboundQueueStore(),
@@ -4636,10 +4667,28 @@ class GrassrootsNetwork {
     final mapped = service.getPubkeyForPeerId(deviceId);
     if (mapped != null &&
         _noiseSessions.hasSession(PeerTransport.bleDirect, mapped)) {
-      debugPrint('[stage 4] Session holds on GATT link $deviceId with '
-          '${_pubkeyToHex(mapped).substring(0, 8)}: in-session ANNOUNCE');
-      unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
-          peerId: deviceId));
+      final short = _pubkeyToHex(mapped).substring(0, 8);
+      switch (mappedLegContact(
+        panSessionLastSeen: _peersState.getPeerByPubkey(mapped)?.lastBleSeen,
+        staleThreshold: config.announceInterval * 2,
+      )) {
+        case MappedLegContact.announceInSession:
+          debugPrint('[stage 4] Session holds on GATT link $deviceId with '
+              '$short: in-session ANNOUNCE');
+          unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
+              peerId: deviceId));
+        case MappedLegContact.ikHandshake:
+          debugPrint('[stage 4] The PAN session with $short is not live (no '
+              'authenticated traffic within '
+              '${(config.announceInterval * 2).inSeconds} s): IK handshake '
+              'on GATT link $deviceId');
+          unawaited(_ensureNoiseSession(
+            transport: PeerTransport.bleDirect,
+            recipientPubkey: mapped,
+            peerId: deviceId,
+            besideSession: true,
+          ));
+      }
       return;
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
