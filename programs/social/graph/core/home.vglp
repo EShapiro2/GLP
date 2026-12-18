@@ -944,6 +944,19 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_link(W, I, L)) | Outs], Cmds?, 
     merge(Answer?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os).
 
+%% Since Task 10e's fix round 1 (2026-12-18; the browser design, "Meeting
+%% and befriending", "A vouched browser by link", item 2; review I1): her
+%% ward W asks to meet I, whom she knows already: she answers on the same
+%% card, "Your browser W asks to meet I.  Introduce it?", nothing redeemed;
+%% her yes is the same act ward_meet(W, L), which her agent takes by her tie
+%% to I then (agent.glp, meet_act/8).
+serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_intro(W, I, L)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(W?), ground(I?), ground(Mk?) |
+    words_of(I?, Mk?, "", [text(".  Introduce it?")], Ws1),
+    respond_ward_link(Id?, W?, I?, L?, [text("Your browser "), person(W?), text(" asks to meet ") | Ws1?], Answer),
+    merge(Answer?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os).
+
 %% A friend invites the person to a mini-app she installed: the person answers
 %% on a card of their own.
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?) :-
