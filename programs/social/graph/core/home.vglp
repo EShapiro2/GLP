@@ -743,11 +743,21 @@ offer_one(no, K, Ks, Id, Cd, Cd1?, Cmds?) :-
 %% none, a vouched browser meeting people by its guardian's introduction and
 %% befriended by her Ward befriend (the browser design, "Meeting and
 %% befriending"), and a person's own ward never her friend; unmarked, none.
+%% Since Task 10c's fix round 1 (2026-12-18, review I1): a vouched browser's
+%% mark, marked(vouched(G)), a card too, where G is not the person, picking
+%% befriend being Friendship:1, which starts GnW's Ward befriend (Dan,
+%% 2026-12-17: "befriending a browser stays (Ward befriend / Friendship:1)");
+%% where G is the person, K her own ward (agent.glp, told_mark/6, tells her
+%% vouched(Id) of her own ward only), none, her ward never her friend.
+%% Was: known_offer(marked(vouched(_)), _, _, Cd, Cd?, []).
 procedure known_offer(Marked?, Key?, Key?, List(Key)?, List(Key), Stream(UserInMsg)).
 known_offer(marked(nobody), K, Id, Cd, Cd1?, Cmds?) :-
     ground(K?) |
     offer([K?], Id?, Cd?, Cd1, Cmds).
-known_offer(marked(vouched(_)), _, _, Cd, Cd?, []).
+known_offer(marked(vouched(G)), _, Id, Cd, Cd?, []) :- G? =?= Id? | true.
+known_offer(marked(vouched(G)), K, Id, Cd, Cd1?, Cmds?) :-
+    ground(K?), ground(G?), ground(Id?), G? =?\= Id? |
+    offer([K?], Id?, Cd?, Cd1, Cmds).
 known_offer(unmarked, _, _, Cd, Cd?, []).
 
 %% in_keys(K, Ks, D): yes where K is one of Ks, no otherwise.
@@ -899,7 +909,8 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
 %% the phone offers Befriend on a known browser's card (Friendship:1), marked
 %% as every screen marks it"): a person known who carries a browser's mark,
 %% told after it, a card with befriend, as for a person nearby, once, and a
-%% friend none, where the mark is an unvouched browser's (known_offer/6); a
+%% friend none, but for the person's own ward (known_offer/6; since Task
+%% 10c's fix round 1, was: "where the mark is an unvouched browser's"); a
 %% person known with no mark, as before, none.
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, known(K)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(K?), ground(Cd?), ground(Mk?) |

@@ -240,7 +240,8 @@ offer_one(no, K, Ks, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?), ground(Id?) | befri
 
 procedure known_offer(Marked?, Key?, Key?, List(Key)?, List(Key), Stream(UserInMsg), Stream(Ask(Question))).
 known_offer(marked(nobody), K, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?) | offer([K?], Id?, Cd?, Cd1, Cmds, D).
-known_offer(marked(vouched(_)), _, _, Cd, Cd?, [], []).
+known_offer(marked(vouched(G)), _, Id, Cd, Cd?, [], []) :- (G? =?= Id?) | true.
+known_offer(marked(vouched(G)), K, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?), ground(G?), ground(Id?), (G? =?\= Id?) | offer([K?], Id?, Cd?, Cd1, Cmds, D).
 known_offer(unmarked, _, _, Cd, Cd?, [], []).
 
 procedure in_keys(Key?, List(Key)?, Decision).

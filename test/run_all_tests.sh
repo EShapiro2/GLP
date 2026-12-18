@@ -10778,6 +10778,7 @@ play_home(alice, yes, [msg(agent, person, befriend_intro(carol, bob, error))], C
 play_home(alice, no, [msg(agent, person, befriend_intro(carol, bob, error))], CN, LN).
 play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, connected(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob, carol, dave]))], CB, LB).
 play_home(bob, befriend, [msg(agent, person, unattested(pat, nobody)), msg(agent, person, known(pat)), msg(agent, person, known(carol)), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy)), msg(agent, person, known(pat))], CK, LK).
+play_home(alice, befriend, [msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy)), msg(agent, person, unattested(pat, nobody)), msg(agent, person, known(pat))], CO, LO).
 play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, person, connected(carol))], CX, LX).
 play_home(alice, introduce, [msg(agent, person, connected(bob)), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy))], CW1, LW1).
 play_home(alice, introduce, [msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, known(wendy)), msg(agent, person, connected(bob))], CW2, LW2).
@@ -10825,11 +10826,18 @@ check "SG super-app home: picking befriend on a card is the person's request to 
 # Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
 # "Befriending a browser by link or QR code": "A browser is never nearby, so
 # the phone offers Befriend on a known browser's card (Friendship:1)"): a
-# person known who carries an unvouched browser's mark, as by an invitation
-# link, gets a card with befriend, once; a person known with no mark, or a
-# vouched browser, befriended by her guardian's Ward befriend, none.
-check "SG super-app home: a known unvouched browser gets a card with befriend, once, and a known phone or vouched browser none" "LK = \[nearby(pat) | " "$sg_home"
-check "SG super-app home: picking befriend on a known browser's card is the request to befriend her" "CK = \[msg(person, bob, connect(pat))\]" "$sg_home"
+# person known who carries a browser's mark, as by an invitation link or an
+# introduction, gets a card with befriend, once, but for the person's own
+# ward, never her friend; a person known with no mark, none.  For a vouched
+# browser, befriend starts GnW's Ward befriend (Friendship:1).
+# Since Task 10c's fix round 1 (2026-12-18, review I1: the vouched browser
+# too).  Was: the play's checks "LK = \[nearby(pat) | " ("a known unvouched
+# browser gets a card with befriend, once, and a known phone or vouched
+# browser none") and "CK = \[msg(person, bob, connect(pat))\]".
+check "SG super-app home: a known browser, unvouched or vouched for by another, gets a card with befriend, once, and a known phone none" "LK = \[nearby(pat), nearby(wendy) | " "$sg_home"
+check "SG super-app home: picking befriend on a known browser's card is the request to befriend her, Friendship:1, Ward befriend for a vouched one" "CK = \[msg(person, bob, connect(pat)), msg(person, bob, connect(wendy))\]" "$sg_home"
+check "SG super-app home: the person's own ward, vouched for by her, gets no card with befriend" "LO = \[nearby(pat) | " "$sg_home"
+check "SG super-app home: and she is never asked to befriend her own ward" "CO = \[msg(person, alice, connect(pat))\]$" "$sg_home"
 check "SG super-app home: two friends, home draws a card of the two with the button introduce (GKK's pragma Introduction, Alice [Introduce])" "LX = \[introduction(alice, carol) | " "$sg_home"
 check "SG super-app home: picking introduce is the person's act of GKK:3, the later friend introduced to the earlier" "CX = \[msg(person, bob, introduce(carol, alice))\]" "$sg_home"
 # Since the browser design's Task 10: Make this browser my ward (the browser
@@ -10849,7 +10857,13 @@ check "SG super-app home: Make this browser my ward is the person's act ward(W, 
 check "SG super-app home: a friend and a ward, home draws a card of the two with the button introduce" "LW1 = \[ward_introduction(wendy, bob) | " "$sg_home"
 check "SG super-app home: picking introduce on it introduces the ward to the friend, introduce(P, W), and no card of two friends offers the ward" "CW1 = \[msg(person, alice, introduce(bob, wendy))\]$" "$sg_home"
 check "SG super-app home: the ward told before the friend, the same card and act" "CW2 = \[msg(person, alice, introduce(bob, wendy))\]$" "$sg_home"
-check "SG super-app home: a browser vouched for by another is no ward of hers, and has no card" "CW3 = \[\]$" "$sg_home"
+# Since Task 10c's fix round 1 (2026-12-18, review I1): a browser vouched
+# for by another, known, is offered with befriend, which the person picking
+# only introduce leaves open, shown(wendy) (play_home/5).  Was: "CW3 =
+# \[\]$" ("a browser vouched for by another is no ward of hers, and has no
+# card").
+check "SG super-app home: a browser vouched for by another is no ward of hers, and has no card of a ward and a friend" "CW3 = <unbound>$" "$sg_home"
+check "SG super-app home: and is shown with befriend, as any known browser not hers" "LW3 = \[shown(wendy) | " "$sg_home"
 check "SG super-app home: a ward told twice has one card with each friend, a friend made after it one too" "CW4 = \[msg(person, alice, introduce(bob, wendy)), msg(person, alice, introduce(carol, bob)), msg(person, alice, introduce(carol, wendy))\]$" "$sg_home"
 check "SG super-app home: the card's words name the ward her browser and the friend with her mark" "PC = \[card(ward_introduction, 'Introduce your browser wendy to pat, browser, unverified, nobody vouches for her') | " "$sg_home"
 check_not "SG super-app home: no failed goal" "→ failed" "$sg_home"

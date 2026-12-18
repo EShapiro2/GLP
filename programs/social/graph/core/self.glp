@@ -451,8 +451,13 @@ play_home(Id, Ans, Notices, Cmds?, Log?) :-
 %% (home.vglp, WardIntroduction), picked introduce where Answer is
 %% introduce.
 %% Was: Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key).
+%% Since Task 10c's fix round 1 (2026-12-18, review I1): and where Answer is
+%% introduce, a card with befriend drawn and left open, shown(K), K the
+%% person on it.  Was: Answered ::= card(Key) ; card(Key, Key) ;
+%% invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
+%% ; ward_introduction(Key, Key).
 Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
-           ; ward_introduction(Key, Key).
+           ; ward_introduction(Key, Key) ; shown(Key).
 procedure answering(Drawn?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Answered)).
 answering(A, [draw(N, _, friendRequest_w(from(F, _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
     ground(A?), ground(N?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
@@ -466,6 +471,8 @@ answering(introduce, [draw(N, _, introduction_w(introduction(P, K, _, input(Q)))
     ground(N?), ground(P?), ground(K?), ground(Q?) | answering(introduce, Ds?, Gs, Log).
 answering(introduce, [draw(N, _, wardIntroduction_w(ward_introduction(W, P, _, input(Q)))) | Ds], [input(N?, Q?, introduce) | Gs?], [ward_introduction(W?, P?) | Log?]) :-
     ground(N?), ground(W?), ground(P?), ground(Q?) | answering(introduce, Ds?, Gs, Log).
+answering(introduce, [draw(_, _, nearbyPerson_w(nearby(F, input(_)))) | Ds], Gs?, [shown(F?) | Log?]) :-
+    ground(F?) | answering(introduce, Ds?, Gs, Log).
 answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
 
 %% The super-app's output to its person, of the reserved type Output: "A
