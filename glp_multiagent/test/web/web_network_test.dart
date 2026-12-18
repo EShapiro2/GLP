@@ -83,4 +83,23 @@ void main() {
     expect(KeptKnownPeersStore().load(), isEmpty);
     expect(await BlobOutboundQueueStore().load(a), isEmpty);
   });
+
+  // Since Task 10c (2026-12-18): `?new` on a browser profile that held
+  // another person failed, "grassroots.queue holds the queue of …", since
+  // main_web.dart forgot the database's queue only after the layer, opened
+  // under the new seed, had loaded it.  [startOver] forgets everything kept
+  // before the layer opens.
+  test('?new before the layer opens lets the next person keep her queue',
+      () async {
+    keptSeed();
+    await BlobOutboundQueueStore().save(a, [entry('m1')]);
+
+    await startOver();
+
+    expect(WebKept.bytes(seedName), isNull);
+    expect(await BlobOutboundQueueStore().load(b), isEmpty);
+    await BlobOutboundQueueStore().save(b, [entry('m2')]);
+    expect([for (final e in await BlobOutboundQueueStore().load(b)) e.messageId],
+        ['m2']);
+  });
 }

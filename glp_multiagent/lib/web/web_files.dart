@@ -172,6 +172,16 @@ class WebBlobs {
   }
 }
 
+/// Start over, `?new`: forget everything this page's person kept, in the browser's storage, the seed and the
+/// known peers ([WebKept.clear]), and in its database, the agent's state and the layer's queue
+/// ([WebStateStore.forget]).  Since Task 10c (2026-12-18): called before the layer opens (main_web.dart), so that
+/// the layer, under the new seed, never loads the queue another person kept ("grassroots.queue holds the queue
+/// of …").
+Future<void> startOver() async {
+  WebKept.clear();
+  await WebStateStore.forget();
+}
+
 /// The agent's store in a browser: a [FileAgentStateStore] in memory, each file it writes copied to the browser's
 /// database, and copied back at the next start ([open]).
 class WebStateStore implements AgentStateStore {

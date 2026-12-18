@@ -13,6 +13,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/invitation_code.dart';
+import 'package:glp_multiagent/invitation_link.dart';
 import 'package:glp_multiagent/pairing.dart';
 import 'package:glp_multiagent/superapp_apps.dart';
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
@@ -390,5 +392,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('superapp:tab:home')));
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);
+  });
+
+  // Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
+  // "Befriending a browser by link or QR code"): My code also shows Invite by
+  // link on home's own bridge, and home's live request form offers the button
+  // Invite by link and the form Open link, which it grants (invitation_code.dart).
+  testWidgets('the phone\'s screens: My code shows Invite by link, on home\'s live request form', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SuperAppScreens(host: alice.host, home: const Text('home')))));
+    await tester.tap(find.byKey(const ValueKey('superapp:tab:code')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<InvitationCode>(find.byType(InvitationCode)).bridge, same(alice.host.ui.bridge));
+    expect(find.byKey(invitationMakeKey), findsOneWidget);
+    expect(find.byKey(invitationScanKey), findsOneWidget);
+    expect(find.byKey(invitationPasteKey), findsOneWidget);
+    final g = inviteLinkGrant(alice.host.ui.bridge);
+    expect(g, isNotNull, reason: 'home\'s request form offers Invite by link');
+    expect(formatTerm(g!.$3), 'invite_link');
+    expect(openLinkGrant(alice.host.ui.bridge, 'abc'), isNotNull, reason: 'and Open link');
   });
 }

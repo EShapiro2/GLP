@@ -25,8 +25,10 @@ import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart' show Application;
+import 'package:grassroots_networking/connect_codes.dart' as gna;
 import 'package:web/web.dart' as web;
 
+import 'invitation_code.dart';
 import 'isolate_protocol.dart' show runtimeTermOf;
 import 'manifests/superapp_ui.dart';
 import 'pairing.dart';
@@ -145,9 +147,13 @@ class _WebScreenState extends State<WebScreen> {
         _look = (await Looks.read(root)).of(superappContract);
       } catch (_) {}
       // The person's key is the layer's, made from the seed the browser keeps (web/web_network.dart).
+      // Since Task 10c (2026-12-18): `?new` forgets everything kept before the layer opens, so that the
+      // layer, under the new seed, never loads the queue a person this browser held before kept
+      // ("grassroots.queue holds the queue of …"; web/web_files.dart, [startOver]).  Was: the forgetting,
+      // `if (_fresh) await WebStateStore.forget();`, after `openWebNetwork()`.
+      if (_fresh) await startOver();
       final net = await openWebNetwork();
       _net = net;
-      if (_fresh) await WebStateStore.forget();
       final store = await WebStateStore.open();
       // A browser has no attestation of the app it runs: the web app names itself, its version the build's, and
       // the layer sends its peers the statement that it has no attestation (GNA, Section "Browsers").
@@ -220,7 +226,14 @@ class _WebScreenState extends State<WebScreen> {
     return SuperAppScreens(
       host: host,
       home: _look == null ? home : Theme(data: _look!.theme(), child: home),
-      code: SingleChildScrollView(child: BrowserCode(me: host.key, side: _side!)),
+      // Since Task 10c (2026-12-18), and Invite by link: the invitation link as a QR code and as text, and a link
+      // scanned or pasted (invitation_code.dart).  Was: `SingleChildScrollView(child: BrowserCode(...))` alone.
+      code: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        BrowserCode(me: host.key, side: _side!),
+        const Divider(),
+        InvitationCode(bridge: host.ui.bridge, scan: gna.scanCode),
+      ])),
     );
   }
 }

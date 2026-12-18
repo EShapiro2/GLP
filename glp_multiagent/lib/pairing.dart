@@ -21,6 +21,14 @@
 /// nothing to the set of persons known (core/channels.glp).  The spec does not say who writes `known(G)` on
 /// the browser's side.
 ///
+/// Since Task 10c (2026-12-18; the spec, "Pairing (Enter)", 4 and 6, and "A channel is made once a message has
+/// come over the session"), the paragraph above is replaced: the browser's agent, told `guardian(G)`, writes
+/// `guardian(G)` and sends G Knowledge:2's request by cold call, which the layer holds until the session the
+/// pairing's cards make stands; it writes `known(G)` on G's yes, and G's agent, its person having made this
+/// browser her ward, answers yes unasked and writes `known(W)` then (programs/social/graph/core/agent.glp,
+/// guardian_step/8 and acquaint_from/5).  So each side makes its end only after a message has come over the
+/// session.  This file's code is unchanged by it.
+///
 /// At each start the browser tells its agent its side, `browser`, and the guardian it keeps, `guardian(G)`,
 /// each the person's act, which the agent forwards to the operating system (programs/social/graph/self.glp,
 /// UserContent; core/self.glp, split_grants/4 and app_acts/3).  A phone tells neither.

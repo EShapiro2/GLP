@@ -11,13 +11,18 @@
 /// text, for a browser to scan, and on a phone the scanning of a browser's code that makes it her ward
 /// (pairing.dart; docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Pairing (Enter)").  A host
 /// may draw it otherwise, as the browser does with its own code and its guardian's ([SuperAppScreens.code]).
+/// Since Task 10c (2026-12-18), My code also shows Invite by link: the person's invitation link as a QR code
+/// and as text, and the scanning or pasting of one, by which a person befriends a browser, or a browser a
+/// person (invitation_code.dart).
 library;
 
 import 'package:flutter/material.dart';
 
+import 'invitation_code.dart';
 import 'pairing.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
+import 'ui_runtime/qr_code.dart' as face_to_face;
 
 /// The mini-apps the app carries, by the name the person installs them under (home.vglp,
 /// install), and the name the person reads.
@@ -84,17 +89,25 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
   /// Since Task 10b the cards of the pairing go to and come from the host's network, and the person stays
   /// at My code once the ward is granted, its code then carrying the phone's card for the browser to read.
   /// Was: after the grant, `if (mounted) setState(() => _atCode = false);`, back to Home.
+  ///
+  /// Since Task 10c (2026-12-18), and under it Invite by link: the invitation link as a QR code and as text,
+  /// and a link scanned or pasted (invitation_code.dart; the browser design, "Meeting and befriending",
+  /// "Befriending a browser by link or QR code").  Was: the PhoneCode alone in the SingleChildScrollView.
   Widget _phoneCode() => SingleChildScrollView(
-        child: PhoneCode(
-          me: host.key,
-          network: host.network,
-          onWard: (w) async {
-            final g = wardGrant(host.ui.bridge, w);
-            if (g == null) return;
-            final (id, path, raw) = g;
-            host.ui.bridge.grant(id, path, raw);
-          },
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          PhoneCode(
+            me: host.key,
+            network: host.network,
+            onWard: (w) async {
+              final g = wardGrant(host.ui.bridge, w);
+              if (g == null) return;
+              final (id, path, raw) = g;
+              host.ui.bridge.grant(id, path, raw);
+            },
+          ),
+          const Divider(),
+          InvitationCode(bridge: host.ui.bridge, scan: face_to_face.scanCode),
+        ]),
       );
 
   @override
