@@ -144,6 +144,7 @@ The set includes persons whose channel is momentarily widowed.
 - **A retirement sticks** (Dan, 2026-12-17: "Bob remembers it"): on `from(G, unvouch(W, X))`, X the latest expiry G signed for W, the operating system keeps `retired(W, G, X)` and refuses any vouch from G for W whose expiry is at or before X.  So a channel W remakes, or a cold call from W, is not accepted again before X, whatever the browser's code.  A later vouch, its expiry after X, is checked as usual.  The entry is dropped when it is next met at or after X; no timer keeps it.
 - **No introductions through a browser:** an unattested link's `relay` and `relayed` are dropped, and a `via(Q, V)` whose V is unattested is refused.
 - **At an introduction between a phone and a browser** (Dan, 2026-12-17): the phone makes the channel, whatever the key order, once its own `via(Q, V)` commits; the browser never makes it.  So the browser's vouch always arrives after the phone has recorded the introduction, and no early vouch is held (holding one would let any acquaintance's wards, minted at will, occupy the phone).
+- **A channel is made once a message has come over the session** (Dan, 2026-12-17: "yes add the three changes and build them"; read on 2026-12-18 as the invitation link already does it, with no new seam).  The layer tells GLP of a session only over the WAN, `reachable(S)`, and a browser and a phone on one Wi-Fi hold a LAN session.  So each side makes or adopts its end only after a message from the peer has come over their session.  An invitation link already works this way: Knowledge:2's request and its answer each come over the session the server's cards made, so `peer_app/2` reports the peer when either side makes the channel (`links.glp`, `redeemed/5`; `agent.glp`, `connect_step/7`).  The layer holds a cold call until its session stands.  The pairing does the same (Pairing (Enter), 4 to 6), and so does an introduction of a browser (Meeting and befriending, "The introduction's channel").
 - **Alice's side, as guardian:**
   - `os(ward(W))` adds W to her ward list.
   - When W's link opens, her operating system signs a vouch, sends it, and renews it every Expiry/3.
@@ -174,6 +175,10 @@ The set includes persons whose channel is momentarily widowed.
 <!-- Replaced 2026-12-17 (Dan: "This route is good, do it like that."): "The consent request goes to Alice over her friend channel with W." -->
 - **Alice introduces her browser by the pairing alone.**  Alice and W need not be friends: Alice introduces W, her ward and known to her, to Bob, her friend (Dan, 2026-12-17: "it should be just pairing no?").
 - **Befriending a browser-only person** is plain Friendship:1.
+- **The cards at an introduction** (Dan, 2026-12-17: "yes add the three changes and build them").  At Alice's introduction of her ward W to Bob, Bob and W each make a fresh WebRTC card toward the other once their own `via` commits, the other declared a peer first (`punch_webrtc/3`), and send it to Alice, `card(Q, C)`.  Alice's operating system passes it on, `carded(P, C)`, only between her ward and the person she introduced it to.  Each side hands the card it receives to its layer, as the pairing does.
+- **The mark at an introduction** (Dan, 2026-12-17: "yes add the three changes and build them").  Alice's agent, introducing her ward W to Bob (`introduce_ward`), tells her operating system so, `intro_ward(W, Bob)`.  Her operating system sends Bob's `browser(W)` over their link, before the introduction itself.  So at Bob's `via(W, Alice)` his side knows W is a browser whatever the layer says, and the rule "at an introduction a phone makes the channel where its key is the smaller or the person introduced is unattested" holds whatever the key order.
+- **The introduction's channel** (the reading of Dan's (i), 2026-12-18; above, "A channel is made once a message has come over the session").  Bob's end goes to W by cold call, not relayed through Alice, so that it reaches W over the session the cards make and W's `peer_app/2` reports Bob.  Bob holds his own end pending, W a browser by Alice's word, until W's vouch comes over it.
+- **Befriending a browser by link or QR code** (Dan, 2026-12-18: "browsers should be befriended thru qr codes or invite links that contain also the webrtc card and whats needed to connect. Build it.").  A person befriends a browser, or a browser a person, by an invitation link, given as text or shown and scanned as a QR code, on a phone and in a browser alike.  The link carries what is needed to connect: the inviter's key, and her rendezvous server's key and address.  It does not carry a card: the layer makes a card only toward a known peer (GNA, `ip.tex`, row "Card"), the inviter knows no recipient when she makes the link, and a card lives 120 s while a link lives an hour.  Instead the server swaps the two sides' fresh cards at the redemption (`links.glp`, `registered/2` and `redeemed/5`; GNA, `rendezvous.tex`, "Invitation links"), so a link made earlier still connects.  The two then know each other by Knowledge:2, the recipient's cold call.  A browser is never nearby, so the phone offers Befriend on a known browser's card (Friendship:1), marked as every screen marks it.
 
 ### Contracts and mini-apps
 
@@ -197,9 +202,11 @@ The set includes persons whose channel is momentarily widowed.
 1. The browser shows its key as a QR code and as text.
 2. Alice's phone scans it and shows her own code, which the browser scans.  This is the same exchange as GNA's demo.
 3. Alice confirms "make this browser my ward".
-4. GnW Enter commits: Alice's agent writes `ward(W)` and `known(W)`.
+<!-- Replaced 2026-12-18 (the reading of Dan's (i), "A channel is made once a message has come over the session"): "4. GnW Enter commits: Alice's agent writes `ward(W)` and `known(W)`." -->
+4. GnW Enter commits: Alice's agent writes `ward(W)`.  She writes `known(W)` when W's Knowledge:2 request comes over their session.  Her agent answers it yes without asking her again, her yes to "make this browser my ward" being her consent.
 5. The browser stores Alice as its guardian, in local storage.
-6. The channel is made by the smaller key, as for any person known.
+<!-- Replaced 2026-12-18 (as 4): "6. The channel is made by the smaller key, as for any person known." -->
+6. The browser's agent, told its guardian, sends her Knowledge:2's request by cold call once its card is punched, and writes `known(G)` on her yes.  The channel is then made by the smaller key, as for any person known, each side committing only after a message has come over their session.
 
 ## Test plan
 
@@ -240,6 +247,7 @@ Cases:
 - **H, the module identity in a vouch:** confirm it against how the reconnection checks `attest(PkA, PkB)`.
 - **Where GnW's consent runs:** check whether the Grassroots App's social graph runs GnW today.  If it does not, the Ward-befriend consent is built in the social graph's befriend path, and noted as such.
 - **Reconnection:** a widowed vouched channel is remade with the vouch sent first.  Verify that this works.
+- **A vouched browser by link** (open, 2026-12-18).  "A vouched browser cannot cold-call strangers" (Meeting and befriending), and Bob's check of a vouch needs "W is in the known set as `via(G)`" (The operating system).  A vouched browser that opens Bob's link is known to him as `direct`, so his operating system refuses its vouch and closes the link.  Befriending by link is built for an unvouched browser only; which rule gives way is Dan's to say.
 - **Ownership:**
   - `channels.glp` and the social graph are GSA's;
   - GnW is GSC's;
