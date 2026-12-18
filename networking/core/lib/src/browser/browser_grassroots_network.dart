@@ -18,8 +18,13 @@ import '../transport/webrtc_lan.dart';
 /// interfaces, tells by the other side's address alone ([isLanWebRtcPair],
 /// [isLocalNetworkAddress]; GNA, Section "Browsers" and the implementation
 /// notes); it discovers nobody, so a LAN session is with a peer whose card
-/// GLP swapped, as every session of a browser is.  It has no server
-/// address and no platform attestation, sending the statement that it has
+/// GLP swapped, as every session of a browser is, but one the layer restores
+/// itself: the profile whose WAN rides WebSockets rings, at each heartbeat
+/// tick, every known peer it has held a WebRTC session with and holds no
+/// WebRTC connection to, through a rendezvous server's layer, and the two
+/// swap fresh cards there (GNA Section 4.2, "Re-signalling a browser's
+/// path"; Implementation Notes, "The re-signal"; decision 51).  It has no
+/// server address and no platform attestation, sending the statement that it has
 /// none (GNA, Session Establishment).  Its libsodium is `sodium.js`, started
 /// by its embedder and passed as [sodium].
 ///

@@ -218,7 +218,7 @@ class HeadlessGrassrootsNetwork {
     _storeSubscription = store.onChange.listen((state) {
       if (!identical(state.knownPeers.known, _lastPersistedKnown)) {
         _lastPersistedKnown = state.knownPeers.known;
-        _knownPeersStore.save(state.knownPeers.known);
+        _persistKnownPeers();
       }
     });
   }
@@ -355,6 +355,43 @@ class HeadlessGrassrootsNetwork {
 
   final HeadlessKnownPeersStore _knownPeersStore;
   Map<String, String?>? _lastPersistedKnown;
+
+  /// The known peers a session has authenticated with over WebRTC, by pubkey
+  /// hex, kept with the known set ([KnownPeerRecord.webRtc]): the peers a
+  /// browser rings once its path to them is lost (GNA Section 4.2,
+  /// "Re-signalling a browser's path"; Implementation Notes, "The
+  /// re-signal"; decision 51).
+  final Set<String> _webRtcPeers = {};
+
+  /// The pieces of the cards the re-signal brings, put together by sender.
+  final WebRtcCardPieces _cardPieces = WebRtcCardPieces();
+
+  /// The card this side made to answer a ring, by the ringer's pubkey hex,
+  /// sent again, not made afresh, while it waits for the ringer's: a ring
+  /// repeated before the answer arrived does not replace the card the answer
+  /// carries.
+  final Map<String, String> _ringAnswers = {};
+
+  /// The heartbeat ticks so far; the re-signal takes the servers in turn by
+  /// it.
+  int _ticks = 0;
+
+  /// Each step of the re-signal this layer takes, with the key it concerns:
+  /// `ring-sent`, `ring-answered`, `card-completed`, `card-started`,
+  /// `absent`, `refused`; and on a server, `ring-relayed` and `card-relayed`
+  /// with the key of the client passed to, and `absent` and `refused` with
+  /// the key of the client answered.  For tests.
+  @visibleForTesting
+  void Function(String event, Uint8List key)? debugOnResignal;
+
+  /// Called at the end of each heartbeat tick.  For tests.
+  @visibleForTesting
+  void Function()? debugOnHeartbeat;
+
+  /// Whether this layer rings its lost WebRTC peers: the profile whose WAN
+  /// rides WebSockets to its servers, the browser profile (Implementation
+  /// Notes, "The re-signal").  A layer over UDP, a phone's, never rings.
+  bool get _rings => wanCarrier == WanCarrier.websocket;
 
   static const _uuid = Uuid();
 
@@ -693,9 +730,13 @@ class HeadlessGrassrootsNetwork {
     unawaited(_ensureWanSession(pubkey));
   }
 
-  /// A signaling payload arrived over a session. This profile acts on one
-  /// kind, from a declared rendezvous server: the address the server
-  /// observes this agent at (spec §Connectivity and Address).
+  /// A signaling payload arrived over a session.  From a declared rendezvous
+  /// server: the address the server observes this agent at (spec
+  /// §Connectivity and Address), and the re-signal of a browser's lost
+  /// WebRTC path (GNA Section 4.2, "Re-signalling a browser's path";
+  /// Implementation Notes, "The re-signal").  On a rendezvous server, from a
+  /// client: a ring or a card of that re-signal, to pass on.  Anything else
+  /// is dropped.
   void _onSignalingReceived(Uint8List senderPubkey, Uint8List payload) {
     final SignalingMessage message;
     try {
@@ -704,10 +745,204 @@ class HeadlessGrassrootsNetwork {
       debugPrint('[headless][signaling] Undecodable signaling: $e');
       return;
     }
+    if (rendezvousServer && !_isRendezvousServer(senderPubkey)) {
+      switch (message) {
+        case WebRtcRingMessage():
+        case WebRtcCardMessage():
+          _relayResignal(senderPubkey, message as ResignalMessage);
+        case AddrReflectMessage():
+        case WebRtcAbsentMessage():
+        case WebRtcRefusedMessage():
+          debugPrint('[headless][signaling] $message from a client; dropped');
+      }
+      return;
+    }
     switch (message) {
       case AddrReflectMessage():
         _onAddressReflected(senderPubkey, message);
+      case ResignalMessage():
+        if (!_isRendezvousServer(senderPubkey)) {
+          debugPrint('[headless][resignal] $message from a sender that is no '
+              'declared rendezvous server; dropped');
+          return;
+        }
+        _onResignal(senderPubkey, message);
     }
+  }
+
+  // ===== The re-signal of a browser's lost WebRTC path =====
+  //
+  // GNA Section 4.2, "Re-signalling a browser's path", and Implementation
+  // Notes, "The re-signal" (decision 51, Dan, 2026-12-18): a browser rings,
+  // through one declared rendezvous server, each known peer it has held a
+  // WebRTC session with and holds no WebRTC connection to; the server passes
+  // the ring on only from a browser; the peer answers with its card, the
+  // browser makes its own, completes the connection and sends its card, and
+  // the peer completes it.  Between two phones nothing of it happens.
+
+  /// Whether [pubkey]'s session with this server runs over the server's
+  /// WebSocket: a browser's (GNA §4.3, "Observed address": `webrtc`).
+  bool _isBrowserClient(Uint8List pubkey) =>
+      _observedPeerAddress(pubkey) == ObservedAddress.webrtc;
+
+  /// On a rendezvous server: pass a ring or a card piece from the client
+  /// [from] to the party it names, or answer [from] absent or refused.
+  void _relayResignal(Uint8List from, ResignalMessage message) {
+    final to = message.key;
+    final fromBrowser = _isBrowserClient(from);
+    final refused = switch (message) {
+      // A ring comes only from a browser, and between two browsers only from
+      // the one with the smaller key.
+      WebRtcRingMessage() => !fromBrowser ||
+          (_isBrowserClient(to) && _hex(to).compareTo(_hex(from)) < 0),
+      // A card passes only between two clients of which one is a browser.
+      _ => !fromBrowser && !_isBrowserClient(to),
+    };
+    if (refused) {
+      debugOnResignal?.call('refused', from);
+      unawaited(_sendSignaling(from, WebRtcRefusedMessage(to)));
+      return;
+    }
+    if (_sameBytes(to, from) || !isPeerReachable(to)) {
+      debugOnResignal?.call('absent', from);
+      unawaited(_sendSignaling(from, WebRtcAbsentMessage(to)));
+      return;
+    }
+    switch (message) {
+      case WebRtcRingMessage():
+        debugOnResignal?.call('ring-relayed', to);
+        unawaited(_sendSignaling(to, WebRtcRingMessage(from)));
+      case WebRtcCardMessage():
+        debugOnResignal?.call('card-relayed', to);
+        unawaited(_sendSignaling(to, message.naming(from)));
+      case WebRtcAbsentMessage():
+      case WebRtcRefusedMessage():
+        break;
+    }
+  }
+
+  /// A re-signal message from the declared rendezvous server [server].
+  void _onResignal(Uint8List server, ResignalMessage message) {
+    switch (message) {
+      case WebRtcRingMessage(:final key):
+        unawaited(_answerRing(server, key));
+      case WebRtcCardMessage(:final key):
+        final card = _cardPieces.add(_hex(key), message);
+        if (card != null) unawaited(_onResignalCard(server, key, card));
+      case WebRtcAbsentMessage(:final key):
+        debugPrint('[headless][resignal] ${_hex(key).substring(0, 8)} is not '
+            'on the server; rung again at the next tick');
+        debugOnResignal?.call('absent', key);
+      case WebRtcRefusedMessage(:final key):
+        debugPrint('[headless][resignal] the server refused to pass a ring or '
+            'a card to ${_hex(key).substring(0, 8)}');
+        debugOnResignal?.call('refused', key);
+    }
+  }
+
+  /// [ringer] rang this layer through [server]: answer with this side's card
+  /// toward it, made now, which replaces any connection to it, the ringer
+  /// holding none; or, while the card made for an earlier ring of its waits,
+  /// that card again.  A ring from a key that is not known is dropped.
+  Future<void> _answerRing(Uint8List server, Uint8List ringer) async {
+    final hex = _hex(ringer);
+    final webRtc = _webRtc;
+    if (webRtc == null || !_isKnown(ringer) || _isRendezvousServer(ringer)) {
+      debugPrint('[headless][resignal] a ring from ${hex.substring(0, 8)}, '
+          'not a known peer or no WebRTC here; dropped');
+      return;
+    }
+    var card = _ringAnswers[hex];
+    if (card == null || !webRtc.isPending(hex)) {
+      _ringAnswers.remove(hex);
+      try {
+        card = await _webRtcCard(ringer);
+      } on Object catch (e) {
+        debugPrint('[headless][resignal] no card for ${hex.substring(0, 8)}: '
+            '$e');
+        return;
+      }
+      _ringAnswers[hex] = card;
+    }
+    debugOnResignal?.call('ring-answered', ringer);
+    await _sendCard(server, ringer, card);
+  }
+
+  /// The whole [card] of [from] arrived through [server].  Where this side's
+  /// card toward [from] waits, the card completes it.  Where none does, on
+  /// the profile that rings and while no connection to [from] stands, this
+  /// side makes its own card, completes the connection from [from]'s and
+  /// sends its card back.  Otherwise the card is dropped.
+  Future<void> _onResignalCard(
+      Uint8List server, Uint8List from, String card) async {
+    final hex = _hex(from);
+    final webRtc = _webRtc;
+    if (webRtc == null || !_isKnown(from)) return;
+    try {
+      if (webRtc.isPending(hex)) {
+        _ringAnswers.remove(hex);
+        await _punchWebRtc(from, card);
+        debugOnResignal?.call('card-completed', from);
+        return;
+      }
+      if (!_rings || webRtc.hasConnection(hex)) {
+        debugPrint('[headless][resignal] a card from ${hex.substring(0, 8)} '
+            'that nothing waits for; dropped');
+        return;
+      }
+      final mine = await _webRtcCard(from);
+      await _punchWebRtc(from, card);
+      debugOnResignal?.call('card-started', from);
+      await _sendCard(server, from, mine);
+    } on Object catch (e) {
+      debugPrint('[headless][resignal] the card from ${hex.substring(0, 8)} '
+          'completes nothing: $e');
+    }
+  }
+
+  /// Send [card] to [to] through [server], in pieces.
+  Future<void> _sendCard(Uint8List server, Uint8List to, String card) async {
+    for (final piece in WebRtcCardMessage.cut(to, card)) {
+      await _sendSignaling(server, piece);
+    }
+  }
+
+  /// At a heartbeat tick, on the profile that rings: ring each known peer
+  /// this layer has held a WebRTC session with and holds no WebRTC
+  /// connection to, through one declared rendezvous server with which a
+  /// session stands, the servers taken in turn by the tick.  No backoff: a
+  /// ring that found no peer is made again at the next tick.
+  void _ringLostWebRtcPeers() {
+    final webRtc = _webRtc;
+    if (webRtc == null || _webRtcPeers.isEmpty) return;
+    final servers = [
+      for (final server in _rendezvousServers.values)
+        if (_noiseSessions.hasSession(PeerTransport.wan, server.publicKey))
+          server.publicKey,
+    ]..sort((a, b) => _hex(a).compareTo(_hex(b)));
+    if (servers.isEmpty) return;
+    final server = servers[_ticks % servers.length];
+    for (final hex in _webRtcPeers.toList()) {
+      if (_rendezvousServers.containsKey(hex)) continue;
+      if (webRtc.hasConnection(hex)) continue;
+      final peer = _bytes(hex);
+      debugOnResignal?.call('ring-sent', peer);
+      unawaited(_sendSignaling(server, WebRtcRingMessage(peer)));
+    }
+  }
+
+  /// Send [message] to [pubkey] inside this layer's session with it; false
+  /// where no session stands.
+  Future<bool> _sendSignaling(Uint8List pubkey, SignalingMessage message) async {
+    if (!_hasPath(_hex(pubkey))) return false;
+    final bytes = await _sessionPacketBytes(
+      GrassrootsPacket(
+          type: PacketType.signaling,
+          payload: const SignalingCodec().encode(message)),
+      pubkey,
+    );
+    if (bytes == null) return false;
+    return _sendRaw(_path(pubkey), bytes);
   }
 
   /// A declared rendezvous server reflected the address it observes this
@@ -822,6 +1057,7 @@ class HeadlessGrassrootsNetwork {
   /// reset, the connection torn down, and reachability dropped now — not
   /// when the transport's disconnect event arrives.
   void removeKnownPeer(Uint8List pubkey) {
+    _webRtcPeers.remove(_hex(pubkey));
     store.dispatch(KnownPeerRemovedAction(_hex(pubkey)));
     // Clear the peer's recorded address too (an empty address clears it), so
     // neither a send nor a re-supplied key dials it again.
@@ -996,6 +1232,9 @@ class HeadlessGrassrootsNetwork {
       for (final hex in _outboundQueue.keys.toList()) {
         _drainQueueFor(_bytes(hex));
       }
+      if (_rings) _ringLostWebRtcPeers();
+      _ticks++;
+      debugOnHeartbeat?.call();
     });
     // "Fired on startup" (spec §Connectivity and Address): the static
     // address, or none.
@@ -2110,6 +2349,7 @@ class HeadlessGrassrootsNetwork {
     ));
     final connected = _reachablePeers.add(_hex(pubkey));
     _recordObservedWanAddress(pubkey);
+    _markWebRtcPeer(pubkey);
     if (connected) {
       onPeerConnected?.call(
           pubkey, _underlayOf(pubkey), attestation.application);
@@ -2118,19 +2358,47 @@ class HeadlessGrassrootsNetwork {
     _drainQueueFor(pubkey);
   }
 
+  /// Read the known set back from the store: each key, its recorded address
+  /// and its WebRTC mark.  A store in another form throws [FormatException],
+  /// and the layer is not made (Implementation Notes, "The re-signal").
   void _restoreKnownPeers() {
     final persisted = _knownPeersStore.load();
     for (final entry in persisted.entries) {
       store.dispatch(KnownPeerPutAction(entry.key));
-      final address = entry.value;
+      final address = entry.value.address;
       if (address != null) {
         store.dispatch(KnownPeerAddressUpdatedAction(
           pubkeyHex: entry.key,
           udpAddress: address,
         ));
       }
+      if (entry.value.webRtc) _webRtcPeers.add(entry.key);
     }
     _lastPersistedKnown = store.state.knownPeers.known;
+  }
+
+  /// Save the known set, each key with its recorded address and its WebRTC
+  /// mark.
+  void _persistKnownPeers() {
+    final known = store.state.knownPeers.known;
+    _webRtcPeers.removeWhere((hex) => !known.containsKey(hex));
+    _knownPeersStore.save({
+      for (final entry in known.entries)
+        entry.key: KnownPeerRecord(
+          address: entry.value,
+          webRtc: _webRtcPeers.contains(entry.key),
+        ),
+    });
+  }
+
+  /// Mark [pubkey], a known peer, as one this layer has held a WebRTC
+  /// session with, once its session authenticates over a WebRTC connection
+  /// (Implementation Notes, "The re-signal").
+  void _markWebRtcPeer(Uint8List pubkey) {
+    final hex = _hex(pubkey);
+    if (!(_webRtc?.hasPath(_pathOfHex(hex)) ?? false)) return;
+    if (!store.state.knownPeers.known.containsKey(hex)) return;
+    if (_webRtcPeers.add(hex)) _persistKnownPeers();
   }
 
   /// Our signed ANNOUNCE record (GNA §2.5), which a session carries.

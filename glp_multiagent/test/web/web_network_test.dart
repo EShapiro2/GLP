@@ -47,8 +47,17 @@ void main() {
   });
 
   test('known peers survive a new store over the same WebKept', () {
-    KeptKnownPeersStore().save({a: '1.2.3.4:5', b: null});
-    expect(KeptKnownPeersStore().load(), {a: '1.2.3.4:5', b: null});
+    const records = {
+      a: KnownPeerRecord(address: '1.2.3.4:5', webRtc: false),
+      b: KnownPeerRecord(address: null, webRtc: true),
+    };
+    KeptKnownPeersStore().save(records);
+    expect(KeptKnownPeersStore().load(), records);
+  });
+
+  test('known peers kept in the earlier form are refused, loudly', () {
+    WebKept.set(knownPeersName, '{"$a": "1.2.3.4:5"}');
+    expect(() => KeptKnownPeersStore().load(), throwsFormatException);
   });
 
   test('the queue survives a new store, and its two parts are kept apart',
@@ -72,7 +81,8 @@ void main() {
 
   test('?new forgets the seed, the known peers and the queue', () async {
     keptSeed();
-    KeptKnownPeersStore().save({a: null});
+    KeptKnownPeersStore()
+        .save({a: const KnownPeerRecord(address: null, webRtc: false)});
     await BlobOutboundQueueStore().save(a, [entry('m1')]);
 
     // What main_web.dart does for `?new`.

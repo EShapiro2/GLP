@@ -79,28 +79,27 @@ const seedName = 'seed';
 const knownPeersName = 'known_peers';
 const queueName = 'queue';
 
-/// The known-peer set in [WebKept], as `known_peers`, JSON as
-/// [FileKnownPeersStore] writes it: pubkey hex to the last-known `ip:port`, or
-/// null.  Synchronous, as the interface is, since the browser's storage is.
+/// The known-peer set in [WebKept], as `known_peers`, in the form
+/// [FileKnownPeersStore] writes ([encodeKnownPeers]): pubkey hex to its
+/// last-known `ip:port`, or null, and whether a WebRTC session with it has
+/// authenticated, the mark by which the browser rings it once its path is
+/// lost (GNA Implementation Notes, "The re-signal"; decision 51).  A kept
+/// set in any other form, an earlier one among them, throws
+/// [FormatException], and the layer does not start (Dan, 2026-12-18: "Old
+/// formats are IRRELEVANT. WE DONT NEED TO SUPPORT EXISTING CODE. ALWAYS
+/// BREAK FAST.").  Synchronous, as the interface is, since the browser's
+/// storage is.
 class KeptKnownPeersStore implements HeadlessKnownPeersStore {
   @override
-  Map<String, String?> load() {
+  Map<String, KnownPeerRecord> load() {
     final text = WebKept.get(knownPeersName);
     if (text == null) return {};
-    try {
-      final decoded = jsonDecode(text);
-      if (decoded is! Map) return {};
-      return decoded
-          .map((key, value) => MapEntry(key as String, value as String?));
-    } catch (e) {
-      debugPrint('[web] the kept known peers do not read: $e');
-      return {};
-    }
+    return decodeKnownPeers(text);
   }
 
   @override
-  void save(Map<String, String?> known) {
-    if (!WebKept.set(knownPeersName, jsonEncode(known))) {
+  void save(Map<String, KnownPeerRecord> known) {
+    if (!WebKept.set(knownPeersName, encodeKnownPeers(known))) {
       debugPrint('[web] the browser refused to keep the known peers');
     }
   }
