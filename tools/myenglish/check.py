@@ -764,7 +764,16 @@ def verify(text):
             if not hit and not github_has(repos, sha):
                 out.append((no, 'source not found', sha, 'the commit is in no clone and not on GitHub; name a commit you read from its git log'))
     commits = [(d, s) for s, ds in found.items() for d in ds]
+    fenced = False
     for no, raw in enumerate(text.split('\n'), 1):
+        # A line of a fenced code block is a command for Udi, whose paths are
+        # where it runs, on the server or the Mac, not sources read (repos.md,
+        # "Git and shell": "real absolute paths"; Website T9, 2026-12-18).
+        if raw.strip().startswith('```'):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
         if URL.search(raw):
             raw = URL.sub(' ', raw)
         # A path in double quotes is mentioned, not named as a source read: a file to be written, "docs/x.md".
@@ -858,6 +867,19 @@ def revised_text(text):
     return '\n'.join(revised(l) if is_marked(l) else l for l in text.split('\n'))
 
 
+def unfenced(text):
+    """The text with each line of a fenced code block, and its fences, left empty: a command for Udi is
+    one line of shell, its steps joined by ';' and its paths absolute (repos.md, "Git and shell"), not prose."""
+    out, fenced = [], False
+    for l in text.split('\n'):
+        if l.strip().startswith('```'):
+            fenced = not fenced
+            out.append('')
+        else:
+            out.append('' if fenced else l)
+    return '\n'.join(out)
+
+
 def check(text, mode, fails, checks):
     out_fail, out_check = [], []
     if mode in ('udi', 'mail'):
@@ -865,7 +887,7 @@ def check(text, mode, fails, checks):
         out_fail += verify(text)
     if mode == 'mail':
         return out_fail, out_check
-    lines = text.split('\n')
+    lines = unfenced(text).split('\n')
     qcount = 0
     msg_mode = mode
     for no, raw in enumerate(lines, 1):
