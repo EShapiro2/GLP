@@ -267,3 +267,22 @@ by GNA's design.  UNVERIFIED: the NAT types.  To rerun: put the Mac on "Infinite
 (a change to the Mac's network, Dan's to make), or open the browser on a machine on that Wi-Fi.
 
 Left: Grassapp on Alice with the browser `6c210f98…` as her ward (120000).  Bob untouched.
+
+## Pairing over a message, and befriending a browser by link or QR code (Task 10c)
+
+**2026-12-18, about 10:30 to 11:20 CET: not run.  BLOCKED on the bench: Alice's phone was not attached, Bob's phone
+was off any Wi-Fi, and the Mac was not on "Infinite Power".  Nothing was changed on either phone or on the Mac.**
+
+What was to be run: (a) the pairing, its channel made once Knowledge:2's request has come over the session the
+pairing's cards make, and the vouch signed (commit `b835bbc4e`); and (b) a browser befriended by an invitation link,
+shown and scanned as a QR code or pasted under My code, on the phone and in the browser, both ways, Bob seeing the
+browser's mark "browser, unverified, nobody vouches for her", and a message each way (commits `73daf37d6` and `476c1b58e`).
+
+What was seen, read-only:
+- `adb devices -l`: Bob `56261FDCH00B50` only.  Alice `55281FDCH002QK` was not listed.
+- Bob: `dumpsys wifi`, `mWifiInfo SSID: <unknown ssid>, ... Supplicant state: DISCONNECTED`.
+- The Mac: `192.150.0.223` (en1) and `192.150.0.237` (en0), en1 "not associated with an AirPort network".  The
+  dispatch expected en1 on "Infinite Power" at `172.20.10.3`.
+
+To run: both phones attached and on one Wi-Fi with the Mac (Dan's to set; the rules forbid changing a phone's or
+the Mac's network).  Then build the APK and the web app from the commits above, services.json set to Dan's VM only.
