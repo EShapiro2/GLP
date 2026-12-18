@@ -67,6 +67,7 @@ void main() {
       'coreDir': glp.coreDir,
       'pingappDir': glp.pingappDir,
       'bondsDir': glp.bondsDir,
+      'testerDir': glp.testerDir,
     };
     returned.forEach((name, p) {
       expect(p, startsWith('${docs.path}/'),
@@ -106,6 +107,7 @@ void main() {
       repo.graphDir,
       repo.cssnDir,
       repo.bondsDir,
+      repo.testerDir,
     ]) {
       expect(tree.startsWith('$programs/'), isTrue, reason: tree);
       for (var d = Directory(tree).parent;

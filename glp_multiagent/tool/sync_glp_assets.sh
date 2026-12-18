@@ -32,8 +32,9 @@ cd "$(dirname "$0")/.."           # glp_multiagent/
 SRC=../programs
 OUT=assets/glp
 DST=$OUT/programs
-# The trees the app loads: GlpPaths's directories, with the root self.glp.
-TREES="social/graph cssn currencies/bonds"
+# The trees the app loads: GlpPaths's directories, with the root self.glp;
+# phones/harness is the tester's build's program (lib/main_tester.dart).
+TREES="social/graph cssn currencies/bonds phones/harness"
 rm -rf "$OUT"
 mkdir -p "$DST"
 
