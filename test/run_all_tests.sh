@@ -10789,6 +10789,11 @@ worded_home(alice, [], [msg(agent, person, unattested(pat, nobody)), msg(agent, 
 play_retire(alice, retire_ward, [ward(wendy, 3600000)], wendy, nobody, RL1, RO1).
 play_retire(alice, retire_ward, [], wendy, vouched(carol), RL2, RO2).
 play_retire(wendy, retire_ward, [browser, ward(bob, 3600000)], bob, nobody, RL3, RO3).
+play_retire_net(alice, retire_ward, [ward(wendy, 3600000)], [], wendy, RL5, RO5).
+play_retire_net(wendy, retire_ward, [browser, ward(bob, 3600000)], [], bob, RL6, RO6).
+play_rewarded(alice, wendy, RL7, RO7).
+play_retire_net(alice, retire_ward, [ward(wendy, 3600000), ward(wendy, 3600000)], [], wendy, RL8, RO8).
+play_home(alice, introduce, [msg(agent, person, connected(bob)), msg(agent, person, unattested(wendy, vouched(alice))), msg(agent, person, unward(wendy)), msg(agent, person, connected(carol))], CW6, LW6).
 :quit
 HEREDOC
 2>&1)
@@ -10799,7 +10804,11 @@ check_not "SG super-app home: no connect form, a person befriended by picking th
 # not sent, a mark told, a vouch ended and the introduction of the
 # introducer's own ward (core/self.glp, NoticeContent), each line naming K
 # with her mark (notice/5).
-check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended and befriend_intro_ward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\])\]))" "$sg_home"
+# Since Task 10d's fix round 1 (2026-12-18, review I1 and I2): and the
+# agent's word of a ward committed, ward(W), and of a ward retired,
+# unward(W), each W named with her mark; the menu otherwise as it was.  Was:
+# check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended and befriend_intro_ward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\])\]))" "$sg_home"
+check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended, befriend_intro_ward, ward and unward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\]), form(ward, \[field(Key, shown)\]), form(unward, \[field(Key, shown)\])\]))" "$sg_home"
 
 # The same home on two smartphones (home_boot.glp): each isolate runs
 # superapp/5 of core/, home/3 and its dispatcher between the person and the
@@ -10840,11 +10849,10 @@ check "SG super-app home: picking befriend on a card is the person's request to 
 check "SG super-app home: a known browser, unvouched or vouched for by another, gets a card with befriend, once, and a known phone none" "LK = \[nearby(pat), nearby(wendy) | " "$sg_home"
 check "SG super-app home: picking befriend on a known browser's card is the request to befriend her, Friendship:1, Ward befriend for a vouched one" "CK = \[msg(person, bob, connect(pat)), msg(person, bob, connect(wendy))\]" "$sg_home"
 check "SG super-app home: the person's own ward, vouched for by her, gets no card with befriend" "LO = \[nearby(pat) | " "$sg_home"
-# Since Task 10d (2026-12-18), as CW1 below: her own ward's card Retire
-# ward, which the person picking only befriend leaves open, keeps home's
-# commands open after the one command.  Was: "CO = \[msg(person, alice,
-# connect(pat))\]$".
-check "SG super-app home: and she is never asked to befriend her own ward" "CO = \[msg(person, alice, connect(pat)) | X[0-9]*\]$" "$sg_home"
+# Since Task 10d (2026-12-18), as CW1 below: "CO = \[msg(person, alice,
+# connect(pat)) | X[0-9]*\]$"; since its fix round 1, as CW1, the pattern as
+# before Task 10d again.
+check "SG super-app home: and she is never asked to befriend her own ward" "CO = \[msg(person, alice, connect(pat))\]$" "$sg_home"
 check "SG super-app home: two friends, home draws a card of the two with the button introduce (GKK's pragma Introduction, Alice [Introduce])" "LX = \[introduction(alice, carol) | " "$sg_home"
 check "SG super-app home: picking introduce is the person's act of GKK:3, the later friend introduced to the earlier" "CX = \[msg(person, bob, introduce(carol, alice))\]" "$sg_home"
 # Since the browser design's Task 10: Make this browser my ward (the browser
@@ -10863,12 +10871,14 @@ check "SG super-app home: picking introduce is the person's act of GKK:3, the la
 check "SG super-app home: Make this browser my ward is the person's act ward(W, 3600000)" "WI = \[msg(person, alice, ward(wendy, 3600000)) | " "$sg_home"
 check "SG super-app home: a friend and a ward, home draws a card of the two with the button introduce" "LW1 = \[ward_introduction(wendy, bob) | " "$sg_home"
 # Since Task 10d (2026-12-18): the ward's card Retire ward, which the person
-# picking only introduce leaves open, keeps home's commands open after the
-# one command, its tail unbound.  Was: "CW1 = \[msg(person, alice,
-# introduce(bob, wendy))\]$" and "CW2 = \[msg(person, alice, introduce(bob,
-# wendy))\]$".
-check "SG super-app home: picking introduce on it introduces the ward to the friend, introduce(P, W), and no card of two friends offers the ward" "CW1 = \[msg(person, alice, introduce(bob, wendy)) | X[0-9]*\]$" "$sg_home"
-check "SG super-app home: the ward told before the friend, the same card and act" "CW2 = \[msg(person, alice, introduce(bob, wendy)) | X[0-9]*\]$" "$sg_home"
+# picking only introduce leaves open, kept home's commands open after the
+# one command, its tail unbound: "CW1 = \[msg(person, alice,
+# introduce(bob, wendy)) | X[0-9]*\]$", and CW2 likewise.  Since Task 10d's
+# fix round 1 (2026-12-18, review I2), the Retire card is drawn on the
+# agent's word of a ward committed, ward(W), which these plays do not tell,
+# so the patterns are as they were before Task 10d again.
+check "SG super-app home: picking introduce on it introduces the ward to the friend, introduce(P, W), and no card of two friends offers the ward" "CW1 = \[msg(person, alice, introduce(bob, wendy))\]$" "$sg_home"
+check "SG super-app home: the ward told before the friend, the same card and act" "CW2 = \[msg(person, alice, introduce(bob, wendy))\]$" "$sg_home"
 # Since Task 10c's fix round 1 (2026-12-18, review I1): a browser vouched
 # for by another, known, is offered with befriend, which the person picking
 # only introduce leaves open, shown(wendy) (play_home/5).  Was: "CW3 =
@@ -10876,10 +10886,9 @@ check "SG super-app home: the ward told before the friend, the same card and act
 # card").
 check "SG super-app home: a browser vouched for by another is no ward of hers, and has no card of a ward and a friend" "CW3 = <unbound>$" "$sg_home"
 check "SG super-app home: and is shown with befriend, as any known browser not hers" "LW3 = \[shown(wendy) | " "$sg_home"
-# Since Task 10d (2026-12-18), as CW1: Was: "CW4 = \[msg(person, alice,
-# introduce(bob, wendy)), msg(person, alice, introduce(carol, bob)),
-# msg(person, alice, introduce(carol, wendy))\]$".
-check "SG super-app home: a ward told twice has one card with each friend, a friend made after it one too" "CW4 = \[msg(person, alice, introduce(bob, wendy)), msg(person, alice, introduce(carol, bob)), msg(person, alice, introduce(carol, wendy)) | X[0-9]*\]$" "$sg_home"
+# Since Task 10d (2026-12-18), as CW1: "CW4 = \[... | X[0-9]*\]$"; since
+# its fix round 1, as CW1, the pattern as before Task 10d again.
+check "SG super-app home: a ward told twice has one card with each friend, a friend made after it one too" "CW4 = \[msg(person, alice, introduce(bob, wendy)), msg(person, alice, introduce(carol, bob)), msg(person, alice, introduce(carol, wendy))\]$" "$sg_home"
 check "SG super-app home: the card's words name the ward her browser and the friend with her mark" "PC = \[card(ward_introduction, 'Introduce your browser wendy to pat, browser, unverified, nobody vouches for her') | " "$sg_home"
 # Since Task 10d (2026-12-18; the browser design, "Messages", OsMsg from the
 # agent: "unward(W): GnW Retire committed"; "Alice's side, as guardian":
@@ -10899,6 +10908,29 @@ check "SG super-app home: a browser vouched for by another has no card Retire wa
 check "SG super-app home: and nothing is written to the operating system" "RO2 = <unbound>$" "$sg_home"
 check "SG super-app home: a browser's home draws no card Retire ward, its agent taking no ward" "RL3 = <unbound>$" "$sg_home"
 check_not "SG super-app home: and a browser's agent writes no unward" "RO3 = .*unward" "$sg_home"
+# Since Task 10d's fix round 1 (2026-12-18, review M3): and RO3 printed, the
+# browser's word alone.
+check "SG super-app home: a browser's agent writes browser alone to the operating system" "RO3 = \[browser | X[0-9]*\]$" "$sg_home"
+# Since Task 10d's fix round 1 (2026-12-18).  Review I2: the Retire card is
+# drawn for every ward the agent holds, its link open or not, from home's
+# start (the browser design, Risks: "The short expiry and Retire bound the
+# harm for a vouched browser", Retire being for a lost browser): her agent
+# tells her each ward committed, ward(W), on a phone only, and home draws the
+# card on it; a ward whose link never opened (play_retire_net/7, no network
+# message) is retired as one whose link did.  Review I1: on Retire her agent
+# tells her unward(W), and home takes W out of her wards: W paired again
+# gets a new Retire card (play_rewarded/4), and no card drawn after the
+# Retire offers W's introduction (CW6/LW6).  Review M2: a ward told twice
+# has one Retire card.
+check "SG super-app home: a ward whose link never opened has a card Retire ward" "RL5 = \[ward_retirement(wendy, 'Retire your browser wendy') | X[0-9]*\]$" "$sg_home"
+check "SG super-app home: and picking it reaches the operating system, unward(W)" "RO5 = \[ward(wendy, 3600000), unward(wendy)\]$" "$sg_home"
+check "SG super-app home: a browser asked to ward, no link opened, draws no card Retire ward" "RL6 = <unbound>$" "$sg_home"
+check "SG super-app home: and writes browser alone to the operating system" "RO6 = \[browser | X[0-9]*\]$" "$sg_home"
+check "SG super-app home: a ward retired and paired again gets a second card Retire ward" "RL7 = \[ward_retirement(wendy, 'Retire your browser wendy'), ward_retirement(wendy, 'Retire your browser wendy') | X[0-9]*\]$" "$sg_home"
+check "SG super-app home: and each Retire reaches the operating system" "RO7 = \[ward(wendy, 3600000), unward(wendy), ward(wendy, 3600000), unward(wendy)\]$" "$sg_home"
+check "SG super-app home: a ward made twice, unretired, has one card Retire ward" "RL8 = \[ward_retirement(wendy, 'Retire your browser wendy') | X[0-9]*\]$" "$sg_home"
+check "SG super-app home: a friend made after her ward is retired is offered no introduction of it" "LW6 = \[ward_introduction(wendy, bob), introduction(bob, carol) | X[0-9]*\]$" "$sg_home"
+check_not "SG super-app home: no card drawn after the Retire offers the retired ward" "LW6 = .*ward_introduction(wendy, carol)" "$sg_home"
 check_not "SG super-app home: no failed goal" "→ failed" "$sg_home"
 
 # The operating system's invitation links (core/links.glp; GNA Section 6,

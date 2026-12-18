@@ -39,7 +39,7 @@ Dismiss ::= dismiss.
 Unavailable ::= not_available(MiniApp, Friend, List(Word), Dismiss?).
 Made ::= friend(Key, Marked) ; installed(Constant) ; remarked(Key, Marked).
 Told ::= told(Key, Marked).
-Telling ::= told(Key, Marked) ; remarked(Key, Marked).
+Telling ::= told(Key, Marked) ; remarked(Key, Marked) ; warded(Key) ; retired(Key).
 Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
 
 Question ::= friendRequest_w(FriendRequest) ; acquaintRequest_w(AcquaintRequest) ; inviteRequest_w(InviteRequest) ; invitation_w(Invitation) ; introRequest_w(IntroRequest) ; wardRequest_w(WardRequest) ; unavailable_w(Unavailable) ; nearbyPerson_w(NearbyPerson) ; introduction_w(Introduction) ; wardIntroduction_w(WardIntroduction) ; wardRetirement_w(WardRetirement) ; stream_request_r(Stream(Request)?).
@@ -87,6 +87,8 @@ made([], [], []).
 procedure friends_made(Stream(Telling)?, Stream(Made)).
 friends_made([told(K, M) | Ks], [friend(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
 friends_made([remarked(K, M) | Ks], [remarked(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
+friends_made([warded(_) | Ks], Ms?) :- friends_made(Ks?, Ms).
+friends_made([retired(_) | Ks], Ms?) :- friends_made(Ks?, Ms).
 friends_made([], []).
 
 procedure copy_told(Stream(Telling)?, Stream(Telling), Stream(Telling)).
@@ -171,7 +173,25 @@ ward_retire_pick(retire_ward, Id, W, [msg(person, Id?, unward(W?))]).
 procedure introductions(Key?, List(Told)?, List(Key)?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
 introductions(Id, Fr, Ws, [told(K, M) | Ks], Cmds?, D1?) :- ground(Id?), ground(Fr?), ground(K?) | in_told(K?, Fr?, D), introductions_one(D?, Id?, Fr?, Ws?, K?, M?, Ks?, Cmds, D1).
 introductions(Id, Fr, Ws, [remarked(K, M) | Ks], Cmds?, D1?) :- ground(Id?), ground(Ws?), ground(K?), ground(M?) | remark_told(K?, M?, Fr?, Fr1), own_ward(Id?, M?, O), in_keys(K?, Ws?, D), ward_one(O?, D?, Id?, Fr1?, Ws?, K?, Ks?, Cmds, D1).
+introductions(Id, Fr, Ws, [warded(_) | Ks], Cmds?, D?) :- introductions(Id?, Fr?, Ws?, Ks?, Cmds, D).
+introductions(Id, Fr, Ws, [retired(W) | Ks], Cmds?, D?) :- ground(W?), ground(Ws?) | drop_ward(W?, Ws?, Ws1), introductions(Id?, Fr?, Ws1?, Ks?, Cmds, D).
 introductions(_, _, _, [], [], []).
+
+procedure drop_ward(Key?, List(Key)?, List(Key)).
+drop_ward(W, [W1 | Ws], Ws1?) :- (W? =?= W1?) | drop_ward(W?, Ws?, Ws1).
+drop_ward(W, [W1 | Ws], [W1? | Ws1?]) :- otherwise | drop_ward(W?, Ws?, Ws1).
+drop_ward(_, [], []).
+
+procedure retirements(Key?, List(Key)?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
+retirements(Id, Rs, [warded(W) | Ks], Cmds?, D1?) :- ground(Id?), ground(Rs?), ground(W?) | in_keys(W?, Rs?, D), retire_one(D?, Id?, Rs?, W?, Ks?, Cmds, D1).
+retirements(Id, Rs, [retired(W) | Ks], Cmds?, D?) :- ground(W?), ground(Rs?) | drop_ward(W?, Rs?, Rs1), retirements(Id?, Rs1?, Ks?, Cmds, D).
+retirements(Id, Rs, [told(_, _) | Ks], Cmds?, D?) :- retirements(Id?, Rs?, Ks?, Cmds, D).
+retirements(Id, Rs, [remarked(_, _) | Ks], Cmds?, D?) :- retirements(Id?, Rs?, Ks?, Cmds, D).
+retirements(_, _, [], [], []).
+
+procedure retire_one(Decision?, Key?, List(Key)?, Key?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
+retire_one(no, Id, Rs, W, Ks, Cmds?, D?) :- ground(Id?), ground(W?) | ward_retire_card(Id?, W?, [text('Retire your browser '), person(W?)], C1, D1), retirements(Id?, [W? | Rs?], Ks?, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
+retire_one(yes, Id, Rs, _, Ks, Cmds?, D?) :- retirements(Id?, Rs?, Ks?, Cmds, D).
 
 procedure introductions_one(Decision?, Key?, List(Told)?, List(Key)?, Key?, Marked?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
 introductions_one(yes, Id, Fr, Ws, _, _, Ks, Cmds?, D?) :- introductions(Id?, Fr?, Ws?, Ks?, Cmds, D).
@@ -182,7 +202,7 @@ own_ward(Id, marked(vouched(G)), yes) :- (Id? =?= G?) | true.
 own_ward(_, _, no) :- otherwise | true.
 
 procedure ward_one(Decision?, Decision?, Key?, List(Told)?, List(Key)?, Key?, Stream(Telling)?, Stream(UserInMsg), Stream(Ask(Question))).
-ward_one(yes, no, Id, Fr, Ws, W, Ks, Cmds?, D?) :- ground(Id?), ground(Fr?), ground(W?) | ward_cards(Id?, W?, Fr?, C1, D1), ward_retire_card(Id?, W?, [text('Retire your browser '), person(W?)], C0, D2), introductions(Id?, Fr?, [W? | Ws?], Ks?, C2, D3), merge(C1?, C2?, C12), merge(C12?, C0?, Cmds), merge(D1?, D2?, D4), merge(D4?, D3?, D).
+ward_one(yes, no, Id, Fr, Ws, W, Ks, Cmds?, D?) :- ground(Id?), ground(Fr?), ground(W?) | ward_cards(Id?, W?, Fr?, C1, D1), introductions(Id?, Fr?, [W? | Ws?], Ks?, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
 ward_one(yes, yes, Id, Fr, Ws, _, Ks, Cmds?, D?) :- introductions(Id?, Fr?, Ws?, Ks?, Cmds, D).
 ward_one(no, _, Id, Fr, Ws, _, Ks, Cmds?, D?) :- introductions(Id?, Fr?, Ws?, Ks?, Cmds, D).
 
@@ -217,6 +237,8 @@ procedure friends_told(AgentToUserStream?, List(Mark)?, AgentToUserStream, Strea
 friends_told([msg(A, P, connected(K)) | Ms], Mk, [msg(A?, P?, connected(K?)) | Out?], [told(K?, M?) | Ks?]) :- ground(K?), ground(Mk?) | mark_for(K?, Mk?, M), friends_told(Ms?, Mk?, Out, Ks).
 friends_told([msg(A, P, unattested(K, V)) | Ms], Mk, [msg(A?, P?, unattested(K?, V?)) | Out?], [remarked(K?, marked(V?)) | Ks?]) :- ground(K?), ground(V?) | keep_mark(K?, V?, Mk?, Mk1), friends_told(Ms?, Mk1?, Out, Ks).
 friends_told([msg(A, P, vouch_ended(K)) | Ms], Mk, [msg(A?, P?, vouch_ended(K?)) | Out?], [remarked(K?, marked(nobody)) | Ks?]) :- ground(K?) | keep_mark(K?, nobody, Mk?, Mk1), friends_told(Ms?, Mk1?, Out, Ks).
+friends_told([msg(A, P, ward(K)) | Ms], Mk, [msg(A?, P?, ward(K?)) | Out?], [warded(K?) | Ks?]) :- ground(K?) | friends_told(Ms?, Mk?, Out, Ks).
+friends_told([msg(A, P, unward(K)) | Ms], Mk, [msg(A?, P?, unward(K?)) | Out?], [retired(K?) | Ks?]) :- ground(K?) | friends_told(Ms?, Mk?, Out, Ks).
 friends_told([M | Ms], Mk, [M? | Out?], Ks?) :- otherwise | friends_told(Ms?, Mk?, Out, Ks).
 friends_told([], _, [], []).
 
@@ -264,7 +286,7 @@ exported procedure home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Open
 home(S1, S2, S3?, S4?, [ask('Stream(Request)?', stream_request_r(X)) | D?]) :- home1(S1?, S2?, S3, S4, X?, D).
 
 exported procedure home1(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Request)?, Stream(Ask(Question))).
-home1(Id, Outs, Cmds?, Os?, Reqs, D?) :- ground(Id?) | friends_told(Outs?, [], Outs1, Friends), copy_told(Friends?, Fr1, Fr2), serve(Reqs?, Id?, [], [], Outs1?, Cmds0, Os, D1), made(Cmds0?, Cmds1, Installed), introductions(Id?, [], [], Fr1?, Cmds2, D2), friends_made(Fr2?, Befriended), merge(Befriended?, Installed?, Made), invitations(Id?, [], [], Made?, Cmds3, D3), merge(Cmds1?, Cmds2?, Cmds12), merge(Cmds12?, Cmds3?, Cmds), merge(D1?, D2?, D4), merge(D4?, D3?, D).
+home1(Id, Outs, Cmds?, Os?, Reqs, D?) :- ground(Id?) | friends_told(Outs?, [], Outs1, Friends), copy_told(Friends?, Fr1, Fr23), copy_told(Fr23?, Fr2, Fr3), serve(Reqs?, Id?, [], [], Outs1?, Cmds0, Os, D1), made(Cmds0?, Cmds1, Installed), introductions(Id?, [], [], Fr1?, Cmds2, D2), friends_made(Fr2?, Befriended), merge(Befriended?, Installed?, Made), invitations(Id?, [], [], Made?, Cmds3, D3), retirements(Id?, [], Fr3?, Cmds4, D4), merge(Cmds1?, Cmds2?, Cmds12), merge(Cmds12?, Cmds3?, Cmds123), merge(Cmds123?, Cmds4?, Cmds), merge(D1?, D2?, D5), merge(D5?, D3?, D6), merge(D6?, D4?, D).
 
 procedure serve(Stream(Request)?, Key?, List(Key)?, List(Mark)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, befriend(From, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(Mk?) | words_of(From?, Mk?, '', [], Ws), respond_friend(Id?, From?, Ws?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
@@ -395,7 +417,7 @@ form_string(_, refused) :- otherwise | true.
 Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; wardRequest_w(View_wardRequest) ; unavailable_w(View_unavailable) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; wardIntroduction_w(View_wardIntroduction) ; wardRetirement_w(View_wardRetirement) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Dismiss ; Befriend ; Introduce ; RetireWard ; Request ; approval_sentence.
 
 exported procedure dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
-dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(ward_befriend, [field('Key', shown), field('Key', shown)]), form(declined, [field('Key', shown)]), form(not_admitted, [field('Constant', shown), field('Key', shown)]), form(unattested, [field('Key', shown), field('Voucher', menu([form(vouched, [field('Key', shown)]), shown]))]), form(vouch_ended, [field('Key', shown)]), form(befriend_intro_ward, [field('Key', shown), field('Key', shown)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
+dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(ward_befriend, [field('Key', shown), field('Key', shown)]), form(declined, [field('Key', shown)]), form(not_admitted, [field('Constant', shown), field('Key', shown)]), form(unattested, [field('Key', shown), field('Voucher', menu([form(vouched, [field('Key', shown)]), shown]))]), form(vouch_ended, [field('Key', shown)]), form(befriend_intro_ward, [field('Key', shown), field('Key', shown)]), form(ward, [field('Key', shown)]), form(unward, [field('Key', shown)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
 
 procedure constructs(Stream(Spawn(Question, Drawn))?).
 constructs([spawn(Id, Q, Gs, Ds?) | Ss]) :- construct(Id?, Q?, Gs?, Ds), constructs(Ss?).

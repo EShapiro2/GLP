@@ -348,7 +348,11 @@ Told ::= told(Key, Marked).
 %% remarked(K, M), K's mark now M, so that a card drawn after it names K
 %% with it (the browser design, "Screens": "Wherever a person is listed, a
 %% browser peer shows its mark and line").
-Telling ::= told(Key, Marked) ; remarked(Key, Marked).
+%% Since Task 10d's fix round 1 (2026-12-18, review I1 and I2): and each ward
+%% the agent tells her committed, warded(W), and retired, retired(W)
+%% (friends_told/4, its ward and unward clauses).  Was: Telling ::=
+%% told(Key, Marked) ; remarked(Key, Marked).
+Telling ::= told(Key, Marked) ; remarked(Key, Marked) ; warded(Key) ; retired(Key).
 
 %% made(Cmds, Cmds1, Ms): the person's commands passed on whole, each install
 %% of hers, installed(App), on Ms as well.
@@ -367,6 +371,10 @@ made([], [], []).
 procedure friends_made(Stream(Telling)?, Stream(Made)).
 friends_made([told(K, M) | Ks], [friend(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
 friends_made([remarked(K, M) | Ks], [remarked(K?, M?) | Ms?]) :- friends_made(Ks?, Ms).
+%% Since Task 10d's fix round 1 (2026-12-18): a ward committed or retired is
+%% no friend made.
+friends_made([warded(_) | Ks], Ms?) :- friends_made(Ks?, Ms).
+friends_made([retired(_) | Ks], Ms?) :- friends_made(Ks?, Ms).
 friends_made([], []).
 
 %% copy_told(Ts, Ts1, Ts2): the friends, twice.
@@ -568,7 +576,60 @@ introductions(Id, Fr, Ws, [remarked(K, M) | Ks], Cmds?) :-
     own_ward(Id?, M?, O),
     in_keys(K?, Ws?, D),
     ward_one(O?, D?, Id?, Fr1?, Ws?, K?, Ks?, Cmds).
+%% Since Task 10d's fix round 1 (2026-12-18, review I1: on Retire, home takes
+%% W out of her wards; a retired W is no ward to introduce): a ward retired,
+%% retired(W), taken out of her wards Ws, so that no card drawn after it
+%% offers W, and W, paired and told again, is her ward again (ward_one/8); a
+%% ward committed, warded(W), is the Retire card's (retirements/4), not
+%% these cards'.
+introductions(Id, Fr, Ws, [warded(_) | Ks], Cmds?) :-
+    introductions(Id?, Fr?, Ws?, Ks?, Cmds).
+introductions(Id, Fr, Ws, [retired(W) | Ks], Cmds?) :-
+    ground(W?), ground(Ws?) |
+    drop_ward(W?, Ws?, Ws1),
+    introductions(Id?, Fr?, Ws1?, Ks?, Cmds).
 introductions(_, _, _, [], []).
+
+%% Since Task 10d's fix round 1 (2026-12-18): drop_ward(W, Ws, Ws1), Ws with
+%% W taken out.
+procedure drop_ward(Key?, List(Key)?, List(Key)).
+drop_ward(W, [W1 | Ws], Ws1?) :- W? =?= W1? | drop_ward(W?, Ws?, Ws1).
+drop_ward(W, [W1 | Ws], [W1? | Ws1?]) :- otherwise | drop_ward(W?, Ws?, Ws1).
+drop_ward(_, [], []).
+
+%% Since Task 10d's fix round 1 (2026-12-18, review I2: the Retire card for
+%% every ward the agent holds, its link open or not, from home's start; I1:
+%% a W paired again later gets a new Retire card): retirements(Id, Rs, Ks,
+%% Cmds), Rs the wards with a Retire card standing: for each ward the agent
+%% tells her committed, warded(W), not one of Rs, the card of W with the
+%% button retire_ward, and W among Rs from then on (retire_one/6); for each
+%% ward retired, retired(W), W taken out of Rs, its card gone with the pick
+%% that retired it, so that W, paired again, gets a new one.  The agent tells
+%% her ward(W) on a phone only (agent.glp, ward_step/7), so a browser's home
+%% draws none.
+procedure retirements(Key?, List(Key)?, Stream(Telling)?, Stream(UserInMsg)).
+retirements(Id, Rs, [warded(W) | Ks], Cmds?) :-
+    ground(Id?), ground(Rs?), ground(W?) |
+    in_keys(W?, Rs?, D),
+    retire_one(D?, Id?, Rs?, W?, Ks?, Cmds).
+retirements(Id, Rs, [retired(W) | Ks], Cmds?) :-
+    ground(W?), ground(Rs?) |
+    drop_ward(W?, Rs?, Rs1),
+    retirements(Id?, Rs1?, Ks?, Cmds).
+retirements(Id, Rs, [told(_, _) | Ks], Cmds?) :-
+    retirements(Id?, Rs?, Ks?, Cmds).
+retirements(Id, Rs, [remarked(_, _) | Ks], Cmds?) :-
+    retirements(Id?, Rs?, Ks?, Cmds).
+retirements(_, _, [], []).
+
+procedure retire_one(Decision?, Key?, List(Key)?, Key?, Stream(Telling)?, Stream(UserInMsg)).
+retire_one(no, Id, Rs, W, Ks, Cmds?) :-
+    ground(Id?), ground(W?) |
+    ward_retire_card(Id?, W?, [text("Retire your browser "), person(W?)], C1),
+    retirements(Id?, [W? | Rs?], Ks?, C2),
+    merge(C1?, C2?, Cmds).
+retire_one(yes, Id, Rs, _, Ks, Cmds?) :-
+    retirements(Id?, Rs?, Ks?, Cmds).
 
 %% Was: procedure introductions_one(Decision?, Key?, List(Told)?, Key?, Marked?, Stream(Told)?, Stream(UserInMsg)).
 %% Since the browser design's Task 10, with the wards Ws, a friend made having
@@ -608,14 +669,18 @@ own_ward(_, _, no) :- otherwise | true.
 %% phone has (agent.glp, told_mark/6 and ward_step/7), so a browser's home
 %% draws none.  Was: the first clause's body ward_cards(Id?, W?, Fr?, C1),
 %% introductions(Id?, Fr?, [W? | Ws?], Ks?, C2), merge(C1?, C2?, Cmds).
+%% Since Task 10d's fix round 1 (2026-12-18, review I2): the Retire card is
+%% drawn by retirements/4, on the agent's word of the ward committed, its
+%% link open or not, and no longer here; the body as before Task 10d again.
+%% Was (Task 10d): ward_cards(Id?, W?, Fr?, C1), ward_retire_card(Id?, W?,
+%% [text("Retire your browser "), person(W?)], C0), introductions(Id?, Fr?,
+%% [W? | Ws?], Ks?, C2), merge(C1?, C2?, C12), merge(C12?, C0?, Cmds).
 procedure ward_one(Decision?, Decision?, Key?, List(Told)?, List(Key)?, Key?, Stream(Telling)?, Stream(UserInMsg)).
 ward_one(yes, no, Id, Fr, Ws, W, Ks, Cmds?) :-
     ground(Id?), ground(Fr?), ground(W?) |
     ward_cards(Id?, W?, Fr?, C1),
-    ward_retire_card(Id?, W?, [text("Retire your browser "), person(W?)], C0),
     introductions(Id?, Fr?, [W? | Ws?], Ks?, C2),
-    merge(C1?, C2?, C12),
-    merge(C12?, C0?, Cmds).
+    merge(C1?, C2?, Cmds).
 ward_one(yes, yes, Id, Fr, Ws, _, Ks, Cmds?) :-
     introductions(Id?, Fr?, Ws?, Ks?, Cmds).
 ward_one(no, _, Id, Fr, Ws, _, Ks, Cmds?) :-
@@ -710,6 +775,15 @@ friends_told([msg(A, P, vouch_ended(K)) | Ms], Mk, [msg(A?, P?, vouch_ended(K?))
     ground(K?) |
     keep_mark(K?, nobody, Mk?, Mk1),
     friends_told(Ms?, Mk1?, Out, Ks).
+%% Since Task 10d's fix round 1 (2026-12-18, review I1 and I2): a ward
+%% committed, ward(W), on Ks as warded(W), and a ward retired, unward(W), as
+%% retired(W) (agent.glp, ward_step/7 and unward_told/4).
+friends_told([msg(A, P, ward(K)) | Ms], Mk, [msg(A?, P?, ward(K?)) | Out?], [warded(K?) | Ks?]) :-
+    ground(K?) |
+    friends_told(Ms?, Mk?, Out, Ks).
+friends_told([msg(A, P, unward(K)) | Ms], Mk, [msg(A?, P?, unward(K?)) | Out?], [retired(K?) | Ks?]) :-
+    ground(K?) |
+    friends_told(Ms?, Mk?, Out, Ks).
 friends_told([M | Ms], Mk, [M? | Out?], Ks?) :-
     otherwise | friends_told(Ms?, Mk?, Out, Ks).
 friends_told([], _, [], []).
@@ -822,18 +896,25 @@ exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(User
 %% serve(Reqs?, Id?, [], Outs1?, Cmds0, Os), the rest as below.
 %% Since the browser design's Task 10, introductions with no ward at the start
 %% (introductions/5).  Was: introductions(Id?, [], Fr1?, Cmds2).
+%% Since Task 10d's fix round 1 (2026-12-18, review I2): and the Retire cards
+%% of her wards, none standing at the start (retirements/4), on a third copy
+%% of what friends_told/4 tells.  Was: copy_told(Friends?, Fr1, Fr2), and
+%% merge(Cmds12?, Cmds3?, Cmds) last, the rest as below.
 (Reqs)*home(Id, Outs, Cmds?, Os?) :-
     ground(Id?) |
     friends_told(Outs?, [], Outs1, Friends),
-    copy_told(Friends?, Fr1, Fr2),
+    copy_told(Friends?, Fr1, Fr23),
+    copy_told(Fr23?, Fr2, Fr3),
     serve(Reqs?, Id?, [], [], Outs1?, Cmds0, Os),
     made(Cmds0?, Cmds1, Installed),
     introductions(Id?, [], [], Fr1?, Cmds2),
     friends_made(Fr2?, Befriended),
     merge(Befriended?, Installed?, Made),
     invitations(Id?, [], [], Made?, Cmds3),
+    retirements(Id?, [], Fr3?, Cmds4),
     merge(Cmds1?, Cmds2?, Cmds12),
-    merge(Cmds12?, Cmds3?, Cmds).
+    merge(Cmds12?, Cmds3?, Cmds123),
+    merge(Cmds123?, Cmds4?, Cmds).
 
 %% serve(Reqs, Id, Cd, Mk, Outs, Cmds, Os): home, with the rest of the person's
 %% requests, Cd the persons nearby offered a card or friends, Mk the marks

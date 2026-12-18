@@ -394,12 +394,19 @@ agent(Id, [msg(person, Id1, ward(W, Ttl))|UserIn],
     Id? =?= Id1?, ground(W?), ground(Ttl?), ground(Sd?) |
     ward_step(Sd?, W?, Ttl?, Ws?, Ws1, Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
+%% Since Task 10d's fix round 1 (2026-12-18, review I1: on Retire, home takes
+%% W out of her wards): and, where W was one of her wards, the person told
+%% unward(W), the Retire committed (unward_told/4).  Was: the body
+%% drop_key(W?, Ws?, Ws1), send_os(unward(W?), Outs?, Outs1), and the agent/5
+%% call below with Outs1?.
 agent(Id, [msg(person, Id1, unward(W))|UserIn],
       NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
-    Id? =?= Id1?, ground(W?) |
+    Id? =?= Id1?, ground(W?), ground(Ws?) |
+    member_key(W?, Ws?, D),
     drop_key(W?, Ws?, Ws1),
     send_os(unward(W?), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
+    unward_told(D?, W?, Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
 
 %% Since the browser design's Task 10: the browser app's word of its side
 %% (graph/self.glp, UserContent), forwarded to the operating system, which
@@ -1967,12 +1974,26 @@ introduce_step(_, _, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %% add_key(W?, Ws?, Ws1), send_os(ward(W?, Ttl?), Outs?, Outs1),
 %% send_os(known(W?), Outs1?, Outs2), and Outs2? in the head.
 procedure ward_step(OwnSide?, Key?, Integer?, List(Key)?, List(Key), OutputsList?, OutputsList).
-ward_step(phone, W, Ttl, Ws, Ws1?, Outs, Outs1?) :-
+%% Since Task 10d's fix round 1 (2026-12-18, review I2: the Retire card for
+%% every ward the agent holds, its link open or not, from home's start): on a
+%% phone, and the person told ward(W), the ward committed, on which home
+%% draws its card Retire ward.  Was: the first clause's body add_key(W?, Ws?,
+%% Ws1), send_os(ward(W?, Ttl?), Outs?, Outs1), Outs1? in the head.
+ward_step(phone, W, Ttl, Ws, Ws1?, Outs, Outs2?) :-
     ground(W?), ground(Ttl?) |
     add_key(W?, Ws?, Ws1),
-    send_os(ward(W?, Ttl?), Outs?, Outs1).
+    send_os(ward(W?, Ttl?), Outs?, Outs1),
+    send_user(msg(agent, person, ward(W?)), Outs1?, Outs2).
 ward_step(browser, _, _, Ws, Ws?, Outs, Outs?).
 ward_step(ward_of(_), _, _, Ws, Ws?, Outs, Outs?).
+
+%% Since Task 10d's fix round 1 (2026-12-18, review I1): unward_told(D, W,
+%% Outs, Outs1), W retired: where W was one of the person's wards, D yes, the
+%% person told unward(W); otherwise nothing.
+procedure unward_told(Decision?, Key?, OutputsList?, OutputsList).
+unward_told(yes, W, Outs, Outs1?) :-
+    send_user(msg(agent, person, unward(W?)), Outs?, Outs1).
+unward_told(no, _, Outs, Outs?).
 
 procedure browser_step(OwnSide?, OwnSide, OutputsList?, OutputsList).
 browser_step(phone, browser, Outs, Outs1?) :-

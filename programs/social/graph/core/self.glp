@@ -533,6 +533,67 @@ unward_closes(K, [unward(K1) | _], [unward(K1?)], []) :- K? =?= K1? | true.
 unward_closes(K, [M | Os], [M? | Os1?], N?) :- otherwise | unward_closes(K?, Os?, Os1, N).
 unward_closes(_, [], [], []).
 
+%% Since Task 10d's fix round 1 (2026-12-18, review I2: the Retire card for
+%% every ward the agent holds, its link open or not, from home's start; I1:
+%% on Retire, home takes W out of her wards, and a W paired again gets a new
+%% Retire card).
+%%   play_retire_net(Me, Ans, Acts, Net, K, Log, Os): as play_retire/7, the
+%% network input, once the acts are on the person's stream, the messages
+%% Net, none for a ward whose link has not opened (net_acts/7).
+%%   play_rewarded(Me, W, Log, Os): the agent of Me and its home, as
+%% play_retire/7: its person's act ward(W, 3600000); once the agent writes
+%% unward(W), the same act again (first_unward/6); Os closed once it writes
+%% unward(W) a second time; the person answering each card retire_ward.
+%% Expected: Log = [ward_retirement(wendy, "Retire your browser wendy") | _]
+%% and Os = [ward(wendy, 3600000), unward(wendy)] for Me = alice, Acts =
+%% [ward(wendy, 3600000)], Net = [], a ward never connected; Log unbound for
+%% a browser; for play_rewarded(alice, wendy, Log, Os), Log two cards, Os =
+%% [ward(wendy, 3600000), unward(wendy), ward(wendy, 3600000),
+%% unward(wendy)]; → succeeds.
+exported procedure play_retire_net(Key?, Drawn?, List(UserContent)?, List(NetInMsg)?, Key?, Stream(Answered), OsStream).
+play_retire_net(Me, Ans, Acts, Net, K, Log?, Os1?) :-
+    ground(Me?), ground(K?) |
+    net_acts(Me?, Acts?, Net?, Home?, N?, Cmds, NetIn),
+    agent # agent(Me?, Cmds?, NetIn?, [user_output(Out), os_output(Os)]),
+    home # home(Me?, Out?, Home, Opened, Asks),
+    hold_opened(Opened?),
+    home # dispatch(Asks?, ch(Grants?, Draws), _),
+    answering(Ans?, Draws?, Grants, Log),
+    unward_closes(K?, Os?, Os1, N).
+
+%% net_acts(Me, Acts, Net, T, N, Cmds, NetIn): each act on the person's
+%% stream Cmds, its tail T; then the network input Net, its tail N.
+procedure net_acts(Key?, List(UserContent)?, List(NetInMsg)?, UserInStream?, NetInStream?, UserInStream, NetInStream).
+net_acts(Me, [A | As], Net, T, N, [msg(person, Me?, A?) | Cs?], NetIn?) :-
+    ground(Me?) | net_acts(Me?, As?, Net?, T?, N?, Cs, NetIn).
+net_acts(_, [], Net, T, N, T?, NetIn?) :- net_then(Net?, N?, NetIn).
+
+procedure net_then(List(NetInMsg)?, NetInStream?, NetInStream).
+net_then([M | Ms], N, [M? | Ns?]) :- net_then(Ms?, N?, Ns).
+net_then([], N, N?).
+
+exported procedure play_rewarded(Key?, Key?, Stream(Answered), OsStream).
+play_rewarded(Me, W, Log?, Os1?) :-
+    ground(Me?), ground(W?) |
+    merge([msg(person, Me?, ward(W?, 3600000)) | Again?], Home?, Cmds),
+    agent # agent(Me?, Cmds?, N?, [user_output(Out), os_output(Os)]),
+    home # home(Me?, Out?, Home, Opened, Asks),
+    hold_opened(Opened?),
+    home # dispatch(Asks?, ch(Grants?, Draws), _),
+    answering(retire_ward, Draws?, Grants, Log),
+    first_unward(Me?, W?, Os?, Os1, Again, N).
+
+%% first_unward(Me, W, Os, Os1, Again, N): Os copied to Os1; at the first
+%% unward(W), the act ward(W, 3600000) again on Again, and then as
+%% unward_closes/4.
+procedure first_unward(Key?, Key?, OsStream?, OsStream, UserInStream, NetInStream).
+first_unward(Me, W, [unward(K) | Os], [unward(K?) | Os1?], [msg(person, Me?, ward(W?, 3600000))], N?) :-
+    K? =?= W?, ground(Me?) |
+    unward_closes(W?, Os?, Os1, N).
+first_unward(Me, W, [M | Os], [M? | Os1?], A?, N?) :-
+    otherwise | first_unward(Me?, W?, Os?, Os1, A, N).
+first_unward(_, _, [], [], [], []).
+
 %% The super-app's output to its person, of the reserved type Output: "A
 %% vGLP program declares the type of its output to its person by defining
 %% the type Output, a reserved name; the dispatcher draws that output as a
@@ -577,7 +638,13 @@ NoticeContent ::= befriend(Key)
                 %% K named with its mark.
                 ; unattested(Key, Voucher)
                 ; vouch_ended(Key)
-                ; befriend_intro_ward(Key, Key).
+                ; befriend_intro_ward(Key, Key)
+                %% Since Task 10d's fix round 1 (2026-12-18): a ward committed
+                %% and a ward retired (agent.glp, ward_step/7 and
+                %% unward_told/4), W named with its mark.  Was: the
+                %% alternatives above ending in ; befriend_intro_ward(Key, Key).
+                ; ward(Key)
+                ; unward(Key).
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
@@ -667,6 +734,14 @@ notice(msg(A, P, befriend_intro_ward(C, W, V)), Mk, msg(A?, P?, befriend_intro_w
     ground(A?), ground(P?), ground(C?), ground(W?), ground(Mk?) |
     key_name(C?, Mk?, S1),
     key_name(W?, Mk?, S2).
+%% Since Task 10d's fix round 1 (2026-12-18): a ward committed and a ward
+%% retired, W named with its mark.
+notice(msg(A, P, ward(W)), Mk, msg(A?, P?, ward(S?)), msg(A?, P?, ward(W?)), Mk?) :-
+    ground(A?), ground(P?), ground(W?), ground(Mk?) |
+    key_name(W?, Mk?, S).
+notice(msg(A, P, unward(W)), Mk, msg(A?, P?, unward(S?)), msg(A?, P?, unward(W?)), Mk?) :-
+    ground(A?), ground(P?), ground(W?), ground(Mk?) |
+    key_name(W?, Mk?, S).
 %% The person is shown the link as its web address, which opens the Grassroots
 %% App when tapped (GSA, Section 4, Legacy online connections: "hands the link
 %% to its person as a web address, https://peoplesweb.org/i followed by # and

@@ -191,7 +191,17 @@ AgentContent ::= befriend(Key, PendingValue)
                %% design, "Meeting and befriending" and "Screens").
                ; unattested(Key, Voucher)
                ; vouch_ended(Key)
-               ; befriend_intro_ward(Key, Key, PendingValue).
+               ; befriend_intro_ward(Key, Key, PendingValue)
+               %% Since Task 10d's fix round 1 (2026-12-18, review I1 and I2):
+               %% on a phone, GnW Enter committed, ward(W), W the person's
+               %% ward from now on, its link open or not, on which home draws
+               %% its card Retire ward; and GnW Retire committed, unward(W),
+               %% on which home takes W out of her wards (core/agent.glp,
+               %% ward_step/7 and unward_told/4; core/home.vglp).  Was: the
+               %% alternatives above ending in ; befriend_intro_ward(Key,
+               %% Key, PendingValue).
+               ; ward(Key)
+               ; unward(Key).
 
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the
