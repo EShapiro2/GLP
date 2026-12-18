@@ -9583,9 +9583,9 @@ play_offer(bob, wendy, none, attested, late, Os7, Oe7).
 play_race(alice, wendy, nobody, attested, Rs1, Rt1).
 play_race(alice, wendy, nobody, any, Rs2, Rt2).
 play_race(alice, wendy, none, attested, Rs3, Rt3).
-play_side(wendy, [browser, guardian(alice)], Sd1).
-play_side(wendy, [browser, guardian(alice), browser, guardian(alice)], Sd2).
-play_side(wendy, [browser, guardian(alice), guardian(carol)], Sd3).
+play_side_seen(wendy, [browser, guardian(alice)], Sd1).
+play_side_seen(wendy, [browser, guardian(alice), browser, guardian(alice)], Sd2).
+play_side_seen(wendy, [browser, guardian(alice), guardian(carol)], Sd3).
 play_side(alice, [guardian(bob)], Sd4).
 play_grants(wendy, [browser, guardian(alice), activate(ping)], Sg1).
 play_browser_race(wendy, bob, attested, Bs1, Bt1).
@@ -9594,10 +9594,13 @@ play_browser_offer(wendy, bob, attested, installed, Bo1, Be1).
 play_browser_offer(wendy, bob, attested, late, Bo2, Be2).
 play_browser_offer(wendy, bob, any, consented, Bo3, Be3).
 play_side(wendy, [browser, ward(bob, 3600000)], Sw1).
-play_side(wendy, [browser, guardian(alice), ward(bob, 3600000)], Sw2).
+play_side_seen(wendy, [browser, guardian(alice), ward(bob, 3600000)], Sw2).
 play_side(alice, [ward(bob, 3600000)], Sw3).
 play_side_mark(wendy, [browser, ward(bob, 3600000)], bob, nobody, Mt1).
 play_side_mark(alice, [ward(bob, 3600000)], bob, nobody, Mt2).
+play_guardian_known(wendy, alice, Pk1).
+play_ward_acquaint(alice, wendy, Pk2, Pa2).
+play_acquaint_asked(alice, wendy, carol, Pk3).
 :quit
 HEREDOC
 2>&1)
@@ -9697,9 +9700,20 @@ check "SG mini-app: an invitation of an attested peer to an attested-only mini-a
 # phone has no guardian (play_side/3).  The app's grants browser and
 # guardian(G) go to the agent as the person's acts, beside activate
 # (core/self.glp, split_grants/4 and app_acts/3; play_grants/3).
-check "SG side: browser and guardian(G) reach the operating system, then known(G)" "Sd1 = \[browser, guardian(alice), known(alice)\]$" "$sg_core"
-check "SG side: told again at a restart, browser and the same guardian are dropped" "Sd2 = \[browser, guardian(alice), known(alice)\]$" "$sg_core"
-check "SG side: a new guardian is told the operating system" "Sd3 = \[browser, guardian(alice), known(alice), guardian(carol), known(carol)\]$" "$sg_core"
+# Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 4 to 6,
+# and "A channel is made once a message has come over the session"): the
+# browser's agent, told guardian(G), sends G Knowledge:2's request by cold
+# call in place of writing known(G), and writes known(G) on her yes.  Was,
+# the three checks below expecting known(G) at once:
+#   "Sd1 = \[browser, guardian(alice), known(alice)\]$"
+#   "Sd2 = \[browser, guardian(alice), known(alice)\]$"
+#   "Sd3 = \[browser, guardian(alice), known(alice), guardian(carol), known(carol)\]$"
+# Sd1, Sd2, Sd3 and Sw2 now run under play_side_seen/3 in place of
+# play_side/3, which ended the agent before an act behind the pending answer
+# was taken; play_side_seen/3 ends it only once every act is taken.
+check "SG side: browser and guardian(G) reach the operating system, then Knowledge:2's request to G" "Sd1 = \[browser, guardian(alice), msg(alice, acquaint(wendy, X[0-9]*))\]$" "$sg_core"
+check "SG side: told again at a restart, browser and the same guardian are dropped" "Sd2 = \[browser, guardian(alice), msg(alice, acquaint(wendy, X[0-9]*))\]$" "$sg_core"
+check "SG side: a new guardian is told the operating system, and asked" "Sd3 = \[browser, guardian(alice), msg(alice, acquaint(wendy, X[0-9]*)), guardian(carol), msg(carol, acquaint(wendy, X[0-9]*))\]$" "$sg_core"
 check "SG side: a phone, never told browser, takes no guardian" "Sd4 = \[\]$" "$sg_core"
 check "SG side: the app's grants browser and guardian(G) go to the agent as the person's acts" "Sg1 = \[msg(person, wendy, browser), msg(person, wendy, guardian(alice)), msg(person, wendy, activate(ping))\]$" "$sg_core"
 # Since the browser design's Task 10, fix round 1: a browser vouches for no
@@ -9713,10 +9727,24 @@ check "SG side: the app's grants browser and guardian(G) go to the agent as the 
 # vouched for by the browser; and a phone's own ward is told vouched for by
 # her, the ward taken before the mark (play_side_mark/5).
 check "SG side: a browser's agent drops the person's ward(W, Ttl), writing nothing to the operating system" "Sw1 = \[browser\]$" "$sg_core"
-check "SG side: a ward's agent drops the person's ward(W, Ttl) too" "Sw2 = \[browser, guardian(alice), known(alice)\]$" "$sg_core"
-check "SG side: a phone's agent writes ward(W, Ttl) and known(W)" "Sw3 = \[ward(bob, 3600000), known(bob)\]$" "$sg_core"
+# Since Task 10c (2026-12-18), as above: Was "Sw2 = \[browser, guardian(alice), known(alice)\]$" and, a phone's agent writing known(W) at once, "Sw3 = \[ward(bob, 3600000), known(bob)\]$".
+check "SG side: a ward's agent drops the person's ward(W, Ttl) too" "Sw2 = \[browser, guardian(alice), msg(alice, acquaint(wendy, X[0-9]*))\]$" "$sg_core"
+check "SG side: a phone's agent writes ward(W, Ttl), and known(W) only when W's request comes" "Sw3 = \[ward(bob, 3600000)\]$" "$sg_core"
 check "SG side: a person a browser was asked to ward is told vouched for by nobody, the operating system's mark" "Mt1 = told(nobody)$" "$sg_core"
 check "SG side: a phone's own ward is told vouched for by her" "Mt2 = told(vouched(alice))$" "$sg_core"
+# Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 4 to 6,
+# and "A channel is made once a message has come over the session"): each
+# side of the pairing commits knowing only after a message has come over the
+# session, as at an invitation link.  The browser's agent asks its guardian by
+# Knowledge:2 and writes known(G) on her yes (play_guardian_known/3); the
+# guardian's agent answers her ward's request yes without asking her, her yes
+# to "make this browser my ward" being her consent, and writes known(W) then
+# (play_ward_acquaint/4); a request from anyone else is put to her as before
+# (play_acquaint_asked/4).
+check "SG pairing: the browser's agent asks its guardian by Knowledge:2, and writes known(G) on her yes" "Pk1 = \[browser, guardian(alice), msg(alice, acquaint(wendy, yes)), known(alice)\]$" "$sg_core"
+check "SG pairing: the guardian's agent writes known(W) when her ward's request comes" "Pk2 = \[ward(wendy, 3600000), known(wendy)\]$" "$sg_core"
+check "SG pairing: and answers her ward's request yes, unasked" "Pa2 = yes$" "$sg_core"
+check "SG pairing: a request from someone who is not her ward is put to her" "Pk3 = asked$" "$sg_core"
 # Since the browser design's Task 10: the browser's own agent offers only
 # mini-apps whose warranty says any (the browser design, "Contracts and
 # mini-apps", "Enforcement"): told browser, it sends no invitation with an
@@ -10565,6 +10593,9 @@ check_not "SG mini-app: an attested-only pingapp opens no conversation at bob" "
 # stream of the agent's messages written out (worded_home/8 under the plain
 # REPL): a vouch ended, vouch_ended(K), marks K vouched for by nobody, the
 # mark not dropped, and a later mark replaces it again.
+# Since Task 10c (2026-12-18): alice's agent writes ward(wendy, 600000) alone
+# at GnW Enter, and known(wendy) when wendy's Knowledge:2 request comes,
+# answered yes unasked; wendy runs under screens_ward_browser, which sends it.
 sg_screens=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
 :unattested wendy pat

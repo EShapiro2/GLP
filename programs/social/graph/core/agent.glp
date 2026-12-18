@@ -412,11 +412,16 @@ agent(Id, [msg(person, Id1, browser)|UserIn],
     Id? =?= Id1? |
     browser_step(Sd?, Sd1, Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
+%% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 6,
+%% and "A channel is made once a message has come over the session"): the
+%% guardian asked by Knowledge:2 in place of known(G) (guardian_step/7).
+%% Was: the body guardian_step(Sd?, G?, Sd1, Outs?, Outs1), and the agent/5
+%% call below with UserIn?.
 agent(Id, [msg(person, Id1, guardian(G))|UserIn],
       NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
     Id? =?= Id1? |
-    guardian_step(Sd?, G?, Sd1, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
+    guardian_step(Sd?, Id?, G?, Sd1, UserIn?, UserIn1, Outs?, Outs1),
+    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
 
 %% The person's answer to a request put to her, the pending value passed back
 %% as it came, her answer written into it: Knowledge:2, on whose yes the two
@@ -732,10 +737,19 @@ agent(Id, [_|UserIn], NetIn, Outs, Host) :-
 
 %% Knowledge:2 by cold call: the request presented to the person, with the
 %% pending value holding the agent's consent for her answer to write.
-agent(Id, UserIn, [msg(Id1, acquaint(From, Mine?))|NetIn], Outs, Host) :-
-    Id? =?= Id1? |
-    send_user(msg(agent, person, acquaint(From?, knows(Mine))), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+%% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 4):
+%% from one of the person's wards, answered yes without asking her, her yes
+%% to "make this browser my ward" being her consent, and the operating
+%% system told known(From); from anyone else, as before (acquaint_from/6).
+%% Was: agent(Id, UserIn, [msg(Id1, acquaint(From, Mine?))|NetIn], Outs,
+%% Host) :- Id? =?= Id1? | send_user(msg(agent, person, acquaint(From?,
+%% knows(Mine))), Outs?, Outs1), agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+agent(Id, UserIn, [msg(Id1, acquaint(From, Mine?))|NetIn], Outs,
+      host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+    Id? =?= Id1?, ground(From?), ground(Ws?) |
+    member_key(From?, Ws?, D),
+    acquaint_from(D?, From?, Mine, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
 
 %% Friendship:1 over the channel: the request presented to the person.
 agent(Id, UserIn, [msg(From, Id1, befriend_ask(_, Mine?))|NetIn], Outs, Host) :-
@@ -1928,12 +1942,16 @@ introduce_step(_, _, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %% Ws1, Outs, Outs1), the person's ward(W, Ttl) on this side Sd: on a phone,
 %% W kept among her wards Ws, and the operating system told ward(W, Ttl) and
 %% then known(W); on a browser or a ward, nothing.
+%% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 4): on
+%% a phone, the operating system told ward(W, Ttl) alone, known(W) written
+%% when W's Knowledge:2 request comes (acquaint_from/5).  Was: the body
+%% add_key(W?, Ws?, Ws1), send_os(ward(W?, Ttl?), Outs?, Outs1),
+%% send_os(known(W?), Outs1?, Outs2), and Outs2? in the head.
 procedure ward_step(OwnSide?, Key?, Integer?, List(Key)?, List(Key), OutputsList?, OutputsList).
-ward_step(phone, W, Ttl, Ws, Ws1?, Outs, Outs2?) :-
+ward_step(phone, W, Ttl, Ws, Ws1?, Outs, Outs1?) :-
     ground(W?), ground(Ttl?) |
     add_key(W?, Ws?, Ws1),
-    send_os(ward(W?, Ttl?), Outs?, Outs1),
-    send_os(known(W?), Outs1?, Outs2).
+    send_os(ward(W?, Ttl?), Outs?, Outs1).
 ward_step(browser, _, _, Ws, Ws?, Outs, Outs?).
 ward_step(ward_of(_), _, _, Ws, Ws?, Outs, Outs?).
 
@@ -1948,18 +1966,55 @@ browser_step(ward_of(G), ward_of(G?), Outs, Outs?).
 %% browser, or on a ward of another guardian, the operating system told
 %% guardian(G) and then known(G), and the agent a ward of G; on a ward of G,
 %% nothing; on a phone, nothing (agent/5's guardian clause).
-procedure guardian_step(OwnSide?, Key?, OwnSide, OutputsList?, OutputsList).
-guardian_step(phone, _, phone, Outs, Outs?).
-guardian_step(browser, G, ward_of(G?), Outs, Outs2?) :-
+%% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 6, and
+%% "A channel is made once a message has come over the session"):
+%% guardian_step(Sd, Id, G, Sd1, Us, Us1, Outs, Outs1), the operating system
+%% told guardian(G), and G asked by Knowledge:2, msg(G, acquaint(Id, A)), by
+%% cold call, which the layer holds until the two have a session; known(G)
+%% written on her yes, as at any Acquaint (await_answer/5), so that the
+%% channel is made only after her answer has come over that session.
+%% Was:
+%% procedure guardian_step(OwnSide?, Key?, OwnSide, OutputsList?, OutputsList).
+%% guardian_step(phone, _, phone, Outs, Outs?).
+%% guardian_step(browser, G, ward_of(G?), Outs, Outs2?) :-
+%%     ground(G?) |
+%%     send_os(guardian(G?), Outs?, Outs1),
+%%     send_os(known(G?), Outs1?, Outs2).
+%% guardian_step(ward_of(G1), G, ward_of(G1?), Outs, Outs?) :-
+%%     G? =?= G1? | true.
+%% guardian_step(ward_of(_), G, ward_of(G?), Outs, Outs2?) :-
+%%     otherwise, ground(G?) |
+%%     send_os(guardian(G?), Outs?, Outs1),
+%%     send_os(known(G?), Outs1?, Outs2).
+procedure guardian_step(OwnSide?, Key?, Key?, OwnSide, UserInStream?, UserInStream, OutputsList?, OutputsList).
+guardian_step(phone, _, _, phone, Us, Us?, Outs, Outs?).
+guardian_step(browser, Id, G, ward_of(G?), Us, Us1?, Outs, Outs1?) :-
+    ground(G?) |
+    ask_guardian(Id?, G?, Us?, Us1, Outs?, Outs1).
+guardian_step(ward_of(G1), _, G, ward_of(G1?), Us, Us?, Outs, Outs?) :-
+    G? =?= G1? | true.
+guardian_step(ward_of(_), Id, G, ward_of(G?), Us, Us1?, Outs, Outs1?) :-
+    otherwise, ground(G?) |
+    ask_guardian(Id?, G?, Us?, Us1, Outs?, Outs1).
+
+%% ask_guardian(Id, G, Us, Us1, Outs, Outs1): the operating system told
+%% guardian(G), and G asked by Knowledge:2, her answer awaited.
+procedure ask_guardian(Key?, Key?, UserInStream?, UserInStream, OutputsList?, OutputsList).
+ask_guardian(Id, G, Us, Us1?, Outs, Outs2?) :-
     ground(G?) |
     send_os(guardian(G?), Outs?, Outs1),
-    send_os(known(G?), Outs1?, Outs2).
-guardian_step(ward_of(G1), G, ward_of(G1?), Outs, Outs?) :-
-    G? =?= G1? | true.
-guardian_step(ward_of(_), G, ward_of(G?), Outs, Outs2?) :-
-    otherwise, ground(G?) |
-    send_os(guardian(G?), Outs?, Outs1),
-    send_os(known(G?), Outs1?, Outs2).
+    send_os(msg(G?, acquaint(Id?, Theirs)), Outs1?, Outs2),
+    await_answer(knows, G?, Theirs?, Us?, Us1).
+
+%% acquaint_from(D, From, Mine, Outs, Outs1): Knowledge:2's request from
+%% From, D whether From is one of the person's wards.  yes: answered yes, and
+%% the operating system told known(From).  no: presented to the person, with
+%% the pending value holding the agent's consent for her answer to write.
+procedure acquaint_from(Decision?, Key?, Decision, OutputsList?, OutputsList).
+acquaint_from(yes, From, yes, Outs, Outs1?) :-
+    send_os(known(From?), Outs?, Outs1).
+acquaint_from(no, From, Mine?, Outs, Outs1?) :-
+    send_user(msg(agent, person, acquaint(From?, knows(Mine))), Outs?, Outs1).
 
 %% ward_known(K, Kin, D): yes where K is one of the person's wards and she
 %% knows K, a friend or known; no otherwise.

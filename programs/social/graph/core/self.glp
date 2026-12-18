@@ -982,6 +982,18 @@ play_grants(Id, Gs, Cmds?) :-
 %% of K after her acts, told(V), or untold where her agent ended first, a
 %% browser taking no ward.
 MarkTold ::= told(Voucher) ; untold.
+imported procedure superapp_plays#play_side_seen(Key?, List(UserContent)?, OsStream).
+exported procedure play_side_seen(Key?, List(UserContent)?, OsStream).
+play_side_seen(Me, As, Os?) :- superapp_plays # play_side_seen(Me?, As?, Os).
+imported procedure superapp_plays#play_guardian_known(Key?, Key?, OsStream).
+exported procedure play_guardian_known(Key?, Key?, OsStream).
+play_guardian_known(Me, G, Os?) :- superapp_plays # play_guardian_known(Me?, G?, Os).
+imported procedure superapp_plays#play_ward_acquaint(Key?, Key?, OsStream, Decision).
+exported procedure play_ward_acquaint(Key?, Key?, OsStream, Decision).
+play_ward_acquaint(Me, W, Os?, A?) :- superapp_plays # play_ward_acquaint(Me?, W?, Os, A).
+imported procedure superapp_plays#play_acquaint_asked(Key?, Key?, Key?, Constant).
+exported procedure play_acquaint_asked(Key?, Key?, Key?, Constant).
+play_acquaint_asked(Me, W, F, T?) :- superapp_plays # play_acquaint_asked(Me?, W?, F?, T).
 imported procedure superapp_plays#play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
 exported procedure play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
 play_side_mark(P, As, K, V, T?) :- superapp_plays # play_side_mark(P?, As?, K?, V?, T).

@@ -967,6 +967,122 @@ side_acts(Me, [A | As], [msg(person, Me?, A?) | Cs?], N?) :-
 side_acts(_, [], [], []).
 
 %% =============================================================================
+%% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 4 to 6,
+%% and "A channel is made once a message has come over the session"): the
+%% pairing commits knowing only after a message has come over the session,
+%% as an invitation link does.
+%%   play_guardian_known(Me, G, Os): the agent of Me, a browser, its person's
+%% acts browser and guardian(G); Os what it writes to its operating system,
+%% closed once it writes known(G) (known_closes/4): Knowledge:2's request to G
+%% by cold call, msg(G, acquaint(Me, A)), which the play answers yes, A = yes
+%% (acquaint_yes/5), and then known(G).
+%%   play_ward_acquaint(Me, W, Os, A): the agent of Me, a phone, its person's
+%% act ward(W, 3600000), and then W's Knowledge:2 request by cold call,
+%% acquaint(W, A); Os what it writes to its operating system, closed once it
+%% writes known(W) (known_closes/4), and A its answer.
+%%   play_acquaint_asked(Me, W, F, T): the same, W her ward, and the request
+%% from F, no ward of hers: T asked once her person is told the request,
+%% acquaint(F, _), both streams closed then; untold where the agent ends
+%% first (asked_closes/5).
+%% Expected: Os = [browser, guardian(alice), msg(alice, acquaint(wendy,
+%% yes)), known(alice)]; Os = [ward(wendy, 3600000), known(wendy)] and A =
+%% yes, her person not asked, her yes to "make this browser my ward" being her
+%% consent; T = asked; → succeeds.
+%% =============================================================================
+%%   play_side_seen(Me, Acts, Os): as play_side/3, but its streams closed only
+%% once the agent has taken every act: the acts and then connect(side_end),
+%% Knowledge:2 to a stranger, whose cold call, msg(side_end, acquaint(Me, _)),
+%% the agent writes only after every act before it; Os what it wrote before
+%% that call (seen_closes/4).  So an act behind a pending answer, which the
+%% agent reads through await_answer/5, is taken before the play ends, as
+%% play_side/3, closing the network input once the acts are on the person's
+%% stream, does not ensure.
+%% Expected: Os = [browser, guardian(alice), msg(alice, acquaint(wendy, A)),
+%% guardian(carol), msg(carol, acquaint(wendy, A1))] for Acts = [browser,
+%% guardian(alice), guardian(carol)]; → succeeds.
+exported procedure play_side_seen(Key?, List(UserContent)?, OsStream).
+play_side_seen(Me, Acts, Os1?) :-
+    ground(Me?) |
+    seen_acts(Me?, Acts?, Cmds, C?),
+    agent # agent(Me?, Cmds?, N?, [user_output(Out), os_output(Os)]),
+    sink(Out?),
+    seen_closes(Os?, Os1, C, N).
+
+%% seen_acts(Me, Acts, Cmds, C): each act on the person's stream, then
+%% connect(side_end), and then C, its tail.
+procedure seen_acts(Key?, List(UserContent)?, UserInStream, UserInStream?).
+seen_acts(Me, [A | As], [msg(person, Me?, A?) | Cs?], C) :-
+    ground(Me?) | seen_acts(Me?, As?, Cs, C?).
+seen_acts(Me, [], [msg(person, Me?, connect(side_end)) | C?], C).
+
+%% seen_closes(Os, Os1, C, N): Os copied to Os1 up to the cold call to
+%% side_end, and both streams closed then.
+procedure seen_closes(OsStream?, OsStream, UserInStream, NetInStream).
+seen_closes([msg(side_end, _) | _], [], [], []).
+seen_closes([M | Os], [M? | Os1?], C?, N?) :-
+    otherwise | seen_closes(Os?, Os1, C, N).
+seen_closes([], [], [], []).
+
+exported procedure play_guardian_known(Key?, Key?, OsStream).
+play_guardian_known(Me, G, Os1?) :-
+    ground(Me?), ground(G?) |
+    agent # agent(Me?, [msg(person, Me?, browser), msg(person, Me?, guardian(G?)) | Cmds?], N?, [user_output(Out), os_output(Os)]),
+    sink(Out?),
+    acquaint_yes(G?, Os?, Os1, Cmds, N).
+
+%% acquaint_yes(G, Os, Os1, C, N): Os copied to Os1, Knowledge:2's request to
+%% G answered yes, and both streams closed once known(K) is written.
+procedure acquaint_yes(Key?, OsStream?, OsStream, UserInStream, NetInStream).
+acquaint_yes(G, [msg(G1, acquaint(K, A?)) | Os], [msg(G1?, acquaint(K?, yes)) | Os1?], C?, N?) :-
+    G? =?= G1? |
+    yes_said(A),
+    acquaint_yes(G?, Os?, Os1, C, N).
+acquaint_yes(_, [known(K) | _], [known(K?)], [], []).
+acquaint_yes(G, [M | Os], [M? | Os1?], C?, N?) :-
+    otherwise | acquaint_yes(G?, Os?, Os1, C, N).
+acquaint_yes(_, [], [], [], []).
+
+%% yes_said(A): yes written to A.
+procedure yes_said(Decision).
+yes_said(yes).
+
+exported procedure play_ward_acquaint(Key?, Key?, OsStream, Decision).
+play_ward_acquaint(Me, W, Os1?, A?) :-
+    ground(Me?), ground(W?) |
+    agent # agent(Me?, [msg(person, Me?, ward(W?, 3600000)) | Cmds?], [msg(Me?, acquaint(W?, A)) | N?], [user_output(Out), os_output(Os)]),
+    sink(Out?),
+    known_closes(Os?, Os1, Cmds, N).
+
+%% known_closes(Os, Os1, C, N): Os copied to Os1, and both streams closed
+%% once known(K) is written.
+procedure known_closes(OsStream?, OsStream, UserInStream, NetInStream).
+known_closes([known(K) | _], [known(K?)], [], []).
+known_closes([M | Os], [M? | Os1?], C?, N?) :-
+    otherwise | known_closes(Os?, Os1, C, N).
+known_closes([], [], [], []).
+
+exported procedure play_acquaint_asked(Key?, Key?, Key?, Constant).
+play_acquaint_asked(Me, W, F, T?) :-
+    ground(Me?), ground(W?), ground(F?) |
+    agent # agent(Me?, [msg(person, Me?, ward(W?, 3600000)) | Cmds?], [msg(Me?, acquaint(F?, A)) | N?], [user_output(Out), os_output(Os)]),
+    sink(Os?),
+    sink_decision(A?),
+    asked_closes(F?, Out?, T, Cmds, N).
+
+procedure sink_decision(Decision?).
+sink_decision(_).
+
+%% asked_closes(F, Out, T, C, N): T asked once the person is told F's
+%% request, acquaint(F, _), both streams closed then; untold where Out ends
+%% first.
+procedure asked_closes(Key?, AgentToUserStream?, Constant, UserInStream, NetInStream).
+asked_closes(F, [msg(agent, person, acquaint(F1, _)) | _], asked, [], []) :-
+    F? =?= F1? | true.
+asked_closes(F, [_ | Os], T?, C?, N?) :-
+    otherwise | asked_closes(F?, Os?, T, C, N).
+asked_closes(_, [], untold, [], []).
+
+%% =============================================================================
 %% Since the browser design's Task 10, fix round 1: play_side_mark(Me, Acts, K,
 %% V, Told): the agent of Me alone, its person's acts Acts, each msg(person,
 %% Me, A), and, once the acts are all on the person's stream, its network
@@ -1767,6 +1883,19 @@ sg_init(Me, ward_browser, [G], NetIn) :-
     ward_os(Me?, [], [browser, guardian(G?), known(G?)], NetIn?, Cmds?, Out),
     ward_person(Me?, idle, Out?, Seen, Cmds),
     send_to_user(Seen?).
+%% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 4 to 6):
+%% under screens_ward_browser, [G], as ward_browser, but the browser's
+%% operating system also sends G Knowledge:2's request by cold call, as the
+%% browser's agent does when told its guardian (agent.glp, ask_guardian/6),
+%% so that G's agent, which wrote ward(W, Ttl) alone at GnW Enter, writes
+%% known(W) when the request comes; the browser's own known(G) is written at
+%% once, as under ward_browser, the browser's agent's wait for G's yes being
+%% play_guardian_known/3's.
+sg_init(Me, screens_ward_browser, [G], NetIn) :-
+    ground(Me?), ground(G?) |
+    ward_os(Me?, [], [browser, guardian(G?), msg(G?, acquaint(Me?, _)), known(G?)], NetIn?, Cmds?, Out),
+    ward_person(Me?, idle, Out?, Seen, Cmds),
+    send_to_user(Seen?).
 sg_init(Me, ward_browser_asks, [G, T], NetIn) :-
     ground(Me?), ground(G?) |
     ward_os(Me?, [], [browser, guardian(G?), known(G?)], NetIn?, Cmds?, Out),
@@ -1816,6 +1945,17 @@ sg_init(Me, mini_browser_any, [G, B], NetIn) :-
 sg_init(Me, mini_browser_attested, [G, B], NetIn) :-
     ground(Me?), ground(G?), ground(B?) |
     mini_os(Me?, attested, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, NetIn?).
+%% Since Task 10c (2026-12-18): screens_mini_browser_any and
+%% screens_mini_browser_attested, as mini_browser_any and
+%% mini_browser_attested, the browser's operating system sending its
+%% guardian Knowledge:2's request too, as under screens_ward_browser, for a
+%% guardian whose agent made it her ward (screens_guardian).
+sg_init(Me, screens_mini_browser_any, [G, B], NetIn) :-
+    ground(Me?), ground(G?), ground(B?) |
+    mini_os(Me?, any, [], [browser, guardian(G?), msg(G?, acquaint(Me?, _)), known(G?)], idle, accept(B?), B?, NetIn?).
+sg_init(Me, screens_mini_browser_attested, [G, B], NetIn) :-
+    ground(Me?), ground(G?), ground(B?) |
+    mini_os(Me?, attested, [], [browser, guardian(G?), msg(G?, acquaint(Me?, _)), known(G?)], idle, accept(B?), B?, NetIn?).
 %%   Since the browser design's Task 9: screens_guardian, screens_peer,
 %% screens_bare_browser, screens_mini_any and screens_mini_attested, the
 %% marks on the screens (the browser design, "Screens": "Wherever a person is
