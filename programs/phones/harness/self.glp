@@ -18,6 +18,8 @@
 %% declare_place(P, R): declare(place(P, R, E)), declarePlace(place, centre, radius), the place of R metres about the device's location; told place_declared(P, R), each event on E as place_event(P, Event), and place_closed(P) when E closes, at the place's removal or a further declaration of it ("remove/1 ... place(P) ends the declaration of P, closing its stream", programs/self.glp, "Networking seam").
 %% remove_place(P): remove(place(P)), removePlace(place); told place_removed(P).
 %%
+%% refresh (the runtime's grant at a restart): taken, nothing drawn, nothing told, for the harness draws no construct (vGLP d433f71, Section 6.3).
+%%
 %% The network channel carries nothing to the harness that it reads, and it sends nothing.
 
 %% A service the app is configured with, as the first act names it: a rendezvous server or the directory, by key and address.
@@ -29,7 +31,8 @@ TesterStart ::= tester(Key, List(Key), List(TesterService)).
 %% The tester's acts after the first.
 TesterAct ::= forget(Key) ; remember(Key) ; peer_address(Key) ; peer_app(Key)
             ; my_address ; remove_rendezvous(Key)
-            ; declare_place(Constant, Number) ; remove_place(Constant).
+            ; declare_place(Constant, Number) ; remove_place(Constant)
+            ; refresh.
 
 %% The person channel's input: the first act, then the acts.
 TesterIn ::= [] ; [TesterStart | Stream(TesterAct)].
@@ -95,6 +98,9 @@ declare_peers([]).
 
 %% acts(As, Out): each act done by its seam call, and what it finds told.
 procedure acts(Stream(TesterAct)?, Stream(TesterNotice)).
+%% refresh, the Input addressed to no construct, which the runtime grants in the person's place at a restart (vGLP d433f71, Section 6.3; IGLP 7a25ff8, the paragraph after Definition "Restart"): the dispatcher has every construct draw again what it last drew, and the harness draws no construct, so there is nothing to draw and nothing to tell; it takes the grant and goes on with the acts after it.
+acts([refresh | As], Out?) :-
+    acts(As?, Out).
 acts([forget(K) | As], [forgotten(K?) | Out?]) :-
     ground(K?) |
     retire(peer(K?)),

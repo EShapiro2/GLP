@@ -27,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/superapp_host.dart';
 import 'package:glp_multiagent/tester_host.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart' show GAtom, formatTerm;
+import 'package:glp_runtime/multiagent/agent_runtime.dart' show refreshGrant;
 import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
@@ -151,6 +152,15 @@ void main() {
     await t.told("peer_address(${_q(peer.hex)}, address('1.2.3.4:5000'))");
     await t.host.act(TesterActs.peerAddress(stranger));
     await t.told('peer_address(${_q(stranger)}, none)');
+  });
+
+  test('Refresh, which the runtime grants at a restart, draws nothing and '
+      'leaves the acts after it answered', () async {
+    await t.host.act(refreshGrant);
+    final other = generateKeyPair().pub.hex;
+    await t.host.act(TesterActs.peerAddress(other));
+    await t.told('peer_address(${_q(other)}, none)');
+    expect(t.errors, isEmpty);
   });
 
   test('Forget retires the peer, off the known peers; Remember declares it '
