@@ -982,6 +982,18 @@ play_grants(Id, Gs, Cmds?) :-
 %% of K after her acts, told(V), or untold where her agent ended first, a
 %% browser taking no ward.
 MarkTold ::= told(Voucher) ; untold.
+imported procedure agent#intro_play(OsStream).
+exported procedure play_intro_ward(OsStream).
+play_intro_ward(Os?) :- agent # intro_play(Os).
+imported procedure channels#via_play(Constant?, NetOutStream, List(Key), List(Constant)).
+exported procedure play_via(Constant?, NetOutStream, List(Key), List(Constant)).
+play_via(M, N?, Ws?, As?) :- channels # via_play(M?, N, Ws, As).
+imported procedure channels#card_pass_play(Constant?, Key?, Key?, KnownStream).
+exported procedure play_card_pass(Constant?, Key?, Key?, KnownStream).
+play_card_pass(M, K, Q, Out?) :- channels # card_pass_play(M?, K?, Q?, Out).
+imported procedure channels#card_await_play(Constant?, Key?, String).
+exported procedure play_card_await(Constant?, Key?, String).
+play_card_await(O, P, T?) :- channels # card_await_play(O?, P?, T).
 imported procedure superapp_plays#play_side_seen(Key?, List(UserContent)?, OsStream).
 exported procedure play_side_seen(Key?, List(UserContent)?, OsStream).
 play_side_seen(Me, As, Os?) :- superapp_plays # play_side_seen(Me?, As?, Os).

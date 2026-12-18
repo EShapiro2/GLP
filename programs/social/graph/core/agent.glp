@@ -326,6 +326,18 @@ agent(Id, UserIn, NetIn, Outs) :-
     self_key(K),
     agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], [], [], phone), [], trust([K?], []))).
 
+%% Since Task 10c (2026-12-18): intro_play(Os), the play of the mark at an introduction (the browser design, "Meeting and befriending", "The mark at an introduction"), the suite's Section SG calling it through core/self.glp: alice's agent, bob her friend and wendy her known ward, told by her to introduce wendy to bob, Os what it writes to the operating system.
+%% Expected: Os = [intro_ward(wendy, bob), msg(bob, introduce_ward(wendy, _, _)), msg(wendy, introduce(bob, _, _))]; → succeeds.
+exported procedure intro_play(OsStream).
+intro_play(Os?) :-
+    agent(alice, [msg(person, alice, introduce(bob, wendy))], [], [user_output(Out), os_output(Os)],
+          host([], kin([bob, wendy], [bob], [], [wendy], phone), [], trust([], []))),
+    sink_user(Out?).
+
+procedure sink_user(AgentToUserStream?).
+sink_user([_ | Us]) :- sink_user(Us?).
+sink_user([]).
+
 procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 
 %% --- User messages ---
@@ -1914,12 +1926,19 @@ unfriend_step(_, T, Kin, Kin?, Outs, Outs1?) :-
 %%     agent(Id?, UserIn?, NetIn?, Outs2?, Host?).
 %% introduce_step(_, _, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %%     otherwise | agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
+%% "The mark at an introduction"): the person's own ward Q introduced to P,
+%% the operating system told so first, intro_ward(Q, P), on which it tells P's
+%% that Q is a browser, before the introduction itself, and passes the two
+%% sides' cards between them.  Was: the first clause's body without
+%% send_os(intro_ward(Q?, P?), Outs?, Outs0), its next call reading Outs?.
 procedure introduce_step(AnchorFriend?, AnchorFriend?, Decision?, Key?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 introduce_step(found(_), _, yes, Id, P, Q, UserIn, NetIn,
                Outs, Host) :-
     ground(P?), ground(Q?) |
+    send_os(intro_ward(Q?, P?), Outs?, Outs0),
     send_os(msg(P?, introduce_ward(Q?, PSay, QSay?)),
-        Outs?, Outs1),
+        Outs0?, Outs1),
     send_os(msg(Q?, introduce(P?, QSay, PSay?)),
         Outs1?, Outs2),
     agent(Id?, UserIn?, NetIn?, Outs2?, Host?).

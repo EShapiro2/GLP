@@ -9601,6 +9601,16 @@ play_side_mark(alice, [ward(bob, 3600000)], bob, nobody, Mt2).
 play_guardian_known(wendy, alice, Pk1).
 play_ward_acquaint(alice, wendy, Pk2, Pa2).
 play_acquaint_asked(alice, wendy, carol, Pk3).
+play_intro_ward(Iw1).
+play_via(said, Vn1, Vw1, Va1).
+play_via(unsaid, Vn2, Vw2, Va2).
+play_via(browser, Vn3, Vw3, Va3).
+play_card_pass(ward_to_bob, w, bob, Cp1).
+play_card_pass(ward_to_bob, bob, w, Cp2).
+play_card_pass(ward_to_carol, w, bob, Cp3).
+play_card_await(wait_first, wendy, Ct1).
+play_card_await(got_first, wendy, Ct2).
+play_card_await(wait_first, carol, Ct3).
 :quit
 HEREDOC
 2>&1)
@@ -9745,6 +9755,33 @@ check "SG pairing: the browser's agent asks its guardian by Knowledge:2, and wri
 check "SG pairing: the guardian's agent writes known(W) when her ward's request comes" "Pk2 = \[ward(wendy, 3600000), known(wendy)\]$" "$sg_core"
 check "SG pairing: and answers her ward's request yes, unasked" "Pa2 = yes$" "$sg_core"
 check "SG pairing: a request from someone who is not her ward is put to her" "Pk3 = asked$" "$sg_core"
+# Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
+# "The mark at an introduction", "The cards at an introduction" and "The
+# introduction's channel"), under the plain REPL, no layer bound, so no card
+# is made: the guardian's agent introducing her ward tells her operating
+# system so first, intro_ward(W, P) (play_intro_ward/1).  A phone told by the
+# introducer that the one introduced is a browser punches towards it, awaits
+# its card, sends its end by cold call, and adopts its own end as an
+# unattested peer's; told nothing, as before; a browser punches and awaits,
+# with no channel (play_via/4).  The guardian passes a card only between her
+# ward and the one she introduced it to, either way round (play_card_pass/4);
+# a card come before or after its punch awaits it is given to that punch, and
+# to no other (play_card_await/3).
+check "SG introduction: the guardian's agent tells her operating system it introduces her ward, before the introduction" "Iw1 = \[intro_ward(wendy, bob), msg(bob, introduce_ward(wendy, X[0-9]*, X[0-9]*)), msg(wendy, introduce(bob, X[0-9]*, X[0-9]*))\]$" "$sg_core"
+check "SG introduction: a phone told the one introduced is a browser sends its end by cold call" "Vn1 = \[msg(wendy, channel(bob, ch(\[\], X[0-9]*)))\]$" "$sg_core"
+check "SG introduction: and awaits the browser's card" "Vw1 = \[wendy\]$" "$sg_core"
+check "SG introduction: and adopts its own end as an unattested peer's" "Va1 = \[unattested\]$" "$sg_core"
+check "SG introduction: a phone told nothing sends no cold call" "Vn2 = \[\]$" "$sg_core"
+check "SG introduction: and awaits no card" "Vw2 = \[\]$" "$sg_core"
+check "SG introduction: and adopts its end as before, with what the layer reports" "Va2 = \[none\]$" "$sg_core"
+check "SG introduction: a browser makes no channel" "Vn3 = \[\]$" "$sg_core"
+check "SG introduction: and awaits the other's card" "Vw3 = \[bob\]$" "$sg_core"
+check "SG introduction: the guardian passes her ward's card to the one she introduced it to" "Cp1 = \[carded(w, 'card-x') | X[0-9]*\]$" "$sg_core"
+check "SG introduction: and that one's card to her ward" "Cp2 = \[carded(bob, 'card-x') | X[0-9]*\]$" "$sg_core"
+check "SG introduction: and no card between others" "Cp3 = <unbound>$" "$sg_core"
+check "SG introduction: a card come after its punch awaits it is given to it" "Ct1 = 'card-x'$" "$sg_core"
+check "SG introduction: a card come before its punch awaits it is kept for it" "Ct2 = 'card-x'$" "$sg_core"
+check "SG introduction: a card is given to no other punch" "Ct3 = <unbound>$" "$sg_core"
 # Since the browser design's Task 10: the browser's own agent offers only
 # mini-apps whose warranty says any (the browser design, "Contracts and
 # mini-apps", "Enforcement"): told browser, it sends no invitation with an

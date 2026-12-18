@@ -326,8 +326,14 @@ PeerContent ::= NetColdCall ; FriendContent.
 %% that this side is a browser, written first by the browser's start, after
 %% which the operating system presents its standing first on every channel it
 %% adopts (a side never told so is a phone, and sends version(E) first).
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
+%% "The mark at an introduction"): intro_ward(W, P), the agent introducing its
+%% person's ward W to her friend P (agent.glp, introduce_step/10).
+%% Was: OsMsg ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ;
+%% friend(Key) ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser.
 OsMsg    ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ; friend(Key)
-           ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser.
+           ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser
+           ; intro_ward(Key, Key).
 OsStream ::= [] ; [OsMsg | OsStream].
 
 %% The channel to a person one knows, which the operating system makes, adopts
@@ -347,9 +353,20 @@ OsStream ::= [] ; [OsMsg | OsStream].
 %% browser design, "Messages", Dan, 2026-12-17).
 %% Was: "And unvouch(W), sent by a guardian on every open link when she retires
 %% her ward W.", the form unvouch(Key).
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
+%% "The cards at an introduction" and "The mark at an introduction"): from a
+%% guardian introducing her ward W to the receiver, browser(W), sent before
+%% the introduction; card(Q, C), this side's fresh WebRTC card C toward Q,
+%% sent to the introducer; and carded(P, C), P's card C, passed on by the
+%% introducer.
+%% Was: KnownMsg ::= version(Integer) ; msg(PeerContent) ; attest(SignedTerm)
+%% ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel)
+%% ; vouch(SignedTerm, Integer) ; ward(Integer) ; bare(Integer) ;
+%% unvouch(Key, Integer).
 KnownMsg ::= version(Integer) ; msg(PeerContent) ; attest(SignedTerm)
            ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel)
-           ; vouch(SignedTerm, Integer) ; ward(Integer) ; bare(Integer) ; unvouch(Key, Integer).
+           ; vouch(SignedTerm, Integer) ; ward(Integer) ; bare(Integer) ; unvouch(Key, Integer)
+           ; browser(Key) ; card(Key, String) ; carded(Key, String).
 KnownStream  ::= [] ; [KnownMsg | KnownStream].
 KnownChannel ::= ch(KnownStream, KnownStream?).
 

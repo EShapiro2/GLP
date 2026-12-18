@@ -21,7 +21,10 @@ LinkState ::= wait(Integer) ; open ; pending ; bwait(Integer) ; bare_open
             ; vwait(Integer, Key, Integer) ; vouched(Key, Integer).
 %% And, on a browser with a guardian and no vouch from it yet, an end to K held, not yet adopted, held(K, App, End), App what peer_app/2 reported of K, until the guardian's vouch comes (held_for/3).
 %% Was: Link ::= link(Key, KnownStream?, LinkState).
-Link ::= link(Key, KnownStream?, LinkState) ; held(Key, PeerApp, KnownChannel).
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending", "The cards at an introduction" and "The mark at an introduction"), kept among the links as well: on a guardian, intro(W, P), her ward W introduced to P, between whom she passes the two sides' cards; on the person introduced to, said_browser(W, V), the introducer V's word that W is a browser; and on either side of such an introduction, card_wait(Q, T), T the writer of Q's card, awaited, or card_got(Q, C), Q's card C, come before this side's own via commit.
+%% Was: Link ::= link(Key, KnownStream?, LinkState) ; held(Key, PeerApp, KnownChannel).
+Link ::= link(Key, KnownStream?, LinkState) ; held(Key, PeerApp, KnownChannel)
+       ; intro(Key, Key) ; said_browser(Key, Key) ; card_wait(Key, String?) ; card_got(Key, String).
 LinkList ::= [] ; [Link | LinkList].
 
 %% The known set: each person the agent committed to knowing, and how, directly (Knowledge:2, or the start list) or by the introduction of V (Knowledge:3).  Its types, KnownHow and Known, are in self.glp, since the plays (superapp_plays.glp) name them too, in their import of the check of a vouch, vouch_check/5 (below), which reads the set.
@@ -50,7 +53,9 @@ ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
          ; from(Key, KnownMsg) ; closed(Key)
          ; adopt(Key, PeerApp, KnownChannel) ; ended
          ; first(Key, KnownMsg, Decision?) ; second(Key, KnownMsg, Decision?)
-         ; renew(Key, Integer) ; expire(Key, Integer, Rearm?).
+         ; renew(Key, Integer) ; expire(Key, Integer, Rearm?)
+         ; mycard(Key, Key, String).
+%% Since Task 10c (2026-12-18): mycard(Q, V, C), this side's card C toward Q, made at an introduction by V, to send V (card_ready/5).
 %% Was, before the review of Task 5: expire(Key, Integer), the timer of a vouched link answered by nothing.
 %% expire(W, X, Re): the time X of the timer of the vouched link to W (expiry/6), and the process's answer, which it writes: again(X1), the timer set again for X1, the link's expiry advanced to X1 by a renewal; or over, the timer ended.
 Rearm ::= again(Integer) ; over.
@@ -125,11 +130,17 @@ chans(Me, E, Ls, Fs, Kn, Sd, [os(known(Q)) | Evs], A?, N?, S?) :-
 %% Was: the guard ground(Me?), ground(Q?), ground(V?), and the call via_if(Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1), which made the channel on either side where this key is the smaller.
 %% Since Task 6: refused where V's link is an unattested peer's, no channel made and Q not put in the known set (the browser design, "Rules": "a via(Q, V) whose V is unattested is refused"; link_unattested/4, via_step/11).
 %% Was: the body via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1), add_known(known(Q?, via(V?)), Kn?, Kn1), chans(Me?, E?, Ls1?, Fs?, Kn1?, Sd?, Evs1?, A, N, S), now via_step/11's first clause.
+%% Since Task 10c (2026-12-18): the network output passed to via_step/13, an end at an introduction of a browser going by cold call (via_if/10).  Was: via_step(U?, Sd?, Me?, Q?, V?, Kn?, Kn1, Ls1?, Ls2, Evs?, Evs1), and chans(..., A, N, S) after it.
 chans(Me, E, Ls, Fs, Kn, Sd, [os(via(Q, V)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?), ground(V?), ground(Sd?) |
     link_unattested(V?, Ls?, Ls1, U),
-    via_step(U?, Sd?, Me?, Q?, V?, Kn?, Kn1, Ls1?, Ls2, Evs?, Evs1),
-    chans(Me?, E?, Ls2?, Fs?, Kn1?, Sd?, Evs1?, A, N, S).
+    via_step(U?, Sd?, Me?, Q?, V?, Kn?, Kn1, Ls1?, Ls2, N, N1?, Evs?, Evs1),
+    chans(Me?, E?, Ls2?, Fs?, Kn1?, Sd?, Evs1?, A, N1, S).
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending", "The mark at an introduction"): the agent introducing its person's ward W to P: P told, browser(W), over its link, before the introduction, and intro(W, P) kept, between whom this side passes the cards (card_from/5).
+chans(Me, E, Ls, Fs, Kn, Sd, [os(intro_ward(W, P)) | Evs], A?, N?, S?) :-
+    ground(W?), ground(P?) |
+    link_send(P?, browser(W?), Ls?, Ls1),
+    chans(Me?, E?, [intro(W?, P?) | Ls1?], Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% Friendship:1 commits: attest(PkA, PkB) signed, PkA the smaller key, and sent over the link.
 chans(Me, E, Ls, Fs, Kn, Sd, [os(friend(Q)) | Evs], A?, N?, S?) :-
     ground(Me?), ground(Q?) |
@@ -257,6 +268,25 @@ chans(Me, E, Ls, Fs, Kn, Sd, [from(K, address(Ad)) | Evs], A?, N?, S?) :-
     ground(K?), ground(Ad?) |
     declare(address(K?, Ad?)),
     chans(Me?, E?, Ls?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending", "The mark at an introduction", "The cards at an introduction"): from K, attested, browser(W): W a browser by K's word, said_browser(W, K) kept for this side's via(W, K) (via_if/10); from K unattested, dropped (said_step/5).  card(Q, C) from K: passed on to Q, carded(K, C), only where this side introduced its ward to the other, intro(W, P), {K, Q} being {W, P}; otherwise dropped (card_from/5).  carded(P, C) from K, attested: P's card, given to the punch awaiting it, card_wait(P, T), or kept, card_got(P, C), for this side's via commit (carded_from/4); from K unattested, dropped.  mycard(Q, V, C), this side's card toward Q made: sent V, card(Q, C).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, browser(W)) | Evs], A?, N?, S?) :-
+    ground(K?), ground(W?) |
+    link_unattested(K?, Ls?, Ls1, U),
+    said_step(U?, W?, K?, Ls1?, Ls2),
+    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, card(Q, C)) | Evs], A?, N?, S?) :-
+    ground(K?), ground(Q?), ground(C?) |
+    card_from(K?, Q?, C?, Ls?, Ls1),
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [from(K, carded(P, C)) | Evs], A?, N?, S?) :-
+    ground(K?), ground(P?), ground(C?) |
+    link_unattested(K?, Ls?, Ls1, U),
+    carded_step(U?, P?, C?, Ls1?, Ls2),
+    chans(Me?, E?, Ls2?, Fs?, Kn?, Sd?, Evs?, A, N, S).
+chans(Me, E, Ls, Fs, Kn, Sd, [mycard(Q, V, C) | Evs], A?, N?, S?) :-
+    ground(Q?), ground(V?), ground(C?) |
+    link_send(V?, card(Q?, C?), Ls?, Ls1),
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S).
 %% At an introduction K made: the end K's other friend Q is to have, passed on to Q.
 %% Since Task 6: where K's link is an unattested peer's, dropped, nothing passed on (the browser design, "Rules": "No introductions through a browser: an unattested link's relay and relayed are dropped"; link_unattested/4, relay_step/6).
 %% Was: the guard ground(K?), ground(Q?), and the body link_send(Q?, relayed(K?, End?), Ls?, Ls1), chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs?, A, N, S), now relay_step/6's first clause.
@@ -350,12 +380,159 @@ make(_, _, N0?, N0, Evs, Evs?) :- otherwise | true.
 
 %% via_if(Sd, Me, Q, V, Ls, Ls1, Evs, Evs1): at an introduction by V, this side's own via(Q, V) committed: on a phone, a channel made where this key is the smaller or peer_app/2 reports Q unattested, whatever the key order (via_make/8); on a browser, none (the browser design, "Rules": "At an introduction between a phone and a browser: the phone makes the channel, whatever the key order, once its own via(Q, V) commits; the browser never makes it"; "The browser's side": "It makes no channel at an introduction: the phone it is introduced to makes it").
 %% Was: "via_if(Me, Q, V, Ls, Ls1, Evs, Evs1): at an introduction by V, where this key is the smaller, a channel made, one end sent over the link to V, relay(Q, End), the other adopted once peer_app/2 answers.", on either side; its first clause is via_make/8's second.
-procedure via_if(Side?, Key?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-via_if(side(phone, _, _, _), Me, Q, V, Ls, Ls1?, Evs, Evs1?) :-
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending", "The cards at an introduction", "The mark at an introduction" and "The introduction's channel"): via_if(Sd, Me, Q, V, Ls, Ls1, N, N1, Evs, Evs1).  On a phone told by V that Q is a browser, said_browser(Q, V): Q declared a peer and a fresh card made toward it, punch_webrtc(Q, T, M), sent V once made (card_ready/5), Q's card awaited (card_await/4); the channel made whatever the key order, its end sent Q by cold call, channel(Me, End), which the layer delivers over the session the cards make, and the other adopted as an unattested peer's, held pending until Q's vouch comes over it.  On a phone with no such word: as before (via_make/8).  On a browser: no channel, as before, but a fresh card toward Q, sent V, Q's awaited.
+%% Was: procedure via_if(Side?, Key?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+%% via_if(side(phone, _, _, _), Me, Q, V, Ls, Ls1?, Evs, Evs1?) :- ground(Q?) | peer_app(Q?, App), via_make(App?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1).
+%% via_if(side(browser, _, _, _), _, _, _, Ls, Ls?, Evs, Evs?).
+procedure via_if(Side?, Key?, Key?, Key?, LinkList?, LinkList, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
+via_if(side(phone, _, _, _), Me, Q, V, Ls, Ls2?, N?, N1, Evs, Evs1?) :-
+    ground(Q?), ground(V?) |
+    take_said(Q?, V?, Ls?, Ls1, B),
+    via_phone(B?, Me?, Q?, V?, Ls1?, Ls2, N, N1?, Evs?, Evs1).
+via_if(side(browser, _, _, _), _, Q, V, Ls, Ls1?, N1?, N1, Evs, Evs1?) :-
+    ground(Q?), ground(V?) |
+    declare(peer(Q?)),
+    punch_webrtc(Q?, T?, M),
+    card_ready(Q?, V?, M?, Evs?, Evs1),
+    card_await(Q?, T, Ls?, Ls1).
+
+%% via_phone(B, Me, Q, V, Ls, Ls1, N, N1, Evs, Evs1): B whether V said Q is a browser (via_if/10).
+procedure via_phone(Decision?, Key?, Key?, Key?, LinkList?, LinkList, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
+via_phone(yes, Me, Q, V, Ls, Ls1?, [msg(Q?, channel(Me?, Theirs?)) | N1?], N1, Evs, Evs2?) :-
+    ground(Me?), ground(Q?), ground(V?), new_channel(Mine, Theirs) |
+    declare(peer(Q?)),
+    punch_webrtc(Q?, T?, M),
+    card_ready(Q?, V?, M?, Evs?, Evs1),
+    card_await(Q?, T, Ls?, Ls1),
+    await_app(Q?, unattested, Mine?, Evs1?, Evs2).
+via_phone(no, Me, Q, V, Ls, Ls1?, N1?, N1, Evs, Evs1?) :-
     ground(Q?) |
     peer_app(Q?, App),
     via_make(App?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1).
-via_if(side(browser, _, _, _), _, _, _, Ls, Ls?, Evs, Evs?).
+
+%% Since Task 10c (2026-12-18): the plays of an introduction's channel and cards, under the plain REPL, no layer bound, so punch_webrtc/3 makes no card (IGLP, "One interface"); the suite's Section SG calls them through core/self.glp.
+%%   via_play(M, N, Ws, As): via_if/10 at bob's via(wendy, alice) on a phone, M said where alice told him wendy is a browser, said_browser(wendy, alice), unsaid where she did not; or at wendy's via(bob, alice) on a browser whose guardian is alice, M browser.  N the network output, Ws the keys whose card is awaited, card_wait(K, T) (waits_of/2), As how each end was adopted, unattested or none (adopts_of/2).
+%%   card_pass_play(M, K, Q, Out): card(Q, card-x) from K at a guardian who introduced her ward w to bob, M ward_to_bob, or to carol, M ward_to_carol, her link to Q open, Out what is written on it (card_from/5).
+%%   card_await_play(O, P, T): P's card card-x come to a side awaiting wendy's, the punch's writer T: awaited first, O wait_first, or come first, O got_first (card_await/4, carded_from/4).
+%% Expected: said: N = [msg(wendy, channel(bob, End))], Ws = [wendy], As = [unattested]; unsaid: N = [], Ws = [], As = [none]; browser: N = [], Ws = [bob], As = []; ward_to_bob, from w to bob and from bob to w: Out = [carded(K, card-x) | _]; ward_to_carol: Out unwritten; T = card-x for wendy either way, unwritten for carol; → succeeds.
+exported procedure via_play(Constant?, NetOutStream, List(Key), List(Constant)).
+via_play(said, N?, Ws?, As?) :-
+    via_if(side(phone, none, [], []), bob, wendy, alice, [said_browser(wendy, alice)], Ls, N, [], [], Evs),
+    waits_of(Ls?, Ws),
+    adopts_of(Evs?, As).
+via_play(unsaid, N?, Ws?, As?) :-
+    via_if(side(phone, none, [], []), bob, wendy, alice, [], Ls, N, [], [], Evs),
+    waits_of(Ls?, Ws),
+    adopts_of(Evs?, As).
+via_play(browser, N?, Ws?, As?) :-
+    via_if(side(browser, guardian(alice), [], []), wendy, bob, alice, [], Ls, N, [], [], Evs),
+    waits_of(Ls?, Ws),
+    adopts_of(Evs?, As).
+
+procedure waits_of(LinkList?, List(Key)).
+waits_of([card_wait(K, T?) | Ls], [K? | Ks?]) :- unwritten(T), waits_of(Ls?, Ks).
+waits_of([_ | Ls], Ks?) :- otherwise | waits_of(Ls?, Ks).
+waits_of([], []).
+
+%% unwritten(T): a play's awaited card written the empty string, the play ending.
+procedure unwritten(String).
+unwritten("").
+
+procedure adopts_of(Stream(ChanEv)?, List(Constant)).
+adopts_of([adopt(_, unattested, ch(_, [])) | Es], [unattested | As?]) :- adopts_of(Es?, As).
+adopts_of([adopt(_, none, ch(_, [])) | Es], [none | As?]) :- adopts_of(Es?, As).
+adopts_of([_ | Es], As?) :- otherwise | adopts_of(Es?, As).
+adopts_of([], []).
+
+exported procedure card_pass_play(Constant?, Key?, Key?, KnownStream).
+card_pass_play(ward_to_bob, K, Q, Out?) :-
+    ground(Q?) | card_from(K?, Q?, "card-x", [intro(w, bob), link(Q?, Out, open)], _).
+card_pass_play(ward_to_carol, K, Q, Out?) :-
+    ground(Q?) | card_from(K?, Q?, "card-x", [intro(w, carol), link(Q?, Out, open)], _).
+
+exported procedure card_await_play(Constant?, Key?, String).
+card_await_play(wait_first, P, T?) :-
+    card_await(wendy, T, [], Ls1),
+    carded_from(P?, "card-x", Ls1?, _).
+card_await_play(got_first, P, T?) :-
+    carded_from(P?, "card-x", [], Ls1),
+    card_await(wendy, T, Ls1?, _).
+
+%% take_said(Q, V, Ls, Ls1, B): whether V said Q is a browser, said_browser(Q, V) among Ls, B yes, the entry taken out; otherwise B no.
+procedure take_said(Key?, Key?, LinkList?, LinkList, Decision).
+take_said(Q, V, [said_browser(Q1, V1) | Ls], Ls?, yes) :- Q? =?= Q1?, V? =?= V1? | true.
+take_said(Q, V, [L | Ls], [L? | Ls1?], B?) :- otherwise | take_said(Q?, V?, Ls?, Ls1, B).
+take_said(_, _, [], [], no).
+
+%% said_step(U, W, K, Ls, Ls1): browser(W) from K, U whether K's link is an unattested peer's: no, said_browser(W, K) kept; yes, dropped.
+procedure said_step(Decision?, Key?, Key?, LinkList?, LinkList).
+said_step(no, W, K, Ls, [said_browser(W?, K?) | Ls?]).
+said_step(yes, _, _, Ls, Ls?).
+
+%% card_ready(Q, V, M, Evs, Evs1): this side's card M toward Q, once the layer has made it, joined to the events as mycard(Q, V, M), to send V; the events passed on meanwhile.  Where they end first, nothing.
+procedure card_ready(Key?, Key?, String?, Stream(ChanEv)?, Stream(ChanEv)).
+card_ready(Q, V, M, Evs, [mycard(Q?, V?, M?) | Evs?]) :- string(M?) | true.
+card_ready(Q, V, M, [Ev | Evs], [Ev? | Evs1?]) :- card_ready(Q?, V?, M?, Evs?, Evs1).
+card_ready(_, _, _, [], []).
+
+%% card_await(Q, T, Ls, Ls1): T the writer of Q's card: given Q's card come already, card_got(Q, C), the entry taken out; otherwise kept, card_wait(Q, T), for carded_from/4.
+GotCard ::= got(String) ; none.
+procedure card_await(Key?, String, LinkList?, LinkList).
+card_await(Q, T?, Ls, Ls1?) :-
+    ground(Q?) |
+    take_got(Q?, Ls?, Ls0, G),
+    card_bind(G?, Q?, T, Ls0?, Ls1).
+
+procedure take_got(Key?, LinkList?, LinkList, GotCard).
+take_got(Q, [card_got(Q1, C) | Ls], Ls?, got(C?)) :- Q? =?= Q1? | true.
+take_got(Q, [L | Ls], [L? | Ls1?], G?) :- otherwise | take_got(Q?, Ls?, Ls1, G).
+take_got(_, [], [], none).
+
+procedure card_bind(GotCard?, Key?, String, LinkList?, LinkList).
+card_bind(got(C), _, C?, Ls, Ls?).
+card_bind(none, Q, T?, Ls, [card_wait(Q?, T) | Ls?]).
+
+%% carded_step(U, P, C, Ls, Ls1): carded(P, C) from the introducer, U whether its link is an unattested peer's: no, carded_from/4; yes, dropped.
+procedure carded_step(Decision?, Key?, String?, LinkList?, LinkList).
+carded_step(no, P, C, Ls, Ls1?) :- carded_from(P?, C?, Ls?, Ls1).
+carded_step(yes, _, _, Ls, Ls?).
+
+%% carded_from(P, C, Ls, Ls1): P's card C given to the punch awaiting it, card_wait(P, T), the entry taken out; where none awaits, kept, card_got(P, C).
+WaitCard ::= waiting(String?) ; none.
+procedure carded_from(Key?, String?, LinkList?, LinkList).
+carded_from(P, C, Ls, Ls1?) :-
+    ground(P?) |
+    take_wait(P?, Ls?, Ls0, Wt),
+    wait_bind(Wt?, P?, C?, Ls0?, Ls1).
+
+procedure take_wait(Key?, LinkList?, LinkList, WaitCard).
+take_wait(P, [card_wait(P1, T?) | Ls], Ls?, waiting(T)) :- P? =?= P1? | true.
+take_wait(P, [L | Ls], [L? | Ls1?], W?) :- otherwise | take_wait(P?, Ls?, Ls1, W).
+take_wait(_, [], [], none).
+
+procedure wait_bind(WaitCard?, Key?, String?, LinkList?, LinkList).
+wait_bind(waiting(T?), _, C, Ls, Ls?) :- set_card(C?, T).
+wait_bind(none, P, C, Ls, [card_got(P?, C?) | Ls?]).
+
+procedure set_card(String?, String).
+set_card(C, C?).
+
+%% card_from(K, Q, C, Ls, Ls1): card(Q, C) from K, passed on to Q, carded(K, C), where this side introduced its ward to the other, intro(W, P) among Ls, {K, Q} being {W, P}; otherwise dropped.
+procedure card_from(Key?, Key?, String?, LinkList?, LinkList).
+card_from(K, Q, C, Ls, Ls2?) :-
+    ground(K?), ground(Q?) |
+    intro_between(K?, Q?, Ls?, Ls1, D),
+    card_pass(D?, K?, Q?, C?, Ls1?, Ls2).
+
+procedure intro_between(Key?, Key?, LinkList?, LinkList, Decision).
+intro_between(K, Q, [intro(W, P) | Ls], [intro(W?, P?) | Ls?], yes) :- K? =?= W?, Q? =?= P? | true.
+intro_between(K, Q, [intro(W, P) | Ls], [intro(W?, P?) | Ls?], yes) :- K? =?= P?, Q? =?= W? | true.
+intro_between(K, Q, [L | Ls], [L? | Ls1?], D?) :- otherwise | intro_between(K?, Q?, Ls?, Ls1, D).
+intro_between(_, _, [], [], no).
+
+procedure card_pass(Decision?, Key?, Key?, String?, LinkList?, LinkList).
+card_pass(yes, K, Q, C, Ls, Ls1?) :- link_send(Q?, carded(K?, C?), Ls?, Ls1).
+card_pass(no, _, _, _, Ls, Ls?).
 
 %% via_make(App, Me, Q, V, Ls, Ls1, Evs, Evs1): App what peer_app/2 reports of Q.  Q unattested, or this key the smaller: a channel made, one end sent over the link to V, relay(Q, End), the other adopted with App (await_app/5).  Otherwise: nothing, Q making it.  Where the layer has no session with Q, App none, the key order decides, as before the browser design.
 procedure via_make(PeerApp?, Key?, Key?, Key?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
@@ -646,10 +823,12 @@ tell_all([F | Fs], M, Ls, Ls2?) :-
     tell_all(Fs?, M?, Ls1?, Ls2).
 tell_all([], _, Ls, Ls?).
 
+%% Since Task 10c (2026-12-18): any other entry, an introduction's cards and words, intro, said_browser, card_got and card_wait, dropped, a card awaited left unwritten, its punch never made.
 procedure close_links(LinkList?).
 close_links([link(_, [], _) | Ls]) :- close_links(Ls?).
 close_links([held(_, _, ch(_, [])) | Ls]) :- close_links(Ls?).
 close_links([]).
+close_links([_ | Ls]) :- otherwise | close_links(Ls?).
 
 procedure drain(Stream(ChanEv)?).
 drain([_ | Evs]) :- drain(Evs?).
@@ -1059,12 +1238,13 @@ unattested_state(vwait(_, _, _), yes).
 unattested_state(vouched(_, _), yes).
 
 %% via_step(U, Sd, Me, Q, V, Kn, Kn1, Ls, Ls1, Evs, Evs1): this side's via(Q, V) committed, U whether V's link is an unattested peer's.  No: as before the rule, the channel made as via_if/8 decides and Q put in the known set as introduced by V, known(Q, via(V)).  Yes: refused, no channel made and the known set as it was.
-procedure via_step(Decision?, Side?, Key?, Key?, Key?, List(Known)?, List(Known), LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
-via_step(no, Sd, Me, Q, V, Kn, Kn1?, Ls, Ls1?, Evs, Evs1?) :-
+%% Since Task 10c (2026-12-18): with the network output, N and N1 (via_if/10).  Was: procedure via_step(Decision?, Side?, Key?, Key?, Key?, List(Known)?, List(Known), LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)), its first clause calling via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1).
+procedure via_step(Decision?, Side?, Key?, Key?, Key?, List(Known)?, List(Known), LinkList?, LinkList, NetOutStream, NetOutStream?, Stream(ChanEv)?, Stream(ChanEv)).
+via_step(no, Sd, Me, Q, V, Kn, Kn1?, Ls, Ls1?, N?, N1, Evs, Evs1?) :-
     ground(Q?), ground(V?) |
-    via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, Evs?, Evs1),
+    via_if(Sd?, Me?, Q?, V?, Ls?, Ls1, N, N1?, Evs?, Evs1),
     add_known(known(Q?, via(V?)), Kn?, Kn1).
-via_step(yes, _, _, _, _, Kn, Kn?, Ls, Ls?, Evs, Evs?).
+via_step(yes, _, _, _, _, Kn, Kn?, Ls, Ls?, N1?, N1, Evs, Evs?).
 
 %% relay_step(U, K, Q, End, Ls, Ls1): relay(Q, End) from K, U whether K's link is an unattested peer's.  No: the end passed on to Q, relayed(K, End), as before the rule.  Yes: dropped, nothing passed on.
 procedure relay_step(Decision?, Key?, Key?, KnownChannel?, LinkList?, LinkList).
