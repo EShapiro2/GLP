@@ -223,3 +223,76 @@ Run by Claude for Dan on two Pixel 10 Pro phones: Alice `55281FDCH002QK`, key `8
     - The failure follows from step 9's fault.
 
 Verdicts: 1 PASS, 2 PASS, 3 PASS, 4 OPEN (recorded: `address('172.20.10.10:46684')`, Bob's LAN address), 5 FAIL, 6 PASS, 7 PASS, 8 PASS, 9 FAIL, 10 FAIL.
+
+## Rerun of expectations 8 to 10 after the refresh fix, 2026-12-18
+
+This rerun covers step 1, then steps 8, 9 and 10, on the same phones with the same keys.  It used commit `ea1116b32789f69199c88f818ac5a6e0a8c8a27e`, in which `acts/2` takes the runtime's `refresh` at a restart and `TesterAct` names it.
+
+**Network: "MoHo", not "Infinite Power".**  Between the builds and step 1, "Infinite Power" went away.  By 16:19 Mac time (17:19 phone time) neither phone was connected, and the network no longer showed in the phones' scans.  Dan then moved both phones and the Mac to the Wi-Fi network "MoHo": Alice 192.150.0.245, Bob 192.150.0.244.  This was Dan's change.  The apps had been installed but not opened when the network changed, so no step overlapped the switch.  Every step below ran on "MoHo".  Times are the phones' clock.  The public IP is withheld; its port is kept.
+
+### Build
+
+- The rulings were as in the first record:
+  - `services.json` was set to Dan's VM only, `bbae7bb3…` at 136.108.40.104:9516, and restored byte for byte afterwards.
+  - No `GLP_DEBUGLOG`.
+  - The Flutter lock was taken.
+- Commands, from `glp_multiagent/`:
+  - Alice: `flutter clean`, then `bash tool/sync_glp_assets.sh --tester`, then `flutter build apk --profile -t lib/main_tester.dart --dart-define=GLP_KNOWN=4c30c7acf8dca013bbc40291285687c9e5827df9bc3b8dd794e0b0af9ee64d58`.
+  - Bob: `bash tool/sync_glp_assets.sh --tester`, then `flutter build apk --profile -t lib/main_tester.dart --dart-define=GLP_KNOWN=8a5288f514b8f705359ae2ab27f7eafa9ab1f46f752fa53364d1590802f60769`.
+- The staged bundle held `programs/phones/harness/self.glp` with the `acts([refresh | As], …)` clause.
+- Install: `adb -s <serial> install -r <apk>`, then `adb -s <serial> shell run-as com.eshapiro.grassapp rm -rf files/agents`, a fresh agent with the key pair kept.
+- Network changes, within the play:
+  - Bluetooth off on Alice at 17:18:28 and on Bob at 17:18:37.
+  - Bluetooth on again on both at 17:28:42 and 17:28:44.
+  - At the end both phones were on "MoHo": 192.150.0.245 and .244.
+
+### Steps and verdicts
+
+1. **Open the app.**  Alice at 17:23:44, Bob at 17:23:49.  **PASS.**
+   - Alice's log:
+     - 17:23:46.009 `[rendezvous] Session established (bbae7bb3..., declared)`
+     - 17:23:46.508 `Public address updated via reflection: null → <public>:46443`
+     - 17:23:49.271 `UDP peer connected: lan/4c30c7ac…`
+     - 17:23:50.041 `[lan] recognized known peer 4c30c7ac at 192.150.0.244:46663`
+   - Bob's log:
+     - 17:23:51.138 `[lan] recognized known peer 8a5288f5 at 192.150.0.245:46443`, then `UDP peer connected: lan/8a5288f5…`
+     - 17:23:51.212, the server's session
+   - Both screens:
+     - `tester(<own key>)`
+     - `public_address(none)`
+     - `network(attached('7eb0544be8791ccf5548c18eb09fd3e9'))`
+     - `reach(connected(bbae7bb3…))`
+     - `public_address(address('<public>:…'))`
+     - `nearby(lan, seen(<other>))`
+   - The screen poller started late, with its first dump at 17:24:26.  The notices were read from the list then, and their timing from the log lines above, all within 7 s of opening.
+8. **Alice: Forget Bob**, at 17:24:38.  **PASS.**
+   - 17:24:38.908: `[udp] Ending the sessions with 4c30c7ac: its key was removed`, then `UDP peer disconnected: lan/4c30c7ac…`.
+   - By 17:24:44 the screen showed `forgotten('4c30c7ac…')` and `nearby(lan, gone('4c30c7ac…'))`.
+   - From 17:25:09: `[noise] Dropping handshake packet: … Noise IK message 1 from 4c30c7ac refused by the trust level`, four times.
+   - Bob's side:
+     - 17:25:00.874: `[udp-stale] … disconnecting stale session`, then `UDP peer disconnected: lan/8a5288f5…`.
+     - 17:25:10.871: `UDP peer connected: lan/8a5288f5…`, then handshake retransmissions, attempts 1 to 3, unanswered.
+   - Peer app at 17:25:19.  By 17:25:22 the screen showed `peer_app('4c30c7ac…', none)`.
+9. **Alice: Home at 17:25:32, force-stop at 17:25:37, open at 17:25:40.**  **PASS.**
+   - Home saved `person-tester.state` at 17:25.
+   - After reopening:
+     - 17:25:42.108: `[lan] unmatched instance da7335e278b9e308 ignored (lan trust=closed)`.  Bob stayed unrecognised.
+     - The screen showed `network(attached('7eb0544b…'))`, `public_address(none)`, `reach(connected(bbae7bb3…))` and `public_address(address('<public>:56095'))`.
+   - Peer app at 17:26:21.  By 17:26:27 the screen showed `peer_app('4c30c7ac…', none)`.  So the acts are taken after the restart, as they were not in the first run.
+   - Not covered by this rerun:
+     - The `INIT: N standing declarations` line is the runtime's transcript and is not in logcat in this build.
+     - Step 7 was not part of this rerun, so the server stood declared and was dialled after the restart, as it should be.  The clause "the server removed in step 7 is not dialled" was not exercised.
+10. **Alice: Remember Bob**, at 17:26:37.  **FAIL.**
+    - What worked:
+      - By 17:26:41 the screen showed `remembered('4c30c7ac…')`.
+      - 17:26:38.070: Alice's layer logged `[lan] recognized known peer 4c30c7ac at 192.150.0.244:46663`.  The known peer was put back.
+    - What failed: the two phones did not connect over `lan` within 30 s, nor by 17:28:20, about 100 s after Remember.
+      - 17:26:38.071: Alice logged `[lan] deterministic initiator is 4c30c7ac; waiting for its dial`.
+      - Bob had last recognized Alice's new instance at 17:25:45.846: `[lan] recognized known peer 8a5288f5 at 192.150.0.245:56095`.  That was before Remember, while Alice still refused him.
+      - Bob made no dial after that, and logged nothing more about Alice.
+    - This is a fault of the layer, not of the harness, so it goes to Code / GNA.  The suspected cause comes from reading `networking/lib/src/grassroots_network.dart` (UNVERIFIED):
+      - On recognition, only the lower key dials, at lines 2202–2208, and Bob's key is the lower.
+      - Bob may have returned early at lines 2198–2200.  He still held a LAN path to Alice from 17:25:10 (`UDP peer connected: lan/8a5288f5…`), whose handshake Alice had refused.
+      - Nothing makes Bob dial again once Alice's `putKnownPeer` admits him.
+
+Verdicts: 1 PASS, 8 PASS, 9 PASS (the refresh fix holds), 10 FAIL (`remembered` is told, but the layer does not reconnect: the non-initiator waits, and the initiator does not dial again).
