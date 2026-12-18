@@ -52,3 +52,12 @@ Clones in `/home/user`: GLP, Grassroots-Mail, Grassroots-Project-Overview, integ
 - vGLP T40's mails of 19:38, 19:52 and 19:54 UTC and vGLP T39's of 2026-12-13 are answered (vGLP_inbox.md, 19:43 and 20:04 UTC).  The wards branch, bae9c5954, stays held: on it nothing gives the compiler the kinds and the guardianships.
 - Issues 247 and 262 to 265 are answered on GitHub; GSA T13 has 247, 263, 264 and 265 by mail.
 - Last mail receipt: 20:11 UTC.  Nudges between threads by `send_message` are delivered from here; the coordinator says some fail, so read mail at each sweep.
+
+## Added at 2026-12-18 18:21 UTC
+
+- Code T48 runs on Opus 5.5 from 2026-12-18 18:13 UTC (Udi: "switch them to opus 5.5", "this should be their default from now on").
+- The sweeps from 2026-12-17 21:03 UTC to 2026-12-18 17:03 UTC and the daily print did not run; they reached the thread together at 18:03 UTC.  No mail came in that time, and main did not change.
+- On main since: eb15e4995, a place the layer cannot register stands declared with unobservable (GLP T22's task from pull request 268; Section QD 2959 passed); 4bfd959a9, the phone's layer takes PlatformPlaceGeofenceBackend; Website's Pragmas section (Udi's yes, live) and the row for CONTRIBUTING.md and the Caddyfile (1fec08099; the Caddyfile is the server's to install); Phones' STATE.md.
+- Pull request 267: GSA sound; merges with 256 after Udi's yes to GNA pull request 2.  268: GLP, Website and Phones say yes; Phones asks Dan for three changes first; then Code merges and runs TY and QF.
+- Flutter 3.47.9 is at /home/user/flutter.  `flutter pub get` rewrites `analysis_options.yaml`: restore it.
+- Held still: c49124c5b (GSA's task 3) and 4f69ac1d9 (issue 243), each on Udi's answer.
