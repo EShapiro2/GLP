@@ -1125,6 +1125,11 @@ MarkTold ::= told(Voucher) ; untold.
 imported procedure agent#intro_play(OsStream).
 exported procedure play_intro_ward(OsStream).
 play_intro_ward(Os?) :- agent # intro_play(Os).
+%% Since Task 10d's fix round 1 (2026-12-18): a stale Introduce card picked
+%% after the Retire of its ward (agent.glp, stale_intro_play/2).
+imported procedure agent#stale_intro_play(OsStream, AgentToUserStream).
+exported procedure play_stale_intro(OsStream, AgentToUserStream).
+play_stale_intro(Os?, Us?) :- agent # stale_intro_play(Os, Us).
 imported procedure channels#via_play(Constant?, NetOutStream, List(Key), List(Constant)).
 exported procedure play_via(Constant?, NetOutStream, List(Key), List(Constant)).
 play_via(M, N?, Ws?, As?) :- channels # via_play(M?, N, Ws, As).

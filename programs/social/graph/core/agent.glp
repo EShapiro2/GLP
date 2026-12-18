@@ -334,6 +334,19 @@ intro_play(Os?) :-
           host([], kin([bob, wendy], [bob], [], [wendy], phone), [], trust([], []))),
     sink_user(Out?).
 
+%% Since Task 10d's fix round 1 (2026-12-18; the controller's ruling on its
+%% concern 1, option (b): an Introduce card drawn before a Retire may stay on
+%% screen, and its pick reaches nothing): stale_intro_play(Os, Us), alice's
+%% agent as intro_play/1's, bob her friend and wendy her known ward, told by
+%% her to retire wendy, unward(wendy), and then, by the stale card, to
+%% introduce wendy to bob; Os what it writes to the operating system, which
+%% carries every message to bob, and Us what it tells her.
+%% Expected: Os = [unward(wendy)], Us = [msg(agent, person, unward(wendy))]; → succeeds.
+exported procedure stale_intro_play(OsStream, AgentToUserStream).
+stale_intro_play(Os?, Out?) :-
+    agent(alice, [msg(person, alice, unward(wendy)), msg(person, alice, introduce(bob, wendy))], [], [user_output(Out), os_output(Os)],
+          host([], kin([bob, wendy], [bob], [], [wendy], phone), [], trust([], []))).
+
 procedure sink_user(AgentToUserStream?).
 sink_user([_ | Us]) :- sink_user(Us?).
 sink_user([]).

@@ -9602,6 +9602,7 @@ play_guardian_known(wendy, alice, Pk1).
 play_ward_acquaint(alice, wendy, Pk2, Pa2).
 play_acquaint_asked(alice, wendy, carol, Pk3).
 play_intro_ward(Iw1).
+play_stale_intro(Si1, Su1).
 play_via(said, Vn1, Vw1, Va1).
 play_via(unsaid, Vn2, Vw2, Va2).
 play_via(browser, Vn3, Vw3, Va3).
@@ -9768,6 +9769,15 @@ check "SG pairing: a request from someone who is not her ward is put to her" "Pk
 # a card come before or after its punch awaits it is given to that punch, and
 # to no other (play_card_await/3).
 check "SG introduction: the guardian's agent tells her operating system it introduces her ward, before the introduction" "Iw1 = \[intro_ward(wendy, bob), msg(bob, introduce_ward(wendy, X[0-9]*, X[0-9]*)), msg(wendy, introduce(bob, X[0-9]*, X[0-9]*))\]$" "$sg_core"
+# Since Task 10d's fix round 1 (2026-12-18; the controller's ruling on its
+# concern 1, option (b)): an Introduce card drawn before the Retire of its
+# ward stays on screen, vGLP having no withdrawal of a card, and its pick
+# reaches nothing: the guardian's agent, told to retire wendy and then to
+# introduce wendy, not her friend, to bob, writes the operating system, which
+# carries every message to bob, unward(wendy) alone, and tells her the
+# Retire alone (play_stale_intro/2).
+check "SG introduction: a stale Introduce card's pick after the Retire of its ward sends nothing to the friend or the operating system" "Si1 = \[unward(wendy)\]$" "$sg_core"
+check "SG introduction: and tells the guardian the Retire alone" "Su1 = \[msg(agent, person, unward(wendy))\]$" "$sg_core"
 check "SG introduction: a phone told the one introduced is a browser sends its end by cold call" "Vn1 = \[msg(wendy, channel(bob, ch(\[\], X[0-9]*)))\]$" "$sg_core"
 check "SG introduction: and awaits the browser's card" "Vw1 = \[wendy\]$" "$sg_core"
 check "SG introduction: and adopts its own end as an unattested peer's" "Va1 = \[unattested\]$" "$sg_core"
