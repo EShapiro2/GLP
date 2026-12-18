@@ -1,0 +1,165 @@
+%% phones/harness/self.glp --- a tester's harness on the networking layer, Phones', outside the released Grassroots App (GSA T11, 2026-12-01 00:45 UTC, on EShapiro2/GLP#225: "GSA would take the same acts in a tester's harness outside the released app: a boot or a test of Phones' that drives the operating system's seam calls, with no change to home, the notices or programs/self.glp").  It is a program of its own, which the tester's build of the app runs in place of programs/social/graph/core (glp_multiagent/lib/main_tester.dart), and it runs in place of the operating system, os_phone/8: no home, no Nearby, no friend channel, no notice of the released app's.  It lies under programs/ because a program lies at or below the root (TGLP modules.tex, "Scope construction": "every compilation on that device is under that root.  A program lies at or below the root").
+%%
+%% Every agent's initial goal is agent(ch(_?,_),ch(_?,_)), the person channel first and the network channel second (GLP-Spec maglp.tex, Definition "Multiagent GLP"), and the person's first act names the entry (IGLP, Implementation Notes, "Boot"): here tester(Me, Known, Services), Me the agent's key, Known the keys of the peers the tester names, Services the rendezvous servers and the directory the app is configured with, as superapp/5 has them.  At the start the harness makes the declarations the operating system makes at its start (GSA paper, Appendix "The Operating System", "Nearby"), each by the seam predicates of programs/self.glp ("Networking seam") and nothing else:
+%%
+%% - each rendezvous server, declare(rendezvous(K, A));
+%% - each peer named, declare(peer(K));
+%% - the trust of pan and of lan closed, declare(trust(U, closed));
+%% - a watch on the agents nearby over each proximity underlay, declare(nearby(U, S)), on the peers the layer connects to and loses over the WAN, declare(reachable(S)), on the agent's own public address, declare(public_address(S)), and on its local network, declare(network(S)); each element of each stream is told the tester as it comes: nearby(U, seen(K)) and nearby(U, gone(K)), reach(connected(K)) and reach(lost(K)), public_address(A) and network(W).
+%%
+%% Then each act of the tester, after the first, is done by one seam call, and what it finds told the tester (programs/self.glp, "Networking seam"; IGLP, Definition "Retire an Agent"):
+%%
+%% forget(K): retire(peer(K)), which takes K, and any address recorded for it, off the layer's known peers, removeKnownPeer(pk), and drops every later message from K until declare(peer(K)); told forgotten(K).  The retirement is part of the agent's local state, so K stays off the layer's known peers across a restart.
+%% remember(K): declare(peer(K)), putKnownPeer(pk), which takes K out of the retired agents; told remembered(K).
+%% peer_address(K): peer_address(K, A), the address at which the layer observes K, observedPeerAddress(pk); told peer_address(K, A), A address(S) or none.
+%% peer_app(K): peer_app(K, A), the app attested in the layer's session with K, or none where the layer has no session with it; told peer_app(K, A).  It stands where the declined Reachability stood (GLP T20, 2026-12-01 00:46 UTC: "GNA's summary has isPeerReachable and peerUnderlays as the runtime's calls, not a program's").
+%% my_address: declare(public_address(S)) and declare(network(N)) again, which supersedes the standing watches and closes their streams, the new streams beginning with the layer's present value, getPublicAddress() and networkIdentity(); each element told as at the start.
+%% remove_rendezvous(K): remove(rendezvous(K)), removeRendezvousServer(pk); told rendezvous_removed(K).
+%% declare_place(P, R): declare(place(P, R, E)), declarePlace(place, centre, radius), the place of R metres about the device's location; told place_declared(P, R), each event on E as place_event(P, Event), and place_closed(P) when E closes, at the place's removal or a further declaration of it ("remove/1 ... place(P) ends the declaration of P, closing its stream", programs/self.glp, "Networking seam").
+%% remove_place(P): remove(place(P)), removePlace(place); told place_removed(P).
+%%
+%% The network channel carries nothing to the harness that it reads, and it sends nothing.
+
+%% A service the app is configured with, as the first act names it: a rendezvous server or the directory, by key and address.
+TesterService ::= rendezvous(Key, String) ; directory(Key, String).
+
+%% The tester's first act, which names the entry.
+TesterStart ::= tester(Key, List(Key), List(TesterService)).
+
+%% The tester's acts after the first.
+TesterAct ::= forget(Key) ; remember(Key) ; peer_address(Key) ; peer_app(Key)
+            ; my_address ; remove_rendezvous(Key)
+            ; declare_place(Constant, Number) ; remove_place(Constant).
+
+%% The person channel's input: the first act, then the acts.
+TesterIn ::= [] ; [TesterStart | Stream(TesterAct)].
+
+%% What the harness tells the tester.
+TesterNotice ::= tester(Key)
+               ; forgotten(Key) ; remembered(Key)
+               ; peer_address(Key, PeerAddress) ; peer_app(Key, App)
+               ; rendezvous_removed(Key)
+               ; place_declared(Constant, Number) ; place_event(Constant, PlaceEvent)
+               ; place_closed(Constant) ; place_removed(Constant)
+               ; nearby(ProximityUnderlay, Presence) ; reach(Reach)
+               ; public_address(PeerAddress) ; network(Network).
+
+%% The agent's initial goal: the person channel and the network channel, both outputs closed; the notices leave by send_to_user/1.  self_key/1 first makes the agent's key.
+exported procedure agent(Channel(TesterIn, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(_, [])) :- self_key(_), tester_start(In?).
+
+%% tester_start(In): the first act's declarations, the watches told, and the acts done.
+procedure tester_start(TesterIn?).
+tester_start([tester(Me, Known, Services) | Acts]) :-
+    ground(Me?), ground(Known?), ground(Services?) |
+    declare_services(Services?),
+    declare_peers(Known?),
+    declare(trust(pan, closed)),
+    declare(trust(lan, closed)),
+    declare(nearby(pan, Pan)),
+    declare(nearby(lan, Lan)),
+    declare(reachable(Reach)),
+    declare(public_address(Pub)),
+    declare(network(Net)),
+    presences(pan, Pan?, O1),
+    presences(lan, Lan?, O2),
+    reaches(Reach?, O3),
+    addresses(Pub?, O4),
+    networks(Net?, O5),
+    acts(Acts?, O6),
+    merge(O1?, O2?, M1),
+    merge(M1?, O3?, M2),
+    merge(M2?, O4?, M3),
+    merge(M3?, O5?, M4),
+    merge(M4?, O6?, Out),
+    send_to_user([tester(Me?) | Out?]).
+tester_start([]).
+
+%% declare_services(Ss): each rendezvous server declared to the layer, by its key and address; the directory is not the layer's.
+procedure declare_services(List(TesterService)?).
+declare_services([rendezvous(K, A) | Ss]) :-
+    ground(K?), ground(A?) |
+    declare(rendezvous(K?, A?)),
+    declare_services(Ss?).
+declare_services([directory(_, _) | Ss]) :-
+    declare_services(Ss?).
+declare_services([]).
+
+%% declare_peers(Ks): each peer named declared to the layer as a known peer.
+procedure declare_peers(List(Key)?).
+declare_peers([K | Ks]) :-
+    ground(K?) |
+    declare(peer(K?)),
+    declare_peers(Ks?).
+declare_peers([]).
+
+%% acts(As, Out): each act done by its seam call, and what it finds told.
+procedure acts(Stream(TesterAct)?, Stream(TesterNotice)).
+acts([forget(K) | As], [forgotten(K?) | Out?]) :-
+    ground(K?) |
+    retire(peer(K?)),
+    acts(As?, Out).
+acts([remember(K) | As], [remembered(K?) | Out?]) :-
+    ground(K?) |
+    declare(peer(K?)),
+    acts(As?, Out).
+acts([peer_address(K) | As], [peer_address(K?, A?) | Out?]) :-
+    ground(K?) |
+    peer_address(K?, A),
+    acts(As?, Out).
+acts([peer_app(K) | As], [peer_app(K?, A?) | Out?]) :-
+    ground(K?) |
+    peer_app(K?, A),
+    acts(As?, Out).
+acts([my_address | As], Out?) :-
+    declare(public_address(S)),
+    declare(network(N)),
+    addresses(S?, O1),
+    networks(N?, O2),
+    merge(O1?, O2?, O3),
+    merge(O3?, Out1?, Out),
+    acts(As?, Out1).
+acts([remove_rendezvous(K) | As], [rendezvous_removed(K?) | Out?]) :-
+    ground(K?) |
+    remove(rendezvous(K?)),
+    acts(As?, Out).
+acts([declare_place(P, R) | As], [place_declared(P?, R?) | Out?]) :-
+    ground(P?), number(R?) |
+    declare(place(P?, R?, E)),
+    place_events(P?, E?, O1),
+    merge(O1?, Out1?, Out),
+    acts(As?, Out1).
+acts([remove_place(P) | As], [place_removed(P?) | Out?]) :-
+    ground(P?) |
+    remove(place(P?)),
+    acts(As?, Out).
+acts([], []).
+
+%% presences(U, Ps, Out): each presence over the proximity underlay U told, nearby(U, P).
+procedure presences(ProximityUnderlay?, Stream(Presence)?, Stream(TesterNotice)).
+presences(U, [P | Ps], [nearby(U?, P?) | Out?]) :-
+    ground(U?) |
+    presences(U?, Ps?, Out).
+presences(_, [], []).
+
+%% reaches(Rs, Out): each reach over the WAN told, reach(R).
+procedure reaches(Stream(Reach)?, Stream(TesterNotice)).
+reaches([R | Rs], [reach(R?) | Out?]) :- reaches(Rs?, Out).
+reaches([], []).
+
+%% addresses(As, Out): each public address told, public_address(A).
+procedure addresses(Stream(PeerAddress)?, Stream(TesterNotice)).
+addresses([A | As], [public_address(A?) | Out?]) :- addresses(As?, Out).
+addresses([], []).
+
+%% networks(Ns, Out): each local network told, network(W).
+procedure networks(Stream(Network)?, Stream(TesterNotice)).
+networks([W | Ws], [network(W?) | Out?]) :- networks(Ws?, Out).
+networks([], []).
+
+%% place_events(P, Es, Out): each event of the place P told as it comes, place_event(P, E), and place_closed(P) when its stream closes.
+procedure place_events(Constant?, Stream(PlaceEvent)?, Stream(TesterNotice)).
+place_events(P, [E | Es], [place_event(P?, E?) | Out?]) :-
+    ground(P?) |
+    place_events(P?, Es?, Out).
+place_events(P, [], [place_closed(P?)]).
