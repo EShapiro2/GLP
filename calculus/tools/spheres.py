@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""spheres.py [--check] [--tree DIR] --- the abstract sphere and the digital sphere, printed from the contracts of calculus/contracts.
+
+The abstract sphere of grassroots contracts is of persons and the wards they create, each with an identity and an
+unforgeable and nonrepudiable signature (the Calculus, the box Grassroots Contracts, item 1).  The digital sphere
+implements it with digital agents and public key cryptography, and has the contracts that need keys, a phone or a
+machine (Digital Grassroots Contracts, in preparation).  The contracts of a sphere inherit from contracts of that
+sphere only, and a digital contract may implement an abstract one: it then has its terms and its implications.
+
+    calculus/abstract/NAME/contract.txt, logic-pragmas.txt    the abstract sphere
+    calculus/digital/NAME/contract.txt, logic-pragmas.txt     the digital sphere
+    calculus/SPHERES.txt                                      a line a contract: its sphere and how its files are written
+
+A contract is written in one of three ways, which SPHERES.txt names.
+    held      its two files are written by hand in its sphere, from the text Udi approved; this tool reads them only.
+    main      printed from calculus/contracts/NAME with the changes of RULES below.
+    digital   Digital X, printed from X of the abstract sphere: 'Digital X implements X, and inherits from Digital P'
+              for each P that X inherits from, and each citation of an abstract contract a citation of its Digital one.
+
+The digital sphere only (SEEDS, and every contract that inherits from one of them): the contracts with keys, a phone or
+a machine.  Each is printed from calculus/contracts with the abstract contracts it names as their Digital ones.  The
+digital sphere has Digital X for each abstract X that a contract of the digital sphere needs, and for each X of ALSO.
+
+    python3 calculus/tools/spheres.py           writes the two spheres and SPHERES.txt
+    python3 calculus/tools/spheres.py --check   prints what differs from what is written, and exits 1 if anything does
+    python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
+                                                NAMES.txt, tools/), on which tools/gcsas.py is run
+"""
+import os, re, shutil, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import names as NM
+
+SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
+FILES = ('contract.txt', 'logic-pragmas.txt')
+
+# The digital sphere only: keys (AI Agents, Anonymous Rendezvous, Anonymous Matching), a phone (Encounters), a machine
+# (Services, Rendezvous, Directory).  Children is Digital Children, held.  Secure Friendship waits for SPM.
+SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
+GONE = {'Knowledge': 'Identity is held in its place',
+        'Children': 'Digital Children is held in its place, in the digital sphere',
+        'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
+HELD_ABS = ['Identity', 'Ward', 'Guardians']
+HELD_DIG = ['Digital Identity', 'Digital Children']
+# Digital X for these also, which Digital Grassroots Contracts presents.
+ALSO = ['Identity', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Forwarding', 'Gossip', 'Matching', 'Notes', 'Coins',
+        'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
+
+# The changes of a contract printed from calculus/contracts into the abstract sphere: (contract or '*', file or '*',
+# the text as it is on main, the text in the abstract sphere).  Each rule of a named contract must apply.
+RULES = [
+    ('*', '*', 'Knowledge', 'Identity'),
+    ('Notes', '*', "A *note* includes its issuer's public key and a unique note identifier, is signed by their private key,",
+     'A *note* names its issuer and a unique note identifier, is signed by its issuer,'),
+    ('Coins', 'contract.txt', '1. ■ Pay issuer: Notes:3, without the consent of Bob, if the coins are Bob-coins.',
+     '1. ■ Pay issuer: Alice may pay Bob-coins she holds to Bob, whom she knows.'),
+    ('Coins', 'logic-pragmas.txt', '1. ■ Pay issuer: Notes:3, without the consent of Bob, if Carol is Bob.',
+     '1. ■ Pay issuer: Alice may pay the issuer Bob Sum Bob-coins, provided Alice knows Bob.'),
+    ('Coins', 'logic-pragmas.txt', 'After x pays the issuer y n y-notes of type t: no longer x holds n y-notes of type t and y holds n y-notes of type t.',
+     'After x pays the issuer y n y-coins: no longer x holds n y-coins and y holds n y-coins.'),
+    ('Organisation', 'logic-pragmas.txt', ', which requires z does not have an identity: z has an identity, z is an organisation,',
+     ': z is an organisation,'),
+]
+# The same for a contract of the digital sphere only.
+RULES_DIG = [
+    ('*', '*', 'Knowledge', 'Identity'),
+    ('AI Agents', '*', 'Enter: ', 'Create: '),
+]
+# The definition of a note in Digital Notes, which has the keys.
+NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
+NOTE_DIG = "A *note* includes its issuer's public key and a unique note identifier, is signed by their private key,"
+
+
+NEW = []     # the rows of NAMES.txt that the spheres add: Identity, Ward and each Digital X
+
+
+def name(n):
+    """A name of a sphere that calculus/NAMES.txt may not have yet: its row, in the table and in NEW."""
+    if n not in [r[1] for r in NM.TABLE]:
+        fl = n.replace(' ', '-').replace("'", '')
+        at = re.sub(r'[^a-z0-9]', '_', fl.lower())
+        NM.TABLE.append((n, n, fl, at, at))
+        NM._index()
+    if n not in [r[1] for r in NEW]:
+        NEW.append(next(r for r in NM.TABLE if r[1] == n))
+
+
+for _n in HELD_ABS + HELD_DIG:
+    name(_n)
+
+
+def read(d, n, f):
+    p = os.path.join(d, NM.file_of(n), f)
+    return open(p, encoding='utf-8').read() if os.path.exists(p) else None
+
+
+def parents(text):
+    """The contracts the first line names: 'N inherits from A, B and C (a reference).', 'N extends A and B.'"""
+    l = text.split('\n')[1] if '\n' in text else ''
+    t = text.split('\n')[0]
+    if not l.startswith(t + ' '):
+        return []
+    s = re.sub(r' \(.*$', '', l[len(t):]).rstrip('.')
+    if ' implements ' in s:       # 'Digital X implements X, and inherits from Digital P': X is of the abstract sphere
+        s = s.split(' inherits from ', 1)[1] if ' inherits from ' in s else ''
+    return [n for _, _, n in NM.find(s, [r[1] for r in NM.TABLE])]
+
+
+def rename(text, of):
+    """Each name of `of` where it names a contract: in the first line, in a citation NAME:n, and in 'Renaming of NAME'."""
+    alt = '|'.join(re.escape(n) for n in sorted([r[1] for r in NM.TABLE], key=lambda n: -len(n)))
+    one = lambda m: of.get(m.group(1), m.group(1)) + m.group(2)
+    ls = text.split('\n')
+    if len(ls) > 1:
+        m = re.search(r'^(.*?)((?: \(.*)?\.?)$', ls[1])       # the first line, a reference in parentheses apart
+        if m and ls[1].startswith(ls[0] + ' '):
+            ls[1] = re.sub(r"(?<![A-Za-z0-9'-])(%s)()(?![A-Za-z0-9'-])" % alt, one, m.group(1)) + m.group(2)
+    out = '\n'.join(ls)
+    out = re.sub(r"(?<![A-Za-z0-9'-])(%s)(:\d+)" % alt, one, out)
+    return re.sub(r"(Renaming of )(%s)(?![A-Za-z0-9'-])" % alt, lambda m: m.group(1) + of.get(m.group(2), m.group(2)), out)
+
+
+def apply(n, f, text, rules):
+    for who, fl, old, new in rules:
+        if who not in ('*', n) or fl not in ('*', f):
+            continue
+        if who == '*':
+            text = rename(text, {old: new})
+        else:
+            if old not in text:
+                raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
+            text = text.replace(old, new)
+    return text
+
+
+def plan():
+    """(abstract, digital, how): the files of each sphere, name -> {file: text}, and a line a contract."""
+    main = {r[1] for r in NM.TABLE if read(SRC, r[1], 'contract.txt') is not None}
+    par = {n: parents(read(SRC, n, 'contract.txt')) for n in main}
+    only = set(SEEDS)
+    while True:
+        more = {n for n in main if n not in only and n not in GONE and any(p in only or p in ('Children', 'Secure Friendship') for p in par[n])}
+        if not more:
+            break
+        only |= more
+    abstract, digital, how = {}, {}, []
+    for n in HELD_ABS:
+        abstract[n] = {f: read(ABS, n, f) for f in FILES}
+        if abstract[n]['contract.txt'] is None:
+            raise SystemExit("spheres.py: %s is held, and calculus/abstract/%s/contract.txt is not written" % (n, NM.file_of(n)))
+        how.append((n, 'abstract', 'held'))
+    for n in sorted(main - only - set(GONE) - set(HELD_ABS)):
+        abstract[n] = {f: apply(n, f, t, RULES) for f in FILES for t in [read(SRC, n, f)] if t is not None}
+        how.append((n, 'abstract', 'main'))
+    apar = {n: parents(abstract[n]['contract.txt']) for n in abstract}
+    for n in abstract:
+        for p in apar[n]:
+            if p not in abstract:
+                raise SystemExit("spheres.py: %s of the abstract sphere inherits from %s, which is not of it" % (n, p))
+    # Digital X for each abstract X that the digital sphere needs.
+    need, todo = set(), list(ALSO)
+    for n in only:
+        todo += [p for p in [('Identity' if q == 'Knowledge' else q) for q in par[n]] if p in abstract]
+    while todo:
+        n = todo.pop()
+        if n not in need:
+            need.add(n)
+            todo += apar[n]
+    dname = {n: 'Digital ' + n for n in need}
+    for n in sorted(need):
+        name(dname[n])
+    for n in HELD_DIG:
+        digital[n] = {f: read(DIG, n, f) for f in FILES}
+        if digital[n]['contract.txt'] is None:
+            raise SystemExit("spheres.py: %s is held, and calculus/digital/%s/contract.txt is not written" % (n, NM.file_of(n)))
+        how.append((n, 'digital', 'held'))
+    for n in sorted(need):
+        d = dname[n]
+        if d in HELD_DIG:
+            continue
+        fs = {}
+        for f in FILES:
+            t = abstract[n].get(f)
+            if t is None:
+                continue
+            ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
+            ls[0] = d
+            ps = [dname[p] for p in apar[n]]
+            lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
+            if f == 'contract.txt':
+                ls[1] = '%s implements %s%s.' % (d, n, ', and inherits from ' + lst if ps else '')
+            t = '\n'.join(ls)
+            if n == 'Notes':
+                if NOTE_ABS not in t:
+                    raise SystemExit("spheres.py: the definition of a note is not in Notes, %s" % f)
+                t = t.replace(NOTE_ABS, NOTE_DIG)
+            fs[f] = t
+        digital[d] = fs
+        how.append((d, 'digital', 'digital of ' + n))
+    for n in sorted(only):
+        fs = {}
+        for f in FILES:
+            t = read(SRC, n, f)
+            if t is not None:
+                fs[f] = rename(apply(n, f, t, RULES_DIG), dname)
+        digital[n] = fs
+        how.append((n, 'digital', 'main'))
+    for n in digital:
+        for p in parents(digital[n]['contract.txt'] or ''):
+            if p not in digital:
+                raise SystemExit("spheres.py: %s of the digital sphere inherits from %s, which is not of it" % (n, p))
+    return abstract, digital, how
+
+
+def spheres_txt(how):
+    head = ["The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written",
+            "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.', ""]
+    return '\n'.join(head + ['%s | %s | %s' % h for h in sorted(how, key=lambda h: (h[1], h[0].lower()))]) + '\n'
+
+
+def main():
+    abstract, digital, how = plan()
+    out = {os.path.join(ROOT, 'SPHERES.txt'): spheres_txt(how)}
+    table = open(os.path.join(ROOT, 'NAMES.txt'), encoding='utf-8').read()
+    rows = ''.join(' | '.join(r) + '\n' for r in NEW if ('\n' + ' | '.join(r) + '\n') not in table)
+    out[os.path.join(ROOT, 'NAMES.txt')] = table + rows
+    for d, cs in ((ABS, abstract), (DIG, digital)):
+        for n, fs in cs.items():
+            for f, t in fs.items():
+                if t is not None:
+                    out[os.path.join(d, NM.file_of(n), f)] = t
+    if '--tree' in sys.argv:
+        D = sys.argv[sys.argv.index('--tree') + 1]
+        for s, cs in (('abstract', abstract), ('digital', digital)):
+            r = os.path.join(D, s)
+            for sub in ('gr', 'rev'):
+                os.makedirs(os.path.join(r, sub), exist_ok=True)
+            shutil.copytree(os.path.join(ROOT, 'tools'), os.path.join(r, 'tools'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
+            open(os.path.join(r, 'NAMES.txt'), 'w', encoding='utf-8').write(out[os.path.join(ROOT, 'NAMES.txt')])
+            for n, fs in cs.items():
+                for f, sub in (('contract.txt', 'rev'), ('logic-pragmas.txt', 'gr')):
+                    if fs.get(f) is not None:
+                        open(os.path.join(r, sub, NM.file_of(n) + '.txt'), 'w', encoding='utf-8').write(fs[f])
+        print("spheres.py: %s/abstract, %d contracts; %s/digital, %d contracts" % (D, len(abstract), D, len(digital)))
+        return
+    if '--check' in sys.argv:
+        bad = [p for p, t in sorted(out.items()) if not os.path.exists(p) or open(p, encoding='utf-8').read() != t]
+        for p in bad:
+            print("differs: " + os.path.relpath(p, ROOT))
+        print("spheres.py: %d abstract, %d digital, %d files that differ" % (len(abstract), len(digital), len(bad)))
+        sys.exit(1 if bad else 0)
+    for p, t in out.items():
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, 'w', encoding='utf-8').write(t)
+    print("spheres.py: %d abstract, %d digital" % (len(abstract), len(digital)))
+
+
+if __name__ == '__main__':
+    main()

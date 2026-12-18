@@ -1,0 +1,15 @@
+Digital Identity
+An *identity* is unique, and its party is known by it.
+A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it. A *digital proxy* of a person is a digital agent that takes their acts on their behalf.
+Alice, Bob and Carol are persons, and Mac a digital agent.
+1. ○ Accountability. Alice is known by her identity and will be accountable for every act taken under it.
+2. ■ Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person and Bob is a person.
+3. ■ Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows Carol.
+4. ■ Appoint: Alice may appoint Mac as her digital proxy, provided Alice is a person.
+Logic pragmas.
+Vocabulary: x is a person = person(x); x knows y = knows(x,y); x has m as a digital proxy = proxy(x,m); m is the digital proxy of x = proxy_of(m,x).
+x and y know each other: x knows y and y knows x.
+After x and y come to know each other: x and y know each other.
+After x introduces z to y: y knows z.
+Reflexive: x knows y.
+After x appoints m as x's digital proxy, which requires x has no one as a digital proxy: x has m as a digital proxy and m is the digital proxy of x.
