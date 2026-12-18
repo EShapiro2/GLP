@@ -69,6 +69,13 @@ class _SeamNetwork extends GlpNetwork {
   /// Places removed, in order.
   final List<String> removed = [];
 
+  /// Where set, [declarePlace] throws it: a layer that cannot register a
+  /// place at all, as GrassrootsNetwork built with no geofencing binding.
+  Object? declareThrows;
+
+  /// Where set, [declarePlace]'s answer fails with it.
+  Object? declareFails;
+
   /// Addresses punched, in order.
   final List<String> punched = [];
 
@@ -138,6 +145,10 @@ class _SeamNetwork extends GlpNetwork {
       String place, PlaceCentre? centre, double radiusMetres) {
     declared.add((place, radiusMetres));
     centresGiven.add(centre);
+    final thrown = declareThrows;
+    if (thrown != null) throw thrown;
+    final failed = declareFails;
+    if (failed != null) return Future.error(failed);
     final at = onDeclare;
     if (at != null) fire(place, at);
     return Future.value(accepts ? (centre ?? here) : null);
@@ -436,6 +447,42 @@ void main() {
       expect(s.closed, isFalse,
           reason: 'Definition Seam Predicates closes a place stream in exactly '
               'two cases, and a refusal is neither');
+      expect(a.ctx.hasDeclaredPlace('home'), isTrue);
+    });
+
+    // GLP pull request 268, expectation 5: a phone's layer built with no
+    // geofencing binding throws StateError from declarePlace, and the place
+    // notices came two minutes late.  The GLP paper 07e3b87, "Networking
+    // seam": "A place the layer cannot register ... stands declared, its
+    // stream beginning with unobservable".
+    test('a declaration the layer throws on carries unobservable at once and '
+        'stands', () {
+      final a = _agentContext();
+      a.network.declareThrows =
+          StateError('declarePlace needs a PlaceGeofenceBackend');
+      final (w, _) = a.rt.heap.allocateVariable();
+
+      a.ctx.declarePlace('home', 100.0, w);
+
+      final s = _stream(a.rt, w);
+      expect(s.events, ['unobservable'],
+          reason: 'in the cycle of the call, with no layer event awaited');
+      expect(s.closed, isFalse);
+      expect(a.ctx.hasDeclaredPlace('home'), isTrue);
+    });
+
+    test('a declaration whose answer fails carries unobservable and stands',
+        () async {
+      final a = _agentContext();
+      a.network.declareFails = StateError('the platform failed');
+      final (w, _) = a.rt.heap.allocateVariable();
+
+      a.ctx.declarePlace('home', 100.0, w);
+      await Future<void>.delayed(Duration.zero);
+
+      final s = _stream(a.rt, w);
+      expect(s.events, ['unobservable']);
+      expect(s.closed, isFalse);
       expect(a.ctx.hasDeclaredPlace('home'), isTrue);
     });
 
@@ -1420,6 +1467,33 @@ procedure more(_?).
 more([E|_]) :- ground(E?) | send_to_user([E?]).
 more([]) :- send_to_user([closed]).
 ''';
+
+    // GLP pull request 268, expectation 5 (GLP T22, 2026-12-18): through the
+    // wrapper, over a layer that throws on the declaration, as a phone's
+    // layer built with no geofencing binding does.
+    test('declare(place(P, R, E)) over a layer that cannot register the place '
+        'assigns its stream unobservable in the run of the call, and the '
+        'declaration stands', () async {
+      final out = <String>[];
+      final network = _SeamNetwork()
+        ..declareThrows =
+            StateError('declarePlace needs a PlaceGeofenceBackend');
+      final engine = _engine(out, network);
+      engine.loadSource('''
+${watchPlace}procedure go.
+go :- declare(place(home, 100, E)), watch(E?).
+''');
+      final result = await engine.runGoal('go');
+      expect(out, ['unobservable']);
+      expect(result.suspended, isTrue);
+      expect(network.declared, [('home', 100.0)]);
+      expect(engine.madContext!.hasDeclaredPlace('home'), isTrue);
+      expect(
+          engine.runtime.seamDeclarations.standing
+              .any((d) => d.toString().contains('home')),
+          isTrue,
+          reason: 'the declaration is kept with the standing declarations');
+    });
 
     for (final mad in [false, true]) {
       final where = mad ? 'madGLP, no GlpNetwork' : 'the REPL, no MadContext';
