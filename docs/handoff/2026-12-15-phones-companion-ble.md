@@ -389,3 +389,22 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 3. The final whole-branch review, with every deferred minor of 10b and 10c.
 
 **Open question.** Should a vouched browser that arrives by link be refused, as now, or befriended through its guardian (spec :250)?
+
+## 2026-12-18: after the 10th compaction
+
+**Where.**
+- `claude/continue-previous-session-rl29ml` is pushed at `1526b0445`: Task 10d (the Retire card, `32312c1ee`, `fb35d55e6`, `68397228b`), Task 10e (option C, the Befriend button on every known person; merges `a288bf87c`, `bfe473c00`), device records runs 3 to 5 in `phones/plays/p4-vouched-browser.md`.
+- The merge worktree `GLP-worktrees/companion-webrtc-merge` is at `1526b0445`. Before a push from it: `git fetch`, then `git merge --no-ff FETCH_HEAD`.
+- GLP PR #268 (https://github.com/EShapiro2/GLP/pull/268), the tester's harness, branch `claude/phones-tester-harness`, pushed at `bd0f938a0`. Played on the phones: 1, 2, 3, 6, 7, 8, 9 passed; 4 open; 5 failed (runtime: `_layerCall` catches only `UnsupportedError`, `declarePlace` throws `StateError`); 10 failed (networking: only the lower key dials, `grassroots_network.dart:2202-2208`). Dan: step 5's fault stays in the harness record only.
+- GLP PR #267: pushed `f253496f3`, which undoes `2ac6bf9d8`'s session reset (Dan: a reset forces a re-handshake in proximity, which breaks relay). Its updated description, `pr267-body-update.md` in the scratchpad, is NOT posted; it needs Dan's yes.
+- Audit #291 filed: "Decision (GNA): a peer has one address per underlay".
+
+**Test state.** At `bfe473c00`: REPL `MB SG TY VG N2 N3 N4 APPS G` 2602 passed, 0 failed, 24 known red; `flutter test` +344 -3 (the three known); the web build builds.
+
+**Decisions (Dan, 2026-12-18).** A vouched browser by link is befriended through its guardian; when Bob does not know the guardian, introduce through the guardian first; the Befriend button on every known person (option C); a peer has one address per underlay; Dan owns the GNA paper; the bench is now on Wi-Fi "MoHo" (Alice 192.150.0.245, Bob 192.150.0.244, Mac 192.150.0.223). Dan allowed deleting the build folders of `companion-on-main` and `phones-tester-harness`; done.
+
+**Open question.** Task 10f, reconnection, stopped for context. Decision 1, Alice and her browser after Alice restarts: A1 re-pair only; A2 the rendezvous reconnection covers guardian and ward (GNA, GSA, `rv_agent`); A3 the networking layer re-signals WebRTC itself (GNA only). Decision 2, Bob and the browser after its vouch expired: B1 (recommended) on a fresh vouch the browser remakes its links to everyone it met through the guardian; B2 the guardian tells Bob; B3 closed until introduced again. Brief and report: `.superpowers/sdd/2026-12-11-unattested-browsers/task-10f-brief.md`, `task-10f-report.md` in companion-webrtc-merge.
+
+**Next.** On Dan's answer: build 10f, review, merge; device steps 5 and 9; the final whole-branch review with every deferred minor (10b, 10c, 10d M1-M8, 10e M1-M15); possibly a separate task for the widowed-channel gap (`widowed_reader/1` unused).
+
+**Do not.** Never use Udi's VPS (162.35.126.126 / peoplesweb.org) or touch the glp-rendezvous VM; no redeploy to Dan's VM without asking; build APKs without `GLP_DEBUGLOG`; every outward message needs Dan's yes.
