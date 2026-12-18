@@ -238,6 +238,11 @@ procedure offer_one(Decision?, Key?, List(Key)?, Key?, List(Key)?, List(Key), St
 offer_one(yes, _, Ks, Id, Cd, Cd1?, Cmds?, D?) :- offer(Ks?, Id?, Cd?, Cd1, Cmds, D).
 offer_one(no, K, Ks, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?), ground(Id?) | befriend_card(Id?, K?, C1, D1), offer(Ks?, Id?, [K? | Cd?], Cd1, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
 
+procedure known_offer(Marked?, Key?, Key?, List(Key)?, List(Key), Stream(UserInMsg), Stream(Ask(Question))).
+known_offer(marked(nobody), K, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?) | offer([K?], Id?, Cd?, Cd1, Cmds, D).
+known_offer(marked(vouched(_)), _, _, Cd, Cd?, [], []).
+known_offer(unmarked, _, _, Cd, Cd?, [], []).
+
 procedure in_keys(Key?, List(Key)?, Decision).
 in_keys(K, [K1 | _], yes) :- (K? =?= K1?) | true.
 in_keys(K, [_ | Ks], D?) :- otherwise | in_keys(K?, Ks?, D).
@@ -260,6 +265,7 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, not_admitted(App, K)) | Outs], Cmds?
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, unattested(K, V)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?), ground(V?) | keep_mark(K?, V?, Mk?, Mk1), serve(Reqs?, Id?, Cd?, Mk1?, Outs?, Cmds, Os, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, vouch_ended(K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?) | keep_mark(K?, nobody, Mk?, Mk1), serve(Reqs?, Id?, Cd?, Mk1?, Outs?, Cmds, Os, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(Ks?), ground(Cd?) | offer(Ks?, Id?, Cd?, Cd1, Picks, D1), merge(Picks?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd1?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
+serve(Reqs, Id, Cd, Mk, [msg(agent, person, known(K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?), ground(Cd?), ground(Mk?) | mark_for(K?, Mk?, M), known_offer(M?, K?, Id?, Cd?, Cd1, Picks, D1), merge(Picks?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd1?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, connected(K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?), ground(Cd?) | serve(Reqs?, Id?, [K? | Cd?], Mk?, Outs?, Cmds, Os, D).
 serve(Reqs, Id, Cd, Mk, [_ | Outs], Cmds?, Os?, D?) :- ground(Id?), otherwise | serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os, D).
 serve(_, _, _, _, [], [], [], []).

@@ -737,6 +737,19 @@ offer_one(no, K, Ks, Id, Cd, Cd1?, Cmds?) :-
     offer(Ks?, Id?, [K? | Cd?], Cd1, C2),
     merge(C1?, C2?, Cmds).
 
+%% Since Task 10c (2026-12-18): known_offer(M, K, Id, Cd, Cd1, Cmds), K known
+%% and marked M: an unvouched browser's mark, marked(nobody), a card for K as
+%% for a person nearby (offer/5); a vouched browser's, marked(vouched(G)),
+%% none, a vouched browser meeting people by its guardian's introduction and
+%% befriended by her Ward befriend (the browser design, "Meeting and
+%% befriending"), and a person's own ward never her friend; unmarked, none.
+procedure known_offer(Marked?, Key?, Key?, List(Key)?, List(Key), Stream(UserInMsg)).
+known_offer(marked(nobody), K, Id, Cd, Cd1?, Cmds?) :-
+    ground(K?) |
+    offer([K?], Id?, Cd?, Cd1, Cmds).
+known_offer(marked(vouched(_)), _, _, Cd, Cd?, []).
+known_offer(unmarked, _, _, Cd, Cd?, []).
+
 %% in_keys(K, Ks, D): yes where K is one of Ks, no otherwise.
 procedure in_keys(Key?, List(Key)?, Decision).
 in_keys(K, [K1 | _], yes) :- K? =?= K1? | true.
@@ -878,6 +891,20 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, vouch_ended(K)) | Outs], Cmds?, Os?)
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(Ks?), ground(Cd?) |
     offer(Ks?, Id?, Cd?, Cd1, Picks),
+    merge(Picks?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd1?, Mk?, Outs?, Cmds1, Os).
+
+%% Since Task 10c (2026-12-18; the browser design, "Meeting and befriending",
+%% "Befriending a browser by link or QR code": "A browser is never nearby, so
+%% the phone offers Befriend on a known browser's card (Friendship:1), marked
+%% as every screen marks it"): a person known who carries a browser's mark,
+%% told after it, a card with befriend, as for a person nearby, once, and a
+%% friend none, where the mark is an unvouched browser's (known_offer/6); a
+%% person known with no mark, as before, none.
+serve(Reqs, Id, Cd, Mk, [msg(agent, person, known(K)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(K?), ground(Cd?), ground(Mk?) |
+    mark_for(K?, Mk?, M),
+    known_offer(M?, K?, Id?, Cd?, Cd1, Picks),
     merge(Picks?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd1?, Mk?, Outs?, Cmds1, Os).
 
