@@ -456,8 +456,14 @@ play_home(Id, Ans, Notices, Cmds?, Log?) :-
 %% person on it.  Was: Answered ::= card(Key) ; card(Key, Key) ;
 %% invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
 %% ; ward_introduction(Key, Key).
+%% Since Task 10d (2026-12-18): and where Answer is retire_ward, a ward
+%% retired, ward_retirement(W, S), on the card of the person's ward W
+%% (home.vglp, WardRetirement), picked retire_ward, S the card's words as
+%% one string.  Was: Answered ::= card(Key) ; card(Key, Key) ;
+%% invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
+%% ; ward_introduction(Key, Key) ; shown(Key).
 Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
-           ; ward_introduction(Key, Key) ; shown(Key).
+           ; ward_introduction(Key, Key) ; shown(Key) ; ward_retirement(Key, String).
 procedure answering(Drawn?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Answered)).
 answering(A, [draw(N, _, friendRequest_w(from(F, _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
     ground(A?), ground(N?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
@@ -473,7 +479,59 @@ answering(introduce, [draw(N, _, wardIntroduction_w(ward_introduction(W, P, _, i
     ground(N?), ground(W?), ground(P?), ground(Q?) | answering(introduce, Ds?, Gs, Log).
 answering(introduce, [draw(_, _, nearbyPerson_w(nearby(F, input(_)))) | Ds], Gs?, [shown(F?) | Log?]) :-
     ground(F?) | answering(introduce, Ds?, Gs, Log).
+answering(retire_ward, [draw(N, _, wardRetirement_w(ward_retirement(W, Ws, input(Q)))) | Ds], [input(N?, Q?, retire_ward) | Gs?], [ward_retirement(W?, S?) | Log?]) :-
+    ground(N?), ground(W?), ground(Q?) |
+    words_string(Ws?, S),
+    answering(retire_ward, Ds?, Gs, Log).
 answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
+
+%% Since Task 10d (2026-12-18; the browser design, "Messages", OsMsg from the
+%% agent: "unward(W): GnW Retire committed"; "Alice's side, as guardian":
+%% "os(unward(W)) removes W, stops renewing, and sends unvouch(W) on every
+%% open link"; GnW Retire, programs/gsc/Guardians.txt: "Those who decide for
+%% Wendy may retire Wendy", its interface pragma "Retire: Decider
+%% [Retire]"): play_retire(Me, Ans, Acts, K, V, Log, Os), the agent of Me
+%% and its person's home between them, as the super-app has them: the
+%% agent's person stream its person's acts Acts, each msg(person, Me, A),
+%% and then home's commands; its network input, once the acts are on the
+%% person's stream, unattested(K, V), the mark of K the operating system
+%% gives (retire_acts/8); what it tells its person home's notices.  The
+%% person answers home's cards with Ans, as play_home/5's does (answering/4),
+%% logging each on Log.  Os is what the agent writes to its operating
+%% system, closed, with the network input, once it writes unward(K)
+%% (unward_closes/4).
+%% Expected, Ans retire_ward: Log = [ward_retirement(wendy, "Retire your
+%% browser wendy") | _] and Os = [ward(wendy, 3600000), unward(wendy)] for
+%% Me = alice, Acts = [ward(wendy, 3600000)], K = wendy, V = nobody, a
+%% phone's own ward; Log unbound, no card, for Acts = [], V = vouched(carol),
+%% a browser vouched for by another, and for Me = wendy, Acts = [browser,
+%% ward(bob, 3600000)], K = bob, a browser, whose agent takes no ward; →
+%% succeeds.
+exported procedure play_retire(Key?, Drawn?, List(UserContent)?, Key?, Voucher?, Stream(Answered), OsStream).
+play_retire(Me, Ans, Acts, K, V, Log?, Os1?) :-
+    ground(Me?), ground(K?) |
+    retire_acts(Me?, Acts?, K?, V?, Home?, N?, Cmds, NetIn),
+    agent # agent(Me?, Cmds?, NetIn?, [user_output(Out), os_output(Os)]),
+    home # home(Me?, Out?, Home, Opened, Asks),
+    hold_opened(Opened?),
+    home # dispatch(Asks?, ch(Grants?, Draws), _),
+    answering(Ans?, Draws?, Grants, Log),
+    unward_closes(K?, Os?, Os1, N).
+
+%% retire_acts(Me, Acts, K, V, T, N, Cmds, NetIn): each act on the person's
+%% stream Cmds, its tail T; then the network input unattested(K, V), its tail
+%% N.
+procedure retire_acts(Key?, List(UserContent)?, Key?, Voucher?, UserInStream?, NetInStream?, UserInStream, NetInStream).
+retire_acts(Me, [A | As], K, V, T, N, [msg(person, Me?, A?) | Cs?], NetIn?) :-
+    ground(Me?) | retire_acts(Me?, As?, K?, V?, T?, N?, Cs, NetIn).
+retire_acts(_, [], K, V, T, N, T?, [unattested(K?, V?) | N?]).
+
+%% unward_closes(K, Os, Os1, N): Os copied to Os1, and both Os1 and the
+%% network input N closed once unward(K) is written.
+procedure unward_closes(Key?, OsStream?, OsStream, NetInStream).
+unward_closes(K, [unward(K1) | _], [unward(K1?)], []) :- K? =?= K1? | true.
+unward_closes(K, [M | Os], [M? | Os1?], N?) :- otherwise | unward_closes(K?, Os?, Os1, N).
+unward_closes(_, [], [], []).
 
 %% The super-app's output to its person, of the reserved type Output: "A
 %% vGLP program declares the type of its output to its person by defining

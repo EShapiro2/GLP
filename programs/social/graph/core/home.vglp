@@ -216,6 +216,20 @@ Introduction ::= introduction(Friend, Other, List(Word), Introduce?).
 %% introduce(P, W), W second).
 WardIntroduction ::= ward_introduction(Ward, Friend, List(Word), Introduce?).
 
+%% Since Task 10d (2026-12-18): the card of one of the person's wards, GnW
+%% Retire (programs/gsc/Guardians.txt: "Those who decide for Wendy may
+%% retire Wendy", its interface pragma "Retire: Decider [Retire]"): the
+%% ward, the words "Retire your browser W", which the program writes for the
+%% person to see, and the button retire_ward, "Retire ward", beside
+%% make_this_browser_my_ward, "Make this browser my ward", the act that made
+%% W her ward; picking it is her act unward(W), which her agent commits,
+%% writing unward(W) to the operating system (the browser design,
+%% "Messages", OsMsg from the agent: "unward(W): GnW Retire committed";
+%% "Alice's side, as guardian": "os(unward(W)) removes W, stops renewing,
+%% and sends unvouch(W) on every open link"; agent.glp, its unward clause).
+RetireWard     ::= retire_ward.
+WardRetirement ::= ward_retirement(Ward, List(Word), RetireWard?).
+
 %% The card of a person nearby whom the person knows: the person, which the
 %% program writes for the person to see, and the button befriend, which the
 %% person picks (GSG's pragma Friendship, "Alice [Befriend]").
@@ -503,6 +517,17 @@ procedure (WardIntroduction)*ward_introduce_card(Key?, Key?, Key?, List(Word)?, 
 procedure ward_introduce_pick(Introduce?, Key?, Key?, Key?, Stream(UserInMsg)).
 ward_introduce_pick(introduce, Id, W, P, [msg(person, Id?, introduce(P?, W?))]).
 
+%% Since Task 10d (2026-12-18): show the person her ward W, and, on her pick
+%% of retire_ward, retire it, unward(W), GnW Retire (agent.glp, its unward
+%% clause).
+procedure (WardRetirement)*ward_retire_card(Key?, Key?, List(Word)?, Stream(UserInMsg)).
+(ward_retirement(W?, Ws?, R))*ward_retire_card(Id, W, Ws, Cmds?) :-
+    ground(Id?), ground(W?) |
+    ward_retire_pick(R?, Id?, W?, Cmds).
+
+procedure ward_retire_pick(RetireWard?, Key?, Key?, Stream(UserInMsg)).
+ward_retire_pick(retire_ward, Id, W, [msg(person, Id?, unward(W?))]).
+
 %% introductions(Id, Fr, Ks, Cmds): for each friend made, K of Ks, not one of
 %% the friends Fr made before, a card for K with each of Fr.
 %% Since the browser design's Task 9, each friend with her mark, told(K, M),
@@ -577,12 +602,20 @@ own_ward(_, _, no) :- otherwise | true.
 %% Cmds): W told marked vouched for by the person herself, O yes, and not
 %% one of her wards Ws before, D no: a card for W with each of her friends
 %% Fr, and W among her wards from now on; otherwise nothing more.
+%% Since Task 10d (2026-12-18): and the card of W with the button
+%% retire_ward, once, as W first becomes her ward (ward_retire_card/4).  A
+%% person is told vouched for by herself only of her own ward, which only a
+%% phone has (agent.glp, told_mark/6 and ward_step/7), so a browser's home
+%% draws none.  Was: the first clause's body ward_cards(Id?, W?, Fr?, C1),
+%% introductions(Id?, Fr?, [W? | Ws?], Ks?, C2), merge(C1?, C2?, Cmds).
 procedure ward_one(Decision?, Decision?, Key?, List(Told)?, List(Key)?, Key?, Stream(Telling)?, Stream(UserInMsg)).
 ward_one(yes, no, Id, Fr, Ws, W, Ks, Cmds?) :-
     ground(Id?), ground(Fr?), ground(W?) |
     ward_cards(Id?, W?, Fr?, C1),
+    ward_retire_card(Id?, W?, [text("Retire your browser "), person(W?)], C0),
     introductions(Id?, Fr?, [W? | Ws?], Ks?, C2),
-    merge(C1?, C2?, Cmds).
+    merge(C1?, C2?, C12),
+    merge(C12?, C0?, Cmds).
 ward_one(yes, yes, Id, Fr, Ws, _, Ks, Cmds?) :-
     introductions(Id?, Fr?, Ws?, Ks?, Cmds).
 ward_one(no, _, Id, Fr, Ws, _, Ks, Cmds?) :-
