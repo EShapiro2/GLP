@@ -362,3 +362,30 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
   - the tester harness in `GLP-worktrees/phones-tester-harness`, branch `claude/phones-tester-harness`;
   - the live-session follow-up in `GLP-worktrees/ble-leg-live-session`, branch `claude/ble-leg-live-session`, based on `ble-leg-identity`.
 - **Flutter lock:** `flutter test`, `flutter build` and `dart test` take the lock `/private/tmp/claude-502/glp-flutter.lock` (mkdir/rmdir). The rules are in the scratchpad's `shared-rules.md`.
+
+## 2026-12-18: after the 9th compaction
+
+**Where.**
+- `claude/continue-previous-session-rl29ml` is pushed at `4841a7a6f`: Task 10c (spec `30531b362`, parts 0 to 3, the p4 record `96de9b04c`, fix round 1 `30341be8e`) and the merge of the handoff.
+- GLP PR #267 (https://github.com/EShapiro2/GLP/pull/267), base `ble-leg-identity`, head `claude/ble-leg-live-session`: the central's join gate, `endStaleBleAttachment`, and the router's stale rule. The #271 symptom was not re-run on phones.
+- The tester's harness: `GLP-worktrees/phones-tester-harness`, branch `claude/phones-tester-harness`, tip `c633cefb0`, local, NOT pushed. Its PR body is the scratchpad's `harness-review/pr-body.md`.
+
+**What changed and why.**
+- Task 10c's part 0 replaces the "connected" signal: each side writes `known` only after a message came over the card-made session, as the invitation-link path already does. No language or seam change, so no audit issue to Udi.
+- Browsers are befriended by link or QR code under My code; the rendezvous server swaps fresh cards when a link is redeemed, since a card lives 120 s and a link 1 h.
+- Introductions: Alice's agent tells her OS `intro_ward(W, Bob)`; Alice relays fresh cards only between her ward and Bob.
+
+**Test state.** REPL sections `MB SG TY VG N2 N3 N4 APPS G` 2555 passed, 0 failed, 24 known red. `flutter test` +342 -3 (coins_screen, superapp_screen, village_market_screens, as at base). `flutter build web` builds. Review and re-review clean.
+
+**Decisions (Dan, 2026-12-18).**
+- "no, leave 225 as it is": #225's public branch is not scrubbed.
+- Harness option B, and Forget = `retire(peer(K))`.
+- The harness PR is opened "Only after you use it to test the phones."
+- At the time of writing both phones are on USB and on "Infinite Power" (Alice 172.20.10.9, Bob 172.20.10.10), and the Mac too (172.20.10.3).
+
+**Next.**
+1. The device test (Task 11): pairing, steps 1 to 6, and befriending a browser by link and by QR code.
+2. Run the harness's plays on the phones; only then push `claude/phones-tester-harness` and open its PR (needs Dan's yes to the outward step).
+3. The final whole-branch review, with every deferred minor of 10b and 10c.
+
+**Open question.** Should a vouched browser that arrives by link be refused, as now, or befriended through its guardian (spec :250)?
