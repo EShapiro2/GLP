@@ -286,3 +286,160 @@ What was seen, read-only:
 
 To run: both phones attached and on one Wi-Fi with the Mac (Dan's to set; the rules forbid changing a phone's or
 the Mac's network).  Then build the APK and the web app from the commits above, services.json set to Dan's VM only.
+
+## Device run after Task 10c (2026-12-18)
+
+**2026-12-18, 13:38 to 14:30 UTC.  Steps 1 to 4 PASS.  Step 5 FAIL: the person's home offers no act to retire a
+ward, so "Retire the ward" cannot be done from either screen.  The run stopped there (a failure stops the run), so
+steps 6, 7 and 8 were not run.  One more fault, found off the script in step 3: an empty Artefact field aborts a
+body kernel and the browser's home serves no request after it.**
+
+Bench, read-only, and watched every 10 s from 14:13: Alice `55281FDCH002QK` at `172.20.10.9` and Bob
+`56261FDCH00B50` at `172.20.10.10`, both on "Infinite Power"; the Mac's en1 at `172.20.10.3`.  Server: Dan's VM
+only, `136.108.40.104:9516`, key `bbae7bb3…eabc`.  Nothing was changed on the phones' or the Mac's networks.
+
+Build, from `4841a7a6f`, under the Flutter lock (13:38:15 to 13:43:33; 11 GB free).  Two local changes, both
+restored afterwards, checked by `shasum -c`: `programs/social/graph/core/services.json` naming the VM only, and the
+test lifetime `ward(W?, 120000)` in place of 3600000 in `home.vglp` and `home.glp`.  `flutter clean`, the asset step,
+`flutter build apk --profile -t lib/main_superapp.dart` (APK sha256
+`a7f7ce2a116cd68dcf377e30209354889f2cbf25ceaccd5a903a24a10e3b0866`) and `flutter build web --wasm
+--pwa-strategy=none -t lib/main_web.dart`, both exit 0.  In both bundles the services file names `136.108.40.104`
+only, `162.35.126.126` appears nowhere, and `ward(W?, 120000)` is there; the two asset trees are identical.  The
+files Flutter rewrote (`analysis_options.yaml`, `android/gradle.properties`, `GeneratedPluginRegistrant.swift`) were
+put back.  Installed afresh on both phones (`install -g`).  The browser: Playwright's Chromium 159, the web build
+served from the Mac at `http://127.0.0.1:8090/?new`.  The gitignored `glp_multiagent/assets/glp/` still holds the
+test build's services file and lifetime.
+
+Three runs, each from fresh installs and a new browser person:
+- **Run 1**, 13:50 to 14:06.  Alice `a458d469…`, Bob `32b8537f…`, the browser `c2dbdc5d…`.  Steps 1 and 2 passed,
+  and a link test (below).  Step 3 stopped on the fault below.
+- **Run 2**, about 14:08 to 14:12.  Alice `8d4ba73b…`, the browser `d12c931c…`.  The pairing connected at 14:09:58
+  over IPv6.  Then Alice's phone joined another Wi-Fi by itself ("Villa Bernadotte", 14:10:08, back at 14:11:43),
+  the session failed at 14:10:25 and was not remade.  Abandoned; not judged.
+- **Run 3**, 14:13 to 14:30, the run below.  Alice
+  `f49953276f18572a6fdbf9d40a9e36727fde395ee064d3725b4ef79f4f244b63`, Bob
+  `3f912a05e4d586fff328da1e4a98bef6973d2f0e266780ebea0dc15671aebef6`, the browser
+  `583b5de1655e490ff029c3b5095eee4bc16e3716562f39167b75eb1d3610a144`.
+
+How it was driven: phones by `adb shell input` and `uiautomator dump`, the browser by Playwright; codes were pasted
+as text, no camera.  Gboard turns "rport" into "report" when adb types a code, so codes were typed around that word.
+
+### Step 1: pairing, vouch, Bob refuses before he knows Alice
+
+- **Pairing, PASS (runs 1 and 3).**  Run 3: Alice pasted the browser's `gna1:{"k":…}` code, "Make this browser my
+  ward", Yes at 14:15:19; the browser pasted Alice's code, Use at 14:15:36; Alice pasted the browser's next code, Use
+  at 14:16:11; ICE connected at 14:16:11.  Run 1 the same, 13:52:01 to 13:53:12: the pair was Alice's
+  `172.20.10.9` host and the Mac's `172.20.10.3`; Noise completed at 13:53:13.
+- **The vouch, PASS.**  Alice's thread: "Unattested / Key 583b…, browser, vouched for by f499…, unverified /
+  Voucher / Vouched / Key f499…" (shown twice), then "Known / Key 583b…, browser, vouched for by f499…,
+  unverified".  The browser's My code: "Guardian: f499…".  The renewals settled in the browser every 40 s.
+- **Bob before he knows Alice (run 1 only): not the case the spec names.**  Bob made an invitation link, the browser
+  pasted it at 13:55:11, and a session formed at 13:55:18.  Bob's screen: "C2db…, browser, unverified, nobody vouches
+  for her, wishes that you know each other." (yes/no).  So the browser cold-called by link, and Bob was told it as
+  unvouched, though Alice vouched for it.  Bob answered no; the browser showed "Rejected".  The operating system's
+  refusal of a vouch from a guardian Bob does not know was not exercised.
+
+### Step 2: introduction, then befriending with the guardian's consent
+
+- **Alice and Bob befriend, PASS.**  Open place on both, Bob's Nearby card, Befriend at 14:17:43, Alice Yes at
+  14:17:54, "Connected".
+- **Introduction, PASS.**  Alice's card "Ward introduction", Introduce at 14:18:07.  Bob: "F499… introduces her
+  browser 583b…", yes at 14:18:20.  The browser: "F499… asks to introduce 3f91… to you.", yes at 14:18:29.  Bob's
+  thread: "Unattested / 583b…, browser, vouched for by f499…, unverified / Voucher / Vouched / f499", then "Known
+  …".  The browser: "Known 3f912a05…".
+- **Befriending, PASS.**  Bob's Befriend on the browser's card at 14:18:59.  Alice: "3f912a05… asks that he and your
+  browser 583b… befriend" (yes/no); the browser had no prompt (14:19:12).  Alice yes at 14:19:16; then the browser:
+  "From Friend 3f912a05… Decision" (Yes/No), Yes at 14:19:23.  Both "Connected"; Bob's reads "Connected / Key 583b…,
+  browser, vouched for by f499…, unverified".
+- Run 1 passed the same way (13:59:07 to 14:00:26).
+
+### Step 3: a mini-app with warranty `any`, and the attested-only control
+
+- **`any`, PASS.**  Bob and the browser each trusted the compiler key
+  `6d98614652b47a5962a1841c1998943f89308b35a06d85c37abf98dd43c68979` and used "Install any", App name `ping`,
+  Artefact `pingapp.glpw` (the browser's ping tab at 14:20:45).  Bob: Invite, `ping`, Friend 583b…, Send at
+  14:21:29.  The browser: "3f912a05… invites you to join her in a program." yes at 14:21:44.  The browser's console:
+  `output([opened(3f912a05…), greeted(3f912a05…)])`; its ping tab lists 3f912a05…; Bob's ping tab lists 583b5de1…
+  twice.
+- **Attested-only control, PASS.**  Bob: "Install", App name `pinga`, Artefact `pingapp.glpw` (a pinga tab
+  appeared); Invite, `pinga`, Friend 583b…, Send at 14:23:34.  Bob's card: "Not available / Mini app / pinga …
+  pinga is not available with 583b5de1…, browser, vouched for by F49953276f…, unverified: it needs attested peers /
+  Dismiss".  The browser received no invitation to pinga.
+
+### Step 4: Alice's app stopped, the vouch lapses
+
+- **PASS.**  `am force-stop com.eshapiro.grassapp` on Alice at 14:24:03 (the phone stayed on).  The last renewal
+  settled in the browser at about 14:23:32.6, so the vouch ran to 14:25:32.6.  Bob sent to the browser twice at
+  14:25:32.6, and his screen, read every 12 s, showed by 14:25:38 "Vouch ended / Key 583b…, browser, unverified,
+  nobody vouches for her".  Within 2 minutes of the stop: 1 min 35 s.
+- Grassapp restarted on Alice at 14:27:20.  Her key was the same (Bob's logcat recognized f4995327's presence), but
+  she no longer knew Bob: `Noise IK message 1 from 3f912a05 refused by the trust level`, and no ward.  By reading,
+  the agent's state is saved only when the app goes to the background (`glp_multiagent/lib/main_superapp.dart`,
+  the listener at about line 270), and the force-stop came with the app in front, so what she did since the install
+  was lost.  This is as the code says; whether a test of step 4 should first send the app to the background is for
+  the spec's owner.
+
+### Step 5: Retire the ward: FAIL
+
+The person cannot retire a ward.  The agent takes `msg(person, Id, unward(W))`
+(`programs/social/graph/core/agent.glp:397`), and `graph/self.glp:113` types it, but the home program, which draws
+the person's requests, has no request that sends it.  Alice's Home offers: Trust, Install, Install any, Invite, Open
+place, Close place, Invite link, Open link, List, List unlisted, Unlist, Acquaint, Make this browser my ward.
+
+- **Failing goal:** the person's act Retire, `msg(person, Id, unward(W))`, for the ward W; no screen can make it.
+- **Type and procedure declarations:** `programs/social/graph/core/home.vglp:130`, `Request ::= trust(CompilerKey) ;
+  install(AppName, Artefact) ; install_any(AppName, Artefact) ; invite(AppName, Friend) ; open_place ; close_place ;
+  invite_link ; open_link(Link) ; list(Email, Name) ; list_unlisted(Email, Name) ; unlist ; acquaint(Person) ;
+  make_this_browser_my_ward(Browser).`  `procedure serve(Stream(Request)?, Key?, List(Key)?, List(Mark)?,
+  AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).` (`home.vglp:812`).
+- **Suspected clause(s):** `home.vglp`'s `Request` type and its `serve/7` clauses: no `unward` alternative and no
+  clause sending `unward(W)` to the agent (`grep -c unward` gives 0 in `home.vglp` and `home.glp`).  The spec's
+  device step 5 needs it.
+
+Steps 6, 7 and 8: NOT RUN, the run having stopped at step 5.
+
+### Fault found in step 3 of run 1: an empty Artefact
+
+In run 1 Playwright's fill left the browser's Artefact field empty, and the form sent `install_any(ping, )` at
+14:04:37.  The console:
+`[ABORT] _load_file/2:  is not resolved within the calling module's directory: a name is relative to it, has no
+absolute form, and does not leave it`, then `ERROR: Body kernel _load_file/2 aborted`.  After it the browser's home
+answered nothing: a correct `install_any(ping, pingapp.glpw)` at 14:05:49 gave no ping tab, while the vouch renewals
+went on.  A fresh browser person, given the correct request, installed ping and opened it.
+
+- **Failing goal:** `load_file("", C)`, from `serve([install_any(ping, "") | Reqs], Id, Cd, Mk, Outs, Cmds, Os)`.
+- **Type and procedure declarations:** `procedure load_file(String?, Content).` with
+  `load_file(N, C?) :- ground(N?) | '_load_file'(N?, C).` (`programs/self.glp:1085`); `procedure
+  install_act(Content?, Constant?, Participants?, Key?, List(Key)?, List(Mark)?, Stream(Request)?,
+  AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).` (`home.vglp:1041`); `serve/7` as above.
+- **Suspected clause(s):** `home.vglp:948-955`, the `install` and `install_any` clauses of `serve/7`: `load_file(Name?,
+  C), install_act(C?, …, Reqs?, …)`.  The kernel aborts on the empty name
+  (`glp_runtime/lib/runtime/body_kernels.dart:1355`), C is never bound, and `install_act`, which carries the rest
+  of the request stream, waits on C for good.  UNVERIFIED on the device: whether the abort ends the agent's run or
+  only leaves `install_act` waiting.
+
+### Other observations
+
+- Run 1: after Bob refused the link, his "Befriend intro ward" notice for the same browser still read "nobody vouches
+  for her"; in run 3, with no refused link, it did not.
+- Bob, after befriending the browser, was offered an "Introduction" card for f499… and 583b…: introducing the
+  browser to its own guardian.
+- Under My code, "Paste an invitation" opens a dialog titled "Paste their code" with the hint `gna1:{...}`, the
+  browser-code hint, though it takes an invitation link.
+- "Unattested … vouched for by …" is shown twice on Alice when the pairing completes.
+
+| Step | Verdict |
+|---|---|
+| 1, pairing and the vouch | PASS (runs 1 and 3) |
+| 1, Bob refuses a vouched browser before he knows Alice | NOT EXERCISED: by link the browser came as unvouched, and Bob was asked |
+| 2, introduction and befriending with the guardian's consent | PASS |
+| 3, a mini-app with warranty `any`; attested-only refused | PASS |
+| 4, Alice's app stopped: Bob drops the browser at expiry | PASS (1 min 35 s after the stop) |
+| 5, Retire the ward | FAIL: no Retire act in the person's home |
+| 6, befriending a new browser by invitation link | NOT RUN |
+| 7, an unvouched browser by a pasted link | NOT RUN |
+| 8, an unvouched browser by the QR path | NOT RUN |
+| Off script: an empty Artefact | FAIL: the browser's home serves nothing after it |
+
+Left: Grassapp on both phones from this build (the 120000 test lifetime, the VM only); Alice restarted with her key
+and no friends or wards; Bob with the browser 583b… as a friend, its vouch ended.  Nothing served on the Mac.
