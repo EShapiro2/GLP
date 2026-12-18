@@ -443,3 +443,123 @@ went on.  A fresh browser person, given the correct request, installed ping and 
 
 Left: Grassapp on both phones from this build (the 120000 test lifetime, the VM only); Alice restarted with her key
 and no friends or wards; Bob with the browser 583b… as a friend, its vouch ended.  Nothing served on the Mac.
+
+## Device run after the Retire act (2026-12-18, MoHo)
+
+**2026-12-18, 16:02 to 16:28 UTC, from `32312c1ee` (the guardian's "Retire ward" card).  Steps 1 and 2 (setup)
+PASS; step 5 PASS: Bob dropped the browser 2 s after Alice retired it, 86 s before its vouch would have lapsed; steps
+6, 7 and 8 PASS.  Steps 3 and 4 were not repeated (passed in the run above).  For step 8, the QR images were
+decoded on the Mac; no camera scan was exercised.**
+
+Bench, read-only: Dan moved both phones and the Mac to the Wi-Fi "MoHo" himself.  Alice `55281FDCH002QK` at
+`192.150.0.245`, Bob `56261FDCH00B50` at `192.150.0.244`, the Mac's en1 at `192.150.0.223`; checked every 10 s from
+16:07 to 16:28, always "MoHo" on both phones.  Server: Dan's VM only, `136.108.40.104:9516`.  Nothing was changed on
+the phones' or the Mac's networks or Bluetooth.
+
+Build, under the Flutter lock (16:02:30 to 16:06:39; 6.3 GB free).  The same two local changes as before, restored
+afterwards and checked by `shasum -c`: `services.json` naming the VM only, and `ward(W?, 120000)` in `home.vglp` and
+`home.glp`.  No `GLP_DEBUGLOG`.  `flutter clean`, the default `sync_glp_assets.sh`, `flutter build apk --profile -t
+lib/main_superapp.dart` (APK sha256 `66c4aa9d04beef96a971671480a2a380bf5b7972607cc02e262bf03d34760b5b`) and `flutter
+build web --wasm --pwa-strategy=none -t lib/main_web.dart`, both exit 0.  The bundles' `build.txt` reads
+`32312c1eed75f3f203e3e230924cab8e6c43d6ca-dirty` (the two local changes); its services file names `136.108.40.104`
+only; `162.35.126.126` appears nowhere; `home.glp` carries `ward(W?, 120000)` and the card `retire_ward`; the APK's
+and the web build's asset trees are identical.  The files Flutter rewrote were put back.  Both phones: the other
+branch's Grassapp uninstalled, this APK installed (`install -g`).  The browser: Playwright's Chromium, the web build
+served from the Mac on `127.0.0.1:8090` (steps 1 to 6) and `127.0.0.1:8091` (fresh profiles, steps 7 and 8).
+
+Keys: Alice `4674e85332a30ce14c5be4f43c4b3dcaeafc88b347e183ae93dc6e870a340317`, Bob
+`0acfa21e5c2170d5ee7d838e561f04f9c33afec3beada03cf65b6d45cf6bb998`, the browser W
+`861ec5bc3451c3fd194078e41bec0bb045db946f827b4f08a7259d49ef4815b6`.
+
+### Steps 1 and 2, as setup: PASS
+
+- Pairing: Alice pasted W's code, "Make this browser my ward", Yes at 16:09:42; the browser pasted Alice's code, Use
+  at 16:09:59; Alice pasted the browser's next code, Use at 16:11:03; ICE connected at 16:11:03.  Alice's thread:
+  "Unattested / 861e…, browser, vouched for by 4674…, unverified / Voucher / Vouched" (twice), then "Known".
+- The new card on Alice, at the top of her cards: "Ward retirement / Ward / 861ec5bc… / Retire your browser
+  861ec5bc… / Retire ward".
+- Alice and Bob: Open place on both, Alice's Befriend at 16:12:30, Bob's Yes at 16:12:49.  Ward introduction,
+  Introduce at 16:13:08; Bob: "4674… introduces her browser 861e…", yes at 16:13:24; the browser: "4674… asks to
+  introduce 0acf… to you.", yes at 16:13:34.  Bob's Befriend on W's card at 16:13:55; Alice: "0acf… asks that he
+  and your browser 861e… befriend", and the browser had no prompt at 16:14:08; Alice yes at 16:14:11; the browser
+  "From Friend 0acf… Decision", Yes at 16:14:21.  Bob: "Connected / Key 861e…, browser, vouched for by 4674…,
+  unverified".
+
+### Step 5: Retire the ward: PASS
+
+- Alice tapped "Retire ward" at 16:14:56.1.  Her logcat: at 16:14:56.245 `Sending via BLE to 0acfa21e...` and at
+  16:14:56.250 `Sending via WAN to 861ec5bc...`.  The card left her screen.
+- Bob, at 16:14:58.2, sent to Alice and twice to the browser; his screen at 16:15:01, the first read after the tap:
+  "Vouch ended / Key 861ec5bc…, browser, unverified, nobody vouches for her".  It stayed so through 16:16:02 (read
+  every 5 s).
+- The vouch's last renewal settled in the browser at 16:14:24.7, so it would have lapsed at 16:16:24.7: Bob dropped
+  the browser about 86 s before expiry, "at once".
+- The browser showed no notice of the retirement (as ruled for Task 5: the browser makes no change on unvouch).
+
+### Step 6: the browser's site data cleared, a new person, Bob redeems its link: PASS
+
+- The browser's site data for `http://127.0.0.1:8090` cleared through the DevTools protocol
+  (`Storage.clearDataForOrigin`, all types), then the page reloaded without `?new` at 16:16:30.  My code: a new key
+  `9bdf6db66a0d94a8e3f6b5f26808617970ff053cf19e27fa2327655a7ad4e070`, "No guardian yet".
+- The browser: "Make an invitation link", a link `https://peoplesweb.org/i#209bdf6d…` of 681 characters, naming the
+  VM's address.  Bob: My code, "Paste an invitation" (the dialog "Paste their code", hint `gna1:{...}`), the link
+  typed and checked equal, Use at 16:17:42.  Bob's logcat: Noise over the WAN with 9bdf6db6 at 16:17:49,
+  `[attest] 9bdf6db6 unattested: the peer's platform offers none`.
+- The browser: "0acf… wishes that you know each other." (yes/no), yes at 16:18:34.  Bob's thread: "Unattested /
+  9bdf…, browser, unverified, nobody vouches for her / Voucher / nobody", then "Known …, nobody vouches for her",
+  and a card "Nearby / Friend / 9bdf… / Befriend".
+- Bob's Befriend at 16:19:57; the browser: "From Friend 0acf… Decision", Yes at 16:20:07.  Bob: "Connected / Key
+  9bdf…, browser, unverified, nobody vouches for her"; the browser: "Connected Key 0acf…".
+
+### Step 7: a fresh browser profile, Bob's link pasted as text: PASS
+
+- A new isolated Playwright context on `127.0.0.1:8091`: key
+  `3d1b820aa5170dabfd8f72840b324dce51d7f741ec9627d54a5d41879f56bfa5`, "No guardian yet".  This is the direction
+  opposite to step 6.
+- Bob: "Make an invitation link", shown as a QR code and as text (681 characters).  The browser: "Paste an
+  invitation" (the same dialog, hint `gna1:{...}`), the text pasted and checked equal, Use at 16:21:36.  The
+  browser's console: `open_link(200acfa21e…)`, then `[attest] 0acfa21e attested: Application(…,
+  com.eshapiro.grassapp, 1)`.
+- Bob: "3d1b…, browser, unverified, nobody vouches for her, wishes that you know each other." (yes/no), yes at
+  16:22:58; his thread: "Unattested / 3d1b…, browser, unverified, nobody vouches for her / Voucher / nobody".  Then
+  the card "Nearby / Friend / 3d1b… / Befriend": Bob's Befriend at 16:23:59, the browser's "From Friend 0acf…
+  Decision" Yes at 16:24:08.  Bob: "Connected / Key 3d1b…, browser, unverified, nobody vouches for her"; the browser
+  "Connected Key 0acf…".
+
+### Step 8: the QR path without a camera: PASS as far as driven
+
+- Exercised: decoding the QR images on the Mac (Core Image's `CIDetector`, a 10-line Swift script in the scratch
+  directory, not committed).
+  - Bob's invitation QR, from `adb exec-out screencap`: decoded to exactly the link shown under it (681 characters,
+    equal).
+  - A second fresh profile on `127.0.0.1:8091` (key `876e7885d5a5c13dcbf9385a4b7aa9ebc8cead29d5241c93ece8b4957b81cf2c`):
+    "Make an invitation link"; a full-page Playwright screenshot held two QR codes, the browser's code
+    (`gna1:{"k":"876e…"}`) and the invitation link, both decoded; the link equal to the text shown.
+  - The decoded browser link typed into Bob's "Paste an invitation", checked equal, Use at 16:26:26.  The browser:
+    "0acf… wishes that you know each other.", yes at 16:26:41.  Bob: "Unattested / 876e…, browser, unverified,
+    nobody vouches for her / Voucher / nobody"; Befriend at 16:27:24; the browser Yes at 16:27:32; Bob: "Connected /
+    Key 876e…, browser, unverified, nobody vouches for her".
+- Not exercised: "Scan an invitation" on the phone or in the browser (the camera), and a QR code read from one
+  screen by another device.
+
+### Observations
+
+- "Paste an invitation" opens the dialog "Paste their code" with the hint `gna1:{...}` on both the phone and the
+  browser, though it takes an invitation link (as in the run above).
+- Bob's card "Nearby / Friend / 4674… / Befriend" for Alice stayed on his screen after they were connected, and he
+  was again offered an "Introduction" card for Alice and her own browser 861e….
+- Alice's "Unattested … vouched for by 4674…" was shown twice at pairing (as in the run above).
+
+| Step | Verdict |
+|---|---|
+| 1, pairing and the vouch (setup) | PASS |
+| 2, introduction and befriending with the guardian's consent (setup) | PASS |
+| 3, 4 | not repeated (PASS in the run above) |
+| 5, Retire the ward: Bob drops the browser at once | PASS (2 s after the tap; 86 s before expiry) |
+| 6, site data cleared, a new person, Bob redeems its link, "nobody vouches", befriend | PASS |
+| 7, a fresh profile, Bob's link pasted as text in the browser | PASS |
+| 8, the QR path: images decoded on the Mac, the browser's decoded link redeemed by Bob | PASS as far as driven; no camera scan |
+
+Left: Grassapp from this build on both phones (the 120000 test lifetime, the VM only); Alice with no ward (retired)
+and Bob as a friend; Bob friends with Alice and the browsers 9bdf…, 3d1b… and 876e…, and the retired 861e… marked
+"Vouch ended".  Nothing served on the Mac.
