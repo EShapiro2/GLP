@@ -196,6 +196,49 @@ Set<String> computeStaleBlePeerPubkeys({
   return stale;
 }
 
+/// What a GATT leg dialled to a recognized presence runs (GNA §3.3;
+/// Implementation Notes, "Dual-role BLE", decision 50).
+@visibleForTesting
+enum RecognizedLegContact {
+  /// The leg carries the pair's live PAN session, joined by the in-session
+  /// ANNOUNCE, and runs no handshake.
+  joinPanSession,
+
+  /// The leg runs the IK handshake with the key its token names, as a first
+  /// leg does.
+  ikHandshake,
+}
+
+/// Whether a GATT leg dialled to a recognized presence joins the pair's PAN
+/// session or runs IK: "A leg opened to a peer with which a PAN session is
+/// live carries that session" (GNA Implementation Notes, "Dual-role BLE",
+/// decision 50), so a leg joins only a session held and live, one whose
+/// staleness clock ([panSessionLastSeen], [PeerState.lastBleSeen], which
+/// "counts any traffic authenticated under the session", GNA §2.5, Role per
+/// underlay) has run no longer than [staleThreshold], two heartbeat
+/// intervals: "A peer silent for two consecutive intervals is stale on that
+/// underlay" (GNA §2.5, Heartbeat).  A session held with no traffic on
+/// record, its legs gone and its clock cleared, is not live either.  Any
+/// other leg runs IK as a first leg does, as does one whose join fell back.
+/// A session held for hours and joined by ANNOUNCE ran no handshake and no
+/// attestation (Grassroots-Audit #271, finding 2).
+@visibleForTesting
+RecognizedLegContact recognizedLegContact({
+  required bool panSessionHeld,
+  required DateTime? panSessionLastSeen,
+  required bool joinFellBack,
+  required Duration staleThreshold,
+  DateTime? now,
+}) {
+  final live = panSessionHeld &&
+      panSessionLastSeen != null &&
+      (now ?? DateTime.now()).difference(panSessionLastSeen) <= staleThreshold;
+  if (live && !joinFellBack) {
+    return RecognizedLegContact.joinPanSession;
+  }
+  return RecognizedLegContact.ikHandshake;
+}
+
 /// Main Grassroots transport API.
 ///
 /// This is the entry point for GSG to use Grassroots as a transport layer.
@@ -4555,9 +4598,10 @@ class GrassrootsNetwork {
   /// Contact over the GATT leg [deviceId] (GNA §3.3): on a leg of a peer the
   /// pair holds a session with, ANNOUNCE inside it, which identifies the leg
   /// to the other side; on a leg to a recognized presence the pair holds a
-  /// PAN session with, that session, joined by the ANNOUNCE it carries
-  /// ([_joinPanSession]), no handshake run on it (GNA §3.3, decision 50);
-  /// on a leg to a recognized presence with no PAN session, the IK session
+  /// live PAN session with, that session, joined by the ANNOUNCE it carries
+  /// ([_joinPanSession]), no handshake run on it (GNA §3.3, decision 50;
+  /// [recognizedLegContact]);
+  /// on a leg to a recognized presence with no live PAN session, the IK session
   /// with the key its token names, "over the GATT connection directly" (GNA
   /// §3.3), so the handshake that completes on the leg identifies it on both
   /// sides; on any other leg, under Open trust, the
@@ -4578,12 +4622,27 @@ class GrassrootsNetwork {
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
     if (recognized != null &&
-        !_joinFellBack.contains(deviceId) &&
-        _noiseSessions.hasSession(PeerTransport.bleDirect, recognized)) {
+        recognizedLegContact(
+              panSessionHeld:
+                  _noiseSessions.hasSession(PeerTransport.bleDirect, recognized),
+              panSessionLastSeen:
+                  _peersState.getPeerByPubkey(recognized)?.lastBleSeen,
+              joinFellBack: _joinFellBack.contains(deviceId),
+              staleThreshold: config.announceInterval * 2,
+            ) ==
+            RecognizedLegContact.joinPanSession) {
       _joinPanSession(deviceId, recognized);
       return;
     }
     if (recognized != null) {
+      if (_noiseSessions.hasSession(PeerTransport.bleDirect, recognized) &&
+          !_joinFellBack.contains(deviceId)) {
+        debugPrint('[stage 3] The PAN session with '
+            '${_pubkeyToHex(recognized).substring(0, 8)} is not live (no '
+            'authenticated traffic within '
+            '${(config.announceInterval * 2).inSeconds} s): GATT link '
+            '$deviceId does not join it and runs IK');
+      }
       if (_stage3Links.add(deviceId)) {
         debugPrint('[stage 3] Peer identified: GATT link $deviceId is '
             '${_pubkeyToHex(recognized).substring(0, 8)}, by its recognition '
