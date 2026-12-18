@@ -1728,6 +1728,29 @@ sg_init(Me, stop_guardian, [W, Q], NetIn) :-
     guardian_os(together, W?, Ms?, no, [], Os, Shown),
     os_until(Told?, Os?, Os1),
     send_to_user(Shown?).
+%% Since Task 10f, part B1 (2026-12-18; the browser design, "The browser's
+%% side", "A fresh vouch remakes the ward's links"; ../../vouch_fresh_boot.glp):
+%% under restart_guardian, [W, Q], a phone as stop_guardian, [W, Q], whose
+%% operating system, stopped once she is told a text from Q, is started again
+%% 4500 ms later (restart_after/3), as after her app restarts: a second
+%% channels/9, knowing W and Q at the start, ward(W, 3000) its first act, the
+%% cold calls from the network passed to it from the stop on (net_switch/4),
+%% its notices shown and nothing committed (bare_shown/3), so that it neither
+%% befriends Q nor introduces W again.
+sg_init(Me, restart_guardian, [W, Q], NetIn) :-
+    ground(Me?), ground(W?), ground(Q?) |
+    net_switch(Told1?, NetIn?, NetIn1, NetIn2),
+    channels # channels(Me?, 1, [W?, Q?], [ward(W?, 3000) | Os1?], NetIn1?, [], ToAgent, Net1, _),
+    told_text(Q?, ToAgent?, Ms, Told),
+    both(Told?, Told1, Told2),
+    guardian_os(together, W?, Ms?, no, [], Os, Shown),
+    os_until(Told2?, Os?, Os1),
+    restart_after(Told2?, 4500, Go),
+    restart_os(Go?, Me?, W?, Q?, NetIn2?, Net2, Shown2),
+    merge(Net1?, Net2?, Net),
+    send_to_net(Net?),
+    merge(Shown?, Shown2?, All),
+    send_to_user(All?).
 sg_init(Me, retire_guardian, [W, Q], NetIn) :-
     ground(Me?), ground(W?), ground(Q?) |
     channels # channels(Me?, 1, [W?, Q?], [ward(W?, 600000) | Os1?], NetIn?, [], ToAgent, Net, _),
@@ -3094,6 +3117,45 @@ procedure os_until(Decision?, OsStream?, OsStream).
 os_until(yes, _, []).
 os_until(D, [M | Os], [M? | Os1?]) :- os_until(D?, Os?, Os1).
 os_until(_, [], []).
+
+%% Since Task 10f, part B1 (2026-12-18), for restart_guardian.
+%% both(D, D1, D2): the decision D, twice.
+procedure both(Decision?, Decision, Decision).
+both(yes, yes, yes).
+both(no, no, no).
+
+%% net_switch(D, Ms, Ms1, Ms2): the cold calls from the network, Ms, passed on
+%% in Ms1 until D is yes, and then Ms1 ended and the rest passed on in Ms2.
+procedure net_switch(Decision?, NetInStream?, NetInStream, NetInStream).
+net_switch(yes, Ms, [], Ms?).
+net_switch(D, [M | Ms], [M? | Ms1?], Ms2?) :- net_switch(D?, Ms?, Ms1, Ms2).
+net_switch(_, [], [], []).
+
+%% restart_after(D, Dt, Go): where D is yes, Go yes Dt ms later, by
+%% wait_until; where no, Go no.
+procedure restart_after(Decision?, Integer?, Decision).
+restart_after(yes, Dt, Go?) :- now(T), restart_at(T?, Dt?, Go).
+restart_after(no, _, no).
+
+procedure restart_at(Integer?, Integer?, Decision).
+restart_at(T, Dt, Go?) :-
+    integer(T?), integer(Dt?) |
+    T1 := T? + Dt?,
+    restart_when(T1?, Go).
+
+procedure restart_when(Integer?, Decision).
+restart_when(T, yes) :- wait_until(T?) | true.
+
+%% restart_os(Go, Me, W, Q, NetIn, Net, Ss): where Go is yes, the guardian's
+%% operating system started again, knowing W and Q at the start, ward(W, 3000)
+%% its first act, every notice shown and nothing committed (bare_shown/3);
+%% where no, nothing.
+procedure restart_os(Decision?, Key?, Key?, Key?, NetInStream?, NetOutStream, Stream(BareShown)).
+restart_os(yes, Me, W, Q, NetIn, Net?, Ss?) :-
+    ground(Me?), ground(W?), ground(Q?) |
+    channels # channels(Me?, 1, [W?, Q?], [ward(W?, 3000) | Os?], NetIn?, [], ToAgent, Net, _),
+    bare_shown(ToAgent?, Ss, Os).
+restart_os(no, _, _, _, _, [], []).
 
 %% unward_on(D, W, Os): where D is yes, GnW Retire of the ward W committed,
 %% unward(W), and nothing more; where no, nothing.

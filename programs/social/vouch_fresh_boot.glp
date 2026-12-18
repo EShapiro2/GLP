@@ -1,0 +1,21 @@
+%% vouch_fresh_boot.glp --- a fresh vouch remakes the ward's links (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "The browser's side", "A fresh vouch remakes the ward's links" (Dan, 2026-12-18: "Do B1"): "when the browser receives a vouch newer than the last one it presented, it makes a channel, the vouch sent first, to each person it knows by via(G) with no open link"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under restart_guardian, signal_peer and vouch_ward).  alice and bob are attested phones; amy is a browser, unattested (:unattested), alice's ward, whose key is the smaller of amy's and bob's.  As in vouch_stopped_boot.glp, alice commits ward(amy, 3000), the vouches she signs for amy living 3000 ms, knows amy and bob, befriends bob and introduces amy to him; bob, once told known(amy), sends alice a text, and alice's operating system, told it, stops, closing every link and renewing nothing more.  bob's operating system closes his link to amy at the expiry of the last vouch alice signed and tells him vouch_ended(amy).  amy's link to bob, open, ends: a widowed channel, which amy, her key the smaller, makes again, presenting on it the vouch she holds, expired; bob refuses it, closing the link with no version message sent on it, and amy, her link closed before bob's version message came, does not make it again (the browser design, "The browser's side": "A link to a peer that closes before the peer's version message arrives is a refusal").  4500 ms after the stop alice's operating system starts again, as after her app restarts, knowing amy and bob, ward(amy, 3000) its first act, and makes its channel to amy, her key the smaller; when amy's link opens it signs a fresh vouch and sends it to her.  amy, given a vouch newer than the one she presented, makes a channel to bob, whom she knows by alice's introduction and holds no link to, the fresh vouch sent first; bob accepts it, and is told unattested(amy, vouched(alice)) and known(amy) again.  Alice's second operating system commits nothing, so that she introduces amy to bob no second time: the second opening is B1's.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested amy, :timers 14000, then :boot programs/social/vouch_fresh_boot.glp programs/social/graph/core
+%% The play's horizon is :timers 14000: the expiry, about 3000 ms after alice's last vouch, the restart 4500 ms after her stop, and the fresh vouch's channel fall well inside it, the second operating system's renewals recurring beyond it.
+%% Expected: [bob] unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy), in that order, and nothing else of bob's.  Without the rule, bob is told the first three alone: amy's refused channel is never made again.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, restart_guardian, [amy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, signal_peer, [alice, amy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@amy,
+    say(amy, vouch_ward, [alice], ch(_?, _))@amy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

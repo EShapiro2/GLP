@@ -10208,6 +10208,60 @@ HEREDOC
 2>&1)
 boot_same "SG vouch: amy, retired, makes her channel to bob again by cold call before her vouch's expiry, and is refused" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy)]" "$(boot_person bob "$sg_vouch_remake")"
 
+# A fresh vouch remakes the ward's links (Task 10f, part B1; the browser
+# design, "The browser's side", "A fresh vouch remakes the ward's links" (Dan,
+# 2026-12-18: "Do B1"): "when the browser receives a vouch newer than the last
+# one it presented, it makes a channel, the vouch sent first, to each person it
+# knows by via(G) with no open link"), vouch_fresh_boot.glp: as
+# vouch_stopped_boot.glp, the ward amy, whose key is the smaller of hers and
+# bob's; bob closes his link to amy at the expiry of alice's last vouch, amy
+# makes it again presenting that vouch, expired, and bob refuses it, and amy
+# does not make it again; then alice's operating system starts again, as after
+# her app restarts, and sends amy a fresh vouch; amy makes her channel to bob,
+# the fresh vouch first, and bob accepts it: he is told unattested(amy,
+# vouched(alice)) and known(amy) a second time.  Alice's second operating
+# system commits nothing, introducing amy no second time.  Horizon: :timers
+# 14000; the expiry, about 3000 ms, and the restart, 4500 ms after alice's
+# stop, fall well inside it.  Without the rule bob is told the first three
+# notices alone.
+sg_vouch_fresh=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested amy
+:timers 14000
+:boot $GLP_DIR/programs/social/vouch_fresh_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+boot_same "SG fresh vouch: amy's link to bob, closed at expiry and refused with the expired vouch, opens again with alice's fresh vouch first" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy)]" "$(boot_person bob "$sg_vouch_fresh")"
+check "SG fresh vouch: amy knows bob again once he accepts her fresh vouch" "\[amy\] known(bob).*" "$(echo "$sg_vouch_fresh" | grep -F '[amy] known(bob)' | sed -n 2p)"
+
+# The rule's trigger and its bounds (Task 10f, part B1), by chans/10 of
+# channels.glp directly, on wendy, a browser whose guardian is K, the key
+# self_key/1 gives the REPL, its link to K open, wendy holding K's vouch S0,
+# expiry X0, and knowing bob by K's introduction and dan directly.  A link to
+# bob that closes before bob's version message came, wait(7), is a refusal:
+# given the same vouch again, wendy makes no channel, N1 = [].  Given a vouch
+# S1 from K whose expiry X1 is after X0, a newer one, she makes a channel to
+# bob, msg(bob, channel(wendy, End)), and to no one else, dan known directly;
+# the end she keeps is closed here, the plain REPL's peer_app/2 reporting no
+# session.  Given the newer vouch with her link to bob open, she makes none,
+# N3 = [], the vouch forwarded on it.  Given a vouch from K whose expiry is X0,
+# no newer, after the refusal: none, N4 = [].
+sg_fresh=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, S0), chans(wendy, range(1, app(t, a, 7)), [link(K?, O1, open), link(bob, [], wait(7))], [], [known(K?, direct), known(bob, via(K?)), known(dan, direct)], side(browser, guardian(K?, S0?), [], []), [closed(bob), from(K?, vouch(S0?, 7))], A1, N1, R1).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, S0), sign(vouch(wendy, K?, 99999999999995), K?, S1), chans(wendy, range(1, app(t, a, 7)), [link(K?, O2, open), link(bob, [], wait(7))], [], [known(K?, direct), known(bob, via(K?)), known(dan, direct)], side(browser, guardian(K?, S0?), [], []), [closed(bob), from(K?, vouch(S1?, 7))], A2, N2, R2).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, S0), sign(vouch(wendy, K?, 99999999999995), K?, S1), chans(wendy, range(1, app(t, a, 7)), [link(K?, O3, open), link(bob, B3, open)], [], [known(K?, direct), known(bob, via(K?)), known(dan, direct)], side(browser, guardian(K?, S0?), [], []), [from(K?, vouch(S1?, 7))], A3, N3, R3).
+self_key(K), sign(vouch(wendy, K?, 99999999999990), K?, S0), sign(vouch(wendy, K?, 99999999999990), K?, S4), chans(wendy, range(1, app(t, a, 7)), [link(K?, O4, open), link(bob, [], wait(7))], [], [known(K?, direct), known(bob, via(K?)), known(dan, direct)], side(browser, guardian(K?, S0?), [], []), [closed(bob), from(K?, vouch(S4?, 7))], A4, N4, R4).
+:quit
+HEREDOC
+2>&1)
+check "SG fresh vouch: a refusal, given the same vouch again, is not made again" "N1 = \[\]" "$sg_fresh"
+check "SG fresh vouch: a newer vouch makes a channel to the person known by the guardian's introduction, with no link held" "N2 = \[msg(bob, channel(wendy, ch([^()]*)))\]$" "$sg_fresh"
+check "SG fresh vouch: a newer vouch makes no channel where a link is held, and is forwarded on it" "B3 = \[vouch(" "$sg_fresh"
+check "SG fresh vouch: a newer vouch makes no channel where a link is held" "N3 = \[\]" "$sg_fresh"
+check "SG fresh vouch: a vouch no newer than the one presented makes no channel" "N4 = \[\]" "$sg_fresh"
+
 # A renewal delivered after the close (the brief's Review Focus 4), by the
 # operating system's process chans/10 of channels.glp directly, its link to
 # wendy constructed in state vouched(alice, 5): closed at the expiry, by its
