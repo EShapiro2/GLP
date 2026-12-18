@@ -323,3 +323,42 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
   symmetric.  Before a WAN test, read P2's app port (`UDP transport bound` in logcat, or `/proc/net/udp` for the
   app's uid) and have Dan point the forward at it; do not restart Grassapp on P2 while the forward is needed.
 - Do not change a phone's network or Bluetooth without asking Dan first.
+
+## 2026-12-18: after the 8th compaction
+
+**Where.**
+- The pairing work is pushed to `claude/continue-previous-session-rl29ml` at `f014135f0`:
+  - the merge of the babysitter handoff;
+  - Task 10b `9957fb977`, with its fix round `c6b7feba1`;
+  - the device records `1a9f831b7`, `3fd00f232` and `2c7454133`.
+- The SDD ledger is `companion-webrtc-merge/.superpowers/sdd/2026-12-11-unattested-browsers/progress.md`.
+
+**Done since the 7th compaction.**
+- **Task 10b, pairing codes carry GNA's connection cards:** reviewed, fixed, and re-reviewed clean. The phone shows its code only after it has scanned the browser's.
+- **The device pairing never connected.**
+  - The first rerun had the phones off the Wi-Fi.
+  - The second had the Mac on Ethernet while the phones were on "Infinite Power", with no TURN server.
+  - Dan then put the Mac on "Infinite Power" (en1 172.20.10.3).
+- **GNA-API PR #2 (`ble-leg-session`):** GSA's three rewordings were made in commit `00a56e0`, with the old text kept as LaTeX comments, and a comment was posted (Dan's yes).
+- **GLP PR #266** was moved to draft, with a comment that Udi's approved Ward and Guardians texts (Calculus 229669e) delete the sentence it changes. Audit #290 stays open (Dan: "Dont close the issue, if its still relevant").
+- **Answers given to Dan:**
+  - the 8-hour ANNOUNCE finding on #271 was not withdrawn; only the Coins-invitation findings were;
+  - #225's decline reasons, as in the babysitter handoff.
+
+**Decisions (Dan).**
+- 2026-12-17: introduction option (a), cards relayed through Alice. Then "yes add the three changes and build them":
+  - (i) the OS holds a browser's end until the layer reports it connected;
+  - (ii) fresh cards made by Bob and W, relayed through Alice;
+  - (iii) Alice's agent tells her OS that the one introduced is her browser.
+- 2026-12-18: "browsers should be befriended thru qr codes or invite links that contain also the webrtc card and whats needed to connect. Build it."
+- 2026-12-18: #225 is replaced by a tester's-harness pull request, as GSA proposed. The #256 follow-up (a new GATT leg joins only a live PAN session) is a stacked pull request.
+
+**Open.**
+- **(i) is blocked by reading.** GLP hears of connections only through `reachable(S)`, which is WAN-only by the spec (`mad_context.dart:1020`). A same-Wi-Fi WebRTC link is LAN on both sides.
+  - The p3 invitation link nevertheless befriended a browser and a phone over the LAN on 2026-12-08. The builder is finding out how, to reuse it.
+  - If that fails, the fallback is an audit issue to Udi proposing a seam of connections over any underlay (needs Dan's yes to file).
+- **Three builders were running at the time of writing:**
+  - Task 10c in companion-webrtc-merge: browser befriending by QR code or link, (ii), (iii), and the `?new` bug;
+  - the tester harness in `GLP-worktrees/phones-tester-harness`, branch `claude/phones-tester-harness`;
+  - the live-session follow-up in `GLP-worktrees/ble-leg-live-session`, branch `claude/ble-leg-live-session`, based on `ble-leg-identity`.
+- **Flutter lock:** `flutter test`, `flutter build` and `dart test` take the lock `/private/tmp/claude-502/glp-flutter.lock` (mkdir/rmdir). The rules are in the scratchpad's `shared-rules.md`.
