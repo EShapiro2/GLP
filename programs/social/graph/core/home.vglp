@@ -249,6 +249,21 @@ WardParties ::= ward_befriend(Ward, Friend).
 WardRequest ::= approval(WardParties, List(Word), Decision?).
 WardRequest =::= approval_sentence.
 
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): the card of a ward's request to meet the
+%% inviter of a link it opened, at the guardian: her ward and the inviter,
+%% ward_link(W, I), the words "Your browser W asks to meet I by his
+%% invitation.  Meet him?", I named with his mark where he has one, which the
+%% program writes for the person to see, and her answer, yes or no; her yes
+%% is her act ward_meet(W, L), on which her operating system redeems the
+%% link L, and her no does nothing.  Nothing her ward sends is her consent.
+%% It is drawn by the widget approval_sentence, as the card of an
+%% introduction is.
+Inviter         ::= Key.
+WardLinkParties ::= ward_link(Ward, Inviter).
+WardLinkRequest ::= approval(WardLinkParties, List(Word), Decision?).
+WardLinkRequest =::= approval_sentence.
+
 %% Since the browser design's Task 9: the card of a mini-app the person
 %% invited a friend to that admits attested participants only, the friend
 %% unattested, the invitation not sent (agent.glp, invite_admitted/9): the
@@ -457,6 +472,18 @@ procedure (WardRequest)*respond_ward(Key?, Key?, Key?, List(Word)?, PendingValue
 (approval(ward_befriend(W?, From?), Ws?, Answer))*respond_ward(Id, W, From, Ws, P, Cmds?) :-
     ground(Id?), ground(From?) |
     decide_friend(Answer?, Id?, From?, P?, Cmds).
+
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): her ward W's request to meet I, the inviter
+%% of the link L, her answer: yes her act ward_meet(W, L), no nothing.
+procedure (WardLinkRequest)*respond_ward_link(Key?, Key?, Key?, SignedTerm?, List(Word)?, Stream(UserInMsg)).
+(approval(ward_link(W?, I?), Ws?, Answer))*respond_ward_link(Id, W, I, L, Ws, Cmds?) :-
+    ground(Id?), ground(W?), ground(I?) |
+    decide_ward_link(Answer?, Id?, W?, L?, Cmds).
+
+procedure decide_ward_link(Decision?, Key?, Key?, SignedTerm?, Stream(UserInMsg)).
+decide_ward_link(yes, Id, W, L, [msg(person, Id?, ward_meet(W?, L?))]).
+decide_ward_link(no, _, _, _, []).
 
 %% Since the browser design's Task 9: a mini-app not available with a friend,
 %% shown until the person dismisses it.
@@ -791,7 +818,17 @@ known_offer(marked(vouched(G)), _, Id, Cd, Cd?, []) :- G? =?= Id? | true.
 known_offer(marked(vouched(G)), K, Id, Cd, Cd1?, Cmds?) :-
     ground(K?), ground(G?), ground(Id?), G? =?\= Id? |
     offer([K?], Id?, Cd?, Cd1, Cmds).
-known_offer(unmarked, _, _, Cd, Cd?, []).
+%% Replaced 2026-12-18 (Dan: Befriend on every known person; the browser
+%% design, "Befriending a browser by link or QR code": "Home offers Befriend
+%% (Friendship:1) on the card of every person the person knows, nearby or
+%% not, phone or browser"): a person known with no mark, a phone, a card too,
+%% as for a person nearby, picking befriend being Friendship:1 over the
+%% channel between them (GSA, Section 4: "Two who know each other befriend
+%% by Friendship:1 over the channel between them").
+%% Was: known_offer(unmarked, _, _, Cd, Cd?, []).
+known_offer(unmarked, K, Id, Cd, Cd1?, Cmds?) :-
+    ground(K?) |
+    offer([K?], Id?, Cd?, Cd1, Cmds).
 
 %% in_keys(K, Ks, D): yes where K is one of Ks, no otherwise.
 procedure in_keys(Key?, List(Key)?, Decision).
@@ -895,6 +932,18 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_befriend(W, From, P)) | Outs], 
     merge(Answer?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os).
 
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): her ward W asks to meet I, the inviter of
+%% the link L it opened: she answers on a card of her own, "Your browser W
+%% asks to meet I by his invitation.  Meet him?", W named as the sentence
+%% names it and I with his mark where he has one.
+serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_link(W, I, L)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(W?), ground(I?), ground(Mk?) |
+    words_of(I?, Mk?, "", [text(" by his invitation.  Meet him?")], Ws1),
+    respond_ward_link(Id?, W?, I?, L?, [text("Your browser "), person(W?), text(" asks to meet ") | Ws1?], Answer),
+    merge(Answer?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os).
+
 %% A friend invites the person to a mini-app she installed: the person answers
 %% on a card of their own.
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?) :-
@@ -944,7 +993,9 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
 %% told after it, a card with befriend, as for a person nearby, once, and a
 %% friend none, but for the person's own ward (known_offer/6; since Task
 %% 10c's fix round 1, was: "where the mark is an unvouched browser's"); a
-%% person known with no mark, as before, none.
+%% person known with no mark, as before, none.  Since 2026-12-18 (Dan:
+%% Befriend on every known person): a person known with no mark, a phone, a
+%% card too (known_offer/6).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, known(K)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(K?), ground(Cd?), ground(Mk?) |
     mark_for(K?, Mk?, M),

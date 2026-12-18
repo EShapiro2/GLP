@@ -35,6 +35,9 @@ NearbyPerson ::= nearby(Friend, Befriend?).
 Ward ::= Key.
 WardParties ::= ward_befriend(Ward, Friend).
 WardRequest ::= approval(WardParties, List(Word), Decision?).
+Inviter ::= Key.
+WardLinkParties ::= ward_link(Ward, Inviter).
+WardLinkRequest ::= approval(WardLinkParties, List(Word), Decision?).
 Dismiss ::= dismiss.
 Unavailable ::= not_available(MiniApp, Friend, List(Word), Dismiss?).
 Made ::= friend(Key, Marked) ; installed(Constant) ; remarked(Key, Marked).
@@ -42,7 +45,7 @@ Told ::= told(Key, Marked).
 Telling ::= told(Key, Marked) ; remarked(Key, Marked).
 Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
 
-Question ::= friendRequest_w(FriendRequest) ; acquaintRequest_w(AcquaintRequest) ; inviteRequest_w(InviteRequest) ; invitation_w(Invitation) ; introRequest_w(IntroRequest) ; wardRequest_w(WardRequest) ; unavailable_w(Unavailable) ; nearbyPerson_w(NearbyPerson) ; introduction_w(Introduction) ; wardIntroduction_w(WardIntroduction) ; wardRetirement_w(WardRetirement) ; stream_request_r(Stream(Request)?).
+Question ::= friendRequest_w(FriendRequest) ; acquaintRequest_w(AcquaintRequest) ; inviteRequest_w(InviteRequest) ; invitation_w(Invitation) ; introRequest_w(IntroRequest) ; wardRequest_w(WardRequest) ; wardLinkRequest_w(WardLinkRequest) ; unavailable_w(Unavailable) ; nearbyPerson_w(NearbyPerson) ; introduction_w(Introduction) ; wardIntroduction_w(WardIntroduction) ; wardRetirement_w(WardRetirement) ; stream_request_r(Stream(Request)?).
 
 procedure respond_friend(Key?, Key?, List(Word)?, PendingValue?, Stream(UserInMsg), Stream(Ask(Question))).
 respond_friend(S1, S2, S3, S4, S5?, [ask('FriendRequest', friendRequest_w(X?)) | D?]) :- respond_friend1(S1?, S2?, S3?, S4?, S5, X, D).
@@ -118,6 +121,16 @@ respond_ward(S1, S2, S3, S4, S5, S6?, [ask('WardRequest', wardRequest_w(X?)) | D
 
 procedure respond_ward1(Key?, Key?, Key?, List(Word)?, PendingValue?, Stream(UserInMsg), WardRequest, Stream(Ask(Question))).
 respond_ward1(Id, W, From, Ws, P, Cmds?, approval(ward_befriend(W?, From?), Ws?, Answer), []) :- ground(Id?), ground(From?) | decide_friend(Answer?, Id?, From?, P?, Cmds).
+
+procedure respond_ward_link(Key?, Key?, Key?, SignedTerm?, List(Word)?, Stream(UserInMsg), Stream(Ask(Question))).
+respond_ward_link(S1, S2, S3, S4, S5, S6?, [ask('WardLinkRequest', wardLinkRequest_w(X?)) | D?]) :- respond_ward_link1(S1?, S2?, S3?, S4?, S5?, S6, X, D).
+
+procedure respond_ward_link1(Key?, Key?, Key?, SignedTerm?, List(Word)?, Stream(UserInMsg), WardLinkRequest, Stream(Ask(Question))).
+respond_ward_link1(Id, W, I, L, Ws, Cmds?, approval(ward_link(W?, I?), Ws?, Answer), []) :- ground(Id?), ground(W?), ground(I?) | decide_ward_link(Answer?, Id?, W?, L?, Cmds).
+
+procedure decide_ward_link(Decision?, Key?, Key?, SignedTerm?, Stream(UserInMsg)).
+decide_ward_link(yes, Id, W, L, [msg(person, Id?, ward_meet(W?, L?))]).
+decide_ward_link(no, _, _, _, []).
 
 procedure unavailable_card(Constant?, Key?, List(Word)?, Stream(Ask(Question))).
 unavailable_card(S1, S2, S3, [ask('Unavailable', unavailable_w(X?)) | D?]) :- unavailable_card1(S1?, S2?, S3?, X, D).
@@ -253,7 +266,7 @@ procedure known_offer(Marked?, Key?, Key?, List(Key)?, List(Key), Stream(UserInM
 known_offer(marked(nobody), K, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?) | offer([K?], Id?, Cd?, Cd1, Cmds, D).
 known_offer(marked(vouched(G)), _, Id, Cd, Cd?, [], []) :- (G? =?= Id?) | true.
 known_offer(marked(vouched(G)), K, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?), ground(G?), ground(Id?), (G? =?\= Id?) | offer([K?], Id?, Cd?, Cd1, Cmds, D).
-known_offer(unmarked, _, _, Cd, Cd?, [], []).
+known_offer(unmarked, K, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?) | offer([K?], Id?, Cd?, Cd1, Cmds, D).
 
 procedure in_keys(Key?, List(Key)?, Decision).
 in_keys(K, [K1 | _], yes) :- (K? =?= K1?) | true.
@@ -272,6 +285,7 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, acquaint(From, P)) | Outs], Cmds?, O
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, befriend_intro(From, Other, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(Other?), ground(Mk?) | words_of(Other?, Mk?, ',', [text(' to you.')], Ws1), words_of(From?, Mk?, ',', [text(' asks to introduce ') | Ws1?], Ws), respond_intro(Id?, From?, Other?, Ws?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, befriend_intro_ward(From, W, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(W?), ground(Mk?) | words_of(From?, Mk?, ',', [text(' introduces her browser '), person(W?)], Ws), respond_intro(Id?, From?, W?, Ws?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_befriend(W, From, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(W?), ground(From?), ground(Mk?) | words_of(From?, Mk?, ',', [text(' asks that he and your browser '), person(W?), text(' befriend')], Ws), respond_ward(Id?, W?, From?, Ws?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
+serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_link(W, I, L)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(W?), ground(I?), ground(Mk?) | words_of(I?, Mk?, '', [text(' by his invitation.  Meet him?')], Ws1), respond_ward_link(Id?, W?, I?, L?, [text('Your browser '), person(W?), text(' asks to meet ') | Ws1?], Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(App?), ground(Mk?) | words_of(From?, Mk?, ',', [text(' invites you to join her in a program.')], Ws), respond_invite(Id?, From?, App?, Ws?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, not_admitted(App, K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(App?), ground(K?), ground(Mk?) | term_to_string(App?, T), words_of(K?, Mk?, '', [text(': it needs attested peers')], Ws), unavailable_card(App?, K?, [text(T?), text(' is not available with ') | Ws?], D1), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, Mk, [msg(agent, person, unattested(K, V)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?), ground(V?) | keep_mark(K?, V?, Mk?, Mk1), serve(Reqs?, Id?, Cd?, Mk1?, Outs?, Cmds, Os, D).
@@ -392,10 +406,10 @@ form_string(_, refused) :- otherwise | true.
 
 %% --- the construct process of each interactive type ---
 
-Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; wardRequest_w(View_wardRequest) ; unavailable_w(View_unavailable) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; wardIntroduction_w(View_wardIntroduction) ; wardRetirement_w(View_wardRetirement) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Dismiss ; Befriend ; Introduce ; RetireWard ; Request ; approval_sentence.
+Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; wardRequest_w(View_wardRequest) ; wardLinkRequest_w(View_wardLinkRequest) ; unavailable_w(View_unavailable) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; wardIntroduction_w(View_wardIntroduction) ; wardRetirement_w(View_wardRetirement) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Dismiss ; Befriend ; Introduce ; RetireWard ; Request ; approval_sentence.
 
 exported procedure dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
-dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(ward_befriend, [field('Key', shown), field('Key', shown)]), form(declined, [field('Key', shown)]), form(not_admitted, [field('Constant', shown), field('Key', shown)]), form(unattested, [field('Key', shown), field('Voucher', menu([form(vouched, [field('Key', shown)]), shown]))]), form(vouch_ended, [field('Key', shown)]), form(befriend_intro_ward, [field('Key', shown), field('Key', shown)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
+dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(thread(form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(ward_link, [field('Key', shown), field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(ward_befriend, [field('Key', shown), field('Key', shown)]), form(declined, [field('Key', shown)]), form(not_admitted, [field('Constant', shown), field('Key', shown)]), form(unattested, [field('Key', shown), field('Voucher', menu([form(vouched, [field('Key', shown)]), shown]))]), form(vouch_ended, [field('Key', shown)]), form(befriend_intro_ward, [field('Key', shown), field('Key', shown)])]))])), MOut?, G0s?, ODs), constructs(Ss?).
 
 procedure constructs(Stream(Spawn(Question, Drawn))?).
 constructs([spawn(Id, Q, Gs, Ds?) | Ss]) :- construct(Id?, Q?, Gs?, Ds), constructs(Ss?).
@@ -408,6 +422,7 @@ construct(Id, inviteRequest_w(X), Gs, Ds?) :- present_inviteRequest([], X?, Gs1?
 construct(Id, invitation_w(X), Gs, Ds?) :- present_invitation([], X?, Gs1?, _, Vs, Done), run_invitation_w(Id?, form(invitation, [field('Friend', shown), field('MiniApp', shown), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Invite', button(invite))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, introRequest_w(X), Gs, Ds?) :- present_introRequest([], X?, Gs1?, _, Vs, Done), run_introRequest_w(Id?, named(approval_sentence, form(approval, [field('IntroParties', form(intro, [field('Introducer', shown), field('Other', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, wardRequest_w(X), Gs, Ds?) :- present_wardRequest([], X?, Gs1?, _, Vs, Done), run_wardRequest_w(Id?, named(approval_sentence, form(approval, [field('WardParties', form(ward_befriend, [field('Ward', shown), field('Friend', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
+construct(Id, wardLinkRequest_w(X), Gs, Ds?) :- present_wardLinkRequest([], X?, Gs1?, _, Vs, Done), run_wardLinkRequest_w(Id?, named(approval_sentence, form(approval, [field('WardLinkParties', form(ward_link, [field('Ward', shown), field('Inviter', shown)])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Decision', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, unavailable_w(X), Gs, Ds?) :- present_unavailable([], X?, Gs1?, _, Vs, Done), run_unavailable_w(Id?, form(not_available, [field('MiniApp', shown), field('Friend', shown), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Dismiss', button(dismiss))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, nearbyPerson_w(X), Gs, Ds?) :- present_nearbyPerson([], X?, Gs1?, _, Vs, Done), run_nearbyPerson_w(Id?, form(nearby, [field('Friend', shown), field('Befriend', button(befriend))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, introduction_w(X), Gs, Ds?) :- present_introduction([], X?, Gs1?, _, Vs, Done), run_introduction_w(Id?, form(introduction, [field('Friend', shown), field('Other', shown), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Introduce', button(introduce))]), Vs?, Done?, Gs?, Gs1, Ds).
@@ -603,6 +618,30 @@ run_wardRequest_w_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?)
 procedure run_wardRequest_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
 run_wardRequest_w_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?]) :- run_wardRequest_w_grants(Gs?, Gs1).
 run_wardRequest_w_grants([refresh | Gs], Gs1?) :- run_wardRequest_w_grants(Gs?, Gs1).
+
+View_wardLinkRequest ::= approval(WardLinkParties, List(Word), Questioned(Decision)).
+procedure present_wardLinkRequest(Path?, WardLinkRequest?, Inputs(Drawn)?, Inputs(Drawn), Stream(View_wardLinkRequest), Done).
+present_wardLinkRequest(P, approval(H1, H2, H3?), Gs, Gs1?, [approval(H1?, H2?, input(M3?))], D3?) :- ground(P?), ground(H1?), ground(H2?) | path(P?, 3, M3), path(P?, 3, Q3), answer_decision(Q3?, H3, Gs?, Gs1, D3).
+
+procedure run_wardLinkRequest_w(Integer?, Widget(Drawn)?, Stream(View_wardLinkRequest)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
+run_wardLinkRequest_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, wardLinkRequest_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_wardLinkRequest_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_wardLinkRequest_w(Id, _, [], Done, Gs, Gs1?, Ds?) :- run_wardLinkRequest_w_grants(Gs?, Gs1), run_end(Id?, Done?, Ds).
+
+procedure run_wardLinkRequest_w_more(Integer?, Widget(Drawn)?, View_wardLinkRequest?, Stream(View_wardLinkRequest)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
+run_wardLinkRequest_w_more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).
+run_wardLinkRequest_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, wardLinkRequest_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_wardLinkRequest_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_wardLinkRequest_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, wardLinkRequest_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_wardLinkRequest_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_wardLinkRequest_w_more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_wardLinkRequest_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_wardLinkRequest_w_more(Id, W, V, [], Done, Gs, Gs1?, Ds?) :- run_wardLinkRequest_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+
+procedure run_wardLinkRequest_w_last(Integer?, Widget(Drawn)?, View_wardLinkRequest?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
+run_wardLinkRequest_w_last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).
+run_wardLinkRequest_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, wardLinkRequest_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_wardLinkRequest_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+run_wardLinkRequest_w_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_wardLinkRequest_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+
+procedure run_wardLinkRequest_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
+run_wardLinkRequest_w_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?]) :- run_wardLinkRequest_w_grants(Gs?, Gs1).
+run_wardLinkRequest_w_grants([refresh | Gs], Gs1?) :- run_wardLinkRequest_w_grants(Gs?, Gs1).
 
 procedure form_dismiss(Drawn?, Formed(Dismiss)).
 form_dismiss(dismiss, formed(dismiss)).

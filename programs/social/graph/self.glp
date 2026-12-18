@@ -120,7 +120,13 @@ UserContent ::= connect(Key)
               %% agent forwards each to the operating system, core/agent.glp).
               %% A phone sends neither.
               ; browser
-              ; guardian(Key).
+              ; guardian(Key)
+              %% Since Task 10e (2026-12-18; the browser design, "Meeting and
+              %% befriending", "A vouched browser by link"): the guardian's
+              %% yes to her ward W's request to meet the inviter of the link
+              %% L, ward_meet(W, L), on which her operating system redeems
+              %% L (core/agent.glp).
+              ; ward_meet(Key, SignedTerm).
 
 %% Content carried inside agent-to-user messages (msg(agent, person, Content)).
 %% befriend and befriend_intro carry the pending value, which the person's
@@ -148,6 +154,11 @@ AgentContent ::= befriend(Key, PendingValue)
                %% friend is not sent, and the agent tells the person so
                %% (Section 5.1).
                ; not_a_friend(Key)
+               %% Since Task 10e (2026-12-18; the browser design, "Meeting
+               %% and befriending", "A vouched browser by link"): at the
+               %% guardian, her ward W asks to meet I, the inviter of the
+               %% link L it opened, ward_link(W, I, L), for her yes or no.
+               ; ward_link(Key, Key, SignedTerm)
                %% Nearby: the persons nearby whom the person knows, in the
                %% order of their keys (GPE's interface pragma Nearby; the
                %% operating system's Nearby, core/place.glp).
@@ -270,6 +281,12 @@ FriendContent ::= text(Constant)
                 %% befriend W, and G's consent, for G's agent to write (the
                 %% browser design, "Meeting and befriending").
                 ; ward_befriend_ask(Key, Key, Decision?)
+                %% Since Task 10e (2026-12-18; the browser design, "Meeting
+                %% and befriending", "A vouched browser by link"): from a
+                %% vouched browser to its guardian, over their link, the
+                %% invitation link L it opened, which it does not redeem,
+                %% ward_link(L).
+                ; ward_link(SignedTerm)
                 %% Knowledge:3, an introduction by a mutual friend: the other
                 %% party, the recipient's own consent, for it to write, and the
                 %% reader of the other's.
@@ -331,9 +348,17 @@ PeerContent ::= NetColdCall ; FriendContent.
 %% person's ward W to her friend P (agent.glp, introduce_step/10).
 %% Was: OsMsg ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ;
 %% friend(Key) ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser.
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): open_link(L), the person's opening of the
+%% link L, which the agent passes to the operating system's links
+%% (core/place.glp, link_os/3) where it redeems it, on a phone or a browser
+%% with no guardian, and on the guardian's yes to her ward's request.
+%% Was: OsMsg ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ;
+%% friend(Key) ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser
+%% ; intro_ward(Key, Key).
 OsMsg    ::= msg(Key, PeerContent) ; known(Key) ; via(Key, Key) ; friend(Key)
            ; ward(Key, Integer) ; unward(Key) ; guardian(Key) ; browser
-           ; intro_ward(Key, Key).
+           ; intro_ward(Key, Key) ; open_link(SignedTerm).
 OsStream ::= [] ; [OsMsg | OsStream].
 
 %% The channel to a person one knows, which the operating system makes, adopts

@@ -9611,6 +9611,15 @@ play_card_pass(ward_to_carol, w, bob, Cp3).
 play_card_await(wait_first, wendy, Ct1).
 play_card_await(got_first, wendy, Ct2).
 play_card_await(wait_first, carol, Ct3).
+play_side_seen(wendy, [browser, guardian(alice), open_link('link-x')], Lw1).
+play_side_seen(alice, [open_link('link-x')], Lw2).
+play_side_seen(pat, [browser, open_link('link-x')], Lw3).
+play_ward_meet(alice, stranger, Wm1).
+play_ward_meet(alice, not_ward, Wm2).
+play_ward_meet(alice, known, Wm3).
+play_ward_meet(alice, forged, Wm4).
+play_open_route(alice, [open_link('link-x')], Lr1).
+play_open_route(wendy, [browser, guardian(alice), open_link('link-x')], Lr2).
 :quit
 HEREDOC
 2>&1)
@@ -9782,6 +9791,25 @@ check "SG introduction: and no card between others" "Cp3 = <unbound>$" "$sg_core
 check "SG introduction: a card come after its punch awaits it is given to it" "Ct1 = 'card-x'$" "$sg_core"
 check "SG introduction: a card come before its punch awaits it is kept for it" "Ct2 = 'card-x'$" "$sg_core"
 check "SG introduction: a card is given to no other punch" "Ct3 = <unbound>$" "$sg_core"
+# Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+# "A vouched browser by link"; Test plan, case 10): a vouched browser that
+# opens an invitation link redeems nothing and cold-calls no one: its agent
+# hands the link to its guardian over their link, ward_link(L); a phone, and
+# a browser with no guardian, pass it to the operating system's links, which
+# redeem it (play_side_seen/3); the person's opening of a link now goes
+# through the agent, which routes it there (place.glp, link_os/3;
+# play_open_route/3).  The guardian's yes to her ward's request,
+# ward_meet(W, L), redeems L only where W is her ward, L is signed by the
+# inviter it names, and she does not know the inviter (play_ward_meet/3).
+check "SG link by a ward: a vouched browser hands the link it opens to its guardian, and redeems nothing" "Lw1 = \[browser, guardian(alice), msg(alice, acquaint(wendy, X[0-9]*)), msg(alice, ward_link('link-x'))\]$" "$sg_core"
+check "SG link by a ward: a phone passes the link it opens to its operating system's links" "Lw2 = \[open_link('link-x')\]$" "$sg_core"
+check "SG link by a ward: a browser with no guardian passes it to its links" "Lw3 = \[browser, open_link('link-x')\]$" "$sg_core"
+check "SG link by a ward: the guardian's yes for her ward, the inviter a stranger, redeems the link" "Wm1 = \[ward(wendy, 3600000), open_link(.*)\]$" "$sg_core"
+check "SG link by a ward: for one not her ward, nothing redeemed" "Wm2 = \[\]$" "$sg_core"
+check "SG link by a ward: the inviter known to her already, nothing redeemed" "Wm3 = \[ward(wendy, 3600000)\]$" "$sg_core"
+check "SG link by a ward: a link not signed by the inviter it names, nothing redeemed" "Wm4 = \[ward(wendy, 3600000)\]$" "$sg_core"
+check "SG link by a ward: a phone's opening of a link reaches the links process through its agent" "Lr1 = routed$" "$sg_core"
+check "SG link by a ward: a vouched browser's reaches no links process" "Lr2 = <unbound>$" "$sg_core"
 # Since the browser design's Task 10: the browser's own agent offers only
 # mini-apps whose warranty says any (the browser design, "Contracts and
 # mini-apps", "Enforcement"): told browser, it sends no invitation with an
@@ -10789,6 +10817,12 @@ worded_home(alice, [], [msg(agent, person, unattested(pat, nobody)), msg(agent, 
 play_retire(alice, retire_ward, [ward(wendy, 3600000)], wendy, nobody, RL1, RO1).
 play_retire(alice, retire_ward, [], wendy, vouched(carol), RL2, RO2).
 play_retire(wendy, retire_ward, [browser, ward(bob, 3600000)], bob, nobody, RL3, RO3).
+play_ward_link(alice, yes, ward, Gl1, Go1).
+play_ward_link(alice, no, ward, Gl2, Go2).
+play_ward_link(alice, yes, other, Gl3, Go3).
+play_ward_link(alice, yes, known, Gl4, Go4).
+play_ward_link(alice, yes, forged, Gl5, Go5).
+play_ward_link(alice, yes, retired, Gl6, Go6).
 :quit
 HEREDOC
 2>&1)
@@ -10837,8 +10871,14 @@ check "SG super-app home: picking befriend on a card is the person's request to 
 # too).  Was: the play's checks "LK = \[nearby(pat) | " ("a known unvouched
 # browser gets a card with befriend, once, and a known phone or vouched
 # browser none") and "CK = \[msg(person, bob, connect(pat))\]".
-check "SG super-app home: a known browser, unvouched or vouched for by another, gets a card with befriend, once, and a known phone none" "LK = \[nearby(pat), nearby(wendy) | " "$sg_home"
-check "SG super-app home: picking befriend on a known browser's card is the request to befriend her, Friendship:1, Ward befriend for a vouched one" "CK = \[msg(person, bob, connect(pat)), msg(person, bob, connect(wendy))\]" "$sg_home"
+# Replaced 2026-12-18 (Dan: Befriend on every known person; the browser
+# design, "Befriending a browser by link or QR code": "Home offers Befriend
+# (Friendship:1) on the card of every person the person knows, nearby or
+# not, phone or browser"): the known phone carol gets a card too.  Was:
+#   check "SG super-app home: a known browser, unvouched or vouched for by another, gets a card with befriend, once, and a known phone none" "LK = \[nearby(pat), nearby(wendy) | " "$sg_home"
+#   check "SG super-app home: picking befriend on a known browser's card is the request to befriend her, Friendship:1, Ward befriend for a vouched one" "CK = \[msg(person, bob, connect(pat)), msg(person, bob, connect(wendy))\]" "$sg_home"
+check "SG super-app home: every person known, a browser unvouched or vouched for by another and a phone, gets a card with befriend, once" "LK = \[nearby(pat), nearby(carol), nearby(wendy) | " "$sg_home"
+check "SG super-app home: picking befriend on a known person's card is the request to befriend her, Friendship:1, Ward befriend for a vouched browser" "CK = \[msg(person, bob, connect(pat)), msg(person, bob, connect(carol)), msg(person, bob, connect(wendy))\]" "$sg_home"
 check "SG super-app home: the person's own ward, vouched for by her, gets no card with befriend" "LO = \[nearby(pat) | " "$sg_home"
 # Since Task 10d (2026-12-18), as CW1 below: her own ward's card Retire
 # ward, which the person picking only befriend leaves open, keeps home's
@@ -10898,6 +10938,27 @@ check "SG super-app home: picking Retire ward reaches the operating system, unwa
 check "SG super-app home: a browser vouched for by another has no card Retire ward" "RL2 = <unbound>$" "$sg_home"
 check "SG super-app home: and nothing is written to the operating system" "RO2 = <unbound>$" "$sg_home"
 check "SG super-app home: a browser's home draws no card Retire ward, its agent taking no ward" "RL3 = <unbound>$" "$sg_home"
+# Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+# "A vouched browser by link"; Test plan, case 10): the guardian, her ward's
+# request to meet the inviter of a link come over their link, is asked on a
+# card of her own, "Your browser W asks to meet I by his invitation.  Meet
+# him?"; her yes is her act ward_meet(W, L), on which her agent writes
+# open_link(L) for her operating system's links to redeem; her no redeems
+# nothing.  A request from one not her ward, or from a ward she retired, a
+# link not signed by the inviter it names, or an inviter she knows already:
+# no card, nothing redeemed (play_ward_link/5, the agent and home together).
+check "SG link by a ward: the guardian is asked whether to meet the inviter of her ward's link" "Gl1 = \[ward_link(wendy, 'Your browser wendy asks to meet [^ ]* by his invitation.  Meet him?') | X[0-9]*\]$" "$sg_home"
+check "SG link by a ward: her yes redeems the link, open_link(L) to her operating system" "Go1 = \[ward(wendy, 3600000), open_link(.*)\]$" "$sg_home"
+check "SG link by a ward: asked, she may say no" "Gl2 = \[ward_link(wendy, 'Your browser wendy asks to meet [^ ]* by his invitation.  Meet him?') | X[0-9]*\]$" "$sg_home"
+check "SG link by a ward: her no redeems nothing" "Go2 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
+check "SG link by a ward: from one not her ward, no card" "Gl3 = <unbound>$" "$sg_home"
+check "SG link by a ward: and nothing redeemed" "Go3 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
+check "SG link by a ward: the inviter known to her already, no card" "Gl4 = <unbound>$" "$sg_home"
+check "SG link by a ward: and nothing redeemed, no second acquaintance" "Go4 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
+check "SG link by a ward: a link not signed by the inviter it names, no card" "Gl5 = <unbound>$" "$sg_home"
+check "SG link by a ward: and nothing redeemed" "Go5 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
+check "SG link by a ward: from a ward she retired, no card" "Gl6 = <unbound>$" "$sg_home"
+check "SG link by a ward: and nothing redeemed" "Go6 = \[ward(wendy, 3600000), unward(wendy) | X[0-9]*\]$" "$sg_home"
 check_not "SG super-app home: and a browser's agent writes no unward" "RO3 = .*unward" "$sg_home"
 check_not "SG super-app home: no failed goal" "→ failed" "$sg_home"
 

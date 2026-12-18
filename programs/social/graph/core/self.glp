@@ -462,8 +462,14 @@ play_home(Id, Ans, Notices, Cmds?, Log?) :-
 %% one string.  Was: Answered ::= card(Key) ; card(Key, Key) ;
 %% invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
 %% ; ward_introduction(Key, Key) ; shown(Key).
+%% Since Task 10e (2026-12-18): and a ward's request to meet the inviter of
+%% a link answered, ward_link(W, S), on its card (home.vglp,
+%% WardLinkRequest), answered with Answer, S the card's words as one string.
+%% Was: Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant,
+%% List(Word)) ; nearby(Key) ; introduction(Key, Key) ; ward_introduction(Key,
+%% Key) ; shown(Key) ; ward_retirement(Key, String).
 Answered ::= card(Key) ; card(Key, Key) ; invited(Key, Constant, List(Word)) ; nearby(Key) ; introduction(Key, Key)
-           ; ward_introduction(Key, Key) ; shown(Key) ; ward_retirement(Key, String).
+           ; ward_introduction(Key, Key) ; shown(Key) ; ward_retirement(Key, String) ; ward_link(Key, String).
 procedure answering(Drawn?, PersonOut(Drawn)?, PersonIn(Drawn), Stream(Answered)).
 answering(A, [draw(N, _, friendRequest_w(from(F, _, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [card(F?) | Log?]) :-
     ground(A?), ground(N?), ground(F?), ground(Q?) | answering(A?, Ds?, Gs, Log).
@@ -483,7 +489,67 @@ answering(retire_ward, [draw(N, _, wardRetirement_w(ward_retirement(W, Ws, input
     ground(N?), ground(W?), ground(Q?) |
     words_string(Ws?, S),
     answering(retire_ward, Ds?, Gs, Log).
+answering(A, [draw(N, _, wardLinkRequest_w(approval(ward_link(W, _), Ws, input(Q)))) | Ds], [input(N?, Q?, A?) | Gs?], [ward_link(W?, S?) | Log?]) :-
+    ground(A?), ground(N?), ground(W?), ground(Q?) |
+    words_string(Ws?, S),
+    answering(A?, Ds?, Gs, Log).
 answering(A, [_ | Ds], Gs?, Log?) :- otherwise | answering(A?, Ds?, Gs, Log).
+
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): play_ward_link(Me, Ans, Case, Log, Os), the
+%% agent of Me, a phone, and her home between them, as play_retire/7 has
+%% them: her acts ward(wendy, 3600000), and, Case retired, unward(wendy), and
+%% then home's commands; its network input, Case known, known(K) first, K
+%% this heap's own key, and then from the sender, wendy, or, Case other,
+%% carol, ward_link(L), L an invitation link signed by K naming K, or, Case
+%% forged, naming bob (link_case/3).  The person answers home's cards with
+%% Ans (answering/4), logging each on Log; Os is what the agent writes to
+%% its operating system, closed, with the network input, once it writes
+%% open_link(_) (open_closes/3).
+%% Expected, for Case ward: Log = [ward_link(wendy, "Your browser wendy asks
+%% to meet K by his invitation.  Meet him?") | _], and, Ans yes, Os =
+%% [ward(wendy, 3600000), open_link(L)], Ans no, Os = [ward(wendy, 3600000) |
+%% _]; for other, known, forged and retired, Log unbound, no card, and
+%% nothing redeemed; → succeeds.
+exported procedure play_ward_link(Key?, Drawn?, Constant?, Stream(Answered), OsStream).
+play_ward_link(Me, Ans, Case, Log?, Os1?) :-
+    ground(Me?), ground(Case?) |
+    self_key(K),
+    link_case(Case?, K?, L),
+    link_acts(Case?, Me?, Home?, Cmds),
+    link_net(Case?, Me?, K?, L?, N?, NetIn),
+    agent # agent(Me?, Cmds?, NetIn?, [user_output(Out), os_output(Os)]),
+    home # home(Me?, Out?, Home, Opened, Asks),
+    hold_opened(Opened?),
+    home # dispatch(Asks?, ch(Grants?, Draws), _),
+    answering(Ans?, Draws?, Grants, Log),
+    open_closes(Os?, Os1, N).
+
+%% link_case(Case, K, L): an invitation link signed by K, naming K, or,
+%% forged, naming bob.
+procedure link_case(Constant?, Key?, SignedTerm).
+link_case(forged, K, L?) :- sign(invitation(bob, "rv", "rv-addr", 1, 99999999999999), K?, L).
+link_case(C, K, L?) :- otherwise, ground(C?), ground(K?) | sign(invitation(K?, "rv", "rv-addr", 1, 99999999999999), K?, L).
+
+%% link_acts(Case, Me, T, Cmds): ward(wendy, 3600000), and, retired,
+%% unward(wendy), and then T.
+procedure link_acts(Constant?, Key?, UserInStream?, UserInStream).
+link_acts(retired, Me, T, [msg(person, Me?, ward(wendy, 3600000)), msg(person, Me?, unward(wendy)) | T?]).
+link_acts(C, Me, T, [msg(person, Me?, ward(wendy, 3600000)) | T?]) :- otherwise, ground(C?) | true.
+
+%% link_net(Case, Me, K, L, N, NetIn): known(K) where Case is known, and
+%% then ward_link(L) from wendy, or, other, from carol, and then N.
+procedure link_net(Constant?, Key?, Key?, SignedTerm?, NetInStream?, NetInStream).
+link_net(known, Me, K, L, N, [known(K?), msg(wendy, Me?, ward_link(L?)) | N?]).
+link_net(other, Me, _, L, N, [msg(carol, Me?, ward_link(L?)) | N?]).
+link_net(C, Me, _, L, N, [msg(wendy, Me?, ward_link(L?)) | N?]) :- otherwise, ground(C?) | true.
+
+%% open_closes(Os, Os1, N): Os copied to Os1, and both Os1 and the network
+%% input N closed once open_link(_) is written.
+procedure open_closes(OsStream?, OsStream, NetInStream).
+open_closes([open_link(L) | _], [open_link(L?)], []).
+open_closes([M | Os], [M? | Os1?], N?) :- otherwise | open_closes(Os?, Os1, N).
+open_closes([], [], []).
 
 %% Since Task 10d (2026-12-18; the browser design, "Messages", OsMsg from the
 %% agent: "unward(W): GnW Retire committed"; "Alice's side, as guardian":
@@ -559,6 +625,11 @@ NoticeContent ::= befriend(Key)
                 ; received(Key, Constant)
                 ; invited(Key, Constant)
                 ; not_a_friend(Key)
+                %% Since Task 10e (2026-12-18; the browser design, "Meeting
+                %% and befriending", "A vouched browser by link"): her ward's
+                %% request to meet the inviter of a link, the link dropped,
+                %% its answer asked by home's card WardLinkRequest.
+                ; ward_link(Key, Key)
                 ; nearby(List(Key))
                 %% Since the browser design's Task 7: Ward befriend, GnW, its
                 %% consent asked of the guardian by a card of home's (its
@@ -633,6 +704,12 @@ notice(msg(A, P, invited(K, C)), Mk, msg(A?, P?, invited(S?, C?)), msg(A?, P?, i
 notice(msg(A, P, not_a_friend(K)), Mk, msg(A?, P?, not_a_friend(S?)), msg(A?, P?, not_a_friend(K?)), Mk?) :-
     ground(A?), ground(P?), ground(K?), ground(Mk?) |
     key_name(K?, Mk?, S).
+%% Since Task 10e (2026-12-18): a ward's request to meet the inviter of a
+%% link, the link going with the message alone.
+notice(msg(A, P, ward_link(W, I, L)), Mk, msg(A?, P?, ward_link(S1?, S2?)), msg(A?, P?, ward_link(W?, I?, L?)), Mk?) :-
+    ground(A?), ground(P?), ground(W?), ground(I?), ground(Mk?) |
+    key_name(W?, Mk?, S1),
+    key_name(I?, Mk?, S2).
 notice(msg(A, P, nearby(Ks)), Mk, msg(A?, P?, nearby(Ss?)), msg(A?, P?, nearby(Ks?)), Mk?) :-
     ground(A?), ground(P?), ground(Ks?), ground(Mk?) |
     names_of(Ks?, Mk?, Ss).
@@ -1071,6 +1148,16 @@ play_ward_acquaint(Me, W, Os?, A?) :- superapp_plays # play_ward_acquaint(Me?, W
 imported procedure superapp_plays#play_acquaint_asked(Key?, Key?, Key?, Constant).
 exported procedure play_acquaint_asked(Key?, Key?, Key?, Constant).
 play_acquaint_asked(Me, W, F, T?) :- superapp_plays # play_acquaint_asked(Me?, W?, F?, T).
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): the guardian's ward_meet(W, L) on the agent
+%% alone, and the person's opening of a link routed through the agent to the
+%% links process or to the guardian (superapp_plays.glp).
+imported procedure superapp_plays#play_ward_meet(Key?, Constant?, OsStream).
+exported procedure play_ward_meet(Key?, Constant?, OsStream).
+play_ward_meet(Me, C, Os?) :- superapp_plays # play_ward_meet(Me?, C?, Os).
+imported procedure superapp_plays#play_open_route(Key?, List(UserContent)?, Constant).
+exported procedure play_open_route(Key?, List(UserContent)?, Constant).
+play_open_route(Me, As, T?) :- superapp_plays # play_open_route(Me?, As?, T).
 imported procedure superapp_plays#play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
 exported procedure play_side_mark(Key?, List(UserContent)?, Key?, Voucher?, MarkTold).
 play_side_mark(P, As, K, V, T?) :- superapp_plays # play_side_mark(P?, As?, K?, V?, T).
