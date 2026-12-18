@@ -29,15 +29,17 @@ PlaceState ::= st(TrustLevel, List(Key), List(Near), List(Key), List(Key)).
 %% The agent with the operating system's Nearby around it
 %% =============================================================================
 
-%% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan, the person's public address on Pub and the peers the layer connects to and loses over the WAN on Reach; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; everything else to the agent.  The place knows a person once the channel to them is open, the persons known at the start included, the agent telling its person known(K) (peek/3), so that Nearby shows only persons with whom Befriend can run over the channel.  What the agent and the place write to the operating system goes to the channels (channels.glp), which carry the agent's messages, make and adopt the channels to the persons known, and give the agent its network input; the friends' signatures the channels are given, and the layer's reaches, go to the reconnection (reconnect.glp; GSA paper, Section 4.2, "Reconnection").
+%% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan, the person's public address on Pub and the peers the layer connects to and loses over the WAN on Reach; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; everything else to the agent.  Since Task 10e (2026-12-18), the opening of a link goes to the agent, and from it, where it writes open_link(L) to the operating system, to the links process (link_os/3).  The place knows a person once the channel to them is open, the persons known at the start included, the agent telling its person known(K) (peek/3), so that Nearby shows only persons with whom Befriend can run over the channel.  What the agent and the place write to the operating system goes to the channels (channels.glp), which carry the agent's messages, make and adopt the channels to the persons known, and give the agent its network input; the friends' signatures the channels are given, and the layer's reaches, go to the reconnection (reconnect.glp; GSA paper, Section 4.2, "Reconnection").
 exported procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream).
 os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, NetOut?) :-
     ground(Id?), ground(Known?), ground(Servers?), ground(Dir?) |
     split_acts(Id?, UserIn?, AIn, Acts, LActs),
     split_net(NetIn?, CNet, Asks),
-    links # links(Id?, Servers?, Dir?, 0, LActs?, LOut, LNet, LCmds),
+    merge(LActs?, LOpens?, LActs1),
+    links # links(Id?, Servers?, Dir?, 0, LActs1?, LOut, LNet, LCmds),
     merge(AIn?, LCmds?, AIn1),
-    agent # agent(Id?, AIn1?, ANet?, [user_output(AOut), os_output(AOs)]),
+    agent # agent(Id?, AIn1?, ANet?, [user_output(AOut), os_output(AOs0)]),
+    link_os(AOs0?, AOs, LOpens),
     peek(AOut?, AOut1, Friends),
     on(pan, Pan?, OnPan),
     on(lan, Lan?, OnLan),
@@ -53,6 +55,18 @@ os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, Net
     merge(Out0?, LOut?, Out),
     merge(CNetOut?, LNet?, NetOut0),
     merge(NetOut0?, RNet?, NetOut).
+
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and
+%% befriending", "A vouched browser by link"): link_os(Os, Os1, Ls), what
+%% the agent writes to the operating system, Os, its openings of links,
+%% open_link(L), to the links process, Ls, which redeems them, on a phone,
+%% on a browser with no guardian, and on a guardian's yes to her ward's
+%% request (agent.glp, link_step/4 and its ward_meet clause), and every
+%% other message to the channels, Os1.
+procedure link_os(OsStream?, OsStream, Stream(LinkAct)).
+link_os([open_link(L) | Os], Os1?, [open_link(L?) | Ls?]) :- link_os(Os?, Os1, Ls).
+link_os([M | Os], [M? | Os1?], Ls?) :- otherwise | link_os(Os?, Os1, Ls).
+link_os([], [], []).
 
 %% earliest(E): the earliest version of the Grassroots App this program is compatible with, a constant of the program (GSA paper, Section 6, "Mechanisms": "The Grassroots App has a version, which its attestation carries, and an earliest version it is compatible with, a constant of its program"), which the channels tell each person known first (Appendix, "The channel to a person one knows").
 procedure earliest(Integer).
@@ -97,7 +111,7 @@ declare_servers([]).
 %% =============================================================================
 
 %% The person's acts Open place and Close place go to the place; every other act to the agent, and the person's yes to an introduction to a person, accept_intro(Other, P), to the place as well, know(Other): her yes to the act is her yes to knowing them (GSA paper, Section 4.2, "Whom the Grassroots App knows": "Acquaintance by GKK:2 and introduction by GKK:3 are the cases in which that consent is a clause's: Alice's yes to the act is her yes to knowing the agent"), so the layer recognises the other from then on.
-%% The person's acts on invitation links, Invite by link and the opening of a link, and on a directory, List, List unlisted and Unlist, go to the links process (links.glp), List as list(Email, Name, listed) and List unlisted as list(Email, Name, unlisted).
+%% The person's acts on invitation links, Invite by link and the opening of a link, and on a directory, List, List unlisted and Unlist, go to the links process (links.glp), List as list(Email, Name, listed) and List unlisted as list(Email, Name, unlisted).  Since Task 10e (2026-12-18), the opening of a link to the agent (os_agent/12, link_os/3).
 procedure split_acts(Key?, UserInStream?, UserInStream, Stream(PlaceAct), Stream(LinkAct)).
 split_acts(Id, [msg(person, I, open_place) | Ms], As?, [open | Ps?], Ls?) :-
     Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
@@ -107,8 +121,13 @@ split_acts(Id, [msg(person, I, accept_intro(O, P)) | Ms], [msg(person, I?, accep
     Id? =?= I?, ground(O?) | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(Id, [msg(person, I, invite_link) | Ms], As?, Ps?, [invite_link | Ls?]) :-
     Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
-split_acts(Id, [msg(person, I, open_link(L)) | Ms], As?, Ps?, [open_link(L?) | Ls?]) :-
-    Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
+%% Replaced 2026-12-18 (Task 10e; the browser design, "Meeting and
+%% befriending", "A vouched browser by link"): the opening of a link goes to
+%% the agent, which hands it, on a vouched browser, to its guardian, and
+%% otherwise writes it back, os(open_link(L)), for the links process
+%% (link_os/3).  Was:
+%% split_acts(Id, [msg(person, I, open_link(L)) | Ms], As?, Ps?, [open_link(L?) | Ls?]) :-
+%%     Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(Id, [msg(person, I, list(E, N)) | Ms], As?, Ps?, [list(E?, N?, listed) | Ls?]) :-
     Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(Id, [msg(person, I, list_unlisted(E, N)) | Ms], As?, Ps?, [list(E?, N?, unlisted) | Ls?]) :-

@@ -29,6 +29,7 @@ imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
+imported procedure place#os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream).
 imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 imported procedure channels#vouch_check(Signature?, Key?, List(Known)?, Integer?, VouchVerdict).
 
@@ -1081,6 +1082,91 @@ asked_closes(F, [msg(agent, person, acquaint(F1, _)) | _], asked, [], []) :-
 asked_closes(F, [_ | Os], T?, C?, N?) :-
     otherwise | asked_closes(F?, Os?, T, C, N).
 asked_closes(_, [], untold, [], []).
+
+%% =============================================================================
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
+%% "A vouched browser by link"): the guardian's yes to her ward's request to
+%% meet the inviter of a link, ward_meet(W, L), redeems L, through her
+%% operating system's links, only where W is her ward, L is signed by the
+%% inviter it names, and she does not know that inviter.
+%%   play_ward_meet(Me, Case, Os): the agent of Me, a phone, alone; L a link
+%% signed by this heap's own key K, invitation(K, ...), or, Case forged, by K
+%% over invitation(bob, ...) (meet_link/3).  Its person's acts ward(wendy,
+%% 3600000), but where Case is not_ward, and then ward_meet(wendy, L) and
+%% connect(side_end); where Case is known, its network input known(K) first,
+%% and the two acts only once the agent has told its person known(K)
+%% (meet_then/4).  Os is what it writes to its operating system up to the
+%% cold call to side_end (seen_closes/4).
+%% Expected: Os = [ward(wendy, 3600000), open_link(L)] for Case stranger;
+%% [] for not_ward; [ward(wendy, 3600000)] for known and forged; → succeeds.
+%%   play_open_route(Me, Acts, T): os_agent/12 of Me, with no rendezvous
+%% server and no directory, its person's acts Acts; T routed once its person
+%% is told rejected(open_link), which only the links process tells, of a
+%% link it cannot admit (links.glp, open/7), unbound while it is not, and
+%% none where its output ends first.
+%% Expected: T = routed for Acts = [open_link('link-x')], a phone's opening
+%% reaching the links through its agent; T unbound for Acts = [browser,
+%% guardian(alice), open_link('link-x')], a vouched browser's going to its
+%% guardian and to no links; → succeeds.
+%% =============================================================================
+exported procedure play_ward_meet(Key?, Constant?, OsStream).
+play_ward_meet(Me, Case, Os1?) :-
+    ground(Me?), ground(Case?) |
+    self_key(K),
+    meet_link(Case?, K?, L),
+    meet_first(Case?, Me?, T?, Cmds),
+    meet_net(Case?, K?, N1?, N),
+    agent # agent(Me?, Cmds?, N?, [user_output(Out), os_output(Os)]),
+    meet_then(Case?, Out?, [msg(person, Me?, ward_meet(wendy, L?)), msg(person, Me?, connect(side_end)) | C?], T),
+    seen_closes(Os?, Os1, C, N1).
+
+%% meet_link(Case, K, L): an invitation link signed by K, naming K, or,
+%% forged, naming bob.
+procedure meet_link(Constant?, Key?, SignedTerm).
+meet_link(forged, K, L?) :- sign(invitation(bob, "rv", "rv-addr", 1, 99999999999999), K?, L).
+meet_link(C, K, L?) :- otherwise, ground(C?), ground(K?) | sign(invitation(K?, "rv", "rv-addr", 1, 99999999999999), K?, L).
+
+%% meet_first(Case, Me, T, Cmds): the person's stream, ward(wendy, 3600000)
+%% and then T, or, not_ward, T alone.
+procedure meet_first(Constant?, Key?, UserInStream?, UserInStream).
+meet_first(not_ward, _, T, T?).
+meet_first(C, Me, T, [msg(person, Me?, ward(wendy, 3600000)) | T?]) :- otherwise, ground(C?) | true.
+
+%% meet_net(Case, K, N1, N): the network input, known(K) and then N1, or,
+%% where Case is not known, N1 alone.
+procedure meet_net(Constant?, Key?, NetInStream?, NetInStream).
+meet_net(known, K, N1, [known(K?) | N1?]).
+meet_net(C, _, N1, N1?) :- otherwise, ground(C?) | true.
+
+%% meet_then(Case, Out, As, T): T the acts As at once, the person's stream
+%% sunk; where Case is known, only once the agent tells its person known(_).
+procedure meet_then(Constant?, AgentToUserStream?, UserInStream?, UserInStream).
+meet_then(known, Out, As, T?) :- then_known(Out?, As?, T).
+meet_then(C, Out, As, As?) :- otherwise, ground(C?) | sink(Out?).
+
+procedure then_known(AgentToUserStream?, UserInStream?, UserInStream).
+then_known([msg(_, _, known(_)) | Os], As, As?) :- sink(Os?).
+then_known([_ | Os], As, T?) :- otherwise | then_known(Os?, As?, T).
+then_known([], _, []).
+
+exported procedure play_open_route(Key?, List(UserContent)?, Constant).
+play_open_route(Me, Acts, T?) :-
+    ground(Me?) |
+    side_acts(Me?, Acts?, Cmds, _),
+    place # os_agent(Me?, [], [], none, Cmds?, [], [], [], [], [], Out, Net),
+    sink_net(Net?),
+    routed(Out?, T).
+
+%% routed(Out, T): T routed once the person is told rejected(open_link),
+%% none where her output ends first.
+procedure routed(AgentToUserStream?, Constant).
+routed([msg(_, _, rejected(open_link)) | _], routed).
+routed([_ | Os], T?) :- otherwise | routed(Os?, T).
+routed([], none).
+
+procedure sink_net(NetOutStream?).
+sink_net([_ | Ns]) :- sink_net(Ns?).
+sink_net([]).
 
 %% =============================================================================
 %% Since the browser design's Task 10, fix round 1: play_side_mark(Me, Acts, K,

@@ -455,6 +455,31 @@ agent(Id, [msg(person, Id1, guardian(G))|UserIn],
     guardian_step(Sd?, Id?, G?, Sd1, UserIn?, UserIn1, Outs?, Outs1),
     agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
 
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and
+%% befriending", "A vouched browser by link"): the person's opening of the
+%% link L, open_link(L), on a vouched browser, a ward of G, handed to G over
+%% their link, msg(G, ward_link(L)), and redeemed by nothing here; on a phone,
+%% or a browser with no guardian, written to the operating system,
+%% open_link(L), whose links process redeems it (core/place.glp, link_os/3)
+%% (link_step/4).  A vouched browser so cold-calls no stranger.
+agent(Id, [msg(person, Id1, open_link(L))|UserIn],
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+    Id? =?= Id1?, ground(L?), ground(Sd?) |
+    link_step(Sd?, L?, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+%% Since Task 10e: the guardian's yes to her ward W's request to meet the
+%% inviter of the link L, ward_meet(W, L), her act: L written to the
+%% operating system, open_link(L), for its links process to redeem, where W
+%% is her ward, L is signed by the inviter it names, and she does not know
+%% that inviter (ward_link_verdict/5); nothing otherwise, where she knows
+%% him already no second acquaintance.
+agent(Id, [msg(person, Id1, ward_meet(W, L))|UserIn],
+      NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(W?), ground(L?), ground(Kin?) |
+    ward_link_verdict(Id?, W?, L?, Kin?, V),
+    meet_step(V?, L?, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
+
 %% The person's answer to a request put to her, the pending value passed back
 %% as it came, her answer written into it: Knowledge:2, on whose yes the two
 %% know each other and the operating system is told, known(From); Friendship:1,
@@ -801,6 +826,19 @@ agent(Id, UserIn, [msg(From, Id1, ward_befriend_ask(W, _, Mine?))|NetIn], Outs, 
     Id? =?= Id1? |
     send_user(msg(agent, person, ward_befriend(W?, From?, ward(Mine))), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and
+%% befriending", "A vouched browser by link"): from From, over their link,
+%% the invitation link L it opened, ward_link(L): where From is her ward, L
+%% is signed by the inviter I it names, and she does not know I
+%% (ward_link_verdict/5), she is asked, ward_link(From, I, L), whether to
+%% meet I, her yes her act ward_meet(From, L); otherwise it is dropped.
+%% Nothing her ward sends is her consent.
+agent(Id, UserIn, [msg(From, Id1, ward_link(L))|NetIn], Outs, host(Apps, Kin, Pend, Trusted)) :-
+    Id? =?= Id1?, ground(From?), ground(L?), ground(Kin?) |
+    ward_link_verdict(Id?, From?, L?, Kin?, V),
+    link_asked(V?, From?, L?, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
 
 %% The operating system's notice that the channel to K is open: the two know
 %% each other, and the person is told.
@@ -2083,6 +2121,64 @@ ward_tie(yes, friend, yes).
 ward_tie(yes, known, yes).
 ward_tie(yes, stranger, no).
 ward_tie(no, _, no).
+
+%% Since Task 10e (2026-12-18; the browser design, "Meeting and
+%% befriending", "A vouched browser by link"):
+%% link_step(Sd, L, Outs, Outs1): the opening of the link L on this side, Sd:
+%% on a ward of G, msg(G, ward_link(L)) over the link to G; on a phone or a
+%% browser with no guardian, open_link(L) to the operating system.
+procedure link_step(OwnSide?, SignedTerm?, OutputsList?, OutputsList).
+link_step(ward_of(G), L, Outs, Outs1?) :-
+    send_os(msg(G?, ward_link(L?)), Outs?, Outs1).
+link_step(phone, L, Outs, Outs1?) :-
+    send_os(open_link(L?), Outs?, Outs1).
+link_step(browser, L, Outs, Outs1?) :-
+    send_os(open_link(L?), Outs?, Outs1).
+
+%% ward_link_verdict(Id, W, L, Kin, V): found(I) where W is one of the
+%% person's wards, L is signed by the inviter I it names, invitation(I, ...)
+%% signed by I (as links.glp's open/7 admits a link), I is not the person,
+%% and she does not know I; none otherwise.
+procedure ward_link_verdict(Key?, Key?, SignedTerm?, Kin?, AnchorFriend).
+ward_link_verdict(Id, W, L, Kin, V?) :-
+    ground(Id?), ground(W?), ground(Kin?) |
+    is_ward(W?, Kin?, D),
+    signature(L?, S),
+    link_inviter(S?, F),
+    inviter_verdict(D?, F?, Id?, Kin?, V).
+
+%% link_inviter(S, F): found(K) where S is the signature by K of an
+%% invitation naming K; none otherwise (K the signer's key, typed Key).
+procedure link_inviter(Signature?, AnchorFriend).
+link_inviter(signed(K, _, invitation(I, _, _, _, _)), found(K?)) :-
+    ground(K?), K? =?= I? | true.
+link_inviter(_, none) :- otherwise | true.
+
+procedure inviter_verdict(Decision?, AnchorFriend?, Key?, Kin?, AnchorFriend).
+inviter_verdict(yes, found(I), Id, Kin, V?) :-
+    ground(I?), ground(Id?), I? =?\= Id? |
+    tie(I?, Kin?, T),
+    stranger_only(T?, I?, V).
+inviter_verdict(_, _, _, _, none) :- otherwise | true.
+
+procedure stranger_only(Tie?, Key?, AnchorFriend).
+stranger_only(stranger, I, found(I?)).
+stranger_only(known, _, none).
+stranger_only(friend, _, none).
+
+%% link_asked(V, W, L, Outs, Outs1): the person asked, ward_link(W, I, L),
+%% where V is found(I); nothing otherwise.
+procedure link_asked(AnchorFriend?, Key?, SignedTerm?, OutputsList?, OutputsList).
+link_asked(found(I), W, L, Outs, Outs1?) :-
+    send_user(msg(agent, person, ward_link(W?, I?, L?)), Outs?, Outs1).
+link_asked(none, _, _, Outs, Outs?).
+
+%% meet_step(V, L, Outs, Outs1): open_link(L) to the operating system where
+%% V is found(_); nothing otherwise.
+procedure meet_step(AnchorFriend?, SignedTerm?, OutputsList?, OutputsList).
+meet_step(found(_), L, Outs, Outs1?) :-
+    send_os(open_link(L?), Outs?, Outs1).
+meet_step(none, _, Outs, Outs?).
 
 %% is_ward(K, Kin, D): whether K is one of the person's wards.
 procedure is_ward(Key?, Kin?, Decision).
