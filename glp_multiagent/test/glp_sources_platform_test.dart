@@ -107,7 +107,6 @@ void main() {
       repo.graphDir,
       repo.cssnDir,
       repo.bondsDir,
-      repo.testerDir,
     ]) {
       expect(tree.startsWith('$programs/'), isTrue, reason: tree);
       for (var d = Directory(tree).parent;
@@ -155,6 +154,13 @@ void main() {
     }
     expected.add('servers/peoplesweb/web/about.json');
     final sources = bundled.keys.where((p) => !p.endsWith('.glpw')).toSet();
+    // The tester's harness (programs/phones/harness, Phones') is staged only
+    // by `tool/sync_glp_assets.sh --tester`, for the tester's build
+    // (lib/main_tester.dart): the default bundle, the released app's and the
+    // one the suite's asset step stages, carries none of it.
+    expect(bundled.keys.where((p) => p.startsWith('programs/phones/')), isEmpty,
+        reason: 'the default bundle holds the tester\'s harness; '
+            'only tool/sync_glp_assets.sh --tester stages it');
     expect(sources, contains('programs/social/graph/ui/self.glp'));
     expect(sources.difference(expected), isEmpty,
         reason: 'the bundle holds sources no tree the app loads holds');

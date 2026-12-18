@@ -32,9 +32,18 @@ cd "$(dirname "$0")/.."           # glp_multiagent/
 SRC=../programs
 OUT=assets/glp
 DST=$OUT/programs
-# The trees the app loads: GlpPaths's directories, with the root self.glp;
-# phones/harness is the tester's build's program (lib/main_tester.dart).
-TREES="social/graph cssn currencies/bonds phones/harness"
+# The trees the app loads: GlpPaths's directories, with the root self.glp.
+TREES="social/graph cssn currencies/bonds"
+# With --tester, the tester's build's bundle (lib/main_tester.dart;
+# phones/tools/build.sh, mode tester): the tester's harness, Phones'
+# programs/phones/harness, staged too.  The default bundle, the released
+# app's and the one the suite stages, has none of it
+# (test/glp_sources_platform_test.dart).
+case "${1:-}" in
+  "") ;;
+  --tester) TREES="$TREES phones/harness" ;;
+  *) echo "usage: sync_glp_assets.sh [--tester]" >&2; exit 2 ;;
+esac
 rm -rf "$OUT"
 mkdir -p "$DST"
 
