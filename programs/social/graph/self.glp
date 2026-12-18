@@ -159,6 +159,13 @@ AgentContent ::= befriend(Key, PendingValue)
                %% guardian, her ward W asks to meet I, the inviter of the
                %% link L it opened, ward_link(W, I, L), for her yes or no.
                ; ward_link(Key, Key, SignedTerm)
+               %% Since Task 10e's fix round 1 (2026-12-18; review I1, the
+               %% controller's ruling): the inviter I known to her, a friend
+               %% or known, she is asked to introduce W, ward_intro(W, I,
+               %% L), nothing redeemed; and, on her yes where she only knows
+               %% I, told to befriend him first, befriend_first(I).
+               ; ward_intro(Key, Key, SignedTerm)
+               ; befriend_first(Key)
                %% Nearby: the persons nearby whom the person knows, in the
                %% order of their keys (GPE's interface pragma Nearby; the
                %% operating system's Nearby, core/place.glp).
@@ -412,6 +419,11 @@ KnownChannel ::= ch(KnownStream, KnownStream?).
 
 %% A friend found among the outputs (core/agent.glp).
 AnchorFriend ::= none ; found(Key).
+
+%% Since Task 10e's fix round 1 (2026-12-18): the inviter of a ward's link
+%% and the guardian's tie to him, where she is to be asked about it; none
+%% where she is not (core/agent.glp, ward_link_verdict/5).
+InviterTie ::= none ; stranger(Key) ; known(Key) ; friend(Key).
 
 %% Answers of the host's lookups and checks: an installed mini-app's module;
 %% a handshake's verdict; the version and the type identity a join sends; an offer that has

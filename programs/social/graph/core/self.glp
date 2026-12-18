@@ -691,6 +691,11 @@ NoticeContent ::= befriend(Key)
                 %% request to meet the inviter of a link, the link dropped,
                 %% its answer asked by home's card WardLinkRequest.
                 ; ward_link(Key, Key)
+                %% Since Task 10e's fix round 1 (2026-12-18): the inviter
+                %% known to her, she is asked to introduce her ward, the link
+                %% dropped; and told to befriend him first.
+                ; ward_intro(Key, Key)
+                ; befriend_first(Key)
                 ; nearby(List(Key))
                 %% Since the browser design's Task 7: Ward befriend, GnW, its
                 %% consent asked of the guardian by a card of home's (its
@@ -777,6 +782,16 @@ notice(msg(A, P, ward_link(W, I, L)), Mk, msg(A?, P?, ward_link(S1?, S2?)), msg(
     ground(A?), ground(P?), ground(W?), ground(I?), ground(Mk?) |
     key_name(W?, Mk?, S1),
     key_name(I?, Mk?, S2).
+%% Since Task 10e's fix round 1 (2026-12-18): the inviter known to her, a
+%% request to introduce her ward, the link going with the message alone; and
+%% befriend him first.
+notice(msg(A, P, ward_intro(W, I, L)), Mk, msg(A?, P?, ward_intro(S1?, S2?)), msg(A?, P?, ward_intro(W?, I?, L?)), Mk?) :-
+    ground(A?), ground(P?), ground(W?), ground(I?), ground(Mk?) |
+    key_name(W?, Mk?, S1),
+    key_name(I?, Mk?, S2).
+notice(msg(A, P, befriend_first(K)), Mk, msg(A?, P?, befriend_first(S?)), msg(A?, P?, befriend_first(K?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(Mk?) |
+    key_name(K?, Mk?, S).
 notice(msg(A, P, nearby(Ks)), Mk, msg(A?, P?, nearby(Ss?)), msg(A?, P?, nearby(Ks?)), Mk?) :-
     ground(A?), ground(P?), ground(Ks?), ground(Mk?) |
     names_of(Ks?, Mk?, Ss).
@@ -1200,6 +1215,12 @@ play_grants(Id, Gs, Cmds?) :-
 %% browser taking no ward.
 MarkTold ::= told(Voucher) ; untold.
 imported procedure agent#intro_play(OsStream).
+%% Since Task 10e's fix round 1 (2026-12-18): the guardian's agent, the
+%% inviter of her ward's link known to her or her friend (agent.glp,
+%% meet_play/4).
+imported procedure agent#meet_play(Constant?, Constant?, OsStream, AgentToUserStream).
+exported procedure play_ward_intro(Constant?, Constant?, OsStream, AgentToUserStream).
+play_ward_intro(T, S, Os?, Out?) :- agent # meet_play(T?, S?, Os, Out).
 exported procedure play_intro_ward(OsStream).
 play_intro_ward(Os?) :- agent # intro_play(Os).
 %% Since Task 10d's fix round 1 (2026-12-18): a stale Introduce card picked

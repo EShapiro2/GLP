@@ -55,6 +55,12 @@ ActorNoticeContent ::= befriend(Key)
                      %% NoticeContent: a ward's request to meet the inviter
                      %% of a link it opened, put to the guardian.
                      ; ward_link(Key, Key)
+                     %% Since Task 10e's fix round 1 (2026-12-18), as
+                     %% core/self.glp's NoticeContent: the inviter known to
+                     %% the guardian, asked to introduce her ward, and told
+                     %% to befriend him first.
+                     ; ward_intro(Key, Key)
+                     ; befriend_first(Key)
                      ; nearby(List(Key))
                      %% Since the browser design's Task 7, as core/self.glp's
                      %% NoticeContent: Ward befriend put to the guardian, and

@@ -9621,6 +9621,10 @@ play_ward_meet(alice, known, Wm3).
 play_ward_meet(alice, forged, Wm4).
 play_open_route(alice, [open_link('link-x')], Lr1).
 play_open_route(wendy, [browser, guardian(alice), open_link('link-x')], Lr2).
+play_ward_intro(friend, ask, Mo1, Mu1).
+play_ward_intro(known, ask, Mo2, Mu2).
+play_ward_intro(friend, act, Mo3, Mu3).
+play_ward_intro(known, act, Mo4, Mu4).
 :quit
 HEREDOC
 2>&1)
@@ -9816,10 +9820,30 @@ check "SG link by a ward: a phone passes the link it opens to its operating syst
 check "SG link by a ward: a browser with no guardian passes it to its links" "Lw3 = \[browser, open_link('link-x')\]$" "$sg_core"
 check "SG link by a ward: the guardian's yes for her ward, the inviter a stranger, redeems the link" "Wm1 = \[ward(wendy, 3600000), open_link(.*)\]$" "$sg_core"
 check "SG link by a ward: for one not her ward, nothing redeemed" "Wm2 = \[\]$" "$sg_core"
+# Kept 2026-12-18 (Task 10e fix round 1, review I1; the controller's
+# ruling): the inviter known to her, her yes redeems nothing still; she is
+# told to befriend him first (Mu4, below), and introduces W where he is her
+# friend (Mo3).
 check "SG link by a ward: the inviter known to her already, nothing redeemed" "Wm3 = \[ward(wendy, 3600000)\]$" "$sg_core"
 check "SG link by a ward: a link not signed by the inviter it names, nothing redeemed" "Wm4 = \[ward(wendy, 3600000)\]$" "$sg_core"
 check "SG link by a ward: a phone's opening of a link reaches the links process through its agent" "Lr1 = routed$" "$sg_core"
 check "SG link by a ward: a vouched browser's reaches no links process" "Lr2 = <unbound>$" "$sg_core"
+# Since Task 10e's fix round 1 (2026-12-18; the browser design, "Meeting and
+# befriending", "A vouched browser by link", item 2; review I1, the
+# controller's ruling): the inviter known to the guardian, a friend or known,
+# her ward's request is not dropped: she is asked to introduce it,
+# ward_intro(W, I, L), and nothing is redeemed; on her yes, ward_meet(W, L),
+# her agent introduces W to I where I is her friend, by the introduction of
+# a ward (introduce_step/10), and tells her befriend_first(I) where she only
+# knows him, nothing else (play_ward_intro/4).
+check "SG link by a ward: the inviter her friend, she is asked to introduce her ward" "Mu1 = \[msg(agent, person, ward_intro(wendy, [^,]*, .*))\]$" "$sg_core"
+check "SG link by a ward: and nothing is written to her operating system" "Mo1 = \[\]$" "$sg_core"
+check "SG link by a ward: the inviter known to her, she is asked to introduce her ward" "Mu2 = \[msg(agent, person, ward_intro(wendy, [^,]*, .*))\]$" "$sg_core"
+check "SG link by a ward: and nothing is written to her operating system" "Mo2 = \[\]$" "$sg_core"
+check "SG link by a ward: her yes, the inviter her friend, introduces her ward to him, nothing redeemed" "Mo3 = \[intro_ward(wendy, [^,]*), msg([^,]*, introduce_ward(wendy, X[0-9]*, X[0-9]*)), msg(wendy, introduce([^,]*, X[0-9]*, X[0-9]*))\]$" "$sg_core"
+check "SG link by a ward: and she is told nothing" "Mu3 = \[\]$" "$sg_core"
+check "SG link by a ward: her yes, the inviter only known to her, writes nothing to her operating system" "Mo4 = \[\]$" "$sg_core"
+check "SG link by a ward: and tells her to befriend him first" "Mu4 = \[msg(agent, person, befriend_first([^,]*))\]$" "$sg_core"
 # Since the browser design's Task 10: the browser's own agent offers only
 # mini-apps whose warranty says any (the browser design, "Contracts and
 # mini-apps", "Enforcement"): told browser, it sends no invitation with an
@@ -10972,7 +10996,12 @@ check "SG link by a ward: asked, she may say no" "Gl2 = \[ward_link(wendy, 'Your
 check "SG link by a ward: her no redeems nothing" "Go2 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
 check "SG link by a ward: from one not her ward, no card" "Gl3 = <unbound>$" "$sg_home"
 check "SG link by a ward: and nothing redeemed" "Go3 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
-check "SG link by a ward: the inviter known to her already, no card" "Gl4 = <unbound>$" "$sg_home"
+# Replaced 2026-12-18 (Task 10e fix round 1, review I1; the controller's
+# ruling: "when G already knows Bob, W's request is not dropped.  G is
+# asked"): the inviter known to her, she is asked to introduce her ward.  Was:
+#   check "SG link by a ward: the inviter known to her already, no card" "Gl4 = <unbound>$" "$sg_home"
+check "SG link by a ward: the inviter known to her already, she is asked to introduce her ward" "Gl4 = \[ward_link(wendy, 'Your browser wendy asks to meet [^ ]*.  Introduce it?') | X[0-9]*\]$" "$sg_home"
+# Kept 2026-12-18 (fix round 1): her yes redeems nothing still.
 check "SG link by a ward: and nothing redeemed, no second acquaintance" "Go4 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"
 check "SG link by a ward: a link not signed by the inviter it names, no card" "Gl5 = <unbound>$" "$sg_home"
 check "SG link by a ward: and nothing redeemed" "Go5 = \[ward(wendy, 3600000) | X[0-9]*\]$" "$sg_home"

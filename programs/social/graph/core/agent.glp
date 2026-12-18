@@ -351,6 +351,48 @@ procedure sink_user(AgentToUserStream?).
 sink_user([_ | Us]) :- sink_user(Us?).
 sink_user([]).
 
+%% Since Task 10e's fix round 1 (2026-12-18; the browser design, "Meeting
+%% and befriending", "A vouched browser by link", item 2; review I1):
+%% meet_play(Tie, Step, Os, Out), the guardian's agent, alice's, with wendy
+%% her known ward and K, this heap's own key, the inviter of the link L K
+%% signed, invitation(K, ...), her friend (Tie friend) or known to her (Tie
+%% known).  Step ask: her network input ward_link(L) from wendy; Step act:
+%% her act ward_meet(wendy, L).  Os is what the agent writes to the operating
+%% system, Out what it tells her, both closed when the inputs end.
+%% Expected: ask, friend or known: Out = [msg(agent, person, ward_intro(wendy,
+%% K, L))], Os = []; act, friend: Os = [intro_ward(wendy, K), msg(K,
+%% introduce_ward(wendy, _, _)), msg(wendy, introduce(K, _, _))], Out = [];
+%% act, known: Os = [], Out = [msg(agent, person, befriend_first(K))];
+%% → succeeds.
+exported procedure meet_play(Constant?, Constant?, OsStream, AgentToUserStream).
+meet_play(Tie, Step, Os?, Out?) :-
+    ground(Tie?), ground(Step?) |
+    self_key(K),
+    meet_signed(K?, L),
+    meet_go(Tie?, Step?, K?, L?, Os, Out).
+
+procedure meet_signed(Key?, SignedTerm).
+meet_signed(K, L?) :- ground(K?) | sign(invitation(K?, "rv", "rv-addr", 1, 99999999999999), K?, L).
+
+%% meet_go(Tie, Step, K, L, Os, Out): the agent started once K and L are
+%% ground, its inputs and host whole from its start, so that its last
+%% clause, the end of its input, is not taken before its one message.
+procedure meet_go(Constant?, Constant?, Key?, SignedTerm?, OsStream, AgentToUserStream).
+meet_go(T, ask, K, L, Os?, Out?) :-
+    ground(K?), ground(L?) |
+    meet_agent(T?, K?, [], [msg(wendy, alice, ward_link(L?))], Os, Out).
+meet_go(T, act, K, L, Os?, Out?) :-
+    ground(K?), ground(L?) |
+    meet_agent(T?, K?, [msg(person, alice, ward_meet(wendy, L?))], [], Os, Out).
+
+procedure meet_agent(Constant?, Key?, UserInStream?, NetInStream?, OsStream, AgentToUserStream).
+meet_agent(friend, K, U, N, Os?, Out?) :-
+    ground(K?), ground(U?), ground(N?) |
+    agent(alice, U?, N?, [user_output(Out), os_output(Os)], host([], kin([K?, wendy], [K?], [], [wendy], phone), [], trust([], []))).
+meet_agent(known, K, U, N, Os?, Out?) :-
+    ground(K?), ground(U?), ground(N?) |
+    agent(alice, U?, N?, [user_output(Out), os_output(Os)], host([], kin([K?, wendy], [], [], [wendy], phone), [], trust([], []))).
+
 procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 
 %% --- User messages ---
@@ -473,12 +515,20 @@ agent(Id, [msg(person, Id1, open_link(L))|UserIn],
 %% is her ward, L is signed by the inviter it names, and she does not know
 %% that inviter (ward_link_verdict/5); nothing otherwise, where she knows
 %% him already no second acquaintance.
+%% Since Task 10e's fix round 1 (2026-12-18; the browser design, "Meeting
+%% and befriending", "A vouched browser by link", item 2; review I1, the
+%% controller's ruling), decided by her tie to the inviter I at her act
+%% (meet_act/8): a stranger, L redeemed as before; her friend, her act
+%% introduce(I, W), the introduction of her ward by the existing path
+%% (introduce_step/10), nothing redeemed; known to her, she told
+%% befriend_first(I), nothing else.  Was: the body ward_link_verdict(Id?, W?,
+%% L?, Kin?, V), meet_step(V?, L?, Outs?, Outs1), agent(Id?, UserIn?, NetIn?,
+%% Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
 agent(Id, [msg(person, Id1, ward_meet(W, L))|UserIn],
       NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
     Id? =?= Id1?, ground(W?), ground(L?), ground(Kin?) |
     ward_link_verdict(Id?, W?, L?, Kin?, V),
-    meet_step(V?, L?, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
+    meet_act(V?, Id?, W?, L?, UserIn?, NetIn?, Outs?, host(Apps?, Kin?, Pend?, Trusted?)).
 
 %% The person's answer to a request put to her, the pending value passed back
 %% as it came, her answer written into it: Knowledge:2, on whose yes the two
@@ -2139,7 +2189,11 @@ link_step(browser, L, Outs, Outs1?) :-
 %% person's wards, L is signed by the inviter I it names, invitation(I, ...)
 %% signed by I (as links.glp's open/7 admits a link), I is not the person,
 %% and she does not know I; none otherwise.
-procedure ward_link_verdict(Key?, Key?, SignedTerm?, Kin?, AnchorFriend).
+%% Since Task 10e's fix round 1 (2026-12-18; review I1): V her tie to I,
+%% stranger(I), known(I) or friend(I), where W is her ward, L is signed by
+%% the inviter I it names and I is not the person; none otherwise.  Was:
+%% procedure ward_link_verdict(Key?, Key?, SignedTerm?, Kin?, AnchorFriend).
+procedure ward_link_verdict(Key?, Key?, SignedTerm?, Kin?, InviterTie).
 ward_link_verdict(Id, W, L, Kin, V?) :-
     ground(Id?), ground(W?), ground(Kin?) |
     is_ward(W?, Kin?, D),
@@ -2154,31 +2208,72 @@ link_inviter(signed(K, _, invitation(I, _, _, _, _)), found(K?)) :-
     ground(K?), K? =?= I? | true.
 link_inviter(_, none) :- otherwise | true.
 
-procedure inviter_verdict(Decision?, AnchorFriend?, Key?, Kin?, AnchorFriend).
+%% Since Task 10e's fix round 1 (2026-12-18; review I1): the tie to I given
+%% for every tie (inviter_tie/3).  Was: procedure inviter_verdict(Decision?,
+%% AnchorFriend?, Key?, Kin?, AnchorFriend), its first clause's body
+%% tie(I?, Kin?, T), stranger_only(T?, I?, V).
+procedure inviter_verdict(Decision?, AnchorFriend?, Key?, Kin?, InviterTie).
 inviter_verdict(yes, found(I), Id, Kin, V?) :-
     ground(I?), ground(Id?), I? =?\= Id? |
     tie(I?, Kin?, T),
-    stranger_only(T?, I?, V).
+    inviter_tie(T?, I?, V).
 inviter_verdict(_, _, _, _, none) :- otherwise | true.
 
-procedure stranger_only(Tie?, Key?, AnchorFriend).
-stranger_only(stranger, I, found(I?)).
-stranger_only(known, _, none).
-stranger_only(friend, _, none).
+%% Replaced 2026-12-18 (Task 10e fix round 1, review I1; the controller's
+%% ruling: "when G already knows Bob, W's request is not dropped"): an
+%% inviter known to her, or her friend, no longer none.  Was:
+%% procedure stranger_only(Tie?, Key?, AnchorFriend).
+%% stranger_only(stranger, I, found(I?)).
+%% stranger_only(known, _, none).
+%% stranger_only(friend, _, none).
+procedure inviter_tie(Tie?, Key?, InviterTie).
+inviter_tie(stranger, I, stranger(I?)).
+inviter_tie(known, I, known(I?)).
+inviter_tie(friend, I, friend(I?)).
 
 %% link_asked(V, W, L, Outs, Outs1): the person asked, ward_link(W, I, L),
 %% where V is found(I); nothing otherwise.
-procedure link_asked(AnchorFriend?, Key?, SignedTerm?, OutputsList?, OutputsList).
-link_asked(found(I), W, L, Outs, Outs1?) :-
+%% Since Task 10e's fix round 1 (2026-12-18; review I1): asked to meet I,
+%% ward_link(W, I, L), where I is a stranger to her; asked to introduce W,
+%% ward_intro(W, I, L), where she knows I or he is her friend; nothing
+%% where V is none.  Was: procedure link_asked(AnchorFriend?, Key?,
+%% SignedTerm?, OutputsList?, OutputsList), its clauses found(I) (the
+%% person told ward_link(W?, I?, L?)) and none.
+procedure link_asked(InviterTie?, Key?, SignedTerm?, OutputsList?, OutputsList).
+link_asked(stranger(I), W, L, Outs, Outs1?) :-
     send_user(msg(agent, person, ward_link(W?, I?, L?)), Outs?, Outs1).
+link_asked(known(I), W, L, Outs, Outs1?) :-
+    send_user(msg(agent, person, ward_intro(W?, I?, L?)), Outs?, Outs1).
+link_asked(friend(I), W, L, Outs, Outs1?) :-
+    send_user(msg(agent, person, ward_intro(W?, I?, L?)), Outs?, Outs1).
 link_asked(none, _, _, Outs, Outs?).
 
-%% meet_step(V, L, Outs, Outs1): open_link(L) to the operating system where
-%% V is found(_); nothing otherwise.
-procedure meet_step(AnchorFriend?, SignedTerm?, OutputsList?, OutputsList).
-meet_step(found(_), L, Outs, Outs1?) :-
-    send_os(open_link(L?), Outs?, Outs1).
-meet_step(none, _, Outs, Outs?).
+%% Replaced 2026-12-18 (Task 10e fix round 1, review I1): by meet_act/8.
+%% Was:
+%% %% meet_step(V, L, Outs, Outs1): open_link(L) to the operating system where
+%% %% V is found(_); nothing otherwise.
+%% procedure meet_step(AnchorFriend?, SignedTerm?, OutputsList?, OutputsList).
+%% meet_step(found(_), L, Outs, Outs1?) :-
+%%     send_os(open_link(L?), Outs?, Outs1).
+%% meet_step(none, _, Outs, Outs?).
+%% meet_act(V, Id, W, L, UserIn, NetIn, Outs, Host): the guardian's yes to
+%% her ward W's request about the link L, by her tie V to its inviter I: a
+%% stranger, open_link(L) to the operating system; her friend, her act
+%% introduce(I, W), taken next as any act of hers (introduce_step/10);
+%% known to her, she told befriend_first(I); none, nothing.  The agent then
+%% goes on.
+procedure meet_act(InviterTie?, Key?, Key?, SignedTerm?, UserInStream?, NetInStream?, OutputsList?, Host?).
+meet_act(stranger(_), Id, _, L, UserIn, NetIn, Outs, Host) :-
+    send_os(open_link(L?), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+meet_act(friend(I), Id, W, _, UserIn, NetIn, Outs, Host) :-
+    ground(Id?) |
+    agent(Id?, [msg(person, Id?, introduce(I?, W?)) | UserIn?], NetIn?, Outs?, Host?).
+meet_act(known(I), Id, _, _, UserIn, NetIn, Outs, Host) :-
+    send_user(msg(agent, person, befriend_first(I?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+meet_act(none, Id, _, _, UserIn, NetIn, Outs, Host) :-
+    agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 
 %% is_ward(K, Kin, D): whether K is one of the person's wards.
 procedure is_ward(Key?, Kin?, Decision).
