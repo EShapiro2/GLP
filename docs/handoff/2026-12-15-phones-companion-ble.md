@@ -463,3 +463,30 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Deferred.** Vouch ended is cleared only by a vouched opening; statuses pile up in Home's saved output; the browser's "state lost" path reports only to the console; the same-router M5 and M7; on the phones, the vouched-by mark stays after Vouch ended and "ping" stays at "Opening ping…" (seen in run 9, not investigated).
 
 **Do not.** Never use Udi's VPS (162.35.126.126 / peoplesweb.org); never touch the student VM `glp-rendezvous`; no `pgrep -f` in a lock's quiet check (it matches its own shell and never releases); no change to a phone's or the Mac's network or Bluetooth without Dan's yes; every outward message needs Dan's yes.
+
+## 2026-12-19: after the 13th compaction
+
+**Where.**
+- `claude/continue-previous-session-rl29ml` is pushed at `007d5d58d` (from `7d4ccf4e7`, through `619cfdb46`, `3e8fb357e`, `dbf607272`, `a741c29f1`). Worktree `GLP-worktrees/companion-webrtc-merge`, branch `companion-webrtc-merge`, at the same commit.
+- GNA paper, `GNA-worktrees/webrtc-resignal`: pushed `5188d37..7b34306` with Dan's yes (decision 52 and after).
+- Local branch `phone-harness-tmp` at `60415e66f`: `claude/phones-tester-harness` merged, the `air.dart` conflict resolved. Kept for the harness; never pushed.
+- Audit issues #302 to #305, as before.
+
+**What changed and why.**
+- Device run 10 (`3e8fb357e`), the tester's harness: p2-fair-delivery and p2-ble-loss PASS; p2-networking-acts step 6 FAIL (the LAN did not come back for 8.5 min after Bob's Wi-Fi returned); p2-lan-loss steps 2 and 3 FAIL on the "no network" clause (the fingerprint is never null with Wi-Fi off, since the Implementation Notes keep loopback and link-local prefixes, `local_network.dart:172`, `:249`).
+- The LAN-return fix (`dbf607272`, `a741c29f1`; review and re-review pass, `lan-return-*.md`). Cause: bonsoir_android 7.1.4 drops a stop sent before Android confirms a registration, so old-port registrations stayed. Fix: a withdrawn registration that completes later is stopped again; Alice's cache is keyed by address, and each handshake goes to every cached LAN address of the peer; a path is not moved mid-handshake; the ` (n)` suffix parse stays, pending Dan.
+- Device run 11 (`007d5d58d`, `task-11-report-11.md`): the LAN came back in 6.6 s and 9.1 s on Bob's first two Wi-Fi returns and in 2.9 s on Alice's. On Bob's third it did not come back in 18 min. Suspected (UNVERIFIED beyond the platform dump): Alice's resolution of Bob's withdrawn `(2)` began after its goodbye and never called back, and bonsoir_android resolves one instance at a time for the whole process (`BonsoirServiceDiscovery.kt:53`, `:58`, `:310`, `:320`), so no later instance was resolved. Also: the layer drops discovery update events (`lan_discovery_service.dart:95`), and each Wi-Fi return still restarts the transport twice, putting two registrations on the link.
+
+**Reproduce.** The phone play: `phones/plays/p4-vouched-browser.md`, "Device run 11"; logs in `/private/tmp/claude-502/s/765768083124/scratchpad/t11r11/`.
+
+**Test state.** At `a741c29f1`: networking +674; core +384 -2 (the known `ip_address_test`); glue +25; analyze clean.
+
+**Open questions for Dan.**
+1. The ` (n)` suffix: (a) recognise it, with a line in the Implementation Notes (recommended), or (b) take it out.
+2. "No network" with Wi-Fi off: (a) leave loopback and link-local out of the fingerprint, keeping them for LAN contact (recommended), or (b) change the play.
+3. For information: the multi-address handshake goes into the notes as an informative Decision (GNA).
+4. Run 11's stall: fix the hung resolution (a resolution that never returns blocks all others), follow update events, and register once per return.
+
+**Deferred.** Dan postponed the WAN dial before the public IP is reflected again ("not important"). Not yet raised: the ping tab missing after a restart; an extra queued message after a restart; the vouched-by mark after Vouch ended; ping stuck at "Opening…"; p2-networking-acts step 5 (no geofence). Minors in the SDD ledger `progress.md`.
+
+**Do not.** As in the 12th section. Also: disk was 3.0 GB free after run 11, under the 4 GB line; free this session's own scratch before any build. Phone tests, including phone Wi-Fi and Bluetooth toggles a play prescribes, need no permission (restore them after); the Mac's network still needs Dan's yes.
