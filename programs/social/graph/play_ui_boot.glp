@@ -83,7 +83,11 @@ ActorNoticeContent ::= befriend(Key)
                      %% ; befriend_intro_ward(Key, Key).
                      ; ward(Key)
                      ; unward(Key).
-ActorNotice ::= msg(Constant, Constant, ActorNoticeContent).
+%% Since 2026-12-19, as core/self.glp's Output: and each person's status
+%% (self.glp, PersonStatus), which the scripted home never writes, split_out
+%% writing notices alone.  Was: ActorNotice ::= msg(Constant, Constant,
+%% ActorNoticeContent).
+ActorNotice ::= msg(Constant, Constant, ActorNoticeContent) ; PersonStatus.
 imported procedure core#scripted_home(Key?, AgentToUserStream?, Stream(ActorNotice), UserInStream?, UserInStream).
 
 %% From ui/, its self.glp forwarding to ui/mediator.glp
