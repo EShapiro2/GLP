@@ -947,3 +947,193 @@ autocorrected, and read back equal before Use.
 Left: Grassapp from the `626ac5504` test build on both phones (the 120000 test lifetime, the VM only); Alice with W
 her ward; Bob friends with Alice and W, W "Connected".  The gitignored `glp_multiagent/assets/glp/` holds the
 repository's bundle (`5a874d8dd`), as before the run.  Nothing served on the Mac and no browser left open.
+
+## Device run after the final review's fixes (2026-12-19)
+
+**2026-12-19, 07:35 to 08:05 UTC, the phones on a test build of `1fcf268ab` (I2: once a phone closes a link,
+nothing more from that channel reaches its agent; M1: a browser resends Noise message 1 over its WebRTC path; M2: a
+refused page starts no layer), the browser on the web app hosted on Dan's VM, built from `605b3bb6f` (which differs
+from `1fcf268ab` only in comments and the spec).  Setup PASS.  R1 PASS: Alice's app saved, stopped and reopened; the
+link to W was back 25.8 s after the reopen, with no re-pairing, and Bob kept W past the 2-minute lifetime.  R2 PASS:
+after a reload W restored its saved state in 9.1 s, its links to Alice and Bob came back in 20.0 s, and Bob kept it.
+Expiry and B1 PASS: with Alice stopped, Bob ended W at the vouch's expiry ("Vouch ended"); 21.5 s after Alice's
+reopen W's fresh vouch remade its link to Bob, once, with no re-introduction, and the renewals flowed again.  Retire
+PASS: Bob dropped W within 0.1 s of Alice's retirement; nothing from W showed on Bob afterwards.  No `Retransmitting
+handshake` from the browser.**
+
+Bench, read-only: the Wi-Fi "MoHo", Alice `55281FDCH002QK` at `192.150.0.245`, Bob `56261FDCH00B50` at
+`192.150.0.244`, the Mac's en1 at `192.150.0.223`; both phones' SSID read every 10 s from 07:39:56 to 08:04:35, always
+"MoHo".  Server: Dan's VM only, `136.108.40.104:9516`, key `bbae7bb3…eabc`, redeployed earlier that day from
+`605b3bb6f` (not redeployed for this run).  Nothing was changed on the phones' or the Mac's networks or Bluetooth.
+Clocks: the phones' logcat runs about 0.5 s ahead of the Mac (Alice +0.52 s, Bob +0.49 s, measured at 08:04); the
+intervals below are corrected for it, and the times quoted are each device's own.
+
+Build, under the Flutter lock (07:35:33 to 07:39:00, two quiet minutes first; 4.7 GB free before and after), no
+`flutter clean`: the default `sync_glp_assets.sh` (172 files, build `1fcf268ab…-dirty`) and `flutter build apk
+--profile -t lib/main_superapp.dart`, both exit 0; no web build.  APK sha256
+`1144cda6a3cf02a056d3f59dc6625507d14643d999ae69a87580d93a112d30e5`.  The same two local changes as before
+(`services.json` naming only `136.108.40.104:9516` under key `bbae7bb3…eabc`; `ward(W?, 120000)` in `home.vglp` and
+`home.glp`), restored and checked by `shasum -c`, with `analysis_options.yaml`, `GeneratedPluginRegistrant.swift`
+and `gradle.properties`; no `GLP_DEBUGLOG`.  Read from the APK: `services.json` as above, `ward(W?, 120000)`,
+`162.35.126.126` nowhere, `channels.glp` with `watch_out/3`.  The gitignored `glp_multiagent/assets/glp/` that was
+there (the deploy's, `605b3bb6f…-dirty`) was put back after the build and checked by `shasum -c`.  The hosted web
+app: `build.txt` `605b3bb6f…`, its `services.json` the same as the APK's, its `channels.glp` identical to the APK's,
+its `home.glp` with `ward(W?, 3600000)` (the guardian's act sets the lifetime, so the phones' 120000 is the one that
+applies).  Fresh start on both phones: `pm clear`, `adb uninstall`, `adb install -g`, `pm clear` again; the location
+and nearby-devices prompts answered in the app.  The browser: Playwright's Chromium, a new isolated context (checked
+empty: no cookies, no origins), at `https://136.108.40.104/grassroots/`.
+
+Keys: Alice `880c558f7495cbec4b251c4e877872b61650eee7f2d9f91f8bfba05a98bb86fa`, Bob
+`98961e750dae455819bda0bcb3ad60e8d9ac842d87620484b281e844b1aad801`, the browser W
+`391c116b118a03c54d8495e8f971ce70083eec63bbee7841ccedd53ccc801e6a` (the smallest).
+
+How it was driven: phones by `adb shell input` and `uiautomator dump`, the browser by Playwright, codes pasted as
+text (no camera), typed into Alice's phone with the keyboard's composition broken before each space and read back
+equal before Use.
+
+### Setup: PASS
+
+- Pairing W: Alice's Paste a browser's code with W's first code, Use, and "Make this browser my ward" Yes at
+  07:43:35.7; W's Paste the phone's code, Use at 07:44:1x ("Guardian: 880c558f…"); Alice pasted W's next code, Use at
+  07:45:14.1; ICE connected 07:45:14.55, Noise 07:45:14.99 (Alice's clock).  Alice's thread: "Ward", "Unattested /
+  391c…, browser, vouched for by 880c…, unverified / Voucher / Vouched" (twice), then "Known".
+- Alice and Bob: Open place on both (Send 07:46:05, 07:46:08); Alice's Befriend 07:48:00; Bob's Yes 07:48:16; both
+  "Connected".
+- Ward introduction: Alice's Introduce 07:50:06; Bob: "880c558f… introduces her browser 391c116b…", yes at 07:50:21;
+  W: "880c558f… asks to introduce 98961e75… to you.", yes at 07:50:26; Bob's link to W, Noise at 07:50:31.88.  Bob's
+  thread: "Befriend intro ward", "Unattested / 391c…, browser, vouched for by 880c…, unverified / Voucher /
+  Vouched", then "Known".
+- Befriending: Bob's Befriend on W's card 07:50:54; Alice's yes on "98961e75… asks that he and your browser 391c116b…
+  befriend" 07:51:10; W's "From Friend 98961e75… Decision", Yes at 07:51:18.8.  Bob: "Connected / Key 391c…, browser,
+  vouched for by 880c…, unverified"; W: "Connected Key 98961e75…".
+- Messages both ways: W↔Alice, the pairing's messages, then Alice's renewals to W every 40 s (`Sending via WAN to
+  391c116b…`) with W's `settled` lines; W↔Bob, Bob's befriend request on W's screen and W's Yes on Bob's, and W's
+  forwarded vouches (`settled`) with Bob's sends to W 0.1 s after each.
+
+### R1, A3: Alice's app saved, stopped and reopened: PASS
+
+- Alice: Home at 07:51:45.1, `am force-stop` at 07:51:50.3 (no process left), Grassapp launched at 07:51:53.7 (Mac).
+  Her last renewal before the stop: 07:51:15.7 (her clock).
+- Her session with the server at 07:51:59.5; her renewal for W queued at 07:51:59.4 (`391c116b... is not reachable
+  over any underlay`).  ICE `new => checking => connected` 07:52:19.76, Noise with 391c116b 07:52:19.94 (her clock).
+  W: `Peer updated: 880c558f... via wan` 07:52:19.47, `880c558f attested` 07:52:19.87.
+- **Reopen to link open: 25.8 s.**  No re-pairing.
+- The queued renewal: W dropped its first fragment once (`Dropping payload fragment of b5fb7d11… unacknowledged: its
+  session has not completed the attestation exchange` 07:52:19.48), Alice retransmitted it (`attempt 2` 07:52:20.36)
+  and sent it (`Sent queued message b5fb7d11… (0 remaining)` 07:52:20.40); W's two `settled`, Bob's send to W at
+  07:52:20.42.
+- Renewals went on (07:52:39, 07:53:19).  The vouch W held before the stop lapsed at 07:53:15.7; at 07:53:50 Bob's
+  screen read "Connected / Key 391c…, browser, vouched for by 880c…, unverified", with no "Vouch ended".
+
+### R2, A3: the browser reloaded (no site data cleared, the tab not hidden first): PASS
+
+- Before the reload W's localStorage held `grassroots.guardian`, `.seed`, `.running` and `.known_peers`; the page was
+  visible.  `page.reload()` at 07:53:57.9.  Both phones: ICE `… => disconnected` at 07:53:59.0.
+- W: `[headless] over WebSockets to its rendezvous servers (391c116b…)` 07:54:03.1, `AGENT [INIT] Loaded GLP program`
+  07:54:06.1, **`AGENT [INIT] Restored the agent's saved state` 07:54:07.0** (9.1 s), then `AGENT > browser` and
+  `AGENT > guardian(880c558f…)`; no first-start act.  Its Home afterwards: "Known 880c…", "Befriend intro", "Known
+  98961e75…", "Befriend 98961e75…", "Connected Key 98961e75…".
+- **Bob:** Noise with 391c116b at 07:54:18.37 (his clock): **20.0 s** after the reload.  **Alice:** Noise at 07:54:18.41
+  (her clock): **20.0 s**.  W: `880c558f attested` 07:54:18.33, `98961e75 attested` 07:54:18.60.  No re-pairing.
+- Alice's renewal of 07:53:59.5, queued while W was away, was dropped once by W before attestation (07:54:17.96),
+  retransmitted, and sent at 07:54:19.16; W's two `settled`, Bob's send to W at 07:54:19.19.
+- Renewals went on (07:54:39, 07:55:19, each with W's `settled` pair and Bob's send).  The last renewal before the
+  reload was 07:53:19.5, so without a forwarded one Bob would have ended W at 07:55:19.5; at 07:55:51 Bob's screen
+  still read "Connected / Key 391c…", with no "Vouch ended".
+- Two taps on W during R2 sent nothing: Befriend on Bob's card (already a friend: `AGENT > input(4, [2], befriend)`,
+  then `withdraw(4)`, no message) and Acquaint with Bob's key (`AGENT > input(1, [], acquaint(98961e75…))`, no
+  message, no card on Bob).
+
+### Expiry, then B1: Alice stopped past the lifetime, then reopened: PASS
+
+- Alice: Home at 07:56:14.4, `am force-stop` at 07:56:19.6.  Her last renewal 07:55:59.47 (her clock); W forwarded it
+  (`settled` 07:55:59.08, 07:55:59.19).
+- W, while Alice was stopped: `[headless][resignal] 880c558f is not on the server; rung again at the next tick` every
+  10 s, 07:56:43.2 to 07:59:13.2.
+- **Bob ends W at expiry:** his logcat sends to W three times at 07:57:59.64 (his clock), 120.2 s after Alice's last
+  renewal; his screen at 07:58:43: "Vouch ended / Key 391c…, browser, unverified, nobody vouches for her".  W logged
+  five `settled` at 07:57:59.13 to 07:57:59.21 (Mac), that is at the same moment, to within the 0.1 s the clocks allow;
+  Alice was down, so these were to Bob or the server.  Nothing of them showed on Bob: no notice after "Vouch ended"
+  until the remade link below.  W's own screen showed no change.
+- Alice's Grassapp launched at 07:59:08.2 (Mac); her session with the server at 07:59:14.0; her fresh vouch queued at
+  07:59:13.96.  ICE to W connected 07:59:29.57, Noise 07:59:29.71 (her clock): **21.0 s** after the reopen.  W dropped
+  the queued vouch's first fragment once before attestation (07:59:29.24); Alice retransmitted it and sent it at
+  07:59:30.17 (**21.4 s**).
+- **B1, W remakes its link to Bob, vouch first:** W's three `settled` at 07:59:29.69 to 07:59:29.74; Bob's sends to W
+  twice at 07:59:30.22 (his clock), **21.5 s** after the reopen.  Bob's thread after "Vouch ended": "Unattested
+  / 391c…, browser, vouched for by 880c…, unverified / Voucher / Vouched", then "Known / Key 391c…, browser, vouched
+  for by 880c…, unverified", once each.  No re-introduction: no one was offered a card or answered a prompt.  Bob's
+  WebRTC session with W stayed up throughout (`Peer updated: 391c116b... via wan` every 10 s).
+- **Messages flow again:** Alice's renewals at 07:59:54, 08:00:34, 08:01:14, 08:01:54 (her clock), each forwarded by
+  W (`settled` pair) and followed by Bob's send to W 0.1 s later.  The fresh vouch of 07:59:30 would have lapsed at
+  08:01:30; at 08:02:02 Bob's thread still ended "Unattested … / Known …", with no second "Vouch ended" and no third
+  "Unattested" (I2's RED showed the old channel's end closing the remade link and the channel made a third time).
+- After the remade link, Bob's thread reads "Known" for W, not "Connected" as before the expiry.
+
+### Retire: PASS
+
+- Alice tapped "Retire ward" on W's card by 08:02:24.15 (Mac; the time the tap command returned).  Her logcat:
+  `Sending via BLE to 98961e75…` 08:02:24.65 and `Sending via WAN to 391c116b…` 08:02:24.65 (her clock).
+- **Bob drops W at once:** his logcat sends to W five times from 08:02:24.72 (his clock), within 0.1 s of Alice's send
+  once the clocks are corrected; his screen at 08:02:30: "Vouch ended / Key 391c…, browser, unverified, nobody vouches
+  for her".  W's last renewal was 08:01:54, so it would have lapsed at 08:03:54: Bob dropped W about 90 s before
+  expiry.
+- W logged six `settled` at 08:02:24.27 to 08:02:24.34 (Mac), within 0.1 s after Bob's first send to W (08:02:24.23 on
+  the Mac's clock).  Nothing of them showed on Bob.
+- **W's later attempts:** Acquaint with Bob's key at 08:02:51.4 (`AGENT > input(1, [], acquaint(98961e75…))`, and no
+  message sent); a page reload at 08:03:01.7, after which W restored its state (`Restored the agent's saved state`
+  08:03:08.0) and its layer reopened a session with Bob (his `[handshake] ik message from 391c116b … session
+  established=true`, Noise 08:03:19.80, `391c116b unattested: the peer's platform offers none`), but W sent nothing
+  over it (no `settled` line after the reload).  Bob's screen at 08:03:50 and 08:04:29: the last notice for W is still
+  "Vouch ended"; no card names W.
+
+### After each close (step 7)
+
+| Close | Bob's last notices for W after it | What W sent after it |
+|---|---|---|
+| Expiry, 07:57:59.6 (Bob's clock) | "Vouch ended", then only the remade link's "Unattested … / Known …" (07:59:30) | five `settled` at the moment of the close; then, after Alice's reopen, the fresh vouch over the remade link |
+| Retirement, 08:02:24.7 (Bob's clock) | "Vouch ended", nothing after it to 08:04:29 | six `settled` at the moment of the close; nothing after, through an Acquaint and a reload |
+
+The stock web app does not let W write to Bob after a close, so the late messages I2 stops (the plays `rogue_ward`
+and `rogue_ward_fresh` in Section SG) were not made here; the messages W sent at each close came within 0.1 s of it,
+and Bob's screen showed none of them.
+
+### Handshake retransmissions and reconnection times
+
+- The browser logged no `Retransmitting handshake` (0 lines in its console from 07:42:13 to 08:04:42).
+- The phones: Alice retransmitted her handshake to Bob over `bleDirect` 11 times (07:46:11 to 07:52:17).  Bob
+  retransmitted his to Alice over `wan` 186 times and over `bleDirect` once, from 07:52:03 to 08:04:17, three attempts
+  every 10 s after Alice's first reopen, while his LAN and Bluetooth sessions with her held.  No handshake to W was
+  retransmitted by either phone.  The same pattern is in run 6's log (Bob 302 times over `wan` to Alice), from a build
+  before M1, and M1 changed only the browser's path.
+
+| Reconnection | From | To | Time |
+|---|---|---|---|
+| R1, Alice–W | Alice's reopen 07:51:53.7 (Mac) | Noise 07:52:19.94 (Alice) | 25.8 s |
+| R2, W–Bob | W's reload 07:53:57.9 (Mac) | Noise 07:54:18.37 (Bob) | 20.0 s |
+| R2, W–Alice | W's reload 07:53:57.9 (Mac) | Noise 07:54:18.41 (Alice) | 20.0 s |
+| B1, Alice–W | Alice's reopen 07:59:08.2 (Mac) | Noise 07:59:29.71 (Alice) | 21.0 s |
+| B1, W–Bob (channel remade) | Alice's reopen 07:59:08.2 (Mac) | Bob's first send 07:59:30.22 (Bob) | 21.5 s |
+| After Retire, W–Bob (layer only) | W's reload 08:03:01.7 (Mac) | Noise 08:03:19.80 (Bob) | 17.6 s |
+
+### Observations
+
+- At each reconnection a message queued for W lost its first fragment once ("its session has not completed the
+  attestation exchange") and was delivered on the transport's retransmission 0.4 s later, as in the run above.
+- Alice's logcat at each reopen (07:51:55.1, 07:59:09.6): `E/FlutterSecureStorage: EncryptedSharedPreferences initialization
+  failed. Falling back to custom ciphers.` and `Could not decrypt key. decryption failed`; her key was the same.
+- `[CERTIFICATE REFUSED] core reaches the network or the person: …` at each browser start, as before.
+- W offers a "Nearby / Friend / 880c558f… / Befriend" card for its own guardian; Bob shows an "Introduction" card for
+  Alice and W.
+
+| Step | Verdict |
+|---|---|
+| Setup: pairing, introduction, befriending with Alice's consent, messages both ways | PASS |
+| R1, A3: Alice's app restarts; link back without re-pairing; Bob keeps W past 2 min | PASS (25.8 s) |
+| R2, A3: the browser reloads; state restored; links back; Bob keeps W | PASS (restored 9.1 s; links 20.0 s) |
+| Expiry and B1: Bob ends W at expiry; after Alice's reopen the fresh vouch remakes W's link to Bob, once; renewals flow | PASS (expiry 120.2 s after the last renewal; link remade 21.5 s after the reopen) |
+| Retire: Bob drops W; nothing from W shown on Bob afterwards | PASS (within 0.1 s; 90 s before expiry); the stock app made no late message to drop |
+
+Left: Grassapp from this test build on both phones (the 120000 test lifetime, the VM only); Alice with no ward (W
+retired); Bob friends with Alice, W marked "Vouch ended".  The gitignored `glp_multiagent/assets/glp/` holds the
+deploy's bundle (`605b3bb6f…-dirty`), as before the run.  No browser left open.
