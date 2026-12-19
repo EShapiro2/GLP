@@ -163,6 +163,11 @@ class SuperAppHost {
   /// program and self_app/2 assigns; null where the platform names none.
   final Application? installedApp;
 
+  /// How the person starts afresh where the agent's saved state is of an
+  /// earlier form ([SavedStateOfEarlierForm]): on a phone, clearing the
+  /// app's data; in a browser, opening the page with `?new` (main_web.dart).
+  final String freshStart;
+
   /// The agent.
   final AgentRuntime agent;
 
@@ -193,6 +198,7 @@ class SuperAppHost {
     this.firstAct,
     this.stateStore,
     this.installedApp,
+    this.freshStart = phoneFreshStart,
   }) : agent = AgentRuntime(
           agentId: agentId,
           program: program,
@@ -200,6 +206,10 @@ class SuperAppHost {
           network: network,
           stateStore: stateStore,
           installedApp: installedApp,
+          // Since 2026-12-19 (Dan, "ALWAYS BREAK FAST"): a refused update is
+          // fatal, and the agent never runs the version it terminated under
+          // ([start]).
+          refusedUpdateFatal: true,
         );
 
   /// The agent's key, as 64 lowercase hex characters: its name, the layer's
@@ -244,7 +254,17 @@ class SuperAppHost {
         (pk, underlay) => ui.sessions.disconnected(pk.hex, underlay.name);
     final log = onLog;
     if (log != null) agent.onLog = log;
-    await agent.initialize();
+    // Since 2026-12-19 (Dan, "ALWAYS BREAK FAST": fail loudly, never
+    // silently): an agent state saved in an earlier form, whose update the
+    // runtime refuses, is fatal, and the start throws, naming the fresh
+    // start, before any goal of it is reduced; the app shows it in place of
+    // the screen.  Until then the agent ran the version it terminated under,
+    // and the person was told nothing.  Was: await agent.initialize();
+    try {
+      await agent.initialize();
+    } on UpdateRefused catch (e) {
+      throw SavedStateOfEarlierForm(e.refusal, freshStart);
+    }
     if (agent.firstStart) {
       await act(firstAct?.call(key) ??
           rt.StructTerm(entry, [
@@ -291,6 +311,22 @@ class SuperAppHost {
     }
     return list;
   }
+}
+
+/// The fresh start on a phone: the app's data cleared.
+const String phoneFreshStart = "clear the app's data";
+
+/// The agent's state saved in an earlier form, which this version of the app
+/// does not run (its update refused, [AgentRuntime.refusedUpdateFatal]): the
+/// app does not start, and says so, naming the fresh start ([freshStart]).
+class SavedStateOfEarlierForm implements Exception {
+  final UpdateRefusal refusal;
+  final String freshStart;
+  const SavedStateOfEarlierForm(this.refusal, this.freshStart);
+  @override
+  String toString() => "the agent's saved state is of an earlier form, which "
+      'this version of the app does not run ($refusal); to start afresh, '
+      '$freshStart';
 }
 
 /// The kind of a service the app is configured with.

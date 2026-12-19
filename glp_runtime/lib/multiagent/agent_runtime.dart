@@ -169,6 +169,16 @@ class AgentRuntime {
   /// the layer the file of its queue.
   final AgentStateStore? stateStore;
 
+  /// Whether a refused update is fatal: where true, a restart whose update is
+  /// refused throws [UpdateRefused] before any goal of the restored state is
+  /// reduced, and the agent does not run the version it terminated under.
+  /// False, the default, is IGLP's restart (61f3283, Termination and Restart:
+  /// "otherwise the update is refused, and the agent restarts under the
+  /// version it terminated under").  The Grassroots App sets it (Dan,
+  /// 2026-12-19, "ALWAYS BREAK FAST": an agent state saved in an earlier form
+  /// is fatal, and says so; [SuperAppHost]).
+  final bool refusedUpdateFatal;
+
   /// The app installed on the device, its developer, its name and its version
   /// number, as the host names it at this start; null where it names none, as
   /// the simulation does.  The store keeps it with the compiled program, and
@@ -279,6 +289,7 @@ class AgentRuntime {
     this.installedApp,
     this.clockSettable = false,
     this.compiled,
+    this.refusedUpdateFatal = false,
   })  : directory = directory ?? NetworkDirectory(),
         givenNetwork = network {
     if (network == null) return;
@@ -919,6 +930,10 @@ class AgentRuntime {
     if (refused.isNotEmpty) {
       _updateRefusal = UpdateRefusal(refused);
       _log('INIT: the update is refused: $_updateRefusal');
+      if (refusedUpdateFatal) {
+        _log('[ERROR] the update is refused, and the agent does not start');
+        throw UpdateRefused(_updateRefusal!);
+      }
       _output('[INIT] The update is refused, and the agent restarts under the '
           'version it terminated under: $_updateRefusal');
       return;
@@ -1888,6 +1903,16 @@ class UpdateRefusal {
   const UpdateRefusal(this.reasons);
   @override
   String toString() => reasons.join('; ');
+}
+
+/// A refused update, where it is fatal ([AgentRuntime.refusedUpdateFatal]):
+/// the saved state is of an earlier form, which the new version does not run,
+/// and the agent was not started.  [refusal] says why.
+class UpdateRefused implements Exception {
+  final UpdateRefusal refusal;
+  const UpdateRefused(this.refusal);
+  @override
+  String toString() => 'the update is refused: $refusal';
 }
 
 /// A saved state of another agent, of another name or key, which is not read: the restart throws it, where a state this agent's that the runtime cannot read or cannot restore is lost and starts the agent afresh ([AgentRuntime.initialize]; IGLP db0a117, Implementation Notes, "Persistence", Failure).

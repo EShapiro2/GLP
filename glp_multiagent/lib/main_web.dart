@@ -169,6 +169,9 @@ class _WebScreenState extends State<WebScreen> {
         services: readServices(core),
         stateStore: store,
         installedApp: webApp,
+        // Since 2026-12-19: an agent state saved in an earlier form is fatal, and "Could not start" names this
+        // fresh start (superapp_host.dart, SavedStateOfEarlierForm).
+        freshStart: 'open this page with ?new',
       );
       // What the agent says, and what home does for the person, in the browser's console.
       host.onOutput = (l) => debugPrint('AGENT $l');

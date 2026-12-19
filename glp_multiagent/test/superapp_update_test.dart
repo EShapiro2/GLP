@@ -17,9 +17,13 @@
 /// differs and whose procedures keep their types: the state is restored under
 /// it, and the runtime's refresh draws the person's screen as it was.  The
 /// third launches a version that no longer defines serve_1/7, which home's
-/// goal serves the person's constructs with: the update is refused, the host
-/// holds the refusal, and the agent goes on under the version it terminated
-/// under.
+/// goal serves the person's constructs with: the update is refused, and,
+/// since 2026-12-19 (Dan, "ALWAYS BREAK FAST"), the app does not start, the
+/// start throwing and naming the fresh start (was: the host holds the
+/// refusal, and the agent goes on under the version it terminated under).
+/// And an agent state saved under the program as it was before each person's
+/// status (GLP 8245a0668, its Kin of five fields) is refused in the same way
+/// by the program now.
 library;
 
 import 'dart:async';
@@ -264,26 +268,108 @@ void main() {
     home.writeAsStringSync(
         home.readAsStringSync().replaceAll('serve_1(', 'serve_2('));
 
+    // Since 2026-12-19 (Dan, "ALWAYS BREAK FAST"): the refused update is
+    // fatal in the app, the start throwing and naming the fresh start, and
+    // the agent never runs the version it terminated under
+    // (SuperAppHost.start, AgentRuntime.refusedUpdateFatal; IGLP's restart
+    // under that version is glp_runtime's agent_update_test).  Was:
+    //     final third = launch();
+    //     await third.host.start();
+    //     expect(third.host.agent.updated, isFalse);
+    //     expect(third.host.updateRefusal, isNotNull);
+    //     expect(third.host.updateRefusal!.reasons.join('; '),
+    //         contains('serve_1/7 is not defined in the new version'));
+    //     expect(third.lines.where((l) => l.startsWith('[INIT] The update is '
+    //         'refused')), hasLength(1));
+    //     await third.until(() => third.screen().length == seen2.length);
+    //     expect(third.screen(), seen2,
+    //         reason: 'the version the agent terminated under draws the screen');
+    //     // The person goes on under that version: opening the place is taken
+    //     // from the restored state.
+    //     third.request(const GAtom('open_place'));
+    //     await third.host.idle;
+    //     // The trust levels standing at the termination, closed, are made to the
+    //     // new layer at the restart, before the person's act.
+    //     expect((third.host.network as _Alone).declared,
+    //         ['pan closed', 'lan closed', 'pan open', 'lan open']);
+    //     expect(third.errors, isEmpty);
+    //     third.host.dispose();
     final third = launch();
-    await third.host.start();
+    await expectLater(
+        third.host.start(),
+        throwsA(isA<SavedStateOfEarlierForm>().having(
+            (e) => e.toString(),
+            'its words',
+            allOf(contains('serve_1/7 is not defined in the new version'),
+                contains("to start afresh, clear the app's data")))));
     expect(third.host.agent.updated, isFalse);
     expect(third.host.updateRefusal, isNotNull);
-    expect(third.host.updateRefusal!.reasons.join('; '),
-        contains('serve_1/7 is not defined in the new version'));
     expect(third.lines.where((l) => l.startsWith('[INIT] The update is '
-        'refused')), hasLength(1));
-    await third.until(() => third.screen().length == seen2.length);
-    expect(third.screen(), seen2,
-        reason: 'the version the agent terminated under draws the screen');
-    // The person goes on under that version: opening the place is taken
-    // from the restored state.
-    third.request(const GAtom('open_place'));
-    await third.host.idle;
-    // The trust levels standing at the termination, closed, are made to the
-    // new layer at the restart, before the person's act.
-    expect((third.host.network as _Alone).declared,
-        ['pan closed', 'lan closed', 'pan open', 'lan open']);
-    expect(third.errors, isEmpty);
+        'refused')), isEmpty, reason: 'the agent is not started under the '
+        'version it terminated under');
+    expect(third.screen(), isEmpty, reason: 'nothing is drawn');
     third.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test(
+      'an agent state saved under the program before each person\'s status '
+      '(GLP 8245a0668, its Kin of five fields) is refused by the program now: '
+      'the app does not start, and says to clear the app\'s data', () async {
+    // The program as it was at 8245a0668, read from the checkout's history,
+    // in a tree of the test's own.
+    final old = '${dir.path}/old';
+    Directory(old).createSync();
+    final repo = Directory(programs).parent.path;
+    final archive = Process.runSync('bash', [
+      '-c',
+      'git -C "$repo" archive 8245a0668 programs/self.glp programs/social '
+          '| tar -x -C "$old"'
+    ]);
+    expect(archive.exitCode, 0, reason: '${archive.stderr}');
+    final oldTree = '$old/programs';
+    final oldAgent =
+        File('$oldTree/social/graph/self.glp').readAsStringSync();
+    expect(oldAgent, contains('Kin ::= kin(List(Key), List(Key), List(Mark), '
+        'List(Key), OwnSide).'), reason: 'the old form of the agent\'s state');
+
+    final kp = generateKeyPair();
+    final path = '${dir.path}/agents/old_alice.state';
+    _Launch launch() => _Launch(SuperAppHost(
+          agentId: 'alice',
+          program: '$oldTree/social/graph/core',
+          rootSelfGlpPath: '$oldTree/self.glp',
+          network: _Alone(kp),
+          manifest: superappManifest,
+          stateStore: FileAgentStateStore(path),
+        ));
+
+    final first = launch();
+    await first.host.start();
+    expect(first.host.agent.firstStart, isTrue);
+    await first.until(() => first.form() != null);
+    expect(first.errors, isEmpty);
+    expect(await first.host.save(), isTrue);
+    first.host.dispose();
+
+    // The app updated to the program now, in the same place.
+    Directory('$oldTree/social').deleteSync(recursive: true);
+    _copy(Directory('$programs/social'), Directory('$oldTree/social'));
+    File('$programs/self.glp').copySync('$oldTree/self.glp');
+    expect(File('$oldTree/social/graph/self.glp').readAsStringSync(),
+        contains('List(Key), OwnSide, List(Key), List(Key)).'));
+
+    final second = launch();
+    await expectLater(
+        second.host.start(),
+        throwsA(isA<SavedStateOfEarlierForm>().having(
+            (e) => e.toString(),
+            'its words',
+            allOf(contains("the agent's saved state is of an earlier form"),
+                contains("to start afresh, clear the app's data")))));
+    expect(second.host.agent.updated, isFalse);
+    expect(second.screen(), isEmpty, reason: 'nothing is drawn');
+    expect(second.lines.where((l) => l.startsWith('[INIT] The update is '
+        'refused')), isEmpty);
+    second.host.dispose();
+  }, timeout: Timeout.none);
 }
