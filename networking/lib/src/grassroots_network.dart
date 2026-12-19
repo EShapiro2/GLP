@@ -3199,6 +3199,11 @@ class GrassrootsNetwork {
   @visibleForTesting
   Future<void> debugSweepKnownPeers() => _sweepKnownPeers();
 
+  /// Completes once LAN discovery runs with browsing off, for a test.
+  @visibleForTesting
+  Future<void> debugLanBrowsingOff() =>
+      _lanDiscovery?.debugBrowsingOff() ?? Future.value();
+
   /// Run one heartbeat liveness sweep: tear down silent links and forget
   /// unprotected silent peers, silent past [staleThreshold] where one is
   /// given, else past two announce intervals.  The IP and BLE links are
@@ -4935,6 +4940,10 @@ class GrassrootsNetwork {
       dials.add(_connectToPeerViaUdp(entry.key, address));
     }
     dials.add(_redialLanMatches());
+    // LAN browsing the platform failed to start, or to start again, is
+    // started again on the tick, as a failed dial is.
+    final lan = _lanDiscovery;
+    if (lan != null) dials.add(lan.ensureBrowsing());
     await Future.wait(dials);
   }
 

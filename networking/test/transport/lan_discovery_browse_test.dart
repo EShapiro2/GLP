@@ -41,18 +41,23 @@ void main() {
 
   const bobHost = '192.150.0.244';
 
-  /// Alice's discovery service on the fake platform, browsing: every
-  /// instance it reports, in order, and the report of a token at an address
-  /// to wait on.
-  Future<Reports> browsing(FakeNsd nsd) async {
+  /// Alice's discovery service on the fake platform, started, and what it
+  /// reports.
+  Future<(LanDiscoveryService, Reports)> browsingService(FakeNsd nsd) async {
     final service = LanDiscoveryService(identity: alice);
     final reports = Reports();
     service.onInstanceResolved = reports.add;
     addTearDown(service.stop);
     await service.start(port: 36208);
     await nsd.browsing;
-    return reports;
+    return (service, reports);
   }
+
+  /// Alice's discovery service on the fake platform, browsing: every
+  /// instance it reports, in order, and the report of a token at an address
+  /// to wait on.
+  Future<Reports> browsing(FakeNsd nsd) async =>
+      (await browsingService(nsd)).$2;
 
   test(
       'a resolution that waits on an instance lost before it started does '
@@ -121,6 +126,66 @@ void main() {
       (bob.lanToken, '$bobHost:38335'),
       (other, '$bobHost:38335'),
     ]);
+  });
+
+  // Fix round 1 (review I1): Android tells an update of a resolved instance
+  // at once, with the address just resolved, and one when the instance's TXT
+  // record is read.
+  test(
+      'an instance is reported once for its resolution and the updates the '
+      'platform tells with it', timeout: Timeout.none, () async {
+    final nsd = FakeNsd.install();
+    final reports = await browsing(nsd);
+    final other = GrassrootsIdentity.deriveLanTokenForSlot(
+        bob.publicKey, GrassrootsIdentity.currentBleSlot() + 1);
+
+    nsd.serve(bob.lanToken, bobHost, 53237);
+    await reports.of(bob.lanToken, '$bobHost:53237');
+    // An instance reported after them, on the same events.
+    nsd.serve(other, bobHost, 38335);
+    await reports.of(other, '$bobHost:38335');
+
+    expect(reports.told, [
+      (bob.lanToken, '$bobHost:53237'),
+      (other, '$bobHost:38335'),
+    ]);
+  });
+
+  // Fix round 1 (review M2): a browser that ends with none after it leaves
+  // browsing off only until the next heartbeat.
+  test(
+      'browsing the platform fails to start is started again by '
+      'ensureBrowsing, which the heartbeat calls', timeout: Timeout.none,
+      () async {
+    final nsd = FakeNsd.install()..failBrowserStarts(1);
+    final (service, reports) = await browsingService(nsd);
+    await service.debugBrowsingOff();
+
+    await service.ensureBrowsing();
+    nsd.serve(bob.lanToken, bobHost, 38335);
+    await reports.of(bob.lanToken, '$bobHost:38335');
+    expect(nsd.browsersStarted, 2);
+  });
+
+  test(
+      'a restart of browsing the platform fails to start is started again by '
+      'ensureBrowsing', timeout: Timeout.none, () async {
+    final nsd = FakeNsd.install();
+    final (service, reports) = await browsingService(nsd);
+    final nextSlot = GrassrootsIdentity.deriveLanTokenForSlot(
+        bob.publicKey, GrassrootsIdentity.currentBleSlot() + 1);
+
+    // The restart that the lost instance's resolution calls for fails.
+    nsd.failBrowserStarts(1);
+    nsd.serveLostAsResolved(bob.lanToken, bobHost, 52625);
+    await nsd.resolutionAsked(bob.lanToken);
+    await service.debugBrowsingOff();
+
+    await service.ensureBrowsing();
+    nsd.serve(nextSlot, bobHost, 38335);
+    await reports.of(nextSlot, '$bobHost:38335');
+    expect(reports.told, [(nextSlot, '$bobHost:38335')]);
+    expect(nsd.browsersStarted, 3);
   });
 }
 
