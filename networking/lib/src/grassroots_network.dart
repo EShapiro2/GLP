@@ -1671,6 +1671,23 @@ class GrassrootsNetwork {
           false) ||
       (_udpService?.hasPath(session, pubkeyHex) ?? false);
 
+  /// Whether a dial of the known peer [pubkeyHex] to [address] would go over
+  /// the WAN to the agent's own public IP, as a rendezvous server reflected
+  /// it, while the layer runs the LAN: the peer is behind the same router,
+  /// which need not deliver a datagram sent to its own public address, and
+  /// the LAN covers it, so no dial is made (GNA decision 52; Section 2.5,
+  /// "Heartbeat"; Section 4.3, "Address-change recovery").  False while the
+  /// public address is not known, and for a declared rendezvous server.
+  bool _behindOwnPublicIp(String pubkeyHex, IpAddress address) {
+    if (!_runsLan) return false;
+    if (_rendezvousServerFor(pubkeyHex) != null) return false;
+    final own = _publicAddress;
+    if (own == null) return false;
+    final ownIp = parseAddressString(own)?.ip;
+    if (ownIp == null || ownIp != address) return false;
+    return _ipSessionFor(address.toInternetAddress()) == PeerTransport.wan;
+  }
+
   /// Send one framed packet on the IP path [pathId]: over the WebRTC carrier
   /// if it holds the path, else over UDP; a peer holding a WebRTC path is
   /// reached over it, a UDP path to it notwithstanding.  False when no
@@ -3107,7 +3124,7 @@ class GrassrootsNetwork {
   void debugResolveLanInstance(String token, String address) =>
       _onLanInstanceResolved(token, address);
 
-  /// Run one heartbeat known-peer sweep and complete when its LAN redials have.
+  /// Run one heartbeat known-peer sweep and complete when its dials have.
   @visibleForTesting
   Future<void> debugSweepKnownPeers() => _sweepKnownPeers();
 
@@ -3854,6 +3871,13 @@ class GrassrootsNetwork {
     }
     final addr = pair.remote;
     final selectedAddress = addr.toAddressString();
+    if (_behindOwnPublicIp(pubkeyHex, addr.ip)) {
+      debugPrint(
+        '[udp-send] $selectedAddress for $peerShort is behind our own public '
+        'IP; the LAN covers it, not dialing over the WAN (decision 52)',
+      );
+      return null;
+    }
     final session = _ipSessionFor(addr.ip.toInternetAddress());
     if (session == null) {
       // No session over an underlay this layer does not run (GNA, 2026-10-11,
@@ -4753,7 +4777,8 @@ class GrassrootsNetwork {
   /// over the session that address falls under (decision 8) — the WAN's, for
   /// a WAN address — whatever its other sessions: a live LAN session does not
   /// stand in for the WAN one.  A recorded address under no underlay this
-  /// layer runs is not dialed.  A dial in flight is not repeated
+  /// layer runs is not dialed, nor, where the layer runs the LAN, a WAN
+  /// address behind the agent's own public IP (decision 52).  A dial in flight is not repeated
   /// ([_connectToPeerViaUdp]); one that failed is made again on the next
   /// tick.  The session's
   /// attestation exchange makes the peer reachable, and that drains its
@@ -4761,9 +4786,11 @@ class GrassrootsNetwork {
   ///
   /// A peer known only from its LAN instance has no recorded address, so the
   /// dial book does not reach it; [_redialLanMatches] redials it from the
-  /// instance cache instead. Completes when those LAN dials have.
-  Future<void> _sweepKnownPeers() {
-    if (_udpService == null || !_udpAvailable) return Future.value();
+  /// instance cache instead. Completes when its dials, by recorded address
+  /// and by LAN instance, have; the heartbeat does not wait for it.
+  Future<void> _sweepKnownPeers() async {
+    if (_udpService == null || !_udpAvailable) return;
+    final dials = <Future<void>>[];
     for (final entry in store.state.knownPeers.dialBook.entries) {
       final peer = _peersState.getPeerByPubkeyHex(entry.key);
       final address = peer?.udpAddress ?? entry.value;
@@ -4775,9 +4802,13 @@ class GrassrootsNetwork {
       if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {
         continue;
       }
-      unawaited(_connectToPeerViaUdp(entry.key, address));
+      // Behind the agent's own public IP: the LAN covers the peer, not the
+      // WAN (decision 52).
+      if (_behindOwnPublicIp(entry.key, parsed!.ip)) continue;
+      dials.add(_connectToPeerViaUdp(entry.key, address));
     }
-    return _redialLanMatches();
+    dials.add(_redialLanMatches());
+    await Future.wait(dials);
   }
 
   /// Redial each known peer with no LAN session whose LAN instance resolved
