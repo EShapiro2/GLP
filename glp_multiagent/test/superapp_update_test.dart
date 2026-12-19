@@ -21,9 +21,9 @@
 /// since 2026-12-19 (Dan, "ALWAYS BREAK FAST"), the app does not start, the
 /// start throwing and naming the fresh start (was: the host holds the
 /// refusal, and the agent goes on under the version it terminated under).
-/// And an agent state saved under the program as it was before each person's
+/// An agent state saved under the program as it was before each person's
 /// status (GLP 8245a0668, its Kin of five fields) is refused in the same way
-/// by the program now.
+/// by the program now: superapp_old_state_test.dart.
 library;
 
 import 'dart:async';
@@ -256,6 +256,9 @@ void main() {
     expect((second.host.network as _Alone).declared,
         ['pan open', 'lan open', 'pan closed', 'lan closed']);
     final seen2 = second.screen();
+    // Since 2026-12-19 the third launch draws nothing, so seen2 is only
+    // checked here, the screen the second version left.
+    expect(seen2, isNotEmpty);
     expect(second.errors, isEmpty);
     expect(await second.host.save(), isTrue,
         reason: 'the state restored under the new version is saved, and the '
@@ -310,66 +313,4 @@ void main() {
     expect(third.screen(), isEmpty, reason: 'nothing is drawn');
     third.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 5)));
-
-  test(
-      'an agent state saved under the program before each person\'s status '
-      '(GLP 8245a0668, its Kin of five fields) is refused by the program now: '
-      'the app does not start, and says to clear the app\'s data', () async {
-    // The program as it was at 8245a0668, read from the checkout's history,
-    // in a tree of the test's own.
-    final old = '${dir.path}/old';
-    Directory(old).createSync();
-    final repo = Directory(programs).parent.path;
-    final archive = Process.runSync('bash', [
-      '-c',
-      'git -C "$repo" archive 8245a0668 programs/self.glp programs/social '
-          '| tar -x -C "$old"'
-    ]);
-    expect(archive.exitCode, 0, reason: '${archive.stderr}');
-    final oldTree = '$old/programs';
-    final oldAgent =
-        File('$oldTree/social/graph/self.glp').readAsStringSync();
-    expect(oldAgent, contains('Kin ::= kin(List(Key), List(Key), List(Mark), '
-        'List(Key), OwnSide).'), reason: 'the old form of the agent\'s state');
-
-    final kp = generateKeyPair();
-    final path = '${dir.path}/agents/old_alice.state';
-    _Launch launch() => _Launch(SuperAppHost(
-          agentId: 'alice',
-          program: '$oldTree/social/graph/core',
-          rootSelfGlpPath: '$oldTree/self.glp',
-          network: _Alone(kp),
-          manifest: superappManifest,
-          stateStore: FileAgentStateStore(path),
-        ));
-
-    final first = launch();
-    await first.host.start();
-    expect(first.host.agent.firstStart, isTrue);
-    await first.until(() => first.form() != null);
-    expect(first.errors, isEmpty);
-    expect(await first.host.save(), isTrue);
-    first.host.dispose();
-
-    // The app updated to the program now, in the same place.
-    Directory('$oldTree/social').deleteSync(recursive: true);
-    _copy(Directory('$programs/social'), Directory('$oldTree/social'));
-    File('$programs/self.glp').copySync('$oldTree/self.glp');
-    expect(File('$oldTree/social/graph/self.glp').readAsStringSync(),
-        contains('List(Key), OwnSide, List(Key), List(Key)).'));
-
-    final second = launch();
-    await expectLater(
-        second.host.start(),
-        throwsA(isA<SavedStateOfEarlierForm>().having(
-            (e) => e.toString(),
-            'its words',
-            allOf(contains("the agent's saved state is of an earlier form"),
-                contains("to start afresh, clear the app's data")))));
-    expect(second.host.agent.updated, isFalse);
-    expect(second.screen(), isEmpty, reason: 'nothing is drawn');
-    expect(second.lines.where((l) => l.startsWith('[INIT] The update is '
-        'refused')), isEmpty);
-    second.host.dispose();
-  }, timeout: Timeout.none);
 }
