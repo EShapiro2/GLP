@@ -408,3 +408,31 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Next.** On Dan's answer: build 10f, review, merge; device steps 5 and 9; the final whole-branch review with every deferred minor (10b, 10c, 10d M1-M8, 10e M1-M15); possibly a separate task for the widowed-channel gap (`widowed_reader/1` unused).
 
 **Do not.** Never use Udi's VPS (162.35.126.126 / peoplesweb.org) or touch the glp-rendezvous VM; no redeploy to Dan's VM without asking; build APKs without `GLP_DEBUGLOG`; every outward message needs Dan's yes.
+
+## 2026-12-19: after the 11th compaction
+
+**Where.**
+- `claude/continue-previous-session-rl29ml` is pushed at `a78339648`. Since the 10th compaction: the B1 spec `d38657da2` and code `6f8df0ad6`; the A3 merge `d4644dd1a` (branch `claude/webrtc-resignal` at `a5d94b7d4`, local); Task 10h, the browser keeps the agent's state in localStorage, `5a874d8dd` and fix `141400fee`; device runs 6 and 7 in `phones/plays/p4-vouched-browser.md` (`66583aa2e`, `a78339648`).
+- The merge worktree `GLP-worktrees/companion-webrtc-merge` holds four unpushed commits on `a78339648`, the final review's fix wave: `d4722b468` I2 (a closed link's channel no longer reaches the agent), `31bb86929` M2 (a refused page starts no network), `56180bc29` M3 (the spec brought up to date), `101cb009c` M1 (the browser resends Noise message 1 over WebRTC). They await a scoped re-review before the push.
+- The GNA paper's A3 amendment: `GNA-worktrees/webrtc-resignal`, branch `webrtc-resignal`, commit `5188d37`, local, NOT pushed (needs Dan's yes).
+- The audit issue draft for A3 (decision 51): scratchpad `issue-webrtc-resignal.md`, NOT filed.
+- `626ac5504` is deployed on Dan's VM `glp-rendezvous-ws`; the reload fix (10h) is not.
+
+**What changed and why.**
+- B1: on a vouch newer than the last one presented, the browser remakes its links to everyone it met through its guardian.
+- A3: the browser rings, at every heartbeat, each remembered WebRTC peer it has no connection to; the server relays the ring only for a browser's session. Dan scoped it to browsers.
+- 10h: a reload lost the agent's state because the IndexedDB write was abandoned at unload; now written at once to localStorage; an old form is refused loudly, naming `?new` (Dan: "ALWAYS BREAK FAST", no old formats).
+- The final whole-branch review (`.superpowers/sdd/2026-12-11-unattested-browsers/final-review.md`): ready with fixes; 0 Critical, 2 Important (I1, I2), 6 Minor.
+
+**Test state.** Fix wave, as its report says (to be checked by the re-review): REPL sections 2615 passed, 0 failed, 24 known red; networking flutter +654; core +384 -2 (the known `ip_address_test.dart`); glue +25; glp_multiagent +344 -3 (the known three); chrome `test/web/` +14; the wasm web build builds.
+
+**Open questions for Dan.**
+1. I1: a malformed message (an unbound field) from an admitted browser stalls the phone's whole channel loop. (a) the runtime refuses it (seam, Udi's); (b) a process per link (GSA); (c) accept for the demo and record it in the spec's Risks. Recommended (c), with (a) proposed to Udi.
+2. The B1 introduction race: (a) skip a person mid-introduction, or (b) accept the window. Recommended (b).
+3. Filing the A3 audit issue on the public audit repository.
+4. Redeploying to `glp-rendezvous-ws` after the fix wave (auto mode blocked the earlier attempt).
+5. Still from before: posting PR #267's updated description; pushing the GNA branch `webrtc-resignal`.
+
+**Next.** Scoped re-review of `a78339648..d4722b468`; push; finish the branch; a device rerun of what I2 and M1 touch.
+
+**Do not.** Never use Udi's VPS (162.35.126.126 / peoplesweb.org); never touch the student VM `glp-rendezvous`; no redeploy without Dan's yes this time; never convert or support old stored formats; every outward message needs Dan's yes.
