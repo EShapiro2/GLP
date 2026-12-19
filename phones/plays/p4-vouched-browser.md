@@ -1582,3 +1582,108 @@ dial to Alice appeared.
 
 At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start, and hold the regular app from
 `a741c29f1` (APK `937dc619…`); Alice and Bob are friends, ping installed and joined.
+
+## Device run 12: the LAN comes back, with the stall fix (2026-12-19)
+
+The rerun of p2-networking-acts step 6 after `e8cb299ed` and `3de6327a9`: a browser whose instance is lost while its
+resolution is outstanding is stopped and a new one started (`[lan] instance <name> lost while its resolution is
+outstanding; browsing afresh`); a resolved instance that moves is followed (`[lan] instance <name> moved to <ip:port>`);
+a failed browser start is retried at the heartbeat.  Regular app, Bluetooth off on both.  Times are the phones' clock
+(the Mac's clock plus one hour; it passed midnight, so the run is on the phones' 2026-12-20); Bob's clock reads about
+0.1 s ahead of Alice's.  Logs are kept outside the repository.
+
+### Build and bench
+
+- Regular app from `3de6327a9`: `bash tool/sync_glp_assets.sh`, `flutter build apk --profile -t lib/main_superapp.dart`,
+  APK `4f87ebf58e953acb40c3486e10c4e5ad9466ecf23ad655165e553465071cebfa`, the same `base.apk` on both phones at the end.
+  `services.json` named Dan's VM only (`bbae7bb3…` at `136.108.40.104:9516`) and `ward(W?, 120000)` stood in
+  `home.vglp`/`home.glp` for the sync only, both restored byte for byte (`shasum -c`); no `GLP_DEBUGLOG`.  The bundle
+  read from the APK: `build.txt` `3de6327a9…-dirty`, the VM-only `services.json`, 120000, `162.35.126.126` nowhere.
+  `df -h /` 5.5 GB before the build.  The build's changes to three tracked files were undone by `git checkout`, the
+  gitignored `assets/glp/` was put back to its pre-build tree (346 sha256 sums), and `glp_multiagent/build/app` was
+  deleted after the install.
+- Installed by `pm clear`, `uninstall`, `install -g`, `pm clear`.  Phones at the start: both on "MoHo" (Alice
+  192.150.0.245, Bob 192.150.0.244), Wi-Fi on, Bluetooth on.  Bluetooth off on both from 00:18:34.
+- Keys: Alice `436d0462…`, Bob `6876a937…`, befriended over the LAN (Open place, Alice's Befriend 00:21:38, Bob's Yes
+  00:22:38, Close place).  Alice is the lower key, the LAN initiator, as in runs 10 and 11.  To get that order Alice was
+  cleared twice more (her first keys `758d3b83…` and `99cb044c…` were higher than Bob's); Bob keeps them as known peers
+  and retries them over the LAN throughout, which is noise only.
+- ping trusted (compiler key `9f3163ad…`, which `sync_glp_assets.sh` printed for this build's `pingapp.glpw`) and
+  installed on both; Alice invited Bob, and Bob joined (each ping tab lists the other).  The message each way is an
+  Invite to ping (App name `ping`, Friend the other's key), queued at +41 to +42 s of each outage.  "Sent" below is the
+  sender's `[queue] Sent queued message … to <peer>` for that message.  "LAN session" is Alice's `[session] Noise
+  handshake complete on lan … with 6876a937`.
+- After each cycle, 150 s after the Wi-Fi came back, the `ResolutionListener` entries under the app's client in the
+  Active clients of `adb shell dumpsys servicediscovery` were counted on the phone that stayed on (Alice in cycles 1 to
+  6, Bob in 7 and 8); and before each cycle too.
+
+### Eight returns
+
+| | Wi-Fi off → on (the toggled phone's clock) | LAN session | Alice → Bob sent | Bob → Alice sent | ResolutionListener before / after |
+|---|---|---|---|---|---|
+| Bob 1 | 00:29:06.428 → 00:30:06.337 | 00:30:10.644, **+4.3 s** | `65275d67…` +4.9 s | `14c21d3a…` +4.7 s | Alice 0 / 0 |
+| Bob 2 | 00:33:05.653 → 00:34:05.157 | 00:34:09.796, **+4.6 s** | `639b40d6…` +5.3 s | `a0c42552…` +5.1 s | Alice 0 / 0 |
+| Bob 3 | 00:36:56.254 → 00:37:56.225 | 00:38:01.525, **+5.3 s** | `3dc0b480…` +5.5 s | `fd52b314…` +5.6 s | Alice 0 / 0 |
+| Bob 4 | 00:40:47.297 → 00:41:47.352 | 00:41:51.491, **+4.1 s** | `95d92616…` +4.7 s | `7baee9e4…` +4.5 s | Alice 0 / 0 |
+| Bob 5 | 00:44:38.550 → 00:45:38.331 | 00:45:42.265, **+3.9 s** | `f8f4193e…` +4.5 s | `79da6a12…` +4.4 s | Alice 0 / 0 |
+| Bob 6 | 00:48:29.432 → 00:49:29.433 | 00:49:35.196, **+5.8 s** | `a8597ffc…` +6.4 s | `6ff2f625…` +6.2 s | Alice 0 / 0 |
+| Alice 7 | 00:52:28.055 → 00:53:27.089 | 00:53:29.886, **+2.8 s** | `071a8be8…` +3.1 s | `c0fe6d53…` +3.5 s | Bob 0 / 0 |
+| Alice 8 | 00:56:18.244 → 00:57:18.099 | 00:57:21.949, **+3.8 s** | `c22440e1…` +4.1 s | `1c16aec6…` +4.6 s | Bob 0 / 0 |
+
+- The returning phone logged `Network changed` 2.4 to 2.9 s after its Wi-Fi came on, and restarted its UDP transport
+  twice within 20 ms, as in run 11.
+- **Restart lines (Alice):** `[lan] instance d5c20acb1d6a303f (2) lost while its resolution is outstanding; browsing
+  afresh` at 00:34:08.835 (cycle 2) and at 00:38:00.052 (cycle 3).  After each, Bob's live instance was resolved within
+  0.06 s: `d5c20acb1d6a303f (3) at 192.150.0.244:40284` 00:34:08.889; `(3) at :45788` 00:38:00.087.  No other
+  `browsing` line (afresh failed, failed, is off, starting again) in either log.
+- **`moved to` lines.**  Alice: `[lan] instance d5c20acb1d6a303f (3) moved to 192.150.0.244:45788` 00:37:59.856 (cycle
+  3), `… (3) moved to 192.150.0.244:36666` 00:41:51.283 (cycle 4), `[lan] instance 4edeb36beb9c401d (3) moved to
+  192.150.0.244:40766` 00:49:34.091 (cycle 6); each was the port the session then came on.  Bob, of Alice's instance:
+  `417f6c725bc383fb moved to 192.150.0.245:57760` 00:53:30.599 (cycle 7) and `… to 192.150.0.245:38741` 00:57:21.839
+  (cycle 8), each a port Alice had withdrawn 0.2 s before.  Bob also logged his own instance's move, `d5c20acb1d6a303f
+  (3) moved to 192.150.0.244:36666` 00:41:51.367.
+- **ResolutionListener:** 0 before and after every cycle on the phone counted, and 0 on both at the end.  Every
+  `Register a ResolutionListener` since the install in the dumps' histories (41 on Alice, 19 on Bob) is followed by
+  `RESOLVE_SERVICE_SUCCEEDED`: no platform resolution hung.
+- **Withdrawals and ` (n)` names, Bob's returns** (Bob's log; then what Alice resolved):
+  - 1: `(2)` on 39222, `(3)` on 57882; withdrawn 39222, 52311 (`d5c20acb…`) and 52311 (`4714b0c4…`, the previous slot
+    token).  Alice: `(2)` :39222, `(3)` :57882, `d5c20acb…` :52311, `4714b0c4…` :52311.
+  - 2: `(2)` on 51348, `(3)` on 40284; withdrawn 51348, 45031.  Alice: the `(2)` lost (browsing afresh), `d5c20acb…`
+    :45031, `(3)` :40284.
+  - 3: `(3)` on 45788, `(2)` on 60634; withdrawn 49506, 60634.  Alice: `(3)` moved to :45788, `d5c20acb…` :49506, the
+    `(2)` lost (browsing afresh), `(3)` :45788.
+  - 4: `(2)` on 45944, `(3)` on 36666; withdrawn 45944, 51420.  Alice: `(2)` :45944, `(3)` moved to :36666,
+    `d5c20acb…` :51420.
+  - 5 (Bob's slot token turned to `4edeb36beb9c401d` at 00:45): `(2)` on 33412, `(3)` on 51843; withdrawn 52441
+    (`4edeb36b…`), 33412, 52441 (`d5c20acb…`).  Alice: `4edeb36b…` :52441, `(2)` :33412, `d5c20acb…` :52441, `(3)`
+    :51843.
+  - 6: `(2)` on 47110, `(3)` on 40766; withdrawn 35854, 47110.  Alice: `4edeb36b…` :35854, `(2)` :47110, `(3)` moved
+    to :40766.
+- **Alice's returns** (Alice's log; then what Bob resolved): 7: `417f6c725bc383fb (2)` on 54354, withdrawn 57760; Bob:
+  `(2)` :54354, moved to :57760, then :50027 after Alice's second restart.  8: `(2)` on 43254, withdrawn 38741; Bob:
+  moved to :38741, `(2)` :43254, then :40968.
+- **Alice's handshake addresses** (`[lan] dialing 6876a937 at A; its handshake also to …`).  After each of Bob's
+  returns she dialed the first instance she resolved, and every earlier address of Bob's: cycle 1 `:39222` also
+  `:53249`; 2 `:45031` also 53249, 39222, 57882, 52311; 6 `:35854` also twelve earlier ports.  In cycles 3, 4 and 5 no dial line
+  came after the Wi-Fi returned (the last was the heartbeat's, 0.9 to 10.1 s before the session), and the session came
+  on the port just resolved (`:45788`, `:36666`, `:51843`).  In cycles 7 and 8: `:40766` alone, twice (once per
+  transport restart).  The list of Bob's addresses grows by one or two dead ports every return (twelve besides the
+  dialed one at cycle 6); only 53249 and 52311 left it, at cycle 5, after Bob's slot token turned.
+- **Alice's second transport restart dropped the session** in both of her returns, and it was remade at once: 7:
+  dropped 00:53:34.536, remade 00:53:34.706 (+7.6 s); 8: dropped 00:57:25.761, remade 00:57:25.926 (+7.8 s).  As in
+  run 11, she also dialed Bob over the WAN (`[udp-send] Associating 6876a937 at 91.1.94.90:40766` 00:53:34.568), with
+  handshake retransmissions over `wan` until `[udp-stale] No WAN traffic from 6876a937…` 00:54:01.400.
+- **Resolved within 0.2 s after a withdrawal line.**  Alice resolved Bob's withdrawn ports `:52311` (1), `:45031`
+  (2), `:49506` (3), `:51420` (4), `:52441` twice (5) and `:35854` (6) 0.0 to 0.2 s after Bob's withdrawal line,
+  within the clocks' 0.1 s offset and the goodbye's flight.  None hung, and none delayed the session.
+
+### Verdict
+
+| Expectation | Verdict |
+|---|---|
+| The LAN back within about the next heartbeat in every return | PASS: 3.9 to 5.8 s in Bob's six returns, 2.8 and 3.8 s in Alice's two |
+| No return stalls | PASS: every queued message went 3.1 to 6.4 s after the Wi-Fi came on |
+| ResolutionListener count grows by at most one per restart line | PASS: two restart lines, the count stayed 0 |
+
+At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start (Bluetooth on again at 01:00:42),
+and hold the regular app from `3de6327a9` (APK `4f87ebf5…`); Alice and Bob are friends, ping installed and joined.
