@@ -1,0 +1,3 @@
+1. ■ Open place: Alice may declare her place open, and so consent to Encounter while it stays open; it stays open wherever she goes. Close place: Alice may close it.
+2. ■ Encounter: Alice and Bob, nearby each other, who have both declared their places open, come to know each other, by the consent each gave at Open place.
+2. ■ Listing. List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's. Delist me: Alice may delist herself.

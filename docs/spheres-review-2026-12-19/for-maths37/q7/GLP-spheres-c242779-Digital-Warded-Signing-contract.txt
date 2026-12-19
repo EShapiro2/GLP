@@ -1,0 +1,6 @@
+Digital Warded Signing
+Digital Warded Signing implements Warded Signing, and inherits from Digital Guardians and Digital Signing.
+Alice and Bob are persons, Wendy a ward.
+1. ■ Ward sign: Wendy, when allowed (Digital Guardians:2 Allow), creates an item by signing it (Digital Signing:1), by her judgement.
+2. ■ Ward forward: Wendy, when allowed, forwards an item she holds to her friend Bob (Digital Signing:2), by her judgement.
+3. ■ Forward to a ward: Alice may forward an item she holds to her friend Wendy (Digital Signing:2).

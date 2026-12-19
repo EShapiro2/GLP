@@ -1,0 +1,4 @@
+Spheres T1: CSSN found a gap in End parent of Digital Children:2, at Digital Grassroots Contracts 5c50f7e.
+Carol, the creator of Mac, may resign while Dave is a parent, and then end Dave's control; Alice is then a minor with no parent.
+2. ■ Parents. Make parent: Carol, a parent of Alice, may make Dave, who is not a minor and is a friend of Carol and of Alice, a parent of Alice, with the consent of Dave and Alice. Dave then controls Mac. Resign: Dave may end his control of Mac, provided Alice has another parent. End parent: Carol, the creator of Mac __and a parent of Alice__, may end Dave's control of Mac.
+Q: Do you approve?

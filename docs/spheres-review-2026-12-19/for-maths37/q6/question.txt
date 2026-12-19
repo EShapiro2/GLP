@@ -1,0 +1,9 @@
+Spheres T1: GSA, GNA and GW revise four clauses, as Maths #37 asked and audit issues 299 and 301 test.
+1. Alice consents to Encounter by Open place, as the GSA paper's appendix "Nearby" has it.
+2. Dora consents by its judgement, as in Ward sign, and the promise of links is deleted, since no act can enforce it.
+3. Mira consents as Dora does, and Adopt requires that Alice knows Mira.
+Encounters:1. ■ Open place: Alice may declare ~~the place she is in~~ __her place__ open__, and so consent to Encounter while it stays open; it stays open wherever she goes__. Close place: Alice may close it.
+Encounters:2. ■ Encounter: Alice and Bob, nearby each other, who have both declared ~~the place~~ __their places__ open, come to know each other__, by the consent each gave at Open place__.
+Directory:2. ■ Listing. List me: Alice may list herself with Dora by an email address of hers ~~that Dora verified~~, with a name if she chooses, shown on Dora's page or not~~; her app then keeps Dora supplied with invitation links of hers~~__, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's__. Delist me: Alice may delist herself.
+Public Websites:2. ■ Mirroring. Adopt: Alice, who has opened her website __and knows Mira__, may adopt Mira, with the consent of Mira, under a web address that is free with Mira.__ Mira consents by its judgement, when allowed (Digital Guardians:2 Allow)__; Mira then holds a copy of her public pages. Push: Alice may send Mira her public pages after she changed them; Mira then holds them. Abandon: ~~Either~~ Alice ~~or Mira~~ may end the adoption__, and so may Mira, when allowed, by its judgement__; Mira then holds no copy of her pages, and the web address is free.
+Q: Do you approve the four revised clauses?
