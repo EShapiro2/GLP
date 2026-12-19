@@ -60,12 +60,37 @@ RULES = [
     ('Coins', 'logic-pragmas.txt', 'After x pays the issuer y n y-notes of type t: no longer x holds n y-notes of type t and y holds n y-notes of type t.',
      'After x pays the issuer y n y-coins: no longer x holds n y-coins and y holds n y-coins.'),
     ('Organisation', 'logic-pragmas.txt', ', which requires z does not have an identity: z has an identity, z is an organisation,',
-     ': z is an organisation,'),
+     ', which requires that z is not an organisation: z is an organisation,'),       # GO T18, 2026-12-19, item 1
+    # Pragmas, on main too (Code): GGGA T5, 2026-12-19, item 1
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice knows Carol and',
+     'Alice may declare distrust of Carol, provided Alice is a person, Carol is a person, Alice knows Carol and'),
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of her friend Carol, provided Alice knows Carol.',
+     'Alice may declare distrust of her friend Carol, provided Alice is a person, Carol is a person and Alice knows Carol.'),
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice does not know Carol,',
+     'Alice may declare distrust of Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice does not know Carol,'),
+    # Pragmas, on main too (Code): GRH T4, 2026-12-19, items 1 and 4
+    ('Second-Score Auction', 'logic-pragmas.txt', 'released to', 'due to'),
+    ('Rides', 'logic-pragmas.txt', 'min{P, λδ} is released to', 'min{P, λδ} is due to'),       # the phrases of Second-Score Auction, as it now has them
+    ('Rides', 'logic-pragmas.txt', 'the fare and the deposit are released to', 'the fare and the deposit are due to'),
+    ('Auction', 'logic-pragmas.txt', ' Alice calls for bids from the persons Alice points to, stating the pickup point, the destination, the bidding period and the terms.', ''),
+    ('Auction', 'logic-pragmas.txt', ' Alice may not open a bid before then.', ''),
+    ('Auction', 'logic-pragmas.txt', " The ride is awarded at the fare the terms set, and Alice's fare and the deposit the terms set for Bob are then locked.", ''),
+    ('Auction', 'logic-pragmas.txt', ' The fare and the deposit are then released to Alice and to Bob as the terms say.', ''),
+    # Contract text Udi approved on 2026-12-10 (the Calculus's record, items 196 and 198), on main too (Code)
+    ('Friendship', 'contract.txt', '1. ○ Befriend: Alice and Bob, who trust each other and are not friends,',
+     '1. ■ Befriend: Alice and Bob, who (○ trust each other) and are not friends,'),
+    ('Friendship', 'logic-pragmas.txt', '1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.',
+     '1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.'),
+    ('Separating Distrust', '*', '1. ○ Befriend: Friendship:1,', '1. ■ Befriend: Friendship:1,'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
     ('*', '*', 'Knowledge', 'Identity'),
     ('AI Agents', '*', 'Enter: ', 'Create: '),
+    ('AI Agents', 'logic-pragmas.txt', "Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof, and then Bob holds a record of Alf's attestation Proof.",
+     'Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof.'),      # GAI T18, 2026-12-19, item 1: since Make guardian requires friends, Bob holds the record
+    ('Encounters', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),     # GSA T13, 2026-12-19
+    ('Services', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
@@ -186,6 +211,8 @@ def plan():
                 continue
             ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
             ls[0] = d
+            if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
+                ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
             ps = [dname[p] for p in apar[n]]
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
