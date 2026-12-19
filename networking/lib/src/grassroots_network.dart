@@ -5335,7 +5335,12 @@ class GrassrootsNetwork {
 
     // Dispatch action to remove stale peers via Redux
     store.dispatch(StaleDiscoveredBlePeersRemovedAction(staleThreshold));
-    store.dispatch(StalePeersRemovedAction(staleThreshold));
+    // Known peers are kept, so that their clocks and recorded addresses
+    // survive a silence on every underlay and reconnection stays possible.
+    store.dispatch(StalePeersRemovedAction(
+      staleThreshold,
+      protectedPubkeyHexes: store.state.knownPeers.knownPubkeyHexes,
+    ));
   }
 
   /// Tear down a silent session of the IP [session], over UDP or WebRTC:

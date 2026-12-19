@@ -271,6 +271,37 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'a known peer silent on every underlay keeps its peer state through the '
+      'liveness sweep, which forgets only a stranger (device run 8: the known '
+      'set passed as protected, as the reducer says)', () async {
+    final knownId = await identityFromSeed(0xd7);
+    final strangerId = await identityFromSeed(0xd8);
+    final longAgo = DateTime.now().subtract(const Duration(hours: 1));
+    final store = Store<AppState>(appReducer,
+        initialState: AppState(
+          peers: PeersState(peers: {
+            hex(knownId.publicKey):
+                PeerState(publicKey: knownId.publicKey, lastSeen: longAgo),
+            hex(strangerId.publicKey):
+                PeerState(publicKey: strangerId.publicKey, lastSeen: longAgo),
+          }),
+        ));
+    final node = await startNode(await identityFromSeed(0xd9), store: store);
+    node.putKnownPeer(knownId.publicKey);
+    expect(store.state.peers.getPeerByPubkey(knownId.publicKey)?.lastSeen,
+        longAgo);
+    expect(store.state.peers.getPeerByPubkey(strangerId.publicKey), isNotNull);
+
+    node.debugRemoveStalePeers(staleThreshold: const Duration(seconds: 20));
+
+    expect(store.state.peers.getPeerByPubkey(strangerId.publicKey), isNull,
+        reason: 'a stranger silent past the threshold is forgotten');
+    expect(store.state.peers.getPeerByPubkey(knownId.publicKey), isNotNull,
+        reason: 'a known peer is kept, so that its clocks and its recorded '
+            'address survive a silence on every underlay');
+  }, timeout: Timeout.none);
+
+  test(
       'where the layer runs no LAN, a known peer recorded at the agent\'s own '
       'public IP is dialled over the WAN as before (decision 52)', () async {
     final linked = await pair(0xd3, 0xd4, dialerUnderlays: const {Underlay.wan});
