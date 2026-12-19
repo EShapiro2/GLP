@@ -148,8 +148,24 @@ void main() {
       _status('zoe', 'stranger', _unmarked, 'unlinked', 'standing'),
     ]));
     expect(_row(tester, 'pat'), 'Pat · Known, unvouched · Not connected');
-    expect(_row(tester, 'wendy'), 'Wendy · Ward, vouched by Me · Not connected');
+    // Since fix round 1 (2026-12-19, device run 9): a person's own ward reads
+    // Ward alone, the person being its voucher.  Was: expect(_row(tester,
+    // 'wendy'), 'Wendy · Ward, vouched by Me · Not connected');
+    expect(_row(tester, 'wendy'), 'Wendy · Ward · Not connected');
     expect(find.byKey(personRowKey(0, 'zoe')), findsNothing);
     expect(find.textContaining('known(pat)'), findsOneWidget);
+  }, timeout: Timeout.none);
+
+  testWidgets(
+      'a person\'s own ward reads Ward, neither unvouched nor vouched by '
+      'anyone: the person is its voucher (device run 9)', (tester) async {
+    final sessions = PeerSessions();
+    await _changed(sessions, () => sessions.connected('wendy', 'wan'));
+    await tester.pumpWidget(_home(sessions, [
+      _status('wendy', 'ward', _unvouched, 'linked', 'standing'),
+      _status('vera', 'ward', _unmarked, 'unlinked', 'standing'),
+    ]));
+    expect(_row(tester, 'wendy'), 'Wendy · Ward · Connected');
+    expect(_row(tester, 'vera'), 'Vera · Ward · Not connected');
   }, timeout: Timeout.none);
 }

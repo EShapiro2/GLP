@@ -10,8 +10,8 @@
 ///
 /// - Relationship: Friend, Ward or Known, R being friend, ward or known; for
 ///   a browser, M marked(V), also "vouched by G", V vouched(G), or
-///   "unvouched", V nobody.  A person whose latest status is stranger is not
-///   listed.
+///   "unvouched", V nobody, but for the person's own ward, which reads Ward
+///   alone.  A person whose latest status is stranger is not listed.
 /// - Link, the network first ([linkStatus]): the layer's sessions with K,
 ///   read from [PeerSessionsScope], and L, linked or unlinked.  Where no
 ///   sessions are above the widget, no session is held.
@@ -54,11 +54,16 @@ class PersonStatusView {
         ctorArgs(xs[3]).$1 == 'linked', ctorArgs(xs[4]).$1 == 'ended');
   }
 
-  /// The person's Relationship in words.
+  /// The person's Relationship in words.  Since fix round 1 (2026-12-19,
+  /// device run 9): a ward, the person's own, reads Ward alone, the person
+  /// being its voucher, neither "vouched by G" nor "unvouched" (the browser
+  /// design, "Screens", "Each person's status", Relationship).  Until then
+  /// its mark was read as any browser's, and Bob's own ward read "Ward,
+  /// unvouched".
   String get relationWords {
+    if (relation == 'ward') return 'Ward';
     final r = switch (relation) {
       'friend' => 'Friend',
-      'ward' => 'Ward',
       _ => 'Known',
     };
     final (m, ms) = ctorArgs(marked);

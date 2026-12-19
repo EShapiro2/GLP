@@ -15,6 +15,12 @@
 /// the layer's sessions per underlay (`AgentRuntime.onPeerConnected` and
 /// `onPeerDisconnected`; superapp_host.dart), and [AgentSurface] puts it
 /// above the constructs it draws ([PeerSessionsScope]).
+///
+/// It holds again what the runtime's context already records of the same
+/// callbacks (`MadContext._peerSessions`, glp_runtime mad_context.dart),
+/// which is private to the runtime; as a named seam that goes with
+/// Grassroots-Audit#305, the copy is kept here rather than the runtime
+/// opened for it (review M6, 2026-12-19).
 library;
 
 import 'package:flutter/widgets.dart';
