@@ -1,0 +1,70 @@
+Ads | programs/go/Ads.glp | none
+Agora | programs/currencies/agora/Agora.glp | none
+Appointments | programs/go/Appointments.glp | none
+Auction | programs/lbm/Auction.glp | none
+Backchannel Feeds | programs/gff/Backchannel-Feeds.glp | none
+Backed Community Bank | programs/go/Backed-Community-Bank.glp | Digital Backed Community Bank
+Bank | programs/go/Bank.glp | Digital Bank
+Bonds | programs/currencies/bonds/Bonds.glp | Digital Bonds
+Booking | programs/go/Booking.glp | Digital Booking
+Central Bank | programs/go/Central-Bank.glp | none
+Chess | programs/gce/chess/Chess.glp | none
+Coins | programs/currencies/coins/Coins.glp | Digital Coins
+Commercial Bank | programs/go/Commercial-Bank.glp | none
+Community Bank | programs/currencies/gcc/Community-Bank.glp | Digital Community Bank
+Community Market | programs/go/Community-Market.glp | Digital Community Market
+Community Network | programs/go/Community-Network.glp | Digital Community Network
+Constitution | programs/go/Constitution.glp | none
+Consumers' Cooperative | programs/go/Consumers-Cooperative.glp | none
+Cooperative | programs/go/Cooperative.glp | none
+Cooperative DAO | programs/go/Cooperative-DAO.glp | none
+Corporation | programs/go/Corporation.glp | none
+DAO | programs/gce/dao/DAO.glp | none
+Democratic Community | programs/go/Democratic-Community.glp | none
+Denominated Coins | programs/currencies/gdc/Denominated-Coins.glp | Digital Denominated Coins
+Denominated Currencies | programs/currencies/sovereign/Denominated-Currencies.glp | Digital Denominated Currencies
+Disputes | programs/gce/disputes/Disputes.glp | none
+Distrust | programs/ggga/Distrust.glp | none
+Feeds | programs/gff/Feeds.glp | none
+Forwarding | programs/gsc/Forwarding.glp | Digital Forwarding
+Foundation | programs/gce/foundation/Foundation.glp | none
+Friendship | programs/gsc/Friendship.glp | Digital Friendship
+Funded DAO | programs/gce/fdao/Funded-DAO.glp | none
+Gigs | programs/go/Gigs.glp | none
+Gossip | programs/gm/Gossip.glp | Digital Gossip
+Groups | programs/gsc/Groups.glp | Digital Groups
+Guardians | programs/gsc/Guardians.glp | Digital Guardians
+Identity | no program | Digital Identity
+Joint Accounts | programs/gce/joint/Joint-Accounts.glp | Digital Joint Accounts
+Labelled Overlay | programs/gff/Labelled-Overlay.glp | none
+Library | programs/gce/lib/Library.glp | none
+Liquid Cooperative | programs/go/Liquid-Cooperative.glp | none
+Liquid DAO | programs/gce/ldao/Liquid-DAO.glp | none
+Local Overlay | programs/lbm/Local-Overlay.glp | none
+Lodging | programs/go/Lodging.glp | none
+Matching | programs/gm/Matching.glp | Digital Matching
+Meeting Rooms | programs/go/Meeting-Rooms.glp | none
+Mutual Credit | programs/go/Mutual-Credit.glp | none
+Nonprofit | programs/gce/nonprofit/Nonprofit.glp | none
+Notes | programs/gsc/Notes.glp | Digital Notes
+Organisation | programs/go/Organisation.glp | Digital Organisation
+Overlay | programs/lbm/Overlay.glp | Digital Overlay
+Partnership | programs/gce/partnership/Partnership.glp | none
+Programs | programs/social/graph/Programs.glp | Digital Programs
+Promoted Gossip | programs/gm/Promoted-Gossip.glp | Digital Promoted Gossip
+Recommendations | programs/gce/rec/Recommendations.glp | Digital Recommendations
+Resilient Feeds | programs/gff/Resilient-Feeds.glp | none
+Rides | programs/go/Rides.glp | none
+Second-Score Auction | programs/lbm/Second-Score-Auction.glp | none
+Separating Distrust | programs/ggga/Separating-Distrust.glp | none
+Shareholding Corporation | programs/go/Shareholding-Corporation.glp | none
+Shares | programs/go/Shares.glp | none
+Short Feeds | programs/gff/Short-Feeds.glp | none
+Single-Person Company | programs/go/Single-Person-Company.glp | none
+Stays | programs/gce/stay/Stays.glp | Digital Stays
+Trading Company | programs/go/Trading-Company.glp | none
+Ward | no program | Digital Ward
+Warded Groups | programs/cssn/Warded-Groups.glp | none
+Warnings | programs/gce/warnings/Warnings.glp | none
+Websites | programs/gw/Websites.glp | Digital Websites
+Workers' Cooperative | programs/go/Workers-Cooperative.glp | none
