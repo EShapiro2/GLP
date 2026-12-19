@@ -13,6 +13,33 @@ import 'package:flutter_test/flutter_test.dart';
 /// and is dropped otherwise (`BonsoirAction.dispose`, which stops only an
 /// active action); the completion is told only to a Dart listener of the
 /// registration's event channel (`eventSink?.success`).
+///
+/// What it keeps of Android's browsing, as bonsoir_android 7.1.4 runs it
+/// (`BonsoirServiceDiscovery.kt`, read in `~/.pub-cache`):
+/// - a browser that starts is told of every instance the platform serves,
+///   and of each one served later, once (`onServiceFound`, `:141`); of one
+///   withdrawn, that it is lost (`onServiceLost`, `:152`);
+/// - a resolution is asked by name, and refused, as an error on the
+///   browser's events, when the browser no longer holds the instance
+///   (`resolveService`, `:234`);
+/// - one resolution runs at a time for the whole process, the others
+///   queued in the order asked (`isResolverBusy` and `resolveQueue`, `:53`,
+///   `:58`, `:310`), the next started only when the running one is answered
+///   (`resolveNextInQueue`, `:320`), and nothing taken off the queue when its
+///   instance is lost;
+/// - the platform answers the resolution of an instance it serves, and the
+///   resolution of a name it no longer serves waits until a record of that
+///   name is served again (device run 11, 2026-12-19, Alice's
+///   `dumpsys servicediscovery`: resolution 8709, registered at 22:08:53.411
+///   after the platform had lost its instance at 22:08:53.401, answered at
+///   22:14:33.999 when the name was served again; resolution 8711, of an
+///   instance lost at 22:14:34.002, still waiting at 22:31);
+/// - a resolved instance is followed: a move of it to another address is
+///   told as an update (`registerServiceInfoCallback`, `:298`, and
+///   `onServiceUpdated`, `:277`);
+/// - a browser's stop removes its queued resolutions and frees the resolver
+///   when the queue is then empty (`dispose`, `:355`), and leaves a
+///   resolution the platform runs to run on.
 class FakeNsd {
   FakeNsd._(this._messenger);
 
@@ -66,6 +93,174 @@ class FakeNsd {
     }
   }
 
+  // ----- Browsing -----
+
+  /// The instances the platform serves on the link: name → address.
+  final Map<String, ({String host, int port})> _instances = {};
+
+  /// Per started browser, the instances bonsoir_android holds as found
+  /// (`services`), and those of them it resolved and follows.
+  final Map<int, Set<String>> _found = {};
+  final Map<int, Set<String>> _followed = {};
+
+  /// The process's one resolver: busy, and the resolutions queued behind it.
+  bool _resolverBusy = false;
+  final List<_Resolution> _resolveQueue = [];
+
+  /// Resolutions the platform runs and has not answered.
+  final List<_Resolution> _unanswered = [];
+
+  /// Instances the platform loses as their resolution is asked.
+  final Set<String> _lostAsResolutionAsked = {};
+
+  final Map<String, Completer<void>> _asked = {};
+
+  /// How many browsers were started.
+  int browsersStarted = 0;
+
+  /// The platform serves an instance named [name] at [host]:[port]: every
+  /// browser is told it is found, and a resolution waiting on the name is
+  /// answered.
+  void serve(String name, String host, int port) {
+    _instances[name] = (host: host, port: port);
+    for (final id in _found.keys.toList()) {
+      _tellFound(id, name);
+    }
+    for (final resolution in _unanswered.toList()) {
+      if (resolution.name != name) continue;
+      _unanswered.remove(resolution);
+      _answer(resolution);
+    }
+  }
+
+  /// The instance's goodbye: the platform no longer serves it, and every
+  /// browser that holds it is told it is lost.
+  void withdraw(String name) {
+    _instances.remove(name);
+    _tellLost(name);
+  }
+
+  /// The platform serves an instance and loses it again as its resolution is
+  /// asked, after the browser has taken the resolution and before it is told
+  /// of the loss: a registration of a port its agent has left, withdrawn as
+  /// it completes (device run 11, cycle 2: Bob's `65f4d22d518ac435` on
+  /// 52625, found at 22:08:53.401 and lost 0.4 ms later, its resolution
+  /// registered at 22:08:53.411).
+  void serveLostAsResolved(String name, String host, int port) {
+    _lostAsResolutionAsked.add(name);
+    serve(name, host, port);
+  }
+
+  /// The instance [name] keeps its name and moves to [port]: every browser
+  /// that resolved it is told the update.
+  void move(String name, int port) {
+    final at = _instances[name]!;
+    _instances[name] = (host: at.host, port: port);
+    for (final id in _followed.keys.toList()) {
+      if (!_followed[id]!.contains(name)) continue;
+      _browsers[id]?.success({
+        'id': 'discoveryServiceUpdated',
+        'service': _serviceJson(name, at.host, port),
+      });
+    }
+  }
+
+  /// Completes once a browser asks to resolve the instance [name].
+  Future<void> resolutionAsked(String name) =>
+      _asked.putIfAbsent(name, Completer<void>.new).future;
+
+  Map<String, Object?> _serviceJson(String name, String? host, int port) => {
+        'service.name': name,
+        'service.type': '_grassroots._udp',
+        'service.port': port,
+        if (host != null) 'service.hostAddresses': [host],
+        'service.attributes': <String, String>{},
+      };
+
+  void _tellFound(int id, String name) {
+    final found = _found[id];
+    if (found == null || !found.add(name)) return;
+    _browsers[id]?.success({
+      'id': 'discoveryServiceFound',
+      'service': _serviceJson(name, null, 0),
+    });
+  }
+
+  void _tellLost(String name) {
+    for (final id in _found.keys.toList()) {
+      if (!_found[id]!.remove(name)) continue;
+      _followed[id]!.remove(name);
+      _browsers[id]?.success({
+        'id': 'discoveryServiceLost',
+        'service': _serviceJson(name, null, 0),
+      });
+    }
+  }
+
+  void _resolveService(int id, String name) {
+    _asked.putIfAbsent(name, Completer<void>.new);
+    if (!_asked[name]!.isCompleted) _asked[name]!.complete();
+    final lostNow = _lostAsResolutionAsked.remove(name);
+    if (lostNow) _instances.remove(name);
+    if (!(_found[id]?.contains(name) ?? false)) {
+      _browsers[id]?.error(
+        code: 'discoveryError',
+        message: 'Trying to resolve an undiscovered service : $name of type '
+            '_grassroots._udp.',
+      );
+      return;
+    }
+    final resolution = _Resolution(id, name);
+    if (_resolverBusy) {
+      _resolveQueue.add(resolution);
+    } else {
+      _resolverBusy = true;
+      _run(resolution);
+    }
+    if (lostNow) _tellLost(name);
+  }
+
+  void _run(_Resolution resolution) {
+    if (_instances.containsKey(resolution.name)) {
+      _answer(resolution);
+    } else {
+      _unanswered.add(resolution);
+    }
+  }
+
+  void _answer(_Resolution resolution) {
+    final at = _instances[resolution.name]!;
+    final followed = _followed[resolution.id];
+    if (followed != null) {
+      followed.add(resolution.name);
+      _browsers[resolution.id]?.success({
+        'id': 'discoveryServiceResolved',
+        'service': _serviceJson(resolution.name, at.host, at.port),
+      });
+    }
+    if (_resolveQueue.isEmpty) {
+      _resolverBusy = false;
+    } else {
+      _run(_resolveQueue.removeAt(0));
+    }
+  }
+
+  void _startBrowser(int id) {
+    browsersStarted++;
+    _found[id] = {};
+    _followed[id] = {};
+    for (final name in _instances.keys.toList()) {
+      _tellFound(id, name);
+    }
+  }
+
+  void _stopBrowser(int id) {
+    _resolveQueue.removeWhere((r) => r.id == id);
+    if (_resolveQueue.isEmpty) _resolverBusy = false;
+    _found.remove(id);
+    _followed.remove(id);
+  }
+
   Future<Object?> _handle(MethodCall call) async {
     final args = Map<String, Object?>.from(call.arguments as Map);
     final id = args['id']! as int;
@@ -109,12 +304,25 @@ class FakeNsd {
         );
         return true;
       case 'discovery.start':
+        _startBrowser(id);
+        return true;
       case 'discovery.stop':
+        _stopBrowser(id);
+        return true;
       case 'discovery.resolveService':
+        _resolveService(id, args['name']! as String);
         return true;
     }
     return null;
   }
+}
+
+/// A resolution a browser asked of the process's resolver.
+class _Resolution {
+  _Resolution(this.id, this.name);
+
+  final int id;
+  final String name;
 }
 
 /// One registration asked of the fake platform.
