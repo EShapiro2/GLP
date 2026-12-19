@@ -2352,7 +2352,8 @@ class GrassrootsNetwork {
     }
   }
 
-  /// LAN instances resolved this session, token → (address, seen-at).
+  /// LAN instances resolved this session, token → (address, seen-at), in
+  /// the order they last resolved, the latest last.
   /// A token outlives its resolution by at most one adjacent slot, so
   /// entries older than two slots are pruned. Kept so a key supplied
   /// *after* its instance resolved (GLP calling [putKnownPeer] while mDNS
@@ -2371,8 +2372,28 @@ class GrassrootsNetwork {
         .subtract(GrassrootsIdentity.bleSlotDuration * 2);
     _lanResolvedInstances
       ..removeWhere((_, entry) => entry.at.isBefore(cutoff))
+      ..remove(token)
       ..[token] = (address: address, at: DateTime.now());
     _tryLanContact(token, address);
+  }
+
+  /// The cached LAN instances to contact: of each known peer the one it
+  /// resolved to last, and every unmatched one.  A peer that comes back on
+  /// the LAN at another address, its UDP transport rebound after its network
+  /// changed, leaves its earlier instance in the cache under the token it
+  /// had, until the cache prunes it; that instance's address is the one the
+  /// peer left, and is not dialed.
+  List<MapEntry<String, ({String address, DateTime at})>>
+      _latestLanInstances() {
+    final known = store.state.knownPeers.known.keys.map(_hexToBytes).toList();
+    final peers = <String>{};
+    final latest = <MapEntry<String, ({String address, DateTime at})>>[];
+    for (final entry in _lanResolvedInstances.entries.toList().reversed) {
+      final matched = matchLanToken(entry.key, known);
+      if (matched != null && !peers.add(_pubkeyToHex(matched))) continue;
+      latest.add(entry);
+    }
+    return latest;
   }
 
   /// Replay cached LAN instances against the (grown) known set. Called by
@@ -2380,7 +2401,7 @@ class GrassrootsNetwork {
   /// in [_tryLanContact].
   void _rematchLanInstances() {
     if (_lanResolvedInstances.isEmpty) return;
-    for (final entry in _lanResolvedInstances.entries.toList()) {
+    for (final entry in _latestLanInstances()) {
       _tryLanContact(entry.key, entry.value.address);
     }
   }
@@ -2417,9 +2438,27 @@ class GrassrootsNetwork {
     final canonical = parsed.toAddressString();
     debugPrint('[lan] recognized known peer $peerShort at $canonical');
     // A path of the session this address falls under already stands; a
-    // session on the other IP underlay does not stand in for it.
+    // session on the other IP underlay does not stand in for it.  A path
+    // that stands at another address and carries no session does not stand
+    // in for this one either: it is the address the peer left, and the dial
+    // moves it here.
     final session = _ipSessionFor(parsed.ip.toInternetAddress());
-    if (session != null && _hasIpPath(session, pubkeyHex)) return;
+    if (session != null && _hasIpPath(session, pubkeyHex)) {
+      final standing = _udpService
+          ?.getRemoteAddress(UdpTransportService.pathId(session, pubkeyHex));
+      final standingAddress = standing == null
+          ? null
+          : AddressInfo(standing.ip, standing.port).toAddressString();
+      if (standingAddress == null ||
+          standingAddress == canonical ||
+          _noiseSessions.hasSession(session, matched)) {
+        return;
+      }
+      debugPrint(
+        '[lan] path to $peerShort stands at $standingAddress with no '
+        'session; its instance resolved at $canonical',
+      );
+    }
     final myHex = _pubkeyToHex(_identity.publicKey);
     if (myHex.compareTo(pubkeyHex) < 0) {
       unawaited(_dialLanMatch(pubkeyHex, parsed));
@@ -4869,8 +4908,10 @@ class GrassrootsNetwork {
   /// Redial each known peer with no LAN session whose LAN instance resolved
   /// within the cache window (two slots), by the deterministic initiator only,
   /// as [_tryLanContact] does on resolution — whatever its other sessions: a
-  /// live WAN session does not stand in for the LAN one. Unmatched instances
-  /// are not dialed here: that would cold-call them on every tick.
+  /// live WAN session does not stand in for the LAN one. A peer is redialed
+  /// at the instance it resolved to last ([_latestLanInstances]), not at one
+  /// it left. Unmatched instances are not dialed here: that would cold-call
+  /// them on every tick.
   Future<void> _redialLanMatches() async {
     final udp = _udpService;
     if (udp == null) return;
@@ -4879,7 +4920,7 @@ class GrassrootsNetwork {
     final known = store.state.knownPeers.known.keys.map(_hexToBytes).toList();
     final myHex = _pubkeyToHex(_identity.publicKey);
     final dials = <Future<void>>[];
-    for (final entry in _lanResolvedInstances.entries) {
+    for (final entry in _latestLanInstances()) {
       if (entry.value.at.isBefore(cutoff)) continue;
       final matched = matchLanToken(entry.key, known);
       if (matched == null) continue;

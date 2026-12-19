@@ -1,6 +1,7 @@
 import 'dart:convert' show utf8;
 import 'dart:typed_data';
 
+import 'package:bonsoir/bonsoir.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart' show DartSha256;
@@ -189,6 +190,49 @@ void main() {
         matchLanToken(token.toUpperCase(), [other.publicKey], now: now),
         equals(other.publicKey),
       );
+    });
+  });
+
+  /// mDNS renames an instance whose name another holds on the link (RFC 6762
+  /// §9): Android's responder published Bob's token as `<token> (2)` and
+  /// `<token> (3)` after his Wi-Fi returned in device run 10 (2026-12-19,
+  /// p2-networking-acts step 6), and Alice ignored both as unmatched.  The
+  /// advertisement still carries the token (GNA, "Recognition before
+  /// contact": "The advertisement carries the token").
+  group('a renamed instance', () {
+    late GrassrootsIdentity other;
+
+    setUp(() async {
+      other = await GrassrootsIdentity.create(
+        keyPair: await Ed25519().newKeyPair(),
+      );
+    });
+
+    BonsoirService resolved(String name) => BonsoirService.ignoreNorms(
+          name: name,
+          type: LanDiscoveryService.serviceType,
+          port: 57947,
+          hostAddresses: const ['192.150.0.244'],
+        );
+
+    test('yields the token it carries', () {
+      final service = LanDiscoveryService(identity: identity);
+      final told = <(String, String)>[];
+      service.onInstanceResolved =
+          (token, address) => told.add((token, address));
+      service.debugHandleResolved(resolved('${other.lanToken} (2)'));
+      expect(told, [(other.lanToken, '192.150.0.244:57947')]);
+      expect(matchLanToken(told.single.$1, [other.publicKey]),
+          equals(other.publicKey));
+    });
+
+    test('of the agent\'s own is its own echo, ignored', () {
+      final service = LanDiscoveryService(identity: identity);
+      final told = <(String, String)>[];
+      service.onInstanceResolved =
+          (token, address) => told.add((token, address));
+      service.debugHandleResolved(resolved('${identity.lanToken} (3)'));
+      expect(told, isEmpty);
     });
   });
 }
