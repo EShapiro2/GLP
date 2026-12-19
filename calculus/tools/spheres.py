@@ -131,6 +131,12 @@ RULES_DIG = [
      "AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
     ('AI Agents', 'logic-pragmas.txt', 'AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
      "AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
+    # GSA T13, 2026-12-19, for Definition Syntax W7: Bob holds the link by Mail under Name (GNA's box: "by her email address and name if not")
+    ('Directory', 'logic-pragmas.txt', "Bob may look Alice up on Dora's page, provided", "Bob may look Alice up on Dora's page by Mail under Name, provided"),
+    ('Directory', 'logic-pragmas.txt', 'Bob may look Alice up with Dora by address, provided', 'Bob may look Alice up with Dora by Mail under Name by address, provided'),
+    ('Directory', 'logic-pragmas.txt', 'y holds an invitation link of x from d = holds_link(y,x,d).', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m).'),
+    ('Directory', 'logic-pragmas.txt', "After y looks x up on d's page: y holds an invitation link of x from d.", "After y looks x up on d's page by e under m: y holds an invitation link of x from d by e under m."),
+    ('Directory', 'logic-pragmas.txt', 'After y looks x up with d by address: y holds an invitation link of x from d.', 'After y looks x up with d by e under m by address: y holds an invitation link of x from d by e under m.'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
