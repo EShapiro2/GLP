@@ -53,6 +53,27 @@ class _Alone extends GlpNetwork {
 
   _Alone(this.keyPair);
 
+  /// Since fix round 2 (2026-12-19, re-review N1): the delivery callback the
+  /// runtime set last, kept when it is unset, so that a test can deliver a
+  /// message through it after the agent was disposed, as a layer still
+  /// holding it would.
+  void Function(PubKey sender, Uint8List payload, String messageId,
+      String senderMessageId, Underlay underlay)? lastReceiver;
+  void Function(PubKey sender, Uint8List payload, String messageId,
+      String senderMessageId, Underlay underlay)? _onReceived;
+  @override
+  void Function(PubKey sender, Uint8List payload, String messageId,
+          String senderMessageId, Underlay underlay)?
+      get onMessageReceived => _onReceived;
+  @override
+  set onMessageReceived(
+      void Function(PubKey sender, Uint8List payload, String messageId,
+              String senderMessageId, Underlay underlay)?
+          cb) {
+    _onReceived = cb;
+    if (cb != null) lastReceiver = cb;
+  }
+
   @override
   PubKey getIdentity() => keyPair.pub;
   @override
@@ -298,19 +319,51 @@ void main() {
     //     expect(third.errors, isEmpty);
     //     third.host.dispose();
     final third = launch();
+    // The agent's trace, to see whether a later layer event is taken.
+    final trace = <String>[];
+    third.host.onLog = (_, m) => trace.add(m);
     await expectLater(
         third.host.start(),
         throwsA(isA<SavedStateOfEarlierForm>().having(
             (e) => e.toString(),
             'its words',
             allOf(contains('serve_1/7 is not defined in the new version'),
-                contains("to start afresh, clear the app's data")))));
+                startsWith("To start afresh, clear the app's data: ")))));
+    // Since fix round 2 (2026-12-19): the fresh start first.  Was:
+    // contains("to start afresh, clear the app's data").
     expect(third.host.agent.updated, isFalse);
     expect(third.host.updateRefusal, isNotNull);
     expect(third.lines.where((l) => l.startsWith('[INIT] The update is '
         'refused')), isEmpty, reason: 'the agent is not started under the '
         'version it terminated under');
     expect(third.screen(), isEmpty, reason: 'nothing is drawn');
+    // Since fix round 2 (2026-12-19, re-review N1 and N3): nothing of the
+    // version the state was saved under runs or saves after the throw: the
+    // agent is disposed, its callbacks on the layer unset, a save keeps
+    // nothing, and a message the layer still delivers reduces no goal; and
+    // the old state made no declaration to the layer.
+    final net = third.host.network as _Alone;
+    expect(third.host.agent.disposed, isTrue);
+    expect(net.onMessageReceived, isNull);
+    expect(net.onPeerConnected, isNull);
+    expect(net.onPeerDisconnected, isNull);
+    expect(await third.host.save(), isFalse);
+    expect(third.host.agent.runningApp, isNull,
+        reason: 'a disposed agent runs no program, so none is given the '
+            'layer to attest');
+    expect(net.declared, isEmpty);
+    expect(net.lastReceiver, isNotNull);
+    final traced = trace.length;
+    net.lastReceiver!(generateKeyPair().pub, Uint8List.fromList([1, 2, 3]),
+        'm1', 's1', Underlay.wan);
+    await third.host.idle;
+    await Future<void>.delayed(Duration.zero);
+    final late = trace.sublist(traced);
+    expect(late.where((m) => m.startsWith('DISPOSED: ')), hasLength(1),
+        reason: 'a message delivered after the throw is not taken: no cycle, '
+            'so no goal of the old version is reduced');
+    expect(late.where((m) => m.startsWith('CYCLE')), isEmpty);
+    expect(third.screen(), isEmpty);
     third.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

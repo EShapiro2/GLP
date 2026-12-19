@@ -181,9 +181,18 @@ void main() {
     // in a tree of the test's own.
     final old = dir.path;
     final repo = Directory(programs).parent.path;
+    // Since fix round 2 (2026-12-19, re-review N2): the commit is looked for
+    // first, so that a checkout without it, a shallow clone, fails here,
+    // naming it; tar's exit code alone says nothing of git's.
+    final has = Process.runSync(
+        'git', ['-C', repo, 'cat-file', '-e', '8245a0668^{commit}']);
+    expect(has.exitCode, 0,
+        reason: 'this test reads the program at commit 8245a0668 from the '
+            'checkout\'s history, which this checkout lacks (a shallow clone?): '
+            'fetch the full history.  ${has.stderr}');
     final archive = Process.runSync('bash', [
       '-c',
-      'git -C "$repo" archive 8245a0668 programs/self.glp programs/social '
+      'set -o pipefail; git -C "$repo" archive 8245a0668 programs/self.glp programs/social '
           '| tar -x -C "$old"'
     ]);
     expect(archive.exitCode, 0, reason: '${archive.stderr}');
@@ -226,8 +235,14 @@ void main() {
             (e) => e.toString(),
             'its words',
             allOf(contains("the agent's saved state is of an earlier form"),
-                contains("to start afresh, clear the app's data")))));
+                startsWith("To start afresh, clear the app's data: ")))));
+    // Since fix round 2 (2026-12-19): the fresh start first.  Was:
+    // contains("to start afresh, clear the app's data").
     expect(second.host.agent.updated, isFalse);
+    // Since fix round 2 (2026-12-19, re-review N1): disposed, nothing of
+    // the old version left to run or save.
+    expect(second.host.agent.disposed, isTrue);
+    expect(await second.host.save(), isFalse);
     expect(second.screen(), isEmpty, reason: 'nothing is drawn');
     expect(second.lines.where((l) => l.startsWith('[INIT] The update is '
         'refused')), isEmpty);

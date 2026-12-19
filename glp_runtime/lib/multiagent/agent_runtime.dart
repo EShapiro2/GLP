@@ -171,7 +171,8 @@ class AgentRuntime {
 
   /// Whether a refused update is fatal: where true, a restart whose update is
   /// refused throws [UpdateRefused] before any goal of the restored state is
-  /// reduced, and the agent does not run the version it terminated under.
+  /// reduced, the agent disposed first ([dispose]), and the agent does not run
+  /// the version it terminated under, then or after.
   /// False, the default, is IGLP's restart (61f3283, Termination and Restart:
   /// "otherwise the update is refused, and the agent restarts under the
   /// version it terminated under").  The Grassroots App sets it (Dan,
@@ -407,8 +408,12 @@ class AgentRuntime {
   /// the app the store keeps with the program the agent runs (IGLP 59c40e2,
   /// Implementation Notes, "The contract": "the version it attests being the
   /// one the runtime gives it, that of the program the agent runs").  Null
-  /// before [initialize], and where the host gave no app.
-  Application? get runningApp => _runtime?.selfApps?.running;
+  /// before [initialize], and where the host gave no app; and, since fix
+  /// round 2 (2026-12-19), once the agent is disposed, which runs no program,
+  /// as after a fatal refused update ([refusedUpdateFatal]).  Was:
+  /// `_runtime?.selfApps?.running` whether disposed or not.
+  Application? get runningApp =>
+      _disposed ? null : _runtime?.selfApps?.running;
   MadContext? get ctx => _ctx;
 
   String get _tag => agentId.toUpperCase();
@@ -932,6 +937,14 @@ class AgentRuntime {
       _log('INIT: the update is refused: $_updateRefusal');
       if (refusedUpdateFatal) {
         _log('[ERROR] the update is refused, and the agent does not start');
+        // Since fix round 2 (2026-12-19, re-review N1): the agent is
+        // disposed before the throw, so that nothing of the version the
+        // state was saved under runs or saves after it: the callbacks
+        // [_setUp] set on the layer are unset, a layer event is not taken,
+        // a [save] keeps nothing, and no app is given the layer to attest
+        // ([runningApp]).  Was: the throw alone, the runtime left bound to
+        // the layer under that version.
+        dispose();
         throw UpdateRefused(_updateRefusal!);
       }
       _output('[INIT] The update is refused, and the agent restarts under the '
