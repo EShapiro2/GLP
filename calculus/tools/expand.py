@@ -290,7 +290,7 @@ class Contract(object):
                 note(name, '%s:%d' % (name, self.clauses[-1][0]), 'an unnumbered paragraph is joined to the clause above it')
             else:
                 header.append(l)
-        if header and re.match(r'^%s (?:implements .+?, and )?%s\b' % (re.escape(name), VERB), header[0]):     # 'Digital X implements X, and inherits from ...' (Digital Grassroots Contracts, Section 2)
+        if header and re.match(r'^%s (?:(?:implements|inherits(?! from)) .+?, and )?%s\b' % (re.escape(name), VERB), header[0]):     # 'Digital X implements X, and inherits from ...' (Digital Grassroots Contracts, Section 2)
             self.first_line = header.pop(0)
         for l in header:
             (self.names_lines if NAMES_LINE.match(l) else self.def_lines).append(l)
@@ -336,10 +336,10 @@ def renamings(name):
 def operations_line(name, line):
     """The line a first line 'NAME inherits from A and B.' stands for: the operations by which NAME is obtained from them,
     the first line of gr/NAME.txt, 'NAME unites A and B, and extends the union.' (Definition Inheritance; record item 71)."""
-    m = re.match(r'^%s implements .+?, and (is a subcontract of .*)$' % re.escape(name), line)
+    m = re.match(r'^%s (?:implements|inherits(?! from)) .+?, and (is a subcontract of .*)$' % re.escape(name), line)
     if m:           # 'Digital X implements X, and is a subcontract of Digital P.'
         return '%s %s' % (name, m.group(1))
-    if not re.match(r'^%s (?:implements .+?, and )?inherits from ' % re.escape(name), line):     # 'Digital X implements X, and inherits from ...' (Digital Grassroots Contracts, Section 2)
+    if not re.match(r'^%s (?:(?:implements|inherits(?! from)) .+?, and )?inherits from ' % re.escape(name), line):     # 'Digital X implements X, and inherits from ...' (Digital Grassroots Contracts, Section 2)
         return line
     p = os.path.join(GR or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gr'), NM.file_of(name) + '.txt')
     lines = [l.rstrip('\n') for l in open(p, encoding='utf-8')] if os.path.exists(p) else []

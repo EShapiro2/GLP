@@ -1,8 +1,5 @@
 Digital Identity
-Digital Identity implements Identity.
-An *identity* is unique, and its party is known by it. A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it. A *digital proxy* of a person is a digital agent that takes their acts on their behalf.
-Alice, Bob and Carol are persons, and Mac a digital agent.
-1. ○ Accountability: Alice is known by her identity and will be accountable for every act taken under it.
-2. ■ Acquaint: Alice and Bob may jointly come to know each other by their identities.
-3. ■ Introduce: Alice may introduce Carol to Bob by Carol's identity, with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
-4. ■ Appoint: Alice, who has no digital proxy, may create Mac as her digital proxy. Alice signs this act with her private key.
+Digital Identity inherits Identity.
+A *digital proxy* of a person is a ward that takes their acts on their behalf.
+Alice is a person, and Mac a ward.
+4. ■ Appoint: Alice, who has no digital proxy, may create a ward, Mac, as her digital proxy. Alice signs this act with her private key.

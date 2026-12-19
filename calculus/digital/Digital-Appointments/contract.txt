@@ -1,3 +1,2 @@
 Digital Appointments
-Digital Appointments implements Appointments, and inherits from Digital Booking.
-A resource is the time of a *provider*, an officer of the organisation.
+Digital Appointments inherits Appointments, and inherits from Digital Booking.

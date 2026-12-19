@@ -1,3 +1,2 @@
 Digital Corporation
-Digital Corporation implements Corporation, and inherits from Digital Organisation and Digital Denominated Currencies.
-A *corporation* is an organisation that holds, pays and issues Dollar-denominated coins and bonds.
+Digital Corporation inherits Corporation, and inherits from Digital Organisation and Digital Denominated Currencies.

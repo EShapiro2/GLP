@@ -27,7 +27,8 @@ origin, the label before its name.  The checks, by the names of the paper:
     C2             with no supercontract (k = 0), an introductory implication; a contract that is a subcontract
                    ('N is a subcontract of A.'), or is written by inheritance from one, has k >= 1
     C3             an introductory implication is in its own origin and in the origin of no other implication
-    C4             no head has an atom of person; a head atom of undertake is in an implication with guards
+    C4             no head has an atom of person; a head atom x:undertake(t) is in an implication with guards, x is
+                   not a guard, and t is of the type contract (the Calculus at f0fa5f1)
     R5             an agent that undertakes by an act it neither guards nor is created by is not a person
 
 Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
@@ -201,6 +202,11 @@ def check(n, w):
                 if not Q:
                     faults.append('%s: C4, undertake in the head of an implication with no guards' % lab)
                 p_ = l[2][0] if l[2] else None
+                if p_ in [g for g in e['guards'] if not re.match(r'^\w+\(', g)]:     # the Calculus at f0fa5f1, C4: x not a guard, so a person undertakes only by an implied undertaking; a role, 'deciders(Wendy)', guards for those it lists, not for Wendy
+                    faults.append('%s: C4, %s undertakes and guards the act' % (lab, p_))
+                t_ = l[2][1] if len(l[2]) > 1 else None
+                if t_ is not None and 'contract' not in kinds.get(t_, ()):     # C4 and S1: t of the type contract
+                    faults.append('%s: C4, %s of undertake is not of the type contract' % (lab, t_))
                 if p_ not in Q and p_ not in created and 'person' in kinds.get(p_, ()):
                     faults.append('%s: R5, %s undertakes by an act it neither guards nor is created by, and is a person' % (lab, p_))
             elif l[1] not in own:

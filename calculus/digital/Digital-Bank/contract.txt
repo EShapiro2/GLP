@@ -1,3 +1,2 @@
 Digital Bank
-Digital Bank implements Bank, and inherits from Digital Organisation and Digital Denominated Currencies.
-A *bank* is an organisation whose business is issuing coins and bonds against the coins and bonds it holds.
+Digital Bank inherits Bank, and inherits from Digital Organisation and Digital Denominated Currencies.

@@ -1,3 +1,2 @@
 Digital Cooperative
-Digital Cooperative implements Cooperative, and inherits from Digital Constitution and Digital Denominated Currencies.
-A *cooperative* is a constitutional democratic community whose bylaws name one more role, *board member*.
+Digital Cooperative inherits Cooperative, and inherits from Digital Constitution and Digital Denominated Currencies.
