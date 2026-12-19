@@ -33,7 +33,7 @@ the agent it names; a guard that is a ward is a guard; 'no one' in a place of an
 literal, ends a fact for every agent, and W2 and W8 are not read of it.  W6 (each variable of the head of an answer
 type) holds of every contract here, whose types have no recursion and no parameters.  The computable predicates
 are those of numbers and constraints and those the 'Environment:' pragma names; of them today, sum, product and
-difference, with the value last, and those the 'Functions:' pragma names, with the value first, are functional, the paper having no declaration of a functional
+difference and those the 'Functions:' pragma names are functional, the value first as the tools write the atom (the paper's last argument), and last in today(x,t), the paper having no declaration of a functional
 computable predicate yet (record item 278 (e)).  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
 implication are its agents and the names that are the agent of a literal of some implication of the contract.
 """
@@ -74,7 +74,7 @@ def VS(l):
     return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[A-Z][A-Za-z0-9]*", a) if is_var(x)}
 
 
-FUNCTIONAL = {'today', 'sum', 'product', 'difference'}    # computable and functional: the value, the last argument
+FUNCTIONAL = {'today', 'sum', 'product', 'difference'}    # computable and functional: the value, the first argument as the tools write it
 
 
 def check(n, w):
@@ -112,7 +112,7 @@ def check(n, w):
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
         allvars = {x for l in H + B for x in vs(l)} | set(Q)
         fnc = FUNCTIONAL | lex.env_preds('fn')
-        value = lambda l: (l[2][:1], l[2][1:]) if l[1] in lex.env_preds('fn') else (l[2][-1:], l[2][:-1])     # 'Functions:' writes the value first
+        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
         hp = {x for l in H + bpos for x in vs(l)}      # the variables of the head and of the primitive body atoms (W4)
         # W1
         for l in H:

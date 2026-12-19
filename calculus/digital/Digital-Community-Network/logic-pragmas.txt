@@ -7,9 +7,12 @@ Alice, Bob and Carol are persons, Orga a community network, Gov an organisation,
 3. ■ Members. Found: Digital Organisation:1 Found, only if Alice is a participant of Gov, and then Orga has Gov as its community. Join: Digital Organisation:3 Join, only if Orga has Gov as its community and Bob is a participant of Gov.
 4. ○ Loss of membership. Those who decide for Orga will end Bob's participation in Orga if he ceases to be a member of the community.
 Logic pragmas.
-Vocabulary: z has the stake at the number n = stake(z,n); z has c as its community = community(z,c); x has n f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n); y has n f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n); w holds the dispute of x and y over k in z = dispute(w,x,y,z,k); the terms of k set the arbiter's fee at n, for w = arbiter_fee(w,k,n).
-n and m c-coins are locked in z on k between the provider y and the customer x: x has n Dollar-denominated c-coins locked in z on k as the customer of y and y has m Dollar-denominated c-coins locked in z on k as the provider of x.
+Vocabulary: z has the stake at the number n = stake(z,n); z has c as its community = community(z,c); x has n and m f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n,m); y has n and m f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n,m); w holds the dispute of x and y over n and m c-coins on k in z = dispute(w,x,y,z,k,c,n,m); n is the arbiter's fee of k = arbiter_fee(n,k).
+Functions: n is the arbiter's fee of k.
+n and m c-coins are locked in z on k between the provider y and the customer x: x has n and m Dollar-denominated c-coins locked in z on k as the customer of y and y has n and m Dollar-denominated c-coins locked in z on k as the provider of x.
+the terms of k set the arbiter's fee at n: n is the arbiter's fee of k.
 x is an arbiter of z: x holds the role Arbiter in z and z has x in the role Arbiter.
+w holds the dispute of x and y over k in z: w holds the dispute of x and y over Sum and Total Gov-coins on k in z.
 the earlier stake of z has ended: z has the stake at no number.
 x is a customer of z: x knows z, z has Gov as its community, x is a participant of Gov and x accepts a Dollar-denominated Gov-coin in payment.
 y is a provider of z: y knows z, z has Gov as its community, y is a participant of Gov, z has the stake at the number S, y holds Held Gov-coins and Held is at least S.
@@ -23,5 +26,4 @@ After w decides the release without fee of p c-coins to x and q c-coins to y of 
 After w decides the release without fee to the customer x of the n and m c-coins locked with the provider y on k in z: no longer w holds the dispute of x and y over k in z, no longer n and m c-coins are locked in z on k between the provider y and the customer x, x holds n c-coins and x holds m c-coins.
 After w decides the release without fee to the provider y of the n and m c-coins locked with the customer x on k in z: no longer w holds the dispute of x and y over k in z, no longer n and m c-coins are locked in z on k between the provider y and the customer x, y holds n c-coins and y holds m c-coins.
 After w decides the release as w's fee of the n and m c-coins locked between the provider y and the customer x on k in z: no longer w holds the dispute of x and y over k in z, no longer n and m c-coins are locked in z on k between the provider y and the customer x, w holds n c-coins and w holds m c-coins.
-Environment: the terms of k set the arbiter's fee at n, for w.
-Parameters: x has n f-denominated c-coins locked in z on k as the customer of y; y has n f-denominated c-coins locked in z on k as the provider of x.
+Parameters: x has n and m f-denominated c-coins locked in z on k as the customer of y; y has n and m f-denominated c-coins locked in z on k as the provider of x.
