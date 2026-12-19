@@ -17,6 +17,9 @@ Spheres T1 runs the work on GLP branch `spheres` (abstract and digital spheres, 
 - Maths #37's mail of 08:11 UTC (Coordination_inbox.md; Udi "ok to all" 07:51 UTC): parts passed 09:4x UTC to CSSN, GAI, GO, GW, GSA T13 (Directory:2; issues 301, 299), GM (Anonymous Matching).  Each owner's marked revision comes back to Spheres T1, for Udi by the coordinator.
 - GO T18 09:39 UTC withdrew its item 1 (Found by an organisation), by R4; asked Calculus T30 to delete that rule from spheres.py.
 
+- q5, sent 09:50 UTC: Digital Children:2 End parent, "and a parent of Alice" (CSSN T22).  On yes, mail Maths #37 the clause and its pragma.
+- q6, sent 10:00 UTC: Encounters:1-2, Directory:2 (GSA T13, GNA), Public Websites:2 (GW T4), in the form of Ward sign.  On yes, pass to GSA T13, GW T4, Calculus T30 (which holds GW's pragma items 2-4 till then).
+
 ## Queue for Udi, one at a time
 
 1. Subcontracts beyond GRH (Calculus review items 4-5; Calculus T30's own question).
