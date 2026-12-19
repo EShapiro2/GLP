@@ -1,0 +1,4 @@
+Digital Cooperative DAO
+Digital Cooperative DAO extends Digital Cooperative.
+A *DAO* is a cooperative whose bylaws name one more role, *steward*, held by its first officer.
+Orga is a DAO.

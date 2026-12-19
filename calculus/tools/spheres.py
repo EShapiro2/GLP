@@ -256,7 +256,7 @@ def plan():
             if p not in abstract:
                 raise SystemExit("spheres.py: %s of the abstract sphere inherits from %s, which is not of it" % (n, p))
     # Digital X for each abstract X that the digital sphere needs.
-    need, todo = set(), list(ALSO)
+    need, todo = set(), list(ALSO) + sorted(abstract)      # Digital X for every X of the abstract sphere (Udi, 2026-12-19 09:26 UTC, to Spheres T1's q2)
     for n in only:
         todo += [p for p in [{'Knowledge': 'Identity', **RENAMED}.get(q, q) for q in par[n]] if p in abstract]
     while todo:

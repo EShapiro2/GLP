@@ -79,35 +79,78 @@ App | digital | main
 AppStore | digital | main
 Carpool | digital | main
 Dating | digital | main
+Digital Ads | digital | digital of Ads
+Digital Agora | digital | digital of Agora
+Digital Appointments | digital | digital of Appointments
+Digital Auction | digital | digital of Auction
+Digital Backchannel Feeds | digital | digital of Backchannel Feeds
 Digital Backed Community Bank | digital | digital of Backed Community Bank
 Digital Bank | digital | digital of Bank
 Digital Bonds | digital | digital of Bonds
 Digital Booking | digital | digital of Booking
+Digital Central Bank | digital | digital of Central Bank
+Digital Chess | digital | digital of Chess
 Digital Children | digital | held
 Digital Coins | digital | digital of Coins
+Digital Commercial Bank | digital | digital of Commercial Bank
 Digital Community Bank | digital | digital of Community Bank
 Digital Community Market | digital | digital of Community Market
 Digital Community Network | digital | digital of Community Network
+Digital Constitution | digital | digital of Constitution
+Digital Consumers' Cooperative | digital | digital of Consumers' Cooperative
+Digital Cooperative | digital | digital of Cooperative
+Digital Cooperative DAO | digital | digital of Cooperative DAO
+Digital Corporation | digital | digital of Corporation
+Digital DAO | digital | digital of DAO
+Digital Democratic Community | digital | digital of Democratic Community
 Digital Denominated Coins | digital | digital of Denominated Coins
 Digital Denominated Currencies | digital | digital of Denominated Currencies
+Digital Disputes | digital | digital of Disputes
+Digital Distrust | digital | digital of Distrust
+Digital Feeds | digital | digital of Feeds
+Digital Foundation | digital | digital of Foundation
 Digital Friendship | digital | digital of Friendship
+Digital Funded DAO | digital | digital of Funded DAO
+Digital Gigs | digital | digital of Gigs
 Digital Gossip | digital | digital of Gossip
 Digital Groups | digital | digital of Groups
 Digital Guardians | digital | digital of Guardians
 Digital Identity | digital | held
 Digital Joint Accounts | digital | digital of Joint Accounts
+Digital Labelled Overlay | digital | digital of Labelled Overlay
+Digital Library | digital | digital of Library
+Digital Liquid Cooperative | digital | digital of Liquid Cooperative
+Digital Liquid DAO | digital | digital of Liquid DAO
+Digital Local Overlay | digital | digital of Local Overlay
+Digital Lodging | digital | digital of Lodging
 Digital Matching | digital | digital of Matching
+Digital Meeting Rooms | digital | digital of Meeting Rooms
+Digital Mutual Credit | digital | digital of Mutual Credit
+Digital Nonprofit | digital | digital of Nonprofit
 Digital Notes | digital | digital of Notes
 Digital Organisation | digital | digital of Organisation
 Digital Overlay | digital | digital of Overlay
+Digital Partnership | digital | digital of Partnership
 Digital Programs | digital | digital of Programs
 Digital Promoted Gossip | digital | digital of Promoted Gossip
 Digital Recommendations | digital | digital of Recommendations
+Digital Resilient Feeds | digital | digital of Resilient Feeds
+Digital Rides | digital | digital of Rides
+Digital Second-Score Auction | digital | digital of Second-Score Auction
+Digital Separating Distrust | digital | digital of Separating Distrust
+Digital Shareholding Corporation | digital | digital of Shareholding Corporation
+Digital Shares | digital | digital of Shares
+Digital Short Feeds | digital | digital of Short Feeds
 Digital Signing | digital | digital of Signing
+Digital Single-Person Company | digital | digital of Single-Person Company
 Digital Stays | digital | digital of Stays
+Digital Trading Company | digital | digital of Trading Company
 Digital Ward | digital | digital of Ward
+Digital Warded Groups | digital | digital of Warded Groups
 Digital Warded Signing | digital | digital of Warded Signing
+Digital Warnings | digital | digital of Warnings
 Digital Websites | digital | digital of Websites
+Digital Workers' Cooperative | digital | digital of Workers' Cooperative
 Directory | digital | main
 Encounters | digital | main
 Free Matching | digital | main
