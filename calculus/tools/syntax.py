@@ -151,20 +151,7 @@ def check(n, w):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
         # W7
         def given(x):
-            """The variables given by x (W7 of the Calculus at 23b9990), the least set with those of a primitive body atom
-            of x and, x in Q, those of the head, and with the last argument of a functional computable body atom of x
-            whose other variables it has.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
-            out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)} | ({y for l in H for y in vs(l)} if x in Q else set())
-            grew = True
-            while grew:
-                grew = False
-                for l in B:
-                    if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
-                        val, rest = value(l)
-                        if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out:
-                            out |= vs((l[0], l[1], val))
-                            grew = True
-            return out
+            return given_by(x, Q, H, B, bpos, fnc, value, vs)
 
         def missing(x):
             return sorted(y for y in allvars if y != x and y not in given(x))
@@ -223,7 +210,54 @@ def check(n, w):
     return list(dict.fromkeys(faults))
 
 
+def given_by(x, Q, H, B, bpos, fnc, value, vs):
+    """The variables given by x (W7 of the Calculus at 23b9990), the least set with those of a primitive body atom of x
+    and, x in Q, those of the head, and with the last argument of a functional computable body atom of x whose other
+    variables it has.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
+    out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)} | ({y for l in H for y in vs(l)} if x in Q else set())
+    grew = True
+    while grew:
+        grew = False
+        for l in B:
+            if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
+                val, rest = value(l)
+                if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out:
+                    out |= vs((l[0], l[1], val))
+                    grew = True
+    return out
+
+
+def selftest():
+    """The cases of Audit 293 (2026-12-19 09:50 UTC): a computation fed by the head, a chain of two steps, a cycle with no
+    seed, and a computable atom with an anonymous variable.  A literal is (negated, predicate, arguments), the agent
+    first; f and g are functional computable predicates of x, their value last."""
+    vs = lambda l: {a for a in l[2] if a[:1].isupper()}
+    value = lambda l: (l[2][-1:], l[2][:-1])
+    fnc = {'f', 'g'}
+    P = lambda *a: (False, 'p', a)
+    F = lambda pr, *a: (False, pr, a)
+    cases = [
+        ('head-fed', 'X', ['X'], [F('q', 'X', 'N', 'M')], [F('f', 'X', 'N', 'M', 'K')], {'K'}, True),
+        ('two-step chain', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'B'), F('g', 'X', 'B', 'C')], {'C'}, True),
+        ('unseeded cycle', 'X', [], [], [F('f', 'X', 'N', 'M'), F('g', 'X', 'M', 'N')], {'N', 'M'}, False),
+        ('another agent computes', 'X', [], [], [P('X', 'A'), F('f', 'Y', 'A', 'B')], {'B'}, False),
+    ]
+    bad = 0
+    for name, x, Q, H, B, want, holds in cases:
+        bpos = [l for l in B if l[1] not in fnc]
+        got = want <= given_by(x, Q, H, B, bpos, fnc, value, vs)
+        print('%-24s %s' % (name, 'given' if got else 'not given'))
+        bad += got != holds
+    w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
+    print('%-24s %s' % ('computable wildcard', 'W4 fault' if w4 else 'no fault'))
+    bad += not w4
+    print('%d cases, %d that differ' % (len(cases) + 1, bad))
+    return bad
+
+
 def main():
+    if sys.argv[1:] == ['--test']:
+        sys.exit(1 if selftest() else 0)
     names = [NM.name_of(a) for a in sys.argv[1:]] or NM.names_in('sasx')
     w = gcsas.World(NM.names_in('gr'))
     bad = 0
