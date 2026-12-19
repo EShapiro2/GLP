@@ -174,7 +174,7 @@ def read_claudese(path):
         for m in QUOTE.finditer(before):
             q = (m.group(1) or m.group(2)).strip()
             if len(q.split()) >= 2 and not re.search(r'\bMy English\b', q):
-                fails.append(('wrong text', q, phrase_regex_literal(q), None, alt))
+                fails.append(('wrong text', q, phrase_regex_literal_words(q), None, alt))      # whole words: "read as" is not in "a thread asks"
         if line.startswith('🔴') or re.match(r'\d+\.', line):
             continue
         head = re.split(r'\s+---\s+My English:', line)[0]
