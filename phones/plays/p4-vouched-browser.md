@@ -1264,3 +1264,218 @@ deleted, and nothing was resolved by hand.  So the tester's app was not built, a
 network) and `p2-fair-delivery` (Bluetooth off on both), as well as `p2-networking-acts`' step 6 (Bob's Wi-Fi off) and
 its Bluetooth-off precondition, need a change to a phone's network or Bluetooth.  The phones stay on this run's
 regular build (APK `2eca1bdc…`).
+
+## Device run 10: the tester's harness (2026-12-19)
+
+Part B of run 9, run on its own after the merge conflict was resolved (Dan, 2026-12-19: "Yes Of course, you can fix
+the merge conflict.").  Times are the phones' clock (IST, UTC+2; the Mac's clock plus one hour).  Logs are kept
+outside the repository.
+
+### The merge, on the local branch `phone-harness-tmp`
+
+- `git switch -c phone-harness-tmp` off `619cfdb46`, then `git merge --no-ff --no-edit claude/phones-tester-harness`
+  (`bd0f938a0`).  One conflict, in `glp_multiagent/test/helpers/air.dart`, `AirNetwork`.  Resolved so both sides'
+  members stand: `observedPeerAddress` keeps this branch's type, `ObservedAddress?` (the interface,
+  `glp_runtime/lib/multiagent/glp_network.dart:414`), and reads the harness side's recording map `observed`, an
+  `ip:port` told as `ObservedAddress.ip(...)`, `null` where none; this branch's `webRtcCard` and `punchWebRtc` stay;
+  the harness side's `putRendezvousServer` recording into `serversPut` stays.  No other conflict.
+- Merge commit `60415e66f` (parents `619cfdb46`, `bd0f938a0`), local only, not pushed; the branch is kept.
+- Checks before building, under the Flutter lock: `flutter analyze` of the eight Dart files the merge changed: no
+  error or warning, one `info` (`prefer_const_constructors`, `lib/glp_sources.dart:110`, the same line as on
+  `619cfdb46`).  `flutter test test/helpers`: the directory holds no `_test` file, and Flutter ran the whole package:
+  362 passed, 3 failed, each failing on the missing font
+  `/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf` (`coins_screen_test`,
+  `superapp_screen_test`, `village_market_screens_test`, in their `_loadFonts`).  The five tests that import
+  `air.dart` (`people_home_wiring`, `scripted_build`, `superapp_apps`, `superapp_nearby`, `tester_harness`): 25 passed,
+  0 failed; `tester_harness_test` alone, 9 of 9.
+
+### Builds and bench
+
+- Builds as before: `services.json` set to Dan's VM only (`bbae7bb3…` at `136.108.40.104:9516`) and
+  `ward(W?, 120000)` in `home.vglp`/`home.glp` for the sync only, restored byte for byte (`shasum -c`); no
+  `GLP_DEBUGLOG`; no `phones/tools/build.sh` (it defines `GLP_DEBUGLOG`), its `tester` mode followed by hand.  Each
+  bundle read from its APK: VM-only `services.json`, 120000, `162.35.126.126` nowhere.
+  - Tester, on `phone-harness-tmp`: `bash tool/sync_glp_assets.sh --tester`, `flutter build apk --profile
+    -t lib/main_tester.dart --dart-define=GLP_KNOWN=<the other's key>`.  Alice's (`GLP_KNOWN` Bob's key) APK
+    `cbb1d744…`, Bob's (`GLP_KNOWN` Alice's) `e73a3f41…`; the manifest holds `programs/phones/harness/self.glp`.
+    Installed by `adb install -r` (the key pair kept: Alice `12726d2e…`, Bob `8e0a25da…`, as run 9), then
+    `run-as … rm -rf files/agents`.
+  - Regular, on `companion-webrtc-merge` at `619cfdb46`: `bash tool/sync_glp_assets.sh`, `flutter build apk
+    --profile -t lib/main_superapp.dart`, APK `329da223…`.  Installed by `pm clear`, `uninstall`, `install -g`,
+    `pm clear`.  The regular-app plays ran on it, and it is what both phones hold at the end (checked by
+    `sha256sum` of the installed `base.apk`).
+- Phones at the start: both on "MoHo" (Alice 192.150.0.245, Bob 192.150.0.244), Wi-Fi on, Bluetooth on, no SIM.
+  The plays toggled only the phones' Wi-Fi and Bluetooth, by `adb shell svc wifi …` and `adb shell cmd
+  bluetooth_manager …`; each phone's state was read every 10 s throughout.  At the end both are back on "MoHo",
+  Wi-Fi on, Bluetooth on.  Nothing of the Mac's network or Bluetooth was touched.
+
+### p2-networking-acts (tester build; Bluetooth off on both from 17:20:00)
+
+Alice `12726d2e…` is the lower key, so Alice is the LAN initiator here (in the play's record of 2026-12-18 Bob was).
+
+1. **PASS.**  Opened 17:20:10.  Both screens by 17:20:13: `tester(<own key>)`, `public_address(none)`,
+   `network(attached('7eb0544b…'))`, `reach(connected(bbae7bb3…))`, `public_address(address('91.1.94.90:…'))`,
+   `nearby(lan, seen(<other>))`.  Alice: `[rendezvous] Session established` 17:20:11.153, `[lan] recognized known
+   peer 8e0a25da at 192.150.0.244:44208` and `UDP peer connected: lan/8e0a25da…` 17:20:12.40, `[attest] 8e0a25da
+   attested` 17:20:12.57.  Bob the same by 17:20:12.62.
+2. **PASS.**  My address at 17:21:25: `public_address(address('91.1.94.90:33172'))` and
+   `network(attached('7eb0544b…'))` by 17:21:30, the layer's last reports (17:20:11.535 and 17:20:10.782).
+3. **PASS.**  Peer app at 17:21:42: `peer_app('8e0a25da…', app('8f9d56e9…', 'com.eshapiro.grassapp', 1))` by 17:21:46.
+4. **OPEN, recorded.**  Peer address at 17:21:54: `peer_address('8e0a25da…', address('192.150.0.244:44208'))` by
+   17:21:58, Bob's LAN address, as in the play's last record.
+5. **FAIL, as in the play's last record.**  Declare place at 17:22:11, Home 17:22:23, back 17:22:54, Remove place
+   17:23:04: nothing told until 17:23:53, three seconds after the next layer event (Alice's LAN disconnect of step
+   6), when `place_declared(home, 100)`, `place_removed(home)`, `nearby(lan, gone('8e0a25da…'))`,
+   `place_closed(home)` came together; no `place_event`.  Same Failing goal / declarations / suspected clauses as the
+   record of 2026-12-18 (no `PlaceGeofenceBackend` in the phone build; `_layerCall` catches `UnsupportedError` only).
+6. **FAIL.**  Bob's Wi-Fi off 17:23:25.  Bob `UDP peer disconnected: lan/12726d2e…` 17:23:26.38; Alice `[udp-stale]
+   … disconnecting stale session` 17:23:50.80 (25 s).  Peer app 17:24:05: `peer_app('8e0a25da…', none)` by 17:24:10.
+   Bob's Wi-Fi on 17:24:25: **not connected over `lan` within 60 s, nor by 17:33** (8.5 min).
+   - Bob restarted his UDP transport twice at 17:24:28.6 (ports 38621, then 57947) and re-advertised his LAN token
+     under the names `be3c62d42321f343 (2)` and `(3)`.  Both phones: `[lan] unmatched instance be3c62d42321f343 (2)
+     ignored (lan trust=closed)`, and `(3)` the same.
+   - Bob recognized Alice (`192.150.0.245:33172`, 17:24:28.965) and logged `deterministic initiator is 12726d2e;
+     waiting for its dial`.  Alice kept a path to Bob's old port: `UDP peer connected/disconnected: lan/8e0a25da…`
+     every 30 s with `[noise] Retransmitting handshake to 8e0a25da over lan`, attempts 1 to 3, unanswered.
+   - At the next token slot Bob advertised `baf28f202d8ddd3a` (17:30:01) and Alice logged `[lan] recognized known
+     peer 8e0a25da at 192.150.0.244:57947` (17:30:02.111) but dialed nothing new: the retransmissions to the old
+     path went on to 17:33.
+   - **Failing goal:** Alice's LAN session with Bob after Bob's Wi-Fi returns.  **Declarations / layer:**
+     `matchLanToken(String token, Iterable<Uint8List> knownKeys)` (`networking/lib/src/transport/lan_discovery_service.dart:161`),
+     `_tryLanContact(String token, String address)` (`networking/lib/src/grassroots_network.dart:2401`).
+     **Suspected clause(s)** (from reading the code, UNVERIFIED): (a) the token is matched as the whole instance name,
+     so an mDNS name with a collision suffix, `<token> (2)`, matches no known key (`lan_discovery_service.dart:163-166`);
+     (b) once matched, `if (session != null && _hasIpPath(session, pubkeyHex)) return;`
+     (`grassroots_network.dart:2421-2422`) returns early because the stale path to the old port still stands, so the
+     initiator never dials the new address.
+   - Recovery, outside the play, so that steps 8 to 10 had their setup: after step 7, Alice Home 17:35:13,
+     force-stop 17:35:18, open 17:35:22; `[lan] recognized known peer 8e0a25da at 192.150.0.244:57947` and the
+     session at 17:35:23.2, attested 17:35:23.41.  No `[rendezvous]` dial after this restart either.
+7. **PASS.**  Remove rendezvous at 17:34:14 (after the chip `rv bbae7bb3`): `[udp] Ending the sessions with bbae7bb3:
+   it is no longer a declared rendezvous server` 17:34:17.41, `rendezvous_removed(bbae7bb3…)` and
+   `reach(lost(bbae7bb3…))` by 17:34:18.  My address at 17:34:59: `public_address(address('91.1.94.90:33172'))`, the
+   last known.  No `[rendezvous]` or `bbae7bb3` line on Alice from 17:34:18 to the end of the play, across two
+   restarts.
+8. **PASS for what this pairing exercises.**  Forget at 17:35:57: `[udp] Ending the sessions with 8e0a25da: its key
+   was removed`, `UDP peer disconnected: lan/8e0a25da…` 17:35:59.93; `forgotten('8e0a25da…')` and
+   `nearby(lan, gone(…))` by 17:36:01.  Bob: `[udp-stale] … disconnecting stale session` 17:36:21.40.  Peer app at
+   17:36:40: `peer_app('8e0a25da…', none)`.  "His dials refused" not exercised: Bob, the higher key, never dials on
+   the LAN, and logged `waiting for its dial`; no `refused by the trust level` line appeared.
+9. **PASS.**  Home 17:36:55, force-stop 17:37:00, open 17:37:03.  Alice: `[lan] unmatched instance baf28f202d8ddd3a
+   ignored (lan trust=closed)` 17:37:05.16; no `[rendezvous]` dial; screen `public_address(none)`,
+   `network(attached('7eb0544b…'))`.  Peer app at 17:37:44: `peer_app('8e0a25da…', none)` by 17:37:53.  The
+   `INIT: N standing declarations` line is the runtime's transcript, not in logcat: not observed.
+10. **PASS.**  Remember at 17:38:00: `[lan] recognized known peer 8e0a25da at 192.150.0.244:57947`, `UDP peer
+    connected: lan/8e0a25da…` 17:38:03.43, `Noise handshake complete` 17:38:03.78, attested 17:38:03.86; Bob attested
+    17:38:04.09; `remembered('8e0a25da…')` by 17:38:05.  Here the initiator is the one that remembers; the case of the
+    last record's FAIL (the non-initiator remembers, the initiator having recognized it while refused) is not
+    exercised by this key order.
+
+Verdicts beside the last record (2026-12-18, first run / rerun): 1 PASS (PASS / PASS), 2 PASS (PASS), 3 PASS (PASS),
+4 OPEN (OPEN, the same LAN address), 5 FAIL (FAIL), 6 FAIL (PASS: reconnected in 3 s on "Infinite Power"), 7 PASS
+(PASS), 8 PASS (PASS / PASS), 9 PASS (FAIL / PASS), 10 PASS (FAIL / FAIL).
+
+### The regular app: Alice and Bob befriended over the LAN
+
+Bluetooth off on both.  Open place on both, Alice's Befriend on Bob's Nearby card 17:45:56, Bob's Yes 17:46:10; both
+"Friend · Connected"; Close place on both.  Keys: Alice `e8e309b8…`, Bob `b3b52bc0…` (for p2-lan-loss).  For
+p2-fair-delivery both were cleared (`pm clear`) and befriended again the same way at 17:53: Alice `7aba8ce6…`, Bob
+`af24df45…`.  In both pairings Bob is the lower key, the LAN initiator.
+
+### p2-lan-loss (regular app; Bluetooth off on both)
+
+No earlier record of this play.  Both force-stopped after Home and opened at 17:47:08.
+
+1. **PASS.**  `UDP peer connected: lan/…` on both by 17:47:14.05, attested by 17:47:14.26 (6 s).
+2. **FAIL (one clause).**  Bob's Wi-Fi off 17:47:49.  Bob: `[local-network] 7eb0544be8791ccf5548c18eb09fd3e9 ->
+   aa9b2454890c2bcdbbb81fac6e38e7d7 (prefixes: 127.0.0.0/24, ::/64, fe80::/64)` 17:47:49.866, so the layer called
+   `onNetworkChanged(7eb0544b…, aa9b2454…)`, not `(7eb0544b…, null)`.  Bob's public address went to null (his next
+   reflection reads `null → 91.1.94.90:35101`); the callback itself is not in logcat.  Bob `UDP peer disconnected:
+   lan/e8e309b8…` 17:47:49.88 (at once); Alice `[udp-stale]` and `UDP peer disconnected: lan/b3b52bc0…` 17:48:09.36
+   (20 s).  `lan.onPeerLost` not in logcat.  No runtime error in logcat.
+   - **Failing goal:** `onNetworkChanged(N, null)` when Wi-Fi is turned off.  **Declarations / layer:**
+     `readLocalNetwork()` (`networking/core/lib/src/transport/local_network.dart:172`) lists interfaces with
+     `includeLoopback: true, includeLinkLocal: true`; `localNetworkFromPrefixes` returns `LocalNetwork.none` only for
+     no prefix at all (`:249`).  **Suspected clause(s):** with Wi-Fi off a phone still has loopback and link-local
+     prefixes, so the fingerprint is never null on a phone; the code follows GNA's Implementation Notes ("Loopback
+     and link-local addresses are included …"), so the play and those notes disagree: a question for GNA.
+3. **FAIL (the same clause), reconnection PASS.**  Wi-Fi on 17:48:49.  Bob `[local-network] aa9b2454… ->
+   7eb0544b…` 17:48:52.26 (3 s; the same N, but from `aa9b2454…`, not from null); `Public address updated via
+   reflection: null → 91.1.94.90:35101` 17:49:00.36 (11 s).  LAN: Bob recognized Alice and both `UDP peer connected:
+   lan/…` by 17:48:52.63, attested 17:48:52.80 (3.6 s); a second transport restart on Bob at 17:48:57 dropped and
+   remade it by 17:48:57.78.
+4. **PASS.**  Bob Home 17:50:01, force-stop 17:50:05; Alice `UDP peer disconnected: lan/b3b52bc0…` 17:50:29.36 (24 s).
+5. **PASS.**  Bob opened 17:51:05; both `UDP peer connected: lan/…` 17:51:10.87, attested 17:51:11.16 (6 s); both
+   Homes "Friend · Connected".
+
+### p2-fair-delivery (regular app; Bluetooth off on both)
+
+No earlier record of this play.  Setup: Trust of compiler key
+`400c5b329d8e7ae7898df1016924ef9942cc5694a7bcec6038feca391a713a72` (the key `sync_glp_assets.sh` printed for this
+build's `pingapp.glpw`, "certified under …"; the play's `7743be72…` was another build's) on both, then Install, App name
+`ping`, Artefact `pingapp.glpw`, on both (17:57 to 17:58); both ping tabs showed "Ping".  On the first pairing, ping
+installed by Install any before any Trust stayed "Opening ping…" (as in run 9); trusted first, it opened.
+
+1. **PASS.**  Connected over `lan` since 17:53:55.2 (attested 17:53:55.46).
+2. **PASS.**  Bob Home 17:59:21, force-stop 17:59:25; Alice `UDP peer disconnected: lan/af24df45…` 17:59:47.41 (22 s).
+   Alice then reopened a path to Bob's old port every 30 s with unanswered handshakes, disconnecting it again each
+   time (17:59:57 to 18:02:27); the runtime was not told of it.
+3. **PASS.**  Alice's Invite (App name `ping`, Friend `af24df45…`) at 18:01:08, 81 s after the disconnect (late by my
+   form driving: the first attempt at 18:00:25 was not sent).  18:01:08.417 `af24df45... is not reachable over any
+   underlay; holding the message until it is` and `[queue] Queued message 5292f624-eeda-4f97-a4d8-e806bea52ccb for
+   af24df45 (1 pending)`; nothing sent.
+4. **PASS.**  Alice Home 18:01:51, force-stop 18:01:55, open 18:01:57: `[queue] Queued message 5292f624… (1 pending)`
+   18:01:58.87.  Recorded: a second message, `596af8a9-dfc3-4a9f-b5a9-530eda6bfc44`, was queued at 18:02:03.88
+   (2 pending); after Bob's restart in step 7 Bob queued one to Alice the same way (`19a37d92…`, 18:05:25.07).
+5. **PASS, but for one clause not observable.**  Bob opened 18:02:46.  LAN session 18:02:51.69, attested 18:02:51.86
+   (5 s).  Bob dropped the first fragment of `5292f624…` (`Dropping payload fragment … unacknowledged: its session has
+   not completed the attestation exchange`, 18:02:51.92); Alice retransmitted it (attempt 2, 18:02:52.26) and logged
+   `[queue] Sent queued message 5292f624… (1 remaining)` 18:02:52.34 and `596af8a9… (0 remaining)` 18:02:52.36.
+   Bob's Home showed "7aba8ce6… invites you to join her in a program." with yes/no.  Bob's `onMessageReceived` and
+   its `senderMessageId` are not in logcat: not observed.
+6. **PASS.**  Bob's yes 18:04:14; ping tabs on both by 18:04:34; at 18:04:49 Alice's ping tab lists `af24df45…`
+   twice and Bob's `7aba8ce6…` twice (opened and greeted, as the browser's ping tab showed them in run 1).
+7. **PASS.**  Bob Home 18:05:11, force-stop 18:05:16, open 18:05:19; LAN again 18:05:39.  No second sending of
+   `5292f624…` on Alice; no second invitation card on Bob.
+- Recorded: after each restart the restarted phone's Home had no ping tab (Bob at 18:02:46 and 18:05:19, Alice at
+  18:01:57), though its agent still had ping (the invitation was told to Bob, which `tell_invited/3` (`programs/social/graph/core/agent.glp:1618`) does only for an
+  installed mini-app); the tab came back after the join on both.
+
+### p2-ble-loss (regular app; Wi-Fi off on both from 18:06:32, Bluetooth on)
+
+No earlier record of this play.
+
+1. **PASS.**  Opened 18:06:42.  `[stage 4] Noise handshake complete: GATT link …` on both 18:06:50.97 (8 s); attested
+   18:06:51.79 / 18:06:52.09; `[stage 6] Link settled …: GATT links central:… and peripheral:…, under the pair's PAN
+   session` on both 18:06:54.5 (two legs, 12 s).
+2. **PASS (`pan.onPeerLost` not observable).**  Bob's Bluetooth off 18:07:49; Alice `BLE Peer disconnected:
+   af24df45...` twice (both legs) 18:07:50.32 and .36 (1 s).  No `onPeerLost` line exists in logcat.
+3. **PASS.**  Bluetooth on 18:08:50; handshake on both 18:08:54.63, two legs settled 18:08:55.73 / .84 (5 s).
+4. **PASS.**  Bob Home 18:09:53, force-stop 18:09:58; Alice `BLE Peer disconnected: af24df45...` 18:10:02.69 (5 s),
+   one line only.
+5. **PASS.**  Bob opened 18:10:58; handshake 18:11:03.84, two legs 18:11:04.3 / .4 (6 s); both Homes "Friend ·
+   Connected".
+
+### p2-two-phones-wan: not run
+
+Its network needs Bob on a second network.  The phones have no SIM (`gsm.sim.state` `ABSENT`), so turning a phone's
+Wi-Fi off gives it no other network, and no second Wi-Fi was in reach of the bench.
+
+### Same router, seen during these plays
+
+With Alice and Bob behind one public address (91.1.94.90), a phone dialed the other over the WAN after a network
+change, before its own public address was reflected again: Bob after his Wi-Fi came back in p2-lan-loss
+(`[udp-send] Associating e8e309b8 at 91.1.94.90:47325` 17:48:52.26 and 17:48:57.31, then `Retransmitting handshake to
+e8e309b8 over wan` to 17:49:14; his reflection came at 17:49:00.36), and both when Wi-Fi was restored at the end
+(Alice `Associating af24df45 at 91.1.94.90:41254` 18:11:59.09 and 18:12:04.12, `… :45890` 18:12:13.01; Bob
+`Associating 7aba8ce6 at 91.1.94.90:42176` 18:11:59.64 and `… :44485` 18:12:04.68; their reflections at
+18:12:03.50 / 18:12:13.50 and 18:12:10.16).  The LAN carried the session each time.  Recorded only: decision 52's
+skip needs the agent's own public address, which is null in that window.
+
+| Play | Expectations | Last record |
+|---|---|---|
+| p2-networking-acts | 1-3 PASS, 4 OPEN, 5 FAIL, 6 FAIL, 7-10 PASS | 2026-12-18: 5, 9, 10 FAIL; rerun 10 FAIL |
+| p2-lan-loss | 1 PASS, 2 FAIL (null network id), 3 FAIL (same clause; LAN back in 3.6 s), 4-5 PASS | none |
+| p2-fair-delivery | 1-7 PASS (5: `senderMessageId` not observable) | none |
+| p2-ble-loss | 1-5 PASS (2: `onPeerLost` not observable) | none |
+| p2-two-phones-wan | not run (no second network) | none |
