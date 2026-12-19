@@ -141,12 +141,30 @@ mark_in(_, [], unmarked).
 %% "Home now also lists each person the agent knows, once, with a status
 %% read from the agent's own state, never from the notices").
 %% told_status(K, Kin, Kin1, Outs, Outs1): the person told K's status as Kin
-%% has it, status_of/3, and Kin passed on as Kin1.
+%% has it, status_of/8, and Kin passed on as Kin1, its kin/7 written at once
+%% and each list copied when ground, so that the agent's next clause, whose
+%% head reads kin/7, never waits on the status: where it waited, the clause
+%% ending the agent at the end of its input committed first, before a
+%% message of the network still to come (the SG play play_unfriend_recv).
+%% Was: told_status(K, Kin, Kin?, Outs, Outs1?) :- ground(K?), ground(Kin?) |
+%% status_of(K?, Kin?, St), send_status(St?, Outs?, Outs1).
 procedure told_status(Key?, Kin?, Kin, OutputsList?, OutputsList).
-told_status(K, Kin, Kin?, Outs, Outs1?) :-
-    ground(K?), ground(Kin?) |
-    status_of(K?, Kin?, St),
+told_status(K, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), kin(Kn1?, Fs1?, Ms1?, Ws1?, Sd?, Ln1?, Ve1?), Outs, Outs1?) :-
+    keys_twice(Kn?, Kn1, Kn2),
+    keys_twice(Fs?, Fs1, Fs2),
+    marks_twice(Ms?, Ms1, Ms2),
+    keys_twice(Ws?, Ws1, Ws2),
+    keys_twice(Ln?, Ln1, Ln2),
+    keys_twice(Ve?, Ve1, Ve2),
+    status_of(K?, Kn2?, Fs2?, Ms2?, Ws2?, Ln2?, Ve2?, St),
     send_status(St?, Outs?, Outs1).
+
+%% keys_twice(Ks, Ks1, Ks2), marks_twice(Ms, Ms1, Ms2): a list read once and
+%% handed on twice, once ground.
+procedure keys_twice(List(Key)?, List(Key), List(Key)).
+keys_twice(Ks, Ks?, Ks?) :- ground(Ks?) | true.
+procedure marks_twice(List(Mark)?, List(Mark), List(Mark)).
+marks_twice(Ms, Ms?, Ms?) :- ground(Ms?) | true.
 
 %% send_status(St, Outs, Outs1): St on the agent's output status_output,
 %% where it has one; none, and it is dropped, as send_os/3 drops (graph/
@@ -156,14 +174,16 @@ send_status(M, [status_output([M?|O1?])|Rest], [status_output(O1)|Rest?]).
 send_status(M, [E|Rest], [E?|Rest1?]) :- otherwise | send_status(M?, Rest?, Rest1).
 send_status(_, [], []).
 
-%% status_of(K, Kin, St): K's status, status(K, R, M, L, V): R friend where K
+%% status_of(K, Kn, Fs, Ms, Ws, Ln, Ve, St): K's status, as Kin's lists have it, status(K, R, M, L, V): R friend where K
 %% is among the friends, ward where among the person's wards, known where
 %% among the known only, and stranger otherwise; M K's mark (mark_in/3); L
 %% linked where K's link is open, unlinked otherwise; V ended where K's
 %% vouch ended, standing otherwise (graph/self.glp, Relation, GlpLink,
 %% VouchEnd).
-procedure status_of(Key?, Kin?, PersonStatus).
-status_of(K, kin(Kn, Fs, Ms, Ws, _, Ln, Ve), status(K?, R?, M?, L?, V?)) :-
+%% Was: procedure status_of(Key?, Kin?, PersonStatus), its head
+%% status_of(K, kin(Kn, Fs, Ms, Ws, _, Ln, Ve), status(K?, R?, M?, L?, V?)).
+procedure status_of(Key?, List(Key)?, List(Key)?, List(Mark)?, List(Key)?, List(Key)?, List(Key)?, PersonStatus).
+status_of(K, Kn, Fs, Ms, Ws, Ln, Ve, status(K?, R?, M?, L?, V?)) :-
     ground(K?), ground(Kn?), ground(Fs?), ground(Ms?), ground(Ws?), ground(Ln?), ground(Ve?) |
     member_key(K?, Fs?, F),
     member_key(K?, Ws?, W),
