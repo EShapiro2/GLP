@@ -1,0 +1,44 @@
+Bonds:1+Denominated Currencies:2+Backed Community Bank:1 Redeem bond: W7, no initiator: Alice is not given Today
+Bonds:1+Denominated Currencies:2+Backed Community Bank:1 Redeem bond against bond: W7, no initiator: Alice is not given Today
+Central Bank:2 Set policy rate: W7, no initiator: Alice is not given Double, Votes
+Central Bank:3 Lend: W7, no initiator: Alice is not given Double, Interest, Rate, Votes; Bob is not given Alice, Double, Interest, Rate, Votes
+Commercial Bank:3 Loan by the directors: W7, no initiator: Alice is not given Double, Votes; Bob is not given Alice, Double, Votes
+Commercial Bank:4 Set lending limit: W7, no initiator: Alice is not given Double, Votes
+Community Market:1 Post: W7, no initiator: Bob is not given S
+Community Market:1 Send listing: W5, no guard, and Orga has no literal in the head
+Community Market:1 Send listing: W7, no initiator: Alice is not given Bob, Listing; Bob is not given Dollar, Gov; Orga is not given Alice, Bob, Dollar, Listing
+Community Market:1 Pass: W7, no initiator: Alice is not given Mark
+Community Market:2 Order: W7, no initiator: Alice is not given Held, S, Top; Bob is not given S, Top
+Organisation:5+Constitution:3 Amend: W7, no initiator: Alice is not given Double, Votes
+Gigs:1 Send job: W5, no guard, and Orga has no literal in the head
+Gigs:1 Send job: W7, no initiator: Alice is not given Dollar, Gov, Held, S; Bob is not given Alice, Job, S; Orga is not given Alice, Bob, Dollar, Held, Job
+Gigs:1 Pass: W7, no initiator: Bob is not given Kept, S
+Gigs:2 Engage: W7, no initiator: Alice is not given Held, S, Top; Bob is not given S, Top
+Lodging:1 Post: W7, no initiator: Bob is not given S
+Lodging:1 Send listing: W5, no guard, and Orga has no literal in the head
+Lodging:1 Send listing: W7, no initiator: Alice is not given Bob, Listing; Bob is not given Dollar, Gov; Orga is not given Alice, Bob, Dollar, Listing
+Lodging:1 Pass: W7, no initiator: Alice is not given Mark
+Lodging:2 Book: W7, no initiator: Alice is not given Held, S, Top; Bob is not given S, Top
+Notes:2+Denominated Currencies:2+Mutual Credit:3 Swap: W7, no initiator: Alice is not given Orga; Bob is not given Orga
+Notes:3+Mutual Credit:3 Pay: W7, no initiator: Alice is not given Orga; Bob is not given Orga
+Notes:4+Denominated Currencies:2+Mutual Credit:3 Deposit: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Coins:1+Mutual Credit:3 Pay issuer: W7, no initiator: Alice is not given Orga
+Coins:2+Bonds:1+Denominated Currencies:2+Mutual Credit:3 Redeem: W7, no initiator: Alice is not given Orga
+Bonds:1+Denominated Currencies:2+Mutual Credit:3 Redeem coin against bond: W7, no initiator: Alice is not given Orga
+Bonds:1+Denominated Currencies:2+Mutual Credit:3 Redeem bond: W7, no initiator: Alice is not given Orga, Today
+Bonds:1+Denominated Currencies:2+Mutual Credit:3 Redeem bond against bond: W7, no initiator: Alice is not given Orga, Today
+Denominated Currencies:2+Mutual Credit:3 Deposit own coins: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Denominated Currencies:2+Mutual Credit:3 Deposit with the issuer: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Denominated Currencies:2+Mutual Credit:3 Deposit more: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Denominated Currencies:2+Mutual Credit:3 Deposit own bonds: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Denominated Currencies:2+Mutual Credit:3 Deposit bond with the issuer: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Denominated Currencies:2+Mutual Credit:3 Deposit bond more: W7, no initiator: Alice is not given Orga; Carol is not given Orga
+Denominated Currencies:4+Mutual Credit:3 Pay accepted coins: W7, no initiator: Alice is not given Orga
+Denominated Currencies:4+Mutual Credit:3 Pay own accepted coins: W7, no initiator: Alice is not given Orga
+Denominated Currencies:4+Mutual Credit:3 Pay accepted coins to the issuer: W7, no initiator: Alice is not given Orga
+Auction:3+Second-Score Auction:2+Rides:1 Award: W7, no initiator: Alice is not given Held, S, Top
+Shareholding Corporation:1 Set dividend: W7, no initiator: Alice is not given Double, Votes
+Workers' Cooperative:1 Pay for work: W7, no initiator: Alice is not given Double, Votes
+Workers' Cooperative:1 Vote to pay: W7, no initiator: Carol is not given Dollar
+Workers' Cooperative:2 Distribute: W7, no initiator: Alice is not given Double, Votes
+Workers' Cooperative:2 Vote to distribute: W7, no initiator: Carol is not given Dollar

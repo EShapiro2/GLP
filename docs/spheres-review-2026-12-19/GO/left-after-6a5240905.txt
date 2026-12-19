@@ -1,0 +1,13 @@
+Bonds:1+Denominated Currencies:2+Backed Community Bank:1 Redeem bond: W7, no initiator: Alice is not given Today
+Bonds:1+Denominated Currencies:2+Backed Community Bank:1 Redeem bond against bond: W7, no initiator: Alice is not given Today
+Central Bank:2 Set policy rate: W7, no initiator: Alice is not given Double, Votes
+Central Bank:3 Lend: W7, no initiator: Alice is not given Double, Interest, Rate, Votes; Bob is not given Alice, Double, Interest, Rate, Votes
+Commercial Bank:3 Loan by the directors: W7, no initiator: Alice is not given Double, Votes; Bob is not given Alice, Double, Votes
+Commercial Bank:4 Set lending limit: W7, no initiator: Alice is not given Double, Votes
+Organisation:5+Constitution:3 Amend: W7, no initiator: Alice is not given Double, Votes
+Bonds:1+Denominated Currencies:2+Mutual Credit:3 Redeem bond: W7, no initiator: Alice is not given Today
+Bonds:1+Denominated Currencies:2+Mutual Credit:3 Redeem bond against bond: W7, no initiator: Alice is not given Today
+Auction:3+Second-Score Auction:2+Rides:1 Award: W7, no initiator: Alice is not given Held, S, Top
+Shareholding Corporation:1 Set dividend: W7, no initiator: Alice is not given Double, Votes
+Workers' Cooperative:1 Pay for work: W7, no initiator: Alice is not given Double, Votes
+Workers' Cooperative:2 Distribute: W7, no initiator: Alice is not given Double, Votes
