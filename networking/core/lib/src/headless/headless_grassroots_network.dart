@@ -2034,8 +2034,11 @@ class HeadlessGrassrootsNetwork {
       _handshakeRetransmits.remove(hex);
       final payload = _noiseSessions.handshakeRetransmitPayload(
           PeerTransport.wan, pubkey);
-      // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
-      // and 4.8 s, up to five attempts": the first send and four resends.
+      // GNA Implementation Notes, "The handshake": message 1 of a dial
+      // "retransmitted 0.8 s after it is sent and then after intervals of
+      // 1.2 and 2.4 s, at 0.8, 2.0 and 4.4 s, the dial's wait for the session
+      // ending it unanswered at 5 s, before the next interval, 4.8 s, runs
+      // out: four transmissions within the 5 s wait".
       // Since the final review, M1 (2026-12-19): over a lossy carrier, UDP
       // or a WebRTC data channel, which a browser's is (`ordered: false,
       // maxRetransmits: 0`, browser_webrtc_engine.dart), so that a browser,
