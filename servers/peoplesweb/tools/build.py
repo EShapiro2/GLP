@@ -448,9 +448,25 @@ if ALONE:
         if os.path.exists(lp):
             ls = [l for l in read(lp).split('\n') if l.strip() and not l.startswith('%')]
             cat[n]['logic'] = ['Logic pragmas'] + ls[1:]
+# A Digital X of the digital sphere has its first line alone, 'Digital X
+# inherits X, and is a subcontract of Digital P.', and its text is X's of the
+# abstract sphere (Udi, 2026-12-19 17:52 UTC, through Maths #38; the branch
+# spheres, e9239c2a2): its page shows that line, then X's text after X's own
+# first line, and links X's name to X's page on the abstract sphere.
+INHERITS_X = re.compile(r'^(Digital (.+?)) inherits \2(?=[,.])')
+if SUB == 'Digital':
+    for n, c in cat.items():
+        m = INHERITS_X.match(c['preamble'])
+        ap = os.path.join(GLP, 'calculus', 'abstract', file_of(m.group(2)), 'contract.txt') if m else ''
+        if m and not c['clauses'] and os.path.exists(ap):
+            x = contract_text(ap)
+            c['preamble'] = '\n'.join([c['preamble']] + x['preamble'].split('\n')[1:])
+            c['clauses'], c['textOf'], c['textOfName'] = x['clauses'], file_of(m.group(2)), m.group(2)
 NAMEID.update({c['name']: n for n, c in cat.items()})
 for c in cat.values():
-    c['extends'] = extends_of(c, read(texts[c['id']]).split('\n'))
+    # 'inherits X' names a contract of the abstract sphere, which the digital
+    # sphere does not hold; the relation after it is to Digital P.
+    c['extends'] = extends_of(c, [re.sub(r'^(Digital (.+?)) inherits \2, and ', r'\1 ', l) for l in read(texts[c['id']]).split('\n')] if SUB == 'Digital' else read(texts[c['id']]).split('\n'))
     own = next((l for l in c['meta'] if l.startswith('% Owner:')), '% Owner: ')
     c['owner'] = re.sub(r'[^A-Za-z].*$', '', own[len('% Owner:'):].strip()) or owners.get(c['id'], '')
     if c['id'] in VILL:

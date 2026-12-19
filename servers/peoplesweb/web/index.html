@@ -1313,7 +1313,7 @@ const clauseHead = cl => (cl.sep || '.') === ':' ? `<b>${esc(cl.name)}:</b>` : `
 function boxHtml(c, full){
   const x = full || c;
   return `${!full && c.noteBefore ? `<p class="note">${esc(c.noteBefore)}</p>` : ''}
-      <div class="pre">${term(x.preamble)}</div>
+      <div class="pre">${c.textOf && !full ? term(x.preamble).replace(` inherits ${esc(c.textOfName)}`, ` inherits <a href="../abstract/#${encodeURIComponent(c.textOf)}">${esc(c.textOfName)}</a>`) : term(x.preamble)}</div>
       <ol class="cl${full ? ' full' : ''}">${x.clauses.map(cl => `<li><span class="n">${cl.n}</span><span title="${({'■':'enforced','◆':'attested','○':'simply undertaken'})[cl.mod]}">${cl.mod}</span><span>${clauseHead(cl)} ${clauseText(cl.text)}</span></li>`).join('')}</ol>`;
 }
 function calcHtml(c){
