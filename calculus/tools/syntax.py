@@ -69,7 +69,7 @@ def is_var(x):
     return re.fullmatch(gcsas.NAME, x) is not None and x not in WILDS
 
 
-def vs(l):
+def VS(l):
     """The variables of a literal, those inside a compound term, 'bond(Day)', among them."""
     return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[A-Z][A-Za-z0-9]*", a) if is_var(x)}
 
@@ -84,6 +84,15 @@ def check(n, w):
     func, pers = pragma_preds(w, n, 'Functional'), pragma_preds(w, n, 'Persistent')
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
     acts = [e for e in toglp.schemas(n) if e['kind'] == 'act']
+    # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
+    # the currency Dollar, as toglp.py writes the term (val(C))
+    values, _, kinds = toglp.values_of(n, set(), set(), set())
+    ag = toglp.agents_of(acts, values)
+    ak = {'person'} | {k for x in ag for k in kinds.get(x, ())}
+    ag = ag | {x for x, ks in kinds.items() if ks & ak}
+    consts = {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
+              if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in ag}
+    vs = lambda l: VS(l) - consts
     star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
     for e in acts:
         e['head'], e['body'] = star(e['head']), star(e['body'])
