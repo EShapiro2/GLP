@@ -638,3 +638,172 @@ Keys: Alice `e2dac261fdfa84d6cdb696294ebdff19aba0ca9e3c03a2291e22a26ef7008b6b`, 
 
 Left: Grassapp from this build on both phones (the 120000 test lifetime, the VM only); Alice with W her ward again,
 connected to it; Bob friends with Alice and with W, W marked "Vouch ended".  Nothing served on the Mac.
+
+## Device run after reconnection (2026-12-19)
+
+**2026-12-19, 00:25 to 01:03 UTC, from `626ac5504` (A3: the browser re-signals its lost WebRTC path through the
+rendezvous server's layer; B1: a fresh vouch makes the browser remake its links to those it met through its
+guardian), the VM redeployed from the same commit.  Setup PASS.  R1 PASS: Alice's app saved, stopped and reopened;
+the browser rang, Alice's phone answered, and the link was back 26.6 s after the reopen, with no re-pairing.  R2:
+after a reload the browser's links to Alice and to Bob came back in about 19.5 s, but its agent started afresh, and
+Bob dropped it at the vouch's expiry.  R3 PASS (with a second browser W2, since the reloaded W had forgotten Bob):
+after expiry and Alice's reopen, Alice–W2 was back in 13.0 s and W2 remade its channel to Bob, vouch first; Bob's
+screen showed W2 vouched again.  Step 5 PASS: Bob dropped W2 at once on Retire.  Step 9 PASS: a third browser W3,
+by Bob's link, was introduced through Alice's card "… asks to meet ….  Introduce it?" and befriended.**
+
+Bench, read-only: the Wi-Fi "MoHo", Alice `55281FDCH002QK` at `192.150.0.245`, Bob `56261FDCH00B50` at
+`192.150.0.244`, the Mac's en1 at `192.150.0.223`; both phones' SSID read every 10 s from 00:32:25 to 01:02:59,
+always "MoHo".  Server: Dan's VM only, `136.108.40.104:9516`; its served bundle's `build.txt` read `626ac5504…` (no
+`-dirty`) before the run.  Nothing was changed on the phones' or the Mac's networks or Bluetooth.
+
+Build, under the Flutter lock (00:25:04 to 00:28:54, two quiet minutes first; 5.5 GB free before, 5.3 GB after), no
+`flutter clean`: the default `sync_glp_assets.sh`, `flutter build apk --profile -t lib/main_superapp.dart` (APK sha256
+`ba0c2b181c3aa2db144e752a4f63ae1131eab9985fd78cc67d06b332f4e0282b`) and `flutter build web --wasm --pwa-strategy=none
+-t lib/main_web.dart`, all exit 0.  The same two local changes as before (`services.json` naming the VM only;
+`ward(W?, 120000)` in `home.vglp` and `home.glp`), restored and checked by `shasum -c`, with the files Flutter rewrote;
+no `GLP_DEBUGLOG`.  `build.txt`: `626ac5504d3036b0f1fa404c09e2d36996ef5f34-dirty`; the services file names
+`136.108.40.104` only; `162.35.126.126` appears nowhere; `ward(W?, 120000)` is in both bundles; the APK's and the web
+build's asset trees are identical.  Fresh start on both phones (`pm clear`, `adb uninstall`, `adb install -g`).  The
+browser: Playwright's Chromium, each browser a new isolated context (a fresh profile), the web build served from the
+Mac by `python3 -I -m http.server 8090 --bind 127.0.0.1` and opened at `http://127.0.0.1:8090/`.  Nothing failed on an
+old store.
+
+Keys: Alice `00e40658d1e71d3663a20cc68feb6770c1e299054c7b10c02693d344a8edcde1` (the smallest), Bob
+`675dda4b9850cf3787b57239678144d5be15722de18715c62f088f6a456fad33`, the browsers W
+`f9cbfa42a0bcfb948237de6b24d8cfcf3a649a643a632751dfc869a2922dbea6`, W2
+`d7095853048db51e4c2a49aeb06572f355a5e0fb5c30424bb1144ffdd0d3e48b` and W3
+`16a2e59e146b14eb6150eb840c11925a1aba5ee87e7066513a18e3e2e92776a9`.
+
+How it was driven: phones by `adb shell input` and `uiautomator dump`, the browsers by Playwright, codes pasted as
+text (no camera).  The browser's console was read with the wall-clock time of each line.  Neither side logs a ring
+or a card that succeeds: the ring is seen as the browser's "is not on the server" lines while the phone is down, and
+the swap by the phone's ICE lines and the Noise handshake that follows.
+
+### Setup: PASS
+
+- Pairing W: Alice's "Make this browser my ward" Yes at 00:35:05; the browser's Use at 00:35:3x (its next code
+  shown, "Guardian: 00e40658…", console `AGENT > guardian(00e40658…)`); Alice's Use at 00:36:56.6; ICE connected
+  00:36:57.1, Noise 00:36:57.4.  Alice's card "Ward retirement / … / Retire your browser F9cbfa42… / Retire ward".
+- Alice and Bob: Open place on both 00:37:38; Alice's Befriend 00:38:15; Bob's Yes 00:38:31.
+- Ward introduction: Alice's Introduce 00:39:11; Bob: "00e40658… introduces her browser F9cbfa42…", yes 00:39:27;
+  the browser: "00e40658… asks to introduce 675dda4b… to you.", yes at 00:39:38.  Bob's thread: "Unattested /
+  f9cb…, browser, vouched for by 00e4…, unverified / Voucher / Vouched", then "Known".
+- Befriending: Bob's Befriend on W's card 00:40:02; Alice: "675dda4b… asks that he and your browser F9cbfa42…
+  befriend", yes 00:40:17; the browser "From Friend 675dda4b… Decision", Yes at 00:40:4x.  Bob: "Connected / Key
+  f9cb…, browser, vouched for by 00e4…, unverified"; the browser "Connected Key 675dda4b…".
+- Alice's renewals to W every 40 s (her logcat `Sending via WAN to f9cbfa42…` at 00:40:18, 00:40:58, 00:41:38).
+
+### R1, A3: Alice's app saved, stopped and reopened: PASS
+
+- Alice: Home at 00:41:47.3 (saved), `am force-stop` at 00:41:52.6 (no process left), Grassapp launched at
+  00:41:56.1.  Her session with the server at 00:42:01.4.
+- At 00:42:18.1 her renewal for W was queued (`f9cbfa42... is not reachable over any underlay`).  At 00:42:22.5
+  (the browser's tick after its WebRTC path to her failed) her logcat: `IceConnectionState new => checking`,
+  `checking => connected` at 00:42:22.66, `Noise handshake complete … with f9cbfa42` at 00:42:22.81, `[queue] Sent
+  queued message e71e1597… to f9cbfa42 (0 remaining)` at 00:42:23.29.  The browser: `Peer updated: 00e40658... via
+  wan` at 00:42:22.51, `[headless][attest] 00e40658 attested` at 00:42:22.85, two `settled` at 00:42:23.
+- **Reopen to link open: 26.6 s.**  No pairing step was repeated; Alice's screen kept W's Retire card.
+- Her renewals went on (00:42:58, 00:43:38, 00:44:18).  The last renewal before the stop was 00:41:38, so W's vouch
+  at Bob would have lapsed at 00:43:38; at 00:44:30 Bob's screen still read "Connected / Key f9cb…, browser, vouched
+  for by 00e4…, unverified", with no "Vouch ended".
+
+### R2, A3: the browser reloaded (no site data cleared): links back, agent state lost
+
+- W's page reloaded at 00:44:50.5.  Both phones logged `IceConnectionState connected => disconnected` at 00:44:51.
+- The page started again under the same key (`[headless] over WebSockets to its rendezvous servers (f9cbfa42…)`),
+  and its agent as at a first start: `AGENT > superapp(f9cbfa42…, [], [rendezvous(bbae7bb3…, 136.108.40.104:9516)])`,
+  then `AGENT > browser` and `AGENT > guardian(00e40658…)` from the kept guardian.  No `PAGE left: saving` line was
+  seen.
+- **Bob:** ICE `checking => connected` at 00:45:09.78, Noise with f9cbfa42 at 00:45:09.85: **19.3 s** after the
+  reload.  **Alice:** ICE connected at 00:45:10.03, Noise at 00:45:10.48, her queued renewal sent at 00:45:10.94:
+  **19.6 s**.  No re-pairing.
+- W's Home after the reload: the request menu only, with no notices and no cards (before the reload it showed
+  "Known 00e40658…", the introduction and "Connected Key 675dda4b…").
+- Bob's screen at 00:47:13: "Vouch ended / Key f9cb…, browser, unverified, nobody vouches for her"; Bob's logcat sent
+  to W at 00:46:18.18, the expiry of the last vouch W forwarded before the reload (Alice's renewal of 00:44:18).
+  Alice kept sending her renewals to W over the restored link (00:45:38, 00:46:18, 00:46:58), yet Bob closed W's
+  channel at the old vouch's expiry, so no newer vouch reached his operating system; W's console shows no `settled`
+  line after 00:45:10, where before the reload two came with each renewal.
+- So the layer's links came back, while the browser's agent did not keep its friends or what it knew; the "direct"
+  question in the B1 review did not arise, since the agent knew no peer at all.
+
+| R2 | Observed |
+|---|---|
+| W comes back to Alice without re-pairing | yes, at the layer, 19.6 s; Alice's renewals sent on it |
+| W's link to Bob | back at the layer, 19.3 s; Bob dropped W at the vouch's expiry, 88 s after the reload |
+| W's agent | started afresh (first-start act); its Home empty |
+
+### R3, B1: after expiry, Alice reopened: PASS (with W2)
+
+The reloaded W no longer knew Bob, so R3 was run with a second browser, W2, in a new isolated context.
+
+- Setup for W2, PASS: Alice's Yes at 00:48:56, the browser's Use at 00:49:11.9, Alice's Use at 00:49:44.6, ICE
+  connected 00:49:45.1.  Alice's Introduce 00:50:11; Bob's yes 00:50:39; W2's yes 00:50:43.7.  Bob's Befriend
+  00:51:05; Alice's yes 00:51:25; W2's Yes 00:51:26.9.  Bob: "Connected / Key d709…, browser, vouched for by 00e4…,
+  unverified".
+- Alice: Home at 00:51:44.4, `am force-stop` at 00:51:49.6.  Her last renewal to W2 at 00:51:06.0.
+- W2, while Alice was stopped: `[headless][resignal] 00e40658 is not on the server; rung again at the next tick`
+  every 10 s from 00:52:21.5 to 00:53:21.5.
+- **Bob drops W2 at expiry:** his logcat sends to W2 at 00:53:06.0 (00:51:06.0 + 120 s); his screen at 00:53:10:
+  "Vouch ended / Key d709…, browser, unverified, nobody vouches for her".  Bob's WebRTC session with W2 stayed up
+  (`Peer updated: d7095853... via wan` every 10 s throughout).
+- Alice's Grassapp launched at 00:53:23.6; her session with the server at 00:53:28.9; ICE to W2 connected at
+  00:53:36.58, Noise at 00:53:36.68 (**13.0 s** after the reopen); her fresh vouch, queued at 00:53:28.8, sent at
+  00:53:37.12.  The browser: `[headless][attest] 00e40658 attested` 00:53:36.74, three `settled` at 00:53:36.8.
+- **W2 remakes its channel to Bob, vouch first:** Bob's logcat sends to W2 at 00:53:37.10 and 00:53:37.11 (13.5 s
+  after the reopen); his thread then reads "Unattested / d709…, browser, vouched for by 00e4…, unverified / Voucher /
+  Vouched", then "Known / Key d709…, browser, vouched for by 00e4…, unverified".  No re-introduction: Alice was
+  offered no introduction card and no one answered a prompt.
+- The renewals went on (Alice 00:54:08.8, 00:54:48.8; W2 `settled` lines at the same times).
+- W, the reloaded browser, was also rung back to Alice at 00:53:40 (Noise with f9cbfa42).
+
+### Step 5: Retire: PASS
+
+- Alice tapped "Retire ward" on W2's card at 00:55:10.7.  Her logcat: `Sending via WAN to d7095853…` at 00:55:11.20,
+  `Sending via BLE to 675dda4b…` at 00:55:11.20.  Bob's logcat sends to W2 at 00:55:11.22 and 00:55:11.25.
+- Bob's screen at 00:55:13: "Vouch ended / Key d709…, browser, unverified, nobody vouches for her".  W2's last
+  renewal was 00:54:48.8, so it would have lapsed at 00:56:48.8: Bob dropped W2 about 96 s before expiry.  W2's card
+  left Alice's screen; W's stayed.
+
+### Step 9 (Task 10e): a vouched browser asks, by Bob's link, to meet him: PASS
+
+- W3 paired to Alice in a third isolated context: Alice's Yes 00:56:23, W3's Use 00:56:43.3, Alice's Use 00:57:16.3,
+  Noise 00:57:17.1.  Alice already knows Bob, as a friend, so the "Introduce it?" card is the one expected.
+- Bob: My code, "Make an invitation link", `https://peoplesweb.org/i#20675dda4b…` (681 characters).
+- W3: "Paste an invitation", the link filled and checked equal, Use at 00:57:46.9.  W3's console: `AGENT > input(1, [],
+  open_link(20675dda4b…))` and one message to Alice `settled` at 00:57:47.07.  W3 opened no session with Bob (Bob's
+  logcat names 16a2e59e nowhere before the introduction): it did not redeem the link.
+- Alice's card: "Your browser 16a2e59e… asks to meet 675dda4b….  Introduce it?" (yes/no); her thread "Ward intro /
+  Key 16a2…, browser, vouched for by 00e4…, unverified / Key 675d…".  Her yes at 00:58:39.1; her logcat sends to W3
+  (WAN) and twice to Bob (BLE) at 00:58:39.5.
+- Bob: "Befriend intro ward / 00e4… / 16a2…" and the card "00e40658… introduces her browser 16a2e59e…" (yes/no),
+  yes at 00:59:52.8.  W3: "00e40658… asks to introduce 675dda4b… to you.", yes at 00:59:56.7; W3's first session with
+  Bob at 01:00:01.9 (`[headless][attest] 675dda4b attested`).  Bob's thread: "Unattested / 16a2…, browser, vouched
+  for by 00e4…, unverified / Voucher / Vouched", then "Known".
+- Bob's Befriend on W3's card at 01:02:18; Alice: "675dda4b… asks that he and your browser 16a2e… befriend", yes at
+  01:02:31; W3's "From Friend 675dda4b… Decision", Yes at 01:02:35.7.  Bob: "Connected / Key 16a2…, browser, vouched
+  for by 00e4…, unverified"; W3: "Connected Key 675dda4b…".
+
+### Observations
+
+- The browser offers a "Nearby / Friend / 00e40658… / Befriend" card for its own guardian (W, W3).
+- Alice's logcat at each reopen (00:41:56.98, 00:53:24.49): `E/FlutterSecureStorage: EncryptedSharedPreferences
+  initialization failed. Falling back to custom ciphers.` and `Could not decrypt key. decryption failed`.  Her key
+  was the same after each reopen.
+- Bob's cards accumulate: "Introduction" cards for Alice and her own browsers W and W2, and for W and W2; a card for
+  W3's introduction was below them and had to be scrolled to.
+- The browser's console at each start: `[CERTIFICATE REFUSED] core reaches the network or the person: …`, as in the
+  runs of 2026-12-18.
+
+| Step | Verdict |
+|---|---|
+| Setup: pairing, introduction, befriending with Alice's consent | PASS |
+| R1, A3: Alice's app restarts; the browser's link back without re-pairing; renewals reach it; Bob keeps it past 2 min | PASS (26.6 s from the reopen) |
+| R2, A3: the browser reloads | links to Alice and Bob back at the layer (19.6 s, 19.3 s), no re-pairing; its agent started afresh, and Bob dropped it at expiry |
+| R3, B1: after expiry and Alice's reopen, the browser remakes its link to Bob, vouch first, with no re-introduction | PASS with W2 (Alice–W2 13.0 s, Bob's link 13.5 s after the reopen) |
+| 5, Retire: Bob drops the browser at once | PASS (Bob's screen 2.3 s after the tap; 96 s before expiry) |
+| 9, a vouched browser befriended through its guardian by Bob's link | PASS ("Introduce it?", Alice knowing Bob) |
+
+Left: Grassapp from this build on both phones (the 120000 test lifetime, the VM only), the gitignored
+`glp_multiagent/assets/glp/` with the same test files; Alice with W and W3 her wards and W2 retired; Bob friends with
+Alice, W, W2 and W3, W and W2 marked "Vouch ended".  Nothing served on the Mac and no browser left open.
