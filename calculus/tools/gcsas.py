@@ -32,7 +32,7 @@ REF = NAMES_.REF
 PRON = {"Alice": "her", "Alicia": "her", "Carol": "her", "Erin": "her", "Wendy": "her", "Bob": "his", "Dave": "his", "Frank": "his", "Will": "his"}
 POSS = {"her": "hers", "his": "his", "its": "its", "their": "theirs"}
 WILD = "_"        # in a place: someone; in a state that must not hold, or that ends: anyone
-WILDW = ("someone", "anyone", "no one")
+WILDW = ("someone", "anyone", "no one", "any")     # "any": the Calculus, Section 3.3: the anonymous variable is written 'any'
 SIGNED = r"%s(?: signed by %s)+" % (NAME, NAME)   # a place holding a thing with its signatures: 'Item signed by Alice', in a schema Item@Alice
 COUNTS = {"fewer than": "<", "more than": ">", "at most": "<=", "at least": ">="}   # 'fewer than D persons' in a place: <D
 COUNTW = r"(?:%s) (?:[A-Z][A-Za-z]*|\d+) persons" % "|".join(COUNTS)
@@ -667,6 +667,9 @@ def read_gr(name, d="gr"):
             t = t[6:] if act else t
             if act and ", which requires " in t:
                 t, c.own.req[t.split(", which requires ", 1)[0]] = t.split(", which requires ", 1)
+                rq = c.own.req[t]
+                if rq.startswith("that "):    # the Calculus, Section 2.2: 'After f, which requires that K_f: E_f.'
+                    c.own.req[t] = rq[len("that "):]
             c.own.defs.append((t, r, act))
             c.header.append(("lex", l))
         else:
@@ -1479,9 +1482,9 @@ def compile_contract(w, n):
                         e["kinds_for"] = re.split(r", | and | or ", cm.group(3)[len(", for "):])
                     if put:
                         e["put"] = (put.group(1), put.group(2))
-                    theirs = {q for _, q, _ in w.lexicon(cm.group(1).split(":")[0]).basic}
-                    if any(q in theirs for _, q, _ in e["then"]):
-                        raise Err("a strengthening adds a state of the contract it strengthens")
+                    # An augmentation may add an effect of any predicate its contract declares, those it inherits among them
+                    # (the Calculus, Definition Syntax: "An implication C' augments an implication C if the head, the body
+                    # and the guards of C' include those of C"; C1: "the head of each has only predicates that it declares").
                     sas_n.append(e)
                     own_n.append(dict(e, conds=phrases_of(conds, lex, ACTOR), persons=[p for p, _ in persons_of(cons, lex)] if cons else [],
                                     effects=phrases_of(then, lex, ACTOR)))
@@ -3769,7 +3772,10 @@ def best_phrase(e, lex, acts, gts, prefer=None):
                 if t in lex.req:
                     try:
                         for l in lits_of(fill(lex.req[t], full), lex):
-                            conds.remove(l)
+                            if l in conds:
+                                conds.remove(l)
+                            elif l[0] or (True, l[1], l[2]) not in e["head"]:
+                                raise ValueError(l)     # an atom the head deletes is required (W2), and conditions(e) leaves it out
                     except (ValueError, Err):
                         continue
                 for l in rest_h:         # an effect a strengthening adds, and the atom it requires if it deletes one
