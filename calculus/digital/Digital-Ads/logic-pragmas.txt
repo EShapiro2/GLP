@@ -15,4 +15,4 @@ After x passes d of y to w in z, which requires w has not received d of y in z: 
 After x is shown d of y in z, which requires x has not been shown d of y in z: x has been shown d of y in z.
 After x attests a view of d of y: x has attested a view of d of y.
 After x attests a click of d of y: x has attested a click of d of y.
-Environment: d is for the profile of x.
+Computable: d is for the profile of x.

@@ -24,6 +24,6 @@ After x cancels x's order of l from y in z taking back the n and m c-coins locke
 After x cancels x's order of l from y in z releasing to y the n and m c-coins locked: no longer x and y have an order of l, no longer n and m c-coins are locked in z on l between the provider y and the customer x, y holds n c-coins and y holds m c-coins.
 After y cancels y's order of l by x in z releasing to x the n and m c-coins locked: no longer x and y have an order of l, no longer n and m c-coins are locked in z on l between the provider y and the customer x, x holds n c-coins and x holds m c-coins.
 After y cancels y's order of l by x in z taking back the n and m c-coins locked: no longer x and y have an order of l, no longer n and m c-coins are locked in z on l between the provider y and the customer x, y holds n c-coins and y holds m c-coins.
-Environment: the terms of l set the payment at n and the deposit at m, for x.
+Computable: the terms of l set the payment at n and the deposit at m, for x.
 Functions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.
 the terms of l release p to the customer and q to the provider on cancellation: p is the customer's release of l on cancellation and q is the provider's release of l on cancellation.

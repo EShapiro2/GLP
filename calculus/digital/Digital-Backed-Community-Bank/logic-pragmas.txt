@@ -10,4 +10,4 @@ Logic pragmas.
 Vocabulary: every treasurer stays backed, for x = all_stay_backed(x); x stays backed in z = stays_backed(z,x); z has a Dollar recorded as paid in by x = paid_in(z,x).
 Roles: the treasurers of z = treasurers(z), listed by z has y in the role Treasurer and y holds the role Treasurer in z.
 After g records a Dollar as paid into the account of z by x: z has a Dollar recorded as paid in by x.
-Environment: every treasurer stays backed, for x; x stays backed in z.
+Computable: every treasurer stays backed, for x; x stays backed in z.

@@ -5,4 +5,4 @@ Alice is a person, Orga a community network, Post a post.
 1. ■ Post: Digital Promoted Gossip:1, only if Post suits Alice in Orga.
 Logic pragmas.
 Vocabulary: p suits x in z = suits(x,p,z).
-Environment: p suits x in z.
+Computable: p suits x in z.

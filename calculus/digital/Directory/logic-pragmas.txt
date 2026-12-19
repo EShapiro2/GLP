@@ -10,7 +10,7 @@ Vocabulary: d is a directory = directory(d); d lists x by e under m on its page 
 After x makes d a directory, which requires d is not a directory: d is a directory.
 After x lists with d by e under m on its page, which requires d does not list x by e under m on its page: d lists x by e under m on its page.
 After x lists with d by e under m off its page, which requires d does not list x by e under m off its page: d lists x by e under m off its page.
-After x delists from d by e under m on its page: no longer d lists x by e under m on its page.
-After x delists from d by e under m off its page: no longer d lists x by e under m off its page.
+After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer d lists x by e under m on its page.
+After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer d lists x by e under m off its page.
 After y looks x up on d's page by e under m: y holds an invitation link of x from d by e under m.
 After y looks x up with d by e under m by address: y holds an invitation link of x from d by e under m.

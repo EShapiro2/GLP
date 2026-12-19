@@ -63,7 +63,7 @@ RULES = [
     ('Coins', 'logic-pragmas.txt', 'After x pays the issuer y n y-notes of type t: no longer x holds n y-notes of type t and y holds n y-notes of type t.',
      'After x pays the issuer y n y-coins: no longer x holds n y-coins and y holds n y-coins.'),
     ('Organisation', 'logic-pragmas.txt', ', which requires z does not have an identity: z has an identity, z is an organisation,',
-     ', which requires that z is not an organisation: z is an organisation,'),       # GO T18, 2026-12-19, item 1
+     ': z is an organisation,'),       # GO T18, 2026-12-19: no condition on Orga, which the act creates (R4), as Ward:1 has none
     # Pragmas, on main too (Code): GGGA T5, 2026-12-19, item 1
     ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice knows Carol and',
      'Alice may declare distrust of Carol, provided Alice is a person, Carol is a person, Alice knows Carol and'),
@@ -160,6 +160,26 @@ RULES_DIG = [
     ('Directory', 'logic-pragmas.txt', 'y holds an invitation link of x from d = holds_link(y,x,d).', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m).'),
     ('Directory', 'logic-pragmas.txt', "After y looks x up on d's page: y holds an invitation link of x from d.", "After y looks x up on d's page by e under m: y holds an invitation link of x from d by e under m."),
     ('Directory', 'logic-pragmas.txt', 'After y looks x up with d by address: y holds an invitation link of x from d.', 'After y looks x up with d by e under m by address: y holds an invitation link of x from d by e under m.'),
+    # Udi, 2026-12-19 09:37 UTC, to Spheres T1's q3: no citation of GSC in the first lines
+    ('AI Agents', '*', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    ('Provenance Groups', '*', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    # GAI T18, 2026-12-19 09:58 UTC (spheres/review-2026-12-19/GAI/agent-message/pragmas-for-calculus-t30.txt): the befriend record (W7), a guardian for Agent sign and forward, Agent message by judgement (W5)
+    ('AI Agents', 'logic-pragmas.txt', 'AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof.', "AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof and Alice holds a record of Alf's attestation Proof."),
+    ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof.', 'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof and Alf has Alice as a guardian.'),
+    ('AI Agents', 'logic-pragmas.txt', 'Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof.', 'Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof and Alf has Alice as a guardian.'),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf may send Text to Bob, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text and Alf and Bob are friends.', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired, Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text, Alf and Bob are friends and Alf judges to send Text to Bob.'),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Logic pragmas.\n', 'Logic pragmas.\nVocabulary: z judges to send t to y = judges_message(z,t,y); z has sent t to y = sent(z,t,y).\nComputable: z judges to send t to y.\nAfter x sends t to y by judgement, which requires x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.\n'),
+    ('Encounters', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
+    ('Encounters', 'logic-pragmas.txt', "After x closes x's place: no longer x has declared the place open.", "After x closes x's place, which requires x has declared the place open: no longer x has declared the place open."),
+    ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
+    ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
+    ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m off its page: no longer', 'After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'd has the keys k and l presented by x = presented_keys(d,k,l,x).', 'd has the keys k and l presented by x = presented_keys(d,k,l,x); x has the address of y by k and l = address_by(x,y,k,l).'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After d matches x and y on k and l, which requires x does not have the address of y and y does not have the address of x: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y and y has the address of x.', 'After d matches x and y on k and l, which requires that d has the keys k and l presented by x and d has the keys l and k presented by y: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y by k and l and y has the address of x by l and k.'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Post and Reply posts, Key and Pair one-time keys.', 'Post, Reply and Other posts, Key and Pair one-time keys.'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Meet: Matching:2, only if Alice has the address of Carol and Carol has the address of Alice.', 'Meet: Matching:2, only if Post carries the public key of Key, Other carries the public key of Pair, Alice has the address of Carol by Key and Pair and Carol has the address of Alice by Pair and Key.'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
@@ -225,6 +245,8 @@ def apply(n, f, text, rules):
             if old not in text:
                 raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
             text = text.replace(old, new)
+    if f == 'logic-pragmas.txt':        # the Calculus at 218883b: 'Computable: phrase, ...' declares a computable phrase (Maths #37, Udi 2026-12-19 07:51 UTC)
+        text = re.sub(r'(?m)^Environment: ', 'Computable: ', text)
     return text
 
 

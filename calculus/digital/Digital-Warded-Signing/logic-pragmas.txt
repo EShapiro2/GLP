@@ -1,12 +1,12 @@
 Digital Warded Signing
 Digital Warded Signing extends Digital Guardians and Digital Signing.
-Alice and Bob are persons, Wendy a ward, Item and Source items, Act an act of Wendy.
-1. ■ Ward sign: Wendy signs Item by judgement, provided Wendy is a ward, Wendy is not retired, Wendy is allowed the act Act, Wendy holds the item Source and Wendy judges by Act to answer Source with Item.
-2. ■ Ward forward: Wendy forwards Item to Bob by judgement, provided Wendy is a ward, Wendy is not retired, Wendy is allowed the act Act, Wendy holds the item Item, Wendy and Bob are friends and Wendy judges by Act to forward Item to Bob.
+Alice and Bob are persons, Wendy a ward, Item and Source items.
+1. ■ Ward sign: Wendy signs Item by judgement, provided Wendy is a ward, Wendy is not retired, Wendy is allowed the act WardSign, Wendy holds the item Source and Wendy judges to answer Source with Item.
+2. ■ Ward forward: Wendy forwards Item to Bob by judgement, provided Wendy is a ward, Wendy is not retired, Wendy is allowed the act WardForward, Wendy holds the item Item, Wendy and Bob are friends and Wendy judges to forward Item to Bob.
 3. ■ Forward to a ward: Alice may forward Item to Wendy, adding her signature to the signatures Item carries, provided Alice is a person, Wendy is a ward, Alice holds the item Item and Alice and Wendy are friends.
 Logic pragmas.
-Vocabulary: z judges by m to answer s with t = judges_sign(z,m,s,t); z judges by m to forward t to y = judges_forward(z,m,t,y); z has forwarded t to y = forwarded(z,t,y).
-Environment: z judges by m to answer s with t; z judges by m to forward t to y.
-Functional: z judges by m to answer s with t.
+Vocabulary: z judges to answer s with t = judges_sign(z,s,t); z judges to forward t to y = judges_forward(z,t,y); z has forwarded t to y = forwarded(z,t,y).
+Computable: z judges to answer s with t; z judges to forward t to y.
+Functional: z judges to answer s with t.
 After z signs t by judgement, which requires z does not hold the item t: z holds the item t.
 After z forwards t to y by judgement, which requires z has not forwarded t to y: y holds the item t signed by z and z has forwarded t to y.

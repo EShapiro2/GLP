@@ -11,4 +11,4 @@ After x lists p under a new name of x's, which requires x does not list p: x lis
 After y books a stay at x's p on e for n x-coins, which requires x does not have p booked on e: y has a stay at x's p on e for n x-coins, x has p booked on e, no longer y holds n x-coins and x holds n x-coins.
 After x cancels y's stay at p on e for n x-coins: no longer y has a stay at x's p on e for n x-coins, no longer x has p booked on e, no longer x holds n x-coins and y holds n x-coins.
 After y reviews y's stay at x's p on e, which requires x does not keep y's review of p on e: x keeps y's review of p on e.
-Environment: x can host guests.
+Computable: x can host guests.
