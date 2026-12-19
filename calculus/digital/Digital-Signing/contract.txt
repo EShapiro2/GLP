@@ -1,5 +1,5 @@
-Digital Forwarding
-Digital Forwarding implements Forwarding, and inherits from Digital Friendship.
+Digital Signing
+Digital Signing implements Signing, and inherits from Digital Friendship.
 The *author* of an item is its first signer.
 Alice and Bob are persons.
 1. ■ Sign: Alice may create an item by signing it.

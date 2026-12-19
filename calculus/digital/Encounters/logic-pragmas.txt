@@ -1,5 +1,5 @@
 Encounters
-Encounters extends Digital Identity (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+Encounters extends Digital Identity.
 A person is *nearby* Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet; a *place* is where Alice is.
 Alice and Bob are persons.
 1. ■ Open place: Alice may declare her place open. Close place: Alice may close her place.

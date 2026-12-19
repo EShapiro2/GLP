@@ -13,7 +13,7 @@ sphere only, and a digital contract may implement an abstract one: it then has i
 
 A contract is written in one of three ways, which SPHERES.txt names.
     held      its two files are written by hand in its sphere, from the text Udi approved; this tool reads them only.
-    main      printed from calculus/contracts/NAME with the changes of RULES below.
+    main      printed from calculus/contracts/NAME with the changes of RULES below, under its name of RENAMED if it has one.
     digital   Digital X, printed from X of the abstract sphere: 'Digital X implements X, and inherits from Digital P'
               for each P that X inherits from, and each citation of an abstract contract a citation of its Digital one.
 
@@ -41,16 +41,19 @@ SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anon
 GONE = {'Knowledge': 'Identity is held in its place',
         'Children': 'Digital Children is held in its place, in the digital sphere',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
-HELD_ABS = ['Identity', 'Ward', 'Guardians']
+HELD_ABS = ['Identity', 'Ward', 'Guardians', 'Warded Signing']
+# A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
+RENAMED = {'Forwarding': 'Signing'}
 HELD_DIG = ['Digital Identity', 'Digital Children']
 # Digital X for these also, which Digital Grassroots Contracts presents.
-ALSO = ['Identity', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Forwarding', 'Gossip', 'Matching', 'Notes', 'Coins',
+ALSO = ['Identity', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
         'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
 
 # The changes of a contract printed from calculus/contracts into the abstract sphere: (contract or '*', file or '*',
 # the text as it is on main, the text in the abstract sphere).  Each rule of a named contract must apply.
 RULES = [
     ('*', '*', 'Knowledge', 'Identity'),
+    ('*', '*', 'Forwarding', 'Signing'),
     ('Notes', '*', "A *note* includes its issuer's public key and a unique note identifier, is signed by their private key,",
      'A *note* names its issuer and a unique note identifier, is signed by its issuer,'),
     ('Coins', 'contract.txt', '1. ■ Pay issuer: Notes:3, without the consent of Bob, if the coins are Bob-coins.',
@@ -60,12 +63,49 @@ RULES = [
     ('Coins', 'logic-pragmas.txt', 'After x pays the issuer y n y-notes of type t: no longer x holds n y-notes of type t and y holds n y-notes of type t.',
      'After x pays the issuer y n y-coins: no longer x holds n y-coins and y holds n y-coins.'),
     ('Organisation', 'logic-pragmas.txt', ', which requires z does not have an identity: z has an identity, z is an organisation,',
-     ': z is an organisation,'),
+     ', which requires that z is not an organisation: z is an organisation,'),       # GO T18, 2026-12-19, item 1
+    # Pragmas, on main too (Code): GGGA T5, 2026-12-19, item 1
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice knows Carol and',
+     'Alice may declare distrust of Carol, provided Alice is a person, Carol is a person, Alice knows Carol and'),
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of her friend Carol, provided Alice knows Carol.',
+     'Alice may declare distrust of her friend Carol, provided Alice is a person, Carol is a person and Alice knows Carol.'),
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice does not know Carol,',
+     'Alice may declare distrust of Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice does not know Carol,'),
+    # Pragmas, on main too (Code): GRH T4, 2026-12-19, items 1 and 4
+    ('Second-Score Auction', 'logic-pragmas.txt', 'released to', 'due to'),
+    ('Rides', 'logic-pragmas.txt', 'min{P, λδ} is released to', 'min{P, λδ} is due to'),       # the phrases of Second-Score Auction, as it now has them
+    ('Rides', 'logic-pragmas.txt', 'the fare and the deposit are released to', 'the fare and the deposit are due to'),
+    ('Auction', 'logic-pragmas.txt', ' Alice calls for bids from the persons Alice points to, stating the pickup point, the destination, the bidding period and the terms.', ''),
+    ('Auction', 'logic-pragmas.txt', ' Alice may not open a bid before then.', ''),
+    ('Auction', 'logic-pragmas.txt', " The ride is awarded at the fare the terms set, and Alice's fare and the deposit the terms set for Bob are then locked.", ''),
+    ('Auction', 'logic-pragmas.txt', ' The fare and the deposit are then released to Alice and to Bob as the terms say.', ''),
+    # Contract text Udi approved on 2026-12-10 (the Calculus's record, items 196 and 198), on main too (Code)
+    ('Friendship', 'contract.txt', '1. ○ Befriend: Alice and Bob, who trust each other and are not friends,',
+     '1. ■ Befriend: Alice and Bob, who (○ trust each other) and are not friends,'),
+    ('Friendship', 'logic-pragmas.txt', '1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.',
+     '1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.'),
+    ('Separating Distrust', '*', '1. ○ Befriend: Friendship:1,', '1. ■ Befriend: Friendship:1,'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
     ('*', '*', 'Knowledge', 'Identity'),
+    ('*', '*', 'Forwarding', 'Signing'),
     ('AI Agents', '*', 'Enter: ', 'Create: '),
+    ('AI Agents', 'logic-pragmas.txt', "Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof, and then Bob holds a record of Alf's attestation Proof.",
+     'Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof.'),      # GAI T18, 2026-12-19, item 1: since Make guardian requires friends, Bob holds the record
+    ('Encounters', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),     # GSA T13, 2026-12-19
+    ('Services', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),
+    # AI Agents inherits from Warded Signing: an AI agent signs and forwards by its judgement, as any ward allowed it.
+    ('AI Agents', 'contract.txt', 'AI Agents inherits from Guardians and Signing (', 'AI Agents inherits from Warded Signing ('),
+    ('AI Agents', 'contract.txt', 'The *developer* of an AI agent is the signer of its code.',
+     'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
+    ('AI Agents', 'logic-pragmas.txt', 'AI Agents unites a renaming of Guardians and Signing, and extends and augments the union (',
+     'AI Agents renames Warded Signing, and extends and augments it ('),
+    ('AI Agents', 'logic-pragmas.txt', 'The *developer* of an AI agent is the signer of its code.',
+     'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
+    ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Alf may create Item by signing it, provided Alf is an AI agent, Alf holds the attestation Proof and Alf has Alice as a guardian. Agent forward: Alf may forward Item to Bob, adding its signature to the signatures Item carries, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Item and Alf and Bob are friends.',
+     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward, only if Alf holds the attestation Proof.'),
+    ('AI Agents', 'logic-pragmas.txt', 'Renaming of Guardians:', 'Renaming of Warded Signing:'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
@@ -86,7 +126,7 @@ def name(n):
         NEW.append(next(r for r in NM.TABLE if r[1] == n))
 
 
-for _n in HELD_ABS + HELD_DIG:
+for _n in HELD_ABS + HELD_DIG + list(RENAMED.values()):
     name(_n)
 
 
@@ -151,8 +191,11 @@ def plan():
             raise SystemExit("spheres.py: %s is held, and calculus/abstract/%s/contract.txt is not written" % (n, NM.file_of(n)))
         how.append((n, 'abstract', 'held'))
     for n in sorted(main - only - set(GONE) - set(HELD_ABS)):
-        abstract[n] = {f: apply(n, f, t, RULES) for f in FILES for t in [read(SRC, n, f)] if t is not None}
-        how.append((n, 'abstract', 'main'))
+        a = RENAMED.get(n, n)
+        abstract[a] = {f: apply(n, f, t, RULES) for f in FILES for t in [read(SRC, n, f)] if t is not None}
+        if a != n:
+            abstract[a] = {f: a + t[len(n):] for f, t in abstract[a].items()}       # its title
+        how.append((a, 'abstract', 'main' if a == n else 'main, where it is ' + n))
     apar = {n: parents(abstract[n]['contract.txt']) for n in abstract}
     for n in abstract:
         for p in apar[n]:
@@ -161,7 +204,7 @@ def plan():
     # Digital X for each abstract X that the digital sphere needs.
     need, todo = set(), list(ALSO)
     for n in only:
-        todo += [p for p in [('Identity' if q == 'Knowledge' else q) for q in par[n]] if p in abstract]
+        todo += [p for p in [{'Knowledge': 'Identity', **RENAMED}.get(q, q) for q in par[n]] if p in abstract]
     while todo:
         n = todo.pop()
         if n not in need:
@@ -186,6 +229,8 @@ def plan():
                 continue
             ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
             ls[0] = d
+            if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
+                ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
             ps = [dname[p] for p in apar[n]]
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
