@@ -1,0 +1,7 @@
+Digital Identity
+Interface pragmas.
+Contacts: those Alice knows.
+Acquaint: Alice [Acquaint] <person>
+  Bob: Alice wishes that you know each other.
+Introduce: Alice [Introduce]
+  Bob: Alice asks to introduce Carol to you.

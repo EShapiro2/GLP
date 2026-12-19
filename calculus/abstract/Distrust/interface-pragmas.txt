@@ -1,0 +1,6 @@
+Distrust
+Interface pragmas.
+Distrusted: those Alice distrusts.
+Distrust: Alice [Distrust] [Distrust friend]
+Propagate: Alice [Propagate] <person>
+Cease: Alice [Cease]

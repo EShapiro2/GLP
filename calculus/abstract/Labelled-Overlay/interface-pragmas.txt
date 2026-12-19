@@ -1,0 +1,5 @@
+Labelled Overlay
+Interface pragmas.
+Pointing: those Alice has pointers to, each with the labels of the pointers.
+Labeled point friend: Alice [Labeled point] <label>
+Labeled unpoint: Alice [Labeled unpoint]

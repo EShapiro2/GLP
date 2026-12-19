@@ -1,0 +1,15 @@
+Digital Lodging
+Interface pragmas.
+Look: 🏠, network
+Listing: Bob [Post] <listing>
+  Alice [Pass]
+  Bob [Withdraw listing]
+Book: Alice [Book]
+  Bob: Alice asks to book nights of your listing.
+Check-in and checkout: Alice [Check in] [Check out]
+Cancelling: Alice [Cancel] [Cancel for the traveller] [Cancel for the host]
+  Bob [Host cancel] [Host cancel for the traveller] [Host cancel for the host]
+  Alice [No-show]
+Raise: Alice [Raise] <arbiter>
+  Bob [Provider raise] <arbiter>
+Recommend: Alice [Recommend]

@@ -1,0 +1,9 @@
+AppStore
+Interface pragmas.
+Look: 🏪, os
+Stores: Alice trusts stores of her choice.
+Listings: Carol's store lists programs.
+Open store: Carol [Open store]
+Listing: Carol [List] [Delist]
+Store trust: Alice [Trust store] [Untrust store]
+Install from store: Alice [Install from store] <prog> <bob>

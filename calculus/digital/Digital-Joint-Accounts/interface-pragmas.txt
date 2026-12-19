@@ -1,0 +1,12 @@
+Digital Joint Accounts
+Interface pragmas.
+Joint: the joint money Alice shares.
+Accounts: the accounts Alice shares.
+Open account: Alice [Open account] <acct>
+  Bob: Alice asks to open a joint account with you.
+Account deposit: Alice [Account deposit] <sum>
+  Bob [Partner deposit] <sum>
+Withdraw: Alice [Withdraw] <sum> [Partner withdraw] <sum>
+  Bob: Alice asks to withdraw from your joint account.
+Escrow: Alice [Deposit] <amount> <condition>
+  Carol: Alice asks to deposit coins with you.

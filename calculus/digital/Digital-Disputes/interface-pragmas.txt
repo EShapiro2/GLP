@@ -1,0 +1,4 @@
+Digital Disputes
+Interface pragmas.
+Raise: Alice [Raise] <organisation> <arbiter> <issue> <with>
+Decide: Carol [Decide] <ruling>

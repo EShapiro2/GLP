@@ -1,0 +1,7 @@
+Foundation
+Interface pragmas.
+Join: Bob [Join] <organisation> <officer> <trustee>
+  Decider: Bob asks to become a participant of Orga.
+  Codecider: Bob asks to become a participant of Orga.
+  DeciderB: Bob asks to become a trustee of Orga.
+  CodeciderB: Bob asks to become a trustee of Orga.

@@ -1,0 +1,6 @@
+Friendship
+Interface pragmas.
+Friends: the friends of Alice.
+Befriend: Alice [Befriend]
+  Bob: Alice asks to be your friend.
+Unfriend: Alice [Unfriend]

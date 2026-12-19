@@ -352,6 +352,58 @@ def plan():
     return abstract, digital, how
 
 
+IFP = 'interface-pragmas.txt'
+NO_ACT = {'Identity': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
+
+
+def interface_of(text):
+    """The Interface pragmas of an owner's programs/<dir>/NAME.txt: the lines after its heading 'Interface pragmas', to
+    the next heading of pragmas or its end."""
+    out, on = [], False
+    for l in text.split('\n'):
+        if re.match(r'^(Interface |Implementation |Logic )?[Pp]ragmas\b', l):
+            on = l.startswith('Interface pragmas')
+            continue
+        if on and l.strip() and not l.startswith('%'):
+            out.append(l.rstrip())
+    return out
+
+
+def interfaces(abstract, digital, dname):
+    """interface-pragmas.txt of each contract of the two spheres whose owner's text on GLP main has Interface pragmas
+    (Spheres T1 for vGLP T40, 2026-12-19: 'carry the owners' Interface pragmas into each sphere contract'): the abstract
+    X has X's, Digital X has them too, and a contract of the digital sphere alone its own."""
+    try:
+        import owners
+        files = owners.owner_files('origin/main')
+    except Exception:
+        return
+    def text_of(n):
+        f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
+        if not f:
+            return None
+        ls, drop = interface_of(f[2]), NO_ACT.get(n, [])
+        keep, skip = [], False
+        for l in ls:
+            if not l.startswith(' '):
+                skip = any(l.startswith(a + ':') for a in drop)
+            if not skip:
+                keep.append(l)
+        return keep or None
+    for n in abstract:
+        ls = text_of(n)
+        if ls:
+            abstract[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+            d = dname.get(n)
+            if d in digital:
+                digital[d][IFP] = '\n'.join([d, 'Interface pragmas.'] + ls) + '\n'
+    for n in digital:
+        if IFP not in digital[n]:
+            ls = text_of(n)
+            if ls:
+                digital[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+
+
 def spheres_txt(how):
     head = ["The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written",
             "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.', ""]
@@ -360,6 +412,7 @@ def spheres_txt(how):
 
 def main():
     abstract, digital, how = plan()
+    interfaces(abstract, digital, {n: 'Digital ' + n for n in abstract})
     out = {os.path.join(ROOT, 'SPHERES.txt'): spheres_txt(how)}
     table = open(os.path.join(ROOT, 'NAMES.txt'), encoding='utf-8').read()
     rows = ''.join(' | '.join(r) + '\n' for r in NEW if ('\n' + ' | '.join(r) + '\n') not in table)

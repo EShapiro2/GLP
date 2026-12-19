@@ -1,0 +1,14 @@
+Gigs
+Interface pragmas.
+Look: 🧰, network
+Job: Alice [Post] <job>
+  Bob [Pass]
+  Alice [Withdraw job]
+Engage: Alice [Engage]
+  Bob: Alice asks to engage you for her job.
+Deliver: Bob [Deliver]
+Acceptance: Alice [Accept work] [Reject] <arbiter>
+Cancelling: Alice [Cancel] [Cancel for the client] [Cancel for the worker]
+  Bob [Worker cancel] [Worker cancel for the client] [Worker cancel for the worker]
+  Alice [Lapse]
+Recommend: Alice [Recommend]

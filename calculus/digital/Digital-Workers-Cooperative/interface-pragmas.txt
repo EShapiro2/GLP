@@ -1,0 +1,7 @@
+Digital Workers' Cooperative
+Interface pragmas.
+Look: 🛠️, sharing
+Pay for work: Alice [Pay for work] <member> <issuer> <denomination> <amount> <votes>
+  Carol [Vote to pay] <member> <issuer> <amount>
+Distribute: Alice [Distribute] <member> <issuer> <denomination> <votes>
+  Carol [Vote to distribute] <member> <issuer>

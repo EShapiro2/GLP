@@ -1,0 +1,20 @@
+Agora
+Interface pragmas.
+Items: the items Alice holds.
+Markets: the markets Alice is a member of.
+Make: Alice [Make] <item>
+Open: Alice [Open] <market>
+Join: Alice [Join]
+  Bob: Alice invites you to her market.
+Posting: Carol [Offer] [Want] <description>
+  Alice [Offer own] [Want own] <description>
+Withdraw: Carol [Withdraw]
+  Alice [Withdraw own]
+Swap, Escrow: Alice [Swap item for coin] <issuer wanted> <amount wanted> [Swap item for bond] <issuer wanted> <maturity wanted> <amount wanted> [Swap items] <item wanted>
+  Bob: Alice asks to swap an item with you.
+  Alice [Deposit item] <condition>
+  Carol: Alice asks to deposit an item with you.
+  Carol [Release item]
+  Bob: Carol asks to release an item to you.
+  Carol [Return item]
+  Alice: Carol asks to return an item to you.
