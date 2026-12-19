@@ -2257,6 +2257,8 @@ def derive_party(w, n, lex, entries, text=False):
             o["conds"] = o["conds"] + [(False, phrase_of(l, ib)) for l in sp["knows"]]
             o["taken"] = dict(sp["ttext"])
             o["persons"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["persons"]))
+            if sp["takers"]:     # the date at the officer, as in the schema below
+                o["conds"] = [(c[0], re.sub(r"^(the current date is \S+,? for )(%s)$" % NAME, lambda m: m.group(1) + sp["ttext"].get(m.group(2), m.group(2)), c[1])) if isinstance(c[1], str) else c for c in o["conds"]]
             if gen:
                 o["conds"], o["effects"] = o["conds"] + gen[0], o["effects"] + gen[1]
         else:
@@ -2264,6 +2266,8 @@ def derive_party(w, n, lex, entries, text=False):
             o["body"] = o["body"] + sp["knows"]
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
+            if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
+                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] else l for l in o["body"]]
             if gen:
                 o["body"], o["head"] = o["body"] + gen[0], o["head"] + gen[1]
         o.update(name=sp["name"], oname=sp["name"], names={}, party=sp["pid"], sfx=sp["sfx"])
