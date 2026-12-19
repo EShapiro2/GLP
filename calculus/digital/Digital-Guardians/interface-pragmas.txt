@@ -8,6 +8,7 @@ Guardian decisions: Decider [Make guardian] <person>
   Decider [End guardian] <person>
   Codecider: Decider asks to end Bob's guardianship of your ward Wendy.
   Bob [Resign] [Guardian unfriend]
+  Decider [Allow] <act> [Disallow] <act>
 Ward and person: Bob [Ward acquaint] <person>
   Wendy: Bob wishes that you know each other.
   Alice [Ward befriend] <ward>

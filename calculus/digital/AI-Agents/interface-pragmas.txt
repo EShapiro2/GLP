@@ -1,13 +1,12 @@
 AI Agents
 Interface pragmas.
 Known AI agents: the attestation records Alice holds.
-Enter: Alice [Enter] <name>
-  Alf: Alice asks to be your principal.
 Guardian decisions: Decider [End guardian] <person>
   Codecider: Decider asks to end Bob's guardianship of your AI agent Alf.
 Retire: Decider [Retire]
   Codecider: Decider asks to retire your AI agent Alf.
-AI acts: Decider [Make guardian] <person>
+AI acts: Alice [Create] <name>
+  Decider [Make guardian] <person>
   Bob: Decider asks you to be a guardian of the AI agent Alf.
   Codecider: Decider asks that Bob be a guardian of your AI agent Alf.
   Bob [AI agent acquaint] <AI agent>
@@ -27,4 +26,4 @@ AI acts: Decider [Make guardian] <person>
   Alf: Alice asks that you and Will befriend.
   Will: Alice asks that you and Alf befriend.
   Alice [Sign] <text> [Forward]
-  Alf [Agent sign] <text> [Agent forward]
+  Alice [Forward to an AI agent] <item> <AI agent>
