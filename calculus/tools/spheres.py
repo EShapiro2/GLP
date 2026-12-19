@@ -353,6 +353,13 @@ def plan():
 
 
 IFP = 'interface-pragmas.txt'
+# Interface pragmas an owner sent for a contract whose text on main has none: name -> lines
+IFP_SENT = {
+    # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
+    # GGGA T5, 2026-12-19 10:39 UTC: Taking sides (Separating Distrust:2) and the acts that keep it; Befriend keeps Friendship's line
+    'Separating Distrust': ['Taking sides: those a friend of Alice distrusts and Alice does not.', 'Taking sides: Alice [Distrust] [Distrust friend] [Propagate] [Unfriend]'],
+    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <other>'],
+}
 NO_ACT = {'Identity': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
 
@@ -379,6 +386,8 @@ def interfaces(abstract, digital, dname):
     except Exception:
         return
     def text_of(n):
+        if n in IFP_SENT:
+            return IFP_SENT[n]
         f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
         if not f:
             return None
