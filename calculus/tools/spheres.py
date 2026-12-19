@@ -460,6 +460,7 @@ IFP_SENT = {
         '  Carol [Child unfriend] <child> <person>',
         "A minor's groups: Alice [Child create group] <name>", '  Carol: Alice asks to create a group.',
         '  Alice [Child join] <group> <person>', '  Bob: Alice asks you to join the group.', '  Dave: Alice asks that your child Bob join the group.',
+        '  Alice [Parent join] <group> <child>', '  Bob: Alice asks you to join the group.',     # CSSN T22, 16:05 UTC
         '  Alice [Children join] <group> <person>', '  Bob: Alice asks you to join the group.', '  Carol: Alice asks that Bob join her group.', '  Dave: Alice asks that your child Bob join the group.',
         '  Alice [Children of one parent join] <group> <person>', '  Bob: Alice asks you to join the group.', '  Carol: Alice asks that Bob join her group.',
         '  Carol [Child leave] <child> <group>', '  Carol [Parent close] <child> <group>',
