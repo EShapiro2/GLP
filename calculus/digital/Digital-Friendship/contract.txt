@@ -1,5 +1,5 @@
 Digital Friendship
-Digital Friendship implements Friendship, and inherits from Digital Identity.
+Digital Friendship implements Friendship, and is a subcontract of Digital Identity.
 Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
 Alice and Bob are persons.
 1. ■ Befriend: Alice and Bob, who (○ trust each other) and are not friends, may jointly become friends.

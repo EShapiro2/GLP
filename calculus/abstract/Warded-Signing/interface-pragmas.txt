@@ -1,0 +1,3 @@
+Warded Signing
+Interface pragmas.
+Forward to a ward: Alice [Forward to a ward] <item> <ward>
