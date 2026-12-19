@@ -115,6 +115,46 @@ class AirNetwork extends GlpNetwork {
   /// The known peers the program declared, `declare(peer(K))`, by key hex.
   final Set<String> known = {};
 
+  /// The known peers the program took off, `retire(peer(K))`, in order, by
+  /// key hex.
+  final List<String> forgotten = [];
+
+  /// The addresses at which this layer observes its peers, by key hex,
+  /// `observedPeerAddress(pk)`; none where a key is not here.
+  final Map<String, String> observed = {};
+
+  /// The agent's own public address and the fingerprint of its local
+  /// network, `getPublicAddress()` and `networkIdentity()`; null where none.
+  String? publicAddress;
+  String? networkId;
+
+  /// The rendezvous servers the program declared, `declare(rendezvous(K,
+  /// A))`, as `<key hex> <address>`, and those it removed,
+  /// `remove(rendezvous(K))`, by key hex, each in order.
+  final List<String> serversPut = [];
+  final List<String> serversRemoved = [];
+
+  /// The places the program declared, with their radii, and those it
+  /// removed, in order.
+  final List<(String, double)> placesDeclared = [];
+  final List<String> placesRemoved = [];
+
+  /// The layer reports [event] of [place], as the platform's geofencing does.
+  void placeEvent(String place, PlaceEvent event) =>
+      onPlaceEvent?.call(place, event);
+
+  /// The layer reports [pk] discovered, or lost, over the proximity underlay
+  /// [u], as GNA's discovery does (`onPeerDiscovered`, `onPeerLost`).
+  void discover(PubKey pk, ProximityUnderlay u) =>
+      onPeerDiscovered?.call(pk, u);
+  void lose(PubKey pk, ProximityUnderlay u) => onPeerLost?.call(pk, u);
+
+  /// The layer reports a session with [pk] over the WAN made, or ended.
+  void wanConnected(PubKey pk) =>
+      _onConnected?.call(pk, Underlay.wan, air.application);
+  void wanDisconnected(PubKey pk) =>
+      onPeerDisconnected?.call(pk, Underlay.wan);
+
   AirNetwork(this.keyPair, this.air) {
     air._at[keyPair.pub.hex] = this;
     air._joined(this);
@@ -182,7 +222,10 @@ class AirNetwork extends GlpNetwork {
   @override
   void putKnownPeer(PubKey pk) => known.add(pk.hex);
   @override
-  void removeKnownPeer(PubKey pk) => known.remove(pk.hex);
+  void removeKnownPeer(PubKey pk) {
+    known.remove(pk.hex);
+    forgotten.add(pk.hex);
+  }
   @override
   bool isPeerReachable(PubKey pk) => air._at.containsKey(pk.hex);
   @override
@@ -199,24 +242,34 @@ class AirNetwork extends GlpNetwork {
   @override
   List<DiscoveredPeer> getPeers() => const [];
   @override
-  String? getPublicAddress() => null;
+  String? getPublicAddress() => publicAddress;
   @override
-  String? networkIdentity() => null;
+  String? networkIdentity() => networkId;
   @override
   void putPeerAddress(PubKey pk, String address) {}
   @override
-  String? observedPeerAddress(PubKey pk) => null;
+  String? observedPeerAddress(PubKey pk) => observed[pk.hex];
   @override
   void punchUdp(String address) {}
   @override
-  void putRendezvousServer(PubKey pk, String address) {}
+  void putRendezvousServer(PubKey pk, String address) =>
+      serversPut.add('${pk.hex} $address');
   @override
-  void removeRendezvousServer(PubKey pk) {}
+  void removeRendezvousServer(PubKey pk) => serversRemoved.add(pk.hex);
   @override
+  // The place is registered about the centre given, or about where the
+  // device is, here the origin, where none is given.
   Future<PlaceCentre?> declarePlace(
-          String place, PlaceCentre? centre, double radiusMetres) =>
-      Future.value(null);
+      String place, PlaceCentre? centre, double radiusMetres) {
+    placesDeclared.add((place, radiusMetres));
+    return Future.value(
+        centre ?? const PlaceCentre(latitude: 0, longitude: 0));
+  }
+
   @override
-  Future<void> removePlace(String place) => Future.value();
+  Future<void> removePlace(String place) {
+    placesRemoved.add(place);
+    return Future.value();
+  }
 }
 

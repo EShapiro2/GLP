@@ -46,6 +46,12 @@ class GlpPaths {
   /// the root self.glp so it cannot drift from the tree the engine is actually
   /// reading.
   String get bondsDir => '${File(rootSelfGlp).parent.path}/currencies/bonds';
+
+  /// The tester's harness on the networking layer (Phones'): the program a
+  /// tester's build runs in place of [coreDir] (main_tester.dart;
+  /// programs/phones/harness/self.glp).  Derived from the root self.glp, as
+  /// [bondsDir] is.
+  String get testerDir => '${File(rootSelfGlp).parent.path}/phones/harness';
 }
 
 /// The bundle's manifest, generated with the bundle by tool/sync_glp_assets.sh
