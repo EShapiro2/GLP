@@ -13,6 +13,8 @@ Main is df38ec7e3.  Last mail receipt 2026-12-19 01:04 UTC.  Last pull request u
 - `organisation/sessions.md` line 10: "Threads run on ~~Fable 5.2~~ Opus 5.5, at high effort." Commit on Udi's yes relayed.
 - `organisation/projects.md`: row `| Calculus | Digital Grassroots Contracts | DigitalRealisation-of-Grassroots-Contracts | main.tex | | docs/decisions.md |` after the Calculus row.  Commit on Udi's yes relayed.
 
+- Calculus T30's four changes from the owners' review of the spheres (Code_inbox.md 2026-12-19 06:06 UTC): 30cb62fd1 on local `code/spheres-main`, held off main by Udi (05:59 UTC: "all this in this branch of course, nothing pushed to main").  Distrust and Separating Distrust need verdicts; GLP's checker refuses sphere contracts (Calculus T30, 06:22 UTC).
+
 ## Pull requests
 
 - #268 (Dan, phones): merge after Dan pushes Phones' three changes; run TY and QF; close #225.
