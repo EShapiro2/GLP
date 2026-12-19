@@ -27,3 +27,9 @@ Warded Groups:3, and Digital Warded Groups:3 with Digital Groups:3 and Digital G
 The acts that Wendy takes in Warded Groups have Wendy as their guard, with no allowance.  Guardians at 7d4052179: a ward takes an act "by those who decide for the ward, or by its judgement, where they allowed it the act".  So each such act is to be guarded by a guardian of Wendy, or to require "Wendy is allowed the act", as Ward sign of Warded Signing has it.  A pragma needs no approval.
 
 The clause passes the text check, python3 -I tools/myenglish/check.py --clause, at GLP main.
+
+## Digital Children at 7d4052179: agreed, with one pragma
+
+- Its contract.txt is the box of Digital Grassroots Contracts at 92809e8, with End parent as CSSN wrote it, and CSSN agrees with it.
+- Its Logic pragmas have the act Parent join, the case of Child join in which the leader is the parent of Bob.
+- Its Interface pragmas have no line for Parent join, so no person can propose it.  A line for Calculus T30, after Child join: "Alice [Parent join] <group> <child>", with "Bob: Alice asks you to join the group."
