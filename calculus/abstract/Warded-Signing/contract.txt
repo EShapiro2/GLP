@@ -1,6 +1,6 @@
 Warded Signing
 Warded Signing inherits from Guardians and Signing.
 Alice and Bob are persons, Wendy a ward.
-1. ■ Ward sign: Wendy, when allowed (Guardians:2 Allow), creates an item by signing it (Signing:1), by her judgement.
-2. ■ Ward forward: Wendy, when allowed, forwards an item she holds to her friend Bob (Signing:2), by her judgement.
+1. ■ Ward sign: Wendy, when allowed (Guardians:2 Allow), creates an item by signing it (Signing:1), by her judgement, in answer to an item she holds.
+2. ■ Ward forward: Wendy, when allowed, forwards an item she holds to her friend Bob (Signing:2), once, by her judgement.
 3. ■ Forward to a ward: Alice may forward an item she holds to her friend Wendy (Signing:2).

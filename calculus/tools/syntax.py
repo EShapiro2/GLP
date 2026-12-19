@@ -27,7 +27,8 @@ origin, the label before its name.  The checks, by the names of the paper:
     C2             with no supercontract (k = 0), an introductory implication; a contract that is a subcontract
                    ('N is a subcontract of A.'), or is written by inheritance from one, has k >= 1
     C3             an introductory implication is in its own origin and in the origin of no other implication
-    C4             no head has an atom of person
+    C4             no head has an atom of person; a head atom of undertake is in an implication with guards
+    R5             an agent that undertakes by an act it neither guards nor is created by is not a person
 
 Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
 the agent it names; a guard that is a ward is a guard; 'no one' in a place of an effect, an argument '_' of a head
@@ -189,10 +190,19 @@ def check(n, w):
             for c in comps:
                 if not (c & set(Q)) and not (c & created):
                     faults.append('%s: W9, %s has no guard and no agent it creates' % (lab, ' and '.join(sorted(c))))
-        # C1, C4
+        # C1, C4, R5 (the Calculus, record item 283): a head atom p:undertake(t), persistent, in an implication with
+        # guards; if p neither guards the act nor is created by it, p is not a person
         for l in H:
             if l[1] == 'person':
                 faults.append('%s: C4, the head has person' % lab)
+            elif l[1] == 'undertake':
+                if l[0]:
+                    faults.append('%s: W1, deletes undertake, which is persistent' % lab)
+                if not Q:
+                    faults.append('%s: C4, undertake in the head of an implication with no guards' % lab)
+                p_ = l[2][0] if l[2] else None
+                if p_ not in Q and p_ not in created and 'person' in kinds.get(p_, ()):
+                    faults.append('%s: R5, %s undertakes by an act it neither guards nor is created by, and is a person' % (lab, p_))
             elif l[1] not in own:
                 faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
         # introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other

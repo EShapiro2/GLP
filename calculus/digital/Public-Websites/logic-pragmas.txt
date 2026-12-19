@@ -3,12 +3,13 @@ Public Websites unites Digital Websites and Services, and extends the union.
 A *mirroring server* is a service that holds a copy of the public pages of each person who adopted it, which anyone may read on the web at the *web address* of that person with it.
 Alice and Carol are persons, Mira a service, Addr a web address, Pages and Earlier copies.
 1. ■ Open mirror: Carol may make Mira a mirroring server, provided Carol is a person and Carol is a guardian of Mira.
-2. ■ Mirroring. Adopt: Alice may adopt Mira under Addr with Pages, with the consent of Mira, provided Alice is a person, Alice has opened her website and Mira is a mirroring server. Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person. Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person. Drop: Mira may drop Alice under Addr with Pages.
+2. ■ Mirroring. Adopt: Alice may adopt Mira under Addr with Pages, provided Alice is a person, Alice has opened her website, Alice knows Mira, Mira is a mirroring server, Mira is not retired, Mira is allowed the act Adopt and Mira judges by Adopt to adopt Alice under Addr. Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person. Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person. Drop: Mira drops Alice under Addr with Pages by judgement, provided Mira is not retired, Mira has Carol as a guardian, Mira is allowed the act Drop and Mira judges by Drop to drop Alice under Addr.
 Logic pragmas.
-Vocabulary: d is a mirroring server = mirroring_server(d); d holds w for x = web_address(d,w,x); d holds the copy s of x = mirror_copy(d,x,s).
+Vocabulary: d is a mirroring server = mirroring_server(d); d holds w for x = web_address(d,w,x); d holds the copy s of x = mirror_copy(d,x,s); d judges by m to adopt x under w = judges_adopt(d,m,x,w); d judges by m to drop x under w = judges_drop(d,m,x,w).
+Computable: d judges by m to adopt x under w; d judges by m to drop x under w.
 w is free with d: d holds w for no one.
 After x makes d a mirroring server, which requires d is not a mirroring server: d is a mirroring server.
 After x adopts d under w with s, which requires w is free with d: d holds w for x and d holds the copy s of x.
 After x sends d s in place of r: no longer d holds the copy r of x and d holds the copy s of x.
 After x abandons d under w with s: no longer d holds w for x and no longer d holds the copy s of x.
-After d drops x under w with s: no longer d holds w for x and no longer d holds the copy s of x.
+After d drops x under w with s by judgement: no longer d holds w for x and no longer d holds the copy s of x.

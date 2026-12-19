@@ -6,6 +6,6 @@ Book: Alice [Book] <partner> <court> <slot>
 Organisation and ward: Club [Organisation ward acquaint] <ward>
   Wendy: Club wishes that you know each other.
 Cancel: Alice [Cancel]
-Withdraw: Carol [Withdraw] <club>
+Withdraw as partner: Carol [Withdraw as partner] <club>
 Partner: Alice [Partner] <club> <partner> <court> <slot>
   Carol: Alice asks you to partner her booking.

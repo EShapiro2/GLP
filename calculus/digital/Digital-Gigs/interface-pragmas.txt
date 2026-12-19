@@ -1,7 +1,7 @@
 Digital Gigs
 Interface pragmas.
 Look: 🧰, network
-Job: Alice [Post] <job>
+Job: Alice [Post job] <job>
   Bob [Pass]
   Alice [Withdraw job]
 Engage: Alice [Engage]

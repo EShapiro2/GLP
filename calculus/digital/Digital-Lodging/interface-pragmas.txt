@@ -1,7 +1,7 @@
 Digital Lodging
 Interface pragmas.
 Look: 🏠, network
-Listing: Bob [Post] <listing>
+Listing: Bob [Post listing] <listing>
   Alice [Pass]
   Bob [Withdraw listing]
 Book: Alice [Book]

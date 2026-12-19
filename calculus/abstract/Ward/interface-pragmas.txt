@@ -1,0 +1,6 @@
+Ward
+Interface pragmas.
+Wards: those Alice is a guardian of.
+Create: Alice [Create] <name>
+Retire: Alice [Retire] <ward>
+Undertake: Alice [Undertake] <ward> <contract>
