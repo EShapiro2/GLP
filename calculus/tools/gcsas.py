@@ -2417,6 +2417,13 @@ def keep_last(xs):
     return list(reversed(list(dict.fromkeys(reversed(xs)))))
 
 
+RESERVED = {"Digital Identity:4"}     # the proxy Appoint: of Digital Identity, and of no contract that inherits from it (Digital Grassroots Contracts, Section 3; Audit 309)
+
+
+def unreserved(entries):
+    return [e for e in entries if e.get("label") not in RESERVED]
+
+
 def expand_schemas(w, n):
     if n in w.sasx:
         return w.sasx[n]
@@ -2424,7 +2431,7 @@ def expand_schemas(w, n):
     lex = w.lexicon(n)
     entries, have = [], {}
     for p in parents:
-        inherit(entries, have, renamed_entries(w, n, p, instantiate_schemas(expand_schemas(w, p), derive_atoms(subs.get(p, []), lex.votes))), ("head", "body", "guards"))
+        inherit(entries, have, unreserved(renamed_entries(w, n, p, instantiate_schemas(expand_schemas(w, p), derive_atoms(subs.get(p, []), lex.votes)))), ("head", "body", "guards"))
     entries = settle_copies(w, n, entries)
     for p in parents:
         if own_for(w, n, p):       # a copy of its own: its chain's bindings are its own (World.binds)
@@ -3386,7 +3393,7 @@ def expand_text(w, n, own):
     parents, subs, _ = first_line(c, w.known)
     entries, have = [], {}
     for p in parents:
-        inherit(entries, have, renamed_entries(w, n, p, instantiate_text(w, w.flat[p], derive_items(subs.get(p, []), w.lexicon(p)), p, n), True), ("effects", "conds", "persons"))
+        inherit(entries, have, unreserved(renamed_entries(w, n, p, instantiate_text(w, w.flat[p], derive_items(subs.get(p, []), w.lexicon(p)), p, n), True)), ("effects", "conds", "persons"))
     entries = settle_copies(w, n, entries)
     for p in parents:
         if own_for(w, n, p):

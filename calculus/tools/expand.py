@@ -663,6 +663,8 @@ def expand(name, contracts, cache):
             if s not in exp.names:
                 exp.names.append(s)
         for cl in e.clauses:                  # a clause inherited by two paths appears once
+            if cl.origin == 'Digital Identity:4':       # the proxy Appoint, of Digital Identity alone (Digital Grassroots Contracts, Section 3; Audit 309)
+                continue
             same = [x for x in exp.clauses if x.origin == cl.origin]
             if not same:
                 exp.clauses.append(cl)

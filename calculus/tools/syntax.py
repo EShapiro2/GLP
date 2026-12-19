@@ -14,11 +14,12 @@ origin, the label before its name.  The checks, by the names of the paper:
     W2 Deletion    the body has x:s for each literal ~x:s of the head
     W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
                    the head, and ~x:phi(t..., _) in the body if the implication does not create x
-    W4 Computable  each variable of a computable atom occurs in the head or in a primitive body atom
+    W4 Computable  no computable atom has an anonymous variable
     W5 No guard    with no guard, each agent has a literal in the head
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
-                   x (it occurs in a primitive body atom of x, or is the last argument of a functional computable body
-                   atom whose other variables occur in such atoms) or, x in Q, occurs in the head
+                   x, given defined inductively: a variable of a primitive body atom of x or, x in Q, of the head; and the
+                   last argument of a functional computable body atom of x whose other variables are given by x
+    Q              each guard is an agent of the implication, the agent of one of its literals
     W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
                    its components has a guard or an agent that the implication creates
@@ -114,7 +115,6 @@ def check(n, w):
         fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
         fnc = FUNCTIONAL | lex.env_preds('fn') | fcomp
         value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
-        hp = {x for l in H + bpos for x in vs(l)}      # the variables of the head and of the primitive body atoms (W4)
         # W1
         for l in H:
             if l[1] in comp:
@@ -135,12 +135,15 @@ def check(n, w):
                     faults.append('%s: W3, two head atoms of %s at %s' % (lab, l[1], l[2][0]))
                 if l[2][0] not in created and not any(b[0] and b[1] == l[1] and b[2][:-1] == key and b[2][-1] in WILDS for b in B):
                     faults.append('%s: W3, the body does not require that no %s(%s, _) holds' % (lab, l[1], ','.join(key)))
-        # W4
-        for l in B:
-            if l[1] in comp:
-                for x in vs(l):
-                    if x not in hp:
-                        faults.append('%s: W4, %s of %s is in no head atom and no primitive body atom' % (lab, x, l[1]))
+        # W4 (the Calculus at 23b9990)
+        for l in H + B:
+            if l[1] in comp and any(a in WILDS for a in l[2]):
+                faults.append('%s: W4, %s(%s) is computable and has an anonymous variable' % (lab, l[1], ','.join(l[2])))
+        # Q: each guard is an agent of the implication (Definition Syntax: 'its guards are the set Q of agents of C')
+        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or l[1] in fcomp) and is_var(l[2][0])}
+        for g in Q:
+            if g not in subj:
+                faults.append('%s: Q, the guard %s is the agent of no literal' % (lab, g))
         # W5
         if not Q:
             for x in agents:
@@ -148,21 +151,23 @@ def check(n, w):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
         # W7
         def given(x):
-            """The variables given by x (W7 of the Calculus at 218883b): those of a primitive body atom of x, and the last
-            argument of a functional computable body atom of x if each variable of its other arguments occurs in a
-            primitive body atom of x.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
-            base = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
-            out = set(base)
-            for l in B:
-                if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
-                    val, rest = value(l)
-                    if vs((l[0], l[1], rest)) <= base:
-                        out |= vs((l[0], l[1], val))
+            """The variables given by x (W7 of the Calculus at 23b9990), the least set with those of a primitive body atom
+            of x and, x in Q, those of the head, and with the last argument of a functional computable body atom of x
+            whose other variables it has.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
+            out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)} | ({y for l in H for y in vs(l)} if x in Q else set())
+            grew = True
+            while grew:
+                grew = False
+                for l in B:
+                    if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
+                        val, rest = value(l)
+                        if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out:
+                            out |= vs((l[0], l[1], val))
+                            grew = True
             return out
 
         def missing(x):
-            mine = given(x) | ({y for l in H for y in vs(l)} if x in Q else set())
-            return sorted(y for y in allvars if y != x and y not in mine)
+            return sorted(y for y in allvars if y != x and y not in given(x))
         cands = Q if Q else sorted(agents)
         if cands and not any(not missing(x) for x in cands):
             faults.append('%s: W7, no initiator: %s' % (lab, '; '.join('%s is not given %s' % (x, ', '.join(missing(x))) for x in cands)))
