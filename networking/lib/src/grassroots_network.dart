@@ -268,33 +268,30 @@ MappedLegContact mappedLegContact({
         : MappedLegContact.ikHandshake;
 
 /// The teardown of the silent BLE attachment of [peer], the liveness sweep's
-/// and the exhausted-attempts path's: it returns the GATT legs to sever ("When
-/// this check marks a connection as stale, the agent severs both GATT legs
-/// before synthesizing the disconnect", GNA §2.5, Role per underlay) and
-/// leaves the pair's sessions in [sessions] standing, the PAN session among
-/// them.  A PAN session silent past two heartbeat intervals is stale for
-/// routing, and a new leg neither joins nor announces into it while it is
-/// stale ([recognizedLegContact], [mappedLegContact]), but it is not ended:
-/// ending it would make the pair handshake again in proximity before it could
-/// reach each other over a relay (Dan, 2026-12-18).
-// Replaced 2026-12-18 (Dan: the session is not ended at a stale teardown):
-// /// The teardown of the silent BLE attachment of [peer], the liveness sweep's
-// /// and the exhausted-attempts path's: it ends the pair's PAN session in
-// /// [sessions] and returns the GATT legs to sever, so the session does not
-// /// outlive its legs.  A session silent for two heartbeat intervals is stale
-// /// and ends (GNA §2.5, Heartbeat: "A peer silent for two consecutive
-// /// intervals is stale on that underlay"; Role per underlay: "When this check
-// /// marks a connection as stale, the agent severs both GATT legs before
-// /// synthesizing the disconnect").  The legs' later path drop finds no peer to
-// /// report once the store has cleared them, so the session is ended here or
-// /// not at all, and a session left standing was joined by ANNOUNCE hours
-// /// later (Grassroots-Audit #271, finding 2).  The peer's LAN and WAN
-// /// sessions are not touched.
+/// and the exhausted-attempts path's: it ends the pair's PAN session in
+/// [sessions] and returns the GATT legs to sever, so the session does not
+/// outlive its legs.  A session silent for two heartbeat intervals is stale
+/// and ends (GNA §2.5, Heartbeat: "A peer silent for two consecutive
+/// intervals is stale on that underlay"; Role per underlay: "When this check
+/// marks a connection as stale, the agent severs both GATT legs before
+/// synthesizing the disconnect").  The legs' later path drop finds no peer to
+/// report once the store has cleared them, so the session is ended here or
+/// not at all, and a session left standing was joined by ANNOUNCE hours
+/// later (Grassroots-Audit #271, finding 2).  The peer's LAN and WAN
+/// sessions are not touched.
+// Replaced 2026-12-19 (Dan: "the underlay shouldnt behave differently than the
+// others"; reverts f253496f3): "... and the exhausted-attempts path's: it returns
+// the GATT legs to sever ... and leaves the pair's sessions in [sessions]
+// standing, the PAN session among them.  A PAN session silent past two
+// heartbeat intervals is stale for routing, and a new leg neither joins nor
+// announces into it while it is stale ([recognizedLegContact],
+// [mappedLegContact]), but it is not ended: ending it would make the pair
+// handshake again in proximity before it could reach each other over a relay
+// (Dan, 2026-12-18)."
 @visibleForTesting
 List<String> endStaleBleAttachment(
     PeerState peer, NoiseSessionManager sessions) {
-  // Replaced 2026-12-18 (Dan: the session is not ended at a stale teardown):
-  // sessions.reset(PeerTransport.bleDirect, peer.publicKey);
+  sessions.reset(PeerTransport.bleDirect, peer.publicKey);
   return [
     if (peer.bleCentralDeviceId case final id?) id,
     if (peer.blePeripheralDeviceId case final id?) id,
@@ -5062,7 +5059,7 @@ class GrassrootsNetwork {
 
   /// Tear down a silent BLE attachment: the liveness sweep's teardown, also
   /// taken when a message's attempts are exhausted on the BLE path.  The
-  /// pair's PAN session stands ([endStaleBleAttachment]).
+  /// pair's PAN session ends with the legs ([endStaleBleAttachment]).
   void _disconnectStaleBle(PeerState peer) {
     // Redux is a strict projection of transport facts — so when we
     // synthesize a disconnect, make it a fact: physically tear down any
@@ -5073,7 +5070,7 @@ class GrassrootsNetwork {
     // linked with (20s connecting-wedge on iOS, GATT-133 churn on
     // Android). Tearing the radio down first makes the recovery dial a
     // legitimate first link.
-    // The pair's PAN session stands ([endStaleBleAttachment]).
+    // The pair's PAN session ends with its legs ([endStaleBleAttachment]).
     for (final leg in endStaleBleAttachment(peer, _noiseSessions)) {
       unawaited(_bleService?.disconnectDevice(leg, forget: true));
     }
