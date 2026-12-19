@@ -3145,10 +3145,18 @@ class GrassrootsNetwork {
 
   /// Run one heartbeat liveness sweep: tear down silent links and forget
   /// unprotected silent peers, silent past [staleThreshold] where one is
-  /// given, else past two announce intervals.
+  /// given, else past two announce intervals.  The IP and BLE links are
+  /// judged as at [now] where one is given, so that no clock decides a test.
   @visibleForTesting
-  void debugRemoveStalePeers({Duration? staleThreshold}) =>
-      _removeStalePeers(staleThreshold: staleThreshold);
+  void debugRemoveStalePeers({Duration? staleThreshold, DateTime? now}) =>
+      _removeStalePeers(staleThreshold: staleThreshold, now: now);
+
+  /// When [pubkey]'s UDP path of the IP [underlay] was set, or null when
+  /// none stands.
+  @visibleForTesting
+  DateTime? debugIpPathOpenedAt(Underlay underlay, Uint8List pubkey) =>
+      _udpService?.pathOpenedAt(
+          UdpTransportService.pathId(underlay.session, _pubkeyToHex(pubkey)));
 
   /// Whether the message lane of [pubkey]'s session on the IP [underlay]
   /// still holds a message: one neither acknowledged nor failed.
@@ -5270,7 +5278,7 @@ class GrassrootsNetwork {
   /// and Liveness: "stale on that underlay, independently per underlay").
   /// [PeerState.lastSeen], the latest of all, only decides when an
   /// unprotected peer's entry is forgotten.
-  void _removeStalePeers({Duration? staleThreshold}) {
+  void _removeStalePeers({Duration? staleThreshold, DateTime? now}) {
     staleThreshold ??= config.announceInterval * 2; // Give 2x grace period
 
     // Tear down quiet IP sessions, over UDP or WebRTC, that have missed 2
@@ -5292,6 +5300,7 @@ class GrassrootsNetwork {
                 peer.pubkeyHex: opened,
           },
           staleThreshold: staleThreshold,
+          now: now,
         );
         for (final pubkeyHex in stale) {
           final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);
@@ -5323,6 +5332,7 @@ class GrassrootsNetwork {
     final staleBlePeers = computeStaleBlePeerPubkeys(
       peers: _peersState.peersList,
       staleThreshold: staleThreshold,
+      now: now,
     );
     for (final pubkeyHex in staleBlePeers) {
       final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);

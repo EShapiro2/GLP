@@ -260,14 +260,23 @@ void main() {
         reason: 'no datagram came from the peer: associating a path is not '
             'traffic seen');
 
-    // The path carried no traffic since it opened, more than the threshold
-    // ago: the liveness sweep tears it down, the path gone when the sweep
-    // returns.
-    // The sweep is run with a staleness threshold of 2 s, less than the 5 s
-    // the dial waited for its handshake before it failed (the node's own
-    // heartbeat, every 30 min, does not run inside the test).
-    dialer.debugRemoveStalePeers(staleThreshold: const Duration(seconds: 2));
-    expect(dialer.debugUdpPeerIdForAddress(silentAddress), isNull);
+    // The path carried no traffic since it opened: it ages from its opening.
+    // The liveness sweep is judged as at a time the test names, relative to
+    // that opening, so no clock decides it: at the threshold the path is not
+    // yet stale; past it, the sweep tears it down, the path gone when the
+    // sweep returns.
+    final opened = dialer.debugIpPathOpenedAt(Underlay.wan, silentPk);
+    expect(opened, isNotNull);
+    const threshold = Duration(seconds: 20);
+    dialer.debugRemoveStalePeers(
+        staleThreshold: threshold, now: opened!.add(threshold));
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
+        reason: 'silent for no more than the threshold since it opened');
+    dialer.debugRemoveStalePeers(
+        staleThreshold: threshold,
+        now: opened.add(threshold + const Duration(milliseconds: 1)));
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), isNull,
+        reason: 'silent past the threshold since it opened');
   }, timeout: Timeout.none);
 
   test(
@@ -298,9 +307,16 @@ void main() {
 
     // The heartbeat tick: the sweep's dial associates the path before its
     // first wait, and the liveness sweep follows in the same turn.
+    // The liveness sweep is judged as at the path's opening, so no clock
+    // decides it: by the peer's WAN clock the path is an hour silent, by its
+    // opening not at all.
     final sweep = dialer.debugSweepKnownPeers();
     expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}');
-    dialer.debugRemoveStalePeers(staleThreshold: const Duration(seconds: 20));
+    final opened = dialer.debugIpPathOpenedAt(Underlay.wan, silentPk);
+    expect(opened, isNotNull);
+    expect(opened!.difference(longAgo), greaterThan(const Duration(seconds: 20)));
+    dialer.debugRemoveStalePeers(
+        staleThreshold: const Duration(seconds: 20), now: opened);
     expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
         reason: 'the path opened just now: it is not stale by the peer\'s '
             'old WAN clock');
