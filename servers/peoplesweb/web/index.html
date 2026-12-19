@@ -788,7 +788,7 @@ function drawGlobe(){
   // Every operation a colour of its own, no two alike, so the key tells them
   // apart (Udi, 2026-11-25: "the arrow legend arrow should reflect operation
   // names", and that it "is dated").
-  const RELCOL = {extends: '#3b7dd8', unites: '#e39a2d', augments: '#2e7d32', weakens: '#d64550', renames: '#8e24aa', lifts: '#00897b', strengthens: '#7cb342', restricts: '#455a64', relaxes: '#17a5b8', instantiates: '#3949ab', composes: '#6d4c41', inherits: '#c2185b', implements: '#6b7785', amends: '#8d6e63'};
+  const RELCOL = {extends: '#3b7dd8', unites: '#e39a2d', augments: '#2e7d32', weakens: '#d64550', renames: '#8e24aa', lifts: '#00897b', strengthens: '#7cb342', restricts: '#455a64', relaxes: '#17a5b8', instantiates: '#3949ab', composes: '#6d4c41', inherits: '#c2185b', implements: '#6b7785', amends: '#8d6e63', 'is a subcontract of': '#212121'};
   const SOLID = {extends: [0.4, 4.2, 7.5], restricts: [4.2, 0.4, 2.8], strengthens: [3.4, 3.4, 7.5], amends: [2.2, 2.2, 6.5]};
   const solids = rs => rs.length > 1 && rs.every(r => SOLID[r]);
   // The key's arrows, drawn flat in its corner, each a straight shaft and head:

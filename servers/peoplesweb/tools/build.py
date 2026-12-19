@@ -331,7 +331,10 @@ RELATIONS = ('extends', 'restricts', 'strengthens', 'relaxes', 'amends', 'implem
              'unites', 'renames', 'lifts', 'weakens', 'augments',
              # 'Villagers inherits from Village Life and ...' (the Villagers
              # repository since 2026-11-24, Calculus item 71).
-             'inherits')
+             'inherits',
+             # 'Auction is a subcontract of Local Overlay.' (the branch spheres,
+             # 19e75aaf6, 2026-12-19; calculus/tools/expand.py, VERBS).
+             'is a subcontract of')
 # The Calculus's operations: of its verbs (calculus/tools/expand.py, VERBS),
 # in their order, those the Calculus's own contracts state in their first
 # lines (calculus/contracts/NAME/contract.txt, line 2), so the globe's key is
