@@ -2,6 +2,7 @@ Lodging
 Interface pragmas.
 Look: 🏠, network
 Listing: Bob [Post listing] <listing>
+  Bob [Send listing]
   Alice [Pass]
   Bob [Withdraw listing]
 Book: Alice [Book]
