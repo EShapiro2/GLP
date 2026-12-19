@@ -579,7 +579,7 @@ await_app(K, unattested, End, Evs, [adopt(K?, unattested, End?) | Evs?]).
 await_app(K, none, End, Evs, [adopt(K?, none, End?) | Evs?]).
 await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, Evs?, Evs1).
 
-%% adopt_step(D, App, K, R, Sd, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, this side's first messages on it (opening/4), version(E) on a phone, the link held in state wait(V), and its messages joined to the events.  No link held and K unattested: the end adopted and held pending, this side's standing alone written on it (standing/5), its version message held until K's standing is accepted (the chans/10 clause for first(K, M, Go), version_on/5), its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).  A link held already, or no session with K: the end closed.
+%% adopt_step(D, App, K, R, Sd, End, Ls, Ls1, Evs, Evs1): no link to K held and K attested: the end adopted, this side's first messages on it (opening/4), version(E) on a phone, the link held in state wait(V), and its messages joined to the events.  No link held and K unattested: the end adopted and held pending, this side's standing alone written on it (standing/5), its version message held until K's standing is accepted (the chans/10 clause for first(K, M, Go), version_on/5), its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/4).  A link held already, or no session with K: the end closed.
 %% Was: "No link held and K unattested: the end adopted the same way and held pending, its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).", this side's first messages, opening/5's, written on it at once.
 %% Was, before the browser design: "no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed."
 procedure adopt_step(Decision?, PeerApp?, Key?, Range?, Side?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
@@ -671,6 +671,7 @@ pending_gate(yes, K, Dn, Ms, Ts?) :- tag_second(K?, Dn?, Ms?, Ts).
 pending_gate(no, _, _, _, []).
 
 %% tag_second(K, Dn, In, Ts): the message after a bare link's standing, held for its version message, second(K, M, Go), and, where second_step/9 writes Go yes, the rest as tag_from/4 tags them, and where no, nothing more; at the channel's end before it, closed(K); once this side has closed the link, Dn done, nothing more.
+%% Was: "tag_second(K, In, Ts): the message after a bare link's standing, held for its version message, second(K, M, Go), and, where second_step/9 writes Go yes, the rest as tag_from/3 tags them, and where no, nothing more; at the channel's end before it, closed(K)."
 procedure tag_second(Key?, Done?, KnownStream?, Stream(ChanEv)).
 tag_second(_, done, _, []).
 tag_second(K, Dn, [M | Ms], [second(K?, M?, Go) | Ts?]) :- ground(K?) | second_gate(Go?, K?, Dn?, Ms?, Ts).
@@ -796,10 +797,10 @@ version_step(found(Out?, wait(V)), K, range(E, app(_, _, W)), E2, Ls, [link(K?, 
 version_step(found([], wait(_)), _, _, _, Ls, Ls?, A1?, A1) :- otherwise | true.
 version_step(found(Out?, open), K, _, _, Ls, [link(K?, Out, open) | Ls?], A1?, A1) :- ground(K?) | true.
 version_step(none, _, _, _, Ls, Ls?, A1?, A1).
-%% In state bwait(V), a bare link, whose version message tag_second/3 gives to second_step/9 and never here: closed.  One open already, bare_open: nothing.
+%% In state bwait(V), a bare link, whose version message tag_second/4 gives to second_step/9 and never here: closed.  One open already, bare_open: nothing.
 version_step(found([], bwait(_)), _, _, _, Ls, Ls?, A1?, A1).
 version_step(found(Out?, bare_open), K, _, _, Ls, [link(K?, Out, bare_open) | Ls?], A1?, A1) :- ground(K?) | true.
-%% A version message as the first message of a pending link, which tag_pending/3 gives to pending_step/7 and never here: closed.  A vouched link's, vwait(V, G, X) or vouched(G, X), the vouch's to open: put back as it was, nothing told.
+%% A version message as the first message of a pending link, which tag_pending/4 gives to pending_step/7 and never here: closed.  A vouched link's, vwait(V, G, X) or vouched(G, X), the vouch's to open: put back as it was, nothing told.
 version_step(found([], pending), _, _, _, Ls, Ls?, A1?, A1).
 version_step(found(Out?, vwait(V, G, X)), K, _, _, Ls, [link(K?, Out, vwait(V?, G?, X?)) | Ls?], A1?, A1) :- ground(K?) | true.
 version_step(found(Out?, vouched(G, X)), K, _, _, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?], A1?, A1) :- ground(K?) | true.

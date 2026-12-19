@@ -1626,7 +1626,7 @@ sg_init(Me, bare_mismatch, [Q], _) :-
 %% ../../rogue_retired_boot.glp and ../../rogue_fresh_boot.glp), the channels
 %% alone.  Under rogue_ward, [G, Q], a browser as vouch_ward, [G], whose
 %% end of the channel Q makes, relayed by G at G's introduction, is passed to
-%% its operating system through a wire of its own (rogue_net/4, rogue_tap/4,
+%% its operating system through a wire of its own (rogue_net/5, rogue_tap/4,
 %% rogue_splice/3): the two halves passed on as they come, and, once its
 %% operating system has ended its half, Q having closed the channel, a text,
 %% msg(text(late)), written on it and then the end, as the browser's code
