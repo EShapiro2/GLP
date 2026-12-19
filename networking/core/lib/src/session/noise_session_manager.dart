@@ -171,6 +171,16 @@ class NoiseSessionManager {
         null;
   }
 
+  /// Whether an IK handshake this side initiated toward [remotePubkey] is in
+  /// flight on [transport]: its first message sent, its reply not yet read.
+  bool initiatesIk(PeerTransport transport, Uint8List remotePubkey) {
+    final handshake =
+        _entries[_SessionKey(transport, _hex(remotePubkey))]?.handshake;
+    return handshake != null &&
+        handshake.role == NoiseHandshakeRole.initiator &&
+        handshake.pattern == NoisePattern.ik;
+  }
+
   /// The peers with an established session on [transport].
   Iterable<Uint8List> sessionPeers(PeerTransport transport) => [
         for (final entry in _entries.entries)

@@ -618,6 +618,24 @@ class UdpTransportService extends TransportService {
     }
   }
 
+  /// Send one framed packet as one datagram to [address], over no path: the
+  /// IK first message of a LAN dial, sent to each address the peer's DNS-SD
+  /// instances resolved to beside the one its path stands at.  A reply from
+  /// any of them opens an inbound path, which the completed handshake keys to
+  /// the peer ([mapIncomingConnectionToPubkey]).
+  Future<bool> sendToAddress(AddressInfo address, Uint8List data) async {
+    if (data.length > GrassrootsPacket.maxIpPacketBytes) return false;
+    final socket = _rawSockets[address.ip.type.toInternetAddressType()];
+    if (socket == null) return false;
+    try {
+      return socket.send(data, address.ip.toInternetAddress(), address.port) >
+          0;
+    } catch (e) {
+      debugPrint('Failed to send to ${address.toAddressString()}: $e');
+      return false;
+    }
+  }
+
   /// Handle [datagram] as if the socket had received it, for tests: a
   /// datagram from source port 0 cannot be sent from a test without a raw
   /// socket.

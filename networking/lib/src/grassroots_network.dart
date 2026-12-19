@@ -2352,8 +2352,11 @@ class GrassrootsNetwork {
     }
   }
 
-  /// LAN instances resolved this session, token → (address, seen-at), in
-  /// the order they last resolved, the latest last.
+  /// LAN instances resolved this session, address → (token, seen-at): one
+  /// entry per address an instance resolved to, so a peer found at several
+  /// addresses at once — its instances of the ports it has left still
+  /// advertised beside the one it holds — keeps each of them, and a dial is
+  /// sent to all ([_lanAddressesOf]).
   /// A token outlives its resolution by at most one adjacent slot, so
   /// entries older than two slots are pruned. Kept so a key supplied
   /// *after* its instance resolved (GLP calling [putKnownPeer] while mDNS
@@ -2362,7 +2365,7 @@ class GrassrootsNetwork {
   /// under Closed trust is contacted once GLP sets the LAN level Open
   /// ([_setTrustLevel]; spec §Cold-Call Trust Levels: "under Open the agent
   /// contacts or answers unmatched presences on that underlay").
-  final Map<String, ({String address, DateTime at})> _lanResolvedInstances =
+  final Map<String, ({String token, DateTime at})> _lanResolvedInstances =
       {};
 
   /// A browsed LAN instance resolved (spec §Proximity: recognition before
@@ -2372,28 +2375,33 @@ class GrassrootsNetwork {
         .subtract(GrassrootsIdentity.bleSlotDuration * 2);
     _lanResolvedInstances
       ..removeWhere((_, entry) => entry.at.isBefore(cutoff))
-      ..remove(token)
-      ..[token] = (address: address, at: DateTime.now());
+      ..[address] = (token: token, at: DateTime.now());
     _tryLanContact(token, address);
   }
 
-  /// The cached LAN instances to contact: of each known peer the one it
-  /// resolved to last, and every unmatched one.  A peer that comes back on
-  /// the LAN at another address, its UDP transport rebound after its network
-  /// changed, leaves its earlier instance in the cache under the token it
-  /// had, until the cache prunes it; that instance's address is the one the
-  /// peer left, and is not dialed.
-  List<MapEntry<String, ({String address, DateTime at})>>
-      _latestLanInstances() {
-    final known = store.state.knownPeers.known.keys.map(_hexToBytes).toList();
-    final peers = <String>{};
-    final latest = <MapEntry<String, ({String address, DateTime at})>>[];
-    for (final entry in _lanResolvedInstances.entries.toList().reversed) {
-      final matched = matchLanToken(entry.key, known);
-      if (matched != null && !peers.add(_pubkeyToHex(matched))) continue;
-      latest.add(entry);
+  /// Every distinct address, within the cache window, that an instance of
+  /// the known peer [pubkeyHex] resolved to and that is LAN contact.  An
+  /// instance names no port as left: a peer whose UDP transport was rebound
+  /// can be found at the port it holds and at ports it has left at once, in
+  /// any order, so a LAN dial of the peer sends its handshake to each of them
+  /// ([_sendNoiseHandshakePacket]), and the reply from the one it holds
+  /// completes it.
+  List<AddressInfo> _lanAddressesOf(String pubkeyHex) {
+    final cutoff =
+        DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
+    final key = _hexToBytes(pubkeyHex);
+    final addresses = <String, AddressInfo>{};
+    for (final entry in _lanResolvedInstances.entries) {
+      if (entry.value.at.isBefore(cutoff)) continue;
+      if (matchLanToken(entry.value.token, [key]) == null) continue;
+      final parsed = parseAddressString(entry.key);
+      if (parsed == null) continue;
+      if (_ipSessionFor(parsed.ip.toInternetAddress()) != PeerTransport.lan) {
+        continue;
+      }
+      addresses.putIfAbsent(parsed.toAddressString(), () => parsed);
     }
-    return latest;
+    return addresses.values.toList();
   }
 
   /// Replay cached LAN instances against the (grown) known set. Called by
@@ -2401,8 +2409,8 @@ class GrassrootsNetwork {
   /// in [_tryLanContact].
   void _rematchLanInstances() {
     if (_lanResolvedInstances.isEmpty) return;
-    for (final entry in _latestLanInstances()) {
-      _tryLanContact(entry.key, entry.value.address);
+    for (final entry in _lanResolvedInstances.entries.toList()) {
+      _tryLanContact(entry.value.token, entry.key);
     }
   }
 
@@ -2438,27 +2446,12 @@ class GrassrootsNetwork {
     final canonical = parsed.toAddressString();
     debugPrint('[lan] recognized known peer $peerShort at $canonical');
     // A path of the session this address falls under already stands; a
-    // session on the other IP underlay does not stand in for it.  A path
-    // that stands at another address and carries no session does not stand
-    // in for this one either: it is the address the peer left, and the dial
-    // moves it here.
+    // session on the other IP underlay does not stand in for it.  The path
+    // is not moved to this address, its handshake in flight or not: the
+    // handshake's next transmission goes to this address too
+    // ([_lanAddressesOf]).
     final session = _ipSessionFor(parsed.ip.toInternetAddress());
-    if (session != null && _hasIpPath(session, pubkeyHex)) {
-      final standing = _udpService
-          ?.getRemoteAddress(UdpTransportService.pathId(session, pubkeyHex));
-      final standingAddress = standing == null
-          ? null
-          : AddressInfo(standing.ip, standing.port).toAddressString();
-      if (standingAddress == null ||
-          standingAddress == canonical ||
-          _noiseSessions.hasSession(session, matched)) {
-        return;
-      }
-      debugPrint(
-        '[lan] path to $peerShort stands at $standingAddress with no '
-        'session; its instance resolved at $canonical',
-      );
-    }
+    if (session != null && _hasIpPath(session, pubkeyHex)) return;
     final myHex = _pubkeyToHex(_identity.publicKey);
     if (myHex.compareTo(pubkeyHex) < 0) {
       unawaited(_dialLanMatch(pubkeyHex, parsed));
@@ -2490,6 +2483,18 @@ class GrassrootsNetwork {
     }
     final pathId = UdpTransportService.pathId(session, pubkeyHex);
     if (_udpConnectInFlight.containsKey(pathId)) return;
+    // A standing path is not moved: its handshake may be in flight.
+    if (_hasIpPath(session, pubkeyHex)) return;
+    final others = [
+      for (final address in _lanAddressesOf(pubkeyHex))
+        if (address.toAddressString() != parsed.toAddressString())
+          address.toAddressString(),
+    ];
+    debugPrint(
+      '[lan] dialing ${pubkeyHex.substring(0, 8)} at '
+      '${parsed.toAddressString()}'
+      '${others.isEmpty ? '' : '; its handshake also to ${others.join(', ')}'}',
+    );
     final connectFuture = udp.connectToPeer(pubkeyHex, parsed.ip, parsed.port);
     _udpConnectInFlight[pathId] = connectFuture;
     String? opened;
@@ -3797,11 +3802,39 @@ class GrassrootsNetwork {
       return service.sendToPeer(id, bytes);
     }
 
-    return _sendIp(
-      peerId ??
-          UdpTransportService.pathId(transport, _pubkeyToHex(recipientPubkey)),
-      bytes,
-    );
+    final pathId = peerId ??
+        UdpTransportService.pathId(transport, _pubkeyToHex(recipientPubkey));
+    final sent = _sendIp(pathId, bytes);
+    _sendLanHandshakeToEveryAddress(transport, recipientPubkey, pathId, bytes);
+    return sent;
+  }
+
+  /// A LAN dial's IK first message, each time it is sent, goes to every
+  /// address the peer's DNS-SD instances resolved to ([_lanAddressesOf]),
+  /// beside the one the peer's path stands at, with no path of its own: the
+  /// peer answers from the port it holds, and its reply completes the
+  /// handshake and keys the path to that port.  The path itself is not moved
+  /// while the handshake is in flight.
+  void _sendLanHandshakeToEveryAddress(
+    PeerTransport transport,
+    Uint8List recipientPubkey,
+    String pathId,
+    Uint8List bytes,
+  ) {
+    if (transport != PeerTransport.lan) return;
+    final udp = _udpService;
+    if (udp == null || (_webRtc?.hasPath(pathId) ?? false)) return;
+    if (!_noiseSessions.initiatesIk(transport, recipientPubkey)) return;
+    final pubkeyHex = _pubkeyToHex(recipientPubkey);
+    if (pathId != UdpTransportService.pathId(transport, pubkeyHex)) return;
+    final standing = udp.getRemoteAddress(pathId);
+    final standingAddress = standing == null
+        ? null
+        : AddressInfo(standing.ip, standing.port).toAddressString();
+    for (final address in _lanAddressesOf(pubkeyHex)) {
+      if (address.toAddressString() == standingAddress) continue;
+      unawaited(udp.sendToAddress(address, bytes));
+    }
   }
 
   Future<Uint8List?> _packetBytesForTransport({
@@ -4908,10 +4941,12 @@ class GrassrootsNetwork {
   /// Redial each known peer with no LAN session whose LAN instance resolved
   /// within the cache window (two slots), by the deterministic initiator only,
   /// as [_tryLanContact] does on resolution — whatever its other sessions: a
-  /// live WAN session does not stand in for the LAN one. A peer is redialed
-  /// at the instance it resolved to last ([_latestLanInstances]), not at one
-  /// it left. Unmatched instances are not dialed here: that would cold-call
-  /// them on every tick.
+  /// live WAN session does not stand in for the LAN one. One dial per peer,
+  /// its path at the address resolved last and its handshake sent to every
+  /// address the peer's instances resolved to ([_lanAddressesOf]), so a
+  /// port the peer has left, resolved after the one it holds, does not keep
+  /// it unreached. Unmatched instances are not dialed here: that would
+  /// cold-call them on every tick.
   Future<void> _redialLanMatches() async {
     final udp = _udpService;
     if (udp == null) return;
@@ -4919,13 +4954,21 @@ class GrassrootsNetwork {
         DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
     final known = store.state.knownPeers.known.keys.map(_hexToBytes).toList();
     final myHex = _pubkeyToHex(_identity.publicKey);
-    final dials = <Future<void>>[];
-    for (final entry in _latestLanInstances()) {
+    // Each matched peer's address resolved last.
+    final latest = <String, ({String address, DateTime at})>{};
+    for (final entry in _lanResolvedInstances.entries) {
       if (entry.value.at.isBefore(cutoff)) continue;
-      final matched = matchLanToken(entry.key, known);
+      final matched = matchLanToken(entry.value.token, known);
       if (matched == null) continue;
       final pubkeyHex = _pubkeyToHex(matched);
-      final parsed = parseAddressString(entry.value.address);
+      final previous = latest[pubkeyHex];
+      if (previous == null || !entry.value.at.isBefore(previous.at)) {
+        latest[pubkeyHex] = (address: entry.key, at: entry.value.at);
+      }
+    }
+    final dials = <Future<void>>[];
+    for (final MapEntry(key: pubkeyHex, value: entry) in latest.entries) {
+      final parsed = parseAddressString(entry.address);
       if (parsed == null) continue;
       final session = _ipSessionFor(parsed.ip.toInternetAddress());
       if (session == null) continue;

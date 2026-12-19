@@ -15,6 +15,7 @@ import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 
 import 'helpers/event_waits.dart';
+import 'helpers/fake_nsd.dart';
 import 'helpers/sodium_test_bootstrap.dart';
 
 /// Hermetic host candidates (see the glare test).
@@ -32,6 +33,13 @@ Future<List<InternetAddress>> _loopbackHostAddresses() async =>
 /// the path to his old port from her instance cache, and that dead path,
 /// standing with no session, kept her from dialing the new one, both when it
 /// resolved and on every heartbeat after, for 8.5 minutes.
+///
+/// Fix round 1 (2026-12-19): Bob's instances of the ports he had left were
+/// still served, and resolved before or after his live one in any order
+/// (Alice's restarts at 17:35:23 and 17:37:05, Bob's key supplied at
+/// 17:38:03).  A dial of the peer sends its handshake to every address its
+/// instances resolved to, the reply from the live one completing it, and a
+/// path is not moved while its handshake is in flight.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -71,21 +79,24 @@ void main() {
     return (sorted.first, sorted.last);
   }
 
-  /// The dialer, with its local prefixes placing the loopback within them, so
+  /// A node with its local prefixes placing the loopback within them, so
   /// that an instance's address is LAN contact and its path the LAN
-  /// session's (decision 8), and [peer] known by key alone.
-  Future<GrassrootsNetwork> startDialer(
-      GrassrootsIdentity id, GrassrootsIdentity peer) async {
+  /// session's (decision 8), and [known] known by key alone.  Where it
+  /// listens is its IPv4 host candidate.
+  Future<(GrassrootsNetwork, String)> startNode(
+      GrassrootsIdentity id, GrassrootsIdentity? known,
+      {Future<List<InternetAddress>> Function()? hosts}) async {
     final store = Store<AppState>(
       appReducer,
       initialState: const AppState(),
     );
+    final reader = LoopbackHostReader();
     final network = GrassrootsNetwork(
       identity: id,
       underlays: const {Underlay.lan, Underlay.wan},
       store: store,
       sodium: sodium,
-      localHostAddressReader: _loopbackHostAddresses,
+      localHostAddressReader: hosts ?? reader.call,
       config: const GrassrootsNetworkConfig(
         announceInterval: Duration(minutes: 30),
       ),
@@ -96,9 +107,26 @@ void main() {
     await stateWhere(store, (s) => s.localNetwork.networkId != null);
     store.dispatch(LocalNetworkChangedAction(localNetworkFromPrefixes(
         [localPrefixOf(InternetAddress('127.0.0.1'))])));
-    network.putKnownPeer(peer.publicKey);
-    return network;
+    if (known != null) network.putKnownPeer(known.publicKey);
+    if (hosts != null) return (network, '');
+    await reader.read;
+    final listening = network
+        .debugLocalCandidates()
+        .singleWhere((candidate) => candidate.startsWith('127.0.0.1:'));
+    return (network, listening);
   }
+
+  /// The dialer, [peer] known to it by key alone.
+  Future<GrassrootsNetwork> startDialer(
+      GrassrootsIdentity id, GrassrootsIdentity peer) async =>
+      (await startNode(id, peer, hosts: _loopbackHostAddresses)).$1;
+
+  /// Completes once [dialer] reaches [peer] over the LAN: its session there
+  /// authenticated and attested.
+  Future<void> reachedOverLan(
+          GrassrootsNetwork dialer, GrassrootsIdentity peer) =>
+      stateWhere(dialer.store,
+          (_) => dialer.peerUnderlays(peer.publicKey).contains(Underlay.lan));
 
   /// A socket on the loopback standing for the peer's UDP port behind one of
   /// its instances: its address, and a future that completes with the first
@@ -125,9 +153,13 @@ void main() {
       GrassrootsIdentity.deriveLanTokenForSlot(
           id.publicKey, GrassrootsIdentity.currentBleSlot() + 1);
 
+  // Changed in fix round 1 (ruling 2, "a path is never moved while its
+  // handshake is in flight"): this test asserted that the path moved to the
+  // new address at once; it now asserts that the path stays and that the
+  // handshake in flight reaches the new address all the same.
   test(
-      'a known peer\'s instance resolved at a new address is dialed there, '
-      'though a path to its old address stands with no session',
+      'a known peer\'s instance resolved at a new address is sent the '
+      'handshake in flight, its path at the old address not moved',
       timeout: Timeout.none, () async {
     final (dialerId, peerId) = await pair(0x81, 0x82);
     final dialer = await startDialer(dialerId, peerId);
@@ -140,15 +172,14 @@ void main() {
     expect(dialer.debugUdpPeerIdForAddress(oldAddress), lanPath);
     expect(dialer.debugHasIpSession(peerId.publicKey), isFalse);
 
-    // The peer's instance resolves at its new port.  The dial is made as the
-    // match is recognized: the path is moved to the new address before the
-    // resolution returns.
+    // The peer's instance resolves at its new port while the handshake is
+    // in flight: the path stays where it is, and the handshake goes to the
+    // new address too.
     final (newAddress, newReached) = await port();
     dialer.debugResolveLanInstance(nextSlotToken(peerId), newAddress);
-    expect(dialer.debugUdpPeerIdForAddress(newAddress), lanPath,
-        reason: 'a path to the old address with no session must not keep the '
-            'initiator from dialing the address the instance resolved to');
-    expect(dialer.debugUdpPeerIdForAddress(oldAddress), isNull);
+    expect(dialer.debugUdpPeerIdForAddress(oldAddress), lanPath,
+        reason: 'a path is not moved while its handshake is in flight');
+    expect(dialer.debugUdpPeerIdForAddress(newAddress), isNull);
     await newReached;
   });
 
@@ -179,5 +210,84 @@ void main() {
             'last, not the one it left');
     expect(dialer.debugUdpPeerIdForAddress(oldAddress), isNull);
     await sweep;
+  });
+  /// Run 10, Alice's restart at 17:35:23 (`alice-acts.log:181966-181975`):
+  /// Bob already known, his live instance resolves first, at the port he
+  /// holds, and his instances of two ports he has left resolve after it, the
+  /// second under its renamed name, which carries the same token.
+  test(
+      'run 10 at 17:35:23: the live instance resolved first and two dead '
+      'ones after it, the dialer reaches the peer at the live one',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x85, 0x86);
+    final dialer = await startDialer(dialerId, peerId);
+    final (_, live) = await startNode(peerId, dialerId);
+    final (deadA, _) = await port();
+    final (deadB, _) = await port();
+
+    dialer.debugResolveLanInstance(nextSlotToken(peerId), live);
+    dialer.debugResolveLanInstance(peerId.lanToken, deadA);
+    dialer.debugResolveLanInstance(peerId.lanToken, deadB);
+    await reachedOverLan(dialer, peerId);
+    expect(dialer.debugUdpPeerIdForAddress(live),
+        'lan/${hex(peerId.publicKey)}');
+  });
+
+  /// Run 10, Alice's restart at 17:37:05 and Bob's key supplied at 17:38:03
+  /// (`alice-acts.log:201697-201702`, `:213736-213738`): the three instances
+  /// resolve while Bob is not known, in the same order, and are matched when
+  /// his key comes.
+  test(
+      'run 10 at 17:38:03: instances resolved before the key, the live one '
+      'first, the dialer reaches the peer at the live one once it knows it',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x87, 0x88);
+    final (dialer, _) = await startNode(dialerId, null);
+    final (_, live) = await startNode(peerId, dialerId);
+    final (deadA, _) = await port();
+    final (deadB, _) = await port();
+
+    dialer.debugResolveLanInstance(nextSlotToken(peerId), live);
+    dialer.debugResolveLanInstance(peerId.lanToken, deadA);
+    dialer.debugResolveLanInstance(peerId.lanToken, deadB);
+    dialer.putKnownPeer(peerId.publicKey);
+    await reachedOverLan(dialer, peerId);
+  });
+
+  test(
+      'instances resolved before the key, a dead one first and one after the '
+      'live one, the dialer reaches the peer at the live one',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x89, 0x8a);
+    final (dialer, _) = await startNode(dialerId, null);
+    final (_, live) = await startNode(peerId, dialerId);
+    final (deadA, _) = await port();
+    final (deadB, _) = await port();
+
+    dialer.debugResolveLanInstance(peerId.lanToken, deadA);
+    dialer.debugResolveLanInstance(nextSlotToken(peerId), live);
+    dialer.debugResolveLanInstance(peerId.lanToken, deadB);
+    dialer.putKnownPeer(peerId.publicKey);
+    await reachedOverLan(dialer, peerId);
+    expect(dialer.debugUdpPeerIdForAddress(live),
+        'lan/${hex(peerId.publicKey)}',
+        reason: 'the reply from the live port keys the path to it');
+  });
+
+  /// An instance renamed by the responder, `<token> (2)`, from the platform's
+  /// resolution through the discovery service to the dial (review M2).
+  test('a renamed instance of a known peer, resolved by the platform, is '
+      'dialed', timeout: Timeout.none, () async {
+    final nsd = FakeNsd.install();
+    final (dialerId, peerId) = await pair(0x8b, 0x8c);
+    final dialer = await startDialer(dialerId, peerId);
+    await nsd.browsing;
+    final (address, reached) = await port();
+    final instancePort = int.parse(address.split(':').last);
+
+    nsd.resolve('${peerId.lanToken} (2)', '127.0.0.1', instancePort);
+    await reached;
+    expect(dialer.debugUdpPeerIdForAddress(address),
+        'lan/${hex(peerId.publicKey)}');
   });
 }
