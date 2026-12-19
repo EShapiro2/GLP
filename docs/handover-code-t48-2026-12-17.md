@@ -61,3 +61,7 @@ Clones in `/home/user`: GLP, Grassroots-Mail, Grassroots-Project-Overview, integ
 - Pull request 267: GSA sound; merges with 256 after Udi's yes to GNA pull request 2.  268: GLP, Website and Phones say yes; Phones asks Dan for three changes first; then Code merges and runs TY and QF.
 - Flutter 3.47.9 is at /home/user/flutter.  `flutter pub get` rewrites `analysis_options.yaml`: restore it.
 - Held still: c49124c5b (GSA's task 3) and 4f69ac1d9 (issue 243), each on Udi's answer.
+
+## 2026-12-19 01:05 UTC, after the second compaction
+
+Main at 30f03eb26.  Sweeps 19:03 UTC on 18 Dec to 01:03 UTC on 19 Dec: no mail, no pull request updated.  Held as before: issue 243 at 4f69ac1d9, GSA task 3 at c49124c5b, PR 268 (Dan's three changes), PRs 256 and 267 (Udi's yes to GNA PR 2).  Waiting on Udi through the coordinator: Chess's two Start lines, GSA's invitation item, sessions.md line 10, the projects.md row for Digital Grassroots Contracts.
