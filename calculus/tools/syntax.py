@@ -16,8 +16,9 @@ origin, the label before its name.  The checks, by the names of the paper:
                    the head, and ~x:phi(t..., _) in the body if the implication does not create x
     W4 Computable  each variable of a computable atom occurs in the head or in a primitive body atom
     W5 No guard    with no guard, each agent has a literal in the head
-    W7 Initiator   an agent x, a guard if there is one, such that each other variable occurs in a primitive body atom of
-                   x, or, x a guard, in the head
+    W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
+                   x (it occurs in a primitive body atom of x, or is the last argument of a functional computable body
+                   atom whose other variables occur in such atoms) or, x in Q, occurs in the head
     W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
                    its components has a guard or an agent that the implication creates
@@ -30,7 +31,10 @@ origin, the label before its name.  The checks, by the names of the paper:
 Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
 the agent it names; a guard that is a ward is a guard; 'no one' in a place of an effect, an argument '_' of a head
 literal, ends a fact for every agent, and W2 and W8 are not read of it.  W6 (each variable of the head of an answer
-type) holds of every contract here, whose types have no recursion and no parameters.  The agent variables of an
+type) holds of every contract here, whose types have no recursion and no parameters.  The computable predicates
+are those of numbers and constraints and those the 'Environment:' pragma names; of them today, sum, product and
+difference, with the value last, and those the 'Functions:' pragma names, with the value first, are functional, the paper having no declaration of a functional
+computable predicate yet (record item 278 (e)).  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
 implication are its agents and the names that are the agent of a literal of some implication of the contract.
 """
 import os, re, sys
@@ -99,17 +103,8 @@ def check(n, w):
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
         allvars = {x for l in H + B for x in vs(l)} | set(Q)
         fnc = FUNCTIONAL | lex.env_preds('fn')
-        # the last argument of a functional computable body atom whose other variables are defined, as W7 reads it
-        defined = {x for l in H + bpos for x in vs(l)}
-        grew = True
-        while grew:
-            grew = False
-            for l in B:
-                if l[1] in fnc and not l[0] and l[2]:
-                    last = vs((l[0], l[1], l[2][-1:]))
-                    if vs((l[0], l[1], l[2][:-1])) <= defined and not last <= defined:
-                        defined |= last
-                        grew = True
+        value = lambda l: (l[2][:1], l[2][1:]) if l[1] in lex.env_preds('fn') else (l[2][-1:], l[2][:-1])     # 'Functions:' writes the value first
+        hp = {x for l in H + bpos for x in vs(l)}      # the variables of the head and of the primitive body atoms (W4)
         # W1
         for l in H:
             if l[1] in comp:
@@ -134,7 +129,7 @@ def check(n, w):
         for l in B:
             if l[1] in comp:
                 for x in vs(l):
-                    if x not in defined:
+                    if x not in hp:
                         faults.append('%s: W4, %s of %s is in no head atom and no primitive body atom' % (lab, x, l[1]))
         # W5
         if not Q:
@@ -142,17 +137,26 @@ def check(n, w):
                 if not any(l[2] and l[2][0] == x for l in H):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
         # W7
-        def initiator(x):
-            mine = {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
-            if x in Q:
-                mine |= {y for l in H for y in vs(l)}
-            for l in B:          # the last argument of a functional computable atom whose other variables are of x
-                if l[1] in fnc and not l[0] and l[2] and vs((l[0], l[1], l[2][:-1])) <= mine | {x}:
-                    mine |= vs((l[0], l[1], l[2][-1:]))
-            return all(y == x or y in mine for y in allvars)
+        def given(x):
+            """The variables given by x (W7): those of a primitive body atom of x, and the last argument of a functional
+            computable body atom whose other variables occur in such atoms."""
+            base = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
+            out = set(base)
+            for l in B:
+                if l[1] in fnc and not l[0] and l[2]:
+                    val, rest = value(l)
+                    if vs((l[0], l[1], rest)) <= base:
+                        out |= vs((l[0], l[1], val))
+            return out
+
+        def missing(x):
+            mine = given(x) | ({y for l in H for y in vs(l)} if x in Q else set())
+            return sorted(y for y in allvars if y != x and y not in mine)
         cands = Q if Q else sorted(agents)
-        if not any(initiator(x) for x in cands):
-            faults.append('%s: W7, no initiator' % lab)
+        if cands and not any(not missing(x) for x in cands):
+            faults.append('%s: W7, no initiator: %s' % (lab, '; '.join('%s is not given %s' % (x, ', '.join(missing(x))) for x in cands)))
+        elif not cands:
+            faults.append('%s: W7, no initiator: no agent' % lab)
         # W8
         bvars = {x for l in bpos for x in vs(l)}
         for l in H:
