@@ -339,6 +339,48 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'a dial reuses a standing path only at the address it selects: a path '
+      'left at a dead address is re-associated at the peer\'s new recorded '
+      'address, and the session opens there (device run 8)', () async {
+    final ids = [await identityFromSeed(0xda), await identityFromSeed(0xdb)]
+      ..sort((x, y) => hex(x.publicKey).compareTo(hex(y.publicKey)));
+    final dialerId = ids.first;
+    final calleeId = ids.last;
+    final dialer = await startNode(dialerId);
+    final callee = await startNode(calleeId);
+    final calleeWan = await listening(callee, InternetAddressType.IPv6);
+    if (calleeWan == null ||
+        await listening(dialer, InternetAddressType.IPv6) == null) {
+      markTestSkipped('needs UDP sockets on IPv6 loopback');
+      return;
+    }
+    callee.putKnownPeer(dialerId.publicKey);
+    final calleePk = calleeId.publicKey;
+    final calleeHex = hex(calleePk);
+
+    // The recorded address goes dead: nothing answers at it.
+    final dead = await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(dead.close);
+    final deadAddress = '[::1]:${dead.port}';
+    dialer.putKnownPeer(calleePk);
+    dialer.wan!.putPeerAddress(calleePk, deadAddress);
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(deadAddress), 'wan/$calleeHex');
+    expect(dialer.peerUnderlays(calleePk), isEmpty);
+
+    // The peer's new address is recorded; the next dial selects it, and the
+    // path standing at the dead address is not reused.
+    dialer.wan!.putPeerAddress(calleePk, calleeWan);
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(calleeWan), 'wan/$calleeHex',
+        reason: 'the path is re-associated at the address selected');
+    expect(dialer.debugUdpPeerIdForAddress(deadAddress), isNull);
+    await stateWhere(dialer.store,
+        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
+    expect(dialer.peerUnderlays(calleePk), [Underlay.wan]);
+  }, timeout: Timeout.none);
+
+  test(
       'where the layer runs no LAN, a known peer recorded at the agent\'s own '
       'public IP is dialled over the WAN as before (decision 52)', () async {
     final linked = await pair(0xd3, 0xd4, dialerUnderlays: const {Underlay.wan});

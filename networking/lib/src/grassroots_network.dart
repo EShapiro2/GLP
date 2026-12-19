@@ -3845,8 +3845,11 @@ class GrassrootsNetwork {
   /// Open a path to [pubkeyHex] at the best remote candidate of its recorded
   /// address and [udpAddress], and answer the IP session it belongs to — the
   /// one its address falls under (decision 8) — or null when none opened.  A
-  /// path of that session already standing is kept, and a path of the other
-  /// IP session neither satisfies nor blocks this one.
+  /// UDP path of that session already standing is kept only where its remote
+  /// address is the one selected; standing at another, it is dropped and the
+  /// path associated at the one selected, so a new recorded address replaces
+  /// a dead path.  A WebRTC path of that session is kept, and a path of the
+  /// other IP session neither satisfies nor blocks this one.
   Future<PeerTransport?> _ensureUdpConnection(
     String pubkeyHex,
     String udpAddress,
@@ -3860,12 +3863,6 @@ class GrassrootsNetwork {
       peer,
       fallbackAddress: udpAddress,
     );
-    // A path of the session a candidate falls under already stands.
-    for (final candidate in remoteCandidates) {
-      final parsed = parseAddressString(candidate);
-      final session = parsed == null ? null : _ipSessionFor(parsed.ip.toInternetAddress());
-      if (session != null && _hasIpPath(session, pubkeyHex)) return session;
-    }
     // First dials can race the interface read: with no local candidates no
     // compatible pair exists and the dial fails spuriously — this is how a
     // rendezvous probe issued right after initialize()
@@ -3905,14 +3902,27 @@ class GrassrootsNetwork {
       );
       return null;
     }
-    if (_hasIpPath(session, pubkeyHex)) return session;
+    final pathId = UdpTransportService.pathId(session, pubkeyHex);
+    if (_webRtc?.hasPath(pathId) ?? false) return session;
+    final standing = udp.getRemoteAddress(pathId);
+    if (standing != null) {
+      final standingAddress =
+          AddressInfo(standing.ip, standing.port).toAddressString();
+      if (standingAddress == selectedAddress) return session;
+      // The path stands at an address that is no longer the one selected:
+      // a new recorded address replaces it, its session going with it.
+      debugPrint(
+        '[udp-send] Path to $peerShort stands at $standingAddress, not at '
+        '$selectedAddress; re-associating',
+      );
+      await udp.disconnectFromPeer(pathId);
+    }
 
     // Datagrams need no stream (spec §IP Connection): associating the path
     // has no simultaneous-open hazard, so both sides may do it freely; the
     // deterministic-initiator rule applies to session initiation, where the
     // glare rule enforces it.
 
-    final pathId = UdpTransportService.pathId(session, pubkeyHex);
     final inFlight = _udpConnectInFlight[pathId];
     if (inFlight != null) {
       debugPrint('[udp-send] Reusing in-flight path setup to $peerShort...');
