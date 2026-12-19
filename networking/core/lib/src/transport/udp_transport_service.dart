@@ -603,6 +603,24 @@ class UdpTransportService extends TransportService {
     }
   }
 
+  /// Send one framed packet as one datagram to [address], over no path: the
+  /// IK first message of a LAN dial, sent to each address the peer's DNS-SD
+  /// instances resolved to beside the one its path stands at.  A reply from
+  /// any of them opens an inbound path, which the completed handshake keys to
+  /// the peer ([mapIncomingConnectionToPubkey]).
+  Future<bool> sendToAddress(AddressInfo address, Uint8List data) async {
+    if (data.length > maxDatagramBytes) return false;
+    final socket = _rawSockets[address.ip.type];
+    if (socket == null) return false;
+    try {
+      return socket.send(data, address.ip, address.port) >
+          0;
+    } catch (e) {
+      debugPrint('Failed to send to ${address.toAddressString()}: $e');
+      return false;
+    }
+  }
+
   void _handleDatagram(Datagram datagram) {
     final data = datagram.data;
     // Punch packets open NAT mappings; nothing to route.

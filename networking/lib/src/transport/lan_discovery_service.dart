@@ -31,7 +31,7 @@ class LanDiscoveryService {
 
   final GrassrootsIdentity identity;
 
-  BonsoirBroadcast? _broadcast;
+  _Advertisement? _advertisement;
   BonsoirDiscovery? _discovery;
   StreamSubscription<BonsoirDiscoveryEvent>? _discoverySub;
   Timer? _slotTimer;
@@ -61,22 +61,24 @@ class LanDiscoveryService {
         'token ${identity.lanToken})');
   }
 
+  /// Advertise this slot's token on the bound port, withdrawing the
+  /// advertisement it replaces.  The new one is recorded before any await,
+  /// so a [stop] that comes while it is being registered withdraws it too.
   Future<void> _advertiseForCurrentSlot() async {
     final slot = GrassrootsIdentity.currentBleSlot();
-    if (_advertisedSlot == slot && _broadcast != null) return;
-    await _broadcast?.stop();
+    if (_advertisedSlot == slot && _advertisement != null) return;
     final token =
         GrassrootsIdentity.deriveLanTokenForSlot(identity.publicKey, slot);
-    final service = BonsoirService(
+    final previous = _advertisement;
+    final advertisement = _Advertisement(BonsoirService(
       name: token,
       type: serviceType,
       port: _port!,
-    );
-    final broadcast = BonsoirBroadcast(service: service);
-    await broadcast.initialize();
-    await broadcast.start();
-    _broadcast = broadcast;
+    ));
+    _advertisement = advertisement;
     _advertisedSlot = slot;
+    await previous?.withdraw();
+    await advertisement.publish();
     debugPrint('[lan] advertising $token.$serviceType on port $_port');
   }
 
@@ -154,9 +156,83 @@ class LanDiscoveryService {
     _discoverySub = null;
     await _discovery?.stop();
     _discovery = null;
-    await _broadcast?.stop();
-    _broadcast = null;
+    final advertisement = _advertisement;
+    _advertisement = null;
     _advertisedSlot = null;
+    await advertisement?.withdraw();
+  }
+}
+
+/// One registration of the agent's instance with the platform's DNS-SD
+/// responder: one slot's token on one bound port.  The SRV record carries
+/// "the agent's LAN address and bound UDP port" (GNA, LAN), so a
+/// registration of a port the agent has left is withdrawn, and the
+/// withdrawal sticks.
+///
+/// On Android a registration completes asynchronously, after
+/// `BonsoirBroadcast.start` has returned, and bonsoir_android drops a stop
+/// that comes before it completes (`BonsoirAction.dispose` unregisters only
+/// an active registration): the platform then completes the registration
+/// and serves the port the agent has left, under the token's name, which
+/// makes the next registration of that name collide and be renamed
+/// `<token> (2)` (device run 10, 2026-12-19: Bob's registrations of ports
+/// 43603 and 38621, never withdrawn).  So the registration's events are
+/// watched from the start, and a registration that completes after its
+/// withdrawal is stopped again then.
+class _Advertisement {
+  _Advertisement(this.service);
+
+  final BonsoirService service;
+  late final BonsoirBroadcast _broadcast = BonsoirBroadcast(service: service);
+  StreamSubscription<BonsoirBroadcastEvent>? _events;
+  bool _withdrawn = false;
+
+  /// Register with the platform, unless withdrawn meanwhile.
+  Future<void> publish() async {
+    await _broadcast.initialize();
+    _events = _broadcast.eventStream?.listen(_onEvent, onError: (Object e) {
+      debugPrint('[lan] advertisement of ${service.name} on port '
+          '${service.port} failed: $e');
+    });
+    if (_withdrawn) {
+      await _end();
+      return;
+    }
+    await _broadcast.start();
+  }
+
+  /// Withdraw the registration: at once where the platform has completed
+  /// it, and where it has not, when it does ([_onEvent]).
+  Future<void> withdraw() async {
+    if (_withdrawn) return;
+    _withdrawn = true;
+    // Not initialized yet: [publish] sees the withdrawal and starts nothing.
+    if (!_broadcast.isReady) return;
+    await _broadcast.stop();
+  }
+
+  void _onEvent(BonsoirBroadcastEvent event) {
+    switch (event) {
+      case BonsoirBroadcastNameAlreadyExistsEvent(:final service):
+        debugPrint('[lan] the responder renamed ${this.service.name} on port '
+            '${this.service.port} to ${service.name}');
+      case BonsoirBroadcastStartedEvent():
+        if (_withdrawn) {
+          debugPrint('[lan] withdrawing ${service.name} on port '
+              '${service.port}: it registered after its stop');
+          unawaited(_broadcast.stop());
+        }
+      case BonsoirBroadcastStoppedEvent():
+        unawaited(_end());
+      default:
+        break;
+    }
+  }
+
+  Future<void> _end() async {
+    final events = _events;
+    _events = null;
+    await events?.cancel();
   }
 }
 
