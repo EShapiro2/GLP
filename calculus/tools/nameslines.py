@@ -107,7 +107,7 @@ def parse(s):
     s = s.rstrip('.')
     seg, _, tail = s.partition('; ')
     seg = AGREE.sub(lambda m: m.group(0).replace(', ', '\x00').replace(' and ', '\x01'), seg)
-    parts = re.split(r"(, (?=[A-Z])| and (?=[A-Z]))", seg)
+    parts = re.split(r"(, and (?=[A-Z])|, (?=[A-Z])| and (?=[A-Z]))", seg)     # 'Alice, Bob and Carol are persons, and Mac a digital agent.'
     items, seps = parts[0::2], [''] + parts[1::2]
     back = lambda x: x.replace('\x00', ', ').replace('\x01', ' and ')
     pairs, extras, pending, poss = [], [], [], None
