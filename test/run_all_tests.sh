@@ -10167,7 +10167,7 @@ sg_vouch_stopped=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HE
 HEREDOC
 2>&1)
 check "SG vouch: alice's operating system stopped, bob drops wendy at expiry" "vouch_ended(wendy)" "$sg_vouch_stopped"
-boot_same "SG vouch: alice's operating system stopped, bob is told vouch_ended(wendy) after known(wendy), and nothing more" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_vouch_stopped")"
+boot_same "SG vouch: alice's operating system stopped, bob is told vouch_ended(wendy) after known(wendy), and nothing more" "[unattested(wendy, vouched(alice)), known(wendy), unlinked(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_vouch_stopped")"
 
 # A vouch ended by its guardian's retirement of the ward (the browser design,
 # "Ending a vouch: ... on from(G, unvouch(W)), close W's link and tell the
@@ -10186,7 +10186,7 @@ sg_vouch_retired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HE
 HEREDOC
 2>&1)
 check "SG vouch: alice retires wendy, bob drops her at once" "vouch_ended(wendy)" "$sg_vouch_retired"
-boot_same "SG vouch: alice retires wendy, bob is told vouch_ended(wendy) after known(wendy), and nothing more" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_vouch_retired")"
+boot_same "SG vouch: alice retires wendy, bob is told vouch_ended(wendy) after known(wendy), and nothing more" "[unattested(wendy, vouched(alice)), known(wendy), unlinked(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_vouch_retired")"
 
 # A retirement sticks (the browser design, "A retirement sticks": the operating
 # system keeps retired(W, G, X) "and refuses any vouch from G for W whose
@@ -10206,7 +10206,7 @@ sg_vouch_remake=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HER
 :quit
 HEREDOC
 2>&1)
-boot_same "SG vouch: amy, retired, makes her channel to bob again by cold call before her vouch's expiry, and is refused" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy)]" "$(boot_person bob "$sg_vouch_remake")"
+boot_same "SG vouch: amy, retired, makes her channel to bob again by cold call before her vouch's expiry, and is refused" "[unattested(amy, vouched(alice)), known(amy), unlinked(amy), vouch_ended(amy)]" "$(boot_person bob "$sg_vouch_remake")"
 
 # A fresh vouch remakes the ward's links (Task 10f, part B1; the browser
 # design, "The browser's side", "A fresh vouch remakes the ward's links" (Dan,
@@ -10232,7 +10232,7 @@ sg_vouch_fresh=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HERE
 :quit
 HEREDOC
 2>&1)
-boot_same "SG fresh vouch: amy's link to bob, closed at expiry and refused with the expired vouch, opens again with alice's fresh vouch first" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy)]" "$(boot_person bob "$sg_vouch_fresh")"
+boot_same "SG fresh vouch: amy's link to bob, closed at expiry and refused with the expired vouch, opens again with alice's fresh vouch first" "[unattested(amy, vouched(alice)), known(amy), unlinked(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy)]" "$(boot_person bob "$sg_vouch_fresh")"
 check "SG fresh vouch: amy knows bob again once he accepts her fresh vouch" "\[amy\] known(bob).*" "$(echo "$sg_vouch_fresh" | grep -F '[amy] known(bob)' | sed -n 2p)"
 
 # A vouch is not honoured after it has ended, whatever the browser's code (the
@@ -10263,7 +10263,7 @@ sg_rogue_expired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HE
 HEREDOC
 2>&1)
 check "SG rogue ward: the expiry's play settles" "Boot settled" "$sg_rogue_expired"
-boot_same "SG rogue ward: wendy, her vouch expired, writes on after bob closed the channel, and bob is told nothing of it" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_rogue_expired")"
+boot_same "SG rogue ward: wendy, her vouch expired, writes on after bob closed the channel, and bob is told nothing of it" "[unattested(wendy, vouched(alice)), known(wendy), unlinked(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_rogue_expired")"
 sg_rogue_retired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
 :unattested wendy
@@ -10272,7 +10272,7 @@ sg_rogue_retired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HE
 HEREDOC
 2>&1)
 check "SG rogue ward: the retirement's play settles" "Boot settled" "$sg_rogue_retired"
-boot_same "SG rogue ward: wendy, retired, writes on after bob closed the channel, and bob is told nothing of it" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_rogue_retired")"
+boot_same "SG rogue ward: wendy, retired, writes on after bob closed the channel, and bob is told nothing of it" "[unattested(wendy, vouched(alice)), known(wendy), unlinked(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_rogue_retired")"
 sg_rogue_fresh=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
 :unattested amy
@@ -10282,7 +10282,7 @@ sg_rogue_fresh=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HERE
 HEREDOC
 2>&1)
 check "SG rogue ward: the fresh vouch's play settles" "Boot settled" "$sg_rogue_fresh"
-boot_same "SG rogue ward: amy, her link made again under a fresh vouch, is heard over it, and nothing of the old channel is taken" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy), text(amy, again)]" "$(boot_person bob "$sg_rogue_fresh")"
+boot_same "SG rogue ward: amy, her link made again under a fresh vouch, is heard over it, and nothing of the old channel is taken" "[unattested(amy, vouched(alice)), known(amy), unlinked(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy), text(amy, again)]" "$(boot_person bob "$sg_rogue_fresh")"
 
 # The rule's trigger and its bounds (Task 10f, part B1), by chans/10 of
 # channels.glp directly, on wendy, a browser whose guardian is K, the key
@@ -10429,7 +10429,7 @@ self_key(K), sign(vouch(wendy, K?, 99999999999995), K?, Sg), chans(zoe, range(1,
 :quit
 HEREDOC
 2>&1)
-check "SG vouch: once a vouched link, opened and renewed, has closed, no expiry timer is left" "A1 = \[unattested(wendy, vouched(.*)), known(wendy) | " "$sg_vouch_timers"
+check "SG vouch: once a vouched link, opened and renewed, has closed, no expiry timer is left" "A1 = \[unattested(wendy, vouched(.*)), known(wendy), unlinked(wendy) | " "$sg_vouch_timers"
 
 # The link's one timer set again at its time, where a renewal has advanced the
 # link (expire_step/8, again(X1)), by chans/10 directly: as above, X0 300 ms
@@ -10444,7 +10444,32 @@ now(T), X0 := T? + 300, X1 := T? + 900, self_key(K), sign(vouch(wendy, K?, X1?),
 :quit
 HEREDOC
 2>&1)
-check "SG vouch: a renewed link's timer, set again at its time for the renewed expiry, closes the link then" "A1 = \[unattested(wendy, vouched(.*)), known(wendy), vouch_ended(wendy) | " "$sg_vouch_rearm"
+check "SG vouch: a renewed link's timer, set again at its time for the renewed expiry, closes the link then" "A1 = \[unattested(wendy, vouched(.*)), known(wendy), unlinked(wendy), vouch_ended(wendy) | " "$sg_vouch_rearm"
+
+# Each person's status (the browser design, "Screens", "Each person's status",
+# 2026-12-19): the operating system tells the agent of every close of a link it
+# opened, unlinked(K), beside the known(K) it tells at every opening, whichever
+# side closes it; an end held pending, never opened, is not told.  By chans/10
+# of channels.glp directly.  U1: alice's link to bob, a phone friend, opens on
+# bob's version message, known(bob); bob ends the channel, closed(bob), and the
+# agent is told unlinked(bob); alice's key the smaller, she makes the channel
+# again, and bob's version message on it opens it, known(bob) a second time;
+# the events then wait, their tail unbound.  U2: a link to bob that closes
+# before his version message came, wait(7), never opened: the agent is told
+# nothing.  U3: the operating system's events end with bob's link open and
+# carol's held pending: every link closed, the agent told unlinked(bob) and
+# nothing of carol.
+sg_unlinked=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/channels.glp
+chans(alice, range(1, app(t, a, 7)), [link(bob, O1, wait(7))], [], [known(bob, direct)], side(phone, none, [], []), [from(bob, version(1)), closed(bob), from(bob, version(1)) | Tail?], A1, N1, S1).
+chans(alice, range(1, app(t, a, 7)), [link(bob, O2, wait(7))], [], [known(bob, direct)], side(phone, none, [], []), [closed(bob)], A2, N2, S2).
+chans(alice, range(1, app(t, a, 7)), [link(bob, O3, open), link(carol, O4, pending)], [], [known(bob, direct)], side(phone, none, [], []), [], A3, N3, S3).
+:quit
+HEREDOC
+2>&1)
+check "SG unlinked: a phone friend's link closed by its peer is told unlinked, and known again once made again" "A1 = \[known(bob), unlinked(bob), known(bob) | " "$sg_unlinked"
+check "SG unlinked: a link closed before it opened is told nothing" "A2 = \[\]" "$sg_unlinked"
+check "SG unlinked: at the operating system's end the open link is told unlinked, the pending one nothing" "A3 = \[unlinked(bob)\]" "$sg_unlinked"
 
 # No introductions through a browser (the browser design, "Rules": "No
 # introductions through a browser: an unattested link's relay and relayed are
