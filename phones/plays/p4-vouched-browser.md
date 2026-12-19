@@ -1252,3 +1252,15 @@ Read from the screen by `uiautomator dump`, a screenshot at each read (not commi
 | (b) Vouch expiry: W Reachable, no link · Vouch ended | PASS (120.0 s after the last renewal) |
 | (c) Alice back, B1: W Connected, Vouch ended cleared, still Friend | PASS (14.2 s after the reopen) |
 | (d) Retire: W Reachable, no link · Vouch ended | PASS (within 0.1 s; about 112 s before expiry) |
+
+### Part B, the tester's harness: NOT RUN (merge conflict)
+
+At 11:41 UTC, on a temporary branch off `cce1c61a6`, `git merge --no-ff --no-edit claude/phones-tester-harness` (at
+`bd0f938a0`) stopped on a content conflict in `glp_multiagent/test/helpers/air.dart`, in `AirNetwork`: this branch's
+`observedPeerAddress` returns `ObservedAddress?` and it adds `webRtcCard` and `punchWebRtc`; the harness branch's
+returns `String?` from a recording map and records `putRendezvousServer`.  The merge was aborted, the temporary branch
+deleted, and nothing was resolved by hand.  So the tester's app was not built, and none of `p2-networking-acts`,
+`p2-two-phones-wan` or `p2-fair-delivery` was run.  Had the merge gone through, `p2-two-phones-wan` (Bob on another
+network) and `p2-fair-delivery` (Bluetooth off on both), as well as `p2-networking-acts`' step 6 (Bob's Wi-Fi off) and
+its Bluetooth-off precondition, need a change to a phone's network or Bluetooth.  The phones stay on this run's
+regular build (APK `2eca1bdc…`).
