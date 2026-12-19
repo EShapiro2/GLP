@@ -142,12 +142,18 @@ List<KnownPeerAddressUpdatedAction> computeKnownPeerAddressMirrorActions({
 /// ([PeerState.lastSeenOn]): "A peer silent for two consecutive intervals is
 /// stale on that underlay, independently per underlay" (spec §ANNOUNCE and
 /// Liveness, Heartbeat). Traffic on the peer's other sessions does not count.
+///
+/// Opening a path is not traffic from the peer: a path ages from the later
+/// of the peer's last traffic on [underlay] and the time it opened,
+/// [pathOpenedAt] by the peer's key, so a path that has carried nothing
+/// since it opened goes stale once [staleThreshold] has passed since then.
 @visibleForTesting
 Set<String> computeStaleIpPeerPubkeys({
   required Iterable<PeerState> peers,
   required Underlay underlay,
   required Set<String> connectedPubkeys,
   required Duration staleThreshold,
+  Map<String, DateTime> pathOpenedAt = const {},
   DateTime? now,
 }) {
   assert(underlay != Underlay.pan, 'an IP session is on the LAN or the WAN');
@@ -156,7 +162,11 @@ Set<String> computeStaleIpPeerPubkeys({
 
   for (final peer in peers) {
     if (!connectedPubkeys.contains(peer.pubkeyHex)) continue;
-    final lastSeen = peer.lastSeenOn(underlay);
+    final seen = peer.lastSeenOn(underlay);
+    final opened = pathOpenedAt[peer.pubkeyHex];
+    final lastSeen = seen == null
+        ? opened
+        : (opened != null && opened.isAfter(seen) ? opened : seen);
     if (lastSeen == null) continue;
 
     if (evaluationTime.difference(lastSeen) > staleThreshold) {
@@ -567,6 +577,10 @@ class GrassrootsNetwork {
   /// under the test runner, so a start is what a test can see of it.
   @visibleForTesting
   int debugLanDiscoveryStarts = 0;
+
+  /// When each identified UDP path opened, by its path id: the age of a path
+  /// that has carried no traffic from its peer ([computeStaleIpPeerPubkeys]).
+  final Map<String, DateTime> _ipPathOpenedAt = {};
 
   /// Our public address (ip:port), as a rendezvous server observed it.
   ///
@@ -3128,6 +3142,13 @@ class GrassrootsNetwork {
   @visibleForTesting
   Future<void> debugSweepKnownPeers() => _sweepKnownPeers();
 
+  /// Run one heartbeat liveness sweep: tear down silent links and forget
+  /// unprotected silent peers, silent past [staleThreshold] where one is
+  /// given, else past two announce intervals.
+  @visibleForTesting
+  void debugRemoveStalePeers({Duration? staleThreshold}) =>
+      _removeStalePeers(staleThreshold: staleThreshold);
+
   /// Whether the message lane of [pubkey]'s session on the IP [underlay]
   /// still holds a message: one neither acknowledged nor failed.
   @visibleForTesting
@@ -4582,8 +4603,10 @@ class GrassrootsNetwork {
       final pubkeyHex = identified.pubkeyHex;
       if (event.connected) {
         debugPrint('UDP peer connected: ${event.peerId}');
-        store.dispatch(
-            PeerIpSeenAction(_hexToBytes(pubkeyHex), session.underlay));
+        // Opening a path is not traffic from the peer: no datagram of its
+        // may have come (an outbound association sends nothing).  The path
+        // ages from now until one does ([computeStaleIpPeerPubkeys]).
+        _ipPathOpenedAt[event.peerId] = DateTime.now();
         {
           // Incoming: a peer reached us at our public address without us
           // first opening a NAT mapping for them. Record that our current
@@ -4646,6 +4669,7 @@ class GrassrootsNetwork {
         }
       } else {
         debugPrint('UDP peer disconnected: ${event.peerId}');
+        _ipPathOpenedAt.remove(event.peerId);
         final disconnectedPeer = _peersState.getPeerByPubkeyHex(pubkeyHex);
         if (disconnectedPeer != null) {
           _onUdpPeerDisconnected(disconnectedPeer, session);
@@ -5236,8 +5260,8 @@ class GrassrootsNetwork {
   /// and Liveness: "stale on that underlay, independently per underlay").
   /// [PeerState.lastSeen], the latest of all, only decides when an
   /// unprotected peer's entry is forgotten.
-  void _removeStalePeers() {
-    final staleThreshold = config.announceInterval * 2; // Give 2x grace period
+  void _removeStalePeers({Duration? staleThreshold}) {
+    staleThreshold ??= config.announceInterval * 2; // Give 2x grace period
 
     // Tear down quiet IP sessions, over UDP or WebRTC, that have missed 2
     // announce cycles, each IP session by its own clock.
@@ -5249,6 +5273,13 @@ class GrassrootsNetwork {
           connectedPubkeys: {
             for (final peer in _peersState.peersList)
               if (_hasIpPath(session, peer.pubkeyHex)) peer.pubkeyHex,
+          },
+          pathOpenedAt: {
+            for (final peer in _peersState.peersList)
+              if (_ipPathOpenedAt[
+                      UdpTransportService.pathId(session, peer.pubkeyHex)]
+                  case final opened?)
+                peer.pubkeyHex: opened,
           },
           staleThreshold: staleThreshold,
         );

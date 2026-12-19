@@ -231,6 +231,46 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'opening a path is not traffic from the peer: a WAN path dialled to a '
+      'silent address leaves the peer\'s WAN clock unset, and the liveness '
+      'sweep tears the path down, aged from when it opened (device run 8)',
+      () async {
+    final dialerId = await identityFromSeed(0xd5);
+    final silentId = await identityFromSeed(0xd6);
+    final dialer = await startNode(dialerId);
+    if (await listening(dialer, InternetAddressType.IPv6) == null) {
+      markTestSkipped('needs a UDP socket on IPv6 loopback');
+      return;
+    }
+    // A socket that never answers: the address is not delivered to.
+    final silent = await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(silent.close);
+    final silentAddress = '[::1]:${silent.port}';
+    final silentPk = silentId.publicKey;
+    dialer.putKnownPeer(silentPk);
+    dialer.wan!.putPeerAddress(silentPk, silentAddress);
+
+    // The dial associates a path and fails when its handshake wait ends.
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
+        reason: 'the failed dial leaves its path standing');
+    final peer = dialer.store.state.peers.getPeerByPubkey(silentPk);
+    expect(peer, isNotNull);
+    expect(peer!.lastWanSeen, isNull,
+        reason: 'no datagram came from the peer: associating a path is not '
+            'traffic seen');
+
+    // The path carried no traffic since it opened, more than the threshold
+    // ago: the liveness sweep tears it down, the path gone when the sweep
+    // returns.
+    // The sweep is run with a staleness threshold of 2 s, less than the 5 s
+    // the dial waited for its handshake before it failed (the node's own
+    // heartbeat, every 30 min, does not run inside the test).
+    dialer.debugRemoveStalePeers(staleThreshold: const Duration(seconds: 2));
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), isNull);
+  }, timeout: Timeout.none);
+
+  test(
       'where the layer runs no LAN, a known peer recorded at the agent\'s own '
       'public IP is dialled over the WAN as before (decision 52)', () async {
     final linked = await pair(0xd3, 0xd4, dialerUnderlays: const {Underlay.wan});
