@@ -151,7 +151,6 @@ Digital Community Market | Digital Community Market | Digital-Community-Market |
 Digital Community Network | Digital Community Network | Digital-Community-Network | digital_community_network | digital_community_network
 Digital Denominated Coins | Digital Denominated Coins | Digital-Denominated-Coins | digital_denominated_coins | digital_denominated_coins
 Digital Denominated Currencies | Digital Denominated Currencies | Digital-Denominated-Currencies | digital_denominated_currencies | digital_denominated_currencies
-Digital Forwarding | Digital Forwarding | Digital-Forwarding | digital_forwarding | digital_forwarding
 Digital Friendship | Digital Friendship | Digital-Friendship | digital_friendship | digital_friendship
 Digital Gossip | Digital Gossip | Digital-Gossip | digital_gossip | digital_gossip
 Digital Groups | Digital Groups | Digital-Groups | digital_groups | digital_groups
@@ -167,3 +166,7 @@ Digital Recommendations | Digital Recommendations | Digital-Recommendations | di
 Digital Stays | Digital Stays | Digital-Stays | digital_stays | digital_stays
 Digital Ward | Digital Ward | Digital-Ward | digital_ward | digital_ward
 Digital Websites | Digital Websites | Digital-Websites | digital_websites | digital_websites
+Warded Signing | Warded Signing | Warded-Signing | warded_signing | warded_signing
+Signing | Signing | Signing | signing | signing
+Digital Signing | Digital Signing | Digital-Signing | digital_signing | digital_signing
+Digital Warded Signing | Digital Warded Signing | Digital-Warded-Signing | digital_warded_signing | digital_warded_signing
