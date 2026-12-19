@@ -30,15 +30,16 @@ PlaceState ::= st(TrustLevel, List(Key), List(Near), List(Key), List(Key)).
 %% =============================================================================
 
 %% os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out, NetOut): the agent of the person of key Id, who knows the persons Known at the start, with the rendezvous servers Servers and the directory Dir; the person's acts on UserIn, the network on NetIn, the layer's presences over the PAN and the LAN on Pan and Lan, the person's public address on Pub and the peers the layer connects to and loses over the WAN on Reach; what the person is told on Out, the messages to the network on NetOut.  The acts on the place and the encounters go to the place, the acts on invitation links to the links process, whose cold call on opening a link joins the agent's input; everything else to the agent.  Since Task 10e (2026-12-18), the opening of a link goes to the agent, and from it, where it writes open_link(L) to the operating system, to the links process (link_os/3).  The place knows a person once the channel to them is open, the persons known at the start included, the agent telling its person known(K) (peek/3), so that Nearby shows only persons with whom Befriend can run over the channel.  What the agent and the place write to the operating system goes to the channels (channels.glp), which carry the agent's messages, make and adopt the channels to the persons known, and give the agent its network input; the friends' signatures the channels are given, and the layer's reaches, go to the reconnection (reconnect.glp; GSA paper, Section 4.2, "Reconnection").
-exported procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream).
-os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, NetOut?) :-
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status"): and each person's status, as the agent writes it on its output status_output, on Sts (graph/self.glp, PersonStatus).  Was: procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream), the agent's outputs [user_output(AOut), os_output(AOs0)].
+exported procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream, StatusStream).
+os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, NetOut?, Sts?) :-
     ground(Id?), ground(Known?), ground(Servers?), ground(Dir?) |
     split_acts(Id?, UserIn?, AIn, Acts, LActs),
     split_net(NetIn?, CNet, Asks),
     merge(LActs?, LOpens?, LActs1),
     links # links(Id?, Servers?, Dir?, 0, LActs1?, LOut, LNet, LCmds),
     merge(AIn?, LCmds?, AIn1),
-    agent # agent(Id?, AIn1?, ANet?, [user_output(AOut), os_output(AOs0)]),
+    agent # agent(Id?, AIn1?, ANet?, [user_output(AOut), os_output(AOs0), status_output(Sts)]),
     link_os(AOs0?, AOs, LOpens),
     peek(AOut?, AOut1, Friends),
     on(pan, Pan?, OnPan),
@@ -81,8 +82,9 @@ reaches([], []).
 %% os_phone(Id, Known, Servers, Dir, UserIn, NetIn, Out, NetOut): os_agent/12 on a phone, the presences the layer's: at start the operating system declares the trust of the two proximity underlays closed, declare(trust(pan, closed)) and declare(trust(lan, closed)), and to the layer a watch on the agents nearby over each, declare(nearby(pan, S)) and declare(nearby(lan, S)) (GLP-Spec appendix-guards, "Networking seam", 210cee1; GSA paper, Appendix "The Operating System", "Nearby": "At start the operating system declares the trust of pan and of lan closed and, for each of the two, nearby(ProximityUnderlay, Events) to the layer, and reads the stream from then on").
 %% With the servers and the directory: os_phone(Id, Known, Servers, Dir, UserIn, NetIn, Out, NetOut), each of Servers declared to the layer at start, declare(rendezvous(K, A)) (Appendix, "Nearby": "At start the operating system declares its rendezvous servers").
 %% And a watch on the peers the layer connects to and loses over the WAN, declare(reachable(R)) (Appendix, "Nearby": "and reachable(Events), the peers connected and lost over the WAN"), for the reconnection, and on the person's own public address, declare(public_address(A)) (GLP-Spec appendix-guards, "Networking seam"), whose changes the channels tell the friends (Section 4.2, "Reconnection").
-exported procedure os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
-os_phone(Id, Known, Servers, Dir, UserIn, NetIn, Out?, NetOut?) :-
+%% Since 2026-12-19: and each person's status on Sts, as os_agent/13 gives it.  Was: procedure os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
+exported procedure os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream, StatusStream).
+os_phone(Id, Known, Servers, Dir, UserIn, NetIn, Out?, NetOut?, Sts?) :-
     ground(Id?), ground(Known?), ground(Servers?), ground(Dir?) |
     declare_servers(Servers?),
     declare_peers(Known?, Done),
@@ -92,7 +94,7 @@ os_phone(Id, Known, Servers, Dir, UserIn, NetIn, Out?, NetOut?) :-
     declare(nearby(lan, Lan)),
     declare(public_address(Pub)),
     declare(reachable(Reach)),
-    os_agent(Id?, Known?, Servers?, Dir?, UserIn1?, NetIn?, Pan?, Lan?, Pub?, Reach?, Out, NetOut).
+    os_agent(Id?, Known?, Servers?, Dir?, UserIn1?, NetIn?, Pan?, Lan?, Pub?, Reach?, Out, NetOut, Sts).
 
 %% after_start(Closed, UserIn, UserIn1): the person's acts, taken once the trust of pan and of lan is declared closed at start, so that Open place comes after it and is not undone by it.
 procedure after_start(Done?, UserInStream?, UserInStream).

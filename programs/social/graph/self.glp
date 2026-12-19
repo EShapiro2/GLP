@@ -221,6 +221,29 @@ AgentContent ::= befriend(Key, PendingValue)
                ; ward(Key)
                ; unward(Key).
 
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status":
+%% "Give each person a real status, read from the agent's own lists"): K's
+%% status, read from the agent's own state at each change of it, status(K,
+%% R, M, L, V): R who K is to the person, M K's mark, L whether the operating
+%% system holds an open link to K, V whether K's vouch ended and no link to K
+%% has opened under a fresh vouch since (core/agent.glp, told_status/5).  The
+%% agent writes it on an output of its own, status_output, and not to the
+%% person with what it tells her, so the thread of notices stays as it is
+%% (the design: "The thread of notices stays as it is"); home draws it
+%% (core/self.glp, Output; core/home.vglp).
+PersonStatus ::= status(Key, Relation, Marked, GlpLink, VouchEnd).
+StatusStream ::= [] ; [PersonStatus | StatusStream].
+%% Who K is to the person: in her friends, friend; in her own wards, ward;
+%% in her known list only, known; none of them, stranger (the browser
+%% design, "Screens", "Each person's status", Relationship).
+Relation ::= friend ; ward ; known ; stranger.
+%% Whether the operating system holds an open link to K, told known(K) and
+%% not unlinked(K) since: linked; otherwise unlinked.
+GlpLink ::= linked ; unlinked.
+%% Whether K's vouch ended, vouch_ended(K), with no link to K opened under a
+%% fresh vouch since: ended; otherwise standing.
+VouchEnd ::= ended ; standing.
+
 %% Network content (2-arg cold-call: msg(Dest, Content)): the caller, the
 %% caller's consent, bound before sending, and the callee's consent, for the
 %% callee to write --- by the callee's role, the smaller identity proposing.
@@ -492,7 +515,15 @@ AppList   ::= [] ; [App | AppList].
 %% from pairing"; "Contracts and mini-apps": "The browser's own agent offers
 %% only mini-apps whose warranty says any").
 %% Was: Kin ::= kin(List(Key), List(Key), List(Mark), List(Key)).
-Kin ::= kin(List(Key), List(Key), List(Mark), List(Key), OwnSide).
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status":
+%% "The agent keeps the keys with an open link, and the keys whose vouch
+%% ended, in its own state"): and the keys with an open link, told known(K)
+%% and not unlinked(K) since; and the keys whose vouch ended, told
+%% vouch_ended(K) and no unattested(K, vouched(G)) since.  An agent state
+%% saved in the form before is not converted (Dan, 2026-12-18: "ALWAYS BREAK
+%% FAST").
+%% Was: Kin ::= kin(List(Key), List(Key), List(Mark), List(Key), OwnSide).
+Kin ::= kin(List(Key), List(Key), List(Mark), List(Key), OwnSide, List(Key), List(Key)).
 OwnSide ::= phone ; browser ; ward_of(Key).
 Mark ::= mark(Key, Voucher).
 %% The mark of a key, or none.
@@ -537,7 +568,11 @@ Ask(Q)   ::= ask(Constant, Q).
 OutputEntry ::= user_output(AgentToUserStream?)
               ; net_output(NetOutStream?)
               ; os_output(OsStream?)
-              ; friend_output(Key, FriendStream?).
+              ; friend_output(Key, FriendStream?)
+              %% Since 2026-12-19: each person's status (PersonStatus).
+              %% Was: the alternatives above ending in ; friend_output(Key,
+              %% FriendStream?).
+              ; status_output(StatusStream?).
 OutputsList ::= [] ; [OutputEntry | OutputsList].
 
 %% =============================================================================
@@ -640,7 +675,14 @@ NetInMsg     ::= msg(Key, NetColdCall)
                %% system's own, as known(K) is, never a peer's message,
                %% which reaches the agent as msg(K, Me, C).
                ; unattested(Key, Voucher)
-               ; vouch_ended(Key).
+               ; vouch_ended(Key)
+               %% Since 2026-12-19 (the browser design, "Screens", "Each
+               %% person's status"): the operating system's notice of every
+               %% close of a link it opened, by whichever side, beside the
+               %% known(K) it tells at every opening; an end held pending,
+               %% never opened, is not told.  Was: the alternatives above
+               %% ending in ; vouch_ended(Key).
+               ; unlinked(Key).
 NetInStream  ::= [] ; [NetInMsg | NetInStream].
 Voucher      ::= vouched(Key) ; nobody.
 %% Ward befriend, by which side of the befriending this one is: it asked the

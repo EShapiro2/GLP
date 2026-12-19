@@ -34,6 +34,8 @@ close_outputs([user_output([])|Outs]) :- close_outputs(Outs?).
 close_outputs([net_output([])|Outs]) :- close_outputs(Outs?).
 close_outputs([os_output([])|Outs]) :- close_outputs(Outs?).
 close_outputs([friend_output(_, [])|Outs]) :- close_outputs(Outs?).
+%% Since 2026-12-19: each person's status (graph/self.glp, PersonStatus).
+close_outputs([status_output([])|Outs]) :- close_outputs(Outs?).
 close_outputs([]).
 
 %% =============================================================================
@@ -68,10 +70,18 @@ send_os(_, [], []).
 %% (graph/self.glp, Kin, OwnSide); every kin(Kn, Fs, Ms, Ws) of this file
 %% before it is kin(Kn, Fs, Ms, Ws, Sd) or kin(Kn, Fs, Ms, Ws, _), the side
 %% passed on as it was, and the agent starts a phone.
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status"),
+%% Kin is kin(Known, Friends, Marks, Wards, Side, Linked, Ended), the keys
+%% with an open link and the keys whose vouch ended (graph/self.glp, Kin);
+%% every kin(Kn, Fs, Ms, Ws, Sd) of this file before it is kin(Kn, Fs, Ms,
+%% Ws, Sd, Ln, Ve) or kin(Kn, Fs, Ms, Ws, Sd, _, _), the two passed on as
+%% they were, and the agent starts with both empty.  At each change of a
+%% person's tie, mark, link or vouch, the person is told that person's
+%% status, status(K, R, M, L, V) (told_status/5).
 Tie ::= friend ; known ; stranger.
 
 procedure tie(Key?, Kin?, Tie).
-tie(K, kin(Kn, Fs, _, _, _), T?) :-
+tie(K, kin(Kn, Fs, _, _, _, _, _), T?) :-
     ground(K?), ground(Kn?), ground(Fs?) |
     member_key(K?, Fs?, F),
     member_key(K?, Kn?, N),
@@ -118,7 +128,7 @@ drop_mark(_, [], []).
 %% mark_of(K, Kin, M): K's mark, marked(V), or unmarked where the agent was
 %% told none, an attested peer's.
 procedure mark_of(Key?, Kin?, Marked).
-mark_of(K, kin(_, _, Ms, _, _), M?) :-
+mark_of(K, kin(_, _, Ms, _, _, _, _), M?) :-
     ground(K?), ground(Ms?) |
     mark_in(K?, Ms?, M).
 
@@ -126,6 +136,67 @@ procedure mark_in(Key?, List(Mark)?, Marked).
 mark_in(K, [mark(K1, V) | _], marked(V?)) :- K? =?= K1? | true.
 mark_in(K, [_ | Ms], M?) :- otherwise | mark_in(K?, Ms?, M).
 mark_in(_, [], unmarked).
+
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status":
+%% "Home now also lists each person the agent knows, once, with a status
+%% read from the agent's own state, never from the notices").
+%% told_status(K, Kin, Kin1, Outs, Outs1): the person told K's status as Kin
+%% has it, status_of/3, and Kin passed on as Kin1.
+procedure told_status(Key?, Kin?, Kin, OutputsList?, OutputsList).
+told_status(K, Kin, Kin?, Outs, Outs1?) :-
+    ground(K?), ground(Kin?) |
+    status_of(K?, Kin?, St),
+    send_status(St?, Outs?, Outs1).
+
+%% send_status(St, Outs, Outs1): St on the agent's output status_output,
+%% where it has one; none, and it is dropped, as send_os/3 drops (graph/
+%% self.glp, PersonStatus).
+procedure send_status(PersonStatus?, OutputsList?, OutputsList).
+send_status(M, [status_output([M?|O1?])|Rest], [status_output(O1)|Rest?]).
+send_status(M, [E|Rest], [E?|Rest1?]) :- otherwise | send_status(M?, Rest?, Rest1).
+send_status(_, [], []).
+
+%% status_of(K, Kin, St): K's status, status(K, R, M, L, V): R friend where K
+%% is among the friends, ward where among the person's wards, known where
+%% among the known only, and stranger otherwise; M K's mark (mark_in/3); L
+%% linked where K's link is open, unlinked otherwise; V ended where K's
+%% vouch ended, standing otherwise (graph/self.glp, Relation, GlpLink,
+%% VouchEnd).
+procedure status_of(Key?, Kin?, PersonStatus).
+status_of(K, kin(Kn, Fs, Ms, Ws, _, Ln, Ve), status(K?, R?, M?, L?, V?)) :-
+    ground(K?), ground(Kn?), ground(Fs?), ground(Ms?), ground(Ws?), ground(Ln?), ground(Ve?) |
+    member_key(K?, Fs?, F),
+    member_key(K?, Ws?, W),
+    member_key(K?, Kn?, N),
+    relation_of(F?, W?, N?, R),
+    mark_in(K?, Ms?, M),
+    member_key(K?, Ln?, DL),
+    glp_link_of(DL?, L),
+    member_key(K?, Ve?, DV),
+    vouch_end_of(DV?, V).
+
+procedure relation_of(Decision?, Decision?, Decision?, Relation).
+relation_of(yes, _, _, friend).
+relation_of(no, yes, _, ward).
+relation_of(no, no, yes, known).
+relation_of(no, no, no, stranger).
+
+procedure glp_link_of(Decision?, GlpLink).
+glp_link_of(yes, linked).
+glp_link_of(no, unlinked).
+
+procedure vouch_end_of(Decision?, VouchEnd).
+vouch_end_of(yes, ended).
+vouch_end_of(no, standing).
+
+%% vouch_fresh(V, K, Ve, Ve1): K told unattested(K, V): where V is vouched(G),
+%% a link to K opening under a fresh vouch, K out of the keys whose vouch
+%% ended; otherwise Ve as it was (the browser design, "Screens", "Each
+%% person's status", Vouch: "cleared when a link to it opens again under a
+%% fresh vouch").
+procedure vouch_fresh(Voucher?, Key?, List(Key)?, List(Key)).
+vouch_fresh(vouched(_), K, Ve, Ve1?) :- drop_key(K?, Ve?, Ve1).
+vouch_fresh(nobody, _, Ve, Ve?).
 
 %% connect(Target), the person's request: Knowledge:2, Acquaint, by cold call
 %% where the person does not know Target, its answer awaited; Friendship:1,
@@ -217,12 +288,18 @@ befriend_yes(_, Kin, Kin1?, _, W, yes, UserIn, UserIn?, Outs, Outs1?) :-
 
 %% befriended(W, Kin, Kin1, Outs, Outs1): Friendship:1 with W commits: W a
 %% friend, the operating system told friend(W) and the person connected(W).
+%% Since 2026-12-19: and the person told W's status (told_status/5).  Was:
+%% befriended(W, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), kin(Kn?, Fs1?, Ms?, Ws?,
+%% Sd?, Ln?, Ve?), Outs, Outs2?) :- ground(W?) | add_key(W?, Fs?, Fs1),
+%% send_os(friend(W?), Outs?, Outs1), send_user(msg(agent, person,
+%% connected(W?)), Outs1?, Outs2).
 procedure befriended(Key?, Kin?, Kin, OutputsList?, OutputsList).
-befriended(W, kin(Kn, Fs, Ms, Ws, Sd), kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Outs, Outs2?) :-
+befriended(W, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Kin1?, Outs, Outs3?) :-
     ground(W?) |
     add_key(W?, Fs?, Fs1),
     send_os(friend(W?), Outs?, Outs1),
-    send_user(msg(agent, person, connected(W?)), Outs1?, Outs2).
+    send_user(msg(agent, person, connected(W?)), Outs1?, Outs2),
+    told_status(W?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?, Ln?, Ve?), Kin1, Outs2?, Outs3).
 
 %% ward_ask(F, G, Id, A, W, Us, Us1, Outs, Outs1): the befriending of W, by
 %% A, asking or asked(P), put to W's guardian G, F whether G is a friend.  A
@@ -324,14 +401,14 @@ exported procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 %% compiler bundled with the super-app being trusted by installing it.
 agent(Id, UserIn, NetIn, Outs) :-
     self_key(K),
-    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], [], [], phone), [], trust([K?], []))).
+    agent(Id?, UserIn?, NetIn?, Outs?, host([], kin([], [], [], [], phone, [], []), [], trust([K?], []))).
 
 %% Since Task 10c (2026-12-18): intro_play(Os), the play of the mark at an introduction (the browser design, "Meeting and befriending", "The mark at an introduction"), the suite's Section SG calling it through core/self.glp: alice's agent, bob her friend and wendy her known ward, told by her to introduce wendy to bob, Os what it writes to the operating system.
 %% Expected: Os = [intro_ward(wendy, bob), msg(bob, introduce_ward(wendy, _, _)), msg(wendy, introduce(bob, _, _))]; → succeeds.
 exported procedure intro_play(OsStream).
 intro_play(Os?) :-
     agent(alice, [msg(person, alice, introduce(bob, wendy))], [], [user_output(Out), os_output(Os)],
-          host([], kin([bob, wendy], [bob], [], [wendy], phone), [], trust([], []))),
+          host([], kin([bob, wendy], [bob], [], [wendy], phone, [], []), [], trust([], []))),
     sink_user(Out?).
 
 %% Since Task 10d's fix round 1 (2026-12-18; the controller's ruling on its
@@ -345,7 +422,7 @@ intro_play(Os?) :-
 exported procedure stale_intro_play(OsStream, AgentToUserStream).
 stale_intro_play(Os?, Out?) :-
     agent(alice, [msg(person, alice, unward(wendy)), msg(person, alice, introduce(bob, wendy))], [], [user_output(Out), os_output(Os)],
-          host([], kin([bob, wendy], [bob], [], [wendy], phone), [], trust([], []))).
+          host([], kin([bob, wendy], [bob], [], [wendy], phone, [], []), [], trust([], []))).
 
 procedure sink_user(AgentToUserStream?).
 sink_user([_ | Us]) :- sink_user(Us?).
@@ -388,10 +465,10 @@ meet_go(T, act, K, L, Os?, Out?) :-
 procedure meet_agent(Constant?, Key?, UserInStream?, NetInStream?, OsStream, AgentToUserStream).
 meet_agent(friend, K, U, N, Os?, Out?) :-
     ground(K?), ground(U?), ground(N?) |
-    agent(alice, U?, N?, [user_output(Out), os_output(Os)], host([], kin([K?, wendy], [K?], [], [wendy], phone), [], trust([], []))).
+    agent(alice, U?, N?, [user_output(Out), os_output(Os)], host([], kin([K?, wendy], [K?], [], [wendy], phone, [], []), [], trust([], []))).
 meet_agent(known, K, U, N, Os?, Out?) :-
     ground(K?), ground(U?), ground(N?) |
-    agent(alice, U?, N?, [user_output(Out), os_output(Os)], host([], kin([K?, wendy], [], [], [wendy], phone), [], trust([], []))).
+    agent(alice, U?, N?, [user_output(Out), os_output(Os)], host([], kin([K?, wendy], [], [], [wendy], phone, [], []), [], trust([], []))).
 
 procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
 
@@ -445,23 +522,25 @@ agent(Id, [msg(person, Id1, acquaint(Target))|UserIn],
 %% Outs1), send_os(known(W?), Outs1?, Outs2), and the agent/5 call below with
 %% Outs2?.
 agent(Id, [msg(person, Id1, ward(W, Ttl))|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1?, ground(W?), ground(Ttl?), ground(Sd?) |
     ward_step(Sd?, W?, Ttl?, Ws?, Ws1, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
+    told_status(W?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?, Ln?, Ve?), Kin1, Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, Kin1?, Pend?, Trusted?)).
 %% Since Task 10d's fix round 1 (2026-12-18, review I1: on Retire, home takes
 %% W out of her wards): and, where W was one of her wards, the person told
 %% unward(W), the Retire committed (unward_told/4).  Was: the body
 %% drop_key(W?, Ws?, Ws1), send_os(unward(W?), Outs?, Outs1), and the agent/5
 %% call below with Outs1?.
 agent(Id, [msg(person, Id1, unward(W))|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1?, ground(W?), ground(Ws?) |
     member_key(W?, Ws?, D),
     drop_key(W?, Ws?, Ws1),
     send_os(unward(W?), Outs?, Outs1),
     unward_told(D?, W?, Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?), Pend?, Trusted?)).
+    told_status(W?, kin(Kn?, Fs?, Ms?, Ws1?, Sd?, Ln?, Ve?), Kin1, Outs2?, Outs3),
+    agent(Id?, UserIn?, NetIn?, Outs3?, host(Apps?, Kin1?, Pend?, Trusted?)).
 
 %% Since the browser design's Task 10: the browser app's word of its side
 %% (graph/self.glp, UserContent), forwarded to the operating system, which
@@ -482,20 +561,20 @@ agent(Id, [msg(person, Id1, unward(W))|UserIn],
 %% guardian(G, S), left as they are.  guardian(G) on a phone is dropped, a
 %% phone having no guardian.
 agent(Id, [msg(person, Id1, browser)|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1? |
     browser_step(Sd?, Sd1, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?, Ln?, Ve?), Pend?, Trusted?)).
 %% Since Task 10c (2026-12-18; the browser design, "Pairing (Enter)", 6,
 %% and "A channel is made once a message has come over the session"): the
 %% guardian asked by Knowledge:2 in place of known(G) (guardian_step/7).
 %% Was: the body guardian_step(Sd?, G?, Sd1, Outs?, Outs1), and the agent/5
 %% call below with UserIn?.
 agent(Id, [msg(person, Id1, guardian(G))|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1? |
     guardian_step(Sd?, Id?, G?, Sd1, UserIn?, UserIn1, Outs?, Outs1),
-    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?), Pend?, Trusted?)).
+    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd1?, Ln?, Ve?), Pend?, Trusted?)).
 
 %% Since Task 10e (2026-12-18; the browser design, "Meeting and
 %% befriending", "A vouched browser by link"): the person's opening of the
@@ -505,10 +584,10 @@ agent(Id, [msg(person, Id1, guardian(G))|UserIn],
 %% open_link(L), whose links process redeems it (core/place.glp, link_os/3)
 %% (link_step/4).  A vouched browser so cold-calls no stranger.
 agent(Id, [msg(person, Id1, open_link(L))|UserIn],
-      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+      NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1?, ground(L?), ground(Sd?) |
     link_step(Sd?, L?, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd?, Ln?, Ve?), Pend?, Trusted?)).
 %% Since Task 10e: the guardian's yes to her ward W's request to meet the
 %% inviter of the link L, ward_meet(W, L), her act: L written to the
 %% operating system, open_link(L), for its links process to redeem, where W
@@ -664,12 +743,13 @@ agent(Id, [answered(knows, K, yes)|UserIn], NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 %% The other's answer to Friendship:1, at the requester: on yes the two are
 %% friends, the person told connected(K) and the operating system friend(K).
-agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+agent(Id, [answered(friends, K, yes)|UserIn], NetIn, Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     add_key(K?, Fs?, Fs1),
     send_os(friend(K?), Outs?, Outs1),
     send_user(msg(agent, person, connected(K?)), Outs1?, Outs2),
-    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+    told_status(K?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?, Ln?, Ve?), Kin1, Outs2?, Outs3),
+    agent(Id?, UserIn?, NetIn?, Outs3?, host(Apps?, Kin1?, Pend?, Trusted?)).
 %% The other declined: tell the person.
 agent(Id, [answered(_, K, no)|UserIn], NetIn, Outs, Host) :-
     ground(Id?) |
@@ -852,11 +932,11 @@ agent(Id, [_|UserIn], NetIn, Outs, Host) :-
 %% Host) :- Id? =?= Id1? | send_user(msg(agent, person, acquaint(From?,
 %% knows(Mine))), Outs?, Outs1), agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 agent(Id, UserIn, [msg(Id1, acquaint(From, Mine?))|NetIn], Outs,
-      host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+      host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?), ground(Ws?) |
     member_key(From?, Ws?, D),
     acquaint_from(D?, From?, Mine, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms?, Ws?, Sd?, Ln?, Ve?), Pend?, Trusted?)).
 
 %% Friendship:1 over the channel: the request presented to the person.
 agent(Id, UserIn, [msg(From, Id1, befriend_ask(_, Mine?))|NetIn], Outs, Host) :-
@@ -892,17 +972,37 @@ agent(Id, UserIn, [msg(From, Id1, ward_link(L))|NetIn], Outs, host(Apps, Kin, Pe
 
 %% The operating system's notice that the channel to K is open: the two know
 %% each other, and the person is told.
-agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+%% Since 2026-12-19: and K's link kept open, among the linked keys, and the
+%% person told K's status (told_status/5).  Was: the body add_key(K?, Kn?,
+%% Kn1), send_user(msg(agent, person, known(K?)), Outs?, Outs1), and the
+%% agent/5 call below with Outs1? and kin(Kn1?, Fs?, Ms?, Ws?, Sd?).
+agent(Id, UserIn, [known(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     add_key(K?, Kn?, Kn1),
+    add_key(K?, Ln?, Ln1),
     send_user(msg(agent, person, known(K?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn1?, Fs?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+    told_status(K?, kin(Kn1?, Fs?, Ms?, Ws?, Sd?, Ln1?, Ve?), Kin1, Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, Kin1?, Pend?, Trusted?)).
 %% ... and that it is gone: K is neither known nor a friend.
-agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+%% Since 2026-12-19: nor linked, and the person told K's status.  Was: the
+%% body drop_key(K?, Kn?, Kn1), drop_key(K?, Fs?, Fs1), and the agent/5 call
+%% below with Outs? and kin(Kn1?, Fs1?, Ms?, Ws?, Sd?).
+agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
     drop_key(K?, Kn?, Kn1),
     drop_key(K?, Fs?, Fs1),
-    agent(Id?, UserIn?, NetIn?, Outs?, host(Apps?, kin(Kn1?, Fs1?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+    drop_key(K?, Ln?, Ln1),
+    told_status(K?, kin(Kn1?, Fs1?, Ms?, Ws?, Sd?, Ln1?, Ve?), Kin1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status"):
+%% the operating system's notice that a link to K that had opened closed,
+%% unlinked(K): K out of the linked keys, K still known, and the person told
+%% K's status.  It needs a clause of its own, as unattested(K, V) does below.
+agent(Id, UserIn, [unlinked(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
+    ground(Id?), ground(K?) |
+    drop_key(K?, Ln?, Ln1),
+    told_status(K?, kin(Kn?, Fs?, Ms?, Ws?, Sd?, Ln1?, Ve?), Kin1, Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, Kin1?, Pend?, Trusted?)).
 
 %% Since the browser design's Task 7: the operating system's notice, just
 %% before known(K) and before a cold call from K, that K is unattested,
@@ -920,22 +1020,35 @@ agent(Id, UserIn, [unknown(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), 
 %% the mark kept as the operating system gave it.
 %% Was: the body set_mark(K?, V?, Ms?, Ms1), and the agent/5 call below
 %% with Outs?.
-agent(Id, UserIn, [unattested(K, V)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+%% Since 2026-12-19: where V is vouched(G), a link to K opening under a fresh
+%% vouch, K out of the keys whose vouch ended (vouch_fresh/4), and the person
+%% told K's status.  Was: the body as below to told_mark/6, and the agent/5
+%% call with Outs1? and kin(Kn?, Fs?, Ms1?, Ws?, Sd?).
+agent(Id, UserIn, [unattested(K, V)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     ground(Id?), ground(K?), ground(V?), ground(Ws?) |
     set_mark(K?, V?, Ms?, Ms1),
     member_key(K?, Ws?, D),
     told_mark(D?, Id?, K?, V?, Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs?, Ms1?, Ws?, Sd?), Pend?, Trusted?)).
+    vouch_fresh(V?, K?, Ve?, Ve1),
+    told_status(K?, kin(Kn?, Fs?, Ms1?, Ws?, Sd?, Ln?, Ve1?), Kin1, Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, Kin1?, Pend?, Trusted?)).
 %% ... and that K's vouched link closed for expiry or retirement: K's mark is
 %% kept, the friendship rule reading the mark only when K is befriended.
 %% Since the browser design's Task 9: the person told, vouch_ended(K), her
 %% screens marking K vouched for by nobody from now on.
 %% Was: agent(Id, UserIn, [vouch_ended(_)|NetIn], Outs, Host) :- ground(Id?)
 %% | agent(Id?, UserIn?, NetIn?, Outs?, Host?).
-agent(Id, UserIn, [vouch_ended(K)|NetIn], Outs, Host) :-
+%% Since 2026-12-19: and K kept among the keys whose vouch ended, and the
+%% person told K's status.  Was: agent(Id, UserIn, [vouch_ended(K)|NetIn],
+%% Outs, Host) :- ground(Id?), ground(K?) | send_user(msg(agent, person,
+%% vouch_ended(K?)), Outs?, Outs1), agent(Id?, UserIn?, NetIn?, Outs1?,
+%% Host?).
+agent(Id, UserIn, [vouch_ended(K)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     ground(Id?), ground(K?) |
+    add_key(K?, Ve?, Ve1),
     send_user(msg(agent, person, vouch_ended(K?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+    told_status(K?, kin(Kn?, Fs?, Ms?, Ws?, Sd?, Ln?, Ve1?), Kin1, Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, Kin1?, Pend?, Trusted?)).
 
 %% Text from friend
 agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
@@ -946,11 +1059,12 @@ agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs, Host) :-
 %% Unfriended by From --- comply (SGSG Section 3: unfriending is guarded by
 %% either): From is no longer a friend and stays known, and the person is
 %% told.  The channel stays.
-agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd), Pend, Trusted)) :-
+agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs, host(Apps, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?) |
     drop_key(From?, Fs?, Fs1),
     send_user(msg(agent, person, unfriended(From?)), Outs?, Outs1),
-    agent(Id?, UserIn?, NetIn?, Outs1?, host(Apps?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Pend?, Trusted?)).
+    told_status(From?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?, Ln?, Ve?), Kin1, Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?, host(Apps?, Kin1?, Pend?, Trusted?)).
 
 %% Introduction from a friend (Knowledge:3): presented to the person with the
 %% pending value, her consent to write and the other's to read; who
@@ -1277,7 +1391,7 @@ admitted(attested, marked(_), no).
 %% browser runs a mini-app whose contract does not admit unattested
 %% participants").
 procedure side_of(Kin?, OwnSide).
-side_of(kin(_, _, _, _, Sd), Sd?).
+side_of(kin(_, _, _, _, Sd, _, _), Sd?).
 
 procedure side_admitted(OwnSide?, Participants?, Marked?, Decision).
 side_admitted(phone, P, Mk, Ad?) :- admitted(P?, Mk?, Ad).
@@ -1976,7 +2090,7 @@ push_down(Msg, [Msg? | Sg1?], Sg1).
 %% is_friend(K, Kin, F): found(K) where K is the person's friend, by the
 %% agent's own friend list; none otherwise.
 procedure is_friend(Key?, Kin?, AnchorFriend).
-is_friend(K, kin(_, Fs, _, _, _), F?) :-
+is_friend(K, kin(_, Fs, _, _, _, _, _), F?) :-
     ground(K?), ground(Fs?) |
     member_key(K?, Fs?, D),
     found_if(D?, K?, F).
@@ -1995,11 +2109,13 @@ keep_via(none, none, none).
 %% person who ends it, where Target is a friend: unfriend sent on the channel,
 %% which stays, Target known and no longer a friend, and the person told.
 procedure unfriend_step(Tie?, Key?, Kin?, Kin, OutputsList?, OutputsList).
-unfriend_step(friend, T, kin(Kn, Fs, Ms, Ws, Sd), kin(Kn?, Fs1?, Ms?, Ws?, Sd?), Outs, Outs2?) :-
+%% Since 2026-12-19: and the person told Target's status (told_status/5).
+unfriend_step(friend, T, kin(Kn, Fs, Ms, Ws, Sd, Ln, Ve), Kin1?, Outs, Outs3?) :-
     ground(T?) |
     drop_key(T?, Fs?, Fs1),
     send_os(msg(T?, unfriend), Outs?, Outs1),
-    send_user(msg(agent, person, unfriended(T?)), Outs1?, Outs2).
+    send_user(msg(agent, person, unfriended(T?)), Outs1?, Outs2),
+    told_status(T?, kin(Kn?, Fs1?, Ms?, Ws?, Sd?, Ln?, Ve?), Kin1, Outs2?, Outs3).
 unfriend_step(_, T, Kin, Kin?, Outs, Outs1?) :-
     otherwise |
     send_user(msg(agent, person, unfriended(T?)), Outs?, Outs1).
@@ -2277,7 +2393,7 @@ meet_act(none, Id, _, _, UserIn, NetIn, Outs, Host) :-
 
 %% is_ward(K, Kin, D): whether K is one of the person's wards.
 procedure is_ward(Key?, Kin?, Decision).
-is_ward(K, kin(_, _, _, Ws, _), D?) :-
+is_ward(K, kin(_, _, _, Ws, _, _, _), D?) :-
     ground(K?), ground(Ws?) |
     member_key(K?, Ws?, D).
 

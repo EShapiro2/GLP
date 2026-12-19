@@ -100,7 +100,7 @@ tag_from(_, done, _, []).
 tag_from(K, Dn, [M | Ms], [from(K?, M?) | Ts?]) :- ground(K?) | tag_from(K?, Dn?, Ms?, Ts).
 tag_from(K, _, [], [closed(K?)]).
 
-%% watch_out(Ms, Out, Dn): this side's messages on its link, Ms, passed on to the channel, Out; and when the link is closed, Ms ending, the channel closed and Dn done, which ends the tagging of the channel's other half (tag_from/4).  Every link this side closes is closed by ending its writer, whatever closes it (link_close/4, expire_step/8, unvouch_step/7, version_step/8, second_step/9, pending_step/7, close_links/1).
+%% watch_out(Ms, Out, Dn): this side's messages on its link, Ms, passed on to the channel, Out; and when the link is closed, Ms ending, the channel closed and Dn done, which ends the tagging of the channel's other half (tag_from/4).  Every link this side closes is closed by ending its writer, whatever closes it (link_close/4, expire_step/8, unvouch_step/7, version_step/8, second_step/9, pending_step/7, close_links/2).
 procedure watch_out(KnownStream?, KnownStream, Done).
 watch_out([M | Ms], [M? | Out1?], Dn?) :- watch_out(Ms?, Out1, Dn).
 watch_out([], [], done).
@@ -369,19 +369,23 @@ chans(Me, E, Ls, Fs, Kn, side(phone, G, Ws, Rs), [from(K, unvouch(W, X)) | Evs],
 
 %% The channel from K has ended.  Its link held: widowed, dropped, and made again where this key is the smaller; not held: nothing.  On a browser, a link that ends before K's version message has come, in state wait(V), pending, bwait(V) or vwait(V, G, X), is K's refusal: dropped, and not made again, the agent told nothing of K (remake/3; the browser design, "The browser's side": "A link to a peer that closes before the peer's version message arrives is a refusal: the browser does not remake that channel, and its agent is told nothing of that peer").
 %% Was: the body link_close(K?, Ls?, Ls1, W), make_if(W?, Me?, K?, widowed, N, N1?, Evs?, Evs1), W yes for any link held.
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status"): a link that had opened, open, bare_open or vouched(G, X), the agent told unlinked(K) (told_close/5); one that never opened, nothing.  Was: the body link_close(K?, Ls?, Ls1, C), remake(Sd?, C?, W), make_if(...), chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs1?, A, N1, S).
 chans(Me, E, Ls, Fs, Kn, Sd, [closed(K) | Evs], A?, N?, S?) :-
     ground(Me?), ground(K?), ground(Sd?) |
     link_close(K?, Ls?, Ls1, C),
-    remake(Sd?, C?, W),
+    told_close(C?, K?, C1, A, A1?),
+    remake(Sd?, C1?, W),
     make_if(W?, Me?, K?, widowed, N, N1?, Evs?, Evs1),
-    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs1?, A, N1, S).
+    chans(Me?, E?, Ls1?, Fs?, Kn?, Sd?, Evs1?, A1, N1, S).
 
 %% Every stream of events has ended.
-chans(_, _, Ls, _, _, _, [], [], [], []) :- close_links(Ls?).
+%% Since 2026-12-19: the agent told unlinked(K) of each link closed that had opened (close_links/2; the browser design, "Screens", "Each person's status": "the end of the operating system").  Was: chans(_, _, Ls, _, _, _, [], [], [], []) :- close_links(Ls?).
+chans(_, _, Ls, _, _, _, [], A?, [], []) :- close_links(Ls?, A).
 
 %% The agent's stream has ended, and with it the Grassroots App: every link closed, nothing more to the agent, the network or the reconnection.
-chans(_, _, Ls, _, _, _, [ended | Evs], [], [], []) :-
-    close_links(Ls?),
+%% Since 2026-12-19: but unlinked(K) of each link closed that had opened, as above, the agent having nothing to read it with.  Was: chans(_, _, Ls, _, _, _, [ended | Evs], [], [], []) :- close_links(Ls?), drain(Evs?).
+chans(_, _, Ls, _, _, _, [ended | Evs], A?, [], []) :-
+    close_links(Ls?, A),
     drain(Evs?).
 
 %% =============================================================================
@@ -737,7 +741,8 @@ second_step(found(Out?, bwait(V)), K, version(E2), range(E, app(_, _, W)), yes, 
 %% In state vwait(V, G, X), a vouched link, K's version message within the two ranges, as above: the link opens, vouched(G, X), the agent is told unattested(K, vouched(G)) and then known(K) (the browser design, "On opening"), and the link's later messages are taken, Go yes.
 second_step(found(Out?, vwait(V, G, X)), K, version(E2), range(E, app(_, _, W)), yes, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?], [unattested(K?, vouched(G?)), known(K?) | A1?], A1) :-
     E? =< V?, E2? =< W?, ground(K?), ground(G?) | true.
-second_step(found([], _), _, _, _, no, Ls, Ls?, A1?, A1) :- otherwise | true.
+%% Since 2026-12-19: a link closed here in a state in which it had opened told unlinked(K) (closed_told/4); one in bwait or vwait, never opened, nothing.  Was: second_step(found([], _), _, _, _, no, Ls, Ls?, A1?, A1) :- otherwise | true.
+second_step(found([], St), K, _, _, no, Ls, Ls?, A?, A1) :- otherwise | closed_told(St?, K?, A, A1?).
 second_step(none, _, _, _, no, Ls, Ls?, A1?, A1).
 
 %% mark_call(I, C, A, A1): the cold call msg(I, C) to the agent, its caller F the key its content names first in each form of NetColdCall (graph/self.glp: the caller of befriend_propose, befriend_accept, encounter and acquaint; the inviter that registers, the recipient that redeems, the party that presents, and the person that lists, supplies and unlists), after unattested(F, nobody) where peer_app/2 reports F unattested (mark_cold/5); then A1.  A channel's end, which chans/10 adopts and never passes here: closed.
@@ -859,11 +864,28 @@ tell_all([F | Fs], M, Ls, Ls2?) :-
 tell_all([], _, Ls, Ls?).
 
 %% Since Task 10c (2026-12-18): any other entry, an introduction's cards and words, intro, said_browser, card_got and card_wait, dropped, a card awaited left unwritten, its punch never made.
-procedure close_links(LinkList?).
-close_links([link(_, [], _) | Ls]) :- close_links(Ls?).
-close_links([held(_, _, ch(_, [])) | Ls]) :- close_links(Ls?).
-close_links([]).
-close_links([_ | Ls]) :- otherwise | close_links(Ls?).
+%% Since 2026-12-19: the agent told unlinked(K) of each link closed that had opened (closed_told/4), and its stream then ended.  Was: procedure close_links(LinkList?), its clauses as below with no stream.
+procedure close_links(LinkList?, NetInStream).
+close_links([link(K, [], St) | Ls], A?) :-
+    closed_told(St?, K?, A, A1?),
+    close_links(Ls?, A1).
+close_links([held(_, _, ch(_, [])) | Ls], A?) :- close_links(Ls?, A).
+close_links([], []).
+close_links([_ | Ls], A?) :- otherwise | close_links(Ls?, A).
+
+%% closed_told(St, K, A, A1): the link to K closed in state St: where it had opened, open, bare_open or vouched(G, X), the agent told unlinked(K), then A1; otherwise, a link held pending or waiting for its peer's version message, never opened, nothing (the browser design, "Screens", "Each person's status": "the operating system tells the agent of every close of a link it opened, unlinked(K) ... An end held pending, never opened, is not told").
+procedure closed_told(LinkState?, Key?, NetInStream, NetInStream?).
+closed_told(open, K, [unlinked(K?) | A1?], A1).
+closed_told(bare_open, K, [unlinked(K?) | A1?], A1).
+closed_told(vouched(_, _), K, [unlinked(K?) | A1?], A1).
+closed_told(_, _, A1?, A1) :- otherwise | true.
+
+%% told_close(C, K, C1, A, A1): link_close/4's answer C for K, passed on as C1, and the agent told of the close by closed_told/4 where a link was held, was(St); none held, nothing.
+procedure told_close(Ended?, Key?, Ended, NetInStream, NetInStream?).
+told_close(was(St), K, was(St?), A?, A1) :-
+    ground(St?) |
+    closed_told(St?, K?, A, A1?).
+told_close(none, _, none, A1?, A1).
 
 procedure drain(Stream(ChanEv)?).
 drain([_ | Evs]) :- drain(Evs?).
@@ -1214,7 +1236,8 @@ expiry_next(_, _, Ms, Ms?, [], []).
 %% Since the review of Task 5 (expire_step/8), the timer answered, Re: over where the link is closed here, or is in any state but vouched, or none is held; again(X1) where the link is vouched(G, X1), X1 after X, advanced by a renewal, the link put back and its timer set again for X1.
 %% Was: procedure expire_step(LinkFound?, Key?, Integer?, LinkList?, LinkList, NetInStream, NetInStream?).  expire_step(found([], vouched(_, X1)), W, X, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- X1? =< X? | true.  expire_step(found(Out?, St), W, _, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.  expire_step(none, _, _, Ls, Ls?, A1?, A1).
 procedure expire_step(LinkFound?, Key?, Integer?, Rearm, LinkList?, LinkList, NetInStream, NetInStream?).
-expire_step(found([], vouched(_, X1)), W, X, over, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- X1? =< X? | true.
+%% Since 2026-12-19: the agent told unlinked(W) before vouch_ended(W), the link having opened (the browser design, "Screens", "Each person's status").  Was: expire_step(found([], vouched(_, X1)), W, X, over, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- X1? =< X? | true.
+expire_step(found([], vouched(_, X1)), W, X, over, Ls, Ls?, [unlinked(W?), vouch_ended(W?) | A1?], A1) :- X1? =< X?, ground(W?) | true.
 expire_step(found(Out?, vouched(G, X1)), W, X, again(X1?), Ls, [link(W?, Out, vouched(G?, X1?)) | Ls?], A1?, A1) :-
     X? < X1?, integer(X1?) | true.
 expire_step(found(Out?, St), W, _, over, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.
@@ -1245,7 +1268,8 @@ advance(_, _, Out?, K, G, X, Ls, [link(K?, Out, vouched(G?, X?)) | Ls?]) :- othe
 
 %% unvouch_step(L, W, K, Ls, Ls1, A, A1): unvouch(W, X) from K, L the link to W taken out.  In state vouched(G, _), G being K: the link closed, the agent told vouch_ended(W) (the browser design, "Ending a vouch: ... on from(G, unvouch(W)), close W's link and tell the agent vouch_ended(W)").  Any other: put back as it was.  No link: nothing.
 procedure unvouch_step(LinkFound?, Key?, Key?, LinkList?, LinkList, NetInStream, NetInStream?).
-unvouch_step(found([], vouched(G, _)), W, K, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- G? =?= K? | true.
+%% Since 2026-12-19: the agent told unlinked(W) before vouch_ended(W), as at expiry.  Was: unvouch_step(found([], vouched(G, _)), W, K, Ls, Ls?, [vouch_ended(W?) | A1?], A1) :- G? =?= K? | true.
+unvouch_step(found([], vouched(G, _)), W, K, Ls, Ls?, [unlinked(W?), vouch_ended(W?) | A1?], A1) :- G? =?= K?, ground(W?) | true.
 %% Since the review of Task 5: in state vwait(V, G, X), the vouch from G accepted and W's version message not yet come, G being K: the link closed, and the agent told nothing, the link never having opened (the browser design: "a browser's link opens only once its peer has accepted it.  A refused link is closed with no version message sent on it").  Was: put back as it was, by the clause after, so that W's version message opened it.
 unvouch_step(found([], vwait(_, G, _)), _, K, Ls, Ls?, A1?, A1) :- G? =?= K? | true.
 unvouch_step(found(Out?, St), W, _, Ls, [link(W?, Out, St?) | Ls?], A1?, A1) :- otherwise | true.

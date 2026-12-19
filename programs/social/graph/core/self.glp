@@ -97,7 +97,7 @@ DirName    ::= name(String) ; none.
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
-imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
+imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream, StatusStream).
 exported procedure superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, NetInStream?).
 superapp(Id, Known, Services, Grants, NetIn) :-
     shown_superapp(Id?, Known?, Services?, Grants?, [], [], NetIn?).
@@ -122,9 +122,11 @@ shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn) :-
     ground(Id?), ground(Known?), ground(Services?) |
     servers_of(Services?, Servers),
     directory_of(Services?, Dir),
-    place # os_phone(Id?, Known?, Servers?, Dir?, Cmds1?, NetIn?, Outs, NetOut),
+    place # os_phone(Id?, Known?, Servers?, Dir?, Cmds1?, NetIn?, Outs, NetOut, Sts),
     send_to_net(NetOut?),
-    split_out(Outs?, Shown, Seen),
+    split_out(Outs?, Shown0, Seen),
+    as_output(Sts?, Stated),
+    merge(Shown0?, Stated?, Shown),
     home # home(Id?, Seen?, Cmds, Opened, Asks),
     app_acts(Id?, AppActs?, Acts),
     merge(Cmds?, Acts?, Cmds1),
@@ -201,7 +203,7 @@ link_phone(Id, Known, Services, Grants, NetIn) :-
     ground(Id?), ground(Known?), ground(Services?) |
     servers_of(Services?, Servers),
     directory_of(Services?, Dir),
-    place # os_phone(Id?, Known?, Servers?, Dir?, In?, NetIn?, Out, NetOut),
+    place # os_phone(Id?, Known?, Servers?, Dir?, In?, NetIn?, Out, NetOut, _),
     send_to_net(NetOut?),
     picking_home(Id?, none, Out?, Notices, Script?, In),
     send_to_user(Notices?),
@@ -721,7 +723,18 @@ NoticeContent ::= befriend(Key)
                 %% alternatives above ending in ; befriend_intro_ward(Key, Key).
                 ; ward(Key)
                 ; unward(Key).
-Output ::= Notice.
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status"):
+%% and each person's status, as the agent writes it (graph/self.glp,
+%% PersonStatus), which home's widget of its output, people_home, draws as a
+%% list of the persons, each once, its latest status, beside the thread of
+%% notices, which stays as it is (home.vglp).  Was: Output ::= Notice.
+Output ::= Notice ; PersonStatus.
+
+%% as_output(Sts, Os): each person's status as the agent writes it, onto the
+%% super-app's output to its person (since 2026-12-19).
+procedure as_output(StatusStream?, Stream(Output)).
+as_output([status(K, R, M, L, V) | Sts], [status(K?, R?, M?, L?, V?) | Os?]) :- as_output(Sts?, Os).
+as_output([], []).
 
 %% The notices, onto the program's output to the person; the person's input
 %% other than grants is not read.  superapp_ui/4 reaches it by scope.
@@ -1485,7 +1498,7 @@ hold_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_grants(ch(Ds?, Gs), B?, Ps).
 exported procedure scripted_os(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
 scripted_os(Me, Ks, NetIn, Cmds, Out?) :-
     ground(Me?) |
-    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out0, NetOut),
+    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out0, NetOut, _),
     send_to_net(NetOut?),
     split_known(Out0?, Out, Knowns),
     os_tag_acts(Cmds?, T1),

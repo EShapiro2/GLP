@@ -28,8 +28,8 @@
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
-imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
-imported procedure place#os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream).
+imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream, StatusStream).
+imported procedure place#os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, Stream(Presence)?, Stream(Presence)?, Stream(PeerAddress)?, Stream(Reach)?, AgentToUserStream, NetOutStream, StatusStream).
 imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 imported procedure channels#vouch_check(Signature?, Key?, List(Known)?, Integer?, VouchVerdict).
 
@@ -1153,7 +1153,7 @@ exported procedure play_open_route(Key?, List(UserContent)?, Constant).
 play_open_route(Me, Acts, T?) :-
     ground(Me?) |
     side_acts(Me?, Acts?, Cmds, _),
-    place # os_agent(Me?, [], [], none, Cmds?, [], [], [], [], [], Out, Net),
+    place # os_agent(Me?, [], [], none, Cmds?, [], [], [], [], [], Out, Net, _),
     sink_net(Net?),
     routed(Out?, T).
 
@@ -1298,7 +1298,7 @@ play_browser_offer(B, W, P, Case, Sent?, Ended?) :-
 exported procedure sg_init(Key?, Constant?, List(Key)?, NetInStream?).
 sg_init(Me, invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
+    place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut, _),
     send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
@@ -1309,7 +1309,7 @@ sg_init(Me, invite, [Q], NetIn) :-
     alice_person_boot(Me?, Q?, C?, CK?, CSig?, App?, Out?, Seen?, In).
 sg_init(Me, consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
+    place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut, _),
     send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
     certified(C?, CK, CSig),
@@ -2167,7 +2167,7 @@ sg_init(_, _, _, _) :- otherwise | true.
 procedure nearby_phone(Key?, Constant?, List(Key)?, NetInStream?).
 nearby_phone(Me, Mode, Ks, NetIn) :-
     ground(Me?), ground(Ks?) |
-    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out, NetOut),
+    place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out, NetOut, _),
     send_to_net(NetOut?),
     pick_mode(Mode?, Pick),
     picking_home(Me?, Pick?, Out?, Notices, Script?, In),
@@ -2813,13 +2813,18 @@ open_until([], []).
 %% the channels stays open until the agent's input ends.  A cold call asking
 %% to befriend the person, befriend_propose, by its caller, befriend(F), the
 %% person declining it, no, as an acquaint.
+%% Since 2026-12-19: unlinked(K), the close of a link that had opened (the
+%% browser design, "Screens", "Each person's status"), shown as known(K) is.
+%% Was: the alternatives below with no ; unlinked(Key).
 BareShown ::= known(Key) ; unknown(Key) ; unattested(Key, Voucher) ; vouch_ended(Key)
-            ; acquaint(Key) ; befriend(Key) ; text(Key, Constant) ; held(Key, Key).
+            ; acquaint(Key) ; befriend(Key) ; text(Key, Constant) ; held(Key, Key)
+            ; unlinked(Key).
 procedure bare_shown(NetInStream?, Stream(BareShown), OsStream).
 bare_shown([known(K) | Ms], [known(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([unknown(K) | Ms], [unknown(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([unattested(K, V) | Ms], [unattested(K?, V?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([vouch_ended(K) | Ms], [vouch_ended(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
+bare_shown([unlinked(K) | Ms], [unlinked(K?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([msg(_, acquaint(F, no)) | Ms], [acquaint(F?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([msg(_, befriend_propose(F, _, no)) | Ms], [befriend(F?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
 bare_shown([msg(K, _, text(T)) | Ms], [text(K?, T?) | Ss?], Os?) :- bare_shown(Ms?, Ss, Os).
@@ -3071,6 +3076,13 @@ vouched_os(H, Fs, [pending_link(Name, S) | Ms], Us, Oks, Hs, Os?, Ss?) :-
     vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs1?, Os, Ss).
 vouched_os(H, Fs, [vouch_ended(K) | Ms], Us, Oks, Hs, Os?, [vouch_ended(K?) | Ss?]) :-
     vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs?, Os, Ss).
+%% Since 2026-12-19: unlinked(K) shown where known(K) would be, K marked
+%% unattested or every notice shown (unlinked_if/5).
+vouched_os(H, Fs, [unlinked(K) | Ms], Us, Oks, Hs, Os?, Ss?) :-
+    ground(H?), ground(Us?), ground(K?) |
+    key_in(K?, Us?, U),
+    unlinked_if(U?, H?, K?, Ss, Ss1?),
+    vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs?, Os, Ss1).
 vouched_os(H, Fs, [msg(K, _, text(T)) | Ms], Us, Oks, Hs, Os?, [text(K?, T?) | Ss?]) :-
     vouched_os(H?, Fs?, Ms?, Us?, Oks?, Hs?, Os, Ss).
 vouched_os(H, Fs, [_ | Ms], Us, Oks, Hs, Os?, Ss?) :-
@@ -3122,6 +3134,13 @@ known_os(yes, U, H, K, [friend(K?) | Os1?], Os1, Ss?, Ss1) :-
     shown_if(U?, H?, K?, Ss, Ss1?).
 known_os(no, U, H, K, Os1?, Os1, Ss?, Ss1) :-
     shown_if(U?, H?, K?, Ss, Ss1?).
+
+%% unlinked_if(U, H, K, Ss, Ss1): unlinked(K) shown as shown_if/5 shows
+%% known(K) (since 2026-12-19).
+procedure unlinked_if(Decision?, ShowMode?, Key?, Stream(BareShown), Stream(BareShown)?).
+unlinked_if(yes, _, K, [unlinked(K?) | Ss1?], Ss1).
+unlinked_if(no, all, K, [unlinked(K?) | Ss1?], Ss1).
+unlinked_if(no, marked, _, Ss1?, Ss1).
 
 procedure shown_if(Decision?, ShowMode?, Key?, Stream(BareShown), Stream(BareShown)?).
 shown_if(yes, _, K, [known(K?) | Ss1?], Ss1).

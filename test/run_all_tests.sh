@@ -10329,8 +10329,8 @@ chans(bob, range(1, app(t, a, 7)), [link(wendy, O2, vouched(alice, 5))], [], [],
 :quit
 HEREDOC
 2>&1)
-check "SG vouch: a renewal delivered after the close at expiry is ignored, the agent told vouch_ended(wendy) and nothing more" "A1 = \[vouch_ended(wendy)\]" "$sg_vouch_late"
-check "SG vouch: a renewal delivered after the close on unvouch is ignored, the agent told vouch_ended(wendy) and nothing more" "A2 = \[vouch_ended(wendy)\]" "$sg_vouch_late"
+check "SG vouch: a renewal delivered after the close at expiry is ignored, the agent told vouch_ended(wendy) and nothing more" "A1 = \[unlinked(wendy), vouch_ended(wendy)\]" "$sg_vouch_late"
+check "SG vouch: a renewal delivered after the close on unvouch is ignored, the agent told vouch_ended(wendy) and nothing more" "A2 = \[unlinked(wendy), vouch_ended(wendy)\]" "$sg_vouch_late"
 check "SG vouch: the timer of a link closed at its expiry is answered over" "Re1 = over" "$sg_vouch_late"
 check "SG vouch: the timer of a link closed before its expiry is answered over" "Re2 = over" "$sg_vouch_late"
 
@@ -10453,15 +10453,17 @@ check "SG vouch: a renewed link's timer, set again at its time for the renewed e
 # of channels.glp directly.  U1: alice's link to bob, a phone friend, opens on
 # bob's version message, known(bob); bob ends the channel, closed(bob), and the
 # agent is told unlinked(bob); alice's key the smaller, she makes the channel
-# again, and bob's version message on it opens it, known(bob) a second time;
-# the events then wait, their tail unbound.  U2: a link to bob that closes
+# again, the plain REPL closing the end she keeps (peer_app/2 reports no
+# session), and the end bob makes in its place is adopted, adopt(bob, App,
+# End), and his version message on it opens it, known(bob) a second time; the
+# events then wait, their tail unbound.  U2: a link to bob that closes
 # before his version message came, wait(7), never opened: the agent is told
 # nothing.  U3: the operating system's events end with bob's link open and
 # carol's held pending: every link closed, the agent told unlinked(bob) and
 # nothing of carol.
 sg_unlinked=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
 load $SG_CORE/channels.glp
-chans(alice, range(1, app(t, a, 7)), [link(bob, O1, wait(7))], [], [known(bob, direct)], side(phone, none, [], []), [from(bob, version(1)), closed(bob), from(bob, version(1)) | Tail?], A1, N1, S1).
+chans(alice, range(1, app(t, a, 7)), [link(bob, O1, wait(7))], [], [known(bob, direct)], side(phone, none, [], []), [from(bob, version(1)), closed(bob), adopt(bob, app(t, a, 7), ch(BIn?, BOut)), from(bob, version(1)) | Tail?], A1, N1, S1).
 chans(alice, range(1, app(t, a, 7)), [link(bob, O2, wait(7))], [], [known(bob, direct)], side(phone, none, [], []), [closed(bob)], A2, N2, S2).
 chans(alice, range(1, app(t, a, 7)), [link(bob, O3, open), link(carol, O4, pending)], [], [known(bob, direct)], side(phone, none, [], []), [], A3, N3, S3).
 :quit
@@ -10470,6 +10472,34 @@ HEREDOC
 check "SG unlinked: a phone friend's link closed by its peer is told unlinked, and known again once made again" "A1 = \[known(bob), unlinked(bob), known(bob) | " "$sg_unlinked"
 check "SG unlinked: a link closed before it opened is told nothing" "A2 = \[\]" "$sg_unlinked"
 check "SG unlinked: at the operating system's end the open link is told unlinked, the pending one nothing" "A3 = \[unlinked(bob)\]" "$sg_unlinked"
+
+# Each person's status at the agent (the browser design, "Screens", "Each
+# person's status": "Home now also lists each person the agent knows, once,
+# with a status read from the agent's own state"), by agent/5 of agent.glp
+# directly, its outputs the person's, the operating system's and the status
+# output, status_output, on which the agent writes status(K, R, M, L, V) at
+# each change of K's tie, mark, link or vouch.  S1: bob, a phone friend, his
+# link opened, closed by his side and made again: linked, unlinked, linked,
+# still a friend.  S2: amy, a browser vouched for by carol and befriended, her
+# link opened, closed at the vouch's expiry, unlinked(amy) and then
+# vouch_ended(amy), and opened again under a fresh vouch: ended while no link
+# has opened since, cleared by the fresh vouch, linked again, still a friend.
+# S3: wendy, known, vouched for by alice, her link closed on alice's
+# retirement of her: unlinked and ended.  The person's acts wait, their
+# stream unbound.
+sg_status=$(perl -e 'alarm shift; exec @ARGV or die' 60 "$REPL_RUN" <<HEREDOC
+load $SG_CORE/agent.glp
+agent(alice, U1?, [known(bob), unlinked(bob), known(bob)], [user_output(O1), os_output(S1), status_output(T1)], host([], kin([bob], [bob], [], [], phone, [], []), [], trust([], []))).
+agent(alice, U2?, [unattested(amy, vouched(carol)), known(amy), unlinked(amy), vouch_ended(amy), unattested(amy, vouched(carol)), known(amy)], [user_output(O2), os_output(S2), status_output(T2)], host([], kin([], [amy], [], [], phone, [], []), [], trust([], []))).
+agent(alice, U3?, [unattested(wendy, vouched(carol)), known(wendy), unlinked(wendy), vouch_ended(wendy)], [user_output(O3), os_output(S3), status_output(T3)], host([], kin([], [], [], [], phone, [], []), [], trust([], []))).
+:quit
+HEREDOC
+2>&1)
+check "SG status: a phone friend's link closed and made again: linked, unlinked, linked, still a friend" "T1 = \[status(bob, friend, unmarked, linked, standing), status(bob, friend, unmarked, unlinked, standing), status(bob, friend, unmarked, linked, standing)\]" "$sg_status"
+check "SG status: a vouched browser befriended, its vouch expired: unlinked, then vouch ended" "T2 = \[status(amy, friend, marked(vouched(carol)), unlinked, standing), status(amy, friend, marked(vouched(carol)), linked, standing), status(amy, friend, marked(vouched(carol)), unlinked, standing), status(amy, friend, marked(vouched(carol)), unlinked, ended), " "$sg_status"
+check "SG status: a fresh vouch clears vouch ended, and the link made again is linked, still a friend" "status(amy, friend, marked(vouched(carol)), unlinked, ended), status(amy, friend, marked(vouched(carol)), unlinked, standing), status(amy, friend, marked(vouched(carol)), linked, standing)\]" "$sg_status"
+check "SG status: a browser retired by its guardian: unlinked and vouch ended" "T3 = \[.*status(wendy, known, marked(vouched(carol)), unlinked, ended)\]" "$sg_status"
+check "SG status: the thread of notices is as it was, no status among what the person is told" "O2 = \[msg(agent, person, unattested(amy, vouched(carol))), msg(agent, person, known(amy)), msg(agent, person, vouch_ended(amy)), msg(agent, person, unattested(amy, vouched(carol))), msg(agent, person, known(amy))\]" "$sg_status"
 
 # No introductions through a browser (the browser design, "Rules": "No
 # introductions through a browser: an unattested link's relay and relayed are

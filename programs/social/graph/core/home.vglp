@@ -264,6 +264,18 @@ WardLinkParties ::= ward_link(Ward, Inviter).
 WardLinkRequest ::= approval(WardLinkParties, List(Word), Decision?).
 WardLinkRequest =::= approval_sentence.
 
+%% Since 2026-12-19 (the browser design, "Screens", "Each person's status"):
+%% the super-app's output to its person, Output (self.glp: the notices and
+%% each person's status, status(K, R, M, L, V), as the agent writes it at each
+%% change), drawn by the widget people_home: each person the agent knows
+%% listed once, by the latest status written for them, with its
+%% Relationship, Link and Vouch, the Link read with the networking layer's
+%% sessions on the Flutter side until reachable(S) covers every underlay
+%% (Dan, 2026-12-19, option 2; udi-shapiro/Grassroots-Audit#305); and the
+%% thread of notices drawn under it as it was, by the default widget of its
+%% type.
+Stream(Output) =::= people_home.
+
 %% Since the browser design's Task 9: the card of a mini-app the person
 %% invited a friend to that admits attested participants only, the friend
 %% unattested, the invitation not sent (agent.glp, invite_admitted/9): the
