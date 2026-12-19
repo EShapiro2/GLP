@@ -170,3 +170,46 @@ Warded Signing | Warded Signing | Warded-Signing | warded_signing | warded_signi
 Signing | Signing | Signing | signing | signing
 Digital Signing | Digital Signing | Digital-Signing | digital_signing | digital_signing
 Digital Warded Signing | Digital Warded Signing | Digital-Warded-Signing | digital_warded_signing | digital_warded_signing
+Digital Ads | Digital Ads | Digital-Ads | digital_ads | digital_ads
+Digital Agora | Digital Agora | Digital-Agora | digital_agora | digital_agora
+Digital Appointments | Digital Appointments | Digital-Appointments | digital_appointments | digital_appointments
+Digital Auction | Digital Auction | Digital-Auction | digital_auction | digital_auction
+Digital Backchannel Feeds | Digital Backchannel Feeds | Digital-Backchannel-Feeds | digital_backchannel_feeds | digital_backchannel_feeds
+Digital Central Bank | Digital Central Bank | Digital-Central-Bank | digital_central_bank | digital_central_bank
+Digital Chess | Digital Chess | Digital-Chess | digital_chess | digital_chess
+Digital Commercial Bank | Digital Commercial Bank | Digital-Commercial-Bank | digital_commercial_bank | digital_commercial_bank
+Digital Constitution | Digital Constitution | Digital-Constitution | digital_constitution | digital_constitution
+Digital Consumers' Cooperative | Digital Consumers' Cooperative | Digital-Consumers-Cooperative | digital_consumers_cooperative | digital_consumers_cooperative
+Digital Cooperative | Digital Cooperative | Digital-Cooperative | digital_cooperative | digital_cooperative
+Digital Cooperative DAO | Digital Cooperative DAO | Digital-Cooperative-DAO | digital_cooperative_dao | digital_cooperative_dao
+Digital Corporation | Digital Corporation | Digital-Corporation | digital_corporation | digital_corporation
+Digital DAO | Digital DAO | Digital-DAO | digital_dao | digital_dao
+Digital Democratic Community | Digital Democratic Community | Digital-Democratic-Community | digital_democratic_community | digital_democratic_community
+Digital Disputes | Digital Disputes | Digital-Disputes | digital_disputes | digital_disputes
+Digital Distrust | Digital Distrust | Digital-Distrust | digital_distrust | digital_distrust
+Digital Feeds | Digital Feeds | Digital-Feeds | digital_feeds | digital_feeds
+Digital Foundation | Digital Foundation | Digital-Foundation | digital_foundation | digital_foundation
+Digital Funded DAO | Digital Funded DAO | Digital-Funded-DAO | digital_funded_dao | digital_funded_dao
+Digital Gigs | Digital Gigs | Digital-Gigs | digital_gigs | digital_gigs
+Digital Labelled Overlay | Digital Labelled Overlay | Digital-Labelled-Overlay | digital_labelled_overlay | digital_labelled_overlay
+Digital Library | Digital Library | Digital-Library | digital_library | digital_library
+Digital Liquid Cooperative | Digital Liquid Cooperative | Digital-Liquid-Cooperative | digital_liquid_cooperative | digital_liquid_cooperative
+Digital Liquid DAO | Digital Liquid DAO | Digital-Liquid-DAO | digital_liquid_dao | digital_liquid_dao
+Digital Local Overlay | Digital Local Overlay | Digital-Local-Overlay | digital_local_overlay | digital_local_overlay
+Digital Lodging | Digital Lodging | Digital-Lodging | digital_lodging | digital_lodging
+Digital Meeting Rooms | Digital Meeting Rooms | Digital-Meeting-Rooms | digital_meeting_rooms | digital_meeting_rooms
+Digital Mutual Credit | Digital Mutual Credit | Digital-Mutual-Credit | digital_mutual_credit | digital_mutual_credit
+Digital Nonprofit | Digital Nonprofit | Digital-Nonprofit | digital_nonprofit | digital_nonprofit
+Digital Partnership | Digital Partnership | Digital-Partnership | digital_partnership | digital_partnership
+Digital Resilient Feeds | Digital Resilient Feeds | Digital-Resilient-Feeds | digital_resilient_feeds | digital_resilient_feeds
+Digital Rides | Digital Rides | Digital-Rides | digital_rides | digital_rides
+Digital Second-Score Auction | Digital Second-Score Auction | Digital-Second-Score-Auction | digital_second_score_auction | digital_second_score_auction
+Digital Separating Distrust | Digital Separating Distrust | Digital-Separating-Distrust | digital_separating_distrust | digital_separating_distrust
+Digital Shareholding Corporation | Digital Shareholding Corporation | Digital-Shareholding-Corporation | digital_shareholding_corporation | digital_shareholding_corporation
+Digital Shares | Digital Shares | Digital-Shares | digital_shares | digital_shares
+Digital Short Feeds | Digital Short Feeds | Digital-Short-Feeds | digital_short_feeds | digital_short_feeds
+Digital Single-Person Company | Digital Single-Person Company | Digital-Single-Person-Company | digital_single_person_company | digital_single_person_company
+Digital Trading Company | Digital Trading Company | Digital-Trading-Company | digital_trading_company | digital_trading_company
+Digital Warded Groups | Digital Warded Groups | Digital-Warded-Groups | digital_warded_groups | digital_warded_groups
+Digital Warnings | Digital Warnings | Digital-Warnings | digital_warnings | digital_warnings
+Digital Workers' Cooperative | Digital Workers' Cooperative | Digital-Workers-Cooperative | digital_workers_cooperative | digital_workers_cooperative

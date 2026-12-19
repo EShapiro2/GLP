@@ -1,0 +1,4 @@
+Digital Democratic Community
+Digital Democratic Community implements Democratic Community, and inherits from Digital Community Bank and Digital Constitution.
+A *democratic community* is a community that is a constitutional democratic community.
+Alice and Bob are persons, Orga a democratic community.

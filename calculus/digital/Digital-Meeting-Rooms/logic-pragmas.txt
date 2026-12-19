@@ -1,0 +1,3 @@
+Digital Meeting Rooms
+Digital Meeting Rooms extends Digital Booking.
+A resource is a *room*.
