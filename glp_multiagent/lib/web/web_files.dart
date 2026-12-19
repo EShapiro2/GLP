@@ -182,12 +182,24 @@ Future<void> startOver() async {
   await WebStateStore.forget();
 }
 
-/// The agent's store in a browser: a [FileAgentStateStore] in memory, each file it writes copied to the browser's
-/// database, and copied back at the next start ([open]).
+/// The agent's store in a browser: the agent's state in the browser's storage ([WebKept]), written at once, and its
+/// key pair and program in a [FileAgentStateStore] in memory, each file it writes copied to the browser's database,
+/// and copied back at the next start ([open]).
+///
+/// Since Task 10h (2026-12-19): the state is kept in the browser's storage, which a page writes at once, and not in
+/// its database.  The state is saved when the page is hidden or left (main_web.dart; IGLP d70ec2e, Implementation
+/// Notes, "Persistence": "when the application goes to the background, which the platform announces before it may
+/// kill the application, and at no other time"), and a reload or a closed tab ends the page in the task that
+/// announced it: the database's write of the state, begun then, never finished, while the running mark was cleared,
+/// so the next start was a first start (device run 6, R2; task-10h-report.md).  A save now completes once the
+/// state is kept and fails where the storage refuses it ([AgentStateStore.save]).  Was: "a [FileAgentStateStore] in
+/// memory, each file it writes copied to the browser's database, and copied back at the next start ([open])", the
+/// state among those files.
 class WebStateStore implements AgentStateStore {
   final FileAgentStateStore _files;
   static const _path = '/state/agent';
-  static const _suffixes = ['', '.key', '.program'];
+  static const _suffixes = ['.key', '.program'];
+  static const _state = 'state';
 
   WebStateStore._(this._files);
 
@@ -209,21 +221,33 @@ class WebStateStore implements AgentStateStore {
   }
 
   /// Forget the agent's state: a new person at the next start.
-  static Future<void> forget() => WebBlobs.clear(_scope);
-
-  /// The file copied to the database; not awaited, so that a save the page makes as it is left reaches the running
-  /// mark before the page goes (the database finishes a write begun).
-  void _keep(String s) {
-    final f = File('$_path$s');
-    unawaited(WebBlobs.put('${_scope}state$s', f.existsSync() ? f.readAsBytesSync() : null).catchError((Object _) {}));
+  static Future<void> forget() {
+    WebKept.set(_state, null);
+    return WebBlobs.clear(_scope);
   }
 
+  /// The file copied to the database, completing once the database has kept it ([AgentStateStore.saveKeyPair],
+  /// [AgentStateStore.saveProgram]: "Completes once it is kept").  Since Task 10h (2026-12-19), awaited.  Was: "not
+  /// awaited, so that a save the page makes as it is left reaches the running mark before the page goes (the
+  /// database finishes a write begun)"; a page that ends finishes no write begun (task-10h-report.md).
+  Future<void> _keep(String s) {
+    final f = File('$_path$s');
+    return WebBlobs.put('${_scope}state$s', f.existsSync() ? f.readAsBytesSync() : null);
+  }
+
+  /// The state last saved, from the browser's storage.
   @override
-  Future<Uint8List?> load() => _files.load();
+  Future<Uint8List?> load() async => WebKept.bytes(_state);
+
+  /// The state written to the browser's storage at once, so that it is kept by the time the save completes, in the
+  /// task that announced the page's end; where the storage refuses it (full, or refused), the save fails and the
+  /// state saved before it stands, and the runtime does not clear the running mark (IGLP db0a117, "Persistence",
+  /// Failure: "If the save fails, the store keeps the state saved before it, and the runtime reports the failure").
   @override
   Future<void> save(Uint8List state) async {
-    await _files.save(state);
-    _keep('');
+    if (!WebKept.setBytes(_state, state)) {
+      throw StateError('the browser\'s storage refused the agent\'s state (${state.length} bytes)');
+    }
   }
 
   @override
@@ -231,7 +255,7 @@ class WebStateStore implements AgentStateStore {
   @override
   Future<void> saveKeyPair(AgentKeyPair keyPair) async {
     await _files.saveKeyPair(keyPair);
-    _keep('.key');
+    await _keep('.key');
   }
 
   @override
@@ -239,7 +263,7 @@ class WebStateStore implements AgentStateStore {
   @override
   Future<void> saveProgram(Uint8List program) async {
     await _files.saveProgram(program);
-    _keep('.program');
+    await _keep('.program');
   }
 
   /// The running mark is kept in the browser's storage, written at once: a page left saves its state and clears the
