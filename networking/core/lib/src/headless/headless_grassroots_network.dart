@@ -1026,12 +1026,17 @@ class HeadlessGrassrootsNetwork {
 
   /// Read the attached local network and, if it differs from the held one,
   /// record it and tell the runtime (spec §Local Network Identity). At
-  /// [start] and on the heartbeat tick.
+  /// [start] and on the heartbeat tick.  A change of the prefixes alone, the
+  /// fingerprint the same, is recorded and not told, the callback being
+  /// "when the fingerprint changes" (Dan, 2026-12-20: loopback and link-local
+  /// prefixes are left out of the fingerprint; the Flutter profile's
+  /// `_refreshLocalNetwork`).
   Future<void> _refreshLocalNetwork() async {
     final network = await readLocalNetwork();
     final previous = store.state.localNetwork.network;
     if (network == previous) return;
     store.dispatch(LocalNetworkChangedAction(network));
+    if (network.networkId == previous.networkId) return;
     wan.onNetworkChanged?.call(previous.networkId, network.networkId);
   }
 

@@ -118,7 +118,9 @@ class LocalNetwork {
   final List<LocalPrefix> prefixes;
 
   /// The opaque fingerprint of the attached local network, or null when the
-  /// agent is attached to none and no constituent is readable.
+  /// agent is attached to none and no constituent is readable: when every
+  /// prefix is a loopback or link-local one, or there is none
+  /// ([localNetworkFromPrefixes]).
   ///
   /// Best-effort and collision-prone, as the spec states: two distinct local
   /// networks commonly yield the same fingerprint, and anyone who can read or
@@ -156,12 +158,16 @@ class LocalNetwork {
 /// Read the attached local network from the platform's interface list.
 ///
 /// One enumeration serves both the fingerprint and the prefixes. Loopback and
-/// link-local addresses are included, the device itself and a self-assigned
-/// network being local, so two agents on one machine, as two simulators on
-/// one Mac, are LAN contact to each other (GNA 582ef60, Implementation Notes:
-/// "Loopback and link-local addresses are included, the device itself and a
-/// self-assigned network being local, so two agents on one machine are LAN
-/// contact to each other"; Section 2.6, "a loopback address among them").
+/// link-local addresses are among the prefixes, the device itself and a
+/// self-assigned network being local, so two agents on one machine, as two
+/// simulators on one Mac, are LAN contact to each other (GNA 582ef60,
+/// Implementation Notes: "Loopback and link-local addresses are included, the
+/// device itself and a self-assigned network being local, so two agents on
+/// one machine are LAN contact to each other"; Section 2.6, "a loopback
+/// address among them").  They are left out of the fingerprint, so an agent
+/// whose interfaces hold no other address, a phone with Wi-Fi off among
+/// them, is attached to no local network (Dan, 2026-12-20, "say wifi off if
+/// it is"; [localNetworkFromPrefixes]).
 ///
 /// The spec names three constituents of the fingerprint: the default gateway
 /// address, the local address prefix, and the wireless network name where the
@@ -240,6 +246,14 @@ Future<List<InternetAddress>> readLocalHostAddresses() async {
 /// the fingerprint depends on how many interface addresses landed in one
 /// subnet or on the order the platform listed them.
 ///
+/// The fingerprint is of the prefixes other than loopback and link-local
+/// ones ([isLoopbackOrLinkLocalPrefix]), and null when there is no other:
+/// every interface has them, Wi-Fi or none, so they tell no local network
+/// apart, and an agent that holds only them is attached to none (GNA ip.tex,
+/// Local Network Identity: null "when it is attached to none or no
+/// constituent is readable"; Dan, 2026-12-20, "say wifi off if it is").  The
+/// prefixes keep them, for LAN contact.
+///
 /// Separate from [readLocalNetwork] so the derivation is testable without a
 /// live interface list.
 LocalNetwork localNetworkFromPrefixes(Iterable<LocalPrefix> prefixes) {
@@ -248,7 +262,13 @@ LocalNetwork localNetworkFromPrefixes(Iterable<LocalPrefix> prefixes) {
 
   if (sorted.isEmpty) return LocalNetwork.none;
 
-  final constituents = sorted.map((p) => p.toString()).join('|');
+  final attached =
+      sorted.where((p) => !isLoopbackOrLinkLocalPrefix(p)).toList();
+  if (attached.isEmpty) {
+    return LocalNetwork(prefixes: List.unmodifiable(sorted));
+  }
+
+  final constituents = attached.map((p) => p.toString()).join('|');
   final digest = const DartSha256()
       .hashSync(utf8.encode('$_networkIdLabel|$constituents'))
       .bytes;
@@ -259,4 +279,20 @@ LocalNetwork localNetworkFromPrefixes(Iterable<LocalPrefix> prefixes) {
       .join();
 
   return LocalNetwork(prefixes: List.unmodifiable(sorted), networkId: fingerprint);
+}
+
+/// Whether [prefix] is a loopback or link-local one: IPv4 127/8 or
+/// 169.254/16; IPv6 fe80::/10 (RFC 4291 §2.5.6, the first 10 bits), or the
+/// /64 of the loopback ::1, whose network is `::` --- the unspecified
+/// address and the IPv4-compatible and IPv4-mapped forms lie in it too, and
+/// none of them is an address an interface is attached to a local network
+/// by.
+bool isLoopbackOrLinkLocalPrefix(LocalPrefix prefix) {
+  final b = prefix.network.rawAddress;
+  if (b.length == 4) {
+    return b[0] == 127 || (b[0] == 169 && b[1] == 254);
+  }
+  if (b.length != 16) return false;
+  if (b[0] == 0xFE && (b[1] & 0xC0) == 0x80) return true;
+  return b.sublist(0, 8).every((x) => x == 0);
 }

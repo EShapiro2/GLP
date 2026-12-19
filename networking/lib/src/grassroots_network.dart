@@ -583,6 +583,12 @@ class GrassrootsNetwork {
   @visibleForTesting
   int debugLanDiscoveryStarts = 0;
 
+  /// How many times a restart of the UDP transport was asked for, by a change
+  /// of connection type or of local network, for a test: the ask is made in
+  /// the same turn as the change, so a test can see that none was made.
+  @visibleForTesting
+  int debugUdpRestartsScheduled = 0;
+
   /// Our public IP of each address family, IPv4 and IPv6, as a rendezvous
   /// server last reflected one of that family: what decision 52 compares a
   /// dialled address with.  [_publicAddress] holds the last reflection of
@@ -2059,6 +2065,14 @@ class GrassrootsNetwork {
   /// and browsing are for the network the agent is on (GNA proximity.tex).
   /// The first network read, and a loss of every network, which the
   /// connection type reports, restart nothing here.
+  ///
+  /// A change of the prefixes alone, the fingerprint the same (a link-local
+  /// address that comes or goes, which the fingerprint leaves out), is
+  /// recorded, the prefixes deciding LAN contact, and is no change of local
+  /// network: the runtime is told nothing, the spec's callback being "when
+  /// the fingerprint changes", and nothing restarts (Dan, 2026-12-20).  Until
+  /// 2026-12-20 every change of the prefixes changed the fingerprint, and
+  /// both were told and restarted on any change.
   Future<void> _refreshLocalNetwork() async {
     final network = await _readLocalNetwork();
     _localNetworkRead = true;
@@ -2070,6 +2084,7 @@ class GrassrootsNetwork {
       '[local-network] ${previous.networkId} -> ${network.networkId} '
       '(prefixes: ${network.prefixes.join(', ')})',
     );
+    if (network.networkId == previous.networkId) return;
     wan?.onNetworkChanged?.call(previous.networkId, network.networkId);
 
     if (previous.networkId != null &&
@@ -2096,6 +2111,7 @@ class GrassrootsNetwork {
   /// Queue a restart of the UDP transport behind any transport update in
   /// flight, unless one is queued and has not begun.
   void _scheduleUdpRestart() {
+    debugUdpRestartsScheduled++;
     if (_udpRestartQueued) return;
     _udpRestartQueued = true;
     final previous = _transportUpdateLock ?? Future.value();
