@@ -271,6 +271,43 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'a path the heartbeat\'s dial has just associated ages from its '
+      'opening, though the peer\'s last WAN traffic is old: the liveness '
+      'sweep of the same tick does not tear it down', () async {
+    final silentId = await identityFromSeed(0xdc);
+    final silentPk = silentId.publicKey;
+    final longAgo = DateTime.now().subtract(const Duration(hours: 1));
+    final store = Store<AppState>(appReducer,
+        initialState: AppState(
+          peers: PeersState(peers: {
+            hex(silentPk): PeerState(
+                publicKey: silentPk, lastSeen: longAgo, lastWanSeen: longAgo),
+          }),
+        ));
+    final dialer = await startNode(await identityFromSeed(0xdd), store: store);
+    if (await listening(dialer, InternetAddressType.IPv6) == null) {
+      markTestSkipped('needs a UDP socket on IPv6 loopback');
+      return;
+    }
+    final silent = await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(silent.close);
+    final silentAddress = '[::1]:${silent.port}';
+    dialer.putKnownPeer(silentPk);
+    dialer.wan!.putPeerAddress(silentPk, silentAddress);
+    expect(store.state.peers.getPeerByPubkey(silentPk)?.lastWanSeen, longAgo);
+
+    // The heartbeat tick: the sweep's dial associates the path before its
+    // first wait, and the liveness sweep follows in the same turn.
+    final sweep = dialer.debugSweepKnownPeers();
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}');
+    dialer.debugRemoveStalePeers(staleThreshold: const Duration(seconds: 20));
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
+        reason: 'the path opened just now: it is not stale by the peer\'s '
+            'old WAN clock');
+    await sweep;
+  }, timeout: Timeout.none);
+
+  test(
       'a known peer silent on every underlay keeps its peer state through the '
       'liveness sweep, which forgets only a stranger (device run 8: the known '
       'set passed as protected, as the reducer says)', () async {
