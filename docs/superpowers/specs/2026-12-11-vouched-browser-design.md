@@ -81,7 +81,12 @@ Nothing lands on GLP `main` until the papers say it.  Drafted papers-first, buil
 2. **GSC (GnW), Enter:** "Alice chooses Wendy's key pair" becomes "Wendy's device makes Wendy's key pair and keeps the private key; Alice may create Wendy under the public key it shows her."  Sent to GSC through the audit repository.
 3. **GPD's warranty:** the warranty `publish(Src, Cmp, any)` declares that a program admits unattested participants (see Contracts and mini-apps).  Proposed to Udi, as a change to how a contract's program is distributed.
    <!-- Was: "The contract language: a declaration that a contract admits unattested participants.  This is proposed to Udi, because it may be language design (`docs/DISCIPLINE.md` §1.14)."  Moved into the warranty while planning, 2026-12-11. -->
-4. **GNA:** no change in this build (see Risks).
+<!-- Replaced 2026-12-19 (the final review, M3: A3, GNA decision 51, changed the layer and the rendezvous server): "4. **GNA:** no change in this build (see Risks)." -->
+4. **GNA:** the layer re-signals a browser's lost WebRTC path itself, through the rendezvous server's layer, with no GLP program (Dan, owner of the GNA paper, 2026-12-18: "A3"; GNA decision 51; Task 10g, `a5d94b7d4`, merged at `d4644dd1a`).  This changed the networking layer and the rendezvous server, not GLP:
+   - Only a browser rings: the layer's WebSocket profile, once its WebRTC path to a peer it remembers is lost, rings that peer through a declared rendezvous server with a standing session, a ring at each heartbeat tick, with no backoff.  The server's layer passes a ring only from a browser, and between two browsers only from the one with the smaller key.  A phone answers only a ringer it knows, and the two swap fresh cards through the server.
+   - The layer decides by the peers it remembers, never by the social graph: its known-peer store marks a peer with which a WebRTC session authenticated, and keeps the mark across a restart.  A known-peer store in the earlier form is refused (`FormatException`), not converted (Dan, 2026-12-18: "ALWAYS BREAK FAST").
+   - The paper's text is GNA Section 4.2, "Re-signalling a browser's path", and Implementation Notes, "The re-signal", on the GNA branch `webrtc-resignal`, not yet pushed; its rendezvous section's sentence that the request, the match and the relay are GLP messages of the rendezvous agent's program is qualified there for a browser's path.
+   - It takes effect only once the server and the web app are redeployed and the phones run a new build.
 
 ### The vouch
 
@@ -128,8 +133,9 @@ The set includes persons whose channel is momentarily widowed.
     - W is the channel's key;
     - G is in the known set;
     - W is in the known set as `via(G)`, introduced by its own guardian;
-    - `now/1` < Expiry;
-    - H is the identity of the module that signs vouches.
+    - `now/1` < Expiry.
+    <!-- Replaced 2026-12-19 (the final review, M3): "    - `now/1` < Expiry;" and "    - H is the identity of the module that signs vouches." -->
+    - H, the identity of the module that signed the vouch, is not checked (Task 4; `channels.glp`, `vouch_check/5`), as the reconnection checks none of `attest(PkA, PkB)`: the rendezvous agent matches `signed(K, _, attest(P1, P2))` and reads no hash, "the agent checks keys and no program identity, so a signature made under an earlier version of the Grassroots App stays good" (`programs/examples/rendezvous/rv_agent.glp`).  So a vouch signed under an earlier version of the Grassroots App stays good until its expiry.  This settles the Risks item on H, below.
   - Otherwise the link is closed.
 - **`from(W, bare(V))` on a pending link:** `wait(V)` where W is in the known set as `direct`; otherwise closed.
 - **`from(W, ward(V))` on a pending link:** `wait(V)` where W is in this side's ward list; otherwise closed.
@@ -159,6 +165,9 @@ The set includes persons whose channel is momentarily widowed.
   - It forwards each renewal on every open link.
   - It makes no channel at an introduction: the phone it is introduced to makes it (Rules, above).
   - A link to a peer that closes before the peer's version message arrives is a refusal (Dan, 2026-12-17): the browser does not remake that channel, and its agent is told nothing of that peer.
+  - **It keeps its agent's state in the page's local storage** (Task 10h, 2026-12-19, `5a874d8dd` and `141400fee`).  The state is saved when the page is hidden or left, as a phone saves it when the app goes to the background (IGLP, Implementation Notes, "Persistence"), and is written at once, so that a reload keeps it: a write to the page's database begun as the page goes never finishes (device run 6, R2).  A save the storage refuses, as when it is full, fails loudly.  The key pair and the program stay in the page's database.
+    - A state kept in the earlier form, in the page's database, is refused, not converted (Dan, 2026-12-18: "ALWAYS BREAK FAST"): the page does not start, and says to open it with `?new`, which starts over as a new person.
+    - The page opens the agent's store before its layer, so that a page refused for its state starts no layer (the final review, M2, 2026-12-19).
   - **A fresh vouch remakes the ward's links** (Dan, 2026-12-18: "Do B1").  When the browser receives a vouch newer than the last one it presented, it makes a channel, the vouch sent first, to each person it knows by `via(G)` with no open link.  This sits beside the rule above: a refusal under the same vouch is still not remade.  No backoff, no timer, no retry loop: the trigger is the arrival of the fresh vouch.
     - Newer: its expiry is after that of the vouch the browser holds, the last it presented; the first vouch from G is newer than none.
     - The channel is made whatever the key order, its end sent by cold call, as a widowed channel's is.  This is not an introduction, at which the browser still makes no channel (above).
@@ -263,6 +272,7 @@ Cases:
 
 - **The browser's key can be extracted.**  The short expiry and Retire bound the harm for a vouched browser; for an unvouched one, nothing does.  A non-extractable WebCrypto key conflicts with Noise deriving its static key from the identity's private key.  A later GNA change would add a session key signed by the identity key.
 - **H, the module identity in a vouch:** confirm it against how the reconnection checks `attest(PkA, PkB)`.
+  (Settled in Task 4, recorded 2026-12-19: the reconnection checks no module identity, and neither does the check of a vouch; see "The operating system", the rule for `from(W, vouch(S, V))`.)
 - **Where GnW's consent runs:** check whether the Grassroots App's social graph runs GnW today.  If it does not, the Ward-befriend consent is built in the social graph's befriend path, and noted as such.
 - **Reconnection:** a widowed vouched channel is remade with the vouch sent first.  Verify that this works.
 - **A vouched browser by link** (settled 2026-12-18, Dan: "befriended thru guardian"; "introduce through the guardian first"; "go with the Befriend button on every known person").  The browser hands the link to its guardian, who meets Bob, befriends him and introduces the browser; see "Meeting and befriending", "A vouched browser by link".  No rule gives way: the browser still cold-calls no stranger, and Bob still accepts its vouch only as introduced by its guardian.
