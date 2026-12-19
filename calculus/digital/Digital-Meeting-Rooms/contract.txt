@@ -1,3 +1,2 @@
 Digital Meeting Rooms
-Digital Meeting Rooms implements Meeting Rooms, and inherits from Digital Booking.
-A resource is a *room*.
+Digital Meeting Rooms inherits Meeting Rooms, and inherits from Digital Booking.

@@ -14,8 +14,12 @@ sphere only, and a digital contract may implement an abstract one: it then has i
 A contract is written in one of three ways, which SPHERES.txt names.
     held      its two files are written by hand in its sphere, from the text Udi approved; this tool reads them only.
     main      printed from calculus/contracts/NAME with the changes of RULES below, under its name of RENAMED if it has one.
-    digital   Digital X, printed from X of the abstract sphere: 'Digital X implements X, and inherits from Digital P'
-              for each P that X inherits from, and each citation of an abstract contract a citation of its Digital one.
+    digital   Digital X, printed from X of the abstract sphere: its contract.txt is its first line only, 'Digital X
+              inherits X, and inherits from Digital P' for each P that X inherits from ('is a subcontract of' where X
+              is), and its text is X's, which the tree has with each citation of an abstract contract a citation of its
+              Digital one (Digital Grassroots Contracts 2165a24, Section 2; Udi, 2026-12-19 17:52 UTC: "why not say, for
+              example: Digital Community Bank inherits Community Bank, and inherits from Digital Bank. and not show any
+              further text").
 
 The digital sphere only (SEEDS, and every contract that inherits from one of them): the contracts with keys, a phone or
 a machine.  Each is printed from calculus/contracts with the abstract contracts it names as their Digital ones.  The
@@ -192,6 +196,17 @@ RULES = [
     ('Community Network', 'logic-pragmas.txt', "Functions: n is the arbiter's fee of k.", "Computable: n is the arbiter's fee of k.\nFunctional: n is the arbiter's fee of k."),
     # GO T18 with GRH T4, 16:26 UTC (/mnt/project-files/spheres/review-2026-12-19/GO/rides-award/fix.md): W7 of Rides:1 Award
     ('Rides', 'logic-pragmas.txt', "only if Alice is a customer of Orga, Bob is a provider of Orga, the fare and the deposit of Alice's call Trip are Sum and Total Gov-coins, Top is S plus Total and Held is at least Top,", "only if Alice is a customer of Orga, Alice holds the stake of Orga at the number S, Bob is a provider of Orga, the fare and the deposit of Alice's call Trip are Sum and Total Gov-coins, Top is S plus Total and Bob holds Top Gov-coins,"),
+    # Maths #38, 2026-12-19 18:24 UTC, at Udi's approval of 17:47, 17:52 and 18:20 UTC (Calculus repo f0fa5f1, docs/marked-changes-69 and 70)
+    ('Friendship', '*', 'believes him to keep the undertakings he signs under grassroots contracts', 'believes him to keep his undertakings under grassroots contracts'),     # the Calculus at f0fa5f1, sections/01a-english.tex
+    ('Warded Groups', 'contract.txt', '3. ■ Ward join: Wendy may join a group (Groups:3) only with the consent of Alice, a guardian of Wendy.', '3. ■ A ward\'s memberships. Ward join: Wendy may join a group (Groups:3) only with the consent of Alice, a guardian of Wendy. Ward withdraw: Alice may end Wendy\'s membership in a group. Retire: Guardians:5, and then every membership of Wendy ends and every group of which she is the leader is closed.'),     # file 69, item 14 (CSSN T22)
+    ('Warded Groups', 'logic-pragmas.txt', '3. ■ Join: Groups:3 Join,', '3. ■ A ward\'s memberships. Join: Groups:3 Join,'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Retire: Guardians:5 Retire, and then Wendy is a member of no group of anyone and no one has Wendy as a member of any group.', 'Retire: Guardians:5 Retire, and then Wendy is a member of no group of anyone, no one has Wendy as a member of any group, Wendy is the leader of no one and no one is a member of any group of Wendy.'),     # CSSN's draft, GLP cdac373c7, with 'no one' where the tools read 'no group' of 'x is the leader of g' wrongly
+    # Currencies T27, 18:27 UTC (/mnt/project-files/spheres/review-2026-12-19/Currencies/date-at-guard/Bonds-logic-pragmas.diff): the issuer's date, W7 kept (Maths #38, 18:24 UTC, item 3)
+    ('Bonds', 'logic-pragmas.txt', 'Day and Term maturity dates, Today a date;', 'Day and Term maturity dates;'),
+    ('Bonds', 'logic-pragmas.txt', 'provided Alice knows Bob, the current date is Today for Bob and Day is at most Today. Redeem bond against bond', 'provided Alice knows Bob and Day has come for Bob. Redeem bond against bond'),
+    ('Bonds', 'logic-pragmas.txt', 'against a Carol-bond due Term, provided Alice knows Bob, the current date is Today for Bob and Day is at most Today.', 'against a Carol-bond due Term, provided Alice knows Bob and Day has come for Bob.'),
+    ('Bonds', 'logic-pragmas.txt', 'the current date is e, for x = today(x,e);', 'the current date is e, for x = today(x,e); e has come, for x = has_come(x,e);'),
+    ('Bonds', 'logic-pragmas.txt', 'After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bond due e, y holds a y-bond due e, no longer y holds a z-bond due f, x holds a z-bond due f and x knows z.', 'After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bond due e, y holds a y-bond due e, no longer y holds a z-bond due f, x holds a z-bond due f and x knows z.\nEnvironment: e has come, for x.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -280,9 +295,6 @@ RULES_DIG = [
 DIG_OF = [
     ('Gossip', '*', 'Gossip has a *gossip protocol*', 'Digital Gossip has a *gossip protocol*'),     # Maths #37's file 68, item 12
 ]
-# The definition of a note in Digital Notes, which has the keys.
-NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
-NOTE_DIG = "A *note* includes its issuer's public key and a unique note identifier, is signed by their private key,"
 
 
 NEW = []     # the rows of NAMES.txt that the spheres add: Identity, Ward and each Digital X
@@ -315,7 +327,7 @@ def parents(text):
     if not l.startswith(t + ' '):
         return []
     s = re.sub(r' \(.*$', '', l[len(t):]).rstrip('.')
-    if ' implements ' in s:       # 'Digital X implements X, and inherits from Digital P': X is of the abstract sphere
+    if re.match(r'^ inherits (?!from )', s) or ' implements ' in s:       # 'Digital X inherits X, and inherits from Digital P': X is of the abstract sphere
         s = re.split(r' inherits from | is a subcontract of ', s, maxsplit=1)[1] if re.search(r' inherits from | is a subcontract of ', s) else ''
     return [n for _, _, n in NM.find(s, [r[1] for r in NM.TABLE])]
 
@@ -393,6 +405,13 @@ def plan():
         if digital[n]['contract.txt'] is None:
             raise SystemExit("spheres.py: %s is held, and calculus/digital/%s/contract.txt is not written" % (n, NM.file_of(n)))
         how.append((n, 'digital', 'held'))
+    di = digital['Digital Identity']['contract.txt'].split('\n')
+    it = abstract['Identity']['contract.txt'].rstrip('\n').split('\n')
+    if di[1] != 'Digital Identity inherits Identity.':
+        raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
+    # the text the tools read: Identity's, with the digital proxy of Digital Identity (Digital Grassroots Contracts 2165a24, Section 2)
+    full = [di[0], di[1], it[1], it[2] + ' ' + di[2], 'Alice, Bob and Carol are persons, and Mac a ward.'] + it[4:] + di[4:]
+    digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
     for n in sorted(need):
         d = dname[n]
         if d in HELD_DIG:
@@ -410,18 +429,16 @@ def plan():
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
                 rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
-                ls[1] = '%s implements %s%s.' % (d, n, rel + lst if ps else '')
+                ls[1] = '%s inherits %s%s.' % (d, n, rel + lst if ps else '')
             t = '\n'.join(ls)
             for x, fl, old, new in DIG_OF:
                 if x == n and fl in ('*', f):
                     if old not in t:
                         raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
                     t = t.replace(old, new)
-            if n == 'Notes':
-                if NOTE_ABS not in t:
-                    raise SystemExit("spheres.py: the definition of a note is not in Notes, %s" % f)
-                t = t.replace(NOTE_ABS, NOTE_DIG)
-            fs[f] = t
+            fs[f] = t      # Digital Notes has the definition of Notes (Maths #38, 2026-12-19 18:24 UTC, item 2 (d))
+            if f == 'contract.txt':
+                fs[SHORT] = '\n'.join(ls[:2]) + '\n'      # the first line only, written in the sphere; the tree has the text
         digital[d] = fs
         how.append((d, 'digital', 'digital of ' + n))
     for n in sorted(only):
@@ -440,6 +457,7 @@ def plan():
 
 
 IFP = 'interface-pragmas.txt'
+SHORT = 'first-line'     # the contract.txt of Digital X as the sphere writes it: its title and its first line
 # Interface pragmas an owner sent for a contract whose text on main has none: name -> lines
 IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
@@ -552,8 +570,8 @@ def main():
     for d, cs in ((ABS, abstract), (DIG, digital)):
         for n, fs in cs.items():
             for f, t in fs.items():
-                if t is not None:
-                    out[os.path.join(d, NM.file_of(n), f)] = t
+                if t is not None and f != SHORT:
+                    out[os.path.join(d, NM.file_of(n), f)] = fs.get(SHORT, t) if f == 'contract.txt' else t
     if '--tree' in sys.argv:
         D = sys.argv[sys.argv.index('--tree') + 1]
         for s, cs in (('abstract', abstract), ('digital', digital)):

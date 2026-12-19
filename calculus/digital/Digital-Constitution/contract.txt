@@ -1,7 +1,2 @@
 Digital Constitution
-Digital Constitution implements Constitution, and inherits from Digital Organisation.
-A *constitutional democratic community* is an organisation whose bylaws name one role, *member*, held by every participant, and are *egalitarian*: the rule by which the members decide an act names no member and no other role.
-Alice and Bob are persons, Orga a constitutional democratic community.
-1. ■ Join: Digital Organisation:3, only if the members decide it.
-2. ■ Leave, Expel: Digital Organisation:3, only if Bob or the members decide it.
-3. ■ Amend: Digital Organisation:5, only if the members decide it, and the amended bylaws are egalitarian.
+Digital Constitution inherits Constitution, and inherits from Digital Organisation.

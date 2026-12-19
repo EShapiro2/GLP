@@ -1,3 +1,2 @@
 Digital Cooperative DAO
-Digital Cooperative DAO implements Cooperative DAO, and inherits from Digital Cooperative.
-A *DAO* is a cooperative whose bylaws name one more role, *steward*, held by its first officer.
+Digital Cooperative DAO inherits Cooperative DAO, and inherits from Digital Cooperative.

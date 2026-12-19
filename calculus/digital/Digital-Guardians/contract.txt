@@ -1,10 +1,2 @@
 Digital Guardians
-Digital Guardians implements Guardians, and inherits from Digital Ward and Digital Friendship.
-Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. The *decision rule*, which the creator of a ward decides, says who decides for a ward and how. A ward takes an act by those who decide for the ward, or by its *judgement*, where they allowed it the act and while it has a guardian. The judgement of a ward follows from its facts by a rule.
-Alice and Bob are persons, Wendy and Will wards.
-1. ■ Create: Digital Ward:1, and then Alice is the creator of Wendy, and Alice and Wendy know each other and are friends.
-2. ■ Guardian decisions. Make guardian: Those who decide for Wendy may make Bob, a friend of a guardian of Wendy and of Wendy, a guardian of Wendy, with the consent of Bob. Resign: Bob may end his guardianship of Wendy. End guardian: Those who decide for Wendy, other than Bob, may end Bob's guardianship. Guardian unfriend: Bob may end his friendship with Wendy, which ends his guardianship. Wendy may not end a friendship with her guardian. Allow: Those who decide for Wendy may let Wendy take a named act by her judgement, and may end this.
-3. ■ Ward and person. Ward acquaint: Wendy, a ward of Alice, and Bob may jointly come to know each other. Ward befriend: Wendy may befriend Bob with the consent of Bob and Alice, provided Wendy and Bob know each other and Alice and Bob are friends. Ward end, Unfriend, Ward unfriend: Wendy, Bob or Alice may end the friendship of Bob and Wendy.
-4. ■ Wards. Wards acquaint: Wendy, a ward of Alice, and Will, a ward of Bob, may jointly come to know each other, provided Alice and Bob know each other. Wards befriend: Wendy may befriend Will with the consent of Will, Alice and Bob, provided Wendy and Will know each other, Alice knows Will and is a friend of Bob, Alice and Bob possibly one person.
-5. ■ Retire: Digital Ward:2, with the consent of those who decide for Wendy; every guardianship and friendship of Wendy then ends.
-6. ■ Undertake: Digital Ward:3, with the consent of those who decide for Wendy.
+Digital Guardians inherits Guardians, and inherits from Digital Ward and Digital Friendship.
