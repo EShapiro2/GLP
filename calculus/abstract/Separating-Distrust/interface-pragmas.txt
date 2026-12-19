@@ -1,4 +1,4 @@
 Separating Distrust
 Interface pragmas.
-Taking sides: those a friend of Alice distrusts and Alice does not.
+Sides: those a friend of Alice distrusts and Alice does not.
 Taking sides: Alice [Distrust] [Distrust friend] [Propagate] [Unfriend]
