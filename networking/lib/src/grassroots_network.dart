@@ -560,10 +560,6 @@ class GrassrootsNetwork {
   @visibleForTesting
   int debugLanDiscoveryStarts = 0;
 
-  /// When each identified UDP path opened, by its path id: the age of a path
-  /// that has carried no traffic from its peer ([computeStaleIpPeerPubkeys]).
-  final Map<String, DateTime> _ipPathOpenedAt = {};
-
   /// Our public address (ip:port), as a rendezvous server observed it.
   ///
   /// Null until the first rendezvous connection reflects one (spec
@@ -4307,8 +4303,8 @@ class GrassrootsNetwork {
         debugPrint('UDP peer connected: ${event.peerId}');
         // Opening a path is not traffic from the peer: no datagram of its
         // may have come (an outbound association sends nothing).  The path
-        // ages from now until one does ([computeStaleIpPeerPubkeys]).
-        _ipPathOpenedAt[event.peerId] = DateTime.now();
+        // ages from its opening, which the carrier records when it sets the
+        // path, until one does ([computeStaleIpPeerPubkeys]).
         {
           // Incoming: a peer reached us at our public address without us
           // first opening a NAT mapping for them. Record that our current
@@ -4371,7 +4367,6 @@ class GrassrootsNetwork {
         }
       } else {
         debugPrint('UDP peer disconnected: ${event.peerId}');
-        _ipPathOpenedAt.remove(event.peerId);
         final disconnectedPeer = _peersState.getPeerByPubkeyHex(pubkeyHex);
         if (disconnectedPeer != null) {
           _onUdpPeerDisconnected(disconnectedPeer, session);
@@ -4825,8 +4820,8 @@ class GrassrootsNetwork {
           },
           pathOpenedAt: {
             for (final peer in _peersState.peersList)
-              if (_ipPathOpenedAt[
-                      UdpTransportService.pathId(session, peer.pubkeyHex)]
+              if (_udpService?.pathOpenedAt(
+                      UdpTransportService.pathId(session, peer.pubkeyHex))
                   case final opened?)
                 peer.pubkeyHex: opened,
           },

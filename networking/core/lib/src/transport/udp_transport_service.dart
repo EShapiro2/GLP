@@ -561,6 +561,10 @@ class UdpTransportService extends TransportService {
   /// either name — rather than dialing a second time.
   String? peerIdForAddress(String addressKey) => _addressToPeerId[addressKey];
 
+  /// When the path [peerId] was set, or null when no such path stands: the
+  /// age of a path that has carried no traffic from its peer.
+  DateTime? pathOpenedAt(String peerId) => _peerPaths[peerId]?.openedAt;
+
   /// The address a peer's datagrams come from / go to.
   ({InternetAddress ip, int port})? getRemoteAddress(String peerId) {
     final path = _peerPaths[peerId];
@@ -682,6 +686,10 @@ class UdpTransportService extends TransportService {
 class _UdpPath {
   final AddressInfo address;
   final PeerTransport session;
+
+  /// When the path was set: associated outbound, or opened by an inbound
+  /// datagram.  Re-keying an inbound path to its peer's key keeps it.
+  final DateTime openedAt = DateTime.now();
 
   _UdpPath(this.address, this.session);
 
