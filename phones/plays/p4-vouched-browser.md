@@ -807,3 +807,143 @@ The reloaded W no longer knew Bob, so R3 was run with a second browser, W2, in a
 Left: Grassapp from this build on both phones (the 120000 test lifetime, the VM only), the gitignored
 `glp_multiagent/assets/glp/` with the same test files; Alice with W and W3 her wards and W2 retired; Bob friends with
 Alice, W, W2 and W3, W and W2 marked "Vouch ended".  Nothing served on the Mac and no browser left open.
+
+## Device run after the reload fix (2026-12-19)
+
+**2026-12-19, 01:58 to 02:23 UTC, the web app from `141400fee` (Task 10h: the browser keeps the agent's state in its
+localStorage, written at once; a state kept in the old form, in IndexedDB, refuses to start, naming `?new`), the
+phones on the test build of `626ac5504` from the run above, the VM's server from `626ac5504`.  Setup PASS.  R2 PASS:
+after a reload the browser's agent restored its saved state (no first start), its Home still showed Bob, its links
+to Alice and to Bob came back in 19.5 s, and Bob kept it past the 2-minute lifetime.  R2b PASS: two reloads 5.9 s
+apart, the same.  R4 PASS: a browser holding an old-form state showed "Could not start: … open the page with ?new to
+start over", and `?new` started it afresh.**
+
+Bench, read-only: the Wi-Fi "MoHo", Alice `55281FDCH002QK` at `192.150.0.245`, Bob `56261FDCH00B50` at
+`192.150.0.244`, the Mac's en1 at `192.150.0.223`; both phones' SSID read every 10 s from 02:01:59 to 02:23:19, always
+"MoHo".  Server: Dan's VM only, `136.108.40.104:9516`; its hosted web app's `build.txt` read `626ac5504…` (the old web
+app, not used).  The VM was not redeployed.  Nothing was changed on the phones' or the Mac's networks or Bluetooth.
+
+Build: the phones kept the APK of the run above (sha256 `ba0c2b18…282b` on both, read from `pm path`); Task 10h
+changed only `glp_multiagent/lib/web/`.  The web app was built from `141400fee` under the Flutter lock (01:58:58 to
+02:01:32; two quiet minutes first; 5.2 GB free before, 5.1 GB after), `flutter build web --wasm
+--pwa-strategy=none -t lib/main_web.dart`, exit 0, no `flutter clean`.  Its GLP bundle is the APK's own (the
+`bundle/`, `manifest.txt` and `build.txt` taken out of that APK and put in the gitignored `glp_multiagent/assets/glp/`
+for the build, with no second sync), so that the browser and the phones carry the same assets: the services file
+names only `136.108.40.104:9516` under key `bbae7bb3…eabc`, `home.glp` has `ward(W?, 120000)`, `162.35.126.126`
+appears nowhere, and the web build's bundle is identical to the APK's (`diff -rq`); `build.txt` reads
+`626ac5504…-dirty` for that reason.  No tracked file was changed; the gitignored bundle that was there (the
+repository's, `build.txt` `5a874d8dd…`) was put back and checked by `shasum -c`, and `analysis_options.yaml`,
+`GeneratedPluginRegistrant.swift` and `gradle.properties` were restored.  The build carries the fix: its
+`main.dart.wasm` holds "is no longer read" from `web_files.dart:217`.  Fresh start: `pm clear com.eshapiro.grassapp`
+on both phones (their location and nearby-devices prompts answered anew), and each browser a new isolated Playwright
+context (an empty profile, checked: no cookies, no origins), the build served by `python3 -I -m http.server 8090
+--bind 127.0.0.1` and opened at `http://127.0.0.1:8090/`.
+
+Keys: Alice `7b02a34abf25655897b6e6f03c0d6e215ffc52adad0718fca7a7b7cd87e25f56`, Bob
+`96bd64c6f341c0eff526178c579c32f20dbc08a5f41490b0cac377c861b5b936`, the browser W
+`e2fffe37eca4d446d6830aa90d6d0e7f1adb1df6dd995596313a4fed21e670c8`; for R4, the browser `f3067c6b…` (after `?new`).
+
+How it was driven: phones by `adb shell input` and `uiautomator dump`, the browser by Playwright.  The browser's
+console was read with the wall-clock time of each line (the Mac's clock; the phones' logcat in UTC by their own).
+Codes were typed into Alice's phone with the keyboard's composition broken before each space, so that no word is
+autocorrected, and read back equal before Use.
+
+### Setup: PASS
+
+- Pairing W: Alice first sent home's form "Make this browser my ward" with W's key at 02:07:44.6 (a step off the
+  script: the Retire card appeared at once); then by My code, Paste a browser's code, W's code, Use, and the card
+  "Make this browser my ward" Yes at 02:08:44.8.  So Alice's thread shows two "Ward" notices for W.  The browser's
+  Paste the phone's code, Use at 02:09:07.7 ("Guardian: 7b02a34a…"); Alice pasted W's next code, Use at 02:10:47.4;
+  ICE connected 02:10:47.7, Noise 02:10:48.2.  Alice's thread: "Unattested / e2ff…, browser, vouched for by 7b02…,
+  unverified / Voucher / Vouched" (twice), then "Known".
+- Alice and Bob: Open place on both (Send at 02:12:20); Alice's Befriend 02:12:43; Bob's Yes 02:12:58.
+- Ward introduction: Alice's Introduce 02:13:21; Bob: "7b02a34a… introduces her browser E2fffe37…", yes at 02:14:52;
+  the browser: "7b02a34a… asks to introduce 96bd64c6… to you.", yes at 02:15:00.5; Bob's link to W, Noise at
+  02:15:05.9.  Bob's thread: "Unattested / e2ff…, browser, vouched for by 7b02…, unverified / Voucher / Vouched",
+  then "Known".
+- Befriending: Bob's Befriend on W's card 02:15:26; Alice's yes on "96bd64c6… asks that he and your browser
+  E2fff… befriend" 02:15:44; the browser's "From Friend 96bd64c6… Decision", Yes at 02:15:53.7.  Bob: "Connected /
+  Key e2ff…, browser, vouched for by 7b02…, unverified"; the browser: "Connected Key 96bd64c6…".
+- Messages both ways: Alice's renewals to W every 40 s (`Sending via WAN to e2fffe37…` at 02:15:29.2, 02:16:09.2),
+  W's two `settled` lines with each, and Bob's sends to W 0.1 s after each.
+
+### R2: the browser reloaded (no site data cleared, the tab not hidden first): PASS
+
+- Before the reload, W's localStorage held `grassroots.guardian`, `.seed`, `.running` (`running`) and
+  `.known_peers`, and no `grassroots.state`; IndexedDB held `grassroots.queue` and `grassroots.state.program`.  The
+  page was visible.
+- `page.reload()` at 02:16:15.4.  Both phones: `IceConnectionState … => disconnected` at 02:16:15.9.
+- The browser: `[headless] over WebSockets to its rendezvous servers (e2fffe37…)` 02:16:19.5, `AGENT [INIT] Loaded
+  GLP program` 02:16:22.3, **`AGENT [INIT] Restored the agent's saved state` 02:16:23.2**, then `AGENT > browser` and
+  `AGENT > guardian(7b02a34a…)`.  No `AGENT > superapp(…)` first-start act and no crash line.  The same key.
+  localStorage now held `grassroots.state`, 455,664 characters: the save at the reload was kept.
+- **Bob:** ICE `new => checking => connected` 02:16:34.6, Noise with e2fffe37 at 02:16:34.74: **19.4 s** after the
+  reload.  **Alice:** ICE connected 02:16:34.78, Noise 02:16:34.87: **19.5 s**.  The browser: `96bd64c6 attested`
+  02:16:34.9, `7b02a34a attested` 02:16:35.2.  No re-pairing.
+- W's Home at 02:17:00: the notices "Known 7b02…", "Befriend intro 7b02… 96bd…", "Known 96bd…", "Befriend 96bd…",
+  "Connected Key 96bd64c6…", and the Nearby cards for Alice and Bob: Home still shows Bob.
+- Renewals after the reload: Alice sent to W at 02:16:49.2, 02:17:29.2, 02:18:09.2, 02:18:49.2; W's two `settled`
+  lines at each (02:16:49.0, 02:17:29.0, 02:18:08.9, 02:18:48.9); Bob's sends to W 0.1 s after each.  The last
+  renewal before the reload was 02:16:09.2, so without a forwarded renewal Bob would have dropped W at 02:18:09.  At
+  02:19:10 Bob's screen read "Connected / Key e2ff…, browser, vouched for by 7b02…, unverified", with no "Vouch
+  ended".
+
+| R2 | Observed |
+|---|---|
+| The browser log shows the saved state restored, not a first start | yes: "Restored the agent's saved state" 7.8 s after the reload; no `superapp(…)` act |
+| Home still shows Bob | yes ("Connected Key 96bd64c6…") |
+| W's links to Alice and Bob come back (A3) | yes, 19.5 s and 19.4 s, no re-pairing |
+| Alice's renewals reach W, W forwards them, Bob keeps W past 2 min | yes; Bob "Connected" at 02:19:10, 61 s past the old vouch's expiry |
+
+### R2b: two more reloads, 5.9 s apart: PASS
+
+- Reload A at 02:19:27.5 (localStorage `state` 455,664 chars before, 462,932 after; the running mark cleared by the
+  save); its page restored at 02:19:32.9 (`Restored the agent's saved state`, `AGENT > browser`, `AGENT >
+  guardian(7b02a34a…)`).  Reload B at 02:19:33.4 (`state` 463,140 chars after); restored at 02:19:38.7.  No
+  first-start act after either.
+- Alice's renewal at 02:19:29.2, while W was away: `e2fffe37... is not reachable over any underlay; holding the message
+  until it is`, queued (`3021f541…`, 1 pending).
+- After reload B: Bob's Noise with e2fffe37 at 02:19:50.22 (**16.8 s**), Alice's at 02:19:50.80 (**17.4 s**).  The
+  browser logged `Dropping payload fragment of 3021f541… unacknowledged: its session has not completed the
+  attestation exchange` at 02:19:50.45; Alice retransmitted it (`Retransmitting 3021f541… fragment 0 (attempt 2)`
+  02:19:51.21) and logged `[queue] Sent queued message 3021f541… to e2fffe37 (0 remaining)` at 02:19:51.28; W's two
+  `settled` lines at 02:19:50.9 and 02:19:51.0, Bob's send to W at 02:19:51.28.
+- Renewals went on (Alice 02:20:09, 02:20:49, 02:21:29, 02:22:09, 02:22:49; W's `settled` pairs at each).  W's Home at
+  02:20:18 the same as before the reloads.  At 02:22:05 Bob's screen read "Connected / Key e2ff…, browser, vouched for
+  by 7b02…, unverified", with no "Vouch ended": past 02:20:49 (the expiry of the last renewal W had before reload A)
+  and 2.6 min after reload A.
+
+### R4: a browser holding an old-form state: PASS
+
+- A new isolated context.  At `http://127.0.0.1:8090/favicon.png` (the origin, the app not loaded), IndexedDB
+  `grassroots` version 1, store `kv`, key `grassroots.state` was put by hand (8 bytes); the database then held only
+  that key, and localStorage was empty.
+- `http://127.0.0.1:8090/` at 02:22:25.5.  The page read: "Could not start: Bad state: this browser keeps the
+  agent's state in the form before 2026-12-19, in its database, which is no longer read; open the page with ?new to
+  start over", followed by a wasm stack trace.  The agent did not start.
+- `http://127.0.0.1:8090/?new` at 02:22:45.1: a fresh start, `AGENT > superapp(f3067c6b…, [], [rendezvous(bbae7bb3…,
+  136.108.40.104:9516)])` 02:22:53.3, then `AGENT > browser`, and the request menu shown.  IndexedDB then held only
+  `grassroots.state.program`: the old `grassroots.state` was gone.
+
+### Observations
+
+- The refused page in R4 had already opened its network layer before the store refused: its console logged
+  `[headless] over WebSockets to its rendezvous servers (71429935…)` at 02:22:34.3, under a seed it had just
+  written to localStorage (`grassroots.seed`), and "Could not start" did not appear in the console, only on the page.
+  `?new` then made another key (`f3067c6b…`).
+- The page's "Could not start" text carries a wasm stack trace after the message.
+- Alice's form "Make this browser my ward" sent with W's bare key adds the ward at once, with no pairing; the pairing
+  by My code afterwards worked, and her thread shows the "Ward" notice twice.
+- The browser offers a "Nearby / Friend / 7b02a34a… / Befriend" card for its own guardian, as in the run above.
+- `[CERTIFICATE REFUSED] core reaches the network or the person: …` at each browser start, as before.
+
+| Step | Verdict |
+|---|---|
+| Setup: pairing, introduction, befriending with Alice's consent, messages both ways | PASS |
+| R2: the browser reloads; state restored, Home keeps Bob, links back (A3), renewals forwarded, Bob keeps W past 2 min | PASS (restored 7.8 s, links 19.4 s / 19.5 s; Bob "Connected" 61 s past the old expiry) |
+| R2b: two reloads 5.9 s apart; the same | PASS (restored after each; links 16.8 s / 17.4 s after the second; queued renewal delivered; Bob "Connected" 2.6 min after) |
+| R4: an old-form state refuses to start, naming `?new`; `?new` starts afresh | PASS |
+
+Left: Grassapp from the `626ac5504` test build on both phones (the 120000 test lifetime, the VM only); Alice with W
+her ward; Bob friends with Alice and W, W "Connected".  The gitignored `glp_multiagent/assets/glp/` holds the
+repository's bundle (`5a874d8dd`), as before the run.  Nothing served on the Mac and no browser left open.
