@@ -436,3 +436,30 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Next.** Scoped re-review of `a78339648..d4722b468`; push; finish the branch; a device rerun of what I2 and M1 touch.
 
 **Do not.** Never use Udi's VPS (162.35.126.126 / peoplesweb.org); never touch the student VM `glp-rendezvous`; no redeploy without Dan's yes this time; never convert or support old stored formats; every outward message needs Dan's yes.
+
+## 2026-12-19: after the 12th compaction
+
+**Where.**
+- `claude/continue-previous-session-rl29ml` is pushed at `7d4ccf4e7` (from `f4f833d0f`). Worktree `GLP-worktrees/companion-webrtc-merge`, branch `companion-webrtc-merge`, at the same commit.
+- GNA paper, `GNA-worktrees/webrtc-resignal`, branch `webrtc-resignal`: `5188d37` pushed; `3dfd382` (decision 52), `36f0184`, `cb963bb`, `8418def`, `7b34306` local, NOT pushed (a push to the GNA repo needs Dan's yes).
+- PR #267 (`claude/ble-leg-live-session`) at `5fe715ec1`: the PAN change reverted, as Dan asked.
+- Audit issues filed: #302 (A3), #303 (a process per link), #304 (a lost link does not end the Noise session, on any underlay), #305 (`reachable` over every underlay).
+- The VM `glp-rendezvous-ws` serves `605b3bb6f`; the same-router and status work is not deployed (both are phone-side).
+
+**What changed and why.**
+- Decision 52 (same router): where the layer runs the LAN, a known peer whose WAN address has our own reflected public IP is not dialled over the WAN (Dan: "if we have the same public address we are on the same LAN"). The public IP is kept per address family. Three dial bugs fixed: opening a path is not traffic seen; the known set is protected from the stale-peer sweep; a standing path is reused only at the selected address. Commits `d29695676`..`845b53adc`; review and re-review approved (`same-nat-review.md`, `same-nat-rereview-1.md`).
+- Each person's status on Home, read from the agent's own lists (Dan): relationship (Friend / Ward / Known, vouched by G or unvouched; a person's own ward reads "Ward"), link status network first (Not connected / Reachable, no link / Connected, the network part read on the Flutter side until #305), and Vouch ended. The OS tells `unlinked(K)` at every close of an opened link. An agent state saved in an earlier form is fatal, disposes the agent, and names the fresh start ("clear the app's data" / `?new`). Commits `ec81a62ab`..`7d4ccf4e7`; review plus two fix rounds, approved (`status-review.md`, `status-rereview-1.md`, `status-rereview-2.md`).
+- Device run 9 (`cce1c61a6`, `23bac99ec`): same router PASS (0 WAN dials or handshake resends between Alice and Bob, run 8 had 186); statuses (a)-(d) PASS on Bob's Home.
+
+**Reproduce.** `cd glp_runtime && bash run_all_tests.sh` (REPL sections), then `cd glp_multiagent && bash tool/sync_glp_assets.sh && flutter test` under the Flutter lock.
+
+**Test state.** REPL sections 2626 passed, 0 failed, 24 known red; glp_multiagent +353 -3 (the known three); networking +664; core +384 -2 (the known `ip_address_test`); glue +25; glp_runtime agent_update + compiled_start +14; wasm web build builds.
+
+**Open questions for Dan.**
+1. Part B of device run 9, the tester's harness: merging `claude/phones-tester-harness` conflicts in `glp_multiagent/test/helpers/air.dart`, and `p2-networking-acts` turns Bluetooth and Bob's Wi-Fi off. Both need Dan's yes.
+2. Pushing the GNA branch `webrtc-resignal` (decision 52 and after).
+3. The GSA Implementation Notes lines for `unlinked(K)`, the Kin fields, the status output and `people_home` (the paper's owner).
+
+**Deferred.** Vouch ended is cleared only by a vouched opening; statuses pile up in Home's saved output; the browser's "state lost" path reports only to the console; the same-router M5 and M7; on the phones, the vouched-by mark stays after Vouch ended and "ping" stays at "Opening ping…" (seen in run 9, not investigated).
+
+**Do not.** Never use Udi's VPS (162.35.126.126 / peoplesweb.org); never touch the student VM `glp-rendezvous`; no `pgrep -f` in a lock's quiet check (it matches its own shell and never releases); no change to a phone's or the Mac's network or Bluetooth without Dan's yes; every outward message needs Dan's yes.
