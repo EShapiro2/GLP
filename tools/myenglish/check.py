@@ -24,6 +24,7 @@ What it reads from the files:
      and "Source:" is a wrong text with its right text.  A text fails that holds the wrong text, or a
      passage of about its length whose words match it at 75% or more (difflib), the right text and the
      reason printed beside it.  This is the form in which Coordination adds a failure Udi points out.
+     The blocks are read from organisation/wrong-and-right.md too, where that file exists.
 
   3. register.txt, beside this file: words the threads write and Udi has not written, learned from
      their texts against 1,315 sentences of his; each fails as listed.  "word (except in a term)" lets the word
@@ -66,6 +67,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CLAUDESE = os.path.join(ROOT, 'organisation', 'claudese.md')
 GUIDE = os.path.join(ROOT, 'organisation', 'writing-style-guide.md')
+# Section 41's blocks may also stand in this file, beside claudese.md, so that a session can read the guide whole
+# (Coordination T22, 2026-12-14 05:50 UTC); the check reads the blocks of both.
+WRONG_RIGHT = os.path.join(ROOT, 'organisation', 'wrong-and-right.md')
 REGISTER = os.path.join(HERE, 'register.txt')
 TESTS = os.path.join(HERE, 'tests.tsv')
 
@@ -211,8 +215,10 @@ def read_claudese(path):
 
 
 def phrase_regex_literal(q):
+    """A quoted text as a regex, its words in order, at word boundaries: "read as" does not fail "a thread asks"
+    (Coordination T22, 2026-12-14 05:50 UTC, of the slim claude.md)."""
     words = [re.escape(w) for w in norm(q).split(' ')]
-    return re.compile(r'\s+'.join(words), re.I)
+    return re.compile(r'(?<![\w-])' + r'\s+'.join(words) + r'(?![\w-])', re.I)
 
 
 def load_rights(entries):
@@ -234,6 +240,14 @@ def read_guide(path):
                 entries.append(block)
             block = {}
     return entries
+
+
+def read_wrong_right():
+    """The Wrong and Right blocks, from Section 41 of the style guide and from wrong-and-right.md where it exists."""
+    out = read_guide(GUIDE)
+    if os.path.exists(WRONG_RIGHT):
+        out += read_guide(WRONG_RIGHT)
+    return out
 
 
 def read_insistence(path):
@@ -978,7 +992,7 @@ def run_tests():
     fails += read_insistence(GUIDE)
     fails += read_register(REGISTER)
     fails += read_guide_bans(GUIDE)
-    wrongs = read_guide(GUIDE)
+    wrongs = read_wrong_right()
     load_rights(wrongs)
     bad = n = 0
     for l in open(TESTS, encoding='utf-8').read().split('\n'):
@@ -1029,7 +1043,7 @@ def main(argv):
     fails += read_insistence(GUIDE)
     fails += read_register(REGISTER)
     fails += read_guide_bans(GUIDE)
-    wrongs = read_guide(GUIDE)
+    wrongs = read_wrong_right()
     load_rights(wrongs)
     texts = [(f, open(f, encoding='utf-8').read()) for f in files] or [('-', sys.stdin.read())]
     failed = 0

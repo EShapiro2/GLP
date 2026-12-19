@@ -5,7 +5,9 @@ marked change; Coordination #19, 2026-11-28 22:43 UTC, to Code).
 
     python3 -I tools/myenglish/rules_guard.py [BASE]      the commits BASE..HEAD, BASE by default GUARD_BASE
 
-The files are organisation/claude.md, organisation/writing-style-guide.md and organisation/claudese.md.  A
+The files are FILES, below: organisation/claude.md, organisation/writing-style-guide.md, organisation/claudese.md,
+and since 2026-12-14 the files of the slim set of rules, udi.md, papers.md, contracts.md, code.md, mail.md, sessions.md
+and repos.md, and wrong-and-right.md where it exists.  A
 commit that only adds lines to them passes.  A commit that removes or changes a line of one of them (a
 changed line is a removed line and an added one) passes only if its message names Udi's approval:
 "(Udi, <date> <time> UTC" or "Udi approved".  A removed blank line does not count.  A merge commit is not
@@ -15,7 +17,12 @@ import re
 import subprocess
 import sys
 
-FILES = ['organisation/claude.md', 'organisation/writing-style-guide.md', 'organisation/claudese.md']
+FILES = ['organisation/claude.md', 'organisation/writing-style-guide.md', 'organisation/claudese.md',
+         # the slim set of rules (Coordination T22, 2026-12-14 05:50 UTC): the rules of each act
+         'organisation/udi.md', 'organisation/papers.md', 'organisation/contracts.md', 'organisation/code.md',
+         'organisation/mail.md', 'organisation/sessions.md', 'organisation/repos.md',
+         # Section 41 of the style guide, where Coordination moves it beside claudese.md
+         'organisation/wrong-and-right.md']
 # The commit that wrote the rule; the commits before it are not read.
 GUARD_BASE = 'a33a8ce86'
 APPROVAL = re.compile(r'\(Udi, \d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}|\bUdi approved\b')
