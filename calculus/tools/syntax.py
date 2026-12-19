@@ -24,8 +24,8 @@ origin, the label before its name.  The checks, by the names of the paper:
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
                    its components has a guard or an agent that the implication creates
     C1             the head of each implication has only predicates of the contract
-    C2             the contract declares person and has an introductory implication (k = 0: the tools read no
-                   'is a subcontract of' yet, so every contract here inherits, and has its supercontracts' acts)
+    C2             with no supercontract (k = 0), an introductory implication; a contract that is a subcontract
+                   ('N is a subcontract of A.'), or is written by inheritance from one, has k >= 1
     C3             an introductory implication is in its own origin and in the origin of no other implication
     C4             no head has an atom of person
 
@@ -199,8 +199,9 @@ def check(n, w):
         if len(Q) == 2 and set(Q) == agents and sorted(B) == sorted([(False, 'person', (x,)) for x in Q]) \
                 and all(not l[0] for l in H) and all(Q[1 - Q.index(l[2][0])] in l[2] for l in H):
             intro.append(e)
-    # C2, C3
-    if not intro:
+    # C2, C3: with no supercontract (k = 0) an introductory implication; a contract with one, 'N is a subcontract of
+    # A.', or written from one by inheritance, has its supercontract's undertaking for persons (k >= 1)
+    if not intro and not has_super(w, n):
         faults.append('C2: no introductory implication')
     for i in intro:
         org = i['label'].split('+')[0]
@@ -208,6 +209,16 @@ def check(n, w):
             if e is not i and org in e['label'].split('+'):
                 faults.append('C3: %s %s has the origin of the introductory %s' % (e['label'], e['name'], org))
     return list(dict.fromkeys(faults))
+
+
+def has_super(w, n, seen=None):
+    """n is a subcontract of a contract, or is written by inheritance from one that is (the Calculus, C2, k >= 1)."""
+    seen = set() if seen is None else seen
+    if n in seen:
+        return False
+    seen.add(n)
+    _, first, parents, _, _ = gcsas.read_sas(w, n)
+    return bool(gcsas.supers(n, first)) or any(has_super(w, p, seen) for p in parents)
 
 
 def given_by(x, Q, H, B, bpos, fnc, value, vs, agents):
