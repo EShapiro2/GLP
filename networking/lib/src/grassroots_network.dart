@@ -583,6 +583,12 @@ class GrassrootsNetwork {
   @visibleForTesting
   int debugLanDiscoveryStarts = 0;
 
+  /// Our public IP of each address family, IPv4 and IPv6, as a rendezvous
+  /// server last reflected one of that family: what decision 52 compares a
+  /// dialled address with.  [_publicAddress] holds the last reflection of
+  /// either family, so a reflection of the other would hide this one.
+  final Map<IpAddressType, IpAddress> _reflectedPublicIps = {};
+
   /// Our public address (ip:port), as a rendezvous server observed it.
   ///
   /// Null until the first rendezvous connection reflects one (spec
@@ -1687,18 +1693,18 @@ class GrassrootsNetwork {
       (_udpService?.hasPath(session, pubkeyHex) ?? false);
 
   /// Whether a dial of the known peer [pubkeyHex] to [address] would go over
-  /// the WAN to the agent's own public IP, as a rendezvous server reflected
-  /// it, while the layer runs the LAN: the peer is behind the same router,
+  /// the WAN to the agent's own public IP of [address]'s family, as a
+  /// rendezvous server last reflected one of that family, while the layer
+  /// runs the LAN: the peer is behind the same router,
   /// which need not deliver a datagram sent to its own public address, and
   /// the LAN covers it, so no dial is made (GNA decision 52; Section 2.5,
   /// "Heartbeat"; Section 4.3, "Address-change recovery").  False while the
-  /// public address is not known, and for a declared rendezvous server.
+  /// public IP of that family is not known, and for a declared rendezvous
+  /// server.
   bool _behindOwnPublicIp(String pubkeyHex, IpAddress address) {
     if (!_runsLan) return false;
     if (_rendezvousServerFor(pubkeyHex) != null) return false;
-    final own = _publicAddress;
-    if (own == null) return false;
-    final ownIp = parseAddressString(own)?.ip;
+    final ownIp = _reflectedPublicIps[address.type];
     if (ownIp == null || ownIp != address) return false;
     return _ipSessionFor(address.toInternetAddress()) == PeerTransport.wan;
   }
@@ -2152,6 +2158,7 @@ class GrassrootsNetwork {
     _localHostAddressGeneration++;
     final lost = _publicAddress;
     _publicAddress = null;
+    _reflectedPublicIps.clear();
     _localHostAddresses = const [];
     _localHostAddressFuture = null;
     store.dispatch(ClearPublicConnectivityAction());
@@ -4450,6 +4457,7 @@ class GrassrootsNetwork {
       return;
     }
 
+    _reflectedPublicIps[reflectedIp.type] = reflectedIp;
     final reflected = AddressInfo(reflectedIp, port).toAddressString();
     final previous = _publicAddress;
     if (reflected == previous) return; // No change

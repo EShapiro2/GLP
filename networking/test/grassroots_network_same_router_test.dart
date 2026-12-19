@@ -125,34 +125,45 @@ void main() {
     return null;
   }
 
-  /// A rendezvous server on IPv6 loopback, declared to [node]; completes once
-  /// it has reflected [node]'s public address, which is then `[::1]:port`.
-  Future<String> reflectPublicAddressOverIpv6(GrassrootsNetwork node) async {
-    final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv6, 0);
+  /// A rendezvous server on the loopback of one family, IPv6 at `[::1]` or
+  /// IPv4 at `127.0.0.1`, declared to [node]; completes once it has
+  /// reflected [node]'s address of that family, which it returns.
+  Future<String> reflectPublicAddress(GrassrootsNetwork node,
+      {required bool ipv6, required int seed}) async {
+    final probe = await RawDatagramSocket.bind(
+        ipv6 ? InternetAddress.anyIPv6 : InternetAddress.anyIPv4, 0);
     final port = probe.port;
     probe.close();
+    final serverAddress = ipv6 ? '[::1]:$port' : '127.0.0.1:$port';
     final server = HeadlessGrassrootsNetwork(
       outboundQueueStore: MemoryOutboundQueueStore(),
-      identity: await identityFromSeed(0x5e),
+      identity: await identityFromSeed(seed),
       serverAddress:
-          ServerAddress(listenPort: port, publicAddress: '[::1]:$port'),
+          ServerAddress(listenPort: port, publicAddress: serverAddress),
       rendezvousServer: true,
       sodium: sodium,
     );
     addTearDown(server.dispose);
     expect(await server.start(), isTrue);
+    final expectedIp = ipv6 ? '::1' : '127.0.0.1';
     final reflected = Completer<String>();
     node.wan!.onConnectivityStatusChanged = (oldAddress, newAddress) {
-      if (newAddress != null && !reflected.isCompleted) {
+      if (newAddress != null &&
+          parseAddressString(newAddress)?.ip.address == expectedIp &&
+          !reflected.isCompleted) {
         reflected.complete(newAddress);
       }
     };
-    node.wan!.putRendezvousServer(server.getIdentity(), '[::1]:$port');
+    node.wan!.putRendezvousServer(server.getIdentity(), serverAddress);
     final address = await reflected.future;
     expect(node.wan!.getPublicAddress(), address);
-    expect(parseAddressString(address)!.ip.address, '::1');
     return address;
   }
+
+  /// A rendezvous server on IPv6 loopback, declared to [node]; completes once
+  /// it has reflected [node]'s public address, which is then `[::1]:port`.
+  Future<String> reflectPublicAddressOverIpv6(GrassrootsNetwork node) =>
+      reflectPublicAddress(node, ipv6: true, seed: 0x5e);
 
   /// The dialer, the deterministic initiator (the smaller key), and the
   /// callee, each known to the other; the callee recorded at its IPv6 (WAN)
@@ -394,6 +405,28 @@ void main() {
     await stateWhere(dialer.store,
         (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
     expect(dialer.peerUnderlays(calleePk), [Underlay.wan]);
+  }, timeout: Timeout.none);
+
+  test(
+      'the agent\'s public IP is kept per address family: after an IPv6 and '
+      'then an IPv4 reflection, a known peer recorded at the IPv6 public IP is '
+      'still not dialled over the WAN (decision 52)', () async {
+    final linked = await pair(0xe1, 0xe2);
+    if (linked == null) return;
+    final dialer = linked.dialer;
+    final calleePk = linked.calleeId.publicKey;
+
+    await reflectPublicAddress(dialer, ipv6: true, seed: 0x5e);
+    // The IPv4 reflection comes last: the public address is now IPv4.
+    final v4 = await reflectPublicAddress(dialer, ipv6: false, seed: 0x5f);
+    expect(dialer.wan!.getPublicAddress(), v4);
+
+    await dialer.debugSweepKnownPeers();
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull,
+        reason: 'the callee is behind the agent\'s IPv6 public IP');
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull);
+    expect(dialer.peerUnderlays(calleePk), isEmpty);
   }, timeout: Timeout.none);
 
   test(
