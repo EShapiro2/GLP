@@ -10235,6 +10235,55 @@ HEREDOC
 boot_same "SG fresh vouch: amy's link to bob, closed at expiry and refused with the expired vouch, opens again with alice's fresh vouch first" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy)]" "$(boot_person bob "$sg_vouch_fresh")"
 check "SG fresh vouch: amy knows bob again once he accepts her fresh vouch" "\[amy\] known(bob).*" "$(echo "$sg_vouch_fresh" | grep -F '[amy] known(bob)' | sed -n 2p)"
 
+# A vouch is not honoured after it has ended, whatever the browser's code (the
+# final review, I2, 2026-12-19; the browser design, its anti-goals: "a vouch is
+# honoured after expiry; or, by a peer connected to Alice, after Alice retires
+# the ward"; "A retirement sticks": "whatever the browser's code"; with the
+# ledger's Task 5 :197, events keyed by key and not by channel).  In each play
+# the ward runs under rogue_ward or rogue_ward_fresh (superapp_plays.glp): its
+# code does not end its stream on the channel bob made at the introduction, but
+# writes on it a text, msg(text(late)), and then its end, after bob has closed
+# it.  rogue_expired_boot.glp, as vouch_stopped_boot.glp: bob closes his link to
+# wendy at the expiry, and is told nothing of her later text.
+# rogue_retired_boot.glp, as vouch_retire_boot.glp: bob closes it on alice's
+# unvouch, and is told nothing of it.  rogue_fresh_boot.glp, as
+# vouch_fresh_boot.glp: amy's text and the end of the old channel are held
+# until her link to bob is made again under alice's fresh vouch, and she then
+# sends bob a text over the new link, msg(bob, text(again)); bob is told that
+# one, and nothing of the old channel's, whose end would otherwise close the
+# new link.  Before the fix (channels.glp, tag_from/4, watch_out/3) bob is told
+# text(wendy, late) in the first two, and in the third text(amy, late), the
+# new link then closed by the old channel's end and made again.
+sg_rogue_expired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:timers 6000
+:boot $GLP_DIR/programs/social/rogue_expired_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG rogue ward: the expiry's play settles" "Boot settled" "$sg_rogue_expired"
+boot_same "SG rogue ward: wendy, her vouch expired, writes on after bob closed the channel, and bob is told nothing of it" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_rogue_expired")"
+sg_rogue_retired=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/rogue_retired_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG rogue ward: the retirement's play settles" "Boot settled" "$sg_rogue_retired"
+boot_same "SG rogue ward: wendy, retired, writes on after bob closed the channel, and bob is told nothing of it" "[unattested(wendy, vouched(alice)), known(wendy), vouch_ended(wendy)]" "$(boot_person bob "$sg_rogue_retired")"
+sg_rogue_fresh=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:app TEAM app.grassroots 7
+:unattested amy
+:timers 14000
+:boot $GLP_DIR/programs/social/rogue_fresh_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "SG rogue ward: the fresh vouch's play settles" "Boot settled" "$sg_rogue_fresh"
+boot_same "SG rogue ward: amy, her link made again under a fresh vouch, is heard over it, and nothing of the old channel is taken" "[unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy), text(amy, again)]" "$(boot_person bob "$sg_rogue_fresh")"
+
 # The rule's trigger and its bounds (Task 10f, part B1), by chans/10 of
 # channels.glp directly, on wendy, a browser whose guardian is K, the key
 # self_key/1 gives the REPL, its link to K open, wendy holding K's vouch S0,

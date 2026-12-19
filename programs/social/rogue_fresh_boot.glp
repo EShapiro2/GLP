@@ -1,0 +1,21 @@
+%% rogue_fresh_boot.glp --- a ward whose link is made again under a fresh vouch is heard again, and what its code writes on the old channel after its close is not (the final review, I2, 2026-12-19, with the ledger's Task 5 :197, events keyed by key and not by channel; docs/superpowers/specs/2026-12-11-vouched-browser-design.md, its anti-goals: "a vouch is honoured after expiry"; "The browser's side", "A fresh vouch remakes the ward's links"): the operating system's channels alone (graph/core/channels.glp), under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under restart_guardian, signal_peer and rogue_ward_fresh).  As vouch_fresh_boot.glp: alice and bob are attested phones; amy is a browser, unattested (:unattested), alice's ward, whose key is the smaller of amy's and bob's; bob closes his link to amy at the expiry of alice's last vouch and is told vouch_ended(amy); amy makes it again presenting that vouch, expired, and bob refuses it; alice's operating system starts again 4500 ms after its stop and sends amy a fresh vouch, and amy makes her channel to bob again, the fresh vouch first, which bob accepts.  amy's code does not end its stream on the first channel, the one bob made at the introduction: its text msg(text(late)) and its end are held until amy is told known(bob) a second time, so that they come over the old channel while the new link to amy is open; and at that second known(bob) amy sends bob a text over the new link, msg(bob, text(again)) (rogue_ward_fresh).  bob's operating system, which closed the old link at the expiry, takes nothing more from the old channel: neither the text nor its end, which, taken as amy's, would close the new link.  bob is told the text sent over the new link.  The program is graph/core, named as :boot's second argument:
+%%   :app TEAM app.grassroots 7, :unattested amy, :timers 14000, then :boot programs/social/rogue_fresh_boot.glp programs/social/graph/core
+%% The play's horizon is :timers 14000, as vouch_fresh_boot.glp's.
+%% Expected: [bob] unattested(amy, vouched(alice)), known(amy), vouch_ended(amy), unattested(amy, vouched(alice)), known(amy), text(amy, again), in that order, and nothing else of bob's: never text(amy, late).  Before the fix bob is told text(amy, late), and the end of the old channel closes his new link to amy.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, restart_guardian, [amy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, signal_peer, [alice, amy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@amy,
+    say(amy, rogue_ward_fresh, [alice, bob], ch(_?, _))@amy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

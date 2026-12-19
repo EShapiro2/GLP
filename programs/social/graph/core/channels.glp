@@ -16,6 +16,7 @@
 %%   Since the review of Task 5 (fix round 1): a ward retired is kept, ward(W, Ttl, X, R, no), so that X stays the latest expiry signed for W across unward and ward, and X is the latest of the expiries signed, a lowered Ttl lowering nothing (vouch_ward/10, later/3); retire/5 keeps the larger of two expiries for W and G, so that an unvouch carrying a smaller one wipes nothing; an unvouch(W, X) from G while W's link waits for W's version message, vwait(V, G, X1), closes the link, telling the agent nothing (unvouch_step/7); and a vouched link has one expiry timer, expiry/6, standing between the link's writer and the channel, which ends when the link closes and, at its time, asks the process whether to go on, expire(W, X, Re), Re again(X1) where a renewal has advanced the link to X1 (expire_step/8), a renewal setting no timer of its own.
 %%   Since Task 6, no introductions through a browser (the browser design, "Rules": "No introductions through a browser: an unattested link's relay and relayed are dropped, and a via(Q, V) whose V is unattested is refused"; its anti-goals: "a browser vouches for anyone (only an attested phone does)" and "a browser introduces anyone or passes on a channel"; its test 7: "W or P tries to introduce someone or relay an end: dropped").  A peer is unattested to this side where its link is in state pending, bwait, bare_open, vwait or vouched, and attested where it is wait or open; where no link to it is held, the message or commit is taken as before (link_unattested/4).  from(K, relay(Q, End)) and from(K, relayed(P, End)), K unattested, are dropped: nothing passed on, and the end neither adopted nor closed (relay_step/6, relayed_step/5).  via(Q, V), V unattested, is refused: no channel made, and Q not put in the known set as introduced by V (via_step/11).  A vouch that vouch_check/5 passes, presented on a pending link or as a renewal, signed by a G this side knows only as unattested, is refused, a browser vouching for no one (signer_check/4).  And on a phone an unvouch from K unattested is dropped, recording nothing and closing nothing, a browser being no guardian (unvouch_from/10).
 %%   Since Task 10f, part B1 (2026-12-18; the browser design, "The browser's side", "A fresh vouch remakes the ward's links"; Dan: "Do B1"), a fresh vouch remakes the ward's links: a browser given by its guardian G a vouch newer than the one it holds, the last it presented, its expiry the later, or its first, makes a channel, whatever the key order, to each person it knows by G's introduction, known(Q, via(G)), to whom it holds no link and no end, its end sent by cold call and the vouch first on it (fresh_via/10, make_any/6, opening/5).  A refusal under the same vouch is still not made again (remake/3), and nothing else triggers the rule: no timer, no retry.
+%%   Since the final review (I2, 2026-12-19; the browser design, its anti-goals: "a vouch is honoured after expiry; or, by a peer connected to Alice, after Alice retires the ward"; "A retirement sticks": "whatever the browser's code"), a link this side closes ends the tagging of its channel: the link's writer passes through watch_out/3, which, when the link is closed, whatever closes it, ends the channel and binds Dn done, and tag_from/4, tag_pending/4 and tag_second/4 then give nothing more, not even closed(K).  So what a browser whose code does not end its stream sends on a channel after this side has closed it, at its vouch's expiry or on its guardian's unvouch, reaches neither the agent nor the process, and a closed(K) from an old channel never closes a link to K made since; events of a channel are keyed by its own Dn, not by K alone.  Was: the tagging ended only when the peer ended its stream, so that every msg(C) a peer sent after this side closed its link reached the agent (the final review, I2, by a probe of chans/10).
 
 %% A link to a person known: the key, this side's writer of the channel, and its state: an attested peer's, wait(V) until its version message and then open; an unattested peer's, pending until its first message, and then, a bare link, bwait(V) and bare_open, or, a vouched one, vwait(V, G, X) and vouched(G, X), G its guardian and X the vouch's expiry.
 LinkState ::= wait(Integer) ; open ; pending ; bwait(Integer) ; bare_open
@@ -91,10 +92,18 @@ procedure tag_pub(Stream(PeerAddress)?, Stream(ChanEv)).
 tag_pub([A | As], [pub(A?) | Ts?]) :- tag_pub(As?, Ts).
 tag_pub([], []).
 
-%% tag_from(K, In, Ts): the messages of the channel from K, each from(K, M), and at its end closed(K).
-procedure tag_from(Key?, KnownStream?, Stream(ChanEv)).
-tag_from(K, [M | Ms], [from(K?, M?) | Ts?]) :- ground(K?) | tag_from(K?, Ms?, Ts).
-tag_from(K, [], [closed(K?)]).
+%% tag_from(K, Dn, In, Ts): the messages of the channel from K, each from(K, M), and at its end closed(K); and nothing more, not even closed(K), once this side has closed its link, Dn done (watch_out/3).
+%% Since the final review (I2, 2026-12-19; the browser design, its anti-goals: "a vouch is honoured after expiry; or, by a peer connected to Alice, after Alice retires the ward", and "A retirement sticks": "whatever the browser's code"): a link this side closes, at a vouch's expiry, on its guardian's unvouch, or for any other cause, ends the tagging of its channel, so that what the peer sends on it after, a browser whose code does not end its stream, reaches no one, and a closed(K) from that channel never closes a link made to K since.  The clause for done is tried first.
+%% Was: procedure tag_from(Key?, KnownStream?, Stream(ChanEv)).  tag_from(K, [M | Ms], [from(K?, M?) | Ts?]) :- ground(K?) | tag_from(K?, Ms?, Ts).  tag_from(K, [], [closed(K?)]).  "tag_from(K, In, Ts): the messages of the channel from K, each from(K, M), and at its end closed(K)."
+procedure tag_from(Key?, Done?, KnownStream?, Stream(ChanEv)).
+tag_from(_, done, _, []).
+tag_from(K, Dn, [M | Ms], [from(K?, M?) | Ts?]) :- ground(K?) | tag_from(K?, Dn?, Ms?, Ts).
+tag_from(K, _, [], [closed(K?)]).
+
+%% watch_out(Ms, Out, Dn): this side's messages on its link, Ms, passed on to the channel, Out; and when the link is closed, Ms ending, the channel closed and Dn done, which ends the tagging of the channel's other half (tag_from/4).  Every link this side closes is closed by ending its writer, whatever closes it (link_close/4, expire_step/8, unvouch_step/7, version_step/8, second_step/9, pending_step/7, close_links/1).
+procedure watch_out(KnownStream?, KnownStream, Done).
+watch_out([M | Ms], [M? | Out1?], Dn?) :- watch_out(Ms?, Out1, Dn).
+watch_out([], [], done).
 
 %% =============================================================================
 %% The process
@@ -574,15 +583,18 @@ await_app(K, App, End, [Ev | Evs], [Ev? | Evs1?]) :- await_app(K?, App?, End?, E
 %% Was: "No link held and K unattested: the end adopted the same way and held pending, its first message joined to the events as first(K, M, Go) and the rest only where pending_step/7 takes them (tag_pending/3).", this side's first messages, opening/5's, written on it at once.
 %% Was, before the browser design: "no link to K held and K attested: the end adopted, version(E) its first message, the link held in state wait(V), and its messages joined to the events.  A link held already, or K not attested: the end closed."
 procedure adopt_step(Decision?, PeerApp?, Key?, Range?, Side?, KnownChannel?, LinkList?, LinkList, Stream(ChanEv)?, Stream(ChanEv)).
+%% Since the final review (I2, 2026-12-19): the link's writer passes through watch_out/3, whose Dn ends the tagging of the channel when this side closes the link (tag_from/4).  Was, the first clause's body: opening(Sd?, K?, R?, Out0, Out?), tag_from(K?, In?, T), merge(Evs?, T?, Evs1); the second's: standing(Sd?, K?, R?, Out0, Out?), tag_pending(K?, In?, T), merge(Evs?, T?, Evs1).
 adopt_step(no, app(_, _, V), K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, wait(V?)) | Ls?], Evs, Evs1?) :-
     ground(K?) |
-    opening(Sd?, K?, R?, Out0, Out?),
-    tag_from(K?, In?, T),
+    opening(Sd?, K?, R?, Out0, Ow?),
+    watch_out(Out?, Ow, Dn),
+    tag_from(K?, Dn?, In?, T),
     merge(Evs?, T?, Evs1).
 adopt_step(no, unattested, K, R, Sd, ch(In, Out0?), Ls, [link(K?, Out, pending) | Ls?], Evs, Evs1?) :-
     ground(K?) |
-    standing(Sd?, K?, R?, Out0, Out?),
-    tag_pending(K?, In?, T),
+    standing(Sd?, K?, R?, Out0, Ow?),
+    watch_out(Out?, Ow, Dn),
+    tag_pending(K?, Dn?, In?, T),
     merge(Evs?, T?, Evs1).
 adopt_step(no, none, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
 adopt_step(yes, _, _, _, _, ch(_, []), Ls, Ls?, Evs, Evs?).
@@ -646,23 +658,27 @@ link_version(K, E, [link(K1, [version(E?) | Out1?], vwait(V, G, X)) | Ls], [link
 link_version(K, E, [L | Ls], [L? | Ls1?]) :- otherwise | link_version(K?, E?, Ls?, Ls1).
 link_version(_, _, [], []).
 
-%% tag_pending(K, In, Ts): the first message M of the channel from K, held pending, first(K, M, Go), and, where pending_step/7 writes Go yes, the next message held for the version message (tag_second/3), and where no, nothing more; at the channel's end before any message, closed(K).
-procedure tag_pending(Key?, KnownStream?, Stream(ChanEv)).
-tag_pending(K, [M | Ms], [first(K?, M?, Go) | Ts?]) :- ground(K?) | pending_gate(Go?, K?, Ms?, Ts).
-tag_pending(K, [], [closed(K?)]).
+%% tag_pending(K, Dn, In, Ts): the first message M of the channel from K, held pending, first(K, M, Go), and, where pending_step/7 writes Go yes, the next message held for the version message (tag_second/4), and where no, nothing more; at the channel's end before any message, closed(K); once this side has closed the link, Dn done, nothing more.
+%% Was: "tag_pending(K, In, Ts): the first message M of the channel from K, held pending, first(K, M, Go), and, where pending_step/7 writes Go yes, the next message held for the version message (tag_second/3), and where no, nothing more; at the channel's end before any message, closed(K)."
+%% Since the final review (I2, 2026-12-19): Dn, done once this side has closed the link (watch_out/3), ends the tagging here too, nothing more given, and is passed on to tag_from/4.  Was: tag_pending/3, pending_gate/4, tag_second/3 and second_gate/4, with no Dn: tag_pending(K, [M | Ms], [first(K?, M?, Go) | Ts?]) :- ground(K?) | pending_gate(Go?, K?, Ms?, Ts).  tag_pending(K, [], [closed(K?)]).  pending_gate(yes, K, Ms, Ts?) :- tag_second(K?, Ms?, Ts).  pending_gate(no, _, _, []).  tag_second(K, [M | Ms], [second(K?, M?, Go) | Ts?]) :- ground(K?) | second_gate(Go?, K?, Ms?, Ts).  tag_second(K, [], [closed(K?)]).  second_gate(yes, K, Ms, Ts?) :- tag_from(K?, Ms?, Ts).  second_gate(no, _, _, []).
+procedure tag_pending(Key?, Done?, KnownStream?, Stream(ChanEv)).
+tag_pending(_, done, _, []).
+tag_pending(K, Dn, [M | Ms], [first(K?, M?, Go) | Ts?]) :- ground(K?) | pending_gate(Go?, K?, Dn?, Ms?, Ts).
+tag_pending(K, _, [], [closed(K?)]).
 
-procedure pending_gate(Decision?, Key?, KnownStream?, Stream(ChanEv)).
-pending_gate(yes, K, Ms, Ts?) :- tag_second(K?, Ms?, Ts).
-pending_gate(no, _, _, []).
+procedure pending_gate(Decision?, Key?, Done?, KnownStream?, Stream(ChanEv)).
+pending_gate(yes, K, Dn, Ms, Ts?) :- tag_second(K?, Dn?, Ms?, Ts).
+pending_gate(no, _, _, _, []).
 
-%% tag_second(K, In, Ts): the message after a bare link's standing, held for its version message, second(K, M, Go), and, where second_step/9 writes Go yes, the rest as tag_from/3 tags them, and where no, nothing more; at the channel's end before it, closed(K).
-procedure tag_second(Key?, KnownStream?, Stream(ChanEv)).
-tag_second(K, [M | Ms], [second(K?, M?, Go) | Ts?]) :- ground(K?) | second_gate(Go?, K?, Ms?, Ts).
-tag_second(K, [], [closed(K?)]).
+%% tag_second(K, Dn, In, Ts): the message after a bare link's standing, held for its version message, second(K, M, Go), and, where second_step/9 writes Go yes, the rest as tag_from/4 tags them, and where no, nothing more; at the channel's end before it, closed(K); once this side has closed the link, Dn done, nothing more.
+procedure tag_second(Key?, Done?, KnownStream?, Stream(ChanEv)).
+tag_second(_, done, _, []).
+tag_second(K, Dn, [M | Ms], [second(K?, M?, Go) | Ts?]) :- ground(K?) | second_gate(Go?, K?, Dn?, Ms?, Ts).
+tag_second(K, _, [], [closed(K?)]).
 
-procedure second_gate(Decision?, Key?, KnownStream?, Stream(ChanEv)).
-second_gate(yes, K, Ms, Ts?) :- tag_from(K?, Ms?, Ts).
-second_gate(no, _, _, []).
+procedure second_gate(Decision?, Key?, Done?, KnownStream?, Stream(ChanEv)).
+second_gate(yes, K, Dn, Ms, Ts?) :- tag_from(K?, Dn?, Ms?, Ts).
+second_gate(no, _, _, _, []).
 
 %% pending_step(L, K, M, Kn, Go, Ls, Ls1): K's first message M on the link L taken out, held pending, Kn the known set.  bare(V), from an unvouched browser: where K is in the known set as direct, the link waits for K's version message, bwait(V), V K's self-declared version, and its next message is taken, held for that message (second_step/9), Go yes; otherwise the link is closed, Go no.  Any other first message, or a link in another state: the link closed, Go no (the browser design: "Any other first message on a pending link: closed").  No link: Go no.
 %%   vouch(S, V), from a vouched browser (the browser design, "from(W, vouch(S, V)) on a pending link"): S taken apart by signature/2 and checked by vouch_check/5 (below) against K, the known set and the time by now/1; where it is ok(G, X), G the guardian and X the vouch's expiry, the link waits for K's version message, vwait(V, G, X), and its next message is taken, held for that message, Go yes; where it is refused the link is closed, Go no.

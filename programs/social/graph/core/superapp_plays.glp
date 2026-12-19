@@ -1618,6 +1618,40 @@ sg_init(Me, bare_mismatch, [Q], _) :-
 %% operating system browser first, knows Q1 and Q2, introduces Q1 to Q2 once
 %% told known of both (intro_when_known/7), commits nothing else, and is shown
 %% every notice.
+%%   rogue_ward and rogue_ward_fresh: a vouched browser whose code keeps
+%% sending on a channel its peer has closed (the final review, I2, 2026-12-19;
+%% the browser design, its anti-goals: "a vouch is honoured after expiry; or,
+%% by a peer connected to Alice, after Alice retires the ward", and "A
+%% retirement sticks": "whatever the browser's code"; ../../rogue_expired_boot.glp,
+%% ../../rogue_retired_boot.glp and ../../rogue_fresh_boot.glp), the channels
+%% alone.  Under rogue_ward, [G, Q], a browser as vouch_ward, [G], whose
+%% end of the channel Q makes, relayed by G at G's introduction, is passed to
+%% its operating system through a wire of its own (rogue_net/4, rogue_tap/4,
+%% rogue_splice/3): the two halves passed on as they come, and, once its
+%% operating system has ended its half, Q having closed the channel, a text,
+%% msg(text(late)), written on it and then the end, as the browser's code
+%% would where it did not end its stream.  Under rogue_ward_fresh, [G, Q], the
+%% same, the text and the end held until the browser is told known(Q) a second
+%% time, its link to Q made again under a fresh vouch, and at that a text sent
+%% to Q over the new link, msg(Q, text(again)) (known_twice/5).
+sg_init(Me, rogue_ward, [G, Q], NetIn) :-
+    ground(Me?), ground(G?), ground(Q?) |
+    rogue_net(G?, Q?, yes, NetIn?, NetIn1),
+    os_known([G?], Os1, Os?),
+    channels # channels(Me?, 1, [], [browser, guardian(G?) | Os1?], NetIn1?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    vouched_os(all, [], ToAgent?, [], [], [], Os, Shown),
+    send_to_user(Shown?).
+sg_init(Me, rogue_ward_fresh, [G, Q], NetIn) :-
+    ground(Me?), ground(G?), ground(Q?) |
+    rogue_net(G?, Q?, Rel?, NetIn?, NetIn1),
+    os_known([G?], Os1, Os?),
+    channels # channels(Me?, 1, [], [browser, guardian(G?) | Os1?], NetIn1?, [], ToAgent, Net, _),
+    send_to_net(Net?),
+    known_twice(Q?, ToAgent?, Ms, Rel, Os2),
+    vouched_os(all, [], Ms?, [], [], [], Os3, Shown),
+    merge(Os3?, Os2?, Os),
+    send_to_user(Shown?).
 sg_init(Me, vouch_cases, [], _) :-
     ground(Me?) |
     now(T),
@@ -3189,6 +3223,86 @@ text_at(T, D, Q, Os?) :-
 
 procedure text_when(Integer?, Key?, OsStream).
 text_when(T, Q, [msg(Q?, text(hello))]) :- wait_until(T?) | true.
+
+%% The final review, I2 (2026-12-19), for rogue_ward and rogue_ward_fresh.
+%% rogue_net(G, Q, Rel, Ms, Ms1): the cold calls from the network, Ms, passed
+%% on in Ms1; the first channel G makes to this side, msg(I, channel(G, End)),
+%% passed on with its end tapped (rogue_from/4), and the rest as they come.
+procedure rogue_net(Key?, Key?, Decision?, NetInStream?, NetInStream).
+rogue_net(G, Q, Rel, [msg(I, channel(F, End)) | Ms], [msg(I?, channel(F?, End1?)) | Ms?]) :-
+    ground(F?), F? =?= G? |
+    rogue_from(Q?, Rel?, End?, End1).
+rogue_net(G, Q, Rel, [M | Ms], [M? | Ms1?]) :-
+    otherwise | rogue_net(G?, Q?, Rel?, Ms?, Ms1).
+rogue_net(_, _, _, [], []).
+
+%% rogue_from(Q, Rel, End, End1): the end of G's channel, End, given to the
+%% operating system as End1: what this side writes on it passed to G as it
+%% comes, and what G writes tapped (rogue_tap/4).
+procedure rogue_from(Key?, Decision?, KnownChannel?, KnownChannel).
+rogue_from(Q, Rel, End, Theirs?) :-
+    new_channel(Mine, Theirs) |
+    rogue_from_ends(Q?, Rel?, End?, Mine?).
+
+procedure rogue_from_ends(Key?, Decision?, KnownChannel?, KnownChannel?).
+rogue_from_ends(Q, Rel, ch(In, Out?), ch(MIn, MOut?)) :-
+    rogue_tap(Q?, Rel?, In?, MOut),
+    rogue_copy(MIn?, Out).
+
+%% rogue_tap(Q, Rel, Ms, Ms1): G's messages, Ms, passed on in Ms1; the first
+%% end G passes on from Q, relayed(Q, End), passed on as End1, spliced
+%% (rogue_splice/3), and the rest as they come.
+procedure rogue_tap(Key?, Decision?, KnownStream?, KnownStream).
+rogue_tap(Q, Rel, [relayed(P, End) | Ms], [relayed(P?, End1?) | Ms?]) :-
+    ground(P?), P? =?= Q? |
+    rogue_splice(Rel?, End?, End1).
+rogue_tap(Q, Rel, [M | Ms], [M? | Ms1?]) :-
+    otherwise | rogue_tap(Q?, Rel?, Ms?, Ms1).
+rogue_tap(_, _, [], []).
+
+%% rogue_splice(Rel, End, End1): Q's end of the channel, End, given to the
+%% operating system as End1: what Q writes passed on as it comes, and its end
+%% too; what the operating system writes passed to Q, and, at its end, where
+%% Rel is yes, the text msg(text(late)) and then the end, the browser's code
+%% writing on after Q has closed the channel; where Rel is no, the end alone.
+procedure rogue_splice(Decision?, KnownChannel?, KnownChannel).
+rogue_splice(Rel, End, Theirs?) :-
+    new_channel(Mine, Theirs) |
+    rogue_splice_ends(Rel?, End?, Mine?).
+
+procedure rogue_splice_ends(Decision?, KnownChannel?, KnownChannel?).
+rogue_splice_ends(Rel, ch(In, Out?), ch(MIn, MOut?)) :-
+    rogue_copy(In?, MOut),
+    rogue_out(Rel?, MIn?, Out).
+
+%% rogue_copy(Ms, Ms1): the messages Ms passed on in Ms1, and their end.
+procedure rogue_copy(KnownStream?, KnownStream).
+rogue_copy([M | Ms], [M? | Ms1?]) :- rogue_copy(Ms?, Ms1).
+rogue_copy([], []).
+
+%% rogue_out(Rel, Ms, Ms1): the operating system's messages Ms passed on in
+%% Ms1; at their end, once Rel is yes, msg(text(late)) and then the end; where
+%% Rel is no, the end alone.
+procedure rogue_out(Decision?, KnownStream?, KnownStream).
+rogue_out(Rel, [M | Ms], [M? | Ms1?]) :- rogue_out(Rel?, Ms?, Ms1).
+rogue_out(yes, [], [msg(text(late))]).
+rogue_out(no, [], []).
+
+%% known_twice(Q, Ms, Ms1, Rel, Os): what the channels tell the agent, Ms,
+%% passed on in Ms1; at the second known(Q), Rel yes and a text sent to Q,
+%% msg(Q, text(again)), and nothing more on Os; where Ms ends first, Rel no.
+procedure known_twice(Key?, NetInStream?, NetInStream, Decision, OsStream).
+known_twice(Q, [known(K) | Ms], [known(K?) | Ms1?], Rel?, Os?) :-
+    ground(K?), K? =?= Q? |
+    known_again(Q?, Ms?, Ms1, Rel, Os).
+known_twice(Q, [M | Ms], [M? | Ms1?], Rel?, Os?) :- otherwise | known_twice(Q?, Ms?, Ms1, Rel, Os).
+known_twice(_, [], [], no, []).
+
+procedure known_again(Key?, NetInStream?, NetInStream, Decision, OsStream).
+known_again(Q, [known(K) | Ms], [known(K?) | Ms?], yes, [msg(Q?, text(again))]) :-
+    ground(K?), K? =?= Q? | true.
+known_again(Q, [M | Ms], [M? | Ms1?], Rel?, Os?) :- otherwise | known_again(Q?, Ms?, Ms1, Rel, Os).
+known_again(_, [], [], no, []).
 
 %% Alice's person of play_reinvite on a smartphone: install the mini-app,
 %% befriend Q and invite Q once connected; once her execution has ended of its
