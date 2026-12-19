@@ -63,10 +63,23 @@ SUBSITES = {
     'Children': {'env': 'CHILDREN_DIR', 'path': 'childhood', 'south': '', 'sphere': 'Childhood Sphere',
                  'line': 'Grassroots contracts for children, Child Rights by Design: the Children contracts and every contract they extend.',
                  'alt': 'The Children contracts and the contracts they extend on a sphere, {SOUTH} at the south pole'},
+    # The two spheres of the Calculus, the abstract and the digital, each a contract in NAME/contract.txt and
+    # NAME/logic-pragmas.txt of calculus/abstract and calculus/digital, printed by calculus/tools/spheres.py on the
+    # branch spheres (Udi, 2026-12-18 19:01 UTC, to Maths #36: "I would like to develop the two spheres /abstract and
+    # /digital on our website as a separate branch, and move it to main after all partners agree to it"; his "yes" of
+    # 2026-12-19 05:18 UTC to building them on /next).  'alone': the site holds the sphere's contracts and no
+    # other, and nothing of a contract's record of the cascade, which the branch does not print for them.
+    'Abstract': {'env': 'ABSTRACT_DIR', 'path': 'abstract', 'south': '', 'sphere': 'Abstract Sphere', 'alone': True, 'paper': '',
+                 'line': 'The abstract sphere of grassroots contracts: the contracts of the Grassroots Contracts Calculus, of persons and their acts.',
+                 'alt': 'The contracts of the abstract sphere on a sphere'},
+    'Digital': {'env': 'DIGITAL_DIR', 'path': 'digital', 'south': '', 'sphere': 'Digital Sphere', 'alone': True, 'paper': '',
+                'line': 'The digital sphere of grassroots contracts: the contracts that realise the abstract sphere\'s on people\'s own devices.',
+                'alt': 'The contracts of the digital sphere on a sphere'},
 }
 SUB = next((k for k, v in SUBSITES.items() if os.environ.get(v['env'])), '')
 VILLAGERS = os.environ.get(SUBSITES[SUB]['env']) if SUB else ''
 SPHERE = (SUBSITES[SUB].get('sphere') or f'{SUB} Sphere') if SUB else MAIN_SPHERE
+ALONE = bool(SUB and SUBSITES[SUB].get('alone'))
 if VILLAGERS:
     TEST = True
 WORLDS, WWW = os.path.join(GLP, 'programs', 'vglp', 'cva', 'web_worlds'), os.path.join(BUILD, 'www')
@@ -291,6 +304,9 @@ for d, _, fs in os.walk(os.path.join(GLP, 'programs')):
 # The Villagers site's contracts: contracts/NAME/contract.txt of the Villagers repository, beside
 # every contract of programs/, of which the site keeps those they inherit from (KEEP, below).
 VILL = set()
+MAIN_TEXTS = dict(texts)
+if ALONE:
+    texts = {}
 if VILLAGERS:
     for f in sorted(os.listdir(VILLAGERS)):
         if os.path.exists(os.path.join(VILLAGERS, f, 'contract.txt')):
@@ -421,6 +437,14 @@ def extends_of(c, lines):
 
 
 cat = {n: contract_text(p) for n, p in texts.items()}
+# A sphere's contract has its Logic pragmas in a file of their own beside it,
+# its title line first (calculus/tools/spheres.py).
+if ALONE:
+    for n in cat:
+        lp = os.path.join(VILLAGERS, n, 'logic-pragmas.txt')
+        if os.path.exists(lp):
+            ls = [l for l in read(lp).split('\n') if l.strip() and not l.startswith('%')]
+            cat[n]['logic'] = ['Logic pragmas'] + ls[1:]
 NAMEID.update({c['name']: n for n, c in cat.items()})
 for c in cat.values():
     c['extends'] = extends_of(c, read(texts[c['id']]).split('\n'))
@@ -428,6 +452,13 @@ for c in cat.values():
     c['owner'] = re.sub(r'[^A-Za-z].*$', '', own[len('% Owner:'):].strip()) or owners.get(c['id'], '')
     if c['id'] in VILL:
         c['owner'] = SUB
+    # A sphere's contract is owned by the owner of the contract of the same
+    # name on main (calculus/SPHERES.txt names it by that name), and by no
+    # one the site names where main has none.
+    if ALONE:
+        mt = MAIN_TEXTS.get(c['id'])
+        mo = next((l for l in read(mt).split('\n') if l.startswith('% Owner:')), '% Owner: ') if mt else '% Owner: '
+        c['owner'] = (re.sub(r'[^A-Za-z].*$', '', mo[len('% Owner:'):].strip()) or owners.get(c['id'], '')) if mt else ''
     c['source'] = 'example' if c['meta'] and re.search(r'an (example|experimental) contract', c['meta'][0]) else 'paper'
 
 def has_platform(n):
@@ -437,7 +468,7 @@ def has_platform(n):
     return os.path.exists(p) and 'exported procedure agent(' in read(p)
 
 
-compiled = sorted(n for n in os.listdir(os.path.join(GLP, 'cascade')) if has_platform(n) and n in cat)
+compiled = [] if ALONE else sorted(n for n in os.listdir(os.path.join(GLP, 'cascade')) if has_platform(n) and n in cat)
 
 
 def ancestors0(cid, seen=None):
@@ -622,7 +653,7 @@ def look_line(pragmas):
 contracts = []
 for n in sorted((set(compiled) | set(cat)) & KEEP):
     c = dict(cat[n])
-    d = os.path.join(GLP, 'cascade', n)
+    d = os.path.join(GLP, 'cascade', n) if not ALONE else os.path.join(BUILD, 'no-record')
     # The icon and family the contract's Look line names, where its owner
     # wrote one, and else about.json's, which holds them until then.
     _a = about.get(n) or ['📄', 'other', '']
@@ -640,7 +671,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     c['label'] = f"{c['name']}: {t}" if t != c['name'] else c['name'] 
     c['cascade'] = n in compiled
     c['dir'] = os.path.relpath(os.path.dirname(texts[n]), GLP) if n in texts and n not in VILL else ''
-    c['paper'] = cite_of(SUB, served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
+    c['paper'] = cite_of(SUBSITES[SUB].get('paper', SUB), served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
     c['paperKey'] = key_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''))
     c['schemaHeader'], c['schemas'] = parse_schemas(os.path.join(d, 'schemas.txt'))
     c['verdict'] = read(os.path.join(d, 'verdict.txt')).strip() if os.path.exists(os.path.join(d, 'verdict.txt')) else ''
@@ -836,8 +867,11 @@ if served:
 # papers no project holds.  What no entry covers, and what does not fit the
 # tree, the build prints and the page shows, so that every directory is
 # accounted for.
-projects, code, faults = ([{'id': SUB, 'name': (cite_of(SUB, served, paper_state) or {}).get('title', SUB), 'dirs': [],
-                             'papers': [{'key': SUB, 'dirs': [], 'contracts': [{'id': c['id'], 'items': []} for c in contracts if c['id'] in VILL]}]}], [], []) if VILLAGERS else directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), c.pop('paperKey')) for c in contracts if c['id'] in texts])
+PKEY = SUBSITES[SUB].get('paper', SUB) if SUB else ''
+# A sphere's contracts are the Calculus's, whose directory calculus/ is (tools/directories.py), and its paper has no
+# entry on the site, private until Udi says (directories.py, PROJECTS).
+projects, code, faults = ([{'id': 'Calculus', 'name': next((n for i, n, _ in directories.PROJECTS if i == 'Calculus'), 'Calculus'), 'dirs': ['calculus/' + SUBSITES[SUB]['path']], 'papers': []}], [], []) if ALONE else ([{'id': SUB, 'name': (cite_of(PKEY, served, paper_state) or {}).get('title', SUB), 'dirs': [],
+                             'papers': [{'key': PKEY, 'dirs': [], 'contracts': [{'id': c['id'], 'items': []} for c in contracts if c['id'] in VILL]}]}], [], []) if VILLAGERS else directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), c.pop('paperKey')) for c in contracts if c['id'] in texts])
 for p in projects:
     for q in p['papers']:
         q['cite'] = cite_of(q['key'], served, paper_state) or {}
@@ -878,7 +912,19 @@ with open(os.path.join(WWW, 'data.js'), 'w', encoding='utf-8') as f:
     if VILLAGERS:
         # The globe upside down: the contract built on all the others at the
         # south pole (web/index.html, D.flip).
-        data['south'], data['site'] = SOUTH, SUBSITES[SUB]['path']
+        data['south'], data['site'] = ('' if ALONE else SOUTH), SUBSITES[SUB]['path']
         data['villagersCommit'] = subprocess.run(['git', '-C', os.path.dirname(VILLAGERS.rstrip('/')), 'log', '-1', '--format=%H %cs'], capture_output=True, text=True).stdout.split()
     f.write('window.DATA = ' + json.dumps(data, ensure_ascii=False) + ';\n')
 print(len(contracts), 'contracts:', ' '.join(c['id'] for c in contracts))
+# The test site, built from a tree that has the two spheres (the branch
+# spheres, merged into Website-site), has each below it, /next/abstract and
+# /next/digital, built by this file over the sphere's directory.
+if TEST and not SUB:
+    for k in ('Abstract', 'Digital'):
+        src = os.path.join(GLP, 'calculus', SUBSITES[k]['path'])
+        if not os.path.isdir(src):
+            continue
+        env = {e: v for e, v in os.environ.items() if e not in [x['env'] for x in SUBSITES.values()]}
+        env.update({SUBSITES[k]['env']: src, 'BUILD_DIR': os.path.join(BUILD, 'sphere-' + SUBSITES[k]['path']), 'CERTIFY': '0', 'GLP_ROOT': GLP})
+        subprocess.run([sys.executable, '-I', os.path.abspath(__file__)], env=env, check=True)
+        shutil.copytree(os.path.join(BUILD, 'sphere-' + SUBSITES[k]['path'], 'www'), os.path.join(WWW, SUBSITES[k]['path']))
