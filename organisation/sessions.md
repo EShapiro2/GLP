@@ -7,7 +7,7 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 - Each project has a thread, which the coordinator starts.  A thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn`.
 - A Cowork session is named by its discussion; the discussions are in `docs/discussions/index.md` of Grassroots-Project-Overview.  A Cowork session named by its project takes the name of its discussion, as Calculus #20 would be Maths #20.  It keeps its number, its project's inbox and its record.
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover".
-- Threads run on Fable 5.2.
+- Threads run on Opus 5.5, at high effort.
 - Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
 - When a Cowork session retires, the coordinator starts at once the thread of its project, if it does not run.
 - Coordination and Code may send a project's thread a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his.  The thread discusses it with him and proposes back.
