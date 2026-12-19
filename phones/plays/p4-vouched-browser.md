@@ -1137,3 +1137,118 @@ and Bob's screen showed none of them.
 Left: Grassapp from this test build on both phones (the 120000 test lifetime, the VM only); Alice with no ward (W
 retired); Bob friends with Alice, W marked "Vouch ended".  The gitignored `glp_multiagent/assets/glp/` holds the
 deploy's bundle (`605b3bb6f…-dirty`), as before the run.  No browser left open.
+
+## Device run 9: same router and statuses (2026-12-19)
+
+**2026-12-19, 11:07 to 11:39 UTC, the phones on a test build of `ecfd9ffd8` (decision 52: where the layer runs the
+LAN, no dial of a known peer goes over the WAN to the agent's own reflected public IP, `d29695676`..`845b53adc`; each
+person's status on Home, `a32247011`..`ecfd9ffd8`), the browser on the web app hosted on Dan's VM, built from
+`605b3bb6f` (the status list is the phones' only; W shows none).  Setup PASS.  Same router PASS: both phones were
+reflected the same public IP; after each of Alice's two reopenings Bob never dialled her over the WAN (0
+`Associating 12726d2e`, 0 `Retransmitting handshake … over wan`, against run 8's 186), though his layer held her
+public address; their messages went over LAN and Bluetooth.  Statuses on Bob's Home PASS at every step: (a) Alice
+"Not connected" while she was stopped, "Connected" after she returned; (b) at the vouch's expiry W "Reachable, no
+link · Vouch ended"; (c) after Alice's return W "Connected", Vouch ended cleared, still Friend; (d) after the
+retirement W "Reachable, no link · Vouch ended".**
+
+Bench, read-only: the Wi-Fi "MoHo", Alice `55281FDCH002QK` at `192.150.0.245`, Bob `56261FDCH00B50` at
+`192.150.0.244`, both on BSSID `e4:75:dc:32:9c:8f`, their SSID read every 10 s for the whole run, always "MoHo";
+Bluetooth on on both, as found (it was not changed).  Server: Dan's VM only, `136.108.40.104:9516`, key
+`bbae7bb3…eabc`, not redeployed.  Nothing was changed on the phones' or the Mac's networks or Bluetooth.  Clocks: the
+phones' logcat runs about 0.62 s ahead of the Mac (both phones, measured at 11:38); logcat prints local time (UTC+2),
+given below in UTC; intervals are corrected for the offset.
+
+Build, under the Flutter lock (11:07:29 to 11:10:57, two quiet minutes first; `df -h /` 4.7 GB free before, 4.6 GB
+after), no `flutter clean`: the default `sync_glp_assets.sh` (172 files, build `ecfd9ffd8…-dirty`) and `flutter build
+apk --profile -t lib/main_superapp.dart`, both exit 0.  APK sha256
+`2eca1bdc84b8aa970ad34c61360f5f8d78fd48a7e9e8d53a57a3bb3cf95627d5`.  The same two local changes as before
+(`services.json` naming only `136.108.40.104:9516` under key `bbae7bb3…eabc`; `ward(W?, 120000)` in `home.vglp` and
+`home.glp`), made for the sync only and restored right after it, before the APK build, checked by `shasum -c`;
+`analysis_options.yaml`, `GeneratedPluginRegistrant.swift` and `gradle.properties` restored after the build; the
+gitignored `glp_multiagent/assets/glp/` (`ecfd9ffd8…`) put back and checked file by file.  No `GLP_DEBUGLOG`.  Read
+from the APK: `services.json` as above, `ward(W?, 120000)`, `162.35.126.126` nowhere.  Fresh start on both phones:
+`pm clear`, `adb uninstall`, `adb install -g`, `pm clear` again; the nearby-devices and location prompts answered in
+the app.  The browser: Playwright's Chromium, a new isolated context, at `https://136.108.40.104/grassroots/`.
+
+Keys: Alice `12726d2ec7955b112995fb2c4b5e97865f6e277440618c7389f3f9797c46efe9`, Bob
+`8e0a25da2aefdbc5f911c7fbd6cc08824091be28b24e9352e73d1d2151f5e750`, the browser W
+`9368100f795ad2494d37661db546a9edb34de17619c680053730e36abf46ebe4`.
+
+### Setup: PASS
+
+- Pairing W: Alice's Paste a browser's code with W's first code, Use, "Make this browser my ward" Yes at 11:15:01.9;
+  W's Paste the phone's code, Use at 11:15:44 ("Guardian: 12726d2e…"); Alice pasted W's next code, Use at 11:16:46.3;
+  W `12726d2e attested` 11:16:47.36.
+- Alice and Bob: Open place on both (Send 11:17:23, 11:17:25); Alice's Befriend 11:17:52; Bob's Yes 11:18:05.
+- Ward introduction: Alice's Introduce 11:18:41; Bob's yes 11:18:55; W's yes 11:19:03; Bob's Noise with W 11:19:07.9.
+- Befriending: Bob's Befriend on W's card 11:20:33; Alice's yes 11:20:46; W's Yes 11:20:51.
+- Bob's Home at 11:21:16 (screenshot `bob-0-setup.png`):
+  - `12726d2e… · Friend · Connected`
+  - `9368100f… · Friend, vouched by 12726d2e… · Connected`
+
+### Same router (decision 52): PASS
+
+- Public addresses as reflected by the server: Alice `91.1.94.90:49069` (11:13:22.7), then `91.1.94.90:46090` after
+  her first reopen (11:22:48.1) and `91.1.94.90:44944` after her second (11:34:44.0); Bob `91.1.94.90:53505`
+  (11:13:49.2), unchanged.  One public IP.
+- Bob's layer held Alice's public address: at 11:34:43.6 it logged `Ignoring inbound reachability observation for
+  lan/12726d2e…: peer advertised=91.1.94.90:46090, observed=(ip: IpAddress(192.150.0.245), port: 44944)`.
+- Over the whole run (11:12 to 11:39): Bob's `[udp-send] Associating` lines name the server only (1), none Alice; Bob
+  logged 0 `Retransmitting handshake … over wan` (his handshake retransmissions to Alice: 6 over `bleDirect`, 1 over
+  `lan`); Alice logged no `Associating` but the server's, and 0 over `wan` (1 over `lan` to Bob).  No `behind our own
+  public IP` line on either: the heartbeat's sweep skips silently, and no send dialled Alice over the WAN.  Run 8 had
+  186 such retransmissions from Bob, from Alice's first reopen on.
+- Messages after each reopen: at 11:22:48.1 Alice `Sending via LAN to 8e0a25da…` and Bob `Sending via LAN to
+  12726d2e…` (11:22:48.1), and again at 11:34:44.0 and 11:34:44.5.  Sent by hand: Bob's Introduce on his Introduction
+  card (Alice and W) at 11:29:44, `Sending via BLE to 12726d2e…` 11:29:44.7, which reached Alice as "8e0a25da… asks to
+  introduce 9368100f…"; Alice's no to it at 11:30:04, `Sending via BLE to 8e0a25da…` 11:30:04.9.  The layer chose
+  Bluetooth for these two, not the LAN; nothing went over the WAN.
+
+### Statuses on Bob's Home: PASS
+
+Read from the screen by `uiautomator dump`, a screenshot at each read (not committed).
+
+| Step | Time (UTC) | Alice on Bob's Home | W on Bob's Home |
+|---|---|---|---|
+| Setup | 11:21:16 | Friend · Connected | Friend, vouched by 12726d2e… · Connected |
+| (a) Alice Home 11:21:40.1, force-stop 11:21:44.4 | 11:21:57 | Friend · Connected | as before |
+| (a) Bob's LAN session with her ends 11:22:05.2 | 11:22:11, 11:22:24, 11:22:38 | **Friend · Not connected** | Friend, vouched by 12726d2e… · Connected |
+| (a) Alice reopened 11:22:42.8; LAN 11:22:47.8 | 11:22:54 to 11:23:44 | **Friend · Connected** | Friend, vouched by 12726d2e… · Connected |
+| (b) Alice Home 11:30:13.8, force-stop 11:30:18.0 (her last renewal 11:30:07.7) | 11:30:52 to 11:31:53 | Friend · Not connected | Friend, vouched by 12726d2e… · Connected |
+| (b) Bob ends W at expiry, 11:32:07.7, 120.0 s after the last renewal | 11:32:13 to 11:33:55 | Friend · Not connected | **Friend, vouched by 12726d2e… · Reachable, no link · Vouch ended** |
+| (c) Alice reopened 11:34:38.6 | 11:34:55 to 11:36:38 | Friend · Connected | **Friend, vouched by 12726d2e… · Connected** |
+| (d) Alice's Retire ward 11:36:50 | 11:37:06 to 11:38:41 | Friend · Connected | **Friend, vouched by 12726d2e… · Reachable, no link · Vouch ended** |
+
+- (a) While Alice was down W stayed Connected on Bob (their WebRTC session and link are their own).  W rang Alice
+  through the server every 10 s (`[headless][resignal] 12726d2e is not on the server`) and had her back at 11:23:02.8:
+  Alice's Noise with W 11:23:02.3, 19.5 s after the reopen.
+- (b) Bob's send to W at the expiry 11:32:07.7 (his clock 13:32:08.35 local).  W kept its WebRTC session with Bob,
+  hence "Reachable, no link".
+- (c) B1: Alice–W Noise 11:34:52.2 (13.6 s after the reopen); W `12726d2e attested` 11:34:52.66; Alice's fresh vouch
+  queued and sent 11:34:52.6; Bob's sends to W 11:34:52.86 (14.2 s): W's link to Bob remade, vouch first.  Renewals
+  after: 11:35:23.5, 11:36:03.5, 11:36:43.6, each followed by Bob's send to W.  Through 11:36:38 no second "Vouch
+  ended".
+- (d) Alice `Sending via BLE to 8e0a25da…` and `Sending via WAN to 9368100f…` 11:36:50.9; Bob's sends to W 11:36:51.0,
+  within 0.1 s; the last renewal was 11:36:43.6, so the vouch would have lapsed at 11:38:43.6: Bob dropped W about
+  112 s before expiry.
+- Alice's own Home, for comparison: before the retirement `9368100f… · Ward, unvouched · Connected` (11:17:40, and
+  through the run), after it `9368100f… · Known, unvouched · Connected` (11:38:28); `8e0a25da… · Friend · Connected`.
+
+### Observations
+
+- On Bob, W's row keeps "vouched by 12726d2e…" beside "Vouch ended", after the expiry and after the retirement (in run
+  8 Bob's thread then named W "nobody vouches for her").  On Alice, her own ward reads "unvouched" throughout, though
+  her thread names it "browser, vouched for by 12726d2e…".  Recorded only; whether the mark in `status/5` should
+  follow the vouch is not judged here.
+- ping, installed by Install any on both phones (compiler key `c0d085b5…13e0`, trusted after the install), stayed
+  "Opening ping…" on both, and Alice's Invite of Bob to ping sent nothing.  Not pursued: not part of this run.
+- `Retransmitting handshake` from the browser: none (its console, 11:12 to 11:39).
+
+| Check | Verdict |
+|---|---|
+| Setup: pairing, introduction, befriending with Alice's consent | PASS |
+| Same router: no WAN dial or WAN handshake retransmission between Alice and Bob over two reopenings; messages each way | PASS (0 and 0; one public IP) |
+| (a) Alice stopped: Not connected; back: Connected | PASS |
+| (b) Vouch expiry: W Reachable, no link · Vouch ended | PASS (120.0 s after the last renewal) |
+| (c) Alice back, B1: W Connected, Vouch ended cleared, still Friend | PASS (14.2 s after the reopen) |
+| (d) Retire: W Reachable, no link · Vouch ended | PASS (within 0.1 s; about 112 s before expiry) |
