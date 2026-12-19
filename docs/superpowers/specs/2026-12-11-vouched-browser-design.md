@@ -221,6 +221,13 @@ The set includes persons whose channel is momentarily widowed.
 
 - Wherever a person is listed, a browser peer shows its mark and line.
 - An attested-only mini-app shows as unavailable with that peer, with the reason.
+- **Each person's status** (Dan, 2026-12-19: "Give each person a real status, read from the agent's own lists"; "show link state and vouch ended too").  Home's thread of notices was the only view of a person: "Connected" is told once, when two become friends, and "Known" at every opening of a link, so after a link was remade (B1, device runs 6 and 8) a friend read "Known" (the investigation `investigate-known-connected.md`).  Home now also lists each person the agent knows, once, with a status read from the agent's own state, never from the notices:
+  - **Relationship:** Friend (in the agent's friends), Ward (in the person's own wards), or Known (in the known list only).  For an unattested peer, a browser, also how it stands: vouched by G (the agent's mark for it) or unvouched.
+  - **Link:** Connected while the operating system holds an open link to that person, Not connected otherwise.  This is the GLP link, the channel, not a network session: a network session that drops and returns under a standing link (a restart of the guardian's app, a reload, decision 51) leaves it Connected, as no GLP event happens.
+  - **Vouch:** Vouch ended, for a browser whose vouch ended (expiry or its guardian's retirement) and to which no link has been opened since; cleared when a link to it opens again under a fresh vouch.
+  - So that the agent's state holds the link, the operating system tells the agent of every close of a link it opened, `unlinked(K)`, beside the `known(K)` it already tells at every opening: whichever side closes it (the peer's end, `closed(K)`; this side's close at expiry, retirement or a refused version; the end of the operating system).  An end held pending, never opened, is not told.  The agent keeps the keys with an open link, and the keys whose vouch ended, in its own state; the saved form of that state changes, and an earlier form is refused, not converted (Dan, 2026-12-18: "ALWAYS BREAK FAST").
+  - The thread of notices stays as it is: "Known", "Connected", "Vouch ended" are still told there.
+  - Where it goes: GSA's operating system (`channels.glp`), the agent (`agent.glp`, graph `self.glp`'s Kin), Home (`home.vglp`, re-emitted to `home.glp`); the GSA draft's operating-system appendix needs the matching lines, after the build.
 
 ### Pairing (Enter)
 
