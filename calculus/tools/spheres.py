@@ -356,12 +356,11 @@ IFP = 'interface-pragmas.txt'
 # Interface pragmas an owner sent for a contract whose text on main has none: name -> lines
 IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
-    # GGGA T5, 2026-12-19 10:43 UTC: the list Sides, and Taking sides (Separating Distrust:2) and the acts that keep it; Befriend keeps Friendship's line
-    'Separating Distrust': ['Sides: those a friend of Alice distrusts and Alice does not.', 'Taking sides: Alice [Distrust] [Distrust friend] [Propagate] [Unfriend]'],
     # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <other>'],
 }
+IFP_NONE = {'Separating Distrust'}     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 NO_ACT = {'Identity': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
 
@@ -388,6 +387,8 @@ def interfaces(abstract, digital, dname):
     except Exception:
         return
     def text_of(n):
+        if n in IFP_NONE or n[len('Digital '):] in IFP_NONE:
+            return None
         if n in IFP_SENT:
             return IFP_SENT[n]
         f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
