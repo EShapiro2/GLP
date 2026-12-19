@@ -3146,6 +3146,11 @@ class GrassrootsNetwork {
   void debugResolveLanInstance(String token, String address) =>
       _onLanInstanceResolved(token, address);
 
+  /// Open paths to [pubkey] as a send does when the peer is not reachable,
+  /// completing when that opening has: the one in flight, if any.
+  @visibleForTesting
+  Future<void> debugOpenPathsTo(Uint8List pubkey) => _openPathsTo(pubkey);
+
   /// Run one heartbeat known-peer sweep and complete when its dials have.
   @visibleForTesting
   Future<void> debugSweepKnownPeers() => _sweepKnownPeers();

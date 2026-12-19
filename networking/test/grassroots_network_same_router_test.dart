@@ -430,6 +430,57 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'a send to a known peer recorded at the agent\'s own public IP dials it '
+      'not over the WAN: the message waits for the LAN and is delivered over '
+      'it (decision 52)', () async {
+    final linked = await pair(0xe3, 0xe4);
+    if (linked == null) return;
+    final dialer = linked.dialer;
+    final calleePk = linked.calleeId.publicKey;
+    await reflectPublicAddressOverIpv6(dialer);
+
+    final arrived = Completer<Underlay>();
+    linked.callee.onMessageReceived =
+        (sender, payload, messageId, senderMessageId, underlay) {
+      if (payload.length == 1 && payload[0] == 9 && !arrived.isCompleted) {
+        arrived.complete(underlay);
+      }
+    };
+    await dialer.send(calleePk, Uint8List.fromList([9]));
+    // The send's own path opening, run to its end.
+    await dialer.debugOpenPathsTo(calleePk);
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull,
+        reason: 'the send\'s dial makes no WAN path to an address behind '
+            'the agent\'s own public IP');
+    expect(dialer.peerUnderlays(calleePk), isEmpty);
+    await stateWhere(
+        dialer.store, (_) => dialer.queuedMessageCountForPeer(calleePk) == 1);
+
+    // The LAN covers the peer: once its instance resolves, the message is
+    // delivered over the LAN.
+    dialer.debugResolveLanInstance(linked.calleeId.lanToken, linked.calleeLan);
+    expect(await arrived.future, Underlay.lan);
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull);
+  }, timeout: Timeout.none);
+
+  test(
+      'while the agent\'s public IP is not known, a known peer recorded at a '
+      'WAN address is dialled over the WAN as before (decision 52)', () async {
+    final linked = await pair(0xe5, 0xe6);
+    if (linked == null) return;
+    final dialer = linked.dialer;
+    final calleePk = linked.calleeId.publicKey;
+    expect(dialer.wan!.getPublicAddress(), isNull);
+
+    await dialer.debugSweepKnownPeers();
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan),
+        'wan/${hex(calleePk)}');
+    await stateWhere(dialer.store,
+        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
+    expect(dialer.peerUnderlays(calleePk), [Underlay.wan]);
+  }, timeout: Timeout.none);
+
+  test(
       'where the layer runs no LAN, a known peer recorded at the agent\'s own '
       'public IP is dialled over the WAN as before (decision 52)', () async {
     final linked = await pair(0xd3, 0xd4, dialerUnderlays: const {Underlay.wan});
