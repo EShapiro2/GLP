@@ -94,6 +94,14 @@ void main() {
     expect(await next.load(), before);
   }, timeout: Timeout.none);
 
+  // Fix round 1 (review Important 1): a state kept in the database, the form
+  // before Task 10h, is no state this store reads, and is never taken for
+  // none: the store refuses to open, loudly, naming the remedy, `?new`.
+  test('a state kept in the old form, in the database, is refused loudly, not taken for none', () async {
+    await WebBlobs.put('grassroots.${WebKept.scope}.state', Uint8List.fromList([1, 2, 3]));
+    await expectLater(WebStateStore.open(), throwsA(isA<StateError>()));
+  }, timeout: Timeout.none);
+
   test('start over forgets the state', () async {
     final store = await WebStateStore.open();
     await store.save(Uint8List.fromList([9, 9]));

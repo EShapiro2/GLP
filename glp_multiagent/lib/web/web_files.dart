@@ -206,7 +206,16 @@ class WebStateStore implements AgentStateStore {
   static String get _scope => WebKept._prefix;
 
   /// The store, with what the browser kept laid out again.
+  ///
+  /// Since Task 10h, fix round 1 (2026-12-19): a state kept in the database, `<scope>state`, the form before Task
+  /// 10h, which nothing now writes, is refused loudly: the store does not open, and the page says so, rather than
+  /// the agent starting afresh as if it had none.  It is not converted (Dan: "ALWAYS BREAK FAST"); `?new` forgets it
+  /// ([forget]).
   static Future<WebStateStore> open() async {
+    if (await WebBlobs.get('${_scope}state') != null) {
+      throw StateError('this browser keeps the agent\'s state in the form before 2026-12-19, in its database, which '
+          'is no longer read; open the page with ?new to start over');
+    }
     for (final s in _suffixes) {
       Uint8List? b;
       try {
