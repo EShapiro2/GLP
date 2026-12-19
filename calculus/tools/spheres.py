@@ -490,6 +490,7 @@ for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (sphe
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
 IFP_NONE = {'Separating Distrust'}     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    'Guardians': [('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'), ('  Wendy: Alice asks to be your guardian.', None)],     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
     'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
     'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>')],     # GSA T13, 16:04 UTC, item 5
     'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)

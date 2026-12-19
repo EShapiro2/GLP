@@ -1,8 +1,7 @@
 Digital Guardians
 Interface pragmas.
 Guardianships: those Alice is a guardian of.
-Enter: Alice [Enter] <name>
-  Wendy: Alice asks to be your guardian.
+Create: Alice [Create] <name>
 Guardian decisions: Decider [Make guardian] <person>
   Bob: Decider asks you to be a guardian of the ward Wendy.
   Codecider: Decider asks that Bob be a guardian of your ward Wendy.
