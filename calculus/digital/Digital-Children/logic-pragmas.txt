@@ -1,6 +1,6 @@
 Digital Children
 Digital Children extends Digital Groups.
-A digital proxy is *controlled* by a person if it takes an act of another contract only with their consent. A *minor* is a person whose digital proxy is controlled by a person, a *parent* of the minor.
+The digital proxy of Alice is *controlled* by Carol if Alice takes an act of another contract only with the consent of Carol. A *minor* is a person whose digital proxy is controlled by a person, a *parent* of the minor.
 Alice, Bob, Carol and Dave are persons, Mac a digital agent, and Grupo a group.
 1. ◆ Create: Carol may create Mac as the digital proxy of her child Alice, with the consent of Alice, provided Carol is a person and Alice is a person.
 2. ■ A minor's acquaintances. Introduce: Digital Identity:3 Introduce, only if not Bob is a minor. Child acquaint: Alice and Bob may jointly come to know each other, with the consent of Carol, provided Alice is a minor, Alice has Carol as a parent, Bob is a person, not Bob is a minor and Carol knows Bob. Children acquaint: Alice and Bob may jointly come to know each other, with the consent of Carol and Dave, provided Alice is a minor, Bob is a minor, Alice has Carol as a parent, Bob has Dave as a parent, Carol and Dave know each other, Carol knows Bob and Dave knows Alice. Children of one parent acquaint: Alice and Bob may jointly come to know each other, with the consent of Carol, provided Alice has Carol as a parent, Bob has Carol as a parent, Carol has Alice as a child and Carol has Bob as a child.
@@ -11,6 +11,6 @@ Alice, Bob, Carol and Dave are persons, Mac a digital agent, and Grupo a group.
 Logic pragmas.
 Vocabulary: x is a minor = minor(x); x has y as a parent = parent(x,y); y has x as a child = child(y,x).
 After y creates m as the digital proxy of y's child x, which requires that not x has any as a digital proxy: x has m as a digital proxy, m is the digital proxy of x, x is a minor, x has y as a parent, y has x as a child, x and y know each other and x and y are friends.
-After y ends the friendship of x and z, which requires that x and z are friends: x and z are no longer friends.
+After y ends the friendship of x and z, which requires that x and z are friends: x and z are no longer friends, x is a member of no group of z, z is a member of no group of x, x has z as a member of no group and z has x as a member of no group.
 After z ends y's membership in x's g, which requires that y is a member of the group g of x and x has y as a member of the group g: no longer y is a member of the group g of x and no longer x has y as a member of the group g.
 After y declares x of age, which requires that x is a minor: no longer x is a minor, no longer x has y as a parent and no longer y has x as a child.
