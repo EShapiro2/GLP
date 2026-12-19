@@ -1,4 +1,4 @@
 Anonymous Rendezvous
 Interface pragmas.
 Look: 🛰️, network
-Meet: Alice [Present] <key> <other>
+Present: Alice [Present]

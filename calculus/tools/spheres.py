@@ -26,7 +26,7 @@ digital sphere has Digital X for each abstract X that a contract of the digital 
     python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
                                                 NAMES.txt, tools/), on which tools/gcsas.py is run
 """
-import os, re, shutil, sys
+import json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -358,8 +358,10 @@ IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
     # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
-    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <other>'],
+    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Present: Alice [Present]'],
 }
+for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
+    IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
 IFP_NONE = {'Separating Distrust'}     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 NO_ACT = {'Identity': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
@@ -408,7 +410,7 @@ def interfaces(abstract, digital, dname):
             abstract[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
             d = dname.get(n)
             if d in digital:
-                digital[d][IFP] = '\n'.join([d, 'Interface pragmas.'] + ls) + '\n'
+                digital[d][IFP] = '\n'.join([d, 'Interface pragmas.'] + IFP_SENT.get(d, ls)) + '\n'
     for n in digital:
         if IFP not in digital[n]:
             ls = text_of(n)
