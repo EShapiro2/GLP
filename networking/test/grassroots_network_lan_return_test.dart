@@ -290,4 +290,24 @@ void main() {
     expect(dialer.debugUdpPeerIdForAddress(address),
         'lan/${hex(peerId.publicKey)}');
   });
+
+  /// LAN browsing that the platform failed to start is started again on the
+  /// heartbeat, and a known peer it then finds is dialed (fix round 1,
+  /// review M2).
+  test('LAN browsing the platform failed to start is started again on the '
+      'heartbeat, and a known peer found then is dialed',
+      timeout: Timeout.none, () async {
+    final nsd = FakeNsd.install()..failBrowserStarts(1);
+    final (dialerId, peerId) = await pair(0x8d, 0x8e);
+    final dialer = await startDialer(dialerId, peerId);
+    await nsd.browsing;
+    await dialer.debugLanBrowsingOff();
+    final (address, reached) = await port();
+    final instancePort = int.parse(address.split(':').last);
+    nsd.serve(peerId.lanToken, '127.0.0.1', instancePort);
+
+    await dialer.debugSweepKnownPeers();
+    await reached;
+    expect(nsd.browsersStarted, 2);
+  });
 }

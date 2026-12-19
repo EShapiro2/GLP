@@ -34,9 +34,19 @@ import 'package:flutter_test/flutter_test.dart';
 ///   after the platform had lost its instance at 22:08:53.401, answered at
 ///   22:14:33.999 when the name was served again; resolution 8711, of an
 ///   instance lost at 22:14:34.002, still waiting at 22:31);
-/// - a resolved instance is followed: a move of it to another address is
-///   told as an update (`registerServiceInfoCallback`, `:298`, and
-///   `onServiceUpdated`, `:277`);
+/// - a resolved instance is followed: the platform tells an update at once
+///   with the address just resolved, and a move of it to another address as
+///   a later update (`registerServiceInfoCallback`, `:298`, and
+///   `onServiceUpdated`, `:277`; Android's `ServiceInfoCallback
+///   .onServiceUpdated` "will only be called once the service is found",
+///   `NsdManager.java:1005`, and device run 11's dump shows a
+///   `SERVICE_UPDATED` right after every `Register a ServiceInfoListener`);
+/// - a found instance's TXT record is read, and told as an update of the
+///   instance as found, with no address (`queryTxtRecord` and
+///   `onServiceTxtRecordFound`, `:190`, `:207`);
+/// - a browser the platform fails to start is told so as an error carrying
+///   the platform's error code, and disposed of (`onStartDiscoveryFailed`,
+///   `:136`);
 /// - a browser's stop removes its queued resolutions and frees the resolver
 ///   when the queue is then empty (`dispose`, `:355`), and leaves a
 ///   resolution the platform runs to run on.
@@ -118,6 +128,12 @@ class FakeNsd {
   /// How many browsers were started.
   int browsersStarted = 0;
 
+  int _startsToFail = 0;
+
+  /// The platform fails the next [count] browser starts, as at its limit of
+  /// a client's outstanding requests (`NsdManager.FAILURE_MAX_LIMIT`, 4).
+  void failBrowserStarts(int count) => _startsToFail = count;
+
   /// The platform serves an instance named [name] at [host]:[port]: every
   /// browser is told it is found, and a resolution waiting on the name is
   /// answered.
@@ -184,6 +200,14 @@ class FakeNsd {
       'id': 'discoveryServiceFound',
       'service': _serviceJson(name, null, 0),
     });
+    // Its TXT record, read: the instance as found, with its attributes.
+    _browsers[id]?.success({
+      'id': 'discoveryServiceUpdated',
+      'service': {
+        ..._serviceJson(name, null, 0),
+        'service.attributes': <String, String>{'lib': 'bonsoir'},
+      },
+    });
   }
 
   void _tellLost(String name) {
@@ -237,6 +261,12 @@ class FakeNsd {
         'id': 'discoveryServiceResolved',
         'service': _serviceJson(resolution.name, at.host, at.port),
       });
+      // The instance is followed from now on, and the platform tells its
+      // current state at once.
+      _browsers[resolution.id]?.success({
+        'id': 'discoveryServiceUpdated',
+        'service': _serviceJson(resolution.name, at.host, at.port),
+      });
     }
     if (_resolveQueue.isEmpty) {
       _resolverBusy = false;
@@ -247,6 +277,16 @@ class FakeNsd {
 
   void _startBrowser(int id) {
     browsersStarted++;
+    if (_startsToFail > 0) {
+      _startsToFail--;
+      _browsers[id]?.error(
+        code: 'discoveryError',
+        message: 'Bonsoir has encountered an error during discovery : '
+            '_grassroots._udp (error 4).',
+        details: 4,
+      );
+      return;
+    }
     _found[id] = {};
     _followed[id] = {};
     for (final name in _instances.keys.toList()) {

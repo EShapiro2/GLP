@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bonsoir/bonsoir.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 
 import 'package:grassroots_networking_core/src/models/identity.dart';
 
@@ -98,19 +99,31 @@ class LanDiscoveryService {
   /// instance lost while its resolution is outstanding ends this browser,
   /// whose stop takes its queued resolutions off the process's queue and
   /// frees the resolver, and a new browser is started, which is told afresh
-  /// of every instance the platform serves.
+  /// of every instance the platform serves.  The stop frees the resolver
+  /// only when no other browser of the process has a resolution queued
+  /// (`dispose`): this service's is the process's only one, and the
+  /// coordinator stops one service before it starts the next.  The stop
+  /// leaves the platform's own resolution of the lost instance registered,
+  /// since bonsoir_android never stops a resolution.
   ///
   /// A resolved instance that keeps its name and moves to another port is
   /// told as an update, not found again (device run 11: Bob's
-  /// `65f4d22d518ac435 (3)` moved from 53237 to 38335 at 22:14:33.789), so
-  /// an update is reported as a resolution is.
+  /// `65f4d22d518ac435 (3)` moved from 53237 to 38335 at 22:14:33.789).  The
+  /// platform also tells an update at once after every resolution, with the
+  /// address just resolved, and one when the instance's TXT record is read
+  /// (`BonsoirServiceDiscovery.kt`, `registerServiceInfoCallback` and
+  /// `onServiceTxtRecordFound`), so an update is reported only when it
+  /// carries an address other than the one last reported for the instance.
+  ///
+  /// A browser the platform fails to start, or fails to start again, leaves
+  /// browsing off until [ensureBrowsing], which the heartbeat calls.
   Future<void> _startBrowsing() async {
     final discovery = BonsoirDiscovery(type: serviceType);
     _discovery = discovery;
     try {
       await discovery.initialize();
     } catch (_) {
-      if (identical(_discovery, discovery)) _discovery = null;
+      if (identical(_discovery, discovery)) _browsingEnded();
       rethrow;
     }
     if (!identical(_discovery, discovery)) {
@@ -120,6 +133,8 @@ class LanDiscoveryService {
     }
     // The instances whose resolution was asked and has not returned.
     final resolving = <String>{};
+    // The address last reported for each instance.
+    final reported = <String, String>{};
     _discoverySub = discovery.eventStream?.listen((event) {
       switch (event) {
         case BonsoirDiscoveryServiceFoundEvent(:final service):
@@ -128,35 +143,120 @@ class LanDiscoveryService {
           unawaited(service.resolve(discovery.serviceResolver));
         case BonsoirDiscoveryServiceResolvedEvent(:final service):
           resolving.remove(service.name);
+          final address = _addressOf(service);
+          if (address != null) reported[service.name] = address;
           _handleResolved(service);
         case BonsoirDiscoveryServiceUpdatedEvent(:final service):
-          if (service.port <= 0) break;
-          debugPrint('[lan] instance ${service.name} updated');
+          final address = _addressOf(service);
+          if (address == null || address == reported[service.name]) break;
+          reported[service.name] = address;
+          debugPrint('[lan] instance ${service.name} moved to $address');
           _handleResolved(service);
         case BonsoirDiscoveryServiceLostEvent(:final service):
+          reported.remove(service.name);
           if (resolving.remove(service.name) &&
               identical(_discovery, discovery)) {
             debugPrint('[lan] instance ${service.name} lost while its '
                 'resolution is outstanding; browsing afresh');
-            unawaited(_browseAfresh());
+            _restartBrowsing();
           }
         default:
           break;
       }
+    }, onError: (Object error) {
+      // bonsoir_android tells a browser the platform failed to start
+      // (`onStartDiscoveryFailed`) as an error carrying the platform's error
+      // code, and disposes of it; a resolution asked of an instance already
+      // lost (`resolveService`) as one carrying none.
+      if (error is PlatformException &&
+          error.details is int &&
+          identical(_discovery, discovery)) {
+        debugPrint('[lan] browsing failed (${error.message}); the next '
+            'heartbeat starts it again');
+        final subscription = _discoverySub;
+        _discoverySub = null;
+        unawaited(subscription?.cancel());
+        // Disposed of on the platform already; its stop frees the channel.
+        unawaited(discovery.stop().catchError((Object _) {}));
+        _browsingEnded();
+        return;
+      }
+      debugPrint('[lan] browsing: $error');
     });
-    await discovery.start();
+    try {
+      await discovery.start();
+    } catch (_) {
+      if (identical(_discovery, discovery)) {
+        final subscription = _discoverySub;
+        _discoverySub = null;
+        unawaited(subscription?.cancel());
+        _browsingEnded();
+      }
+      rethrow;
+    }
+  }
+
+  /// A restart of browsing in flight ([_browseAfresh]).
+  Future<void>? _browsingAfresh;
+
+  void _restartBrowsing() {
+    late final Future<void> restart;
+    restart = _browseAfresh().whenComplete(() {
+      if (identical(_browsingAfresh, restart)) _browsingAfresh = null;
+    });
+    _browsingAfresh = restart;
   }
 
   /// End the running browser and start a new one, unless the service has
   /// stopped or started another meanwhile.
   Future<void> _browseAfresh() async {
-    await _stopBrowsing();
-    if (!_running || _discovery != null) return;
+    try {
+      await _stopBrowsing();
+      if (!_running || _discovery != null) return;
+      await _startBrowsing();
+    } catch (e) {
+      debugPrint('[lan] browsing afresh failed: $e; the next heartbeat '
+          'starts it again');
+    }
+  }
+
+  /// Start browsing again if it has ended while the service runs: a browser
+  /// the platform failed to start, or a restart that failed.  Called on the
+  /// heartbeat, as a failed dial is made again at the next tick (GNA,
+  /// Implementation Notes, decision 49).
+  Future<void> ensureBrowsing() async {
+    final afresh = _browsingAfresh;
+    if (afresh != null) await afresh;
+    if (!_running || _discovery != null || _browsingAfresh != null) return;
+    debugPrint('[lan] browsing is off; starting it again');
     try {
       await _startBrowsing();
     } catch (e) {
-      debugPrint('[lan] browsing afresh failed: $e');
+      debugPrint('[lan] starting browsing again failed: $e');
     }
+  }
+
+  final List<Completer<void>> _browsingOffWaits = [];
+
+  /// Completes once the service runs with browsing off: at once if it does
+  /// now, otherwise when browsing next ends with no browser after it.  For
+  /// tests, here and through `GrassrootsNetwork.debugLanBrowsingOff`.
+  Future<void> debugBrowsingOff() {
+    if (_running && _discovery == null && _browsingAfresh == null) {
+      return Future.value();
+    }
+    final wait = Completer<void>();
+    _browsingOffWaits.add(wait);
+    return wait.future;
+  }
+
+  /// The running browser has ended with none after it.
+  void _browsingEnded() {
+    _discovery = null;
+    for (final wait in _browsingOffWaits) {
+      wait.complete();
+    }
+    _browsingOffWaits.clear();
   }
 
   Future<void> _stopBrowsing() async {
@@ -173,6 +273,26 @@ class LanDiscoveryService {
   @visibleForTesting
   void debugHandleResolved(BonsoirService service) => _handleResolved(service);
 
+  /// The `ip:port` a resolved [service] carries, or null where it carries
+  /// no address or no port (an instance not yet resolved).
+  static String? _addressOf(BonsoirService service) {
+    if (service.port <= 0) return null;
+    // Prefer an IPv4 literal when the platform reports several addresses.
+    final addresses = service.hostAddresses;
+    if (addresses.isEmpty) return null;
+    var host = addresses.firstWhere(
+      (a) => a.contains('.') && !a.contains(':'),
+      orElse: () => addresses.first,
+    );
+    if (host.isEmpty) return null;
+    // Normalize a trailing-dot mDNS hostname; prefer literal addresses when
+    // the platform hands one back.
+    if (host.endsWith('.')) host = host.substring(0, host.length - 1);
+    return host.contains(':') && !host.startsWith('[')
+        ? '[$host]:${service.port}'
+        : '$host:${service.port}';
+  }
+
   void _handleResolved(BonsoirService service) {
     final instance = service.name.toLowerCase();
     final token = lanTokenOfInstanceName(instance);
@@ -182,20 +302,8 @@ class LanDiscoveryService {
         .contains(token)) {
       return;
     }
-    // Prefer an IPv4 literal when the platform reports several addresses.
-    final addresses = service.hostAddresses;
-    if (addresses.isEmpty) return;
-    var host = addresses.firstWhere(
-      (a) => a.contains('.') && !a.contains(':'),
-      orElse: () => addresses.first,
-    );
-    if (host.isEmpty) return;
-    // Normalize a trailing-dot mDNS hostname; prefer literal addresses when
-    // the platform hands one back.
-    if (host.endsWith('.')) host = host.substring(0, host.length - 1);
-    final address = host.contains(':') && !host.startsWith('[')
-        ? '[$host]:${service.port}'
-        : '$host:${service.port}';
+    final address = _addressOf(service);
+    if (address == null) return;
     debugPrint('[lan] resolved instance $instance at $address');
     onInstanceResolved?.call(token, address);
   }
@@ -220,6 +328,10 @@ class LanDiscoveryService {
     _running = false;
     _slotTimer?.cancel();
     _slotTimer = null;
+    // A restart in flight has its old browser's stop to send; it is sent
+    // before this stop returns, so the next service's resolutions are not
+    // queued beside the old browser's.
+    await _browsingAfresh;
     await _stopBrowsing();
     final advertisement = _advertisement;
     _advertisement = null;
