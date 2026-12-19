@@ -9927,7 +9927,7 @@ check "SG unattested: pat, a browser, opens the channel to alice, attested, and 
 check_not "SG unattested: an unattested peer never known directly is closed" "known(sam)" "$sg_bare"
 check "SG unattested: a cold call from an unattested sender reaches the agent marked" "unattested(sam, nobody)" "$sg_bare"
 check "SG unattested: a befriend_propose cold call from an unattested sender reaches the agent after unattested(sam, nobody)" "unattested(sam, nobody), befriend(sam)" "$(boot_person bob "$sg_bare")"
-boot_same "SG unattested: a browser known directly reaches the agent only after unattested(bea, nobody) and known(bea)" "[unattested(bea, nobody), known(bea), text(bea, hello)]" "$(boot_person carl "$sg_bare")"
+boot_same "SG unattested: a browser known directly reaches the agent only after unattested(bea, nobody) and known(bea)" "[unattested(bea, nobody), known(bea), text(bea, hello), unlinked(bea)]" "$(boot_person carl "$sg_bare")"
 check_not "SG unattested: a message before the version message on a bare link reaches no agent" "text(ann" "$sg_bare"
 check_not "SG unattested: after a version mismatch on a bare link nothing more of it reaches the agent" "text(amy" "$sg_bare"
 # The first message on a pending link, by pending_step/7 of channels.glp
@@ -10618,7 +10618,8 @@ check "SG unattested: a vouch signed by a peer whose link is bare, a browser, is
 check "SG unattested: a vouch signed by a peer whose link is vouched, a browser, is refused" "G2 = no" "$sg_signer"
 check "SG unattested: a vouch signed by a peer whose link is open, attested, is accepted" "G3 = yes" "$sg_signer"
 check "SG unattested: a renewal signed by a peer whose link is bare is ignored, the link closed at its expiry" "Re4 = over" "$sg_signer"
-check "SG unattested: and the agent is told vouch_ended(wendy)" "A4 = \[vouch_ended(wendy)\]" "$sg_signer"
+# Since 2026-12-19: unlinked(wendy) before vouch_ended(wendy), and unlinked(K) of K's link at the operating system's end (the browser design, "Screens", "Each person's status").  Was: "A4 = \[vouch_ended(wendy)\]".
+check "SG unattested: and the agent is told vouch_ended(wendy)" "A4 = \[unlinked(wendy), vouch_ended(wendy), unlinked([^()]*)\]" "$sg_signer"
 check "SG unattested: a renewal signed by a peer whose link is open advances the link, its timer set again" "Re5 = again(99999999999995)" "$sg_signer"
 
 # A browser is never a guardian, so an unvouch(W, X) from a peer whose link is
@@ -10645,7 +10646,8 @@ HEREDOC
 check "SG unattested: an unvouch from a peer whose link is bare, a browser, records no retirement" "G1 = yes" "$sg_unvouch_from"
 check "SG unattested: an unvouch from a peer whose link is vouched, a browser, records no retirement" "G2 = yes" "$sg_unvouch_from"
 check "SG unattested: an unvouch from a peer whose link is open, attested, records the retirement as before" "G3 = no" "$sg_unvouch_from"
-check "SG unattested: an unvouch from a browser closes no link, the agent told nothing but the text after it" "A4 = \[msg(wendy, zoe, text(hi))\]" "$sg_unvouch_from"
+# Since 2026-12-19: the two links closed at the operating system's end, after the text, each told unlinked(K) (the browser design, "Screens", "Each person's status"); the unvouch closes none.  Was: "A4 = \\[msg(wendy, zoe, text(hi))\\]".
+check "SG unattested: an unvouch from a browser closes no link, the agent told nothing but the text after it" "A4 = \[msg(wendy, zoe, text(hi)), unlinked(pat), unlinked(wendy)\]" "$sg_unvouch_from"
 
 # Befriending a vouched browser needs its guardian's consent, GnW's Ward
 # befriend (programs/gsc/Guardians.txt: "Wendy and Bob may jointly become
@@ -11052,7 +11054,16 @@ sg_home_boot=$("$REPL_RUN" <<HEREDOC
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "\[alice\] draw(0, thread(.*), output(\[msg(agent, person, known(bob)), msg(agent, person, nearby(\[bob\]))\]))$" "$sg_home_boot"
+# Since 2026-12-19 (the browser design, "Screens", "Each person's status"):
+# home's output is drawn by people_home, named(people_home, thread(...)), and
+# holds each person's status beside the notices, merged with them, so the
+# notices are checked with the statuses left aside, and bob's status apart.
+# Was: check "SG super-app home: the person known, seen nearby, is shown on
+# the person channel, nearby([bob])" "\[alice\] draw(0, thread(.*),
+# output(\[msg(agent, person, known(bob)), msg(agent, person,
+# nearby(\[bob\]))\]))$" "$sg_home_boot"
+check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "\[alice\] draw(0, named(people_home, thread(.*)), output(\[msg(agent, person, known(bob)), msg(agent, person, nearby(\[bob\]))\]))$" "$(echo "$sg_home_boot" | sed -e 's/, status(bob, [a-z]*, unmarked, [a-z]*, [a-z]*)//g' -e 's/(\[status(bob, [a-z]*, unmarked, [a-z]*, [a-z]*), /([/g')"
+check "SG super-app home: bob's status, known, his link open, is on the person channel beside the notices" "\[alice\] draw(0, named(people_home, .*status(bob, known, unmarked, linked, standing).*nearby(\[bob\])" "$sg_home_boot"
 check "SG super-app home: home draws bob's card in Nearby with the button befriend" "\[alice\] draw(2, form(nearby, \[field('Friend', shown), field('Befriend', button(befriend))\]), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home_boot"
 check "SG super-app home: a friend's request to connect raises respond_friend's card, the friend shown" "L = \[card(bob) | " "$sg_home"
 check "SG super-app home: yes on the card is the person's decision, the pending value passed back" "C = \[msg(person, alice, decision(yes, bob, error))\]" "$sg_home"
