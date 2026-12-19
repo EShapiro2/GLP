@@ -114,17 +114,24 @@ void main() {
     }
   });
 
-  late _Phone alice, bob;
+  // Since fix round 2 (2026-12-19, re-review N4): each test meets the two
+  // phones through [met], made once, so either test runs alone.  Was: late
+  // _Phone alice, bob; set by the first test, the second reading them.
+  Future<(_Phone, _Phone)>? meeting;
+  Future<(_Phone, _Phone)> met() => meeting ??= () async {
+        final alice = await phone('alice');
+        final bob = await phone('bob');
+        alice.request(const GAtom('open_place'));
+        bob.request(const GAtom('open_place'));
+        await alice.until(() => alice.statusOf(bob.key)?.linked ?? false);
+        return (alice, bob);
+      }();
 
   test(
       'the host feeds the sessions by the key the agent writes in each '
       'status, PubKey.hex: bob met and his link open, alice holds a session '
       'with the key of bob\'s status, and none once bob leaves', () async {
-    alice = await phone('alice');
-    bob = await phone('bob');
-    alice.request(const GAtom('open_place'));
-    bob.request(const GAtom('open_place'));
-    await alice.until(() => alice.statusOf(bob.key)?.linked ?? false);
+    final (alice, bob) = await met();
     final s = alice.statusOf(bob.key)!;
     expect(displayText(s.key), bob.key);
     expect(bob.key, matches(RegExp(r'^[0-9a-f]{64}$')));
@@ -147,6 +154,7 @@ void main() {
   testWidgets(
       'AgentSurface puts the host\'s sessions above what it draws, and Home '
       'draws bob\'s row from them', (tester) async {
+    final (alice, bob) = (await tester.runAsync(met))!;
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
             body: AgentSurface(agentId: 'alice', runtime: alice.host.ui))));
@@ -158,7 +166,16 @@ void main() {
     final text = tester
         .widget<Text>(find.descendant(of: row, matching: find.byType(Text)))
         .data!;
-    // bob left the air: no session, whatever the GLP link.
-    expect(text, endsWith(' · Known · Not connected'));
+    // bob's link status as the sessions and his status give it: Connected
+    // where this test runs alone, Not connected after the first test, bob
+    // having left the air.  Was: expect(text, endsWith(' · Known · Not
+    // connected'));
+    final s = alice.statusOf(bob.key)!;
+    expect(
+        text,
+        endsWith(' · Known · ${linkStatusWords(linkStatus(
+              session: alice.host.ui.sessions.hasSession(bob.key),
+              glpLinkOpen: s.linked,
+            ))}'));
   }, timeout: Timeout.none);
 }

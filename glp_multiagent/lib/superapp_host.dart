@@ -323,10 +323,14 @@ class SavedStateOfEarlierForm implements Exception {
   final UpdateRefusal refusal;
   final String freshStart;
   const SavedStateOfEarlierForm(this.refusal, this.freshStart);
+  /// Since fix round 2 (2026-12-19): the fresh start first, then the
+  /// reasons, so that a long refusal does not push it out of sight.  Was:
+  /// "the agent's saved state is of an earlier form, which this version of
+  /// the app does not run (<refusal>); to start afresh, <freshStart>".
   @override
-  String toString() => "the agent's saved state is of an earlier form, which "
-      'this version of the app does not run ($refusal); to start afresh, '
-      '$freshStart';
+  String toString() => 'To start afresh, $freshStart: the agent\'s saved '
+      'state is of an earlier form, which this version of the app does not '
+      'run ($refusal)';
 }
 
 /// The kind of a service the app is configured with.
