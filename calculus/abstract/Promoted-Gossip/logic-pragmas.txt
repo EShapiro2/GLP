@@ -8,4 +8,4 @@ Alice and Bob are persons, Orga a community, Kept a number.
 Logic pragmas.
 Vocabulary: x holds n z-coins for p = post_coins(x,p,z,*n); x has a part of p to take = part_due(x,p); the gossip protocol leaves x n of p = leaves(x,p,n).
 After x takes n z-coins of p: no longer x has a part of p to take, no longer x holds n z-coins for p and x holds n z-coins.
-Environment: the gossip protocol leaves x n of p.
+Computable: the gossip protocol leaves x n of p.

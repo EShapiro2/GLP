@@ -8,4 +8,4 @@ Alice, Bob and Carol are persons, Orga a constitutional democratic community, Mo
 Logic pragmas.
 x is a member of z: x is a participant of z.
 Vocabulary: m keeps the bylaws of z egalitarian = egalitarian(z,m).
-Environment: m keeps the bylaws of z egalitarian.
+Computable: m keeps the bylaws of z egalitarian.

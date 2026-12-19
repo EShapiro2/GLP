@@ -68,6 +68,7 @@ PARL = "Parameters: "   # 'Parameters: x is entitled to propose m in z.': a stat
 FUNL = "Functions: "   # 'Functions: n is the root of m.': a state that is a function of its places but the first, its value; no act adds or ends it, and the checker reads it as fn(root, [m]) (GSC def:numbers: "the relations and functions the types of the values provide")
 REN = re.compile(r"^Renaming of (.+?): (.*)\.$")      # 'Renaming of Guardians: an organisation for a ward.': the words for words of a renaming
 PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # a citation that puts one of its names for a name of the act cited: 'Child add: Warded Groups:3 Ward add, Will in place of Bob' (Calculus #8, third task, 2026-11-24)
+CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
 KNDL = "Kind of note: "   # 'Kind of note: bond, y-bonds due Day for y-notes.': a kind of Notes's notes (Udi, 2026-11-16: special cases, not instances); see kind_forms
 KINDL = re.compile(r"^Kind of note: ([a-z]+), (.+?) for ([b-z])-notes(; its acts keep their names)?\.$")
@@ -627,8 +628,9 @@ def read_gr(name, d="gr"):
         elif REN.match(l):
             m = REN.match(l)
             c.ren[m.group(1)] = m.group(2)
-        elif l.startswith(ENVL):
-            c.own.env.extend(t for t in params_in(l[len(ENVL):], c.params).rstrip(".").split("; ") if t not in c.own.env)
+        elif l.startswith(ENVL) or l.startswith(CMPL):
+            lab = ENVL if l.startswith(ENVL) else CMPL
+            c.own.env.extend(t for t in params_in(l[len(lab):], c.params).rstrip(".").split("; ") if t not in c.own.env)
             c.header.append(("prose", l))      # a kept declaration: once in the schemas, in the flat text and in every expansion
         elif l.startswith(PARL):
             c.own.par.extend(t for t in params_in(l[len(PARL):], c.params).rstrip(".").split("; ") if t not in c.own.par)
@@ -3976,7 +3978,7 @@ def decompile(w, n):
     body, by = [], {}
     for e in entries:
         if e["label"].endswith(":0"):
-            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
+            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or e["text"].startswith(CMPL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
                 head_lines.append(e["text"])      # a declaration of the Logic pragmas, after the lexicon lines
             else:
                 head_lines.append(("prose", e["text"]))

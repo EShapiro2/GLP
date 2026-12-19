@@ -27,6 +27,6 @@ After y cancels y's engagement by x for j in z releasing p and q of the n and m 
 After x cancels x's engagement of y for j in z releasing to y the n and m c-coins locked: no longer x and y have an engagement for j, no longer n and m c-coins are locked in z on j between the provider y and the customer x, y holds n c-coins and y holds m c-coins.
 After y cancels y's engagement by x for j in z releasing to x the n and m c-coins locked: no longer x and y have an engagement for j, no longer n and m c-coins are locked in z on j between the provider y and the customer x, x holds n c-coins and x holds m c-coins.
 After y cancels y's engagement by x for j in z taking back the n and m c-coins locked: no longer x and y have an engagement for j, no longer n and m c-coins are locked in z on j between the provider y and the customer x, y holds n c-coins and y holds m c-coins.
-Environment: no delivery of j is attested by the deadline, for x; the terms of j set the payment at n and the deposit at m, for x.
+Computable: no delivery of j is attested by the deadline, for x; the terms of j set the payment at n and the deposit at m, for x.
 Functions: p is the customer's release of j on cancellation; q is the provider's release of j on cancellation.
 the terms of j release p to the customer and q to the provider on cancellation: p is the customer's release of j on cancellation and q is the provider's release of j on cancellation.

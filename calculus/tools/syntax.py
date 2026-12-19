@@ -111,8 +111,9 @@ def check(n, w):
         created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
         allvars = {x for l in H + B for x in vs(l)} | set(Q)
-        fnc = FUNCTIONAL | lex.env_preds('fn')
-        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
+        fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
+        fnc = FUNCTIONAL | lex.env_preds('fn') | fcomp
+        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
         hp = {x for l in H + bpos for x in vs(l)}      # the variables of the head and of the primitive body atoms (W4)
         # W1
         for l in H:
@@ -128,7 +129,7 @@ def check(n, w):
                 faults.append('%s: W2, deletes %s(%s), which the body does not require' % (lab, l[1], ','.join(l[2])))
         # W3
         for l in H:
-            if not l[0] and l[1] in func:
+            if not l[0] and l[1] in func - comp:
                 key = l[2][:-1]
                 if any(m is not l and not m[0] and m[1] == l[1] and m[2][0] == l[2][0] for m in H):
                     faults.append('%s: W3, two head atoms of %s at %s' % (lab, l[1], l[2][0]))
@@ -147,12 +148,13 @@ def check(n, w):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
         # W7
         def given(x):
-            """The variables given by x (W7): those of a primitive body atom of x, and the last argument of a functional
-            computable body atom whose other variables occur in such atoms."""
+            """The variables given by x (W7 of the Calculus at 218883b): those of a primitive body atom of x, and the last
+            argument of a functional computable body atom of x if each variable of its other arguments occurs in a
+            primitive body atom of x.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
             base = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
             out = set(base)
             for l in B:
-                if l[1] in fnc and not l[0] and l[2]:
+                if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
                     val, rest = value(l)
                     if vs((l[0], l[1], rest)) <= base:
                         out |= vs((l[0], l[1], val))

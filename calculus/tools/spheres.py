@@ -225,6 +225,8 @@ def apply(n, f, text, rules):
             if old not in text:
                 raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
             text = text.replace(old, new)
+    if f == 'logic-pragmas.txt':        # the Calculus at 218883b: 'Computable: phrase, ...' declares a computable phrase (Maths #37, Udi 2026-12-19 07:51 UTC)
+        text = re.sub(r'(?m)^Environment: ', 'Computable: ', text)
     return text
 
 
