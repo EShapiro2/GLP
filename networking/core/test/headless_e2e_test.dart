@@ -178,9 +178,10 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('known-peers');
     addTearDown(() => dir.delete(recursive: true));
     final path = '${dir.path}/peers.json';
-    FileKnownPeersStore(path).save({'aa' * 32: '203.0.113.9:9600'});
+    const record = KnownPeerRecord(address: '203.0.113.9:9600', webRtc: false);
+    FileKnownPeersStore(path).save({'aa' * 32: record});
     final restored = FileKnownPeersStore(path).load();
-    expect(restored, {'aa' * 32: '203.0.113.9:9600'});
+    expect(restored, {'aa' * 32: record});
   });
 }
 

@@ -4247,7 +4247,112 @@ class GrassrootsNetwork {
     switch (message) {
       case AddrReflectMessage(:final ip, :final port):
         _onAddrReflected(senderPubkey, ip, port);
+      case WebRtcRingMessage(:final key):
+        unawaited(_answerRing(senderPubkey, key));
+      case WebRtcCardMessage(:final key):
+        final card = _cardPieces.add(_pubkeyToHex(key), message);
+        if (card != null) unawaited(_onResignalCard(key, card));
+      case WebRtcAbsentMessage(:final key):
+      case WebRtcRefusedMessage(:final key):
+        // A phone never rings, so it is never answered absent or refused.
+        debugPrint('[resignal] $message for ${_pubkeyToHex(key).substring(0, 8)}'
+            ', which this phone never asked for; dropped');
     }
+  }
+
+  // ===== The re-signal of a browser's lost WebRTC path =====
+  //
+  // GNA Section 4.2, "Re-signalling a browser's path", and Implementation
+  // Notes, "The re-signal" (decision 51, Dan, 2026-12-18).  A phone never
+  // rings: it answers a browser's ring, which its rendezvous server passed
+  // on, with its card, and completes the connection from the browser's card.
+
+  /// Each step of the re-signal this layer takes, with the key it concerns:
+  /// `ring-answered` and `card-completed`.  For tests.
+  @visibleForTesting
+  void Function(String event, Uint8List key)? debugOnResignal;
+
+  /// The pieces of the cards the re-signal brings, put together by sender.
+  final WebRtcCardPieces _cardPieces = WebRtcCardPieces();
+
+  /// The card this side made to answer a ring, by the ringer's pubkey hex,
+  /// sent again, not made afresh, while it waits for the ringer's.
+  final Map<String, String> _ringAnswers = {};
+
+  /// [ringer] rang this phone through [server]: answer with this side's card
+  /// toward it, made now, which replaces any connection to it, the ringer
+  /// holding none; or, while the card made for an earlier ring of its waits,
+  /// that card again.  A ring from a key that is not known is dropped.
+  Future<void> _answerRing(Uint8List server, Uint8List ringer) async {
+    final hex = _pubkeyToHex(ringer);
+    final webRtc = _webRtc;
+    if (webRtc == null ||
+        !_isKnownPeerPubkey(ringer) ||
+        _isRendezvousPubkeyHex(hex)) {
+      debugPrint('[resignal] a ring from ${hex.substring(0, 8)}, not a known '
+          'peer or no WebRTC here; dropped');
+      return;
+    }
+    var card = _ringAnswers[hex];
+    if (card == null || !webRtc.isPending(hex)) {
+      _ringAnswers.remove(hex);
+      try {
+        card = await _webRtcCard(ringer);
+      } on Object catch (e) {
+        debugPrint('[resignal] no card for ${hex.substring(0, 8)}: $e');
+        return;
+      }
+      _ringAnswers[hex] = card;
+    }
+    debugOnResignal?.call('ring-answered', ringer);
+    for (final piece in WebRtcCardMessage.cut(ringer, card)) {
+      await _sendSignalingTo(server, piece);
+    }
+  }
+
+  /// The whole [card] of [from] arrived: where this side's card toward
+  /// [from] waits, it completes it; otherwise it is dropped, a phone
+  /// starting no connection on a card.
+  Future<void> _onResignalCard(Uint8List from, String card) async {
+    final hex = _pubkeyToHex(from);
+    final webRtc = _webRtc;
+    if (webRtc == null || !_isKnownPeerPubkey(from) || !webRtc.isPending(hex)) {
+      debugPrint('[resignal] a card from ${hex.substring(0, 8)} that nothing '
+          'waits for; dropped');
+      return;
+    }
+    _ringAnswers.remove(hex);
+    try {
+      await _punchWebRtc(from, card);
+      debugOnResignal?.call('card-completed', from);
+    } on Object catch (e) {
+      debugPrint('[resignal] the card from ${hex.substring(0, 8)} completes '
+          'nothing: $e');
+    }
+  }
+
+  /// Send [message] to the rendezvous server [server] inside this layer's
+  /// session with it, on the IP underlay it stands on; false where none
+  /// stands.
+  Future<bool> _sendSignalingTo(
+      Uint8List server, SignalingMessage message) async {
+    for (final transport in ipSessions) {
+      if (!_noiseSessions.hasSession(transport, server)) continue;
+      final pathId =
+          UdpTransportService.pathId(transport, _pubkeyToHex(server));
+      final bytes = await _packetBytesForTransport(
+        packet: GrassrootsPacket(
+          type: PacketType.signaling,
+          payload: const SignalingCodec().encode(message),
+        ),
+        transport: transport,
+        recipientPubkey: server,
+        peerId: pathId,
+      );
+      if (bytes == null) return false;
+      return _sendIp(pathId, bytes);
+    }
+    return false;
   }
 
   /// Address reflection: a rendezvous server told us the address it observes

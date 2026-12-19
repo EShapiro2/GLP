@@ -273,6 +273,15 @@ class WebRtcCarrier {
 
   bool hasPath(String pathId) => _paths.containsKey(pathId);
 
+  /// Whether a connection to [peerHex] stands at any stage: a pending card,
+  /// an answered connection not yet open, or an open one.  The re-signal
+  /// rings a peer only while none does (GNA Implementation Notes, "The
+  /// re-signal").
+  bool hasConnection(String peerHex) => _connections.containsKey(peerHex);
+
+  /// Whether a card of this side's toward [peerHex] waits for the peer's.
+  bool isPending(String peerHex) => _connections[peerHex]?.pending ?? false;
+
   /// Sends one packet to [pathId]; false when no such connection is open
   /// or the packet exceeds the message budget.
   Future<bool> sendToPeer(String pathId, Uint8List data) async {
