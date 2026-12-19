@@ -1,0 +1,94 @@
+{
+ "Gossip": [
+  "Look: 💬, social",
+  "Posts: the posts Alice holds.",
+  "Post: Alice [Post] <post>",
+  "Tell: Alice [Tell]"
+ ],
+ "Matching": [
+  "Look: 🧩, social",
+  "Meet: Alice [Meet] <person>",
+  "  Carol: Alice asks to meet you."
+ ],
+ "Promoted Gossip": [
+  "Look: 📢, money",
+  "Post: Alice [Post] <post>",
+  "Tell: Alice [Tell]",
+  "Keep: Alice [Keep]"
+ ],
+ "Anonymous Matching": [
+  "Look: 🎭, social",
+  "Meet: Alice [Meet]",
+  "  Carol: Alice asks to meet you.",
+  "  Alice [Present]"
+ ],
+ "Free Matching": [
+  "Look: 🆓, social"
+ ],
+ "Dating": [
+  "Look: 💘, social"
+ ],
+ "Jobs": [
+  "Look: 💼, social"
+ ],
+ "Help": [
+  "Look: 🙋, care"
+ ],
+ "Lending": [
+  "Look: 🔁, sharing"
+ ],
+ "Partners": [
+  "Look: 👫, social"
+ ],
+ "Lost and Found": [
+  "Look: 🔎, sharing"
+ ],
+ "Carpool": [
+  "Look: 🚗, mobility"
+ ],
+ "Home Exchange": [
+  "Look: 🏡, sharing"
+ ],
+ "Promoted Matching": [
+  "Look: 🏷️, social",
+  "Organisation and ward: Orga [Organisation ward acquaint] <ward>",
+  "  Wendy: Orga wishes that you know each other."
+ ],
+ "Promoted Community Market": [
+  "Look: 🛍️, network",
+  "Post: Alice [Post]"
+ ],
+ "Tennis Courts": [
+  "Look: 🎾, sharing",
+  "Book: Alice [Book] <partner> <court> <slot>",
+  "  Carol: Alice asks you to partner her booking.",
+  "Organisation and ward: Club [Organisation ward acquaint] <ward>",
+  "  Wendy: Club wishes that you know each other.",
+  "Cancel: Alice [Cancel]",
+  "Withdraw: Carol [Withdraw] <club>",
+  "Partner: Alice [Partner] <club> <partner> <court> <slot>",
+  "  Carol: Alice asks you to partner her booking."
+ ],
+ "Rehearsal Rooms": [
+  "Look: 🎸, sharing",
+  "Organisation and ward: Orga [Organisation ward acquaint] <ward>",
+  "  Wendy: Orga wishes that you know each other."
+ ],
+ "Digital Gossip": [
+  "Look: 💬, social",
+  "Posts: the posts Alice holds.",
+  "Post: Alice [Post] <post>",
+  "Tell: Alice [Tell]"
+ ],
+ "Digital Matching": [
+  "Look: 🧩, social",
+  "Meet: Alice [Meet] <person>",
+  "  Carol: Alice asks to meet you."
+ ],
+ "Digital Promoted Gossip": [
+  "Look: 📢, money",
+  "Post: Alice [Post] <post>",
+  "Tell: Alice [Tell]",
+  "Keep: Alice [Keep]"
+ ]
+}

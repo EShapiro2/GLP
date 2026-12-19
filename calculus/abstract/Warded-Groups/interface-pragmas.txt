@@ -1,0 +1,25 @@
+Warded Groups
+Interface pragmas.
+Look: 👥, care
+A ward's messages: Wendy [Ward message] <text>
+  Wendy [Ward post] <text>
+  Wendy [Ward post own] <text>
+A ward's group: Wendy [Ward create] <name>
+  Wendy [Ward close]
+  Alice [Guardian close] <group>
+Ward join: Bob [Ward join]
+  Wendy: Bob asks you to join the group.
+  Alice: Bob asks that your ward Wendy join the group.
+  Wendy [Wards join] <guardian>
+  Will: Wendy asks you to join the group.
+  Alice: Wendy asks that Will join the group.
+  Bob: Wendy asks that your ward Will join the group.
+  Wendy [Wards of one guardian join]
+  Will: Wendy asks you to join the group.
+  Alice: Wendy asks that Will join the group.
+  Alice [Ward withdraw] <leader> <group>
+  Wendy [Ward leave]
+  Wendy [Ward remove]
+  Wendy [Ward add]
+  Bob: Wendy asks you to join the group.
+  Alice: Wendy asks that Bob join the group.

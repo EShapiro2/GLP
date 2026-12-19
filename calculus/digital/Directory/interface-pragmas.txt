@@ -1,0 +1,8 @@
+Directory
+Interface pragmas.
+Look: 📇, network
+Open directory: Carol [Open directory]
+Listing: Alice [List me] <mail> <name> [List me unshown] <mail> <name>
+  Dora: Alice asks to be listed.
+  Alice [Delist me] <dora> [Delist me unshown] <dora>
+Lookup: Bob [Lookup] [Lookup by address]

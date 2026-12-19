@@ -1,0 +1,44 @@
+Organisation
+Interface pragmas.
+Look: 🏛️, governance
+Organisations: those Alice is a participant of.
+Found: Alice [Found] <organisation> <role>
+  Orga: Alice asks to found you.
+  Alice [Found by an organisation] <organisation> <founder> <role>
+  Gov: Alice asks for your consent to found the organisation Orga.
+  Orga: Alice asks to found you.
+Acts of the organisation: Bob [Propose] <act> [Vote]
+  Alice [Act]
+Participation: Bob [Join] <organisation> <officer>
+  Decider: Bob asks to become a participant of Orga.
+  Codecider: Bob asks to become a participant of Orga.
+  Bob [Leave] [Officer leave]
+  Decider [Expel] <person>
+  Codecider: Decider asks to end Bob's participation in Orga.
+  Decider [Officer expel] <person>
+  Codecider: Decider asks to end Bob's participation and his office in Orga.
+Officers: Decider [Appoint] <person> <role>
+  Bob: Decider asks you to be an officer of the organisation Orga.
+  Codecider: Decider asks that Bob be an officer of your organisation Orga.
+  Decider [End officer] <person>
+  Codecider: Decider asks to end Bob's office in your organisation Orga.
+  Bob [Resign] [Officer unfriend]
+Amend: Alice [Amend]
+Ward and person: Bob [Organisation acquaint] <organisation>
+  Orga: Bob wishes that you know each other.
+  Alice [Organisation befriend] <organisation>
+  Orga: Alice asks that you and Bob befriend.
+  Bob: Alice asks that you and her organisation Orga befriend.
+  Alice [Organisation unfriend] <organisation> <person>
+  Orga [Organisation end]
+Wards: Orga [Organisations acquaint] <organisation>
+  Will: Orga wishes that you know each other.
+  Alice [Organisations befriend] <organisation>
+  Orga: Alice asks that you and Will befriend.
+  Will: Alice asks that you and Orga befriend.
+  Bob: Alice asks that Orga and your organisation Will befriend.
+  Alice [Organisations of one officer befriend] <organisation> <other organisation>
+  Orga: Alice asks that you and Will befriend.
+  Will: Alice asks that you and Orga befriend.
+Retire: Decider [Retire]
+  Codecider: Decider asks to retire your organisation Orga.

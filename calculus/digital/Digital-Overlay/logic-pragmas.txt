@@ -1,5 +1,5 @@
 Digital Overlay
-Digital Overlay extends Digital Friendship.
+Digital Overlay is a subcontract of Digital Friendship.
 Alice, Bob and Carol are persons.
 1. ■ Point friend: Alice may point to Bob, provided Alice and Bob are friends.
 2. ■ Point transitive: Alice may point to Carol, provided Alice knows Carol, Alice points to Bob and Bob points to Carol.

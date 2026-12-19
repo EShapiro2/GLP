@@ -1,0 +1,7 @@
+F: Sub
+F is a subcontract of K.
+Alice and Bob are persons.
+1. ■ Befriend: Alice and Bob may jointly befriend, provided Alice knows Bob and Bob knows Alice.
+Logic pragmas.
+Vocabulary: x counts y as a friend = friend(x,y).
+After x and y befriend: x counts y as a friend and y counts x as a friend.

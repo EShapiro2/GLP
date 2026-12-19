@@ -1,0 +1,5 @@
+Overlay
+Interface pragmas.
+Pointing: the persons Alice points to.
+Point friend: Alice [Point]
+Unpoint: Alice [Unpoint]

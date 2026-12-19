@@ -1,0 +1,3 @@
+Digital Second-Score Auction
+Interface pragmas.
+Rides: the persons Alice rides with.

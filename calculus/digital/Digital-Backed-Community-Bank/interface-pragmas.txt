@@ -1,0 +1,6 @@
+Digital Backed Community Bank
+Interface pragmas.
+Look: 🪙, money
+Record: Alice [Record] <treasurer>
+  Decider: Alice asks you to record the Dollars she paid into the account of Orga.
+  Codecider: Alice asks you to record the Dollars she paid into the account of Orga.

@@ -1,0 +1,15 @@
+DAO
+Interface pragmas.
+DAOs: the DAOs Alice is a member of.
+Proposals: the proposals Alice sees.
+For: each vote for a proposal Alice has seen.
+Against: each vote against a proposal Alice has seen.
+Passed: what Alice holds as passed.
+Found: Alice [Found] <delos>
+Join: Alice [Join]
+  Bob: Alice invites you to their DAO.
+Proposing: Carol [Propose] <prop>
+  Alice [Propose own] <prop>
+Voting: Carol [Vote for] [Vote against]
+  Alice [Vote own for] [Vote own against]
+Deciding: Alice [Pass] <votes> [Reject] <votes>

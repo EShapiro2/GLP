@@ -1,0 +1,5 @@
+Matching
+Interface pragmas.
+Look: 🧩, social
+Meet: Alice [Meet] <person>
+  Carol: Alice asks to meet you.

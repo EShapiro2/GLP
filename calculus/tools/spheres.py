@@ -26,7 +26,7 @@ digital sphere has Digital X for each abstract X that a contract of the digital 
     python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
                                                 NAMES.txt, tools/), on which tools/gcsas.py is run
 """
-import os, re, shutil, sys
+import json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -75,6 +75,23 @@ RULES = [
     ('Second-Score Auction', 'logic-pragmas.txt', 'released to', 'due to'),
     ('Rides', 'logic-pragmas.txt', 'min{P, λδ} is released to', 'min{P, λδ} is due to'),       # the phrases of Second-Score Auction, as it now has them
     ('Rides', 'logic-pragmas.txt', 'the fare and the deposit are released to', 'the fare and the deposit are due to'),
+    # GRH item 3 (Udi 2026-12-19 09:37 UTC, GRH marked.md items 11 to 13): Overlay and Auction are subcontracts; Second-Score Auction inherits from Local Overlay and Auction
+    ('Overlay', 'contract.txt', 'Overlay inherits from Friendship.', 'Overlay is a subcontract of Friendship.'),
+    ('Overlay', 'logic-pragmas.txt', 'Overlay extends Friendship.', 'Overlay is a subcontract of Friendship.'),
+    ('Auction', 'contract.txt', 'Auction inherits from Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
+    ('Auction', 'logic-pragmas.txt', 'Auction extends Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
+    ('Second-Score Auction', 'contract.txt', 'Second-Score Auction inherits from Auction.', 'Second-Score Auction inherits from Local Overlay and Auction.'),
+    ('Second-Score Auction', 'logic-pragmas.txt', 'Second-Score Auction weakens Auction.', 'Second-Score Auction unites Local Overlay and Auction, and weakens the union.'),
+    # GO T18, 2026-12-19 10:28 and 10:29 UTC (spheres/review-2026-12-19/GO/syntax/fix.md Section 4, items 1 and 6; items 2 to 5 wait on Udi)
+    ('Mutual Credit', 'logic-pragmas.txt', 'only if every member of Orga is then in the red', 'only if every member is then in the red'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'every member of z is then in the red by at most 1000 coins, for x = credit_limit(x,z)', 'every member is then in the red by at most 1000 coins, for x = credit_limit(x)'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'Environment: every member of z is then', 'Environment: every member is then'),     # Computable: once printed
+    ("Workers' Cooperative", 'logic-pragmas.txt', ', Orga has Bob as a participant and Orga holds a Dollar-denominated Iris-coin.', ' and Orga has Bob as a participant.'),
+    # Unfriend requires the friendship it ends, as the Calculus has it (GGGA T5, 2026-12-19 10:24 UTC)
+    ('Friendship', 'logic-pragmas.txt', "After x ends x's friendship with y: x and y are no longer friends.", "After x ends x's friendship with y, which requires x and y are friends: x and y are no longer friends."),
+    # Labelled Overlay augments Friendship:1 and 2, which Overlay, a subcontract of Friendship, no longer has (Calculus T30, for GFF, 2026-12-19)
+    ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay.', 'Labelled Overlay inherits from Overlay and Friendship.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Labelled Overlay extends Overlay, and augments it.', 'Labelled Overlay unites Overlay and Friendship, and extends and augments the union.'),
     ('Auction', 'logic-pragmas.txt', ' Alice calls for bids from the persons Alice points to, stating the pickup point, the destination, the bidding period and the terms.', ''),
     ('Auction', 'logic-pragmas.txt', ' Alice may not open a bid before then.', ''),
     ('Auction', 'logic-pragmas.txt', " The ride is awarded at the fare the terms set, and Alice's fare and the deposit the terms set for Bob are then locked.", ''),
@@ -176,10 +193,10 @@ RULES_DIG = [
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m off its page: no longer', 'After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer'),
-    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'd has the keys k and l presented by x = presented_keys(d,k,l,x).', 'd has the keys k and l presented by x = presented_keys(d,k,l,x); x has the address of y by k and l = address_by(x,y,k,l).'),
-    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After d matches x and y on k and l, which requires x does not have the address of y and y does not have the address of x: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y and y has the address of x.', 'After d matches x and y on k and l, which requires that d has the keys k and l presented by x and d has the keys l and k presented by y: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y by k and l and y has the address of x by l and k.'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'd has the keys k and l presented by x = presented_keys(d,k,l,x).', 'd has the keys k and l presented by x = presented_keys(d,k,l,x); x has the address of y by k and l from d = address_by(x,y,k,l,d).'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After d matches x and y on k and l, which requires x does not have the address of y and y does not have the address of x: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y and y has the address of x.', 'After d matches x and y on k and l, which requires that d has the keys k and l presented by x and d has the keys l and k presented by y: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y by k and l from d and y has the address of x by l and k from d.'),     # the server in the address (Audit 312; GSA T13 and GM T2, 2026-12-19 10:04 UTC)
     ('Anonymous Matching', 'logic-pragmas.txt', 'Post and Reply posts, Key and Pair one-time keys.', 'Post, Reply and Other posts, Key and Pair one-time keys.'),
-    ('Anonymous Matching', 'logic-pragmas.txt', 'Meet: Matching:2, only if Alice has the address of Carol and Carol has the address of Alice.', 'Meet: Matching:2, only if Post carries the public key of Key, Other carries the public key of Pair, Alice has the address of Carol by Key and Pair and Carol has the address of Alice by Pair and Key.'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Meet: Matching:2, only if Alice has the address of Carol and Carol has the address of Alice.', 'Meet: Matching:2, only if Post carries the public key of Key, Other carries the public key of Pair, Alice has the address of Carol by Key and Pair from Dave, Carol has the address of Alice by Pair and Key from Dave and Dave is named by the one of Post and Other whose public key has the smaller hash.'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
@@ -217,7 +234,7 @@ def parents(text):
         return []
     s = re.sub(r' \(.*$', '', l[len(t):]).rstrip('.')
     if ' implements ' in s:       # 'Digital X implements X, and inherits from Digital P': X is of the abstract sphere
-        s = s.split(' inherits from ', 1)[1] if ' inherits from ' in s else ''
+        s = re.split(r' inherits from | is a subcontract of ', s, maxsplit=1)[1] if re.search(r' inherits from | is a subcontract of ', s) else ''
     return [n for _, _, n in NM.find(s, [r[1] for r in NM.TABLE])]
 
 
@@ -310,7 +327,8 @@ def plan():
             ps = [dname[p] for p in apar[n]]
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
-                ls[1] = '%s implements %s%s.' % (d, n, ', and inherits from ' + lst if ps else '')
+                rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
+                ls[1] = '%s implements %s%s.' % (d, n, rel + lst if ps else '')
             t = '\n'.join(ls)
             if n == 'Notes':
                 if NOTE_ABS not in t:
@@ -334,6 +352,72 @@ def plan():
     return abstract, digital, how
 
 
+IFP = 'interface-pragmas.txt'
+# Interface pragmas an owner sent for a contract whose text on main has none: name -> lines
+IFP_SENT = {
+    # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
+    # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
+    'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
+    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Present: Alice [Present]'],
+}
+for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
+    IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
+IFP_NONE = {'Separating Distrust'}     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
+NO_ACT = {'Identity': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
+
+
+def interface_of(text):
+    """The Interface pragmas of an owner's programs/<dir>/NAME.txt: the lines after its heading 'Interface pragmas', to
+    the next heading of pragmas or its end."""
+    out, on = [], False
+    for l in text.split('\n'):
+        if re.match(r'^(Interface |Implementation |Logic )?[Pp]ragmas\b', l):
+            on = l.startswith('Interface pragmas')
+            continue
+        if on and l.strip() and not l.startswith('%'):
+            out.append(l.rstrip())
+    return out
+
+
+def interfaces(abstract, digital, dname):
+    """interface-pragmas.txt of each contract of the two spheres whose owner's text on GLP main has Interface pragmas
+    (Spheres T1 for vGLP T40, 2026-12-19: 'carry the owners' Interface pragmas into each sphere contract'): the abstract
+    X has X's, Digital X has them too, and a contract of the digital sphere alone its own."""
+    try:
+        import owners
+        files = owners.owner_files('origin/main')
+    except Exception:
+        return
+    def text_of(n):
+        if n in IFP_NONE or n[len('Digital '):] in IFP_NONE:
+            return None
+        if n in IFP_SENT:
+            return IFP_SENT[n]
+        f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
+        if not f:
+            return None
+        ls, drop = interface_of(f[2]), NO_ACT.get(n, [])
+        keep, skip = [], False
+        for l in ls:
+            if not l.startswith(' '):
+                skip = any(l.startswith(a + ':') for a in drop)
+            if not skip:
+                keep.append(l)
+        return keep or None
+    for n in abstract:
+        ls = text_of(n)
+        if ls is not None:
+            abstract[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+            d = dname.get(n)
+            if d in digital:
+                digital[d][IFP] = '\n'.join([d, 'Interface pragmas.'] + IFP_SENT.get(d, ls)) + '\n'
+    for n in digital:
+        if IFP not in digital[n]:
+            ls = text_of(n)
+            if ls is not None:
+                digital[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+
+
 def spheres_txt(how):
     head = ["The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written",
             "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.', ""]
@@ -342,6 +426,7 @@ def spheres_txt(how):
 
 def main():
     abstract, digital, how = plan()
+    interfaces(abstract, digital, {n: 'Digital ' + n for n in abstract})
     out = {os.path.join(ROOT, 'SPHERES.txt'): spheres_txt(how)}
     table = open(os.path.join(ROOT, 'NAMES.txt'), encoding='utf-8').read()
     rows = ''.join(' | '.join(r) + '\n' for r in NEW if ('\n' + ' | '.join(r) + '\n') not in table)

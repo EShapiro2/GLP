@@ -1,0 +1,31 @@
+Digital Guardians
+Interface pragmas.
+Guardianships: those Alice is a guardian of.
+Enter: Alice [Enter] <name>
+  Wendy: Alice asks to be your guardian.
+Guardian decisions: Decider [Make guardian] <person>
+  Bob: Decider asks you to be a guardian of the ward Wendy.
+  Codecider: Decider asks that Bob be a guardian of your ward Wendy.
+  Decider [End guardian] <person>
+  Codecider: Decider asks to end Bob's guardianship of your ward Wendy.
+  Bob [Resign] [Guardian unfriend]
+Ward and person: Bob [Ward acquaint] <person>
+  Wendy: Bob wishes that you know each other.
+  Alice [Ward befriend] <ward>
+  Wendy: Alice asks that you and Bob befriend.
+  Bob: Alice asks that you and her ward Wendy befriend.
+  Alice [Ward unfriend] <ward> <person>
+  Wendy [Ward end]
+  Bob [Unfriend]
+  Alice [Person unfriend]
+Wards: Wendy [Wards acquaint] <person>
+  Will: Wendy wishes that you know each other.
+  Alice [Wards befriend] <ward>
+  Wendy: Alice asks that you and Will befriend.
+  Will: Alice asks that you and Wendy befriend.
+  Bob: Alice asks that Wendy and your ward Will befriend.
+  Alice [Wards of one guardian befriend] <ward> <other ward>
+  Wendy: Alice asks that you and Will befriend.
+  Will: Alice asks that you and Wendy befriend.
+Retire: Decider [Retire]
+  Codecider: Decider asks to retire your ward Wendy.

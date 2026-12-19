@@ -14,17 +14,18 @@ origin, the label before its name.  The checks, by the names of the paper:
     W2 Deletion    the body has x:s for each literal ~x:s of the head
     W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
                    the head, and ~x:phi(t..., _) in the body if the implication does not create x
-    W4 Computable  each variable of a computable atom occurs in the head or in a primitive body atom
+    W4 Computable  no computable atom has an anonymous variable
     W5 No guard    with no guard, each agent has a literal in the head
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
-                   x (it occurs in a primitive body atom of x, or is the last argument of a functional computable body
-                   atom whose other variables occur in such atoms) or, x in Q, occurs in the head
+                   x, given defined inductively: a variable of a primitive body atom of x or, x in Q, of the head; and the
+                   last argument of a functional computable body atom of x whose other variables are given by x
+    Q              each guard is an agent of the implication, the agent of one of its literals
     W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
                    its components has a guard or an agent that the implication creates
     C1             the head of each implication has only predicates of the contract
-    C2             the contract declares person and has an introductory implication (k = 0: the tools read no
-                   'is a subcontract of' yet, so every contract here inherits, and has its supercontracts' acts)
+    C2             with no supercontract (k = 0), an introductory implication; a contract that is a subcontract
+                   ('N is a subcontract of A.'), or is written by inheritance from one, has k >= 1
     C3             an introductory implication is in its own origin and in the origin of no other implication
     C4             no head has an atom of person
 
@@ -114,7 +115,6 @@ def check(n, w):
         fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
         fnc = FUNCTIONAL | lex.env_preds('fn') | fcomp
         value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
-        hp = {x for l in H + bpos for x in vs(l)}      # the variables of the head and of the primitive body atoms (W4)
         # W1
         for l in H:
             if l[1] in comp:
@@ -135,12 +135,15 @@ def check(n, w):
                     faults.append('%s: W3, two head atoms of %s at %s' % (lab, l[1], l[2][0]))
                 if l[2][0] not in created and not any(b[0] and b[1] == l[1] and b[2][:-1] == key and b[2][-1] in WILDS for b in B):
                     faults.append('%s: W3, the body does not require that no %s(%s, _) holds' % (lab, l[1], ','.join(key)))
-        # W4
-        for l in B:
-            if l[1] in comp:
-                for x in vs(l):
-                    if x not in hp:
-                        faults.append('%s: W4, %s of %s is in no head atom and no primitive body atom' % (lab, x, l[1]))
+        # W4 (the Calculus at 23b9990)
+        for l in H + B:
+            if l[1] in comp and any(a in WILDS for a in l[2]):
+                faults.append('%s: W4, %s(%s) is computable and has an anonymous variable' % (lab, l[1], ','.join(l[2])))
+        # Q: each guard is an agent of the implication (Definition Syntax: 'its guards are the set Q of agents of C')
+        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or l[1] in fcomp) and is_var(l[2][0])}
+        for g in Q:
+            if g not in subj:
+                faults.append('%s: Q, the guard %s is the agent of no literal' % (lab, g))
         # W5
         if not Q:
             for x in agents:
@@ -148,21 +151,10 @@ def check(n, w):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
         # W7
         def given(x):
-            """The variables given by x (W7 of the Calculus at 218883b): those of a primitive body atom of x, and the last
-            argument of a functional computable body atom of x if each variable of its other arguments occurs in a
-            primitive body atom of x.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
-            base = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
-            out = set(base)
-            for l in B:
-                if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
-                    val, rest = value(l)
-                    if vs((l[0], l[1], rest)) <= base:
-                        out |= vs((l[0], l[1], val))
-            return out
+            return given_by(x, Q, H, B, bpos, fnc, value, vs, agents)
 
         def missing(x):
-            mine = given(x) | ({y for l in H for y in vs(l)} if x in Q else set())
-            return sorted(y for y in allvars if y != x and y not in mine)
+            return sorted(y for y in allvars if y != x and y not in given(x))
         cands = Q if Q else sorted(agents)
         if cands and not any(not missing(x) for x in cands):
             faults.append('%s: W7, no initiator: %s' % (lab, '; '.join('%s is not given %s' % (x, ', '.join(missing(x))) for x in cands)))
@@ -207,8 +199,9 @@ def check(n, w):
         if len(Q) == 2 and set(Q) == agents and sorted(B) == sorted([(False, 'person', (x,)) for x in Q]) \
                 and all(not l[0] for l in H) and all(Q[1 - Q.index(l[2][0])] in l[2] for l in H):
             intro.append(e)
-    # C2, C3
-    if not intro:
+    # C2, C3: with no supercontract (k = 0) an introductory implication; a contract with one, 'N is a subcontract of
+    # A.', or written from one by inheritance, has its supercontract's undertaking for persons (k >= 1)
+    if not intro and not has_super(w, n):
         faults.append('C2: no introductory implication')
     for i in intro:
         org = i['label'].split('+')[0]
@@ -218,7 +211,66 @@ def check(n, w):
     return list(dict.fromkeys(faults))
 
 
+def has_super(w, n, seen=None):
+    """n is a subcontract of a contract, or is written by inheritance from one that is (the Calculus, C2, k >= 1)."""
+    seen = set() if seen is None else seen
+    if n in seen:
+        return False
+    seen.add(n)
+    _, first, parents, _, _ = gcsas.read_sas(w, n)
+    return bool(gcsas.supers(n, first)) or any(has_super(w, p, seen) for p in parents)
+
+
+def given_by(x, Q, H, B, bpos, fnc, value, vs, agents):
+    """The variables given by x (W7 of the Calculus at 23b9990), the least set with those of a primitive body atom of x
+    and, x in Q, those of the head, and with the last argument of a functional computable body atom of x whose other
+    variables it has.  A computable atom whose first argument is no agent, as one of numbers (sum, product, difference) or
+    of a 'Functions:' phrase written value first, is of the initiator, where the tools are to place it (Maths #37,
+    2026-12-19 09:39 UTC: "A computation is of the agent x: the tools are to place a fact of numbers at the initiator")."""
+    out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)} | ({y for l in H for y in vs(l)} if x in Q else set())
+    grew = True
+    while grew:
+        grew = False
+        for l in B:
+            if l[1] in fnc and not l[0] and l[2] and (l[2][0] == x or l[2][0] not in agents):
+                val, rest = value(l)
+                if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out:
+                    out |= vs((l[0], l[1], val))
+                    grew = True
+    return out
+
+
+def selftest():
+    """The cases of Audit 293 (2026-12-19 09:50 UTC): a computation fed by the head, a chain of two steps, a cycle with no
+    seed, and a computable atom with an anonymous variable.  A literal is (negated, predicate, arguments), the agent
+    first; f and g are functional computable predicates of x, their value last."""
+    vs = lambda l: {a for a in l[2] if a[:1].isupper()}
+    value = lambda l: (l[2][-1:], l[2][:-1])
+    fnc = {'f', 'g'}
+    P = lambda *a: (False, 'p', a)
+    F = lambda pr, *a: (False, pr, a)
+    cases = [
+        ('head-fed', 'X', ['X'], [F('q', 'X', 'N', 'M')], [F('f', 'X', 'N', 'M', 'K')], {'K'}, True),
+        ('two-step chain', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'B'), F('g', 'X', 'B', 'C')], {'C'}, True),
+        ('unseeded cycle', 'X', [], [], [F('f', 'X', 'N', 'M'), F('g', 'X', 'M', 'N')], {'N', 'M'}, False),
+        ('another agent computes', 'X', [], [], [P('X', 'A'), F('f', 'Y', 'A', 'B')], {'B'}, False),
+    ]
+    bad = 0
+    for name, x, Q, H, B, want, holds in cases:
+        bpos = [l for l in B if l[1] not in fnc]
+        got = want <= given_by(x, Q, H, B, bpos, fnc, value, vs, {'X', 'Y'})
+        print('%-24s %s' % (name, 'given' if got else 'not given'))
+        bad += got != holds
+    w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
+    print('%-24s %s' % ('computable wildcard', 'W4 fault' if w4 else 'no fault'))
+    bad += not w4
+    print('%d cases, %d that differ' % (len(cases) + 1, bad))
+    return bad
+
+
 def main():
+    if sys.argv[1:] == ['--test']:
+        sys.exit(1 if selftest() else 0)
     names = [NM.name_of(a) for a in sys.argv[1:]] or NM.names_in('sasx')
     w = gcsas.World(NM.names_in('gr'))
     bad = 0
