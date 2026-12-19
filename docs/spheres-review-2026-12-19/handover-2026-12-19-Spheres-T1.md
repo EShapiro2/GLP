@@ -20,7 +20,9 @@ Spheres T1 runs the work on GLP branch `spheres` (abstract and digital spheres, 
 - q5, sent 09:50 UTC: Digital Children:2 End parent, "and a parent of Alice" (CSSN T22).  On yes, mail Maths #37 the clause and its pragma.
 - q6, sent 10:00 UTC: Encounters:1-2, Directory:2 (GSA T13, GNA), Public Websites:2 (GW T4), in the form of Ward sign.  On yes, pass to GSA T13, GW T4, Calculus T30 (which holds GW's pragma items 2-4 till then).
 
-## Queue for Udi, one at a time
+- Udi, 10:20 UTC: "if these items are related to the abstract or digital sphere, I want them routed and approved via Maths, now Maths #37".  q4 to q7 mailed to Maths #37 10:21 UTC (for-maths37/ at 4d6ffd6b2); every later spheres question goes there by mail, not to the coordinator; owner threads told.
+
+## Queue for Udi, through Maths #37, one at a time
 
 1. Subcontracts beyond GRH (Calculus review items 4-5; Calculus T30's own question).
 2. GO's seven contract-text syntax fixes (GO/syntax/marked.md in the project files).
