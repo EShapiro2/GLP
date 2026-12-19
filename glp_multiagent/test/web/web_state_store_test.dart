@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/web/web_files.dart';
+import 'package:glp_multiagent/web/web_network.dart';
 
 @JS('eval')
 external JSAny? _eval(JSString code);
@@ -100,6 +101,27 @@ void main() {
   test('a state kept in the old form, in the database, is refused loudly, not taken for none', () async {
     await WebBlobs.put('grassroots.${WebKept.scope}.state', Uint8List.fromList([1, 2, 3]));
     await expectLater(WebStateStore.open(), throwsA(isA<StateError>()));
+  }, timeout: Timeout.none);
+
+  // The final review, M2 (2026-12-19): the page opens the agent's store
+  // before its layer (main_web.dart), so that a page refused for a state kept
+  // in the old form starts no layer, which would connect to its server,
+  // heartbeat, and ring and answer its peers while the page says it could not
+  // start.
+  test('a store refused for the old form opens no network', () async {
+    await WebBlobs.put('grassroots.${WebKept.scope}.state', Uint8List.fromList([1, 2, 3]));
+    var opened = false;
+    await expectLater(openStoreThenNetwork(() async {
+      opened = true;
+      return 'network';
+    }), throwsA(isA<StateError>()));
+    expect(opened, isFalse, reason: 'no layer is started for a refused page');
+  }, timeout: Timeout.none);
+
+  test('a store that opens is followed by the network', () async {
+    final (store, net) = await openStoreThenNetwork(() async => 'network');
+    expect(await store.load(), isNull);
+    expect(net, 'network');
   }, timeout: Timeout.none);
 
   test('start over forgets the state', () async {

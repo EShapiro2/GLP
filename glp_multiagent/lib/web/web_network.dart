@@ -194,3 +194,15 @@ class BlobOutboundQueueStore implements OutboundQueueStore {
             'delivered': [for (final entry in delivered) entry.toJson()],
           }))));
 }
+
+/// The agent's store and then the layer, [openNetwork] ([openWebNetwork] on a page; main_web.dart): the store
+/// first, so that a page refused for the state it keeps ([WebStateStore.open], a state in the form before
+/// 2026-12-19 among others) starts no layer, which would connect to its servers, heartbeat, and ring and answer its
+/// peers while the page says it could not start (the final review, M2, 2026-12-19; device run 7: "refused page
+/// connects to the server before refusing").  Was, in main_web.dart: `openWebNetwork()` and then
+/// `WebStateStore.open()`.
+Future<(WebStateStore, N)> openStoreThenNetwork<N>(Future<N> Function() openNetwork) async {
+  final store = await WebStateStore.open();
+  final net = await openNetwork();
+  return (store, net);
+}

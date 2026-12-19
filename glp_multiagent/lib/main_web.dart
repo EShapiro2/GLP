@@ -152,9 +152,11 @@ class _WebScreenState extends State<WebScreen> {
       // ("grassroots.queue holds the queue of …"; web/web_files.dart, [startOver]).  Was: the forgetting,
       // `if (_fresh) await WebStateStore.forget();`, after `openWebNetwork()`.
       if (_fresh) await startOver();
-      final net = await openWebNetwork();
+      // Since the final review, M2 (2026-12-19): the agent's store opens before the layer, so that a page refused for
+      // the state it keeps starts no layer (web/web_network.dart, [openStoreThenNetwork]).  Was:
+      // `final net = await openWebNetwork(); _net = net; final store = await WebStateStore.open();`.
+      final (store, net) = await openStoreThenNetwork(openWebNetwork);
       _net = net;
-      final store = await WebStateStore.open();
       // A browser has no attestation of the app it runs: the web app names itself, its version the build's, and
       // the layer sends its peers the statement that it has no attestation (GNA, Section "Browsers").
       const webApp = Application(developer: 'web', name: 'grassroots.web', version: 1);
