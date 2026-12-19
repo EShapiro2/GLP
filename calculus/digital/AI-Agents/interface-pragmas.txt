@@ -3,6 +3,8 @@ Interface pragmas.
 Known AI agents: the attestation records Alice holds.
 Guardian decisions: Decider [End guardian] <person>
   Codecider: Decider asks to end Bob's guardianship of your AI agent Alf.
+  Bob [Resign] [Guardian unfriend]
+  Decider [Allow] <act> [Disallow] <act>
 Retire: Decider [Retire]
   Codecider: Decider asks to retire your AI agent Alf.
 AI acts: Alice [Create] <name>
