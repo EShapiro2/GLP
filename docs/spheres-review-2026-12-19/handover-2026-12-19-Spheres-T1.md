@@ -1,6 +1,6 @@
 # Handover of Spheres T1, 2026-12-19 19:00 UTC
 
-Spheres T1 runs the work on GLP branch `spheres` (abstract and digital spheres).  Nothing goes to main until "all partners agree" (Udi, 2026-12-18 19:01 UTC).
+Spheres T1 runs the work on GLP branch `spheres` (abstract and digital spheres).  Udi, 2026-12-19 19:02 UTC: "NO merge to main!", "Yes, until all collaborators have responded commented and agreed".  Nobody prepares a merge.
 
 Routing (Udi, 2026-12-19 10:20 UTC): "if these items are related to the abstract or digital sphere, I want them routed and approved via Maths, now Maths #37".  Every spheres question for Udi goes by mail to the Maths Cowork session (Calculus_inbox.md), sources on a GLP branch; owner threads mail it themselves.
 
@@ -13,4 +13,4 @@ Routing (Udi, 2026-12-19 10:20 UTC): "if these items are related to the abstract
 ## Next
 
 1. On Maths #38's answers, pass each on.
-2. When Nimrod, the Calculus and vGLP have agreed, ask Code to merge spheres to main.
+2. No merge: the branch stays until all collaborators have responded, commented and agreed, and Udi says so.
