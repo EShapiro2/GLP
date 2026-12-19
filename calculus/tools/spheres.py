@@ -85,6 +85,26 @@ RULES = [
     ('Friendship', 'logic-pragmas.txt', '1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.',
      '1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.'),
     ('Separating Distrust', '*', '1. ○ Befriend: Friendship:1,', '1. ■ Befriend: Friendship:1,'),
+    # Pragmas, for Definition Syntax W7 (calculus/tools/syntax.py): GW T4, 2026-12-19, Bob reads a page with its visibility
+    ('Websites', 'logic-pragmas.txt', 'Read: Bob may read Page under Path from Alice', 'Read: Bob may read Page under Path as Vis from Alice'),
+    ('Websites', 'logic-pragmas.txt', 'y has received t under p from x = read_page(y,x,p,t)', 'y has received t under p as v from x = read_page(y,x,p,t,v)'),
+    ('Websites', 'logic-pragmas.txt', 'After y reads t under p from x, which requires y has not received t under p from x: y has received t under p from x.',
+     'After y reads t under p as v from x, which requires y has not received t under p as v from x: y has received t under p as v from x.'),
+    # GFF T8, 2026-12-19: a pointer to someone, the anonymous variable
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Erin is possibly any of the others; in clause 2 Carol is possibly Dave.',
+     'Alice, Bob, Carol and Dave are persons; in clause 2 Carol is possibly Dave.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Bob has a Dave-pointer to Erin.', 'Bob has a Dave-pointer to someone.'),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Dave and Erin are possibly any of the others.', 'Alice, Bob and Carol are persons.'),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Alice has a Carol-pointer to Dave, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to Erin.',
+     'Alice has a Carol-pointer to someone, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to someone.'),
+    # GM T2, 2026-12-19: Tell with a part of the rest of the budget, Rest gone
+    ('Gossip', 'logic-pragmas.txt', 'Post a post, Budget, Rest and Part numbers.', 'Post a post, Budget and Part numbers.'),
+    ('Gossip', 'logic-pragmas.txt', 'Budget covers the cost of a forward leaving Rest,', 'Budget covers the cost of a forward,'),
+    ('Gossip', 'logic-pragmas.txt', 'forwards Post to Bob with Part of Rest.', 'forwards Post to Bob with Part of the rest of Budget.'),
+    ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x = covers(x,n,m)', 'n covers the cost of a forward, for x = covers(x,n)'),
+    ('Gossip', 'logic-pragmas.txt', 'the gossip protocol forwards p to y with m of n, for x = protocol(x,p,y,m,n)', 'the gossip protocol forwards p to y with m of the rest of n, for x = protocol(x,p,y,n,m)'),
+    ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x; the gossip protocol forwards p to y with m of n, for x.',
+     'n covers the cost of a forward, for x; the gossip protocol forwards p to y with m of the rest of n, for x.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -104,8 +124,13 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'The *developer* of an AI agent is the signer of its code.',
      'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
     ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Alf may create Item by signing it, provided Alf is an AI agent, Alf holds the attestation Proof and Alf has Alice as a guardian. Agent forward: Alf may forward Item to Bob, adding its signature to the signatures Item carries, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Item and Alf and Bob are friends.',
-     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward, only if Alf holds the attestation Proof.'),
+     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward.'),      # GAI T18, 2026-12-19: Alice takes Forward to an AI agent, not Alf
     ('AI Agents', 'logic-pragmas.txt', 'Renaming of Guardians:', 'Renaming of Warded Signing:'),
+    # GAI T18, 2026-12-19, for Definition Syntax W7: Alice, the guardian, holds both records, and is the initiator
+    ('AI Agents', 'logic-pragmas.txt', 'AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
+     "AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
+    ('AI Agents', 'logic-pragmas.txt', 'AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
+     "AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
