@@ -16,6 +16,7 @@ library;
 
 import 'bridge.dart';
 import 'manifest.dart';
+import 'peer_sessions.dart';
 import 'term.dart';
 
 /// A live inbox card: the panel it belongs to, a matched notify descriptor, and
@@ -158,6 +159,12 @@ class UiRuntime {
     onSend(grant);
     onChange?.call();
   });
+
+  /// Since 2026-12-19: the networking layer's sessions with each person,
+  /// which the host feeds and the widget of home's output reads for the
+  /// network part of each person's link status (peer_sessions.dart; the
+  /// browser design, "Screens", "Each person's status").
+  final PeerSessions sessions = PeerSessions();
 
   UiRuntime({required this.manifest, required this.onSend}) {
     for (final v in manifest.state) {

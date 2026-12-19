@@ -234,6 +234,14 @@ class SuperAppHost {
       }
     };
     agent.onOutput = (line) => onOutput?.call(line);
+    // Since 2026-12-19: the layer's sessions with each person, per underlay,
+    // for the network part of each person's link status on Home, until
+    // reachable(S) covers every underlay (ui_runtime/peer_sessions.dart;
+    // udi-shapiro/Grassroots-Audit#305).
+    agent.onPeerConnected =
+        (pk, underlay, _) => ui.sessions.connected(pk.hex, underlay.name);
+    agent.onPeerDisconnected =
+        (pk, underlay) => ui.sessions.disconnected(pk.hex, underlay.name);
     final log = onLog;
     if (log != null) agent.onLog = log;
     await agent.initialize();

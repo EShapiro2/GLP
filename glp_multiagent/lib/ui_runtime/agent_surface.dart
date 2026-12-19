@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 
 import 'construct_family.dart';
 import 'manifest.dart';
+import 'peer_sessions.dart';
 import 'plain_look.dart';
 import 'runtime.dart';
 import 'tab_screen.dart' show PersonRefresh;
@@ -163,8 +164,14 @@ class _AgentSurfaceState extends State<AgentSurface> {
     return selected ? Icons.people : Icons.people_outline;
   }
 
+  /// Since 2026-12-19: the surface under the runtime's [PeerSessions], which
+  /// the widget of home's output reads (peer_sessions.dart).  Was: [build]
+  /// returned [_surface]'s body itself.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PeerSessionsScope(
+      sessions: widget.runtime.sessions, child: Builder(builder: _surface));
+
+  Widget _surface(BuildContext context) {
     final panels = _m.panels;
     if (_panel >= panels.length) _panel = panels.length - 1;
     final active = panels[_panel];

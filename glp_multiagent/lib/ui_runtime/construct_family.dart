@@ -112,6 +112,7 @@ import 'package:flutter/material.dart';
 import 'typed_before.dart';
 import 'bridge.dart';
 import 'named_widgets.dart';
+import 'people_home.dart';
 import 'plain_look.dart';
 import 'tab_screen.dart';
 import 'term.dart';
@@ -155,11 +156,13 @@ class ConstructFamily {
 
   const ConstructFamily({this.named = const {}, this.screen});
 
-  /// The grassroots app's family: the default widgets; the named widgets `approval_sentence`, the approval question of a canonical CVA platform as one sentence for the attempt's class and two buttons labelled for it, `last_state`, the last state a canonical platform's agent wrote, and `social_menu`, the request question of the apps of GSC's contracts drawn in their tabs (named_widgets.dart); and the screen of tabs, Friends and Groups, where a construct is drawn by `last_state` or `social_menu` (tab_screen.dart).
+  /// Since 2026-12-19: and `people_home`, home's output, each person's status listed once beside the thread of notices (people_home.dart).
+/// The grassroots app's family: the default widgets; the named widgets `approval_sentence`, the approval question of a canonical CVA platform as one sentence for the attempt's class and two buttons labelled for it, `last_state`, the last state a canonical platform's agent wrote, and `social_menu`, the request question of the apps of GSC's contracts drawn in their tabs (named_widgets.dart); and the screen of tabs, Friends and Groups, where a construct is drawn by `last_state` or `social_menu` (tab_screen.dart).
   static const ConstructFamily standard = ConstructFamily(named: {
     approvalSentenceKey: approvalSentence,
     lastStateKey: lastState,
     socialMenuKey: socialMenu,
+    peopleHomeKey: peopleHome,
   }, screen: tabbedScreen);
 }
 
