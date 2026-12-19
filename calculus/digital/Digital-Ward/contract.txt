@@ -1,0 +1,6 @@
+Digital Ward
+Digital Ward implements Ward, and inherits from Digital Identity.
+A ward takes an act by its guardian.
+Alice is a person, Wendy a ward.
+1. ■ Create: Alice may create a ward, Wendy, and endow Wendy with an identity. Alice is then the guardian of Wendy.
+2. ■ Retire: Alice may retire Wendy, and her guardianship of Wendy then ends.

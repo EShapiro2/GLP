@@ -1,0 +1,125 @@
+The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written
+(calculus/tools/spheres.py).  Not in a sphere: Children, Digital Children is held in its place, in the digital sphere; Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
+
+Ads | abstract | main
+Agora | abstract | main
+Appointments | abstract | main
+Auction | abstract | main
+Backchannel Feeds | abstract | main
+Backed Community Bank | abstract | main
+Bank | abstract | main
+Bonds | abstract | main
+Booking | abstract | main
+Central Bank | abstract | main
+Chess | abstract | main
+Coins | abstract | main
+Commercial Bank | abstract | main
+Community Bank | abstract | main
+Community Market | abstract | main
+Community Network | abstract | main
+Constitution | abstract | main
+Consumers' Cooperative | abstract | main
+Cooperative | abstract | main
+Cooperative DAO | abstract | main
+Corporation | abstract | main
+DAO | abstract | main
+Democratic Community | abstract | main
+Denominated Coins | abstract | main
+Denominated Currencies | abstract | main
+Disputes | abstract | main
+Distrust | abstract | main
+Feeds | abstract | main
+Forwarding | abstract | main
+Foundation | abstract | main
+Friendship | abstract | main
+Funded DAO | abstract | main
+Gigs | abstract | main
+Gossip | abstract | main
+Groups | abstract | main
+Guardians | abstract | held
+Identity | abstract | held
+Joint Accounts | abstract | main
+Labelled Overlay | abstract | main
+Library | abstract | main
+Liquid Cooperative | abstract | main
+Liquid DAO | abstract | main
+Local Overlay | abstract | main
+Lodging | abstract | main
+Matching | abstract | main
+Meeting Rooms | abstract | main
+Mutual Credit | abstract | main
+Nonprofit | abstract | main
+Notes | abstract | main
+Organisation | abstract | main
+Overlay | abstract | main
+Partnership | abstract | main
+Programs | abstract | main
+Promoted Gossip | abstract | main
+Recommendations | abstract | main
+Resilient Feeds | abstract | main
+Rides | abstract | main
+Second-Score Auction | abstract | main
+Separating Distrust | abstract | main
+Shareholding Corporation | abstract | main
+Shares | abstract | main
+Short Feeds | abstract | main
+Single-Person Company | abstract | main
+Stays | abstract | main
+Trading Company | abstract | main
+Ward | abstract | held
+Warded Groups | abstract | main
+Warnings | abstract | main
+Websites | abstract | main
+Workers' Cooperative | abstract | main
+AI Agents | digital | main
+Anonymous Matching | digital | main
+Anonymous Rendezvous | digital | main
+App | digital | main
+AppStore | digital | main
+Carpool | digital | main
+Dating | digital | main
+Digital Backed Community Bank | digital | digital of Backed Community Bank
+Digital Bank | digital | digital of Bank
+Digital Bonds | digital | digital of Bonds
+Digital Booking | digital | digital of Booking
+Digital Children | digital | held
+Digital Coins | digital | digital of Coins
+Digital Community Bank | digital | digital of Community Bank
+Digital Community Market | digital | digital of Community Market
+Digital Community Network | digital | digital of Community Network
+Digital Denominated Coins | digital | digital of Denominated Coins
+Digital Denominated Currencies | digital | digital of Denominated Currencies
+Digital Forwarding | digital | digital of Forwarding
+Digital Friendship | digital | digital of Friendship
+Digital Gossip | digital | digital of Gossip
+Digital Groups | digital | digital of Groups
+Digital Guardians | digital | digital of Guardians
+Digital Identity | digital | held
+Digital Joint Accounts | digital | digital of Joint Accounts
+Digital Matching | digital | digital of Matching
+Digital Notes | digital | digital of Notes
+Digital Organisation | digital | digital of Organisation
+Digital Overlay | digital | digital of Overlay
+Digital Programs | digital | digital of Programs
+Digital Promoted Gossip | digital | digital of Promoted Gossip
+Digital Recommendations | digital | digital of Recommendations
+Digital Stays | digital | digital of Stays
+Digital Ward | digital | digital of Ward
+Digital Websites | digital | digital of Websites
+Directory | digital | main
+Encounters | digital | main
+Free Matching | digital | main
+Help | digital | main
+Home Exchange | digital | main
+Jobs | digital | main
+Lending | digital | main
+Lost and Found | digital | main
+Partners | digital | main
+Promoted Community Market | digital | main
+Promoted Matching | digital | main
+Provenance Groups | digital | main
+Public Websites | digital | main
+Rehearsal Rooms | digital | main
+Rendezvous | digital | main
+Services | digital | main
+Tennis Courts | digital | main

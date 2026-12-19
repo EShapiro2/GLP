@@ -1,0 +1,7 @@
+Identity
+An *identity* is unique, and its party is known by it.
+A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Alice, Bob and Carol are persons.
+1. ○ Accountability: Alice is known by her identity and will be accountable for every act taken under it.
+2. ■ Acquaint: Alice and Bob may jointly come to know each other by their identities.
+3. ■ Introduce: Alice may introduce Carol to Bob by Carol's identity, with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
