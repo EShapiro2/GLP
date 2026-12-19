@@ -1,5 +1,5 @@
-Digital Forwarding
-Digital Forwarding extends Digital Friendship.
+Signing
+Signing extends Friendship.
 The *author* of an item is its first signer.
 Alice and Bob are persons, Item an item.
 1. ■ Sign: Alice may create Item by signing it.

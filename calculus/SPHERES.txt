@@ -29,7 +29,6 @@ Denominated Currencies | abstract | main
 Disputes | abstract | main
 Distrust | abstract | main
 Feeds | abstract | main
-Forwarding | abstract | main
 Foundation | abstract | main
 Friendship | abstract | main
 Funded DAO | abstract | main
@@ -63,11 +62,13 @@ Separating Distrust | abstract | main
 Shareholding Corporation | abstract | main
 Shares | abstract | main
 Short Feeds | abstract | main
+Signing | abstract | main, where it is Forwarding
 Single-Person Company | abstract | main
 Stays | abstract | main
 Trading Company | abstract | main
 Ward | abstract | held
 Warded Groups | abstract | main
+Warded Signing | abstract | held
 Warnings | abstract | main
 Websites | abstract | main
 Workers' Cooperative | abstract | main
@@ -89,7 +90,6 @@ Digital Community Market | digital | digital of Community Market
 Digital Community Network | digital | digital of Community Network
 Digital Denominated Coins | digital | digital of Denominated Coins
 Digital Denominated Currencies | digital | digital of Denominated Currencies
-Digital Forwarding | digital | digital of Forwarding
 Digital Friendship | digital | digital of Friendship
 Digital Gossip | digital | digital of Gossip
 Digital Groups | digital | digital of Groups
@@ -103,8 +103,10 @@ Digital Overlay | digital | digital of Overlay
 Digital Programs | digital | digital of Programs
 Digital Promoted Gossip | digital | digital of Promoted Gossip
 Digital Recommendations | digital | digital of Recommendations
+Digital Signing | digital | digital of Signing
 Digital Stays | digital | digital of Stays
 Digital Ward | digital | digital of Ward
+Digital Warded Signing | digital | digital of Warded Signing
 Digital Websites | digital | digital of Websites
 Directory | digital | main
 Encounters | digital | main

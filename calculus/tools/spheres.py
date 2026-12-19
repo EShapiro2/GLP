@@ -13,7 +13,7 @@ sphere only, and a digital contract may implement an abstract one: it then has i
 
 A contract is written in one of three ways, which SPHERES.txt names.
     held      its two files are written by hand in its sphere, from the text Udi approved; this tool reads them only.
-    main      printed from calculus/contracts/NAME with the changes of RULES below.
+    main      printed from calculus/contracts/NAME with the changes of RULES below, under its name of RENAMED if it has one.
     digital   Digital X, printed from X of the abstract sphere: 'Digital X implements X, and inherits from Digital P'
               for each P that X inherits from, and each citation of an abstract contract a citation of its Digital one.
 
@@ -41,16 +41,19 @@ SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anon
 GONE = {'Knowledge': 'Identity is held in its place',
         'Children': 'Digital Children is held in its place, in the digital sphere',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
-HELD_ABS = ['Identity', 'Ward', 'Guardians']
+HELD_ABS = ['Identity', 'Ward', 'Guardians', 'Warded Signing']
+# A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
+RENAMED = {'Forwarding': 'Signing'}
 HELD_DIG = ['Digital Identity', 'Digital Children']
 # Digital X for these also, which Digital Grassroots Contracts presents.
-ALSO = ['Identity', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Forwarding', 'Gossip', 'Matching', 'Notes', 'Coins',
+ALSO = ['Identity', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
         'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
 
 # The changes of a contract printed from calculus/contracts into the abstract sphere: (contract or '*', file or '*',
 # the text as it is on main, the text in the abstract sphere).  Each rule of a named contract must apply.
 RULES = [
     ('*', '*', 'Knowledge', 'Identity'),
+    ('*', '*', 'Forwarding', 'Signing'),
     ('Notes', '*', "A *note* includes its issuer's public key and a unique note identifier, is signed by their private key,",
      'A *note* names its issuer and a unique note identifier, is signed by its issuer,'),
     ('Coins', 'contract.txt', '1. ■ Pay issuer: Notes:3, without the consent of Bob, if the coins are Bob-coins.',
@@ -86,11 +89,23 @@ RULES = [
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
     ('*', '*', 'Knowledge', 'Identity'),
+    ('*', '*', 'Forwarding', 'Signing'),
     ('AI Agents', '*', 'Enter: ', 'Create: '),
     ('AI Agents', 'logic-pragmas.txt', "Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof, and then Bob holds a record of Alf's attestation Proof.",
      'Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof.'),      # GAI T18, 2026-12-19, item 1: since Make guardian requires friends, Bob holds the record
     ('Encounters', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),     # GSA T13, 2026-12-19
     ('Services', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),
+    # AI Agents inherits from Warded Signing: an AI agent signs and forwards by its judgement, as any ward allowed it.
+    ('AI Agents', 'contract.txt', 'AI Agents inherits from Guardians and Signing (', 'AI Agents inherits from Warded Signing ('),
+    ('AI Agents', 'contract.txt', 'The *developer* of an AI agent is the signer of its code.',
+     'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
+    ('AI Agents', 'logic-pragmas.txt', 'AI Agents unites a renaming of Guardians and Signing, and extends and augments the union (',
+     'AI Agents renames Warded Signing, and extends and augments it ('),
+    ('AI Agents', 'logic-pragmas.txt', 'The *developer* of an AI agent is the signer of its code.',
+     'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
+    ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Alf may create Item by signing it, provided Alf is an AI agent, Alf holds the attestation Proof and Alf has Alice as a guardian. Agent forward: Alf may forward Item to Bob, adding its signature to the signatures Item carries, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Item and Alf and Bob are friends.',
+     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward, only if Alf holds the attestation Proof.'),
+    ('AI Agents', 'logic-pragmas.txt', 'Renaming of Guardians:', 'Renaming of Warded Signing:'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'
@@ -111,7 +126,7 @@ def name(n):
         NEW.append(next(r for r in NM.TABLE if r[1] == n))
 
 
-for _n in HELD_ABS + HELD_DIG:
+for _n in HELD_ABS + HELD_DIG + list(RENAMED.values()):
     name(_n)
 
 
@@ -176,8 +191,11 @@ def plan():
             raise SystemExit("spheres.py: %s is held, and calculus/abstract/%s/contract.txt is not written" % (n, NM.file_of(n)))
         how.append((n, 'abstract', 'held'))
     for n in sorted(main - only - set(GONE) - set(HELD_ABS)):
-        abstract[n] = {f: apply(n, f, t, RULES) for f in FILES for t in [read(SRC, n, f)] if t is not None}
-        how.append((n, 'abstract', 'main'))
+        a = RENAMED.get(n, n)
+        abstract[a] = {f: apply(n, f, t, RULES) for f in FILES for t in [read(SRC, n, f)] if t is not None}
+        if a != n:
+            abstract[a] = {f: a + t[len(n):] for f, t in abstract[a].items()}       # its title
+        how.append((a, 'abstract', 'main' if a == n else 'main, where it is ' + n))
     apar = {n: parents(abstract[n]['contract.txt']) for n in abstract}
     for n in abstract:
         for p in apar[n]:
@@ -186,7 +204,7 @@ def plan():
     # Digital X for each abstract X that the digital sphere needs.
     need, todo = set(), list(ALSO)
     for n in only:
-        todo += [p for p in [('Identity' if q == 'Knowledge' else q) for q in par[n]] if p in abstract]
+        todo += [p for p in [{'Knowledge': 'Identity', **RENAMED}.get(q, q) for q in par[n]] if p in abstract]
     while todo:
         n = todo.pop()
         if n not in need:
