@@ -1479,3 +1479,106 @@ skip needs the agent's own public address, which is null in that window.
 | p2-fair-delivery | 1-7 PASS (5: `senderMessageId` not observable) | none |
 | p2-ble-loss | 1-5 PASS (2: `onPeerLost` not observable) | none |
 | p2-two-phones-wan | not run (no second network) | none |
+
+## Device run 11: the LAN comes back (2026-12-19)
+
+The rerun of p2-networking-acts step 6, after `dbf607272` and `a741c29f1` (Bob withdraws the DNS-SD registrations of
+ports he has left, even when the stop came before Android finished registering; Alice sends each handshake message to
+every cached LAN address of the peer).  Regular app, Bluetooth off on both.  Times are the phones' clock (the Mac's
+clock plus one hour).  Logs are kept outside the repository.
+
+### Build and bench
+
+- Regular app from `a741c29f1`: `bash tool/sync_glp_assets.sh`, `flutter build apk --profile -t lib/main_superapp.dart`,
+  APK `937dc619409dae9cb93af752a9dcfae98c2621fa8d139e0f968845bb262a3b08`, the same `base.apk` on both phones at the end.
+  `services.json` named Dan's VM only (`bbae7bb3…` at `136.108.40.104:9516`) and `ward(W?, 120000)` stood in
+  `home.vglp`/`home.glp` for the sync only, both restored byte for byte (`shasum -c`); no `GLP_DEBUGLOG`.  The bundle
+  read from the APK: the VM-only `services.json`, 120000, `162.35.126.126` nowhere.  `df -h /` 4.5 GB before the build.
+- Installed by `pm clear`, `uninstall`, `install -g`, `pm clear`.  Phones at the start: both on "MoHo" (Alice
+  192.150.0.245, Bob 192.150.0.244), Wi-Fi on, Bluetooth on.  Bluetooth off on both from 21:42:00.
+- Keys: Alice `391b9330…`, Bob `e8178660…`, befriended over the LAN (Open place, Alice's Befriend 21:51:46, Bob's Yes
+  21:51:57, Close place).  Alice is the lower key, the LAN initiator, as in run 10.  To get that order both phones were
+  cleared again twice (`pm clear`): once because the first pair had Bob the lower key, and once after my own slip (an
+  `adb` Back key, sent to close the keyboard, left Alice's app and lost her friendship with Bob).
+- ping trusted (compiler key `f0c7a42d…`, which `sync_glp_assets.sh` printed for this build's `pingapp.glpw`) and
+  installed on both; Alice invited Bob, and Bob joined.  The message each way is an Invite to ping (App name `ping`,
+  Friend the other's key), sent during the outage, so it is queued and goes when the session returns.  "Sent" below is
+  the sender's `[queue] Sent queued message … to <peer>` (settled on the link).  The receiver answered within 0.1 to
+  0.4 s each time (its own `Sending via LAN to <sender>`), and the first invitation showed on the other's Home ("…
+  invites you to join her in a program.").
+
+### Bob's Wi-Fi off 60 s, then on, three times
+
+| | Wi-Fi off → on (Bob's clock) | Bob back on the network | Alice's LAN session with Bob | Alice → Bob sent | Bob → Alice sent |
+|---|---|---|---|---|---|
+| 1 | 21:59:51.07 → 22:01:06.37 (75 s, my script ran late) | +2.7 s | 22:01:13.005, **+6.6 s** | `9650b62e…` +7.3 s | none queued (my script found no Invite button on Bob) |
+| 2 | 22:07:48.53 → 22:08:49.50 | +2.8 s | 22:08:58.567, **+9.1 s** | `bce52a37…` +9.7 s | `1cf77442…` +9.4 s |
+| 3 | 22:13:29.58 → 22:14:30.32 | +2.7 s | **FAIL: none by 22:32:23** (18 min), when step 4 began | not sent | not sent |
+
+- **Cycle 1, PASS.**  Bob restarted his UDP transport twice on the return (ports 52273, then 55242); Bob logged
+  `withdrawing 65f4d22d518ac435 on port 52273: it registered after its stop` 22:01:09.981, the same for port 47561
+  22:01:10.001, and `withdrawing 69b3ed210090256c on port 47561: …` 22:01:10.059.  Alice resolved `65f4d22d518ac435
+  (2)` at :52273 (22:01:09.971, before its withdrawal) and `(3)` at :55242 (22:01:10.977).  Alice's dials:
+  `dialing e8178660 at 192.150.0.244:51876` (22:00:18, 22:00:48, no other address cached).  Her retransmission at
+  22:01:12.859, the first after :55242 was cached, reached Bob there: his reply opened the path from :55242 and the
+  session completed 22:01:13.005.
+- **Cycle 2, PASS.**  Withdrawals: port 40393 (the `(2)`) 22:08:53.136, port 52625 22:08:53.314.  Alice resolved
+  `(3)` at :53237 (22:08:53.247), nothing at a withdrawn port.  Her dials, 22:08:18 and 22:08:48: `at
+  192.150.0.244:55242; its handshake also to 192.150.0.244:51876, 192.150.0.244:52273`.  :53237 was resolved while
+  that dial was in flight, and the session came at the next round, 5.3 s later.
+- **Cycle 3, FAIL.**  Bob: transport on ports 43066, then 38335; `(3)` on 38335 and `(2)` on 43066; `withdrawing
+  65f4d22d518ac435 on port 43066: …` 22:14:33.891 and `… on port 41479: …` 22:14:33.943.  Alice: `[lan] resolved
+  instance 65f4d22d518ac435 at 192.150.0.244:41479` 22:14:34.012, 69 ms after its withdrawal line (Alice's platform
+  received its goodbye at 22:14:36.076), and no other instance of Bob's after it, neither `(3)` at :38335 nor Bob's
+  next slot tokens `2671a92720518d99` (22:15:01) and `191cf67cd9e97d31` (22:30:01), which the Mac's `dns-sd -B`
+  listed.  Her dials, every 30 to 40 s to 22:32: `at 192.150.0.244:41479; its handshake also to 52273, 55242, 53237`
+  (and 51876 at first): all dead ports, never 38335.  Bob logged `deterministic initiator is 391b9330; waiting for its
+  dial`.  The queued invites (`c6cb9cf6…`, `93fe5b02…`, `7ac7a3db…`) waited.
+  - **Failing goal:** Alice's LAN session with Bob after Bob's Wi-Fi returns (cycle 3).
+  - **Declarations / layer:** `_startBrowsing()` (`networking/lib/src/transport/lan_discovery_service.dart:85`):
+    a found service is resolved (`unawaited(service.resolve(discovery.serviceResolver))`, `:92`), a resolved one goes
+    to `_handleResolved`, and every other event is dropped (`default: break`, `:95`).  bonsoir_android 7.1.4,
+    `BonsoirServiceDiscovery.resolveService` (`BonsoirServiceDiscovery.kt:234`): one resolver for the process
+    (`isResolverBusy`, `:53`; `resolveQueue`, `:58`); a resolution waits in the queue while another runs (`:310`), and
+    the next starts only when the running one calls back (`resolveNextInQueue`, `:320`).
+  - **Suspected clause(s)**, from Alice's `dumpsys servicediscovery` at 22:31 (the mechanism UNVERIFIED beyond it):
+    (a) Alice's platform found Bob's `65f4d22d518ac435 (2)` on 43066 at 22:14:33.996 and its goodbye 3 ms later; the
+    layer's resolution of it started at 22:14:34.014 and never called back (`ResolutionListener serviceName=65f4d22d518ac435
+    (2)`, `foundServices 0`, still pending at 22:31).  No `RESOLVE_SERVICE_SUCCEEDED` follows 22:14:33.999: each later
+    found instance, Bob's included, waits behind it in bonsoir's queue.  (b) Bob's live `(3)` moved from :53237 to
+    :38335 and reached Alice's platform as an update (`updatedCb: 2`, 22:14:33.789), not as a new instance; the layer
+    drops bonsoir's `discoveryServiceUpdated` at `default: break`.  (c) Bob still puts two registrations on the link at
+    each return (two transport restarts within 20 ms), which is what makes the `(2)` that is withdrawn as it is found.
+- Recovery, outside step 3: none by itself through the 22:30 slot turn.  The LAN came back only in step 4, when Alice's
+  own network change restarted her discovery.
+
+### Alice's Wi-Fi off 60 s, then on (step 4)
+
+Started from cycle 3's state: no LAN session.  Wi-Fi off 22:32:23.30, on 22:33:24.36 (Alice's clock).  Alice back on
+the network 22:33:26.84 (+2.5 s).  She resolved Bob's current `191cf67cd9e97d31` at :38335 at 22:33:27.018, dialed
+`at 192.150.0.244:38335` (no other address), and the session came at 22:33:27.214, **+2.9 s**.  Alice → Bob:
+`c6cb9cf6…` (cycle 3's) and `41bab186…` sent 22:33:27.409/.435 (+3.1 s).  Bob → Alice: `93fe5b02…`, `7ac7a3db…` and
+`5eb76bf1…` sent 22:33:27.506 to .536 (+3.2 s).  Alice's second transport restart (22:33:31.888, port 37578) dropped
+the session and remade it at 22:33:32.014 (+7.7 s).  Alice logged `the responder renamed f7a092d149136430 on port
+43525 to f7a092d149136430 (2)` and `withdrawing f7a092d149136430 on port 54293: it registered after its stop`
+(22:33:27.658).  Bob resolved Alice's `(2)` at :43525 (22:33:27.918, before she left it) and nothing at a port she had
+left.
+
+### Same router
+
+As in run 10, the phone that came back dialed the other over the WAN before its own public address was reflected again:
+Alice `[udp-send] Associating e8178660 at 91.1.94.90:53237` 22:33:26.857 (Bob's public port of cycle 2) and `… :38335`
+22:33:31.917, with handshake retransmissions over `wan` until `[udp-stale] No WAN traffic from e8178660…` 22:33:58.
+Her reflections came at 22:33:28.987 and 22:33:38.992.  The LAN carried the session.  In Bob's three returns no WAN
+dial to Alice appeared.
+
+### Verdict
+
+| Expectation | Verdict |
+|---|---|
+| LAN back within about the next heartbeat after Bob's Wi-Fi returns | cycles 1 and 2 PASS (6.6 s, 9.1 s); cycle 3 FAIL (none in 18 min) |
+| No stale registration of Bob served after its withdrawal line | cycles 1 and 2 PASS; cycle 3 FAIL (:41479 resolved 69 ms after its withdrawal line) |
+| Alice's Wi-Fi off and on, the same | PASS (2.9 s) |
+
+At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start, and hold the regular app from
+`a741c29f1` (APK `937dc619…`); Alice and Bob are friends, ping installed and joined.
