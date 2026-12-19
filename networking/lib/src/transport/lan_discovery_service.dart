@@ -82,22 +82,90 @@ class LanDiscoveryService {
     debugPrint('[lan] advertising $token.$serviceType on port $_port');
   }
 
+  /// Browse for instances, each found one resolved to its SRV address and
+  /// port, and each resolved one followed where it moves.
+  ///
+  /// On Android the browser cannot be left waiting on a resolution: a
+  /// resolution of an instance the platform has lost waits until a record of
+  /// that name is served again, perhaps never, and bonsoir_android resolves
+  /// one instance at a time for the whole process (`BonsoirServiceDiscovery
+  /// .kt`, `isResolverBusy` and `resolveQueue`), so every later resolution
+  /// waits behind it (device run 11, 2026-12-19: Alice's resolution of Bob's
+  /// `65f4d22d518ac435 (2)`, asked 12 ms after the platform had lost it,
+  /// never returned, and no instance of Bob's resolved for 18 minutes).  An
+  /// instance can be lost while its resolution is asked: a registration its
+  /// agent withdraws as it completes, of a port the agent has left.  So an
+  /// instance lost while its resolution is outstanding ends this browser,
+  /// whose stop takes its queued resolutions off the process's queue and
+  /// frees the resolver, and a new browser is started, which is told afresh
+  /// of every instance the platform serves.
+  ///
+  /// A resolved instance that keeps its name and moves to another port is
+  /// told as an update, not found again (device run 11: Bob's
+  /// `65f4d22d518ac435 (3)` moved from 53237 to 38335 at 22:14:33.789), so
+  /// an update is reported as a resolution is.
   Future<void> _startBrowsing() async {
     final discovery = BonsoirDiscovery(type: serviceType);
-    await discovery.initialize();
+    _discovery = discovery;
+    try {
+      await discovery.initialize();
+    } catch (_) {
+      if (identical(_discovery, discovery)) _discovery = null;
+      rethrow;
+    }
+    if (!identical(_discovery, discovery)) {
+      // Stopped, or replaced, while it was being set up.
+      await discovery.stop();
+      return;
+    }
+    // The instances whose resolution was asked and has not returned.
+    final resolving = <String>{};
     _discoverySub = discovery.eventStream?.listen((event) {
       switch (event) {
         case BonsoirDiscoveryServiceFoundEvent(:final service):
           // Resolve to obtain the SRV address/port.
+          resolving.add(service.name);
           unawaited(service.resolve(discovery.serviceResolver));
         case BonsoirDiscoveryServiceResolvedEvent(:final service):
+          resolving.remove(service.name);
           _handleResolved(service);
+        case BonsoirDiscoveryServiceUpdatedEvent(:final service):
+          if (service.port <= 0) break;
+          debugPrint('[lan] instance ${service.name} updated');
+          _handleResolved(service);
+        case BonsoirDiscoveryServiceLostEvent(:final service):
+          if (resolving.remove(service.name) &&
+              identical(_discovery, discovery)) {
+            debugPrint('[lan] instance ${service.name} lost while its '
+                'resolution is outstanding; browsing afresh');
+            unawaited(_browseAfresh());
+          }
         default:
           break;
       }
     });
     await discovery.start();
-    _discovery = discovery;
+  }
+
+  /// End the running browser and start a new one, unless the service has
+  /// stopped or started another meanwhile.
+  Future<void> _browseAfresh() async {
+    await _stopBrowsing();
+    if (!_running || _discovery != null) return;
+    try {
+      await _startBrowsing();
+    } catch (e) {
+      debugPrint('[lan] browsing afresh failed: $e');
+    }
+  }
+
+  Future<void> _stopBrowsing() async {
+    final subscription = _discoverySub;
+    final discovery = _discovery;
+    _discoverySub = null;
+    _discovery = null;
+    await subscription?.cancel();
+    await discovery?.stop();
   }
 
   /// Feed a resolved service as the browser would, so recognition can be
@@ -152,10 +220,7 @@ class LanDiscoveryService {
     _running = false;
     _slotTimer?.cancel();
     _slotTimer = null;
-    await _discoverySub?.cancel();
-    _discoverySub = null;
-    await _discovery?.stop();
-    _discovery = null;
+    await _stopBrowsing();
     final advertisement = _advertisement;
     _advertisement = null;
     _advertisedSlot = null;
