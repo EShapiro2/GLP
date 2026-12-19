@@ -196,6 +196,108 @@ Set<String> computeStaleBlePeerPubkeys({
   return stale;
 }
 
+/// What a GATT leg dialled to a recognized presence runs (GNA §3.3;
+/// Implementation Notes, "Dual-role BLE", decision 50).
+@visibleForTesting
+enum RecognizedLegContact {
+  /// The leg carries the pair's live PAN session, joined by the in-session
+  /// ANNOUNCE, and runs no handshake.
+  joinPanSession,
+
+  /// The leg runs the IK handshake with the key its token names, as a first
+  /// leg does.
+  ikHandshake,
+}
+
+/// Whether a GATT leg dialled to a recognized presence joins the pair's PAN
+/// session or runs IK: "A leg opened to a peer with which a PAN session is
+/// live carries that session" (GNA Implementation Notes, "Dual-role BLE",
+/// decision 50), so a leg joins only a session held and live, one whose
+/// staleness clock ([panSessionLastSeen], [PeerState.lastBleSeen], which
+/// "counts any traffic authenticated under the session", GNA §2.5, Role per
+/// underlay) has run no longer than [staleThreshold], two heartbeat
+/// intervals: "A peer silent for two consecutive intervals is stale on that
+/// underlay" (GNA §2.5, Heartbeat).  A session held with no traffic on
+/// record, its legs gone and its clock cleared, is not live either.  Any
+/// other leg runs IK as a first leg does, as does one whose join fell back.
+/// A session held for hours and joined by ANNOUNCE ran no handshake and no
+/// attestation (Grassroots-Audit #271, finding 2).
+@visibleForTesting
+RecognizedLegContact recognizedLegContact({
+  required bool panSessionHeld,
+  required DateTime? panSessionLastSeen,
+  required bool joinFellBack,
+  required Duration staleThreshold,
+  DateTime? now,
+}) {
+  final live = panSessionHeld &&
+      isSessionClockLive(panSessionLastSeen, staleThreshold, now: now);
+  if (live && !joinFellBack) {
+    return RecognizedLegContact.joinPanSession;
+  }
+  return RecognizedLegContact.ikHandshake;
+}
+
+/// What a GATT leg already the peer's runs at its contact, the heartbeat's
+/// among them (GNA §2.5, Heartbeat; §3.3).
+@visibleForTesting
+enum MappedLegContact {
+  /// ANNOUNCE inside the pair's live PAN session.
+  announceInSession,
+
+  /// The IK handshake with the peer, as on a first leg.
+  ikHandshake,
+}
+
+/// Whether a GATT leg already the peer's, under a PAN session the pair
+/// holds, carries the in-session ANNOUNCE or runs IK.  The ANNOUNCE goes "on
+/// every live connection" (GNA §2.5, Heartbeat), and a session silent past
+/// [staleThreshold], two heartbeat intervals, or with no traffic on record
+/// ([panSessionLastSeen], [PeerState.lastBleSeen]) is stale and is not
+/// announced into: the leg runs IK as a first leg does (decision 50;
+/// Grassroots-Audit #271, finding 2: a stale session's legs logged it as
+/// holding every 10 s while nothing reached the peer).
+@visibleForTesting
+MappedLegContact mappedLegContact({
+  required DateTime? panSessionLastSeen,
+  required Duration staleThreshold,
+  DateTime? now,
+}) =>
+    isSessionClockLive(panSessionLastSeen, staleThreshold, now: now)
+        ? MappedLegContact.announceInSession
+        : MappedLegContact.ikHandshake;
+
+/// The teardown of the silent BLE attachment of [peer], the liveness sweep's
+/// and the exhausted-attempts path's: it ends the pair's PAN session in
+/// [sessions] and returns the GATT legs to sever, so the session does not
+/// outlive its legs.  A session silent for two heartbeat intervals is stale
+/// and ends (GNA §2.5, Heartbeat: "A peer silent for two consecutive
+/// intervals is stale on that underlay"; Role per underlay: "When this check
+/// marks a connection as stale, the agent severs both GATT legs before
+/// synthesizing the disconnect").  The legs' later path drop finds no peer to
+/// report once the store has cleared them, so the session is ended here or
+/// not at all, and a session left standing was joined by ANNOUNCE hours
+/// later (Grassroots-Audit #271, finding 2).  The peer's LAN and WAN
+/// sessions are not touched.
+// Replaced 2026-12-19 (Dan: "the underlay shouldnt behave differently than the
+// others"; reverts f253496f3): "... and the exhausted-attempts path's: it returns
+// the GATT legs to sever ... and leaves the pair's sessions in [sessions]
+// standing, the PAN session among them.  A PAN session silent past two
+// heartbeat intervals is stale for routing, and a new leg neither joins nor
+// announces into it while it is stale ([recognizedLegContact],
+// [mappedLegContact]), but it is not ended: ending it would make the pair
+// handshake again in proximity before it could reach each other over a relay
+// (Dan, 2026-12-18)."
+@visibleForTesting
+List<String> endStaleBleAttachment(
+    PeerState peer, NoiseSessionManager sessions) {
+  sessions.reset(PeerTransport.bleDirect, peer.publicKey);
+  return [
+    if (peer.bleCentralDeviceId case final id?) id,
+    if (peer.blePeripheralDeviceId case final id?) id,
+  ];
+}
+
 /// Main Grassroots transport API.
 ///
 /// This is the entry point for GSG to use Grassroots as a transport layer.
@@ -845,6 +947,9 @@ class GrassrootsNetwork {
       protocolHandler: _protocolHandler,
       fragmentHandler: _fragmentHandler,
     );
+    // A leg not yet the peer's joins only a PAN session live within two
+    // heartbeat intervals (GNA §2.5, Heartbeat; decision 50).
+    _messageRouter.panStaleThreshold = config.announceInterval * 2;
     _setupRouterCallbacks();
     _persistedQueue = PersistentOutboundQueue(
       store: outboundQueueStore ?? const SharedPreferencesOutboundQueueStore(),
@@ -4555,9 +4660,10 @@ class GrassrootsNetwork {
   /// Contact over the GATT leg [deviceId] (GNA §3.3): on a leg of a peer the
   /// pair holds a session with, ANNOUNCE inside it, which identifies the leg
   /// to the other side; on a leg to a recognized presence the pair holds a
-  /// PAN session with, that session, joined by the ANNOUNCE it carries
-  /// ([_joinPanSession]), no handshake run on it (GNA §3.3, decision 50);
-  /// on a leg to a recognized presence with no PAN session, the IK session
+  /// live PAN session with, that session, joined by the ANNOUNCE it carries
+  /// ([_joinPanSession]), no handshake run on it (GNA §3.3, decision 50;
+  /// [recognizedLegContact]);
+  /// on a leg to a recognized presence with no live PAN session, the IK session
   /// with the key its token names, "over the GATT connection directly" (GNA
   /// §3.3), so the handshake that completes on the leg identifies it on both
   /// sides; on any other leg, under Open trust, the
@@ -4570,20 +4676,53 @@ class GrassrootsNetwork {
     final mapped = service.getPubkeyForPeerId(deviceId);
     if (mapped != null &&
         _noiseSessions.hasSession(PeerTransport.bleDirect, mapped)) {
-      debugPrint('[stage 4] Session holds on GATT link $deviceId with '
-          '${_pubkeyToHex(mapped).substring(0, 8)}: in-session ANNOUNCE');
-      unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
-          peerId: deviceId));
+      final short = _pubkeyToHex(mapped).substring(0, 8);
+      switch (mappedLegContact(
+        panSessionLastSeen: _peersState.getPeerByPubkey(mapped)?.lastBleSeen,
+        staleThreshold: config.announceInterval * 2,
+      )) {
+        case MappedLegContact.announceInSession:
+          debugPrint('[stage 4] Session holds on GATT link $deviceId with '
+              '$short: in-session ANNOUNCE');
+          unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
+              peerId: deviceId));
+        case MappedLegContact.ikHandshake:
+          debugPrint('[stage 4] The PAN session with $short is not live (no '
+              'authenticated traffic within '
+              '${(config.announceInterval * 2).inSeconds} s): IK handshake '
+              'on GATT link $deviceId');
+          unawaited(_ensureNoiseSession(
+            transport: PeerTransport.bleDirect,
+            recipientPubkey: mapped,
+            peerId: deviceId,
+            besideSession: true,
+          ));
+      }
       return;
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
     if (recognized != null &&
-        !_joinFellBack.contains(deviceId) &&
-        _noiseSessions.hasSession(PeerTransport.bleDirect, recognized)) {
+        recognizedLegContact(
+              panSessionHeld:
+                  _noiseSessions.hasSession(PeerTransport.bleDirect, recognized),
+              panSessionLastSeen:
+                  _peersState.getPeerByPubkey(recognized)?.lastBleSeen,
+              joinFellBack: _joinFellBack.contains(deviceId),
+              staleThreshold: config.announceInterval * 2,
+            ) ==
+            RecognizedLegContact.joinPanSession) {
       _joinPanSession(deviceId, recognized);
       return;
     }
     if (recognized != null) {
+      if (_noiseSessions.hasSession(PeerTransport.bleDirect, recognized) &&
+          !_joinFellBack.contains(deviceId)) {
+        debugPrint('[stage 3] The PAN session with '
+            '${_pubkeyToHex(recognized).substring(0, 8)} is not live (no '
+            'authenticated traffic within '
+            '${(config.announceInterval * 2).inSeconds} s): GATT link '
+            '$deviceId does not join it and runs IK');
+      }
       if (_stage3Links.add(deviceId)) {
         debugPrint('[stage 3] Peer identified: GATT link $deviceId is '
             '${_pubkeyToHex(recognized).substring(0, 8)}, by its recognition '
@@ -4919,7 +5058,8 @@ class GrassrootsNetwork {
   }
 
   /// Tear down a silent BLE attachment: the liveness sweep's teardown, also
-  /// taken when a message's attempts are exhausted on the BLE path.
+  /// taken when a message's attempts are exhausted on the BLE path.  The
+  /// pair's PAN session ends with the legs ([endStaleBleAttachment]).
   void _disconnectStaleBle(PeerState peer) {
     // Redux is a strict projection of transport facts — so when we
     // synthesize a disconnect, make it a fact: physically tear down any
@@ -4930,13 +5070,9 @@ class GrassrootsNetwork {
     // linked with (20s connecting-wedge on iOS, GATT-133 churn on
     // Android). Tearing the radio down first makes the recovery dial a
     // legitimate first link.
-    final centralId = peer.bleCentralDeviceId;
-    if (centralId != null) {
-      unawaited(_bleService?.disconnectDevice(centralId, forget: true));
-    }
-    final peripheralId = peer.blePeripheralDeviceId;
-    if (peripheralId != null) {
-      unawaited(_bleService?.disconnectDevice(peripheralId, forget: true));
+    // The pair's PAN session ends with its legs ([endStaleBleAttachment]).
+    for (final leg in endStaleBleAttachment(peer, _noiseSessions)) {
+      unawaited(_bleService?.disconnectDevice(leg, forget: true));
     }
     // role: null clears both central and peripheral attachments.
     store.dispatch(PeerBleDisconnectedAction(peer.publicKey));
