@@ -462,7 +462,9 @@ class GrassrootsNetwork {
       _handshakeRetransmits.remove(key);
       final payload =
           _noiseSessions.handshakeRetransmitPayload(transport, pubkey);
-      if (payload == null || attempt >= 5) return;
+      // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
+      // and 4.8 s, up to five attempts": the first send and four resends.
+      if (payload == null || attempt >= 4) return;
       attempt++;
       debugPrint('[noise] Retransmitting handshake to '
           '${_pubkeyToHex(pubkey).substring(0, 8)} over ${transport.name} '
@@ -608,12 +610,6 @@ class GrassrootsNetwork {
 
   /// Deduplicate proactive auto-UDP workflows kicked off by repeated ANNOUNCEs.
   final Map<String, Future<void>> _autoUdpConnectInFlight = {};
-  final Map<String, String> _autoUdpLastAddress = {};
-  final Map<String, DateTime> _autoUdpRetryAfter = {};
-
-  /// Back off briefly after a failed proactive UDP attempt so repeated BLE
-  /// ANNOUNCEs don't start a fresh UDP dial every few seconds.
-  static const _autoUdpRetryBackoff = Duration(seconds: 15);
 
   /// FIFO outbound message queues keyed by recipient public-key hex.
   ///
@@ -662,11 +658,7 @@ class GrassrootsNetwork {
   /// cannot race a save-triggered connect or a signaling-triggered re-register.
   Future<void> _rendezvousTaskQueue = Future.value();
   final Map<String, Future<bool>> _rendezvousSyncInFlight = {};
-  final Map<String, DateTime> _rendezvousRetryAfter = {};
-  final Map<String, UdpConnectFailureKind?> _rendezvousLastFailureKind = {};
   final Map<String, String> _lastRendezvousSuppressionLogKey = {};
-
-  static const _rendezvousNetworkUnreachableBackoff = Duration(seconds: 15);
 
   // ===== Public callbacks =====
 
@@ -1397,7 +1389,7 @@ class GrassrootsNetwork {
 
       // Hold a session with each declared rendezvous server, as with a UDP
       // peer, so it can immediately learn or refresh our address.
-      _resetRendezvousBackoff();
+      _resetRendezvousLogSuppression();
       unawaited(_syncDeclaredRendezvous(reason: 'udp-initialized'));
 
       debugPrint('UDP transport initialized successfully');
@@ -1456,7 +1448,7 @@ class GrassrootsNetwork {
     _startAnnounceTimer();
     _startScanTimer();
     if (_udpAvailable) {
-      _resetRendezvousBackoff();
+      _resetRendezvousLogSuppression();
       unawaited(_syncDeclaredRendezvous(reason: 'transport-started'));
     }
   }
@@ -1519,12 +1511,12 @@ class GrassrootsNetwork {
     final previous = _rendezvousServers[server.pubkeyHex];
     _rendezvousServers[server.pubkeyHex] = server;
     if (previous != null && previous.address != server.address) {
-      _resetRendezvousBackoff(_rendezvousConfigKey(previous));
+      _resetRendezvousLogSuppression(_rendezvousConfigKey(previous));
       if (!_hasIpSession(server.publicKey)) {
         _endUdpSession(server.publicKey, 'its declared address was replaced');
       }
     }
-    _resetRendezvousBackoff(_rendezvousConfigKey(server));
+    _resetRendezvousLogSuppression(_rendezvousConfigKey(server));
     if (_udpService != null && _udpAvailable) {
       unawaited(_syncDeclaredRendezvous(configs: [server], reason: 'declared'));
     }
@@ -1537,7 +1529,7 @@ class GrassrootsNetwork {
   void _removeRendezvousServer(Uint8List pubkey) {
     final removed = _rendezvousServers.remove(_pubkeyToHex(pubkey));
     if (removed == null) return;
-    _resetRendezvousBackoff(_rendezvousConfigKey(removed));
+    _resetRendezvousLogSuppression(_rendezvousConfigKey(removed));
     _endUdpSession(pubkey, 'it is no longer a declared rendezvous server');
   }
 
@@ -1593,49 +1585,19 @@ class GrassrootsNetwork {
           ) !=
           null;
 
-  void _resetRendezvousBackoff([String? configKey]) {
+  void _resetRendezvousLogSuppression([String? configKey]) {
     if (configKey == null) {
-      _rendezvousRetryAfter.clear();
-      _rendezvousLastFailureKind.clear();
       _lastRendezvousSuppressionLogKey.clear();
       return;
     }
 
-    _rendezvousRetryAfter.remove(configKey);
-    _rendezvousLastFailureKind.remove(configKey);
     _lastRendezvousSuppressionLogKey.remove(configKey);
-  }
-
-  /// Clear per-friend proactive-UDP backoff state.
-  ///
-  /// Invoked when our own public address changes, because the prior failures
-  /// were observed through the previous network path: the OS UDP socket may
-  /// have been rebound and NAT mappings invalidated, so the reason for those
-  /// failures may no longer apply. Mirrors [_resetRendezvousBackoff].
-  void _resetAutoUdpBackoff() {
-    if (_autoUdpRetryAfter.isEmpty && _autoUdpLastAddress.isEmpty) return;
-    debugPrint(
-      '[auto-udp] Resetting per-friend backoff '
-      '(${_autoUdpRetryAfter.length} entries) after public-address change',
-    );
-    _autoUdpRetryAfter.clear();
-    _autoUdpLastAddress.clear();
   }
 
   void _logRendezvousSuppression(String configKey, String key, String message) {
     if (_lastRendezvousSuppressionLogKey[configKey] == key) return;
     _lastRendezvousSuppressionLogKey[configKey] = key;
     debugPrint(message);
-  }
-
-  Duration? _rendezvousBackoffForFailure(UdpConnectFailureKind? failureKind) {
-    switch (failureKind) {
-      case UdpConnectFailureKind.networkUnreachable:
-        return _rendezvousNetworkUnreachableBackoff;
-      case UdpConnectFailureKind.other:
-      case null:
-        return null;
-    }
   }
 
   String _describeRendezvousFailure(UdpConnectFailureKind? failureKind) {
@@ -1646,28 +1608,6 @@ class GrassrootsNetwork {
       case null:
         return 'connect failed';
     }
-  }
-
-  bool _isRendezvousBackoffActive(RendezvousServer rendezvous, String reason) {
-    final configKey = _rendezvousConfigKey(rendezvous);
-    final retryAfter = _rendezvousRetryAfter[configKey];
-    if (retryAfter == null) return false;
-
-    final remaining = retryAfter.difference(DateTime.now());
-    if (remaining <= Duration.zero) {
-      _rendezvousRetryAfter.remove(configKey);
-      _lastRendezvousSuppressionLogKey.remove(configKey);
-      return false;
-    }
-
-    _logRendezvousSuppression(
-      configKey,
-      'cooldown:${_rendezvousLastFailureKind[configKey] ?? "unknown"}',
-      '[rendezvous] Skipping $reason — '
-          '${_describeRendezvousFailure(_rendezvousLastFailureKind[configKey])}; '
-          'retrying in ${remaining.inSeconds}s',
-    );
-    return true;
   }
 
   Future<bool> _enqueueRendezvousTask(Future<bool> Function() task) {
@@ -1729,10 +1669,6 @@ class GrassrootsNetwork {
           return false;
         }
 
-        if (_isRendezvousBackoffActive(rendezvous, reason)) {
-          return false;
-        }
-
         _lastRendezvousSuppressionLogKey.remove(configKey);
 
         // A session stands: its heartbeat is ANNOUNCE inside it (GNA §2.5).
@@ -1742,7 +1678,7 @@ class GrassrootsNetwork {
         if (standing != null &&
             _noiseSessions.hasSession(standing, rendezvous.publicKey)) {
           await _announceInSession(standing, rendezvous.publicKey);
-          _resetRendezvousBackoff(configKey);
+          _resetRendezvousLogSuppression(configKey);
           debugPrint(
             '[rendezvous] Announced inside the standing session '
             '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
@@ -1774,7 +1710,7 @@ class GrassrootsNetwork {
           return false;
         }
         if (success) {
-          _resetRendezvousBackoff(configKey);
+          _resetRendezvousLogSuppression(configKey);
           debugPrint(
             '[rendezvous] Session established '
             '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
@@ -1783,22 +1719,11 @@ class GrassrootsNetwork {
         }
 
         final failureKind = _udpService!.lastConnectFailureKind;
-        _rendezvousLastFailureKind[configKey] = failureKind;
-        final backoff = _rendezvousBackoffForFailure(failureKind);
-        if (backoff != null) {
-          _rendezvousRetryAfter[configKey] = DateTime.now().add(backoff);
-          debugPrint(
-            '[rendezvous] Failed to connect '
-            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
-            '${_describeRendezvousFailure(failureKind)}; '
-            'backing off for ${backoff.inSeconds}s',
-          );
-        } else {
-          debugPrint(
-            '[rendezvous] Failed to connect '
-            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
-          );
-        }
+        debugPrint(
+          '[rendezvous] Failed to connect '
+          '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
+          '${_describeRendezvousFailure(failureKind)}',
+        );
         return false;
       }).whenComplete(() {
         if (identical(_rendezvousSyncInFlight[configKey], syncFuture)) {
@@ -2888,6 +2813,12 @@ class GrassrootsNetwork {
       ),
     );
     store.dispatch(MessageDeliveredAction(messageId: messageId));
+    if (underlay == Underlay.pan &&
+        _awaitingStage5.remove(_pubkeyToHex(recipientPubkey))) {
+      debugPrint('[stage 5] Link usable: message $messageId to '
+          '${_pubkeyToHex(recipientPubkey).substring(0, 8)} delivered and '
+          'acknowledged over the PAN session');
+    }
     unawaited(_persistedQueue.remove(messageId));
     _outboundMessageQueue[_pubkeyToHex(recipientPubkey)]
         ?.removeWhere((m) => m.messageId == messageId);
@@ -3072,6 +3003,12 @@ class GrassrootsNetwork {
       bleCentralDeviceId: centralId,
       blePeripheralDeviceId: peripheralId,
     ));
+    if (role != null) {
+      _logHandshakeComplete(pubkey, peerId!);
+    } else {
+      debugPrint('[session] Noise handshake complete on ${transport.name} '
+          '${peerId ?? '-'} with ${_pubkeyToHex(pubkey).substring(0, 8)}');
+    }
     if (role != null) {
       store.dispatch(AssociateBleDeviceAction(
         publicKey: pubkey,
@@ -3417,12 +3354,21 @@ class GrassrootsNetwork {
   /// under Open trust on the underlay: "under Closed trust ... no ANNOUNCE is
   /// sent or answered before the handshake", and an XX first contact follows
   /// one (GNA §2.5, §2.6).
+  ///
+  /// With [besideSession], an IK handshake runs on [peerId] even while a
+  /// session stands, beside it, and replaces it when it completes (GNA
+  /// Implementation Notes): a GATT leg to a recognized presence
+  /// ([_contactBleLeg]).
   Future<bool> _ensureNoiseSession({
     required PeerTransport transport,
     required Uint8List recipientPubkey,
     String? peerId,
+    bool besideSession = false,
   }) async {
-    if (_noiseSessions.hasSession(transport, recipientPubkey)) return true;
+    if (!besideSession &&
+        _noiseSessions.hasSession(transport, recipientPubkey)) {
+      return true;
+    }
 
     final pattern = _patternToward(transport, recipientPubkey);
     if (pattern == NoisePattern.xx) {
@@ -3450,6 +3396,7 @@ class GrassrootsNetwork {
         recipientPubkey,
         pattern: pattern,
         peerId: peerId,
+        besideSession: besideSession,
       );
       if (payload == null) return true;
       final sent = await _sendNoiseHandshakePacket(
@@ -3712,17 +3659,6 @@ class GrassrootsNetwork {
             udpAddress;
     final peerShort = pubkeyHex.substring(0, 8);
 
-    final retryAfter = _autoUdpRetryAfter[pubkeyHex];
-    if (retryAfter != null &&
-        _autoUdpLastAddress[pubkeyHex] == normalizedAddress &&
-        DateTime.now().isBefore(retryAfter)) {
-      debugPrint(
-        '[auto-udp] Suppressing retry to $peerShort at '
-        '$normalizedAddress until ${retryAfter.toIso8601String()}',
-      );
-      return;
-    }
-
     final inFlight = _autoUdpConnectInFlight[pubkeyHex];
     if (inFlight != null) {
       debugPrint(
@@ -3733,7 +3669,6 @@ class GrassrootsNetwork {
       return;
     }
 
-    _autoUdpLastAddress[pubkeyHex] = normalizedAddress;
 
     late final Future<void> task;
     task = () async {
@@ -3753,7 +3688,6 @@ class GrassrootsNetwork {
             '[auto-udp] Proactive UDP connection to '
             '${pubkeyHex.substring(0, 8)} established',
           );
-          _autoUdpRetryAfter.remove(pubkeyHex);
         } else {
           // Direct connection failed (likely NAT/firewall): the address
           // reaches the layer again from the social graph, by putPeerAddress
@@ -3762,17 +3696,11 @@ class GrassrootsNetwork {
             '[auto-udp] Proactive UDP connection to '
             '${pubkeyHex.substring(0, 8)} failed',
           );
-          _autoUdpRetryAfter[pubkeyHex] = DateTime.now().add(
-            _autoUdpRetryBackoff,
-          );
         }
       } catch (e) {
         debugPrint(
           '[auto-udp] Error connecting to '
           '${pubkeyHex.substring(0, 8)}: $e',
-        );
-        _autoUdpRetryAfter[pubkeyHex] = DateTime.now().add(
-          _autoUdpRetryBackoff,
         );
       }
     }();
@@ -3894,6 +3822,10 @@ class GrassrootsNetwork {
           ),
         );
         final remote = result.remotePubkey;
+        debugPrint('[handshake] ${result.pattern.name} message from '
+            '${_pubkeyToHex(remote).substring(0, 8)} on ${transport.name} '
+            '${peerId ?? '-'}: session established='
+            '${result.sessionEstablished}');
         if (result.sessionEstablished) {
           // The handshake authenticated the connection's identity — map any
           // still-anonymous inbound UDP connection to the peer's pubkey, and
@@ -3916,7 +3848,8 @@ class GrassrootsNetwork {
           _scheduleHandshakeRetransmit(transport, remote, peerId: peerId);
         }
       } catch (e) {
-        debugPrint('[noise] Dropping handshake packet: $e');
+        debugPrint('[noise] Dropping handshake packet on ${transport.name} '
+            '${peerId ?? '-'}: $e');
       }
     };
 
@@ -3961,12 +3894,15 @@ class GrassrootsNetwork {
           remotePubkey: remotePubkey,
         );
       } catch (e) {
-        debugPrint('[noise] Failed to decrypt session packet: $e');
+        debugPrint('[noise] Failed to decrypt session packet on '
+            '${transport.name} ${peerId ?? '-'}: $e');
         return null;
       }
     };
 
     // Peer ANNOUNCE processed
+    _messageRouter.onBleLegJoined = _onBleLegJoined;
+
     _messageRouter.onPeerAnnounced = (data, transport,
         {String? udpPeerId, bool inSession = false}) {
       final pubkeyHex = _pubkeyToHex(data.publicKey);
@@ -4091,8 +4027,7 @@ class GrassrootsNetwork {
     );
     _publicAddress = reflected;
     store.dispatch(PublicAddressUpdatedAction(reflected));
-    _resetRendezvousBackoff();
-    _resetAutoUdpBackoff();
+    _resetRendezvousLogSuppression();
     unawaited(_syncDeclaredRendezvous(reason: 'reflected-address-updated'));
     // Spec onConnectivityStatus: RV-reflection-driven address change.
     wan?.onConnectivityStatusChanged?.call(previous, reflected);
@@ -4168,7 +4103,10 @@ class GrassrootsNetwork {
         _onBleLegReady(event.peerId);
       } else {
         debugPrint('BLE device disconnected: ${event.peerId}');
+        _logLinkDropped(event.peerId);
         _clearAnnouncedOn.remove('ble:${event.peerId}');
+        _joiningLegs.remove(event.peerId)?.cancel();
+        _joinFellBack.remove(event.peerId);
       }
     });
   }
@@ -4426,8 +4364,8 @@ class GrassrootsNetwork {
   /// Re-dial each declared rendezvous server with no connection standing
   /// (GNA §4.2, Address-change recovery: "The heartbeat sweep therefore
   /// re-initiates connections to the known peers and the declared rendezvous
-  /// servers"; §2.5, Heartbeat). The per-server backoff in
-  /// [_syncDeclaredRendezvous] spaces the attempts.
+  /// servers"; §2.5, Heartbeat): one attempt per server per tick, an attempt
+  /// in flight not repeated ([_syncDeclaredRendezvous]).
   void _holdRendezvousSessions() {
     final udp = _udpService;
     if (udp == null || !_udpAvailable) return;
@@ -4449,8 +4387,9 @@ class GrassrootsNetwork {
   /// over the session that address falls under (decision 8) — the WAN's, for
   /// a WAN address — whatever its other sessions: a live LAN session does not
   /// stand in for the WAN one.  A recorded address under no underlay this
-  /// layer runs is not dialed.  A dial in flight is not repeated, and one that
-  /// failed waits out its backoff ([_connectToPeerViaUdp]).  The session's
+  /// layer runs is not dialed.  A dial in flight is not repeated
+  /// ([_connectToPeerViaUdp]); one that failed is made again on the next
+  /// tick.  The session's
   /// attestation exchange makes the peer reachable, and that drains its
   /// queue.
   ///
@@ -4599,6 +4538,7 @@ class GrassrootsNetwork {
 
   /// A GATT leg came up (GNA §3.3, Connection and Identity).
   void _onBleLegReady(String deviceId) {
+    debugPrint('[stage 2] Connection established: GATT link $deviceId');
     if (deviceId.startsWith('peripheral:') &&
         store.state.settings.isOpenOn(ProximityUnderlay.pan) &&
         _bleService?.getPubkeyForPeerId(deviceId) == null) {
@@ -4614,8 +4554,13 @@ class GrassrootsNetwork {
 
   /// Contact over the GATT leg [deviceId] (GNA §3.3): on a leg of a peer the
   /// pair holds a session with, ANNOUNCE inside it, which identifies the leg
-  /// to the other side; on a leg to a recognized presence, the IK session
-  /// with the key its token names; on any other leg, under Open trust, the
+  /// to the other side; on a leg to a recognized presence the pair holds a
+  /// PAN session with, that session, joined by the ANNOUNCE it carries
+  /// ([_joinPanSession]), no handshake run on it (GNA §3.3, decision 50);
+  /// on a leg to a recognized presence with no PAN session, the IK session
+  /// with the key its token names, "over the GATT connection directly" (GNA
+  /// §3.3), so the handshake that completes on the leg identifies it on both
+  /// sides; on any other leg, under Open trust, the
   /// ANNOUNCE of a first contact, before XX. Under Closed trust "no ANNOUNCE
   /// is sent or answered before the handshake" (GNA §2.5), and an
   /// unrecognized leg is left to the other side.
@@ -4625,16 +4570,30 @@ class GrassrootsNetwork {
     final mapped = service.getPubkeyForPeerId(deviceId);
     if (mapped != null &&
         _noiseSessions.hasSession(PeerTransport.bleDirect, mapped)) {
+      debugPrint('[stage 4] Session holds on GATT link $deviceId with '
+          '${_pubkeyToHex(mapped).substring(0, 8)}: in-session ANNOUNCE');
       unawaited(_announceInSession(PeerTransport.bleDirect, mapped,
           peerId: deviceId));
       return;
     }
     final recognized = service.getKnownPeerPubkeyHintForPeerId(deviceId);
+    if (recognized != null &&
+        !_joinFellBack.contains(deviceId) &&
+        _noiseSessions.hasSession(PeerTransport.bleDirect, recognized)) {
+      _joinPanSession(deviceId, recognized);
+      return;
+    }
     if (recognized != null) {
+      if (_stage3Links.add(deviceId)) {
+        debugPrint('[stage 3] Peer identified: GATT link $deviceId is '
+            '${_pubkeyToHex(recognized).substring(0, 8)}, by its recognition '
+            'token; IK handshake on it');
+      }
       unawaited(_ensureNoiseSession(
         transport: PeerTransport.bleDirect,
         recipientPubkey: recognized,
         peerId: deviceId,
+        besideSession: true,
       ));
       return;
     }
@@ -4653,6 +4612,139 @@ class GrassrootsNetwork {
   /// leg disconnects, a UDP path's when no path stands at its address
   /// ([UdpTransportService.onPathClosed]).
   final Set<String> _clearAnnouncedOn = {};
+
+  /// GATT legs this side joined to a standing PAN session by the in-session
+  /// ANNOUNCE, each with its fallback timer: a leg on which nothing opens
+  /// under the session within one heartbeat interval runs IK as a first leg
+  /// does (GNA Implementation Notes, "Dual-role BLE", decision 50).
+  final Map<String, Timer> _joiningLegs = {};
+
+  /// GATT legs whose join fell back to IK: the heartbeat's contact of such a
+  /// leg runs IK, not the join again.
+  final Set<String> _joinFellBack = {};
+
+  /// The GATT leg [deviceId], dialled to the recognized presence [pubkey]
+  /// while the pair's PAN session stands, carries that session and runs no
+  /// handshake (GNA §3.3; Implementation Notes, "Dual-role BLE", decision
+  /// 50): the in-session ANNOUNCE on it at once, the peer mapping the leg by
+  /// the session whose keys open it and answering with its own, which maps
+  /// it here ([_onBleLegJoined]).  The session is not replaced, so packets
+  /// in flight under it on the other leg still open.  The leg is not this
+  /// side's peer's until the answer opens under the session: the token alone
+  /// is a hint, which a spoofed advertisement could carry.
+  void _joinPanSession(String deviceId, Uint8List pubkey) {
+    if (_joiningLegs.containsKey(deviceId)) return;
+    final short = _pubkeyToHex(pubkey).substring(0, 8);
+    debugPrint('[stage 3] Peer identified: GATT link $deviceId is $short, by '
+        'its recognition token; joins the PAN session by the in-session '
+        'ANNOUNCE');
+    _stage3Links.add(deviceId);
+    _joiningLegs[deviceId] = Timer(config.announceInterval, () {
+      _joiningLegs.remove(deviceId);
+      final service = _bleService;
+      if (service == null || !service.isDeviceConnected(deviceId)) return;
+      if (service.getPubkeyForPeerId(deviceId) != null) return;
+      debugPrint('[stage 3] Nothing opened under the PAN session on GATT '
+          'link $deviceId within ${config.announceInterval.inSeconds} s: IK '
+          'handshake on it');
+      _joinFellBack.add(deviceId);
+      _contactBleLeg(deviceId);
+    });
+    unawaited(_announceInSession(PeerTransport.bleDirect, pubkey,
+        peerId: deviceId));
+  }
+
+  /// The ANNOUNCE [pubkey]'s PAN session carried mapped the GATT leg
+  /// [deviceId] to it, the leg running no handshake (decision 50).  The
+  /// peripheral end answers with its own in-session ANNOUNCE, which maps the
+  /// leg at the central; the central, whose join this answer is, does not
+  /// answer again.
+  void _onBleLegJoined(Uint8List pubkey, String deviceId) {
+    final joining = _joiningLegs.remove(deviceId);
+    joining?.cancel();
+    _logLegJoined(pubkey, deviceId);
+    if (joining == null) {
+      unawaited(_announceInSession(PeerTransport.bleDirect, pubkey,
+          peerId: deviceId));
+    }
+  }
+
+  // ===== Link-stage logging (TUM thesis, "Link states") =====
+
+  /// GATT links logged at stage 3, Peer identified.
+  final Set<String> _stage3Links = {};
+
+  /// The GATT links at stage 4, Noise handshake complete, by peer key hex.
+  final Map<String, Set<String>> _stage4Links = {};
+
+  /// Peers whose pair is at stage 6, Link settled.
+  final Set<String> _settledPeers = {};
+
+  /// Peers with a GATT link at stage 4 and no PAN message settled since:
+  /// the next one settled is stage 5, Link usable.
+  final Set<String> _awaitingStage5 = {};
+
+  /// Stage 4 on the GATT link [deviceId] with [pubkey] (stage 3 too, where
+  /// the handshake is what identified it), and stage 6 once the pair holds
+  /// a link at stage 4 in each direction.
+  void _logHandshakeComplete(Uint8List pubkey, String deviceId) {
+    final hex = _pubkeyToHex(pubkey);
+    final short = hex.substring(0, 8);
+    if (_stage3Links.add(deviceId)) {
+      debugPrint('[stage 3] Peer identified: GATT link $deviceId is $short, '
+          'by the Noise handshake');
+    }
+    debugPrint('[stage 4] Noise handshake complete: GATT link $deviceId '
+        'with $short');
+    _logLegSecured(hex, deviceId);
+  }
+
+  /// Stage 4 on a GATT link that joined the pair's standing PAN session
+  /// (decision 50): it is secured by that session, with no handshake of its
+  /// own.
+  void _logLegJoined(Uint8List pubkey, String deviceId) {
+    final hex = _pubkeyToHex(pubkey);
+    final short = hex.substring(0, 8);
+    if (_stage3Links.add(deviceId)) {
+      debugPrint('[stage 3] Peer identified: GATT link $deviceId is $short, '
+          'by the ANNOUNCE its session carried');
+    }
+    debugPrint('[stage 4] Joined the PAN session: GATT link $deviceId with '
+        '$short, no handshake run on it');
+    _logLegSecured(hex, deviceId);
+  }
+
+  void _logLegSecured(String hex, String deviceId) {
+    final short = hex.substring(0, 8);
+    _awaitingStage5.add(hex);
+    final links = _stage4Links.putIfAbsent(hex, () => <String>{})
+      ..add(deviceId);
+    final central = links.where((l) => l.startsWith('central:'));
+    final peripheral = links.where((l) => l.startsWith('peripheral:'));
+    if (central.isNotEmpty &&
+        peripheral.isNotEmpty &&
+        _settledPeers.add(hex)) {
+      debugPrint('[stage 6] Link settled with $short: GATT links '
+          '${central.join(',')} and ${peripheral.join(',')}, under the '
+          'pair\'s PAN session');
+    }
+  }
+
+  /// The GATT link [deviceId] dropped: it leaves every stage, and a pair it
+  /// settled is settled no longer.
+  void _logLinkDropped(String deviceId) {
+    _stage3Links.remove(deviceId);
+    for (final entry in _stage4Links.entries) {
+      if (!entry.value.remove(deviceId)) continue;
+      final hex = entry.key;
+      final settled = entry.value.any((l) => l.startsWith('central:')) &&
+          entry.value.any((l) => l.startsWith('peripheral:'));
+      if (!settled && _settledPeers.remove(hex)) {
+        debugPrint('[stage 6] Link settled no longer with '
+            '${hex.substring(0, 8)}: GATT link $deviceId dropped');
+      }
+    }
+  }
 
   String? _clearAnnounceKey(PeerTransport transport, String connection) {
     switch (transport) {
