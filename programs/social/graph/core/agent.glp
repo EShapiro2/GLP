@@ -1179,8 +1179,22 @@ agent(Id, UserIn, [_|NetIn], Outs, Host) :-
 
 %% --- Termination ---
 
-agent(_, [], _, Outs, Host) :- close_outputs(Outs?), close_host(Host?).
-agent(_, _, [], Outs, Host) :- close_outputs(Outs?), close_host(Host?).
+%% Since fix round 1 (2026-12-19, review I2): the agent ends at the end of
+%% either input stream only once its Kin is ground, so that a clause before
+%% these, suspended on a field of Kin not yet written (told_status/5, or a
+%% list being dropped from or added to), is tried first when it is written,
+%% and the message it takes is never dropped by the end of the other stream
+%% overtaking it (the SG checks "the person's acts ended, the operating
+%% system's events after a status still reach the person" and its converse).
+%% Was:
+%% agent(_, [], _, Outs, Host) :- close_outputs(Outs?), close_host(Host?).
+%% agent(_, _, [], Outs, Host) :- close_outputs(Outs?), close_host(Host?).
+agent(_, [], _, Outs, host(Apps, Kin, Pend, Tr)) :-
+    ground(Kin?) |
+    close_outputs(Outs?), close_host(host(Apps?, Kin?, Pend?, Tr?)).
+agent(_, _, [], Outs, host(Apps, Kin, Pend, Tr)) :-
+    ground(Kin?) |
+    close_outputs(Outs?), close_host(host(Apps?, Kin?, Pend?, Tr?)).
 
 %% =============================================================================
 %% THE SUPER-APP'S HOST: installation, invitation, handshake, activation

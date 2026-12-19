@@ -382,7 +382,7 @@ chans(Me, E, Ls, Fs, Kn, Sd, [closed(K) | Evs], A?, N?, S?) :-
 %% Since 2026-12-19: the agent told unlinked(K) of each link closed that had opened (close_links/2; the browser design, "Screens", "Each person's status": "the end of the operating system").  Was: chans(_, _, Ls, _, _, _, [], [], [], []) :- close_links(Ls?).
 chans(_, _, Ls, _, _, _, [], A?, [], []) :- close_links(Ls?, A).
 
-%% The agent's stream has ended, and with it the Grassroots App: every link closed, nothing more to the agent, the network or the reconnection.
+%% The agent's stream has ended, and with it the Grassroots App: every link closed, nothing more to the network or the reconnection, and to the agent only unlinked(K) of each link closed that had opened (fix round 1, 2026-12-19, review M9).  Was: "every link closed, nothing more to the agent, the network or the reconnection."
 %% Since 2026-12-19: but unlinked(K) of each link closed that had opened, as above, the agent having nothing to read it with.  Was: chans(_, _, Ls, _, _, _, [ended | Evs], [], [], []) :- close_links(Ls?), drain(Evs?).
 chans(_, _, Ls, _, _, _, [ended | Evs], A?, [], []) :-
     close_links(Ls?, A),
