@@ -7,8 +7,9 @@ Alice, Bob and Carol are persons, Orga a community network, Gov an organisation,
 3. ■ Members. Found: Organisation:1 Found, only if Alice is a participant of Gov, and then Orga has Gov as its community. Join: Organisation:3 Join, only if Orga has Gov as its community and Bob is a participant of Gov.
 4. ○ Loss of membership. Those who decide for Orga will end Bob's participation in Orga if he ceases to be a member of the community.
 Logic pragmas.
-Vocabulary: z has the stake at the number n = stake(z,n); y holds the stake of z at the number n = stake_of(y,z,n); z has sent its current stake to y = stake_sent(z,y); z has c as its community = community(z,c); x has n and m f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n,m); y has n and m f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n,m); w holds the dispute of x and y over n and m c-coins on k in z = dispute(w,x,y,z,k,c,n,m); n is the arbiter's fee of k = arbiter_fee(n,k).
-Functions: n is the arbiter's fee of k.
+Vocabulary: z has the stake at the number n = stake(z,n); y holds the stake of z at the number n = stake_of(y,z,n); z has sent its current stake to y = stake_sent(z,y); z has c as its community = community(z,c); x has n and m f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n,m); y has n and m f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n,m); w holds the dispute of x and y over n and m c-coins on k in z = dispute(w,x,y,z,k,c,n,m); n is the arbiter's fee of k = arbiter_fee(k,n).
+Computable: n is the arbiter's fee of k.
+Functional: n is the arbiter's fee of k.
 n and m c-coins are locked in z on k between the provider y and the customer x: x has n and m Dollar-denominated c-coins locked in z on k as the customer of y and y has n and m Dollar-denominated c-coins locked in z on k as the provider of x.
 the terms of k set the arbiter's fee at n: n is the arbiter's fee of k.
 x is an arbiter of z: x holds the role Arbiter in z and z has x in the role Arbiter.
