@@ -98,8 +98,14 @@ class LanDiscoveryService {
     _discovery = discovery;
   }
 
+  /// Feed a resolved service as the browser would, so recognition can be
+  /// exercised without a live responder on the machine.
+  @visibleForTesting
+  void debugHandleResolved(BonsoirService service) => _handleResolved(service);
+
   void _handleResolved(BonsoirService service) {
-    final token = service.name.toLowerCase();
+    final instance = service.name.toLowerCase();
+    final token = lanTokenOfInstanceName(instance);
     // Our own advertisement echoes back — ignore every token we may
     // currently be advertising under.
     if (GrassrootsIdentity.candidateLanTokens(identity.publicKey)
@@ -120,7 +126,7 @@ class LanDiscoveryService {
     final address = host.contains(':') && !host.startsWith('[')
         ? '[$host]:${service.port}'
         : '$host:${service.port}';
-    debugPrint('[lan] resolved instance $token at $address');
+    debugPrint('[lan] resolved instance $instance at $address');
     onInstanceResolved?.call(token, address);
   }
 
@@ -152,6 +158,17 @@ class LanDiscoveryService {
     _broadcast = null;
     _advertisedSlot = null;
   }
+}
+
+/// The recognition token an instance name carries: the name itself, or,
+/// where the multicast DNS responder renamed the instance because another
+/// held its name on the link (RFC 6762 §9), the name without the ` (n)` the
+/// rename appended.  Android's responder renamed a returning agent's
+/// `<token>` to `<token> (2)` and `<token> (3)` (device run 10, 2026-12-19),
+/// which no known key matched until the slot turned.
+String lanTokenOfInstanceName(String name) {
+  final renamed = RegExp(r'^(.*) \(\d+\)$').firstMatch(name);
+  return renamed == null ? name : renamed.group(1)!;
 }
 
 /// Resolve a browsed LAN token against a set of known public keys: the key
