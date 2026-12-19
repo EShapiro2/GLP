@@ -75,6 +75,23 @@ RULES = [
     ('Second-Score Auction', 'logic-pragmas.txt', 'released to', 'due to'),
     ('Rides', 'logic-pragmas.txt', 'min{P, λδ} is released to', 'min{P, λδ} is due to'),       # the phrases of Second-Score Auction, as it now has them
     ('Rides', 'logic-pragmas.txt', 'the fare and the deposit are released to', 'the fare and the deposit are due to'),
+    # GRH item 3 (Udi 2026-12-19 09:37 UTC, GRH marked.md items 11 to 13): Overlay and Auction are subcontracts; Second-Score Auction inherits from Local Overlay and Auction
+    ('Overlay', 'contract.txt', 'Overlay inherits from Friendship.', 'Overlay is a subcontract of Friendship.'),
+    ('Overlay', 'logic-pragmas.txt', 'Overlay extends Friendship.', 'Overlay is a subcontract of Friendship.'),
+    ('Auction', 'contract.txt', 'Auction inherits from Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
+    ('Auction', 'logic-pragmas.txt', 'Auction extends Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
+    ('Second-Score Auction', 'contract.txt', 'Second-Score Auction inherits from Auction.', 'Second-Score Auction inherits from Local Overlay and Auction.'),
+    ('Second-Score Auction', 'logic-pragmas.txt', 'Second-Score Auction weakens Auction.', 'Second-Score Auction unites Local Overlay and Auction, and weakens the union.'),
+    # GO T18, 2026-12-19 10:28 and 10:29 UTC (spheres/review-2026-12-19/GO/syntax/fix.md Section 4, items 1 and 6; items 2 to 5 wait on Udi)
+    ('Mutual Credit', 'logic-pragmas.txt', 'only if every member of Orga is then in the red', 'only if every member is then in the red'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'every member of z is then in the red by at most 1000 coins, for x = credit_limit(x,z)', 'every member is then in the red by at most 1000 coins, for x = credit_limit(x)'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'Environment: every member of z is then', 'Environment: every member is then'),     # Computable: once printed
+    ("Workers' Cooperative", 'logic-pragmas.txt', ', Orga has Bob as a participant and Orga holds a Dollar-denominated Iris-coin.', ' and Orga has Bob as a participant.'),
+    # Unfriend requires the friendship it ends, as the Calculus has it (GGGA T5, 2026-12-19 10:24 UTC)
+    ('Friendship', 'logic-pragmas.txt', "After x ends x's friendship with y: x and y are no longer friends.", "After x ends x's friendship with y, which requires x and y are friends: x and y are no longer friends."),
+    # Labelled Overlay augments Friendship:1 and 2, which Overlay, a subcontract of Friendship, no longer has (Calculus T30, for GFF, 2026-12-19)
+    ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay.', 'Labelled Overlay inherits from Overlay and Friendship.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Labelled Overlay extends Overlay, and augments it.', 'Labelled Overlay unites Overlay and Friendship, and extends and augments the union.'),
     ('Auction', 'logic-pragmas.txt', ' Alice calls for bids from the persons Alice points to, stating the pickup point, the destination, the bidding period and the terms.', ''),
     ('Auction', 'logic-pragmas.txt', ' Alice may not open a bid before then.', ''),
     ('Auction', 'logic-pragmas.txt', " The ride is awarded at the fare the terms set, and Alice's fare and the deposit the terms set for Bob are then locked.", ''),
@@ -217,7 +234,7 @@ def parents(text):
         return []
     s = re.sub(r' \(.*$', '', l[len(t):]).rstrip('.')
     if ' implements ' in s:       # 'Digital X implements X, and inherits from Digital P': X is of the abstract sphere
-        s = s.split(' inherits from ', 1)[1] if ' inherits from ' in s else ''
+        s = re.split(r' inherits from | is a subcontract of ', s, maxsplit=1)[1] if re.search(r' inherits from | is a subcontract of ', s) else ''
     return [n for _, _, n in NM.find(s, [r[1] for r in NM.TABLE])]
 
 
@@ -310,7 +327,8 @@ def plan():
             ps = [dname[p] for p in apar[n]]
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
-                ls[1] = '%s implements %s%s.' % (d, n, ', and inherits from ' + lst if ps else '')
+                rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
+                ls[1] = '%s implements %s%s.' % (d, n, rel + lst if ps else '')
             t = '\n'.join(ls)
             if n == 'Notes':
                 if NOTE_ABS not in t:

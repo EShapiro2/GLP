@@ -1,0 +1,18 @@
+K          commute yes; return yes; recover same
+F          commute yes; return yes; recover same
+G          commute yes; return yes; recover same
+names: 0 names of two kinds neither of which is under the other
+3 contracts, 0 with a fault
+--- sasx/F.txt
+F: Sub (expanded schemas)
+F:0 - | Alice and Bob are persons.
+F:1 ■ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- knows(Alice,Bob), knows(Bob,Alice) guarded by Alice, Bob.
+--- sasx/G.txt
+G: Heir (expanded schemas)
+G:0 - | Alice and Bob are persons.
+K:1 ■ Meet: knows(Alice,Bob), knows(Bob,Alice) <- guarded by Alice, Bob.
+G:1 ■ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- knows(Alice,Bob), knows(Bob,Alice) guarded by Alice, Bob.
+--- sasx/K.txt
+K: Base (expanded schemas)
+K:0 - | Alice and Bob are persons.
+K:1 ■ Meet: knows(Alice,Bob), knows(Bob,Alice) <- guarded by Alice, Bob.

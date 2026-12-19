@@ -1,5 +1,5 @@
 Digital Overlay
-Digital Overlay implements Overlay, and inherits from Digital Friendship.
+Digital Overlay implements Overlay, and is a subcontract of Digital Friendship.
 Alice, Bob and Carol are persons.
 1. ■ Point friend: Alice, who does not point to her friend Bob, may point to Bob.
 2. ■ Point transitive: Alice, who knows Carol and points to Bob who points to Carol, may point to Carol.

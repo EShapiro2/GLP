@@ -607,7 +607,7 @@ def read_gr(name, d="gr"):
             c.clauses.append((int(m.group(1)), m.group(2), params_in(m.group(3), c.params)))
         elif l == PRAGMAS:
             continue
-        elif i == 0 and re.match(re.escape(name) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b", l):
+        elif i == 0 and re.match(re.escape(name) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", l):
             c.first = l
         elif KINDR.match(l):
             m = KINDR.match(l)
@@ -1926,7 +1926,7 @@ def map_guard(g, mp):
 def read_sas(w, n):
     """sas/n: title, first line with its substitutions as predicates, entries."""
     lines = get("sas", n)
-    first = lines[1] if len(lines) > 1 and re.match(re.escape(n) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b", lines[1]) else None
+    first = lines[1] if len(lines) > 1 and re.match(re.escape(n) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", lines[1]) else None
     c = Contract()
     c.name, c.first = n, first
     c.ren = {m.group(1): m.group(2) for m in (REN.match(l) for l in lines) if m}
@@ -2420,6 +2420,13 @@ def keep_last(xs):
 RESERVED = {"Digital Identity:4"}     # the proxy Appoint: of Digital Identity, and of no contract that inherits from it (Digital Grassroots Contracts, Section 3; Audit 309)
 
 
+def supers(n, first):
+    """The supercontracts a first line 'N is a subcontract of A, B and C.' names: N has their vocabulary and none of
+    their acts (the Calculus, Definition Syntax, C1 and C2; GRH item 3, Udi 2026-12-19 09:37 UTC)."""
+    m = re.match(re.escape(n) + r" is a subcontract of (.*)$", strip_refs(first or "").rstrip(".")) if first else None
+    return set(re.split(r", | and ", m.group(1))) if m else set()
+
+
 def unreserved(entries):
     return [e for e in entries if e.get("label") not in RESERVED]
 
@@ -2430,7 +2437,7 @@ def expand_schemas(w, n):
     _, first, parents, subs, own = read_sas(w, n)
     lex = w.lexicon(n)
     entries, have = [], {}
-    for p in parents:
+    for p in [q for q in parents if q not in supers(n, first)]:
         inherit(entries, have, unreserved(renamed_entries(w, n, p, instantiate_schemas(expand_schemas(w, p), derive_atoms(subs.get(p, []), lex.votes)))), ("head", "body", "guards"))
     entries = settle_copies(w, n, entries)
     for p in parents:
@@ -3392,7 +3399,7 @@ def expand_text(w, n, own):
     lex = w.lexicon(n)
     parents, subs, _ = first_line(c, w.known)
     entries, have = [], {}
-    for p in parents:
+    for p in [q for q in parents if q not in supers(n, c.first)]:
         inherit(entries, have, unreserved(renamed_entries(w, n, p, instantiate_text(w, w.flat[p], derive_items(subs.get(p, []), w.lexicon(p)), p, n), True)), ("effects", "conds", "persons"))
     entries = settle_copies(w, n, entries)
     for p in parents:
