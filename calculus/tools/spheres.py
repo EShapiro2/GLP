@@ -85,6 +85,49 @@ RULES = [
     ('Friendship', 'logic-pragmas.txt', '1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.',
      '1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.'),
     ('Separating Distrust', '*', '1. ○ Befriend: Friendship:1,', '1. ■ Befriend: Friendship:1,'),
+    # Pragmas, for Definition Syntax W7 (calculus/tools/syntax.py): GW T4, 2026-12-19, Bob reads a page with its visibility
+    ('Websites', 'logic-pragmas.txt', 'Read: Bob may read Page under Path from Alice', 'Read: Bob may read Page under Path as Vis from Alice'),
+    ('Websites', 'logic-pragmas.txt', 'y has received t under p from x = read_page(y,x,p,t)', 'y has received t under p as v from x = read_page(y,x,p,t,v)'),
+    ('Websites', 'logic-pragmas.txt', 'After y reads t under p from x, which requires y has not received t under p from x: y has received t under p from x.',
+     'After y reads t under p as v from x, which requires y has not received t under p as v from x: y has received t under p as v from x.'),
+    # GFF T8, 2026-12-19: a pointer to someone, the anonymous variable
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Erin is possibly any of the others; in clause 2 Carol is possibly Dave.',
+     'Alice, Bob, Carol and Dave are persons; in clause 2 Carol is possibly Dave.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Bob has a Dave-pointer to Erin.', 'Bob has a Dave-pointer to someone.'),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Dave and Erin are possibly any of the others.', 'Alice, Bob and Carol are persons.'),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Alice has a Carol-pointer to Dave, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to Erin.',
+     'Alice has a Carol-pointer to someone, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to someone.'),
+    # GM T2, 2026-12-19: Tell with a part of the rest of the budget, Rest gone
+    ('Gossip', 'logic-pragmas.txt', 'Post a post, Budget, Rest and Part numbers.', 'Post a post, Budget and Part numbers.'),
+    ('Gossip', 'logic-pragmas.txt', 'Budget covers the cost of a forward leaving Rest,', 'Budget covers the cost of a forward,'),
+    ('Gossip', 'logic-pragmas.txt', 'forwards Post to Bob with Part of Rest.', 'forwards Post to Bob with Part of the rest of Budget.'),
+    ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x = covers(x,n,m)', 'n covers the cost of a forward, for x = covers(x,n)'),
+    ('Gossip', 'logic-pragmas.txt', 'the gossip protocol forwards p to y with m of n, for x = protocol(x,p,y,m,n)', 'the gossip protocol forwards p to y with m of the rest of n, for x = protocol(x,p,y,n,m)'),
+    ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x; the gossip protocol forwards p to y with m of n, for x.',
+     'n covers the cost of a forward, for x; the gossip protocol forwards p to y with m of the rest of n, for x.'),
+    # GO T18, 2026-12-19, for Definition Syntax (spheres/review-2026-12-19/GO/syntax/fix.md, Section 1; Backed Community Bank:1 is Currencies T27's, GO agreeing)
+    ('Backed Community Bank', 'logic-pragmas.txt', 'every treasurer of Orga stays backed', 'every treasurer stays backed'),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'every treasurer of z stays backed, for x = all_stay_backed(x,z)', 'every treasurer stays backed, for x = all_stay_backed(x)'),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'Environment: every treasurer of z stays backed, for x', 'Environment: every treasurer stays backed, for x'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'Vocabulary: z has the lending limit of x at the number n = lending_limit(z,x,n);', 'Vocabulary: z holds the lending limit of x at the number n = lending_limit(z,x,n); x has the lending limit at the number n in z = own_lending_limit(x,z,n);'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'the earlier lending limit of x in z has ended: z has the lending limit of x at no number.', 'z has the lending limit of x at the number n: z holds the lending limit of x at the number n and x has the lending limit at the number n in z.\nthe earlier lending limit of x in z has ended: z holds the lending limit of x at no number and x has the lending limit at no number in z.'),
+    ('Community Network', 'logic-pragmas.txt', 'x has n f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n); y has n f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n)', 'x has n and m f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n,m); y has n and m f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n,m)'),
+    ('Community Network', 'logic-pragmas.txt', "the terms of k set the arbiter's fee at n, for w = arbiter_fee(w,k,n).", "n is the arbiter's fee of k = arbiter_fee(n,k).\nFunctions: n is the arbiter's fee of k."),
+    ('Community Network', 'logic-pragmas.txt', 'x has n Dollar-denominated c-coins locked in z on k as the customer of y and y has m Dollar-denominated c-coins locked in z on k as the provider of x.', "x has n and m Dollar-denominated c-coins locked in z on k as the customer of y and y has n and m Dollar-denominated c-coins locked in z on k as the provider of x.\nthe terms of k set the arbiter's fee at n: n is the arbiter's fee of k."),
+    ('Community Network', 'logic-pragmas.txt', "Environment: the terms of k set the arbiter's fee at n, for w.\n", ''),
+    ('Community Network', 'logic-pragmas.txt', 'Parameters: x has n f-denominated c-coins locked in z on k as the customer of y; y has n f-denominated c-coins locked in z on k as the provider of x.', 'Parameters: x has n and m f-denominated c-coins locked in z on k as the customer of y; y has n and m f-denominated c-coins locked in z on k as the provider of x.'),
+    ('Community Market', 'logic-pragmas.txt', 'the terms of l release p to the customer and q to the provider on cancellation, for x = cancel_terms(x,l,p,q)', "p is the customer's release of l on cancellation = cancel_customer(p,l); q is the provider's release of l on cancellation = cancel_provider(q,l)"),
+    ('Community Market', 'logic-pragmas.txt', '; the terms of l release p to the customer and q to the provider on cancellation, for x.', ".\nFunctions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.\nthe terms of l release p to the customer and q to the provider on cancellation: p is the customer's release of l on cancellation and q is the provider's release of l on cancellation."),
+    ('Lodging', 'logic-pragmas.txt', 'the terms of l release p to the customer and q to the provider on cancellation, for x = cancel_terms(x,l,p,q)', "p is the customer's release of l on cancellation = cancel_customer(p,l); q is the provider's release of l on cancellation = cancel_provider(q,l)"),
+    ('Lodging', 'logic-pragmas.txt', '; the terms of l release p to the customer and q to the provider on cancellation, for x.', ".\nFunctions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.\nthe terms of l release p to the customer and q to the provider on cancellation: p is the customer's release of l on cancellation and q is the provider's release of l on cancellation."),
+    ('Gigs', 'logic-pragmas.txt', 'the terms of j release p to the customer and q to the provider on cancellation, for x = cancel_terms(x,j,p,q)', "p is the customer's release of j on cancellation = cancel_customer(p,j); q is the provider's release of j on cancellation = cancel_provider(q,j)"),
+    ('Gigs', 'logic-pragmas.txt', '; the terms of j release p to the customer and q to the provider on cancellation, for x.', ".\nFunctions: p is the customer's release of j on cancellation; q is the provider's release of j on cancellation.\nthe terms of j release p to the customer and q to the provider on cancellation: p is the customer's release of j on cancellation and q is the provider's release of j on cancellation."),
+    ('Rides', 'logic-pragmas.txt', 'the terms of c release p to x and q to y on arrival = arrival_terms(x,y,c,p,q); the terms of c release p to x and q to y on cancellation = cancel_terms(x,y,c,p,q).', 'p is the release of c to x on arrival = arrival_release(p,c,x); p is the release of c to x on cancellation = cancel_release(p,c,x).\nFunctions: p is the release of c to x on arrival; p is the release of c to x on cancellation.\nthe terms of c release p to x and q to y on arrival: p is the release of c to x on arrival and q is the release of c to y on arrival.\nthe terms of c release p to x and q to y on cancellation: p is the release of c to x on cancellation and q is the release of c to y on cancellation.'),
+    ('Rides', 'logic-pragmas.txt', '; the terms of c release p to x and q to y on arrival; the terms of c release p to x and q to y on cancellation.', '.'),
+    ('Liquid Cooperative', 'logic-pragmas.txt', 'Vocabulary: y has a delegate in z = delegating(y,z);', 'Vocabulary: y has a delegate in z = delegating(y,z); y has a vote on m counted in z = counted(y,z,m);'),
+    ('Liquid Cooperative', 'logic-pragmas.txt', "After z counts y as voting on m, which requires z does not hold y's vote on m: z holds y's vote on m.", "After z counts y as voting on m, which requires z does not hold y's vote on m: z holds y's vote on m and y has a vote on m counted in z."),
+    ('Community Network', 'logic-pragmas.txt', 'w holds the dispute of x and y over k in z = dispute(w,x,y,z,k);', 'w holds the dispute of x and y over n and m c-coins on k in z = dispute(w,x,y,z,k,c,n,m);'),
+    ('Community Network', 'logic-pragmas.txt', 'the earlier stake of z has ended:', 'w holds the dispute of x and y over k in z: w holds the dispute of x and y over Sum and Total Gov-coins on k in z.\nthe earlier stake of z has ended:'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -104,8 +147,19 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'The *developer* of an AI agent is the signer of its code.',
      'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
     ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Alf may create Item by signing it, provided Alf is an AI agent, Alf holds the attestation Proof and Alf has Alice as a guardian. Agent forward: Alf may forward Item to Bob, adding its signature to the signatures Item carries, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Item and Alf and Bob are friends.',
-     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward, only if Alf holds the attestation Proof.'),
+     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward.'),      # GAI T18, 2026-12-19: Alice takes Forward to an AI agent, not Alf
     ('AI Agents', 'logic-pragmas.txt', 'Renaming of Guardians:', 'Renaming of Warded Signing:'),
+    # GAI T18, 2026-12-19, for Definition Syntax W7: Alice, the guardian, holds both records, and is the initiator
+    ('AI Agents', 'logic-pragmas.txt', 'AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
+     "AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
+    ('AI Agents', 'logic-pragmas.txt', 'AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
+     "AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
+    # GSA T13, 2026-12-19, for Definition Syntax W7: Bob holds the link by Mail under Name (GNA's box: "by her email address and name if not")
+    ('Directory', 'logic-pragmas.txt', "Bob may look Alice up on Dora's page, provided", "Bob may look Alice up on Dora's page by Mail under Name, provided"),
+    ('Directory', 'logic-pragmas.txt', 'Bob may look Alice up with Dora by address, provided', 'Bob may look Alice up with Dora by Mail under Name by address, provided'),
+    ('Directory', 'logic-pragmas.txt', 'y holds an invitation link of x from d = holds_link(y,x,d).', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m).'),
+    ('Directory', 'logic-pragmas.txt', "After y looks x up on d's page: y holds an invitation link of x from d.", "After y looks x up on d's page by e under m: y holds an invitation link of x from d by e under m."),
+    ('Directory', 'logic-pragmas.txt', 'After y looks x up with d by address: y holds an invitation link of x from d.', 'After y looks x up with d by e under m by address: y holds an invitation link of x from d by e under m.'),
 ]
 # The definition of a note in Digital Notes, which has the keys.
 NOTE_ABS = 'A *note* names its issuer and a unique note identifier, is signed by its issuer,'

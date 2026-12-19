@@ -2191,6 +2191,9 @@ def reader_edges(e, taken, kn, agents):
     Calculus #6, the client's decision, 2026-11-15)."""
     names = [a.lstrip(MARK) for l in e["head"] + e["body"] for a in l[2]] + [g for g in e["guards"] if "(" not in g]
     names = [x for x in dict.fromkeys(names) if x in agents]
+    # in a joint act of two organisations, the officer of one knows the officer of the other, so that the act has an
+    # initiator (the Calculus, Definition Syntax, W7; GO T18, 2026-12-19, class B of calculus/tools/syntax.py)
+    names += [o for o in taken.values() if o not in names]
     return [(False, kn, (o, r)) for o in taken.values() for r in names if r != o]
 
 
