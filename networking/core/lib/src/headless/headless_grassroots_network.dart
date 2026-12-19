@@ -2036,14 +2036,21 @@ class HeadlessGrassrootsNetwork {
           PeerTransport.wan, pubkey);
       // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
       // and 4.8 s, up to five attempts": the first send and four resends.
-      if (payload == null || attempt >= 4 || !_started || _udpService == null) {
+      // Since the final review, M1 (2026-12-19): over a lossy carrier, UDP
+      // or a WebRTC data channel, which a browser's is (`ordered: false,
+      // maxRetransmits: 0`, browser_webrtc_engine.dart), so that a browser,
+      // which runs no UDP, retransmits too.  Was: `_udpService == null` in
+      // place of `!_lossyPath(path)`, which ended the retransmission on any
+      // start with no UDP, a browser's.
+      final path = peerId ?? _path(pubkey);
+      if (payload == null || attempt >= 4 || !_started || !_lossyPath(path)) {
         return;
       }
       attempt++;
       debugPrint('[headless][noise] Retransmitting handshake to '
           '${hex.substring(0, 8)} (attempt $attempt)');
       unawaited(_sendRaw(
-        peerId ?? _path(pubkey),
+        path,
         GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
             .serialize(),
       ));
@@ -2052,6 +2059,16 @@ class HeadlessGrassrootsNetwork {
     }
 
     _handshakeRetransmits[hex] = Timer(const Duration(milliseconds: 800), tick);
+  }
+
+  /// Whether a handshake message sent on [peerId] may be lost on the way, a
+  /// lossy carrier's (GNA §2.6): where this layer runs UDP, as before the
+  /// final review's M1, whichever carrier holds the path; and a WebRTC
+  /// path, whose data channel is unreliable, where it runs none.
+  bool _lossyPath(String peerId) {
+    if (_udpService != null) return true;
+    final webRtc = _webRtc;
+    return webRtc != null && webRtc.hasPath(peerId);
   }
 
   /// Retransmit this side's final handshake message, which has no reply (IK

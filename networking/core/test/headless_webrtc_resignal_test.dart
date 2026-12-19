@@ -490,6 +490,47 @@ void main() {
           reason: 'only the removed key went');
     }, timeout: Timeout.none);
   });
+
+  // The final review, M1 (2026-12-19): a browser's WebRTC data channel is
+  // unreliable (`ordered: false, maxRetransmits: 0`,
+  // browser_webrtc_engine.dart), and "over a lossy carrier each handshake
+  // message is retransmitted on a timer until the next one arrives" (GNA
+  // §2.6).  A browser, whose WAN is a WebSocket and which runs no UDP, holds
+  // the smaller key and so starts the Noise IK handshake over the WebRTC
+  // path; its first message 1 there is lost.  It sends the same message 1
+  // again, and the session opens.  Before the fix it sent none: the layer
+  // retransmitted message 1 only where it ran UDP, and the session opened, if
+  // at all, from a new handshake after the handshake's timeout.
+  test(
+      "a browser's lost Noise message 1 over its WebRTC path is sent again, "
+      'and the session opens', () async {
+    if (skipped()) return;
+    final (server, _) = await rendezvousServer(0x71);
+    final (browserId, phoneId) = await ordered(0x72, 0x73);
+    final browserEngine = FakeWebRtcEngine();
+    final phoneEngine = FakeWebRtcEngine()..link(browserEngine);
+    final (w, wEvents) = await browser(browserId, server, browserEngine);
+    final (p, pEvents) = await phone(phoneId, server, phoneEngine);
+    await onServer(wEvents, server);
+    await onServer(pEvents, server);
+
+    // The browser's first Noise handshake packet on its WebRTC channel is
+    // lost, and nothing else.
+    var lostOne = false;
+    browserEngine.lose = (data) {
+      if (lostOne || data.isEmpty) return false;
+      if (data[0] != PacketType.noiseHandshake.value) return false;
+      lostOne = true;
+      return true;
+    };
+    await connectByCards(w, wEvents, p, pEvents);
+
+    final lost = browserEngine.lost.single;
+    final channel = browserEngine.peers.single.ownChannels.single;
+    final again = channel.sent.where((d) => _hex(d) == _hex(lost)).length;
+    expect(again, greaterThan(1),
+        reason: 'the lost message 1 is sent again as it was');
+  }, timeout: Timeout.none);
 }
 
 /// A layer's reports: its connections, its re-signal events

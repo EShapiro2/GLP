@@ -25,6 +25,17 @@ class FakeWebRtcEngine implements WebRtcEngine {
   /// The engine whose peers this engine's peers connect to ([link]).
   FakeWebRtcEngine? _linked;
 
+  /// When set, each message a channel of this engine's peers sends is given
+  /// to it first, and where it returns true the message is lost, as an
+  /// unreliable data channel loses one (`ordered: false, maxRetransmits: 0`,
+  /// `browser_webrtc_engine.dart`): kept in [lost] and in the channel's
+  /// [FakeWebRtcChannel.sent], and not delivered.  The final review's M1
+  /// (2026-12-19).
+  bool Function(Uint8List data)? lose;
+
+  /// Every message [lose] lost, in order.
+  final List<Uint8List> lost = [];
+
   /// Links this engine and [other] both ways: a peer of one and a peer of
   /// the other connect once each has applied the answer made from the other's
   /// card, each receiving on the channel the other opened, and a message sent
@@ -107,7 +118,7 @@ class FakeWebRtcPeer implements WebRtcPeer {
 
   @override
   WebRtcChannel openChannel(String label) {
-    final channel = FakeWebRtcChannel();
+    final channel = FakeWebRtcChannel(_engine);
     ownChannels.add(channel);
     return channel;
   }
@@ -170,7 +181,13 @@ class FakeWebRtcPeer implements WebRtcPeer {
 }
 
 class FakeWebRtcChannel implements WebRtcChannel {
-  /// Every message sent, in order.
+  /// A channel; opened by a peer of [_engine], it loses what that engine's
+  /// [FakeWebRtcEngine.lose] picks.
+  FakeWebRtcChannel([this._engine]);
+
+  final FakeWebRtcEngine? _engine;
+
+  /// Every message sent, in order, those lost included.
   final List<Uint8List> sent = [];
 
   bool isOpen = false;
@@ -202,6 +219,12 @@ class FakeWebRtcChannel implements WebRtcChannel {
   bool send(Uint8List data) {
     if (!isOpen) return false;
     sent.add(data);
+    final engine = _engine;
+    final lose = engine?.lose;
+    if (engine != null && lose != null && lose(data)) {
+      engine.lost.add(data);
+      return true;
+    }
     if (_crossed) _messages.add(data);
     return true;
   }
