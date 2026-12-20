@@ -1894,3 +1894,103 @@ At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the star
 `9fc248676` (APK `6b005d8c…`); Alice and Bob are friends, ping installed and joined (its tab not drawn since the
 restarts).  `7afc89931`, committed on the branch during this run, changes the count (a peer answering nowhere keeps
 every address); it was not built or run here.
+
+## Device run 15: a kill keeps the friends, the tab comes back, the silent peer's addresses kept (2026-12-20)
+
+Three changes tested on phones: the agent's state saved after each cycle that changes it (`6b83b9511`, `87dc12b19`;
+audit issue #322, pending Udi); Home showing each installed mini-app's tab after a restart (`45dced7de`, `7ef3ebea7`,
+`2bd58b7cb`); a peer answering nowhere keeping every cached LAN address (`7afc89931`).  Regular app built from
+`87dc12b19`.  Times are Alice's phone clock (the Mac's plus one hour); Bob's clock reads 0.34 s ahead of hers, and his
+times below are converted to hers unless marked "Bob's clock".  Logs are kept outside the repository.
+
+### Build and bench
+
+- Regular app from `87dc12b19`: `bash tool/sync_glp_assets.sh`, `flutter build apk --profile -t lib/main_superapp.dart`
+  under the Flutter lock, APK `20350c73a287704f23ac9f5109742d1761b3772e10b1129bf889ac30041be53a`, the same `base.apk` on
+  both phones after the install and at the end.  `services.json` named Dan's VM only and `ward(W?, 120000)` stood for
+  the sync only, both restored byte for byte (`shasum -c`); no `GLP_DEBUGLOG`.  The bundle read from the APK:
+  `build.txt` `87dc12b19…-dirty`, the VM-only `services.json` (bundle/0152), 120000 and no 3600000 in `home.glp`
+  (bundle/0145), `162.35.126.126` nowhere.  `df -h /` 4.1 GB before the build, 2.7 GB right after it, 4.1 GB once
+  `glp_multiagent/build` was deleted after the install.  ping's compiler key, printed by this build's sync:
+  `c05c56a9…`.
+- Installed by `pm clear`, `uninstall`, `install -g`, `pm clear`.  Phones at the start: both on "MoHo" (Alice
+  192.150.0.245, Bob 192.150.0.244), Wi-Fi on, Bluetooth on, no SIM.
+- Three pairs of keys, each from a fresh start: `c14ee217…`/`f3e09a25…` (Alice/Bob) for the kill, `4588a3f8…`/
+  `979e96a8…` for ping, `0c53d58a…`/`7719e5da…` for the silent peer; Alice the lower key each time.
+
+### The kill keeps the friends
+
+Alice's Befriend over the LAN; Bob's Yes 20:39:36.8.  `person.state` written 20:39:37.260 (Alice) and 20:39:37.21
+(Bob), with no Home press.  Both screens showed "· Friend ·" at the first screen read after the Yes (finished
+20:39:39.43 and 39.33); `am force-stop` of both, in the foreground, 0.1 and 0.2 s later (Alice 20:39:39.54, Bob
+20:39:39.53): 2.8 s after the Yes.  Restarted 20:39:56: both Homes "Friend · Connected", the LAN session at 20:40:02.2.
+**PASS.**  No save line is in logcat (no `SAVED` or `INIT:` line all run); the save is read from `person.state`'s time.
+
+### Ping and its tab
+
+Ping trusted and installed on both; Alice's Invite 20:53:55.19, sent at once (`Sending via BLE` 20:53:55.297); Bob's
+"yes" 20:54:43.7; each ping tab then listed the other.  `person.state` written 20:54:45.48 and 20:54:45.04; force-stop
+of both in the foreground 20:55:20.91 (Alice) and 20:55:20.96 (Bob); restarted 20:55:28.5.
+
+- The ping tab is on Home on both after the restart.  **PASS** (runs 10, 13 and 14: missing).
+- Its thread on both: "Opening ping…" and nothing else (20:56:01 and 20:56:05), as expected.
+- Alice's Invite again (20:56:56.95; the Invite form offered no "ping" chip, so the name was typed): her state written
+  20:56:57.09, and no message sent: no `[queue]` or `Sending via` line on either phone through 20:58:50, no "invites
+  you" card on Bob.  The thread does not fill.  **FAIL.**
+- The same after every restart seen in this run: after the kill above (ping installed after the restart; Alice's
+  Invite 20:43:31 and 20:45:41, Bob's 20:47:46.6: nothing sent by either phone from the restart to 20:48:50); after a
+  restart from the save at Home (running mark cleared; Alice's Invite 21:00:47.68: nothing sent); and Bob after his
+  restart below (his Invites 21:20:31.2 and 21:23:57.3: nothing queued).  Before a restart every Invite was sent at
+  once.  In run 14 (`9fc248676`) Invites after a restart were queued and sent.
+
+Failing goal: on an agent restored at a restart, the person's act `invite(ping, Friend)` (home.glp, `serve/8` →
+`invite_act/10` → `msg(person, Id, invite(App, Friend))`) is expected to reach agent.glp's `invite_admitted(yes, …)`
+and `send_os(msg(Friend, invite(Src, InvSig, Theirs)), Outs, Outs1)`; nothing reaches the layer.  Type and procedure
+declarations: `procedure invite_step(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?,
+Host?).`; `procedure invite_admitted(Decision?, Module?, Key?, Constant?, Key?, UserInStream?, NetInStream?,
+OutputsList?, Host?).`; core/self.glp `procedure app_filter(Constant?, Stream(AppEvent)?, PersonIn(Opaque),
+Stream(AppDraw), Stream(AppEvent)).` and `split_grants/4`'s refresh clause (`45dced7de`).  Suspected clause(s):
+UNVERIFIED; not traced in the REPL.  Candidates: `invite_step(missing, …)`, where `app_module/4` does not find ping in
+the restored agent (consistent with the missing "ping" chip after a restart, not with the kill pair, where ping was
+installed after the restart); or the person's commands not reaching the restored agent's `UserIn`.  The restored
+agent does send on network events (Bob, 21:20:36.24 Bob's clock, after Alice's Invite arrived).
+
+### The silent peer
+
+Bluetooth off on both from 21:14:57 to 21:27:23.  The LAN session stood at Bob's 192.150.0.244:43994.  Bob's app force-stopped
+21:15:34.1 (his Wi-Fi on), restarted 21:18:34.50.
+
+- Alice: `udp-stale` 21:15:49.711; her heartbeat dialled :43994 at 21:15:59.707, 21:16:29.711, 21:17:09.707,
+  21:17:39.706 and 21:18:09.707, each with three retransmissions, none answered; no `dropped` line.  At Bob's return
+  she dialled his new :48386 with `its handshake also to 192.150.0.244:43994`: the address kept.  **PASS.**
+- Bob's return: Alice resolved :48386 at 21:18:36.516 and dialled in the same millisecond; Bob refused her IK message 1
+  three times by trust at 21:18:38.69, until his known peers were loaded; the session 21:18:40.980: 6.5 s after his
+  restart, 4.5 s after the resolution.
+
+| | Wi-Fi off → on (Bob) | Alice's LAN session | Alice → Bob sent | Bob → Alice | Dial at the return |
+|---|---|---|---|---|---|
+| 1 | 21:19:27.155 → 21:20:31.391 | 21:20:35.299, **+3.9 s** | `1f520820…` 21:20:35.890, +4.5 s | not queued (above) | :33137, also :43994, :48386 |
+| 2 | 21:23:17.728 → 21:24:17.532 | 21:24:21.454, **+3.9 s** | `941d0975…` 21:24:22.410, +4.9 s | not queued (above) | at once to :56704, 58 ms before the session |
+
+- Outage 1 lasted 64 s, not 60 (my bench: the invite scripts ran long); both Invites were made in the outage.
+- The one `dropped` line of the run: Alice, 21:24:21.454, `7719e5da did not answer at 192.150.0.244:43994 3
+  handshakes in a row; dropped`.  :43994 was Bob's port before his app's force-stop, dead since 21:15:34.  It was
+  dropped after the third round Bob answered at another address (21:18:40, 21:20:35, 21:24:21); the five rounds he
+  answered nowhere and the two outage dials counted nothing.  No live address was dropped.
+- The handshake's extra addresses: one at Bob's return, two in each Wi-Fi cycle (:43994 and :48386, both dead); no
+  dial came after the drop.
+
+### Verdict
+
+| Expectation | Verdict |
+|---|---|
+| A kill 2.8 s after the befriend, in the foreground, keeps the friendship on both | PASS |
+| The ping tab on Home after a restart | PASS on both; the thread "Opening ping…" |
+| After a restart, Alice's Invite again fills the thread | FAIL: no Invite is sent by an agent restored at a restart |
+| A peer answering nowhere keeps its address | PASS: five unanswered rounds in 3 min, :43994 kept |
+| Bob's return after 3 min | session 6.5 s after his restart, 4.5 s after the resolution |
+| The two Wi-Fi returns | session +3.9 s each; Alice's messages +4.5 and +4.9 s; Bob's not queued |
+| Dropped addresses | one, :43994, dead; no live address dropped |
+
+At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start, and hold the regular app from
+`87dc12b19` (APK `20350c73…`); Alice `0c53d58a…` and Bob `7719e5da…` are friends, ping installed and joined.
