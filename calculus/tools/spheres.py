@@ -362,6 +362,15 @@ RULES_DIG = [
     # AI Agents (GAI T18, 18:55 UTC, /mnt/project-files/spheres/review-2026-12-20/GAI/wards-1deb1d38c/): with no renaming the inherited acts name the ward Wendy, so the Logic pragmas name Wendy; Bob, a guard of Make guardian, is given Proof (W7)
     ('AI Agents', 'logic-pragmas.txt', 'Alf', 'Wendy'),
     ('AI Agents', 'logic-pragmas.txt', 'Make guardian: Guardians:2 Make guardian, only if Wendy holds the attestation Proof.', "Make guardian: Guardians:2 Make guardian, only if Wendy holds the attestation Proof and Bob holds a record of Wendy's attestation Proof."),
+    # GSA T13, 19:05 UTC (/mnt/project-files/gsa/t13-2026-12-17/audit-325-328/answer.txt), Grassroots-Audit 325: Supply has Dave's registration too; 328: each exchange of addresses has its own identifier, the link at Use link and the time at Reach
+    ('Directory', 'logic-pragmas.txt', 'Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name on its page.', 'Alice has signed Link as an invitation link that names Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name on its page.'),
+    ('Directory', 'logic-pragmas.txt', 'Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name off its page.', 'Alice has signed Link as an invitation link that names Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name off its page.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'Reach: Alice may present Perm of Bob to Dave as a permission, provided Alice knows Dave, Dave is a rendezvous server', 'Reach: Alice may present Perm of Bob to Dave as a permission at T, provided Alice knows Dave, the current time is T for Alice, Dave is a rendezvous server'),
+    ('Rendezvous', 'logic-pragmas.txt', 'x has the address of y = address(x,y);', 'x has the address of y by n = address(x,y,n); the current time is t, for x = now(x,t);'),
+    ('Rendezvous', 'logic-pragmas.txt', 'd has received the permission n from x = permission_received(d,n,x)', 'd has received the permission n from x at t = permission_received(d,n,x,t)'),
+    ('Rendezvous', 'logic-pragmas.txt', 'd holds n spent for x, x has the address of y and y has the address of x.', 'd holds n spent for x, x has the address of y by n and y has the address of x by n.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'After x presents n of y to d as a permission, which requires x holds n of y that names d: d has received the permission n from x, x has the address of y and y has the address of x.', 'After x presents n of y to d as a permission at t, which requires x holds n of y that names d: d has received the permission n from x at t, x has the address of y by t and y has the address of x by t.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'Computable: d holds n expired.', 'Computable: d holds n expired; the current time is t, for x.\nFunctional: the current time is t, for x.'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
@@ -433,6 +442,9 @@ def apply(n, f, text, rules):
     return text
 
 
+KEY_PAIR = 'It is the public key of a *key pair*, and its party signs each act with the private key of the pair.'
+
+
 def plan():
     """(abstract, digital, how): the files of each sphere, name -> {file: text}, and a line a contract."""
     main = {r[1] for r in NM.TABLE if read(SRC, r[1], 'contract.txt') is not None}
@@ -482,7 +494,8 @@ def plan():
     if di[1] != 'Digital Identity inherits Identity.':
         raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
     # the text the tools read: Identity's, with the digital proxy of Digital Identity (Digital Grassroots Contracts 2165a24, Section 2)
-    full = [di[0], di[1], it[1], it[2] + ' ' + di[2], 'Alice, Bob and Carol are persons, and Mac a ward.'] + it[4:] + di[4:]
+    # the key pair (Udi 2026-12-20 18:54 UTC; Digital Grassroots Contracts e1ad8b7, its record item 37)
+    full = [di[0], di[1], it[1] + ' ' + KEY_PAIR, it[2] + ' ' + di[2], 'Alice, Bob and Carol are persons, and Mac a ward.'] + it[4:] + di[4:]
     digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
     for n in sorted(need):
         d = dname[n]

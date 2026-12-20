@@ -1,5 +1,5 @@
 Digital Identity
-An *identity* is unique, and its party is known by it.
+An *identity* is unique, and its party is known by it. It is the public key of a *key pair*, and its party signs each act with the private key of the pair.
 A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it. A *digital proxy* of a person is a ward that takes their acts on their behalf.
 Alice, Bob and Carol are persons, and Mac a ward.
 1. ○ Accountability. Alice is known by her identity and will be accountable for every act taken under it.

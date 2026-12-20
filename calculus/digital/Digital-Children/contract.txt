@@ -1,5 +1,5 @@
 Digital Children
-Digital Children inherits from Digital Identity and Digital Groups.
+Digital Children inherits from Digital Identity, Digital Friendship and Digital Groups.
 The digital proxy of Alice is *controlled* by Carol if Alice does not take Acquaint (Digital Identity:2), and takes, or consents to, an act of another contract only with the consent of Carol or of another person who controls it. A *minor* is a person whose digital proxy is controlled by a person, a *parent* of the minor.
 Alice, Bob, Carol and Dave are persons, Mac a ward, and Grupo a group.
 1. ■ Create: Carol, who is not a minor and (◆ is a legal parent of Alice), may create a ward, Mac, as the digital proxy of Alice, with the consent of Alice, provided Alice has no digital proxy. Alice signs this act with her private key. Carol then controls Mac and is its creator, Alice is a minor, and Alice and Carol know each other and are friends.
