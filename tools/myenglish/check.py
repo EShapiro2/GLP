@@ -440,6 +440,8 @@ SYNTAX = [
     ('a proof sketch', r'\bproof\s*\(?\s*sketch\b|\bit can be shown\b|\bthe proof proceeds\b', 'a complete proof, or a citation (style guide, 15)'),
     ('a revision that mentions the earlier version', r'\b(?:in the earlier version|previously|we now|this replaces|is now|are now|no longer reads)\b', 'state what is (style guide, 24)'),
     ('a hedge', r'\b(?:may allow|can support)\b', 'state what is (style guide, 17)'),
+    ('"theirs" with no one named', r'(?:^|[.;:]\s+)(?:(?!\b(?:[Pp]ersons?|[Mm]embers?|[Pp]eople|[Pp]art(?:y|ies)|[Pp]articipants?|[Ff]riends?|[Gg]uardians?|[Ww]ards?|[Oo]wners?|[Uu]sers?|[Aa]gents?|[Tt]hey|[Hh]e|[Ss]he|[Ww]ho|[A-Z][a-z]+ and [A-Z][a-z]+|Alice|Bob|Carol|Dan|Eve)\b)[^.;:])*?\btheirs\b', 'name whose: "facts of a supercontract", "an act of that supercontract" (claudese.md, 38)'),
+    ('a rule said as a restriction, "may X only as Y"', r'\bmay\s+(?:\w+\s+){1,8}?only\s+(?:as|by|through|via|in)\b', 'say what holds: "An act of G that changes a fact of a supercontract is an act of that supercontract" (claudese.md, 38)'),
     ('"read as"', r'\b(?:read|reads) as (?:one|a|an|the)\b', 'state the fact: "holdings form a graph" (claudese.md)'),
     ('"move" for a step', r'\b(?:one|two|three|a|single|each|this|that) moves?\b', 'name the construct, the component or the step (claudese.md)'),
     ('"X is its Y"', r'\b(?:is|are) (?:its|their) (?:\w+ )?(?:life|soul|heart|essence|core|story|nature|point)\b', 'state the fact (claudese.md)'),
