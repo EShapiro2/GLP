@@ -2,29 +2,23 @@ Guardians
 Interface pragmas.
 Guardianships: those Alice is a guardian of.
 Create: Alice [Create] <name>
-Guardian decisions: Decider [Make guardian] <person>
-  Bob: Decider asks you to be a guardian of the ward Wendy.
-  Codecider: Decider asks that Bob be a guardian of your ward Wendy.
-  Decider [End guardian] <person>
-  Codecider: Decider asks to end Bob's guardianship of your ward Wendy.
+Guardian decisions: Carol [Make guardian] <person>
+  Bob: Carol asks you to be a guardian of the ward Wendy.
+  Alice [Make ward guardian] <ward>
+  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.
+  Carol [End guardian] <person>
   Bob [Resign] [Guardian unfriend]
-  Decider [Allow] <act> [Disallow] <act>
+  Alice [Allow] <act> [Disallow] <act>
 Ward and person: Bob [Ward acquaint] <person>
-  Wendy: Bob wishes that you know each other.
+  Alice: Bob wishes that he and your ward Wendy know each other.
   Alice [Ward befriend] <ward>
-  Wendy: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and her ward Wendy befriend.
   Alice [Ward unfriend] <ward> <person>
   Bob [Unfriend]
   Alice [Person unfriend]
-Wards: Wendy [Wards acquaint] <person>
-  Will: Wendy wishes that you know each other.
+Wards: Alice [Wards acquaint] <ward>
+  Bob: Alice wishes that her ward Wendy and your ward Will know each other.
   Alice [Wards befriend] <ward>
-  Wendy: Alice asks that you and Will befriend.
-  Will: Alice asks that you and Wendy befriend.
   Bob: Alice asks that Wendy and your ward Will befriend.
   Alice [Wards of one guardian befriend] <ward> <other ward>
-  Wendy: Alice asks that you and Will befriend.
-  Will: Alice asks that you and Wendy befriend.
-Retire: Decider [Retire]
-  Codecider: Decider asks to retire your ward Wendy.
+Retire: Alice [Retire]

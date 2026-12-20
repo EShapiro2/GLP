@@ -1,30 +1,22 @@
 AI Agents
 Interface pragmas.
 Known AI agents: the attestation records Alice holds.
-Guardian decisions: Decider [End guardian] <person>
-  Codecider: Decider asks to end Bob's guardianship of your AI agent Wendy.
+Guardian decisions: Carol [End guardian] <person>
   Bob [Resign] [Guardian unfriend]
-  Decider [Allow] <act> [Disallow] <act>
-Retire: Decider [Retire]
-  Codecider: Decider asks to retire your AI agent Wendy.
+  Alice [Allow] <act> [Disallow] <act>
+Retire: Alice [Retire]
 AI acts: Alice [Create] <name>
-  Decider [Make guardian] <person>
-  Bob: Decider asks you to be a guardian of the AI agent Wendy.
-  Codecider: Decider asks that Bob be a guardian of your AI agent Wendy.
+  Carol [Make guardian] <person>
+  Bob: Carol asks you to be a guardian of the AI agent Wendy.
   Bob [AI agent acquaint] <AI agent>
-  Wendy: Bob wishes that you know each other.
+  Alice: Bob wishes that he and your AI agent Wendy know each other.
   Alice [AI agent befriend] <AI agent>
-  Wendy: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and her AI agent Wendy befriend.
   Alice [AI agent unfriend] <AI agent> <person>
-  Wendy [AI agents acquaint] <AI agent>
-  Will: Wendy wishes that you know each other.
+  Alice [AI agents acquaint] <AI agent>
+  Bob: Alice wishes that her AI agent Wendy and your AI agent Will know each other.
   Alice [AI agents befriend] <AI agent>
-  Wendy: Alice asks that you and Will befriend.
-  Will: Alice asks that you and Wendy befriend.
   Bob: Alice asks that Wendy and your AI agent Will befriend.
   Alice [AI agents of one guardian befriend] <AI agent> <other AI agent>
-  Wendy: Alice asks that you and Will befriend.
-  Will: Alice asks that you and Wendy befriend.
   Alice [Sign] <text> [Forward]
   Alice [Forward to an AI agent] <item> <AI agent>
