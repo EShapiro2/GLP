@@ -1,5 +1,5 @@
 Digital Chess
-Digital Chess extends Digital Friendship.
+Digital Chess is a subcontract of Digital Friendship.
 The *rules of chess* are the Laws of Chess of FIDE, the International Chess Federation. A *position* is the board with the side to move, the rights to castle and to capture en passant, the positions since the last capture or pawn move and the number of moves made, so that it shows a draw by repetition or by the fifty-move or seventy-five-move rule. The *time limit* of a game is the number of days a player has for each move.
 Alice and Bob are persons, Game a game, Board and Next positions, Side and Limit numbers, Day, Today and Due dates.
 1. ■ Start. Start: Alice and Bob may jointly start Game at Board on Day with Limit days a move, provided Alice and Bob are friends, Board is the first position and the current date is Day. Start as black: Alice and Bob may jointly start Game as black at Board on Day with Limit days a move, provided Alice and Bob are friends, Board is the first position and the current date is Day.

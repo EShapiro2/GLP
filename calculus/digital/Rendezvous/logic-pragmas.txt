@@ -16,3 +16,4 @@ After y presents n of x to d, which requires d has n registered for x: no longer
 After y gives x n that names d, which requires x does not hold n of y that names d: x holds n of y that names d.
 After x presents n of y to d as a permission, which requires x holds n of y that names d: d has received the permission n from x, x has the address of y and y has the address of x.
 After y withdraws n with d, which requires d does not hold the permission n withdrawn: d holds the permission n withdrawn.
+Computable: d holds n expired.

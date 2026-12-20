@@ -1,2 +1,2 @@
 Digital Labelled Overlay
-Digital Labelled Overlay inherits Labelled Overlay, and inherits from Digital Overlay and Digital Friendship.
+Digital Labelled Overlay inherits Labelled Overlay, and is a subcontract of Digital Overlay.

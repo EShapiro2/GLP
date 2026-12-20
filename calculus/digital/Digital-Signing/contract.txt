@@ -1,2 +1,2 @@
 Digital Signing
-Digital Signing inherits Signing, and inherits from Digital Friendship.
+Digital Signing inherits Signing, and is a subcontract of Digital Friendship.

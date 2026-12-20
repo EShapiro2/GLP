@@ -1,5 +1,5 @@
 Digital Signing
-Digital Signing extends Digital Friendship.
+Digital Signing is a subcontract of Digital Friendship.
 The *author* of an item is its first signer.
 Alice and Bob are persons, Item an item.
 1. ■ Sign: Alice may create Item by signing it.

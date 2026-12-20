@@ -3,5 +3,5 @@ Directory inherits from Rendezvous.
 A *directory* is a service with a page every person can read.
 Alice, Bob and Carol are persons, Dora a service.
 1. ■ Open directory: Carol may make her service Dora a directory.
-2. ■ Listing. List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's. Delist me: Alice may delist herself.
-3. ■ Lookup: Bob may look Alice up, on Dora's page if she is shown there, and by her email address and name if not; Dora then gives Bob an invitation link of Alice's.
+2. ■ Listing. List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's. Supply: Alice, listed with Dora, may give Dora invitation links of hers registered with a rendezvous server (Rendezvous:2). Delist me: Alice may delist herself.
+3. ■ Lookup: Bob may look Alice up, on Dora's page if she is shown there, and by her email address and name if not; Dora then gives Bob an invitation link that Alice supplied, which Dora then no longer holds.

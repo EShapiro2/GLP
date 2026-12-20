@@ -1,2 +1,2 @@
 Digital Distrust
-Digital Distrust inherits Distrust, and inherits from Digital Friendship.
+Digital Distrust inherits Distrust, and is a subcontract of Digital Friendship.

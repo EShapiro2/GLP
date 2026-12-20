@@ -1,2 +1,2 @@
 Digital Programs
-Digital Programs inherits Programs, and inherits from Digital Signing.
+Digital Programs inherits Programs, and is a subcontract of Digital Signing.

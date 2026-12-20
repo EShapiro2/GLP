@@ -1,5 +1,5 @@
 Digital Websites
-Digital Websites extends Digital Friendship.
+Digital Websites is a subcontract of Digital Friendship.
 A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
 Alice and Bob are persons, Page and Old pages, Path a path, Vis a visibility.
 1. ■ Open: Alice may open her website with the homepage Page, provided Alice is a person.

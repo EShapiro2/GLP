@@ -1,5 +1,5 @@
 Digital Distrust
-Digital Distrust extends Digital Friendship.
+Digital Distrust is a subcontract of Digital Friendship.
 Alice, Bob and Carol are persons.
 1. ■ Distrust: Alice may declare distrust of Carol, provided Alice is a person, Carol is a person, Alice knows Carol and Alice and Carol are not friends. Distrust friend: Alice may declare distrust of her friend Carol, provided Alice is a person, Carol is a person and Alice knows Carol.
 2. ■ Propagate: Alice may declare distrust of Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice does not know Carol, Alice and Bob are friends and Bob has declared distrust of Carol.

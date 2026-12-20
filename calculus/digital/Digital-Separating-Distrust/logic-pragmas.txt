@@ -1,5 +1,5 @@
 Digital Separating Distrust
-Digital Separating Distrust weakens Digital Distrust.
+Digital Separating Distrust unites Digital Distrust and Digital Friendship, and weakens the union.
 Alice, Bob and Carol are persons.
 1. ■ Befriend: Digital Friendship:1, only if Alice has not declared distrust of Bob and Bob has not declared distrust of Alice.
 2. ○ Taking sides. Alice, whose friend Bob has declared distrust of Carol, will eventually declare distrust of Carol or end her friendship with Bob, unless Bob withdraws the declaration.

@@ -1,2 +1,2 @@
 Digital Library
-Digital Library inherits Library, and inherits from Digital Identity.
+Digital Library inherits Library, and is a subcontract of Digital Identity.

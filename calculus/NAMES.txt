@@ -213,3 +213,5 @@ Digital Trading Company | Digital Trading Company | Digital-Trading-Company | di
 Digital Warded Groups | Digital Warded Groups | Digital-Warded-Groups | digital_warded_groups | digital_warded_groups
 Digital Warnings | Digital Warnings | Digital-Warnings | digital_warnings | digital_warnings
 Digital Workers' Cooperative | Digital Workers' Cooperative | Digital-Workers-Cooperative | digital_workers_cooperative | digital_workers_cooperative
+Basic Democratic Organ | Basic Democratic Organ | Basic-Democratic-Organ | basic_democratic_organ | basic_democratic_organ
+Digital Basic Democratic Organ | Digital Basic Democratic Organ | Digital-Basic-Democratic-Organ | digital_basic_democratic_organ | digital_basic_democratic_organ

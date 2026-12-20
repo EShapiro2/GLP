@@ -1,5 +1,3 @@
 Services
 Services extends Digital Guardians.
 A *service* is a ward operated by a machine at an address every person can reach.
-Logic pragmas.
-Roles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.

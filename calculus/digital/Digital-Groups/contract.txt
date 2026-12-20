@@ -1,2 +1,2 @@
 Digital Groups
-Digital Groups inherits Groups, and inherits from Digital Friendship.
+Digital Groups inherits Groups, and is a subcontract of Digital Friendship.
