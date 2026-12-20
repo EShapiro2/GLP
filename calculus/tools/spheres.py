@@ -350,11 +350,15 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', "\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian, y is a guardian of z and y holds a record of z's attestation Proof.", ''),
     ('Services', 'logic-pragmas.txt', '\nLogic pragmas.\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.', ''),
     # Directory: "d holds n of x" is the phrase of Programs' "x holds p of y", and App, which unites Directory and AppStore, reads Publish as of both (Calculus T30, 2026-12-20)
-    ('Directory', 'logic-pragmas.txt', 'd holds n of x = supplied(d,n,x)', 'd holds n supplied by x = supplied(d,n,x)'),
-    ('Directory', 'logic-pragmas.txt', 'which requires d does not hold n of x: d holds n of x', 'which requires d does not hold n supplied by x: d holds n supplied by x'),
-    ('Directory', 'logic-pragmas.txt', 'which requires d holds n of x: no longer d holds n of x and', 'which requires d holds n supplied by x: no longer d holds n supplied by x and'),
+    ('Directory', 'logic-pragmas.txt', 'd holds n of x = supplied(d,n,x)', 'd holds n supplied by x by e under m = supplied(d,n,x,e,m)'),
+    ('Directory', 'logic-pragmas.txt', 'which requires d does not hold n of x: d holds n of x', 'which requires d does not hold n supplied by x by e under m: d holds n supplied by x by e under m'),
+    ('Directory', 'logic-pragmas.txt', 'which requires d holds n of x: no longer d holds n of x and', 'which requires d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and'),
     # Provenance Groups: with no Renaming in AI Agents, "Alf is an AI agent" is no state; an AI agent is a ward (AI Agents, its definition)
     ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired,', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is a ward, Alf is not retired,'),
+    # Directory: Supply's W7 (GSA T13, 18:46 UTC, /mnt/project-files/gsa/t13-2026-12-17/recheck-301-2026-12-20/supply-w7.txt): Alice's own fact gives her Dave, and Mail and Name are in the head
+    ('Directory', 'logic-pragmas.txt', 'After x supplies d with n, which requires', 'After x supplies d with n by e under m, which requires'),
+    ('Directory', 'logic-pragmas.txt', 'Supply: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name on its page and Dave has Link registered for Alice.', 'Supply: Alice may supply Dora with Link by Mail under Name, provided Alice knows Dora, Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name on its page.'),
+    ('Directory', 'logic-pragmas.txt', 'Supply unshown: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name off its page and Dave has Link registered for Alice.', 'Supply unshown: Alice may supply Dora with Link by Mail under Name, provided Alice knows Dora, Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name off its page.'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
