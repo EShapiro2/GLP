@@ -458,10 +458,20 @@ if SUB == 'Digital':
     for n, c in cat.items():
         m = INHERITS_X.match(c['preamble'])
         ap = os.path.join(GLP, 'calculus', 'abstract', file_of(m.group(2)), 'contract.txt') if m else ''
-        if m and not c['clauses'] and os.path.exists(ap):
+        # A Digital X with text of its own (Digital Identity, its clause 4)
+        # shows X's text and then its own, clauses in their numbers (Udi,
+        # 2026-12-19 18:39 UTC, through Maths #41: each "with the text it
+        # inherits").
+        if m and os.path.exists(ap):
             x = contract_text(ap)
-            c['preamble'] = '\n'.join([c['preamble']] + x['preamble'].split('\n')[1:])
-            c['clauses'], c['textOf'], c['textOfName'] = x['clauses'], file_of(m.group(2)), m.group(2)
+            own = c['preamble'].split('\n')
+            # X's own first line names what X builds on, 'X inherits from P.';
+            # a contract at the base, Identity, has none.
+            xl = x['preamble'].split('\n')
+            xl = xl[1:] if xl and xl[0].startswith(m.group(2) + ' ') else xl
+            c['preamble'] = '\n'.join(own[:1] + xl + own[1:])
+            c['clauses'] = sorted(x['clauses'] + c['clauses'], key=lambda k: int(k['n']) if str(k['n']).isdigit() else 0)
+            c['textOf'], c['textOfName'] = file_of(m.group(2)), m.group(2)
 NAMEID.update({c['name']: n for n, c in cat.items()})
 for c in cat.values():
     # 'inherits X' names a contract of the abstract sphere, which the digital
