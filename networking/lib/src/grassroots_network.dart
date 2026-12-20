@@ -2409,7 +2409,8 @@ class GrassrootsNetwork {
   /// addresses at once — its instances of the ports it has left still
   /// advertised beside the one it holds — keeps each of them, and a dial is
   /// sent to all ([_lanAddressesOf]), until an address has gone unanswered
-  /// [lanUnansweredRoundsToDrop] handshakes in a row ([_closeLanRound]).
+  /// [lanUnansweredRoundsToDrop] handshakes in a row that the peer answered
+  /// elsewhere ([_closeLanRound]).
   /// A token outlives its resolution by at most one adjacent slot, so
   /// entries older than two slots are pruned. Kept so a key supplied
   /// *after* its instance resolved (GLP calling [putKnownPeer] while mDNS
@@ -2424,12 +2425,25 @@ class GrassrootsNetwork {
   /// A browsed LAN instance resolved (spec §Proximity: recognition before
   /// contact). Cache it for late-arriving keys, then try contact.
   void _onLanInstanceResolved(String token, String address) {
-    final cutoff = DateTime.now()
-        .subtract(GrassrootsIdentity.bleSlotDuration * 2);
-    _lanResolvedInstances
-      ..removeWhere((_, entry) => entry.at.isBefore(cutoff))
-      ..[address] = (token: token, at: DateTime.now());
+    _pruneLanCache();
+    _lanResolvedInstances[address] = (token: token, at: DateTime.now());
     _tryLanContact(token, address);
+  }
+
+  /// Drop the cached instances older than two slots, and the unanswered
+  /// count of each address no instance left in the cache resolved to, so
+  /// that [_lanUnanswered] holds no address the cache does not (re-review
+  /// N3).
+  void _pruneLanCache() {
+    final cutoff =
+        DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
+    _lanResolvedInstances.removeWhere((_, entry) => entry.at.isBefore(cutoff));
+    if (_lanUnanswered.isEmpty) return;
+    final cached = {
+      for (final address in _lanResolvedInstances.keys)
+        parseAddressString(address)?.toAddressString() ?? address,
+    };
+    _lanUnanswered.removeWhere((address, _) => !cached.contains(address));
   }
 
   /// Every distinct address, within the cache window, that an instance of
@@ -2458,12 +2472,13 @@ class GrassrootsNetwork {
   }
 
   /// How many handshakes in a row may reach a cached LAN address of a peer
-  /// and draw no answer from it before the address is dropped (Dan,
-  /// 2026-12-20: "delete addresses that do not work anymore, perhaps after a
-  /// number of times").  One unanswered handshake can be a peer briefly away
-  /// or a datagram lost; three in a row, each of four transmissions over
-  /// 5 s, is a port nobody holds.  The count only drops an address; it
-  /// delays no dial.
+  /// and draw no answer from it, while the peer answers at another address,
+  /// before the address is dropped (Dan, 2026-12-20: "delete addresses that
+  /// do not work anymore, perhaps after a number of times"; a handshake the
+  /// peer answers nowhere counts nothing, re-review N1).  One unanswered
+  /// handshake can be a datagram lost; three in a row, each of four
+  /// transmissions over 5 s, is a port the peer has left.  The count only
+  /// drops an address; it delays no dial.
   static const int lanUnansweredRoundsToDrop = 3;
 
   /// Per cached LAN address, how many handshakes in a row reached it and
@@ -2480,6 +2495,17 @@ class GrassrootsNetwork {
   /// that reached it, a datagram from it has cleared.
   @visibleForTesting
   void Function(String address)? debugOnLanAddressAnswered;
+
+  /// Called with the peer's key, in hex, when a LAN handshake round toward
+  /// it closes, its counts made.
+  @visibleForTesting
+  void Function(String pubkeyHex)? debugOnLanRoundClosed;
+
+  /// The addresses the open LAN handshake round toward [pubkey] has reached,
+  /// or null when none is open.
+  @visibleForTesting
+  Set<String>? debugLanRoundReached(Uint8List pubkey) =>
+      _lanRounds[_pubkeyToHex(pubkey)]?.reached.toSet();
 
   /// A LAN IK handshake toward [pubkeyHex] is initiated: a round of its own,
   /// whose transmissions [_sendLanHandshakeToEveryAddress] records.
@@ -2504,16 +2530,30 @@ class GrassrootsNetwork {
   }
 
   /// The LAN handshake [round] toward [pubkeyHex] has ended, with a session
-  /// or without one: each address it reached that drew no answer counts one
-  /// more unanswered handshake, and an address at
+  /// or without one.  Where the peer answered in it, a session made
+  /// ([sessionMade]) or a datagram from an address it reached, each address
+  /// it reached that drew no answer counts one more unanswered handshake: the
+  /// peer is elsewhere.  A round the peer answered nowhere counts nothing.
+  /// An address at
   /// [lanUnansweredRoundsToDrop] leaves the peer's cache, and with it the
   /// handshake's fan-out ([_lanAddressesOf]) and the heartbeat's redial, and
   /// what of the peer's stands at it is closed.  An address never reached,
   /// or one that has answered since, is kept whatever its age, and the
   /// address a LAN session with the peer stands at is never dropped.
-  void _closeLanRound(String pubkeyHex, _LanRound round) {
+  void _closeLanRound(String pubkeyHex, _LanRound round,
+      {required bool sessionMade}) {
     if (!identical(_lanRounds[pubkeyHex], round)) return;
     _lanRounds.remove(pubkeyHex);
+    _countLanRound(pubkeyHex, round, sessionMade: sessionMade);
+    debugOnLanRoundClosed?.call(pubkeyHex);
+  }
+
+  void _countLanRound(String pubkeyHex, _LanRound round,
+      {required bool sessionMade}) {
+    // A round in which the peer answered nowhere says nothing of which of
+    // its addresses still work: the peer may not know this side yet, or be
+    // asleep at the port it holds.  It changes no count (re-review N1).
+    if (!sessionMade && round.answered.isEmpty) return;
     final udp = _udpService;
     final key = _hexToBytes(pubkeyHex);
     final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
@@ -2826,9 +2866,7 @@ class GrassrootsNetwork {
     // rotation, up to a slot later.
     if (underlay == ProximityUnderlay.lan &&
         level == ColdCallTrustLevel.open) {
-      final cutoff =
-          DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
-      _lanResolvedInstances.removeWhere((_, entry) => entry.at.isBefore(cutoff));
+      _pruneLanCache();
       _rematchLanInstances();
     }
   }
@@ -3608,7 +3646,9 @@ class GrassrootsNetwork {
         if (transport == PeerTransport.lan) {
           final pubkeyHex = _pubkeyToHex(pubkey);
           final round = _lanRounds[pubkeyHex];
-          if (round != null) _closeLanRound(pubkeyHex, round);
+          if (round != null) {
+            _closeLanRound(pubkeyHex, round, sessionMade: true);
+          }
         }
         break;
       case PeerTransport.bleDirect:
@@ -3999,7 +4039,9 @@ class GrassrootsNetwork {
     // once its path was keyed to the address that answered
     // ([_onNoiseSessionEstablished]).
     final opened = round;
-    if (opened != null && !made) _closeLanRound(roundOf, opened);
+    if (opened != null && !made) {
+      _closeLanRound(roundOf, opened, sessionMade: false);
+    }
     return made;
   }
 
