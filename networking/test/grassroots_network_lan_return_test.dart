@@ -474,6 +474,94 @@ void main() {
     await reachedOverLan(dialer, peerId);
   });
 
+  /// Re-review 1, N1 (2026-12-20): a peer that answers nowhere, as one that
+  /// does not yet know the dialer and refuses its handshake in silence, or
+  /// one asleep at the port it holds, says nothing of which of its addresses
+  /// work.  Dan, 2026-12-20: "Don't delete addresses that could work".  Its
+  /// handshakes count against no address, however many, and once it answers
+  /// it is reached at the address it held all along.
+  test(
+      'a known peer that answers no handshake for more than three rounds '
+      'keeps its address, and is reached there once it answers',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x97, 0x98);
+    final (dialer, _) = await startNode(dialerId, null);
+    // The peer knows nobody: under the LAN's default trust it refuses the
+    // dialer's handshake and answers nothing.
+    final (peer, live) = await startNode(peerId, null);
+    final peerHex = hex(peerId.publicKey);
+
+    Future<void> roundClosed() {
+      final closed = Completer<void>();
+      dialer.debugOnLanRoundClosed = (pubkeyHex) {
+        if (pubkeyHex == peerHex && !closed.isCompleted) closed.complete();
+      };
+      return closed.future;
+    }
+
+    dialer.debugResolveLanInstance(peerId.lanToken, live);
+    var closed = roundClosed();
+    dialer.putKnownPeer(peerId.publicKey);
+    await closed;
+    for (var round = 2; round <= 4; round++) {
+      closed = roundClosed();
+      await dialer.debugDropIpPath(Underlay.lan, peerId.publicKey);
+      await dialer.debugSweepKnownPeers();
+      await closed;
+      expect(dialer.debugLanAddressesOf(peerId.publicKey), [live],
+          reason: 'round $round, answered nowhere, counts nothing');
+    }
+    expect(dialer.debugHasIpSession(peerId.publicKey), isFalse);
+
+    // The peer comes to know the dialer and answers its next handshake.
+    peer.putKnownPeer(dialerId.publicKey);
+    await dialer.debugDropIpPath(Underlay.lan, peerId.publicKey);
+    final sweep = dialer.debugSweepKnownPeers();
+    await reachedOverLan(dialer, peerId);
+    await sweep;
+  });
+
+  /// Re-review 1, M8: the handshake at once, with a handshake in flight,
+  /// goes to the newly resolved address as the instance resolves, not at the
+  /// handshake's next transmission, and is the IK first message in flight,
+  /// not a new handshake.  The test "a known peer's instance resolved at a
+  /// new address is sent the handshake in flight" waits for the new address
+  /// to be reached, which a retransmission would also do.
+  test(
+      'a known peer\'s instance resolved at a new address while its '
+      'handshake is in flight is sent that handshake as it resolves',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x99, 0x9a);
+    final dialer = await startDialer(dialerId, peerId);
+
+    Future<(String, Future<Uint8List>)> recordingPort() async {
+      final socket =
+          await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(socket.close);
+      final first = Completer<Uint8List>();
+      socket.listen((event) {
+        if (event != RawSocketEvent.read) return;
+        final datagram = socket.receive();
+        if (datagram != null && !first.isCompleted) {
+          first.complete(datagram.data);
+        }
+      });
+      return ('127.0.0.1:${socket.port}', first.future);
+    }
+
+    final (dead, deadFirst) = await recordingPort();
+    final (fresh, freshFirst) = await recordingPort();
+    dialer.debugResolveLanInstance(peerId.lanToken, dead);
+    final sent = await deadFirst;
+    expect(dialer.debugLanRoundReached(peerId.publicKey), {dead});
+
+    dialer.debugResolveLanInstance(nextSlotToken(peerId), fresh);
+    expect(dialer.debugLanRoundReached(peerId.publicKey), {dead, fresh},
+        reason: 'sent as the instance resolves, before any retransmission');
+    expect(await freshFirst, sent,
+        reason: 'the IK first message in flight, not a new handshake');
+  });
+
   /// An instance renamed by the responder, `<token> (2)`, from the platform's
   /// resolution through the discovery service to the dial (review M2).
   test('a renamed instance of a known peer, resolved by the platform, is '
