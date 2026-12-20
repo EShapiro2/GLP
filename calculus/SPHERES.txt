@@ -18,7 +18,7 @@ Commercial Bank | abstract | main
 Community Bank | abstract | main
 Community Market | abstract | main
 Community Network | abstract | main
-Constitution | abstract | main
+Constitution | abstract | held
 Consumers' Cooperative | abstract | main
 Cooperative | abstract | main
 Cooperative DAO | abstract | main
@@ -41,7 +41,7 @@ Identity | abstract | held
 Joint Accounts | abstract | main
 Labelled Overlay | abstract | main
 Library | abstract | main
-Liquid Cooperative | abstract | main
+Liquid Cooperative | abstract | held
 Liquid DAO | abstract | main
 Local Overlay | abstract | main
 Lodging | abstract | main
@@ -50,7 +50,7 @@ Meeting Rooms | abstract | main
 Mutual Credit | abstract | main
 Nonprofit | abstract | main
 Notes | abstract | main
-Organisation | abstract | main
+Organisation | abstract | held
 Overlay | abstract | main
 Partnership | abstract | main
 Programs | abstract | main
