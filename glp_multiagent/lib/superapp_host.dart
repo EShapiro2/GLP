@@ -210,6 +210,14 @@ class SuperAppHost {
           // fatal, and the agent never runs the version it terminated under
           // ([start]).
           refusedUpdateFatal: true,
+          // Since 2026-12-20: the agent's state is also saved after each
+          // event cycle that changed it, besides the save when the app goes
+          // to the background ([save]), so that a kill or a crash keeps what
+          // the last changing cycle did.  This implements audit issue
+          // udi-shapiro/Grassroots-Audit#322, pending Udi's ruling on it for
+          // IGLP, Implementation Notes, "Persistence" (Dan, 2026-12-20;
+          // device run 13: a kill 50 ms after Home lost both friendships).
+          saveOnChange: true,
         );
 
   /// The agent's key, as 64 lowercase hex characters: its name, the layer's
@@ -289,7 +297,10 @@ class SuperAppHost {
   /// kill the app, and at no other time (IGLP d70ec2e, Implementation Notes,
   /// "Persistence"; [AgentRuntime.save]).  True where the state is kept;
   /// false where the save failed, the store keeping the state saved before
-  /// it, or there is no store.
+  /// it, or there is no store.  Since 2026-12-20 the state is also saved
+  /// after each event cycle that changed it ([AgentRuntime.saveOnChange];
+  /// audit issue udi-shapiro/Grassroots-Audit#322, pending Udi for IGLP),
+  /// and this save waits for such a save running.
   Future<bool> save() => agent.save();
 
   /// The app resumed from the background: the agent takes events again, and

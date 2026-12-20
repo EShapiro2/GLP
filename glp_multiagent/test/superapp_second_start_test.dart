@@ -236,6 +236,55 @@ void main() {
     second.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  // Since 2026-12-20: the app's host saves the agent's state after each
+  // event cycle that changed it, besides the save when the app goes to the
+  // background ([SuperAppHost], AgentRuntime.saveOnChange).  This implements
+  // audit issue udi-shapiro/Grassroots-Audit#322, pending Udi's ruling on it
+  // for IGLP, Implementation Notes, "Persistence" (Dan, 2026-12-20; device
+  // run 13: a kill 50 ms after Home lost both friendships).
+  test(
+      'the app killed with no going to the background starts again from the '
+      'state its last changing cycle left, a restart after a crash', () async {
+    final kp = generateKeyPair();
+    final path = '${dir.path}/agents/alice-killed.state';
+    _Launch launch() => _Launch(SuperAppHost(
+          agentId: 'alice',
+          program: '$programs/social/graph/core',
+          rootSelfGlpPath: '$programs/self.glp',
+          network: _Alone(kp),
+          manifest: superappManifest,
+          stateStore: FileAgentStateStore(path),
+        ));
+
+    final first = launch();
+    await first.host.start();
+    await first.until(() => first.form() != null);
+    first.request(const GAtom('open_place'));
+    await first.host.idle;
+    await first.host.agent.stored;
+    final seen = first.screen();
+    expect(first.errors, isEmpty);
+    // The app is killed: no save on going to the background.
+    first.host.dispose();
+
+    final second = launch();
+    await second.host.start();
+    expect(second.host.agent.firstStart, isFalse,
+        reason: 'the store holds the state of the last changing cycle');
+    expect(second.host.agent.restartedAfterCrash, isTrue,
+        reason: 'no save at a suspension cleared the running mark');
+    await second.until(() => second.screen().length == seen.length);
+    expect(second.screen(), seen);
+    // The place the person opened is open in the restored state: closing it
+    // is taken from it.
+    second.request(const GAtom('close_place'));
+    await second.host.idle;
+    expect((second.host.network as _Alone).declared,
+        ['pan open', 'lan open', 'pan closed', 'lan closed']);
+    expect(second.errors, isEmpty);
+    second.host.dispose();
+  }, timeout: Timeout.none);
+
   // Since 2026-12-20 (Dan: "the ping tab disappears after an app restart";
   // device runs 10, 13 and 14): a mini-app the person installed is shown
   // beside home again at a restart.  The dispatcher draws the program's
