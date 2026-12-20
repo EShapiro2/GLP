@@ -1051,8 +1051,9 @@ class World:
                         actname = e["name"]
                         _, ir = inv_basic(lex)
                         plain = [a for a in act_phrases(lex) if a[0] not in REFINED]      # voted on in a phrase of the text, the denomination taken out where its phrase has none (refine_phrases)
-                        best = min([b for b in (best_phrase(e, lex, plain, [guard_text(g, ir) for g in e["guards"]]),
-                                                best_phrase(unrefine_entry(self, p, e), lex, plain, [guard_text(g, ir) for g in e["guards"]])) if b],
+                        pref = origin_phrase(self, e, True)       # an act that augments an act of a supercontract is voted on in that act's phrase
+                        best = min([b for b in (best_phrase(e, lex, plain, [guard_text(g, ir) for g in e["guards"]], pref),
+                                                best_phrase(unrefine_entry(self, p, e), lex, plain, [guard_text(g, ir) for g in e["guards"]], pref)) if b],
                                    key=lambda b: b[0], default=None)
                         if not best:
                             raise Err("no act phrase has the effects of the act cited")
@@ -3889,14 +3890,17 @@ def own_phrase(w, e, acts):
     return best[0] if best else None
 
 
-def origin_phrase(w, e):
+def origin_phrase(w, e, renamed=False):
     """The act phrase of the act a strengthened act schema e is (GSG:2's Unfriend, of GSN's GSG:2+GSN:3), as its own
-    contract writes it; None for an act of one clause, or where its contract has no act of that clause and name."""
+    contract writes it; None for an act of one clause, or where its contract has no act of that clause and name.
+    renamed: the act's name at its origin, where a citation gave it another (Organisation's Officer expel, of End
+    guardian of Guardians:2, decided on the votes of Constitution:2; GO T18, 2026-12-20)."""
     if "+" not in e["label"] or e["kind"] != "act":
         return None
     o = e["label"].split("+")[0]
     c = o.split(":")[0]
-    oe = [x for x in w.sasx.get(c, []) if x["label"] == o and x["kind"] == "act" and x["name"] == e["name"]]
+    nm = (e.get("names", {}).get(o) or e["name"]) if renamed else e["name"]
+    oe = [x for x in w.sasx.get(c, []) if x["label"] == o and x["kind"] == "act" and x["name"] == nm]
     if len(oe) != 1:
         return None
     lex = w.lexicon(c)
