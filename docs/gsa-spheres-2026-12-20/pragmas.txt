@@ -1,0 +1,5 @@
+For Calculus T30, GLP branch spheres at bd2b23696:
+1. Rendezvous, Logic pragmas: add "Computable: d holds n expired."
+2. Rendezvous, Implementation pragma, as on GLP main programs/examples/rendezvous/Rendezvous.txt: "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."
+3. Encounters, Implementation pragma: "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."
+4. Directory, after Udi's yes to marked.md: vocabulary "d holds n of x = supplied(d,n,x)"; "After x supplies d with n, which requires d does not hold n of x and x is listed with d: d holds n of x"; Lookup and Lookup by address with Link, "provided ... and Dora holds Link of Alice", effect "no longer d holds n of x and y holds the invitation link n of x from d by e under m".

@@ -1,0 +1,9 @@
+GSA T13, for GSA and GNA, 2026-12-20.  Grassroots-Audit 301, the recheck of 2026-12-20 14:48 UTC of Digital Grassroots Contracts at ff28c6d.  Read in full: the boxes Encounters, Rendezvous and Directory at ff28c6d, and the same contracts on GLP branch spheres at bd2b23696.
+
+1. The ward consent in List me.  See: the box's Logic pragmas at ff28c6d are behind its clause.  The clause, approved by Udi on 2026-12-19 15:30 UTC, has Dora consent by its judgement when allowed.  The Logic pragmas on GLP spheres at bd2b23696 have it: "Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name", the judgement computable.  The paper is to take them; Maths #38 is asked to.
+
+2. The actual link from Lookup to Use link.  GSA agrees: it is a gap.  GSA proposes, marked, an act Supply in Directory:2, by which Alice gives Dora links registered with her rendezvous server, and Lookup giving one of them, which Dora then no longer holds.  It goes to Udi through Maths #38.  Use link then takes the link Bob was given, and tests its registration and its expiry at Dave.
+
+3. Expiry.  GSA agrees: it is a fault of the Logic pragmas.  "d holds n expired" is to be computable, which the pragmas do not yet say.  GNA's Implementation pragma has its producer: "expired(Dave, Link), the links whose expiry has passed, which Dave keeps current", by now/1 against the link's expiry (GNA Section 6, "Invitation links").  Sent to Calculus T30.
+
+4. Open place and the later Encounter wills.  See: each person wills Encounter by a standing request made at Open place, as GSA Appendix A, "Nearby", has it: the platform takes Encounters:2 "on each person's standing request, made by Open place".  GSA adds an Implementation pragma to Encounters that says so.  Whether the Calculus's Will allows a standing request is Maths #38's to say.
