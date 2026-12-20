@@ -17,7 +17,6 @@ AI acts: Alice [Create] <name>
   Wendy: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and her AI agent Wendy befriend.
   Alice [AI agent unfriend] <AI agent> <person>
-  Wendy [AI agent end]
   Wendy [AI agents acquaint] <AI agent>
   Will: Wendy wishes that you know each other.
   Alice [AI agents befriend] <AI agent>

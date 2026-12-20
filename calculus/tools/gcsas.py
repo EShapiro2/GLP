@@ -2047,9 +2047,11 @@ def instantiate_schemas(entries, items):
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
-    Currency:1), are one act (Calculus #9, 2026-11-19)."""
+    Currency:1), are one act (Calculus #9, 2026-11-19).  Two acts of one contract that augment one act of a
+    supercontract under two names are two acts, the second its twin (Calculus, file 78: each augments one act; GO T18,
+    Organisation's Found and Found by an organisation, 2026-12-20)."""
     first = e["label"].split("+")[0]
-    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
+    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("twin"), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
 
 
 def more(a, b):
@@ -2449,6 +2451,7 @@ def expand_schemas(w, n):
             continue
         entries = instantiate_schemas(entries, derive_atoms([i for i in binds_sas(w, p) if not given_apart(w, n, p, i)], w.lexicon(p).votes))      # for the motions of p's own chain, as expand_text has it (w.binds(p)): the acts another contract of the first line brings on votes keep its rule, or take n's Default (Democratic Community: Community's treasurers do not decide Constitution's Join and Expel)
     entries = kind_forms(w, n, entries)
+    first_cite = {}       # an act this contract has augmented already: the act before it, and the name of the citation
     for e in own:
         if e["kind"] == "cite" and e.get("relax"):
             relax_schemas(w, n, e, entries)
@@ -2460,7 +2463,9 @@ def expand_schemas(w, n):
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                o = put_in(dict(entries[i]), e)
+                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] != e["name"]
+                base = first_cite[id(entries[i])][0] if twin else entries[i]
+                o = put_in(dict(base), e)
                 mp = cite_map(w, n, e, o)
                 then = [(x, p, tuple(mp.get(a, a) for a in args)) for x, p, args in e.get("then", [])]
                 o["head"] = o["head"] + then
@@ -2487,9 +2492,14 @@ def expand_schemas(w, n):
                     o["oname"], o["names"] = o["name"], {e["label"]: o["name"]}
                     j = after(entries, i)
                     entries.insert(j, dict(o, of=key(entries[i])))
+                elif twin:
+                    o["twin"] = e["name"]
+                    j = after(entries, i)
+                    entries.insert(j, o)
                 else:
                     j = i
                     entries[i] = o
+                    first_cite[id(o)] = (base, e["name"])
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:
@@ -3412,6 +3422,7 @@ def expand_text(w, n, own):
         for item, q in w.binds(p):
             entries = instantiate_text(w, entries, [item], q, n)
     entries = kind_forms(w, n, entries, True)
+    first_cite = {}       # an act this contract has augmented already: the act before it, and the name of the citation
     for e in own:
         if e["kind"] == "cite" and e.get("relax"):
             relax_text(w, n, e, entries)
@@ -3423,7 +3434,9 @@ def expand_text(w, n, own):
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                o = put_in(dict(entries[i]), e, True)
+                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] != e["name"]
+                base = first_cite[id(entries[i])][0] if twin else entries[i]
+                o = put_in(dict(base), e, True)
                 mp = cite_map(w, n, e, o, True)
                 o["effects"] = o["effects"] + [(x, map_text(s, mp)) for x, s in e.get("effects", [])]
                 o["conds"] = keep_last(o["conds"] + [(x, map_text(s, mp)) for x, s in e["conds"]])
@@ -3446,9 +3459,14 @@ def expand_text(w, n, own):
                     o["oname"], o["names"] = o["name"], {e["label"]: o["name"]}
                     j = after(entries, i)
                     entries.insert(j, dict(o, of=key(entries[i])))
+                elif twin:
+                    o["twin"] = e["name"]
+                    j = after(entries, i)
+                    entries.insert(j, o)
                 else:
                     j = i
                     entries[i] = o
+                    first_cite[id(o)] = (base, e["name"])
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:
