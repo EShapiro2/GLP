@@ -15,7 +15,6 @@ Ward and person: Bob [Ward acquaint] <person>
   Wendy: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and her ward Wendy befriend.
   Alice [Ward unfriend] <ward> <person>
-  Wendy [Ward end]
   Bob [Unfriend]
   Alice [Person unfriend]
 Wards: Wendy [Wards acquaint] <person>
