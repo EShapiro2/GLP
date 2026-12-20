@@ -279,6 +279,65 @@ void main() {
         reason: 'no move from one local network to another');
   }, timeout: Timeout.none);
 
+  // On a started layer, Wi-Fi off (N to null) and Wi-Fi back (null to N)
+  // restart nothing from the local-network read: a loss of every network and
+  // a return from none are the connection type's to report and to restart on
+  // ([GrassrootsNetwork._refreshLocalNetwork]), and the sessions standing at
+  // the loss end by liveness (GNA ip.tex, "Address-change recovery": "their
+  // sessions are torn down by liveness").  Until 2026-12-20 a phone's
+  // Wi-Fi-off read was a fingerprint of its own and restarted the transport
+  // offline (lan-stall report: "a registration Bob made while his Wi-Fi was
+  // off, at the restart for the dummy-only local network").
+  test('on a started layer, Wi-Fi off and back, N to null to N, restart '
+      'nothing from the local-network read', () async {
+    final offPrefixes = [
+      localPrefixOf(InternetAddress('127.0.0.1')),
+      localPrefixOf(InternetAddress('::1')),
+      localPrefixOf(InternetAddress('fe80::1c2:3ff:fe44:5566')),
+    ];
+    final wifi = localNetworkFromPrefixes(
+        [localPrefixOf(InternetAddress('192.168.7.5')), ...offPrefixes]);
+    final off = localNetworkFromPrefixes(offPrefixes);
+    var attached = wifi;
+
+    final self = await identity();
+    final store = Store<AppState>(appReducer, initialState: const AppState());
+    final network = GrassrootsNetwork(
+      identity: self,
+      underlays: const {Underlay.lan, Underlay.wan},
+      store: store,
+      sodium: sodium,
+      localHostAddressReader: LoopbackHostReader().call,
+      localNetworkReader: () async => attached,
+      config: const GrassrootsNetworkConfig(
+        announceInterval: Duration(minutes: 30),
+      ),
+    );
+    addTearDown(network.dispose);
+    expect(await network.initialize(), isTrue,
+        reason: 'UDP must initialize on loopback');
+    await network.start();
+    await network.debugLocalNetworkRead;
+    final n = network.wan!.networkIdentity();
+    expect(n, isNotNull);
+    final changes = <(String?, String?)>[];
+    network.wan!.onNetworkChanged =
+        (oldId, newId) => changes.add((oldId, newId));
+    final restarts = network.debugUdpRestartsScheduled;
+
+    attached = off;
+    await network.debugRefreshLocalNetwork();
+    expect(network.debugUdpRestartsScheduled, restarts,
+        reason: 'Wi-Fi off restarts nothing here');
+
+    attached = wifi;
+    await network.debugRefreshLocalNetwork();
+    expect(network.debugUdpRestartsScheduled, restarts,
+        reason: 'Wi-Fi back restarts nothing here');
+
+    expect(changes, [(n, null), (null, n)]);
+  }, timeout: Timeout.none);
+
   test('onNetworkChanged fires with the old and new fingerprint', () async {
     final self = await identity();
     final store = Store<AppState>(appReducer, initialState: const AppState());
