@@ -215,3 +215,6 @@ Digital Warnings | Digital Warnings | Digital-Warnings | digital_warnings | digi
 Digital Workers' Cooperative | Digital Workers' Cooperative | Digital-Workers-Cooperative | digital_workers_cooperative | digital_workers_cooperative
 Basic Democratic Organ | Basic Democratic Organ | Basic-Democratic-Organ | basic_democratic_organ | basic_democratic_organ
 Digital Basic Democratic Organ | Digital Basic Democratic Organ | Digital-Basic-Democratic-Organ | digital_basic_democratic_organ | digital_basic_democratic_organ
+Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
+Digital Proxy | Digital Proxy | Digital-Proxy | digital_proxy | digital_proxy
+Digital Acquaintance | Digital Acquaintance | Digital-Acquaintance | digital_acquaintance | digital_acquaintance

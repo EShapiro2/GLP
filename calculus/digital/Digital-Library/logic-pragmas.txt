@@ -1,5 +1,5 @@
 Digital Library
-Digital Library is a subcontract of Digital Identity.
+Digital Library is a subcontract of Digital Acquaintance.
 Alice and Bob are persons, Tome a thing, Day a day and Today a date.
 1. ◆ Shelve: Alice may put Tome on her shelf under a new name of hers. Tome is a thing of Alice's own.
 2. ■ Lend: Alice may lend Bob Tome from her shelf until Day, with the consent of Bob, provided Alice and Bob know each other, the current date is Today and Day is more than Today.

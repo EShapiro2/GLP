@@ -1,5 +1,5 @@
 Ward
-Ward extends Identity.
+Ward extends Acquaintance.
 A ward takes an act by its guardian.
 Alice is a person, Wendy a ward, Con a contract.
 1. ■ Create: Alice may create Wendy, provided Alice is a person.

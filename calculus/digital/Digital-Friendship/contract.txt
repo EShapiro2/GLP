@@ -1,2 +1,2 @@
 Digital Friendship
-Digital Friendship inherits Friendship, and is a subcontract of Digital Identity.
+Digital Friendship inherits Friendship, and is a subcontract of Digital Acquaintance.

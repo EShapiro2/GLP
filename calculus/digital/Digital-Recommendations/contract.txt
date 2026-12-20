@@ -1,2 +1,2 @@
 Digital Recommendations
-Digital Recommendations inherits Recommendations, and is a subcontract of Digital Identity.
+Digital Recommendations inherits Recommendations, and is a subcontract of Digital Acquaintance.

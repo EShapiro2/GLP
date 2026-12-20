@@ -1,0 +1,5 @@
+Acquaintance
+Acquaintance is a subcontract of Identity.
+Alice, Bob and Carol are persons.
+1. ■ Acquaint: Alice and Bob may jointly come to know each other by their identities.
+2. ■ Introduce: Alice may introduce Carol to Bob by Carol's identity, with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.

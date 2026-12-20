@@ -1,4 +1,4 @@
-Digital Identity
+Acquaintance
 Interface pragmas.
 Contacts: those Alice knows.
 Acquaint: Alice [Acquaint] <person>

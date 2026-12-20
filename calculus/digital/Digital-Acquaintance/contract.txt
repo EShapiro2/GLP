@@ -1,0 +1,2 @@
+Digital Acquaintance
+Digital Acquaintance inherits Acquaintance, and is a subcontract of Digital Proxy.

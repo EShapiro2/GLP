@@ -1,5 +1,5 @@
 Notes
-Notes inherits from Identity.
+Notes inherits from Acquaintance.
 A *note* names its issuer and a unique note identifier, is signed by its issuer, and gives its holder a right against its issuer. An *Alice-note* is a note issued by Alice.
 Alice, Bob and Carol are parties.
 1. ■ Issue: Alice may issue Alice-notes.

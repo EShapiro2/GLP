@@ -45,13 +45,13 @@ SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anon
 GONE = {'Knowledge': 'Identity is held in its place',
         'Children': 'Digital Children is held in its place, in the digital sphere',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
-HELD_ABS = ['Identity', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas wait on the count of votes
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
-HELD_DIG = ['Digital Identity', 'Digital Children']
+HELD_DIG = ['Digital Identity', 'Digital Proxy', 'Digital Children']     # Digital Proxy: Digital Grassroots Contracts ea4cd5d, Section 2 (Udi 2026-12-20 20:20 UTC)
 # Digital X for these also, which Digital Grassroots Contracts presents.
-ALSO = ['Identity', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
+ALSO = ['Identity', 'Acquaintance', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
         'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
 
 # The changes of a contract printed from calculus/contracts into the abstract sphere: (contract or '*', file or '*',
@@ -257,6 +257,7 @@ RULES = [
     # Mutual Credit:1 (Currencies T27, 19:42 UTC, /mnt/project-files/currencies/mutual-credit-w7/; GO T18 agreed 19:43 UTC): W7, Bob given Dollar
     ('Mutual Credit', 'logic-pragmas.txt', 'Leave owed nothing: Organisation:3 Leave, only if Orga holds exactly 0 Bob-coins.', 'Leave owed nothing: Organisation:3 Leave, only if Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.'),
     ('Mutual Credit', 'logic-pragmas.txt', 'Officer leave owed nothing: Organisation:3 Officer leave, only if Orga holds exactly 0 Bob-coins.', 'Officer leave owed nothing: Organisation:3 Officer leave, only if Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.'),
+    ('*', '*', 'Identity', 'Acquaintance'),     # Maths #42's mail 20:23 UTC, item 3: Acquaintance in place of Identity in each first line (Udi 20:19-20:22 UTC; the Calculus 7c332c5, Section 2.2)
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -379,6 +380,7 @@ RULES_DIG = [
     ('Encounters', 'logic-pragmas.txt', '2. ■ Encounter: Alice and Bob come to know each other, and Alice and Bob must consent,', '2. ■ Encounter: Alice and Bob meet at an open place, and Alice and Bob must consent,'),
     ('Encounters', 'logic-pragmas.txt', 'Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x).', 'Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x); x has met y at an open place = encountered(x,y).'),
     ('Encounters', 'logic-pragmas.txt', 'After x and y come to know each other: x and y know each other.', 'After x and y meet at an open place: x and y know each other, x has met y at an open place and y has met x at an open place.'),
+    ('*', '*', 'Identity', 'Acquaintance'),     # Maths #42's mail 20:23 UTC, item 3: Acquaintance in place of Identity in each first line (Udi 20:19-20:22 UTC; the Calculus 7c332c5, Section 2.2), Digital Acquaintance once renamed (item 4)
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
@@ -450,9 +452,6 @@ def apply(n, f, text, rules):
     return text
 
 
-KEY_PAIR = 'It is the public key of a *key pair*, and its party signs each act with the private key of the pair.'
-
-
 def plan():
     """(abstract, digital, how): the files of each sphere, name -> {file: text}, and a line a contract."""
     main = {r[1] for r in NM.TABLE if read(SRC, r[1], 'contract.txt') is not None}
@@ -502,8 +501,8 @@ def plan():
     if di[1] != 'Digital Identity inherits Identity.':
         raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
     # the text the tools read: Identity's, with the digital proxy of Digital Identity (Digital Grassroots Contracts 2165a24, Section 2)
-    # the key pair (Udi 2026-12-20 18:54 UTC; Digital Grassroots Contracts e1ad8b7, its record item 37)
-    full = [di[0], di[1], it[1] + ' ' + KEY_PAIR, it[2] + ' ' + di[2], 'Alice, Bob and Carol are persons, and Mac a ward.'] + it[4:] + di[4:]
+    # Identity's definitions, then the digital identity and Adopt of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2; Udi 2026-12-20 20:20 UTC)
+    full = di[:2] + it[1:3] + di[2:4] + it[4:] + di[4:]
     digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
     for n in sorted(need):
         d = dname[n]
@@ -516,9 +515,11 @@ def plan():
                 continue
             ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
             ls[0] = d
+            if len(ls) > 1:      # Digital Acquaintance is a subcontract of Digital Proxy, in place of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2)
+                ls[1] = re.sub(r'(?<![A-Za-z])Digital Identity(?![A-Za-z])', 'Digital Proxy', ls[1])
             if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
                 ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
-            ps = [dname[p] for p in apar[n]]
+            ps = [{'Digital Identity': 'Digital Proxy'}.get(dname[p], dname[p]) for p in apar[n]]
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
                 rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
@@ -585,7 +586,7 @@ IFP_SENT = {
 }
 for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
-IFP_NONE = {'Separating Distrust'}     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
+IFP_NONE = {'Separating Distrust', 'Identity'}     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),
@@ -596,7 +597,7 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
     'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
 }
-NO_ACT = {'Identity': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
+NO_ACT = {'Identity': ['Establish'], 'Acquaintance': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
 
 def interface_of(text):
@@ -626,7 +627,7 @@ def interfaces(abstract, digital, dname):
             return None
         if n in IFP_SENT:
             return IFP_SENT[n]
-        f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
+        f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Acquaintance': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
         if not f:
             return None
         ls, drop = interface_of(f[2]), NO_ACT.get(n, [])

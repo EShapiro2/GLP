@@ -1,2 +1,2 @@
 Digital Notes
-Digital Notes inherits Notes, and inherits from Digital Identity.
+Digital Notes inherits Notes, and inherits from Digital Acquaintance.

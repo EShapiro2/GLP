@@ -1,5 +1,5 @@
 Digital Identity
 Digital Identity inherits Identity.
-A *digital proxy* of a person is a ward that takes their acts on their behalf.
-Alice is a person, and Mac a ward.
-4. ■ Appoint: Alice, who has no digital proxy, may create a ward, Mac, as her digital proxy. Alice signs this act with her private key.
+A *digital identity* is the public key of a *key pair*. It is unique, and its party is known by it and signs with the private key of the pair.
+Alice is a person.
+2. ○ Adopt: Alice adopts a key pair by making public that its public key is her digital identity.
