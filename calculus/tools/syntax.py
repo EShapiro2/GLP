@@ -24,12 +24,17 @@ origin, the label before its name.  The checks, by the names of the paper:
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
                    its components has a guard or an agent that the implication creates
     C1             the head of each implication has only predicates of the contract
-    C2             with no supercontract (k = 0), an introductory implication; a contract that is a subcontract
-                   ('N is a subcontract of A.'), or is written by inheritance from one, has k >= 1
+    C2             it declares person and k = 0, or it does not and k >= 1; the tools read a contract with a first
+                   line as k >= 1, and one with none (Identity) as declaring person
     C3             an introductory implication is in its own origin and in the origin of no other implication
     C4             no head has an atom of person; a head atom x:undertake(t) is in an implication with guards, x is
                    not a guard, and t is of the type contract (the Calculus at f0fa5f1)
     R5             an agent that undertakes by an act it neither guards nor is created by is not a person
+
+A contract of which these hold is well-formed.  It is syntactically grassroots if it or one of its supercontracts has an
+introductory implication (the Calculus at 95d3e0f, Section 2.1; Udi 2026-12-20 20:35 UTC, for his retrospective
+approval).  Its supercontracts are those its first line names as 'N is a subcontract of A.', theirs, and those of each
+contract it inherits from (Definition Full text, item 5).
 
 Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
 the agent it names; a guard that is a ward is a guard; 'no one' in a place of an effect, an argument '_' of a head
@@ -215,10 +220,7 @@ def check(n, w):
         if len(Q) == 2 and set(Q) == agents and sorted(B) == sorted([(False, 'person', (x,)) for x in Q]) \
                 and all(not l[0] for l in H) and all(Q[1 - Q.index(l[2][0])] in l[2] for l in H):
             intro.append(e)
-    # C2, C3: with no supercontract (k = 0) an introductory implication; a contract with one, 'N is a subcontract of
-    # A.', or written from one by inheritance, has its supercontract's undertaking for persons (k >= 1)
-    if not intro and not has_super(w, n):
-        faults.append('C2: no introductory implication')
+    INTRO[n] = bool(intro)
     for i in intro:
         org = i['label'].split('+')[0]
         for e in acts:
@@ -227,14 +229,41 @@ def check(n, w):
     return list(dict.fromkeys(faults))
 
 
-def has_super(w, n, seen=None):
-    """n is a subcontract of a contract, or is written by inheritance from one that is (the Calculus, C2, k >= 1)."""
+INTRO = {}     # contract -> it has an introductory implication
+
+
+def supercontracts(w, n, seen=None):
+    """The supercontracts of n: those its first line names as 'N is a subcontract of A.', theirs, and those of each
+    contract it inherits from (the Calculus at 95d3e0f: a subcontract of a subcontract of a contract is a subcontract
+    of it; Definition Full text, item 5)."""
     seen = set() if seen is None else seen
     if n in seen:
-        return False
+        return set()
     seen.add(n)
     _, first, parents, _, _ = gcsas.read_sas(w, n)
-    return bool(gcsas.supers(n, first)) or any(has_super(w, p, seen) for p in parents)
+    out = set(gcsas.supers(n, first))
+    for s in list(out):
+        out |= supercontracts(w, s, seen)
+    for p in parents:
+        out |= supercontracts(w, p, seen)
+    return out
+
+
+def introductory(w, n):
+    """n has an introductory implication."""
+    if n not in INTRO:
+        try:
+            check(n, w)
+        except gcsas.Err:
+            INTRO[n] = False
+    return INTRO[n]
+
+
+def grassroots(w, n):
+    """The fault of a well-formed n that is not syntactically grassroots, or None."""
+    if introductory(w, n) or any(introductory(w, s) for s in supercontracts(w, n)):
+        return None
+    return 'not syntactically grassroots: no introductory implication in it or in a supercontract'
 
 
 def given_by(x, Q, H, B, bpos, fnc, value, vs, agents):
@@ -293,6 +322,8 @@ def main():
     for n in names:
         try:
             fs = check(n, w)
+            if not fs:
+                fs = [f for f in [grassroots(w, n)] if f]
         except gcsas.Err as e:
             fs = ['not read: %s' % e]
         bad += bool(fs)

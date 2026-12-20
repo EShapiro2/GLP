@@ -2438,6 +2438,34 @@ def unreserved(entries):
     return [e for e in entries if e.get("label") not in RESERVED]
 
 
+def all_supers(w, n, seen=None):
+    """The supercontracts of n: those its first line names as 'N is a subcontract of A.', theirs, and those of each
+    contract it inherits from (the Calculus at 95d3e0f, Section 2.1; Definition Full text, item 5)."""
+    seen = set() if seen is None else seen
+    if n in seen or n not in w.known:
+        return set()
+    seen.add(n)
+    c = w.contract(n)
+    out = set(supers(n, c.first))
+    for q in list(out) + first_line(c, w.known)[0]:
+        out |= all_supers(w, q, seen)
+    return out
+
+
+def super_act(w, n, entries, e, text=False):
+    """Definition Full text, item 2: the full text of n has each act that n cites of a contract that n is a subcontract
+    of.  An act of a supercontract is not in the full text until n cites it (Digital Children:1 cites Appoint,
+    Digital Proxy:1; Maths #42, 2026-12-20 21:06 UTC, item 5)."""
+    t = e["target"]            # 'Digital Proxy:1', the contract and the clause
+    c = re.sub(r":\d+$", "", t)
+    if any(x["kind"] == "act" and t in x["label"].split("+") for x in entries) or c not in all_supers(w, n):
+        return
+    src = w.flat.get(c) if text else expand_schemas(w, c)
+    for x in unreserved(src or []):
+        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]):
+            entries.append(dict(x))
+
+
 def expand_schemas(w, n):
     if n in w.sasx:
         return w.sasx[n]
@@ -2457,6 +2485,7 @@ def expand_schemas(w, n):
         if e["kind"] == "cite" and e.get("relax"):
             relax_schemas(w, n, e, entries)
         elif e["kind"] == "cite":
+            super_act(w, n, entries, e, False)
             hit = for_kinds(w, n, entries, cited(entries, e["target"], e["tname"], e["label"]), e)
             if e.get("taken") or e.get("votes"):
                 hit = own_acts(entries, hit)
@@ -3428,6 +3457,7 @@ def expand_text(w, n, own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_text(w, n, e, entries)
         elif e["kind"] == "cite":
+            super_act(w, n, entries, e, True)
             hit = for_kinds(w, n, entries, cited(entries, e["target"], e["tname"], e["label"]), e)
             if e.get("taken") or e.get("votes"):
                 hit = own_acts(entries, hit)
