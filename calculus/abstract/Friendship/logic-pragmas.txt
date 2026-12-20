@@ -1,5 +1,5 @@
 Friendship
-Friendship is a subcontract of Identity.
+Friendship is a subcontract of Acquaintance.
 Alice *trusts* Bob when she knows Bob personally and believes him to keep his undertakings under grassroots contracts.
 Alice and Bob are persons.
 1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.

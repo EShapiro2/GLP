@@ -1,5 +1,5 @@
 DAO
-DAO is a subcontract of Identity.
+DAO is a subcontract of Acquaintance.
 Alice, Bob and Carol are persons, Delos a DAO and Prop a proposal, Votes and Double numbers, Carol possibly Alice or Bob.
 1. ■ Found: Alice may found Delos under a new name of hers.
 2. ■ Join: Alice may admit Bob to Delos, with the consent of Bob, provided Alice is the steward of Delos and Alice knows Bob.

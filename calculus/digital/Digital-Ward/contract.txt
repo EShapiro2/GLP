@@ -1,2 +1,2 @@
 Digital Ward
-Digital Ward inherits Ward, and inherits from Digital Identity.
+Digital Ward inherits Ward, and inherits from Digital Acquaintance.

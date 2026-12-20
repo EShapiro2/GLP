@@ -1,2 +1,2 @@
 Digital DAO
-Digital DAO inherits DAO, and is a subcontract of Digital Identity.
+Digital DAO inherits DAO, and is a subcontract of Digital Acquaintance.
