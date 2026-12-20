@@ -15,7 +15,6 @@ import 'package:grassroots_networking_core/src/models/underlay.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 
-import 'helpers/event_waits.dart';
 import 'helpers/sodium_test_bootstrap.dart';
 
 /// Hermetic host candidates (see the glare test).
@@ -60,7 +59,8 @@ void main() {
     );
   }
 
-  Future<GrassrootsNetwork> startNode(GrassrootsIdentity id) async {
+  Future<GrassrootsNetwork> startNode(GrassrootsIdentity id,
+      {LocalNetwork? localNetwork}) async {
     final store = Store<AppState>(
       appReducer,
       initialState: const AppState(),
@@ -71,6 +71,8 @@ void main() {
       store: store,
       sodium: sodium,
       localHostAddressReader: _loopbackHostAddresses,
+      localNetworkReader:
+          localNetwork == null ? null : () async => localNetwork,
       config: const GrassrootsNetworkConfig(
         announceInterval: Duration(minutes: 30),
       ),
@@ -235,12 +237,18 @@ void main() {
     final dialerId = sorted.first;
     final peerId = sorted.last;
 
-    final dialer = await startNode(dialerId);
+    final dialer = await startNode(dialerId,
+        localNetwork: localNetworkFromPrefixes(
+            [localPrefixOf(InternetAddress('127.0.0.1'))]));
     // Loopback is not a local network: the dialer's prefixes are injected to
     // place it within them, so the instance's address is LAN contact and its
     // path the LAN session's (decision 8). The construction-time read of the
     // local network would otherwise overwrite the injection.
-    await stateWhere(dialer.store, (s) => s.localNetwork.networkId != null);
+    // The local network is injected, not read from the machine: a host with
+    // only loopback and link-local addresses has no fingerprint (Dan,
+    // 2026-12-20), and a wait on one would never end there.  Until
+    // 2026-12-20 the machine's own read was waited on by its fingerprint.
+    await dialer.debugLocalNetworkRead;
     dialer.store.dispatch(LocalNetworkChangedAction(localNetworkFromPrefixes(
         [localPrefixOf(InternetAddress('127.0.0.1'))])));
     // Known by key alone: the LAN instance is the only address there is.

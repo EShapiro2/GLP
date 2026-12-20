@@ -2046,6 +2046,19 @@ class GrassrootsNetwork {
   /// both are [LocalNetwork.none].
   bool _localNetworkRead = false;
 
+  /// Completed once the first read of the attached local network has landed
+  /// in the store.
+  final Completer<void> _localNetworkReadEvent = Completer<void>();
+
+  /// Completes once the first read of the attached local network has landed
+  /// in the store, whatever it read, for a test: the event a test waits on
+  /// before it injects prefixes the read would otherwise overwrite, or before
+  /// it asserts on what was read.  A fingerprint is no such event: it is
+  /// null on a host with only loopback and link-local addresses (Dan,
+  /// 2026-12-20).
+  @visibleForTesting
+  Future<void> get debugLocalNetworkRead => _localNetworkReadEvent.future;
+
   /// Read the attached local network and, if it differs from the held one,
   /// record it and tell the runtime.
   ///
@@ -2064,7 +2077,9 @@ class GrassrootsNetwork {
   /// new one (GNA ip.tex, "Address-change recovery"), and the LAN presence
   /// and browsing are for the network the agent is on (GNA proximity.tex).
   /// The first network read, and a loss of every network, which the
-  /// connection type reports, restart nothing here.
+  /// connection type reports, restart nothing here; nor does a return from
+  /// none (null to a fingerprint), which the connection type also reports
+  /// and restarts on, from `none` to its type.
   ///
   /// A change of the prefixes alone, the fingerprint the same (a link-local
   /// address that comes or goes, which the fingerprint leaves out), is
@@ -2077,9 +2092,13 @@ class GrassrootsNetwork {
     final network = await _readLocalNetwork();
     _localNetworkRead = true;
     final previous = store.state.localNetwork.network;
-    if (network == previous) return;
+    if (network == previous) {
+      if (!_localNetworkReadEvent.isCompleted) _localNetworkReadEvent.complete();
+      return;
+    }
 
     store.dispatch(LocalNetworkChangedAction(network));
+    if (!_localNetworkReadEvent.isCompleted) _localNetworkReadEvent.complete();
     debugPrint(
       '[local-network] ${previous.networkId} -> ${network.networkId} '
       '(prefixes: ${network.prefixes.join(', ')})',

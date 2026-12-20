@@ -118,7 +118,7 @@ class LocalNetwork {
   final List<LocalPrefix> prefixes;
 
   /// The opaque fingerprint of the attached local network, or null when the
-  /// agent is attached to none and no constituent is readable: when every
+  /// agent is attached to none or no constituent is readable: when every
   /// prefix is a loopback or link-local one, or there is none
   /// ([localNetworkFromPrefixes]).
   ///
@@ -287,6 +287,14 @@ LocalNetwork localNetworkFromPrefixes(Iterable<LocalPrefix> prefixes) {
 /// address and the IPv4-compatible and IPv4-mapped forms lie in it too, and
 /// none of them is an address an interface is attached to a local network
 /// by.
+///
+/// Two other classifiers of the same ranges stand beside it, over addresses
+/// rather than prefixes: `isLocalNetworkAddress` (webrtc_lan.dart), which
+/// also takes private ranges and unwraps an IPv4-mapped address, and
+/// `UdpConnectionService._isLinkLocal` (the Flutter package's
+/// connection_service.dart).  A change to the ranges here is to be weighed
+/// against them, so that LAN contact and the fingerprint agree on an
+/// address.
 bool isLoopbackOrLinkLocalPrefix(LocalPrefix prefix) {
   final b = prefix.network.rawAddress;
   if (b.length == 4) {

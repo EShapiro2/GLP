@@ -81,6 +81,7 @@ void main() {
       store: store,
       sodium: sodium,
       localHostAddressReader: hosts.call,
+      localNetworkReader: () async => ipv4LoopbackIsLocal,
       webRtcEngine: engine,
       config: const GrassrootsNetworkConfig(
         // No tick re-reads the local network or sweeps within a test.
@@ -91,7 +92,11 @@ void main() {
     addTearDown(network.dispose);
     final events = _Events(network);
     expect(await network.initialize(), isTrue);
-    await stateWhere(store, (s) => s.localNetwork.networkId != null);
+    // The local network is injected, not read from the machine: a host with
+    // only loopback and link-local addresses has no fingerprint (Dan,
+    // 2026-12-20), and a wait on one would never end there.  Until
+    // 2026-12-20 the machine's own read was waited on by its fingerprint.
+    await network.debugLocalNetworkRead;
     store.dispatch(LocalNetworkChangedAction(ipv4LoopbackIsLocal));
     return (network, events);
   }

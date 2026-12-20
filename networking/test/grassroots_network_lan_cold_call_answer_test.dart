@@ -73,6 +73,8 @@ void main() {
       store: store,
       sodium: sodium,
       localHostAddressReader: hosts.call,
+      localNetworkReader: () async => localNetworkFromPrefixes(
+          [localPrefixOf(InternetAddress('127.0.0.1'))]),
       config: const GrassrootsNetworkConfig(
         // No heartbeat inside the test: its tick re-reads the local network.
         announceInterval: Duration(minutes: 30),
@@ -81,7 +83,11 @@ void main() {
     expect(await network.initialize(), isTrue,
         reason: 'UDP must initialize on loopback');
     addTearDown(network.dispose);
-    await stateWhere(store, (s) => s.localNetwork.networkId != null);
+    // The local network is injected, not read from the machine: a host with
+    // only loopback and link-local addresses has no fingerprint (Dan,
+    // 2026-12-20), and a wait on one would never end there.  Until
+    // 2026-12-20 the machine's own read was waited on by its fingerprint.
+    await network.debugLocalNetworkRead;
     store.dispatch(LocalNetworkChangedAction(localNetworkFromPrefixes(
         [localPrefixOf(InternetAddress('127.0.0.1'))])));
     await hosts.read;

@@ -70,6 +70,7 @@ void main() {
   Future<(GrassrootsNetwork, Store<AppState>)> startNode(
     GrassrootsIdentity id, {
     Set<Underlay> underlays = const {Underlay.lan, Underlay.wan},
+    bool machineRead = false,
   }) async {
     final store = Store<AppState>(
       appReducer,
@@ -82,6 +83,13 @@ void main() {
       store: store,
       sodium: sodium,
       localHostAddressReader: hosts.call,
+      // The machine's own interfaces where the test is of them
+      // ([machineRead]); otherwise loopback alone, which is what those tests
+      // need of the machine's read, and which every host gives.
+      localNetworkReader: machineRead
+          ? null
+          : () async => localNetworkFromPrefixes(
+              [localPrefixOf(InternetAddress('127.0.0.1'))]),
       config: const GrassrootsNetworkConfig(
         // The heartbeat tick re-reads the attached local network, which would
         // replace the prefixes these tests inject. Long enough that no tick
@@ -95,10 +103,14 @@ void main() {
         reason: 'UDP must initialize on loopback');
     // The layer reads the attached local network once at construction, in
     // the background. A test that injects prefixes before that read lands has
-    // them overwritten by the machine's real ones, so wait for it: a machine
-    // with any non-loopback interface reports a fingerprint, and one with none
-    // reads nothing that would overwrite the injection.
-    await stateWhere(store, (s) => s.localNetwork.networkId != null);
+    // them overwritten by what was read, so wait for the read to land.  Until
+    // 2026-12-20 the wait was for a fingerprint, `networkId != null`, and this
+    // comment said "a machine with any non-loopback interface reports a
+    // fingerprint, and one with none reads nothing that would overwrite the
+    // injection"; neither holds since loopback and link-local prefixes are
+    // left out of the fingerprint (Dan, 2026-12-20): a loopback-only read has
+    // no fingerprint and still writes its prefixes.
+    await network.debugLocalNetworkRead;
     return (network, store);
   }
 
@@ -189,8 +201,9 @@ void main() {
     final callerId = await identityFromSeed(0x7a);
     final receiverId = await identityFromSeed(0x7b);
     final callerHex = hexOf(callerId.publicKey);
-    final (caller, _) = await startNode(callerId);
-    final (receiver, receiverStore) = await startNode(receiverId);
+    final (caller, _) = await startNode(callerId, machineRead: true);
+    final (receiver, receiverStore) =
+        await startNode(receiverId, machineRead: true);
     addTearDown(() async {
       await caller.dispose();
       await receiver.dispose();

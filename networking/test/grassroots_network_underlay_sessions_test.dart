@@ -100,6 +100,7 @@ void main() {
       store: store,
       sodium: sodium,
       localHostAddressReader: hosts.call,
+      localNetworkReader: () async => localNetwork ?? ipv4LoopbackIsLocal,
       config: const GrassrootsNetworkConfig(
         // Long enough that no tick re-reads the local network and replaces
         // the injected prefixes, or sweeps, inside the test window: the test
@@ -110,9 +111,13 @@ void main() {
     hostReaders[network] = hosts;
     addTearDown(network.dispose);
     expect(await network.initialize(), isTrue);
+    // The local network is injected, not read from the machine: a host with
+    // only loopback and link-local addresses has no fingerprint (Dan,
+    // 2026-12-20), and a wait on one would never end there.  Until
+    // 2026-12-20 the machine's own read was waited on by its fingerprint.
     // Wait for the construction-time read of the local network, which would
     // otherwise overwrite the injection (see the LAN trust test).
-    await stateWhere(store, (s) => s.localNetwork.networkId != null);
+    await network.debugLocalNetworkRead;
     store.dispatch(
         LocalNetworkChangedAction(localNetwork ?? ipv4LoopbackIsLocal));
     return network;
