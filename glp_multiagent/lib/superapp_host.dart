@@ -168,6 +168,14 @@ class SuperAppHost {
   /// app's data; in a browser, opening the page with `?new` (main_web.dart).
   final String freshStart;
 
+  /// Whether the agent's state is also saved after each event cycle that
+  /// changed it, besides [save] ([AgentRuntime.saveOnChange]; audit issue
+  /// udi-shapiro/Grassroots-Audit#322, pending Udi for IGLP).  True, the
+  /// default, on the phone.  The web app names it (main_web.dart), which is
+  /// Dan's call (review I1 of 6b83b9511): its store writes the whole state
+  /// to localStorage inside the cycle.
+  final bool saveOnChange;
+
   /// The agent.
   final AgentRuntime agent;
 
@@ -199,6 +207,7 @@ class SuperAppHost {
     this.stateStore,
     this.installedApp,
     this.freshStart = phoneFreshStart,
+    this.saveOnChange = true,
   }) : agent = AgentRuntime(
           agentId: agentId,
           program: program,
@@ -217,7 +226,9 @@ class SuperAppHost {
           // udi-shapiro/Grassroots-Audit#322, pending Udi's ruling on it for
           // IGLP, Implementation Notes, "Persistence" (Dan, 2026-12-20;
           // device run 13: a kill 50 ms after Home lost both friendships).
-          saveOnChange: true,
+          // Since fix round 1 of 6b83b9511: the host's switch, true by
+          // default, which the web app names ([saveOnChange]).
+          saveOnChange: saveOnChange,
         );
 
   /// The agent's key, as 64 lowercase hex characters: its name, the layer's
@@ -308,7 +319,10 @@ class SuperAppHost {
   /// Implementation Notes, "Persistence", When).
   Future<void> resume() => agent.resume();
 
-  void dispose() => agent.dispose();
+  /// End this launch of the agent ([AgentRuntime.dispose]).  Completes once
+  /// a save running after a change has ended, so that no write lands after
+  /// the host has let the store go (fix round 1 of 6b83b9511, review M1).
+  Future<void> dispose() => agent.dispose();
 
   /// [services] as the list term the first act carries, each
   /// `rendezvous(Key, Address)` or `directory(Key, Address)`.

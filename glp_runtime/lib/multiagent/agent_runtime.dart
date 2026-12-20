@@ -197,6 +197,12 @@ class AgentRuntime {
   /// ([saveOnChange]) is written or has failed: at once where none runs.
   Future<void> get stored => _storing?.future ?? Future.value();
 
+  /// How many times the agent's state was serialized for a save, after a
+  /// changing cycle or by [save]: for tests and traces (fix round 1 of
+  /// 6b83b9511, review I2).
+  int get snapshots => _snapshots;
+  int _snapshots = 0;
+
   /// The app installed on the device, its developer, its name and its version
   /// number, as the host names it at this start; null where it names none, as
   /// the simulation does.  The store keeps it with the compiled program, and
@@ -259,24 +265,28 @@ class AgentRuntime {
   bool _pumping = false;
 
   /// The bytes of the state last handed to the store ([_saveIfChanged],
-  /// [_saveNow]): kept, being written, or folded to be written next; where
-  /// a save of them failed and nothing newer was handed, the bytes the store
-  /// keeps, [_kept].  Null where none was handed.  A cycle changed the
-  /// state where the snapshot taken at its end differs from them.
+  /// [_saveNow]): kept or being written; where a save of them failed, the
+  /// bytes the store keeps, [_kept].  Null where none was handed.  A cycle
+  /// changed the state where a snapshot taken after it differs from them.
+  /// Kept only where [saveOnChange] is set (review M6).
   Uint8List? _handed;
 
   /// The bytes of the state the store last kept, as far as the runtime
   /// knows: the state it restored, or the last save kept.  Null where none.
+  /// Kept only where [saveOnChange] is set (review M6).
   Uint8List? _kept;
 
-  /// A save asked for after a changing cycle is running ([_writeFolded]):
-  /// completed when it, and the one folded after it, end.  Null where none
+  /// A save asked for after a changing cycle is running ([_writeAfterChange]):
+  /// completed when it, and the one more after it, end.  Null where none
   /// runs.
   Completer<void>? _storing;
 
-  /// The state of the last changing cycle that ended while a save ran: one
-  /// more save after it writes it, and a later one replaces it.
-  Uint8List? _folded;
+  /// A cycle ended while a save ran ([_saveIfChanged]), so the state may
+  /// have changed since that save's snapshot: one more snapshot is taken at
+  /// the next point between cycles (fix round 1 of 6b83b9511, review I2;
+  /// until then the state of each such cycle was serialized at its end, and
+  /// all but the last discarded).
+  bool _changedSince = false;
 
   GlpRuntime? _runtime;
   MadContext? _ctx;
@@ -513,7 +523,7 @@ class AgentRuntime {
     if (saved != null && await _restoreOrLose(store!, saved)) {
       _log('INIT: restored the state saved at termination '
           '(${saved.length} bytes), GQ=${_runtime!.gq.length}');
-      _kept = _handed = saved;
+      if (saveOnChange) _kept = _handed = saved;
       if (crashed) await _restartAfterCrash(store);
       // The layer starts empty at every launch, and at a restart the runtime
       // makes every declaration the store holds to it again before any goal
@@ -572,6 +582,9 @@ class AgentRuntime {
   /// ([MadContext.crashRestart]), and the state is saved at once, the one
   /// save made at no suspension.  [fresh], the agent was never suspended:
   /// its initial state is saved once the boot has run, by [initialize].
+  /// Where the host sets [saveOnChange] the saves after a changing cycle are
+  /// others made at no suspension (audit issue #322, pending Udi), and this
+  /// one waits for such a save running ([_saveNow]; review M4, M5).
   Future<void> _restartAfterCrash(AgentStateStore store,
       {bool fresh = false}) async {
     _restartedAfterCrash = true;
@@ -1232,6 +1245,18 @@ class AgentRuntime {
       }
     }
     _pumping = false;
+    // The pump is idle: a point between cycles.  A change marked while a
+    // save ran, which ended while a cycle ran, is saved now where the end of
+    // that cycle did not (a cycle that threw) ([_saveIfChanged]).
+    final store = stateStore;
+    if (saveOnChange &&
+        _changedSince &&
+        _storing == null &&
+        store != null &&
+        !_disposed &&
+        !_suspended) {
+      _snapshotAndWrite(store);
+    }
   }
 
   /// Take the first [_Save] waiting in [_events], or null where none waits.
@@ -1248,11 +1273,9 @@ class AgentRuntime {
   /// One event cycle (IGLP d70ec2e, Implementation Notes, "Event-driven execution": "On each event the agent binds what the event delivers, reduces until quiescent ... and then performs its Sends"; "Persistence": "A message is handed to the layer, and a delivered message acknowledged to the layer, in the cycle that makes or applies it"): the agent applies [event], reduces and performs its Sends, waiting for the layer's answer to each ([_applyAndSend], [Scheduler.drainAndSend]), and the message it applied is acknowledged to the layer ([GlpNetwork.acknowledge]; GNA, Section 2.9), with or without a store.  The restart's cycle ([_Resume]) and a connection's ([_Retry]) apply nothing, and hand to the layer what M_p holds undelivered.  A save the host asked for is a cycle of its own ([_Save], [save]), so the state saved is one between cycles.  Until 2026-11-10 a cycle over a store saved the state before its Sends, and acknowledged a message once a state holding it applied was saved.
   Future<void> _cycle(_AgentEvent event) async {
     if (event is _Save) {
-      // A save asked for after a change and running is waited for, and the
-      // one folded after it is superseded by this one: saves never overlap
-      // ([_saveIfChanged]).
-      _folded = null;
-      await _storing?.future;
+      // A save asked for after a change and running is waited for, and
+      // this one supersedes the one more it would take: saves never
+      // overlap ([_saveNow]).
       final kept = await _saveNow();
       // The platform announced termination: the application is suspended
       // from now until it resumes or ends, and the agent takes no event
@@ -1286,55 +1309,81 @@ class AgentRuntime {
   /// IGLP (Implementation Notes, "Persistence"; Dan, 2026-12-20).
   ///
   /// The change is detected exactly, by the bytes a save keeps: the state
-  /// the Persistence note lists ([_snapshot]) is written at the end of the
-  /// cycle, before the next is taken, so it is one between cycles, and the
-  /// cycle changed it where those bytes differ from the ones last handed to
-  /// the store ([_handed]).  The cost is one serialization of the state in
-  /// memory, and one comparison, per cycle; a cycle that changes nothing
-  /// writes nothing.  No timer and no clock are read.
+  /// the Persistence note lists ([_snapshot]) is written at a point between
+  /// cycles, and a cycle changed it where those bytes differ from the ones
+  /// last handed to the store ([_handed]).  No timer and no clock are read.
   ///
-  /// The write runs off the agent's cycles: the agent is not suspended, and
-  /// the next event is taken while the store writes, in order, none dropped.
-  /// Saves never overlap: a change at the end of a cycle while one runs is
-  /// folded into one more save after it, of the last such state, so a burst
-  /// costs at most two writes; the host's [save] waits for the one running
-  /// and supersedes the one folded.  A save that fails is reported as a
-  /// failed [save] is, `[ERROR]` on [onLog], and the store keeps the state
-  /// saved before it; the next cycle saves again.
+  /// The write runs off the agent's cycles where the store's save does (a
+  /// file's does; a store that does its work before its first await does it
+  /// inside the cycle): the agent is not suspended, and the next event is
+  /// taken while the store writes, in order, none dropped.  Saves never
+  /// overlap.  A cycle that ends while a save runs takes no snapshot; it
+  /// marks the state changed since ([_changedSince]), and once the save ends
+  /// one snapshot is taken at the next point between cycles --- at once
+  /// where no cycle runs or waits, else at the end of the cycle running ---
+  /// and written where it differs.  So a burst costs at most two writes and
+  /// two serializations, and serializations number at most the writes and
+  /// the cycles that end with no save running (fix round 1 of 6b83b9511,
+  /// review I2).  The host's [save] waits for the save running and takes the
+  /// last snapshot itself.  A save that fails is reported as a failed [save]
+  /// is, `[ERROR]` on [onLog], and the store keeps the state saved before
+  /// it; the next point between cycles saves again.
   void _saveIfChanged() {
     final store = stateStore;
     if (store == null || _disposed || _suspended) return;
-    final Uint8List bytes;
-    try {
-      bytes = _snapshot();
-    } catch (e) {
-      _log('[ERROR] the agent\'s state was not saved after a change: $e; the '
-          'store keeps the state saved before it');
+    if (_storing != null) {
+      _changedSince = true;
       return;
     }
+    _snapshotAndWrite(store);
+  }
+
+  /// At a point between cycles, with no save running: serialize the state,
+  /// and write it where it differs from the bytes last handed to the store.
+  void _snapshotAndWrite(AgentStateStore store) {
+    _changedSince = false;
+    final bytes = _snapshotOrReport();
+    if (bytes == null) return;
     final last = _handed;
     if (last != null && bytesEqual(last, bytes)) return;
     _handed = bytes;
-    if (_storing != null) {
-      _folded = bytes;
-      return;
-    }
     final done = _storing = Completer<void>();
-    unawaited(_writeFolded(store, bytes, done));
+    unawaited(_writeAfterChange(store, bytes, done));
   }
 
-  /// Write [bytes], then the state folded while it was written, if any,
-  /// until none is folded or the agent is disposed; then complete [done].
-  Future<void> _writeFolded(
-      AgentStateStore store, Uint8List bytes, Completer<void> done) async {
-    Uint8List? next = bytes;
-    while (next != null) {
-      await _write(store, next);
-      next = _disposed ? null : _folded;
-      _folded = null;
+  /// The state's bytes, or null where they cannot be written, reported.
+  Uint8List? _snapshotOrReport() {
+    try {
+      return _snapshot();
+    } catch (e) {
+      _log('[ERROR] the agent\'s state was not saved after a change: $e; the '
+          'store keeps the state saved before it');
+      return null;
     }
-    _storing = null;
-    done.complete();
+  }
+
+  /// Write [bytes]; then, where a cycle ended meanwhile and no cycle runs or
+  /// waits to run, the state as it is now, where it differs; and so on.
+  /// Where a cycle runs when a write ends, its end takes the snapshot.  Then
+  /// complete [done], whatever was thrown (review M2).
+  Future<void> _writeAfterChange(
+      AgentStateStore store, Uint8List bytes, Completer<void> done) async {
+    try {
+      var next = bytes;
+      while (true) {
+        await _write(store, next);
+        if (!_changedSince || _disposed || _suspended || _pumping) break;
+        _changedSince = false;
+        final now = _snapshotOrReport();
+        final last = _handed;
+        if (now == null || (last != null && bytesEqual(last, now))) break;
+        _handed = now;
+        next = now;
+      }
+    } finally {
+      _storing = null;
+      done.complete();
+    }
   }
 
   /// Save the agent's local state in its store: the host's one call, made when its platform announces termination --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP d70ec2e, Implementation Notes, "Persistence": the runtime keeps the state "by a store the host gives it, ..., saving it when the application goes to the background, which the platform announces before it may kill the application, and at no other time").  Taken as a cycle of the agent's, after the cycles before it, so that the state saved is one between cycles, every Send of the last cycle handed over.  True where the state is kept.  False where the save fails --- the store keeps the state saved before it, and the failure is reported on [onLog], as `[ERROR]` ("If the save fails, the store keeps the state saved before it, and the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
@@ -1346,8 +1395,10 @@ class AgentRuntime {
   /// Where the host sets [saveOnChange], the state is also saved after each
   /// cycle that changed it, with no suspension (audit issue
   /// udi-shapiro/Grassroots-Audit#322, pending Udi for IGLP;
-  /// [_saveIfChanged]); this save waits for such a save running, and
-  /// supersedes the one folded after it, so that no two saves overlap.
+  /// [_saveIfChanged]); this save waits for such a save running, and takes
+  /// the last snapshot itself, so that no two saves overlap; where the store
+  /// holds that state already, it writes nothing, and clears the running
+  /// mark.
   Future<bool> save() {
     if (stateStore == null || _disposed) return Future.value(false);
     final event = _Save();
@@ -1387,8 +1438,26 @@ class AgentRuntime {
   Future<bool> _saveNow() async {
     final store = stateStore;
     if (store == null || _disposed) return false;
+    // A save asked for after a change and running is waited for, so that no
+    // two saves overlap; this one takes the last snapshot, and the one more
+    // that save would take is not taken ([_saveIfChanged]).
+    _changedSince = false;
+    await _storing?.future;
+    if (_disposed) return false;
+    _changedSince = false;
     final bytes = _snapshot();
-    _handed = bytes;
+    if (saveOnChange) {
+      // The store holds these bytes already, written after the last change:
+      // nothing is written again, so the running mark is cleared the sooner
+      // after the announcement (fix round 1 of 6b83b9511, review M3).
+      final kept = _kept;
+      if (kept != null && bytesEqual(kept, bytes)) {
+        _log('SAVED: the agent\'s state, which the store holds already');
+        await _keepProgramIfDue(store);
+        return true;
+      }
+      _handed = bytes;
+    }
     return _write(store, bytes);
   }
 
@@ -1401,21 +1470,26 @@ class AgentRuntime {
     } catch (e) {
       _log('[ERROR] the agent\'s state was not saved: $e; the store keeps '
           'the state saved before it');
-      if (identical(_handed, bytes)) _handed = _kept;
+      if (saveOnChange && identical(_handed, bytes)) _handed = _kept;
       return false;
     }
-    _kept = bytes;
+    if (saveOnChange) _kept = bytes;
     _log('SAVED: the agent\'s state (${bytes.length} bytes)');
-    if (_programToKeep) {
-      try {
-        await _keepProgram(store);
-        _programToKeep = false;
-      } catch (e) {
-        _log('[ERROR] the program the agent runs was not kept: $e; it is kept '
-            'with the next save');
-      }
-    }
+    await _keepProgramIfDue(store);
     return true;
+  }
+
+  /// Keep the program the agent runs where an update taken has yet to be
+  /// kept ([_programToKeep]), after the state saved under it.
+  Future<void> _keepProgramIfDue(AgentStateStore store) async {
+    if (!_programToKeep) return;
+    try {
+      await _keepProgram(store);
+      _programToKeep = false;
+    } catch (e) {
+      _log('[ERROR] the program the agent runs was not kept: $e; it is kept '
+          'with the next save');
+    }
   }
 
   /// Apply [event], reduce, and perform the Sends the run makes, waiting for the layer's answer to each ([_runAndSend]).  The status of the run, or null where none was made.
@@ -1499,6 +1573,7 @@ class AgentRuntime {
 
   /// The agent's local state as the bytes [save] keeps: everything the Persistence note lists (IGLP d70ec2e).
   Uint8List _snapshot() {
+    _snapshots++;
     final w = StateWriter(
       programIdentity: _programIdentity!,
       agentName: name,
@@ -1842,12 +1917,13 @@ class AgentRuntime {
   // =========================================================================
 
   /// End this launch of the agent: "shutdown is the embedding application's" (IGLP, Implementation Notes, "Event-driven execution"), and a launch has one agent and one store (Definition "Restart"; "Persistence").  The agent takes no event after it --- a cycle in progress makes no hand-over after it, and a [save] asked for keeps nothing --- and the events waiting are not taken; its channels to the layer and to the person are closed, the callbacks it set on the network unset and [onOutput] with them; and its store is released, no save being made in it, so that the next launch, in this process or another, is the one agent that writes it.  The network itself is the host's, which disposes it.  Until 2026-11-09 it did nothing, and a disposed host's agent went on taking events and saving, two launches in one process writing one state file (Cloud #6, Code_inbox 2026-11-08 21:13 UTC).
-  void dispose() {
-    if (_disposed) return;
+  Future<void> dispose() {
+    if (_disposed) return stored;
     _disposed = true;
-    // A save asked for after a change and folded is not made; one being
-    // written ends as the store ends it ([stored]).
-    _folded = null;
+    // No save is started after this; a save running after a change ends as
+    // the store ends it, and the future returned completes then ([stored];
+    // fix round 1 of 6b83b9511, review M1).
+    _changedSince = false;
     _log('DISPOSED: the agent takes no event and saves nothing');
     final network = _ctx?.network;
     if (network != null) {
@@ -1872,6 +1948,7 @@ class AgentRuntime {
     }
     _runtime?.waitFiredSink = null;
     onOutput = null;
+    return stored;
   }
 
   /// Whether [dispose] has ended this launch of the agent.

@@ -206,7 +206,7 @@ void main() {
     // The app goes to the background, which saves the agent's state (IGLP
     // d70ec2e, Implementation Notes, "Persistence"), and is terminated.
     expect(await first.host.save(), isTrue);
-    first.host.dispose();
+    await first.host.dispose();
 
     // The second start, from the same store: no first act, and the screen,
     // which is not part of the local state, drawn again by the refresh the
@@ -238,7 +238,11 @@ void main() {
     expect((second.host.network as _Alone).declared,
         ['pan open', 'lan open', 'pan closed', 'lan closed']);
     expect(second.errors, isEmpty);
-    second.host.dispose();
+    // Since fix round 1 of 6b83b9511 (review M1): dispose completes once the
+    // save after close_place's cycle is written, so that it does not land
+    // after tearDownAll removes the store's directory.  Was:
+    // second.host.dispose();
+    await second.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   // Since 2026-12-20: the app's host saves the agent's state after each
@@ -267,10 +271,11 @@ void main() {
     first.request(const GAtom('open_place'));
     await first.host.idle;
     await first.host.agent.stored;
+    expect(first.host.saveOnChange, isTrue, reason: 'the host\'s default');
     final seen = first.screen();
     expect(first.errors, isEmpty);
     // The app is killed: no save on going to the background.
-    first.host.dispose();
+    await first.host.dispose();
 
     final second = launch();
     await second.host.start();
@@ -287,7 +292,7 @@ void main() {
     expect((second.host.network as _Alone).declared,
         ['pan open', 'lan open', 'pan closed', 'lan closed']);
     expect(second.errors, isEmpty);
-    second.host.dispose();
+    await second.host.dispose();
   }, timeout: Timeout.none);
 
   // Since 2026-12-20 (Dan: "the ping tab disappears after an app restart";

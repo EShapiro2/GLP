@@ -67,6 +67,9 @@ class _TestStore extends MemoryAgentStateStore {
   /// Completes when the next save is asked of the store.
   Future<void> get nextCall => _called.future;
 
+  /// Told when a save asked of the store has been kept.
+  void Function()? onKept;
+
   @override
   Future<void> save(Uint8List state) async {
     calls++;
@@ -80,6 +83,7 @@ class _TestStore extends MemoryAgentStateStore {
       called.complete();
       if (gated) await gate.future;
       await super.save(state);
+      onKept?.call();
     } finally {
       _running--;
     }
@@ -164,11 +168,18 @@ void main() {
     await k1.injectUserInput(ConstTerm('dave'));
     expect(store.calls, 1, reason: 'no save starts while one runs');
 
+    expect(k1.snapshots, 1,
+        reason: 'no cycle that ends while a save runs serializes the state '
+            '(fix round 1, review I2)');
+
     final second = store.nextCall;
     store.gates[0].complete();
     await second;
     expect(store.calls, 2,
         reason: 'the three are folded into one more save');
+    expect(k1.snapshots, 2,
+        reason: 'one snapshot, taken between cycles once the first save '
+            'ended, holds all three');
     store.gates[1].complete();
     await k1.stored;
     expect(store.calls, 2, reason: 'a burst costs at most two writes');
@@ -276,6 +287,83 @@ void main() {
     k1.dispose();
 
     store.gated = false;
+    final k2 = host(store, kp, saveOnChange: false);
+    await k2.initialize();
+    expect(k2.restartedAfterCrash, isFalse);
+    expect(shown(), ['< friends([bob])']);
+  });
+
+  // Fix round 1 (review of 6b83b9511).
+
+  test('a save that fails while changes wait is followed by one more save '
+      'of the latest state (review M8)', () async {
+    final kp = generateKeyPair();
+    final store = _TestStore()..gated = true;
+    final k1 = host(store, kp);
+    final first = store.nextCall;
+    await k1.initialize();
+    await first;
+    await k1.injectUserInput(ConstTerm('bob'));
+    store.failNextSaves = 1;
+    final second = store.nextCall;
+    store.gates[0].complete();
+    await second;
+    expect(logs.where((l) => l.startsWith('[ERROR]')), hasLength(1));
+    store.gates[1].complete();
+    await k1.stored;
+    expect(store.calls, 2);
+    expect(store.saves, 1);
+    await k1.dispose();
+
+    store.gated = false;
+    final k2 = host(store, kp, saveOnChange: false);
+    await k2.initialize();
+    expect(shown(), ['< friends([bob])']);
+  });
+
+  test('dispose waits for the save running and starts none after it: the '
+      'write lands before dispose completes (review M1)', () async {
+    final kp = generateKeyPair();
+    final store = _TestStore()..gated = true;
+    final order = <String>[];
+    final k1 = host(store, kp);
+    final first = store.nextCall;
+    await k1.initialize();
+    await first;
+    await k1.injectUserInput(ConstTerm('bob'));
+
+    store.onKept = () => order.add('written');
+    final gone = k1.dispose().then((_) => order.add('disposed'));
+    store.gates[0].complete();
+    await gone;
+    expect(order, ['written', 'disposed'],
+        reason: 'the save running lands before dispose completes');
+    expect(store.calls, 1,
+        reason: 'no save starts after dispose: the change waiting is dropped');
+
+    store.gated = false;
+    final k2 = host(store, kp, saveOnChange: false);
+    await k2.initialize();
+    expect(shown(), ['< friends([])'],
+        reason: 'the store holds the state the save running wrote');
+  });
+
+  test('the save on going to the background writes no state the store already '
+      'holds, and still clears the running mark (review M3)', () async {
+    final kp = generateKeyPair();
+    final store = _TestStore();
+    final k1 = host(store, kp);
+    await k1.initialize();
+    await k1.injectUserInput(ConstTerm('bob'));
+    await k1.stored;
+    final calls = store.calls;
+    expect(store.running, isTrue);
+
+    expect(await k1.save(), isTrue);
+    expect(store.calls, calls, reason: 'the store holds this state already');
+    expect(store.running, isFalse);
+    await k1.dispose();
+
     final k2 = host(store, kp, saveOnChange: false);
     await k2.initialize();
     expect(k2.restartedAfterCrash, isFalse);
