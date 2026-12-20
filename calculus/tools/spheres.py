@@ -45,7 +45,8 @@ SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anon
 GONE = {'Knowledge': 'Identity is held in its place',
         'Children': 'Digital Children is held in its place, in the digital sphere',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
-HELD_ABS = ['Identity', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ']     # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas wait on the count of votes
+HELD_ABS = ['Identity', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas wait on the count of votes
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
 HELD_DIG = ['Digital Identity', 'Digital Children']
@@ -253,6 +254,9 @@ RULES = [
      "An *organisation* is a ward with *participants*, which include its *officers*, each a person with a *role* and a guardian of it. An *organ* of an organisation is a ward that is a guardian of it. The *bylaws*, which its founder decides, name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included.\nAlice and Bob are persons, Orga an organisation, Will a ward.\n1. ■ Found: Alice, or an organisation with the consent of Alice, may create Orga (Guardians:1); Alice is then its first officer.\n2. ■ Acts of the organisation. Act: An officer or an organ of Orga takes each act of Orga, after it was decided according to the bylaws.\n3. ■ Participation. Join: Bob may become a participant of Orga with the consent of Orga. Leave, Expel: Either Bob or Orga may end Bob's participation, and with it every role he holds.\n4. ■ Officers and organs. Appoint: Guardians:2, only if Bob is a participant; the decision names his role. Establish: Orga may make Will an organ of Orga (Guardians:2).\n5. ■ Amend: Orga may amend the bylaws.\n6. ○ Accountability. Orga will be accountable at law for its undertakings where it is a juridical person, and every person who decided an act of Orga, as an officer or in an organ, will be accountable for it with Orga."),
     # Groups: Lapse in place of the effects on Unfriend of Friendship:2, which a subcontract of Friendship does not augment (file 77, item 2)
     ('Groups', 'logic-pragmas.txt', ' Unfriend: Friendship:2, and then Alice is a member of no group of Bob, Bob is a member of no group of Alice, Alice has Bob as a member of no group and Bob has Alice as a member of no group.', ''),
+    # Mutual Credit:1 (Currencies T27, 19:42 UTC, /mnt/project-files/currencies/mutual-credit-w7/; GO T18 agreed 19:43 UTC): W7, Bob given Dollar
+    ('Mutual Credit', 'logic-pragmas.txt', 'Leave owed nothing: Organisation:3 Leave, only if Orga holds exactly 0 Bob-coins.', 'Leave owed nothing: Organisation:3 Leave, only if Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'Officer leave owed nothing: Organisation:3 Officer leave, only if Orga holds exactly 0 Bob-coins.', 'Officer leave owed nothing: Organisation:3 Officer leave, only if Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [

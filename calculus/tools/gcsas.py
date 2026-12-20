@@ -1611,7 +1611,7 @@ def read_schema_line(l):
                     then=[], taken={}, votes=None, eqs=[tuple(q.split("=")) for q in rx.group(3).split(", ")] if rx.group(3) else [],
                     drop_guards=rx.group(4).split(", ") if rx.group(4) else [],
                     drop_body=[parse_atom(a) for a in split_top(rx.group(5))] if rx.group(5) else [])
-    pm = re.search(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,+]|$)", head)
+    pm = re.search(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?= ?[,+]|$)", head)
     if pm:
         e = read_schema_line(l.replace(pm.group(0), "", 1))
         e["put"] = (pm.group(1), pm.group(2))
