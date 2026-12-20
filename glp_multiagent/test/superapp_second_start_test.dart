@@ -219,7 +219,12 @@ void main() {
     expect(second.lines.where((l) => l.startsWith('> ')), isEmpty,
         reason: 'the app sends no act at a restart; the refresh is granted '
             'in the person\'s place');
-    await second.until(() => second.screen().length == seen.length);
+    // start() completes once the refresh's event cycle has run (IGLP
+    // 7a25ff8; AgentRuntime.initialize awaits it), so the screen is drawn
+    // by then.  Since 2026-12-20 (review M3): an expect, failing at once,
+    // in place of a wait that hung on a screen of another length.
+    // Was: await second.until(() => second.screen().length == seen.length);
+    expect(second.screen().length, seen.length);
     expect(second.screen(), seen);
     expect(second.errors, isEmpty);
 
@@ -300,23 +305,11 @@ void main() {
       'a mini-app the person installed and opened before the termination is '
       'shown beside home again at the second start, by the runtime\'s refresh',
       () async {
-    // The certified mini-app the phone carries, ping: an artefact
-    // (gitignored) written into the super-app's directory, where load_file/2
-    // reads it, as the app's bundle has it (tool/sync_glp_assets.sh).
-    final built = await Process.run(
-        'bash',
-        [
-          '-c',
-          "printf ':artefact ../programs/social/graph/pingapp ../programs/social/graph/core\\n:quit\\n' | bin/glpc"
-        ],
-        workingDirectory:
-            Directory('$programs/../glp_runtime').absolute.path);
-    expect('${built.stdout}${built.stderr}', contains('pingapp.glpw'));
-    final compiler = Artefact.certifiedFromBytes(
-            File('$programs/social/graph/core/pingapp.glpw').readAsBytesSync())!
-        .certificate
-        .compilerKey!
-        .hex;
+    // The certified mini-app the phone carries, ping, in the super-app's
+    // directory under a name of this test's own, removed after it (review
+    // M4; [_carried]).
+    final (:file, :compiler) =
+        await _carried(programs, dir, 'social/graph/pingapp', 'pingapp');
 
     final kp = generateKeyPair();
     final path = '${dir.path}/agents/alice-ping.state';
@@ -337,7 +330,7 @@ void main() {
     await first.until(() => first.form() != null);
     first.request(GStruct('trust', [GAtom(compiler)]));
     first.request(
-        const GStruct('install', [GAtom('ping'), GString('pingapp.glpw')]));
+        GStruct('install', [const GAtom('ping'), GString(file)]));
     // The install is an act of the person, its event cycle complete once the
     // host is idle; the screen of ping is made in it, on opened(ping).  (Not
     // a wait on the screen's being made: onAppsChange is told inside
@@ -359,11 +352,116 @@ void main() {
     expect(second.host.apps, isEmpty);
     await second.host.start();
     expect(second.host.agent.firstStart, isFalse);
-    await second.until(() => second.screen().length == seen.length);
+    expect(second.screen().length, seen.length);
     await second.host.idle;
     expect(second.host.apps.keys, contains('ping'),
         reason: 'the restored agent holds ping, and the screen shows it');
     expect(second.errors, isEmpty);
+    // A save after a changing cycle (AgentRuntime.saveOnChange) written in
+    // full before the store's directory is removed (tearDownAll).
+    await second.host.agent.stored;
     second.host.dispose();
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    // Since 2026-12-20 (review round 1): Timeout.none, as networking/
+    // CLAUDE.md rule 4 has every test; was Timeout(Duration(minutes: 3)).
+  }, timeout: Timeout.none);
+
+  // Since 2026-12-20 (review I1): a compiled mini-app's tab comes back at a
+  // restart drawn as it was, not blank.  The operating system gives the
+  // refresh to each mini-app opened (core/self.glp, app_filter/5), and the
+  // dispatcher a compiled mini-app is printed with draws every construct
+  // again on it (vGLP d433f71, Section 6.3); without that half of the fix
+  // the tab would be made, by opened(App), and stay empty, its "Opening"
+  // line drawn (superapp_apps.dart), an activate passed over for a running
+  // entry (agent.glp, activate_app).
+  test(
+      'a compiled mini-app the person installed and opened before the '
+      'termination, GSG\'s Friendship, is shown beside home again at the '
+      'second start, each of its constructs drawn as it was', () async {
+    final (:file, :compiler) =
+        await _carried(programs, dir, 'apps/gsg', 'gsg');
+
+    final kp = generateKeyPair();
+    final path = '${dir.path}/agents/alice-friendship.state';
+    _Launch launch() => _Launch(SuperAppHost(
+          agentId: 'alice',
+          program: '$programs/social/graph/core',
+          rootSelfGlpPath: '$programs/self.glp',
+          network: _Alone(kp),
+          manifest: superappManifest,
+          stateStore: FileAgentStateStore(path),
+        ));
+    // What the person sees on the mini-app's screen: each open construct,
+    // its widget and its view.
+    Map<int, String> drawn(_Launch l) => {
+          for (final c in l.host.apps['friendship']?.bridge.constructs ??
+              const <OpenConstruct>[])
+            c.id: '${formatTerm(c.widget)} ${formatTerm(c.view)}',
+        };
+
+    // The first start: the person trusts the compiler, installs Friendship
+    // and opens it, an instance begun with her alone, which draws its
+    // constructs.
+    final first = launch();
+    await first.host.start();
+    await first.until(() => first.form() != null);
+    first.request(GStruct('trust', [GAtom(compiler)]));
+    first.request(
+        GStruct('install', [const GAtom('friendship'), GString(file)]));
+    await first.host.idle;
+    expect(first.host.apps.keys, contains('friendship'));
+    await first.host.activate('friendship');
+    await first.until(() => drawn(first).isNotEmpty);
+    await first.host.idle;
+    final seen = first.screen();
+    final seenApp = drawn(first);
+    expect(seenApp, isNotEmpty);
+    expect(first.errors, isEmpty);
+    expect(await first.host.save(), isTrue);
+    first.host.dispose();
+
+    // The second start: home and Friendship both drawn again by the
+    // refresh, by the time start() completes.
+    final second = launch();
+    expect(second.host.apps, isEmpty);
+    await second.host.start();
+    expect(second.host.agent.firstStart, isFalse);
+    await second.host.idle;
+    expect(second.screen(), seen);
+    expect(second.host.apps.keys, contains('friendship'));
+    expect(drawn(second), seenApp,
+        reason: 'the tab is drawn as it was, not blank');
+    expect(second.errors, isEmpty);
+    await second.host.agent.stored;
+    second.host.dispose();
+  }, timeout: Timeout.none);
+}
+
+/// The certified mini-app of `programs/<src>` built into [dir] by the REPL's
+/// :artefact, as `<name>.glpw`, and carried into the super-app's directory,
+/// where load_file/2 reads it, as the app's bundle has it
+/// (tool/sync_glp_assets.sh), under a name of the calling test's own, so that
+/// no other test file's artefact of the same program is read or removed; the
+/// copy is removed when the test ends (review M4).  The name the install
+/// gives, and the key of the compiler its certificate names.
+Future<({String file, String compiler})> _carried(
+    String programs, Directory dir, String src, String name) async {
+  final built = await Process.run(
+      'bash',
+      [
+        '-c',
+        "printf ':artefact ../programs/$src ${dir.absolute.path}\\n:quit\\n' | bin/glpc"
+      ],
+      workingDirectory: Directory('$programs/../glp_runtime').absolute.path);
+  expect('${built.stdout}${built.stderr}', contains('$name.glpw'));
+  final file = 'second_start_$name.glpw';
+  final carried =
+      File('${dir.path}/$name.glpw').copySync('$programs/social/graph/core/$file');
+  addTearDown(() {
+    if (carried.existsSync()) carried.deleteSync();
+  });
+  final compiler = Artefact.certifiedFromBytes(carried.readAsBytesSync())!
+      .certificate
+      .compilerKey!
+      .hex;
+  return (file: file, compiler: compiler);
 }
