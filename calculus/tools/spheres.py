@@ -433,6 +433,9 @@ def apply(n, f, text, rules):
     return text
 
 
+KEY_PAIR = 'It is the public key of a *key pair*, and its party signs each act with the private key of the pair.'
+
+
 def plan():
     """(abstract, digital, how): the files of each sphere, name -> {file: text}, and a line a contract."""
     main = {r[1] for r in NM.TABLE if read(SRC, r[1], 'contract.txt') is not None}
@@ -482,7 +485,8 @@ def plan():
     if di[1] != 'Digital Identity inherits Identity.':
         raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
     # the text the tools read: Identity's, with the digital proxy of Digital Identity (Digital Grassroots Contracts 2165a24, Section 2)
-    full = [di[0], di[1], it[1], it[2] + ' ' + di[2], 'Alice, Bob and Carol are persons, and Mac a ward.'] + it[4:] + di[4:]
+    # the key pair (Udi 2026-12-20 18:54 UTC; Digital Grassroots Contracts e1ad8b7, its record item 37)
+    full = [di[0], di[1], it[1] + ' ' + KEY_PAIR, it[2] + ' ' + di[2], 'Alice, Bob and Carol are persons, and Mac a ward.'] + it[4:] + di[4:]
     digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
     for n in sorted(need):
         d = dname[n]
