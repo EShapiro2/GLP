@@ -2393,6 +2393,7 @@ class GrassrootsNetwork {
 
   Future<void> _stopLanDiscovery() async {
     _lanResolvedInstances.clear();
+    _lanUnanswered.clear();
     final lan = _lanDiscovery;
     _lanDiscovery = null;
     if (lan == null) return;
@@ -2407,9 +2408,8 @@ class GrassrootsNetwork {
   /// entry per address an instance resolved to, so a peer found at several
   /// addresses at once — its instances of the ports it has left still
   /// advertised beside the one it holds — keeps each of them, and a dial is
-  /// sent to all ([_lanAddressesOf]), until a LAN session with the peer is
-  /// made at one of them and the others are dropped
-  /// ([_dropLanAddressesLeftBy]).
+  /// sent to all ([_lanAddressesOf]), until an address has gone unanswered
+  /// [lanUnansweredRoundsToDrop] handshakes in a row ([_closeLanRound]).
   /// A token outlives its resolution by at most one adjacent slot, so
   /// entries older than two slots are pruned. Kept so a key supplied
   /// *after* its instance resolved (GLP calling [putKnownPeer] while mDNS
@@ -2457,39 +2457,134 @@ class GrassrootsNetwork {
     return addresses.values.toList();
   }
 
-  /// A LAN session with [pubkeyHex] is made: the address its path stands at
-  /// is the one the peer holds, so every other address its instances
-  /// resolved to leaves the cache, and with it the handshake's fan-out
-  /// ([_lanAddressesOf]) and the heartbeat's redial, and what stands at those
-  /// addresses is closed (Dan, 2026-12-20: "if a newer one works, delete the
-  /// old ones"; device run 12, concern 2: the handshake went to twelve dead
-  /// ports beside the live one).  An address resolved after the session is
-  /// cached as before, until the next session is made.
-  void _dropLanAddressesLeftBy(String pubkeyHex) {
+  /// How many handshakes in a row may reach a cached LAN address of a peer
+  /// and draw no answer from it before the address is dropped (Dan,
+  /// 2026-12-20: "delete addresses that do not work anymore, perhaps after a
+  /// number of times").  One unanswered handshake can be a peer briefly away
+  /// or a datagram lost; three in a row, each of four transmissions over
+  /// 5 s, is a port nobody holds.  The count only drops an address; it
+  /// delays no dial.
+  static const int lanUnansweredRoundsToDrop = 3;
+
+  /// Per cached LAN address, how many handshakes in a row reached it and
+  /// drew no answer from it.  Any datagram from the address clears it
+  /// ([_lanAddressAnswered]).
+  final Map<String, int> _lanUnanswered = {};
+
+  /// Per peer, the IK handshake this side initiated on the LAN and has not
+  /// closed: the addresses its transmissions reached and those that answered
+  /// while it ran.
+  final Map<String, _LanRound> _lanRounds = {};
+
+  /// Called with an address whose unanswered count, or the open handshake
+  /// that reached it, a datagram from it has cleared.
+  @visibleForTesting
+  void Function(String address)? debugOnLanAddressAnswered;
+
+  /// A LAN IK handshake toward [pubkeyHex] is initiated: a round of its own,
+  /// whose transmissions [_sendLanHandshakeToEveryAddress] records.
+  _LanRound _openLanRound(String pubkeyHex) {
+    final round = _LanRound();
+    _lanRounds[pubkeyHex] = round;
+    return round;
+  }
+
+  /// A datagram came from [address]: it has answered, so its count of
+  /// unanswered handshakes is cleared, and the handshake in flight that
+  /// reached it does not count it; a session made at it is such an answer.
+  void _lanAddressAnswered(String address) {
+    if (_lanUnanswered.isEmpty && _lanRounds.isEmpty) return;
+    var cleared = _lanUnanswered.remove(address) != null;
+    for (final round in _lanRounds.values) {
+      if (round.reached.contains(address) && round.answered.add(address)) {
+        cleared = true;
+      }
+    }
+    if (cleared) debugOnLanAddressAnswered?.call(address);
+  }
+
+  /// The LAN handshake [round] toward [pubkeyHex] has ended, with a session
+  /// or without one: each address it reached that drew no answer counts one
+  /// more unanswered handshake, and an address at
+  /// [lanUnansweredRoundsToDrop] leaves the peer's cache, and with it the
+  /// handshake's fan-out ([_lanAddressesOf]) and the heartbeat's redial, and
+  /// what of the peer's stands at it is closed.  An address never reached,
+  /// or one that has answered since, is kept whatever its age, and the
+  /// address a LAN session with the peer stands at is never dropped.
+  void _closeLanRound(String pubkeyHex, _LanRound round) {
+    if (!identical(_lanRounds[pubkeyHex], round)) return;
+    _lanRounds.remove(pubkeyHex);
+    final udp = _udpService;
+    final key = _hexToBytes(pubkeyHex);
+    final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
+    final standing = udp?.getRemoteAddress(pathId);
+    final sessionAt =
+        standing != null && _noiseSessions.hasSession(PeerTransport.lan, key)
+            ? AddressInfo(standing.ip, standing.port).toAddressString()
+            : null;
+    final dropped = <String>[];
+    for (final address in round.reached.difference(round.answered)) {
+      if (address == sessionAt) continue;
+      final count = (_lanUnanswered[address] ?? 0) + 1;
+      if (count < lanUnansweredRoundsToDrop) {
+        _lanUnanswered[address] = count;
+        continue;
+      }
+      _lanUnanswered.remove(address);
+      _lanResolvedInstances.removeWhere((cached, entry) =>
+          (parseAddressString(cached)?.toAddressString() ?? cached) ==
+              address &&
+          matchLanToken(entry.token, [key]) != null);
+      dropped.add(address);
+      udp?.closeLeftAddress(address, pathId);
+    }
+    if (dropped.isEmpty) return;
+    debugPrint('[lan] ${pubkeyHex.substring(0, 8)} did not answer at '
+        '${dropped.join(', ')} $lanUnansweredRoundsToDrop handshakes in a '
+        'row; dropped');
+  }
+
+  /// A known peer's instance resolved at [address] while the peer's LAN path
+  /// stands at another address and the two hold no LAN session: the
+  /// handshake goes there at once, the IK first message in flight where one
+  /// is, a new handshake where none is, so the dead path does not hold it
+  /// up until the liveness sweep takes it (device run 13, concern 4: Bob's
+  /// new port waited 12 s behind a path to the port he had left).  The path
+  /// is not moved.  By the deterministic initiator only, as every LAN dial.
+  void _sendLanHandshakeAtOnce(String pubkeyHex, AddressInfo address) {
     final udp = _udpService;
     if (udp == null) return;
-    final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
-    // A WebRTC path has no UDP address, and a browser no DNS-SD instance.
-    if (_webRtc?.hasPath(pathId) ?? false) return;
-    final at = udp.getRemoteAddress(pathId);
-    if (at == null) return;
-    final held = AddressInfo(at.ip, at.port).toAddressString();
     final key = _hexToBytes(pubkeyHex);
-    final left = <String>{};
-    _lanResolvedInstances.removeWhere((address, entry) {
-      if (matchLanToken(entry.token, [key]) == null) return false;
-      final canonical =
-          parseAddressString(address)?.toAddressString() ?? address;
-      if (canonical == held) return false;
-      left.add(canonical);
-      return true;
-    });
-    if (left.isEmpty) return;
-    debugPrint('[lan] session with ${pubkeyHex.substring(0, 8)} made at '
-        '$held; its addresses ${left.join(', ')} dropped');
-    for (final address in left) {
-      unawaited(udp.closeLeftAddress(address));
+    if (_noiseSessions.hasSession(PeerTransport.lan, key)) return;
+    final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
+    if (_webRtc?.hasPath(pathId) ?? false) return;
+    final standing = udp.getRemoteAddress(pathId);
+    if (standing == null) return;
+    final target = address.toAddressString();
+    final standingAt =
+        AddressInfo(standing.ip, standing.port).toAddressString();
+    if (standingAt == target) return;
+    final peerShort = pubkeyHex.substring(0, 8);
+    if (_noiseSessions.initiatesIk(PeerTransport.lan, key)) {
+      final payload =
+          _noiseSessions.handshakeRetransmitPayload(PeerTransport.lan, key);
+      if (payload == null) return;
+      debugPrint('[lan] $peerShort resolved at $target while its handshake '
+          'is in flight at $standingAt; sent there at once');
+      _lanRounds[pubkeyHex]?.reached.add(target);
+      unawaited(udp.sendToAddress(
+          address,
+          GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
+              .serialize()));
+      return;
     }
+    debugPrint('[lan] $peerShort resolved at $target while its path stands '
+        'at $standingAt with no session; handshake at once');
+    unawaited(_ensureNoiseSession(
+      transport: PeerTransport.lan,
+      recipientPubkey: key,
+      peerId: pathId,
+    ));
   }
 
   /// Replay cached LAN instances against the (grown) known set. Called by
@@ -2535,12 +2630,18 @@ class GrassrootsNetwork {
     debugPrint('[lan] recognized known peer $peerShort at $canonical');
     // A path of the session this address falls under already stands; a
     // session on the other IP underlay does not stand in for it.  The path
-    // is not moved to this address, its handshake in flight or not: the
-    // handshake's next transmission goes to this address too
+    // is not moved to this address, its handshake in flight or not; with no
+    // LAN session, the handshake goes to this address at once
+    // ([_sendLanHandshakeAtOnce]), and every later transmission too
     // ([_lanAddressesOf]).
     final session = _ipSessionFor(parsed.ip.toInternetAddress());
-    if (session != null && _hasIpPath(session, pubkeyHex)) return;
     final myHex = _pubkeyToHex(_identity.publicKey);
+    if (session != null && _hasIpPath(session, pubkeyHex)) {
+      if (session == PeerTransport.lan && myHex.compareTo(pubkeyHex) < 0) {
+        _sendLanHandshakeAtOnce(pubkeyHex, parsed);
+      }
+      return;
+    }
     if (myHex.compareTo(pubkeyHex) < 0) {
       unawaited(_dialLanMatch(pubkeyHex, parsed));
     } else {
@@ -3502,8 +3603,12 @@ class GrassrootsNetwork {
         );
         // F02: only a WAN session's address is ever the recorded WAN address.
         if (transport == PeerTransport.wan) _recordObservedWanAddress(pubkey);
+        // The LAN handshake this side had in flight ends with the session,
+        // its path already keyed to the address that answered.
         if (transport == PeerTransport.lan) {
-          _dropLanAddressesLeftBy(_pubkeyToHex(pubkey));
+          final pubkeyHex = _pubkeyToHex(pubkey);
+          final round = _lanRounds[pubkeyHex];
+          if (round != null) _closeLanRound(pubkeyHex, round);
         }
         break;
       case PeerTransport.bleDirect:
@@ -3856,6 +3961,10 @@ class GrassrootsNetwork {
       }
     }
 
+    // A LAN IK handshake this call initiates is a round of its own, whose
+    // unanswered addresses are counted when it ends ([_closeLanRound]).
+    _LanRound? round;
+    final roundOf = _pubkeyToHex(recipientPubkey);
     // Initiation is serialized with inbound handshake processing on the
     // medium; the wait happens outside the chain.
     final sent = await _serializedHandshake(_handshakeChainOf(transport),
@@ -3868,6 +3977,9 @@ class GrassrootsNetwork {
         besideSession: besideSession,
       );
       if (payload == null) return true;
+      if (transport == PeerTransport.lan && pattern == NoisePattern.ik) {
+        round = _openLanRound(roundOf);
+      }
       final sent = await _sendNoiseHandshakePacket(
         transport: transport,
         recipientPubkey: recipientPubkey,
@@ -3881,9 +3993,14 @@ class GrassrootsNetwork {
       _scheduleHandshakeRetransmit(transport, recipientPubkey, peerId: peerId);
       return true;
     });
-    if (!sent) return false;
-
-    return _noiseSessions.waitForSession(transport, recipientPubkey);
+    final made =
+        sent && await _noiseSessions.waitForSession(transport, recipientPubkey);
+    // A round that made its session was closed as the session was made,
+    // once its path was keyed to the address that answered
+    // ([_onNoiseSessionEstablished]).
+    final opened = round;
+    if (opened != null && !made) _closeLanRound(roundOf, opened);
+    return made;
   }
 
   Future<bool> _sendNoiseHandshakePacket({
@@ -3935,8 +4052,11 @@ class GrassrootsNetwork {
     final standingAddress = standing == null
         ? null
         : AddressInfo(standing.ip, standing.port).toAddressString();
+    final round = _lanRounds[pubkeyHex];
+    if (standingAddress != null) round?.reached.add(standingAddress);
     for (final address in _lanAddressesOf(pubkeyHex)) {
       if (address.toAddressString() == standingAddress) continue;
+      round?.reached.add(address.toAddressString());
       unawaited(udp.sendToAddress(address, bytes));
     }
   }
@@ -4741,6 +4861,10 @@ class GrassrootsNetwork {
     // and its ANNOUNCE is answered.
     _udpService!.onPathClosed =
         (addressKey) => _clearAnnouncedOn.remove('udp:$addressKey');
+
+    // A datagram from a cached LAN address is its answer: its count of
+    // unanswered handshakes is cleared ([_closeLanRound]).
+    _udpService!.onDatagramFrom = _lanAddressAnswered;
 
     // Forward UDP data to the MessageRouter, preserving each connection's
     // arrival order through async processing (spec §Session Establishment).
@@ -5811,4 +5935,11 @@ void processProximityLoss({
       onLost?.call(pk, underlay);
     }
   }
+}
+
+/// A LAN IK handshake this side initiated: the addresses its transmissions
+/// reached, and those of them that answered while it ran.
+class _LanRound {
+  final Set<String> reached = {};
+  final Set<String> answered = {};
 }

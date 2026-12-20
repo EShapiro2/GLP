@@ -280,50 +280,109 @@ void main() {
         reason: 'the reply from the live port keys the path to it');
   });
 
+  /// A socket on the loopback standing for a port that answers when the test
+  /// says so: its address, and the socket to answer from.
+  Future<(String, RawDatagramSocket)> answeringPort() async {
+    final socket =
+        await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(socket.close);
+    return ('127.0.0.1:${socket.port}', socket);
+  }
+
+  /// One more LAN handshake of [dialer] with [peer], as the heartbeat makes
+  /// one after a session is lost: the path goes, the sweep redials, and the
+  /// session is made again.  Completes once the sweep's dial has ended.
+  Future<void> anotherRound(
+      GrassrootsNetwork dialer, GrassrootsIdentity peer) async {
+    await dialer.debugDropIpPath(Underlay.lan, peer.publicKey);
+    await stateWhere(dialer.store,
+        (_) => !dialer.peerUnderlays(peer.publicKey).contains(Underlay.lan));
+    await dialer.debugSweepKnownPeers();
+    await reachedOverLan(dialer, peer);
+  }
+
   /// Device run 12 (2026-12-20, concern 2): after six of Bob's Wi-Fi returns
   /// Alice's handshake went to thirteen cached ports of his, twelve of them
-  /// dead.  Dan, 2026-12-20: "if a newer one works, delete the old ones".  A
-  /// LAN session made with a peer at one address removes every other address
-  /// its instances resolved to, from the cache and from the handshake's
-  /// fan-out, and closes what stands at them: here the reverse entry the
-  /// path left at the dead port it was dialed at, when the reply from the
-  /// live port keyed it there (run 13, Alice at 02:53:17.393: the path at
-  /// :50035, the session made at :41341).
+  /// dead.  Dan, 2026-12-20: "Don't delete addresses that could work, but
+  /// delete addresses that do not work anymore, perhaps after a number of
+  /// times."  An address that three handshakes in a row reached and drew no
+  /// answer from leaves the cache and the handshake's fan-out, and what of
+  /// the peer's stands at it is closed: here the reverse entry the path left
+  /// at the dead port it was dialed at, when the reply from the live port
+  /// keyed it there (run 13, Alice at 02:53:17.393: the path at :50035, the
+  /// session made at :41341).
+  //
+  // Changed in round 1 (Dan, 2026-12-20, above): this test asserted that the
+  // session, once made, dropped every other address at once; Dan's ruling
+  // replaces that rule, so it now asserts that the addresses are kept until
+  // their third unanswered handshake, that an answer clears the count, and
+  // that an address never reached is kept.
   test(
-      'a LAN session made with a known peer at one address removes every '
-      'other address its instances resolved to, and what stands at them',
+      'a cached LAN address of a known peer that three handshakes in a row '
+      'reach unanswered is dropped, with what stands at it; one that answers, '
+      'or that no handshake reached, is kept',
       timeout: Timeout.none, () async {
     final (dialerId, peerId) = await pair(0x8f, 0x90);
-    final (dialer, _) = await startNode(dialerId, null);
+    final (dialer, dialerAt) = await startNode(dialerId, null);
     final (_, live) = await startNode(peerId, dialerId);
-    final (deadA, _) = await port();
-    final (deadB, _) = await port();
+    final (dead, _) = await port();
+    final (answering, answeringSocket) = await answeringPort();
     final lanPath = 'lan/${hex(peerId.publicKey)}';
 
     // Dialed at the dead port resolved first, its handshake also to the
-    // live port and to the dead one resolved after it.
-    dialer.debugResolveLanInstance(peerId.lanToken, deadA);
+    // live port and to the one that answers later.
+    dialer.debugResolveLanInstance(peerId.lanToken, dead);
     dialer.debugResolveLanInstance(nextSlotToken(peerId), live);
-    dialer.debugResolveLanInstance(peerId.lanToken, deadB);
+    dialer.debugResolveLanInstance(peerId.lanToken, answering);
     dialer.putKnownPeer(peerId.publicKey);
-    expect(dialer.debugUdpPeerIdForAddress(deadA), lanPath);
-    expect(dialer.debugLanAddressesOf(peerId.publicKey),
-        unorderedEquals([deadA, live, deadB]));
-
+    expect(dialer.debugUdpPeerIdForAddress(dead), lanPath);
     await reachedOverLan(dialer, peerId);
     expect(dialer.debugUdpPeerIdForAddress(live), lanPath);
-    expect(dialer.debugLanAddressesOf(peerId.publicKey), [live],
-        reason: 'the addresses other than the one the session was made at '
-            'leave the cache and the handshake\'s fan-out');
-    expect(dialer.debugUdpPeerIdForAddress(deadA), isNull,
-        reason: 'nothing stands at a dead address once the session is made '
-            'at another');
-    expect(dialer.debugUdpPeerIdForAddress(deadB), isNull);
+    expect(dialer.debugLanAddressesOf(peerId.publicKey),
+        unorderedEquals([dead, live, answering]),
+        reason: 'one unanswered handshake drops nothing');
+
+    await anotherRound(dialer, peerId);
+    expect(dialer.debugLanAddressesOf(peerId.publicKey),
+        unorderedEquals([dead, live, answering]),
+        reason: 'two unanswered handshakes drop nothing');
+    expect(dialer.debugUdpPeerIdForAddress(dead), lanPath);
+
+    // The answering port answers: its count is cleared.
+    final answered = Completer<void>();
+    dialer.debugOnLanAddressAnswered = (address) {
+      if (address == answering && !answered.isCompleted) answered.complete();
+    };
+    final to = dialerAt.split(':');
+    answeringSocket.send(
+        List.filled(8, 0), InternetAddress(to.first), int.parse(to.last));
+    await answered.future;
+
+    await anotherRound(dialer, peerId);
+    expect(dialer.debugLanAddressesOf(peerId.publicKey),
+        unorderedEquals([live, answering]),
+        reason: 'the third unanswered handshake drops the dead port; the '
+            'one that answered in between is kept');
+    expect(dialer.debugUdpPeerIdForAddress(dead), isNull,
+        reason: 'what of the peer\'s stood at the dead port is closed');
+    expect(dialer.debugUdpPeerIdForAddress(live), lanPath);
+
+    // An address no handshake has reached is kept.
+    final (unreached, _) = await port();
+    dialer.debugResolveLanInstance(peerId.lanToken, unreached);
+    expect(dialer.debugLanAddressesOf(peerId.publicKey),
+        unorderedEquals([live, answering, unreached]));
   });
 
+  // Changed in round 1 (Dan, 2026-12-20: "Don't delete addresses that could
+  // work, but delete addresses that do not work anymore, perhaps after a
+  // number of times"): this test asserted that the redial dialed the
+  // session's address after the first session, the dead ones having been
+  // dropped with it; they are now dropped at their third unanswered
+  // handshake, and the redial dials the session's address from then on.
   test(
-      'once a LAN session is made with a known peer, the heartbeat redials it '
-      'at the address the session was made at, not at one resolved after it',
+      'once the dead addresses a known peer\'s instances resolved to after '
+      'its live one are dropped, the heartbeat redials it at the live one',
       timeout: Timeout.none, () async {
     final (dialerId, peerId) = await pair(0x91, 0x92);
     final (dialer, _) = await startNode(dialerId, null);
@@ -337,6 +396,9 @@ void main() {
     dialer.debugResolveLanInstance(peerId.lanToken, deadB);
     dialer.putKnownPeer(peerId.publicKey);
     await reachedOverLan(dialer, peerId);
+    await anotherRound(dialer, peerId);
+    await anotherRound(dialer, peerId);
+    expect(dialer.debugLanAddressesOf(peerId.publicKey), [live]);
 
     // The path goes, as a lost session's does.
     await dialer.debugDropIpPath(Underlay.lan, peerId.publicKey);
@@ -346,18 +408,22 @@ void main() {
     // The sweep's dials are made as it starts.
     final sweep = dialer.debugSweepKnownPeers();
     expect(dialer.debugUdpPeerIdForAddress(live), lanPath,
-        reason: 'the redial dials the address the session was made at');
+        reason: 'the redial dials the address left in the cache');
     expect(dialer.debugUdpPeerIdForAddress(deadB), isNull,
-        reason: 'a dead address resolved after the live one is no longer '
-            'cached');
+        reason: 'the dead address resolved after the live one is dropped');
     await sweep;
   });
 
-  /// The answering side keeps its cache of the dialer's addresses the same
-  /// way: the session's address stays, the others go.
+  /// The answering side tries no handshake of its own toward the dialer, so
+  /// no address of the dialer's is counted unanswered there.
+  //
+  // Changed in round 1 (Dan, 2026-12-20, above): this test asserted that the
+  // session dropped, at the answering side, every address of the dialer's
+  // but the session's; an address is now dropped only when this side's own
+  // handshakes went unanswered there, and the answering side made none.
   test(
-      'a LAN session answered from a known peer at one address removes every '
-      'other address its instances resolved to at the answering side',
+      'a LAN session answered from a known peer keeps, at the answering '
+      'side, every address its instances resolved to',
       timeout: Timeout.none, () async {
     final (dialerId, peerId) = await pair(0x93, 0x94);
     final (dialer, dialerAt) = await startNode(dialerId, peerId);
@@ -373,7 +439,39 @@ void main() {
 
     dialer.debugResolveLanInstance(peerId.lanToken, live);
     await reachedOverLan(peer, dialerId);
-    expect(peer.debugLanAddressesOf(dialerId.publicKey), [dialerAt]);
+    expect(peer.debugLanAddressesOf(dialerId.publicKey),
+        unorderedEquals([dead, dialerAt]));
+  });
+
+  /// Device run 13, lan-loss step 5 (2026-12-20, concern 4): Bob's instance
+  /// resolved at his new port at 02:55:14.811 while Alice's path stood at
+  /// the port he had left, its handshake over; nothing went to the new port
+  /// until the liveness sweep took the path at 02:55:16.537 and the redial
+  /// dialed at 02:55:26.533.  Dan, 2026-12-20: "For the reconnection delay,
+  /// dial a new address at once."
+  test(
+      'a known peer\'s instance resolved at a new address while its path '
+      'stands at a dead one, with no session and no handshake in flight, is '
+      'sent the handshake at once',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x95, 0x96);
+    final dialer = await startDialer(dialerId, peerId);
+    final (dead, deadReached) = await port();
+    final lanPath = 'lan/${hex(peerId.publicKey)}';
+
+    // Dialed at the dead port; the sweep's dial there ends unanswered, its
+    // path left standing with no handshake in flight.
+    dialer.debugResolveLanInstance(peerId.lanToken, dead);
+    await deadReached;
+    await dialer.debugDropIpPath(Underlay.lan, peerId.publicKey);
+    await dialer.debugSweepKnownPeers();
+    expect(dialer.debugUdpPeerIdForAddress(dead), lanPath);
+    expect(dialer.debugHasIpSession(peerId.publicKey), isFalse);
+
+    // The peer comes back at a new port, and its instance resolves there.
+    final (_, live) = await startNode(peerId, dialerId);
+    dialer.debugResolveLanInstance(nextSlotToken(peerId), live);
+    await reachedOverLan(dialer, peerId);
   });
 
   /// An instance renamed by the responder, `<token> (2)`, from the platform's

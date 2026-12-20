@@ -143,6 +143,11 @@ class UdpTransportService extends TransportService {
   /// so that what the layer keeps per connection goes with the connection.
   void Function(String addressKey)? onPathClosed;
 
+  /// Called with the address of every datagram that arrives carrying a
+  /// frame, before it is routed: the address answered, whatever the
+  /// datagram's fate.
+  void Function(String addressKey)? onDatagramFrom;
+
   void _pathClosed(String addressKey) {
     if (_addressToPeerId.containsKey(addressKey)) return;
     onPathClosed?.call(addressKey);
@@ -524,22 +529,20 @@ class UdpTransportService extends TransportService {
     debugPrint('Disconnected from peer $peerId');
   }
 
-  /// Close what stands at [addressKey] for a peer known to have left it: a
-  /// temp path keyed by the address, and the reverse entry a path left there
-  /// when [mapIncomingConnectionToPubkey] keyed it to the address its peer
-  /// answered from.  An identified path standing at [addressKey] is left: it
-  /// is its session's to end.
-  Future<void> closeLeftAddress(String addressKey) async {
-    final bound = _addressToPeerId[addressKey];
-    if (bound != null &&
-        !_isTemp(bound) &&
-        _peerPaths[bound]?.addressKey == addressKey) {
+  /// Close what the peer of the path [pathId] has at [addressKey], an
+  /// address it has left: the path itself where it stands there, and else
+  /// the reverse entry it left there when [mapIncomingConnectionToPubkey]
+  /// keyed it to the address its peer answered from.  What another peer, or
+  /// a contact not yet identified, has at the address is left.  Both maps are
+  /// changed before this returns.
+  void closeLeftAddress(String addressKey, String pathId) {
+    if (_peerPaths[pathId]?.addressKey == addressKey) {
+      unawaited(disconnectFromPeer(pathId));
       return;
     }
-    if (_peerPaths.containsKey(addressKey)) {
-      await disconnectFromPeer(addressKey);
-    }
-    if (_addressToPeerId.remove(addressKey) != null) _pathClosed(addressKey);
+    if (_addressToPeerId[addressKey] != pathId) return;
+    _addressToPeerId.remove(addressKey);
+    _pathClosed(addressKey);
   }
 
   void _setPath(String peerId, _UdpPath path) {
@@ -680,6 +683,7 @@ class UdpTransportService extends TransportService {
 
     final address = AddressInfo(datagram.address.toIpAddress(), datagram.port);
     final addressKey = address.toAddressString();
+    onDatagramFrom?.call(addressKey);
     var peerId = _addressToPeerId[addressKey];
     if (peerId == null) {
       // Unsolicited inbound. Contact bootstraps with ANNOUNCE or a Noise
