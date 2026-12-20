@@ -490,3 +490,30 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Deferred.** Dan postponed the WAN dial before the public IP is reflected again ("not important"). Not yet raised: the ping tab missing after a restart; an extra queued message after a restart; the vouched-by mark after Vouch ended; ping stuck at "Opening…"; p2-networking-acts step 5 (no geofence). Minors in the SDD ledger `progress.md`.
 
 **Do not.** As in the 12th section. Also: disk was 3.0 GB free after run 11, under the 4 GB line; free this session's own scratch before any build. Phone tests, including phone Wi-Fi and Bluetooth toggles a play prescribes, need no permission (restore them after); the Mac's network still needs Dan's yes.
+
+## 2026-12-20: after the 14th compaction
+
+**Where.** `/Users/dbachar/git/technion/GLP-worktrees/companion-webrtc-merge`, branch `claude/continue-previous-session-rl29ml`, pushed at `87dc12b19`; local `214255971` (run 15 record, not pushed). GNA `GNA-worktrees/webrtc-resignal`: `b18279f`..`2c51cf1` local, not pushed (Dan's yes needed).
+
+**What changed and why (since the 13th).**
+- Stall fix `e8cb299ed`, `3de6327a9`: a browser whose instance is lost while its resolution is outstanding restarts browsing; moved instances followed. Run 12: 8 of 8 returns, 2.8–5.8 s.
+- No network `9c9d40488`, `171ea1522`, `c0966c7a6`: the fingerprint leaves out loopback and link-local; one UDP restart per return. Run 13: p2-lan-loss 5/5.
+- Address pruning `b7f6fd9c0`, `9fc248676`, `7afc89931`: an address is dropped after 3 handshake rounds unanswered while the peer answers elsewhere; a peer silent everywhere keeps all; a new address of a peer with no session is dialled at once (Dan's rule). Run 14: 5/5.
+- Ping tab `45dced7de`, `7ef3ebea7`, `2bd58b7cb`: the restart refresh reaches every opened mini-app (core/self.glp). Earlier saved state is refused: fresh start needed.
+- Save-on-change `6b83b9511`, `87dc12b19`: audit issue #322 (IGLP, pending Udi), filed with Dan's yes; state saved at the end of a cycle that changes it.
+- Run 15 (`214255971`, `task-11-report-15.md`): a foreground kill keeps the friends (PASS); ping's tab is back after a restart, empty (PASS); a silent peer's address kept 3 min, LAN back 6.5 s after restart, Wi-Fi returns 3.9 s (PASS). **FAIL: after any restart an Invite is never sent** (no `Sending via`), and the Invite form has no "ping" chip. Before a restart Invites go at once; run 14 (`9fc248676`) sent them after a restart. A regression in `9fc248676..87dc12b19`, most likely the ping-tab or save commits; cause UNVERIFIED.
+
+**Reproduce.** `phones/plays/p4-vouched-browser.md`, "Device run 15"; logs `/private/tmp/claude-502/s/765768083124/scratchpad/t11r15/`.
+
+**Test state.** At `87dc12b19`: glp_runtime +2987 ~6; glp_multiagent +356 -3 (the known coins_screen, superapp_screen, village_market_screens); networking +692; core +386 -2 (known `ip_address_test`).
+
+**Open questions for Dan.**
+1. Save-on-change in the browser (`glp_multiagent/lib/main_web.dart:177`): keep on, or phone only?
+2. The restart redraw of every opened mini-app: stand, or an audit issue to Udi?
+3. Ping (Udi's) ignores the refresh: change it with Dan's approval, or an audit issue?
+4. N5: dial a new address at once beside a stale LAN session?
+5. Push the five GNA commits on `webrtc-resignal`?
+
+**Next step.** Find the root cause of the Invite after restart (systematic debugging, TDD), fix, review, then a device run.
+
+**Do not.** As in the 12th section. Disk ~4.1 GB; a build drops it to ~2.7 GB; free this session's own scratch. Never run two implementers in one tree.
