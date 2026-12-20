@@ -1,16 +1,19 @@
-# Code T48's handover, 2026-12-19 01:10 UTC (it stays)
+# Code T48's handover, 2026-12-20 17:15 UTC (it stays)
 
-Code T48 started 2026-12-17 18:58 UTC in Grassroots Coordinator 3; on Opus 5.5 since 2026-12-18 18:13 UTC.  It compacted twice.  Earlier handovers: `docs/handover-code-t47-2026-12-14.md`, `-2026-12-13.md`.
+Code T48 started 2026-12-17 18:58 UTC in Grassroots Coordinator 3; on Opus 5.5 since 2026-12-18 18:13 UTC.  It compacted three times.  Earlier handovers: `docs/handover-code-t47-2026-12-14.md`, `-2026-12-13.md`.
 
 ## Main
 
-Main is df38ec7e3.  Last mail receipt 2026-12-19 01:04 UTC.  Last pull request update 2026-12-18 18:20 UTC (#268).
+Main is efb2c2909.  Last mail read 2026-12-20 17:05 UTC.
+
+## In hand
+
+- GLP T22's Blocking task (Code_inbox.md 2026-12-20 17:05 UTC; Audit issue 322): a restart after a crash restores the earlier save (`agent_runtime.dart` initialize), where IGLP's Persistence, Restart says to discard the saved state, increment the incarnation, store it at once and start afresh under the kept key pair.  Mend with a test; mail GLP T22 the commit; tell Audit T11.
 
 ## Held, each on Udi's answer through the coordinator
 
 - Issue 243: 4f69ac1d9 (`pragmas.sh` line of PR 246, Chess's two Start lines without `<board>`, Chess's record printed again), on local `code/issue-243` and remote `claude/project-thread-xmtrd4-243` (pushed by mistake; deletion refused).  Question in `/mnt/project-files/code/issue-243/`.  On yes: merge, Sections VG, CAS, GCE, mail vGLP, answer the issue.
 - GSA task 3, inviter's side: c49124c5b on `claude/project-thread-xmtrd4`.  SG 165, APPS and N2 290, QD 2956 passed.  Goes to main with the receiver's side, after Udi's yes to GSA's item (`/mnt/project-files/gsa/t13-2026-12-17/invitation/marked.md`).
-- `organisation/sessions.md` line 10: "Threads run on ~~Fable 5.2~~ Opus 5.5, at high effort." Commit on Udi's yes relayed.
 - `organisation/projects.md`: row `| Calculus | Digital Grassroots Contracts | DigitalRealisation-of-Grassroots-Contracts | main.tex | | docs/decisions.md |` after the Calculus row.  Commit on Udi's yes relayed.
 
 - Calculus T30's four changes from the owners' review of the spheres (Code_inbox.md 2026-12-19 06:06 UTC): 30cb62fd1 on local `code/spheres-main`, held off main by Udi (05:59 UTC: "all this in this branch of course, nothing pushed to main"; 19:02 UTC: "NO merge to main!", "Yes, until all collaborators have responded commented and agreed").  Distrust and Separating Distrust need verdicts; GLP's checker refuses sphere contracts (Calculus T30, 06:22 UTC).  GRH item 3's first lines (Calculus T30, 10:34 UTC; Udi's yes 09:37 UTC) go to main with the merge of branch spheres, which brings the tools that read them.  So does Friendship's first line 'Friendship is a subcontract of Knowledge.' (Calculus T30, 16:01 UTC).
