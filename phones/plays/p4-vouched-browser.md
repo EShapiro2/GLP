@@ -1796,3 +1796,101 @@ Bob's at step 4.  Home's people card was read every 3 s on both phones.
 At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start, and hold the regular app from
 `c0966c7a6` (APK `a78c6c14…`); Alice and Bob are friends, ping installed and joined (its tab not drawn since the
 restarts).
+
+## Device run 14: dead LAN addresses dropped, a new address dialled at once (2026-12-20)
+
+p2-lan-loss in full, then p2-networking-acts step 6's returns again, after `b7f6fd9c0` and `9fc248676`: a LAN address
+is dropped after 3 handshake rounds in a row reach it unanswered, any datagram from it clearing the count, and a newly
+resolved address of a peer with no session is sent the handshake at once.  Regular app built from `9fc248676`;
+Bluetooth off on both from 16:49:47 to 17:32:45.  Times are Alice's phone clock (the Mac's plus one hour); Bob's clock
+reads 0.295 s ahead of hers, and his times below are converted to hers unless marked "Bob's clock".  Logs are kept
+outside the repository.
+
+### Build and bench
+
+- Regular app from `9fc248676`, built as in run 13: `bash tool/sync_glp_assets.sh`, `flutter build apk --profile -t
+  lib/main_superapp.dart`, APK `6b005d8ca2d4e4a1f89deb33611858e585b2c6691d32d0e2ff5acc9b0fd4abed`, the same
+  `base.apk` on both phones after the install and at the end.  `services.json` named Dan's VM only and
+  `ward(W?, 120000)` stood for the sync only, both restored byte for byte (`shasum -c`); no `GLP_DEBUGLOG`.  The bundle
+  read from the APK: `build.txt` `9fc248676…-dirty`, the VM-only `services.json` (bundle/0152), 120000 and no 3600000
+  in `home.glp` (bundle/0145), `162.35.126.126` nowhere.  `df -h /` 4.2 GB before the build, 2.8 GB right after it,
+  4.0 GB once `glp_multiagent/build/app` was deleted after the install.  The build's three tracked changes undone by
+  `git checkout`, `assets/glp/` put back (346 sha256 sums).
+- Installed by `pm clear`, `uninstall`, `install -g`, `pm clear`.  Phones at the start: both on "MoHo" (Alice
+  192.150.0.245, Bob 192.150.0.244), Wi-Fi on, Bluetooth on, no SIM.
+- Keys: Alice `b7d6ba94…`, Bob `e70adfc0…`; Alice the lower key, the LAN initiator (both phones cleared again until
+  she was).  Befriended over the LAN (Alice's Befriend 16:59:15, Bob's Yes 16:59:36), Close place, ping trusted
+  (compiler key `28d86bba…`, printed by this build's sync for `pingapp.glpw`) and installed on both, Alice's Invite
+  (17:02:38) and Bob's "yes" on the "invites you" card (17:03:08); each ping tab then listed the other.
+- Before the first force-stop both apps went Home and saved: `person.state` written 17:03:53.26 (Alice) and
+  17:03:53.55 (Bob's clock), force-stops at 17:03:57.27 and 17:03:57.59.
+
+### p2-lan-loss
+
+1. **PASS.**  Opened 17:04:00.742 (Alice) and 17:04:01.27.  Both first logged the other's instance `unmatched … ignored
+   (lan trust=closed)`, then `recognized known peer`.  Alice dialed Bob at :56364 (his port before the restart, still
+   resolved) 17:04:05.584; his instance resolved at :59032 at 05.638 and Alice logged `e70adfc0 resolved at
+   192.150.0.244:59032 while its handshake is in flight at 192.150.0.244:56364; sent there at once`; `Noise handshake
+   complete on lan 192.150.0.244:59032` 17:04:06.038 (+5.3 s from her opening), attested 06.249; Bob's session
+   17:04:06.04, attested 06.18.
+2. **PASS.**  Bob's Wi-Fi off 17:04:58.07.  Bob `Network lost` and `[local-network] 80a06dbf… -> null (prefixes:
+   127.0.0.0/24, ::/64, fe80::/64)` at 17:04:58.85 (+0.8 s); `onConnectivityStatusChanged` is not logged (as in run
+   13).  No restart.  Bob's `UDP peer disconnected: lan/b7d6ba94…` 17:05:11.86 (+13.8 s), Alice's of Bob 17:05:21.290
+   (+23.2 s).  `lan.onPeerLost` not in logcat.  No runtime error (Bob only `Send failed … Network is unreachable` and
+   `[auto-udp] Proactive UDP connection … failed`).  Home: Bob "Friend · Not connected" by 17:05:16, Alice from 17:05:26.
+3. **PASS.**  Wi-Fi on 17:05:57.535.  Bob `Network changed … restarting UDP transport` 17:06:00.35 (+2.8 s),
+   `null -> 80a06dbf…` (the same N), one `Disposing UDP transport`, reflection `null → 91.1.94.90:60572` 17:06:02.30
+   (+4.8 s).  Alice: Bob's instance `moved to 192.150.0.244:60572` 17:06:01.247, dialed at 01.248, session 01.469
+   (+3.9 s), attested 01.559; Bob's session +3.8 s.  Home "Connected" at 17:06:00 (Bob) and 17:06:05 (Alice).
+4. **PASS.**  Bob Home 17:06:57.53, force-stop 17:07:02.01.  Alice `UDP peer disconnected: lan/e70adfc0…` 17:07:21.290
+   (19.3 s after the close); Home "Not connected" from 17:07:21.
+5. **PASS.**  Bob opened 17:07:57.82.  Alice resolved his new instance at :42977 at 17:07:59.430 and sent the handshake
+   in the same millisecond (`[lan] dialing e70adfc0 at 192.150.0.244:42977`, an ordinary dial: the path to his old port
+   :60572 had been dropped at 17:07:56.307, so none stood, and the "at once" line had nothing to bypass).  Session
+   17:08:02.604: 3.2 s after the resolution, 4.8 s after his opening (run 13: about 12 s late).  The 3.2 s are Bob's:
+   his layer dropped Alice's IK first message twice, `refused by the trust level`, at 17:08:01.33, until it recognized
+   her at 17:08:02.45 and completed at once.  Home "Friend · Connected" at 17:08:04 (Alice) and 17:08:06 (Bob); the
+   friendship is intact on both screens.  The ping tab is not drawn after the restarts (as in runs 10 and 13).
+
+### Bob's Wi-Fi four times, Alice's once (Bluetooth off; a message queued each way in each outage)
+
+| | Wi-Fi off → on | Alice's LAN session | Alice → Bob sent | Bob → Alice sent | Handshake to the new address | Dropped |
+|---|---|---|---|---|---|---|
+| Bob 1 | 17:09:20.354 → 17:10:19.645 | 17:10:23.235, **+3.6 s** | none queued (my bench) | `648b22fa…` +3.9 s | at once, 43 ms before the session | :42977, dead |
+| Bob 2 | 17:13:00.748 → 17:14:00.476 | 17:14:04.242, **+3.8 s** | `f3506fb6…` +4.5 s | `9a9e66b9…` +4.1 s | at once, 64 ms before | :59386, dead |
+| Bob 3 | 17:16:41.605 → 17:17:41.565 | 17:17:45.572, **+4.0 s** | `ec4193d7…` +4.5 s | `0019934b…` +4.4 s | dial on resolving (no path stood), 0.2 s before | :49264, in the outage |
+| Bob 4 | 17:20:22.597 → 17:21:22.455 | 17:21:25.901, **+3.4 s** | `50541a1f…` +4.0 s | `f984c795…` +3.8 s | at once, 48 ms before | :59796, dead |
+| Alice 5 | 17:24:03.631 → 17:25:03.413 | 17:25:06.342, **+2.9 s** | `02f5a125…` +3.1 s | `b3d3263d…` +3.1 s | dial on resolving, 0.2 s before | none |
+| Bob 6 | 17:28:02.698 → 17:29:02.572 | 17:29:06.188, **+3.6 s** | `c2e4fcef…` +4.2 s | `406202a1…` +3.9 s | at once, 50 ms before | :53572, dead |
+
+- Each message is an Invite to ping queued in the outage; "sent" is the sender's `[queue] Sent queued message <id>`.
+  In Bob 1 my Home poller's screen dumps and swipes upset both invite scripts: Alice's refused to send, and Bob's tap
+  landed on the Invitation card's Invite button, which queued one message to Alice (`648b22fa…`).  Bob 6 was added so
+  that four of Bob's returns carry a message each way.
+- `its handshake also to …`: one line in the whole run, Alice's heartbeat dial in lan-loss step 2 (17:05:31.288, at
+  :59032, also to :56364: one address).  Every dial in the six returns and in lan-loss steps 3 and 5 named one address
+  and no other.  The list did not grow (run 12: to 12 addresses).
+- `[lan] e70adfc0 did not answer at … 3 handshakes in a row; dropped`, all on Alice, none on Bob: :56364 17:05:46.308
+  (Bob's port before his app's restart at 17:04:01; dead); :59032 17:05:56.305 (Bob's port while his Wi-Fi was off; he
+  closed it 4.1 s later at his UDP restart); :60572 17:07:56.307 (Bob's app closed; dead); :42977 17:10:23.235, :59386
+  17:14:04.242, :59796 17:21:25.901 and :53572 17:29:06.189 (each Bob's port before a return, closed 0.9 to 1.2 s
+  before the drop; dead); :49264 17:17:36.305 (Bob's port while his Wi-Fi was off; he closed it 8.0 s later).  No
+  address Bob answered at afterward was dropped.
+- Each return restarted UDP once on the returning phone (Bob six `Disposing UDP transport` in six returns, Alice one in
+  one).  No ` (n)` name, `browsing afresh`, `withdrawing` or `renamed` line from 17:04 on.  ResolutionListener under the
+  app's client: 0 before and 150 s after each cycle on the phone that stayed on.
+
+### Verdict
+
+| Expectation | Verdict |
+|---|---|
+| p2-lan-loss 1 to 5 | PASS, all five |
+| Step 5: the handshake to Bob's new address at once | PASS: sent in the same millisecond as the resolution, by the ordinary dial (the dead path had already been dropped); the session 3.2 s later, held by Bob's start (run 13: about 12 s) |
+| The handshake's address list no longer grows across returns | PASS: one address in every dial, one extra once in the run |
+| Dead addresses dropped after 3 unanswered rounds | PASS: eight drops, each of a port Bob had left or could not be reached at; no live address dropped |
+| The LAN and the messages back within about the next heartbeat | PASS: session +3.4 to 4.0 s for Bob's returns, +2.9 s for Alice's; messages +3.1 to 4.5 s |
+
+At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start, and hold the regular app from
+`9fc248676` (APK `6b005d8c…`); Alice and Bob are friends, ping installed and joined (its tab not drawn since the
+restarts).  `7afc89931`, committed on the branch during this run, changes the count (a peer answering nowhere keeps
+every address); it was not built or run here.
