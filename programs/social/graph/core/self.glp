@@ -140,8 +140,13 @@ shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn) :-
 %% An installed mini-app's screen, and the person's grants on it: the mini-app
 %% opened, with the person's end of its person channel, and a grant of the
 %% person's on one of its constructs, under its name.
+%% Since 2026-12-20: and the refresh the person or the runtime grants, given
+%% to every mini-app opened (app_screens/1).
+%% Was: AppEvent ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque)))
+%%                 ; app(Constant, Input(Opaque)).
 AppEvent ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque)))
-           ; app(Constant, Input(Opaque)).
+           ; app(Constant, Input(Opaque))
+           ; refresh.
 %% What the person is shown of her mini-apps: one installed, opened(App), and
 %% each of its draws under its name.
 AppDraw  ::= opened(Constant) ; app(Constant, Draw(Opaque)).
@@ -164,23 +169,53 @@ hold_opened([]).
 %% events by a filter of its own, which writes them to the mini-app
 %% (app_filter/4); a grant under a name no mini-app was opened with is
 %% dropped.
+%% Since 2026-12-20 (Dan: "the ping tab disappears after an app restart"):
+%% the refresh, which comes on the events where the person or, at a restart,
+%% the runtime grants it (split_grants/4), is given to each mini-app opened,
+%% on its person channel, and the person told of it again, opened(App), on
+%% its draws (app_filter/5): the dispatcher draws the program's person channel
+%% beside the Grassroots App's own (GSA paper, Appendix "The Operating
+%% System", "Activation"), and at a restart the screen is drawn from the
+%% restored state (IGLP 7a25ff8, the paragraph after Definition "Restart";
+%% vGLP d433f71, Section 6.3).  A refresh past every filter is dropped.
+%% Was: the person told of a mini-app once, at its install, and no refresh
+%% on the events, so that at a restart the screen showed no mini-app the
+%% restored agent held until it drew again:
+%%   app_screens([opened(App, ch(Ds, Gs?)) | Es]) :-
+%%       ground(App?) |
+%%       app_draws(App?, Ds?, Out),
+%%       send_to_user([opened(App?) | Out?]),
+%%       app_filter(App?, Es?, Gs, Es1),
+%%       app_screens(Es1?).
 procedure app_screens(Stream(AppEvent)?).
 app_screens([opened(App, ch(Ds, Gs?)) | Es]) :-
     ground(App?) |
-    app_draws(App?, Ds?, Out),
+    app_draws(App?, Ds?, Out0),
+    merge(Out0?, Told?, Out),
     send_to_user([opened(App?) | Out?]),
-    app_filter(App?, Es?, Gs, Es1),
+    app_filter(App?, Es?, Gs, Told, Es1),
     app_screens(Es1?).
 app_screens([app(_, _) | Es]) :- app_screens(Es?).
+app_screens([refresh | Es]) :- app_screens(Es?).
 app_screens([]).
 
 procedure app_draws(Constant?, PersonOut(Opaque)?, Stream(AppDraw)).
 app_draws(App, [D | Ds], [app(App?, D?) | Out?]) :- ground(App?) | app_draws(App?, Ds?, Out).
 
-procedure app_filter(Constant?, Stream(AppEvent)?, PersonIn(Opaque), Stream(AppEvent)).
-app_filter(App, [app(B, G) | Es], [G? | Gs?], Es1?) :- App? =?= B? | app_filter(App?, Es?, Gs, Es1).
-app_filter(App, [E | Es], Gs?, [E? | Es1?]) :- otherwise | app_filter(App?, Es?, Gs, Es1).
-app_filter(_, [], Gs?, []) :- new_channel(A, B), hold_app_grants(A?, B?, Gs).
+%% app_filter(App, Es, Gs, Told, Es1): the grants under App's name taken off
+%% the events Es onto its person channel Gs, and the rest passed on, Es1; a
+%% refresh given to it, on Gs, the person told of it again on Told,
+%% opened(App), and passed on to the mini-apps after it.
+%% Was: procedure app_filter(Constant?, Stream(AppEvent)?, PersonIn(Opaque), Stream(AppEvent)).
+%%   app_filter(App, [app(B, G) | Es], [G? | Gs?], Es1?) :- App? =?= B? | app_filter(App?, Es?, Gs, Es1).
+%%   app_filter(App, [E | Es], Gs?, [E? | Es1?]) :- otherwise | app_filter(App?, Es?, Gs, Es1).
+%%   app_filter(_, [], Gs?, []) :- new_channel(A, B), hold_app_grants(A?, B?, Gs).
+procedure app_filter(Constant?, Stream(AppEvent)?, PersonIn(Opaque), Stream(AppDraw), Stream(AppEvent)).
+app_filter(App, [app(B, G) | Es], [G? | Gs?], Told?, Es1?) :- App? =?= B? | app_filter(App?, Es?, Gs, Told, Es1).
+app_filter(App, [refresh | Es], [refresh | Gs?], [opened(App1?) | Told?], [refresh | Es1?]) :-
+    ground(App?) | App1 = App?, app_filter(App?, Es?, Gs, Told, Es1).
+app_filter(App, [E | Es], Gs?, Told?, [E? | Es1?]) :- otherwise | app_filter(App?, Es?, Gs, Told, Es1).
+app_filter(_, [], Gs?, [], []) :- new_channel(A, B), hold_app_grants(A?, B?, Gs).
 
 %% Where the person's stream closes, no grant comes again, and a mini-app's
 %% grants are held for good, as hold_grants/3 holds the super-app's.
@@ -1450,7 +1485,10 @@ person_grants(Gs, Ps?) :- split_grants(Gs?, Ps, As, Xs), drop_app_grants(As?), d
 %% Was: procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(AppAct)).
 procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(HostAct)).
 split_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
-split_grants([refresh | Gs], [refresh | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
+%% Since 2026-12-20: the refresh, an Input addressed to no construct, onto
+%% home's person channel and onto the mini-apps' events both (app_screens/1).
+%% Was: split_grants([refresh | Gs], [refresh | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
+split_grants([refresh | Gs], [refresh | Ps?], [refresh | As?], Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([app(App, G) | Gs], Ps?, [app(App?, G?) | As?], Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([activate(App) | Gs], Ps?, As?, [activate(App?) | Xs?]) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([browser | Gs], Ps?, As?, [browser | Xs?]) :- split_grants(Gs?, Ps, As, Xs).

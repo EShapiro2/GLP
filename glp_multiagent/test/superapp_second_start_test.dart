@@ -34,6 +34,7 @@ import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
+import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
 import 'programs_dir.dart';
 
@@ -112,11 +113,9 @@ class _Launch {
   final List<(bool Function(), Completer<void>)> _waits = [];
 
   _Launch(this.host) {
-    host.ui.onChange = () => _waits.removeWhere((w) {
-          if (!w.$1()) return false;
-          w.$2.complete();
-          return true;
-        });
+    host.ui.onChange = _changed;
+    // A mini-app's screen made or changed (superapp_host.dart, onAppsChange).
+    host.onAppsChange = _changed;
     host.onOutput = (line) {
       lines.add(line);
       if (line.startsWith('[ERROR]')) {
@@ -128,6 +127,12 @@ class _Launch {
       }
     };
   }
+
+  void _changed() => _waits.removeWhere((w) {
+        if (!w.$1()) return false;
+        w.$2.complete();
+        return true;
+      });
 
   Future<void> until(bool Function() test) {
     if (test()) return Future.value();
@@ -227,6 +232,88 @@ void main() {
     // goal was reduced (IGLP 0c77e47, Implementation Notes, "Persistence").
     expect((second.host.network as _Alone).declared,
         ['pan open', 'lan open', 'pan closed', 'lan closed']);
+    expect(second.errors, isEmpty);
+    second.host.dispose();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  // Since 2026-12-20 (Dan: "the ping tab disappears after an app restart";
+  // device runs 10, 13 and 14): a mini-app the person installed is shown
+  // beside home again at a restart.  The dispatcher draws the program's
+  // person channel beside the Grassroots App's own (GSA paper, Appendix "The
+  // Operating System", "Activation"), and at a restart the runtime's refresh
+  // draws the screen from the restored state (IGLP 7a25ff8, the paragraph
+  // after Definition "Restart"; vGLP d433f71, Section 6.3).  Until then the
+  // operating system told the screen of a mini-app, opened(App), once, at its
+  // install, and gave the refresh to home's constructs alone, so the restored
+  // agent held the mini-app and the screen showed no tab of it until it drew
+  // again, at the next join.
+  test(
+      'a mini-app the person installed and opened before the termination is '
+      'shown beside home again at the second start, by the runtime\'s refresh',
+      () async {
+    // The certified mini-app the phone carries, ping: an artefact
+    // (gitignored) written into the super-app's directory, where load_file/2
+    // reads it, as the app's bundle has it (tool/sync_glp_assets.sh).
+    final built = await Process.run(
+        'bash',
+        [
+          '-c',
+          "printf ':artefact ../programs/social/graph/pingapp ../programs/social/graph/core\\n:quit\\n' | bin/glpc"
+        ],
+        workingDirectory:
+            Directory('$programs/../glp_runtime').absolute.path);
+    expect('${built.stdout}${built.stderr}', contains('pingapp.glpw'));
+    final compiler = Artefact.certifiedFromBytes(
+            File('$programs/social/graph/core/pingapp.glpw').readAsBytesSync())!
+        .certificate
+        .compilerKey!
+        .hex;
+
+    final kp = generateKeyPair();
+    final path = '${dir.path}/agents/alice-ping.state';
+    _Launch launch() => _Launch(SuperAppHost(
+          agentId: 'alice',
+          program: '$programs/social/graph/core',
+          rootSelfGlpPath: '$programs/self.glp',
+          network: _Alone(kp),
+          manifest: superappManifest,
+          stateStore: FileAgentStateStore(path),
+        ));
+
+    // The first start: the person trusts the compiler, installs ping by
+    // home's requests (GSG Programs:4; home.vglp, trust and install) and
+    // opens it, an instance begun with her alone, which draws its thread.
+    final first = launch();
+    await first.host.start();
+    await first.until(() => first.form() != null);
+    first.request(GStruct('trust', [GAtom(compiler)]));
+    first.request(
+        const GStruct('install', [GAtom('ping'), GString('pingapp.glpw')]));
+    // The install is an act of the person, its event cycle complete once the
+    // host is idle; the screen of ping is made in it, on opened(ping).  (Not
+    // a wait on the screen's being made: onAppsChange is told inside
+    // appScreen's putIfAbsent, before the map holds it.)
+    await first.host.idle;
+    expect(first.host.apps.keys, contains('ping'));
+    await first.host.activate('ping');
+    await first.until(
+        () => first.host.apps['ping']!.bridge.construct(0) != null);
+    await first.host.idle;
+    final seen = first.screen();
+    expect(first.errors, isEmpty);
+    expect(await first.host.save(), isTrue);
+    first.host.dispose();
+
+    // The second start: home is drawn again by the refresh, and ping, which
+    // the restored agent holds, is shown beside it.
+    final second = launch();
+    expect(second.host.apps, isEmpty);
+    await second.host.start();
+    expect(second.host.agent.firstStart, isFalse);
+    await second.until(() => second.screen().length == seen.length);
+    await second.host.idle;
+    expect(second.host.apps.keys, contains('ping'),
+        reason: 'the restored agent holds ping, and the screen shows it');
     expect(second.errors, isEmpty);
     second.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
