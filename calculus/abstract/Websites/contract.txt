@@ -1,5 +1,5 @@
 Websites
-Websites inherits from Friendship.
+Websites is a subcontract of Friendship.
 A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
 Alice and Bob are persons.
 1. ■ Open: Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".

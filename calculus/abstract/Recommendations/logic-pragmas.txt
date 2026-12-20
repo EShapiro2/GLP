@@ -1,5 +1,5 @@
 Recommendations
-Recommendations extends Identity.
+Recommendations is a subcontract of Identity.
 Alice, Bob and Carol are persons, Skill a skill or a service.
 1. ◆ Recommend: Alice may recommend Bob for Skill, provided Alice knows Bob.
 2. ■ Show: Bob may show Carol Alice's recommendation for Skill, provided Bob holds Alice's recommendation for Skill and Bob knows Carol.

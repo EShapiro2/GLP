@@ -1,5 +1,5 @@
 Chess
-Chess inherits from Friendship.
+Chess is a subcontract of Friendship.
 The *rules of chess* are the Laws of Chess of FIDE, the International Chess Federation. A *position* is the board with the side to move, the rights to castle and to capture en passant, the positions since the last capture or pawn move and the number of moves made, so that it shows a draw by repetition or by the fifty-move or seventy-five-move rule. The *time limit* of a game is the number of days a player has for each move.
 Alice and Bob are persons.
 1. ■ Start. Start: Alice and Bob may jointly start a game of chess with a time limit, provided they are friends and neither has started a game of that name; Alice then plays white and Bob black, from the first position. Start as black: Alice and Bob may jointly start a game of chess with a time limit, provided they are friends and neither has started a game of that name; Alice then plays black and Bob white, from the first position.

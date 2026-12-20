@@ -1,0 +1,7 @@
+Encounters
+Implementation pragmas.
+Open place: while the place is open Alice's app sets the trust of Bluetooth and of the local network open, and closed otherwise (GNA).
+Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.
+Found by the phone: x is nearby y.
+Encounter: Alice stands on [Open place] until [Close place]; the two phones exchange keys (GNA, open trust).
+Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.

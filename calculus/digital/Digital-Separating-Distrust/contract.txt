@@ -1,2 +1,2 @@
 Digital Separating Distrust
-Digital Separating Distrust inherits Separating Distrust, and inherits from Digital Distrust.
+Digital Separating Distrust inherits Separating Distrust, and inherits from Digital Distrust and Digital Friendship.

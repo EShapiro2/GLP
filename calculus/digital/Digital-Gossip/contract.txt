@@ -1,2 +1,2 @@
 Digital Gossip
-Digital Gossip inherits Gossip, and inherits from Digital Friendship.
+Digital Gossip inherits Gossip, and is a subcontract of Digital Friendship.

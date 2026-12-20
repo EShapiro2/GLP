@@ -1,2 +1,2 @@
 Digital Websites
-Digital Websites inherits Websites, and inherits from Digital Friendship.
+Digital Websites inherits Websites, and is a subcontract of Digital Friendship.

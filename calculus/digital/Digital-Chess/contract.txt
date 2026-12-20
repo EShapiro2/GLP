@@ -1,2 +1,2 @@
 Digital Chess
-Digital Chess inherits Chess, and inherits from Digital Friendship.
+Digital Chess inherits Chess, and is a subcontract of Digital Friendship.

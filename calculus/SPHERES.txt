@@ -8,6 +8,7 @@ Auction | abstract | main
 Backchannel Feeds | abstract | main
 Backed Community Bank | abstract | main
 Bank | abstract | main
+Basic Democratic Organ | abstract | held
 Bonds | abstract | main
 Booking | abstract | main
 Central Bank | abstract | main
@@ -86,6 +87,7 @@ Digital Auction | digital | digital of Auction
 Digital Backchannel Feeds | digital | digital of Backchannel Feeds
 Digital Backed Community Bank | digital | digital of Backed Community Bank
 Digital Bank | digital | digital of Bank
+Digital Basic Democratic Organ | digital | digital of Basic Democratic Organ
 Digital Bonds | digital | digital of Bonds
 Digital Booking | digital | digital of Booking
 Digital Central Bank | digital | digital of Central Bank

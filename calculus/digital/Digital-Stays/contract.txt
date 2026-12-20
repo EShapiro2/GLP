@@ -1,2 +1,2 @@
 Digital Stays
-Digital Stays inherits Stays, and inherits from Digital Coins.
+Digital Stays inherits Stays, and is a subcontract of Digital Coins.
