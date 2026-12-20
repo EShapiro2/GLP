@@ -2407,7 +2407,9 @@ class GrassrootsNetwork {
   /// entry per address an instance resolved to, so a peer found at several
   /// addresses at once — its instances of the ports it has left still
   /// advertised beside the one it holds — keeps each of them, and a dial is
-  /// sent to all ([_lanAddressesOf]).
+  /// sent to all ([_lanAddressesOf]), until a LAN session with the peer is
+  /// made at one of them and the others are dropped
+  /// ([_dropLanAddressesLeftBy]).
   /// A token outlives its resolution by at most one adjacent slot, so
   /// entries older than two slots are pruned. Kept so a key supplied
   /// *after* its instance resolved (GLP calling [putKnownPeer] while mDNS
@@ -2453,6 +2455,41 @@ class GrassrootsNetwork {
       addresses.putIfAbsent(parsed.toAddressString(), () => parsed);
     }
     return addresses.values.toList();
+  }
+
+  /// A LAN session with [pubkeyHex] is made: the address its path stands at
+  /// is the one the peer holds, so every other address its instances
+  /// resolved to leaves the cache, and with it the handshake's fan-out
+  /// ([_lanAddressesOf]) and the heartbeat's redial, and what stands at those
+  /// addresses is closed (Dan, 2026-12-20: "if a newer one works, delete the
+  /// old ones"; device run 12, concern 2: the handshake went to twelve dead
+  /// ports beside the live one).  An address resolved after the session is
+  /// cached as before, until the next session is made.
+  void _dropLanAddressesLeftBy(String pubkeyHex) {
+    final udp = _udpService;
+    if (udp == null) return;
+    final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
+    // A WebRTC path has no UDP address, and a browser no DNS-SD instance.
+    if (_webRtc?.hasPath(pathId) ?? false) return;
+    final at = udp.getRemoteAddress(pathId);
+    if (at == null) return;
+    final held = AddressInfo(at.ip, at.port).toAddressString();
+    final key = _hexToBytes(pubkeyHex);
+    final left = <String>{};
+    _lanResolvedInstances.removeWhere((address, entry) {
+      if (matchLanToken(entry.token, [key]) == null) return false;
+      final canonical =
+          parseAddressString(address)?.toAddressString() ?? address;
+      if (canonical == held) return false;
+      left.add(canonical);
+      return true;
+    });
+    if (left.isEmpty) return;
+    debugPrint('[lan] session with ${pubkeyHex.substring(0, 8)} made at '
+        '$held; its addresses ${left.join(', ')} dropped');
+    for (final address in left) {
+      unawaited(udp.closeLeftAddress(address));
+    }
   }
 
   /// Replay cached LAN instances against the (grown) known set. Called by
@@ -3241,6 +3278,14 @@ class GrassrootsNetwork {
   void debugResolveLanInstance(String token, String address) =>
       _onLanInstanceResolved(token, address);
 
+  /// The addresses a LAN dial of [pubkey] sends its handshake to: every
+  /// cached address its instances resolved to ([_lanAddressesOf]).
+  @visibleForTesting
+  List<String> debugLanAddressesOf(Uint8List pubkey) => [
+        for (final address in _lanAddressesOf(_pubkeyToHex(pubkey)))
+          address.toAddressString(),
+      ];
+
   /// Open paths to [pubkey] as a send does when the peer is not reachable,
   /// completing when that opening has: the one in flight, if any.
   @visibleForTesting
@@ -3457,6 +3502,9 @@ class GrassrootsNetwork {
         );
         // F02: only a WAN session's address is ever the recorded WAN address.
         if (transport == PeerTransport.wan) _recordObservedWanAddress(pubkey);
+        if (transport == PeerTransport.lan) {
+          _dropLanAddressesLeftBy(_pubkeyToHex(pubkey));
+        }
         break;
       case PeerTransport.bleDirect:
         store.dispatch(PeerBleAuthenticatedAction(pubkey));

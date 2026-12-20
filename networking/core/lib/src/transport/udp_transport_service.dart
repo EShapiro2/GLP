@@ -524,6 +524,24 @@ class UdpTransportService extends TransportService {
     debugPrint('Disconnected from peer $peerId');
   }
 
+  /// Close what stands at [addressKey] for a peer known to have left it: a
+  /// temp path keyed by the address, and the reverse entry a path left there
+  /// when [mapIncomingConnectionToPubkey] keyed it to the address its peer
+  /// answered from.  An identified path standing at [addressKey] is left: it
+  /// is its session's to end.
+  Future<void> closeLeftAddress(String addressKey) async {
+    final bound = _addressToPeerId[addressKey];
+    if (bound != null &&
+        !_isTemp(bound) &&
+        _peerPaths[bound]?.addressKey == addressKey) {
+      return;
+    }
+    if (_peerPaths.containsKey(addressKey)) {
+      await disconnectFromPeer(addressKey);
+    }
+    if (_addressToPeerId.remove(addressKey) != null) _pathClosed(addressKey);
+  }
+
   void _setPath(String peerId, _UdpPath path) {
     final previous = _peerPaths[peerId];
     if (previous != null) {

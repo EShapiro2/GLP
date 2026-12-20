@@ -228,6 +228,48 @@ void main() {
         expect(service.getRemoteAddress(tempId), isNotNull);
         expect(service.peerIdForAddress(tempId), id);
       });
+
+      // A LAN session made with a peer at one address closes what stands at
+      // the other addresses its instances resolved to (Dan, 2026-12-20: "if
+      // a newer one works, delete the old ones").
+      test(
+          'closeLeftAddress closes a temp path at an address and the reverse '
+          'entry a re-keyed path left there, and leaves a path standing there',
+          timeout: Timeout.none, () async {
+        final service = build();
+        addTearDown(service.dispose);
+        await service.initialize();
+        await service.start();
+        final loopback = _loopbackFor(service).toIpAddress();
+        final peerHex = _hex(Uint8List.fromList(List.filled(32, 5)));
+        final left = AddressInfo(loopback, 40011).toAddressString();
+        final held = AddressInfo(loopback, 40012);
+        final stray = AddressInfo(loopback, 40013);
+
+        // Dialed at the address it left; the reply from the one it holds
+        // keys the path there, and the reverse entry at the first stays.
+        final id = await service.connectToPeer(peerHex, loopback, 40011);
+        expect(await service.connectToAddress(held), isTrue);
+        expect(service.mapIncomingConnectionToPubkey(
+                held.toAddressString(), peerHex),
+            id);
+        expect(service.getRemoteAddress(id!)!.port, 40012);
+        expect(service.peerIdForAddress(left), id);
+
+        await service.closeLeftAddress(left);
+        expect(service.peerIdForAddress(left), isNull);
+        expect(service.getRemoteAddress(id)!.port, 40012);
+
+        await service.closeLeftAddress(held.toAddressString());
+        expect(service.peerIdForAddress(held.toAddressString()), id,
+            reason: 'a path standing at the address is its session\'s');
+        expect(service.getRemoteAddress(id)!.port, 40012);
+
+        expect(await service.connectToAddress(stray), isTrue);
+        await service.closeLeftAddress(stray.toAddressString());
+        expect(service.getRemoteAddress(stray.toAddressString()), isNull);
+        expect(service.peerIdForAddress(stray.toAddressString()), isNull);
+      });
     });
 
     group('send / receive', () {
