@@ -167,7 +167,8 @@ hold_opened([]).
 %% app_screens(Events): each mini-app opened, its draws sent to the person
 %% under its name, and the grants after it under that name taken off the
 %% events by a filter of its own, which writes them to the mini-app
-%% (app_filter/4); a grant under a name no mini-app was opened with is
+%% (app_filter/5; app_filter/4 until 2026-12-20); a grant under a name no
+%% mini-app was opened with is
 %% dropped.
 %% Since 2026-12-20 (Dan: "the ping tab disappears after an app restart"):
 %% the refresh, which comes on the events where the person or, at a restart,
@@ -212,8 +213,8 @@ app_draws(App, [D | Ds], [app(App?, D?) | Out?]) :- ground(App?) | app_draws(App
 %%   app_filter(_, [], Gs?, []) :- new_channel(A, B), hold_app_grants(A?, B?, Gs).
 procedure app_filter(Constant?, Stream(AppEvent)?, PersonIn(Opaque), Stream(AppDraw), Stream(AppEvent)).
 app_filter(App, [app(B, G) | Es], [G? | Gs?], Told?, Es1?) :- App? =?= B? | app_filter(App?, Es?, Gs, Told, Es1).
-app_filter(App, [refresh | Es], [refresh | Gs?], [opened(App1?) | Told?], [refresh | Es1?]) :-
-    ground(App?) | App1 = App?, app_filter(App?, Es?, Gs, Told, Es1).
+app_filter(App, [refresh | Es], [refresh | Gs?], [opened(App?) | Told?], [refresh | Es1?]) :-
+    ground(App?) | app_filter(App?, Es?, Gs, Told, Es1).
 app_filter(App, [E | Es], Gs?, Told?, [E? | Es1?]) :- otherwise | app_filter(App?, Es?, Gs, Told, Es1).
 app_filter(_, [], Gs?, [], []) :- new_channel(A, B), hold_app_grants(A?, B?, Gs).
 
