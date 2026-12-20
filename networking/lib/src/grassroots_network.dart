@@ -2050,6 +2050,11 @@ class GrassrootsNetwork {
   /// in the store.
   final Completer<void> _localNetworkReadEvent = Completer<void>();
 
+  /// The last fingerprint read that was not null: the local network the agent
+  /// was last attached to, which a read from none (null to a fingerprint) is
+  /// compared with ([_refreshLocalNetwork]).
+  String? _lastAttachedNetworkId;
+
   /// Completes once the first read of the attached local network has landed
   /// in the store, whatever it read, for a test: the event a test waits on
   /// before it injects prefixes the read would otherwise overwrite, or before
@@ -2077,9 +2082,15 @@ class GrassrootsNetwork {
   /// new one (GNA ip.tex, "Address-change recovery"), and the LAN presence
   /// and browsing are for the network the agent is on (GNA proximity.tex).
   /// The first network read, and a loss of every network, which the
-  /// connection type reports, restart nothing here; nor does a return from
-  /// none (null to a fingerprint), which the connection type also reports
-  /// and restarts on, from `none` to its type.
+  /// connection type reports, restart nothing here.  A read from none (null
+  /// to a fingerprint) restarts when the network is another than the one the
+  /// agent was last attached to, the last fingerprint read that was not null:
+  /// a move from one network to another whose reads passed through none, the
+  /// connection type the same throughout (Wi-Fi A, a read while only the
+  /// link-local address is up, Wi-Fi B), is a move like any other.  A return
+  /// to the network it left restarts nothing here: the connection type
+  /// reports it, from `none` to its type, and restarts on it, once (review of
+  /// 9c9d40488, M2).
   ///
   /// A change of the prefixes alone, the fingerprint the same (a link-local
   /// address that comes or goes, which the fingerprint leaves out), is
@@ -2106,10 +2117,15 @@ class GrassrootsNetwork {
     if (network.networkId == previous.networkId) return;
     wan?.onNetworkChanged?.call(previous.networkId, network.networkId);
 
-    if (previous.networkId != null &&
-        network.networkId != null &&
-        _runsIp &&
-        _started) {
+    final lastAttached = _lastAttachedNetworkId;
+    if (network.networkId != null) _lastAttachedNetworkId = network.networkId;
+    // A move: from one network to another, or from none to another than the
+    // last one attached.  Until the review's M2 (2026-12-20), only the first:
+    // `previous.networkId != null && network.networkId != null`.
+    final moved = network.networkId != null &&
+        (previous.networkId != null ||
+            (lastAttached != null && lastAttached != network.networkId));
+    if (moved && _runsIp && _started) {
       debugPrint(
         'Local network changed: ${previous.networkId} -> '
         '${network.networkId} — restarting UDP transport',

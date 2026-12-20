@@ -12,6 +12,8 @@ import 'package:grassroots_networking/src/grassroots_network.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
+import 'package:grassroots_networking_core/src/transport/transport_service.dart'
+    show TransportState;
 
 import 'helpers/event_waits.dart';
 import 'helpers/sodium_test_bootstrap.dart';
@@ -336,6 +338,80 @@ void main() {
         reason: 'Wi-Fi back restarts nothing here');
 
     expect(changes, [(n, null), (null, n)]);
+  }, timeout: Timeout.none);
+
+  // A move from one local network to another restarts the UDP transport
+  // ([GrassrootsNetwork._refreshLocalNetwork]), and so does one whose reads
+  // pass through none on the way, the connection type the same throughout:
+  // a phone roaming from Wi-Fi A to Wi-Fi B, a heartbeat read landing while
+  // only its link-local address is up, reads A, null, B, and no `none` event
+  // restarts it (review of 9c9d40488, M2).  A return to the network it left,
+  // A, null, A, restarts nothing here: the test above.
+  test('on a started layer, a move A to none to B, the connection type the '
+      'same, restarts the UDP transport once', () async {
+    final offPrefixes = [
+      localPrefixOf(InternetAddress('127.0.0.1')),
+      localPrefixOf(InternetAddress('::1')),
+      localPrefixOf(InternetAddress('fe80::1c2:3ff:fe44:5566')),
+    ];
+    final a = localNetworkFromPrefixes(
+        [localPrefixOf(InternetAddress('192.168.7.5')), ...offPrefixes]);
+    final between = localNetworkFromPrefixes(offPrefixes);
+    final b = localNetworkFromPrefixes(
+        [localPrefixOf(InternetAddress('172.20.10.2')), ...offPrefixes]);
+    var attached = a;
+
+    final self = await identity();
+    final store = Store<AppState>(appReducer, initialState: const AppState());
+    final network = GrassrootsNetwork(
+      identity: self,
+      underlays: const {Underlay.lan, Underlay.wan},
+      store: store,
+      sodium: sodium,
+      localHostAddressReader: LoopbackHostReader().call,
+      localNetworkReader: () async => attached,
+      config: const GrassrootsNetworkConfig(
+        announceInterval: Duration(minutes: 30),
+      ),
+    );
+    addTearDown(network.dispose);
+    expect(await network.initialize(), isTrue,
+        reason: 'UDP must initialize on loopback');
+    await network.start();
+    await network.debugLocalNetworkRead;
+    expect(network.wan!.networkIdentity(), a.networkId);
+    expect(store.state.transports.udpState, TransportState.active);
+    final changes = <(String?, String?)>[];
+    network.wan!.onNetworkChanged =
+        (oldId, newId) => changes.add((oldId, newId));
+    final restarts = network.debugUdpRestartsScheduled;
+
+    // The restart, seen as the transport going down and coming up again.
+    final restarted = Completer<void>();
+    var down = false;
+    final sub = store.onChange.listen((s) {
+      if (s.transports.udpState == TransportState.uninitialized) {
+        down = true;
+      } else if (down &&
+          s.transports.udpState == TransportState.active &&
+          !restarted.isCompleted) {
+        restarted.complete();
+      }
+    });
+    addTearDown(sub.cancel);
+
+    attached = between;
+    await network.debugRefreshLocalNetwork();
+    expect(network.debugUdpRestartsScheduled, restarts,
+        reason: 'the loss restarts nothing here');
+
+    attached = b;
+    await network.debugRefreshLocalNetwork();
+    expect(network.debugUdpRestartsScheduled, restarts + 1,
+        reason: 'B is another network than A, the last one attached');
+    await restarted.future;
+
+    expect(changes, [(a.networkId, null), (null, b.networkId)]);
   }, timeout: Timeout.none);
 
   test('onNetworkChanged fires with the old and new fingerprint', () async {
