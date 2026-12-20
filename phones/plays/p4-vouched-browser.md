@@ -1687,3 +1687,112 @@ a failed browser start is retried at the heartbeat.  Regular app, Bluetooth off 
 
 At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start (Bluetooth on again at 01:00:42),
 and hold the regular app from `3de6327a9` (APK `4f87ebf5…`); Alice and Bob are friends, ping installed and joined.
+
+## Device run 13: no network with Wi-Fi off, and one restart per return (2026-12-20)
+
+p2-lan-loss in full, then p2-networking-acts step 6's returns again, after `9c9d40488`, `171ea1522` and `c0966c7a6`: the
+fingerprint leaves out loopback and link-local, so with Wi-Fi off and no SIM it is null and the layer reports no
+network; a Wi-Fi return restarts UDP once.  Regular app, Bluetooth off on both from 02:23:57 to 03:12:57.  Times are
+the phones' clock (the Mac's plus one hour); Bob's clock reads about 0.14 s ahead of Alice's.  Logs are kept outside the
+repository.
+
+### Build and bench
+
+- Regular app from `c0966c7a6`, built as in run 12: `bash tool/sync_glp_assets.sh`, `flutter build apk --profile -t
+  lib/main_superapp.dart`, APK `a78c6c14862ba36c97c23f437a04b9ecf689e2b13c327bc9965f206bf3258051`, the same `base.apk`
+  on both phones at the end.  `services.json` named Dan's VM only and `ward(W?, 120000)` stood for the sync only, both
+  restored byte for byte (`shasum -c`); no `GLP_DEBUGLOG`.  The bundle read from the APK: `build.txt`
+  `c0966c7a6…-dirty`, the VM-only `services.json`, 120000, `162.35.126.126` nowhere.  `df -h /` 5.2 GB before the build
+  and 3.8 GB right after it, 5.0 GB once `glp_multiagent/build/app` was deleted after the install.  The build's three
+  tracked changes undone by `git checkout`, `assets/glp/` put back (346 sha256 sums).
+- Installed by `pm clear`, `uninstall`, `install -g`, `pm clear`.  Phones at the start: both on "MoHo" (Alice
+  192.150.0.245, Bob 192.150.0.244), Wi-Fi on, Bluetooth on, no SIM.
+- Keys: Alice `12b32962…`, Bob `7814ca8d…`; Alice the lower key, the LAN initiator (Alice cleared twice more for it: her
+  keys `80694b36…` and `eff9df57…` were higher).  Befriended over the LAN (Alice's Befriend 02:27:15, Bob's Yes
+  02:28:00), ping trusted (compiler key `139dac28…`, printed by this build's sync for `pingapp.glpw`) and installed on
+  both, Alice's Invite and Bob's "yes" on the "invites you" card (02:35:48); each ping tab then listed the other.
+- Two slips of mine at setup, neither sending an act the run relied on: Bob's tap at 02:32:19 on the Invite button of
+  the Invitation card sent Alice one message (its content is not in the log) and joined nothing; Bob's tap at 02:34:36 landed on a screen already
+  scrolled past the yes button and did nothing.
+
+### p2-lan-loss, first attempt: void (my bench)
+
+My script pressed Home and force-stopped both apps 50 ms apart (02:37:02.15 and 02:37:02.20), before the app's save
+on going to the background (the runtime saves only then, `agent_runtime.dart:1238`); both agents opened at 02:37:08
+with no friend and no ping, and each ignored the other's instance (`[lan] unmatched instance … ignored (lan
+trust=closed)`), so no LAN session formed and Home showed no people card.  Not a fault of the code: the keys were kept
+(the identity store), the person's state was never saved.  Its "no network" lines stand and agree with the second
+attempt: Bob's Wi-Fi off 02:38:05.635, `Network lost — UDP connections will fail` 02:38:06.484, `[local-network]
+80a06dbf… -> null (prefixes: 127.0.0.0/24, ::/64, fe80::/64)` 02:38:06.488; on 02:39:05.348, `[local-network] null ->
+80a06dbf…` 02:39:07.778 (+2.4 s), one `Disposing UDP transport`, reflection `null → 91.1.94.90:54379` 02:39:09.787.
+Alice and Bob were befriended again (02:45:46 / 02:45:59), ping trusted, installed, invited and joined again
+(02:49:53).
+
+### p2-lan-loss, second attempt
+
+"Go Home, then close the app" waited for the save: Home, then force-stop 4.4 s later, both at 02:51:08 to 02:51:12 and
+Bob's at step 4.  Home's people card was read every 3 s on both phones.
+
+1. **PASS.**  Opened 02:51:16.0 (Alice) and 02:51:16.6 (Bob).  Alice `[lan] recognized known peer 7814ca8d at
+   192.150.0.244:50035` and `UDP peer connected: lan/7814ca8d…` 02:51:20.805, handshake 21.309, `[attest] 7814ca8d
+   attested` 21.535; Bob `recognized known peer 12b32962` 21.434, handshake 21.439, attested 21.579 (5.5 s).  Under
+   closed trust: Bob's `[lan] unmatched instance a40fb8e9b697207f ignored (lan trust=closed)` 02:51:20.308, the same
+   instance recognized as Alice's 1.1 s later.  Home "Friend · Connected" on both from 02:51:22.
+2. **PASS.**  Bob's Wi-Fi off 02:52:13.403.  Bob at once: `Network lost — UDP connections will fail` 02:52:14.286 and
+   `[local-network] 80a06dbfd7130b854964b67548da0d8e -> null (prefixes: 127.0.0.0/24, ::/64, fe80::/64)` 02:52:14.288
+   (+0.9 s): `onNetworkChanged(80a06dbf…, null)`, called just after that log (`grassroots_network.dart:2118`);
+   `onConnectivityStatusChanged(91.1.94.90:50035, null)` is not logged, and is read from the code: "Network lost"
+   follows `_clearDiscoveredPublicConnectivity`, which calls it where an address stood (`:2218`, `:2253-2257`).  No UDP
+   restart.  Bob `[udp-stale] No LAN traffic from 12b32962… for 20s` and `UDP peer disconnected: lan/12b32962…`
+   02:52:27.202 (+13.8 s); Alice the same of Bob 02:52:36.539 (+23.1 s).  `lan.onPeerLost` is not in logcat.  No runtime
+   error.  Home: Bob "Friend · Not connected" from 02:52:28, Alice from 02:52:38; Home shows nothing else of the network
+   (no banner; the status bar's Wi-Fi icon goes).
+3. **PASS.**  Bob's Wi-Fi on 02:53:13.377.  Bob `Network changed: [ConnectivityResult.wifi] … — restarting UDP
+   transport` 02:53:15.941, `[local-network] null -> 80a06dbf…` 02:53:15.943 (+2.6 s, the same N), one `Disposing UDP
+   transport` (02:53:15.951), `Public address updated via reflection: null → 91.1.94.90:41341` 02:53:17.764 (+4.4 s).
+   Alice recognized Bob at :41341 02:53:17.037, handshake 17.393, attested 17.512 (+4.1 s); Bob attested Alice
+   17.763 (+4.4 s).  Home "Friend · Connected" again at 02:53:16 (Alice) and 02:53:19 (Bob).
+4. **PASS.**  Bob Home 02:54:13.424, force-stop 02:54:17.832.  Alice `[udp-stale]` and `UDP peer disconnected:
+   lan/7814ca8d…` 02:54:46.539 (28.7 s after the close); Home "Not connected" from 02:54:46.
+5. **PASS.**  Bob opened 02:55:13.451.  Both `[session] Noise handshake complete on lan` 02:55:26.6 to 26.75, attested
+   02:55:26.775 and 02:55:27.028 (13.3 to 13.6 s); Home "Friend · Connected" at 02:55:25 (Alice) and 02:55:29 (Bob).  The ping tab is not drawn
+   on either Home after a restart (as in run 10), though the agents hold ping.
+
+### Bob's Wi-Fi three times, Alice's once (Bluetooth off; a message queued each way in each outage)
+
+| | Wi-Fi off → on | LAN session (Alice's handshake) | Alice → Bob sent | Bob → Alice sent | UDP restarts on the returning phone | ResolutionListener before / after |
+|---|---|---|---|---|---|---|
+| Bob 1 | 02:56:52.539 → 02:57:52.453 | 02:57:56.822, **+4.4 s** | `2079bc86…` +4.9 s | `3577660a…` +4.9 s | 1 | Alice 0 / 0 |
+| Bob 2 | 03:00:33.604 → 03:01:33.259 | 03:01:37.518, **+4.3 s** | `e01b7c07…` +4.9 s | `3a34f8c1…` +4.7 s | 1 | Alice 0 / 0 |
+| Bob 3 | 03:04:14.375 → 03:05:14.353 | 03:05:18.622, **+4.3 s** | `de18b90f…` +4.9 s | `58991401…` +4.7 s | 1 | Alice 0 / 0 |
+| Alice 4 | 03:07:55.323 → 03:08:55.205 | 03:08:58.144, **+2.9 s** | `4cce7cf4…` +3.3 s | `531e609b…` +3.7 s | 1 | Bob 0 / 0 |
+
+- Each message is an Invite to ping queued at +41 to +42 s of the outage; "sent" is the sender's `[queue] Sent queued
+  message <id>`, the same id as its `Queued` line in the outage.
+- Each return: `Network changed: [ConnectivityResult.wifi] … — restarting UDP transport` 2.3 to 2.9 s after Wi-Fi on,
+  `[local-network] null -> 80a06dbf…` within 0.03 s of it, and one `Disposing UDP transport`; no `Local network
+  changed … restarting` line.  Each Wi-Fi off: `Network lost` and `… -> null` 0.8 to 1.0 s after it, and no restart.
+- No ` (n)` name in either log all run; no `withdrawing` line.  One `browsing afresh` in the whole run, at an app start,
+  not a return: Alice `[lan] instance c20b58d9c3ee7c37 lost while its resolution is outstanding; browsing afresh`
+  02:51:19.600, the same instance resolved at Bob's live port 1.2 s later.  Run 12 had two in its six returns of Bob's.
+- `moved to`: Alice of Bob's instance in each of Bob's returns, at the port the session came on (:53701, :46714,
+  :37951); in Alice's return, both phones logged Alice's instance `86d5eef85fa9ecf6` moved to :40231, her new port.
+- Alice's return kept its session: with one restart it was not dropped and remade, as it was in run 12.
+- ResolutionListener under the app's client: 0 on both before the cycles, 0 on the phone that stayed on before and
+  150 s after each cycle, 0 on both at the end; every one of the 40 registrations in the dumps' histories ended
+  `RESOLVE_SERVICE_SUCCEEDED`.
+- As in runs 10 to 12, the returning phone dialed the other over the WAN (`[udp-send] Associating … at
+  91.1.94.90:<port>`) until `No WAN traffic … for 20s`; the LAN carried the session.
+
+### Verdict
+
+| Expectation | Verdict |
+|---|---|
+| p2-lan-loss 1 to 5 (second attempt) | PASS, all five; the "no network" clause of 2 and 3 now holds: `N -> null` 0.9 s after Wi-Fi off, `null -> N` 2.6 s after it came back, the same N |
+| One UDP restart per return | PASS: one in each of the four returns, and in the lan-loss return |
+| `browsing afresh` rarer than run 12 | PASS: none in the four returns (run 12: two in six); one at an app start |
+| The LAN back within about the next heartbeat | PASS: 4.3 to 4.4 s for Bob's returns, 2.9 s for Alice's |
+
+At the end both phones are on "MoHo" with Wi-Fi and Bluetooth on, as at the start, and hold the regular app from
+`c0966c7a6` (APK `a78c6c14…`); Alice and Bob are friends, ping installed and joined (its tab not drawn since the
+restarts).
