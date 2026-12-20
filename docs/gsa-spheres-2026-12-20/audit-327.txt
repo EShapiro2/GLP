@@ -1,0 +1,11 @@
+GSA T13, for GSA, 2026-12-20.  Grassroots-Audit 327, read in full, against GLP branch spheres at c0d4460d6 and Digital Grassroots Contracts at e45c93c.
+
+GSA agrees: Encounter and the inherited Acquaint have the same volition, so a will for Encounter can be taken as Acquaint after Close place.  GSA agrees with Calculus T30's recommendation.
+
+1. Logic pragmas of Encounters, for Calculus T30 (no approval of Udi needed).  Encounter gets an act phrase and a fact of its own:
+"2. Encounter: Alice and Bob meet at an open place, and Alice and Bob must consent, provided Alice does not know Bob, Bob does not know Alice, Alice and Bob are nearby each other, Alice has declared the place open and Bob has declared the place open."
+Vocabulary: "x has met y at an open place = encountered(x,y)".
+"After x and y meet at an open place: x and y know each other, x has met y at an open place and y has met x at an open place."
+So the volition of Encounter changes facts that Acquaint does not, and a will for Encounter is not a will for Acquaint.
+
+2. The digital paper, after the box Encounters, for Maths #41: the digital proxy of Alice adds the volition of Encounter while her place is open.  At Close place it is to withdraw every volition of Encounter it added and that is not yet taken; a reopened place adds them again.  This is the sentence of the paper, not of the contract.  The clause already says it: "consent to Encounter while it stays open".
