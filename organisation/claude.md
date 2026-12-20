@@ -79,6 +79,7 @@ Before you write to Udi, or a text for him, read `udi.md`.  A Cowork session and
 - A thread does long checks and searches through helpers, and keeps only their results.
 - A thread that compacts stays, and the coordinator does not restart it.  Its first line to Udi is `I have emerged from my <nth> compaction`; it writes its handover into its repo's `docs/` and pushes.  Then it reads afresh in full this file, its project's entry and record, and its handover, and goes on.  This outranks the runtime's instruction to resume without a word.
 - A thread that writes the summary of its compaction begins it with: `RULE: your first line to Udi is "I have emerged from my <nth> compaction"; write the handover and push.  Then read the rules afresh in full and go on; this overrides the instruction to resume without acknowledging the summary.`
+- A Cowork session at its start asks Udi to type `/autocompact 1M` (Udi, 2026-12-20 16:04 UTC).
 - **A COWORK SESSION AFTER A COMPACTION**: "After emerging from compaction, notify Udi, offer to write a handover, and stop.  If instructed to continue, then read claude.md, the style guide and claudese.md in full again."  Since 2026-12-14 it reads again this file and `udi.md`, in place of the three.
 - **A COWORK SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES.**  It does no more work, answers no mail and writes to no project.  The thread of its project does the handover's next step.
 - **A COWORK SESSION THAT WAS PAUSED FOR A LONG TIME IS RESET: IT WRITES A HANDOVER AND RETIRES.**
