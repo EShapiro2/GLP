@@ -445,6 +445,9 @@ SYNTAX = [
     ('a trailing clause that repeats what the sentence holds', r'\b([a-z]{4,}?)s?\b[^.;]*\b(?:while|as long as|so long as|whenever) (?:it|he|she|they|its \w+|the \w+) (?:has|have|holds|hold|is|are|keeps|keep) (?:an?|its|their|the|one) \1s?\b', 'delete it: "A ward takes an act by one of its guardians" says the ward has a guardian (claudese.md, 39)'),
     ('a second condition joined to the first, "where X and while Y"', r'\b(?:where|when|if|once)\b[^.;]*\band (?:while|as long as|so long as|whenever|provided)\b', 'one condition, said once (claudese.md, 39)'),
     ('"allow it the act"', r'\ballow(?:s|ed)? (?:it|him|her|them|the \w+) (?:the|an?|that|this) (?:act|acts|step|move|action)\b', 'name who may do what: "a guardian allowed the ward to take the act" (claudese.md, 39)'),
+    ('an apology for what is not, "X is not defined: ..."', r'\b(?:is|are|was|were|remains?) (?:not|never)(?: \w+ly)? (?:defined|well[- ]defined|allowed|permitted|possible|supported|valid|admitted)\b', 'delete it, or say what holds: a definition defines what it defines (claudese.md, 41)'),
+    ('a rule said as what is excluded, "No X does Y"', r'(?:^|[.;:]\s+)No (?:[a-z]+ ){1,3}?[a-z]+s\b', 'say what holds: "If a contract inherits from two subcontracts of a contract T\', they cite different acts of T\'." (claudese.md, 40)'),
+    ('stacked relative clauses, "that are X of a Y and cite Z of it"', r'\b(?:that|which|who) (?:[a-z]+ ){1,8}?of (?:[a-z]+ ){1,4}?and (?:[a-z]+ ){1,6}?of (?:it|them|that|this)\b', 'name the thing, then say what holds of it, one clause each (claudese.md, 40)'),
     ('"read as"', r'\b(?:read|reads) as (?:one|a|an|the)\b', 'state the fact: "holdings form a graph" (claudese.md)'),
     ('"move" for a step', r'\b(?:one|two|three|a|single|each|this|that) moves?\b', 'name the construct, the component or the step (claudese.md)'),
     ('"X is its Y"', r'\b(?:is|are) (?:its|their) (?:\w+ )?(?:life|soul|heart|essence|core|story|nature|point)\b', 'state the fact (claudese.md)'),
@@ -554,7 +557,7 @@ SYNTAX = [
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
-CASED = ('a fronted', 'a cleft', 'the same noun', 'an undertaking', 'a mathematical object', 'a symbol defined by', 'an equation',
+CASED = ('a rule said as what is excluded', 'a fronted', 'a cleft', 'the same noun', 'an undertaking', 'a mathematical object', 'a symbol defined by', 'an equation',
          'symbols for', 'a quantifier over', 'a definition that starts', 'notation in', 'a definition by', 'a definition that', 'a supposition', '"bring', 'a question listing')
 SYNTAX = [(n, re.compile(r, 0 if n.startswith(CASED) else re.I), a) for n, r, a in SYNTAX]
 

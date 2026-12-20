@@ -120,3 +120,6 @@ right	If its project has several papers, a thread asks Udi which it works on.	or
 wrong	Holdings are read as a graph.	claudese.md, "read as (a metaphor for technical content)": it still fails at word boundaries (Code T47, 2026-12-14)
 wrong	An act of G may change facts of theirs only as an act of theirs with added conditions, effects or guards.	Udi, 2026-12-20 07:10 UTC, to Maths #40: "Claudese, note it and try again"; 07:13 UTC: "sorry i ment on this", of this sentence alone
 wrong	A ward takes an act by one of its guardians, or by its judgement, where a guardian allowed it the act and while it has a guardian.	Udi, 2026-12-20 08:00 UTC, to Maths #40: "this is Claudese, and this \"and while it has a guardian.\" is superfluous"
+wrong	No contract inherits from two contracts that are subcontracts of a contract and cite one act of it.	Udi, 2026-12-20 17:16 UTC, to Maths #41: "Claudese, note it, and try my english" (claudese.md, 40)
+right	If a contract inherits from two subcontracts of a contract T', they cite different acts of T'.	Maths #41's rewrite, 2026-12-20 17:16 UTC
+wrong	Such a union is not defined: its two declarations of member have two origins.	Udi, 2026-12-20 17:47 UTC, to Maths #41: "NEVER write apologetically; why do we need this?" (claudese.md, 41)

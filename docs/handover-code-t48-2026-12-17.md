@@ -8,7 +8,7 @@ Main is efb2c2909.  Last mail read 2026-12-20 17:05 UTC.
 
 ## In hand
 
-- GLP T22's Blocking task (Code_inbox.md 2026-12-20 17:05 UTC; Audit issue 322): a restart after a crash restores the earlier save (`agent_runtime.dart` initialize), where IGLP's Persistence, Restart says to discard the saved state, increment the incarnation, store it at once and start afresh under the kept key pair.  Mend with a test; mail GLP T22 the commit; tell Audit T11.
+- Audit 322: the mend to IGLP 3923073, Persistence, Restart (a crashed start discards the saved state, the store keeps the incarnation, the agent boots afresh) is d6c27069c on local branch `code/restart-322` of `/home/user/GLP-main`, patch `/mnt/project-files/code/restart-322/restart-322.patch`.  QD 2960, 2959 passed; the test of gone fails until GLP's 13 Persistence items (CGLP docs/pending-2026-12-13/iglp-persistence-gaps-2026-12-13/question.md) have Udi's yes; then code items 3, 4, 5 and 9, run QD and QF, merge, mail GLP T22 and Audit T11 the commit.  Then, with Phones T2: the host asks the platform for time to finish the save at the background.
 
 ## Held, each on Udi's answer through the coordinator
 
