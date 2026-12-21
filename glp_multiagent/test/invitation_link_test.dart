@@ -27,7 +27,8 @@ const _requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]),
     "form(open_link, [field('Link', text)]), "
     "form(list, [field('Email', text), field('Name', text)]), "
     "form(list_unlisted, [field('Email', text), field('Name', text)]), "
-    "button(unlist)]))";
+    "button(unlist), "
+    "form(acquaint, [field('Person', peer)])]))";
 
 /// A link's text with the characters a term's text carries: spaces, quotes,
 /// parentheses, commas, a colon and a dot.
