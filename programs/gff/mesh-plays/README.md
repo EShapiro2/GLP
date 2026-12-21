@@ -28,7 +28,7 @@ Then from `glp_runtime/`:
 printf '../programs/gff/mesh-plays\n:limit 300000000\nplay_unlink(A, B, D).\n:quit\n' | bin/glpc
 ```
 
-The other plays the same way: `play_leave(A, B, C, D)`, `play_triangle(A, B, C, D)`, `play_withdraw(A, B, C, D, F1, F2, F3, F4, F5)`, `play_oneway(A, B, D)`, `play_friend_leaves(A, B, C, D)`, `play_comes_back(A, B, D)`.  Each binds every person to the views it was drawn; the last view's machine state is the person's state when the play ends, and the run ends suspended, as GFF's own play does (`programs/apps/gff`).
+The other plays the same way: `play_leave(A, B, C, D)`, `play_triangle(A, B, C, D)`, `play_withdraw(A, B, C, D, F1, F2, F3, F4, F5)`, `play_oneway(A, B, D)`, `play_friend_leaves(A, B, C, D)`, `play_comes_back(A, B, D)`, `play_held_no_friends(A, B, C, D)`, `play_held_oneway(A, B, D)`.  Each binds every person to the views it was drawn; the last view's machine state is the person's state when the play ends, and the run ends suspended, as GFF's own play does (`programs/apps/gff`).
 
 ## The plays
 
@@ -48,6 +48,12 @@ Dave is the author in each.
 
 **`play_comes_back(A, B, D)`**, a follower who leaves and comes back (Mesh Links:6).  Bob befriends dave and does not follow; alice, who knows only bob, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob.
 
+**`play_held_no_friends(A, B, C, D)`**, a request held for good (GFF's review of 2026-12-21).  `play_withdraw` without f1 to f5: bob, not following, has dave-pointers to alice and carol, and alice asks him.  Bob can take no act on her request, and alice can withdraw it only once she has 6 dave-pointers, which never come.  The play ends with the request held (`link_request(alice, dave, 0)` in bob's state, `asking(bob, dave)` in alice's).
+
+**`play_held_oneway(A, B, D)`**, a request held for good (GFF's review of 2026-12-21).  Bob is dave's friend; alice befriends bob and, not following, adds a dave-pointer to him (Labelled Overlay:1).  She follows through bob and asks him.  Bob has no dave-pointer to her, so he can neither decline, pass nor return it, and her pointer to him keeps Grant from being taken; nor can she withdraw it.  The play ends with the request held, and alice has no item of dave's.
+
+These two plays show what Mesh Settling does not yet settle: a request with no act that can take it, one of the two known gaps of Section 4.5 of the GFF paper.  They are kept as tests of the revision of Mesh Links and Mesh Settling that will close it.
+
 ## Runs
 
-On 2026-12-21, on the platform `platform.sh` prints from the contracts beside this directory, every play ended in the state described above.
+On 2026-12-21, on the platform `platform.sh` prints from the contracts beside this directory, every play ended in the state described above; the two plays of a held request were added and run the same day.
