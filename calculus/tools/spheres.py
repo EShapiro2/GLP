@@ -370,12 +370,12 @@ RULES_DIG = [
     # GSA T13, 19:05 UTC (/mnt/project-files/gsa/t13-2026-12-17/audit-325-328/answer.txt), Grassroots-Audit 325: Supply has Dave's registration too; 328: each exchange of addresses has its own identifier, the link at Use link and the time at Reach
     ('Directory', 'logic-pragmas.txt', 'Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name on its page.', 'Alice has signed Link as an invitation link that names Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name on its page.'),
     ('Directory', 'logic-pragmas.txt', 'Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name off its page.', 'Alice has signed Link as an invitation link that names Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name off its page.'),
-    ('Rendezvous', 'logic-pragmas.txt', 'Reach: Alice may present Perm of Bob to Dave as a permission, provided Alice knows Dave, Dave is a rendezvous server', 'Reach: Alice may present Perm of Bob to Dave as a permission at T, provided Alice knows Dave, the current time is T for Alice, Dave is a rendezvous server'),
-    ('Rendezvous', 'logic-pragmas.txt', 'x has the address of y = address(x,y);', 'x has the address of y by n = address(x,y,n); the current time is t, for x = now(x,t);'),
-    ('Rendezvous', 'logic-pragmas.txt', 'd has received the permission n from x = permission_received(d,n,x)', 'd has received the permission n from x at t = permission_received(d,n,x,t)'),
+    ('Rendezvous', 'logic-pragmas.txt', 'Reach: Alice may present Perm of Bob to Dave as a permission, provided Alice knows Dave, Dave is a rendezvous server', 'Reach: Alice may present Perm of Bob to Dave as a permission in Req, provided Alice knows Dave, Dave is a rendezvous server'),     # GSA T13, audit 328 (2026-12-21, gsa/t13-2026-12-17/audit-325-328/answer-328-2.txt): a new request in place of the time
+    ('Rendezvous', 'logic-pragmas.txt', 'x has the address of y = address(x,y);', 'x has the address of y by n = address(x,y,n);'),
+    ('Rendezvous', 'logic-pragmas.txt', 'd has received the permission n from x = permission_received(d,n,x)', 'd has received the permission n from x in r = permission_received(d,n,x,r)'),
     ('Rendezvous', 'logic-pragmas.txt', 'd holds n spent for x, x has the address of y and y has the address of x.', 'd holds n spent for x, x has the address of y by n and y has the address of x by n.'),
-    ('Rendezvous', 'logic-pragmas.txt', 'After x presents n of y to d as a permission, which requires x holds n of y that names d: d has received the permission n from x, x has the address of y and y has the address of x.', 'After x presents n of y to d as a permission at t, which requires x holds n of y that names d: d has received the permission n from x at t, x has the address of y by t and y has the address of x by t.'),
-    ('Rendezvous', 'logic-pragmas.txt', 'Computable: d holds n expired.', 'Computable: d holds n expired; the current time is t, for x.\nFunctional: the current time is t, for x.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'After x presents n of y to d as a permission, which requires x holds n of y that names d: d has received the permission n from x, x has the address of y and y has the address of x.', 'After x presents n of y to d as a permission in r, which requires x holds n of y that names d and d has not received the permission n from x in r: d has received the permission n from x in r, x has the address of y by r and y has the address of x by r.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'Dave does not hold the permission Perm withdrawn. Withdraw:', 'Dave does not hold the permission Perm withdrawn. Req is a new request. Withdraw:'),     # GSA T13, audit 328
     # Encounters (GSA T13, 19:15 UTC, /mnt/project-files/gsa/t13-2026-12-17/audit-327/answer.txt; Grassroots-Audit 327): Encounter has a fact of its own, so its volition is not Acquaint's
     ('Encounters', 'logic-pragmas.txt', '2. ■ Encounter: Alice and Bob come to know each other, and Alice and Bob must consent,', '2. ■ Encounter: Alice and Bob meet at an open place, and Alice and Bob must consent,'),
     ('Encounters', 'logic-pragmas.txt', 'Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x).', 'Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x); x has met y at an open place = encountered(x,y).'),
@@ -664,7 +664,8 @@ IMP = 'implementation-pragmas.txt'
 # GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
 IMP_RULES = {
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
-                    "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry.")],
+                    "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
+                   (None, "Reach: Alice's app makes each request with a new serial, as it makes a link.")],     # GSA T13, audit 328
     'Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
 }
 
