@@ -1,0 +1,18 @@
+Digital Basic Democratic Organ
+Digital Basic Democratic Organ extends Digital Guardians, and augments it.
+A *basic democratic organ* is a ward whose guardians are its *members*, each a person with one vote. It *decides* an act when more than half of its members have voted for a proposal of the act. It takes an act by one of its members, after it decided the act. A basic democratic organ is an example of an organ that the bylaws of an organisation may specify.
+Alice, Bob and Carol are persons, Demos a basic democratic organ, Motion an act of Demos, Votes and Double numbers.
+1. ■ Found: Digital Guardians:1 Create, Demos in place of Wendy, and then Demos is a basic democratic organ and Alice is the first member of Demos.
+2. ■ Propose: Bob may propose Motion in Demos, provided Bob is a member of Demos.
+3. ■ Vote: Bob may vote for Motion in Demos, provided Bob is a member of Demos and Demos has the proposal Motion. Vote to admit: Carol may vote to admit Bob to Demos, provided Carol is a member of Demos and Carol knows Bob. Vote to remove: Carol may vote to remove Bob from Demos, provided Carol is a member of Demos and Bob is a member of Demos.
+4. ■ Act: Bob may take Motion for Demos, provided Bob is a member of Demos, Demos has the proposal Motion, Demos holds the votes of at least Votes persons for Motion, Double is Votes times 2 and Demos has fewer than Double persons as a guardian.
+5. ■ Members. Admit: Digital Guardians:2 Make guardian, Demos in place of Wendy, only if Demos holds the votes of at least Votes persons to admit Bob, Double is Votes times 2 and Demos has fewer than Double persons as a guardian. Remove: Digital Guardians:2 End guardian, Demos in place of Wendy, only if Demos holds the votes of at least Votes persons to remove Bob, Double is Votes times 2 and Demos has fewer than Double persons as a guardian. Resign: Digital Guardians:2 Resign, Demos in place of Wendy.
+Logic pragmas.
+Vocabulary: z is a basic democratic organ = democratic_organ(z); z has x as its first member = first_member(z,x); z has the proposal m = proposal(z,m); z holds x's vote for m = vote_for(z,x,m); z has m taken = organ_taken(z,m); z holds x's vote to admit y = vote_admit(z,x,y); z holds x's vote to remove y = vote_remove(z,x,y).
+x is a member of z: x is a guardian of z and z has x as a guardian.
+x is the first member of z: z has x as its first member.
+After x proposes m in z, which requires that z does not have the proposal m: z has the proposal m.
+After x votes for m in z, which requires that z does not hold x's vote for m: z holds x's vote for m.
+After x takes m for z, which requires that z does not have m taken: z has m taken.
+After x votes to admit y to z, which requires that z does not hold x's vote to admit y: z holds x's vote to admit y.
+After x votes to remove y from z, which requires that z does not hold x's vote to remove y: z holds x's vote to remove y.
