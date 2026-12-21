@@ -39,12 +39,12 @@ python3 mesh_acts.py <record dir> --from-sglp <sGLP run.log> --replay --seed 1
 
 The comparison on the equal-demand instances (five families at half demand, graph seeds 3 to 5, Feeds and Mesh Feeds), at 8 at a time and about 180 MB of memory each:
 ```bash
-python3 run_mesh_matrix.py <outdir> --jobs 8
-python3 acts_by_cell.py <outdir> --md <outdir>/acts.md
+python3 run_mesh_matrix.py matrix/ --jobs 8
+python3 acts_by_cell.py matrix/ --md matrix/acts.md
 ```
-A run whose json is already in `<outdir>` is not run again: delete a version's jsons to redo it. `--cells`, `--gseeds`, `--seeds` and `--versions` choose a part, `--days`, `--items` and `--pick` are passed to every run, and `--table-only` only rebuilds the table. The cells are named `<family>_d25`, `_d50` and `_d75` for a quarter, half and three quarters of the agents following. For Feeds the table's load is `metrics.py`'s children per phone, since each child takes one copy from its parent.
+A run whose json is already in `matrix/` is not run again: delete a version's jsons to redo it. `--cells`, `--gseeds`, `--seeds` and `--versions` choose a part, `--days`, `--items` and `--pick` are passed to every run, and `--table-only` only rebuilds the table. The cells are named `<family>_d25`, `_d50` and `_d75` for a quarter, half and three quarters of the agents following. For Feeds the table's load is `metrics.py`'s children per phone, since each child takes one copy from its parent.
 
-The runs of Section 5 of the GFF paper:
+The runs of Section 5 of the GFF paper (git ignores the outputs named here: `out.json`, `cal.json`, `matrix/`, `runs/`, `small/`, `failures/`):
 ```bash
 python3 calibrate_big.py cal.json                         # half demand at 100,000 and a million
 python3 run_families_big.py cal.json runs/                 # Table: every design at a million; growth with ws at 10^4-10^6
