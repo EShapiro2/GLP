@@ -150,6 +150,11 @@ class MessageRouter {
   /// §3.3; Implementation Notes, "Dual-role BLE", decision 50).
   void Function(Uint8List publicKey, String deviceId)? onBleLegJoined;
 
+  /// How long the pair's PAN session may be silent and still be joined by a
+  /// GATT leg that is not yet the peer's: two heartbeat intervals (GNA §2.5,
+  /// Heartbeat).  The layer sets it from its own heartbeat interval.
+  Duration panStaleThreshold = const Duration(seconds: 20);
+
   /// Called when a signaling packet is received.
   /// The coordinator acts on what a rendezvous server sends.
   /// [observedIp] / [observedPort] carry the UDP source address observed by
@@ -366,6 +371,33 @@ class MessageRouter {
       // retransmission.
       store.dispatch(PeerIpSeenAction(senderPubkey, transport.underlay));
     }
+    // The ANNOUNCE a session carries on a GATT leg that is not yet the
+    // peer's joins that leg to the session (decision 50), which holds only
+    // for a live session: "A leg opened to a peer with which a PAN session is
+    // live carries that session" (GNA Implementation Notes, "Dual-role BLE").
+    // Under a session silent past two heartbeat intervals, or with no traffic
+    // on record, it is dropped before it refreshes the clock, the leg is left
+    // unmapped and unanswered, and its central runs IK as on a first leg
+    // (Grassroots-Audit #271, finding 2).  A leg whose handshake completed is
+    // the peer's already; other packets map no leg.
+    if (transport == PeerTransport.bleDirect &&
+        bleDeviceId != null &&
+        packet.type == PacketType.announce) {
+      final peer = _peersState.getPeerByPubkey(senderPubkey);
+      final legIsPeers = peer != null &&
+          (peer.bleCentralDeviceId == bleDeviceId ||
+              peer.blePeripheralDeviceId == bleDeviceId);
+      if (!legIsPeers &&
+          !isSessionClockLive(peer?.lastBleSeen, panStaleThreshold)) {
+        debugPrint('[stage 3] Dropping the ANNOUNCE of the PAN session with '
+            '${_pubkeyToHex(senderPubkey).substring(0, 8)} on GATT link '
+            '$bleDeviceId, not yet its: the session is not live (no '
+            'authenticated traffic within ${panStaleThreshold.inSeconds} s), '
+            'so the leg does not join it');
+        return;
+      }
+    }
+
     // Any session-authenticated packet over BLE refreshes the stale sweep's
     // clock for that peer, not only ANNOUNCE. Unauthenticated packets never
     // reach this point.

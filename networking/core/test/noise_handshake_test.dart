@@ -178,6 +178,14 @@ void main() {
     expect(sealed.type, PacketType.secureAnnounce);
 
     final store = Store<AppState>(appReducer, initialState: const AppState());
+    // The first leg's handshake recorded Bob on it, as the layer does when a
+    // handshake completes: the pair's PAN session is live.
+    store.dispatch(PeerAnnounceReceivedAction(
+      publicKey: bob.publicKey,
+      protocolVersion: ProtocolHandler.protocolVersion,
+      underSession: true,
+      bleCentralDeviceId: 'central:bob-adv',
+    ));
     final router = MessageRouter(
       store: store,
       protocolHandler: ProtocolHandler(identity: alice, sodium: sodium!),
@@ -250,6 +258,14 @@ void main() {
         acceptFirstMessage: (_, __) => false);
 
     final store = Store<AppState>(appReducer, initialState: const AppState());
+    // The first leg's handshake recorded Bob on it, as the layer does when a
+    // handshake completes: the pair's PAN session is live.
+    store.dispatch(PeerAnnounceReceivedAction(
+      publicKey: bob.publicKey,
+      protocolVersion: ProtocolHandler.protocolVersion,
+      underSession: true,
+      bleCentralDeviceId: 'central:bob-adv',
+    ));
     final router = MessageRouter(
       store: store,
       protocolHandler: ProtocolHandler(identity: alice, sodium: sodium!),
@@ -305,6 +321,84 @@ void main() {
     expect(opened.payload, Uint8List(3));
     expect(sender, bob.publicKey);
   });
+
+  test(
+      'a second GATT leg does not join a stale PAN session: a packet under '
+      'the session on a leg not yet the peer\'s is dropped, the leg left '
+      'unmapped and the session\'s clock not refreshed, when the session was '
+      'silent past two heartbeat intervals or has no traffic on record (GNA '
+      '§2.5, Heartbeat; decision 50; Grassroots-Audit #271)', () async {
+    if (skipped()) return;
+    final alice = await identityFromSeed(0x3a);
+    final bob = await identityFromSeed(0x3b);
+    final aliceSessions = manager(alice);
+    final bobSessions = manager(bob);
+    const transport = PeerTransport.bleDirect;
+
+    final m1 = (await aliceSessions.startHandshake(transport, bob.publicKey,
+        pattern: NoisePattern.ik, peerId: 'central:bob-adv'))!;
+    final atBob = await bobSessions.handleHandshakePacket(handshake(m1),
+        transport: transport,
+        peerId: 'peripheral:alice-conn',
+        acceptFirstMessage: knownOnly(alice.publicKey));
+    await aliceSessions.handleHandshakePacket(handshake(atBob.responsePayload!),
+        transport: transport,
+        peerId: 'central:bob-adv',
+        acceptFirstMessage: (_, __) => false);
+
+    final eightHoursAgo = DateTime.now().subtract(const Duration(hours: 8));
+    final staleBob = PeerState(
+      publicKey: bob.publicKey,
+      lastSeen: eightHoursAgo,
+      lastBleSeen: eightHoursAgo,
+      bleCentralDeviceId: 'central:bob-adv',
+    );
+
+    for (final initial in [
+      // Held eight hours with its first leg still on record, silent.
+      AppState(peers: PeersState(peers: {hexOf(bob.publicKey): staleBob})),
+      // Held with no traffic on record: its legs gone, its clock cleared.
+      const AppState(),
+    ]) {
+      final store = Store<AppState>(appReducer, initialState: initial);
+      final router = MessageRouter(
+        store: store,
+        protocolHandler: ProtocolHandler(identity: alice, sodium: sodium!),
+        fragmentHandler: FragmentHandler(),
+      );
+      router.decryptSessionPacket = (packet, t, {String? peerId}) async {
+        try {
+          return await aliceSessions.decryptPacket(packet,
+              transport: t, peerId: peerId);
+        } catch (_) {
+          return null;
+        }
+      };
+      final joined = <String>[];
+      router.onBleLegJoined = (_, deviceId) => joined.add(deviceId);
+
+      final announce = GrassrootsPacket.deserialize((await bobSessions
+              .encryptPacket(
+                  GrassrootsPacket(
+                    type: PacketType.announce,
+                    payload: ProtocolHandler(identity: bob, sodium: sodium!)
+                        .createAnnouncePayload(),
+                  ),
+                  transport: transport,
+                  remotePubkey: alice.publicKey))
+          .serialize());
+      await router.processPacket(announce,
+          transport: transport,
+          bleDeviceId: 'peripheral:bob-reverse',
+          bleRole: BleRole.peripheral);
+
+      expect(joined, isEmpty);
+      final peer = store.state.peers.getPeerByPubkey(bob.publicKey);
+      expect(peer?.blePeripheralDeviceId, isNull);
+      expect(peer?.lastBleSeen,
+          initial.peers.peers.isEmpty ? isNull : eightHoursAgo);
+    }
+  }, timeout: Timeout.none);
 
   test(
       'XX for an Open first contact: three messages, each delivered key '
