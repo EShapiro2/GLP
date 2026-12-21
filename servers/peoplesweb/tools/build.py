@@ -599,10 +599,35 @@ def calculus_of(n):
     return full_of(v, n, fc)
 
 
+# A sphere's full contracts are printed by the Calculus's tools, as for the
+# main site: calculus/tools/spheres.py --tree writes each sphere's texts into
+# rev/, and the tree's tools/expand.py writes each full contract into exp/
+# (Udi, 2026-12-21 14:04 UTC, in the project chat, through the coordinator:
+# "yes", the Terse/Full button on both spheres).
+FULLS, FULL_FAILS = '', set()
+if ALONE:
+    import tempfile
+    import atexit
+    _tree = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, _tree, True)
+    subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', _tree], check=True, stdout=subprocess.DEVNULL)
+    _s = os.path.join(_tree, SUBSITES[SUB]['path'])
+    os.makedirs(os.path.join(_s, 'sections'), exist_ok=True)
+    # A contract expand.py names in a FAIL line has no full contract shown.
+    _e = subprocess.run([sys.executable, '-I', os.path.join('tools', 'expand.py')], cwd=_s, capture_output=True, text=True)
+    FULLS = os.path.join(_s, 'exp')
+    FULL_FAILS = {re.split(r'(?::\d+)?: | cites ', l[len('FAIL: '):], maxsplit=1)[0] for l in (_e.stdout + _e.stderr).split('\n') if l.startswith('FAIL: ')}
+    if FULL_FAILS:
+        print('build.py: no full contract for %s; expand.py fails on it' % ', '.join(sorted(FULL_FAILS)))
+
+
 def villagers_of(n):
     """A contract of the Villagers repository: its full contract, as its
-    owner prints it, contracts/n/full-contract.txt, where there is one."""
-    fc = os.path.join(VILLAGERS, n, 'full-contract.txt')
+    owner prints it, contracts/n/full-contract.txt, where there is one; a
+    contract of a sphere, the one the Calculus's expand.py prints."""
+    fc = os.path.join(FULLS, n + '.txt') if FULLS else os.path.join(VILLAGERS, n, 'full-contract.txt')
+    if FULLS and cat.get(n, {}).get('name') in FULL_FAILS:
+        return None
     if not os.path.exists(fc):
         return None
     return full_of({'owner': SUB, 'certified': False, 'compiled': False, 'adopted': True}, n, fc)
@@ -681,7 +706,8 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     d = os.path.join(GLP, 'cascade', n) if not ALONE else os.path.join(BUILD, 'no-record')
     # The icon and family the contract's Look line names, where its owner
     # wrote one, and else about.json's, which holds them until then.
-    _a = about.get(n) or ['📄', 'other', '']
+    # A Digital X has X's, as the main site's contract X has them.
+    _a = about.get(n) or about.get(c.get('textOf', '')) or ['📄', 'other', '']
     _icon, _family = look_line(c.get('pragmas', [])) or (_a[0], _a[1])
     c['icon'], c['family'], c['about'] = _icon, _family, _a[2] or c['title'] + '.'
     # The shown name starts with the letters, and a contract built on another
