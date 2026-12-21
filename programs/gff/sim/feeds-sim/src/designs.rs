@@ -59,7 +59,7 @@ pub fn run_designs(inst: &Instance, p: &Params) -> (Vec<(&'static str, J)>, f64,
     drop(q);
     let feeds_st = std::mem::replace(&mut w.st, Store::new(0, PREDS.len()));
     let mut tally = w.tally;
-    let joined = (0..n as u32).filter(|&a| feeds_st.count_at(a, 0) > 0).count();
+    let joined = inst.followers.iter().filter(|&&a| feeds_st.count_at(a, 0) > 0).count();
     secs.push(("feeds_formation".into(), t.elapsed().as_secs_f64().into()));
 
     let setup = Setup { n, author: inst.author, followers: &inst.followers, levels: &levels, trials, seed };
@@ -72,14 +72,15 @@ pub fn run_designs(inst: &Instance, p: &Params) -> (Vec<(&'static str, J)>, f64,
     for (di, d) in designs.iter().enumerate() {
         let t = Instant::now();
         let ov = if d == "feeds" {
-            Overlay::from_pointers(&feeds_st, inst.author, false)
+            Overlay::from_pointers(&feeds_st, &inst.g, inst.author, false)
         } else if let Some(k) = d.strip_prefix("resilient_d").or_else(|| d.strip_prefix("backchannel_d")) {
             let dd: usize = k.parse().expect("d");
-            let st = redundant_cache.entry(dd).or_insert_with(|| redundant(&feeds_st, &inst.g, dd, seed, &mut tally));
-            let ov = Overlay::from_pointers(st, inst.author, d.starts_with("backchannel"));
+            let st = redundant_cache.entry(dd).or_insert_with(|| redundant(&feeds_st, &inst.g, inst.author, dd, seed, &mut tally));
+            let ov = Overlay::from_pointers(st, &inst.g, inst.author, d.starts_with("backchannel"));
             if d.starts_with("resilient") {
-                let tot: usize = ov.members.iter().map(|&a| st.count_at(a, 0)).sum();
-                ppf.push((format!("d{}", dd), J::F(tot as f64 / ov.members.len().max(1) as f64)));
+                let fm: Vec<u32> = inst.followers.iter().copied().filter(|&a| st.count_at(a, 0) > 0).collect();
+                let tot: usize = fm.iter().map(|&a| st.count_at(a, 0)).sum();
+                ppf.push((format!("d{}", dd), J::F(tot as f64 / fm.len().max(1) as f64)));
             }
             ov
         } else if let Some(pp) = d.strip_prefix("short_p") {
@@ -87,7 +88,7 @@ pub fn run_designs(inst: &Instance, p: &Params) -> (Vec<(&'static str, J)>, f64,
             let (st, k) = shorten(&feeds_st, &inst.g, inst.author, p, seed, &mut tally);
             extra.push(("shortenings", k.into()));
             mem.push(("Short Feeds' store", st.bytes()));
-            Overlay::from_pointers(&st, inst.author, false)
+            Overlay::from_pointers(&st, &inst.g, inst.author, false)
         } else if d == "mesh" {
             let (links, keys) = inst.mesh.as_ref().expect("the instance has no mesh");
             let others: Vec<&u32> = keys.iter().filter(|&&u| u != inst.author).collect();

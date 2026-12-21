@@ -36,6 +36,12 @@ pub fn measure(s: &Setup, ov: &Overlay, design: u64, p: &mut Post) -> (J, u64) {
     let (mut hops, mut copies) = (Vec::new(), Vec::new());
     let (mut ids, mut reached) = (0.0, 0.0);
     let mut events = 0;
+    // the copies are the followers' (a friend of the author who does not follow may relay, Deliver being taken
+    // for her as for anyone)
+    let mut fol = vec![false; s.n];
+    for &u in s.followers {
+        fol[u as usize] = true;
+    }
     let (mut dups, mut delivered, mut back) = (0u64, 0u64, 0u64);
     for _ in 0..3 {
         events += post(ov, &mask, p, &mut rng);
@@ -46,7 +52,7 @@ pub fn measure(s: &Setup, ov: &Overlay, design: u64, p: &mut Post) -> (J, u64) {
                 got += 1;
             }
         }
-        copies.extend(ov.members.iter().map(|&u| p.copies[u as usize]));
+        copies.extend(ov.members.iter().filter(|&&u| fol[u as usize]).map(|&u| p.copies[u as usize]));
         ids += ov.members.iter().map(|&u| p.ids[u as usize] as u64).sum::<u64>() as f64 / ov.members.len().max(1) as f64;
         reached += got as f64 / s.followers.len() as f64;
         dups += p.dups;

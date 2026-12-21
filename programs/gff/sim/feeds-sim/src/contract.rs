@@ -1,34 +1,40 @@
-//! THE CONTRACTS: Feeds and the three that extend it, Resilient Feeds, Backchannel Feeds and Short Feeds, for one
-//! feed (its author's).  Read from the clauses in GLP's `programs/gff/` (Feeds.txt, Resilient-Feeds.txt,
-//! Backchannel-Feeds.txt, Short-Feeds.txt) and Feeds' full contract (`cascade/Feeds/full-contract.txt`, Labelled
-//! Overlay and Knowledge).  Every pointer here is labelled by the one author, so the label is left out.
+//! THE CONTRACTS: Labelled Overlay, Feeds and the three that extend it (Resilient Feeds, Backchannel Feeds and Short
+//! Feeds), for one feed, its author's.  Every act is read from the contract's printed schemas, the cascade record's
+//! `full-schemas.txt` and `NAME.glp` (`cascade/NAME/` in this repository, or `--contracts DIR` / `GFF_CONTRACTS`),
+//! compiled by the Mesh Feeds core's loader (`mesh_core::contract::load_with`), as the core reads Mesh Feeds.  No
+//! act is written here: an act is tried by checking every atom of its schema against the state and, if all hold,
+//! applying its effects.
 //!
-//! Predicates (held at the first agent named):
-//!   pointer(b) at a      a has an author-pointer to b.  Friends of the author hold one to the author by the
-//!                        definition of pointers between friends; here only those who follow (see persons.rs).
-//!   knows(c) at a        a came to know c by an introduction (Knowledge:3); friends know each other already.
-//!   refused(c) at a      a declined to be introduced to c (the persons' memory, so as not to ask again).
-//!   pointed(b) at a      a has pointed to b (Short Feeds' history: no pointer to b again after a dropped it).
-//!   dropped(b) at a      a has dropped its pointer to b.
-//! Holding an item is kept per post, apart from the store (delivery.rs): one item at a time, a tick per agent.
+//! Each act is taken from the record of the contract that defines it, and `init` checks that every contract
+//! extending it prints the same schema: Labeled point friend and Labeled unpoint (Labelled Overlay:1, :3),
+//! Introduce (Knowledge:3), Deliver (Feeds:2), Redundant point (Resilient Feeds:1, its parameter d set per design),
+//! Back forward (Backchannel Feeds:1) and Shorten (Short Feeds:1).
 //!
-//! Acts:
-//!   Labeled point friend (Labelled Overlay:1)   a, with no pointer to her friend b, adds one, if b has a pointer.
-//!   Redundant point (Resilient Feeds:1)         a, who has pointers, fewer than d, adds one to her friend b, who
-//!                                               has a pointer.
-//!   Shorten (Short Feeds:1)                     a replaces her pointer to b by one to c, if a and c know each other
-//!                                               and b has a pointer to c; a never had a pointer to c and never
-//!                                               dropped one to b.
-//!   Introduce (Knowledge:3)                     with x's consent, x comes to know y (one way; Shorten needs both).
-//!   Deliver (Feeds:2)                           a receives the item from b, to whom she points; a lacks the item.
-//!   Back forward (Backchannel Feeds:1)          a, who got the item by Deliver from b and points to b and c,
-//!                                               forwards it to c; c lacks the item.
-//! Deliver and Back forward are checked in delivery.rs, where the item is held.
+//! The state the schemas read (`View`):
+//!   person(x), identity(x)   every agent;
+//!   friend(x, y)             the social graph;
+//!   knows(x, y)              friends, or y introduced to x (the store's `knows`);
+//!   pointer(x, y, w)         for w the author, the store's `pointer` (x has an author-pointer to y); for any other
+//!                            w, x's friend pointer to her friend w (Labelled Overlay:4, Befriend), w = y.  The
+//!                            author's friends hold their friend pointer to the author in the store from the start
+//!                            (persons.rs), so that Labeled unpoint can remove it as its schema allows;
+//!   pointed(y, x, w)         the store's `pointed` at x (x has pointed to y with an author-pointer);
+//!   unpointed(y, x, w)       the store's `dropped` at x;
+//!   item, item_from, delivered, received_back, forwarded_item: the post's own state, in delivery.rs.  Deliver and
+//!                            Back forward are checked there: `static_guard` checks every other atom of their
+//!                            schemas once per pointer, and the delivery keeps the rest (one copy per sender and
+//!                            receiver, refused when the receiver holds the item).
+//! `refused(c)` at a is the persons' memory of an introduction a declined, not the contract's.
+//! A predicate the schemas use and this list lacks stops the run with a message.
+
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use crate::args;
 use crate::graph::Friends;
 use crate::store::Store;
 use crate::tally::Outcome;
+use mesh_core::schema::{tup_of, Arg, Atom, Bind, Schema, Tup, MAXV, NONE, PAD};
 
 pub const POINTER: u16 = 0;
 pub const KNOWS: u16 = 1;
@@ -48,115 +54,325 @@ pub const STOP: usize = 5;
 pub const SCEN_ACTS: &[&str] =
     &["Labeled point friend", "Redundant point", "Shorten", "Introduce", "Labeled unpoint", "Stops taking part"];
 
-/// a has an author-pointer.  The author has none: the author-pointers to the author are her friends'.
+/// The contracts' records: `cascade/` of this repository.
+pub const RECORDS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../cascade");
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Kind {
+    Person,
+    Friend,
+    Knows,
+    Pointer,
+    Pointed,
+    Unpointed,
+    /// the post's state: item, item_from, delivered, received_back, forwarded_item
+    Post,
+}
+
+fn kind_of(p: &str) -> Option<Kind> {
+    Some(match p {
+        "person" | "identity" => Kind::Person,
+        "friend" => Kind::Friend,
+        "knows" => Kind::Knows,
+        "pointer" => Kind::Pointer,
+        "pointed" => Kind::Pointed,
+        "unpointed" => Kind::Unpointed,
+        "item" | "item_from" | "delivered" | "received_back" | "forwarded_item" => Kind::Post,
+        _ => return None,
+    })
+}
+
+/// One act, compiled from a record: its schema, the kind of each of the record's predicates, and for each atom of
+/// each part the text that names it when it fails.
+pub struct Act {
+    pub sc: Schema,
+    kinds: Vec<Kind>,
+    labels: Vec<Vec<&'static str>>,
+    /// the schema's text, to compare with the records that extend the contract
+    text: String,
+}
+
+fn label(sc: &Schema, a: &Atom, preds: &[String]) -> String {
+    let mut args = vec![sc.vars[a.first].clone()];
+    for (j, r) in a.rest.iter().enumerate() {
+        let s = match *r {
+            Arg::Var(i) => sc.vars[i as usize].clone(),
+            Arg::Const(c) => c.to_string(),
+            Arg::Wild => match a.count {
+                Some((ci, op, k)) if ci == j => format!("{}{}", ["<", "<=", ">=", ">"][op as usize], k),
+                _ => "_".into(),
+            },
+        };
+        args.push(s);
+    }
+    format!("{}{}({})", if a.neg { "~" } else { "" }, preds[a.pred], args.join(","))
+}
+
+fn schema_line(record: &str, title: &str) -> String {
+    let text = std::fs::read_to_string(format!("{}/full-schemas.txt", record)).unwrap_or_default();
+    text.lines().find(|l| l.contains(&format!(" ■ {}: ", title)) && l.contains(" <- "))
+        .map(|l| l.split_once(" ■ ").unwrap().1.to_string()).unwrap_or_default()
+}
+
+fn load_act(dir: &str, contract: &str, name: &str, title: &str, params: &[(&str, u32)]) -> Act {
+    let record = format!("{}/{}", dir, contract);
+    if !std::path::Path::new(&record).join("full-schemas.txt").is_file() {
+        eprintln!("no cascade record at {}: give the records' directory by --contracts DIR or GFF_CONTRACTS", record);
+        std::process::exit(2);
+    }
+    let (c, _) = mesh_core::contract::load_with(&record, 0, params);
+    let sc = c.schemas.into_iter().find(|s| s.name == name)
+        .unwrap_or_else(|| panic!("{}: no act {} in its schemas", record, name));
+    let kinds: Vec<Kind> = c.preds.iter().map(|p| kind_of(p).unwrap_or(Kind::Post)).collect();
+    for (_, atoms) in &sc.parts {
+        for a in atoms {
+            if kind_of(&c.preds[a.pred]).is_none() {
+                eprintln!("{} ({}): the predicate {} is not modelled (contract.rs)", title, contract, c.preds[a.pred]);
+                std::process::exit(2);
+            }
+        }
+    }
+    let labels = sc.parts.iter()
+        .map(|(_, atoms)| atoms.iter().map(|a| &*Box::leak(label(&sc, a, &c.preds).into_boxed_str())).collect())
+        .collect();
+    Act { sc, kinds, labels, text: schema_line(&record, title) }
+}
+
+pub struct Contracts {
+    pub dir: String,
+    pub point_friend: Act,
+    pub unpoint: Act,
+    pub introduce: Act,
+    pub deliver: Act,
+    pub shorten: Act,
+    pub back_forward: Act,
+    /// Redundant point for each d from 2 to 8
+    pub redundant: BTreeMap<usize, Act>,
+}
+
+impl Contracts {
+    pub fn load(dir: &str) -> Contracts {
+        let c = Contracts {
+            dir: dir.to_string(),
+            point_friend: load_act(dir, "Labelled-Overlay", "labeled_point_friend", "Labeled point friend", &[]),
+            unpoint: load_act(dir, "Labelled-Overlay", "labeled_unpoint", "Labeled unpoint", &[]),
+            introduce: load_act(dir, "Labelled-Overlay", "introduce", "Introduce", &[]),
+            deliver: load_act(dir, "Feeds", "deliver", "Deliver", &[]),
+            shorten: load_act(dir, "Short-Feeds", "shorten", "Shorten", &[]),
+            back_forward: load_act(dir, "Backchannel-Feeds", "back_forward", "Back forward", &[]),
+            redundant: (2..=8).map(|d| (d, load_act(dir, "Resilient-Feeds", "redundant_point", "Redundant point",
+                                                     &[("D", d as u32)]))).collect(),
+        };
+        // an act inherited by a contract is printed the same in its record
+        let same = |act: &Act, title: &str, ext: &[&str]| {
+            for e in ext {
+                let t = schema_line(&format!("{}/{}", dir, e), title);
+                if t != act.text {
+                    eprintln!("{}: {} differs from the contract defining it:\n  {}\n  {}", e, title, act.text, t);
+                    std::process::exit(2);
+                }
+            }
+        };
+        let all = ["Feeds", "Resilient-Feeds", "Backchannel-Feeds", "Short-Feeds"];
+        same(&c.point_friend, "Labeled point friend", &all);
+        same(&c.unpoint, "Labeled unpoint", &all);
+        same(&c.introduce, "Introduce", &all);
+        same(&c.deliver, "Deliver", &all[1..]);
+        same(&c.redundant[&2], "Redundant point", &["Backchannel-Feeds"]);
+        c
+    }
+
+    pub fn redundant(&self, d: usize) -> &Act {
+        self.redundant.get(&d).unwrap_or_else(|| panic!("Redundant point: d = {} is not loaded (2 to 8)", d))
+    }
+}
+
+static CONTRACTS: OnceLock<Contracts> = OnceLock::new();
+
+/// Loads the records once: `dir`, else GFF_CONTRACTS, else this repository's `cascade/`.
+pub fn init(dir: Option<&str>) -> &'static Contracts {
+    CONTRACTS.get_or_init(|| {
+        let d = dir.map(|s| s.to_string())
+            .or_else(|| std::env::var("GFF_CONTRACTS").ok().filter(|s| !s.is_empty()))
+            .unwrap_or_else(|| RECORDS.to_string());
+        Contracts::load(&d)
+    })
+}
+
+pub fn contracts() -> &'static Contracts {
+    init(None)
+}
+
+/// The state as the schemas read it (see the module's head).
+pub struct View<'a, G: Friends + ?Sized> {
+    pub st: &'a Store,
+    pub g: &'a G,
+    pub author: u32,
+}
+
+impl<'a, G: Friends + ?Sized> View<'a, G> {
+    /// x's tuples of a predicate of kind k (the arguments after the first), for an atom that is not ground.
+    fn tuples(&self, k: Kind, x: u32) -> Vec<Tup> {
+        match k {
+            Kind::Friend => self.g.of(x).iter().map(|&f| [f, PAD, PAD]).collect(),
+            Kind::Knows => self.g.of(x).iter().map(|&f| [f, PAD, PAD])
+                .chain(self.st.find(x, KNOWS).filter(|t| !self.g.has(x, t[0])).map(|t| [t[0], PAD, PAD])).collect(),
+            Kind::Pointer => self.st.find(x, POINTER).map(|t| [t[0], self.author, PAD])
+                .chain(self.g.of(x).iter().filter(|&&f| f != self.author).map(|&f| [f, f, PAD])).collect(),
+            _ => panic!("{:?}: read only when ground", k),
+        }
+    }
+
+    fn has(&self, k: Kind, x: u32, t: &Tup) -> bool {
+        match k {
+            Kind::Person => true,
+            Kind::Friend => x != t[0] && self.g.has(x, t[0]),
+            Kind::Knows => x != t[0] && (self.g.has(x, t[0]) || self.st.has(x, KNOWS, args!(t[0]))),
+            Kind::Pointer => {
+                if t[1] == self.author {
+                    self.st.has(x, POINTER, args!(t[0]))
+                } else {
+                    t[1] == t[0] && t[0] != x && self.g.has(x, t[0])
+                }
+            }
+            // pointed(y, x, w) and unpointed(y, x, w) are kept at x
+            Kind::Pointed => t[1] == self.author && self.st.has(t[0], POINTED, args!(x)),
+            Kind::Unpointed => t[1] == self.author && self.st.has(t[0], DROPPED, args!(x)),
+            Kind::Post => panic!("the post's state is read in delivery.rs"),
+        }
+    }
+
+    /// Whether the atom holds under binding b; a variable it leaves unbound is read as "some".
+    pub fn holds(&self, act: &Act, a: &Atom, b: &Bind) -> bool {
+        let k = act.kinds[a.pred];
+        let x = b[a.first];
+        if let Some((ci, _, _)) = a.count {
+            let cnt = self.tuples(k, x).iter().filter(|t| a.rest.iter().enumerate()
+                .all(|(j, arg)| j == ci || matches!(arg, Arg::Wild) || t[j] == arg.val(b))).count();
+            return a.holds_count(cnt as u32);
+        }
+        let ground = a.rest.iter().all(|r| !matches!(r, Arg::Wild) && r.val(b) != NONE);
+        let r = if ground {
+            self.has(k, x, &tup_of(&a.rest, b))
+        } else {
+            self.tuples(k, x).iter().any(|t| mesh_core::matching::match_tuple(&a.rest, t, b).is_some())
+        };
+        r != a.neg
+    }
+}
+
+/// The binding of an act's roles by name; a role not named is left unbound ("some").
+fn bind(act: &Act, roles: &[(&str, u32)]) -> Bind {
+    let mut b = [NONE; MAXV];
+    for (r, v) in roles {
+        b[act.sc.need_var(r)] = *v;
+    }
+    b
+}
+
+/// The first atom of the act's parts that does not hold, skipping the post's state when `statics` is set.
+fn first_failing<G: Friends + ?Sized>(act: &Act, v: &View<G>, b: &Bind, statics: bool) -> Option<&'static str> {
+    if !mesh_core::matching::distinct_ok(&act.sc, b) {
+        return Some("two roles one person");
+    }
+    for (pi, (_, atoms)) in act.sc.parts.iter().enumerate() {
+        for (ai, a) in atoms.iter().enumerate() {
+            if statics && act.kinds[a.pred] == Kind::Post {
+                continue;
+            }
+            if !v.holds(act, a, b) {
+                return Some(act.labels[pi][ai]);
+            }
+        }
+    }
+    None
+}
+
+fn apply(act: &Act, st: &mut Store, author: u32, b: &Bind, a: &Atom, add: bool) {
+    let t = tup_of(&a.rest, b);
+    let x = b[a.first];
+    match act.kinds[a.pred] {
+        Kind::Pointer => {
+            assert!(t[1] == author, "{}: a pointer not labelled by the author", act.sc.name);
+            if add { st.add(x, POINTER, args!(t[0])); } else { st.remove(x, POINTER, args!(t[0])); }
+        }
+        Kind::Knows => {
+            if add { st.add(x, KNOWS, args!(t[0])); } else { st.remove(x, KNOWS, args!(t[0])); }
+        }
+        Kind::Pointed => {
+            if add { st.add(t[0], POINTED, args!(x)); } else { st.remove(t[0], POINTED, args!(x)); }
+        }
+        Kind::Unpointed => {
+            if add { st.add(t[0], DROPPED, args!(x)); } else { st.remove(t[0], DROPPED, args!(x)); }
+        }
+        k => panic!("{}: an effect on {:?} is not modelled", act.sc.name, k),
+    }
+}
+
+/// Tries the act with its roles bound: every atom of its schema is checked against the state; if all hold its
+/// effects are applied, removals first.  The error names the first atom that failed.
+pub fn attempt<G: Friends + ?Sized>(act: &Act, st: &mut Store, g: &G, author: u32, roles: &[(&str, u32)]) -> Outcome {
+    let b = bind(act, roles);
+    if let Some(why) = first_failing(act, &View { st, g, author }, &b, false) {
+        return Err(why);
+    }
+    for a in &act.sc.removes {
+        apply(act, st, author, &b, a, false);
+    }
+    for a in &act.sc.adds {
+        apply(act, st, author, &b, a, true);
+    }
+    Ok(())
+}
+
+/// Deliver's or Back forward's atoms other than the post's state, with these roles: whether they hold.
+pub fn static_guard<G: Friends + ?Sized>(act: &Act, st: &Store, g: &G, author: u32, roles: &[(&str, u32)]) -> bool {
+    first_failing(act, &View { st, g, author }, &bind(act, roles), true).is_none()
+}
+
+/// a has an author-pointer (her friend pointer to the author, if she is the author's friend, among them).
 pub fn has_pointer(st: &Store, a: u32) -> bool {
     st.count_at(a, POINTER) > 0
 }
 
-/// Labelled Overlay:1, Labeled point friend: Alice (a), who has no pointer to her friend Bob (b), adds one, if Bob
-/// has a pointer.
-pub fn point_friend<G: Friends + ?Sized>(st: &mut Store, g: &G, a: u32, b: u32) -> Outcome {
-    if a == b || !g.has(a, b) {
-        return Err("not friends");
-    }
-    if st.has(a, POINTER, args!(b)) {
-        return Err("already points to b");
-    }
-    if !has_pointer(st, b) {
-        return Err("b has no pointer");
-    }
-    st.add(a, POINTER, args!(b));
-    st.add(a, POINTED, args!(b));
-    Ok(())
+/// Labelled Overlay:1, Labeled point friend: Alice (a) adds an author-pointer to her friend Bob (b).
+pub fn point_friend<G: Friends + ?Sized>(st: &mut Store, g: &G, author: u32, a: u32, b: u32) -> Outcome {
+    attempt(&contracts().point_friend, st, g, author, &[("Alice", a), ("Bob", b), ("Dave", author)])
 }
 
-/// Resilient Feeds:1, Redundant point: Alice (a), who has pointers to at least one person and to fewer than d,
-/// adds one to her friend Bob (b), who has a pointer.
-pub fn redundant_point<G: Friends + ?Sized>(st: &mut Store, g: &G, d: usize, a: u32, b: u32) -> Outcome {
-    let k = st.count_at(a, POINTER);
-    if k == 0 {
-        return Err("a has no pointer");
-    }
-    if k >= d {
-        return Err("a has d pointers");
-    }
-    if a == b || !g.has(a, b) {
-        return Err("not friends");
-    }
-    if st.has(a, POINTER, args!(b)) || st.has(a, POINTED, args!(b)) {
-        return Err("a has pointed to b");
-    }
-    if !has_pointer(st, b) {
-        return Err("b has no pointer");
-    }
-    st.add(a, POINTER, args!(b));
-    st.add(a, POINTED, args!(b));
-    Ok(())
+/// Resilient Feeds:1, Redundant point: Alice (a) adds a redundant author-pointer to Bob (b).
+pub fn redundant_point<G: Friends + ?Sized>(st: &mut Store, g: &G, author: u32, d: usize, a: u32, b: u32) -> Outcome {
+    attempt(contracts().redundant(d), st, g, author, &[("Alice", a), ("Bob", b), ("Carol", author)])
 }
 
-/// Labelled Overlay:3, Labeled unpoint: Alice (a), who has a pointer to Carol (c), may remove it, unless Carol is
-/// the author and her friend (that pointer is the friendship's).  Short Feeds' history is not touched: its
-/// `dropped` is Shorten's alone.
+/// Labelled Overlay:3, Labeled unpoint: Alice (a) removes her author-pointer to Carol (c).
 pub fn unpoint<G: Friends + ?Sized>(st: &mut Store, g: &G, author: u32, a: u32, c: u32) -> Outcome {
-    if !st.has(a, POINTER, args!(c)) {
-        return Err("a has no pointer to c");
-    }
-    if c == author && g.has(a, c) {
-        return Err("the pointer to the author is her friend's");
-    }
-    st.remove(a, POINTER, args!(c));
-    Ok(())
+    attempt(&contracts().unpoint, st, g, author, &[("Alice", a), ("Carol", c), ("Dave", author)])
 }
 
-/// Alice and Carol know each other: friends, or each introduced to the other.
-pub fn know_each_other<G: Friends + ?Sized>(st: &Store, g: &G, a: u32, c: u32) -> bool {
-    g.has(a, c) || (st.has(a, KNOWS, args!(c)) && st.has(c, KNOWS, args!(a)))
-}
-
-/// Knowledge:3, Introduce, as Short Feeds uses it: x comes to know y, with x's consent (given or refused by the
-/// persons).  Bob, who knows both, introduces; he is not recorded.
-pub fn introduce(st: &mut Store, x: u32, y: u32, consent: bool) -> Outcome {
-    if st.has(x, KNOWS, args!(y)) {
-        return Err("already knows");
-    }
+/// Knowledge:3, Introduce: `by` (Alice) introduces y (Carol) to x (Bob), who comes to know y, with x's consent
+/// (given or refused by the persons; a refusal is the persons' memory, `refused`).
+pub fn introduce<G: Friends + ?Sized>(st: &mut Store, g: &G, author: u32, by: u32, x: u32, y: u32, consent: bool)
+    -> Outcome {
     if !consent {
         st.add(x, REFUSED, args!(y));
         return Err("no consent");
     }
-    st.add(x, KNOWS, args!(y));
-    Ok(())
+    attempt(&contracts().introduce, st, g, author, &[("Alice", by), ("Bob", x), ("Carol", y)])
 }
 
-/// Short Feeds:1, Shorten: Alice (a) replaces her pointer to Bob (b) by one to Carol (c), provided Alice and Carol
-/// know each other and Bob has a pointer to Carol; its logic pragma adds that a has no pointer to c, never pointed
-/// to c, and never dropped a pointer to b.
-pub fn shorten<G: Friends + ?Sized>(st: &mut Store, g: &G, a: u32, b: u32, c: u32) -> Outcome {
-    if !st.has(a, POINTER, args!(b)) {
-        return Err("a has no pointer to b");
-    }
-    if !st.has(b, POINTER, args!(c)) {
-        return Err("b has no pointer to c");
-    }
-    if !know_each_other(st, g, a, c) {
-        return Err("a and c do not know each other");
-    }
-    if st.has(a, POINTER, args!(c)) || st.has(a, POINTED, args!(c)) {
-        return Err("a has pointed to c");
-    }
-    if st.has(a, DROPPED, args!(b)) {
-        return Err("a has dropped b");
-    }
-    st.remove(a, POINTER, args!(b));
-    st.add(a, POINTER, args!(c));
-    st.add(a, POINTED, args!(c));
-    st.add(a, DROPPED, args!(b));
-    Ok(())
+/// Short Feeds:1, Shorten: Alice (a) replaces her author-pointer to Bob (b) by one to Carol (c).
+pub fn shorten<G: Friends + ?Sized>(st: &mut Store, g: &G, author: u32, a: u32, b: u32, c: u32) -> Outcome {
+    attempt(&contracts().shorten, st, g, author, &[("Alice", a), ("Bob", b), ("Carol", c), ("Dave", author)])
 }
 
-/// The invariants, checked in debug builds after acts: at most `max_pointers` pointers; every pointer recorded as
-/// pointed; every pointer to a friend or to someone known both ways.
+/// Alice and Carol know each other.
+pub fn know_each_other<G: Friends + ?Sized>(st: &Store, g: &G, a: u32, c: u32) -> bool {
+    g.has(a, c) || (st.has(a, KNOWS, args!(c)) && st.has(c, KNOWS, args!(a)))
+}
+
+/// The invariants, checked in debug builds after acts: at most `max_pointers` author-pointers, each to a friend or
+/// to someone known both ways.
 pub fn invariant<G: Friends + ?Sized>(st: &Store, g: &G, a: u32, max_pointers: usize) -> bool {
-    st.count_at(a, POINTER) <= max_pointers
-        && st.find(a, POINTER).all(|x| st.has(a, POINTED, args!(x[0])))
-        && st.find(a, POINTER).all(|x| know_each_other(st, g, a, x[0]))
+    st.count_at(a, POINTER) <= max_pointers && st.find(a, POINTER).all(|x| know_each_other(st, g, a, x[0]))
 }

@@ -60,7 +60,7 @@ fn main() {
     run(&mut w, &mut q, (days * DAY as f64) as u64);
     drop(q);
     let feeds_st = std::mem::replace(&mut w.st, Store::new(0, PREDS.len()));
-    let joined = (0..n as u32).filter(|&a| feeds_st.count_at(a, 0) > 0).count();
+    let joined = (0..n as u32).filter(|&a| follower[a as usize] && feeds_st.count_at(a, 0) > 0).count();
     let off0 = if w.persons.off.is_empty() { vec![false; n] } else { w.persons.off.clone() };
     let crashed = w.persons.crashed.as_ref().map(|c| J::obj(vec![
         ("hour", J::F(c.t as f64 / HOUR as f64)), ("joined", J::F(c.joined)), ("off", c.gone.len().into()),
@@ -84,7 +84,7 @@ fn main() {
             let mut tally = feeds_sim::tally::Tally::new(feeds_sim::contract::ACTS);
             let reference = match design {
                 Design::Feeds => feeds_st.clone(),
-                Design::Resilient(k) | Design::Backchannel(k) => redundant(&feeds_st, &g, k, seed, &mut tally),
+                Design::Resilient(k) | Design::Backchannel(k) => redundant(&feeds_st, &g, author, k, seed, &mut tally),
                 Design::Short(p) => shorten(&feeds_st, &g, author, p, seed, &mut tally).0,
             };
             let same = (0..n as u32).all(|a| {

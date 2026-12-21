@@ -202,7 +202,7 @@ fn base(o: &Opts, b: &Built) -> String {
     let feeds_st = std::mem::replace(&mut w.st, Store::new(0, PREDS.len()));
     let mut tally = w.tally;
     let ftrace = w.persons.trace.take().unwrap();
-    let feeds_joined = (0..n as u32).filter(|&a| feeds_st.count_at(a, 0) > 0).count();
+    let feeds_joined = followers.iter().filter(|&&a| feeds_st.count_at(a, 0) > 0).count();
 
     let mut out = String::with_capacity(1 << 24);
     write!(out, "{{\"part\":\"base\",\"meta\":{{{},\"feeds_joined\":{}}}", meta_json(b, seed, days, trial), feeds_joined)
@@ -223,7 +223,7 @@ fn base(o: &Opts, b: &Built) -> String {
     out.push_str(",\"steps\":{");
     for (i, d) in [2usize, 3].iter().enumerate() {
         let mut tr = Some(Vec::new());
-        let st = redundant_traced(&feeds_st, &g, *d, seed, &mut tally, &mut tr);
+        let st = redundant_traced(&feeds_st, &g, author, *d, seed, &mut tally, &mut tr);
         stores.insert(*d, st);
         if i > 0 {
             out.push(',');
@@ -240,11 +240,11 @@ fn base(o: &Opts, b: &Built) -> String {
     out.push_str(",\"designs\":[");
     for (i, d) in DESIGNS[..6].iter().enumerate() {
         let ov = match *d {
-            "feeds" => Overlay::from_pointers(&feeds_st, author, false),
-            "short_p50" => Overlay::from_pointers(&short_st, author, false),
+            "feeds" => Overlay::from_pointers(&feeds_st, &g, author, false),
+            "short_p50" => Overlay::from_pointers(&short_st, &g, author, false),
             _ => {
                 let dd: usize = d[d.len() - 1..].parse().unwrap();
-                Overlay::from_pointers(&stores[&dd], author, d.starts_with("backchannel"))
+                Overlay::from_pointers(&stores[&dd], &g, author, d.starts_with("backchannel"))
             }
         };
         if i > 0 {
@@ -475,7 +475,7 @@ fn pointer(o: &Opts, b: &Built) -> String {
     w.persons.start(&mut w.st, &g, &mut qu);
     run(&mut w, &mut qu, (days * DAY as f64) as u64);
     let feeds_st = std::mem::replace(&mut w.st, Store::new(0, PREDS.len()));
-    let feeds_joined = (0..n as u32).filter(|&a| feeds_st.count_at(a, 0) > 0).count();
+    let feeds_joined = followers.iter().filter(|&&a| feeds_st.count_at(a, 0) > 0).count();
     let ftrace = w.persons.trace.take().unwrap();
     let crashed = w.persons.crashed.take();
     let off0 = if w.persons.off.is_empty() { vec![false; n] } else { w.persons.off.clone() };

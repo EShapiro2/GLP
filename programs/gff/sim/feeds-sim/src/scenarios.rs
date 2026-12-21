@@ -9,8 +9,10 @@
 //!   * Drop: each live follower pointing to a phone that is gone removes that pointer (Labeled unpoint), as an app
 //!     that noticed would (the core's `drop_links_to`).
 //!   * Unfollowing (graceful): she removes her pointers (Labeled unpoint).  A friend of the author cannot remove
-//!     her pointer to the author, which is the friendship's; she stops taking part, as the author's friends who do
-//!     not follow take none while Feeds forms (counted as "Stops taking part").  Those pointing to her learn she
+//!     her friend pointer to the author (Labeled unpoint's roles keep Carol apart from Dave, and Labeled unpoint
+//!     self needs that they are not friends): she keeps it and stops willing acts, as the author's friends who do
+//!     not follow (counted as "Stops taking part"); Deliver, which no one wills, still goes to her and from her to
+//!     those who point to her.  Those pointing to her learn she
 //!     left and drop their pointers to her (the Mesh Feeds contract's Leave and Unlink do this by its own acts;
 //!     these contracts have no act for it, so it is the persons' will).
 //!   * Lost phone (vanish): her phone is off for good (with drop, those pointing to it drop it); she comes back
@@ -166,7 +168,7 @@ impl Sim {
                seed: u64, trace: bool) -> Sim {
         let n = g.n();
         let st = feeds.clone();
-        let joined: Vec<bool> = (0..n as u32).map(|a| a != author && c::has_pointer(feeds, a)).collect();
+        let joined: Vec<bool> = (0..n as u32).map(|a| a != author && follower[a as usize] && c::has_pointer(feeds, a)).collect();
         let mut s = Sim {
             design, st, g: Social::from_graph(g), author, follower: follower.to_vec(), joined, off,
             kids: vec![Vec::new(); n], tally: Tally::new(SCEN_ACTS), rng: Rng::stream(seed, 60 + di),
@@ -246,7 +248,7 @@ impl Sim {
                 .filter(|&b| c::has_pointer(feeds, b) && !self.st.has(a, POINTER, args!(b)) && self.on(b)));
             rng.shuffle(&mut cand);
             for &b in cand.iter().take(d - 1) {
-                if self.tally.record(REDUNDANT, c::redundant_point(&mut self.st, &self.g, d, a, b)).is_ok() {
+                if self.tally.record(REDUNDANT, c::redundant_point(&mut self.st, &self.g, self.author, d, a, b)).is_ok() {
                     self.linked(a, b);
                     self.log(REDUNDANT as i32, vec![a, b], vec![(a, b, true)]);
                 }
@@ -296,7 +298,7 @@ impl Sim {
                     break;
                 }
                 let consent = p >= 1.0 || self.srng.chance(p);
-                let r = self.tally.record(INTRODUCE, c::introduce(&mut self.st, x, y, consent));
+                let r = self.tally.record(INTRODUCE, c::introduce(&mut self.st, &self.g, author, b, x, y, consent));
                 if r.is_ok() || !consent {
                     self.log(INTRODUCE as i32, vec![x, y, consent as u32], Vec::new());
                 }
@@ -305,7 +307,7 @@ impl Sim {
                     break;
                 }
             }
-            if !ok || self.tally.record(SHORTEN, c::shorten(&mut self.st, &self.g, a, b, cc)).is_err() {
+            if !ok || self.tally.record(SHORTEN, c::shorten(&mut self.st, &self.g, author, a, b, cc)).is_err() {
                 continue;
             }
             self.unlinked(a, b);
@@ -361,12 +363,13 @@ impl Sim {
         for b in ps {
             if self.tally.record(UNPOINT, c::unpoint(&mut self.st, &self.g, self.author, x, b)).is_ok() {
                 self.log(UNPOINT as i32, vec![x, b], vec![(x, b, false)]);
+                self.unlinked(x, b);
             } else {
-                self.st.remove(x, POINTER, args!(b));
+                // her friend pointer to the author, which no act removes while they are friends: she keeps it,
+                // and Deliver, which no one wills, still reaches her and is taken from her
                 self.tally.record(STOP, Ok(())).ok();
-                self.log(STOP as i32, vec![x], vec![(x, b, false)]);
+                self.log(STOP as i32, vec![x], Vec::new());
             }
-            self.unlinked(x, b);
         }
         self.follower[x as usize] = false;
         self.joined[x as usize] = false;
@@ -384,6 +387,12 @@ impl Sim {
         self.kids.push(Vec::new());
         self.scratch.push(false);
         self.log(-2, vec![new, x], Vec::new());
+        // Befriend gives a friend of the author her friend pointer to the author (Labelled Overlay:4)
+        if self.g.has(new, self.author) {
+            let au = self.author;
+            self.st.add(new, POINTER, args!(au));
+            self.kids[au as usize].push(new);
+        }
         new
     }
 
@@ -391,21 +400,15 @@ impl Sim {
         a != self.author && self.follower[a as usize] && self.on(a) && self.count(a) < self.design.wants()
     }
 
-    /// A friend of the author takes part (her pointer is the friendship's).
+    /// One who holds a pointer already (a friend of the author, her friend pointer) takes part.
     fn take_part(&mut self, a: u32) {
-        let au = self.author;
-        self.st.add(a, POINTER, args!(au));
-        self.st.add(a, c::POINTED, args!(au));
-        self.linked(a, au);
-        self.log(TAKES_PART, vec![a], vec![(a, au, true)]);
+        self.joined[a as usize] = true;
+        let ps: Vec<(u32, u32, bool)> = self.st.find(a, POINTER).map(|x| (a, x[0], true)).collect();
+        self.log(TAKES_PART, vec![a], ps);
     }
 
     /// Labeled point friend to a friend drawn at random among those it commits with; false if none.
     fn point_some_friend(&mut self, a: u32) -> bool {
-        if self.g.has(a, self.author) {
-            self.take_part(a);
-            return true;
-        }
         let mut fr = self.g.of(a).to_vec();
         self.rng.shuffle(&mut fr);
         for b in fr {
@@ -414,7 +417,7 @@ impl Sim {
             } else if self.careful && self.st.has(b, POINTER, args!(a)) {
                 Err("b points to a")
             } else {
-                c::point_friend(&mut self.st, &self.g, a, b)
+                c::point_friend(&mut self.st, &self.g, self.author, a, b)
             };
             if self.tally.record(POINT_FRIEND, out).is_ok() {
                 self.linked(a, b);
@@ -438,7 +441,7 @@ impl Sim {
             if self.count(a) >= d {
                 break;
             }
-            if self.tally.record(REDUNDANT, c::redundant_point(&mut self.st, &self.g, d, a, b)).is_ok() {
+            if self.tally.record(REDUNDANT, c::redundant_point(&mut self.st, &self.g, self.author, d, a, b)).is_ok() {
                 self.linked(a, b);
                 self.log(REDUNDANT as i32, vec![a, b], vec![(a, b, true)]);
             }
@@ -497,14 +500,14 @@ impl Sim {
     pub fn join(&mut self, w: u32, erng: &mut PyRandom) -> bool {
         self.follower[w as usize] = true;
         let mut ok = false;
-        if self.g.has(w, self.author) {
+        if self.count(w) > 0 {
             self.take_part(w);
             ok = true;
         } else {
             let fr = self.g.of(w).to_vec();
             for _ in 0..48 {
                 let b = fr[erng.randbelow(fr.len())];
-                let out = if !self.on(b) { Err("b's phone is off") } else { c::point_friend(&mut self.st, &self.g, w, b) };
+                let out = if !self.on(b) { Err("b's phone is off") } else { c::point_friend(&mut self.st, &self.g, self.author, w, b) };
                 if self.tally.record(POINT_FRIEND, out).is_ok() {
                     self.linked(w, b);
                     self.log(POINT_FRIEND as i32, vec![w, b], vec![(w, b, true)]);
@@ -534,7 +537,7 @@ impl Sim {
     }
 
     fn overlay(&self) -> Overlay {
-        Overlay::from_pointers(&self.st, self.author, matches!(self.design, Design::Backchannel(_)))
+        Overlay::from_pointers(&self.st, &self.g, self.author, matches!(self.design, Design::Backchannel(_)))
     }
 
     /// Hops from the author over Deliver (from each phone to those pointing to it), not through phones off or in

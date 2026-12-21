@@ -3,8 +3,9 @@
 //! designs compare with the earlier runs.  Each kind of decision has its own random stream.
 //!
 //! Feeds' formation (an event run, `Ev`):
-//!   * the author's friends who follow hold a pointer to the author from the start (friends point to each other);
-//!     the friends who do not follow take no part;
+//!   * every friend of the author holds her friend pointer to the author from the start (Labelled Overlay:4,
+//!     Befriend), followers or not: the friends who do not follow will no act, but the acts no person wills
+//!     (Deliver, Redundant point, Shorten, Back forward) are taken for them as for anyone, as the platform takes them;
 //!   * every other follower wakes at rate 1 per hour and, while she has no pointer, tries Labeled point friend to a
 //!     friend drawn uniformly; it commits if that friend has a pointer at that moment, else she waits for her next
 //!     wake.  Nothing after the horizon (--days).
@@ -18,7 +19,7 @@
 use std::collections::VecDeque;
 
 use crate::args;
-use crate::contract::{self as c, INTRODUCE, POINTER, POINTED, POINT_FRIEND, REDUNDANT, SHORTEN};
+use crate::contract::{self as c, INTRODUCE, POINTER, POINT_FRIEND, REDUNDANT, SHORTEN};
 use crate::engine::{Queue, Tick};
 use crate::graph::Graph;
 use crate::rng::Rng;
@@ -81,7 +82,7 @@ impl Persons {
     }
 
     /// The crash, at the first event once the share is reached (as the Mesh Feeds core checks it).
-    fn maybe_crash(&mut self, st: &mut Store, q: &mut Queue<Ev>) {
+    fn maybe_crash(&mut self, st: &mut Store, g: &Graph, q: &mut Queue<Ev>) {
         let c = match self.crash.as_mut() {
             Some(c) if self.crashed.is_none() => c,
             _ => return,
@@ -107,8 +108,9 @@ impl Persons {
                 }
                 let dead: Vec<u32> = st.find(a, POINTER).map(|x| x[0]).filter(|&x| self.off[x as usize]).collect();
                 for &x in &dead {
-                    st.remove(a, POINTER, args!(x));
-                    dropped.push((a, x));
+                    if c::unpoint(st, g, self.author, a, x).is_ok() {
+                        dropped.push((a, x));
+                    }
                 }
                 if !dead.is_empty() && self.follower[a as usize] && !c::has_pointer(st, a) {
                     let t = self.wait();
@@ -125,11 +127,11 @@ impl Persons {
     }
 
     pub fn start(&mut self, st: &mut Store, g: &Graph, q: &mut Queue<Ev>) {
+        // Befriend's pointer(Alice, Bob, Bob), labelled by the author, for each of her friends
         for &f in g.of(self.author) {
+            st.add(f, POINTER, args!(self.author));
             if self.follower[f as usize] {
                 self.joined += 1;
-                st.add(f, POINTER, args!(self.author));
-                st.add(f, POINTED, args!(self.author));
                 if let Some(tr) = self.trace.as_mut() {
                     tr.push((0, f, self.author));
                 }
@@ -145,7 +147,7 @@ impl Persons {
 
     pub fn handle(&mut self, ev: Ev, st: &mut Store, g: &Graph, tally: &mut Tally, q: &mut Queue<Ev>) {
         if self.crash.is_some() {
-            self.maybe_crash(st, q);
+            self.maybe_crash(st, g, q);
         }
         match ev {
             Ev::Wake(a) => {
@@ -161,7 +163,7 @@ impl Persons {
                 } else if self.crash.as_ref().map_or(false, |c| c.careful) && st.has(b, POINTER, args!(a)) {
                     Err("b points to a")
                 } else {
-                    c::point_friend(st, g, a, b)
+                    c::point_friend(st, g, self.author, a, b)
                 };
                 if tally.record(POINT_FRIEND, out).is_err() {
                     let t = self.wait();
@@ -179,15 +181,16 @@ impl Persons {
 }
 
 /// Resilient Feeds' redundant pointers on a copy of Feeds' store, up to d per follower.
-pub fn redundant(feeds: &Store, g: &Graph, d: usize, seed: u64, tally: &mut Tally) -> Store {
-    redundant_traced(feeds, g, d, seed, tally, &mut None)
+pub fn redundant(feeds: &Store, g: &Graph, author: u32, d: usize, seed: u64, tally: &mut Tally) -> Store {
+    redundant_traced(feeds, g, author, d, seed, tally, &mut None)
 }
 
 /// For a replay: the acts committed in order, (kind, a, b, c): 1 Redundant point a to b; 2 Introduce, x (a) comes
 /// to know y (b), c = 1 with consent, 0 refused; 3 Shorten, a from b to c.
 pub type StepTrace = Option<Vec<(u8, u32, u32, u32)>>;
 
-pub fn redundant_traced(feeds: &Store, g: &Graph, d: usize, seed: u64, tally: &mut Tally, tr: &mut StepTrace) -> Store {
+pub fn redundant_traced(feeds: &Store, g: &Graph, author: u32, d: usize, seed: u64, tally: &mut Tally, tr: &mut StepTrace)
+    -> Store {
     let mut st = feeds.clone();
     let mut rng = Rng::stream(seed, 20 + d as u64);
     let mut order: Vec<u32> = (0..st.agents() as u32).filter(|&a| c::has_pointer(feeds, a)).collect();
@@ -198,7 +201,7 @@ pub fn redundant_traced(feeds: &Store, g: &Graph, d: usize, seed: u64, tally: &m
         cand.extend(g.of(a).iter().copied().filter(|&b| c::has_pointer(feeds, b) && !st.has(a, POINTER, args!(b))));
         rng.shuffle(&mut cand);
         for &b in cand.iter().take(d - 1) {
-            if tally.record(REDUNDANT, c::redundant_point(&mut st, g, d, a, b)).is_ok() {
+            if tally.record(REDUNDANT, c::redundant_point(&mut st, g, author, d, a, b)).is_ok() {
                 if let Some(t) = tr.as_mut() {
                     t.push((1, a, b, 0));
                 }
@@ -252,7 +255,8 @@ pub fn shorten_traced(feeds: &Store, g: &Graph, author: u32, p: f64, seed: u64, 
                 break;
             }
             let consent = p >= 1.0 || rng.chance(p);
-            let r = tally.record(INTRODUCE, c::introduce(&mut st, x, y, consent));
+            // Bob (b), who points to Carol and is pointed to by Alice, introduces them
+            let r = tally.record(INTRODUCE, c::introduce(&mut st, g, author, b, x, y, consent));
             if let Some(t) = tr.as_mut() {
                 if r.is_ok() || !consent {
                     t.push((2, x, y, consent as u32));
@@ -263,7 +267,7 @@ pub fn shorten_traced(feeds: &Store, g: &Graph, author: u32, p: f64, seed: u64, 
                 break;
             }
         }
-        if !ok || tally.record(SHORTEN, c::shorten(&mut st, g, a, b, cc)).is_err() {
+        if !ok || tally.record(SHORTEN, c::shorten(&mut st, g, author, a, b, cc)).is_err() {
             continue;
         }
         if let Some(t) = tr.as_mut() {

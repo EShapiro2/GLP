@@ -15,7 +15,8 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use crate::contract::POINTER;
+use crate::contract::{self, POINTER};
+use crate::graph::Friends;
 use crate::engine::{run, Model, Queue, Tick};
 use crate::rng::Rng;
 use crate::store::{Store, NO};
@@ -80,15 +81,21 @@ pub struct Overlay {
 }
 
 impl Overlay {
-    /// From the pointers in a store: Deliver goes from each pointed-to phone to the phone pointing to it.
-    pub fn from_pointers(st: &Store, author: u32, back: bool) -> Overlay {
+    /// From the author-pointers in a store: Deliver goes from each pointed-to phone to the phone pointing to it,
+    /// and Back forward (with `back`) from a phone to the others it points to, each where its schema's atoms
+    /// other than the post's state hold (`contract::static_guard`); the post's state is the delivery's.
+    pub fn from_pointers<G: Friends + ?Sized>(st: &Store, g: &G, author: u32, back: bool) -> Overlay {
         let n = st.agents();
+        let k = contract::contracts();
         let (mut down, mut up, mut members) = (Vec::new(), Vec::new(), Vec::new());
         for a in 0..n as u32 {
             let mut any = false;
             for x in st.find(a, POINTER) {
-                down.push((x[0], a));
-                if back {
+                if contract::static_guard(&k.deliver, st, g, author, &[("Alice", a), ("Bob", x[0]), ("Carol", author)]) {
+                    down.push((x[0], a));
+                }
+                if back && contract::static_guard(&k.back_forward, st, g, author,
+                                                  &[("Alice", a), ("Carol", x[0]), ("Dave", author)]) {
                     up.push((a, x[0]));
                 }
                 any = true;
