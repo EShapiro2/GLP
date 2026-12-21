@@ -448,30 +448,36 @@ if ALONE:
         if os.path.exists(lp):
             ls = [l for l in read(lp).split('\n') if l.strip() and not l.startswith('%')]
             cat[n]['logic'] = ['Logic pragmas'] + ls[1:]
+        # and its Interface and Implementation pragmas in files of their own,
+        # each with its title line and its heading line first (audit 334).
+        cat[n]['pragmas'] = []
+        for f, h in (('interface-pragmas.txt', 'Interface pragmas'), ('implementation-pragmas.txt', 'Implementation pragmas')):
+            fp = os.path.join(VILLAGERS, n, f)
+            if os.path.exists(fp):
+                ls = [l for l in read(fp).split('\n') if l.strip() and not l.startswith('%')]
+                cat[n]['pragmas'] += [h] + [l for l in ls[1:] if l.strip().rstrip('.') != h]
 # A Digital X of the digital sphere has its first line alone, 'Digital X
 # inherits X, and is a subcontract of Digital P.', and its text is X's of the
 # abstract sphere (Udi, 2026-12-19 17:52 UTC, through Maths #38; the branch
-# spheres, e9239c2a2): its page shows that line, then X's text after X's own
-# first line, and links X's name to X's page on the abstract sphere.
+# spheres, e9239c2a2): its page shows the text the Calculus's tools read,
+# which calculus/tools/spheres.py prints, X's text with each name of the
+# abstract sphere at a citation renamed to the digital one's, and Digital
+# Identity's own text merged with Identity's (Udi, 2026-12-19 18:39 UTC,
+# through Maths #41: each "with the text it inherits"; audit 333); and it
+# links X's name to X's page on the abstract sphere.
 INHERITS_X = re.compile(r'^(Digital (.+?)) inherits \2(?=[,.])')
 if SUB == 'Digital':
+    import tempfile
+    tree = tempfile.mkdtemp()
+    subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', tree], check=True, stdout=subprocess.DEVNULL)
     for n, c in cat.items():
         m = INHERITS_X.match(c['preamble'])
-        ap = os.path.join(GLP, 'calculus', 'abstract', file_of(m.group(2)), 'contract.txt') if m else ''
-        # A Digital X with text of its own (Digital Identity, its clause 4)
-        # shows X's text and then its own, clauses in their numbers (Udi,
-        # 2026-12-19 18:39 UTC, through Maths #41: each "with the text it
-        # inherits").
-        if m and os.path.exists(ap):
-            x = contract_text(ap)
-            own = c['preamble'].split('\n')
-            # X's own first line names what X builds on, 'X inherits from P.';
-            # a contract at the base, Identity, has none.
-            xl = x['preamble'].split('\n')
-            xl = xl[1:] if xl and xl[0].startswith(m.group(2) + ' ') else xl
-            c['preamble'] = '\n'.join(own[:1] + xl + own[1:])
-            c['clauses'] = sorted(x['clauses'] + c['clauses'], key=lambda k: int(k['n']) if str(k['n']).isdigit() else 0)
+        tp = os.path.join(tree, 'digital', 'rev', n + '.txt')
+        if m and os.path.exists(tp):
+            x = contract_text(tp)
+            c['preamble'], c['clauses'] = x['preamble'], x['clauses']
             c['textOf'], c['textOfName'] = file_of(m.group(2)), m.group(2)
+    shutil.rmtree(tree)
 NAMEID.update({c['name']: n for n, c in cat.items()})
 for c in cat.values():
     # 'inherits X' names a contract of the abstract sphere, which the digital
@@ -779,6 +785,11 @@ def relations_of(n):
     such file has no verdict."""
     f = os.path.join(GLP, 'cascade', n, 'relations.txt')
     out = []
+    # A sphere's contract has no record of its own revision yet, and the
+    # cascade's record of the contract of the same name is of an older text
+    # (audit 334).
+    if ALONE:
+        return out
     for l in read(f).split('\n') if os.path.exists(f) else []:
         m = re.match(r'(.+?): (holds|FAILS)(?::\s*(.*))?$', l.strip())
         if m and not l.startswith('%'):
@@ -786,13 +797,17 @@ def relations_of(n):
     return out
 
 
-NOT_CHECKED = "the site's check does not yet follow the Calculus's definitions of the relations"
+NOT_CHECKED = "no record of this revision of the sphere yet" if ALONE else "the site's check does not yet follow the Calculus's definitions of the relations"
 for c in contracts:
     c['checks'] = relations_of(c['id']) or checks.get(c['id']) or (
         [{'base': b, 'rel': r, 'result': 'open', 'why': NOT_CHECKED} for b, rs in (c.get('rels_all') or {k: [v] for k, v in (c.get('rels') or {}).items()}).items() for r in rs]
         + [{'base': x['base'], 'rel': x['rel'], 'of': x['of'], 'result': 'open', 'why': NOT_CHECKED} for x in c.get('rels_of', [])])
     a = arts.get(c['id'].lower().replace('-', '_'))
     c['artefact'] = ({'file': 'artefacts/' + a['file'], 'key': a['key']} if a and 'file' in a else {'why': a['why']} if a else None)
+# No relation of a sphere's contract is shown as holding until a record of the
+# sphere's own revision says so (audit 334).
+if ALONE and any(r['result'] != 'open' for c in contracts for r in c['checks']):
+    raise SystemExit('build.py: a contract of the sphere %s shows a verdict on a relation with no record of its revision' % SUB)
 with open(os.path.join(WWW, 'relations.json'), 'w', encoding='utf-8') as f:
     json.dump({c['id']: c['checks'] for c in contracts if c['checks']}, f, ensure_ascii=False, indent=1)
 

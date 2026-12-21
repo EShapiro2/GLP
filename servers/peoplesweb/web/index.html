@@ -1339,7 +1339,7 @@ function hoodHtml(c, schemas){
     <div class="stack">
     <div class="card layer">${n(1)}<h3>The Grassroots Contract</h3><p class="sum">${c.clauses.length} rules${c.extends.length ? ', on top of ' + c.extends.map(NM).join(' and ') : ''}, above.</p></div>
     <div class="card layer">${n(2)}<h3>Parametric Acts${Q('acts')}</h3>
-      <p class="sum">${own.length} of its own${inh.length ? `, and ${inh.length} from ${[...new Set(inh.map(s => NM(s.from)))].join(', ')}` : ''}.</p>
+      <p class="sum">${!c.record && !schemas.length ? 'Not yet printed from this text' : `${own.length} of its own`}${inh.length ? `, and ${inh.length} from ${[...new Set(inh.map(s => NM(s.from)))].join(', ')}` : ''}.</p>
       ${own.map(s => schemaHtml(s, true)).join('')}
       ${inh.length ? `<p class="more" id="mt">Show the ${inh.length} inherited acts</p><div id="inh" style="display:none">${inh.map(s => schemaHtml(s, false)).join('')}</div>` : ''}
     </div>
