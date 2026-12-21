@@ -616,6 +616,7 @@ fn pointer(o: &Opts, b: &Built) -> String {
 
 fn main() {
     let o = Opts::parse(&["careful"], include_str!("gff_replay.rs"));
+    feeds_sim::contract::init(o.str("contracts"));
     let b = build(&o);
     let t0 = std::time::Instant::now();
     let out = match o.str("part").unwrap_or("base") {

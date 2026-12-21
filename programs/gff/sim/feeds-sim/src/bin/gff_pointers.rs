@@ -28,6 +28,7 @@ const DESIGNS: &str = "feeds,resilient_d2,resilient_d3,backchannel_d2,backchanne
 
 fn main() {
     let o = Opts::parse(&["drop", "check", "careful"], include_str!("gff_pointers.rs"));
+    feeds_sim::contract::init(o.str("contracts"));
     let t0 = Instant::now();
     let b = build(&o);
     let n = b.n;

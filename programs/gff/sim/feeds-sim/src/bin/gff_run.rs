@@ -115,6 +115,7 @@ fn calibrate(o: &Opts, t0: Instant) {
 
 fn main() {
     let o = Opts::parse(&["calibrate", "bound"], include_str!("gff_run.rs"));
+    feeds_sim::contract::init(o.str("contracts"));
     let t0 = Instant::now();
     if o.has("calibrate") {
         return calibrate(&o, t0);
