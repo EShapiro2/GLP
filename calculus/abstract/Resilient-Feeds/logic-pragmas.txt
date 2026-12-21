@@ -5,4 +5,4 @@ Alice, Bob and Carol are persons.
 1. ■ Redundant point: Alice adds a redundant Carol-pointer to Bob, provided Alice has a Carol-pointer to someone, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to someone.
 Logic pragmas.
 Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w).
-After x adds a redundant w-pointer to y, which requires x does not have a w-pointer to y and y has not been pointed to by x with a w-pointer: x has a w-pointer to y and y has been pointed to by x with a w-pointer.
+After x adds a redundant w-pointer to y, which requires that x does not have a w-pointer to y and y has not been pointed to by x with a w-pointer: x has a w-pointer to y and y has been pointed to by x with a w-pointer.

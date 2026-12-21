@@ -14,11 +14,11 @@ Computable: z judges to end the friendship with y.
 Roles: those who decide for z = deciders(z), listed by z has y as a guardian and y is a guardian of z; any guardian of z = any_guardian(z), any one listed by z has y as a guardian and y is a guardian of z.
 z has no guardians: no one is a guardian of z and z has no one as a guardian.
 z has no friends: z counts no one as a friend and no one counts z as a friend.
-After g makes y a guardian of z, which requires y is not a guardian of z and z does not have y as a guardian: y is a guardian of z and z has y as a guardian.
+After g makes y a guardian of z, which requires that y is not a guardian of z and z does not have y as a guardian: y is a guardian of z and z has y as a guardian.
 After x and y acquaint z with w: z knows w and w knows z.
 After x and y befriend z with w: z and w are friends.
 After x befriends z with w: z and w are friends.
-After g allows z the act m, which requires z is not allowed the act m: z is allowed the act m.
+After g allows z the act m, which requires that z is not allowed the act m: z is allowed the act m.
 After g ends z's allowance of the act m: no longer z is allowed the act m.
 After y ends y's guardianship of z: no longer y is a guardian of z and no longer z has y as a guardian.
 After g ends y's guardianship of z: no longer y is a guardian of z and no longer z has y as a guardian.

@@ -14,13 +14,13 @@ Vocabulary: x is a rider = rider(x); x is a driver = driver(x); x has the call c
 x and y have a ride: x has a ride, y has a ride, x rides with y and y rides with x.
 x and y are both at the pickup point: x is at the pickup point with y and y is at the pickup point with x.
 x and y are both at the destination: x is at the destination with y and y is at the destination with x.
-After x calls for bids on a ride as c, which requires x has no call open: x has the call c open.
-After x's call c goes to y, which requires y has not received x's call c and x has not sent x's call c to y: x has sent x's call c to y, y has received x's call c and y has received x's call c from x.
-After y forwards x's call c to z, which requires y has not forwarded x's call c to z and z has not received x's call c: y has forwarded x's call c to z and z has received x's call c.
+After x calls for bids on a ride as c, which requires that x has no call open: x has the call c open.
+After x's call c goes to y, which requires that y has not received x's call c and x has not sent x's call c to y: x has sent x's call c to y, y has received x's call c and y has received x's call c from x.
+After y forwards x's call c to z, which requires that y has not forwarded x's call c to z and z has not received x's call c: y has forwarded x's call c to z and z has received x's call c.
 After y bids a fare and a pickup delay on x's call c: y has a bid on x's call c.
-After x awards the ride of x's call c to y, which requires y does not have a ride: no longer x has the call c open, x and y have a ride, x's fare is locked and y's deposit is locked.
+After x awards the ride of x's call c to y, which requires that y does not have a ride: no longer x has the call c open, x and y have a ride, x's fare is locked and y's deposit is locked.
 After x closes x's call c: no longer x has the call c open.
-After the pickup of x and y is recorded, which requires x does not have a pickup recorded with y and y does not have a pickup recorded with x: x has a pickup recorded with y and y has a pickup recorded with x.
+After the pickup of x and y is recorded, which requires that x does not have a pickup recorded with y and y does not have a pickup recorded with x: x has a pickup recorded with y and y has a pickup recorded with x.
 After x claims the release of x's ride with y: no longer x's fare is locked, no longer y's deposit is locked, no longer x and y have a ride, x has a pickup recorded with no one, y has a pickup recorded with no one, x has a release of the ride with y and y has a release of the ride with x.
 After y claims the release of y's ride with the rider x: no longer x's fare is locked, no longer y's deposit is locked, no longer x and y have a ride, x has a pickup recorded with no one, y has a pickup recorded with no one, x has a release of the ride with y and y has a release of the ride with x.
 After x cancels x's ride with y: no longer x's fare is locked, no longer y's deposit is locked, no longer x and y have a ride, x has a pickup recorded with no one, y has a pickup recorded with no one, x has a release of the ride with y and y has a release of the ride with x.

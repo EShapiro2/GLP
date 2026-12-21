@@ -12,5 +12,5 @@ x is a buyer of z: x holds the role Buyer in z.
 x is a keeper of z: x holds the role Keeper in z.
 x is a seller of z: x holds the role Seller in z.
 After x and y decide that z pays y n w-coins for v: no longer z holds n w-coins, y holds n w-coins and z has paid n coins for v.
-After x records the receipt of v by z, which requires z has not received v: z has received v and z holds the good v.
+After x records the receipt of v by z, which requires that z has not received v: z has received v and z holds the good v.
 After x and y decide that y pays z n w-coins for v: no longer y holds n w-coins, z holds n w-coins, no longer z holds the good v and z has sold v to y.

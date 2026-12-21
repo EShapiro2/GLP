@@ -8,5 +8,5 @@ Alice, Bob and Carol are persons, Orga an organisation, Issue a dispute, Ruling 
 Logic pragmas.
 Vocabulary: z has d between x and y raised to w = raised(z,d,x,y,w); z has w's decision on d between x and y with the ruling r = decision(z,w,d,x,y,r); w has d between x and y to arbitrate in z = case(w,z,d,x,y); z has a case of d = dispute(z,d); x has the ruling r on d in z = ruling(x,z,d,r).
 x is an arbiter of z: x holds the role Arbiter in z.
-After x raises d with y in z to w, which requires z does not have a case of d: z has a case of d, z has d between x and y raised to w and w has d between x and y to arbitrate in z.
+After x raises d with y in z to w, which requires that z does not have a case of d: z has a case of d, z has d between x and y raised to w and w has d between x and y to arbitrate in z.
 After w decides d between x and y in z with the ruling r: no longer z has d between x and y raised to w, no longer w has d between x and y to arbitrate in z, z has w's decision on d between x and y with the ruling r, x has the ruling r on d in z and y has the ruling r on d in z.

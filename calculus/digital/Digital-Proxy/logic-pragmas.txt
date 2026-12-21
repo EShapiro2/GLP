@@ -5,5 +5,5 @@ Alice is a person, and Mac a digital proxy.
 1. ■ Appoint: Alice may appoint Mac as her digital proxy, provided Alice is a person.
 Logic pragmas.
 Vocabulary: x has m as a digital proxy = proxy(x,m); m is the digital proxy of x = proxy_of(m,x).
-Functional: x has m as a digital proxy; m is the digital proxy of x.
-After x appoints m as x's digital proxy, which requires that not x has any as a digital proxy: x has m as a digital proxy and m is the digital proxy of x.
+Functional: m is the digital proxy of x.
+After x appoints m as x's digital proxy: x has m as a digital proxy and m is the digital proxy of x.

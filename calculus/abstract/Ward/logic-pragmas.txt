@@ -8,5 +8,5 @@ Alice is a person, Wendy a ward, Con a contract.
 Logic pragmas.
 Vocabulary: z is a ward = ward(z); z has y as a guardian = has_guardian(z,y); y is a guardian of z = guardian(y,z); z is retired = retired(z).
 After x creates z: z is a ward, z has x as a guardian and x is a guardian of z.
-After x retires z, which requires z is not retired: z is retired, no longer z has x as a guardian and no longer x is a guardian of z.
+After x retires z, which requires that z is not retired: z is retired, no longer z has x as a guardian and no longer x is a guardian of z.
 After x has z undertake c: z has undertaken c.

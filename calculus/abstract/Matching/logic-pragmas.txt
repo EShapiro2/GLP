@@ -7,5 +7,5 @@ Alice, Bob and Carol are persons, Post and Other posts.
 Logic pragmas.
 Vocabulary: p and q match, for x = match(x,p,q); x has forwarded p to y = forwarded_post(x,p,y).
 After x and y come to know each other: x and y know each other.
-After x forwards p to y, which requires y does not hold the post p from x and x has not forwarded p to y: x has forwarded p to y, y holds the post p from x and y holds the post p.
+After x forwards p to y, which requires that y does not hold the post p from x and x has not forwarded p to y: x has forwarded p to y, y holds the post p from x and y holds the post p.
 Computable: p and q match, for x.

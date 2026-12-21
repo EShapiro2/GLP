@@ -13,9 +13,9 @@ x is a loan officer of z: x holds the role Lender in z and z has x in the role L
 Roles: the directors of z = directors(z), listed by z has y in the role Director and y holds the role Director in z; those who decide the loan for z = loan_deciders(z).
 x is a director of z: x holds the role Director in z.
 After y swaps n w-coins for n z-coins: no longer y holds n w-coins, z holds n w-coins, no longer z holds n z-coins and y holds n z-coins.
-After v votes to lend y n z-coins of z due e, which requires z does not hold v's vote to lend y n z-coins due e: z holds v's vote to lend y n z-coins due e.
+After v votes to lend y n z-coins of z due e, which requires that z does not hold v's vote to lend y n z-coins due e: z holds v's vote to lend y n z-coins due e.
 After x swaps n z-coins of z with y for m y-bonds due e: no longer z holds n z-coins, y holds n z-coins, no longer y holds m y-bonds due e, z holds m y-bonds due e and z holds no one's vote to lend y n z-coins due e.
 z has the lending limit of x at the number n: z holds the lending limit of x at the number n and x has the lending limit at the number n in z.
 the earlier lending limit of x in z has ended: z holds the lending limit of x at no number and x has the lending limit at no number in z.
-After v votes to set the lending limit of x in z at n, which requires z does not hold v's vote to set the lending limit of x at n: z holds v's vote to set the lending limit of x at n.
+After v votes to set the lending limit of x in z at n, which requires that z does not hold v's vote to set the lending limit of x at n: z holds v's vote to set the lending limit of x at n.
 After w sets the lending limit of x in z at n: the earlier lending limit of x in z has ended, z has the lending limit of x at the number n and z holds no one's vote to set the lending limit of x at n.

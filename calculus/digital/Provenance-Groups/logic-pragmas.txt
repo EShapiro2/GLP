@@ -6,7 +6,7 @@ Alf is an AI agent, Alice and Bob are persons, Grupo a group, Text a message, It
 Logic pragmas.
 Vocabulary: z judges to send t to y = judges_message(z,t,y); z has sent t to y = sent(z,t,y).
 Computable: z judges to send t to y.
-After x sends t to y by judgement, which requires x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.
+After x sends t to y by judgement, which requires that x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.
 After x sends t to y: y has the message t from x and y holds the item t.
-After y delivers t as its author in g to z, which requires y has not delivered the message t of y in g to z and z does not have the message t of y in g delivered by y: y has delivered the message t of y in g to z, z has the message t of y in g delivered by y and z holds the item t.
+After y delivers t as its author in g to z, which requires that y has not delivered the message t of y in g to z and z does not have the message t of y in g delivered by y: y has delivered the message t of y in g to z, z has the message t of y in g delivered by y and z holds the item t.
 After x forwards t to the group g of y, adding x's signature to the signatures t carries: y has the post t signed by x of x in g.

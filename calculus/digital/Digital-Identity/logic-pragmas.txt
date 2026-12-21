@@ -1,7 +1,7 @@
 Digital Identity
 An *identity* is unique, and its party is known by it.
 A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
-A *digital identity* is the public key of a *key pair*. It is unique, and its party is known by it and signs with the private key of the pair.
+A *digital identity* is the public key of a *key pair*. It is unique, and its party is known by it and signs with the private key of the pair the act that appoints their digital proxy.
 Alice is a person.
 1. ○ Accountability. Alice is known by her identity and will be accountable for every act taken under it.
 2. ○ Adopt. Alice adopts a key pair by making public that its public key is her digital identity.

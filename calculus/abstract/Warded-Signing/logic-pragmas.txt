@@ -8,5 +8,5 @@ Logic pragmas.
 Vocabulary: z judges to answer s with t = judges_sign(z,s,t); z judges to forward t to y = judges_forward(z,t,y); z has forwarded t to y = forwarded(z,t,y).
 Computable: z judges to answer s with t; z judges to forward t to y.
 Functional: z judges to answer s with t.
-After z signs t by judgement, which requires z does not hold the item t: z holds the item t.
-After z forwards t to y by judgement, which requires z has not forwarded t to y: y holds the item t signed by z and z has forwarded t to y.
+After z signs t by judgement, which requires that z does not hold the item t: z holds the item t.
+After z forwards t to y by judgement, which requires that z has not forwarded t to y: y holds the item t signed by z and z has forwarded t to y.
