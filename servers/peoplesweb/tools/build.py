@@ -456,28 +456,18 @@ if ALONE:
             if os.path.exists(fp):
                 ls = [l for l in read(fp).split('\n') if l.strip() and not l.startswith('%')]
                 cat[n]['pragmas'] += [h] + [l for l in ls[1:] if l.strip().rstrip('.') != h]
-# A Digital X of the digital sphere has its first line alone, 'Digital X
-# inherits X, and is a subcontract of Digital P.', and its text is X's of the
-# abstract sphere (Udi, 2026-12-19 17:52 UTC, through Maths #38; the branch
-# spheres, e9239c2a2): its page shows the text the Calculus's tools read,
-# which calculus/tools/spheres.py prints, X's text with each name of the
-# abstract sphere at a citation renamed to the digital one's, and Digital
-# Identity's own text merged with Identity's (Udi, 2026-12-19 18:39 UTC,
-# through Maths #41: each "with the text it inherits"; audit 333); and it
-# links X's name to X's page on the abstract sphere.
+# A Digital X of the digital sphere shows its first line, 'Digital X
+# inherits X, and is a subcontract of Digital P.', and its own clauses only,
+# as its contract.txt in calculus/digital has them, with X's name linked to
+# X's page on the abstract sphere; X's text is not repeated (Udi, 2026-12-21
+# 11:52 UTC, in the project chat, through the coordinator: "yes"; until then,
+# from 2026-12-20 18:39 UTC, the page showed X's text too).
 INHERITS_X = re.compile(r'^(Digital (.+?)) inherits \2(?=[,.])')
 if SUB == 'Digital':
-    import tempfile
-    tree = tempfile.mkdtemp()
-    subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', tree], check=True, stdout=subprocess.DEVNULL)
     for n, c in cat.items():
         m = INHERITS_X.match(c['preamble'])
-        tp = os.path.join(tree, 'digital', 'rev', n + '.txt')
-        if m and os.path.exists(tp):
-            x = contract_text(tp)
-            c['preamble'], c['clauses'] = x['preamble'], x['clauses']
+        if m and os.path.exists(os.path.join(GLP, 'calculus', 'abstract', file_of(m.group(2)), 'contract.txt')):
             c['textOf'], c['textOfName'] = file_of(m.group(2)), m.group(2)
-    shutil.rmtree(tree)
 NAMEID.update({c['name']: n for n, c in cat.items()})
 for c in cat.values():
     # 'inherits X' names a contract of the abstract sphere, which the digital
