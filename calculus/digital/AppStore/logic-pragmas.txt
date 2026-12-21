@@ -8,9 +8,9 @@ Alice, Bob and Carol are persons, Dave a service, Prog a program.
 4. ■ Install from store: Alice may install from a store Prog of Bob, provided Dave lists Prog of Bob and Alice trusts the store Dave.
 Logic pragmas.
 Vocabulary: d is a store = store(d); d lists p of y = lists_program(d,p,y); d has p of y signed by x = listing_signed(d,p,y,x); x trusts the store d = trusts_store(x,d).
-After x makes d a store, which requires d is not a store: d is a store.
-After x lists in d p of y, which requires d does not list p of y: d lists p of y and d has p of y signed by x.
-After x delists from d p of y, which requires d lists p of y: no longer d lists p of y and d has p of y signed by no one.
-After x declares trust in d, which requires x does not trust the store d: x trusts the store d.
-After x withdraws x's declaration of trust in d, which requires x trusts the store d: no longer x trusts the store d.
-After x installs from a store p of z, which requires x does not have p of z installed: x holds p of z and x has p of z installed.
+After x makes d a store, which requires that d is not a store: d is a store.
+After x lists in d p of y, which requires that d does not list p of y: d lists p of y and d has p of y signed by x.
+After x delists from d p of y, which requires that d lists p of y: no longer d lists p of y and d has p of y signed by no one.
+After x declares trust in d, which requires that x does not trust the store d: x trusts the store d.
+After x withdraws x's declaration of trust in d, which requires that x trusts the store d: no longer x trusts the store d.
+After x installs from a store p of z, which requires that x does not have p of z installed: x holds p of z and x has p of z installed.

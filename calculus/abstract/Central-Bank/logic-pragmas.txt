@@ -15,8 +15,8 @@ x is a committee member of z: x holds the role Committee in z.
 y is a counterparty of z: y is a participant of z and y is not an officer of z.
 the earlier policy rate of z for e has ended: z has the policy rate for e at no number.
 the earlier policy rate of z for e held by y has ended: y holds the policy rate of z for e at no number.
-After v votes to set the policy rate of z for e at n, which requires z does not hold v's vote to set the policy rate for e at n: z holds v's vote to set the policy rate for e at n.
+After v votes to set the policy rate of z for e at n, which requires that z does not hold v's vote to set the policy rate for e at n: z holds v's vote to set the policy rate for e at n.
 After x sets the policy rate of z for e at n: the earlier policy rate of z for e has ended, z has the policy rate for e at the number n, z holds no one's vote to set the policy rate for e at n and z has sent its current policy rate for e to no one.
-After the policy rate of z for e goes to y, which requires z has not sent its current policy rate for e to y: the earlier policy rate of z for e held by y has ended, y holds the policy rate of z for e at the number Rate and z has sent its current policy rate for e to y.
-After v votes to lend y n z-coins of z due e, which requires z does not hold v's vote to lend y n z-coins due e: z holds v's vote to lend y n z-coins due e.
+After the policy rate of z for e goes to y, which requires that z has not sent its current policy rate for e to y: the earlier policy rate of z for e held by y has ended, y holds the policy rate of z for e at the number Rate and z has sent its current policy rate for e to y.
+After v votes to lend y n z-coins of z due e, which requires that z does not hold v's vote to lend y n z-coins due e: z holds v's vote to lend y n z-coins due e.
 After x swaps n z-coins of z with y for m y-bonds due e: no longer z holds n z-coins, y holds n z-coins, no longer y holds m y-bonds due e, z holds m y-bonds due e and z holds no one's vote to lend y n z-coins due e.

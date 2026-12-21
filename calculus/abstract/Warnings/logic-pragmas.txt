@@ -9,7 +9,7 @@ Alice and Bob are persons, Orga an organisation, Case an incident, Text an answe
 Logic pragmas.
 Vocabulary: z holds x's warning to y = warning(z,x,y); z holds x's warning to y of k = warning_of(z,x,y,k); z holds y's answer to x's warning of k = answered(z,y,x,k); z holds y's answer to x's warning of k as t = answer_text(z,y,x,k,t); z holds x's warning to y on d = warning_on(z,x,y,d); the current date is e, for x = today(x,e).
 z counts x as warning y before t: z holds x's warning to y on d, e is d plus 7 and t is more than e.
-After x warns y in z of k on d, which requires z does not hold x's warning to y and z does not hold y's answer to x's warning of k: z holds x's warning to y, z holds x's warning to y of k and z holds x's warning to y on d.
-After y answers x's warning in z of k with t, which requires z holds x's warning to y of k and z does not hold y's answer to x's warning of k: z holds y's answer to x's warning of k and z holds y's answer to x's warning of k as t.
+After x warns y in z of k on d, which requires that z does not hold x's warning to y and z does not hold y's answer to x's warning of k: z holds x's warning to y, z holds x's warning to y of k and z holds x's warning to y on d.
+After y answers x's warning in z of k with t, which requires that z holds x's warning to y of k and z does not hold y's answer to x's warning of k: z holds y's answer to x's warning of k and z holds y's answer to x's warning of k as t.
 After x withdraws x's warning to y in z of k on d: no longer z holds x's warning to y, no longer z holds x's warning to y of k and no longer z holds x's warning to y on d.
 After g annuls x's warning to y in z of k on d: no longer z holds x's warning to y, no longer z holds x's warning to y of k and no longer z holds x's warning to y on d.

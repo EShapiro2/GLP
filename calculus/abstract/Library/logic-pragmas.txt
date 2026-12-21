@@ -7,6 +7,6 @@ Alice and Bob are persons, Tome a thing, Day a day and Today a date.
 4. ○ On time. Bob will return a borrowed thing by the agreed day.
 Logic pragmas.
 Vocabulary: x has shelved t = shelved(x,t); x has t on the shelf = shelf(x,t); y holds t of x until e = borrowed(y,t,x,e); the current date is e, for x = today(x,e).
-After x puts t on x's shelf under a new name of x's, which requires x has not shelved t: x has shelved t and x has t on the shelf.
+After x puts t on x's shelf under a new name of x's, which requires that x has not shelved t: x has shelved t and x has t on the shelf.
 After x lends y t from x's shelf until e: no longer x has t on the shelf and y holds t of x until e.
 After y returns t borrowed from x until e: no longer y holds t of x until e and x has t on the shelf.

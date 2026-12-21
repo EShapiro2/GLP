@@ -739,6 +739,10 @@ def main():
     abstract, digital, how = plan()
     interfaces(abstract, digital, {n: 'Digital ' + n for n in abstract})
     implementations(digital)
+    for cs in (abstract, digital):      # 'After act phrase, which requires that conditions: effects.' (the Calculus, Section 2.2, the grammar; Maths #43, 2026-12-21 14:18 UTC)
+        for fs in cs.values():
+            if fs.get('logic-pragmas.txt') is not None:
+                fs['logic-pragmas.txt'] = re.sub(r'(?m)^(After [^\n]*?), which requires (?!that )', r'\1, which requires that ', fs['logic-pragmas.txt'])
     out = {os.path.join(ROOT, 'SPHERES.txt'): spheres_txt(how)}
     table = open(os.path.join(ROOT, 'NAMES.txt'), encoding='utf-8').read()
     rows = ''.join(' | '.join(r) + '\n' for r in NEW if ('\n' + ' | '.join(r) + '\n') not in table)

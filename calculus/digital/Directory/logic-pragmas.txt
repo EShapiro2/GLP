@@ -8,11 +8,11 @@ Alice, Bob and Carol are persons, Dora and Dave services, Mail an email address,
 Logic pragmas.
 Vocabulary: d is a directory = directory(d); d lists x by e under m on its page = lists_shown(d,x,e,m); d lists x by e under m off its page = lists_unshown(d,x,e,m); d holds n supplied by x by e under m = supplied(d,n,x,e,m); y holds the invitation link n of x from d by e under m = holds_link(y,n,x,d,e,m); d judges by k to list x by e under m = judges_list(d,k,x,e,m).
 Computable: d judges by k to list x by e under m.
-After x makes d a directory, which requires d is not a directory: d is a directory.
-After x lists with d by e under m on its page, which requires d does not list x by e under m on its page: d lists x by e under m on its page.
-After x lists with d by e under m off its page, which requires d does not list x by e under m off its page: d lists x by e under m off its page.
-After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer d lists x by e under m on its page.
-After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer d lists x by e under m off its page.
-After x supplies d with n by e under m, which requires d does not hold n supplied by x by e under m: d holds n supplied by x by e under m.
-After y looks x up on d's page by e under m for n, which requires d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and y holds the invitation link n of x from d by e under m.
-After y looks x up with d by e under m by address for n, which requires d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and y holds the invitation link n of x from d by e under m.
+After x makes d a directory, which requires that d is not a directory: d is a directory.
+After x lists with d by e under m on its page, which requires that d does not list x by e under m on its page: d lists x by e under m on its page.
+After x lists with d by e under m off its page, which requires that d does not list x by e under m off its page: d lists x by e under m off its page.
+After x delists from d by e under m on its page, which requires that d lists x by e under m on its page: no longer d lists x by e under m on its page.
+After x delists from d by e under m off its page, which requires that d lists x by e under m off its page: no longer d lists x by e under m off its page.
+After x supplies d with n by e under m, which requires that d does not hold n supplied by x by e under m: d holds n supplied by x by e under m.
+After y looks x up on d's page by e under m for n, which requires that d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and y holds the invitation link n of x from d by e under m.
+After y looks x up with d by e under m by address for n, which requires that d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and y holds the invitation link n of x from d by e under m.

@@ -8,8 +8,8 @@ Logic pragmas.
 Vocabulary: d is a mirroring server = mirroring_server(d); d holds w for x = web_address(d,w,x); d holds the copy s of x = mirror_copy(d,x,s); d judges by m to adopt x under w = judges_adopt(d,m,x,w); d judges by m to drop x under w = judges_drop(d,m,x,w).
 Computable: d judges by m to adopt x under w; d judges by m to drop x under w.
 w is free with d: d holds w for no one.
-After x makes d a mirroring server, which requires d is not a mirroring server: d is a mirroring server.
-After x adopts d under w with s, which requires w is free with d: d holds w for x and d holds the copy s of x.
+After x makes d a mirroring server, which requires that d is not a mirroring server: d is a mirroring server.
+After x adopts d under w with s, which requires that w is free with d: d holds w for x and d holds the copy s of x.
 After x sends d s in place of r: no longer d holds the copy r of x and d holds the copy s of x.
 After x abandons d under w with s: no longer d holds w for x and no longer d holds the copy s of x.
 After d drops x under w with s by judgement: no longer d holds w for x and no longer d holds the copy s of x.

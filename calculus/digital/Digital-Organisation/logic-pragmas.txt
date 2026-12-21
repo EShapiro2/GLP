@@ -20,12 +20,12 @@ x is entitled to appoint y in z: x is an officer of z and the bylaws of z entitl
 x is entitled to establish w in z: x is an officer of z and the bylaws of z entitle x to establish w.
 x is entitled to amend the bylaws of z as m says: x is an officer of z and the bylaws of z entitle x to amend them as m says.
 x is entitled to vote on m in z: x is a participant of z and the bylaws of z entitle x to vote on m.
-After x proposes m in z, which requires z does not have m proposed: z has m proposed.
-After x votes on m in z, which requires z does not hold x's vote on m: z holds x's vote on m.
-After x takes m for z, which requires z does not have m taken: z has m taken.
-After y takes m for z, which requires z does not have m taken: z has m taken.
-After y becomes a participant of z, which requires y is not a participant of z: y is a participant of z and z has y as a participant.
+After x proposes m in z, which requires that z does not have m proposed: z has m proposed.
+After x votes on m in z, which requires that z does not hold x's vote on m: z holds x's vote on m.
+After x takes m for z, which requires that z does not have m taken: z has m taken.
+After y takes m for z, which requires that z does not have m taken: z has m taken.
+After y becomes a participant of z, which requires that y is not a participant of z: y is a participant of z and z has y as a participant.
 After y ends y's participation in z: no longer y is a participant of z and no longer z has y as a participant.
 After x ends y's participation in z: no longer y is a participant of z and no longer z has y as a participant.
-After x amends the bylaws of z as m says, which requires z does not have m taken: z has its bylaws amended and z has m taken.
+After x amends the bylaws of z as m says, which requires that z does not have m taken: z has its bylaws amended and z has m taken.
 Computable: the bylaws of z entitle x to propose motions; the votes decide m according to the bylaws of z; the bylaws of z entitle x to take m; the bylaws of z entitle x to found organisations; the bylaws of z entitle x to admit y; the bylaws of z entitle x to expel y; the bylaws of z entitle x to appoint y; the bylaws of z entitle x to establish w; the bylaws of z entitle x to amend them as m says; the bylaws of z entitle x to vote on m.

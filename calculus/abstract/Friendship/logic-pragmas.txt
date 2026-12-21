@@ -8,6 +8,6 @@ Alice and Bob are persons.
 Logic pragmas.
 Vocabulary: x counts y as a friend = friend(x,y).
 x and y are friends: x counts y as a friend and y counts x as a friend.
-After x and y become friends, which requires x and y are not friends: x and y are friends.
+After x and y become friends, which requires that x and y are not friends: x and y are friends.
 x and y are no longer friends: no longer x and y are friends.
-After x ends x's friendship with y, which requires x and y are friends: x and y are no longer friends.
+After x ends x's friendship with y, which requires that x and y are friends: x and y are no longer friends.
