@@ -211,14 +211,27 @@ fn pschema(name: String, roles: Vec<String>, effects: &[String], conds: &[String
 /// The record's acts, compiled and numbered.  `items`: the names of the posts a generated run makes (item1, ...),
 /// registered after the schemas' own names, as write_input registers them.
 pub fn load(record: &str, items: usize) -> (Compiled, Vec<u32>) {
+    load_with(record, items, &[])
+}
+
+/// `load`, with each of the contract's parameters (`d > 1 is an integer`, printed as the bound of a count, as in
+/// `pointer(Alice,<D,Carol)`) given a value: `params` maps a parameter's name to it.
+pub fn load_with(record: &str, items: usize, params: &[(&str, u32)]) -> (Compiled, Vec<u32>) {
     let glp_name = std::fs::read_dir(record).unwrap_or_else(|e| panic!("{}: {}", record, e))
         .filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string())
         .filter(|f| f.ends_with(".glp") && f != "platform.glp" && f != "interface.glp")
         .min().unwrap_or_else(|| panic!("{}: no .glp", record));
     let glp = std::fs::read_to_string(format!("{}/{}", record, glp_name)).unwrap();
     let roles = roles_of(&glp);
-    let text = std::fs::read_to_string(format!("{}/full-schemas.txt", record))
+    let mut text = std::fs::read_to_string(format!("{}/full-schemas.txt", record))
         .unwrap_or_else(|e| panic!("{}/full-schemas.txt: {}", record, e));
+    for (name, v) in params {
+        for op in ["<=", ">=", "<", ">"] {
+            for end in [",", ")"] {
+                text = text.replace(&format!("{}{}{}", op, name, end), &format!("{}{}{}", op, v, end));
+            }
+        }
+    }
     let mut ps: Vec<PSchema> = Vec::new();
     for line in text.lines() {
         // ^(.+?) ■ ([^:|]+): (.*)$
