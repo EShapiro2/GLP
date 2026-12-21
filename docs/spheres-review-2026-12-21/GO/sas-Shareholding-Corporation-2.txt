@@ -1,0 +1,8 @@
+Shareholding Corporation:2 ■ | Governance.
+Shareholding Corporation:2 ■ Appoint: Organisation:4 Appoint <- appoint_vote(Orga,Carol,Bob,Role).
+Shareholding Corporation:2 ■ Establish: Organisation:4 Establish <- organ_vote(Orga,Alice,Will).
+Shareholding Corporation:2 ■ End officer: Organisation:4 End officer <- end_vote(Orga,Carol,Bob).
+Shareholding Corporation:2 ■ Officer expel: Organisation:3 Officer expel <- end_vote(Orga,Carol,Bob).
+Shareholding Corporation:2 ■ Retire: Organisation:4 Retire <- retire_vote(Orga,Alice).
+Shareholding Corporation:2 ■ Amend: Organisation:5 Amend <- amend_vote(Orga,Alice,Motion).
+Shareholding Corporation:2 ■ | Resign, Officer leave and Officer unfriend end an office by the director's own act, with no vote.
