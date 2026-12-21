@@ -388,6 +388,11 @@ DIG_OF = [
 ]
 
 
+# An owner's whole file for a contract of the digital sphere: (name, file) -> (its base, as printed, and the owner's file), in calculus/tools/sent/
+SENT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sent')
+SENT_DIG = {('AI Agents', 'logic-pragmas.txt'): ('AI-Agents-logic-pragmas.base.txt', 'AI-Agents-logic-pragmas.txt')}     # GAI T18, 2026-12-21 08:44 UTC (spheres/review-2026-12-21/GAI/evidence/): each act with Wendy requires her attestation (audit 301, 326)
+
+
 NEW = []     # the rows of NAMES.txt that the spheres add: Identity, Ward and each Digital X
 
 
@@ -541,6 +546,11 @@ def plan():
             t = read(SRC, n, f)
             if t is not None:
                 fs[f] = rename(apply(n, f, t, RULES_DIG), dname)
+                if (n, f) in SENT_DIG:      # an owner's whole file, written against the file as printed (its base)
+                    base, new = (open(os.path.join(SENT, x), encoding='utf-8').read() for x in SENT_DIG[(n, f)])
+                    if fs[f] != base:
+                        raise SystemExit("spheres.py: %s, %s, differs from the base of its owner's file %s" % (n, f, SENT_DIG[(n, f)][1]))
+                    fs[f] = new
         digital[n] = fs
         how.append((n, 'digital', 'main'))
     for n in digital:
