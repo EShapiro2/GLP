@@ -1,6 +1,6 @@
 # Code T48's handover, 2026-12-21 21:55 UTC (it stays)
 
-Code T48 started 2026-12-17 18:58 UTC in Grassroots Coordinator 3; on Opus 5.5 since 2026-12-18 18:13 UTC.  It compacted four times.  Earlier handovers: `docs/handover-code-t47-2026-12-14.md`, `-2026-12-13.md`.
+Code T48 started 2026-12-17 18:58 UTC in Grassroots Coordinator 3; on Opus 5.5 since 2026-12-18 18:13 UTC.  It compacted four times.  Before: `docs/handover-code-t47-2026-12-14.md`.
 
 ## Main
 
