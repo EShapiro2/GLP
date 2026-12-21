@@ -1,26 +1,24 @@
-GSA T13, for GNA, 2026-12-21.  Rendezvous, Logic and Implementation pragmas, for audit 301 (auditors' comments 2026-12-21 10:21 and 10:31 UTC).  Base: GLP spheres 394c3712a, calculus/digital/Rendezvous/.  Pragmas: no approval of Udi's needed.  Each changed line in full, old then new.
+GSA T13, for GNA, 2026-12-21 11:25 UTC.  Rendezvous Logic and Implementation pragmas for audit 301, second version: the serial is a variable of the act (Calculus T30, 11:21 UTC).  Base: GLP spheres 85e94e8e9, calculus/digital/Rendezvous/.  Checked in a tree printed by spheres.py --tree with these lines in gr/Rendezvous.txt: gcsas.py "Rendezvous commute yes; return equivalent; recover equivalent", "8 contracts, 0 with a fault"; syntax.py "Rendezvous syntactically grassroots".  The whole file as checked: logic-pragmas-v2.txt beside this one.  Each changed line, old then new.
 
 logic-pragmas.txt, line 4.
 Old: Alice, Bob and Carol are persons, Dave a service, Link an invitation link, Perm a permission.
-New: Alice, Bob and Carol are persons, Dave a service, Link an invitation link, Perm a permission, Req a request.
+New: Alice, Bob and Carol are persons, Dave a service, Link an invitation link, Serial a serial, Perm a permission, Req a request.
 
-logic-pragmas.txt, line 6 (act 2).
-Old: 2. ■ Invite by link. Sign link: Alice may sign Link as an invitation link that names Dave, provided Alice knows Dave. Invite by link: Alice may register Link with Dave, provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave, Dave is a rendezvous server and Dave does not hold Link spent for Alice. Link has a new serial.
-New: 2. ■ Invite by link. Sign link: Alice may sign Link as an invitation link that names Dave, provided Alice knows Dave. Invite by link: Alice may register Link with Dave, provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave, Dave is a rendezvous server and Dave has not reserved the serial of Link for Alice.
+logic-pragmas.txt, act 2, the sentence of Invite by link.
+Old: Invite by link: Alice may register Link with Dave, provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave, Dave is a rendezvous server and Dave does not hold Link spent for Alice. Link has a new serial.
+New: Invite by link: Alice may register Link with Dave under Serial, provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave, Serial is the serial of Link, Dave is a rendezvous server and Dave has not reserved the serial Serial for Alice.
 
-logic-pragmas.txt, Vocabulary line: add at its end, before the full stop:
+logic-pragmas.txt, Vocabulary line: at its end, before the full stop, add:
 ; d has reserved the serial s for x = serial_reserved(d,s,x); s is the serial of n = serial(n,s)
 
 logic-pragmas.txt, the register rule.
 Old: After x registers n with d, which requires d does not have n registered for x: d has n registered for x.
-New: After x registers n with d, which requires d has not reserved the serial of n for x: d has n registered for x and d has reserved the serial of n for x.
+New: After x registers n with d under s, which requires s is the serial of n and d has not reserved the serial s for x: d has n registered for x and d has reserved the serial s for x.
 
-logic-pragmas.txt, last lines.
+logic-pragmas.txt, last line.
 Old: Computable: d holds n expired.
 New: Computable: d holds n expired; s is the serial of n.
 Functional: s is the serial of n.
 
 implementation-pragmas.txt, add after the line "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.":
 Invite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.
-
-Why.  Two links of Alice's that name Dave with one serial and different expiries are two terms.  Dave now reserves the serial for Alice at the first registration, so the second fails its test.  The reserved fact holds the serial, so R1 holds: the head changes at each registration.  The spent test is no longer needed at registration: a spent link was registered, so its serial is reserved.  Req is now typed on the names line.
