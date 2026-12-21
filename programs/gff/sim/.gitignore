@@ -1,0 +1,8 @@
+# Rust build output
+target/
+# Python bytecode
+__pycache__/
+# the Mesh Feeds cascade record, printed by record.sh
+records/
+# the replay viewer's runs, written by feeds-sim/replay_tool.py
+feeds-sim/replay/data/
