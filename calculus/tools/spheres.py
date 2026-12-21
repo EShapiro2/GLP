@@ -393,7 +393,9 @@ DIG_OF = [
 
 # An owner's whole file for a contract of the digital sphere: (name, file) -> (its base, as printed, and the owner's file), in calculus/tools/sent/
 SENT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sent')
-SENT_DIG = {('AI Agents', 'logic-pragmas.txt'): ('AI-Agents-logic-pragmas.base.txt', 'AI-Agents-logic-pragmas.txt')}     # GAI T18, 2026-12-21 08:44 UTC (spheres/review-2026-12-21/GAI/evidence/): each act with Wendy requires her attestation (audit 301, 326)
+SENT_DIG = {('AI Agents', 'logic-pragmas.txt'): ('AI-Agents-logic-pragmas.base.txt', 'AI-Agents-logic-pragmas.txt'),
+            ('Rendezvous', 'logic-pragmas.txt'): ('Rendezvous-logic-pragmas.base.txt', 'Rendezvous-logic-pragmas.txt')}     # GSA T13, audit 301, GLP ab55d03bc: the serial reserved per issuer
+# AI Agents: GAI T18, 2026-12-21 08:44 UTC (spheres/review-2026-12-21/GAI/evidence/): each act with Wendy requires her attestation (audit 301, 326)
 
 
 NEW = []     # the rows of NAMES.txt that the spheres add: Identity, Ward and each Digital X
@@ -678,7 +680,9 @@ IMP = 'implementation-pragmas.txt'
 IMP_RULES = {
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
                     "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
-                   (None, "Reach: Alice's app makes each request with a new serial, as it makes a link.")],     # GSA T13, audit 328
+                   (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
+                   ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
+                    "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
     'Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
 }
 
