@@ -1,5 +1,5 @@
 Digital Identity
 Digital Identity inherits Identity.
-A *digital identity* is the public key of a *key pair*. It is unique, and its party is known by it and signs with the private key of the pair.
+A *digital identity* is the public key of a *key pair*. It is unique, and its party is known by it and signs with the private key of the pair the act that appoints their digital proxy.
 Alice is a person.
 2. ○ Adopt: Alice adopts a key pair by making public that its public key is her digital identity.

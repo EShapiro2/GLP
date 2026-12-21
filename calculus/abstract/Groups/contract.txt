@@ -1,5 +1,5 @@
 Groups
-Groups is a subcontract of Friendship.
+Groups inherits from Friendship.
 A *message* is what a person sends.
 Alice and Bob are persons.
 1. ■ Message: Alice may send a message to her friend Bob.
