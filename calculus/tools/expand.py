@@ -355,8 +355,8 @@ def link(contracts):
         c = contracts[name]
         if not (c.title_line.startswith(name + ':') or c.title_line == name):      # 'NAME: Title', or the name alone (Notes, Coins, Bonds, Shares, Udi, 2026-11-16)
             fail("%s: the title line does not open with '%s:' and is not the name alone" % (name, name))
-        if c.first_line is None:
-            c.first = First()
+        if c.first_line is None or re.match(r'^%s (?:implements|inherits(?! from)) [^,]+\.$' % re.escape(name), c.first_line):
+            c.first = First()       # also 'Digital Identity inherits Identity.': it inherits only the text of a contract of the abstract sphere, and has no supercontract in its sphere (Digital Grassroots Contracts, Section 2)
             continue
         try:
             c.first = parse_first(name, operations_line(name, c.first_line), contracts)
