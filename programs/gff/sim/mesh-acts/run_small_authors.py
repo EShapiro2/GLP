@@ -25,6 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RECORD = os.environ.get('GFF_RECORD', os.path.join(HERE, '..', 'records', 'Mesh-Feeds'))
+# each run's time and memory by /usr/bin/time where there is one: -l on macOS, -v on Linux (GNU time)
+TIME = ['/usr/bin/time', '-l' if sys.platform == 'darwin' else '-v'] if os.path.exists('/usr/bin/time') else []
 GSEEDS = {100000: (3, 4, 5), 1000000: (4, 5, 6)}
 AUDIENCES = {100000: [('local', 100), ('local', 1000), ('local', 5000), ('local', 10000),
                       ('thin', 100), ('thin', 1000), ('thin', 5000), ('thin', 10000), ('half', None)],
@@ -40,7 +42,7 @@ def jobs_for(out, n, g, shape, N):
     aud = [] if shape == 'half' else ['--cap' if shape == 'local' else '--thin', str(N)]
     inst = ['--family', 'ws', '--n', str(n), '--k', '6', '--beta', '0.1', '--pmille', '308', '--gseed', str(g)]
     d = (os.path.join(out, name + '.d'),
-         [os.path.join(FS, 'gff_run'), *aud, *inst, '--days', str(DAYS), '--trials', str(TRIALS), '--bound',
+         [os.path.join(FS, 'gff_run'), '--record', RECORD, *aud, *inst, '--days', str(DAYS), '--trials', str(TRIALS), '--bound',
           '--json', os.path.join(out, name + '.d.json')])
     m = (os.path.join(out, name + '.m'),
          [os.path.join(FS, 'gff_mesh'), '--record', RECORD, *aud, *inst, '--seed', '1', '--days', str(DAYS),
@@ -54,7 +56,7 @@ def run(job, t0):
         return
     t = time.time()
     with open(stem + '.txt', 'w') as fo, open(stem + '.err', 'w') as fe:
-        r = subprocess.run(['/usr/bin/time', '-l'] + cmd, stdout=fo, stderr=fe)
+        r = subprocess.run(TIME + cmd, stdout=fo, stderr=fe)
     if r.returncode == 0 and stem.endswith('.d'):
         import json
         dj = json.load(open(stem + '.json'))

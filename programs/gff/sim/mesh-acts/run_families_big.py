@@ -22,6 +22,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GFF_RUN = os.environ.get('GFF_RUN', os.path.join(HERE, '..', 'feeds-sim', 'target', 'release', 'gff_run'))
+RECORD = os.environ.get('GFF_RECORD', os.path.join(HERE, '..', 'records', 'Mesh-Feeds'))
+# each run's time and memory by /usr/bin/time where there is one: -l on macOS, -v on Linux (GNU time)
+TIME = ['/usr/bin/time', '-l' if sys.platform == 'darwin' else '-v'] if os.path.exists('/usr/bin/time') else []
 DAYS = {('grid', 100000): 40, ('grid', 1000000): 120}
 SHORT = {'ba': 'ba{n}_m3', 'expander': 'exp{n}_d3', 'kleinberg': 'kleinberg{side}q1', 'grid': 'grid{side}x{side}',
          'ws': 'ws{n}'}
@@ -54,9 +57,9 @@ def one(r, out, trials, max_days):
     while True:
         js = f'{base}-d{days}.json'
         if not os.path.exists(js):
-            cmd = [GFF_RUN] + args_of(r) + ['--days', str(days), '--trials', str(trials), '--json', js]
+            cmd = [GFF_RUN, '--record', RECORD] + args_of(r) + ['--days', str(days), '--trials', str(trials), '--json', js]
             with open(f'{base}-d{days}.txt', 'w') as o, open(f'{base}-d{days}.err', 'w') as e:
-                subprocess.run(['/usr/bin/time', '-l'] + cmd, stdout=o, stderr=e, check=True)
+                subprocess.run(TIME + cmd, stdout=o, stderr=e, check=True)
         fj, mj = joined(js)
         if (fj >= 0.999 and mj >= 0.999) or days * 2 > max_days:
             break
