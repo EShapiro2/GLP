@@ -1,0 +1,28 @@
+% Mesh Following, a part of Mesh Feeds (Mesh-Feeds.txt beside this file), split off it on 2026-12-09: who follows a feed (Follow, Unfollow), a follower adding no Dave-pointer by will --- a draft by Yuval Lande, proposed for GFF in Section 4 of the GFF paper, not yet approved by Udi.  Its name is a working one: a contract's name and owner are Udi's rulings (docs/writing-a-contract.md).
+% Owner: none yet; proposed for GFF.
+% Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+% Extends and restricts: Feeds, GFF's (Feeds.txt beside this file).
+% Last changed: 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+% Schemas: Mesh-Following.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+Mesh Following
+Mesh Following inherits from Feeds.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Follow: Alice may follow Dave's feed, which she learned of from Bob, whom she knows and who has a Dave-pointer.
+2. ■ Unfollow: Alice may stop following Dave's feed; that she has left it is recorded.
+3. ■ Labeled point friend: Labelled Overlay:1, only if Alice does not follow Dave's feed.
+4. ■ Labeled point transitive: Feeds:3, only if Alice does not follow Dave's feed.
+Logic pragmas
+Mesh Following extends Feeds, and restricts it.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Follow: Alice may follow Dave's feed, provided Alice knows Bob and Bob has a Dave-pointer to someone.
+2. ■ Unfollow: Alice may stop following Dave's feed.
+3. ■ Labeled point friend: Labelled Overlay:1, only if Alice does not follow Dave's feed.
+4. ■ Labeled point transitive: Feeds:3, only if Alice does not follow Dave's feed.
+Logic pragmas.
+Vocabulary: x follows z's feed = follows(x,z); x has left z's feed = left(x,z).
+After x follows z's feed, which requires x does not follow z's feed: x follows z's feed.
+After x stops following z's feed: no longer x follows z's feed and x has left z's feed.
+Interface pragmas
+Follow: Alice [Follow] <feed>
+Unfollow: Alice [Unfollow]
