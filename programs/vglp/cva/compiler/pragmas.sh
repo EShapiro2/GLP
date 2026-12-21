@@ -32,7 +32,8 @@ my (%file_of, %name_of_file);
         next unless @c == 4 || @c == 5;
         if (!$in) { $in = 1 if $c[0] eq "name on main"; next }
         next if grep { $_ eq "" } @c;
-        $file_of{$c[0]} //= $c[0]; $name_of_file{$c[0]} //= $c[0];
+        # A name of both columns, as "Public Websites | Public Websites | Public-Websites", is a name of the second: its file is the third column (Code T48 to vGLP, 2026-12-21 20:04 UTC, from GLP PR 269).
+        if ($c[0] ne $c[1]) { $file_of{$c[0]} //= $c[0]; $name_of_file{$c[0]} //= $c[0]; }
         $file_of{$c[1]} //= $c[2]; $name_of_file{$c[2]} //= $c[1];
     }
     close $nh;

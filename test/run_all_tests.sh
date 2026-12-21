@@ -4557,6 +4557,10 @@ printf '%s\n' 'Rides' 'Rides inherits from Bank, Coins and Constitution.' 'Alice
 cva_nm_inh2=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_nm/App.txt" 2>&1 | sed -e 's|.*/||' | tr '\n' ' ')
 cva_nm_inh1=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_nm/Children.txt" 2>&1 | sed -e 's|.*/||' | tr '\n' ' ')
 cva_nm_inh3=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_nm/Rides.txt" 2>&1 | sed -e 's|.*/||' | tr '\n' ' ')
+# A contract of a name of both columns of the table, as "Public Websites | Public Websites | Public-Websites", found by the file of its third column (Code T48 to vGLP, 2026-12-21 20:04 UTC, from Yuval on GLP PR 269: "pragmas.sh: cannot read Following.txt") (names_both).
+printf '%s\n' 'Public Websites' 'Alice is a person.' '1. ■ Publish: Alice may publish a site.' > "$cva_nm/Public-Websites.txt"
+printf '%s\n' 'App' 'App inherits from Public Websites.' 'Alice is a person.' > "$cva_nm/App.txt"
+cva_nm_both=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_nm/App.txt" 2>&1 | sed -e 's|.*/||' | tr '\n' ' ')
 rm -rf "$cva_nm"
 check "CVA pragmas: Denominated Coins lifts Coins, and extends and weakens it, Coins found (rels)" "^Coins.txt Denominated-Coins.txt \$" "$cva_nm_lifts"
 check "CVA pragmas: App unites Bank and a strengthening of Coins, and extends and amends the union, Bank and Coins found (rels)" "^Bank.txt Coins.txt App.txt \$" "$cva_nm_unites"
@@ -4566,6 +4570,7 @@ check "CVA pragmas: Constitution extends Bank, and augments it, Bank found (rels
 check "CVA pragmas: App inherits from Bank and Coins, Bank and Coins found (rels)" "^Bank.txt Coins.txt App.txt \$" "$cva_nm_inh2"
 check "CVA pragmas: Children inherits from Bank, with the pragma Renaming of Bank, Bank found (rels)" "^Bank.txt Children.txt \$" "$cva_nm_inh1"
 check "CVA pragmas: Rides inherits from Bank, Coins and Constitution, the three found (rels)" "^Bank.txt Coins.txt Constitution.txt Rides.txt \$" "$cva_nm_inh3"
+check "CVA pragmas: App inherits from Public Websites, a name of both columns of the table, found by its third (names_both)" "^Public-Websites.txt App.txt \$" "$cva_nm_both"
 check "CVA pragmas: the table of the other form, of four columns where this section's has five and of five where it has four (names3)" "^[45]$" "$cva_nm_t_cols"
 check_not "CVA pragmas: ... and not of the columns of this section's table (names3)" "^$cva_cols$" "$cva_nm_t_cols"
 check "CVA pragmas: ... Community Bank, Bank and Coins found by it (names3)" "^Bank.txt Coins.txt Community-Bank.txt $" "$cva_nm3_two"
