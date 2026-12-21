@@ -5,5 +5,6 @@ Invite by link: an invitation link expires an hour after it is made.
 Invite by link: the link is given as a web address, https://peoplesweb.org/i#<link>, which opens the Grassroots App where it is installed.
 Invite by link: Alice's app puts the link on the phone's clipboard, for her to paste into any channel she has.
 Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.
+Invite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.
 Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry.
 Reach: Alice's app makes each request with a new serial, as it makes a link.
