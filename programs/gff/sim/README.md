@@ -24,7 +24,8 @@ bash programs/gff/sim/record.sh        # runs programs/gff/cascade-drafts.sh on 
 `records/` is not committed.  Until GLP pull request #269 (Mesh Feeds) is merged, `programs/gff/cascade-drafts.sh`
 and `programs/gff/Mesh-Feeds.glp`, which `record.sh` needs, are on its branch only: run `record.sh` from a checkout
 that has them, or print the record there and pass it with `--record`.  `--record DIR` or `GFF_RECORD` names another record.  Feeds and its extensions with
-pointers are written in `feeds-sim/src/contract.rs` from their clauses in `programs/gff/*.txt`.
+pointers are read the same way from their records in `cascade/` (Labelled-Overlay, Feeds, Short-Feeds,
+Resilient-Feeds, Backchannel-Feeds), committed on main; `--contracts DIR` or `GFF_CONTRACTS` names another directory.
 
 ## Building and a first run
 

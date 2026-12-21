@@ -70,30 +70,28 @@ Options: the family's (`--n --k --beta --m --d --rows --cols --q --exponent`), `
 
 ## The model
 
-**Sources.**  The clauses in GLP's `programs/gff/` (`Feeds.txt`, `Resilient-Feeds.txt`, `Backchannel-Feeds.txt`,
-`Short-Feeds.txt`) and Feeds' full contract (`cascade/Feeds/full-contract.txt`: Labelled Overlay, Knowledge, the
-definition of pointers between friends).  The persons' behaviour and the delivery are those of the Python models used
-for the deck's graphs (feeds-topology's `pysim.py` and `delivery.py`, `run_designs.py`'s `shorten`), so that the
-numbers compare.
+**Sources.**  The acts are read from the contracts' printed schemas, the cascade records `cascade/NAME/` of this
+repository (`full-schemas.txt` and `NAME.glp`; `--contracts DIR` or `GFF_CONTRACTS` names another directory), by the
+Mesh Feeds core's loader, as the core reads Mesh Feeds; nothing of an act is written in `contract.rs`.  The persons'
+behaviour and the delivery are those of the Python models used for the earlier graphs (feeds-topology's `pysim.py`
+and `delivery.py`, `run_designs.py`'s `shorten`), so that the numbers compare.
 
 **Agents and environment.**  n agents, a social graph (friends), one author, and the followers.  Both come from
 `overlays.instance` in Python: a graph family (Watts–Strogatz k 6, β 0.1, and the others of the topology study) and
 an independent cascade of demand from the author's friends with probability pmille/1000.
 
-**Predicates** (`contract.rs`), all for the one feed: `pointer(b)` at a (an author-pointer); `knows(c)` at a, by
-an introduction (friends know each other already); `refused(c)` at a; `pointed(b)` and `dropped(b)` at a (Short
-Feeds' history).  Holding the post is kept per post in `delivery.rs`, one array.
+**The state the schemas read** (`contract.rs`, `View`), all for the one feed: `person` and `identity` of every
+agent; `friend` the social graph; `knows`, friends or introduced (the store's `knows`); `pointer(x, y, w)`, for w
+the author the store's author-pointers, for another w the friend pointer of Labelled Overlay:4; `pointed` and
+`unpointed`, the store's history.  Every friend of the author holds her friend pointer to the author from the start
+(Befriend), followers or not.  Holding the post is kept per post in `delivery.rs`; Deliver's and Back forward's
+other atoms are checked once per pointer when the overlay is built (`static_guard`).
 
-**Acts.**
-- Labeled point friend (Labelled Overlay:1): a, with no pointer to her friend b, adds one, if b has a pointer.
-- Redundant point (Resilient Feeds:1): a, who has pointers, fewer than d, adds one to her friend b, who has a pointer.
-- Introduce (Knowledge:3), with the consent of the one introduced; Shorten needs both ways.
-- Shorten (Short Feeds:1): a replaces her pointer to b by one to c, if a and c know each other and b points to c,
-  and a has never pointed to c and never dropped b.
-- Deliver (Feeds:2): a receives the post from b, to whom she points, if she lacks it.
-- Back forward (Backchannel Feeds:1): a, who got the post by Deliver from b and points to b and c, forwards it to c,
-  if c lacks it.
-The author holds no author-pointer: by the definition, her friends hold the author-pointers to her.
+**Acts**, each tried by checking every atom of its schema and applying its effects: Labeled point friend and
+Labeled unpoint (Labelled Overlay:1, :3), Introduce (Knowledge:3), Deliver (Feeds:2), Redundant point (Resilient
+Feeds:1, d its parameter), Back forward (Backchannel Feeds:1) and Shorten (Short Feeds:1).  A failed attempt is
+counted under the first atom of the schema that did not hold.  `cargo test` checks the acts on small graphs
+(`tests/contracts.rs`), one test for each place where acts once written here by hand differed from the contracts.
 
 **Volition** (the model's assumption, `persons.rs`):
 - *Feeds forms over `--days`.*  The author's friends who follow hold their pointer to her from the start; the
@@ -200,14 +198,14 @@ and those cut off though holding a pointer: behind a dead end or in a cycle), th
 post after the scenario reaches (with the turnover's snapshots at each mark, as gff_mesh), and the acts' attempts,
 commits and failures.
 
-- **The acts are the contracts'.**  A pointer is dropped by Labeled unpoint (Labelled Overlay:3, added to
-  `contract.rs` with its exception: a friend of the author cannot remove her pointer to the author, the friendship's);
-  one is made by Labeled point friend, Redundant point, or Introduce and Shorten.  An act with a party whose phone is
-  off fails.
+- **The acts are the contracts'**, read from their printed schemas.  A pointer is dropped by Labeled unpoint
+  (Labelled Overlay:3; its roles keep Carol apart from Dave, so a friend of the author cannot remove her friend pointer
+  to the author); one is made by Labeled point friend, Redundant point, or Introduce and Shorten.  An act with a party
+  whose phone is off fails.
 - **The persons' will** (the model's assumption, as near the Mesh Feeds core's scenarios as these contracts allow):
   - with drop, a live follower pointing to a phone that is gone removes that pointer, as an app that noticed would;
-  - one who unfollows removes her pointers (a friend of the author stops taking part, as the author's friends who do
-    not follow while Feeds forms);
+  - one who unfollows removes her pointers; a friend of the author keeps her friend pointer to the author, which no
+    act removes, and stops willing acts, Deliver still reaching her and taken from her;
   - those pointing to her drop their pointers to her: Mesh Feeds' Leave and Unlink do this by its own acts, and these
     contracts have no act for it;
   - a lost phone is off for good, and she comes back with a new phone, a new agent with her friends (the core's
