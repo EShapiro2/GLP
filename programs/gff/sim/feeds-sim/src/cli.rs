@@ -10,12 +10,31 @@ use mesh_core::rng::PyRandom;
 /// The Mesh Feeds record that ../record.sh prints from programs/gff (full-schemas.txt and Mesh-Feeds.glp).
 pub const RECORD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../records/Mesh-Feeds");
 
+/// The record to read: --record, else GFF_RECORD, else RECORD; it stops with a message if the record is not there.
+pub fn record(o: &Opts) -> String {
+    let r = o.str("record").map(|s| s.to_string())
+        .or_else(|| std::env::var("GFF_RECORD").ok().filter(|s| !s.is_empty()))
+        .unwrap_or_else(|| RECORD.to_string());
+    if !std::path::Path::new(&r).join("full-schemas.txt").is_file() {
+        eprintln!("no Mesh Feeds record at {}: print it with programs/gff/sim/record.sh, or give one by --record DIR or GFF_RECORD", r);
+        std::process::exit(2);
+    }
+    r
+}
+
 pub struct Opts(pub BTreeMap<String, String>);
 
 impl Opts {
-    /// --key value pairs; the keys in `flags` take no value.
-    pub fn parse(flags: &[&str]) -> Opts {
+    /// --key value pairs; the keys in `flags` take no value.  `source` is the program's own source
+    /// (`include_str!`): --help or -h prints its header comment, the usage, and exits.
+    pub fn parse(flags: &[&str], source: &str) -> Opts {
         let args: Vec<String> = std::env::args().skip(1).collect();
+        if args.iter().any(|a| a == "--help" || a == "-h") {
+            for l in source.lines().take_while(|l| l.starts_with("//!")) {
+                println!("{}", l.trim_start_matches("//!").strip_prefix(' ').unwrap_or(l.trim_start_matches("//!")));
+            }
+            std::process::exit(0);
+        }
         let mut m = BTreeMap::new();
         let mut i = 0;
         while i < args.len() {

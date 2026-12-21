@@ -36,7 +36,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use feeds_sim::cli::{build, Built, Opts, RECORD};
+use feeds_sim::cli::{build, Built, Opts};
 use feeds_sim::contract::PREDS;
 use feeds_sim::delivery::{post, Csr, Overlay, Post, UNIT};
 use feeds_sim::engine::{run, Queue};
@@ -264,7 +264,7 @@ fn mesh(o: &Opts, b: &Built) -> String {
     let days: f64 = o.get("days", 5.0);
     let trial: usize = o.get("trial", 0);
     let items: usize = o.get("items", 3);
-    let record = o.str("record").unwrap_or(RECORD).to_string();
+    let record = feeds_sim::cli::record(&o);
     let scen = o.str("scenario").unwrap_or("none").to_string();
     let parts: Vec<&str> = scen.split(':').collect();
     let drop_links = parts.last() == Some(&"drop");
@@ -615,7 +615,7 @@ fn pointer(o: &Opts, b: &Built) -> String {
 }
 
 fn main() {
-    let o = Opts::parse(&["careful"]);
+    let o = Opts::parse(&["careful"], include_str!("gff_replay.rs"));
     let b = build(&o);
     let t0 = std::time::Instant::now();
     let out = match o.str("part").unwrap_or("base") {

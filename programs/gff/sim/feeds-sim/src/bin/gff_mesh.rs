@@ -11,7 +11,7 @@
 
 use std::time::Instant;
 
-use feeds_sim::cli::{build, rss_mb, Opts, RECORD};
+use feeds_sim::cli::{build, rss_mb, Opts};
 use mesh_core::api::main_run;
 use mesh_core::json::J;
 use mesh_core::measures::{post_and_measure, snapshot};
@@ -21,14 +21,14 @@ use mesh_core::scenarios::{churn, crash_after, ChurnConfig};
 use mesh_core::simulate::CrashForming;
 
 fn main() {
-    let o = Opts::parse(&["drop"]);
+    let o = Opts::parse(&["drop"], include_str!("gff_mesh.rs"));
     let t0 = Instant::now();
     let b = build(&o);
     let n = b.n;
     let seed: u64 = o.get("seed", 1);
     let days: f64 = o.get("days", 5.0);
     let items: usize = o.get("items", 3);
-    let record = o.str("record").unwrap_or(RECORD).to_string();
+    let record = feeds_sim::cli::record(&o);
     let drop_links = o.has("drop");
     let t_instance = t0.elapsed().as_secs_f64();
     let mut follower = vec![false; n + 1];

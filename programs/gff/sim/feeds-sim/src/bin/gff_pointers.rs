@@ -27,7 +27,7 @@ use mesh_core::rng::PyRandom;
 const DESIGNS: &str = "feeds,resilient_d2,resilient_d3,backchannel_d2,backchannel_d3,short_p50";
 
 fn main() {
-    let o = Opts::parse(&["drop", "check", "careful"]);
+    let o = Opts::parse(&["drop", "check", "careful"], include_str!("gff_pointers.rs"));
     let t0 = Instant::now();
     let b = build(&o);
     let n = b.n;

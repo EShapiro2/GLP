@@ -17,7 +17,7 @@
 
 use std::time::Instant;
 
-use feeds_sim::cli::{build, rss_mb, Opts, RECORD};
+use feeds_sim::cli::{build, rss_mb, Opts};
 use feeds_sim::delivery::Csr;
 use feeds_sim::designs::{run_designs, Instance, Params};
 use feeds_sim::gen::{adjacency, demand, family, Family};
@@ -114,7 +114,7 @@ fn calibrate(o: &Opts, t0: Instant) {
 }
 
 fn main() {
-    let o = Opts::parse(&["calibrate", "bound"]);
+    let o = Opts::parse(&["calibrate", "bound"], include_str!("gff_run.rs"));
     let t0 = Instant::now();
     if o.has("calibrate") {
         return calibrate(&o, t0);
@@ -134,7 +134,7 @@ fn main() {
     let t_instance = t0.elapsed().as_secs_f64();
     let seed: u64 = o.get("seed", 1);
     let days: f64 = o.get("days", 5.0);
-    let record = o.str("record").unwrap_or(RECORD).to_string();
+    let record = feeds_sim::cli::record(&o);
     let rss_graph = rss_mb();
 
     // the mesh, formed by the Mesh Feeds core from the contract.  The core takes each agent's first candidate in the
