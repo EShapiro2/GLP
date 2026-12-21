@@ -42,7 +42,7 @@ Dave is the author in each.
 
 **`play_withdraw(A, B, C, D, F1, F2, F3, F4, F5)`**, Withdraw (Mesh Settling:1).  Alice and carol befriend dave.  Bob befriends alice and carol and, not following, adds a dave-pointer to each (Labelled Overlay:1, which Mesh Following:3 leaves to one who does not follow).  Alice meets f1 to f5, follows through bob and asks him.  Bob holds her request and can take no act on it: he has a dave-pointer to her, so he cannot grant or splice; he has no Dave-link to her and fewer than 6 dave-pointers, so he cannot pass; and he has dave-pointers to two persons and is no friend of dave's, so he cannot decline.  F1 to f5 follow through alice and ask her, and she grants all five, reaching 6 dave-pointers.  Then Withdraw: alice takes her request back, and bob holds it no longer.
 
-**`play_oneway(A, B, D)`**, Ask to someone who knows the asker only one way (Mesh Links:1).  Alice and bob befriend dave; dave introduces bob to alice, so alice knows bob and bob does not know her.  Alice follows through bob; her Ask is refused by bob, then taken once they know each other, and bob grants it.
+**`play_oneway(A, B, D)`**, Ask to someone who knows the asker only one way (Mesh Links:1).  Alice and bob befriend dave; dave introduces bob to alice, so alice knows bob and bob does not know her.  Alice follows through bob; her Ask, which needs that they know each other, is taken only once they do, and bob grants it.  The screens show only the Ask taken, not a refused one.
 
 **`play_friend_leaves(A, B, C, D)`**, a friend of the author leaving with two Dave-links (Mesh Leaving:1).  Alice befriends dave and knows bob and carol, who know only her.  Bob and carol follow through alice, ask her and are granted.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows and keeps both links, being a friend of the author with fewer than 3, and dave's item reaches bob and carol from her.
 
@@ -53,6 +53,8 @@ Dave is the author in each.
 **`play_held_oneway(A, B, D)`**, a request held for good (GFF's review of 2026-12-21).  Bob is dave's friend; alice befriends bob and, not following, adds a dave-pointer to him (Labelled Overlay:1).  She follows through bob and asks him.  Bob has no dave-pointer to her, so he can neither decline, pass nor return it, and her pointer to him keeps Grant from being taken; nor can she withdraw it.  The play ends with the request held, and alice has no item of dave's.
 
 These two plays show what Mesh Settling does not yet settle: a request with no act that can take it, one of the two known gaps of Section 4.5 of the GFF paper.  They are kept as tests of the revision of Mesh Links and Mesh Settling that will close it.
+
+A follower who has left keeps the introductions she owes: bob's final state in `play_unlink` still holds `owes(alice, dave)` after he has left, and no clause ends an `owes` atom but the pass that gives the introduction.  Unfollow ends her `asked_link` atoms (Mesh Links:6), so none is left in the final states of those who have left.
 
 ## Runs
 

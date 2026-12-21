@@ -322,7 +322,7 @@ procedure copy(Stream(Seen)?, Stream(Seen)).
 copy([X | Xs], [X? | Ys?]) :- copy(Xs?, Ys).
 copy([], []).
 
-%% play_oneway(Alice, Bob, Dave): Ask to someone who knows the asker only one way.  Dave is the author; alice and bob befriend him, so each has a dave-pointer to him; dave introduces bob to alice, so alice knows bob and bob does not know her.  Alice follows through bob.  Her Ask to bob needs that they know each other (Mesh Links:1), so bob refuses it; then bob and alice come to know each other, and the Ask is taken and bob grants it.
+%% play_oneway(Alice, Bob, Dave): Ask to someone who knows the asker only one way.  Dave is the author; alice and bob befriend him, so each has a dave-pointer to him; dave introduces bob to alice, so alice knows bob and bob does not know her.  Alice follows through bob.  Her Ask to bob needs that they know each other (Mesh Links:1); bob and alice then come to know each other, and only then is the Ask taken, and bob grants it.  The run shows no refused Ask: the screens show only the Ask taken.
 exported procedure play_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
 play_oneway(Alice?, Bob?, Dave?) :-
     self_module(M),
