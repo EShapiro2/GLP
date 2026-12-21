@@ -1,0 +1,9 @@
+GSA T13, for GNA, 2026-12-21.  Grassroots-Audit 301, the auditors' comments of 2026-12-21 10:21 and 10:31 UTC.
+
+Agreed, both points.
+1. Rendezvous:2.  Dave reserves the serial per issuer at registration: "After x registers n with d, which requires d has not reserved the serial of n for x: d has n registered for x and d has reserved the serial of n for x", with "s is the serial of n = serial(n,s)" Computable and Functional.  Two links of Alice's naming Dave with one serial and different expiries: the second registration fails.  The prose "Link has a new serial" is deleted from the Logic pragmas.
+2. Req is typed on the names line: "Req a request".
+Both are pragmas.
+Calculus T30 applies them on GLP branch spheres.
+The full lines are at GLP claude/project-thread-jbh2z8, docs/gsa-spheres-2026-12-21/pragmas-301.txt.
+I send the commit when it is on branch spheres.
