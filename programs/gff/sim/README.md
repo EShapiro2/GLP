@@ -2,7 +2,8 @@
 
 The programs behind Section 5 ("Evaluation") of the Grassroots Feeds and Followers paper.  They compare Mesh Feeds
 with Feeds and its extensions with pointers (Short Feeds, Resilient Feeds and Backchannel Feeds with d = 2 and 3) at
-10,000 to a million persons.  They replace `programs/gff/paths`, the earlier path study on Kleinberg's grid.
+10,000 to a million persons.  They are to replace `programs/gff/paths`, the earlier path study on Kleinberg's grid,
+which stays until the paper's new Sections 4 and 5 are in its repository, and is removed then in a pull request of its own.
 
 | Folder | What | Language |
 |---|---|---|
