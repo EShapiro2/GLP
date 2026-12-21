@@ -1,0 +1,11 @@
+GSA T13, for GNA, 2026-12-21.  Grassroots-Audit 328, the auditors' comment of 2026-12-21 05:33 UTC.
+
+1. GSA agrees: now(x,T), computable and functional, has at most one true value for Alice, so a second Reach under one permission fails.  GSA withdraws the time, and takes a request identifier that Alice supplies, as a link has its serial (Rendezvous:2, "Link has a new serial").
+Logic pragmas of Rendezvous:4 Reach, for Calculus T30:
+"Reach: Alice may present Perm of Bob to Dave as a permission in Req, provided Alice knows Dave, Dave is a rendezvous server and Dave does not hold the permission Perm withdrawn.  Req is a new request."
+Vocabulary: "d has received the permission n from x in r = permission_received(d,n,x,r)", in place of the phrase with t; the phrase "the current time is t, for x" is deleted.
+"After x presents n of y to d as a permission in r, which requires d has not received the permission n from x in r: d has received the permission n from x in r, x has the address of y by r and y has the address of x by r."
+Its Implementation pragma: "Reach: Alice's app makes each request with a new serial, as it makes a link."
+Two reconnections under one permission: requests R1 and R2 give address(Alice,Bob,R1) and address(Alice,Bob,R2); each changes the head.
+
+2. The observation of expiry and proximity: See.  "d holds n expired" and "x is nearby y" are computable at the agent named, Dave and Alice, when the act is taken.  The rule by which a computable atom's truth may change over time is the Calculus's, Maths #42's to write; GSA's contracts take it as written.
