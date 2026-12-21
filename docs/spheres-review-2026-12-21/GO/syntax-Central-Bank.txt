@@ -1,0 +1,4 @@
+Central-Bank not syntactically grassroots
+    Central Bank:2 Set policy rate: W7, no initiator: Alice is not given Double, Votes
+    Central Bank:3 Lend: W7, no initiator: Alice is not given Double, Votes; Bob is not given Alice, Double, Interest, Rate, Votes
+1 contracts, 1 not syntactically grassroots

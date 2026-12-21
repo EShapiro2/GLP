@@ -1,0 +1,79 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Friendship commute yes; return equivalent; recover same
+Overlay    commute yes; return yes; recover same
+Ward       commute yes; return equivalent; recover equivalent
+Guardians  commute yes; return equivalent; recover equivalent
+Organisation commute yes; return equivalent; recover equivalent
+Notes      commute yes; return yes; recover same
+Coins      commute yes; return yes; recover same
+Bonds      commute yes; return yes; recover same
+Denominated Coins commute yes; return yes; recover equivalent
+Denominated Currencies commute yes; return equivalent; recover equivalent
+Bank       commute yes; return equivalent; recover same
+Community Bank commute yes; return equivalent; recover same
+Backed Community Bank commute yes; return equivalent; recover same
+Ads        commute yes; return equivalent; recover equivalent
+Agora      commute yes; return yes; recover same
+Booking    commute yes; return equivalent; recover equivalent
+Appointments commute yes; return equivalent; recover same
+Local Overlay commute yes; return yes; recover same
+Auction    commute yes; return yes; recover equivalent
+Labelled Overlay commute yes; return equivalent; recover equivalent
+Feeds      commute yes; return equivalent; recover same
+Resilient Feeds commute yes; return equivalent; recover same
+Backchannel Feeds commute yes; return equivalent; recover same
+Central Bank commute yes; return equivalent; recover equivalent
+Chess      commute yes; return yes; recover equivalent
+Commercial Bank commute yes; return equivalent; recover equivalent
+Community Network commute yes; return equivalent; recover equivalent
+Recommendations commute yes; return yes; recover same
+Community Market commute yes; return equivalent; recover equivalent
+Constitution commute yes; return equivalent; recover equivalent
+Cooperative commute yes; return equivalent; recover same
+Corporation commute yes; return equivalent; recover same
+Trading Company commute yes; return equivalent; recover same
+Consumers' Cooperative commute yes; return equivalent; recover same
+Cooperative DAO commute yes; return equivalent; recover same
+DAO        commute yes; return yes; recover same
+Democratic Community commute yes; return equivalent; recover equivalent
+Disputes   commute yes; return equivalent; recover same
+Distrust   commute yes; return equivalent; recover same
+Nonprofit  commute yes; return equivalent; recover same
+Foundation commute yes; return equivalent; recover same
+Funded DAO commute yes; return yes; recover same
+Gigs       commute yes; return equivalent; recover equivalent
+Gossip     commute yes; return yes; recover same
+Groups     commute yes; return equivalent; recover equivalent
+Joint Accounts commute yes; return yes; recover same
+Library    commute yes; return yes; recover same
+Liquid Cooperative commute yes; return equivalent; recover same
+Liquid DAO commute yes; return yes; recover same
+Lodging    commute yes; return equivalent; recover equivalent
+Matching   commute yes; return yes; recover same
+Meeting Rooms commute yes; return equivalent; recover same
+Mutual Credit commute yes; return equivalent; recover same
+Partnership commute yes; return equivalent; recover same
+Signing    commute yes; return yes; recover same
+Programs   commute yes; return equivalent; recover same
+Promoted Gossip commute yes; return equivalent; recover same
+Second-Score Auction commute yes; return yes; recover same
+Rides      commute yes; return equivalent; recover equivalent
+Separating Distrust commute yes; return equivalent; recover same
+Shares     commute yes; return equivalent; recover same
+Shareholding Corporation commute yes; return equivalent; recover same
+Short Feeds commute yes; return equivalent; recover same
+Single-Person Company commute yes; return equivalent; recover same
+Stays      commute yes; return yes; recover same
+Warded Groups commute yes; return equivalent; recover equivalent
+Warded Signing commute yes; return equivalent; recover equivalent
+Warnings   commute yes; return equivalent; recover equivalent
+Websites   commute yes; return yes; recover equivalent
+Workers' Cooperative commute yes; return equivalent; recover same
+names: 5 names of two kinds neither of which is under the other
+kinds: Community Network: Orga is community ('Alice and Bob are persons, Orga a community, Sum a number.') and community network ('Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Deal an agreement, S, Held, Sum, Total, Pot, Back, Rest, Part and Fee numbers; in clause 2 Alice is the customer and Bob the provider.')
+kinds: Community Market: Orga is community ('Alice and Bob are persons, Orga a community, Sum a number.') and community network ('Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Deal an agreement, S, Held, Sum, Total, Pot, Back, Rest, Part and Fee numbers; in clause 2 Alice is the customer and Bob the provider.')
+kinds: Gigs: Orga is community ('Alice and Bob are persons, Orga a community, Sum a number.') and community network ('Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Deal an agreement, S, Held, Sum, Total, Pot, Back, Rest, Part and Fee numbers; in clause 2 Alice is the customer and Bob the provider.')
+kinds: Lodging: Orga is community ('Alice and Bob are persons, Orga a community, Sum a number.') and community network ('Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Deal an agreement, S, Held, Sum, Total, Pot, Back, Rest, Part and Fee numbers; in clause 2 Alice is the customer and Bob the provider.')
+kinds: Rides: Orga is community ('Alice and Bob are persons, Orga a community, Sum a number.') and community network ('Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Deal an agreement, S, Held, Sum, Total, Pot, Back, Rest, Part and Fee numbers; in clause 2 Alice is the customer and Bob the provider.')
+72 contracts, 0 with a fault
