@@ -12,8 +12,8 @@ Main is 4103ef0db (vGLP T40's `pragmas.sh` fix of a name in both columns, Audit 
 
 ## Held, each on Udi's answer through the coordinator
 
-- Issue 243: 4f69ac1d9 (`pragmas.sh` line of PR 246, Chess's two Start lines without `<board>`, Chess's record printed again), on local `code/issue-243` and remote `claude/project-thread-xmtrd4-243` (pushed by mistake; deletion refused).  Question in `/mnt/project-files/code/issue-243/`.  On yes: merge, Sections VG, CAS, GCE, mail vGLP, answer the issue.
-- GSA task 3, inviter's side: c49124c5b on `claude/project-thread-xmtrd4`.  SG 165, APPS and N2 290, QD 2956 passed.  Goes to main with the receiver's side, after Udi's yes to GSA's item (`/mnt/project-files/gsa/t13-2026-12-17/invitation/marked.md`).
+- Issue 243: 4f69ac1d9 (`pragmas.sh` line of PR 246, Chess's two Start lines without `<board>`, Chess's record printed again), on local `code/issue-243` and remote `claude/project-thread-xmtrd4-243`.  Question in `/mnt/project-files/code/issue-243/`.  On yes: merge, Sections VG, CAS, GCE, mail vGLP, answer the issue.
+- GSA task 3, inviter's side: c49124c5b on `claude/project-thread-xmtrd4`.  Goes to main with the receiver's side, after Udi's yes to GSA's item (`/mnt/project-files/gsa/t13-2026-12-17/invitation/marked.md`).
 - Branch `spheres` 394c3712a: `papers/Digital-Grassroots-Contracts.pdf` (654c85d; Udi's yes 2026-12-21 09:11 UTC).
 - `organisation/projects.md`: row `| Calculus | Digital Grassroots Contracts | DigitalRealisation-of-Grassroots-Contracts | main.tex | | docs/decisions.md |` after the Calculus row.  Commit on Udi's yes relayed.
 
@@ -24,7 +24,7 @@ Main is 4103ef0db (vGLP T40's `pragmas.sh` fix of a name in both columns, Audit 
 - #269, #270 (Yuval, GFF Mesh Feeds and its simulation): owner GFF; wait on Yuval's revision, the GFF paper on GitHub, Udi's approval; #270 after #269.
 - #268 (Dan, phones): merge after Dan pushes Phones' three changes; run TY and QF; close #225.
 - #256 and #267 (Dan, networking): merge together after Udi's yes to GNA PR 2; run NET.
-- #245, #246, #266, #237: wait as written on GitHub.  Issue 261 waits on GSA's paper (3b5af2dca in history; lesson: read `AppDelegate.swift` and `MainActivity.kt` before changing what phones attest).
+- #245, #246, #266, #237: wait as written on GitHub.  Issue 261 waits on GSA's paper.
 
 ## Carried
 
