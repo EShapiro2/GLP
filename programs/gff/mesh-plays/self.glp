@@ -246,3 +246,9 @@ play_friend_leaves(A?, B?, C?, D?) :- plays # play_friend_leaves(A, B, C, D).
 imported procedure plays#play_comes_back(Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_comes_back(Stream(Seen), Stream(Seen), Stream(Seen)).
 play_comes_back(A?, B?, D?) :- plays # play_comes_back(A, B, D).
+imported procedure plays#play_held_no_friends(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_held_no_friends(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_held_no_friends(A?, B?, C?, D?) :- plays # play_held_no_friends(A, B, C, D).
+imported procedure plays#play_held_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_held_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+play_held_oneway(A?, B?, D?) :- plays # play_held_oneway(A, B, D).
