@@ -1,0 +1,4 @@
+AI Agents
+AI Agents extends Digital Warded Signing.
+An *AI agent* is a ward whose judgement is by its code.
+Logic pragmas.

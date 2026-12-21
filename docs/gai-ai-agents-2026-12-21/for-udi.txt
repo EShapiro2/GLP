@@ -1,0 +1,4 @@
+GAI T18, on your words of 13:58 UTC: AI Agents keeps its first line and the definition of an AI agent.
+Deleted: the sentence on its developer and principal, and clauses 1 and 2, the developer's accountability and the attestation.
+Who is accountable is in the license of a digital agent (the box Agents of the Digital Sphere, item 2).
+Q: Do you approve AI Agents as marked in marked.md?

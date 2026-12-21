@@ -1,0 +1,6 @@
+Provenance Groups
+Interface pragmas.
+Agent message: Alice [Message]
+  Bob [Post]
+  Alice [Post own]
+Post forward: Bob [Post forward]
