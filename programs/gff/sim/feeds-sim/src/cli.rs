@@ -59,6 +59,13 @@ impl Opts {
     pub fn str(&self, k: &str) -> Option<&str> {
         self.0.get(k).map(|s| s.as_str())
     }
+    /// An option the run cannot go without: a missing one stops the run with a message, not a panic.
+    pub fn need<T: std::str::FromStr>(&self, k: &str) -> T {
+        self.opt(k).unwrap_or_else(|| {
+            eprintln!("--{} is needed (--help prints the usage)", k);
+            std::process::exit(2);
+        })
+    }
     pub fn has(&self, k: &str) -> bool {
         self.0.contains_key(k)
     }
@@ -89,11 +96,11 @@ pub struct Built {
 /// pysim.demand at --pmille, or --cap N (local) or --thin N (thin, --pmille unused).
 pub fn build(o: &Opts) -> Built {
     let fam = Family {
-        family: o.str("family").expect("--family").to_string(),
+        family: o.need("family"),
         n: o.opt("n"), k: o.opt("k"), m: o.opt("m"), d: o.opt("d"), rows: o.opt("rows"), cols: o.opt("cols"),
         q: o.opt("q"), beta: o.opt("beta"), exponent: o.get("exponent", 2.0),
     };
-    let gseed: u64 = o.opt("gseed").expect("--gseed");
+    let gseed: u64 = o.need("gseed");
     let mut grng = PyRandom::seed(gseed);
     let (n, edges) = family(&fam, &mut grng);
     let adj = adjacency(n, &edges);

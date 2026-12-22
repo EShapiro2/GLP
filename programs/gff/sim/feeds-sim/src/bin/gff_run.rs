@@ -78,9 +78,9 @@ fn cut_vertices(nb: &[Vec<u32>], author: u32, nf: usize) -> J {
 
 fn calibrate(o: &Opts, t0: Instant) {
     // the graph once, then pysim.demand's cascade for every pmille from..to, from the same generator state
-    let gseed: u64 = o.opt("gseed").expect("--gseed");
+    let gseed: u64 = o.need("gseed");
     let fam = Family {
-        family: o.str("family").expect("--family").to_string(), n: o.opt("n"), k: o.opt("k"), m: o.opt("m"),
+        family: o.need("family"), n: o.opt("n"), k: o.opt("k"), m: o.opt("m"),
         d: o.opt("d"), rows: o.opt("rows"), cols: o.opt("cols"), q: o.opt("q"), beta: o.opt("beta"),
         exponent: o.get("exponent", 2.0),
     };
