@@ -23,11 +23,13 @@
 //!   item, item_from, delivered, received_back, forwarded_item: the post's own state, in delivery.rs.  Deliver and
 //!                            Back forward are checked there: `static_guard` checks every other atom of their
 //!                            schemas once per pointer, and the delivery keeps the rest (one copy per sender and
-//!                            receiver, refused when the receiver holds the item).
+//!                            receiver, refused when the receiver holds the item).  `PostAtoms` holds these atoms
+//!                            for one item, and `post_check` and `post_attempt` check every atom of the two schemas
+//!                            against it: tests/delivery.rs replays a delivery through them.
 //! `refused(c)` at a is the persons' memory of an introduction a declined, not the contract's.
 //! A predicate the schemas use and this list lacks stops the run with a message.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use crate::args;
@@ -65,8 +67,18 @@ enum Kind {
     Pointer,
     Pointed,
     Unpointed,
-    /// the post's state: item, item_from, delivered, received_back, forwarded_item
-    Post,
+    /// the post's state, kept by delivery.rs; read here only from a `PostAtoms` (tests/delivery.rs)
+    Item,
+    ItemFrom,
+    Delivered,
+    ReceivedBack,
+    ForwardedItem,
+}
+
+impl Kind {
+    fn is_post(self) -> bool {
+        matches!(self, Kind::Item | Kind::ItemFrom | Kind::Delivered | Kind::ReceivedBack | Kind::ForwardedItem)
+    }
 }
 
 fn kind_of(p: &str) -> Option<Kind> {
@@ -77,7 +89,11 @@ fn kind_of(p: &str) -> Option<Kind> {
         "pointer" => Kind::Pointer,
         "pointed" => Kind::Pointed,
         "unpointed" => Kind::Unpointed,
-        "item" | "item_from" | "delivered" | "received_back" | "forwarded_item" => Kind::Post,
+        "item" => Kind::Item,
+        "item_from" => Kind::ItemFrom,
+        "delivered" => Kind::Delivered,
+        "received_back" => Kind::ReceivedBack,
+        "forwarded_item" => Kind::ForwardedItem,
         _ => return None,
     })
 }
@@ -123,7 +139,7 @@ fn load_act(dir: &str, contract: &str, name: &str, title: &str, params: &[(&str,
     let (c, _) = mesh_core::contract::load_with(&record, 0, params);
     let sc = c.schemas.into_iter().find(|s| s.name == name)
         .unwrap_or_else(|| panic!("{}: no act {} in its schemas", record, name));
-    let kinds: Vec<Kind> = c.preds.iter().map(|p| kind_of(p).unwrap_or(Kind::Post)).collect();
+    let kinds: Vec<Kind> = c.preds.iter().map(|p| kind_of(p).unwrap_or(Kind::Person)).collect();
     for (_, atoms) in &sc.parts {
         for a in atoms {
             if kind_of(&c.preds[a.pred]).is_none() {
@@ -203,11 +219,56 @@ pub fn contracts() -> &'static Contracts {
     init(None)
 }
 
-/// The state as the schemas read it (see the module's head).
+/// The item the post atoms speak of: one post of the author's feed.
+pub const ITEM: u32 = 1;
+
+/// The post's state as the schemas of Deliver and Back forward read it, for the one item `ITEM` of the author's
+/// feed: item(x), item_from(x, y), delivered(y, x), received_back(x, y), forwarded_item(x, y).  delivery.rs keeps its
+/// own state; this is for checking a delivery against the schemas (tests/delivery.rs).
+#[derive(Default, Clone, Debug)]
+pub struct PostAtoms {
+    pub item: BTreeSet<u32>,
+    pub item_from: BTreeSet<(u32, u32)>,
+    pub delivered: BTreeSet<(u32, u32)>,
+    pub received_back: BTreeSet<(u32, u32)>,
+    pub forwarded_item: BTreeSet<(u32, u32)>,
+}
+
+impl PostAtoms {
+    /// The author holds the item she posted (Feeds:1, Post).
+    pub fn posted(author: u32) -> PostAtoms {
+        let mut p = PostAtoms::default();
+        p.item.insert(author);
+        p
+    }
+
+    fn pairs(&self, k: Kind) -> &BTreeSet<(u32, u32)> {
+        match k {
+            Kind::ItemFrom => &self.item_from,
+            Kind::Delivered => &self.delivered,
+            Kind::ReceivedBack => &self.received_back,
+            Kind::ForwardedItem => &self.forwarded_item,
+            _ => unreachable!(),
+        }
+    }
+
+    fn pairs_mut(&mut self, k: Kind) -> &mut BTreeSet<(u32, u32)> {
+        match k {
+            Kind::ItemFrom => &mut self.item_from,
+            Kind::Delivered => &mut self.delivered,
+            Kind::ReceivedBack => &mut self.received_back,
+            Kind::ForwardedItem => &mut self.forwarded_item,
+            _ => unreachable!(),
+        }
+    }
+}
+
+/// The state as the schemas read it (see the module's head); `post`, if given, the post's state.
 pub struct View<'a, G: Friends + ?Sized> {
     pub st: &'a Store,
     pub g: &'a G,
     pub author: u32,
+    pub post: Option<&'a PostAtoms>,
 }
 
 impl<'a, G: Friends + ?Sized> View<'a, G> {
@@ -219,6 +280,14 @@ impl<'a, G: Friends + ?Sized> View<'a, G> {
                 .chain(self.st.find(x, KNOWS).filter(|t| !self.g.has(x, t[0])).map(|t| [t[0], PAD, PAD])).collect(),
             Kind::Pointer => self.st.find(x, POINTER).map(|t| [t[0], self.author, PAD])
                 .chain(self.g.of(x).iter().filter(|&&f| f != self.author).map(|&f| [f, f, PAD])).collect(),
+            Kind::Item => match self.post {
+                Some(p) if p.item.contains(&x) => vec![[ITEM, self.author, PAD]],
+                _ => Vec::new(),
+            },
+            k if k.is_post() => match self.post {
+                Some(p) => p.pairs(k).range((x, 0)..=(x, u32::MAX)).map(|&(_, y)| [ITEM, self.author, y]).collect(),
+                None => panic!("the post's state is read in delivery.rs"),
+            },
             _ => panic!("{:?}: read only when ground", k),
         }
     }
@@ -238,7 +307,11 @@ impl<'a, G: Friends + ?Sized> View<'a, G> {
             // pointed(y, x, w) and unpointed(y, x, w) are kept at x
             Kind::Pointed => t[1] == self.author && self.st.has(t[0], POINTED, args!(x)),
             Kind::Unpointed => t[1] == self.author && self.st.has(t[0], DROPPED, args!(x)),
-            Kind::Post => panic!("the post's state is read in delivery.rs"),
+            k => {
+                let p = self.post.expect("the post's state is read in delivery.rs");
+                t[0] == ITEM && t[1] == self.author
+                    && if k == Kind::Item { p.item.contains(&x) } else { p.pairs(k).contains(&(x, t[2])) }
+            }
         }
     }
 
@@ -277,7 +350,7 @@ fn first_failing<G: Friends + ?Sized>(act: &Act, v: &View<G>, b: &Bind, statics:
     }
     for (pi, (_, atoms)) in act.sc.parts.iter().enumerate() {
         for (ai, a) in atoms.iter().enumerate() {
-            if statics && act.kinds[a.pred] == Kind::Post {
+            if statics && act.kinds[a.pred].is_post() {
                 continue;
             }
             if !v.holds(act, a, b) {
@@ -313,7 +386,7 @@ fn apply(act: &Act, st: &mut Store, author: u32, b: &Bind, a: &Atom, add: bool) 
 /// effects are applied, removals first.  The error names the first atom that failed.
 pub fn attempt<G: Friends + ?Sized>(act: &Act, st: &mut Store, g: &G, author: u32, roles: &[(&str, u32)]) -> Outcome {
     let b = bind(act, roles);
-    if let Some(why) = first_failing(act, &View { st, g, author }, &b, false) {
+    if let Some(why) = first_failing(act, &View { st, g, author, post: None }, &b, false) {
         return Err(why);
     }
     for a in &act.sc.removes {
@@ -327,7 +400,43 @@ pub fn attempt<G: Friends + ?Sized>(act: &Act, st: &mut Store, g: &G, author: u3
 
 /// Deliver's or Back forward's atoms other than the post's state, with these roles: whether they hold.
 pub fn static_guard<G: Friends + ?Sized>(act: &Act, st: &Store, g: &G, author: u32, roles: &[(&str, u32)]) -> bool {
-    first_failing(act, &View { st, g, author }, &bind(act, roles), true).is_none()
+    first_failing(act, &View { st, g, author, post: None }, &bind(act, roles), true).is_none()
+}
+
+/// Deliver or Back forward with these roles ("Item" bound to `ITEM`), every atom of its schema checked, the post's
+/// among them, against the store and `post`: Ok if all hold, else the first that failed.  Changes nothing.
+pub fn post_check<G: Friends + ?Sized>(act: &Act, st: &Store, g: &G, author: u32, post: &PostAtoms,
+                                       roles: &[(&str, u32)]) -> Outcome {
+    let mut r = roles.to_vec();
+    r.push(("Item", ITEM));
+    match first_failing(act, &View { st, g, author, post: Some(post) }, &bind(act, &r), false) {
+        Some(why) => Err(why),
+        None => Ok(()),
+    }
+}
+
+/// `post_check`, and if it holds the act's effects on the post's state applied to `post` (Deliver and Back forward
+/// change nothing else).
+pub fn post_attempt<G: Friends + ?Sized>(act: &Act, st: &Store, g: &G, author: u32, post: &mut PostAtoms,
+                                         roles: &[(&str, u32)]) -> Outcome {
+    post_check(act, st, g, author, post, roles)?;
+    let mut r = roles.to_vec();
+    r.push(("Item", ITEM));
+    let b = bind(act, &r);
+    assert!(act.sc.removes.is_empty(), "{}: removes nothing from the post's state", act.sc.name);
+    for a in &act.sc.adds {
+        let k = act.kinds[a.pred];
+        assert!(k.is_post(), "{}: an effect on {:?} is not the post's", act.sc.name, k);
+        let t = tup_of(&a.rest, &b);
+        assert!(t[0] == ITEM && t[1] == author);
+        let x = b[a.first];
+        if k == Kind::Item {
+            post.item.insert(x);
+        } else {
+            post.pairs_mut(k).insert((x, t[2]));
+        }
+    }
+    Ok(())
 }
 
 /// a has an author-pointer (her friend pointer to the author, if she is the author's friend, among them).

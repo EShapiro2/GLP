@@ -91,12 +91,16 @@ other atoms are checked once per pointer when the overlay is built (`static_guar
 Labeled unpoint (Labelled Overlay:1, :3), Introduce (Knowledge:3), Deliver (Feeds:2), Redundant point (Resilient
 Feeds:1, d its parameter), Back forward (Backchannel Feeds:1) and Shorten (Short Feeds:1).  A failed attempt is
 counted under the first atom of the schema that did not hold.  `cargo test` checks the acts on small graphs
-(`tests/contracts.rs`), one test for each place where acts once written here by hand differed from the contracts.
+(`tests/contracts.rs`), one test for each place where acts once written here by hand differed from the contracts,
+and the delivery against the schemas of Deliver and Back forward (`tests/delivery.rs`).
 
 **Still written by hand** (GFF's second review of GLP pull requests 269 and 270):
 - *The post's atoms of Deliver and Back forward* (`delivery.rs`): holding the item, having delivered it, and having it
   from Bob are the delivery's own state, not checked against the schemas; only their other atoms are
-  (`static_guard`).  No test yet holds the delivery to the two schemas.
+  (`static_guard`).  `tests/delivery.rs` holds the delivery to the two schemas on small runs of every pointer design:
+  each copy that arrives is replayed as the act it stands for, every atom of its printed schema checked
+  (`contract::post_attempt`); a copy taken must be an act the schema allows and one refused an act it does not, and
+  with no phone down no Deliver or Back forward the schemas allow is left at the end.
 - *The skip of a phone that has the item or its id* (`delivery.rs`, `hold`): a phone sends no copy or id to one it
   got the post or an id from.  The model makes that skip, after `delivery.py`; no schema has it.
 - *Befriend's pointer to the author* (`persons.rs`, `Persons::start`; `scenarios.rs`, `new_phone`): each friend of

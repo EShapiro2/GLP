@@ -168,9 +168,10 @@ pub fn first_arrival(out: &Csr, n: usize, src: u32, rng: &mut Rng) -> Vec<u32> {
     sender
 }
 
-const COPY: u8 = 0;
-const BACK: u8 = 1;
-const PCOPY: u8 = 2;
+/// The kinds of a copy: Deliver, Back forward, a pull's answer.
+pub const COPY: u8 = 0;
+pub const BACK: u8 = 1;
+pub const PCOPY: u8 = 2;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Debug)]
 pub enum Msg {
@@ -202,6 +203,9 @@ pub struct Post {
     pub dups: u64,
     pub delivered: u64,
     pub back_forwarded: u64,
+    /// if Some, every copy that arrives, in order: (kind, sender, receiver, taken); a copy to a phone that holds the
+    /// post is not taken.  For checking a delivery against the schemas (tests/delivery.rs).
+    pub log: Option<Vec<(u8, u32, u32, bool)>>,
 }
 
 impl Post {
@@ -209,7 +213,7 @@ impl Post {
         Post {
             arr: vec![NEVER; n], hops: vec![0; n], from: vec![NO; n], known: vec![Vec::new(); n], copies: vec![0; n], ids: vec![0; n],
             pulls: vec![0; n], ann: vec![Vec::new(); n], tried: vec![0; n], timer_on: vec![false; n],
-            dirty: vec![false; n], touched: Vec::new(), dups: 0, delivered: 0, back_forwarded: 0,
+            dirty: vec![false; n], touched: Vec::new(), dups: 0, delivered: 0, back_forwarded: 0, log: None,
         }
     }
 
@@ -239,6 +243,9 @@ impl Post {
         self.dups = 0;
         self.delivered = 0;
         self.back_forwarded = 0;
+        if let Some(l) = self.log.as_mut() {
+            l.clear();
+        }
     }
 
     pub fn holds(&self, v: u32) -> bool {
@@ -314,6 +321,10 @@ impl<'a> Model for Run<'a> {
         match m {
             Msg::Copy(kind, u, v, h) => {
                 // Deliver / Back forward / a pull's answer: the receiver must lack the item
+                let took = !self.p.holds(v);
+                if let Some(l) = self.p.log.as_mut() {
+                    l.push((kind, u, v, took));
+                }
                 if self.p.holds(v) {
                     self.p.dups += 1;
                     self.p.known[v as usize].push(u);
