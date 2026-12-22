@@ -93,6 +93,18 @@ Feeds:1, d its parameter), Back forward (Backchannel Feeds:1) and Shorten (Short
 counted under the first atom of the schema that did not hold.  `cargo test` checks the acts on small graphs
 (`tests/contracts.rs`), one test for each place where acts once written here by hand differed from the contracts.
 
+**Still written by hand** (GFF's second review of GLP pull requests 269 and 270):
+- *The post's atoms of Deliver and Back forward* (`delivery.rs`): holding the item, having delivered it, and having it
+  from Bob are the delivery's own state, not checked against the schemas; only their other atoms are
+  (`static_guard`).  No test yet holds the delivery to the two schemas.
+- *The skip of a phone that has the item or its id* (`delivery.rs`, `hold`): a phone sends no copy or id to one it
+  got the post or an id from.  The model makes that skip, after `delivery.py`; no schema has it.
+- *Befriend's pointer to the author* (`persons.rs`, `Persons::start`; `scenarios.rs`, `new_phone`): each friend of
+  the author is given her friend pointer to the author in the store, in place of the act Befriend.
+- *The verdict "legal" of `gff_pointers --check`* (`scenarios.rs`, `check`): a check written here, that every
+  pointer is to a friend, to someone known both ways or to the author, within the design's number, and that the
+  index of who points to whom is true to the store; it is not read from the schemas.
+
 **Volition** (the model's assumption, `persons.rs`):
 - *Feeds forms over `--days`.*  The author's friends who follow hold their pointer to her from the start; the
   friends who do not follow take no part.  Every other follower wakes at rate 1 an hour.  While she has no pointer,
