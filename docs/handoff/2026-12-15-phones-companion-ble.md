@@ -533,3 +533,26 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Waits on Dan.** The run on phones for expectation 5 of pull request 268; GNA's marked item for issue 305; the marked GNA text for issue 304; `bib.bib` out of GLP-Networking-API pull request 1; whether to close EShapiro2/GLP 225, which 268 replaces, four of its commits not being in 268.
 
 **Do not.** Push the two commits `7eda7f5a5` and `4a1113875` of `companion-webrtc-merge`, or act on issue 322 or on the browser over the WAN: other sessions own them with Dan.
+
+## 2026-12-23: after the 16th compaction
+
+**State.** The code of this branch is unchanged since `69c0638d2`. The phones do not have it yet.
+
+**Done since.**
+- The survey on scoring a peer's addresses by delivery is written: `docs/research/2026-12-23-address-scoring.md`. It was written from the code and the literature; nothing in it was measured on a phone.
+- udi-shapiro/Grassroots-Audit issue 291 (one address per underlay) is on hold: `peer_address/2` stays as it is until a test on phones shows that a program needs a peer's LAN address.
+- GNA, issue 305: the two edits of `sections/system-predicates.tex` are written as find-and-replace text; each "Find" text occurs once in GNA `main` at `e48a3fb`. They are not in Overleaf yet.
+- GNA, issue 304: the marked text is written. A session survives lost links and time in the background, and ends when the app restarts; Dan agreed to the restart on 2026-12-23. The text goes to Overleaf after Udi's answer on the three edits of GLP-Networking-API pull request 2, which it rewords.
+
+**Next.** A cloud session implements the scores (GNA decision 45) on a branch of its own, off this one. The order PAN, LAN, WAN stays the default; the scores are there so that the order can be changed later. Its work is reviewed and tested before a pull request into this branch is opened.
+
+**Found by the survey, in the code, not fixed.**
+- A message can wait on a dead LAN path while the WAN works: the retries add up to 30 s, and the silence check should end the session at about 20 s.
+- Every unreachable known peer with a recorded WAN address is dialled again at each 10 s heartbeat. A limit would have to be stated in the paper (decision 49).
+- Any datagram from a LAN address clears its count of unanswered handshakes, before the datagram is authenticated.
+
+**Waits on Udi.** As after the 15th compaction.
+
+**Waits on Dan.** The two edits for issue 305 into Overleaf; the phones, for the test of LAN discovery and of the proposal that friends send each other their LAN address, which is not posted; and what waited on him after the 15th compaction.
+
+**Do not.** As after the 15th compaction.
