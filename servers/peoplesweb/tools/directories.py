@@ -39,7 +39,6 @@ DIRECTORIES = [
     ('programs/go', 'GO', ['GO'], ''),
     ('programs/gm', 'GM', ['GM'], ''),
     ('programs/gce/ui', 'GUI', ['GUI'], "the UI structures and styles of the contracts' apps, and the tools that print and check them"),
-    ('programs/gce/chess', 'GUI', ['GUI'], "the contract Chess, the paper's game"),
     ('programs/gce', 'GCE', [], "Grassroots Contract Examples, Nimrod Talmon's; the paper responsible for each is named in its NAME.txt's % Owner line"),
     ('programs/lbm', 'GRH', ['GRH'], ''),
     ('programs/currencies', 'Currencies', ['GC', 'GB', 'SGC', 'GCC'], ''),

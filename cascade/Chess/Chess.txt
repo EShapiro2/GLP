@@ -44,9 +44,9 @@ Interface pragmas
 Look: ♟️, social
 Games: the games Alice plays, each at its position.
 Won: the games Alice has won.
-Start: Alice [Start] <game> <board> <limit>
+Start: Alice [Start] <game> <limit>
   Bob: Alice asks you to play a game of chess, with Alice as white.
-  Alice [Start as black] <game> <board> <limit>
+  Alice [Start as black] <game> <limit>
   Bob: Alice asks you to play a game of chess, with Alice as black.
 Move: Alice [Move] <next>
   Alice [Drawing move] <next>
