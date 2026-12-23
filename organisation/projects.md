@@ -48,6 +48,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Legal | KYC, Making Digital Speech Accountable | KYC-Making-Digital-Speech-Accountable | main.tex | golike2026kyc | docs/decisions.md |
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |
 | P99 | P99, the ninety-nine Prolog problems in GLP | P99 | main.tex | shapiro2026p99 | docs/decisions.md |
+| Lean Paper | the Lean formalisations of the grassroots theory, and in what sense they are valid; its mail goes to the inbox Lean-Paper | Lean-Grassrooots-Paper | main.tex | | docs/decisions.md |
 | Meta_Coop | Meta Coop | Meta_Coop | main_meta_coop.tex | caselli2025metacoop | docs/decisions.md |
 | EIC | EIC proposal, Grassroots Cooperatives | EIC-Proposal--Grassroots-Cooperatives | main.tex | | docs/decisions.md |
 | EIC | LSE EIC Pathfinder Open | LSE-EIC-Pathfinder-Open | main.tex | | docs/decisions.md |
