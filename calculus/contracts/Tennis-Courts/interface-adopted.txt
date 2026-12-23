@@ -4,6 +4,6 @@ Book: Alice [Book] <carol> <court> <slot>
 Organisation and ward: Club [Organisation ward acquaint] <wendy>
   Wendy: Club asks for your consent to organisation ward acquaint.
 Cancel: Alice [Cancel]
-Withdraw: Carol [Withdraw] <club>
+Withdraw: Carol [Withdraw 2] <club>
 Partner: Alice [Partner] <club> <carol> <court> <slot>
   Carol: Alice asks for your consent to partner.
