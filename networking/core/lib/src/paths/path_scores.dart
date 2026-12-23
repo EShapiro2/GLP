@@ -38,9 +38,11 @@ enum PeerAddressStatus {
 ///    session is given up loses nothing.  One that wakes before that has
 ///    lost what was sent to it meanwhile, which looks no different from a
 ///    path that carried nothing for a while.
-///  * A dial unanswered, a session gone silent and a session whose attempts
-///    ran out each count as a failure only if the peer was heard over another
-///    path meanwhile.  An address the layer drops as unanswered, by a rule of
+///  * A dial unanswered and a session gone silent count as a failure only if
+///    the peer was heard over another path meanwhile, and a session whose
+///    attempts ran out if it was heard over any, this one among them: a peer
+///    heard on the path a message cannot be delivered on is awake, and the
+///    path is at fault.  An address the layer drops as unanswered, by a rule of
 ///    its own, has the failures that report it ([addressDropped]).
 ///  * A change of the agent's own network starts the IP records afresh and
 ///    keeps their addresses ([networkChanged]).
@@ -176,20 +178,22 @@ class PathScores {
 
   /// [peerHex]'s session on [underlay] is given up at [at], a message's
   /// attempts having run out on it.  It counts as a failure if the peer was
-  /// heard elsewhere within the last [interval], the heartbeat's: one that
-  /// fell asleep as the attempts began was not.
+  /// heard within the last [interval], the heartbeat's, here or elsewhere: one
+  /// that fell asleep as the attempts began was not.
   void attemptsExhausted(
     String peerHex,
     Underlay underlay, {
     required DateTime at,
     required Duration interval,
   }) =>
-      _sessionFailed(peerHex, underlay, since: (_) => at.subtract(interval));
+      _sessionFailed(peerHex, underlay,
+          since: (_) => at.subtract(interval), heardHere: true);
 
   void _sessionFailed(
     String peerHex,
     Underlay underlay, {
     required DateTime Function(_Session session) since,
+    bool heardHere = false,
   }) {
     final session = _openSession(peerHex, underlay);
     if (session == null) return;
@@ -198,7 +202,7 @@ class PathScores {
     // Not heard on it since the agent's own network changed: that is no
     // failure of the peer's address.
     if (!_beforeNetworkChange(path, path.record.lastAnsweredAt!)) {
-      _countMiss(peerHex, path, since(session));
+      _countMiss(peerHex, path, since(session), heardHere: heardHere);
     }
     release(peerHex);
   }
@@ -300,6 +304,7 @@ class PathScores {
       if (times < PathScoring.minHandshakesUnanswered) continue;
       if (made && path.record.address == address) continue;
       if (peer.standsOn(path)) continue;
+      if (_beforeNetworkChange(path, dial.startedAt)) continue;
       final answeredAt = path.record.lastAnsweredAt;
       if (answeredAt != null && !answeredAt.isBefore(dial.startedAt)) continue;
       _countMiss(dial.peerHex, path, dial.startedAt);
@@ -438,16 +443,18 @@ class PathScores {
         moment.isBefore(changed);
   }
 
-  /// Count a failure on [path], which began at [since], if the peer was heard
-  /// over another path from then on.
-  void _countMiss(String peerHex, _Path path, DateTime since) {
-    if (_beforeNetworkChange(path, since)) return;
-    final elsewhere = _peers[peerHex]?.paths.any((other) {
+  /// Count a failure on [path] if the peer was heard from [since] on over
+  /// another path, or, with [heardHere], over any.
+  void _countMiss(String peerHex, _Path path, DateTime since,
+      {bool heardHere = false}) {
+    final heard = _peers[peerHex]?.paths.any((other) {
           final at = other.record.lastAnsweredAt;
-          return other != path && at != null && !at.isBefore(since);
+          return (heardHere || other != path) &&
+              at != null &&
+              !at.isBefore(since);
         }) ??
         false;
-    if (!elsewhere) return;
+    if (!heard) return;
     path.record = path.record.withMiss();
     _reportUnanswered(peerHex, path);
   }

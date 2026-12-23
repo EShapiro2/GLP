@@ -334,9 +334,18 @@ void main() {
     });
 
     test('attempts that ran out with the peer heard on this path alone count '
-        'no failure', () {
+        'a failure: it is awake, and the path does not deliver', () {
       answered(Underlay.wan, public, 1, 0);
       answered(Underlay.wan, public, 1, 25);
+      scores.attemptsExhausted(peer, Underlay.wan,
+          at: at(31), interval: heartbeat);
+      expect(recordAt(public)!.misses, 1);
+      expect(recordAt(public)!.score, closeTo(70 * 0.6, 1e-9));
+    });
+
+    test('attempts that ran out with the peer heard nowhere lately count no '
+        'failure', () {
+      answered(Underlay.wan, public, 1, 0);
       scores.attemptsExhausted(peer, Underlay.wan,
           at: at(31), interval: heartbeat);
       expect(recordAt(public)!.misses, 0);
@@ -424,6 +433,16 @@ void main() {
       for (final address in [home, public]) {
         expect((recordAt(address)!.misses, recordAt(address)!.score), (0, 50));
       }
+    });
+
+    test('attempts that ran out soon after the change count, the peer having '
+        'been heard since it', () {
+      answered(Underlay.wan, public, 1, 0);
+      scores.networkChanged(at(25));
+      answered(Underlay.wan, public, 1, 28);
+      scores.attemptsExhausted(peer, Underlay.wan,
+          at: at(31), interval: heartbeat);
+      expect(recordAt(public)!.misses, 1);
     });
   });
 
