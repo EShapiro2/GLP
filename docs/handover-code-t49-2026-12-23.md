@@ -1,0 +1,31 @@
+# Code T49's handover, 2026-12-23 22:43 UTC (it stays)
+
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted once.  Before: `docs/handover-code-t48-2026-12-17.md`.
+
+## Main
+
+Merged and pushed on 2026-12-23: 931a9692e (the row of the Lean Paper; Claudese 42), d07cdc8d2 (Maths #43's patch of the text check), 3be1b114b (Website T10's ce78a1383, the Caddyfile), bd2d4df6c (1b226a9ab, the row of the digital paper; `programs/gce/chess` is GCE's), 4349673a5 (issue 243: vGLP's `pragmas.sh`, Chess's two Start lines without `<board>`, Chess's record printed again).
+
+VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "App.ui.json is what uic.js prints", fails on bd2d4df6c too: Rendezvous:4 has Permit and Reach, and `App.ui` and `cascade/App` still have Present.  GCE T6 has the mail (22:32 UTC).
+
+## Lost with T48's container
+
+- d6c27069c, the fix of Audit issue 322.  Code T49 wrote it again from IGLP 3923073: branch `claude/project-thread-dy9qfj`, d2011ac90 and 4bcdc9c08.
+- 30cb62fd1, the adoption of Calculus T30's four contract changes.  Its source is on branch `spheres`, 9d2dfb0d9.
+
+## Held
+
+- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (`glp_multiagent/test/scripted_build_test.dart` was not run: no Flutter here); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
+- Pull requests 256 and 267: until Udi's yes to the three items of GNA's pull request 2; then run NET.
+- 268: until Dan's changes for Phones; then TY and QF, and close 225.
+- 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.  270 was answered 2026-12-23 21:53 UTC (5b75e3fc1; its tests pass).
+- 245, 246, 266, 237: as written on GitHub.
+- GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
+- GCE T6's `claude/project-thread-8q5633`: until the Calculus prints its five contracts; it goes with `spheres` or after it.
+- `spheres`: Udi holds it off main until all collaborators agree.
+- vGLP's bae9c5954 (wards).
+- The two rule changes in `/mnt/project-files/rules/`: until Udi's yes.
+
+## Next step
+
+Read the mail and the pull requests, hourly at :00 (a scheduled task), and merge what is released.  Print the records at 21:47 UTC (a scheduled task) if a source of a record changed.  Rebase nothing on `main`.
