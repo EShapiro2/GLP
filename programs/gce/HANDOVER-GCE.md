@@ -7,7 +7,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  It has no paper repo. 
 GLP branch `claude/project-thread-8q5633`, off main bc5a2e192.  It is not to be merged before the Calculus prints `NAME.glp` and `calculus/contracts` of its contracts.  No contract text is changed on it.
 
 - 76a5213 and a70367f: the answer to Calculus T30's request (GCE_inbox.md, 2026-12-21 08:38 UTC).  The Logic pragmas of Chess, Disputes, Joint Accounts, Recommendations and Warnings, so that each act has an initiator and each guard is the agent of a literal.  All five are then syntactically grassroots by the Calculus's syntax.py, and so are Community Market, Gigs and Lodging, which inherit from Recommendations.
-- a70367f needs a change of the Calculus's gcsas.py and toglp.py, `/mnt/project-files/gce/count-numeral-2026-12-23.patch`, proposed to Calculus T31.  Warnings:4 counts "at least 2 persons", with no number Enough.
+- a70367f needs the change of the Calculus's gcsas.py and toglp.py that is on spheres at 8a179a9c1.  Warnings:4 counts "at least 2 persons", with no number Enough.
 - 1616b6a4e: the DAO fix (Udi, 2026-12-13 20:29 UTC, "Fix it"), which was ae0ebfda3 and never reached main.
 
 - 6aac4174a: Chat (#155), Consensus DAO (#129) and Charter (#130), approved by Udi on 2026-12-10 10:33 UTC, adopted in chat/, cdao/ and charter/, and DAO, Liquid DAO and Funded DAO printed again, by adopt.py from GLP spheres eb37ee9b4.  cascade.sh passes the six there.
@@ -33,4 +33,4 @@ The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
 - To check pragmas: put them in `calculus/contracts/NAME/logic-pragmas.txt` of a worktree of spheres, run `calculus/tools/spheres.py --tree DIR`, then in DIR/abstract and DIR/digital `tools/gcsas.py NAME` and `tools/syntax.py NAME`.  Name the contracts: the run on all takes three minutes.
 - `deadline_control.py` and `concurrency_control.py` read the printed `.glp`.
 - A pull request of Nimrod's is reviewed for GCE's part, and the verdict goes to Code.
-- Dart 3.13.7 is at storage.googleapis.com/dart-archive, which the container reaches.  With it, and `dart pub get` in glp_runtime, `cascade.sh NAME` and `toglp.py --check NAME` run here, half a minute each.
+- Dart 3.13.7 is at storage.googleapis.com/dart-archive, which the container reaches.  With it, and `dart pub get` in glp_runtime, `cascade.sh NAME` and `toglp.py --check NAME` run here.
