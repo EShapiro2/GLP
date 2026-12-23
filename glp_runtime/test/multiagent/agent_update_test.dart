@@ -441,10 +441,8 @@ void main() {
     await lost.save((await store.load())!);
     final (a2, out2) = await launch(_v2, lost);
     expect(a2.firstStart, isTrue);
-    expect(out2, [
-      contains('saved state cannot be read and is lost'),
-      contains('afresh, in incarnation 2'),
-    ]);
+    expect(out2, [contains('saved state cannot be read and is lost')]);
+    expect(a2.ctx!.incarnation, 2, reason: 'as after a crash');
     expect((await lost.loadKeyPair())!.pub, (await store.loadKeyPair())!.pub);
     await a2.injectUserInput(ConstTerm('refresh'));
     expect(out2.last, '< drawn(none)', reason: 'afresh, nothing went');
