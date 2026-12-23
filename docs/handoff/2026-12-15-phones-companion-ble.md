@@ -517,3 +517,19 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Next step.** Find the root cause of the Invite after restart (systematic debugging, TDD), fix, review, then a device run.
 
 **Do not.** As in the 12th section. Disk ~4.1 GB; a build drops it to ~2.7 GB; free this session's own scratch. Never run two implementers in one tree.
+
+## 2026-12-23: after the 15th compaction
+
+**State.** This branch held the merges of the Bluetooth fix (`6475e362c`) and of the phones' harness (`69c0638d2`) at the compaction. The phones do not have these merges yet.
+
+**Done since.**
+- The proposal Granted Wards is posted, udi-shapiro/Grassroots-Audit issue 337.
+- The open pull requests were read again. EShapiro2/GLP 256, 267 and 268 stay open: their work is on this branch and not on `main`, and they are how it reaches `main`. The earlier suggestion to close 267 and 268 is withdrawn.
+- GNA: Dan edits the paper in Overleaf himself, so a pull request is not needed for the text. The three edits of GLP-Networking-API pull request 2 are written as find-and-replace text, with GSA's wording of the one sentence it asked for. Each "Find" text occurs once in GNA `main` at `e48a3fb`.
+- The edits cite decisions 49 and 50, which are in `docs/decisions.md` only on that pull request's branch. They must reach GNA `main` before the pull request is closed.
+
+**Waits on Udi.** GNA's three edits (then 256 and 267 merge); issues 273, 274, 284, 287, 288; IGLP's 13 marked items on restart after a crash (issue 322).
+
+**Waits on Dan.** The run on phones for expectation 5 of pull request 268; GNA's marked item for issue 305; the marked GNA text for issue 304; `bib.bib` out of GLP-Networking-API pull request 1; whether to close EShapiro2/GLP 225, which 268 replaces, four of its commits not being in 268.
+
+**Do not.** Push the two commits `7eda7f5a5` and `4a1113875` of `companion-webrtc-merge`, or act on issue 322 or on the browser over the WAN: other sessions own them with Dan.
