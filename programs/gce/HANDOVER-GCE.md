@@ -13,15 +13,17 @@ GLP branch `claude/project-thread-8q5633`, off main bc5a2e192.  It is not to be 
 - 6aac4174a: Chat (#155), Consensus DAO (#129) and Charter (#130), approved by Udi on 2026-12-10 10:33 UTC, adopted in chat/, cdao/ and charter/, and DAO, Liquid DAO and Funded DAO printed again, by adopt.py from GLP spheres eb37ee9b4.  cascade.sh passes the six there.
 
 The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
+- 14a957621: Chess, Disputes, Joint Accounts, Recommendations and Warnings printed by adopt.py from spheres ece506db9.  cascade.sh passes the five there.
+- 1df64b426: App.ui, App.style and App.ui.json with Permit, Reach and Withdraw in place of Present, at Code T49's request.  The directory is GUI's, whose thread does not run.  This commit goes to main by itself, once App is printed again from the current Rendezvous.
 
 ## Next step
 
-1. Read the mail for Calculus T31's commit with Chess, Disputes, Joint Accounts, Recommendations and Warnings in `calculus/contracts` with their verdicts.  Then run `adopt.py NAME` and `adopt.py --check NAME` on each, commit, and ask Code to merge this branch with spheres or after it.
+1. When Calculus T31 mails that spheres is on main, run `adopt.py --check` on the eleven contracts of this branch and ask Code to merge it.  Udi, 2026-12-19 19:02 UTC, by Calculus T31's mail: not before all collaborators agree.
 2. The names Guild, Association, Names DAO and Grocery Cooperative (#61 at e8a96f611) are approved, and their texts are not.  The Calculus drafts their Logic pragmas first.
 
 ## Waiting on others
 
-- Calculus T31: item 5 of GCE T6's mail of 2026-12-23 in Calculus_inbox.md, and when spheres goes to main.
+- Calculus T31: the print of App in calculus/contracts, and when spheres goes to main.
 - The Calculus's verdict on Dial Governance and Plane Governance (#128), and on Budget and Committee (#226).
 - Charter:1 Amend fails W7 by a count of votes.  It stays until the logic has a count.
 - No answer of Udi's is on record to "Q: Do you approve 6 to 13?" (GCE_inbox.md, 2026-11-28 15:34 UTC), on Chess and Warnings, already on main.
