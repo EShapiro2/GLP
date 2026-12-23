@@ -421,7 +421,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
     # counted person and the places of the atom the definition adds, Phi its states of numbers.  The checker admits in
     # Phi no variable that is not in Xs (quantified_condition), so a place defined by a state of numbers, a sum, a
     # product or a difference, is put in its place as an expression, a difference by its two cases joined by or.
-    cnt_bound = {re.sub(r'^[<>=]+', '', a) for l in e['body'] for a in l[2] if re.fullmatch(r'(<=|>=|<|>|=)[A-Z]\w*', a)}
+    cnt_bound = {gcsas.bound_name(re.sub(r'^[<>=]+', '', a)) for l in e['body'] for a in l[2] if re.fullmatch(r'(<=|>=|<|>|=)([A-Z]\w*|\d+)', a)}
     is_local = lambda a: any(re.fullmatch(re.escape(b) + '[A-Z]+', a) for b in cnt_bound)
     cond_lits = [l for l in e['body'] if l[1] in ('le', 'ge', 'gt', 'lt', 'sum', 'product', 'difference') and any(is_local(a) for a in l[2])]
 
@@ -486,7 +486,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
         if args and args[-1][:1] == '#':
             exact, args = args[-1][1:], args[:-1]
         out = []
-        cb = next((re.sub(r'^[<>=]+', '', a) for a in args if re.fullmatch(r'(<=|>=|<|>|=)[A-Z]\w*', a)), None)
+        cb = next((gcsas.bound_name(re.sub(r'^[<>=]+', '', a)) for a in args if re.fullmatch(r'(<=|>=|<|>|=)([A-Z]\w*|\d+)', a)), None)
         locs = [a for a in args if cb and re.fullmatch(re.escape(cb) + '[A-Z]+', a)]
         for a in args:
             m = re.fullmatch(r'(<=|>=|<|>|=)(\w+)', a)

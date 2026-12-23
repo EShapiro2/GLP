@@ -51,6 +51,15 @@ def poss_out(l):
     return COUNT_IS.sub(r"\1 are ", POSS_OUT.sub(lambda m: "the %ss of %s" % (m.group(2), m.group(1)), l))
 
 
+DIGITS = ("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
+
+
+def bound_name(b):
+    """The name of a count's bound, for the places a defined state adds to the count: Enough is itself, and 2 is Two,
+    so that the places are names, 'EnoughI' and 'TwoI'."""
+    return "".join(DIGITS[int(d)] for d in b) if b.isdigit() else b
+
+
 def count_words(v):
     """A count as a place of a definition's right side reads it: <Double is 'fewer than Double persons', so that
     'fewer than Double persons is a director of z' reads as 'fewer than Double persons holds the role Director in z'."""
@@ -532,7 +541,7 @@ def unfold(text, lex, neg=False, actor=None):
                 if counts:      # a count over a state defined by one state and states of numbers (GLP #84): the
                     # places the definition adds are numbers of the counted person, named after the count's bound
                     # and the place, 'EnoughI', and the count is the checker's cardinality with a condition (toglp.py)
-                    bound = re.sub(r"^[<>=]+", "", counts[0])
+                    bound = bound_name(re.sub(r"^[<>=]+", "", counts[0]))
                     for v in tvars(pay[2]):
                         if v not in bb:
                             bb[v] = cap(bound) + v.upper()
