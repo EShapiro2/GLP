@@ -1,0 +1,2 @@
+Interface pragmas
+Message: Alice [Message] <text>

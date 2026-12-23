@@ -1,0 +1,2 @@
+Digital Consensus DAO
+Digital Consensus DAO inherits Consensus DAO, and inherits from Digital DAO.

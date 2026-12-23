@@ -1,0 +1,17 @@
+Consensus DAO
+Consensus DAO restricts DAO and extends it.
+Vocabulary: x holds d as deciding by consensus = consensus(x,d); p asks x's d to decide by consensus = asks_consensus(x,p,d); p asks x's d to decide by a majority = asks_majority(x,p,d).
+After x makes d decide by consensus, which requires x does not hold d as deciding by consensus: x holds d as deciding by consensus.
+After x makes d decide by a majority, which requires x holds d as deciding by consensus: no longer x holds d as deciding by consensus.
+Consensus DAO:0 - | A DAO's *decision rule* is a majority or *consensus*; it is a majority until a passed proposal asks for consensus, and then consensus until a passed proposal asks for a majority again.
+Consensus DAO:0 - | Alice is a person, Delos a DAO and Prop a proposal, Votes a number.
+Consensus DAO:0 - | Environment: p asks x's d to decide by consensus; p asks x's d to decide by a majority.
+Consensus DAO:1 ■ | Majority.
+Consensus DAO:1 ■ Pass: DAO:5 Pass <- ~consensus(Alice,Delos).
+Consensus DAO:1 ■ Reject: DAO:5 Reject <- ~consensus(Alice,Delos).
+Consensus DAO:2 ■ | Consensus.
+Consensus DAO:2 ■ Pass by consensus: decided(Alice,Prop,Delos), passed(Alice,Prop,Delos,Alice) <- steward(Alice,Delos), proposal(Alice,Prop,Delos,Alice), consensus(Alice,Delos), vote_for(Alice,>=Votes,Prop,Delos,Alice), listed(Alice,<=Votes,Delos), ~decided(Alice,Prop,Delos) guarded by Alice.
+Consensus DAO:2 ■ Reject by consensus: decided(Alice,Prop,Delos), rejected(Alice,Prop,Delos,Alice) <- steward(Alice,Delos), proposal(Alice,Prop,Delos,Alice), consensus(Alice,Delos), vote_against(Alice,>0,Prop,Delos,Alice), ~decided(Alice,Prop,Delos) guarded by Alice.
+Consensus DAO:3 ■ | Amending.
+Consensus DAO:3 ■ Decide by consensus: consensus(Alice,Delos) <- steward(Alice,Delos), passed(Alice,Prop,Delos,Alice), asks_consensus(Alice,Prop,Delos), ~consensus(Alice,Delos) guarded by Alice.
+Consensus DAO:3 ■ Decide by a majority: ~consensus(Alice,Delos) <- steward(Alice,Delos), passed(Alice,Prop,Delos,Alice), asks_majority(Alice,Prop,Delos), consensus(Alice,Delos) guarded by Alice.
