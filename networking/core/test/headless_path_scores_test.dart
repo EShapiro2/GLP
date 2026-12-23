@@ -43,6 +43,8 @@ void main() {
     HeadlessKnownPeersStore? knownPeersStore,
     ServerAddress? serverAddress,
     WebRtcEngine? engine,
+    Duration heartbeatInterval =
+        HeadlessGrassrootsNetwork.defaultHeartbeatInterval,
   }) async {
     final layer = HeadlessGrassrootsNetwork(
       identity: await GrassrootsIdentity.create(
@@ -55,6 +57,7 @@ void main() {
       serverAddress: serverAddress,
       rendezvousServer: serverAddress != null,
       webRtcEngine: engine,
+      heartbeatInterval: heartbeatInterval,
     );
     addTearDown(layer.dispose);
     expect(await layer.start(), isTrue);
@@ -187,10 +190,12 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
-      'attempts that run out with the peer heard nowhere else end the window '
-      'and count no failure, and a removed peer keeps no record', () async {
+      'attempts that run out on a peer heard within the heartbeat interval end '
+      'the window and count a failure, and a removed peer keeps no record',
+      () async {
     if (skipped()) return;
-    final a = await node(0x73);
+    // So long that the test cannot outlast it.
+    final a = await node(0x73, heartbeatInterval: const Duration(minutes: 30));
     final b = await node(0x74);
     b.putKnownPeer(a.getIdentity());
     a.wan.putPeerAddress(b.getIdentity(), '127.0.0.1:${b.boundPort}');
@@ -199,7 +204,7 @@ void main() {
 
     a.debugExhaustAttempts(b.getIdentity());
     final record = a.pathRecords(b.getIdentity()).single;
-    expect(record.misses, 0);
+    expect(record.misses, 1);
     expect((record.sent, record.acked), (0, 0));
 
     a.removeKnownPeer(b.getIdentity());
