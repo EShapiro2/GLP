@@ -303,8 +303,20 @@
    ],
    "removes": []
   },
-  "present": {
-   "button": "Present",
+  "permit": {
+   "button": "Permit",
+   "adds": [],
+   "removes": []
+  },
+  "reach": {
+   "button": "Reach",
+   "adds": [
+    "address"
+   ],
+   "removes": []
+  },
+  "withdraw": {
+   "button": "Withdraw",
    "adds": [],
    "removes": []
   },
@@ -622,12 +634,31 @@
     "schema": "use_link",
     "button": "Use link",
     "mine": true
+   },
+   {
+    "schema": "reach",
+    "button": "Reach",
+    "mine": true
    }
   ],
-  "presented": [
+  "permission": [
    {
-    "schema": "present",
-    "button": "Present",
+    "schema": "permit",
+    "button": "Permit",
+    "mine": false
+   }
+  ],
+  "permission_received": [
+   {
+    "schema": "reach",
+    "button": "Reach",
+    "mine": false
+   }
+  ],
+  "permission_withdrawn": [
+   {
+    "schema": "withdraw",
+    "button": "Withdraw",
     "mine": false
    }
   ],
@@ -782,12 +813,28 @@
     "y"
    ]
   },
-  "presented": {
-   "phrase": "d has the signature of y over the friendship of x and y presented",
+  "permission": {
+   "phrase": "x holds n of y that names d",
+   "vars": [
+    "x",
+    "y",
+    "n",
+    "d"
+   ]
+  },
+  "permission_withdrawn": {
+   "phrase": "d holds the permission n withdrawn",
    "vars": [
     "d",
-    "x",
-    "y"
+    "n"
+   ]
+  },
+  "permission_received": {
+   "phrase": "d has received the permission n from x",
+   "vars": [
+    "d",
+    "n",
+    "x"
    ]
   },
   "directory": {
@@ -944,7 +991,8 @@
       "creator",
       "address",
       "holds_link",
-      "presented",
+      "permission",
+      "permission_received",
       "registered",
       "spent",
       "lists_shown",
@@ -1342,6 +1390,80 @@
      "title": "Expired",
      "items": {
       "facts": "expired",
+      "keep": null
+     },
+     "with": [],
+     "opens": null,
+     "starts": null,
+     "empty": "None.",
+     "look": null,
+     "order": null,
+     "told": false
+    },
+    {
+     "kind": "action",
+     "schema": "permit",
+     "button": "Permit",
+     "sentence": "Alice may give Bob Perm that names Dave",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 4,
+     "places": {
+      "1": {
+       "typed": true,
+       "look": {
+        "as": "scanned"
+       },
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Perm"
+      },
+      "4": {
+       "from": "knows",
+       "name": "Dave"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": "Let someone find my new address",
+     "under": "Being found",
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "withdraw",
+     "button": "Withdraw",
+     "sentence": "Alice may withdraw Perm with Dave",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 3,
+     "places": {
+      "1": {
+       "from": "knows",
+       "name": "Dave"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Perm"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": "Withdraw a permission to find me",
+     "under": "Being found",
+     "important": false
+    },
+    {
+     "kind": "list",
+     "title": "Withdrawn",
+     "items": {
+      "facts": "permission_withdrawn",
       "keep": null
      },
      "with": [],
@@ -1977,7 +2099,8 @@
       "creator",
       "address",
       "holds_link",
-      "presented",
+      "permission",
+      "permission_received",
       "program",
       "installed",
       "participant"
@@ -2125,26 +2248,60 @@
     },
     {
      "kind": "action",
-     "schema": "present",
-     "button": "Present",
-     "sentence": "Alice may present to Dave the signature of Bob over the friendship of Alice and Bob",
+     "schema": "permit",
+     "button": "Permit",
+     "sentence": "Alice may give Bob Perm that names Dave",
      "then": null,
      "thenIt": null,
      "me": 2,
-     "arity": 3,
+     "arity": 4,
      "places": {
       "1": {
+       "subject": null,
+       "name": "Bob"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Perm"
+      },
+      "4": {
        "from": "knows",
+       "name": "Dave"
+      }
+     },
+     "covers": false,
+     "where": null,
+     "label": "Let someone find my new address",
+     "under": "More",
+     "important": false
+    },
+    {
+     "kind": "action",
+     "schema": "reach",
+     "button": "Reach",
+     "sentence": "Alice may present Perm of Bob to Dave as a permission",
+     "then": null,
+     "thenIt": null,
+     "me": 2,
+     "arity": 4,
+     "places": {
+      "1": {
+       "from": "permission",
        "name": "Dave"
       },
       "3": {
        "subject": null,
        "name": "Bob"
+      },
+      "4": {
+       "from": "permission",
+       "name": "Perm"
       }
      },
      "covers": true,
      "where": null,
-     "label": "Show our friendship to a contact",
+     "label": "Find their new address",
      "under": "More",
      "important": false
     },
@@ -2547,8 +2704,11 @@
   "address": [
    1
   ],
-  "presented": [
+  "permission": [
    1,
+   3
+  ],
+  "permission_received": [
    2
   ],
   "lists_shown": [
