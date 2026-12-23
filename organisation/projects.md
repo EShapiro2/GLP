@@ -7,6 +7,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Coordination | Grassroots Coordination | Grassroots-Project-Overview | main.tex | | docs/decisions.md; plan.md |
 | Code | the code | GLP; Integration | | | GLP/CLAUDE.md; Integration/CLAUDE.md |
 | Calculus | Grassroots Contracts Calculus | GCC-Grassroots-Contracts-Calculus | main.tex | | docs/design-decisions.md |
+| Calculus | Grassroots Contracts: The Digital Sphere, the digital paper; its Cowork sessions are Maths #n | DigitalRealisation-of-Grassroots-Contracts | main.tex | | docs/decisions.md |
 | GSC | GSC, Formalising Grassroots Social Contracts | Jurix-Formal-Grassroots-Social-Contracts | main.tex | shapiro2026formalising | docs/design-decisions.md |
 | Currencies | GB, Grassroots Bonds | Grassroots-Bonds | main_Grassroots_Bonds.tex | shapiro2026bonds | docs/decisions.md |
 | Currencies | GC, Grassroots Currencies | GC-Grassroots-Currencies | main_Grassroots_Currencies.tex | shapiro2024gc | docs/decisions.md |
@@ -56,6 +57,6 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
-| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui and programs/gce/chess | | | programs/gce/ui/docs/decisions.md |
+| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui | | | programs/gce/ui/docs/decisions.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.
