@@ -2,7 +2,7 @@
 //! keeps an agent's atoms.  Order matters: an agent proposes its first candidate, bound in the order of its atoms.
 
 use crate::hash::{FMap, FSet};
-use crate::schema::Tup;
+use crate::schema::{Tup, NONE};
 
 /// A table longer than this also gets a hash index (a hub's knows), kept out of line in `big`.
 const BIG: usize = 24;
@@ -80,7 +80,17 @@ impl State {
         }
     }
 
+    /// Remove t; with a wildcard (NONE) in it, as Unfollow's ~asked_link(Alice,_,Dave), every tuple that matches.
+    /// No tuple held has NONE: an act is taken with every variable bound, and no act adds an atom with a wildcard.
     pub fn remove(&mut self, x: u32, p: usize, t: &Tup) {
+        if t.contains(&NONE) {
+            let all: Vec<Tup> = self.tuples(x, p).iter().cloned()
+                .filter(|y| y.iter().zip(t).all(|(a, b)| *b == NONE || a == b)).collect();
+            for y in &all {
+                self.remove(x, p, y);
+            }
+            return;
+        }
         if !self.has(x, p, t) {
             return;
         }

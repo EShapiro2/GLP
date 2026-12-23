@@ -34,7 +34,7 @@ Program: `src/bin/dump_contract.rs` (the record as `contract::load` compiles it)
 cargo build --release
 target/release/dump_contract ../records/Mesh-Feeds 3      # the record as the core compiles it
 ```
-Runs are made through `../feeds-sim` (`gff_run`, `gff_mesh`, `gff_replay`).  Half demand at a million on Watts–Strogatz: with graph seed 3 the cascade dies near the author (almost no followers at pmille 304–330). Seeds 4–6 give 45–47% at 304 and 55% at 316, so seed 4 at 308 is about half.
+`cargo test` checks that Unfollow's `~asked_link(Alice,_,Dave)` removes every such atom (`tests/unfollow.rs`).  Runs are made through `../feeds-sim` (`gff_run`, `gff_mesh`, `gff_replay`).  Half demand at a million on Watts–Strogatz: with graph seed 3 the cascade dies near the author (almost no followers at pmille 304–330). Seeds 4–6 give 45–47% at 304 and 55% at 316, so seed 4 at 308 is about half.
 
 ## Checked
 Through the Python driver, comparing jsons field by field (the jsons are not in this repository). Each case below equals the Python model's json (wall time aside), and where stdout was compared, its stdout too:
