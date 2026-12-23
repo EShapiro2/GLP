@@ -29,6 +29,7 @@ rendezvous_server IS CALLED "A meeting server".
 directory IS CALLED "A directory".
 
 Bob IS SCANNED.
+Perm IS CALLED "Permission".
 Make friends IS PRIMARY.
 Make friends IS IMPORTANT.
 Install IS PRIMARY.
@@ -103,6 +104,7 @@ Introduce IS CALLED "Introduce to a contact".
 Trust store IS CALLED "Trust them as a store".
 Trust store IS UNDER "Stores".
 Untrust store IS CALLED "Stop trusting this store".
+Permit ON Person IS CALLED "Let them find my new address".
 Permit ON Person IS UNDER "More".
 Reach IS CALLED "Find their new address".
 Reach IS UNDER "More".
