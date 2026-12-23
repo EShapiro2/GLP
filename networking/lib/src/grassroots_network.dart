@@ -1111,6 +1111,12 @@ class GrassrootsNetwork {
   /// (never created here), and only a WAN session: a LAN contact is never the
   /// WAN address.
   ///
+  /// The occasion is a packet of [pubkey]'s that opened in that session, never
+  /// the handshake that made it: "a recorded IK first message can be replayed"
+  /// (GNA §2.6), from any address, and makes a session where none stands.
+  /// Nor is it a packet of the peer's LAN session, which says nothing of who
+  /// is at the WAN one's address.
+  ///
   /// Nothing is recorded before the first read of the local network
   /// ([_localNetworkRead]): until then [_ipUnderlayFor] classifies every
   /// address as WAN, so a LAN session would be recorded as the WAN address.
@@ -3744,8 +3750,6 @@ class GrassrootsNetwork {
             connected: true,
           ),
         );
-        // F02: only a WAN session's address is ever the recorded WAN address.
-        if (transport == PeerTransport.wan) _recordObservedWanAddress(pubkey);
         // The LAN handshake this side had in flight ends with the session,
         // its path already keyed to the address that answered.
         if (transport == PeerTransport.lan) {
@@ -4568,12 +4572,15 @@ class GrassrootsNetwork {
     };
 
     // Map incoming UDP connections from any verified packet's sender: a
-    // verified ANNOUNCE, or a packet a session decrypted.
+    // verified ANNOUNCE, or a packet a session decrypted.  One that came over
+    // the WAN, where no ANNOUNCE is taken outside a session, is the peer's
+    // own word that it is at the address its WAN path stands at.
     _messageRouter.onIpPeerIdentified = (senderPubkey, ipPeerId) {
+      final session = _sessionOfIpPath(ipPeerId);
       final pubkeyHex =
           senderPubkey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
       _udpService?.mapIncomingConnectionToPubkey(ipPeerId, pubkeyHex);
-      _recordObservedWanAddress(senderPubkey);
+      if (session == PeerTransport.wan) _recordObservedWanAddress(senderPubkey);
     };
 
     _messageRouter.onNoiseHandshakeReceived =
