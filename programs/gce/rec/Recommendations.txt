@@ -26,4 +26,4 @@ Received: the recommendations Alice holds.
 Seen: what Alice sees.
 Recommend: Alice [Recommend] <skill>
 Show: Bob [Show]
-Withdraw: Alice [Withdraw] <bob> <skill>
+Withdraw: Alice [Withdraw]
