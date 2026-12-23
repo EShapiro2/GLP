@@ -121,14 +121,6 @@ class ImportedWriterRecords {
   /// The records held.
   Iterable<ImportedWriterRecord> get all => _byWriter.values;
 
-  /// Retire every record, as a restart after a crash does (IGLP db0a117,
-  /// Definition "Restart after a Crash"); the records retired.
-  List<ImportedWriterRecord> retireAll() {
-    final all = List<ImportedWriterRecord>.from(_byWriter.values);
-    _byWriter.clear();
-    return all;
-  }
-
   /// Retire every record whose anchor is [agent] in an incarnation below [incarnation]
   /// (IGLP db0a117, Definition "madGLP Send Transaction": the ends "whose
   /// other end is at p and whose recorded incarnation of p is below it"); the

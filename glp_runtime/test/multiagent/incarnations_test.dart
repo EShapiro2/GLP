@@ -13,9 +13,9 @@
 ///
 /// The running mark (Persistence, When): set at every start and every
 /// resumption, cleared by the save; a start that finds it set is a restart
-/// after a crash, which opens the next incarnation, retires every link end but the
-/// serializer entry, and saves at once; a start that finds it clear keeps
-/// the incarnation and the links.
+/// after a crash, which discards the saved state, writes the next incarnation
+/// to the store at once and starts the agent afresh (IGLP 3923073); a start
+/// that finds it clear keeps the incarnation and the links.
 ///
 /// The host's calls are [AgentRuntime.save] at the platform's announcement
 /// of termination and [AgentRuntime.resume] at the resumption; a termination
@@ -146,8 +146,8 @@ void main() {
   final rA1 = GlobalName.reader('a', 1); // _r(a, 1, 1)
 
   test('a start that finds the running mark set is a restart after a crash: '
-      'the next incarnation opens, every link end but the serializer entry is '
-      'retired, and the state is saved at once; a second crash opens the '
+      'the saved state is discarded, the next incarnation is written to the '
+      'store at once, and the agent starts afresh; a second crash opens the '
       'next', () async {
     final storeA = MemoryAgentStateStore();
     final kpA = generateKeyPair();
@@ -169,35 +169,87 @@ void main() {
         reason: 'the resumption sets it again');
     final saves = storeA.saves;
     a1.dispose(); // no save: a crash
+    queue.clear();
 
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isTrue);
     expect(a2.ctx!.incarnation, 2);
-    expect(a2.ctx!.globalSendRegistry.pendingCount, 0,
-        reason: 'every link end retired');
-    expect(a2.ctx!.hasRetired(rA1), isTrue);
-    expect(a2.ctx!.wp.serializerWriterAddr, isNotNull,
-        reason: 'but the serializer entry');
-    expect(storeA.saves, saves + 1, reason: 'the state is saved at once');
+    expect(a2.firstStart, isTrue, reason: 'the agent starts afresh');
+    expect(await storeA.load(), isNull, reason: 'the state is discarded');
+    expect(await storeA.loadIncarnation(), 2,
+        reason: 'the incarnation is written at once');
+    expect(storeA.saves, saves, reason: 'no state is saved');
     expect(out['a'], contains(startsWith('[INIT] The agent restarts after a '
-        'crash, in incarnation 2')));
+        'crash, afresh, in incarnation 2')));
     expect(out['a']!.where((l) => l.startsWith('[GOAL] Started')),
-        hasLength(1), reason: 'no entry goal is posted again');
+        hasLength(2), reason: 'the entry goal is posted again');
 
-    // The person acts: the writer is assigned, but its reader's link end is
-    // gone, so nothing leaves a.
-    await a2.injectUserInput(ConstTerm('go'));
-    expect(queue.where((m) => m.from == 'a'), isEmpty);
-    expect(a2.ctx!.hasPendingReaderValue('a', 1), isFalse);
+    // The fresh boot cold-calls b with a reader named in incarnation 2.
+    final again = PayloadCodec.deserializeValuePayload(queue.single.payload);
+    expect(again.senderIncarnation, 2);
+    expect(extractGlobalNames(again.value).map((n) => '$n'),
+        contains('_r(a, 2, 1)'));
 
-    // A restart from the state the crash restart saved, with no save since,
-    // is a crash again: incarnation 3.
+    // A second crash, with no save since: incarnation 3.
     a2.dispose();
     final a3 = host('a', playA, storeA, kpA);
     await a3.initialize();
     expect(a3.restartedAfterCrash, isTrue);
     expect(a3.ctx!.incarnation, 3);
+    expect(await storeA.loadIncarnation(), 3);
+  });
+
+  // Audit issue 322: a save, a resumption, and an end before the next save.
+  // The next start restored the earlier save; IGLP 3923073, Persistence,
+  // Restart, discards it.
+  test('a file store: what was saved before a crash is not restored, and the '
+      'incarnation and the key pair stand', () async {
+    final path = '${dir.path}/agents/f.state';
+    final kpA = generateKeyPair();
+    final a1 = host('a', playA, FileAgentStateStore(path), kpA);
+    await a1.initialize();
+    await crash(a1);
+    expect(File(path).existsSync(), isTrue, reason: 'the earlier save');
+
+    final a2 = host('a', playA, FileAgentStateStore(path), kpA);
+    await a2.initialize();
+    expect(a2.firstStart, isTrue);
+    expect(a2.ctx!.incarnation, 2);
+    expect(File(path).existsSync(), isFalse);
+    expect(await a2.save(), isTrue);
+    a2.dispose();
+
+    // A graceful exit: the state and the incarnation are kept.
+    final a3 = host('a', playA, FileAgentStateStore(path), kpA);
+    await a3.initialize();
+    expect(a3.firstStart, isFalse);
+    expect(a3.ctx!.incarnation, 2);
+    expect(await FileAgentStateStore(path).loadIncarnation(), 2);
+  });
+
+  test('a store written before the store kept the incarnation: at a crash the '
+      'incarnation is read from the saved state', () async {
+    final storeA = MemoryAgentStateStore();
+    final kpA = generateKeyPair();
+    await crash(await () async {
+      final a = host('a', playA, storeA, kpA);
+      await a.initialize();
+      return a;
+    }());
+    final a2 = host('a', playA, storeA, kpA);
+    await a2.initialize();
+    expect(await a2.save(), isTrue); // incarnation 2, in the state
+    a2.dispose();
+
+    final old = MemoryAgentStateStore()..running = true;
+    await old.saveProgram((await storeA.loadProgram())!);
+    await old.save((await storeA.load())!);
+    expect(await old.loadIncarnation(), isNull);
+    final a3 = host('a', playA, old, kpA);
+    await a3.initialize();
+    expect(a3.ctx!.incarnation, 3);
+    expect(a3.firstStart, isTrue);
   });
 
   test('a start that finds the running mark clear keeps the incarnation and the '
@@ -302,13 +354,12 @@ void main() {
     await deliverTo('b', b1);
     expect(b1.ctx!.wp.findByRemote(rA1), isNotNull);
 
-    // b crashes and restarts: its end of the link is retired.
+    // b crashes and restarts afresh: its end of the link is lost.
     await crash(b1);
     final b2 = host('b', playB, storeB, kpB);
     await b2.initialize();
     expect(b2.ctx!.incarnation, 2);
     expect(b2.ctx!.wp.findByRemote(rA1), isNull);
-    expect(b2.ctx!.hasRetired(rA1), isTrue);
 
     // a, which has heard nothing of it, assigns the writer: the value leaves
     // a and is pending there.

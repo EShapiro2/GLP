@@ -267,10 +267,12 @@ void main() {
     final (a4, out4) = await launch(_v3, store);
     expect(a4.updateRefusal, isNotNull);
     expect(out4, ['< drawn(again)']);
+    expect(await a4.save(), isTrue);
     final (a5, out5) = await launch(_v2, store);
     expect(a5.updated, isFalse);
     expect(a5.updateRefusal, isNull);
     expect(out5, ['< drawn(again)']);
+    expect(await a5.save(), isTrue);
 
     // An update that changes agent/2's type, which no goal of the resolvent
     // calls, and keeps serve/2's, restores.
@@ -439,7 +441,10 @@ void main() {
     await lost.save((await store.load())!);
     final (a2, out2) = await launch(_v2, lost);
     expect(a2.firstStart, isTrue);
-    expect(out2, [contains('saved state cannot be read and is lost')]);
+    expect(out2, [
+      contains('saved state cannot be read and is lost'),
+      contains('afresh, in incarnation 2'),
+    ]);
     expect((await lost.loadKeyPair())!.pub, (await store.loadKeyPair())!.pub);
     await a2.injectUserInput(ConstTerm('refresh'));
     expect(out2.last, '< drawn(none)', reason: 'afresh, nothing went');

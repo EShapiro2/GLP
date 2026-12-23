@@ -389,19 +389,18 @@ void main() {
     expect(a2.ctx!.hasPendingReaderValue('a', 1), isFalse);
     expect(queue, isEmpty);
 
-    // a crashes, with no save since: the acknowledgement's cycle is lost, and
-    // a restarts from the state last saved --- the running mark set at a2's
-    // start, so a restart after a crash (IGLP db0a117, Definition "Restart
-    // after a Crash"): the next incarnation, and every link end retired, the
-    // pending value with it.
+    // a crashes, with no save since: the running mark is set, so a restarts
+    // in its initial local state, in the next incarnation (IGLP 3923073,
+    // Definition "Restart after a Crash"), the state last saved discarded.
     a2.dispose();
     final a3 = host('a', playA, storeA, kpA);
     await a3.initialize();
     expect(a3.restartedAfterCrash, isTrue);
     expect(a3.ctx!.incarnation, 2);
     expect(a3.ctx!.hasPendingReaderValue('a', 1), isFalse,
-        reason: 'the end is retired at the restart after the crash');
-    expect(queue, isEmpty, reason: 'that state holds nothing undelivered');
+        reason: 'the state saved is discarded');
+    expect(queue.map((m) => '${m.from}>${m.to}'), ['a>b'],
+        reason: 'the fresh start cold-calls b again');
   });
 
   test('over a store, a goal waiting on when_idle is re-tried after the '
@@ -467,15 +466,15 @@ void main() {
     expect(logs.where((l) => l.startsWith('[ERROR]')), hasLength(1));
     expect(storeB.saves, 1, reason: 'the store keeps the state saved before');
 
-    // A restart now resumes from the state the store holds, which has not
-    // applied the cold call.  The running mark is set, b running and its
-    // failed save having cleared nothing, so it is a restart after a crash,
-    // which saves at once.
+    // The running mark stays set, the save having failed, so the next start
+    // follows a crash (IGLP 3923073, Persistence, Failure): b starts afresh
+    // and the state saved before is discarded.
     final early = host('b', playB, storeB, kpB);
     await early.initialize();
     expect(early.restartedAfterCrash, isTrue);
     expect(early.ctx!.wp.findByRemote(GlobalName.reader('a', 1)), isNull);
-    expect(storeB.saves, 2, reason: 'the restart after the crash saves');
+    expect(await storeB.load(), isNull);
+    expect(storeB.saves, 1);
     early.dispose();
 
     // The agent runs on, once the application resumes, and the next save
@@ -485,7 +484,7 @@ void main() {
     await deliverTo('b', b);
     expect(out['b'], contains('< got(hello)'));
     expect(await b.save(), isTrue);
-    expect(storeB.saves, 3);
+    expect(storeB.saves, 2);
     expect(logs.where((l) => l.startsWith('[ERROR]')), hasLength(1));
 
     final b2 = host('b', playB, storeB, kpB);
@@ -644,6 +643,7 @@ void main() {
     a2.onLog = (_, m) => logs.add(m);
     await a2.initialize();
     expect(a2.firstStart, isTrue, reason: 'the agent starts afresh');
+    expect(a2.ctx!.incarnation, 2, reason: 'as after a crash');
     expect(logs.where((l) => l.startsWith('[ERROR] the saved state cannot be '
         'read, and is lost')), hasLength(1));
     expect(out['a']!.where((l) => l.startsWith('[GOAL] Started')),
