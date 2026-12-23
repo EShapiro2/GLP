@@ -90,7 +90,7 @@ ARBITERS = ["Carol", "Dave"]
 
 
 def village(orgs=("Orga",)):
-    c = {x: {("identity", x), ("person", x)} for x in PERSONS}
+    c = {x: {("identity", x), ("person", x)} | {("participant", x, o) for o in orgs} for x in PERSONS}
     for o in orgs:
         c[o] = {("identity", o)} | {("has_participant", o, x) for x in PERSONS} \
             | {("has_role", o, x, "Arbiter") for x in ARBITERS}
