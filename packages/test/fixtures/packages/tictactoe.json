@@ -1,0 +1,14 @@
+{
+  "name": "tictactoe",
+  "version": "1.0.0",
+  "kind": "logic",
+  "language": "wasm",
+  "types": ["Board"],
+  "functions": [
+    {"name": "empty", "params": [], "results": ["Board"]},
+    {"name": "turn", "params": ["Board"], "results": ["Integer"]},
+    {"name": "legal", "params": ["Integer", "Board"], "results": ["Integer"]},
+    {"name": "after", "params": ["Integer", "Board"], "results": ["Board"]},
+    {"name": "winner", "params": ["Board"], "results": ["Integer"]}
+  ]
+}

@@ -4,7 +4,7 @@
   "theme": "paper"
  },
  "pictures": {
-  "Board": "chessboard"
+  "Board": "chess-board"
  },
  "dates": [
   "Day"
@@ -72,6 +72,7 @@
   "move": {
    "button": "Move",
    "adds": [
+    "made",
     "at"
    ],
    "removes": [
@@ -81,6 +82,7 @@
   "drawing_move": {
    "button": "Drawing move",
    "adds": [
+    "made",
     "drawn"
    ],
    "removes": [
@@ -219,6 +221,18 @@
     "mine": true
    }
   ],
+  "made": [
+   {
+    "schema": "move",
+    "button": "Move",
+    "mine": true
+   },
+   {
+    "schema": "drawing_move",
+    "button": "Drawing move",
+    "mine": true
+   }
+  ],
   "drawn": [
    {
     "schema": "drawing_move",
@@ -337,11 +351,27 @@
     "b"
    ]
   },
-  "follows": {
-   "phrase": "v is the legality of c after b",
+  "made": {
+   "phrase": "x has made m in g",
+   "vars": [
+    "x",
+    "g",
+    "m"
+   ]
+  },
+  "legal": {
+   "phrase": "v is the legality of m on b",
    "vars": [
     "v",
-    "c",
+    "m",
+    "b"
+   ]
+  },
+  "after": {
+   "phrase": "n is the position after m on b",
+   "vars": [
+    "n",
+    "m",
     "b"
    ]
   },
@@ -396,15 +426,6 @@
    "components": [
     {
      "kind": "questions"
-    },
-    {
-     "kind": "show",
-     "of": "me",
-     "pos": null,
-     "preds": [
-      "identity",
-      "person"
-     ]
     },
     {
      "kind": "list",
@@ -486,7 +507,7 @@
        "kind": "action",
        "schema": "befriend",
        "button": "Befriend",
-       "sentence": null,
+       "sentence": "Alice and Bob may jointly become friends",
        "then": null,
        "thenIt": null,
        "me": 1,
@@ -506,7 +527,7 @@
      ],
      "then": null,
      "thenIt": null,
-     "important": true,
+     "important": false,
      "where": "primary",
      "under": null,
      "places": {
@@ -515,6 +536,27 @@
        "name": "Bob"
       }
      }
+    },
+    {
+     "kind": "action",
+     "schema": "befriend",
+     "button": "Befriend",
+     "sentence": "Alice and Bob may jointly become friends",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "from": "knows",
+       "name": "Bob"
+      }
+     },
+     "covers": true,
+     "where": null,
+     "label": null,
+     "under": null,
+     "important": false
     },
     {
      "kind": "action",
@@ -714,6 +756,27 @@
     },
     {
      "kind": "action",
+     "schema": "acquaint",
+     "button": "Acquaint",
+     "sentence": "Alice and Bob may jointly come to know each other",
+     "then": null,
+     "thenIt": null,
+     "me": 1,
+     "arity": 2,
+     "places": {
+      "2": {
+       "subject": null,
+       "name": "Bob"
+      }
+     },
+     "covers": false,
+     "where": "menu",
+     "label": "Add a contact (no friendship)",
+     "under": null,
+     "important": false
+    },
+    {
+     "kind": "action",
      "schema": "befriend",
      "button": "Befriend",
      "sentence": "Alice and Bob may jointly become friends",
@@ -836,11 +899,11 @@
      "kind": "action",
      "schema": "move",
      "button": "Move",
-     "sentence": "Alice may move Game against Bob from Board of Day to Next of Today",
+     "sentence": "Alice may make Ply in Game against Bob from Board of Day to Next of Today",
      "then": null,
      "thenIt": null,
      "me": 1,
-     "arity": 7,
+     "arity": 8,
      "places": {
       "2": {
        "subject": 2,
@@ -851,23 +914,23 @@
        "name": "Game"
       },
       "4": {
-       "subject": 3,
-       "name": "Board"
-      },
-      "5": {
-       "subject": 4,
-       "name": "Day"
-      },
-      "6": {
        "typed": true,
        "look": {
         "as": "picked",
-        "on": "chessboard",
+        "on": "chess-board",
         "from": "Board"
        },
-       "name": "Next"
+       "name": "Ply"
       },
-      "7": {
+      "5": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "6": {
+       "subject": 4,
+       "name": "Day"
+      },
+      "8": {
        "env": "today",
        "name": "Today"
       }
@@ -882,11 +945,11 @@
      "kind": "action",
      "schema": "drawing_move",
      "button": "Drawing move",
-     "sentence": "Alice may move Game against Bob to a draw from Board of Day to Next",
+     "sentence": "Alice may make Ply in Game against Bob to a draw from Board of Day to Next",
      "then": null,
      "thenIt": null,
      "me": 1,
-     "arity": 6,
+     "arity": 7,
      "places": {
       "2": {
        "subject": 2,
@@ -897,21 +960,21 @@
        "name": "Game"
       },
       "4": {
-       "subject": 3,
-       "name": "Board"
-      },
-      "5": {
-       "subject": 4,
-       "name": "Day"
-      },
-      "6": {
        "typed": true,
        "look": {
         "as": "picked",
-        "on": "chessboard",
+        "on": "chess-board",
         "from": "Board"
        },
-       "name": "Next"
+       "name": "Ply"
+      },
+      "5": {
+       "subject": 3,
+       "name": "Board"
+      },
+      "6": {
+       "subject": 4,
+       "name": "Day"
       }
      },
      "covers": true,

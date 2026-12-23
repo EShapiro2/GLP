@@ -1,0 +1,12 @@
+About this app
+This is a test build of the Grassroots App, made by Nimrod Talmon from his fork of the GLP repository (github.com/nimrodtalmon/GLP-nimrod, branch apk-build). It is not a release of the Grassroots project, and Udi Shapiro has not reviewed these changes.
+What is grassroots here
+Your phone runs your own agent. Every app in it, such as Chess, is a contract compiled into a program that your agent runs. This build offers Chess; the other apps come back once each has screens of its own. An act, such as a move in chess, is agreed between your phone and your friend's phone, each checking it against the contract. No app server keeps your data or decides what you may do.
+Packages
+The rules of chess, the chess board, and these screens, in each layout and colour, are packages: small WebAssembly programs, each named by a hash of its code. Your phone runs them in a sandbox, with no access to the network. Everyone in a game runs the same rules, because the contract names them by hash.
+What is not grassroots, or not done yet
+To reach friends outside your own network, the app uses one rendezvous server and one directory, run by the project at 162.35.126.126; they help phones find each other.
+The packages come built into the app; installing them from friends is not done yet.
+People are shown by their keys, unless you give them a name, which only you see.
+What waits for you is counted per app, not per game or chat.
+It is a test build, and it may crash.

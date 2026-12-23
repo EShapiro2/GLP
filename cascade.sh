@@ -227,6 +227,8 @@ case "$1" in
     distrust) FILE=Distrust;   OWNER="programs/ggga";             PAPER="/Users/udi/Grassroots/SRC";  PLAYDIR="" ;;   # SRC, a paper of the GGGA project, prints GD (Udi, 2026-11-05; GGGA #3)
     separating_distrust) FILE=Separating-Distrust; OWNER="programs/ggga";             PAPER="/Users/udi/Grassroots/SRC";  PLAYDIR="" ;;
     labelled_overlay) FILE=Labelled-Overlay; OWNER="programs/gff";            PAPER="/Users/udi/Grassroots/GFF";  PLAYDIR="" ;;   # GFF's, extends GDO (Udi, 2026-11-05; GFF #3)
+    chess) FILE=Chess; OWNER="programs/gce/chess"; PAPER="";                    PLAYDIR="chess"; PLAYLIMIT=200000000 ;;   # GCE's contract, the UI paper's game (GUI), extends Friendship; its functions the logic package chess gives (GPM, the tech report "GLP Package Manager")
+    tic_tac_toe) FILE=Tic-Tac-Toe; OWNER="programs/gce/tictactoe"; PAPER="";                    PLAYDIR="tic_tac_toe"; PLAYLIMIT=60000000 ;;   # Nimrod Talmon's example contract, extends Friendship; its functions the logic package tictactoe gives (GPM, the tech report "GLP Package Manager")
     dao) FILE=DAO;  OWNER="programs/gce/dao";         PAPER="";                            PLAYDIR="" ;;   # Nimrod Talmon's example contract, extends GKK (pull request 9; GCE, Grassroots Contract Examples, Nimrod Talmon's: Udi, 2026-11-09)
     liquid_dao) FILE=Liquid-DAO; OWNER="programs/gce/ldao";        PAPER="";                            PLAYDIR="" ;;   # Nimrod Talmon's example contract, extends DAO (pull request 9; GCE, Grassroots Contract Examples, Nimrod Talmon's: Udi, 2026-11-09)
     funded_dao) FILE=Funded-DAO; OWNER="programs/gce/fdao";        PAPER="";                            PLAYDIR="" ;;   # Nimrod Talmon's example contract, extends DAO and GB (pull request 9; GCE, Grassroots Contract Examples, Nimrod Talmon's: Udi, 2026-11-09)
@@ -313,7 +315,15 @@ OUT="$WORK/out"
 mkdir -p "$OUT" || exit 2
 
 repl() {   # repl <input file> <output file>; the REPL's lines, prompts stripped
-    (cd "$RT" && bin/glpc < "$1" 2>&1) | sed -e 's/^\(GLP> \)*//' > "$2"
+    # A contract whose functions a logic package gives has its program's package map, NAME.packages.json, and the
+    # packages it pins, store/, beside its NAME.txt (GPM, the tech report "GLP Package Manager"): the REPL's agents
+    # call them through the package manager it names.
+    local map="$GLP_DIR/$OWNER/$FILE.packages.json"
+    if [ -f "$map" ]; then
+        (cd "$RT" && GLP_PACKAGE_MAP="$map" GLP_PACKAGE_STORE="$GLP_DIR/$OWNER/store" bin/glpc < "$1" 2>&1) | sed -e 's/^\(GLP> \)*//' > "$2"
+    else
+        (cd "$RT" && bin/glpc < "$1" 2>&1) | sed -e 's/^\(GLP> \)*//' > "$2"
+    fi
 }
 say() { echo "$NAME: $*"; }
 # prerr: pragmas.sh's refusal from $WORK/pr.err, its first line that names pragmas.sh, else its first line; under PRAGMAS_LINES the trace of every button line comes before it there, so the whole file goes to the standard error as well.

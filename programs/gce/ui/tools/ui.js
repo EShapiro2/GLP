@@ -459,8 +459,8 @@
    *   Sum IS A SLIDER FROM 1 TO 100.            a typed number: a slider; ", OR TYPED" adds a box beside it
    *   Day IS A DATE.                            a typed number: a calendar
  *   Bob IS SCANNED.                           a typed person: her key scanned from her phone's code, or typed
- *   Board IS A CHESSBOARD.                    a value: drawn as a board, here a position of chess
- *   Move IS PICKED ON THE CHESSBOARD.         a typed value: picked by tapping the board drawn beside it, or typed
+   *   Board IS DRAWN BY chess-board.            a value: drawn by a UI package, here a position of chess as a board
+   *   Ply IS PICKED ON chess-board FROM Board.  a typed value: picked by taps on the value drawn beside it, or typed
    *   Groups ARE A GRID.                        a list: a grid of cards (ROWS, the default; CHIPS; ICONS, as a phone's apps)
    *   Unfriend IS IN THE MENU.                  an action: in the menu (IN THE BAR; PRIMARY, first and marked)
    *   Unfriend IS UNDER "Friendship".           an action: in its screen's list of actions, under that heading
@@ -508,8 +508,8 @@
       else if ((q = what.match(/^A SLIDER FROM (-?\d+) TO (-?\d+)(,\s*OR TYPED)?$/))) r = {as: 'slider', from: +q[1], to: +q[2], typed: !!q[3]};
       else if (what === 'A DATE') r = {as: 'date'};
       else if (what === 'SCANNED') r = {as: 'scanned'};
-      else if ((q = what.match(/^DRAWN BY ([a-z]\w*)$/))) r = {as: 'drawn', by: q[1]};
-      else if ((q = what.match(/^PICKED ON ([a-z]\w*)(?: FROM ([A-Z]\w*))?$/))) r = {as: 'picked', on: q[1], from: q[2] || null};
+      else if ((q = what.match(/^DRAWN BY ([a-z][\w-]*)$/))) r = {as: 'drawn', by: q[1]};
+      else if ((q = what.match(/^PICKED ON ([a-z][\w-]*)(?: FROM ([A-Z]\w*))?$/))) r = {as: 'picked', on: q[1], from: q[2] || null};
       else if ((q = what.match(/^NEW AS ([A-Za-z][\w-]*?)(\d+)$/))) r = {fresh: {stem: q[1], n: +q[2]}};
       else if ((q = what.match(/^CALLED "([^"]+)"$/))) r = {label: q[1]};
       else if (what === 'TOLD') r = {told: true};
@@ -521,7 +521,7 @@
       else if ((q = what.match(/^EMPTY AS "([^"]+)"$/))) r = {empty: q[1]};
       else if ((q = what.match(/^MARKED "([^"]+)"$/))) r = {mark: q[1]};
       else if (/^(IN THE MENU|IN THE BAR|PRIMARY)$/.test(what)) r = {as: what === 'PRIMARY' ? 'primary' : what === 'IN THE MENU' ? 'menu' : 'bar'};
-      else { err('not a style: LONG, SHORT, A SLIDER FROM 1 TO 100, A DATE, SCANNED, DRAWN BY a program, PICKED ON a program, A GRID, ROWS, CHIPS, ICONS, A SHEET, NEWEST FIRST, OLDEST FIRST, ALPHABETICAL, NEW AS Name1, CALLED "a label", UNDER "a heading", EMPTY AS "words", MARKED "a symbol", TOLD, IMPORTANT, IN THE MENU, IN THE BAR or PRIMARY'); continue; }
+      else { err('not a style: LONG, SHORT, A SLIDER FROM 1 TO 100, A DATE, SCANNED, DRAWN BY a UI package, PICKED ON a UI package, A GRID, ROWS, CHIPS, ICONS, A SHEET, NEWEST FIRST, OLDEST FIRST, ALPHABETICAL, NEW AS Name1, CALLED "a label", UNDER "a heading", EMPTY AS "words", MARKED "a symbol", TOLD, IMPORTANT, IN THE MENU, IN THE BAR or PRIMARY'); continue; }
       if (r.as === 'slider' && r.from >= r.to) { err('a slider goes from a smaller number to a larger one'); continue; }
       /* a list may have an order beside its look; anything else one style */
       const had = out.of[name], extra = r.order ? 'order' : r.fresh ? 'fresh' : r.label ? 'label' : r.under ? 'under' : r.empty ? 'empty' : r.mark ? 'mark' : r.told ? 'told' : r.important ? 'important' : null;
@@ -546,7 +546,7 @@
     return out;
   }
   function checkLook(spec, ui, look, programs) {
-    programs = programs || G.PICTURES;
+    programs = programs || G.UI_PACKAGES;
     const errors = [...look.errors], err = (i, m) => errors.push({line: i, msg: m}), warnings = [];
     const fields = {}, lists = {}, buttons = {};
     /* a button by its name, and by its name on one screen, "Join ON Group", which a sentence may be kept to */
@@ -587,7 +587,7 @@
         continue;
       }
       const prog = r.as === 'drawn' ? r.by : r.as === 'picked' ? r.on : null;
-      if (prog && programs && !programs[prog]) { err(r.line, prog + ' is no drawing program'); continue; }
+      if (prog && programs && !programs[prog]) { err(r.line, prog + ' is no UI package'); continue; }
       if (r.as === 'drawn') {
         /* a value the description names, in a fact a screen is about or as a typed value; drawing it shows it */
         const named = Object.values(ui.containers).some(C => C.names && name in C.names) || fields[name];

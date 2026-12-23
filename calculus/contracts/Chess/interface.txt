@@ -22,12 +22,12 @@ Introduce: Alice [Introduce]
 Befriend: Alice [Befriend]
   Bob: Alice asks for your consent to befriend.
 Unfriend: Alice [Unfriend]
-Start: Alice [Start] <game> <board> <limit>
+Start: Alice [Start] <game> <limit>
   Bob: Alice asks for your consent to start.
-Start as black: Alice [Start as black] <game> <board> <limit>
+Start as black: Alice [Start as black] <game> <limit>
   Bob: Alice asks for your consent to start as black.
-Move: Alice [Move] <next>
-Drawing move: Alice [Drawing move] <next>
+Move: Alice [Move] <ply>
+Drawing move: Alice [Drawing move] <ply>
 Win: Alice [Win]
 Time: Alice [Time]
 Resign: Alice [Resign]

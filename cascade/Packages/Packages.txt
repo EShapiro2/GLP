@@ -1,0 +1,35 @@
+% Packages --- an example contract by Nimrod Talmon with Claude, 2026-12-14: how packages travel and are installed, friend to friend, as programs do (tech report "GLP Package Manager", in preparation); a proposal for GSA's Programs, which it extends.
+% Owner: GCE, Grassroots Contract Examples, Nimrod Talmon's.
+% Paper: GPM, GLP Package Manager, in preparation
+% Extends: Programs, GSA's (programs/social/graph).  It cites no clause of it.
+% Defines: a package, its developer, and a program pinning a package.  The bytes of a package travel as a program's do; the device's package manager checks a received package against the hash asked for and installs it under these acts (packages/lib/src/install.dart).
+% Schemas: Packages.glp beside this file, as calculus/tools/adopt.py prints it.
+Packages
+Packages inherits from Programs.
+A *package* is an item: code with its manifest, named by its hash, whose *developer* is its author. A program *pins* a package when its package map names the package's hash; the program runs only where every package it pins is installed.
+Alice, Bob and Carol are persons.
+1. ◆ Publish package: Carol may publish a package by signing it, attesting that it does what its manifest says, the same on every device.
+2. ■ Offer package: Carol may offer a package she holds to her friend Alice by forwarding it.
+3. ■ Install package: Alice may install a package she published, as well as a package offered to her whose developer she trusts.
+Logic pragmas
+Packages extends Programs.
+A *package* is an item: code with its manifest, named by its hash, whose *developer* is its author. A program *pins* a package when its package map names the package's hash; the program runs only where every package it pins is installed.
+Alice, Bob, Carol and Erin are persons, Carol and Erin possibly Alice, Bob or one person, Pack a package.
+1. ◆ Publish package: Carol may publish the package Pack by signing it. Carol attests that it does what its manifest says, the same on every device.
+2. ■ Offer package: Carol may offer the package Pack of Erin to Alice, provided Carol holds the package Pack of Erin and Carol and Alice are friends. Carol offers it by forwarding it to Alice.
+3. ■ Install package. Install own package: Alice may install her own package Pack, provided Alice holds the package Pack of Alice. Install package: Alice may install the package Pack of Carol, provided Alice holds the package Pack of Carol and Alice trusts Carol as a developer.
+Logic pragmas.
+Vocabulary: x holds the package k of y = package(x,k,y); the package k of y is deployed at x = deployed(x,k,y).
+After x publishes the package k by signing it, which requires x does not hold the package k of x: x holds the package k of x.
+After x offers the package k of z to y: y holds the package k signed by x of z.
+After x installs x's own package k, which requires the package k of x is not deployed at x: the package k of x is deployed at x.
+After x installs the package k of z, which requires the package k of z is not deployed at x: the package k of z is deployed at x.
+Interface pragmas
+Look: 📦, os
+Deployed: those deployed at Alice.
+Offers: the packages Alice holds.
+Publish package: Carol [Publish package] <pack>
+Offer package: Carol [Offer package]
+Install package: Alice [Install own package] [Install package]
+Implementation pragmas
+Install package: before installing a package, Alice's app checks that its bytes hash to the hash it was offered under, that its developer's signature on its name, version and hash verifies, and that its WebAssembly passes the package profile; a program runs only once every package its package map pins is installed.

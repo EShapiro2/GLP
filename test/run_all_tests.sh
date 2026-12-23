@@ -11875,30 +11875,32 @@ if _section GCE; then
 # =============================================================================
 # GCE's.  Chess.txt's functions as typed GLP procedures, which the app
 # compiler's platform calls (vGLP Section 5.4; Grassroots-Audit #157, Finding
-# 1): first, side, mate, draw, autodraw, follows and mature, by FIDE's Laws of
-# Chess, and the local legal, after and plies they are written with.  A square
-# is rank*8 + file (a1 = 0, h8 = 63); a cell is 0 or colour*10 + kind.  They
-# take and give positions and moves as constants, the text of their terms
-# (string_to_term, term_to_string); the same names with _pos are over the
-# terms.
+# 1): first, legal, after, side, mate, draw, autodraw and mature, by FIDE's
+# Laws of Chess, and follows and plies.  Each calls the chess logic package by
+# name and hash (GPM, the tech report "GLP Package Manager"), printed from its
+# manifest by packages/tool/contracts.sh; the package is built from
+# packages/examples/chess-rules, checked case by case against the rules in
+# GLP it replaced by packages/tool/chess_differential.py.  A square is
+# rank*8 + file (a1 = 0, h8 = 63); a cell is 0 or colour*10 + kind.  They take
+# and give positions and moves as constants, the text of their terms.
 echo "=== Section GCE: the functions of Chess ==="
 echo ""
 GCE_CHESS="../programs/gce/chess/Chess-functions.glp"
-gce_out=$("$REPL_RUN" <<HEREDOC
+gce_out=$(GLP_PACKAGE_STORE="$GLP_DIR/programs/gce/chess/store" "$REPL_RUN" <<HEREDOC
 :limit 100000000
 load $GCE_CHESS
-first_pos(B), side_pos(B?, S0).
-first_pos(B), legal_pos(mv(12,28,0), B?, Le4), legal_pos(mv(12,36,0), B?, Le5), legal_pos(mv(6,21,0), B?, Lnf3), legal_pos(mv(6,22,0), B?, Lng3), legal_pos(mv(4,6,0), B?, Lcas0).
-first_pos(B), after_pos(mv(12,28,0), B?, C), side_pos(C?, S1), mate_pos(C?, M1), draw_pos(C?, D1).
-first_pos(B), draw_pos(B?, D0), autodraw_pos(B?, A0), plies_pos(B?, N0).
-first_pos(B), after_pos(mv(13,21,0),B?,B1), after_pos(mv(52,36,0),B1?,B2), after_pos(mv(14,30,0),B2?,B3), legal_pos(mv(59,31,0),B3?,Lqh4), after_pos(mv(59,31,0),B3?,B4), mate_pos(B4?,Mfool), draw_pos(B4?,Dfool), autodraw_pos(B4?,Afool), plies_pos(B4?,Nfool), side_pos(B4?,Sfool).
-side_pos(pos([0,0,0,0,0,0,0,16, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,15,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 26,0,0,0,0,0,0,0], 2, cas(0,0,0,0), -1, 0, [], 0), Sstale), mate_pos(pos([0,0,0,0,0,0,0,16, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,15,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 26,0,0,0,0,0,0,0], 2, cas(0,0,0,0), -1, 0, [], 0), Mstale), autodraw_pos(pos([0,0,0,0,0,0,0,16, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,15,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 26,0,0,0,0,0,0,0], 2, cas(0,0,0,0), -1, 0, [], 0), Dstale).
-autodraw_pos(pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), Dkk), draw_pos(pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 0, [], 0), Dkkr), autodraw_pos(pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 149, [], 0), D74), autodraw_pos(pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 150, [], 0), D75), draw_pos(pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 100, [], 0), Dfifty).
-first_pos(B), after_pos(mv(6,21,0),B?,B1), after_pos(mv(62,45,0),B1?,B2), after_pos(mv(21,6,0),B2?,B3), after_pos(mv(45,62,0),B3?,B4), after_pos(mv(6,21,0),B4?,B5), after_pos(mv(62,45,0),B5?,B6), after_pos(mv(21,6,0),B6?,B7), draw_pos(B7?,Drep2), after_pos(mv(45,62,0),B7?,B8), draw_pos(B8?,Drep3), autodraw_pos(B8?,Arep3), after_pos(mv(6,21,0),B8?,B9), after_pos(mv(62,45,0),B9?,B10), after_pos(mv(21,6,0),B10?,B11), after_pos(mv(45,62,0),B11?,B12), autodraw_pos(B12?,Arep4), after_pos(mv(6,21,0),B12?,B13), after_pos(mv(62,45,0),B13?,B14), after_pos(mv(21,6,0),B14?,B15), after_pos(mv(45,62,0),B15?,B16), autodraw_pos(B16?,Arep5).
-first_pos(B), after_pos(mv(12,28,0),B?,B1), after_pos(mv(52,44,0),B1?,B2), after_pos(mv(6,21,0),B2?,B3), after_pos(mv(51,43,0),B3?,B4), after_pos(mv(5,12,0),B4?,B5), after_pos(mv(50,42,0),B5?,B6), legal_pos(mv(4,6,0),B6?,Lcastle), after_pos(mv(4,6,0),B6?,C), board(C?,Xcastle).
-first_pos(B), after_pos(mv(12,28,0),B?,B1), after_pos(mv(48,40,0),B1?,B2), after_pos(mv(28,36,0),B2?,B3), after_pos(mv(51,35,0),B3?,B4), legal_pos(mv(36,43,0),B4?,Lep), after_pos(mv(36,43,0),B4?,C), board(C?,Xep).
-first_pos(B), after_pos(mv(12,28,0),B?,B1), after_pos(mv(51,35,0),B1?,B2), after_pos(mv(5,33,0),B2?,B3), legal_pos(mv(50,42,0),B3?,Lblock), legal_pos(mv(52,44,0),B3?,Lpinned).
-legal_pos(mv(48,56,5), pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), Lpromo), legal_pos(mv(48,56,0), pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), Lnopromo), after_pos(mv(48,56,5), pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0), C), board(C?,Xpromo).
+first(B), side(B?, S0).
+first(B), legal('mv(12, 28, 0)', B?, Le4), legal('mv(12, 36, 0)', B?, Le5), legal('mv(6, 21, 0)', B?, Lnf3), legal('mv(6, 22, 0)', B?, Lng3), legal('mv(4, 6, 0)', B?, Lcas0).
+first(B), after('mv(12, 28, 0)', B?, C), side(C?, S1), mate(C?, M1), draw(C?, D1).
+first(B), draw(B?, D0), autodraw(B?, A0), plies(B?, N0).
+first(B), after('mv(13, 21, 0)',B?,B1), after('mv(52, 36, 0)',B1?,B2), after('mv(14, 30, 0)',B2?,B3), legal('mv(59, 31, 0)',B3?,Lqh4), after('mv(59, 31, 0)',B3?,B4), mate(B4?,Mfool), draw(B4?,Dfool), autodraw(B4?,Afool), plies(B4?,Nfool), side(B4?,Sfool).
+side('pos([0,0,0,0,0,0,0,16, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,15,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 26,0,0,0,0,0,0,0], 2, cas(0,0,0,0), -1, 0, [], 0)', Sstale), mate('pos([0,0,0,0,0,0,0,16, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,15,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 26,0,0,0,0,0,0,0], 2, cas(0,0,0,0), -1, 0, [], 0)', Mstale), autodraw('pos([0,0,0,0,0,0,0,16, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,15,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 26,0,0,0,0,0,0,0], 2, cas(0,0,0,0), -1, 0, [], 0)', Dstale).
+autodraw('pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0)', Dkk), draw('pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 0, [], 0)', Dkkr), autodraw('pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 149, [], 0)', D74), autodraw('pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 150, [], 0)', D75), draw('pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,14], 1, cas(0,0,0,0), -1, 100, [], 0)', Dfifty).
+first(B), after('mv(6, 21, 0)',B?,B1), after('mv(62, 45, 0)',B1?,B2), after('mv(21, 6, 0)',B2?,B3), after('mv(45, 62, 0)',B3?,B4), after('mv(6, 21, 0)',B4?,B5), after('mv(62, 45, 0)',B5?,B6), after('mv(21, 6, 0)',B6?,B7), draw(B7?,Drep2), after('mv(45, 62, 0)',B7?,B8), draw(B8?,Drep3), autodraw(B8?,Arep3), after('mv(6, 21, 0)',B8?,B9), after('mv(62, 45, 0)',B9?,B10), after('mv(21, 6, 0)',B10?,B11), after('mv(45, 62, 0)',B11?,B12), autodraw(B12?,Arep4), after('mv(6, 21, 0)',B12?,B13), after('mv(62, 45, 0)',B13?,B14), after('mv(21, 6, 0)',B14?,B15), after('mv(45, 62, 0)',B15?,B16), autodraw(B16?,Arep5).
+first(B), after('mv(12, 28, 0)',B?,B1), after('mv(52, 44, 0)',B1?,B2), after('mv(6, 21, 0)',B2?,B3), after('mv(51, 43, 0)',B3?,B4), after('mv(5, 12, 0)',B4?,B5), after('mv(50, 42, 0)',B5?,B6), legal('mv(4, 6, 0)',B6?,Lcastle), after('mv(4, 6, 0)',B6?, Xcastle).
+first(B), after('mv(12, 28, 0)',B?,B1), after('mv(48, 40, 0)',B1?,B2), after('mv(28, 36, 0)',B2?,B3), after('mv(51, 35, 0)',B3?,B4), legal('mv(36, 43, 0)',B4?,Lep), after('mv(36, 43, 0)',B4?, Xep).
+first(B), after('mv(12, 28, 0)',B?,B1), after('mv(51, 35, 0)',B1?,B2), after('mv(5, 33, 0)',B2?,B3), legal('mv(50, 42, 0)',B3?,Lblock), legal('mv(52, 44, 0)',B3?,Lpinned).
+legal('mv(48, 56, 5)', 'pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0)', Lpromo), legal('mv(48, 56, 0)', 'pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0)', Lnopromo), after('mv(48, 56, 5)', 'pos([0,0,0,0,16,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 11,0,0,0,0,0,0,0, 0,0,0,0,26,0,0,0], 1, cas(0,0,0,0), -1, 0, [], 0)', Xpromo).
 first(S), side(S?, Xs0), legal('mv(12, 28, 0)', S?, Xe4), legal('mv(12, 36, 0)', S?, Xe5), after('mv(12, 28, 0)', S?, C), side(C?, Xs1), mate(C?, Xm1), draw(C?, Xd1), autodraw(C?, Xa1), plies(C?, Xn1).
 first(S), legal('junk', S?, Xjunk), side('pos(1)', Xbad), after('mv(a, b, c)', S?, Cbad), side(Cbad?, Xsbad).
 first(S), after('mv(12, 28, 0)', S?, C), follows(C?, S?, Xf1), follows(S?, S?, Xf0), follows(S?, C?, Xfback), mature(S?, Xm0), mature(C?, Xmat1), after('mv(52, 36, 0)', C?, C2), follows(C2?, C?, Xf2), mature(C2?, Xmat2).
@@ -11940,14 +11942,14 @@ check "GCE: a position three times, not a draw that ends the game" "Arep3 = 0$" 
 check "GCE: a position four times, not a draw that ends the game" "Arep4 = 0$" "$gce_out"
 check "GCE: a position five times, a draw that ends the game" "Arep5 = 1$" "$gce_out"
 check "GCE: white castles king's side" "Lcastle = 1$" "$gce_out"
-check "GCE: the king on g1 and the rook on f1" "Xcastle = \\[14, 12, 13, 15, 0, 14, 16, 0," "$gce_out"
+check "GCE: the king on g1 and the rook on f1" "Xcastle = 'pos(\\[14, 12, 13, 15, 0, 14, 16, 0," "$gce_out"
 check "GCE: en passant is legal" "Lep = 1$" "$gce_out"
 check "GCE: en passant takes the pawn passed" "Xep = .*, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 11, 0, 0, 0, 0, 0, 21, 21, 0, 21," "$gce_out"
 check "GCE: a check blocked" "Lblock = 1$" "$gce_out"
 check "GCE: a check not met" "Lpinned = 0$" "$gce_out"
 check "GCE: a pawn promoted to a queen" "Lpromo = 1$" "$gce_out"
 check "GCE: a pawn on the last rank must be promoted" "Lnopromo = 0$" "$gce_out"
-check "GCE: the queen on a8" "Xpromo = .*, 0, 15, 0, 0, 0, 26, 0, 0, 0\\]$" "$gce_out"
+check "GCE: the queen on a8" "Xpromo = .*, 0, 15, 0, 0, 0, 26, 0, 0, 0\\], 2, " "$gce_out"
 check "GCE: over constants, the first position, white to move" "Xs0 = 1$" "$gce_out"
 check "GCE: over constants, e2-e4 is legal" "Xe4 = 1$" "$gce_out"
 check "GCE: over constants, e2-e5 is not" "Xe5 = 0$" "$gce_out"
@@ -11990,59 +11992,32 @@ for gce_c in "two arbiters raised at once, one case" "both parties raise at once
 done
 check "GCE: Disputes, every run: one case, one arbiter, at most one ruling" "^every run of the village: one case, one arbiter, at most one ruling (37 configurations) ok$" "$gce_dc"
 check "GCE: Disputes concurrency_control.py exits 0" "^exit 0$" "$gce_dc"
-# The drawing programs of the UI layer (programs/gce/ui/pictures; The Grassroots UI Layer, "The UI Style"):
-# a UI style names one to draw a value as a picture of cells, or to give a value by taps on it.  tens draws an
-# amount as ten coins and gives the worth of the coin tapped; chessboard draws a position of Chess, rank 8 at
-# the top, and gives the position after a move from two taps, the square from and the square to, and a third
-# tap, the piece chosen, when a pawn reaches the last rank.  It loads on its own: the rules it reads positions
-# by are a copy of Chess-functions.glp's, which tools/rules.py makes and checks (GUI's review of GLP #229).
-gce_tens=$("$REPL_RUN" <<HEREDOC
-load ../programs/gce/ui/pictures/tens.glp
-draw(40, Ptens).
-pick([30], 0, Vtens).
-pick([], 0, Vnone).
-:quit
-HEREDOC
-2>&1)
-check_not "GCE: tens.glp type-checks" "Type checking failed" "$gce_tens"
-check "GCE: tens draws 40 as four coins lit" "Ptens = grid(10, \[cell('10', on, 10), cell('20', on, 20), cell('30', on, 30), cell('40', on, 40), cell('50', off, 50)" "$gce_tens"
-check "GCE: tens gives the worth of the coin tapped" "Vtens = value(30)$" "$gce_tens"
-check "GCE: tens waits for a tap" "Vnone = more$" "$gce_tens"
-gce_board=$("$REPL_RUN" <<HEREDOC
-:limit 100000000
-load ../programs/gce/ui/pictures/chessboard.glp
-draw('pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', [], Pb).
-draw('pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', [12], Pb12).
-pick([12], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Vone).
-pick([12, 12], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Vsame).
-pick([12, 28], 'pos([14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 21, 21, 21, 21, 21, 21, 21, 24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)', Ve4).
-pick([48, 56], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vpromo).
-pick([48, 56, 56], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vq).
-pick([48, 56, 48], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vn).
-pick([48, 56, 40], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vr).
-pick([48, 56, 32], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vb).
-pick([48, 56, 3], 'pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', Vx).
-draw('pos([0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0], 1, cas(0, 0, 0, 0), -1, 0, [], 0)', [48, 56], Pq).
-:quit
-HEREDOC
-2>&1)
-check_not "GCE: chessboard.glp type-checks" "Type checking failed" "$gce_board"
-check_not "GCE: chessboard.glp loads on its own" "Error loading" "$gce_board"
-check "GCE: chessboard's copy of Chess's rules is Chess-functions.glp's (tools/rules.py --check)" "^chessboard same$" "$(python3 "$GLP_DIR/programs/gce/ui/tools/rules.py" --check 2>&1)"
-check "GCE: chessboard draws a8 first, a black rook on a light square" "Pb = picture(8, \[cell('♜', light, 56), cell('♞', dark, 57)" "$gce_board"
-check "GCE: chessboard says who is to move" "Pb = picture(8, .*, 'White to move · move 1')$" "$gce_board"
-check "GCE: chessboard marks the square tapped and the squares its piece may go to" "Pb12 = .*cell('', hint, 28), .*cell('', hint, 20), .*cell('♙', on, 12)," "$gce_board"
-check "GCE: chessboard waits for the second tap" "Vone = more$" "$gce_board"
-check "GCE: chessboard gives nothing for one square tapped twice" "Vsame = none$" "$gce_board"
-check "GCE: chessboard gives the position after e2-e4 from e2 and e4" "Ve4 = value('pos(\[14, 12, 13, 15, 16, 13, 12, 14, 11, 11, 11, 11, 0, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, .*\], 2, cas(1, 1, 1, 1), 20, 0, \[\], 1)')$" "$gce_board"
-check "GCE: chessboard asks which piece a pawn reaching the last rank becomes" "Vpromo = more$" "$gce_board"
-check "GCE: chessboard offers a queen, a knight, a rook and a bishop on the pawn's file" "Pq = picture(8, \[cell('♕', hint, 56), .*cell('♘', hint, 48), .*cell('♖', hint, 40), .*cell('♗', hint, 32)," "$gce_board"
-check "GCE: chessboard promotes to the queen tapped" "Vq = value('pos(\[.*, 15, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
-check "GCE: chessboard promotes to the knight tapped" "Vn = value('pos(\[.*, 12, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
-check "GCE: chessboard promotes to the rook tapped" "Vr = value('pos(\[.*, 14, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
-check "GCE: chessboard promotes to the bishop tapped" "Vb = value('pos(\[.*, 13, 0, 0, 0, 26, 0, 0, 0\], 2, .*" "$gce_board"
-check "GCE: chessboard gives nothing for a third tap off the pieces offered" "Vx = none$" "$gce_board"
-check "GCE: the position chessboard gives after e2-e4 follows the first by Chess's function follows" "Xf1 = 1$" "$gce_out"
+# The UI packages of the GCE contracts (packages/examples; GPM, the tech report "GLP Package Manager"): a UI
+# style names one to draw a value or to give a value by taps on it.  tens draws an amount as ten coins and gives
+# the worth of the coin tapped; chess-board draws a position of Chess, rank 8 at the top, who is to move above
+# it, and gives a move from two taps, the square from and the square to, and a third tap, the piece chosen, when
+# a pawn reaches the last rank.  It offers the moves by the rules the chess logic package computes the contract's
+# functions by: both are built from one source, examples/chess-rules.  packages/tool/ui_checks.dart runs them.
+gce_ui=$(cd "$GLP_DIR/packages" && dart run tool/ui_checks.dart 2>&1; echo "exit $?")
+check "GCE: the UI packages chess-board and tens run (tool/ui_checks.dart)" "^exit 0$" "$gce_ui"
+check "GCE: tens draws 40 as four coins lit" "^Ptens lit = 4$" "$gce_ui"
+check "GCE: tens gives the worth of the coin tapped" "^Vtens = pick:30$" "$gce_ui"
+check "GCE: a tap off the coins gives nothing" "^Vnone = nothing$" "$gce_ui"
+check "GCE: chess-board and the chess logic package are built from one source of rules" "^2$" "$(grep -l 'chess-rules = { path = "../chess-rules" }' "$GLP_DIR"/packages/examples/chess/Cargo.toml "$GLP_DIR"/packages/examples/chess-board/Cargo.toml | wc -l | tr -d ' ')"
+check "GCE: chess-board draws a8, a black rook on a light square" "^Pa8 = ♜ light$" "$gce_ui"
+check "GCE: chess-board says who is to move" "^Pcaption = White to move · move 1$" "$gce_ui"
+check "GCE: chess-board marks the square tapped and the squares its piece may go to" "^Pb12 = ♙ on, hint, hint, dark$" "$gce_ui"
+check "GCE: chess-board waits for the second tap" "^Vone = sel:12$" "$gce_ui"
+check "GCE: chess-board gives nothing for one square tapped twice" "^Vsame = sel:$" "$gce_ui"
+check "GCE: chess-board gives the move e2-e4 from e2 and e4" "^Ve4 = pick:mv(12, 28, 0)$" "$gce_ui"
+check "GCE: chess-board asks which piece a pawn reaching the last rank becomes" "^Vpromo = sel:48:56$" "$gce_ui"
+check "GCE: chess-board offers a queen, a knight, a rook and a bishop on the pawn's file" "^Pq = ♕ hint, ♘ hint, ♖ hint, ♗ hint$" "$gce_ui"
+check "GCE: chess-board promotes to the queen tapped" "^Vq = pick:mv(48, 56, 5)$" "$gce_ui"
+check "GCE: chess-board promotes to the knight tapped" "^Vn = pick:mv(48, 56, 2)$" "$gce_ui"
+check "GCE: chess-board promotes to the rook tapped" "^Vr = pick:mv(48, 56, 4)$" "$gce_ui"
+check "GCE: chess-board promotes to the bishop tapped" "^Vb = pick:mv(48, 56, 3)$" "$gce_ui"
+check "GCE: chess-board gives nothing for a third tap off the pieces offered" "^Vx = sel:$" "$gce_ui"
+check "GCE: the position after the move chess-board gives, e2-e4, follows the first by Chess's function follows" "Xf1 = 1$" "$gce_out"
 # The UI descriptions GCE commits (programs/gce/ui/App, Friendship, Groups and Chess .ui.json), which the described
 # screens load, are printed by uic.js; each is printed again from the current contracts and must be the
 # committed file byte for byte (programs/gce/ui/tools/reprint.sh --check; EShapiro2/GLP#170).

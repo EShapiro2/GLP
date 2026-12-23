@@ -1,7 +1,7 @@
 STYLE Games:
 COLOR IS PAPER.
-Board IS DRAWN BY chessboard.
-Next IS PICKED ON chessboard FROM Board.
+Board IS DRAWN BY chess-board.
+Ply IS PICKED ON chess-board FROM Board.
 Game IS NEW AS Game1.
 Limit IS A SLIDER FROM 1 TO 30, OR TYPED.
 Make friends IS PRIMARY.
@@ -21,7 +21,6 @@ Claim draw IS IN THE MENU.
 Win IS CALLED "Claim the win".
 Draw IS CALLED "Offer a draw".
 Start IS IMPORTANT.
-Make friends IS IMPORTANT.
 Day IS A DATE.
 Move IS IN THE MENU.
 Draw IS IN THE MENU.

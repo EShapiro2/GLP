@@ -1,0 +1,8 @@
+Tic-Tac-Toe
+Tic-Tac-Toe inherits from Friendship.
+The *rules of tic-tac-toe*: two players take turns marking an empty cell of a board of three rows and three columns, X first; a player whose marks fill a row, a column or a diagonal wins, and a full board with no such line is a draw. A *board* is the nine cells with their marks. A *cell* is a number from 0 to 8, row by row.
+Alice and Bob are persons.
+1. ■ Start: Alice and Bob may jointly start a game of tic-tac-toe, provided they are friends and neither has started a game of that name; Alice then plays X and Bob O, from the empty board.
+2. ■ Play: Alice may mark a cell in a game against Bob, provided it is her turn and the mark is legal by the rules of tic-tac-toe; the game is then at the board after the mark.
+3. ■ Win: Alice may claim a game against Bob, provided her marks fill a line; Alice has then won the game.
+4. ■ Draw: Alice may claim a draw in a game against Bob, provided the board is full with no line filled; the game is then drawn.

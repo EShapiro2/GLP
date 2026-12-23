@@ -1,0 +1,21 @@
+STYLE Games:
+COLOR IS PAPER.
+Board IS DRAWN BY tictactoe-board.
+Cell IS PICKED ON tictactoe-board FROM Board.
+Game IS NEW AS Game1.
+Make friends IS PRIMARY.
+Start IS CALLED "New game".
+Start IS PRIMARY.
+Establish IS CALLED "Set up my identity".
+Acquaint IS CALLED "Add a contact (no friendship)".
+Acquaint IS IN THE MENU.
+Unfriend IS CALLED "End friendship".
+Unfriend IS IN THE MENU.
+Introduce IS IN THE MENU.
+Win IS CALLED "Claim the win".
+Draw IS CALLED "Claim a draw".
+Start IS IMPORTANT.
+Play IS CALLED "Mark a cell".
+Play IS IN THE MENU.
+Win IS IN THE MENU.
+Draw IS IN THE MENU.

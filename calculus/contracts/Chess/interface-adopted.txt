@@ -1,9 +1,9 @@
 Interface pragmas
-Start: Alice [Start] <game> <board> <limit>
+Start: Alice [Start] <game> <limit>
   Bob: Alice asks for your consent to start.
-  Alice [Start as black] <game> <board> <limit>
+  Alice [Start as black] <game> <limit>
   Bob: Alice asks for your consent to start as black.
-Move: Alice [Move] <next> [Drawing move] <next>
+Move: Alice [Move] <ply> [Drawing move] <ply>
 Win: Alice [Win]
 Time: Alice [Time]
 Resign: Alice [Resign]

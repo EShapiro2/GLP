@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grassroots UI: the design space</title>
+<meta name="claude:search" content="A clickable phone mockup of one person's grassroots app: a home page summarizing Alice's people, contracts and activities with shortcuts to what waits for her, and tabs for people, contracts and activities such as chess, coins, rides, votes and barter. A side panel switches the design (WhatsApp-like, home screen, browser, feed) and the logical choices: which tabs exist and how alerts reach her.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef0f3,#0e1012);--panel:light-dark(#ffffff,#16181b);--ink:light-dark(#111418,#eceef0);--mut:light-dark(#6b7280,#9aa1a9);
+ --line:light-dark(#e5e7eb,#2a2e33);--surf:light-dark(#ffffff,#141618);--surf2:light-dark(#f3f4f6,#1e2124);
+ --acc:light-dark(#0f8a4a,#3fc483);--accink:light-dark(#ffffff,#06140c);--red:#ef4444;--tick:light-dark(#1c8fe0,#53bdeb);--link:light-dark(#1a5fd0,#7aa7ff);
+ --mine:light-dark(#d9f6cc,#1d4630)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;display:grid;grid-template-columns:320px minmax(0,1fr);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- design panel ---------- */
+#panel{height:100vh;overflow:auto;padding:22px 18px 24px;background:var(--panel);border-right:1px solid var(--line)}
+#panel h1{font-size:18px;font-weight:700;margin:0 0 4px}
+#panel .lead{margin:0 0 18px;color:var(--mut);font-size:13px;line-height:1.4}
+.grp{margin:0 0 16px}
+.grp h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 4px;padding:0 10px}
+.opt{display:flex;align-items:flex-start;gap:11px;width:100%;padding:8px 10px;border-radius:10px}
+.opt:hover{background:var(--surf2)}
+.opt .mk{width:18px;height:18px;border:1.6px solid light-dark(#a3a8b0,#5b616a);border-radius:50%;flex:none;margin-top:1px;display:grid;place-items:center;color:#fff}
+.opt[aria-checked=true] .mk{border-color:var(--acc)}
+.opt[aria-checked=true] .mk::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.opt.cb .mk{border-radius:5px}
+.opt.cb[aria-checked=true] .mk{background:var(--acc)}
+.opt.cb[aria-checked=true] .mk::after{content:none}
+.opt.cb .mk svg{width:12px;height:12px;display:none}.opt.cb[aria-checked=true] .mk svg{display:block}
+.opt.fixed{cursor:default;opacity:.6}.opt.fixed:hover{background:none}
+.opt span:last-child{display:flex;flex-direction:column;line-height:1.3}
+.opt b{font-weight:600;font-size:14px}.opt small{color:var(--mut);font-size:12.5px}
+.restart{margin:0 10px;font-size:13px;font-weight:600;color:var(--acc)}
+#mbar,#scrim{display:none}
+
+/* ---------- the phone ---------- */
+#stage{height:100vh;display:grid;place-items:center;padding:20px;overflow:hidden}
+.phone{width:392px;height:min(844px,calc(100vh - 40px));border-radius:50px;border:11px solid light-dark(#1b1d20,#383c41);background:var(--surf);box-shadow:0 30px 60px -30px #0006;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.sbar{grid-row:1;height:36px;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0 32px;font-weight:600;font-size:14px}
+.sbar svg{height:12px}
+.scr{grid-row:2;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+.hd{grid-row:1}.body{grid-row:2}.tabs{grid-row:3}
+
+/* header */
+.hd{display:flex;align-items:center;gap:6px;min-height:58px;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line);background:var(--surf)}
+.hd.root{border-bottom-color:transparent;padding-top:10px}
+.ht{flex:1;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.hme{flex:1;display:flex;align-items:center;gap:10px}
+.hd.sub{padding-left:4px}
+.hc{flex:1;display:flex;align-items:center;gap:10px;overflow:hidden;padding:4px;border-radius:10px}
+.hc>span:last-child{display:flex;flex-direction:column;line-height:1.2;overflow:hidden}
+.hc b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc small{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--surf2)}.ib:disabled{opacity:.25;cursor:default;background:none}
+/* browser design: an address bar on every page */
+.hd.brw{padding-left:4px;gap:4px}
+.addr{flex:1;display:flex;align-items:center;min-height:38px;border-radius:19px;background:var(--surf2);padding:0 6px 0 12px;gap:6px}
+.addr .ic{width:15px;height:15px;color:var(--mut)}
+.addr input{flex:1;border:0;background:none;font:15px Inter,sans-serif;color:var(--ink);min-height:36px;outline:none}
+.ph1{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;margin:12px 0 2px}
+.ph1+.mut{margin:0 0 6px}
+.pl{color:var(--link);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.body{overflow:auto;padding:4px 16px 24px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surf);padding-bottom:6px}
+.tabs button{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--mut);position:relative}
+.tabs button[aria-current=true]{color:var(--acc)}
+.tabs .dot{position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surf)}
+
+/* shared bits */
+.av{display:inline-grid;place-items:center;border-radius:50%;background:var(--c);color:#fff;font-weight:600;flex:none;line-height:1}
+.av.g{border-radius:30%}
+.kic{display:inline-grid;place-items:center;border-radius:6px;background:var(--c);color:#fff;flex:none;width:18px;height:18px;vertical-align:-3px}
+.kic .ic{width:12px;height:12px}
+.kbig{width:34px;height:34px;border-radius:10px}.kbig .ic{width:20px;height:20px}
+.bdg{min-width:20px;height:20px;border-radius:10px;background:var(--acc);color:var(--accink);font:700 11px/20px Inter,sans-serif;text-align:center;padding:0 6px;font-style:normal}
+.tk{font-size:12px;letter-spacing:-3px;color:var(--mut);margin-left:4px;padding-right:3px;font-weight:600}
+.tk.ok{color:var(--tick)}
+.sec{display:flex;align-items:center;gap:8px;margin:20px 0 8px}
+.sec h2{margin:0;font-size:17px;font-weight:700;flex:1}
+.sec .bdg{background:var(--red);color:#fff}
+.note{color:var(--mut);font-size:14px;margin:6px 0 12px}
+
+/* home summary */
+.wel{margin:6px 0 14px}
+.wel h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.wel p{margin:4px 0 0;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surf2);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;line-height:1.15}
+.stat b{font-size:26px;font-weight:700}.stat span{font-size:13px;color:var(--mut);font-weight:500}
+.stat:disabled{cursor:default}
+.kcs{display:flex;flex-wrap:wrap;gap:8px}
+.kc{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--surf2);font-size:13.5px;font-weight:600}
+.kc .kic{width:24px;height:24px;border-radius:999px}.kc .kic .ic{width:14px;height:14px}
+.kc i{font-style:normal;color:var(--mut);font-weight:500}
+
+/* collection, design 1: rows (WhatsApp-like) */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.ri{position:relative;width:50px;height:50px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;flex:none;font-size:20px;font-weight:600}
+.ri.g{border-radius:30%}.ri.k{border-radius:14px}.ri.k .ic{width:24px;height:24px}
+.ri.add{background:none;border:1.5px dashed var(--line);color:var(--mut)}
+.ri>.av{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;font-size:10px;box-shadow:0 0 0 2px var(--surf)}
+.rt{flex:1;display:flex;flex-direction:column;line-height:1.3;overflow:hidden}
+.rt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt small{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.rt small>span{overflow:hidden;text-overflow:ellipsis}
+.rt small.y{color:var(--acc);font-weight:600}
+.rt small .kic{width:16px;height:16px;border-radius:5px}.rt small .kic .ic{width:11px;height:11px}
+.rr{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.rr time{font-size:12px;color:var(--mut)}.rr time.y{color:var(--acc);font-weight:600}
+/* design 2: icon tiles (home screen) */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px;padding:6px 0}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:12.5px;font-weight:500}
+.tile .ti{width:60px;height:60px;border-radius:17px;background:var(--c);color:#fff;display:grid;place-items:center;position:relative;font-size:24px;font-weight:600}
+.tile .ti.p{border-radius:50%}.tile .ti.g{border-radius:30%}
+.tile .ti .ic{width:28px;height:28px}
+.tile .ti>.av{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;font-size:11px;box-shadow:0 0 0 2px #0002}
+.tile .ti.add{background:none;border:1.5px dashed currentColor;opacity:.7}
+.tile>span:last-child{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .bdg{position:absolute;top:-4px;right:calc(50% - 38px);background:var(--red);color:#fff}
+.body.wall{background:linear-gradient(165deg,light-dark(#2f6f57,#173b2d),light-dark(#3f5f93,#1d2b47));color:#fff}
+.wall .tile>span:last-child{text-shadow:0 1px 2px #0007}
+.wall .sec h2,.wall .wel h2{color:#fff}.wall .wel p,.wall .note{color:#ffffffcc}
+.wall .stat,.wall .kc{background:#ffffffe0;color:#111418}.wall .stat span,.wall .kc i{color:#5b6470}
+.wall .empty{color:#ffffffcc}.wall .empty .big{color:#fff}
+/* home screen: a contract is a folder, like on Android */
+.tile .ti.fd{background:color-mix(in srgb,var(--c) 30%,#ffffffd0);display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;place-items:center}
+.tile .ti.fd>.av{position:static;width:20px;height:20px;font-size:9.5px;box-shadow:none}
+.tile .ti.fd .kic{width:19px;height:19px;border-radius:6px}.tile .ti.fd .kic .ic{width:12px;height:12px}
+.fold{position:absolute;inset:0;z-index:4;background:#0007;backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px}
+.fp{width:100%;max-width:330px;max-height:78%;overflow:auto;background:color-mix(in srgb,var(--c) 22%,#f4f6f8);color:#111418;border-radius:30px;padding:16px 14px 18px;animation:pop .16s ease-out}
+.fp h3{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 4px;font-size:19px}
+.fp .mut{text-align:center;margin:0 0 12px;font-size:13px;color:#5b6470}
+.fp .tiles{grid-template-columns:repeat(3,1fr)}
+.fp .tile>span:last-child{color:#111418}
+.fp .tile .ti.add{color:#5b6470}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+
+/* design 3: links (browser) */
+.links{display:flex;flex-direction:column}
+.lk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lk:last-child{border-bottom:0}
+.lk .rt b{color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.lk .li{width:28px;height:28px;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center;flex:none;font-size:13px;font-weight:600}
+.lk .li.p{border-radius:50%}.lk .li .ic{width:16px;height:16px}.lk .li.add{background:none;border:1.5px dashed var(--line);color:var(--mut)}
+.lk .rt small{font-size:13.5px}
+/* design 4: cards (feed) */
+.cards{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+.card{background:var(--surf2);border-radius:18px;padding:12px}
+.card .row{padding:0;border:0}
+.card .ri{width:44px;height:44px}.card .ri.k .ic{width:22px;height:22px}
+.card .ri>.av{box-shadow:0 0 0 2px var(--surf2)}
+.cb{padding-top:10px}
+.cl2{display:flex;flex-direction:column;gap:4px;padding:8px 0 0 56px}
+.cl2 small{color:var(--mut);font-size:13.5px;display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden}
+.cl2 small>span{overflow:hidden;text-overflow:ellipsis}
+.cl2 small.y{color:var(--acc);font-weight:600}
+.cl2 .kic{width:16px;height:16px;border-radius:5px}.cl2 .kic .ic{width:11px;height:11px}
+.empty{text-align:center;padding:30px 12px;color:var(--mut)}
+.empty .big{font-size:18px;color:var(--ink);font-weight:600;margin:0 0 6px}
+.empty .btns{justify-content:center}
+
+/* design 5: swipe (TikTok/Instagram-like): one entry per screen, flick up for the next */
+.body.swp{padding:0;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+.swipe{display:contents}
+.sw{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding:14px 64px 18px 16px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 78%,#000),#0c0e11 85%);color:#fff;overflow:hidden}
+.sw.sw0{background:linear-gradient(165deg,#1f6b4b,#1c2e4a);padding-right:16px}
+.sw.swa{padding-right:16px}
+.swn{position:absolute;top:14px;right:16px;font-size:12px;opacity:.7}
+.swh{display:flex;align-items:center;gap:10px;padding-right:30px}
+.swh .ri{width:40px;height:40px;font-size:16px}.swh .ri.k .ic{width:20px;height:20px}
+.swh .ri>.av{width:18px;height:18px;font-size:9px;box-shadow:none}
+.swh>span:last-child{display:flex;flex-direction:column;line-height:1.25}
+.swh small{opacity:.75;font-size:13px}
+.swh .y{color:#7ee2a8;font-weight:600;opacity:1}
+.swui{margin-top:12px;background:var(--surf);color:var(--ink);border-radius:18px;padding:12px;max-height:calc(100% - 64px);overflow:auto}
+.swc{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.swc .ri{width:112px;height:112px;font-size:46px;border:3px solid #ffffff40}.swc .ri.k{border-radius:30px}.swc .ri.k .ic{width:54px;height:54px}
+.swc h2{margin:6px 0 0;font-size:26px}
+.swc .sub2{opacity:.8;font-size:14px;margin:0}
+.swl{display:flex;flex-direction:column;gap:6px;margin:8px 0;width:100%;max-width:280px}
+.swl small{display:flex;align-items:center;gap:6px;justify-content:center;font-size:14px;background:#ffffff1a;border-radius:10px;padding:6px 10px;white-space:nowrap;overflow:hidden}
+.swl small>span{overflow:hidden;text-overflow:ellipsis}
+.swl small.y{color:#7ee2a8;font-weight:600}
+.swl .kic{width:18px;height:18px}
+.swc .btn{background:#fff!important;color:#111}
+.swrail{position:absolute;right:10px;bottom:26px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.swrail button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600}
+.swrail i{width:44px;height:44px;border-radius:50%;background:#ffffff2b;display:grid;place-items:center;font-style:normal}
+.swrail .av{width:44px;height:44px;font-size:18px;border:2px solid #fff}
+.swhint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12.5px;opacity:.75;pointer-events:none}
+.sw0 .wel{margin-top:auto}.sw0 .swhint{position:static;margin:auto 0 0;padding-top:10px}
+
+/* contract UIs */
+.st{color:var(--mut);font-size:14px;display:block}
+.st.y{color:var(--acc);font-weight:600}
+.mb{display:grid;grid-template-columns:repeat(8,1fr);width:120px;border-radius:5px;overflow:hidden;flex:none}
+.mb span{aspect-ratio:1;font:12px/15px "Segoe UI Symbol","DejaVu Sans",sans-serif;text-align:center;background:light-dark(#eef0e6,#5d6a5f)}
+.mb span.d{background:light-dark(#8aa68f,#33463a)}
+.pv{display:flex;align-items:center;gap:12px}
+.num{font-size:30px;font-weight:700;line-height:1}
+.cbig{font-weight:600;font-size:16px;line-height:1.3;display:block}
+.bar{height:8px;border-radius:4px;background:var(--line);display:flex;overflow:hidden;width:100%;margin:4px 0 6px}
+.bar i{background:var(--acc)}.bar u{background:var(--mut);opacity:.6}
+.bub{max-width:85%;padding:7px 11px;border-radius:14px;background:var(--surf);font-size:14px;line-height:1.35;width:fit-content}
+.page .bub{background:var(--surf2)}
+.bub small{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.bub.me{margin-left:auto;background:var(--mine)!important}
+.board{container-type:inline-size;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-radius:8px;margin:4px 0 6px}
+.sq{aspect-ratio:1;display:grid;place-items:center;font:9.5cqi/1 "Segoe UI Symbol","DejaVu Sans",sans-serif;position:relative;background:light-dark(#eef0e6,#5d6a5f)}
+.sq.d{background:light-dark(#8aa68f,#33463a)}
+.sq:nth-child(1){border-top-left-radius:8px}.sq:nth-child(8){border-top-right-radius:8px}.sq:nth-child(57){border-bottom-left-radius:8px}.sq:nth-child(64){border-bottom-right-radius:8px}
+.pw{color:#fff;-webkit-text-stroke:1.2px #1b1b1b}.pb{color:#1b1b1b}.mb .pw{-webkit-text-stroke:.5px #1b1b1b}
+.sq.last{box-shadow:inset 0 0 0 100px light-dark(#f3d86f80,#c8a43a66)}
+.sq.sel{box-shadow:inset 0 0 0 3px var(--acc)}
+.sq .tdot{position:absolute;width:30%;height:30%;border-radius:50%;background:var(--acc);opacity:.75}
+.sq.cap .tdot{width:86%;height:86%;background:none;border:3px solid var(--acc)}
+.mut{color:var(--mut);font-size:14px;margin:4px 0}
+.big{font-size:17px;font-weight:600;margin:0 0 4px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{min-height:40px;padding:0 16px;border-radius:12px;background:var(--surf2);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.btn .ic{width:16px;height:16px}
+.card .btn{background:var(--surf)}
+.btn.pri{background:var(--acc)!important;color:var(--accink)}
+.btn:disabled{opacity:.45;cursor:default}
+.bal{display:flex;flex-direction:column;align-items:flex-start}
+.bal .num{font-size:44px}
+.box{list-style:none;margin:8px 0 0;padding:2px 12px;background:var(--surf2);border-radius:12px;max-height:170px;overflow:auto;font-size:14px}
+.card .box{background:var(--surf)}
+.box li{padding:7px 0;border-bottom:1px solid var(--line)}.box li:last-child{border:0}
+.box small{display:block;color:var(--mut);font-size:12px}
+.when{font-size:28px;font-weight:700;line-height:1}
+.route{display:flex;align-items:center;gap:8px;font-weight:600;margin:6px 0}
+.route i{flex:1;height:0;border-top:2px dashed var(--mut)}
+.seats{display:flex;gap:6px}
+.seat{width:30px;height:30px;border-radius:50%;border:2px dashed var(--line)}
+.q{font-size:16px;font-weight:600;line-height:1.3;margin:0 0 6px}
+.chatb{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.say{display:flex;gap:8px;margin-top:8px}
+.say input{flex:1;font:15px Inter,sans-serif;min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:0 14px}
+.send{width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;flex:none}
+.off{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ok{color:var(--acc);font-weight:600;font-size:14px;white-space:nowrap}
+.bgb{width:100%;height:auto;border-radius:10px;display:block;margin:4px 0}
+.dice{display:flex;gap:8px;margin:6px 0}
+.die{width:40px;height:40px;border-radius:10px;background:var(--surf2);display:grid;place-items:center;font-size:20px;font-weight:700}
+.card .die{background:var(--surf)}
+.wait{border-radius:10px;padding:8px 10px;font-size:14px;color:var(--mut);background:var(--surf2);margin:0 0 8px}
+.page{padding-top:12px}
+
+/* banner (alerts = banners) */
+.ban{position:absolute;left:8px;right:8px;bottom:72px;z-index:4;display:flex;align-items:center;gap:10px;background:light-dark(#1f2328f2,#e9ecefef);color:light-dark(#fff,#111);border-radius:16px;padding:9px 8px 9px 10px;font-size:14px;box-shadow:0 10px 30px -10px #0007}
+.ban .av{width:34px;height:34px;font-size:14px}
+.ban p{flex:1;margin:0;line-height:1.3;overflow:hidden}
+.ban p b,.ban p span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ban p span{opacity:.8;font-size:13px}
+.ban button{padding:7px 11px;border-radius:10px;font-weight:600;font-size:13px}
+.ban .go{background:var(--acc);color:var(--accink)}
+.ban .x{width:30px;height:30px;padding:0;display:grid;place-items:center;opacity:.7}
+.ban .x .ic{width:16px;height:16px}
+
+/* sheet, toast */
+.sheet{position:absolute;inset:0;background:#0006;display:none;align-items:flex-end;z-index:5}
+.sheet.on{display:flex}
+.sh{background:var(--surf);color:var(--ink);width:100%;border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:82%;overflow:auto}
+.sh h3{margin:0 0 12px;font-size:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-width:54px;min-height:44px;border-radius:12px;background:var(--surf2);font-weight:600;font-size:16px;padding:0 12px}
+.chip:disabled{opacity:.35;cursor:default}
+.sh .row:disabled{opacity:.4;cursor:default}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kd{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:var(--surf2);font-size:14px;font-weight:600}
+.cl{list-style:none;padding:0;margin:0 0 12px}
+.cl li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}
+.mk2{width:18px;flex:none;text-align:center;font-weight:700}
+.qr{display:block;width:180px;height:180px;margin:4px auto 6px;border-radius:12px;background:#fff;padding:10px}
+.center{text-align:center}
+.toast{position:absolute;bottom:84px;left:50%;transform:translate(-50%,160px);transition:transform .2s;z-index:6;padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--surf);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
+.toast.on{transform:translate(-50%,0)}
+
+/* small screens: the phone fills the screen, the panel becomes a sheet */
+@media(max-width:760px){
+ body{display:flex;flex-direction:column;height:100dvh}
+ #mbar{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 14px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+ #panel{position:fixed;left:0;right:0;bottom:0;height:auto;max-height:82dvh;z-index:20;border-radius:20px 20px 0 0;border:0;transform:translateY(105%);transition:transform .2s;box-shadow:0 -20px 40px -20px #0006}
+ #panel.open{transform:none}
+ #scrim.open{display:block;position:fixed;inset:0;background:#0005;z-index:19}
+ #stage{flex:1;min-height:0;height:auto;padding:0;display:flex;align-items:stretch}
+ .phone{flex:1;width:100%;height:auto;border:0;border-radius:0;box-shadow:none}
+ .sbar{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar"><span>Grassroots UI</span><button class="ib" data-gear="1" aria-label="Design choices"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+<div id="scrim"></div>
+<aside id="panel" aria-label="Design choices"></aside>
+<main id="stage"></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const tl=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'now':m<60?m+'m':m<1440?hm(t):m<2880?'Yesterday':Math.floor(m/1440)+'d'};
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+/* ================= the world ================= */
+const P={me:{n:'Alice',c:'#0f8a4a'},dana:{n:'Dana',c:'#6d3fd9'},yossi:{n:'Yossi',c:'#0e7490'},maya:{n:'Maya',c:'#be185d'},noa:{n:'Noa',c:'#a15c07'},ron:{n:'Ron',c:'#4d7c0f'},mira:{n:'Mira',c:'#9a3412'},
+  eli:{n:'Eli',c:'#b45309'},tal:{n:'Tal',c:'#4338ca'},
+  hood:{n:'Neighborhood committee',g:23,c:'#3b4a5c',w:'committee'},garden:{n:'Garden swap',g:9,c:'#2f7d4f',w:'garden-swap',mem:['noa','ron','mira']}};
+const nm=x=>x==='me'?'You':P[x]?P[x].n:x;
+const slug=id=>id==='me'?'alice':P[id]?(P[id].w||P[id].n.toLowerCase()):String(id).toLowerCase();
+const isG=x=>!!(P[x]&&P[x].g);
+const colorOf=x=>P[x]?P[x].c:['#0e7490','#9a3412','#6d3fd9','#be185d','#4d7c0f'][String(x).length%5];
+const I={chess:'<circle cx="12" cy="6.5" r="2.5"/><path d="M9.5 11h5l1.5 6.5h-8zM7 20.5h10"/>',coins:'<circle cx="9.5" cy="9.5" r="5.5"/><path d="M17.2 9.6A5.5 5.5 0 1 1 9.6 17.2"/>',ride:'<path d="M4 16.5h16v-4l-2.3-5H6.3L4 12.5zM4 12.5h16"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>',chat:'<path d="M4 5h16v11H10l-6 4z"/>',vote:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/>',barter:'<path d="M4 8.5h14l-3.5-3.5M20 15.5H6l3.5 3.5"/>',bg:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/><circle cx="15" cy="9" r=".8"/><circle cx="9" cy="15" r=".8"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',home:'<path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/>',people:'<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0 1 20.5 19"/>',kinds:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',acts:'<path d="M5 7h14M5 12h14M5 17h9"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',send:'<path d="M5 12h13M13 6l6 6-6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+  addp:'<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>',store:'<path d="M4 9l1.5-4.5h13L20 9M4 9v10h16V9M4 9h16M9 13h6"/>',qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M18 14h2M14 18v2h2M18 18h2v2"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const K={chat:{n:'Chat',c:'#1f9d55',d:'Messages between people'},chess:{n:'Chess',c:'#3b4047',d:'Chess with the rules enforced'},coins:{n:'Coins',c:'#c08a12',d:'Pay and owe, every payment signed'},
+  ride:{n:'Ride',c:'#1f6fb2',d:'Offer and share rides'},barter:{n:'Barter',c:'#c2410c',d:'Swap things with a group'},vote:{n:'Vote',c:'#7a3fbf',d:'Group decisions, every vote signed'},bg:{n:'Backgammon',c:'#8b4513',d:'Backgammon, dice and rules enforced'}};
+const kname=k=>K[k].n.toLowerCase();
+const C={chess:[['■','Each move follows the rules of chess. Your device will not send an illegal move.'],['■','Players take turns.'],['◆','The result is signed by both players.'],['○','Players promise to move within a day.']],
+  coins:[['■','You can pay only coins you hold.'],['◆','Each payment is signed by the payer and the receiver.'],['○','Debts are settled in good faith.']],
+  ride:[['■','A ride has at most 4 seats.'],['◆','Joining is a signed promise to show up.'],['○','The driver waits 5 minutes at the pickup.']],
+  chat:[['■','Only participants receive the messages.'],['◆','Each message is signed by its writer.'],['○','No forwarding without asking.']],
+  vote:[['■','One vote per member, until the deadline.'],['◆','Every vote is signed, so anyone can check the count.'],['○','Members respect the result.']],
+  barter:[['■','A deal exists only when both sides accept.'],['◆','Each handover is confirmed with a signature.'],['○','Items are as described.']],
+  bg:[['■','Each move follows the dice and the rules.'],['■','Players take turns.'],['◆','The result is signed by both players.'],['○','Players promise to move within a day.']]};
+/* chess */
+const FR='abcdefgh',G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},V={p:1,n:3,b:3,r:5,q:9,k:100};
+const sqn=i=>FR[i&7]+(8-(i>>3)),ix=s=>(8-+s[1])*8+FR.indexOf(s[0]);
+const isW=p=>p&&p===p.toUpperCase();
+const glyph=p=>p?`<span class="${isW(p)?'pw':'pb'}">${G[p.toLowerCase()]}&#xFE0E;</span>`:'';
+const newBoard=()=>'rnbqkbnrpppppppp'.split('').concat(Array(32).fill(''),'PPPPPPPPRNBQKBNR'.split(''));
+function moves(b,i){const p=b[i];if(!p)return[];const w=isW(p),t=p.toLowerCase(),r=i>>3,c=i&7,o=[];
+  const own=j=>b[j]&&isW(b[j])===w;
+  const add=(rr,cc)=>{if(rr<0||rr>7||cc<0||cc>7)return false;const j=rr*8+cc;if(own(j))return false;o.push(j);return !b[j]};
+  if(t==='p'){const d=w?-1:1,j=(r+d)*8+c;if(r+d>=0&&r+d<8&&!b[j]){o.push(j);if((w?r===6:r===1)&&!b[j+d*8])o.push(j+d*8)}
+    for(const dc of[-1,1]){const cc=c+dc,rr=r+d;if(cc>=0&&cc<8&&rr>=0&&rr<8){const k=rr*8+cc;if(b[k]&&isW(b[k])!==w)o.push(k)}}}
+  else if(t==='n'||t==='k'){const L=t==='n'?[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];for(const[a,d]of L)add(r+a,c+d)}
+  else{const D=[];if(t!=='b')D.push([1,0],[-1,0],[0,1],[0,-1]);if(t!=='r')D.push([1,1],[1,-1],[-1,1],[-1,-1]);for(const[a,d]of D){let k=1;while(add(r+a*k,c+d*k))k++}}
+  return o}
+const allMoves=(b,white)=>{const o=[];for(let j=0;j<64;j++)if(b[j]&&!!isW(b[j])===white)for(const t of moves(b,j))o.push([j,t]);return o};
+function play(s,f,t){const cap=s.b[t];s.b[t]=s.b[f];s.b[f]='';if(s.b[t]==='P'&&t<8)s.b[t]='Q';if(s.b[t]==='p'&&t>55)s.b[t]='q';s.last=[f,t];s.n++;if(cap&&cap.toLowerCase()==='k')s.over=isW(cap)?'Lost: your king was taken':'You won';return cap}
+const chess0=()=>({b:newBoard(),turn:'w',last:null,n:0,over:''});
+/* every activity keeps its log: the signed messages of its contract */
+const short=x=>x.length>26?x.slice(0,25)+'…':x;
+function mk(id,k,w,s,log){log.forEach(e=>{if(e.term==='say')e.term=`say("${short(e.x)}")`});return{id,k,with:w,s,log,t:log[log.length-1].t}}
+function busyWorld(){const N=Date.now(),a=m=>N-m*60000,E=(f,x,term,m)=>({f,x,term,t:a(m),st:'ok'});
+  const c1=chess0(),L1=[];
+  [['e2','e4','me',60],['e7','e5','dana',52],['g1','f3','me',40],['b8','c6','dana',9]].forEach(([p,q,f,m])=>{play(c1,ix(p),ix(q));L1.push(E(f,`moved ${p}–${q}`,`move(${p},${q})`,m))});
+  const voters=['Avi','Rina','Gil','Tal','Omer','Hila','Dov','Ella','Yael','Shai','Moti','Lior'],vy=[1,1,0,1,1,1,0,1,1,0,1,1];
+  const LV=[E('Shira','opened a vote: fix the playground fence','propose(fence,4000)',180)].concat(voters.map((v,i)=>E(v,vy[i]?'voted yes':'voted no',vy[i]?'vote(yes)':'vote(no)',170-i*13)));
+  return{wallet:40,people:['dana','yossi','maya','hood','garden'],kinds:['chat','chess','coins','ride','barter','vote'],fresh:['eli','tal'],inv:{from:'yossi',k:'bg',t:a(1)},
+  acts:[mk('c1','chess','dana',c1,L1),
+   mk('t1','chat','dana',{unread:1},[E('dana','Your move, no rush','say',8),E('me','Thinking about it','say',7),E('dana','Still on for Thursday?','say',6)]),
+   mk('r1','ride','dana',{when:'Thu 08:10',from:'Rehovot',to:'Beer Sheva',driver:'dana',going:['dana','me'],inv:[]},[E('dana','offered a ride, Thu 08:10 to Beer Sheva','offer_ride',75),E('me','joined the ride','join',70)]),
+   mk('m1','coins','dana',{bal:12},[E('me','paid 20','pay(20)',2000),E('dana','paid 8','pay(8)',300)]),
+   mk('v1','vote','hood',{q:'Fix the playground fence, 4,000 coins from the shared fund',yes:9,no:3,of:23,due:'tomorrow 20:00',mine:''},LV),
+   mk('t3','chat','hood',{unread:0},[E('Shira','The fence vote closes tomorrow evening','say',130),E('Avi','I can get a quote from the welder','say',120)]),
+   mk('t2','chat','yossi',{unread:1},[E('yossi','Sent you an invite, try it','say',2)]),
+   mk('b1','barter','garden',{seen:false,offers:[{who:'noa',give:'Lemons, 2 kg',want:'Eggs, 10'},{who:'ron',give:'Basil seedlings',want:'A jar of jam'},{who:'mira',give:'Bike pump, to lend',want:'Anything'}]},
+     [E('noa','offers lemons, 2 kg, for eggs','offer',200),E('ron','offers basil seedlings for a jar of jam','offer',100),E('mira','offers to lend a bike pump','offer',48)]),
+   mk('t4','chat','garden',{unread:0},[E('noa','Lemon tree went crazy this year','say',400)]),
+   mk('m2','coins','maya',{bal:-5},[E('maya','paid 5','pay(5)',1600)])]}}
+const firstDay=()=>({wallet:40,people:[],kinds:['chat','coins','ride','chess'],fresh:['eli','tal'],inv:null,acts:[]});
+let S,seq=0;
+
+/* ================= choices: the design (UI style) and the logical ones (UI structure) ================= */
+const DESIGNS=[['whatsapp','WhatsApp-like','Lists, a line per person or activity'],['home','Home screen','Icons, like apps on a phone'],['browser','Browser','Pages with addresses and links'],['feed','Feed','Cards, like a social feed'],['swipe','Swipe','One thing per screen; flick up for the next']];
+const TABS=[['home','Home','home'],['person','People','people'],['contract','Contracts','kinds'],['flat','Activities','acts']];
+const ROOT={home:{v:'home'},person:{v:'people'},contract:{v:'contracts'},flat:{v:'all'}};
+const X={d:'whatsapp',t:'person+contract+flat',a:'badge'};
+const U={recent:new Set(),tab:'home',st:{},sel:null,dis:new Set(),sheet:null,draft:null,world:'busy'};
+const tabsOn=()=>['home'].concat(X.t.split('+').filter(Boolean));
+const resetStacks=()=>{for(const t in ROOT)U.st[t]=[ROOT[t]]};
+const stack=()=>U.st[U.tab];
+const top=()=>stack()[stack().length-1];
+
+/* ================= world queries ================= */
+const act=id=>S.acts.find(a=>a.id===id);
+const lastE=A=>A.log[A.log.length-1];
+const tOf=id=>id==='inv'?S.inv.t:act(id).t;
+const byT=(a,b)=>tOf(b)-tOf(a);
+const kOf=id=>id==='inv'?S.inv.k:act(id).k;
+const wOf=id=>id==='inv'?S.inv.from:act(id).with;
+const who=A=>nm(A.with);
+function st(A){const s=A.s,o=who(A);
+  if(A.wait)return{t:`Waiting for ${o} to join`};
+  switch(A.k){
+  case'chess':return s.over?{t:s.over}:s.turn==='w'?{t:'Your move',y:1}:{t:`${o} is thinking`};
+  case'coins':return s.bal>0?{t:`${o} owes you ${s.bal}`}:s.bal<0?{t:`You owe ${o} ${-s.bal}`}:{t:'Even'};
+  case'ride':return{t:`${s.when} · ${s.going.length} going`+(s.going.includes('me')?'':' · not you')};
+  case'chat':{const e=lastE(A);return e?{t:(e.f==='me'?'You: ':isG(A.with)?nm(e.f)+': ':'')+e.x,y:s.unread>0}:{t:'No messages yet'}}
+  case'vote':return s.mine?{t:`You voted ${s.mine} · ${s.yes} to ${s.no}`}:{t:`Vote by ${s.due}`,y:1};
+  case'barter':return{t:`${s.offers.filter(x=>!x.done).length} open offers`,y:!s.seen};
+  case'bg':return s.turn==='me'?{t:'Your roll',y:1}:{t:`${o}'s turn`}}}
+const need=id=>id==='inv'||!!st(act(id)).y;
+const cnt=id=>id==='inv'?1:act(id).k==='chat'?(act(id).s.unread||0):st(act(id)).y?1:0;
+const sumCnt=ids=>X.a==='badge'?ids.reduce((a,i)=>a+cnt(i),0):0;
+/* ordering, everywhere: what needs Alice first (newest first), then the rest (newest first) */
+const ordered=ids=>ids.filter(need).sort(byT).concat(ids.filter(i=>!need(i)).sort(byT));
+const allIds=()=>ordered(S.acts.map(a=>a.id).concat(S.inv?['inv']:[]));
+const idsOfP=p=>allIds().filter(i=>wOf(i)===p),idsOfK=k=>allIds().filter(i=>kOf(i)===k);
+const rank=ids=>{const n=ids.filter(need);return n.length?[0,-Math.max(...n.map(tOf))]:[1,ids.length?-Math.max(...ids.map(tOf)):0]};
+const cmpR=(a,b)=>a[0]-b[0]||a[1]-b[1];
+const peopleKeys=()=>{const ks=[...new Set(allIds().map(wOf).concat(S.people))];return ks.map(k=>[k,rank(idsOfP(k))]).sort((a,b)=>cmpR(a[1],b[1])).map(x=>x[0])};
+const kindKeys=()=>{const ks=[...new Set(S.kinds.concat(allIds().map(kOf)))];return ks.map((k,i)=>[k,rank(idsOfK(k)),i]).sort((a,b)=>a[1][0]-b[1][0]||(a[1][0]===0?a[1][1]-b[1][1]:a[2]-b[2])).map(x=>x[0])};
+const tick=e=>!e||e.f!=='me'?'':`<span class="tk${e.st==='ok'?' ok':''}" title="${e.st==='ok'?'Signed by both':'Sent'}">${e.st==='ok'?'✓✓':'✓'}</span>`;
+const evLine=(A,e)=>A.k==='chat'?(e.f==='me'?'You: ':isG(A.with)?nm(e.f)+': ':'')+e.x:nm(e.f)+' '+e.x;
+
+/* ================= the contract's own UI ================= */
+const wait=A=>A.wait?`<div class="wait">Starts when ${esc(who(A))} joins.</div>`:'';
+const stH=A=>{const x=st(A);return `<span class="st${x.y?' y':''}">${esc(x.t)}${tick(lastE(A))}</span>`};
+const bub=(A,e)=>`<div class="bub${e.f==='me'?' me':''}">${isG(A.with)&&e.f!=='me'?`<small>${esc(nm(e.f))}</small>`:''}${esc(e.x)}${tick(e)}</div>`;
+const sayForm=A=>`<form class="say" data-id="${A.id}"><input aria-label="Message" placeholder="Message ${esc(who(A))}" autocomplete="off"><button class="send" type="submit" aria-label="Send">${ic('send')}</button></form>`;
+const mini=s=>`<div class="mb">${s.b.map((p,i)=>`<span${((i>>3)+(i&7))%2?' class="d"':''}>${glyph(p)}</span>`).join('')}</div>`;
+const UI={
+ pre(A){const s=A.s;switch(A.k){
+  case'chess':return `<div class="pv">${mini(s)}${stH(A)}</div>`;
+  case'coins':return `<div class="pv"><span class="num">${s.bal>0?'+':''}${s.bal}</span>${stH(A)}</div>`;
+  case'ride':return `<span class="cbig">${esc(s.from)} to ${esc(s.to)}</span>${stH(A)}`;
+  case'vote':return `<span class="cbig">${esc(s.q)}</span><div class="bar"><i style="width:${s.yes/s.of*100}%"></i><u style="width:${s.no/s.of*100}%"></u></div>${stH(A)}`;
+  case'barter':return `<div class="pv"><span class="num">${s.offers.filter(x=>!x.done).length}</span>${stH(A)}</div>`;
+  case'bg':return `<div class="pv"><span class="die">${s.d?s.d[0]:'·'}</span><span class="die">${s.d?s.d[1]:'·'}</span>${stH(A)}</div>`;
+  case'chat':{const e=lastE(A);return e?bub(A,e):stH(A)}}},
+ full(A){const s=A.s,o=who(A),id=A.id;let h=wait(A);
+  switch(A.k){
+  case'chess':{const sel=U.sel&&U.sel.id===id?U.sel.i:null,T=sel!=null&&s.turn==='w'&&!s.over?moves(s.b,sel):[];
+    h+=`<p class="big">${stH(A)}</p><div class="board">`+s.b.map((p,i)=>{const d=((i>>3)+(i&7))%2,t=T.includes(i);
+      return `<button class="sq${d?' d':''}${s.last&&s.last.includes(i)?' last':''}${sel===i?' sel':''}${t&&p?' cap':''}" data-a="sq:${id}.${i}" aria-label="${sqn(i)}">${glyph(p)}${t?'<i class="tdot"></i>':''}</button>`}).join('')+'</div>';
+    h+=`<p class="mut">${s.last?`Last move ${sqn(s.last[0])}–${sqn(s.last[1])}. You play white.`:'New game, you play white.'}</p>`;break}
+  case'coins':h+=`<div class="bal"><span class="num">${s.bal>0?'+':''}${s.bal}</span>${stH(A)}</div><div class="btns"><button class="btn pri" data-a="paysheet:${id}">Pay</button><button class="btn" data-a="req:${id}">Ask for 10</button></div><ol class="box">${A.log.slice().reverse().map(e=>`<li>${esc(nm(e.f))} ${esc(e.x)}<small>${e.st==='ok'?'Signed by both':`Waiting for ${esc(o)}'s signature`}</small></li>`).join('')||'<li class="mut">No payments yet</li>'}</ol>`;break;
+  case'ride':{const me=s.going.includes('me');
+    h+=`<div class="when">${esc(s.when)}</div><div class="route"><span>${esc(s.from)}</span><i></i><span>${esc(s.to)}</span></div><div class="seats">${[0,1,2,3].map(k=>s.going[k]?av(s.going[k],30):s.inv[k-s.going.length]?`<span style="opacity:.45">${av(s.inv[k-s.going.length],30)}</span>`:'<span class="seat"></span>').join('')}</div>`;
+    h+=`<div class="btns">${me?`<button class="btn pri" data-a="rinv:${id}">Invite</button><button class="btn" data-a="rleave:${id}">Leave</button>`:`<button class="btn pri" data-a="rjoin:${id}" ${s.going.length>=4?'disabled':''}>Join</button>`}</div>`;break}
+  case'vote':h+=`<p class="q">${esc(s.q)}</p><div class="bar" style="height:12px;border-radius:6px"><i style="width:${s.yes/s.of*100}%"></i><u style="width:${s.no/s.of*100}%"></u></div><p class="mut">Yes ${s.yes} · No ${s.no} · ${s.yes+s.no} of ${s.of} voted · closes ${esc(s.due)}</p>`+(s.mine?`<p class="big">You voted ${esc(s.mine)}${tick(A.log.filter(e=>e.f==='me').pop())}</p>`:`<div class="btns"><button class="btn pri" data-a="vote:${id}.Yes">Yes</button><button class="btn" data-a="vote:${id}.No">No</button></div>`);break;
+  case'chat':h+=`<div class="chatb">${A.log.map(e=>bub(A,e)).join('')||'<p class="mut">No messages yet</p>'}</div>`+sayForm(A);break;
+  case'barter':h+=`<ul class="box" style="margin-top:0">${s.offers.map((x,i)=>`<li class="off"><span><b>${esc(nm(x.who))}</b>: ${esc(x.give)}<small>for ${esc(x.want)}${x.int?' · '+esc(x.int):''}</small></span>${x.done?`<span class="ok">Deal ✓</span>`:x.pend?`<span class="mut">Waiting</span>`:x.who==='me'?'':`<button class="btn pri" data-a="acc:${id}.${i}" style="min-height:34px;padding:0 12px">Accept</button>`}</li>`).join('')||'<li class="mut">No offers yet</li>'}</ul><div class="btns"><button class="btn" data-a="boffer:${id}">Make an offer</button></div>`;break;
+  case'bg':h+=`<p class="big">${stH(A)}</p>${bgBoard()}<div class="dice"><span class="die">${s.d?s.d[0]:'·'}</span><span class="die">${s.d?s.d[1]:'·'}</span></div><div class="btns"><button class="btn pri" data-a="roll:${id}" ${s.turn==='me'&&!A.wait?'':'disabled'}>Roll and move</button></div>`;break}
+  return h}};
+function bgBoard(){const W=340,Hh=200,pw=(W-28)/12;let g=`<svg class="bgb" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Backgammon board"><rect width="${W}" height="${Hh}" rx="12" fill="#7a4b2b"/><rect x="8" y="8" width="${W-16}" height="${Hh-16}" rx="6" fill="#d9c49a"/><rect x="${W/2-6}" y="8" width="12" height="${Hh-16}" fill="#7a4b2b"/>`;
+  for(let k=0;k<12;k++){const x=8+k*pw+(k>5?12:0);g+=`<path d="M${x} 8l${pw/2} 76l${pw/2}-76z" fill="${k%2?'#2f5d50':'#a8432e'}"/><path d="M${x} ${Hh-8}l${pw/2} -76l${pw/2} 76z" fill="${k%2?'#a8432e':'#2f5d50'}"/>`}
+  for(const[k,b,n,c]of[[0,0,5,'#fff'],[4,0,3,'#222'],[6,0,5,'#222'],[11,0,2,'#fff'],[0,1,5,'#222'],[4,1,3,'#fff'],[6,1,5,'#fff'],[11,1,2,'#222']])for(let j=0;j<n;j++){const x=8+k*pw+(k>5?12:0)+pw/2,y=b?Hh-19-j*13:19+j*13;g+=`<circle cx="${x}" cy="${y}" r="9.5" fill="${c}" stroke="#0005"/>`}
+  return g+'</svg>'}
+
+/* ================= entries: one description, four looks ================= */
+const av=(id,s)=>`<span class="av${isG(id)?' g':''}" style="--c:${colorOf(id)};width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(id==='me'?'A':nm(id)[0])}</span>`;
+const kic=(k,big)=>`<span class="kic${big?' kbig':''}" style="--c:${K[k].c}">${ic(k)}</span>`;
+/* the line an entry shows about one activity; ctx = the page it sits on, so it leaves out what the page already says */
+function line(id,ctx){
+  if(id==='inv'){const v=S.inv;return{h:ctx==='person'?`${kic(v.k)}<span>Invites you to ${K[v.k].n}</span>`:ctx==='contract'?`<span>${esc(nm(v.from))} invites you</span>`:`<span>Invites you to ${K[v.k].n}</span>`,y:1}}
+  const A=act(id),s=st(A),e=lastE(A);
+  const pre=ctx==='person'?(A.k==='chat'?'':kic(A.k)):'',txt=ctx==='contract'?`${who(A)}: ${s.t}`:s.t;
+  return{h:`${pre}<span>${esc(txt)}</span>${tick(e)}`,y:s.y}}
+/* an entry is a person (p), a contract (k), an activity (a) or an "add" action; info() is its meaning, the look draws it */
+function info(e){
+  if(e.t==='p'){const ids=idsOfP(e.id),L=ids.length?line(ids[0],'person'):{h:'<span>Nothing together yet</span>'};
+    return{a:`person:${e.id}`,shape:isG(e.id)?'g':'p',c:colorOf(e.id),glyph:esc(nm(e.id)[0]),title:nm(e.id),short:isG(e.id)?nm(e.id).split(' ')[0]:nm(e.id),sub:L.h,y:L.y,t:ids.length?tOf(ids[0]):0,n:sumCnt(ids),more:ids.slice(1,3).map(i=>line(i,'person'))}}
+  if(e.t==='k'){const ids=idsOfK(e.id),L=ids.length?line(ids[0],'contract'):{h:'<span>Nothing yet</span>'};
+    return{fk:e.id,a:`contract:${e.id}`,shape:'k',c:K[e.id].c,glyph:ic(e.id),title:K[e.id].n,short:K[e.id].n,sub:L.h,y:L.y,t:ids.length?Math.max(...ids.map(tOf)):0,n:sumCnt(ids),more:ids.slice(1,3).map(i=>line(i,'contract'))}}
+  if(e.t==='add')return{a:e.a,shape:'add',glyph:ic(e.icon||'plus'),title:e.title,short:e.short||e.title,sub:`<span>${esc(e.sub)}</span>`};
+  const id=e.id,ctx=e.ctx;
+  if(id==='inv'){const v=S.inv,L=line('inv',ctx);
+    return ctx==='contract'?{a:'invsheet',shape:'p',c:colorOf(v.from),glyph:esc(nm(v.from)[0]),title:nm(v.from),short:nm(v.from),sub:L.h,y:1,t:v.t,n:X.a==='badge'?1:0,inv:1}
+      :{a:'invsheet',shape:'k',c:K[v.k].c,glyph:ic(v.k),over:ctx==='person'?'':v.from,title:ctx==='person'?K[v.k].n:nm(v.from),short:ctx==='person'?K[v.k].n:nm(v.from),sub:L.h,y:1,t:v.t,n:X.a==='badge'?1:0,inv:1}}
+  const A=act(id),L=line(id,ctx==='contract'?'cpage':ctx),en=lastE(A),n=X.a==='badge'?cnt(id):0;
+  const base={a:`act:${id}`,sub:L.h,y:L.y,t:A.t,n,A,cardSub:A.k==='chat'||!en?(ctx==='person'?'':K[A.k].n):(ctx==='person'?evLine(A,en):`${K[A.k].n} · ${evLine(A,en)}`)};
+  if(ctx==='contract')return{...base,shape:isG(A.with)?'g':'p',c:colorOf(A.with),glyph:esc(who(A)[0]),title:who(A),short:who(A).split(' ')[0]};
+  return{...base,shape:'k',c:K[A.k].c,glyph:ic(A.k),over:ctx==='person'?'':A.with,title:ctx==='person'?K[A.k].n:who(A),short:ctx==='person'?K[A.k].n:who(A).split(' ')[0]}}
+const rr=(t,n)=>`<span class="rr"><time${n?' class="y"':''}>${t?tl(t):''}</time>${n?`<i class="bdg">${n}</i>`:''}</span>`;
+const ri=(f,cls='ri')=>f.shape==='add'?`<span class="${cls} add">${f.glyph}</span>`:`<span class="${cls}${f.shape==='k'?' k':f.shape==='g'?' g':' p'}" style="--c:${f.c}">${f.glyph}${f.over?av(f.over,22):''}</span>`;
+const LOOK={
+ whatsapp:{wrap:'rows',one:f=>`<button class="row" data-a="${f.a}">${ri(f)}<span class="rt"><b>${esc(f.title)}</b><small class="${f.y?'y':''}">${f.sub}</small></span>${rr(f.t,f.n)}</button>`},
+ home:{wrap:'tiles',one:f=>f.fk?folderTile(f):`<button class="tile" data-a="${f.a}">${f.shape==='add'?`<span class="ti add">${f.glyph}</span>`:`<span class="ti${f.shape==='p'?' p':f.shape==='g'?' g':''}" style="--c:${f.c}">${f.glyph}${f.over?av(f.over,24):''}</span>`}${f.n?`<i class="bdg">${f.n}</i>`:''}<span>${esc(f.short)}</span></button>`},
+ browser:{wrap:'links',one:f=>`<div class="lk">${ri(f,'li')}<span class="rt"><button data-a="${f.a}"><b>${esc(f.title)}</b></button><small class="${f.y?'y':''}">${f.sub}</small></span>${rr(f.t,f.n)}</div>`},
+ feed:{wrap:'cards',one:f=>{
+   const head=`<button class="row" data-a="${f.a}">${ri(f)}<span class="rt"><b>${esc(f.title)}</b>${f.A?(f.cardSub?`<small><span>${esc(f.cardSub)}</span></small>`:''):`<small class="${f.y?'y':''}">${f.sub}</small>`}</span>${rr(f.t,f.n)}</button>`;
+   if(f.A)return `<article class="card">${head}<div class="cb">${UI.pre(f.A)}</div></article>`;
+   if(f.inv)return `<article class="card">${head}<div class="btns"><button class="btn pri" data-a="inv:yes">Join</button><button class="btn" data-a="inv:no">Not now</button></div></article>`;
+   return `<article class="card">${head}${f.more&&f.more.length?`<div class="cl2">${f.more.map(m=>`<small class="${m.y?'y':''}">${m.h}</small>`).join('')}</div>`:''}</article>`}}};
+LOOK.swipe={wrap:'swipe',one:(f,i,n)=>{
+  const cnt=`<span class="swn">${i+1} / ${n}</span>`;
+  if(f.shape==='add')return `<section class="sw swa" style="--c:#3a4048">${cnt}<div class="swc"><span class="ri add" style="width:96px;height:96px;border-color:#fff8;color:#fff">${f.glyph}</span><h2>${esc(f.title)}</h2><p class="sub2">${f.sub}</p><button class="btn" data-a="${f.a}">${esc(f.short)}</button></div></section>`;
+  if(f.A||f.inv){const A=f.A,v=S.inv,k=A?A.k:v.k,w=A?A.with:v.from;
+    const head=`<div class="swh"><span class="ri k" style="--c:${K[k].c}">${ic(k)}${av(w,18)}</span><span><b>${esc(nm(w))} · ${K[k].n}</b><small class="${f.y?'y':''}">${A?esc(st(A).t):'Invites you'} · ${tl(f.t)}</small></span></div>`;
+    const mid=A?`<div class="swui">${UI.full(A)}</div>`:`<div class="swui"><p class="big">${esc(nm(v.from))} invites you to ${K[v.k].n}</p><p class="mut">A contract you have not joined yet.</p><ul class="cl">${C[v.k].map(([m,t])=>`<li><span class="mk2">${m}</span><span>${t}</span></li>`).join('')}</ul><div class="btns"><button class="btn pri" data-a="inv:yes">Join</button><button class="btn" data-a="inv:no">Not now</button></div></div>`;
+    const rail=`<div class="swrail"><button data-a="person:${w}">${av(w,44)}<span>${esc(isG(w)?nm(w).split(' ')[0]:nm(w))}</span></button><button data-a="contract:${k}"><i>${ic(k)}</i><span>${K[k].n}</span></button><button data-a="explain:${k}"><i>${ic('info')}</i><span>Terms</span></button></div>`;
+    return `<section class="sw" style="--c:${K[k].c}">${cnt}${head}${mid}${rail}${i===0&&n>1?'<span class="swhint">Swipe up for more</span>':''}</section>`}
+  const lines=[{h:f.sub,y:f.y}].concat(f.more||[]);
+  const plus=f.a.startsWith('person:')?`add:${f.a.slice(7)}`:`add:${f.a.slice(9)}`;
+  return `<section class="sw" style="--c:${f.c}">${cnt}<div class="swc">${ri(f)}<h2>${esc(f.title)}</h2>${f.n?`<p class="sub2">${f.n} waiting for you</p>`:''}<div class="swl">${lines.map(m=>`<small class="${m.y?'y':''}">${m.h}</small>`).join('')}</div><button class="btn" data-a="${f.a}">Open</button></div><div class="swrail"><button data-a="${plus}"><i>${ic('plus')}</i><span>Start</span></button></div>${i===0&&n>1?'<span class="swhint">Swipe up for more</span>':''}</section>`}};
+function folderTile(f){const k=f.fk,ids=idsOfK(k),ws=[...new Set(ids.map(wOf))].slice(0,4);
+  const inner=ws.length?ws.map(w=>av(w,19)).join('')+(ws.length<4?kic(k):''):'';
+  return `<button class="tile" data-a="folder:${k}">${ws.length?`<span class="ti fd" style="--c:${f.c}">${inner}</span>`:`<span class="ti" style="--c:${f.c}">${f.glyph}</span>`}${f.n?`<i class="bdg">${f.n}</i>`:''}<span>${esc(f.short)}</span></button>`}
+function folder(){const k=U.folder;if(!k||X.d!=='home')return '';const ids=idsOfK(k);
+  const es=ids.map(id=>({t:'a',id,ctx:'contract'})).concat([{t:'add',a:`add:${k}`,title:`New ${kname(k)}`,short:'New',sub:''}]);
+  return `<div class="fold" data-fold="1"><div class="fp" style="--c:${K[k].c}"><h3>${kic(k)}${K[k].n}</h3><p class="mut">${esc(K[k].d)}</p><div class="tiles">${es.map(e=>LOOK.home.one(info(e))).join('')}</div></div></div>`}
+const ekey=e=>e.t+':'+(e.id||e.a);
+const tag=(h,e)=>X.d==='swipe'?h.replace('<section class="sw','<section data-k="'+ekey(e)+'" class="sw'):h;
+const coll=es=>{if(!es.length)return '';const L=LOOK[X.d];return `<div class="${L.wrap}">${es.map((e,i)=>tag(L.one(info(e),i,es.length),e)).join('')}</div>`};
+
+/* ================= pages ================= */
+const members=id=>P[id].mem?P[id].mem.map(nm).join(', '):`${P[id].g} members`;
+const PAGE={home:['Home','alice'],people:['People','alice/people'],contracts:['Contracts','alice/contracts'],all:['Activities','alice/activities']};
+function addrOf(p){if(PAGE[p.v])return PAGE[p.v][1];if(p.v==='person')return slug(p.id);if(p.v==='contract')return 'alice/'+kname(p.k);
+  const A=act(p.id);if(!A)return 'alice';const L=S.acts.filter(a=>a.k===A.k&&a.with===A.with),n=L.length>1?'-'+(L.indexOf(A)+1):'';return slug(A.with)+'/'+kname(A.k)+n}
+function addrTable(){const T={};T.alice={tab:'home'};T['alice/people']={tab:'person'};T['alice/contracts']={tab:'contract'};T['alice/activities']={tab:'flat'};
+  for(const p of new Set(allIds().map(wOf).concat(S.people)))T[slug(p)]={v:'person',id:p};
+  for(const k of S.kinds)T['alice/'+kname(k)]={v:'contract',k};for(const A of S.acts)T[addrOf({v:'act',id:A.id})]={v:'act',id:A.id};return T}
+const ACT={home:['code','My code','qr'],people:['addp','Add someone','addp'],contracts:['store','Get contracts','store'],all:['start','Start something','plus']};
+function header(p){
+  const back=`<button class="ib" data-a="back" aria-label="Back" ${stack().length>1?'':'disabled'}>${ic('back')}</button>`;
+  const aOf=p=>ACT[p.v]||(p.v==='person'?[`add:${p.id}`,'Start something','plus']:p.v==='contract'?[`add:${p.k}`,`New ${K[p.k].n}`,'plus']:p.v==='act'&&act(p.id)?[`explain:${act(p.id).k}`,'The contract','info']:null);
+  const a=aOf(p),btn=a?`<button class="ib" data-a="${a[0]}" aria-label="${a[1]}" title="${a[1]}">${ic(a[2])}</button>`:'';
+  if(X.d==='browser')return `<div class="hd brw">${back}<form class="addr" data-addr="1">${ic('lock')}<input aria-label="Address" value="${esc(addrOf(p))}" list="addrs" autocomplete="off" spellcheck="false"></form>${btn}</div>`;
+  if(p.v==='home')return `<div class="hd root"><span class="hme">${av('me',38)}<span class="ht">Alice</span></span>${btn}</div>`;
+  if(PAGE[p.v])return `<div class="hd root"><span class="ht">${PAGE[p.v][0]}</span>${btn}</div>`;
+  if(p.v==='person')return `<div class="hd sub">${back}<span class="hc">${av(p.id,36)}<span><b>${esc(nm(p.id))}</b>${isG(p.id)?`<small>${esc(members(p.id))}</small>`:''}</span></span>${btn}</div>`;
+  if(p.v==='contract')return `<div class="hd sub">${back}<span class="hc">${kic(p.k,1)}<span><b>${K[p.k].n}</b><small>${esc(K[p.k].d)}</small></span></span>${btn}</div>`;
+  const A=act(p.id);if(!A)return `<div class="hd sub">${back}</div>`;
+  return `<div class="hd sub">${back}<button class="hc" data-a="person:${A.with}" title="Open ${esc(who(A))}">${kic(A.k,1)}<span><b>${K[A.k].n}</b><small>with ${esc(who(A))}</small></span></button>${btn}</div>`}
+/* in the browser design the page names itself, and links to what it is about */
+function heading(p){if(X.d!=='browser')return '';
+  if(p.v==='home')return '';
+  if(PAGE[p.v])return `<h1 class="ph1">${PAGE[p.v][0]}</h1>`;
+  if(p.v==='person')return `<h1 class="ph1">${av(p.id,34)}${esc(nm(p.id))}</h1>`+(P[p.id]&&P[p.id].mem?`<p class="mut">Members: ${P[p.id].mem.map(m=>`<button class="pl" data-a="person:${m}">${esc(slug(m))}</button>`).join(', ')}</p>`:isG(p.id)?`<p class="mut">${esc(members(p.id))}</p>`:'');
+  if(p.v==='contract')return `<h1 class="ph1">${kic(p.k,1)}${K[p.k].n}</h1><p class="mut">${esc(K[p.k].d)}</p>`;
+  const A=act(p.id);if(!A)return '';
+  return `<h1 class="ph1">${kic(A.k,1)}${K[A.k].n}</h1><p class="mut">with <button class="pl" data-a="person:${A.with}">${esc(slug(A.with))}</button> · contract <button class="pl" data-a="contract:${A.k}">alice/${kname(A.k)}</button></p>`}
+function body(p){const T=tabsOn();
+  if(p.v==='home'){const all=allIds(),waiting=all.filter(i=>need(i)||U.recent.has(i)),np=S.people.length,ks=kindKeys(),na=S.acts.length;
+    let h=`<div class="wel"><h2>Welcome to Grassroots</h2><p>${np?`You have ${plural(np,'person').replace('persons','people')}, ${plural(S.kinds.length,'contract')} and ${plural(na,'activity').replace('activitys','activities')}. ${waiting.length?`${plural(waiting.length,'thing')} ${waiting.length===1?'waits':'wait'} for you.`:'Nothing waits for you.'}`:'Your app is ready. It works with the people you know, directly, with no server in the middle.'}</p></div>`;
+    if(!np&&!na)h+=`<div class="empty" style="padding-top:12px"><p class="big">Add your first person</p><p>Meet, show your code, and you're connected.</p><div class="btns"><button class="btn pri" data-a="addp">${ic('addp')}Add someone</button></div></div>`;
+    if(X.d==='swipe'){let w=h;const stat=(n,l,t)=>`<button class="stat" ${T.includes(t)?`data-a="tab:${t}"`:'disabled'}><b>${n}</b><span>${l}</span></button>`;
+      w+=`<div class="stats">${stat(np,np===1?'person':'people','person')}${stat(S.kinds.length,'contracts','contract')}${stat(na,'activities','flat')}</div>`;
+      if(waiting.length)w+=`<p class="swhint">Swipe up: ${plural(waiting.length,'thing')} waiting for you</p>`;
+      const L=LOOK.swipe;return `<div class="swipe"><section class="sw sw0 wall" style="--c:#1f6b4b">${w}</section>${waiting.map((id,i)=>tag(L.one(info({t:'a',id}),i,waiting.length),{t:'a',id})).join('')}</div>`}
+    if(waiting.length)h+=`<div class="sec"><h2>Waiting for you</h2>${X.a==='badge'?`<i class="bdg">${waiting.length}</i>`:''}</div>`+coll(waiting.map(id=>({t:'a',id})));
+    const stat=(n,l,t)=>`<button class="stat" ${T.includes(t)?`data-a="tab:${t}"`:'disabled'}><b>${n}</b><span>${l}</span></button>`;
+    h+=`<div class="sec"><h2>Your world</h2></div><div class="stats">${stat(np,np===1?'person':'people','person')}${stat(S.kinds.length,'contracts','contract')}${stat(na,'activities','flat')}</div>`;
+    if(na)h+=`<p class="note" style="margin:14px 0 8px">Activities in each contract</p><div class="kcs">${S.kinds.map(k=>`<button class="kc" data-a="${X.d==='home'?'folder':'contract'}:${k}">${kic(k)}${K[k].n} <i>${idsOfK(k).filter(i=>i!=='inv').length}</i></button>`).join('')}</div>`;
+    return h}
+  if(p.v==='people')return heading(p)+(S.people.length?coll(peopleKeys().map(id=>({t:'p',id}))):`<div class="empty"><p class="big">No one yet</p><div class="btns"><button class="btn pri" data-a="addp">${ic('addp')}Add someone</button></div></div>`);
+  if(p.v==='contracts')return heading(p)+coll(kindKeys().map(id=>({t:'k',id})).concat([{t:'add',a:'store',icon:'store',title:'Get more contracts',short:'Get more',sub:'From friends or the store'}]));
+  if(p.v==='all'){const ids=allIds();return heading(p)+(ids.length?coll(ids.map(id=>({t:'a',id}))):`<div class="empty"><p class="big">No activities yet</p></div>`)}
+  if(p.v==='person')return heading(p)+coll(idsOfP(p.id).map(id=>({t:'a',id,ctx:'person'})).concat([{t:'add',a:`add:${p.id}`,title:'Start something',short:'Start',sub:`Sends ${nm(p.id)} an invitation`}]));
+  if(p.v==='contract')return heading(p)+coll(idsOfK(p.k).map(id=>({t:'a',id,ctx:'contract'})).concat([{t:'add',a:`add:${p.k}`,title:`New ${kname(p.k)}`,short:'New',sub:'Pick who to invite'}]));
+  if(p.v==='act'){const A=act(p.id);return A?heading(p)+`<div class="page">${UI.full(A)}</div>`:''}
+  return ''}
+const viewingId=id=>{const p=top();return id!=='inv'&&p.v==='act'&&p.id===id};
+function banner(){if(X.a!=='notify')return '';const L=allIds().filter(need).filter(i=>!U.dis.has(i)&&!viewingId(i));if(!L.length)return '';
+  const id=L[0],more=L.length>1?` · ${L.length-1} more`:'';
+  if(id==='inv')return `<div class="ban">${av(S.inv.from,34)}<p><b>${esc(nm(S.inv.from))}</b><span>Invites you to ${K[S.inv.k].n}${more}</span></p><button class="go" data-a="invsheet">Open</button><button class="x" data-a="dis:inv" aria-label="Dismiss">${ic('x')}</button></div>`;
+  const A=act(id);return `<div class="ban">${av(A.with,34)}<p><b>${esc(who(A))} · ${K[A.k].n}</b><span>${esc(st(A).t)}${more}</span></p><button class="go" data-a="act:${id}">Open</button><button class="x" data-a="dis:${id}" aria-label="Dismiss">${ic('x')}</button></div>`}
+function tabbar(){const any=allIds().some(need);
+  return tabsOn().map(t=>{const d=TABS.find(x=>x[0]===t);return `<button data-a="tab:${t}" aria-current="${U.tab===t}">${ic(d[2])}${t!=='home'&&any&&X.a==='badge'?'<i class="dot"></i>':''}${d[1]}</button>`}).join('')}
+
+/* ================= render ================= */
+const SB=`<svg viewBox="0 0 64 12" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="1" width="3" height="11" rx="1" fill="currentColor"/><rect x="36" y="1" width="23" height="10.5" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="38" y="3" width="16" height="6.5" rx="1.5" fill="currentColor"/><rect x="60.5" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg>`;
+function render(){
+  let ph=$('#phone');if(!ph){ph=document.createElement('div');ph.id='phone';ph.className='phone';$('#stage').appendChild(ph)}
+  const p=top(),key=X.d+U.tab+JSON.stringify(p),wall=X.d==='home'&&p.v!=='act';
+  const ob=ph.querySelector('.body'),keep=ob&&ph.dataset.key===key?ob.scrollTop:0;
+  let vis=null;if(ob&&ph.dataset.key===key&&X.d==='swipe'){const cs=[...ob.querySelectorAll('.sw')];const c=cs.find(c=>Math.abs(c.offsetTop-ob.scrollTop)<c.clientHeight/2);vis=c&&c.dataset.k}
+  const fe=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.say');
+  const fsel=fe?`.say[data-id="${fe.dataset.id}"] input`:null;
+  ph.dataset.key=key;
+  ph.innerHTML=`<div class="sbar"><span>${hm(Date.now())}</span>${SB}</div><div class="scr">${header(p)}<div class="body${wall?' wall':''}${X.d==='swipe'&&p.v!=='act'?' swp':''}">${body(p)}</div><nav class="tabs">${tabbar()}</nav>${banner()}${folder()}<datalist id="addrs">${X.d==='browser'?Object.keys(addrTable()).map(a=>`<option value="${esc(a)}">`).join(''):''}</datalist><div class="sheet" id="sheet"><div class="sh" id="shc"></div></div><div class="toast" id="toast"></div></div>`;
+  const nb=ph.querySelector('.body');nb.scrollTop=keep;if(vis){const c=nb.querySelector(`[data-k="${vis}"]`);if(c)nb.scrollTop=c.offsetTop}
+  if(U.sheet){$('#shc').innerHTML=U.sheet;$('#sheet').classList.add('on')}
+  if(fsel){const n=ph.querySelector(fsel);if(n){n.focus();if(U.draft)n.value=U.draft}}}
+
+/* ================= panel ================= */
+const CHK='<svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const opt=(k,v,b,s,on,cb,fixed)=>`<button class="opt${cb?' cb':''}${fixed?' fixed':''}" role="${cb?'checkbox':'radio'}" aria-checked="${on}" ${fixed?'aria-disabled="true"':`data-o="${k}.${v}"`}><span class="mk">${cb?CHK:''}</span><span><b>${b}</b>${s?`<small>${s}</small>`:''}</span></button>`;
+function panel(){const T=tabsOn();
+  $('#panel').innerHTML=`<h1>Grassroots UI</h1><p class="lead">Alice's app: one world, one set of contracts. The design changes how it looks; the other choices change what is there.</p>
+  <div class="grp"><h2>Design</h2>${DESIGNS.map(([v,b,s])=>opt('d',v,b,s,X.d===v)).join('')}</div>
+  <div class="grp"><h2>Tabs at the bottom</h2>
+   ${opt('t','home','Home','A summary, and what waits for Alice',true,1,1)}
+   ${opt('t','person','People','Everyone Alice is connected to',T.includes('person'),1)}
+   ${opt('t','contract','Contracts','Every contract she has',T.includes('contract'),1)}
+   ${opt('t','flat','Activities','Every activity, what needs her first',T.includes('flat'),1)}</div>
+  <div class="grp"><h2>When something needs Alice</h2>
+   ${opt('a','badge','Badges','Counts on people, contracts and tabs',X.a==='badge')}
+   ${opt('a','notify','Banners','One banner on top, until dismissed',X.a==='notify')}</div>
+  <div class="grp"><h2>World</h2>
+   ${opt('w','busy','A busy day','Friends, games, a vote, a swap',U.world==='busy')}
+   ${opt('w','first','First day','Just installed, knows no one',U.world==='first')}
+   <button class="restart" data-o="w.${U.world}">Restart</button></div>`}
+function save(){history.replaceState(null,'','#'+new URLSearchParams({...X,w:U.world}).toString().replace(/%2B/g,'+'))}
+function setWorld(w){U.world=w;S=w==='first'?firstDay():busyWorld();seq=0;U.tab='home';resetStacks();U.sel=null;U.dis.clear();U.sheet=null}
+function setOpt(k,v){
+  if(k==='w')setWorld(v);
+  else if(k==='t'){let on=X.t.split('+').filter(Boolean);on=on.includes(v)?on.filter(x=>x!==v):on.concat(v);X.t=['person','contract','flat'].filter(x=>on.includes(x)).join('+');if(!tabsOn().includes(U.tab))U.tab='home'}
+  else X[k]=v;
+  U.sel=null;save();panel();render()}
+document.body.addEventListener('click',e=>{const b=e.target.closest('[data-o],[data-gear]');if(!b)return;
+  if(b.dataset.gear){$('#panel').classList.add('open');$('#scrim').classList.add('open');return}
+  const[k,v]=b.dataset.o.split('.');setOpt(k,v)});
+$('#scrim').addEventListener('click',()=>{$('#panel').classList.remove('open');$('#scrim').classList.remove('open')});
+
+/* ================= acting: every act is a signed message in its activity's log ================= */
+let tt=0;const toast=t=>{const e=$('#toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{const n=$('#toast');n&&n.classList.remove('on')},1700)};
+const sheet=h=>{U.sheet=h;$('#shc').innerHTML=h;$('#sheet').classList.add('on')},close=()=>{U.sheet=null;const s=$('#sheet');s&&s.classList.remove('on')};
+const viewing=A=>{const p=top();return p.v==='act'&&p.id===A.id};
+const later=(fn,ms)=>setTimeout(()=>{if(fn()!==false)render()},ms);
+function mine(A,x,termS){const e={f:'me',x,term:termS,t:Date.now(),st:'sent'};A.log.push(e);A.t=e.t;later(()=>{e.st='ok'},900);return e}
+function theirs(A,f,x,termS){const e={f,x,term:termS,t:Date.now(),st:'ok'};A.log.push(e);A.t=e.t;if(A.k==='chat'&&!viewing(A))A.s.unread=(A.s.unread||0)+1;return e}
+function seen(p){if(p.v==='act'){const A=act(p.id);if(A){A.s.unread=0;A.s.seen=true}}}
+function go(p){U.sel=null;U.folder=null;close();seen(p);if(JSON.stringify(top())===JSON.stringify(p))return;stack().push(p)}
+const member=A=>isG(A.with)?(A.with==='garden'?['noa','ron','mira'][Math.floor(Math.random()*3)]:['Shira','Avi','Rina','Gil'][Math.floor(Math.random()*4)]):A.with;
+function newAct(k,c){if(!S.kinds.includes(k))S.kinds.push(k);
+  const g=isG(c),B={id:'n'+(++seq),k,with:c,wait:k!=='chat',t:Date.now(),log:[],s:k==='chess'?chess0():k==='coins'?{bal:0}:k==='ride'?{when:'Fri 09:00',from:'Rehovot',to:'Tel Aviv',driver:'me',going:['me'],inv:[]}:k==='vote'?{q:'Plant two trees by the gate',yes:0,no:0,of:g?P[c].g:2,due:'Sunday',mine:''}:k==='barter'?{seen:true,offers:[]}:k==='bg'?{turn:'me'}:{unread:0}};
+  S.acts.push(B);
+  if(k!=='chat'){mine(B,`invited ${g?'the group':nm(c)} to ${kname(k)}`,'invite');
+    later(()=>{B.wait=false;theirs(B,member(B),'joined','join');if(k==='ride'&&!g)B.s.going.push(c)},1400)}
+  close();go({v:'act',id:B.id});render()}
+function chessReply(A){const s=A.s;later(()=>{const L=allMoves(s.b,false);if(!L.length){s.over='Draw';return}let best=L[0],bs=-1;for(const m of L){const v=(s.b[m[1]]?V[s.b[m[1]].toLowerCase()]:0)+Math.random()*.9;if(v>bs){bs=v;best=m}}
+  play(s,best[0],best[1]);theirs(A,A.with,`moved ${sqn(best[0])}–${sqn(best[1])}`,'move');if(!s.over)s.turn='w'},1800)}
+function myMove(A,f,t){play(A.s,f,t);A.s.turn='b';mine(A,`moved ${sqn(f)}–${sqn(t)}`,'move');if(!A.s.over)chessReply(A)}
+const REPL=['Sounds good','Ha, fine','See you then','Sure, why not','On it','👍'];
+function say(A,v){if(A.wait)return;mine(A,v,'say');const r=member(A),rp=REPL[Math.floor(Math.random()*REPL.length)];later(()=>{theirs(A,r,rp,'say')},1500)}
+const OF=[['Jam, 2 jars','Lemons'],['Mint cuttings','Anything'],['Ladder, to lend','Help on Friday']];
+const QR=()=>{let r=7,h='';const cell=(x,y)=>h+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;for(let y=0;y<25;y++)for(let x=0;x<25;x++){const f=(x<7&&y<7)||(x>17&&y<7)||(x<7&&y>17);if(f){const a=x>17?x-18:x,b=y>17?y-18:y;if(a===0||a===6||b===0||b===6||(a>1&&a<5&&b>1&&b<5))cell(x,y)}else{r=(r*1103515245+12345)&0x7fffffff;if(r%5<2)cell(x,y)}}return `<svg class="qr" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-label="Alice's code"><g fill="#111">${h}</g></svg>`};
+const codeSheet=()=>`<h3 class="center">Add someone</h3><p class="mut center">Meet in person. One of you shows a code, the other scans it. That's the whole sign-up.</p>${QR()}<p class="mut center" style="margin-top:0">Alice's code</p><div class="btns" style="justify-content:center"><button class="btn pri" data-a="scan">Scan their code</button></div>`;
+const pRow=(p,a)=>`<button class="row" data-a="${a}"><span class="ri${isG(p)?' g':' p'}" style="--c:${colorOf(p)}">${esc(nm(p)[0])}</span><span class="rt"><b>${esc(nm(p))}</b>${isG(p)?`<small><span>${esc(members(p))}</span></small>`:''}</span></button>`;
+const pickWho=k=>`<h3>${K[k].n} with whom?</h3>`+(S.people.length?`<div class="rows">${S.people.map(p=>pRow(p,`newfor:${p}`)).join('')}</div>`:`<p class="mut">No one yet.</p><div class="btns"><button class="btn pri" data-a="addp">Add someone</button></div>`);
+const pickKind=x=>`<h3>Start something${x?' with '+esc(nm(x)):''}</h3><div class="kg">${S.kinds.filter(k=>k!=='chat'||!x||!S.acts.some(a=>a.k==='chat'&&a.with===x)).map(k=>`<button class="kd" data-a="${x?'new':'pickk'}:${k}">${kic(k,1)}<span>${K[k].n}</span></button>`).join('')}<button class="kd" data-a="store">${ic('store')}<span>More…</span></button></div><p class="mut">Picking one sends ${x?esc(nm(x)):'them'} an invitation.</p>`;
+function H(a,x){const[id,y]=x.split('.'),A=act(id);
+  if(['tab','back','act','person','contract'].includes(a)){U.recent.clear();U.folder=null}else if(A)U.recent.add(A.id);
+  switch(a){
+  case'folder':U.folder=x;break;
+  case'unfold':U.folder=null;break;
+  case'tab':if(U.tab===x)U.st[x]=[ROOT[x]];else U.tab=x;U.sel=null;close();break;
+  case'back':if(stack().length>1)stack().pop();U.sel=null;close();break;
+  case'act':if(!act(x))return;U.dis.add(x);go({v:'act',id:x});break;
+  case'person':go({v:'person',id:x});break;
+  case'contract':go({v:'contract',k:x});break;
+  case'dis':U.dis.add(x);break;
+  case'explain':sheet(`<h3>${K[x].n}: the contract</h3><p class="mut">Joining means taking on these terms toward everyone in the activity.</p><ul class="cl">${C[x].map(([m,t])=>`<li><span class="mk2">${m}</span><span>${t}</span></li>`).join('')}</ul><p class="mut">■ enforced by the software · ◆ a breach leaves signed evidence · ○ a promise</p>`);return;
+  case'add':if(P[x]){U.addFor=x;sheet(pickKind(x))}else{U.addK=x;sheet(pickWho(x))}return;
+  case'start':sheet(pickKind(null));return;
+  case'pickk':U.addK=x;sheet(pickWho(x));return;
+  case'new':newAct(x,U.addFor);return;
+  case'newfor':newAct(U.addK,x);return;
+  case'code':case'addp':sheet(codeSheet());return;
+  case'scan':{const n=S.fresh.find(p=>!S.people.includes(p));if(!n){close();toast('No one else around');return}
+    sheet(`<h3 class="center">Scanning…</h3><p class="mut center">Hold the phone over their code.</p>`);
+    setTimeout(()=>{S.people.unshift(n);close();toast(`${nm(n)} is connected`);go({v:'person',id:n});render()},900);return}
+  case'store':sheet(`<h3>Contracts</h3><p class="mut">Contracts come from friends, or from the store contract. Each one is a small program you can read before you join.</p><div class="rows">`+Object.keys(K).map(k=>`<div class="row">${kic(k,1)}<span class="rt"><b>${K[k].n}</b><small><span>${esc(K[k].d)}</span></small></span>${S.kinds.includes(k)?'<span class="ok">Installed</span>':`<button class="btn pri" data-a="inst:${k}">Get</button>`}</div>`).join('')+'</div>');return;
+  case'inst':S.kinds.push(x);H('store','');render();toast(`${K[x].n} installed`);return;
+  case'invsheet':{const v=S.inv;if(!v)return;sheet(`<h3>${esc(nm(v.from))} invites you to ${K[v.k].n}</h3><p class="mut">A contract you have not joined yet. Joining installs it and starts a game with ${esc(nm(v.from))}.</p><ul class="cl">${C[v.k].map(([m,t])=>`<li><span class="mk2">${m}</span><span>${t}</span></li>`).join('')}</ul><div class="btns"><button class="btn pri" data-a="inv:yes">Join</button><button class="btn" data-a="inv:no">Not now</button></div>`);return}
+  case'inv':{close();const v=S.inv;if(!v)return;S.inv=null;if(x==='no')break;
+    const B={id:'g1',k:v.k,with:v.from,wait:false,t:v.t,s:{turn:'them'},log:[{f:v.from,x:'invited you to backgammon',term:'invite',t:v.t,st:'ok'}]};
+    S.acts.push(B);if(!S.kinds.includes(v.k))S.kinds.push(v.k);mine(B,'joined','join');
+    later(()=>{B.s.d=[3,1];theirs(B,v.from,'rolled 3 and 1','roll');B.s.turn='me'},1800);go({v:'act',id:'g1'});break}
+  case'sq':{const s=A.s,i=+y;if(s.turn!=='w'||s.over||A.wait)return;
+    if(U.sel&&U.sel.id===id&&moves(s.b,U.sel.i).includes(i)){const f=U.sel.i;U.sel=null;myMove(A,f,i);break}
+    U.sel=s.b[i]&&isW(s.b[i])&&!(U.sel&&U.sel.id===id&&U.sel.i===i)?{id,i}:null;break}
+  case'paysheet':sheet(`<h3>Pay ${esc(who(A))}</h3><div class="chips">${[1,5,10,20].map(v=>`<button class="chip" data-a="pay:${id}.${v}" ${v>S.wallet?'disabled':''}>${v}</button>`).join('')}</div><p class="mut">You hold ${S.wallet} coins.</p>`);return;
+  case'pay':{const v=+y;if(v>S.wallet)return;S.wallet-=v;A.s.bal+=v;close();mine(A,`paid ${v}`,'pay');break}
+  case'req':mine(A,'asked for 10','request');later(()=>{A.s.bal-=10;S.wallet+=10;theirs(A,A.with,'paid 10','pay')},1600);toast(`Asked ${who(A)} for 10`);break;
+  case'rinv':{const s=A.s,full=s.going.length+s.inv.length>=4,L=['noa','yossi','maya','ron','mira'].filter(p=>!s.going.includes(p)&&!s.inv.includes(p));
+    sheet(`<h3>Invite to the ride</h3>${full?'<p class="mut">The ride is full.</p>':''}<div class="rows">`+L.map(p=>pRow(p,`rinvp:${id}.${p}`)).join('')+'</div>');return}
+  case'rinvp':{const s=A.s;if(s.going.length+s.inv.length>=4)return;s.inv.push(y);close();mine(A,`invited ${nm(y)}`,'invite');later(()=>{s.inv=s.inv.filter(p=>p!==y);s.going.push(y);theirs(A,y,'joined the ride','join')},1500);break}
+  case'rleave':A.s.going=A.s.going.filter(p=>p!=='me');mine(A,'left the ride','leave');break;
+  case'rjoin':if(A.s.going.length>=4)return;A.s.going.push('me');mine(A,'joined the ride','join');break;
+  case'vote':{const s=A.s;if(s.mine)return;s.mine=y;y==='Yes'?s.yes++:s.no++;mine(A,`voted ${y.toLowerCase()}`,'vote');later(()=>{s.yes++;theirs(A,'Noga','voted yes','vote')},1600);break}
+  case'acc':{const o=A.s.offers[+y];close();o.pend=true;A.s.seen=true;mine(A,`accepted ${nm(o.who)}'s ${o.give.toLowerCase()}`,'accept');later(()=>{o.pend=false;o.done=true;theirs(A,o.who,'confirmed the deal','confirm')},1400);break}
+  case'boffer':sheet(`<h3>Make an offer</h3><div class="rows">`+OF.map((p,i)=>`<button class="row" data-a="bpick:${id}.${i}"><span class="rt"><b>${p[0]}</b><small><span>for ${p[1]}</span></small></span></button>`).join('')+'</div>');return;
+  case'bpick':{const p=OF[+y],o={who:'me',give:p[0],want:p[1]};A.s.offers.unshift(o);close();mine(A,`offers ${p[0].toLowerCase()} for ${p[1].toLowerCase()}`,'offer');later(()=>{o.int='Mira is interested';theirs(A,'mira','is interested in your offer','interest')},1800);break}
+  case'roll':{const s=A.s;if(s.turn!=='me')return;const r=()=>1+Math.floor(Math.random()*6);s.d=[r(),r()];s.turn='them';mine(A,`rolled ${s.d[0]} and ${s.d[1]}`,'roll');
+    later(()=>{s.d=[r(),r()];s.turn='me';theirs(A,A.with,`rolled ${s.d[0]} and ${s.d[1]}`,'roll')},2200);break}}
+  render()}
+const stage=$('#stage');
+stage.addEventListener('click',e=>{if(e.target.id==='sheet'){close();return}if(e.target.dataset&&e.target.dataset.fold){U.folder=null;render();return}const b=e.target.closest('[data-a]');if(!b||b.disabled)return;e.preventDefault();
+  const s=b.dataset.a,i=s.indexOf(':');H(i<0?s:s.slice(0,i),i<0?'':s.slice(i+1))});
+stage.addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;
+  if(f.dataset.addr){const T=addrTable(),k=v.toLowerCase().replace(/^\/+|\/+$/g,''),p=T[k];
+    if(!p){toast(`No page at “${v}”`);return}
+    if(p.tab){if(tabsOn().includes(p.tab)){U.tab=p.tab;U.st[p.tab]=[ROOT[p.tab]]}else toast('That tab is off')}else go(p);render();return}
+  U.draft='';const A=act(f.dataset.id);if(!A)return;say(A,v);render()});
+stage.addEventListener('input',e=>{if(e.target.closest('.say'))U.draft=e.target.value});
+setInterval(()=>{const a=document.activeElement;if(!U.sheet&&!(a&&a.tagName==='INPUT'))render()},30000);
+/* start */
+(function(){const h=new URLSearchParams(location.hash.slice(1));
+  if(DESIGNS.some(d=>d[0]===h.get('d')))X.d=h.get('d');
+  const t=h.get('t');if(t!=null){X.t=['person','contract','flat'].filter(x=>t.split(/[+ ]/).includes(x)).join('+')}
+  if(['badge','notify'].includes(h.get('a')))X.a=h.get('a');
+  setWorld(h.get('w')==='first'?'first':'busy')})();
+panel();render();
+window.GR={X,U,get S(){return S},render,setOpt,H};
+}
+</script>
+</body>
+</html>

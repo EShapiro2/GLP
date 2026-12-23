@@ -1,0 +1,13 @@
+Packages
+Packages extends Programs.
+A *package* is an item: code with its manifest, named by its hash, whose *developer* is its author. A program *pins* a package when its package map names the package's hash; the program runs only where every package it pins is installed.
+Alice, Bob, Carol and Erin are persons, Carol and Erin possibly Alice, Bob or one person, Pack a package.
+1. ◆ Publish package: Carol may publish the package Pack by signing it. Carol attests that it does what its manifest says, the same on every device.
+2. ■ Offer package: Carol may offer the package Pack of Erin to Alice, provided Carol holds the package Pack of Erin and Carol and Alice are friends. Carol offers it by forwarding it to Alice.
+3. ■ Install package. Install own package: Alice may install her own package Pack, provided Alice holds the package Pack of Alice. Install package: Alice may install the package Pack of Carol, provided Alice holds the package Pack of Carol and Alice trusts Carol as a developer.
+Logic pragmas.
+Vocabulary: x holds the package k of y = package(x,k,y); the package k of y is deployed at x = deployed(x,k,y).
+After x publishes the package k by signing it, which requires x does not hold the package k of x: x holds the package k of x.
+After x offers the package k of z to y: y holds the package k signed by x of z.
+After x installs x's own package k, which requires the package k of x is not deployed at x: the package k of x is deployed at x.
+After x installs the package k of z, which requires the package k of z is not deployed at x: the package k of z is deployed at x.
