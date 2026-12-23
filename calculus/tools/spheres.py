@@ -619,6 +619,7 @@ for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (sphe
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>')],     # GCE T6, 2026-12-23
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),
                   ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)

@@ -81,5 +81,5 @@ Expel: Decider [Expel] <bob>
 Officer expel: Decider [Officer expel] <bob>
   Codecider: Decider asks for your consent to officer expel.
 Amend: Alice [Amend]
-Raise: Alice [Raise] <orga> <carol> <issue> <bob>
+Raise: Alice [Raise] <carol> <issue> <bob>
 Decide: Carol [Decide] <ruling>

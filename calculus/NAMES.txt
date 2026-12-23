@@ -136,6 +136,9 @@ Villagers | Villagers | Villagers | villagers | villagers
 Chess | Chess | Chess | chess | chess
 Websites | Websites | Websites | websites | websites
 Public Websites | Public Websites | Public-Websites | public_websites | public_websites
+Chat | Chat | Chat | chat | chat
+Consensus DAO | Consensus DAO | Consensus-DAO | consensus_dao | consensus_dao
+Charter | Charter | Charter | charter | charter
 Relay | Relay | Relay | relay | relay
 Identity | Identity | Identity | identity | identity
 Ward | Ward | Ward | ward | ward
@@ -218,3 +221,6 @@ Digital Basic Democratic Organ | Digital Basic Democratic Organ | Digital-Basic-
 Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
 Digital Proxy | Digital Proxy | Digital-Proxy | digital_proxy | digital_proxy
 Digital Acquaintance | Digital Acquaintance | Digital-Acquaintance | digital_acquaintance | digital_acquaintance
+Digital Charter | Digital Charter | Digital-Charter | digital_charter | digital_charter
+Digital Chat | Digital Chat | Digital-Chat | digital_chat | digital_chat
+Digital Consensus DAO | Digital Consensus DAO | Digital-Consensus-DAO | digital_consensus_dao | digital_consensus_dao

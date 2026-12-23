@@ -1,0 +1,7 @@
+Consensus DAO
+Consensus DAO inherits from DAO.
+A DAO's *decision rule* is a majority or *consensus*; it is a majority until a passed proposal asks for consensus, and then consensus until a passed proposal asks for a majority again.
+Alice is a person.
+1. ■ Majority. Pass, Reject: The steward may pass or reject a proposal as DAO:5 and DAO:6 say only while the DAO decides by a majority.
+2. ■ Consensus. Pass by consensus, Reject by consensus: While the DAO decides by consensus, the steward may pass a proposal only if every member at that time has voted for it, and may reject it once any member has voted against it.
+3. ■ Amending. Decide by consensus, Decide by a majority: The steward may change the DAO's decision rule from a majority to consensus, or back, once a proposal asking for that change has passed.

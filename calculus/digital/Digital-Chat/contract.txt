@@ -1,0 +1,2 @@
+Digital Chat
+Digital Chat inherits Chat, and inherits from Digital Groups.

@@ -23,6 +23,6 @@ Organisation:3. ■ Participation. Join: Bob may become a participant of Orga, w
 Organisation:4. ■ Officers. The decision names his role.
 Organisation:5. ■ Amend: Alice may amend the bylaws of Orga as Motion says, provided Alice is entitled to amend the bylaws of Orga as Motion says and the amendment Motion is decided according to the bylaws of Orga.
 Organisation:6. ○ Accountability. Orga will be accountable at law for its undertakings where it is a juridical person, and every officer who decided an act of Orga will be accountable for it with Orga.
-Disputes:1. ■ Raise: Alice may raise Issue with Bob in Orga to Carol, provided Orga has Alice as a participant, Orga has Bob as a participant and Orga has Carol in the role Arbiter.
+Disputes:1. ■ Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice is a participant of Orga, Orga has Alice as a participant, Orga has Bob as a participant and Orga has Carol in the role Arbiter.
 Disputes:2. ■ Decide: Carol may decide Issue between Alice and Bob in Orga with the ruling Ruling.
 Disputes:3. ○ Abide. Alice and Bob will abide by the decision of Carol.

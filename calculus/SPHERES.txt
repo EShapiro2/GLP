@@ -13,12 +13,15 @@ Basic Democratic Organ | abstract | held
 Bonds | abstract | main
 Booking | abstract | main
 Central Bank | abstract | main
+Charter | abstract | main
+Chat | abstract | main
 Chess | abstract | main
 Coins | abstract | main
 Commercial Bank | abstract | main
 Community Bank | abstract | main
 Community Market | abstract | main
 Community Network | abstract | main
+Consensus DAO | abstract | main
 Constitution | abstract | held
 Consumers' Cooperative | abstract | main
 Cooperative | abstract | main
@@ -93,6 +96,8 @@ Digital Basic Democratic Organ | digital | digital of Basic Democratic Organ
 Digital Bonds | digital | digital of Bonds
 Digital Booking | digital | digital of Booking
 Digital Central Bank | digital | digital of Central Bank
+Digital Charter | digital | digital of Charter
+Digital Chat | digital | digital of Chat
 Digital Chess | digital | digital of Chess
 Digital Children | digital | held
 Digital Coins | digital | digital of Coins
@@ -100,6 +105,7 @@ Digital Commercial Bank | digital | digital of Commercial Bank
 Digital Community Bank | digital | digital of Community Bank
 Digital Community Market | digital | digital of Community Market
 Digital Community Network | digital | digital of Community Network
+Digital Consensus DAO | digital | digital of Consensus DAO
 Digital Constitution | digital | digital of Constitution
 Digital Consumers' Cooperative | digital | digital of Consumers' Cooperative
 Digital Cooperative | digital | digital of Cooperative

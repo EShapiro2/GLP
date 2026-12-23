@@ -13,4 +13,4 @@ Introduce: Alice [Introduce]
   Bob: Alice asks for your consent to introduce.
 Recommend: Alice [Recommend] <skill>
 Show: Bob [Show]
-Withdraw: Alice [Withdraw] <bob> <skill>
+Withdraw: Alice [Withdraw]
