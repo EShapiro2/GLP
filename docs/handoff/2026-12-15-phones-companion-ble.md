@@ -556,3 +556,21 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Waits on Dan.** The two edits for issue 305 into Overleaf; the phones, for the test of LAN discovery and of the proposal that friends send each other their LAN address, which is not posted; and what waited on him after the 15th compaction.
 
 **Do not.** As after the 15th compaction.
+
+## 2026-12-24: after the 17th compaction
+
+**State.** The code of this branch is unchanged since `69c0638d2`. Nothing of it is on the phones yet: the tester's app is being built for both, from a local merge of `main` (`4bfd959a9`, which has the geofencing backend) into this branch. That merge is on the local branch `phone-test-harness-on-main` of the worktree `merge-harness-ble` and is not to be pushed.
+
+**Done since.**
+- udi-shapiro/Grassroots-Audit issue 305: Dan put the two edits into Overleaf, and a comment on the issue says so. They are not in GNA `main` yet.
+- The scores of GNA decision 45 are written, on `claude/optimistic-johnson-1br4lz` at `b7af9d7c9`, ten commits off `8bd175104`, all in `networking/`. The main code is read and no fault is found so far; its tests are not read, and the suites are not run on the Mac yet.
+
+**Next.**
+1. `phones/plays/p2-networking-acts.md` with the tester's app on the two Android phones, with Bluetooth off. Above all expectation 5 (places, which EShapiro2/GLP pull request 268 waits on), 6 (the LAN back after Wi-Fi returns) and 10 (reconnection after Remember). Afterwards Bluetooth is turned on again and the normal app is put back.
+2. The scores: the tests of `networking`, `networking/core` and `networking/glue` on the Mac, the rest of the review, then a pull request into this branch.
+
+**Open.** Whether friends should send each other their LAN address. Only a run on the network where discovery failed can tell; a run on another network shows only whether LAN discovery works there. The proposal stays unposted until then.
+
+**Waits on Udi and on Dan.** As after the 16th compaction, without the edits for issue 305.
+
+**Do not.** As after the 15th compaction.
