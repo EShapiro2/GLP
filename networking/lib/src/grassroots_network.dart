@@ -3351,13 +3351,12 @@ class GrassrootsNetwork {
   /// Hand [payload] to the carrier of an underlay over which the peer is
   /// reachable — its session there established, authenticated and attested —
   /// and answer whether it did (spec §Session Establishment; GNA, 2026-10-11,
-  /// Task A: `send` is held until the peer is reachable). In the order
-  /// [pathOrder] gives: PAN first, then the LAN, then the WAN, unless the
-  /// layer was given another; the message rides one session whole, and a
-  /// session that refuses it hands it to the next. A peer reachable over none
-  /// is connected to in the
-  /// background ([_openPathsTo]), and the attestation exchange's completion
-  /// drains the queue ([_onAttestationReceived]).
+  /// Task A: `send` is held until the peer is reachable). [pathOrder] gives
+  /// the order: PAN first, then the LAN, then the WAN, unless the layer was
+  /// given another; the message rides one session whole, and a session that
+  /// refuses it hands it to the next. A peer reachable over none is connected
+  /// to in the background ([_openPathsTo]), and the attestation exchange's
+  /// completion drains the queue ([_onAttestationReceived]).
   Future<_SendOutcome> _trySendMessageNow({
     required Uint8List recipientPubkey,
     required Uint8List payload,
