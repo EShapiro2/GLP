@@ -10,23 +10,27 @@ GLP branch `claude/project-thread-8q5633`, off main bc5a2e192.  It is not to be 
 - a70367f needs a change of the Calculus's gcsas.py and toglp.py, `/mnt/project-files/gce/count-numeral-2026-12-23.patch`, proposed to Calculus T31.  Warnings:4 counts "at least 2 persons", with no number Enough.
 - 1616b6a4e: the DAO fix (Udi, 2026-12-13 20:29 UTC, "Fix it"), which was ae0ebfda3 and never reached main.
 
+- 6aac4174a: Chat (#155), Consensus DAO (#129) and Charter (#130), approved by Udi on 2026-12-10 10:33 UTC, adopted in chat/, cdao/ and charter/, and DAO, Liquid DAO and Funded DAO printed again, by adopt.py from GLP spheres eb37ee9b4.  cascade.sh passes the six there.
+
+The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
+
 ## Next step
 
-1. Read the mail for Calculus T31's commit with the eight contracts printed.  Check that it carries the pragmas of the three commits, run `adopt.py --check` on each, and send Code the commit to merge.
-2. Chat (#155 at 98993cec1), Consensus DAO (#129 at fe7b06f50) and Charter (#130 at d209b42eb), approved by Udi on 2026-12-10 10:33 UTC (item 203 of the Calculus's `docs/design-decisions.md`), are on no branch of GLP.  Calculus T31 is asked to publish them.  Then adopt each with `calculus/tools/adopt.py --write NAME programs/gce/<dir>` and `adopt.py NAME`, and send Code the commit.
-3. The names Guild, Association, Names DAO and Grocery Cooperative (#61 at e8a96f611) are approved, and their texts are not.  The Calculus drafts their Logic pragmas first.
+1. Read the mail for Calculus T31's commit with Chess, Disputes, Joint Accounts, Recommendations and Warnings in `calculus/contracts` with their verdicts.  Then run `adopt.py NAME` and `adopt.py --check NAME` on each, commit, and ask Code to merge this branch with spheres or after it.
+2. The names Guild, Association, Names DAO and Grocery Cooperative (#61 at e8a96f611) are approved, and their texts are not.  The Calculus drafts their Logic pragmas first.
 
 ## Waiting on others
 
-- Calculus T31: the two mails of GCE T6 of 2026-12-23 in Calculus_inbox.md.
+- Calculus T31: item 5 of GCE T6's mail of 2026-12-23 in Calculus_inbox.md, and when spheres goes to main.
 - The Calculus's verdict on Dial Governance and Plane Governance (#128), and on Budget and Committee (#226).
-- Coordination: `directories.py` still has programs/gce/chess as GUI's, and Chess's % Owner line has GCE.
+- Charter:1 Amend fails W7 by a count of votes.  It stays until the logic has a count.
 - No answer of Udi's is on record to "Q: Do you approve 6 to 13?" (GCE_inbox.md, 2026-11-28 15:34 UTC), on Chess and Warnings, already on main.
 
 ## How GCE works
 
 - A contract's text changes only with Udi's yes to marked text.  Its Logic and Interface pragmas need none.
 - The owner edits `programs/gce/<dir>/NAME.txt`.  The Calculus prints `calculus/contracts/NAME` and `NAME.glp`: never write them by hand.
-- To check pragmas with no Dart: put them in `calculus/contracts/NAME/logic-pragmas.txt` of a worktree of spheres, run `calculus/tools/spheres.py --tree DIR`, then in DIR/abstract and DIR/digital `tools/gcsas.py NAME` and `tools/syntax.py NAME`.  Name the contracts: the run on all takes three minutes.
+- To check pragmas: put them in `calculus/contracts/NAME/logic-pragmas.txt` of a worktree of spheres, run `calculus/tools/spheres.py --tree DIR`, then in DIR/abstract and DIR/digital `tools/gcsas.py NAME` and `tools/syntax.py NAME`.  Name the contracts: the run on all takes three minutes.
 - `deadline_control.py` and `concurrency_control.py` read the printed `.glp`.
 - A pull request of Nimrod's is reviewed for GCE's part, and the verdict goes to Code.
+- Dart 3.13.7 is at storage.googleapis.com/dart-archive, which the container reaches.  With it, and `dart pub get` in glp_runtime, `cascade.sh NAME` and `toglp.py --check NAME` run here, half a minute each.
