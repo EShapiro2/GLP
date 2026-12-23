@@ -272,16 +272,6 @@ RULES = [
     # Shareholding Corporation: the director at first (Udi 2026-12-21 15:18 UTC; GO T18, GLP 6b9e8780f, docs/spheres-review-2026-12-21/GO/marked-Shareholding-Corporation-director.md)
     ('Shareholding Corporation', 'contract.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
-    # GCE T6, 2026-12-23 21:46 UTC (GLP 76a5213 and a70367f, programs/gce), for Definition Syntax W7 and Q: the Logic pragmas of its five contracts; a count of at least 2 persons, with no number Enough
-    ('Chess', 'logic-pragmas.txt', 'Bob has the time limit Limit in Game, Due is Day plus Limit', 'Alice has the time limit Limit in Game, Due is Day plus Limit'),
-    ('Disputes', 'logic-pragmas.txt', 'to Carol, provided Orga has Alice as a participant,', 'to Carol, provided Alice is a participant of Orga, Orga has Alice as a participant,'),
-    ('Joint Accounts', 'logic-pragmas.txt', 'from the joint account Acct to Alice.', 'from the joint account Acct to Alice, provided Alice and Bob hold the joint account Acct.'),
-    ('Joint Accounts', 'logic-pragmas.txt', 'from the joint account Acct to Bob.', 'from the joint account Acct to Bob, provided Alice and Bob hold the joint account Acct.'),
-    ('Recommendations', 'logic-pragmas.txt', "After x withdraws x's recommendation of y for s:", "After x withdraws x's recommendation of y for s, which requires x has recommended y for s:"),
-    ('Warnings', 'logic-pragmas.txt', ', Day and Today dates, Enough a number.', ', Day and Today dates.'),
-    ('Warnings', 'logic-pragmas.txt', 'warning in Orga of Case with Text.', 'warning in Orga of Case with Text, provided Bob is a person.'),
-    ('Warnings', 'logic-pragmas.txt', 'Withdraw: Alice may withdraw her warning to Bob in Orga of Case on Day.', 'Withdraw: Alice may withdraw her warning to Bob in Orga of Case on Day, provided Alice is a person.'),
-    ('Warnings', 'logic-pragmas.txt', 'Orga counts at least Enough persons as warning Bob before Today and Enough is at least 2.', 'Orga counts at least 2 persons as warning Bob before Today.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
