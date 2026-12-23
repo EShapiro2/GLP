@@ -140,6 +140,11 @@ class State:
         self.s[x][pred][tup] = None
 
     def remove(self, x, pred, tup):
+        """Remove tup; with a wildcard (None) in it, as Unfollow's ~asked_link(Alice,_,Dave), every tuple that matches."""
+        if None in tup:
+            for y in [y for y in self.s[x][pred] if len(y) == len(tup) and all(b is None or a == b for a, b in zip(y, tup))]:
+                del self.s[x][pred][y]
+            return
         self.s[x][pred].pop(tup, None)
 
     def has(self, x, pred, tup):

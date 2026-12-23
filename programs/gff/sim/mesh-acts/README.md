@@ -61,7 +61,7 @@ What is specific to Mesh Feeds and needs changing for a contract with other acts
 - `mesh_acts.py` takes the people's own acts as Feeds' `follow(Alice, Bob, Dave)` and `post(Alice, Item)`, and reads joining and receipts from `pointer` and `item_from` atoms (`simulate`, `on_commit`).
 - `Schema.binders` binds the request predicates first (`link_request`, `walk_request`, `item`, `follows`, `left`). This only makes the search for candidates faster.
 - `run_mesh_matrix.py` counts the acts in `MEMBERSHIP` as building the mesh and those in `DELIVERY` as delivering; a new act name must be added there to be counted in the table (`acts_by_cell.py` lists every act anyway).
-- Mesh Feeds' Unfollow ends a state of no one (`asked_link(Alice, _, Dave)`), which `State.remove` here does not do: it removes the tuple with None. Under turnover (`--churn`), patch `State.remove` to end every match.
+- Mesh Feeds' Unfollow ends a state of no one (`asked_link(Alice, _, Dave)`), so `State.remove`, here and in `mesh-acts-rust`, ends every tuple that matches one with a wildcard. Another contract's removals with `_` work the same way.
 
 ## How far to trust it
 Checked against the sGLP runs on 16 agents of an earlier version of Mesh Feeds by replaying their follows and posts: Follow 13 committed and 28 refused (sGLP 13 and 27), Deliver 18 committed (18), Grant 26 (27), Ask refused 18 (19).
