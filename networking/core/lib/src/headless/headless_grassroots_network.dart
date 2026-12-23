@@ -342,7 +342,7 @@ class HeadlessGrassrootsNetwork {
       final pubkey = _bytes(peerHex);
       if (!_noiseSessions.hasSession(PeerTransport.wan, pubkey)) return;
       _pathScores.attemptsExhausted(peerHex, _underlayOfHex(peerHex),
-          since: DateTime.now().subtract(_wanMessageSender.attemptWindow));
+          at: DateTime.now(), interval: heartbeatInterval);
       _tearDownSession(pubkey);
     },
   );
@@ -355,8 +355,11 @@ class HeadlessGrassrootsNetwork {
     keeps: (peerHex) =>
         store.state.knownPeers.known.containsKey(peerHex) ||
         _rendezvousServers.containsKey(peerHex),
-    onPeerAddress: (peerHex, underlay, address, status) =>
-        onPeerAddress?.call(_bytes(peerHex), underlay, address, status),
+    // Out of the step that brought the report, a handshake's, a packet's or a
+    // teardown's: what the application does or throws there is its own.
+    onPeerAddress: (peerHex, underlay, address, status) => scheduleMicrotask(
+        () => onPeerAddress?.call(
+            _bytes(peerHex), underlay, address, status)),
   );
 
   /// The `ip:port` the path [peerId] stands at, or null where the layer

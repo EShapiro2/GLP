@@ -12,6 +12,8 @@ void main() {
   const office = '192.168.7.6:4000';
   const public = '203.0.113.7:4000';
 
+  const heartbeat = Duration(seconds: 10);
+
   final t0 = DateTime.utc(2026, 1, 1);
   DateTime at(int seconds) => t0.add(Duration(seconds: seconds));
 
@@ -93,6 +95,18 @@ void main() {
           reason: 'it opened no session');
     });
 
+    test('a session whose packets come now at an address and now at none is '
+        'credited once to each', () {
+      for (var i = 0; i < 3; i++) {
+        answered(Underlay.wan, null, 1, 2 * i);
+        answered(Underlay.wan, public, 1, 2 * i + 1);
+      }
+      expect(recordAt(null)!.score, closeTo(70, 1e-9));
+      expect(recordAt(public)!.score, closeTo(70, 1e-9));
+      expect(scores.liveRecord(peer, Underlay.wan).address, public);
+      expect(reported, hasLength(1));
+    });
+
     test('a path without an address has one record on its underlay', () {
       answered(Underlay.pan, null, 1, 0);
       answered(Underlay.pan, null, 2, 1);
@@ -159,6 +173,12 @@ void main() {
       }
       scores.sessionEnded(peer, Underlay.wan);
       expect(recordAt(public)!.score, closeTo(70, 1e-9));
+      // Nor do they count once the peer is back, there or elsewhere.
+      answered(Underlay.pan, null, 2, 600);
+      expect((recordAt(public)!.score, recordAt(public)!.sent), (70, 0));
+      answered(Underlay.wan, public, 3, 601);
+      expect(recordAt(public)!.score, closeTo(82, 1e-9));
+      expect(recordAt(public)!.sent, 0);
     });
 
     test('one the carrier refused is no transmission', () async {
@@ -283,16 +303,15 @@ void main() {
 
     test('a silent session counts only if the peer was heard elsewhere an '
         'interval after its last packet here', () {
-      const interval = Duration(seconds: 10);
       answered(Underlay.lan, home, 1, 0);
       answered(Underlay.wan, public, 2, 1);
       // Both paths go quiet together: the peer sleeps.
-      scores.sessionSilent(peer, Underlay.lan, interval: interval);
+      scores.sessionSilent(peer, Underlay.lan, interval: heartbeat);
       expect(recordAt(home)!.misses, 0);
 
       answered(Underlay.lan, home, 3, 20);
       answered(Underlay.wan, public, 2, 30);
-      scores.sessionSilent(peer, Underlay.lan, interval: interval);
+      scores.sessionSilent(peer, Underlay.lan, interval: heartbeat);
       expect(recordAt(home)!.misses, 1);
     });
 
@@ -303,8 +322,9 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await transmission(Underlay.lan, home, acknowledged: false, when: 1);
       }
-      answered(Underlay.wan, public, 2, 5);
-      scores.attemptsExhausted(peer, Underlay.lan, since: at(1));
+      answered(Underlay.wan, public, 2, 25);
+      scores.attemptsExhausted(peer, Underlay.lan,
+          at: at(31), interval: heartbeat);
       // 70, the window's 0 of 10, then the failure.
       expect(recordAt(home)!.score, closeTo(70 * 0.6 * 0.6, 1e-9));
       expect(recordAt(home)!.misses, 1);
@@ -316,9 +336,42 @@ void main() {
     test('attempts that ran out with the peer heard on this path alone count '
         'no failure', () {
       answered(Underlay.wan, public, 1, 0);
-      answered(Underlay.wan, public, 1, 5);
-      scores.attemptsExhausted(peer, Underlay.wan, since: at(1));
+      answered(Underlay.wan, public, 1, 25);
+      scores.attemptsExhausted(peer, Underlay.wan,
+          at: at(31), interval: heartbeat);
       expect(recordAt(public)!.misses, 0);
+    });
+
+    test('nor do attempts that ran out on a peer that fell asleep as they '
+        'began', () {
+      answered(Underlay.lan, home, 1, 0);
+      // The first attempt is made at 1; the last of the peer comes elsewhere.
+      answered(Underlay.wan, public, 2, 2);
+      scores.attemptsExhausted(peer, Underlay.lan,
+          at: at(31), interval: heartbeat);
+      expect(recordAt(home)!.misses, 0);
+    });
+
+    test('an address the layer drops as unanswered has the failures that '
+        'report it, those of the races it lost with them', () {
+      for (final address in [home, office]) {
+        scores.addressLearned(peer, Underlay.lan, address, PathSource.dnsSd);
+      }
+      final dial = scores.dialStarted(peer, Underlay.lan, at: at(0));
+      scores.handshakeSent(peer, Underlay.lan, address: home);
+      scores.handshakeSent(peer, Underlay.lan, address: office);
+      answered(Underlay.lan, office, 1, 0);
+      scores.dialEnded(dial, made: true, address: office);
+      expect(recordAt(home)!.misses, 0);
+      reported.clear();
+
+      scores.addressDropped(peer, Underlay.lan, home);
+      expect(recordAt(home)!.misses, PathScoring.missesToReport);
+      expect(recordAt(home)!.score, closeTo(50 * 0.6 * 0.6 * 0.6, 1e-9));
+      expect(reported, [(Underlay.lan, home, PeerAddressStatus.unanswered)]);
+      scores.addressDropped(peer, Underlay.lan, home);
+      expect(recordAt(home)!.misses, PathScoring.missesToReport);
+      expect(reported, hasLength(1));
     });
   });
 
@@ -358,6 +411,20 @@ void main() {
       scores.dialEnded(dial, made: false);
       expect(recordAt(public)!.misses, 0);
     });
+
+    test('nor does a session not heard in since the change', () {
+      answered(Underlay.pan, null, 1, 0);
+      answered(Underlay.lan, home, 2, 0);
+      answered(Underlay.wan, public, 3, 0);
+      scores.networkChanged(at(3));
+      answered(Underlay.pan, null, 1, 25);
+      scores.sessionSilent(peer, Underlay.wan, interval: heartbeat);
+      scores.attemptsExhausted(peer, Underlay.lan,
+          at: at(31), interval: heartbeat);
+      for (final address in [home, public]) {
+        expect((recordAt(address)!.misses, recordAt(address)!.score), (0, 50));
+      }
+    });
   });
 
   group('addresses', () {
@@ -395,6 +462,18 @@ void main() {
       expect(recordAt('10.0.0.1:1'), isNull,
           reason: 'of equal scores, the oldest answer');
       expect(scores.recordsOf(peer), hasLength(4));
+    });
+
+    test('a dial that reaches more than four LAN addresses leaves four, the '
+        'one that answered among them', () {
+      final dial = scores.dialStarted(peer, Underlay.lan, at: at(0));
+      for (var i = 1; i <= 9; i++) {
+        scores.handshakeSent(peer, Underlay.lan, address: '10.0.0.$i:1');
+      }
+      answered(Underlay.lan, '10.0.0.7:1', 1, 1);
+      scores.dialEnded(dial, made: true, address: '10.0.0.7:1');
+      expect(scores.recordsOf(peer), hasLength(PathScoring.maxLanAddresses));
+      expect(recordAt('10.0.0.7:1'), isNotNull);
     });
 
     test('an address the layer comes to classify under the other IP underlay '

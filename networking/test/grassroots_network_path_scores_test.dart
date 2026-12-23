@@ -5,10 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
-import 'package:grassroots_networking/src/grassroots_network.dart';
-import 'package:grassroots_networking_core/src/models/underlay.dart';
-import 'package:grassroots_networking_core/src/paths/path_record.dart';
-import 'package:grassroots_networking_core/src/paths/path_scores.dart';
+import 'package:grassroots_networking/grassroots_networking.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 
 import 'helpers/linked_pair.dart';
@@ -114,22 +111,27 @@ void main() {
 
     // More than a window of fragments on either carrier.
     final payload = List.filled(60 * 1024, 7);
-    final before = recordOf(pair.dialer, pair.calleePk, Underlay.wan);
+    (double, int, int) deliveriesOver(Underlay underlay) {
+      final record = recordOf(pair.dialer, pair.calleePk, underlay);
+      return (record.score, record.sent, record.acked);
+    }
+
+    // How much of it is acknowledged before its retransmission is due is the
+    // machine's to decide; that the path's own record holds it is not.
+    final (pan, wan) =
+        (deliveriesOver(Underlay.pan), deliveriesOver(Underlay.wan));
     expect(await pair.deliver(payload), Underlay.pan);
     await pair.settled();
-    expect(recordOf(pair.dialer, pair.calleePk, Underlay.pan).score,
-        greaterThan(70));
-    final wan = recordOf(pair.dialer, pair.calleePk, Underlay.wan);
-    expect((wan.score, wan.sent, wan.acked),
-        (before.score, before.sent, before.acked),
+    final panAfter = deliveriesOver(Underlay.pan);
+    expect(panAfter, isNot(pan));
+    expect(deliveriesOver(Underlay.wan), wan,
         reason: 'nothing of the message went over the WAN');
 
     pair.dialer.debugExhaustIpAttempts(Underlay.pan, pair.calleePk);
     await pair.until(Underlay.pan, reachable: false);
     expect(await pair.deliver(payload), Underlay.wan);
     await pair.settled();
-    expect(recordOf(pair.dialer, pair.calleePk, Underlay.wan).score,
-        greaterThan(70));
+    expect(deliveriesOver(Underlay.wan), isNot(wan));
   }, timeout: Timeout.none);
 
   test(
@@ -175,23 +177,76 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'a LAN address that three handshakes in a row reach unanswered, the peer '
+      'answering at another, is reported unanswered as the layer drops it',
+      () async {
+    final pair = await LinkedPair.start(sodium, 0x2d, 0x2e);
+    if (pair == null) return;
+    final reports = reportsOf(pair.dialer);
+    final deaf =
+        await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(deaf.close);
+    final dead = '127.0.0.1:${deaf.port}';
+    final live = pair.lanAddressOf(pair.callee);
+    PathRecord at(String address) => pair.dialer
+        .pathRecords(pair.calleePk)
+        .singleWhere((r) => r.address == address);
+
+    // Dialed at the dead port, resolved first, and at the live one, which
+    // answers before the handshake is sent again.
+    pair.dialer.debugResolveLanInstance(pair.calleeId.lanToken, dead);
+    await pair.connectLan();
+    for (var round = 2; round <= 3; round++) {
+      expect(reports.map((r) => (r.$3, r.$4)),
+          [(live, PeerAddressStatus.answered)]);
+      await pair.dialer.debugDropIpPath(Underlay.lan, pair.calleePk);
+      await pair.until(Underlay.lan, reachable: false);
+      await pair.dialer.debugSweepKnownPeers();
+      await pair.until(Underlay.lan, reachable: true);
+    }
+    expect(pair.dialer.debugLanAddressesOf(pair.calleePk), [live]);
+    expect(reports.map((r) => (r.$3, r.$4)), [
+      (live, PeerAddressStatus.answered),
+      (dead, PeerAddressStatus.unanswered),
+    ]);
+    expect(at(dead).misses, PathScoring.missesToReport);
+    expect(at(live).misses, 0);
+  }, timeout: Timeout.none);
+
+  test(
+      'an exception the application throws at a report is its own, and the '
+      'session reported stands', () async {
+    final thrown = Completer<Object>();
+    final pair = await runZonedGuarded(
+        () => LinkedPair.start(sodium, 0x2f, 0x30), (error, _) {
+      if (!thrown.isCompleted) thrown.complete(error);
+    })!;
+    if (pair == null) return;
+    final mistake = StateError('the application\'s mistake');
+    pair.dialer.onPeerAddress =
+        (pk, underlay, address, status) => throw mistake;
+    await pair.connectLan();
+    expect(await thrown.future, same(mistake));
+  }, timeout: Timeout.none);
+
+  test(
       'a session given up as silent counts a failure where the peer was heard '
       'elsewhere since', () async {
     final pair = await LinkedPair.start(sodium, 0x27, 0x28);
     if (pair == null) return;
     await pair.connectLan();
     await pair.connectWan();
-    final lanBefore = recordOf(pair.dialer, pair.calleePk, Underlay.lan);
-    final wanBefore = recordOf(pair.dialer, pair.calleePk, Underlay.wan);
-    expect(wanBefore.lastAnsweredAt!.isAfter(lanBefore.lastAnsweredAt!), isTrue,
-        reason: 'the WAN session is the later');
+    final [earlier, later] = [
+      for (final underlay in [Underlay.lan, Underlay.wan])
+        recordOf(pair.dialer, pair.calleePk, underlay),
+    ]..sort((a, b) => a.lastAnsweredAt!.compareTo(b.lastAnsweredAt!));
 
     // Every session has been silent for longer than no time at all.
     pair.dialer.debugRemoveStalePeers(staleThreshold: Duration.zero);
-    final lan = recordOf(pair.dialer, pair.calleePk, Underlay.lan);
-    final wan = recordOf(pair.dialer, pair.calleePk, Underlay.wan);
-    expect((lan.misses, lan.score), (1, lanBefore.score * 0.6));
-    expect((wan.misses, wan.score), (0, wanBefore.score),
+    final failed = recordOf(pair.dialer, pair.calleePk, earlier.underlay);
+    final last = recordOf(pair.dialer, pair.calleePk, later.underlay);
+    expect((failed.misses, failed.score), (1, earlier.score * 0.6));
+    expect((last.misses, last.score), (0, later.score),
         reason: 'heard nowhere after its last packet there');
   }, timeout: Timeout.none);
 
