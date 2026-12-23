@@ -40,3 +40,22 @@ class UnderlayOrder implements PathOrder {
   List<Underlay> order(List<PathCandidate> candidates) =>
       const [Underlay.pan, Underlay.lan, Underlay.wan];
 }
+
+/// Offer a message along [order] of [candidates]: on each underlay named, in
+/// turn, whose path [isLive] when its turn comes, by [offer], until one takes
+/// it.  Answers the underlay that took it, or null, and whether it was tried
+/// on any.
+Future<({Underlay? taken, bool tried})> offerInOrder(
+  PathOrder order,
+  List<PathCandidate> candidates, {
+  required bool Function(Underlay underlay) isLive,
+  required Future<bool> Function(Underlay underlay) offer,
+}) async {
+  var tried = false;
+  for (final underlay in order.order(candidates)) {
+    if (!isLive(underlay)) continue;
+    tried = true;
+    if (await offer(underlay)) return (taken: underlay, tried: true);
+  }
+  return (taken: null, tried: tried);
+}
