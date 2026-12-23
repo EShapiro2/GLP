@@ -113,6 +113,8 @@ void main() {
       expect(atBob.pattern, NoisePattern.ik);
       expect(atBob.sessionEstablished, isTrue);
       expect(atBob.sentFinal, isTrue);
+      expect(atBob.provesPeer, isFalse,
+          reason: 'message 1 may be a recorded one');
       final m2 = atBob.responsePayload!;
       expect(envelopeHead(m2), (9, 0x12));
       expect(contains(m2, bob.publicKey), isFalse,
@@ -129,6 +131,7 @@ void main() {
       expect(atAlice.remotePubkey, bob.publicKey);
       expect(atAlice.sessionEstablished, isTrue);
       expect(atAlice.sentFinal, isFalse);
+      expect(atAlice.provesPeer, isTrue);
       expect(aliceSessions.finalHandshakePayload(transport, bob.publicKey),
           isNull);
       expect(aliceSessions.handshakeHashFor(transport, bob.publicKey),
@@ -433,6 +436,7 @@ void main() {
         acceptFirstMessage: (_, __) => false);
     expect(atAlice.sessionEstablished, isTrue);
     expect(atAlice.sentFinal, isTrue);
+    expect(atAlice.provesPeer, isTrue);
     final m3 = atAlice.responsePayload!;
     expect(envelopeHead(m3), (9, 0x03));
     expect(aliceSessions.finalHandshakePayload(transport, bob.publicKey), m3);
@@ -442,6 +446,7 @@ void main() {
         peerId: hexOf(alice.publicKey),
         acceptFirstMessage: (_, __) => false);
     expect(done.sessionEstablished, isTrue);
+    expect(done.provesPeer, isTrue);
     expect(done.remotePubkey, alice.publicKey);
     expect(aliceSessions.handshakeHashFor(transport, bob.publicKey),
         bobSessions.handshakeHashFor(transport, alice.publicKey));
