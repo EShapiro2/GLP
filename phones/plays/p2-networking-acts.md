@@ -296,3 +296,43 @@ This rerun covers step 1, then steps 8, 9 and 10, on the same phones with the sa
       - Nothing makes Bob dial again once Alice's `putKnownPeer` admits him.
 
 Verdicts: 1 PASS, 8 PASS, 9 PASS (the refresh fix holds), 10 FAIL (`remembered` is told, but the layer does not reconnect: the non-initiator waits, and the initiator does not dial again).
+
+## Record, 2026-12-24, Pixel Alice and Pixel Bob
+
+Run by Claude for Dan on two Pixel 10 Pro phones: Alice `55281FDCH002QK`, key `0c53d58a…`; Bob `56261FDCH00B50`, key `7719e5da…`.  Both were on one Wi-Fi network (192.168.1.221 and 192.168.1.119), on mains power, with location on (mode 3) and Bluetooth off.  Times are the phones' clock.
+
+### Build
+
+- The tester's build, from a local merge, not pushed, of `main` at `4bfd959a9` into `claude/continue-previous-session-rl29ml` at `8bd175104`.  `main` has the geofencing backend; the earlier runs had none.
+- The two substitutions of the record of 2026-12-18: Dan's VM as the only server, so step 7 named `bbae7bb3…`, and no log service.  The screen was read by `uiautomator dump`, the layer's lines by `adb logcat`.
+- The agent of the harness started afresh; the app's own state was kept.  After the run the app each phone had before was installed again, and Bluetooth was turned on.
+
+### Verdicts
+
+| Step | Verdict | What was read |
+|---|---|---|
+| 1 | PASS | Opened at 01:31:03; Alice's LAN session with Bob at 01:31:05.874; each shows `nearby(lan, seen(…))` of the other or the session with it |
+| 2 | PASS | `public_address` and `network` as the layer last reported them |
+| 3 | PASS | `peer_app(Bob, app(…, 'com.eshapiro.grassapp', 1))` |
+| 4 | OPEN, recorded | `peer_address(Bob, address('192.168.1.119:37934'))`, Bob's LAN address |
+| 5 | **FAIL** | Below |
+| 6 | PASS | Wi-Fi off 01:33:52; disconnected on Alice 01:34:14; `peer_app(Bob, none)`; Wi-Fi on 01:34:42; session on `lan` 01:34:48.629 |
+| 7 | PASS | `rendezvous_removed`, `reach(lost(…))`; no later dial of the server; the public address unchanged |
+| 8 | PASS | `forgotten(Bob)`, the session ended at once; 48 s later `peer_app(Bob, none)` |
+| 9 | PASS | Reopened 01:37:05; Bob's instance `ignored (lan trust=closed)`; the server not dialled; `peer_app(Bob, none)` |
+| 10 | PASS | Remember at 01:38:04; session on `lan` at 01:38:04.502 |
+
+### Step 5: two faults
+
+1. **The application cannot hold precise location on Android 12 and later.**
+   - At 01:32:50.501: `Platform refused place-0: uid 10363 does not have android.permission.ACCESS_FINE_LOCATION`.  The screen showed `place_declared(home, 100)` and `place_event(home, unobservable)`, and no `observable` after the return to the foreground.
+   - The built APK has `ACCESS_FINE_LOCATION maxSdkVersion='30'`.  `glp_multiagent/android/app/src/main/AndroidManifest.xml` asks for it with no limit; the manifest of the package `grassroots_bluetooth_layer` has the limit, and the manifest merger carries it over.
+   - Tried, not committed: `tools:remove="android:maxSdkVersion"` on that line of the application's manifest, with the `tools` namespace declared.  The APK then has no limit, the permission can be granted, and the platform takes the geofence.
+2. **A return to the foreground is reported as an entry.**
+   - With the permission, the same step showed, in order: `place_declared(home, 100)`; in the background, from 01:39:57 to 01:40:27, `place_event(home, unobservable)`; on the return, `place_event(home, observable)` and `place_event(home, entered)`; on Remove place, `place_removed(home)` and `place_closed(home)`.
+   - The device had not moved, so no `entered` is expected.  At the declaration Google's location service logged `geofence trigger … blocked - initial event filter not matched`.  At 01:40:27, on the return, it logged `registration active` and sent the event.
+   - The registration asks for no initial event (`setInitialTrigger(0)`, `PlaceGeofencePlugin.kt`).  By this log that holds for the registration and not for its resumption; that the resumption is the cause is read from the log and not proved.
+
+### Also seen, once
+
+After step 6 the LAN session was made at 01:34:48 and lost.  At 01:34:52.960 Bob's local network identity changed, an IPv6 prefix having arrived, and his layer restarted its UDP transport, on a new port, which ended the session on his side.  Alice resolved his new address at 01:34:55.720 and kept the dead session until the silence check at 01:35:24.044.  The two were connected again at 01:35:34.122, about 41 s after the restart.
