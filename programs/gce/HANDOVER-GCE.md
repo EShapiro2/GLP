@@ -14,7 +14,7 @@ GLP branch `claude/project-thread-8q5633`, off main bc5a2e192.  It is not to be 
 
 The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
 - 14a957621: Chess, Disputes, Joint Accounts, Recommendations and Warnings printed by adopt.py from spheres ece506db9.  cascade.sh passes the five there.
-- 1df64b426: App.ui, App.style and App.ui.json with Permit, Reach and Withdraw in place of Present, at Code T49's request.  The directory is GUI's, whose thread does not run.  This commit goes to main by itself, once App is printed again from the current Rendezvous.
+- 1df64b426: App.ui, App.style and App.ui.json with Permit, Reach and Withdraw in place of Present, at Code T49's request.  GUI T3 owns it and took it, with two words changed, in 6409d492e of claude/project-thread-uox32m, which Code merges in its place.  Where this branch and main differ in programs/gce/ui, main holds.
 
 ## Next step
 
@@ -23,7 +23,7 @@ The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
 
 ## Waiting on others
 
-- Calculus T31: the print of App in calculus/contracts, and when spheres goes to main.
+- Calculus T31: when spheres goes to main.
 - The Calculus's verdict on Dial Governance and Plane Governance (#128), and on Budget and Committee (#226).
 - Charter:1 Amend fails W7 by a count of votes.  It stays until the logic has a count.
 - No answer of Udi's is on record to "Q: Do you approve 6 to 13?" (GCE_inbox.md, 2026-11-28 15:34 UTC), on Chess and Warnings, already on main.
