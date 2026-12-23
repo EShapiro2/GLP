@@ -590,8 +590,11 @@ class GrassrootsNetwork {
     keeps: (peerHex) =>
         store.state.knownPeers.known.containsKey(peerHex) ||
         _isRendezvousPubkeyHex(peerHex),
-    onPeerAddress: (peerHex, underlay, address, status) => onPeerAddress?.call(
-        _hexToBytes(peerHex), underlay, address, status),
+    // Out of the step that brought the report, a handshake's, a packet's or a
+    // teardown's: what the application does or throws there is its own.
+    onPeerAddress: (peerHex, underlay, address, status) => scheduleMicrotask(
+        () => onPeerAddress?.call(
+            _hexToBytes(peerHex), underlay, address, status)),
   );
 
   /// The `ip:port` that the path [connection] of [transport] stands at, for
@@ -647,8 +650,7 @@ class GrassrootsNetwork {
   /// which is about to be torn down for it.
   void _scoreAttemptsExhausted(String peerHex, PeerTransport transport) =>
       _pathScores.attemptsExhausted(peerHex, transport.underlay,
-          since: DateTime.now()
-              .subtract(_messageSenderFor(transport).attemptWindow));
+          at: DateTime.now(), interval: config.announceInterval);
 
   /// The retransmission timer of each pair's handshake, per medium: one at a
   /// time, a new one replacing the old.
@@ -2559,6 +2561,7 @@ class GrassrootsNetwork {
           matchLanToken(entry.token, [key]) != null);
       dropped.add(address);
       udp?.closeLeftAddress(address, pathId);
+      _pathScores.addressDropped(pubkeyHex, Underlay.lan, address);
     }
     if (dropped.isEmpty) return;
     debugPrint('[lan] ${pubkeyHex.substring(0, 8)} did not answer at '

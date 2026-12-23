@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -123,6 +124,66 @@ void main() {
     final observed = b.pathRecords(a.getIdentity()).single;
     expect((observed.address, observed.source),
         (addressOfA, PathSource.session));
+  }, timeout: Timeout.none);
+
+  test(
+      'a recorded first message sent from elsewhere makes a session, and '
+      'neither raises a score nor reports an address', () async {
+    if (skipped()) return;
+    final a = await node(0x7b);
+    final b = await node(0x7c);
+    b.putKnownPeer(a.getIdentity());
+    final (atB, _) = reports(b);
+
+    // A dials the recorder, which hands its first message to B as its own.
+    final recorder =
+        await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(recorder.close);
+    final recorded = Completer<Uint8List>();
+    final inSession = Completer<void>();
+    recorder.listen((event) {
+      if (event != RawSocketEvent.read) return;
+      for (var d = recorder.receive(); d != null; d = recorder.receive()) {
+        if (d.port == a.boundPort && !recorded.isCompleted) {
+          recorded.complete(d.data);
+        }
+        if (d.port == b.boundPort &&
+            d.data.first != PacketType.noiseHandshake.value &&
+            !inSession.isCompleted) {
+          inSession.complete();
+        }
+      }
+    });
+    a.wan.putPeerAddress(b.getIdentity(), '127.0.0.1:${recorder.port}');
+    unawaited(a.send(b.getIdentity(), Uint8List.fromList([1])));
+    recorder.send(
+        await recorded.future, InternetAddress.loopbackIPv4, b.boundPort!);
+
+    // B holds a session by it, and sends into it.
+    await inSession.future;
+    expect(b.pathRecords(a.getIdentity()).where((r) => r.score != 50), isEmpty);
+    expect(
+        b.pathRecords(a.getIdentity()).where((r) => r.lastAnsweredAt != null),
+        isEmpty);
+    expect(atB, isEmpty);
+  }, timeout: Timeout.none);
+
+  test(
+      'an exception the application throws at a report is its own, and the '
+      'session reported stands', () async {
+    if (skipped()) return;
+    final thrown = Completer<Object>();
+    final a = await node(0x7d);
+    final b = await runZonedGuarded(() => node(0x7e), (error, _) {
+      if (!thrown.isCompleted) thrown.complete(error);
+    })!;
+    final mistake = StateError('the application\'s mistake');
+    b.onPeerAddress = (pk, underlay, address, status) => throw mistake;
+    b.putKnownPeer(a.getIdentity());
+    a.wan.putPeerAddress(b.getIdentity(), '127.0.0.1:${b.boundPort}');
+    await a.send(b.getIdentity(), Uint8List.fromList([1]));
+    await untilBothReachable(a, b);
+    expect(await thrown.future, same(mistake));
   }, timeout: Timeout.none);
 
   test(

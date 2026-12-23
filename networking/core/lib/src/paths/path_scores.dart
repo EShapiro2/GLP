@@ -34,10 +34,14 @@ enum PeerAddressStatus {
 ///  * A transmission counts at the address it was sent to, once its outcome
 ///    is known: acknowledged, or its retransmission due.  One that went
 ///    unanswered counts only when the peer is heard after it was sent, over
-///    whatever path: a peer that is asleep loses nothing.
+///    whatever path, while its session stands: a peer that sleeps until its
+///    session is given up loses nothing.  One that wakes before that has
+///    lost what was sent to it meanwhile, which looks no different from a
+///    path that carried nothing for a while.
 ///  * A dial unanswered, a session gone silent and a session whose attempts
 ///    ran out each count as a failure only if the peer was heard over another
-///    path meanwhile.
+///    path meanwhile.  An address the layer drops as unanswered, by a rule of
+///    its own, has the failures that report it ([addressDropped]).
 ///  * A change of the agent's own network starts the IP records afresh and
 ///    keeps their addresses ([networkChanged]).
 ///
@@ -132,17 +136,23 @@ class PathScores {
     }
     final path = _pathAt(
         peer, underlay, address, address == null ? null : PathSource.session);
-    final completed = !sameSession || standing.path != path;
-    if (completed) {
+    final opened = !sameSession || standing.path != path;
+    if (opened) {
       standing?.end();
-      peer.sessions[underlay] = _Session(session, path);
-      path.record = path.record.withSessionCompleted();
+      // A session's path may have an address now and none now: before the
+      // local network is read, or beside a WebRTC connection.  It completed
+      // once at each.
+      final credited = sameSession ? standing.credited : <_Path>{};
+      peer.sessions[underlay] = _Session(session, path, credited);
+      if (credited.add(path)) {
+        path.record = path.record.withSessionCompleted();
+      }
       // The address of the session it replaced may be a WAN one that the
       // latest replaces.
       _dropEarlierWan(peer, path);
     }
     path.record = path.record.withAnswer(at);
-    if (completed) _reportAnswered(peerHex, path);
+    if (opened) _reportAnswered(peerHex, path);
   }
 
   /// [peerHex]'s session on [underlay] ended, for no failure of its path.
@@ -164,14 +174,17 @@ class PathScores {
           since: (session) =>
               session.path.record.lastAnsweredAt!.add(interval));
 
-  /// [peerHex]'s session on [underlay] is given up, a message's attempts
-  /// having run out on it, the first of them made at [since].
+  /// [peerHex]'s session on [underlay] is given up at [at], a message's
+  /// attempts having run out on it.  It counts as a failure if the peer was
+  /// heard elsewhere within the last [interval], the heartbeat's: one that
+  /// fell asleep as the attempts began was not.
   void attemptsExhausted(
     String peerHex,
     Underlay underlay, {
-    required DateTime since,
+    required DateTime at,
+    required Duration interval,
   }) =>
-      _sessionFailed(peerHex, underlay, since: (_) => since);
+      _sessionFailed(peerHex, underlay, since: (_) => at.subtract(interval));
 
   void _sessionFailed(
     String peerHex,
@@ -181,7 +194,12 @@ class PathScores {
     final session = _openSession(peerHex, underlay);
     if (session == null) return;
     session.end();
-    _countMiss(peerHex, session.path, since(session));
+    final path = session.path;
+    // Not heard on it since the agent's own network changed: that is no
+    // failure of the peer's address.
+    if (!_beforeNetworkChange(path, path.record.lastAnsweredAt!)) {
+      _countMiss(peerHex, path, since(session));
+    }
     release(peerHex);
   }
 
@@ -286,7 +304,24 @@ class PathScores {
       if (answeredAt != null && !answeredAt.isBefore(dial.startedAt)) continue;
       _countMiss(dial.peerHex, path, dial.startedAt);
     }
+    // While it ran, every address it reached was in use.
+    _dropLanOverLimit(peer);
     release(dial.peerHex);
+  }
+
+  /// The layer drops [address] of [peerHex] on [underlay], having found it
+  /// unanswered as often in a row as reports it while the peer answered at
+  /// another.  Of those failures, the ones not counted yet are counted: a
+  /// dial leaves out an address that another one outran, since one race lost
+  /// does not tell a port that was left from one that is slower.
+  void addressDropped(String peerHex, Underlay underlay, String address) {
+    final peer = _peers.putIfAbsent(peerHex, _Peer.new);
+    final path = _pathAt(peer, underlay, address, PathSource.dialed);
+    while (path.record.misses < PathScoring.missesToReport) {
+      path.record = path.record.withMiss();
+    }
+    _reportUnanswered(peerHex, path);
+    release(peerHex);
   }
 
   // ===== The agent's own network, and the peers kept =====
@@ -350,7 +385,7 @@ class PathScores {
       peer.paths.add(path);
     }
     _dropEarlierWan(peer, path);
-    _dropLanOverLimit(peer, path);
+    _dropLanOverLimit(peer, latest: path);
     return path;
   }
 
@@ -367,30 +402,31 @@ class PathScores {
         !peer.uses(path));
   }
 
-  /// Of [peer]'s LAN addresses beyond the limit, the one with the lowest score
-  /// loses its record, then the one that answered longest ago; never
-  /// [latest], nor one in use.  Only the record goes: which addresses are
-  /// dialed is not decided here.
-  void _dropLanOverLimit(_Peer peer, _Path latest) {
+  /// Of [peer]'s LAN addresses beyond the limit, the ones with the lowest
+  /// scores lose their records, of equal scores the one that answered longest
+  /// ago first; never [latest], nor one in use.  Only the records go: which
+  /// addresses are dialed is not decided here.
+  void _dropLanOverLimit(_Peer peer, {_Path? latest}) {
     final addressed = [
       for (final path in peer.paths)
         if (path.record.underlay == Underlay.lan &&
             path.record.address != null)
           path,
     ];
-    if (addressed.length <= PathScoring.maxLanAddresses) return;
+    final over = addressed.length - PathScoring.maxLanAddresses;
+    if (over <= 0) return;
+    final never = DateTime.fromMillisecondsSinceEpoch(0);
     final idle = [
       for (final path in addressed)
         if (path != latest && !peer.uses(path)) path,
-    ];
-    if (idle.isEmpty) return;
-    final never = DateTime.fromMillisecondsSinceEpoch(0);
-    peer.paths.remove(idle.reduce((a, b) {
-      final byScore = a.record.score.compareTo(b.record.score);
-      if (byScore != 0) return byScore < 0 ? a : b;
-      final aAt = a.record.lastAnsweredAt ?? never;
-      return aAt.isAfter(b.record.lastAnsweredAt ?? never) ? b : a;
-    }));
+    ]..sort((a, b) {
+        final byScore = a.record.score.compareTo(b.record.score);
+        return byScore != 0
+            ? byScore
+            : (a.record.lastAnsweredAt ?? never)
+                .compareTo(b.record.lastAnsweredAt ?? never);
+      });
+    idle.take(over).forEach(peer.paths.remove);
   }
 
   /// Whether [moment] was on a network the agent has left since, for a
@@ -413,6 +449,10 @@ class PathScores {
         false;
     if (!elsewhere) return;
     path.record = path.record.withMiss();
+    _reportUnanswered(peerHex, path);
+  }
+
+  void _reportUnanswered(String peerHex, _Path path) {
     final address = path.record.address;
     if (address == null ||
         path.record.misses < PathScoring.missesToReport ||
@@ -487,10 +527,13 @@ class _Path {
 
 /// A session in which the peer has been heard, and the path it stands on.
 class _Session {
-  _Session(this.hash, this.path);
+  _Session(this.hash, this.path, this.credited);
 
   final Uint8List hash;
   final _Path path;
+
+  /// The paths the session has counted as completed on.
+  final Set<_Path> credited;
   bool ended = false;
 
   /// The unanswered transmissions the peer has not been heard after.
@@ -508,6 +551,8 @@ class _Session {
   void end() {
     if (ended) return;
     ended = true;
+    // Nothing was heard after these, and nothing will be in this session.
+    unanswered = 0;
     path.record = path.record.withWindowEnded();
   }
 }
