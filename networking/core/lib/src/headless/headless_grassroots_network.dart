@@ -12,6 +12,8 @@ import '../models/peer.dart';
 import '../models/rendezvous_server.dart';
 import '../models/underlay.dart';
 import '../models/underlay_api.dart';
+import '../paths/path_record.dart';
+import '../paths/path_scores.dart';
 import '../platform/compat.dart';
 import '../protocol/fragment_handler.dart';
 import '../protocol/message_transport.dart';
@@ -320,8 +322,18 @@ class HeadlessGrassrootsNetwork {
     sendPacket: (peerHex, packet) async {
       final bytes = await _sessionPacketBytes(packet, _bytes(peerHex));
       if (bytes == null) return false;
-      return await _sendRaw(_pathOfHex(peerHex), bytes);
+      final path = _pathOfHex(peerHex);
+      return await _pathScores.transmit(
+        packet,
+        peerHex,
+        _underlayOfHex(peerHex),
+        address: _addressOfPath(path),
+        at: DateTime.now(),
+        send: () => _sendRaw(path, bytes),
+      );
     },
+    onFragmentAcknowledged: _pathScores.acknowledged,
+    onFragmentUnanswered: _pathScores.unanswered,
     // A message's attempts ran out on the session: tear that session down, as
     // the silence sweep does, so reachability is reported. The message stays
     // in the queue. A signal from a session already gone concerns nothing that
@@ -329,9 +341,48 @@ class HeadlessGrassrootsNetwork {
     onAttemptsExhausted: (peerHex) {
       final pubkey = _bytes(peerHex);
       if (!_noiseSessions.hasSession(PeerTransport.wan, pubkey)) return;
+      _pathScores.attemptsExhausted(peerHex, _underlayOfHex(peerHex),
+          since: DateTime.now().subtract(_wanMessageSender.attemptWindow));
       _tearDownSession(pubkey);
     },
   );
+
+  /// The records of the paths to the peers, and their delivery scores (GNA,
+  /// decision 45): in memory only, starting afresh with the layer.  This
+  /// profile holds one session per peer, so a message has one path to take
+  /// and there is no order of paths to decide.
+  late final PathScores _pathScores = PathScores(
+    keeps: (peerHex) =>
+        store.state.knownPeers.known.containsKey(peerHex) ||
+        _rendezvousServers.containsKey(peerHex),
+    onPeerAddress: (peerHex, underlay, address, status) =>
+        onPeerAddress?.call(_bytes(peerHex), underlay, address, status),
+  );
+
+  /// The `ip:port` the path [peerId] stands at, or null where the layer
+  /// observes none: a WebSocket's or a WebRTC connection's.
+  String? _addressOfPath(String peerId) {
+    if ((_webSocketServer?.hasPath(peerId) ?? false) ||
+        (_webSocketClient?.hasPath(peerId) ?? false) ||
+        (_webRtc?.hasPath(peerId) ?? false)) {
+      return null;
+    }
+    final remote = _udpService?.getRemoteAddress(peerId);
+    return remote == null
+        ? null
+        : observedAddressString(remote.ip, remote.port);
+  }
+
+  /// A message that authenticates under [pubkey]'s key came at [address], in
+  /// the session on [underlay] whose handshake hash is [session].  Nothing is
+  /// scored for a session that ended while its packet was decrypted.
+  void _scoreAnswer(Uint8List pubkey, Underlay underlay, String? address,
+      Uint8List session) {
+    if (!_isCurrentSession(pubkey, session)) return;
+    _pathScores.answered(_hex(pubkey), underlay,
+        address: address, session: session, at: DateTime.now());
+  }
+
   StreamSubscription<AppState>? _storeSubscription;
   StreamSubscription<dynamic>? _connectionSub;
   Timer? _heartbeatTimer;
@@ -527,6 +578,21 @@ class HeadlessGrassrootsNetwork {
   /// LAN WebRTC path (spec §Connection and Reachability,
   /// `onPeerDisconnected(pk, underlay)`).
   void Function(Uint8List pk, Underlay underlay)? onPeerDisconnected;
+
+  /// Fired when a peer's address comes to answer or stops answering (GNA,
+  /// decision 45): [PeerAddressStatus.answered] when a session completes at an
+  /// address that GLP did not supply or that was last reported unanswered,
+  /// and [PeerAddressStatus.unanswered] when the address has failed several
+  /// times in a row while the peer was heard elsewhere.  Once per change;
+  /// never for a WebSocket or a WebRTC path, which has no address the layer
+  /// observes.
+  void Function(Uint8List pk, Underlay underlay, String address,
+      PeerAddressStatus status)? onPeerAddress;
+
+  /// The records of the paths to [pubkey], with their delivery scores (GNA,
+  /// decision 45), as they stand now: for tests and measurements.
+  List<PathRecord> pathRecords(Uint8List pubkey) =>
+      _pathScores.recordsOf(_hex(pubkey));
 
   /// The `pan` sub-object (GNA §2.2): null, this profile running no PAN
   /// ("a server-side agent ... realizes the WAN underlay alone, headless,
@@ -1037,6 +1103,7 @@ class HeadlessGrassrootsNetwork {
     if (network == previous) return;
     store.dispatch(LocalNetworkChangedAction(network));
     if (network.networkId == previous.networkId) return;
+    _pathScores.networkChanged(DateTime.now());
     wan.onNetworkChanged?.call(previous.networkId, network.networkId);
   }
 
@@ -1068,6 +1135,7 @@ class HeadlessGrassrootsNetwork {
     // neither a send nor a re-supplied key dials it again.
     store.dispatch(AssociateUdpAddressAction(publicKey: pubkey, address: ''));
     _endSession(pubkey);
+    _pathScores.release(_hex(pubkey));
   }
 
   /// End the session with [pubkey] now, and its path: the session is reset,
@@ -1111,6 +1179,8 @@ class HeadlessGrassrootsNetwork {
     final hex = server.pubkeyHex;
     final previous = _rendezvousServers[hex];
     _rendezvousServers[hex] = server;
+    _pathScores.addressLearned(
+        hex, Underlay.wan, server.address, PathSource.glp);
     if (previous != null &&
         previous.address != server.address &&
         !_noiseSessions.hasSession(PeerTransport.wan, server.publicKey)) {
@@ -1135,6 +1205,7 @@ class HeadlessGrassrootsNetwork {
     // teardown counts as a rendezvous session's end (see _endSession).
     _endSession(pubkey);
     _rendezvousServers.remove(_hex(pubkey));
+    _pathScores.release(_hex(pubkey));
   }
 
   /// Inform the layer of a peer's current public `ip:port` (spec
@@ -1154,6 +1225,8 @@ class HeadlessGrassrootsNetwork {
       pubkeyHex: _hex(pubkey),
       udpAddress: parsed.toAddressString(),
     ));
+    _pathScores.addressLearned(_hex(pubkey), Underlay.wan,
+        parsed.toAddressString(), PathSource.glp);
   }
 
   /// Whether the peer currently has an authenticated IP session.
@@ -1289,6 +1362,8 @@ class HeadlessGrassrootsNetwork {
       }
       debugPrint('[headless][liveness] ${hex.substring(0, 8)} silent for two '
           'intervals; tearing the session down');
+      _pathScores.sessionSilent(hex, _underlayOfHex(hex),
+          interval: heartbeatInterval);
       _tearDownSession(_bytes(hex));
     }
   }
@@ -1567,6 +1642,7 @@ class HeadlessGrassrootsNetwork {
       return true;
     }
     if (!_hasPath(_hex(recipientPubkey))) return false;
+    PathDial? dial;
     final sent = await _serializedHandshake(_handshakeChain, () async {
       final payload = await _noiseSessions.startHandshake(
         PeerTransport.wan,
@@ -1575,10 +1651,14 @@ class HeadlessGrassrootsNetwork {
         peerId: _path(recipientPubkey),
       );
       if (payload == null) return true;
+      final hex = _hex(recipientPubkey);
+      dial = _pathScores.dialStarted(hex, _underlayOfHex(hex),
+          at: DateTime.now());
       final handshakeBytes = GrassrootsPacket(
         type: PacketType.noiseHandshake,
         payload: payload,
       ).serialize();
+      _scoreHandshakeSent(hex, _path(recipientPubkey));
       if (!await _sendRaw(_path(recipientPubkey), handshakeBytes)) {
         _noiseSessions.reset(PeerTransport.wan, recipientPubkey);
         return false;
@@ -1586,11 +1666,21 @@ class HeadlessGrassrootsNetwork {
       _scheduleHandshakeRetransmit(recipientPubkey);
       return true;
     });
-    if (!sent) return false;
-    final established =
+    final established = sent &&
         await _noiseSessions.waitForSession(PeerTransport.wan, recipientPubkey);
+    final ended = dial;
+    if (ended != null) {
+      _pathScores.dialEnded(ended,
+          made: established, address: _addressOfPath(_path(recipientPubkey)));
+    }
     return established;
   }
+
+  /// The first message of the dial in flight toward the peer [hex] is sent on
+  /// [path].
+  void _scoreHandshakeSent(String hex, String path) =>
+      _pathScores.handshakeSent(hex, _underlayOfHex(hex),
+          address: _addressOfPath(path));
 
   /// Connections in progress, by pubkey hex: one at a time per peer.
   final Map<String, Future<void>> _connecting = {};
@@ -1762,6 +1852,13 @@ class HeadlessGrassrootsNetwork {
             _mapIncoming(peerId, _hex(result.remotePubkey));
           }
           if (result.replacedSession) _onSessionReplaced(result.remotePubkey);
+          final hash = _noiseSessions.handshakeHashFor(
+              PeerTransport.wan, result.remotePubkey);
+          if (result.provesPeer && hash != null) {
+            final hex = _hex(result.remotePubkey);
+            _scoreAnswer(result.remotePubkey, _underlayOfHex(hex),
+                _addressOfPath(_pathOfHex(hex)), hash);
+          }
           _onSessionEstablished(result.remotePubkey);
           if (result.sentFinal) {
             _retransmitFinalUntilAttestation(result.remotePubkey);
@@ -1779,6 +1876,13 @@ class HeadlessGrassrootsNetwork {
       if (peerId != null) _mapIncoming(peerId, _hex(pubkey));
       _onSessionReplaced(pubkey);
       _onSessionEstablished(pubkey);
+    };
+
+    // One session per peer, on whichever underlay its path is.
+    _noiseSessions.onSessionEnded = (transport, pubkey) {
+      for (final session in ipSessions) {
+        _pathScores.sessionEnded(_hex(pubkey), session.underlay);
+      }
     };
 
     _messageRouter.onSignalingReceived =
@@ -1800,6 +1904,9 @@ class HeadlessGrassrootsNetwork {
             peerId == null ? null : UdpTransportService.parsePathId(peerId);
         final remotePubkey =
             identified == null ? null : _bytes(identified.pubkeyHex);
+        // Where the packet came from, read before the decryption: the first
+        // packet of a new session re-keys its path.
+        final address = peerId == null ? null : _addressOfPath(peerId);
         final decrypted = await _noiseSessions.decryptPacket(
           packet,
           transport: transport,
@@ -1807,6 +1914,8 @@ class HeadlessGrassrootsNetwork {
           remotePubkey: remotePubkey,
         );
         _lastHeard[_hex(decrypted.$2)] = DateTime.now();
+        _scoreAnswer(decrypted.$2, identified?.session.underlay ?? Underlay.wan,
+            address, decrypted.$3);
         return decrypted;
       } catch (e) {
         debugPrint('[headless][noise] Failed to decrypt packet: $e');
@@ -2057,6 +2166,7 @@ class HeadlessGrassrootsNetwork {
       attempt++;
       debugPrint('[headless][noise] Retransmitting handshake to '
           '${hex.substring(0, 8)} (attempt $attempt)');
+      _scoreHandshakeSent(hex, path);
       unawaited(_sendRaw(
         path,
         GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)

@@ -93,6 +93,13 @@ class NoiseHandshakeResult {
   /// when a new handshake with the peer completes").
   final bool replacedSession;
 
+  /// Whether this message established the session and proves that the peer
+  /// itself is at the other end.  An IK first message establishes the
+  /// responder's session and proves nothing: a recorded one can be replayed,
+  /// and only the first packet that opens in the session is the peer's.
+  bool get provesPeer =>
+      sessionEstablished && !(pattern == NoisePattern.ik && sentFinal);
+
   const NoiseHandshakeResult({
     required this.remotePubkey,
     required this.pattern,
