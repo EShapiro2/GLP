@@ -157,6 +157,12 @@ class NoiseSessionManager {
   void Function(PeerTransport transport, Uint8List remotePubkey,
       String? peerId)? onSessionCompleted;
 
+  /// Called when [reset] or [resetTransport] has ended a session, whatever
+  /// the cause: the one place every session but a replaced one ends at.  Not
+  /// called for a handshake that had made none, nor by [dispose].
+  void Function(PeerTransport transport, Uint8List remotePubkey)?
+      onSessionEnded;
+
   NoiseSessionManager({
     required this.identity,
     required this.sodium,
@@ -514,16 +520,23 @@ class NoiseSessionManager {
     _connectionPeers.removeWhere(
       (key, value) => key.transport == transport && _hex(value) == pubkeyHex,
     );
+    if (removed?.session != null) onSessionEnded?.call(transport, remotePubkey);
   }
 
   void resetTransport(PeerTransport transport) {
     final keys = _entries.keys
         .where((key) => key.transport == transport)
         .toList(growable: false);
+    final ended = <Uint8List>[];
     for (final key in keys) {
-      _entries.remove(key)?.complete(false);
+      final removed = _entries.remove(key);
+      removed?.complete(false);
+      if (removed?.session != null) ended.add(_bytes(key.pubkeyHex));
     }
     _connectionPeers.removeWhere((key, _) => key.transport == transport);
+    for (final remotePubkey in ended) {
+      onSessionEnded?.call(transport, remotePubkey);
+    }
   }
 
   void dispose() {
