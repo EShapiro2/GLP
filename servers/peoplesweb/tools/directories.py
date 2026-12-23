@@ -41,7 +41,6 @@ DIRECTORIES = [
     ('programs/lwg', 'LWG', ['LWG'], "Nimrod Talmon's: the contracts LWG writes from governing documents; its paper, LWG: From Laws and Whitepapers to GrassApps, in preparation (Udi, 2026-11-19)"),
     ('tools/lwg', 'LWG', ['LWG'], "Nimrod Talmon's: the prototype from a governing document to a grassroots contract (Udi, 2026-11-19)"),
     ('programs/gce/ui', 'GUI', ['GUI'], "the UI structures and styles of the contracts' apps, and the tools that print and check them"),
-    ('programs/gce/chess', 'GUI', ['GUI'], "the contract Chess, the paper's game"),
     ('programs/gce', 'GCE', [], "Grassroots Contract Examples, Nimrod Talmon's; the paper responsible for each is named in its NAME.txt's % Owner line"),
     ('programs/lbm', 'GRH', ['GRH'], ''),
     ('programs/currencies', 'Currencies', ['GC', 'GB', 'SGC', 'GCC'], ''),

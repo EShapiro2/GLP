@@ -44,8 +44,8 @@ BY_DIR = {
     # Children; Udi, 2026-11-29), written by the CSSN Cowork session; its title is
     # its main file's, which tools/papers_sync.py records, this one standing until then.
     'Children': {'title': 'Children: Grassroots Contracts for Child Rights by Design', 'authors': 'Anonymous', 'pdf': 'Children'},
-    # GUI's contracts (programs/gce/chess) and the UI structures and styles
-    # of the apps (programs/gce/ui), in preparation; title and author as its
+    # The UI structures and styles of the apps (programs/gce/ui), GUI's, in
+    # preparation; title and author as its
     # main file has them.  No source in SOURCES yet: its Overleaf project has
     # no GitHub copy, so the site lists it with no PDF.
     'GUI': {'title': 'The Grassroots UI Layer', 'authors': 'Nimrod Talmon', 'pdf': 'GUI'},
