@@ -1,0 +1,62 @@
+%% person.glp --- tic-tac-toe's scripted person: miniapp_person/5, the root's
+%% second template at Drawn and Seen (self.glp).  It reads what the mini-app
+%% draws on the person-side end of its person channel: each draw of the
+%% output thread, construct 0, of which it reports the newest item; each
+%% question of a move, which it answers with the first empty cell of the board
+%% drawn; and each question of playing again, which it answers by its role:
+%%   once   no, so that one game is played;
+%%   twice  yes to the first, then no.
+%% Any other draw, and each withdrawal, is passed over.  The person channel
+%% never ends, so once nothing more is drawn the person waits.
+
+PSt ::= ps(Integer).
+
+exported procedure miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Seen)).
+miniapp_person(_, Role, _, ch(Ds, Gs?), Screen?) :- again_count(Role?, N), person(Ds?, N?, Gs, Screen).
+
+procedure again_count(Constant?, Integer).
+again_count(twice, 1).
+again_count(_, 0) :- otherwise | true.
+
+%% person(Ds, N, Gs, Screen): N the yeses still to give to playing again.
+procedure person(PersonOut(Drawn)?, Integer?, PersonIn(Drawn), Stream(Seen)).
+person([draw(0, _, output(Es)) | Ds], N, Gs?, Screen?) :-
+    ground(Es?) |
+    newest(Es?, Screen, Screen1?),
+    person(Ds?, N?, Gs, Screen1).
+person([draw(Id, _, tttTurn_w(turn(_, _, Bd, input(P)))) | Ds], N, [input(Id?, P?, C?) | Gs?], Screen?) :-
+    ground(Id?), ground(P?), ground(Bd?) |
+    empty_cell(Bd?, C),
+    person(Ds?, N?, Gs, Screen).
+person([draw(Id, _, tttAgain_w(again(_, _, input(P)))) | Ds], N, [input(Id?, P?, A?) | Gs?], Screen?) :-
+    ground(Id?), ground(P?), N? > 0 |
+    N1 := N? - 1,
+    yes_no(yes, A),
+    person(Ds?, N1?, Gs, Screen).
+person([draw(Id, _, tttAgain_w(again(_, _, input(P)))) | Ds], N, [input(Id?, P?, no) | Gs?], Screen?) :-
+    ground(Id?), ground(P?), N? =< 0 |
+    person(Ds?, N?, Gs, Screen).
+person([_ | Ds], N, Gs?, Screen?) :- otherwise | person(Ds?, N?, Gs, Screen).
+
+procedure yes_no(YesNo?, YesNo).
+yes_no(yes, yes).
+yes_no(no, no).
+
+%% newest(Es, S, S1): the newest item of the thread drawn onto the screen; the
+%% draw with no item is none.
+procedure newest(List(Output)?, Stream(Seen), Stream(Seen)?).
+newest([], S?, S).
+newest([E], [E? | S?], S).
+newest([_, E1 | Es], S?, S1) :- newest([E1? | Es?], S, S1?).
+
+%% empty_cell(Bd, C): the first empty cell of the board.
+procedure empty_cell(TttBoard?, TttCell).
+empty_cell(b(e, _, _, _, _, _, _, _, _), c1).
+empty_cell(b(_, e, _, _, _, _, _, _, _), c2) :- otherwise | true.
+empty_cell(b(_, _, e, _, _, _, _, _, _), c3) :- otherwise | true.
+empty_cell(b(_, _, _, e, _, _, _, _, _), c4) :- otherwise | true.
+empty_cell(b(_, _, _, _, e, _, _, _, _), c5) :- otherwise | true.
+empty_cell(b(_, _, _, _, _, e, _, _, _), c6) :- otherwise | true.
+empty_cell(b(_, _, _, _, _, _, e, _, _), c7) :- otherwise | true.
+empty_cell(b(_, _, _, _, _, _, _, e, _), c8) :- otherwise | true.
+empty_cell(b(_, _, _, _, _, _, _, _, e), c9) :- otherwise | true.

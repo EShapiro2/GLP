@@ -1,0 +1,38 @@
+%% miniapp.glp --- tic-tac-toe's entry miniapp/3, the root's entry template
+%% at the mini-app's two types, Drawn, what the dispatcher draws for the
+%% person, and TttMsg, the moves on its root channels (programs/self.glp).
+%%
+%% For each conversation the social graph hands it, the program plays one game
+%% with that friend (game.vglp, game/5); the games' questions go to the one
+%% dispatcher, merged, and what each game shows its person goes to the
+%% dispatcher's output, merged, drawn as construct 0 (vGLP, "The canonical
+%% compilation").  A held link and a declined invitation change nothing here.
+%% The program asks the social graph to invite nobody: the person invites a
+%% friend from home's card.  When the social graph's stream ends, the requests
+%% to it end.
+
+imported procedure game#game(Key?, Key?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output), Stream(Ask(Question))).
+imported procedure game#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
+
+exported procedure miniapp(Key?, PersonChannel(Drawn)?, SgChannel(TttMsg)?).
+miniapp(Id, Ui, ch(Down, Up?)) :-
+    ground(Id?) |
+    game # dispatch(Asks?, Ui?, MCh),
+    to_person(MCh?, Th?),
+    games(Id?, Down?, Asks, Th, Up).
+
+procedure to_person(Channel(Stream(Input(Drawn)), Stream(Output))?, Stream(Output)?).
+to_person(ch(_, O?), O).
+
+%% games(Id, Down, As, Th, Up): a game for each conversation, its questions
+%% merged into As and what it shows into Th.
+procedure games(Key?, Stream(SgToApp(TttMsg))?, Stream(Ask(Question)), Stream(Output), Stream(AppToSg)).
+games(Id, [conversation(F, ch(In, Out?)) | Down], As?, Th?, Up?) :-
+    ground(Id?) |
+    game # game(Id?, F?, In?, Out, Th1, As1),
+    merge(As1?, As2?, As),
+    merge(Th1?, Th2?, Th),
+    games(Id?, Down?, As2, Th2, Up).
+games(Id, [held(_, _) | Down], As?, Th?, Up?) :- games(Id?, Down?, As, Th, Up).
+games(Id, [declined(_) | Down], As?, Th?, Up?) :- games(Id?, Down?, As, Th, Up).
+games(_, [], [], [], []).

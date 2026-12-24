@@ -1,0 +1,60 @@
+%% tttapp/self.glp --- tic-tac-toe as a mini-app of the Grassroots App: two
+%% friends, a phone and a browser among them, each play from their own
+%% execution of this program, the moves going over the conversation the
+%% social graph opens between the two executions at an invitation (GSG paper,
+%% Section 3).  The REPL's :artefact writes its certified artefact,
+%% tttapp.glpw, into ../core, where the super-app's agent reads it with
+%% load_file/2 and installs it; installed by Install any, its warranty is
+%% publish(Src, Cmp, any), and a vouched or an unvouched browser may play it
+%% (docs/superpowers/specs/2026-12-11-vouched-browser-design.md, "Contracts
+%% and mini-apps").  It calls nothing that reaches the network or the person.
+%%
+%% The modules: game.vglp, the game, one per conversation, compiled by the
+%% canonical compilation when the directory loads; miniapp.glp, the entry
+%% miniapp/3, one game for each conversation the social graph opens; person.glp,
+%% the scripted person of the plays; plays.glp, two executions over one
+%% conversation, with no super-app.
+%%
+%% The types of game.vglp, written again for the declarations of the modules
+%% that import its compiled procedures, but for Question, Drawn and Ask(Q),
+%% which the linker writes into every module that imports a compiled
+%% procedure (as programs/apps/gsg/self.glp does).
+
+TttSide   ::= x ; o.
+TttMark   ::= x ; o ; e.
+TttBoard  ::= b(TttMark, TttMark, TttMark, TttMark, TttMark, TttMark, TttMark, TttMark, TttMark).
+TttCell   ::= c1 ; c2 ; c3 ; c4 ; c5 ; c6 ; c7 ; c8 ; c9.
+YesNo     ::= yes ; no.
+TttMsg    ::= move(TttCell) ; again(YesNo).
+TttResult ::= won ; lost ; drawn.
+TttStatus ::= your_turn ; their_turn ; won ; lost ; drawn ; taken(TttCell)
+            ; bad_move ; left ; no_rematch.
+Output    ::= game(Key, TttSide, TttBoard, TttStatus).
+TttTurn   ::= turn(Key, TttSide, TttBoard, TttCell?).
+TttAgain  ::= again(Key, TttResult, YesNo?).
+
+%% What the scripted person reports, its screen (person.glp): each game's
+%% status as the program writes it.
+Seen      ::= Output.
+
+%% The program's version and the earliest version of itself it is compatible
+%% with (GSA paper, Section 5; Section 8.1, "Mechanisms").
+exported procedure version(Integer, Integer).
+version(1, 1).
+
+%% The mini-app's entry, the instance of the root's entry template miniapp/3
+%% (programs/self.glp) at Drawn and TttMsg.
+imported procedure miniapp#miniapp(Key?, PersonChannel(Drawn)?, SgChannel(TttMsg)?).
+exported procedure miniapp(Key?, PersonChannel(Drawn)?, SgChannel(TttMsg)?).
+miniapp(Id, Ui, Sg) :- miniapp # miniapp(Id?, Ui?, Sg?).
+
+%% The scripted person, the instance of the root's second template
+%% miniapp_person/5 at Drawn and at Seen.
+imported procedure person#miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Seen)).
+exported procedure miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Seen)).
+miniapp_person(Id, Role, Ps, PEnd, Screen?) :- person # miniapp_person(Id?, Role?, Ps?, PEnd?, Screen).
+
+%% Two executions over one conversation, with no super-app (plays.glp).
+imported procedure plays#play_game(Constant?, Constant?, Stream(Seen), Stream(Seen)).
+exported procedure play_game(Constant?, Constant?, Stream(Seen), Stream(Seen)).
+play_game(RA, RB, A?, B?) :- plays # play_game(RA?, RB?, A, B).

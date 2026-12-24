@@ -1,0 +1,232 @@
+%% game.vglp --- tic-tac-toe between two persons, one game per conversation,
+%% each side an execution of this program at its person, the moves over the
+%% conversation's root channel (GSG paper, Section 3, "What the super-app
+%% grants a mini-app": the social graph hands the mini-app one end of a root
+%% channel to the execution of the same mini-app at a friend).  The program is
+%% the mini-app's own; nothing in it reaches the network or the person except
+%% by the root channel and the person channel the super-app grants it.
+%%
+%% Who plays what: the person with the smaller key plays X in the first game,
+%% and X moves first; after each game the two may agree to play again, and the
+%% marks swap, so the first move alternates.  Each side checks every move it
+%% receives against its own copy of the board: a move to a taken cell ends the
+%% game as a bad move, and nothing it sends counts beyond its own move.
+%%
+%% The person sees, for each game, the board, her mark and whose turn it is,
+%% as the output thread, construct 0 (Output, below), and is asked for her
+%% move by the question TttTurn, drawn by the declared widget ttt_board: the
+%% board with the free cells to tap.  At the end of a game she is asked
+%% whether to play again, TttAgain.
+
+%% A player's mark, and a cell's: x, o, or e for an empty cell.
+TttSide  ::= x ; o.
+TttMark  ::= x ; o ; e.
+%% The board, row by row, top left first.
+TttBoard ::= b(TttMark, TttMark, TttMark, TttMark, TttMark, TttMark, TttMark, TttMark, TttMark).
+%% A cell, numbered as TttBoard's arguments.
+TttCell  ::= c1 ; c2 ; c3 ; c4 ; c5 ; c6 ; c7 ; c8 ; c9.
+YesNo    ::= yes ; no.
+%% The root channel's messages: a move, and the answer to playing again.
+TttMsg   ::= move(TttCell) ; again(YesNo).
+%% Whose turn it is.
+TttWhose ::= mine ; theirs.
+%% How a placing went, and where a board stands.
+TttPlaced ::= ok ; taken.
+TttStand  ::= going ; won(TttMark) ; drawn.
+%% How a game ended, for the person.
+TttResult ::= won ; lost ; drawn.
+
+%% What the person sees of each game, the output thread: the opponent, her
+%% mark, the board and where the game stands.
+TttStatus ::= your_turn ; their_turn ; won ; lost ; drawn ; taken(TttCell)
+            ; bad_move ; left ; no_rematch.
+Output   ::= game(Key, TttSide, TttBoard, TttStatus).
+
+%% The questions.  Her move: the opponent, her mark and the board, which the
+%% program writes, and the cell, which she writes.
+TttTurn  ::= turn(Key, TttSide, TttBoard, TttCell?).
+%% Playing again: the opponent and how the game ended, and her answer.
+TttAgain ::= again(Key, TttResult, YesNo?).
+
+TttTurn =::= ttt_board.
+TttAgain =::= ttt_again.
+Stream(Output) =::= ttt_games.
+
+%% ---------------------------------------------------------------------------
+%% A game
+%% ---------------------------------------------------------------------------
+
+%% game(Me, F, In, Out, Th): the game with F over the conversation's root
+%% channel, In its incoming stream and Out its outgoing one, Th what the
+%% person sees of it.  The smaller key plays X.
+exported procedure game(Key?, Key?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+game(Me, F, In, Out?, Th?) :- Me? @< F? | start(x, F?, In?, Out, Th).
+game(_, F, In, Out?, Th?) :- otherwise | start(o, F?, In?, Out, Th).
+
+%% start(M, F, In, Out, Th): a game from the empty board, X to move.
+procedure start(TttSide?, Key?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+start(x, F, In, Out?, Th?) :-
+    play(x, F?, b(e, e, e, e, e, e, e, e, e), mine, In?, Out, Th).
+start(o, F, In, Out?, Th?) :-
+    play(o, F?, b(e, e, e, e, e, e, e, e, e), theirs, In?, Out, Th).
+
+%% play(M, F, Bd, W, In, Out, Th): the person, playing M against F at Bd, W
+%% to move.  Her turn: the board shown, her move asked.  Theirs: the board
+%% shown, their move awaited.
+procedure play(TttSide?, Key?, TttBoard?, TttWhose?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+play(M, F, Bd, mine, In, Out?, [game(F?, M?, Bd?, your_turn) | Th?]) :-
+    ground(M?), ground(F?), ground(Bd?) |
+    ask_move(F?, M?, Bd?, C),
+    mine(C?, M?, F?, Bd?, In?, Out, Th).
+play(M, F, Bd, theirs, In, Out?, [game(F?, M?, Bd?, their_turn) | Th?]) :-
+    ground(M?), ground(F?), ground(Bd?) |
+    theirs(In?, M?, F?, Bd?, Out, Th).
+
+%% The person's move: placed, it goes to the opponent; on a taken cell she is
+%% told and asked again.
+procedure mine(TttCell?, TttSide?, Key?, TttBoard?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+mine(C, M, F, Bd, In, Out?, Th?) :-
+    ground(C?), ground(M?), ground(Bd?) |
+    put(C?, M?, Bd?, Bd1, P),
+    placed_mine(P?, C?, M?, F?, Bd1?, In?, Out, Th).
+
+procedure placed_mine(TttPlaced?, TttCell?, TttSide?, Key?, TttBoard?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+placed_mine(ok, C, M, F, Bd, In, [move(C?) | Out?], Th?) :-
+    ground(Bd?) |
+    stand(Bd?, S),
+    after(S?, M?, F?, Bd?, theirs, In?, Out, Th).
+placed_mine(taken, C, M, F, Bd, In, Out?, [game(F?, M?, Bd?, taken(C?)) | Th?]) :-
+    ground(M?), ground(F?), ground(Bd?) |
+    play(M?, F?, Bd?, mine, In?, Out, Th).
+
+%% The opponent's move: checked against this side's board; a taken cell ends
+%% the game as a bad move, and the conversation closing ends it as left.
+procedure theirs(Stream(TttMsg)?, TttSide?, Key?, TttBoard?, Stream(TttMsg), Stream(Output)).
+theirs([move(C) | In], M, F, Bd, Out?, Th?) :-
+    ground(C?), ground(M?) |
+    other(M?, O),
+    put(C?, O?, Bd?, Bd1, P),
+    placed_theirs(P?, M?, F?, Bd1?, In?, Out, Th).
+theirs([again(_) | _], M, F, Bd, [], [game(F?, M?, Bd?, bad_move)]).
+theirs([], M, F, Bd, [], [game(F?, M?, Bd?, left)]).
+
+procedure placed_theirs(TttPlaced?, TttSide?, Key?, TttBoard?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+placed_theirs(ok, M, F, Bd, In, Out?, Th?) :-
+    ground(Bd?) |
+    stand(Bd?, S),
+    after(S?, M?, F?, Bd?, mine, In?, Out, Th).
+placed_theirs(taken, M, F, Bd, _, [], [game(F?, M?, Bd?, bad_move)]).
+
+%% after(S, M, F, Bd, W, In, Out, Th): the game goes on with W to move, or
+%% ends, won, lost or drawn, for the person playing M.
+procedure after(TttStand?, TttSide?, Key?, TttBoard?, TttWhose?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+after(going, M, F, Bd, W, In, Out?, Th?) :-
+    play(M?, F?, Bd?, W?, In?, Out, Th).
+after(won(V), M, F, Bd, _, In, Out?, Th?) :-
+    V? =?= M? |
+    ended(won, M?, F?, Bd?, In?, Out, Th).
+after(won(V), M, F, Bd, _, In, Out?, Th?) :-
+    V? =?\= M? |
+    ended(lost, M?, F?, Bd?, In?, Out, Th).
+after(drawn, M, F, Bd, _, In, Out?, Th?) :-
+    ended(drawn, M?, F?, Bd?, In?, Out, Th).
+
+%% ended(R, M, F, Bd, In, Out, Th): the person told the result and asked
+%% whether to play again.
+procedure ended(TttResult?, TttSide?, Key?, TttBoard?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+ended(R, M, F, Bd, In, Out?, [game(F?, M?, Bd?, S?) | Th?]) :-
+    ground(R?), ground(F?) |
+    status(R?, S),
+    ask_again(F?, R?, A),
+    rematch(A?, M?, F?, In?, Out, Th).
+
+procedure status(TttResult?, TttStatus).
+status(won, won).
+status(lost, lost).
+status(drawn, drawn).
+
+%% rematch(A, M, F, In, Out, Th): her answer sent; on her yes, the opponent's
+%% awaited, and on both a new game with the marks swapped.
+procedure rematch(YesNo?, TttSide?, Key?, Stream(TttMsg)?, Stream(TttMsg), Stream(Output)).
+rematch(yes, M, F, In, [again(yes) | Out?], Th?) :-
+    again_from(In?, M?, F?, Out, Th).
+rematch(no, _, _, _, [again(no)], []).
+
+procedure again_from(Stream(TttMsg)?, TttSide?, Key?, Stream(TttMsg), Stream(Output)).
+again_from([again(yes) | In], M, F, Out?, Th?) :-
+    other(M?, M1),
+    start(M1?, F?, In?, Out, Th).
+again_from([again(no) | _], M, F, [], [game(F?, M?, b(e, e, e, e, e, e, e, e, e), no_rematch)]).
+again_from([move(_) | _], M, F, [], [game(F?, M?, b(e, e, e, e, e, e, e, e, e), bad_move)]).
+again_from([], M, F, [], [game(F?, M?, b(e, e, e, e, e, e, e, e, e), left)]).
+
+%% ---------------------------------------------------------------------------
+%% The questions
+%% ---------------------------------------------------------------------------
+
+%% The person's move, on the board as it stands.
+procedure (TttTurn)*ask_move(Key?, TttSide?, TttBoard?, TttCell).
+(turn(F?, M?, Bd?, C))*ask_move(F, M, Bd, C?) :-
+    ground(F?), ground(M?), ground(Bd?) | true.
+
+%% Whether to play again.
+procedure (TttAgain)*ask_again(Key?, TttResult?, YesNo).
+(again(F?, R?, A))*ask_again(F, R, A?) :-
+    ground(F?), ground(R?) | true.
+
+%% ---------------------------------------------------------------------------
+%% The board
+%% ---------------------------------------------------------------------------
+
+procedure other(TttSide?, TttSide).
+other(x, o).
+other(o, x).
+
+%% put(C, M, Bd, Bd1, P): M placed at C, P ok; or C taken, Bd1 Bd and P taken.
+procedure put(TttCell?, TttMark?, TttBoard?, TttBoard, TttPlaced).
+put(c1, M, b(e, B, C, D, E, F, G, H, I), b(M?, B?, C?, D?, E?, F?, G?, H?, I?), ok).
+put(c2, M, b(A, e, C, D, E, F, G, H, I), b(A?, M?, C?, D?, E?, F?, G?, H?, I?), ok).
+put(c3, M, b(A, B, e, D, E, F, G, H, I), b(A?, B?, M?, D?, E?, F?, G?, H?, I?), ok).
+put(c4, M, b(A, B, C, e, E, F, G, H, I), b(A?, B?, C?, M?, E?, F?, G?, H?, I?), ok).
+put(c5, M, b(A, B, C, D, e, F, G, H, I), b(A?, B?, C?, D?, M?, F?, G?, H?, I?), ok).
+put(c6, M, b(A, B, C, D, E, e, G, H, I), b(A?, B?, C?, D?, E?, M?, G?, H?, I?), ok).
+put(c7, M, b(A, B, C, D, E, F, e, H, I), b(A?, B?, C?, D?, E?, F?, M?, H?, I?), ok).
+put(c8, M, b(A, B, C, D, E, F, G, e, I), b(A?, B?, C?, D?, E?, F?, G?, M?, I?), ok).
+put(c9, M, b(A, B, C, D, E, F, G, H, e), b(A?, B?, C?, D?, E?, F?, G?, H?, M?), ok).
+put(_, _, Bd, Bd?, taken) :- otherwise | true.
+
+%% stand(Bd, S): won by the mark of a full line, else drawn when no cell is
+%% empty, else going.
+procedure stand(TttBoard?, TttStand).
+stand(b(A, B, C, D, E, F, G, H, I), S?) :-
+    ground(A?), ground(B?), ground(C?), ground(D?), ground(E?),
+    ground(F?), ground(G?), ground(H?), ground(I?) |
+    line(A?, B?, C?, L1), line(D?, E?, F?, L2), line(G?, H?, I?, L3),
+    line(A?, D?, G?, L4), line(B?, E?, H?, L5), line(C?, F?, I?, L6),
+    line(A?, E?, I?, L7), line(C?, E?, G?, L8),
+    first([L1?, L2?, L3?, L4?, L5?, L6?, L7?, L8?], W),
+    full(b(A?, B?, C?, D?, E?, F?, G?, H?, I?), U),
+    stood(W?, U?, S).
+
+%% line(A, B, C, L): L the mark of three alike and not empty, else e.
+procedure line(TttMark?, TttMark?, TttMark?, TttMark).
+line(A, B, C, A?) :- A? =?= B?, B? =?= C?, A? =?\= e | true.
+line(_, _, _, e) :- otherwise | true.
+
+%% first(Ls, W): the first mark in Ls that is not e, else e.
+procedure first(List(TttMark)?, TttMark).
+first([e | Ls], W?) :- first(Ls?, W).
+first([L | _], L?) :- L? =?\= e | true.
+first([], e).
+
+%% full(Bd, U): yes where no cell is empty.
+procedure full(TttBoard?, YesNo).
+full(b(A, B, C, D, E, F, G, H, I), yes) :-
+    A? =?\= e, B? =?\= e, C? =?\= e, D? =?\= e, E? =?\= e,
+    F? =?\= e, G? =?\= e, H? =?\= e, I? =?\= e | true.
+full(_, no) :- otherwise | true.
+
+procedure stood(TttMark?, YesNo?, TttStand).
+stood(e, no, going).
+stood(e, yes, drawn).
+stood(W, _, won(W?)) :- W? =?\= e | true.

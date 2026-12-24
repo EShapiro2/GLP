@@ -1,0 +1,20 @@
+%% ttt_any_boot.glp --- tic-tac-toe (graph/tttapp), warranted to admit unattested participants, played between a phone and a vouched browser, each person's agent over the operating system's channels under the boot harness, one isolate per person (superapp_plays.glp, sg_init/4 under ward_guardian_yes, ttt_peer_any and ttt_browser_any).  alice and bob are attested phones; wendy is a browser, unattested, whose guardian is alice; alice makes wendy her ward, befriends both, introduces wendy to bob and consents to their befriending; bob and wendy install tttapp under publish(Src, Cmp, any); wendy consents to bob's invitation before it comes; bob befriends wendy and invites her once they are friends; the two play one game, each scripted person playing the first empty cell, and decline to play again:
+%%   :artefact programs/social/graph/tttapp programs/social/graph/core, :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/ttt_any_boot.glp programs/social/graph/core
+%% Expected: bob plays x (the smaller key) and wins, wendy plays o and loses; neither plays again.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ward_guardian_yes, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, ttt_peer_any, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ttt_browser_any, [alice, bob], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

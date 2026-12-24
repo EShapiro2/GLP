@@ -2088,6 +2088,19 @@ sg_init(Me, mini_browser_any, [G, B], NetIn) :-
 sg_init(Me, mini_browser_attested, [G, B], NetIn) :-
     ground(Me?), ground(G?), ground(B?) |
     mini_os(Me?, attested, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, NetIn?).
+%%   Since 2026-12-24 (dan/browser-integration): ttt_peer_any and
+%% ttt_browser_any, as mini_peer_any and mini_browser_any with tic-tac-toe
+%% (../tttapp) in place of pingapp, installed as ttt from tttapp.glpw under
+%% the warranty admitting unattested participants, its scripted person under
+%% the role once, which plays the first empty cell and declines to play again
+%% (../tttapp/person.glp): a game between a phone and a vouched browser
+%% (../../ttt_any_boot.glp).
+sg_init(Me, ttt_peer_any, [G, T], NetIn) :-
+    ground(Me?), ground(G?), ground(T?) |
+    mini_os_app(Me?, any, [G?], [], befriend_invite(T?, ttt), none, T?, ttt, "tttapp.glpw", once, NetIn?).
+sg_init(Me, ttt_browser_any, [G, B], NetIn) :-
+    ground(Me?), ground(G?), ground(B?) |
+    mini_os_app(Me?, any, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, ttt, "tttapp.glpw", once, NetIn?).
 %% Since Task 10c (2026-12-18): screens_mini_browser_any and
 %% screens_mini_browser_attested, as mini_browser_any and
 %% mini_browser_attested, the browser's operating system sending its
@@ -3643,6 +3656,33 @@ mini_accept(accept(B), Me, Cs, [msg(person, Me?, accept_invite(ping, B?)) | Cs?]
 procedure mini_install(Key?, String?, Content?, String?, PersonChannel(Opaque)?, UserInStream?, UserInStream).
 mini_install(Me, CK, M, CSig, Ui, Cs,
              [msg(person, Me?, trust(CK?)), msg(person, Me?, install(ping, M?, CSig?, Ui?)) | Cs?]) :-
+    ground(Me?) | true.
+
+%% mini_os_app(Me, P, Ks, Pre, A, Acc, Q, App, File, Role, NetIn): mini_os/8
+%% for the mini-app read from File and installed as App, its scripted person
+%% under Role toward Q (since 2026-12-24, dan/browser-integration, for
+%% tic-tac-toe).
+procedure mini_os_app(Key?, Participants?, List(Key)?, OsStream?, WardAct?, MiniAccept?, Key?, Constant?, String?, Constant?, NetInStream?).
+mini_os_app(Me, P, Ks, Pre, A, Acc, Q, App, File, Role, NetIn) :-
+    ground(Me?), ground(App?) |
+    ward_os(Me?, Ks?, Pre?, NetIn?, Cmds?, Out),
+    load_file(File?, C),
+    warranted(P?, C?, CK, CSig),
+    new_channel(Ui, Person),
+    miniapp_person_run(C?, Me?, Role?, [Q?], Person?, Screen),
+    send_to_user(Screen?),
+    ward_person(Me?, A?, Out?, Seen, Cmds2),
+    send_to_user(Seen?),
+    mini_accept_app(Acc?, Me?, App?, Cmds2?, Cmds1),
+    mini_install_app(Me?, CK?, App?, C?, CSig?, Ui?, Cmds1?, Cmds).
+
+procedure mini_accept_app(MiniAccept?, Key?, Constant?, UserInStream?, UserInStream).
+mini_accept_app(none, _, _, Cs, Cs?).
+mini_accept_app(accept(B), Me, App, Cs, [msg(person, Me?, accept_invite(App?, B?)) | Cs?]).
+
+procedure mini_install_app(Key?, String?, Constant?, Content?, String?, PersonChannel(Opaque)?, UserInStream?, UserInStream).
+mini_install_app(Me, CK, App, M, CSig, Ui, Cs,
+                 [msg(person, Me?, trust(CK?)), msg(person, Me?, install(App?, M?, CSig?, Ui?)) | Cs?]) :-
     ground(Me?) | true.
 
 %% =============================================================================

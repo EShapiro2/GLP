@@ -10848,6 +10848,39 @@ boot_same "SG mini-app: an attested-only pingapp is refused, the person told not
 boot_same "SG mini-app: an attested-only pingapp, the vouched browser is never offered it" "[known(alice), befriend(alice), connected(alice), befriend_intro(alice, bob), known(bob), befriend(bob), connected(bob)]" "$(boot_person wendy "$sg_mini_attested")"
 check_not "SG mini-app: an attested-only pingapp opens no conversation at bob" "\[bob\] opened(" "$sg_mini_attested"
 
+# Since 2026-12-24 (dan/browser-integration): tic-tac-toe (graph/tttapp), a
+# mini-app of its own warranted to admit unattested participants, its moves
+# over the root channel of each conversation the social graph opens.  First
+# two executions over one conversation with no super-app (tttapp/plays.glp,
+# play_game/4): the smaller key plays x and moves first, each scripted
+# person playing the first empty cell (tttapp/person.glp); under once both
+# decline to play again; under twice both agree once and the marks swap.
+# Then a phone and a vouched browser through their agents and the channels
+# (ttt_any_boot.glp, sg_init/4 under ttt_peer_any and ttt_browser_any).
+sg_ttt_plays=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/social/graph/tttapp
+play_game(once, once, A, B).
+play_game(twice, twice, A, B).
+play_game(twice, once, A, B).
+:quit
+HEREDOC
+2>&1)
+check "TTT: one game, x wins on the diagonal" "A = \[game(bob, x, b(e, e, e, e, e, e, e, e, e), your_turn), .*game(bob, x, b(x, o, x, o, x, o, x, e, e), won) |" "$sg_ttt_plays"
+check "TTT: one game, o loses" "game(alice, o, b(x, o, x, o, x, o, x, e, e), lost) |" "$sg_ttt_plays"
+check "TTT: a second game, the marks swapped, bob now o" "game(bob, x, b(x, o, x, o, x, o, x, e, e), won), game(bob, o, b(e, e, e, e, e, e, e, e, e), their_turn)" "$sg_ttt_plays"
+check "TTT: playing again declined by the other" "game(bob, x, b(e, e, e, e, e, e, e, e, e), no_rematch)" "$sg_ttt_plays"
+sg_ttt_any=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/tttapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ttt_any_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "TTT: a phone and a vouched browser, the play settles" "Boot settled" "$sg_ttt_any"
+check "TTT: bob, a phone, wins against the vouched browser" "\[bob\] game(wendy, x, b(x, o, x, o, x, o, x, e, e), won)" "$sg_ttt_any"
+check "TTT: wendy, the vouched browser, loses" "\[wendy\] game(bob, o, b(x, o, x, o, x, o, x, e, e), lost)" "$sg_ttt_any"
+
 # Since the browser design's Task 9: the marks on the screens (the browser
 # design, "Screens": "Wherever a person is listed, a browser peer shows its
 # mark and line.  An attested-only mini-app shows as unavailable with that
