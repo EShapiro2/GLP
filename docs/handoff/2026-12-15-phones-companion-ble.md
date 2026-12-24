@@ -624,3 +624,17 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - On Dan's word the iPhone app asks for the location "Always" and reports crossings in the background. Tested in the simulator only; record in `phones/plays/p2-places-background.md`. A real iPhone is next: the tester's app, then a walk. The Mac had 2.7 GB free, too little for that build.
 - Dan is changing GNA's "Geofencing" in Overleaf: the always on location permission is required for crossings in the background, and the sentence on iOS goes.
 - The 80 m radius Android uses stays as it is, on Dan's word.
+
+## 2026-12-24: after the 21st compaction
+
+**Where.** This branch at `f655a725c`, pushed.
+
+**Now.** Dan sent the current PDF of GNA from Overleaf and asked whether it is good. It has been read in full; the answer, with exact edits, goes to Dan.
+
+**iPhone.** It has the tester's app with the location "Always". The walk with it is postponed, on Dan's word. The normal app's state on it is untouched and backed up. Whether to put the normal app back before the walk is Dan's to say.
+
+**Next.**
+1. Dan applies the GNA edits in Overleaf.
+2. The walk with the iPhone, recorded in `phones/plays/p2-places-background.md`; then the tester's state is removed, the normal app installed and the friends checked.
+
+**Do not.** As before.
