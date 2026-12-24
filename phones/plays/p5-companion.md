@@ -660,3 +660,20 @@ times in five minutes, and each drop ended WebDriverAgent; the client took the t
 info details` at each call.  The iPhone's Coins log, in order: "Opened | Friend cadd0f2e" (2026-12-15), "Minted 5",
 the swaps and the payment with P2, "Opened | Friend f3452219" (P1, 2026-12-16), then **two** "Opened | Friend
 cadd0f2e".  Both sides show the two further channels, one for each yes.
+
+## The iPhone's attestation after three days, 2026-12-24
+
+**The fault.**  Apple's credential certificate for the iPhone's attestation key was valid from 2026-12-14 21:56:21 UTC to 2026-12-17 21:56:21 UTC.  The iPhone keeps its attestation and sends it in every session, as GNA has it ("Session Establishment": attested once).  The verifier held every certificate of the chain to the present, so every peer refused the iPhone from 2026-12-17 on.
+
+**The fix.**  `a36445796`: the credential certificate may have expired since Apple issued it; its issuers are held to the present as before.  Android's chain is checked as before.
+
+**The run.**  The iPhone (`4f6d77a5…`) and Alice, a Pixel 10 Pro (`0c53d58a…`), both with the tester's app, each declaring the other's key at the build.  Alice was on the iPhone's hotspot.  The iPhone's app was the same in both rows.  Times are Alice's.
+
+| Alice's app | What was read | Verdict |
+|---|---|---|
+| Without the fix | From 20:09 to 20:10, a LAN session every 10 s, each ended by `4f6d77a5 failed verification: … outside its validity window (2026-12-14T21:56:21.000Z to 2026-12-17T21:56:21.000Z …)` | The fault, reproduced |
+| With the fix, installed 20:10:25 | 20:10:27.923 `4f6d77a5 attested: Application(BUVW8Y3J42, co.bachar.grassroots, 1)`, 0.1 s after the dial; the iPhone attested Alice too; the session stood until the app was closed after 20:14:15 | PASS |
+
+Bluetooth was not tested: Alice's scan saw no advertisement of the iPhone in this run, and why was not looked into.
+
+**Found beside it.**  The iPhone's session with the rendezvous server on Dan's VM ends every 40 s: the server acknowledges the iPhone's attestation message up to its last fragment, and falls silent.  By the code, the server refuses it: the headless profile takes attestations of Apple's production environment only, and a development-signed app has the development environment's.  The server's log was not read.

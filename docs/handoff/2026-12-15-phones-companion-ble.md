@@ -638,3 +638,10 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 2. The walk with the iPhone, recorded in `phones/plays/p2-places-background.md`; then the tester's state is removed, the normal app installed and the friends checked.
 
 **Do not.** As before.
+
+### The iPhone's attestation, 2026-12-24
+
+- An iPhone was refused by every peer three days after its key was attested. Fixed at `a36445796`, tested live between the iPhone and one Android phone; record in `phones/plays/p5-companion.md`. `core` +390 -2, the two of old in `ip_address_test.dart`; `networking` +706.
+- That Android phone has the normal app with the fix. The other Android phone has a build without it, and refuses the iPhone. The iPhone keeps the tester's app for the walk.
+- Open: the rendezvous server on Dan's VM ends the iPhone's session every 40 s, by the code because it takes Apple's production attestations only. Nothing is changed there.
+- GNA's Deviations item on the attestation producers is to be deleted: both producers run on phones.
