@@ -15,7 +15,7 @@ VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "Ap
 
 ## Held
 
-- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (`glp_multiagent/test/scripted_build_test.dart` was not run: no Flutter here); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
+- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (QF ran on 2026-12-24 with main c91c1a0c4: 283 passed, 1 failed, `superapp_screen_test`, which fails on main and is with GSA); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
 - Pull requests 256 and 267: until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 268: until Dan's changes for Phones; then TY and QF, and close 225.
 - 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.  270 was answered 2026-12-23 21:53 UTC (5b75e3fc1; its tests pass).
@@ -29,3 +29,7 @@ VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "Ap
 ## Next step
 
 Read the mail and the pull requests, hourly at :00 (a scheduled task), and merge what is released.  Print the records at 21:47 UTC (a scheduled task) if a source of a record changed.  Rebase nothing on `main`.
+
+## Flutter on this machine
+
+Flutter 3.47.9 from storage.googleapis.com, in `/home/user/sdk`, run as the user `fl`.  The tests need `/private/tmp`, libsodium, and fonts at `/System/Library/Fonts/Supplemental/Arial.ttf`, `Arial Bold.ttf` and `/opt/homebrew/share/flutter`.
