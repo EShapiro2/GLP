@@ -600,3 +600,16 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 
 - `72610d9fd`: a known peer resolved at a new address while its session stands is sent a handshake there beside the session. On the phones the second loss after a Wi-Fi return is 1 to 2 s (`p2-lan-loss.md`). `networking` +704; `core` +387 -2, the two of old in `ip_address_test.dart`. Bob's second transport restart, as his IPv6 prefix arrives, is unchanged.
 - `bfba07c47` is on `claude/phones-tester-harness` (pull request 268) as `27faf8b91`, on Dan's word. The background permission (`b5ccf8656`) is not there.
+
+## 2026-12-24: after the 20th compaction
+
+**Where.** This branch at `2fb7fd736`, pushed. No sections were written after the 18th and the 19th compaction; the entries above cover that work.
+
+**Now.** A real walk with one Android phone, for `phones/plays/p2-places-background.md`, whose record says a real walk is not tested. The phone has the tester's app, with the LAN fix and the background places. It waits on Android's question about precise location, which Dan answers on the phone. No place is declared yet.
+
+**Next.**
+1. After precise location is allowed: declare a place of radius 10 m, which Dan asked for, and see that Android accepts it. The harness has no minimum. 10 m is below the accuracy of the phone's last position, so a missed or extra crossing there does not show a fault in background reporting. A second place of 100 m at the same spot is proposed to Dan, not approved.
+2. Dan allows location all the time; check that the place is watched; Dan walks.
+3. Append the result to the play's record, remove the tester's state from the phone, install the normal app again and check the friends.
+
+**Do not.** As before. Location permissions on the phone are Dan's to tap, never granted over adb.
