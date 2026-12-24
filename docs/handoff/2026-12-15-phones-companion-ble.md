@@ -574,3 +574,11 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 **Waits on Udi and on Dan.** As after the 16th compaction, without the edits for issue 305.
 
 **Do not.** As after the 15th compaction.
+
+### Done the same night
+
+- **Phones.** `p2-networking-acts`, `p2-lan-loss` and `p2-ble-loss` were run with the tester's harness on the two Android phones; each play has a record of 2026-12-24. All pass but step 3 of `p2-lan-loss`, below. Both phones have the normal app again, with Bluetooth and Wi-Fi on.
+- **Places on Android.** Two faults, fixed on this branch at `bfba07c47`: the Bluetooth package's manifest capped precise location at Android 11, and a return to the foreground was reported as `entered`. EShapiro2/GLP pull request 268 does not have the fix; a push there waits on Dan. A real crossing is not tested.
+- **Scores.** EShapiro2/GLP pull request 271, into this branch, reviewed and tested on the Mac; not run on phones.
+- **Open fault.** After Wi-Fi returns, the network identity is read before the IPv6 prefix arrives and changes about 7 s later; the UDP transport restarts and the LAN is lost for about 40 s. Seen twice in two returns. Not fixed.
+- LAN discovery and direct traffic work on the network of this run. That says nothing of the network where discovery failed.

@@ -30,3 +30,15 @@ Wi-Fi off on both phones, so that only Bluetooth carries the play; Bluetooth on.
 ## Known at writing
 
 - Pixel A (55281FDCH002QK) loses Wi-Fi traffic once the app connects over Bluetooth (EShapiro2/GLP#207); this play keeps Wi-Fi off, and the logs are read from the phones.
+
+## Record, 2026-12-24, Pixel Alice and Pixel Bob
+
+Run by Claude for Dan with the tester's harness in place of the Grassroots App, so the two are known peers and not friends, and step 5's friendship was not read.  The phones, the build and the reading are those of the record of the same day in `p2-networking-acts.md`, with `bfba07c47`.  Wi-Fi off and Bluetooth on, on both.  Bob's clock is about 2 s behind Alice's.
+
+| Step | Verdict | What was read |
+|---|---|---|
+| 1 | PASS | Opened 01:59:31; recognised on `pan`; session at 01:59:38.575; at 01:59:44 the session holds on two GATT links on each phone |
+| 2 | PASS | Bluetooth off 02:00:32; both links disconnected on Alice by 02:00:34.584; `nearby(pan, gone(Bob))` |
+| 3 | PASS | Bluetooth on 02:01:32; session at 02:01:38.845; two links again at 02:01:44 |
+| 4 | PASS | Bob closed shortly after 02:02:35; one link disconnected on Alice at 02:02:42.220, the other only by the silence check at 02:03:04.364; `nearby(pan, gone(Bob))` |
+| 5 | PASS | Bob opened 02:03:36; session at 02:03:42.717; two links |

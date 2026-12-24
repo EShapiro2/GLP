@@ -336,3 +336,12 @@ Run by Claude for Dan on two Pixel 10 Pro phones: Alice `55281FDCH002QK`, key `0
 ### Also seen, once
 
 After step 6 the LAN session was made at 01:34:48 and lost.  At 01:34:52.960 Bob's local network identity changed, an IPv6 prefix having arrived, and his layer restarted its UDP transport, on a new port, which ended the session on his side.  Alice resolved his new address at 01:34:55.720 and kept the dead session until the silence check at 01:35:24.044.  The two were connected again at 01:35:34.122, about 41 s after the restart.
+
+### Step 5 again, with both faults fixed
+
+The two faults were fixed on `claude/continue-previous-session-rl29ml` at `bfba07c47`, and step 5 was run again on Alice, the build being the same local merge with that change.  **PASS.**
+
+- Android asked, at the start, to change the application's location from approximate to precise, which it could not before; "Change to precise location" was chosen.
+- 01:51:37 Declare place: `place_declared(home, 100)`, and no event.  Home at 01:51:46, back at 01:52:16: `place_event(home, unobservable)`, `place_event(home, observable)`, and no `entered`.  01:52:34 Remove place: `place_removed(home)`, `place_closed(home)`, and no further event.
+- The geofences are now taken off the platform when the application leaves the foreground and registered again on its return.  Google's location service logged the same refusal of an initial event at the return as at the declaration.
+- Not tested: a real crossing, neither phone having been moved.

@@ -35,3 +35,17 @@ In each phone's log, within the bound given; a key is the other phone's.
 
 - Pixel A (55281FDCH002QK) loses Wi-Fi traffic once the app connects over Bluetooth (EShapiro2/GLP#207): keep its Bluetooth off.
 - The friend channel carries nothing after a restart (EShapiro2/GLP#206): this play sends nothing on it.
+
+## Record, 2026-12-24, Pixel Alice and Pixel Bob
+
+Run by Claude for Dan with the tester's harness in place of the Grassroots App, so the two are known peers and not friends, and step 5's friendship was not read.  The phones, the build and the reading are those of the record of the same day in `p2-networking-acts.md`, with `bfba07c47`.  Bluetooth off on both.  Bob's clock is about 2 s behind Alice's.  `onConnectivityStatusChanged` was not read.
+
+| Step | Verdict | What was read |
+|---|---|---|
+| 1 | PASS | Opened 01:54:13; LAN session at 01:54:17.662 |
+| 2 | PASS | Wi-Fi off 01:55:14; Bob's identity `d21d7dbf… -> null` at 01:55:15.479; disconnected on Bob at 01:55:24.916 and on Alice at 01:55:36.602 |
+| 3 | **FAIL** in part | Wi-Fi on 01:56:14; session at 01:56:20.896; but the identity went to another value first, and the session was then lost for about 40 s: below |
+| 4 | PASS | Bob closed shortly after 01:57:17; disconnected on Alice at 01:57:46.605 |
+| 5 | PASS | Bob opened 01:58:18; session at 01:58:22.038 |
+
+**Step 3.**  The expectation is `onNetworkChanged(null, N)`, N the same as before.  Bob's identity went `null -> 5dcab364…` at 01:56:18.042, read from the IPv4 prefix alone, and `5dcab364… -> d21d7dbf…`, the value before, at 01:56:24.919, when the IPv6 prefix had arrived.  The second change restarted his UDP transport on a new port and ended on his side the session made four seconds earlier.  Alice resolved his new address at 01:56:27.800, kept the dead session until the silence check at 01:56:56.600, and connected again at 01:57:06.717.  The same happened in step 6 of `p2-networking-acts.md` on the same day, so twice in two returns of Wi-Fi.
