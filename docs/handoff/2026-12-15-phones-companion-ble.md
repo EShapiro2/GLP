@@ -662,3 +662,5 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 
 - The other Android phone has the normal app with the attestation fix too, since 2026-12-24 20:46 IST; its state was kept, and it is connected to the first. So no phone here refuses the iPhone for its expired certificate. The two were not yet connected to it with the new build.
 - Dan needs none of the test phones' data: no backup before an install or a reset.
+
+- Dan decided on 2026-12-24 to keep accepting an iPhone's expired attestation certificate. The audit has it as a "Decision (GNA)" issue; the two sentences for GNA's Implementation Notes, "The attestation", are Dan's to paste in Overleaf, GNA's GitHub `main` being behind Overleaf.
