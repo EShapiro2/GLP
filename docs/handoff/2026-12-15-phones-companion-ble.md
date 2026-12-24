@@ -659,3 +659,6 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - Dan's VM `glp-rendezvous-ws` runs `605b3bb6f` with `a36445796` and `0985fb7ca` alone. Only the server's executable and the startup script changed. The iPhone is attested by it and stays connected; record in `phones/plays/p5-companion.md`. This closes the open item on it above.
 - `deploy.sh` from a branch without `0985fb7ca` would undo this.
 - To go back: the executable is in the bucket under `rollback-605b3bb6f/`, the startup script is that of `605b3bb6f`, and the server's data is in `/var/lib/glp-rv/backup-20261224` on the VM.
+
+- The other Android phone has the normal app with the attestation fix too, since 2026-12-24 20:46 IST; its state was kept, and it is connected to the first. So no phone here refuses the iPhone for its expired certificate. The two were not yet connected to it with the new build.
+- Dan needs none of the test phones' data: no backup before an install or a reset.
