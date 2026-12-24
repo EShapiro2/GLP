@@ -107,6 +107,7 @@ fi
 # mini-app is not among them until GSG ports the super-app to CSSN's compiled
 # platform (GLP #9 Cowork, Code_inbox 2026-10-20 09:22 UTC, item 1).
 ( cd ../glp_runtime && for prog in ../programs/social/graph/pingapp \
+                                   ../programs/social/graph/tttapp \
                                    ../programs/currencies/coins/currency \
                                    ../programs/currencies/sovereign/denominated \
                                    ../programs/currencies/bonds/dated \
@@ -128,7 +129,7 @@ while read -r p; do
   printf '%s\t%s\n' "$name" "$p" >> "$OUT/manifest.txt"
 done < <(cd "$OUT" && find programs servers -type f | sort)
 
-for a in pingapp currency denominated dated gsg gsn; do
+for a in pingapp tttapp currency denominated dated gsg gsn; do
   test -s "$DST/social/graph/core/$a.glpw" \
     || { echo "sync_glp_assets: $a.glpw was not written" >&2; exit 1; }
 done

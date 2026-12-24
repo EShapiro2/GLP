@@ -112,10 +112,12 @@ import 'package:flutter/material.dart';
 import 'typed_before.dart';
 import 'bridge.dart';
 import 'named_widgets.dart';
+import 'home_actions.dart';
 import 'people_home.dart';
 import 'plain_look.dart';
 import 'tab_screen.dart';
 import 'term.dart';
+import 'ttt_widgets.dart';
 
 /// A widget a declaration names, `named(W, D)`: drawn over the construct's
 /// view at position [at], with [dflt], `D`, the default widget of its type,
@@ -131,6 +133,19 @@ typedef NamedWidgetBuilder = Widget Function(
     List<int> at,
     void Function(GTerm path, GTerm raw) grant,
     GTerm? output);
+
+/// A widget a declaration names that also draws, where it chooses, the
+/// default widget of its type, [byDefault]: as home's request question,
+/// whose rarer acts stay under More (home_actions.dart).
+typedef NamedWidgetWithDefault = Widget Function(
+    BuildContext context,
+    OpenConstruct construct,
+    GTerm dflt,
+    GTerm view,
+    List<int> at,
+    void Function(GTerm path, GTerm raw) grant,
+    GTerm? output,
+    Widget byDefault);
 
 /// The layout of the open constructs of a screen, where a family has one for
 /// them, and null where it draws them as a list: "A question's type fixes a
@@ -149,12 +164,17 @@ class ConstructFamily {
   /// the term `W` of its declaration, `social_menu/1` ([namedKey]).
   final Map<String, NamedWidgetBuilder> named;
 
+  /// The declared widgets that draw the default widget of their type too,
+  /// by the same key as [named].
+  final Map<String, NamedWidgetWithDefault> namedWithDefault;
+
   /// The screen's layout of its constructs, where the family has one for
   /// them; null, or a null layout, draws them as a list, the questions first
   /// and construct 0 under them (agent_surface.dart).
   final ScreenLayout? screen;
 
-  const ConstructFamily({this.named = const {}, this.screen});
+  const ConstructFamily(
+      {this.named = const {}, this.namedWithDefault = const {}, this.screen});
 
   /// The grassroots app's family: the default widgets; the named widgets `approval_sentence`, the approval question of a canonical CVA platform as one sentence for the attempt's class and two buttons labelled for it, `last_state`, the last state a canonical platform's agent wrote, and `social_menu`, the request question of the apps of GSC's contracts drawn in their tabs (named_widgets.dart); and the screen of tabs, Friends and Groups, where a construct is drawn by `last_state` or `social_menu` (tab_screen.dart).
   /// Since 2026-12-19: and `people_home`, home's output, each person's status listed once beside the thread of notices (people_home.dart).
@@ -163,6 +183,11 @@ class ConstructFamily {
     lastStateKey: lastState,
     socialMenuKey: socialMenu,
     peopleHomeKey: peopleHome,
+    tttBoardKey: tttBoard,
+    tttAgainKey: tttAgain,
+    tttGamesKey: tttGames,
+  }, namedWithDefault: {
+    homeActionsKey: homeActions,
   }, screen: tabbedScreen);
 }
 
@@ -1029,6 +1054,13 @@ class _ConstructViewState extends State<ConstructView> {
   Widget _named(GTerm w, GTerm v, List<int> at,
       Widget Function(GTerm d) byDefault) {
     final (name, d) = namedWidget(w)!;
+    final bd = widget.family.namedWithDefault[namedKey(w)];
+    if (bd != null) {
+      return KeyedSubtree(
+          key: nodeKey(_id, name, at),
+          child: bd(context, widget.construct, d, v, at, widget.grant,
+              widget.output, byDefault(d)));
+    }
     final b = widget.family.named[namedKey(w)];
     if (b != null) {
       return KeyedSubtree(

@@ -11,7 +11,8 @@ Email ::= String.
 Name ::= String.
 Person ::= Key.
 Browser ::= Key.
-Request ::= trust(CompilerKey) ; install(AppName, Artefact) ; install_any(AppName, Artefact) ; invite(AppName, Friend) ; open_place ; close_place ; invite_link ; open_link(Link) ; list(Email, Name) ; list_unlisted(Email, Name) ; unlist ; acquaint(Person) ; make_this_browser_my_ward(Browser).
+Request ::= trust(CompilerKey) ; install(AppName, Artefact) ; install_any(AppName, Artefact) ; invite(AppName, Friend) ; open_place ; close_place ; invite_link ; open_link(Link) ; list(Email, Name) ; list_unlisted(Email, Name) ; unlist ; acquaint(Person) ; make_this_browser_my_ward(Browser) ; add_game(Game).
+Game ::= tic_tac_toe.
 Invite ::= invite.
 Invitation ::= invitation(Friend, MiniApp, List(Word), Invite?).
 FriendRequest ::= from(Friend, List(Word), Decision?).
@@ -321,6 +322,7 @@ serve(_, _, _, _, [], [], [], []).
 serve([trust(Key) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(Key?) | trust_act(Key?, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
 serve([install(App, Name) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(App?), ground(Name?) | load_file(Name?, C), install_act(C?, App?, attested, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
 serve([install_any(App, Name) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(App?), ground(Name?) | load_file(Name?, C), install_act(C?, App?, any, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
+serve([add_game(G) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(G?) | game_file(G?, App, Name), load_file(Name?, C), add_game_act(C?, App?, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
 serve([invite(App, Friend) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(App?), ground(Friend?) | invite_act(App?, Friend?, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
 serve([open_place | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?) | place_act(open_place, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
 serve([close_place | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?, D?) :- ground(Id?) | place_act(close_place, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os, D).
@@ -344,6 +346,13 @@ place_act(A, Id, Cd, Mk, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?, D?) :-
 procedure install_act(Content?, Constant?, Participants?, Key?, List(Key)?, List(Mark)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 install_act(M, App, Pt, Id, Cd, Mk, Reqs, Outs, [msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?], [opened(App2?, Person?) | Os?], D?) :- module(M?), ground(App?) | App1 = App?, App2 = App?, publication(M?, Pt?, CSig), new_channel(Ui, Person), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os, D).
 install_act(S, _, _, Id, Cd, Mk, Reqs, Outs, Cmds?, Os?, D?) :- string(S?) | serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os, D).
+
+procedure game_file(Game?, Constant, String).
+game_file(tic_tac_toe, ttt, 'tttapp.glpw').
+
+procedure add_game_act(Content?, Constant?, Key?, List(Key)?, List(Mark)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
+add_game_act(M, App, Id, Cd, Mk, Reqs, Outs, [msg(person, Id?, trust(CK?)), msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?], [opened(App2?, Person?) | Os?], D?) :- module(M?), ground(App?), ground(Id?) | App1 = App?, App2 = App?, decompose_module(M?, CK, _, _), publication(M?, any, CSig), new_channel(Ui, Person), serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os, D).
+add_game_act(S, _, Id, Cd, Mk, Reqs, Outs, Cmds?, Os?, D?) :- string(S?) | serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os, D).
 
 procedure publication(Module?, Participants?, String).
 publication(M, attested, W?) :- decompose_module(M?, _, Src, Cmp), self_key(K), sign(publish(Src?, Cmp?), K?, W).
@@ -429,7 +438,7 @@ form_string(_, refused) :- otherwise | true.
 
 %% --- the construct process of each interactive type ---
 
-Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; wardRequest_w(View_wardRequest) ; wardLinkRequest_w(View_wardLinkRequest) ; unavailable_w(View_unavailable) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; wardIntroduction_w(View_wardIntroduction) ; wardRetirement_w(View_wardRetirement) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Dismiss ; Befriend ; Introduce ; RetireWard ; Request ; people_home ; approval_sentence.
+Drawn ::= friendRequest_w(View_friendRequest) ; acquaintRequest_w(View_acquaintRequest) ; inviteRequest_w(View_inviteRequest) ; invitation_w(View_invitation) ; introRequest_w(View_introRequest) ; wardRequest_w(View_wardRequest) ; wardLinkRequest_w(View_wardLinkRequest) ; unavailable_w(View_unavailable) ; nearbyPerson_w(View_nearbyPerson) ; introduction_w(View_introduction) ; wardIntroduction_w(View_wardIntroduction) ; wardRetirement_w(View_wardRetirement) ; stream_request_r(View_stream_request_r) ; output(List(Output)) ; Decision ; Invite ; Dismiss ; Befriend ; Introduce ; RetireWard ; Request ; people_home ; approval_sentence ; home_actions.
 
 exported procedure dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 dispatch(Asks, PCh, ch(MIn?, MOut)) :- dispatch(Asks?, PCh?, MIn, ODs?, G0s, Ss), output(named(people_home, thread(menu([form(msg, [field('Constant', shown), field('Constant', shown), field('NoticeContent', menu([form(befriend, [field('Key', shown)]), form(acquaint, [field('Key', shown)]), form(known, [field('Key', shown)]), form(befriend_intro, [field('Key', shown), field('Key', shown)]), form(invitation, [field('SignedTerm', shown)]), form(verify, [field('String', shown)]), form(listed, [field('String', shown)]), form(connected, [field('Key', shown)]), shown, form(rejected, [field('Constant', shown)]), form(unfriended, [field('Constant', shown)]), form(received, [field('Key', shown), field('Constant', shown)]), form(invited, [field('Key', shown), field('Constant', shown)]), form(not_a_friend, [field('Key', shown)]), form(ward_link, [field('Key', shown), field('Key', shown)]), form(ward_intro, [field('Key', shown), field('Key', shown)]), form(befriend_first, [field('Key', shown)]), form(nearby, [field('List(Key)', thread)]), form(ward_befriend, [field('Key', shown), field('Key', shown)]), form(declined, [field('Key', shown)]), form(not_admitted, [field('Constant', shown), field('Key', shown)]), form(unattested, [field('Key', shown), field('Voucher', menu([form(vouched, [field('Key', shown)]), shown]))]), form(vouch_ended, [field('Key', shown)]), form(befriend_intro_ward, [field('Key', shown), field('Key', shown)]), form(ward, [field('Key', shown)]), form(unward, [field('Key', shown)])]))]), form(status, [field('Key', shown), field('Relation', shown), field('Marked', menu([form(marked, [field('Voucher', menu([form(vouched, [field('Key', shown)]), shown]))]), shown])), field('GlpLink', shown), field('VouchEnd', shown)])]))), MOut?, G0s?, ODs), constructs(Ss?).
@@ -451,7 +460,7 @@ construct(Id, nearbyPerson_w(X), Gs, Ds?) :- present_nearbyPerson([], X?, Gs1?, 
 construct(Id, introduction_w(X), Gs, Ds?) :- present_introduction([], X?, Gs1?, _, Vs, Done), run_introduction_w(Id?, form(introduction, [field('Friend', shown), field('Other', shown), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Introduce', button(introduce))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, wardIntroduction_w(X), Gs, Ds?) :- present_wardIntroduction([], X?, Gs1?, _, Vs, Done), run_wardIntroduction_w(Id?, form(ward_introduction, [field('Ward', shown), field('Friend', shown), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('Introduce', button(introduce))]), Vs?, Done?, Gs?, Gs1, Ds).
 construct(Id, wardRetirement_w(X), Gs, Ds?) :- present_wardRetirement([], X?, Gs1?, _, Vs, Done), run_wardRetirement_w(Id?, form(ward_retirement, [field('Ward', shown), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Key', shown)])]))), field('RetireWard', button(retire_ward))]), Vs?, Done?, Gs?, Gs1, Ds).
-construct(Id, stream_request_r(X?), Gs, Ds?) :- answer_stream_request([], X, Gs1?, _, Done), run_stream_request_r(Id?, input_box(menu([form(trust, [field('CompilerKey', peer)]), form(install, [field('AppName', text), field('Artefact', text)]), form(install_any, [field('AppName', text), field('Artefact', text)]), form(invite, [field('AppName', text), field('Friend', peer)]), button(open_place), button(close_place), button(invite_link), form(open_link, [field('Link', text)]), form(list, [field('Email', text), field('Name', text)]), form(list_unlisted, [field('Email', text), field('Name', text)]), button(unlist), form(acquaint, [field('Person', peer)]), form(make_this_browser_my_ward, [field('Browser', peer)])])), [input([])], Done?, Gs?, Gs1, Ds).
+construct(Id, stream_request_r(X?), Gs, Ds?) :- answer_stream_request([], X, Gs1?, _, Done), run_stream_request_r(Id?, named(home_actions, input_box(menu([form(trust, [field('CompilerKey', peer)]), form(install, [field('AppName', text), field('Artefact', text)]), form(install_any, [field('AppName', text), field('Artefact', text)]), form(invite, [field('AppName', text), field('Friend', peer)]), button(open_place), button(close_place), button(invite_link), form(open_link, [field('Link', text)]), form(list, [field('Email', text), field('Name', text)]), form(list_unlisted, [field('Email', text), field('Name', text)]), button(unlist), form(acquaint, [field('Person', peer)]), form(make_this_browser_my_ward, [field('Browser', peer)]), form(add_game, [field('Game', button(tic_tac_toe))])]))), [input([])], Done?, Gs?, Gs1, Ds).
 
 procedure output(Widget(Drawn)?, Stream(Output)?, Inputs(Drawn)?, Stream(Draw(Drawn))).
 output(W, Ms, Gs, [draw(0, W?, output([])) | Ds?]) :- ground(W?) | output_more(W?, Ms?, [], Gs?, Ds).
@@ -875,6 +884,14 @@ procedure join_request_make_this_browser_my_ward_1(Formed(Browser)?, Formed(Requ
 join_request_make_this_browser_my_ward_1(formed(X1), formed(make_this_browser_my_ward(X1?))).
 join_request_make_this_browser_my_ward_1(refused, refused).
 
+procedure form_game(Game?, Formed(Game)).
+form_game(tic_tac_toe, formed(tic_tac_toe)).
+form_game(_, refused) :- otherwise | true.
+
+procedure join_request_add_game_1(Formed(Game)?, Formed(Request)).
+join_request_add_game_1(formed(X1), formed(add_game(X1?))).
+join_request_add_game_1(refused, refused).
+
 procedure form_request(Drawn?, Formed(Request)).
 form_request(trust(R1), F?) :- form_string(R1?, F1), join_request_trust_1(F1?, F).
 form_request(install(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?, F2), join_request_install_2(F1?, F2?, F).
@@ -889,6 +906,7 @@ form_request(list_unlisted(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?
 form_request(unlist, formed(unlist)).
 form_request(acquaint(R1), F?) :- form_string(R1?, F1), join_request_acquaint_1(F1?, F).
 form_request(make_this_browser_my_ward(R1), F?) :- form_string(R1?, F1), join_request_make_this_browser_my_ward_1(F1?, F).
+form_request(add_game(R1), F?) :- form_game(R1?, F1), join_request_add_game_1(F1?, F).
 form_request(_, refused) :- otherwise | true.
 
 procedure answer_stream_request(Path?, Stream(Request), Inputs(Drawn)?, Inputs(Drawn), Done).

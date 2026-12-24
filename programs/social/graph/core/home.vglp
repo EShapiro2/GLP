@@ -139,7 +139,21 @@ Request ::= trust(CompilerKey)
           ; list_unlisted(Email, Name)
           ; unlist
           ; acquaint(Person)
-          ; make_this_browser_my_ward(Browser).
+          ; make_this_browser_my_ward(Browser)
+          ; add_game(Game).
+
+%% Since 2026-12-24 (dan/browser-integration): add_game, Add a game, one tap
+%% for a game the app carries, whose artefact is beside this program: the
+%% person's act trusts the compiler that certified it and installs it under her
+%% warranty admitting unattested participants, publish(Src, Cmp, any), so that
+%% she can play it with a browser too (the browser design, "Contracts and
+%% mini-apps").  The one game is tic-tac-toe, ../tttapp, installed as ttt.
+Game ::= tic_tac_toe.
+
+%% The request question drawn by the widget home_actions: the acts a person
+%% takes most, named in words, first, and the rest under More, each granting
+%% the request it names (glp_multiagent/lib/ui_runtime/home_actions.dart).
+Stream(Request)? =::= home_actions.
 
 %% The card of a friend and a mini-app the person installed: the two, which
 %% the program writes for the person to see, and the button invite, which the
@@ -1144,6 +1158,16 @@ serve([install_any(App, Name) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
     load_file(Name?, C),
     install_act(C?, App?, any, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
 
+%% Since 2026-12-24 (dan/browser-integration): Add a game, the game's
+%% artefact read beside this program, the compiler that certified it trusted
+%% and the game installed under the person's warranty admitting unattested
+%% participants (add_game_act/10).
+serve([add_game(G) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(G?) |
+    game_file(G?, App, Name),
+    load_file(Name?, C),
+    add_game_act(C?, App?, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
+
 %% Invite a friend to a mini-app installed here.
 serve([invite(App, Friend) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
     ground(Id?), ground(App?), ground(Friend?) |
@@ -1236,6 +1260,29 @@ install_act(M, App, Pt, Id, Cd, Mk, Reqs, Outs, [msg(person, Id?, install(App1?,
     new_channel(Ui, Person),
     serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os).
 install_act(S, _, _, Id, Cd, Mk, Reqs, Outs, Cmds?, Os?) :-
+    string(S?) |
+    serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os).
+
+%% game_file(G, App, Name): the name a game carried is installed under, and
+%% its artefact beside this program.
+procedure game_file(Game?, Constant, String).
+game_file(tic_tac_toe, ttt, "tttapp.glpw").
+
+%% add_game_act(M, App, Id, Cd, Mk, Reqs, Outs, Cmds, Os): the game M, read,
+%% installed as App: the compiler's key it is certified under trusted, as
+%% Trust does, and the game installed as Install any does; an artefact not
+%% read installs nothing.
+procedure add_game_act(Content?, Constant?, Key?, List(Key)?, List(Mark)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+add_game_act(M, App, Id, Cd, Mk, Reqs, Outs,
+             [msg(person, Id?, trust(CK?)), msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?],
+             [opened(App2?, Person?) | Os?]) :-
+    module(M?), ground(App?), ground(Id?) |
+    App1 = App?, App2 = App?,
+    decompose_module(M?, CK, _, _),
+    publication(M?, any, CSig),
+    new_channel(Ui, Person),
+    serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os).
+add_game_act(S, _, Id, Cd, Mk, Reqs, Outs, Cmds?, Os?) :-
     string(S?) |
     serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os).
 
