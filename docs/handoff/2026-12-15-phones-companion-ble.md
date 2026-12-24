@@ -645,3 +645,11 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - That Android phone has the normal app with the fix. The other Android phone has a build without it, and refuses the iPhone. The iPhone keeps the tester's app for the walk.
 - Open: the rendezvous server on Dan's VM ends the iPhone's session every 40 s, by the code because it takes Apple's production attestations only. Nothing is changed there.
 - GNA's Deviations item on the attestation producers is to be deleted: both producers run on phones.
+
+### Pinned for later by Dan, 2026-12-24: an iPhone in the background over Bluetooth
+
+- What was observed is in `phones/plays/p2-networking-acts.md`, "The identifier on the air and an iPhone in the background, 2026-12-24". Android did not find an iPhone whose app is in the background; an Apple device scanning for its exact UUID did.
+- First step when it is taken up: under Closed trust, with the tester's app and no code change, test whether an iPhone in the background finds and connects to an Android phone. Its scan already asks for the known peers' exact UUIDs.
+- If it does: under Open trust, switch to the exact-UUID scan when the app goes to the background. This was preferred to alternating the two scans.
+- Open beside it: a suspended iPhone keeps its old token over a slot change, so friends probably find it for 15 to 30 minutes only; and the UUIDs it scans for are not renewed either.
+- GNA's Deviations item on Open PAN trust stays until this is settled.
