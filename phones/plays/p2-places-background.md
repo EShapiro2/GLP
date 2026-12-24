@@ -80,3 +80,22 @@ Dan, 2026-12-24: always on location on iOS too.  `networking/ios/Runner/PlaceGeo
 | Permission withdrawn | PASS | Unobservable |
 
 Not tested: a real iPhone; the tester's harness or the Grassroots App on iOS with this change; the approximate location; the application ended by the system.
+
+## Record, 2026-12-24, a real walk, iPhone 16 Pro (iOS 26.6)
+
+Dan carried the phone; read by Claude.  The tester's app with `f655a725c`, precise location and Always.  The place `home` was declared outdoors with radius 10, where 100 was meant.  Times from the phone's own log, exported after the walk: the calls iOS made to the plugin, and the application's changes between foreground and background.
+
+| Time | What happened |
+|---|---|
+| 21:43:08 | `home` declared, `place_declared(home, 10)`; unobservable and observable twice, at the two questions for the permission |
+| 21:43:46 | The app in the background, until 22:20:51; Dan left at about 21:44 |
+| 21:51:56 | iOS reported the exit, the app in the background |
+| 21:56 | Dan turned back |
+| 22:00:44 | iOS reported the entry, the app in the background |
+| 22:20:51 | The app opened |
+
+**PASS** for the crossings in the background: iOS reported one exit and one entry, woke the application for each, and the application was never told unobservable after the permission was given.  The exit came about 8 minutes after Dan left.  How long after the arrival the entry came was not measured.
+
+**FAIL** for "once each".  The harness shows `entered`, `exited` three times over, ending with `exited`, though Dan was at the place.  iOS reported two crossings, and `PlaceGeofencePlugin.swift` has one other source of them: each location update, held against the circle with no regard to its accuracy.  So four of the six are from location updates.  With a radius of 10 m a phone at rest is in and out by the error of its position.  Updates come while the application is open and for some seconds after iOS wakes it.  Which of the six came at which time was not read, the harness showing none.
+
+Not tested: a radius of 100 on the iPhone; the iPhone's app ended by the system.

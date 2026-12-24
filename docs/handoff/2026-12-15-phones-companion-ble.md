@@ -664,3 +664,7 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - Dan needs none of the test phones' data: no backup before an install or a reset.
 
 - Dan decided on 2026-12-24 to keep accepting an iPhone's expired attestation certificate. The audit has it as a "Decision (GNA)" issue; the two sentences for GNA's Implementation Notes, "The attestation", are Dan's to paste in Overleaf, GNA's GitHub `main` being behind Overleaf.
+
+### The iPhone walk, 2026-12-24
+
+- Done, record in `phones/plays/p2-places-background.md`: iOS reported the exit and the entry with the app in the background. Four false crossings beside them came from the plugin's own check of each location update, which ignores its accuracy. Proposed to Dan: under Always, take crossings from iOS's region monitoring alone; under While Using, count one only where the position's accuracy leaves no doubt.
