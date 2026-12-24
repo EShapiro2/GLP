@@ -613,3 +613,8 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 3. Append the result to the play's record, remove the tester's state from the phone, install the normal app again and check the friends.
 
 **Do not.** As before. Location permissions on the phone are Dan's to tap, never granted over adb.
+
+### The walk is done, 2026-12-24
+
+- A real walk with one Android phone passed: `exited` and `entered` were delivered with the app in the background; record in `phones/plays/p2-places-background.md`. The phone has the normal app again, its state unchanged.
+- Google Play Services used a radius of 80 m where 10 m was declared, and the program is told 10. What to do about it is Dan's to decide; nothing is changed.

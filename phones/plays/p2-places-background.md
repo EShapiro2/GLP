@@ -47,3 +47,21 @@ Run by Claude for Dan over USB, the movement **simulated**.  The build is a loca
 | 9 | PASS | As expected |
 
 Not tested: a real walk; hours in the background, or a phone asleep for long, where Android may tell a crossing minutes late; the app swept away from the recent apps, which ends it, so that a crossing then is lost as before.
+
+## Record, 2026-12-24, a real walk, Pixel Bob (Android 17)
+
+Dan carried the phone; run by Claude for Dan.  The tester's app, built from the same local merge with `72610d9fd`, with precise location and "Allow all the time".  The place `home` was declared outdoors with radius 10.  Times from `dumpsys activity broadcasts`, `dumpsys usagestats` and the log of Google Play Services, read before the app was opened again.
+
+| Time | What happened |
+|---|---|
+| 18:29:33 | `home` declared, `place_declared(home, 10)` |
+| 18:29:39 | Home pressed; the app was not opened again until 19:09 |
+| 18:33:29 | `exited` delivered, the app in the background |
+| 18:57:28 | `entered` delivered, the app in the background; Dan was back at about 18:57 by their own account |
+| 19:09:21 | The app opened: `exited`, `entered`, once each, and no `unobservable` |
+
+**PASS**: steps 2 and 3 for a phone with "Allow all the time", by a real walk.  Not measured: how long after the real crossing `exited` came, and the distance walked.
+
+**The radius is not what was declared.**  Google Play Services registered the place with a radius of 80 m, read from its own report, where the app passed 10 and told `place_declared(home, 10)`.  The program is not told.  Indoors the phone's position was accurate to 100 m, so a place declared there may be centred that far off.
+
+Not tested still: hours in the background; the app swept away from the recent apps.
