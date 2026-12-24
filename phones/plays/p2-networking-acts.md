@@ -349,3 +349,20 @@ The two faults were fixed on `claude/continue-previous-session-rl29ml` at `bfba0
 ### Step 5 from the change of 2026-12-24 on
 
 After Declare place the app asks, once, for location "Allow all the time" (`p2-places-background.md`).  Step 5's expectation is that of a person who answers "Not now".
+
+## The identifier on the air and an iPhone in the background, 2026-12-24
+
+GNA, "Deviations and What Is Not Yet Implemented", leaves open the fixed GATT service UUID and scanning under Open PAN trust.  Observed with the iPhone (`4f6d77a5…`, the tester's app), an Android observer on a Pixel 10 Pro, and a CoreBluetooth scanner on the Mac, each a small program apart from the Grassroots App, about 1 m apart.  "In the background" is with Settings opened over the app and the phone unlocked.
+
+| The iPhone's app | Scanner | Scan | What was seen |
+|---|---|---|---|
+| Open | Android | exact UUID | The rotating UUID; connected; the service `84c40316-0871-e5ad-0000-0000000000da` found |
+| Open | Mac | exact UUID | The rotating UUID |
+| Background | Android | exact UUID, 20 s | Nothing |
+| Background | Android | no filter, 20 s and 40 s | Nothing, then one advertisement of Apple's overflow area, with no UUID, not proved to be the iPhone's |
+| Background | Mac | no filter, 10 s | Nothing of the iPhone's; another phone's UUID was seen |
+| Background | Mac | exact UUID, 15 s | The rotating UUID, in the overflow area, 24 times; connected; the fixed service found |
+| Background from 20:28, over the slot change at 20:30 | Mac | the present slot's UUID, 8 s | Nothing |
+| The same | Mac | the slot before's UUID, 8 s | Seen 11 times: the app did not advertise the new slot's token until it was opened |
+
+So the advertised UUID need not name a hosted service, in the background too.  A scan by the prefix does not find an iPhone in the background, and a scan for its exact UUID does, from an Apple device and not from Android.  Not tested: a second iPhone as the scanner, a locked iPhone, the Grassroots App itself under Open trust, and more than one slot in the background.
