@@ -677,3 +677,14 @@ cadd0f2e".  Both sides show the two further channels, one for each yes.
 Bluetooth was not tested: Alice's scan saw no advertisement of the iPhone in this run, and why was not looked into.
 
 **Found beside it.**  The iPhone's session with the rendezvous server on Dan's VM ends every 40 s: the server acknowledges the iPhone's attestation message up to its last fragment, and falls silent.  By the code, the server refuses it: the headless profile takes attestations of Apple's production environment only, and a development-signed app has the development environment's.  The server's log was not read.
+
+## The iPhone and the rendezvous server, 2026-12-24
+
+The server's log, read after the run above, has both refusals of development-signed iPhones: 350 of App Attest's development environment, and since the certificate's end the expired certificate.  So "By the code", above, names one of two causes.
+
+The fix, `0985fb7ca`: the server takes `--allow-app-attest-development`, off by default and on at the staging server.  Deployed to `glp-rendezvous-ws` at 18:40:43 UTC: `605b3bb6f`, which it ran before, with `a36445796` and `0985fb7ca` alone; the web builds and the programs are as they were.  The server's key is the same.
+
+| What was read | Verdict |
+|---|---|
+| `0c53d58a` attested at 18:41:03, `7719e5da` at 18:41:17 | PASS |
+| `4f6d77a5` attested at 18:44:32, `Application(BUVW8Y3J42, co.bachar.grassroots, 1)`; still connected at 18:45:44, where before each session ended within 40 s | PASS |

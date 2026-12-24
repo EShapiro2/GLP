@@ -653,3 +653,9 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - If it does: under Open trust, switch to the exact-UUID scan when the app goes to the background. This was preferred to alternating the two scans.
 - Open beside it: a suspended iPhone keeps its old token over a slot change, so friends probably find it for 15 to 30 minutes only; and the UUIDs it scans for are not renewed either.
 - GNA's Deviations item on Open PAN trust stays until this is settled.
+
+### The rendezvous server redeployed, 2026-12-24
+
+- Dan's VM `glp-rendezvous-ws` runs `605b3bb6f` with `a36445796` and `0985fb7ca` alone. Only the server's executable and the startup script changed. The iPhone is attested by it and stays connected; record in `phones/plays/p5-companion.md`. This closes the open item on it above.
+- `deploy.sh` from a branch without `0985fb7ca` would undo this.
+- To go back: the executable is in the bucket under `rollback-605b3bb6f/`, the startup script is that of `605b3bb6f`, and the server's data is in `/var/lib/glp-rv/backup-20261224` on the VM.
