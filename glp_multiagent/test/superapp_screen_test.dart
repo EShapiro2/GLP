@@ -1,29 +1,24 @@
-/// The Grassroots Super-App's own screen: a person trusts a compiler, installs
-/// a certified mini-app, connects to a friend and invites them to it --- every
-/// act willed through the construct the Dart bridge draws for the question
-/// of `home.vglp`, on the real social-graph agent.
+/// The Grassroots App's own screen: a person trusts a compiler, installs a
+/// certified mini-app, opens her place, befriends a friend nearby and invites
+/// him to the mini-app --- every act willed on the screen, through the
+/// construct the Dart bridge draws for each question of `home.vglp`.
 ///
-/// The whole path runs: `programs/social/graph/core` at `superapp_ui/4` ---
-/// the super-app's bridge entry (`programs/social/graph/core/home_ui.glp`),
-/// alice's agent with its person interface, `home/3` and its dispatcher, on
-/// the person channel `ch(Grants?, Draws)` of vGLP's Definition "Person
-/// Channel, Person Writer, GLP with Persons, Grant", and the agent of bob,
-/// the one peer whose key she knows, scripted, on the network between them.  The compiled program's dispatcher draws each
-/// construct, `draw(Id, W, V)`; the bridge draws it as the default widget of
-/// its interactive type (Definition "Widget Declaration, Default Widget"),
-/// and alice's submissions on it go back as her grants, `input(Id, P, R)`
-/// (vGLP, sections/elicitation.tex, the paragraph "The implementation"); what
-/// the super-app tells her comes back on the same channel as the thread of
-/// construct 0, each notice drawn by the widget of the reserved type Output
-/// ::= Notice.  Nothing is simulated and no term is hand-fed.
+/// alice and bob are two phones over one [Air] (helpers/superapp_phone.dart),
+/// each at the entry of the released app, `superapp`, as in
+/// superapp_nearby_test.dart, since the operating system opens a channel only
+/// to a peer the layer attests (GSA T14, 2026-12-24 14:05 UTC).  alice's
+/// screen is drawn by the shell the app has, [AgentSurface]; bob's person
+/// acts on his constructs with no screen.  The compiled program's dispatcher
+/// draws each construct, `draw(Id, W, V)`; the bridge draws it as the default
+/// widget of its interactive type (vGLP, Definition "Widget Declaration,
+/// Default Widget"), and alice's submissions on it go back as her grants,
+/// `input(Id, P, R)` (vGLP, sections/elicitation.tex, the paragraph "The
+/// implementation"); what the App tells her comes back on the same channel as
+/// the thread of construct 0, each notice drawn by the widget of the reserved
+/// type Output ::= Notice.  No term is hand-fed.
 ///
-/// The same renderer and the same shell as the currency mini-app's screen; the
-/// only thing that differs is the program, and the manifest of what its agent
-/// tells its person.  The engine loads the super-app's program and posts
-/// `superapp_ui(alice, [bob], Grants?, [])` through its posting call, which checks
-/// the goal as every posted goal is checked (GlpEngine.postGoal); alice's
-/// grants go into `Grants` through the injector the call returns, and what
-/// `send_to_user/1` sends her is read off the runtime's output.
+/// The hosts' events are real, so what waits on them runs under
+/// [WidgetTester.runAsync].
 library;
 
 import 'dart:io';
@@ -33,17 +28,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:glp_multiagent/manifests/superapp_ui.dart';
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
 import 'package:glp_multiagent/ui_runtime/look.dart';
 import 'package:glp_multiagent/ui_runtime/bridge.dart';
 import 'package:glp_multiagent/ui_runtime/construct_family.dart';
-import 'package:glp_multiagent/ui_runtime/runtime.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
-import 'package:glp_multiagent/isolate_protocol.dart'
-    show runtimeTermOf, screenTermOf;
-import 'package:glp_runtime/engine/glp_engine.dart';
-import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
+import 'helpers/air.dart';
+import 'helpers/superapp_phone.dart';
 import 'programs_dir.dart';
 
 Future<void> _loadFonts() async {
@@ -123,53 +114,32 @@ void main() {
     expect(key, isNotNull);
     expect(File('$core/currency.glpw').existsSync(), isTrue);
 
-    // What send_to_user/1 sends alice, each term whole.
-    final notifies = <GTerm>[];
-    final engine = GlpEngine(rootSelfGlpPath: '$repo/self.glp');
-    engine.runtime.outputTermCallback = (t) => notifies.add(screenTermOf(t));
-    expect(engine.loadProgram(core), isTrue);
-    final play = engine.postGoal('superapp_ui(alice, [bob], Grants?, [])',
-        inputs: ['Grants']);
-    final grants = play.inputs['Grants']!;
-
-    /// The play run until quiescent, as one event of the agent's is.
-    void drain() {
-      final result = play.scheduler.drainToQuiescence(maxCycles: 200000);
-      expect(result.status, isNot(ExecutionStatus.capped),
-          reason: 'the play did not quiesce');
-    }
-
-    final sends = <GTerm>[];
-    final r = UiRuntime(manifest: superappManifest, onSend: sends.add);
-
-    var fed = 0;
-    void replay() {
-      for (; fed < notifies.length; fed++) {
-        r.handle(notifies[fed]);
-      }
-    }
-
-    // Each of alice's grants, a ground term, onto her person channel.
-    Future<void> settle() async {
-      while (sends.isNotEmpty) {
-        grants
-            .inject(runtimeTermOf(sends.removeAt(0)))
-            .forEach(engine.runtime.gq.enqueue);
-        drain();
-      }
-      replay();
+    /// [body] in real time, where the hosts' events come, and then the screen
+    /// drawn as they left it.
+    Future<void> live(Future<void> Function() body) async {
+      await tester.runAsync(body);
+      expect(tester.takeException(), isNull);
       await tester.pumpAndSettle();
     }
 
-    drain();
-    replay();
+    final air = Air();
+    late final SuperAppPhone alice, bob;
+    await live(() async {
+      alice = await SuperAppPhone.start('alice', air, repo);
+      bob = await SuperAppPhone.start('bob', air, repo);
+    });
+    addTearDown(() {
+      alice.host.dispose();
+      bob.host.dispose();
+    });
+    final r = alice.ui;
 
     // The person interface asks its question as soon as it runs, before the
     // person has done anything: the stream of her requests, one construct,
     // drawn as the default widget of Stream(Request)? --- an input box of a
-    // menu of the five alternatives of Request ::= trust(CompilerKey) ;
+    // menu of the eleven alternatives of Request ::= trust(CompilerKey) ;
     // install(AppName, Artefact) ; invite(AppName, Friend) ; open_place ;
-    // close_place, the three forms each field labelled by the name of its
+    // close_place ; ..., the forms each field labelled by the name of its
     // declared type, a Key a peer field and a String a text field, and the
     // two constants, Open place and Close place (GPE:1), a button each, Invite
     // by link (GRV:2) a button, and the opening of a link a form with the
@@ -199,40 +169,36 @@ void main() {
         startsWith('thread(form(msg, '));
     List<OpenConstruct> questions() =>
         [for (final c in r.bridge.constructs) if (c.id != 0) c];
-    /// Each notice's content, as the thread shows it.
-    List<String> notices() {
-      final v = r.bridge.construct(0)!.view;
-      return [
-        if (v is GList)
-          for (final m in v.items) formatTerm(ctorArgs(m).$2[2])
-      ];
-    }
 
-    // The persons the person knows, seen nearby (superapp_ui/4: bob), each on
-    // a card of Nearby with the button befriend (home.vglp, befriend_card/3).
-    const nearbyCard =
-        "form(nearby, [field('Friend', shown), field('Befriend', button(befriend))])";
-    expect(questions().map((c) => formatTerm(c.widget)),
-        unorderedEquals([requestForm, nearbyCard]));
-    final form = questions()
-        .singleWhere((c) => formatTerm(c.widget) == requestForm);
-    final card = questions()
-        .singleWhere((c) => formatTerm(c.widget) == nearbyCard);
-    expect(notices(), contains('nearby([bob])'));
+    // No one is nearby before the place is open, so the request form is the
+    // one question.
+    expect(questions().map((c) => formatTerm(c.widget)), [requestForm]);
+    final form = questions().single;
     expect(formatTerm(form.view), 'input([])');
 
     await tester.pumpWidget(_phoneApp(AgentSurface(agentId: 'alice', runtime: r)));
     await tester.pumpAndSettle();
 
+    /// Tap [f], which sends alice's agent an act, and wait until the agent has
+    /// taken it.  The tap is in real time too: an act begun in the test's own
+    /// time goes on only when the test pumps.
+    Future<void> act(Finder f) => live(() async {
+          await tester.tap(f);
+          await alice.host.idle;
+        });
+
     Finder inForm(Finder f) =>
         find.descendant(of: find.byKey(constructKey(form.id)), matching: f);
 
     /// Bring [f] on screen: the surface scrolls, the output thread above the
-    /// questions growing with every notice.
+    /// questions growing with every notice.  What is not built is looked for
+    /// from the top down.
     Future<void> show(Finder f) async {
       if (f.evaluate().isEmpty) {
-        await tester.scrollUntilVisible(f, 200,
-            scrollable: find.byType(Scrollable).first);
+        final surface = find.byType(Scrollable).first;
+        tester.state<ScrollableState>(surface).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(f, 200, scrollable: surface);
       }
       await tester.ensureVisible(f);
       await tester.pumpAndSettle();
@@ -258,22 +224,22 @@ void main() {
       await show(find.byKey(constructKey(form.id)));
       if (formShot != null) await _shot(tester, formShot);
       await show(find.byKey(submitKey(form.id, const [])));
-      await tester.tap(find.byKey(submitKey(form.id, const [])));
-      await tester.pumpAndSettle();
-      await settle();
+      await act(find.byKey(submitKey(form.id, const [])));
     }
 
-    // The form offers the ten acts of the person's own super-app, a menu of
+    // The form offers the eleven acts of the person's own super-app, a menu of
     // their forms and buttons, and only those: the alternatives of Request
     // (programs/social/graph/core/home.vglp): trust and install (GAS), invite
-    // (GPE), the place (GPE:1), the links (GRV:2) and the listings (GDS:2).
+    // (GPE), the place (GPE:1), the links (GRV:2), the listings (GDS:2) and
+    // acquaint (Knowledge:2).
     for (final label in [
       'trust', 'install', 'invite', 'open_place', 'close_place',
-      'invite_link', 'open_link', 'list', 'list_unlisted', 'unlist'
+      'invite_link', 'open_link', 'list', 'list_unlisted', 'unlist',
+      'acquaint'
     ]) {
       expect(inForm(find.widgetWithText(ChoiceChip, label)), findsOneWidget);
     }
-    expect(inForm(find.byType(ChoiceChip)), findsNWidgets(10));
+    expect(inForm(find.byType(ChoiceChip)), findsNWidgets(11));
     await _shot(tester, '/private/tmp/superapp-forms.png');
 
     // --- Trust the compiler that certified the mini-app: its key, a Key and
@@ -281,31 +247,49 @@ void main() {
     await request('trust', {
       [1]: ('peer', key!)
     }, formShot: '/private/tmp/superapp-trust-form.png');
-    expect(sends, isEmpty);
 
     // --- Install it: the name it takes, and the file load_file/2 reads. -----
     await request('install', {
       [1]: ('text', 'currency'),
       [2]: ('text', 'currency.glpw'),
     }, formShot: '/private/tmp/superapp-install-form.png');
+    expect(alice.host.apps.keys, ['currency']);
 
-    // --- Befriend bob by picking him in Nearby, no key typed; his script
-    // consents, and the friends view fills. ----------------------------------
+    // --- Open the place, as bob does on his phone; they meet, and home draws
+    // bob's card in Nearby with the button befriend (home.vglp,
+    // befriend_card/3). ------------------------------------------------------
+    await request('open_place', const {});
+    await live(() async {
+      bob.request(const GAtom('open_place'));
+      await alice.until(() => alice.nearbyCard(bob.key) != null);
+    });
+    final card = alice.nearbyCard(bob.key)!;
+    expect(formatTerm(card.widget),
+        "form(nearby, [field('Friend', shown), field('Befriend', button(befriend))])");
+    expect(alice.notices(), contains('nearby([${bob.key}])'));
+
+    // --- Befriend bob by picking him in Nearby, no key typed; he
+    // says yes on his card, and each is told of the other. -------------------
     final befriend = find.descendant(
         of: find.byKey(constructKey(card.id)),
         matching: find.byKey(nodeKey(card.id, 'button', const [2])));
     await show(befriend);
-    await tester.tap(befriend);
-    await tester.pumpAndSettle();
-    await settle();
-    expect(notices(), contains('connected(bob)'));
+    await act(befriend);
+    await live(() async {
+      await bob.until(() => bob.card() != null);
+      bob.yes();
+      await alice.until(
+          () => alice.notices().contains('connected(${bob.key})'));
+      await bob.until(
+          () => bob.notices().contains('connected(${alice.key})'));
+    });
     expect(r.store.lists, isEmpty);
     await _shot(tester, '/private/tmp/superapp-connected.png');
 
     // --- Invite him to the mini-app now that they are friends. -------------
     await request('invite', {
       [1]: ('text', 'currency'),
-      [2]: ('peer', 'bob'),
+      [2]: ('peer', bob.key),
     });
     // The notice reads with its functor and its labelled field.
     expect(find.text('FRIENDS'), findsNothing);
@@ -319,11 +303,19 @@ void main() {
 
     // The question stands: a stream question takes one element per
     // submission and stays open while its stream does (vGLP, Remark
-    // "Persistence"), so the same construct takes every request, and it is
-    // the only one open.
-    expect(questions().map((c) => c.id), [form.id]);
+    // "Persistence"), so the same construct takes every request.  Beside it
+    // is the card of bob and the mini-app alice installed, with the button
+    // invite (home.vglp, invite_card/4).
+    expect(questions().map((c) => formatTerm(c.widget)), [
+      requestForm,
+      "form(invitation, [field('Friend', shown), field('MiniApp', shown), "
+          "field('Invite', button(invite))])"
+    ]);
+    expect(questions().first.id, form.id);
     await show(find.byKey(constructKey(form.id)));
     expect(find.byKey(constructKey(form.id)), findsOneWidget);
+    expect(alice.errors, isEmpty);
+    expect(bob.errors, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

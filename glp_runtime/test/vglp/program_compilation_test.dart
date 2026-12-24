@@ -45,7 +45,7 @@ void main() {
     // also COMPILE and RUN --- Sections N2, N3 and N4 of test/run_all_tests.sh
     // load their emitted .glp and run the village market; social/graph/core/
     // home.vglp compiles, its home.glp being the compiler's output, which
-    // Section SG runs on the dispatcher (superapp_ui/3); social/graph/core/
+    // Section SG runs on the dispatcher (home_boot.glp); social/graph/core/
     // agent.vglp compiles, beside the hand-written agent.glp the program
     // loads.
     //
