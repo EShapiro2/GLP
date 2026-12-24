@@ -249,20 +249,23 @@ commits and failures.
     Feeds it is worse: pointing to her child helps there, since the child has other parents.
 
   The share of live followers reached by the posts after the scenario, at 100,000 agents (one run each; Mesh Feeds
-  v7 from gff_mesh, its turnover rows the share connected at a full turnover):
+  v7 from gff_mesh, its turnover rows the share connected at a full turnover).  Watts–Strogatz is `--k 6 --beta 0.1
+  --pmille 308`, Barabási–Albert `--m 3 --pmille 221`; the turnover rows, printed again on 24.12.2026, are
+  `--turnover 1 --marks 0,0.1,0.3,1`.  The marks matter: each snapshot draws from the turnover's stream, so other marks
+  give another run (Resilient 2 on Barabási–Albert, unfollowing: 84.2% with `--marks 1`).
 
   | Scenario | Feeds | Resilient 2 | Resilient 3 | Backchannel 2 | Backchannel 3 | Short | Mesh v7 |
   |---|---|---|---|---|---|---|---|
   | Watts–Strogatz (graph seed 4), 30% off after | 0.6% | 2.6% | 36.7% | 17.3% | 72.9% | 9.3% | 99.9% |
   | the same, dropped | 1.1% | 11.9% | 81.9% | 73.5% | 86.2% | 18.3% | 100% |
   | 30% off while forming | 1.4% | 7.0% | 84.4% | 69.9% | 91.6% | 1.4% | 99.8% |
-  | unfollowing, a full turnover | 0.0% | 0.2% | 0.2% | 47.3% | 60.5% | 2.5% | 99.9% |
-  | lost phones, dropped, a full turnover | 0.0% | 0.2% | 38.5% | 65.8% | 83.4% | 1.3% | 99.2% |
+  | unfollowing, a full turnover | 0.3% | 0.3% | 0.4% | 60.1% | 73.6% | 1.3% | 100% |
+  | lost phones, dropped, a full turnover | 0.1% | 0.1% | 33.5% | 66.8% | 83.9% | 0.7% | 99.2% |
   | Barabási–Albert (graph seed 1), 30% off after | 4.4% | 60.5% | 92.8% | 89.3% | 95.4% | 10.8% | 99.9% |
   | the same, dropped | 8.6% | 95.4% | 96.3% | 96.1% | 96.3% | 18.5% | 100% |
   | 30% off while forming | 3.6% | 93.8% | 98.2% | 97.6% | 98.2% | 3.6% | 99.8% |
-  | unfollowing, a full turnover | 0.0% | 0.0% | 89.8% | 93.1% | 93.4% | 8.7% | 100% |
-  | lost phones, dropped, a full turnover | 0.0% | 0.0% | 93.1% | 94.7% | 95.2% | 1.1% | 99.4% |
+  | unfollowing, a full turnover | 0.0% | 84.5% | 91.5% | 93.9% | 94.2% | 14.4% | 100% |
+  | lost phones, dropped, a full turnover | 0.0% | 88.3% | 93.4% | 94.7% | 95.2% | 2.5% | 99.4% |
 - **Checked.**
   - Each design's overlay before the scenario is gff_run's, pointer for pointer, on all five families at 2,025.
   - `--check` holds every pointer legal at the end (to a friend, to someone known both ways, or to the author) and
