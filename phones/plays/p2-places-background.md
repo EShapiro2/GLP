@@ -1,0 +1,49 @@
+# p2-places-background: crossings of a place while the app is in the background
+
+Dan, 2026-12-24: a crossing is reported in the background too, for which the app asks for Android's location "Allow all the time".  GNA's text, "Geofencing", says foreground only until Dan revises it; this play tests the decision.  Android only.
+
+## Setup
+
+The tester's harness (`glp_multiagent/lib/main_tester.dart`) on two phones, location on, precise location allowed while using the app.  A place `home` of 100 m is declared on each.  The device is moved about 1 km, either carried or, over USB, by a simulated position (`cmd location providers add-test-provider`, for `gps`, `network` and `fused`, fed once a second); a simulated run says so.
+
+## Script
+
+1. Both: Declare place.  Alice: Continue, then "Allow all the time", and back.  Bob: Not now.
+2. Both: Home; move out; after the crossing's time, reopen.
+3. Alice: screen off; move in; wake and reopen.
+4. Both, the app open: move out; move in.
+5. Both: leave the app and reopen it 8 times, not moving.
+6. Both: force-stop the app; reopen it; move out.
+7. Both: switch location off, then on, not moving; move out; move in.  Alice again, all of it in the background.
+8. Alice: withdraw "Allow all the time"; reopen; Home; move out; reopen.
+9. Alice: Remove place; move out.
+
+## Expectations
+
+1. `place_declared(home, 100)`; the app's question once, after it.
+2. Alice: `exited`, delivered while the app is in the background, with no `unobservable`.  Bob: `unobservable`, then `observable` on the return, and no crossing.
+3. `entered`, delivered with the screen off.
+4. `exited`, `entered`, once each.
+5. Alice: nothing.  Bob: `unobservable` and `observable` by turns, and no crossing.
+6. The question is not asked again; `exited`.
+7. `unobservable`, `observable`, `exited`, `entered`, once each.
+8. As Bob in 2; the question is not asked again.
+9. `place_removed(home)`, `place_closed(home)`, and nothing after.
+
+## Record, 2026-12-24, Pixel Alice (Android 16) and Pixel Bob (Android 17)
+
+Run by Claude for Dan over USB, the movement **simulated**.  The build is a local merge of `main` into `claude/continue-previous-session-rl29ml` with this commit's change.  Read from the harness's screen, and the delivery times from `dumpsys activity broadcasts`.  Steps 1 to 6 and 8 were run before the location switch of step 7 was handled; steps 2 and 7 on the final build, and step 9.
+
+| Step | Verdict | What was read |
+|---|---|---|
+| 1 | PASS | As expected on both |
+| 2 | PASS | Alice: moved at 14:20:04, `exited` delivered at 14:20:05.195, reopened at 14:21:35.  Bob: as expected.  Final build: Bob the same, Alice `entered` |
+| 3 | PASS | `entered` delivered at 14:22:10.092, woken at 14:22:35 |
+| 4 | PASS | One event for each move, within 2 s |
+| 5 | PASS | As expected on both |
+| 6 | PASS | As expected on both |
+| 7 | **FAIL**, then PASS | First run: nothing told at the switch, and no crossing after it: Play Services drops the geofences when location is switched off.  Handled in the plugin, and run again: as expected on both, and in the background on Alice |
+| 8 | PASS | Android ended the app at the withdrawal; after it, as Bob in 2 |
+| 9 | PASS | As expected |
+
+Not tested: a real walk; hours in the background, or a phone asleep for long, where Android may tell a crossing minutes late; the app swept away from the recent apps, which ends it, so that a crossing then is lost as before.

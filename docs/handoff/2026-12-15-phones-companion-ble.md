@@ -582,3 +582,10 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - **Scores.** EShapiro2/GLP pull request 271, into this branch, reviewed and tested on the Mac; not run on phones.
 - **Open fault.** After Wi-Fi returns, the network identity is read before the IPv6 prefix arrives and changes about 7 s later; the UDP transport restarts and the LAN is lost for about 40 s. Seen twice in two returns. Not fixed.
 - LAN discovery and direct traffic work on the network of this run. That says nothing of the network where discovery failed.
+
+### Places in the background, 2026-12-24
+
+- Dan decided that crossings are reported in the background on Android, by the permission "Allow all the time". Implemented on this branch; play and record in `phones/plays/p2-places-background.md`. The app asks once, after a place is declared.
+- Location switched off and on again is now told as `unobservable` and `observable`, and watching is taken up again.
+- iOS is unchanged, foreground only. GNA's "Geofencing" still says foreground only; Dan has the text to paste.
+- `glp_multiagent` `flutter test` +367 -3, the three red of old (`coins_screen_test`, `superapp_screen_test`, `village_market_screens_test`); `networking` +702. The Kotlin has no automatic test.

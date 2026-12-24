@@ -24,17 +24,20 @@
          `neverForLocation` set on BLUETOOTH_SCAN, scanning alone no longer
          needs it on API 31+, but a geofence does on every version.
 
-         DELIBERATELY ABSENT: ACCESS_BACKGROUND_LOCATION. Foreground-only
-         location is a standing decision of this project, and it is what the
-         place stream's `unobservable`/`observable` messages report — crossings
-         are seen while the application holds the foreground and not otherwise.
-         Do not add it to "make geofences work in the background". -->
+         ACCESS_BACKGROUND_LOCATION, "Allow all the time", for crossings that
+         occur while the application is in the background (Dan, 2026-12-24;
+         until then it was deliberately absent, location being foreground-only
+         by a standing decision).  It is asked for once, after a place is
+         declared; where the person withholds it, crossings are seen while the
+         application holds the foreground and not otherwise, which is what the
+         place stream's `unobservable`/`observable` messages report. -->
     <!-- `tools:remove`: the manifest of grassroots_bluetooth_layer caps this
          permission at API 30, for its scanning, and the merger would carry the
          cap here, where the geofence needs the permission on every version. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         tools:remove="android:maxSdkVersion" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- Notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

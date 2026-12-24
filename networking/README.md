@@ -38,7 +38,7 @@ From `android/app/src/main/AndroidManifest.xml`:
 
 - `INTERNET`, for the LAN and the WAN.
 - `BLUETOOTH_SCAN` with `usesPermissionFlags="neverForLocation"`, `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE`, for the PAN on Android 12 and later; `BLUETOOTH` and `BLUETOOTH_ADMIN` with `maxSdkVersion="30"` before it.
-- `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, for the place functions on every version and for BLE scanning on Android 6 to 11.  `ACCESS_BACKGROUND_LOCATION` is deliberately absent: location is foreground-only.
+- `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, for the place functions on every version and for BLE scanning on Android 6 to 11.  `ACCESS_BACKGROUND_LOCATION`, for crossings that occur while the application is in the background: asked for once, after a place is declared, and where it is withheld crossings are reported in the foreground only.
 - `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE`, with the service `.TransportForegroundService` declared with `foregroundServiceType="connectedDevice"`, which keeps the layer running when the application is in the background; and `POST_NOTIFICATIONS`, on Android 13 and later, for that service's notification.
 - The receiver `.GeofenceBroadcastReceiver`, not exported, which receives the platform's geofence crossings.
 - The feature `android.hardware.bluetooth_le`, required.

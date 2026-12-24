@@ -2,6 +2,7 @@ package com.example.grassroots_networking
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,10 +10,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingClient
 import com.google.android.gms.location.GeofencingEvent
@@ -36,13 +39,14 @@ import io.flutter.plugin.common.MethodChannel
  * and `entered`/`exited`, and nothing else; the centre reaches the runtime and
  * no program.
  *
- * Location is foreground-only, by a standing decision of this project: the
- * manifest declares no ACCESS_BACKGROUND_LOCATION, so the admissible
- * transitions are ENTER and EXIT delivered while the application holds the
- * foreground. DWELL is not used — it asks the platform to keep watching for a
- * loitering period, which is precisely what foreground-only cannot promise.
- * Reporting stopping when the application leaves the foreground, or when the
- * permission is withdrawn, is what the observability stream is for.
+ * Crossings are reported in the background too where the person allows
+ * location all the time (Dan, 2026-12-24; foreground-only before), which is
+ * asked for once, after a place is declared.  Where it is withheld, the
+ * transitions are those delivered while the application holds the foreground.
+ * DWELL is not used: the layer reports crossings, and loitering is none.
+ * Reporting stopping when the application leaves the foreground without that
+ * permission, or when the permission is withdrawn, is what the observability
+ * stream is for.
  */
 class PlaceGeofencePlugin(
     private val activity: Activity,
@@ -66,21 +70,23 @@ class PlaceGeofencePlugin(
     private var observabilitySink: EventChannel.EventSink? = null
 
     /**
-     * The geofences of the registrations standing.  They are with the platform
-     * only while the application holds the foreground: Play Services keeps a
-     * geofence across the background, and as it resumes watching it reports a
-     * device that is inside as having entered, though it crossed nothing.  So
-     * they are taken off when the application leaves the foreground and
-     * registered afresh, with no initial trigger, when it returns.
+     * The geofences of the registrations standing.  Where location is allowed
+     * all the time they stay with the platform in the background, and it goes
+     * on watching.  Where it is not, they are with the platform only while the
+     * application holds the foreground: Play Services keeps a geofence across
+     * the background, and as it resumes watching it reports a device that is
+     * inside as having entered, though it crossed nothing.  So they are taken
+     * off when the application leaves the foreground and registered afresh,
+     * with no initial trigger, when it returns.
      */
     private val standing = mutableMapOf<String, Geofence>()
 
     /** Whether the platform watches the geofences standing. */
-    private var isWatching = true
+    private var isWatching = isLocationOn()
 
-    /** Counts the changes of the foreground, so that the answer to a
-     * registration made in an earlier one is told from the present one's. */
-    private var foregroundEpoch = 0
+    /** Counts the times watching stopped or was taken up again, so that the answer to a
+     * registration made before one is told from the present one's. */
+    private var watchEpoch = 0
 
     /** Whether the application currently holds the foreground. */
     private var isActive = true
@@ -101,6 +107,13 @@ class PlaceGeofencePlugin(
     private val crossingReceiver = object : BroadcastReceiver() {
         override fun onReceive(receiverContext: Context?, intent: Intent?) {
             handleCrossingIntent(intent ?: return)
+        }
+    }
+
+    /** The device's location was switched off or on. */
+    private val locationSwitchReceiver = object : BroadcastReceiver() {
+        override fun onReceive(receiverContext: Context?, intent: Intent?) {
+            onLocationSwitched()
         }
     }
 
@@ -156,6 +169,10 @@ class PlaceGeofencePlugin(
             @Suppress("UnspecifiedRegisterReceiverFlag")
             context.registerReceiver(crossingReceiver, filter)
         }
+        // A broadcast of the system's own, which no other application may send.
+        context.registerReceiver(
+            locationSwitchReceiver, IntentFilter(LocationManager.MODE_CHANGED_ACTION)
+        )
     }
 
     // ===== Method channel =====
@@ -280,8 +297,9 @@ class PlaceGeofencePlugin(
                     standing[registrationId] = geofence
                     // Registered as the application left the foreground: it
                     // waits, as the others do, for the return.
-                    if (!isActive) geofencing.removeGeofences(listOf(registrationId))
+                    if (!mayWatch()) geofencing.removeGeofences(listOf(registrationId))
                     result.success(mapOf("latitude" to latitude, "longitude" to longitude))
+                    askForBackgroundLocation()
                 }
                 .addOnFailureListener { error ->
                     Log.w(TAG, "Platform refused $registrationId: ${error.message}")
@@ -332,10 +350,12 @@ class PlaceGeofencePlugin(
         methodChannel.setMethodCallHandler(null)
         crossingChannel.setStreamHandler(null)
         observabilityChannel.setStreamHandler(null)
-        try {
-            context.unregisterReceiver(crossingReceiver)
-        } catch (e: IllegalArgumentException) {
-            // Never registered, or already gone.
+        for (receiver in listOf(crossingReceiver, locationSwitchReceiver)) {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (e: IllegalArgumentException) {
+                // Never registered, or already gone.
+            }
         }
     }
 
@@ -393,15 +413,66 @@ class PlaceGeofencePlugin(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-    // ===== Observability =====
+    /** Whether the person allows location all the time.  Before Android 10
+     * the one location permission covers the background. */
+    private fun hasBackgroundPermission(): Boolean =
+        hasLocationPermission() && (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+            )
 
     /**
-     * Whether the platform is reporting crossings at all: it needs both the
-     * permission and the foreground, since the layer asks for no background
-     * location, and the geofences standing registered with it.
+     * Ask the person, once, to allow location all the time.  Android takes the
+     * request only after location in use has been granted, and from Android 11
+     * answers it on the application's page of the settings, so a dialog says
+     * first what it is for.  A place stands whatever the answer; the person
+     * can change it in the settings, and is not asked at every restart.
+     */
+    private fun askForBackgroundLocation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (hasBackgroundPermission() || !isActive || activity.isFinishing) return
+        val asked = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        if (asked.getBoolean(ASKED_BACKGROUND, false)) return
+        asked.edit().putBoolean(ASKED_BACKGROUND, true).apply()
+
+        val option =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                context.packageManager.backgroundPermissionOptionLabel
+            else "Allow all the time"
+        AlertDialog.Builder(activity)
+            .setTitle("Notice places in the background?")
+            .setMessage(
+                "This app uses your location to notice when you enter or leave " +
+                    "a place you declared, also while it runs in the " +
+                    "background. To allow it, choose \u201c$option\u201d on the next " +
+                    "screen. Otherwise it notices only while the app is open."
+            )
+            .setPositiveButton("Continue") { _, _ ->
+                ActivityCompat.requestPermissions(
+                    activity,
+                    arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION),
+                    BACKGROUND_PERMISSION_REQUEST,
+                )
+            }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
+    // ===== Observability =====
+
+    /** Whether the platform goes on watching as things stand: in the
+     * foreground, or in the background where location is allowed there. */
+    private fun mayWatch(): Boolean = isActive || hasBackgroundPermission()
+
+    /**
+     * Whether the platform is reporting crossings at all: it needs the
+     * permission, the foreground or the permission for the background, and the
+     * geofences standing registered with it.
      */
     private fun isObservable(): Boolean =
-        hasLocationPermission() && isActive && isWatching
+        hasLocationPermission() && mayWatch() && isWatching
 
     private fun emitObservability() {
         observabilitySink?.success(isObservable())
@@ -411,28 +482,48 @@ class PlaceGeofencePlugin(
     fun onActivityForeground(active: Boolean) {
         if (isActive == active) return
         isActive = active
-        foregroundEpoch++
-        if (active) {
-            resumeWatching()
-        } else {
-            isWatching = false
-            emitObservability()
-            if (standing.isNotEmpty()) {
-                geofencing.removeGeofences(standing.keys.toList())
-            }
+        // Watched throughout the background, or going into it still watched:
+        // nothing stopped, so nothing is registered again and nothing is told.
+        if (isWatching && hasBackgroundPermission()) return
+        watchEpoch++
+        if (active) resumeWatching() else stopWatching()
+    }
+
+    private fun isLocationOn(): Boolean = LocationManagerCompat.isLocationEnabled(
+        context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    )
+
+    /**
+     * The platform drops every geofence when the device's location is switched
+     * off, and does not take them up again when it is switched on, so the
+     * switch stops the watching and starts it as the foreground does.
+     */
+    private fun onLocationSwitched() {
+        val on = isLocationOn()
+        if (on == isWatching) return
+        watchEpoch++
+        if (!on) stopWatching() else if (mayWatch()) resumeWatching()
+    }
+
+    private fun stopWatching() {
+        isWatching = false
+        emitObservability()
+        if (standing.isNotEmpty()) {
+            geofencing.removeGeofences(standing.keys.toList())
         }
     }
 
     /**
      * Register the geofences standing with the platform again, about their own
      * centres, and tell that crossings are observable once it has them.  Where
-     * it refuses, nothing is watched and nothing is told until the next return
-     * to the foreground.
+     * it refuses, or location is off, nothing is watched and nothing is told
+     * until the next return to the foreground or the switch.
      */
     private fun resumeWatching() {
-        val epoch = foregroundEpoch
+        if (!isLocationOn()) return
+        val epoch = watchEpoch
         fun watching() {
-            if (epoch != foregroundEpoch) return
+            if (epoch != watchEpoch) return
             isWatching = true
             emitObservability()
         }
@@ -507,6 +598,11 @@ class PlaceGeofencePlugin(
         private const val GEOFENCE_LIMIT = 100
 
         private const val LOCATION_PERMISSION_REQUEST = 0x91ace
+        private const val BACKGROUND_PERMISSION_REQUEST = 0x91acf
+
+        /** Whether the person has been asked for location all the time. */
+        private const val PREFERENCES = "grassroots.places"
+        private const val ASKED_BACKGROUND = "asked_background_location"
 
         fun attach(activity: Activity, messenger: BinaryMessenger) =
             PlaceGeofencePlugin(activity, messenger)

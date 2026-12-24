@@ -21,4 +21,16 @@ void main() {
     expect(manifest,
         contains('xmlns:tools="http://schemas.android.com/tools"'));
   });
+
+  // Dan, 2026-12-24: crossings are reported in the background too, for which
+  // Android needs the location "Allow all the time".  An application that does
+  // not declare the permission cannot ask for it.
+  test('the application declares location in the background', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(
+        RegExp(r'<uses-permission[^>]*"android\.permission\.ACCESS_BACKGROUND_LOCATION"[^>]*>')
+            .allMatches(manifest),
+        hasLength(1));
+  });
 }

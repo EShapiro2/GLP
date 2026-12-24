@@ -345,3 +345,7 @@ The two faults were fixed on `claude/continue-previous-session-rl29ml` at `bfba0
 - 01:51:37 Declare place: `place_declared(home, 100)`, and no event.  Home at 01:51:46, back at 01:52:16: `place_event(home, unobservable)`, `place_event(home, observable)`, and no `entered`.  01:52:34 Remove place: `place_removed(home)`, `place_closed(home)`, and no further event.
 - The geofences are now taken off the platform when the application leaves the foreground and registered again on its return.  Google's location service logged the same refusal of an initial event at the return as at the declaration.
 - Not tested: a real crossing, neither phone having been moved.
+
+### Step 5 from the change of 2026-12-24 on
+
+After Declare place the app asks, once, for location "Allow all the time" (`p2-places-background.md`).  Step 5's expectation is that of a person who answers "Not now".

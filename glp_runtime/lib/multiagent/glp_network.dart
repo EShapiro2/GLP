@@ -106,10 +106,11 @@ class PubKey {
 ///
 /// [entered] and [exited] are the declaring device's own crossings of the
 /// place. [unobservable] says the layer has stopped reporting crossings — the
-/// application losing the foreground, a permission withdrawn — and [observable]
+/// application losing the foreground where location is not allowed all the
+/// time, a permission withdrawn — and [observable]
 /// that reporting has resumed; between the two no crossing is seen and none is
-/// delivered late. The two exist because the layer takes no background-location
-/// permission: without them a place the device has left cannot be told from a
+/// delivered late. The two exist because the person may withhold location in
+/// the background, and the platform may stop: without them a place the device has left cannot be told from a
 /// place nothing is watching.
 ///
 /// Observability is a property of the platform's reporting, not of one
