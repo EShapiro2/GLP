@@ -22,6 +22,7 @@ import 'invitation_code.dart';
 import 'pairing.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
+import 'ui_runtime/home_actions.dart' show HomeActionsScope;
 import 'ui_runtime/qr_code.dart' as face_to_face;
 
 /// The mini-apps the app carries, by the name the person installs them under (home.vglp,
@@ -58,6 +59,9 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
 
   /// Whether the person is at My code.
   bool _atCode = false;
+
+  /// Whether My code opens its scanner at once: the person tapped Scan a browser's code on home.
+  bool _scanNow = false;
 
   SuperAppHost get host => widget.host;
 
@@ -96,6 +100,8 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
   Widget _phoneCode() => SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           PhoneCode(
+            key: ValueKey('phone_code:$_scanNow'),
+            scanAtStart: _scanNow,
             me: host.key,
             network: host.network,
             onWard: (w) async {
@@ -142,7 +148,10 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
               key: const ValueKey('superapp:tab:code'),
               label: const Text('My code'),
               selected: _atCode,
-              onSelected: (_) => setState(() => _atCode = true),
+              onSelected: (_) => setState(() {
+                _atCode = true;
+                _scanNow = false;
+              }),
             ),
           ]),
         ),
@@ -152,7 +161,15 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
         child: _atCode
             ? widget.code ?? _phoneCode()
             : at == null || ui == null
-            ? widget.home
+            // Since 2026-12-24: home's Scan a browser's code opens My code with the scanner on.
+            ? HomeActionsScope(
+                scanBrowser: widget.code != null
+                    ? null
+                    : () => setState(() {
+                          _atCode = true;
+                          _scanNow = true;
+                        }),
+                child: widget.home)
             : ui.bridge.constructs.isEmpty
                 ? Center(child: Text('Opening ${_title(at)}…', style: const TextStyle(color: Colors.grey)))
                 : (widget.appScreen ?? (a, t, surface) => surface)(at, _title(at), AgentSurface(agentId: host.agentId, runtime: ui)),

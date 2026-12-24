@@ -1,0 +1,18 @@
+%% Tic-tac-toe between a phone and the browser it made its ward by scanning
+%% the browser's code (dan/browser-integration, 2026-12-24): alice, the
+%% guardian, befriends wendy and plays her; wendy, a browser vouched for by
+%% alice, accepts.  No third person: the consent of the guardian is alice's
+%% own, so no game is put to anyone else.
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ttt_guardian_play, [wendy], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ttt_browser_any, [alice, alice], ch(_?, _))@wendy.
+
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

@@ -165,6 +165,9 @@ Stream(Request)? =::= home_actions.
 %% Was: Invitation ::= invitation(Friend, MiniApp, Invite?).
 Invite     ::= invite.
 Invitation ::= invitation(Friend, MiniApp, List(Word), Invite?).
+%% Since 2026-12-24 (dan/browser-integration): one sentence and one
+%% labelled button (glp_multiagent, people_card.dart).
+Invitation =::= people_card.
 
 %% The card of a friend who asks to connect: the friend, which the program
 %% writes for the person to see, and the person's answer, yes or no.
@@ -172,6 +175,9 @@ Invitation ::= invitation(Friend, MiniApp, List(Word), Invite?).
 %% mark appended where she has one.
 %% Was: FriendRequest ::= from(Friend, Decision?).
 FriendRequest ::= from(Friend, List(Word), Decision?).
+%% Since 2026-12-24 (dan/browser-integration): one sentence and one
+%% labelled button (glp_multiagent, people_card.dart).
+FriendRequest =::= people_card.
 
 %% The card of a friend's invitation to a mini-app the person installed, an
 %% offer that waits for the person (agent.glp, offer_consent/10): the friend
@@ -218,6 +224,9 @@ IntroRequest =::= approval_sentence.
 %% Was: Introduction ::= introduction(Friend, Other, Introduce?).
 Introduce    ::= introduce.
 Introduction ::= introduction(Friend, Other, List(Word), Introduce?).
+%% Since 2026-12-24 (dan/browser-integration): one sentence and one
+%% labelled button (glp_multiagent, people_card.dart).
+Introduction =::= people_card.
 
 %% Since the browser design's Task 10: the card of one of the person's wards
 %% and a friend of hers: the two, and the words "Introduce your browser W to
@@ -229,6 +238,9 @@ Introduction ::= introduction(Friend, Other, List(Word), Introduce?).
 %% introduces W, her ward and known to her, to Bob, her friend"; agent.glp,
 %% introduce(P, W), W second).
 WardIntroduction ::= ward_introduction(Ward, Friend, List(Word), Introduce?).
+%% Since 2026-12-24 (dan/browser-integration): one sentence and one
+%% labelled button (glp_multiagent, people_card.dart).
+WardIntroduction =::= people_card.
 
 %% Since Task 10d (2026-12-18): the card of one of the person's wards, GnW
 %% Retire (programs/gsc/Guardians.txt: "Those who decide for Wendy may
@@ -249,6 +261,9 @@ WardRetirement ::= ward_retirement(Ward, List(Word), RetireWard?).
 %% person picks (GSG's pragma Friendship, "Alice [Befriend]").
 Befriend     ::= befriend.
 NearbyPerson ::= nearby(Friend, Befriend?).
+%% Since 2026-12-24 (dan/browser-integration): one sentence and one
+%% labelled button (glp_multiagent, people_card.dart).
+NearbyPerson =::= people_card.
 
 %% Since the browser design's Task 9: the card of Ward befriend at the
 %% guardian, GnW (programs/gsc/Guardians.txt; the browser design, "Meeting
@@ -259,9 +274,17 @@ NearbyPerson ::= nearby(Friend, Befriend?).
 %% no, her consent.  It is drawn by the widget approval_sentence, as the card
 %% of an introduction is.
 Ward        ::= Key.
-WardParties ::= ward_befriend(Ward, Friend).
+%% Since 2026-12-24 (dan/browser-integration): also one game of a mini-app
+%% between her ward W and her friend B, ward_play(W, B, App), the consent
+%% covering that one invitation; and the card of either drawn by the widget
+%% ward_consent, a consent form that names the act, the browser and the
+%% friend, and what the consent does not cover
+%% (glp_multiagent/lib/ui_runtime/ward_consent.dart).
+%% Was: WardParties ::= ward_befriend(Ward, Friend).  WardRequest =::=
+%% approval_sentence.
+WardParties ::= ward_befriend(Ward, Friend) ; ward_play(Ward, Friend, MiniApp).
 WardRequest ::= approval(WardParties, List(Word), Decision?).
-WardRequest =::= approval_sentence.
+WardRequest =::= ward_consent.
 
 %% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
 %% "A vouched browser by link"): the card of a ward's request to meet the
@@ -504,6 +527,14 @@ procedure (IntroRequest)*respond_intro(Key?, Key?, Key?, List(Word)?, PendingVal
 %% ward(yes)) and decision(no, _, ward(no)) clauses).
 procedure (WardRequest)*respond_ward(Key?, Key?, Key?, List(Word)?, PendingValue?, Stream(UserInMsg)).
 (approval(ward_befriend(W?, From?), Ws?, Answer))*respond_ward(Id, W, From, Ws, P, Cmds?) :-
+    ground(Id?), ground(From?) |
+    decide_friend(Answer?, Id?, From?, P?, Cmds).
+
+%% Since 2026-12-24 (dan/browser-integration): one game of App between her
+%% ward W and From, the guardian's answer, her consent, written into the
+%% pending value as it came, as the Ward befriend's is.
+procedure (WardRequest)*respond_ward_play(Key?, Key?, Key?, Constant?, List(Word)?, PendingValue?, Stream(UserInMsg)).
+(approval(ward_play(W?, From?, App?), Ws?, Answer))*respond_ward_play(Id, W, From, App, Ws, P, Cmds?) :-
     ground(Id?), ground(From?) |
     decide_friend(Answer?, Id?, From?, P?, Cmds).
 
@@ -1039,6 +1070,18 @@ serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_befriend(W, From, P)) | Outs], 
     merge(Answer?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os).
 
+%% Since 2026-12-24 (dan/browser-integration): the guardian asked to consent
+%% to one game of App between her ward W and From: a card of her own, "From
+%% asks to play App with your browser W", her answer her consent to that one
+%% game.
+serve(Reqs, Id, Cd, Mk, [msg(agent, person, ward_play(W, From, App, P)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(W?), ground(From?), ground(App?), ground(Mk?) |
+    app_title(App?, T),
+    words_of(From?, Mk?, ",", [text(" asks to play "), text(T?), text(" with your browser "), person(W?)], Ws),
+    respond_ward_play(Id?, W?, From?, App?, Ws?, P?, Answer),
+    merge(Answer?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds1, Os).
+
 %% Since Task 10e (2026-12-18; the browser design, "Meeting and befriending",
 %% "A vouched browser by link"): her ward W asks to meet I, the inviter of
 %% the link L it opened: she answers on a card of her own, "Your browser W
@@ -1262,6 +1305,14 @@ install_act(M, App, Pt, Id, Cd, Mk, Reqs, Outs, [msg(person, Id?, install(App1?,
 install_act(S, _, _, Id, Cd, Mk, Reqs, Outs, Cmds?, Os?) :-
     string(S?) |
     serve(Reqs?, Id?, Cd?, Mk?, Outs?, Cmds, Os).
+
+%% app_title(App, T): the name a person reads for the mini-app installed as
+%% App: the games and mini-apps the app carries by their titles, any other by
+%% the name it was installed under.
+procedure app_title(Constant?, String).
+app_title(ttt, "Tic-tac-toe").
+app_title(ping, "Ping").
+app_title(A, T?) :- otherwise | term_to_string(A?, T).
 
 %% game_file(G, App, Name): the name a game carried is installed under, and
 %% its artefact beside this program.

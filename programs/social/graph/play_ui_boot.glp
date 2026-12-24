@@ -67,6 +67,11 @@ ActorNoticeContent ::= befriend(Key)
                      %% the befriending of a vouched browser refused.
                      ; ward_befriend(Key, Key)
                      ; declined(Key)
+                     %% Since 2026-12-24 (dan/browser-integration), as
+                     %% core/self.glp's NoticeContent: one game's consent put
+                     %% to the guardian, and that consent not given.
+                     ; ward_play(Key, Key, Constant)
+                     ; play_declined(Key, Constant)
                      %% Since the browser design's Task 8, as core/self.glp's
                      %% NoticeContent: an invitation not sent, the mini-app
                      %% attested-only and the peer unattested.

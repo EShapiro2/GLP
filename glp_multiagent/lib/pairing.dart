@@ -284,7 +284,10 @@ class PhoneCode extends StatefulWidget {
   /// The network the cards go to and come from, the host's ([SuperAppHost.network]), or null where there
   /// is none: then a browser's code is only the ward act, as before Task 10b.
   final GlpNetwork? network;
-  const PhoneCode({super.key, required this.me, required this.onWard, this.scan = face_to_face.scanCode, this.network});
+  /// Whether the scanner opens as the screen is first shown, the person having asked to scan a browser's code
+  /// on home (home_actions.dart, [HomeActionsScope]).  Since 2026-12-24.
+  final bool scanAtStart;
+  const PhoneCode({super.key, required this.me, required this.onWard, this.scan = face_to_face.scanCode, this.network, this.scanAtStart = false});
 
   @override
   State<PhoneCode> createState() => _PhoneCodeState();
@@ -300,6 +303,16 @@ class _PhoneCodeState extends State<PhoneCode> {
 
   void _say(String? s) {
     if (mounted) setState(() => _said = s);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scanAtStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted) _use(await widget.scan(context));
+      });
+    }
   }
 
   Future<void> _use(String? text) async {

@@ -11,9 +11,12 @@
 /// - Meet people: Invite by link, `invite_link`; Open an invitation,
 ///   `open_link(Link)`, the link pasted; Be findable nearby and Stop,
 ///   `open_place` and `close_place` (GPE:1).
-/// - Your browser: Make a browser your ward, `make_this_browser_my_ward(W)`,
-///   W the key the browser shows (the browser design, "Pairing (Enter)"); a
-///   phone may also scan it under My code (pairing.dart).
+/// - Your browser: Scan a browser's code, which opens the pairing of a
+///   browser and this phone (pairing.dart, [PhoneCode]) with the camera on,
+///   where an app gives [HomeActionsScope.scanBrowser]; its yes grants
+///   `make_this_browser_my_ward(W)` (the browser design, "Pairing (Enter)").
+///   With no scope, as in a test, the tile opens a field for the browser's
+///   key typed.
 /// - Games: Add Tic-tac-toe, `add_game(tic_tac_toe)`, which trusts the
 ///   compiler that certified the game and installs it admitting browsers.
 ///
@@ -36,6 +39,20 @@ const String homeActionsKey = '$homeActionsName/0';
 /// The key of the tile of [act] in construct [id].
 ValueKey<String> homeActionKey(int id, String act) =>
     ValueKey('$id:home_action:$act');
+
+/// What the app around home gives its actions: [scanBrowser] opens the
+/// pairing of a browser with its camera on (superapp_apps.dart).  Since
+/// 2026-12-24: Dan asked that a browser be introduced by scanning a QR code.
+class HomeActionsScope extends InheritedWidget {
+  final VoidCallback? scanBrowser;
+  const HomeActionsScope({super.key, required this.scanBrowser, required super.child});
+
+  static HomeActionsScope? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HomeActionsScope>();
+
+  @override
+  bool updateShouldNotify(HomeActionsScope old) => old.scanBrowser != scanBrowser;
+}
 
 /// A key: letters, digits and `_` (programs/self.glp, `Key ::= String`).
 final RegExp _keyText = RegExp(r'^[A-Za-z0-9_]+$');
@@ -166,6 +183,7 @@ class _HomeActionsState extends State<_HomeActions> {
           _open = _open == act ? null : act;
           _sent = null;
         });
+    final scan = HomeActionsScope.of(context)?.scanBrowser;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -196,9 +214,9 @@ class _HomeActionsState extends State<_HomeActions> {
                 onTap: () => _send('close_place', const GAtom('close_place'))),
             _action(context,
                 act: 'ward',
-                icon: Icons.laptop,
-                label: 'Make a browser my ward',
-                onTap: () => toggle('ward')),
+                icon: scan == null ? Icons.laptop : Icons.qr_code_scanner,
+                label: scan == null ? 'Make a browser my ward' : 'Scan a browser\'s code',
+                onTap: scan ?? () => toggle('ward')),
             _action(context,
                 act: 'add_game',
                 icon: Icons.grid_3x3,

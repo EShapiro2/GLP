@@ -2001,6 +2001,17 @@ sg_init(Me, ward_guardian_yes, [W, B], NetIn) :-
     ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
     ward_guardian(Me?, W?, B?, no, no, yes, Out?, Seen, Cmds),
     send_to_user(Seen?).
+%%   Since 2026-12-24 (dan/browser-integration): ward_guardian_play_no, as
+%% ward_guardian_yes, but each game with her ward put to her answered no
+%% (play_answer/6; ../../ttt_declined_boot.glp).
+sg_init(Me, ward_guardian_play_no, [W, B], NetIn) :-
+    ground(Me?), ground(W?), ground(B?) |
+    ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
+    play_answer(Me?, no, Out?, Out1, PCmds, PSeen),
+    ward_guardian(Me?, W?, B?, no, no, yes, Out1?, Seen, GCmds),
+    merge(PCmds?, GCmds?, Cmds),
+    send_to_user(Seen?),
+    send_to_user(PSeen?).
 sg_init(Me, ward_guardian_no, [W, B], NetIn) :-
     ground(Me?), ground(W?), ground(B?) |
     ward_os(Me?, [W?, B?], [ward(W?, 600000)], NetIn?, Cmds?, Out),
@@ -2098,6 +2109,13 @@ sg_init(Me, mini_browser_attested, [G, B], NetIn) :-
 sg_init(Me, ttt_peer_any, [G, T], NetIn) :-
     ground(Me?), ground(G?), ground(T?) |
     mini_os_app(Me?, any, [G?], [], befriend_invite(T?, ttt), none, T?, ttt, "tttapp.glpw", once, NetIn?).
+%%   Since 2026-12-24 (dan/browser-integration): ttt_guardian_play, the
+%% guardian who made browser W her ward by its code befriends W and plays it
+%% Tic-tac-toe herself (../../ttt_guardian_boot.glp): Dan's phone and the
+%% browser whose code it scanned.
+sg_init(Me, ttt_guardian_play, [W], NetIn) :-
+    ground(Me?), ground(W?) |
+    mini_os_app(Me?, any, [W?], [ward(W?, 600000)], befriend_invite(W?, ttt), none, W?, ttt, "tttapp.glpw", once, NetIn?).
 sg_init(Me, ttt_browser_any, [G, B], NetIn) :-
     ground(Me?), ground(G?), ground(B?) |
     mini_os_app(Me?, any, [], [browser, guardian(G?), known(G?)], idle, accept(B?), B?, ttt, "tttapp.glpw", once, NetIn?).
@@ -3394,7 +3412,10 @@ os_first([], Os, Os?).
 %%            ; declined(Key) ; ward_befriend(Key, Key).
 WardShown ::= known(Key) ; befriend(Key) ; befriend_intro(Key, Key) ; connected(Key)
             ; rejected ; rejected(Constant) ; unfriended(Constant) ; not_a_friend(Key)
-            ; declined(Key) ; ward_befriend(Key, Key) ; not_admitted(Constant, Key).
+            ; declined(Key) ; ward_befriend(Key, Key) ; not_admitted(Constant, Key)
+            %% Since 2026-12-24 (dan/browser-integration): a game put to the
+            %% guardian, and, at the friend, a game she did not consent to.
+            ; ward_play(Key, Key, Constant) ; play_declined(Key, Constant).
 
 %% What a person of the Ward befriend boots does once told known(T): befriend
 %% T, Friendship:1, connect(T); unfriend G, Friendship:2, and then befriend T;
@@ -3472,6 +3493,10 @@ ward_person(Me, A, [msg(agent, person, declined(K)) | Outs], [declined(K?) | See
 %% Since the browser design's Task 8: an invitation the agent did not send.
 ward_person(Me, A, [msg(agent, person, not_admitted(App, K)) | Outs], [not_admitted(App?, K?) | Seen?], Cmds?) :-
     ward_person(Me?, A?, Outs?, Seen, Cmds).
+%% Since 2026-12-24 (dan/browser-integration): a game the guardian did not
+%% consent to.
+ward_person(Me, A, [msg(agent, person, play_declined(K, App)) | Outs], [play_declined(K?, App?) | Seen?], Cmds?) :-
+    ward_person(Me?, A?, Outs?, Seen, Cmds).
 ward_person(Me, A, [_ | Outs], Seen?, Cmds?) :-
     otherwise | ward_person(Me?, A?, Outs?, Seen, Cmds).
 ward_person(_, _, [], [], []).
@@ -3528,11 +3553,30 @@ ward_guardian(Me, W, B, Fw, Fb, Ans, [msg(agent, person, ward_befriend(W1, B1, P
               [ward_befriend(W1?, B1?) | Seen?], [msg(person, Me?, decision(Ans?, B1?, P?)) | Cmds?]) :-
     ground(Me?), ground(Ans?), ground(B1?) |
     ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
+%% Since 2026-12-24 (dan/browser-integration): one game with her ward put to
+%% her, answered Ans as a Ward befriend is.
+ward_guardian(Me, W, B, Fw, Fb, Ans, [msg(agent, person, ward_play(W1, B1, App, P)) | Outs],
+              [ward_play(W1?, B1?, App?) | Seen?], [msg(person, Me?, decision(Ans?, B1?, P?)) | Cmds?]) :-
+    ground(Me?), ground(Ans?), ground(B1?) |
+    ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
 ward_guardian(Me, W, B, Fw, Fb, Ans, [msg(agent, person, unfriended(K)) | Outs], [unfriended(K?) | Seen?], Cmds?) :-
     ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
 ward_guardian(Me, W, B, Fw, Fb, Ans, [_ | Outs], Seen?, Cmds?) :-
     otherwise | ward_guardian(Me?, W?, B?, Fw?, Fb?, Ans?, Outs?, Seen, Cmds).
 ward_guardian(_, _, _, _, _, _, [], [], []).
+
+%% Since 2026-12-24 (dan/browser-integration): play_answer(Me, Ans, Outs,
+%% Outs1, Cmds, Seen): what the agent tells the guardian, Outs, passed on as
+%% Outs1, but each game with her ward put to her, ward_play(W, B, App, P),
+%% answered Ans, decision(Ans, B, P), and shown.
+procedure play_answer(Key?, Decision?, AgentToUserStream?, AgentToUserStream, UserInStream, Stream(WardShown)).
+play_answer(Me, Ans, [msg(agent, person, ward_play(W, B, App, P)) | Outs], Outs1?,
+            [msg(person, Me?, decision(Ans?, B?, P?)) | Cs?], [ward_play(W?, B?, App?) | Seen?]) :-
+    ground(Me?), ground(Ans?), ground(B?) |
+    play_answer(Me?, Ans?, Outs?, Outs1, Cs, Seen).
+play_answer(Me, Ans, [M | Outs], [M? | Outs1?], Cs?, Seen?) :-
+    otherwise | play_answer(Me?, Ans?, Outs?, Outs1, Cs, Seen).
+play_answer(_, _, [], [], [], []).
 
 %% intro_both(D, Me, W, B, Cmds, Cmds1): where D is yes, the other already a
 %% friend, W introduced to B, introduce(W, B); then Cmds1.

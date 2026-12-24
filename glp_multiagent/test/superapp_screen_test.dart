@@ -179,8 +179,9 @@ void main() {
     // (Knowledge:2's interface pragma, programs/gsc/Knowledge.txt).  No
     // form connects with a person by a key typed: a person is befriended by
     // picking them in Nearby (GSA #2, 2026-11-08 08:07 UTC, item 2).
-    const requestForm = "input_box(menu([form(trust, [field('CompilerKey', peer)]), "
+    const requestForm = "named(home_actions, input_box(menu([form(trust, [field('CompilerKey', peer)]), "
         "form(install, [field('AppName', text), field('Artefact', text)]), "
+        "form(install_any, [field('AppName', text), field('Artefact', text)]), "
         "form(invite, [field('AppName', text), field('Friend', peer)]), "
         "button(open_place), "
         "button(close_place), "
@@ -189,7 +190,9 @@ void main() {
         "form(list, [field('Email', text), field('Name', text)]), "
         "form(list_unlisted, [field('Email', text), field('Name', text)]), "
         "button(unlist), "
-        "form(acquaint, [field('Person', peer)])]))";
+        "form(acquaint, [field('Person', peer)]), "
+        "form(make_this_browser_my_ward, [field('Browser', peer)]), "
+        "form(add_game, [field('Game', button(tic_tac_toe))])])))";
     // What the super-app tells its person reaches her only as the thread of
     // construct 0, each notice by the widget of the reserved type Output ::=
     // Notice; the questions are numbered from 1 (vGLP 169b008, Definition
@@ -211,7 +214,7 @@ void main() {
     // The persons the person knows, seen nearby (superapp_ui/4: bob), each on
     // a card of Nearby with the button befriend (home.vglp, befriend_card/3).
     const nearbyCard =
-        "form(nearby, [field('Friend', shown), field('Befriend', button(befriend))])";
+        "named(people_card, form(nearby, [field('Friend', shown), field('Befriend', button(befriend))]))";
     expect(questions().map((c) => formatTerm(c.widget)),
         unorderedEquals([requestForm, nearbyCard]));
     final form = questions()

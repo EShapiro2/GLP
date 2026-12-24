@@ -113,11 +113,13 @@ import 'typed_before.dart';
 import 'bridge.dart';
 import 'named_widgets.dart';
 import 'home_actions.dart';
+import 'people_card.dart';
 import 'people_home.dart';
 import 'plain_look.dart';
 import 'tab_screen.dart';
 import 'term.dart';
 import 'ttt_widgets.dart';
+import 'ward_consent.dart';
 
 /// A widget a declaration names, `named(W, D)`: drawn over the construct's
 /// view at position [at], with [dflt], `D`, the default widget of its type,
@@ -186,6 +188,8 @@ class ConstructFamily {
     tttBoardKey: tttBoard,
     tttAgainKey: tttAgain,
     tttGamesKey: tttGames,
+    wardConsentKey: wardConsent,
+    peopleCardKey: peopleCard,
   }, namedWithDefault: {
     homeActionsKey: homeActions,
   }, screen: tabbedScreen);

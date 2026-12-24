@@ -32,7 +32,7 @@ void main() {
   late Bridge bridge;
   late List<String> grants;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {VoidCallback? scanBrowser}) async {
     final widget = _requestWidget();
     expect(widget, startsWith('named(home_actions, input_box(menu(['));
     grants = <String>[];
@@ -41,11 +41,14 @@ void main() {
     final c = bridge.construct(1)!;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: SingleChildScrollView(
-          child: ConstructView(
-            construct: c,
-            family: ConstructFamily.standard,
-            grant: (p, r) => bridge.grant(c.id, p, r),
+        body: HomeActionsScope(
+          scanBrowser: scanBrowser,
+          child: SingleChildScrollView(
+            child: ConstructView(
+              construct: c,
+              family: ConstructFamily.standard,
+              grant: (p, r) => bridge.grant(c.id, p, r),
+            ),
           ),
         ),
       ),
@@ -99,5 +102,16 @@ void main() {
     for (final label in ['trust', 'install', 'install_any', 'invite', 'acquaint']) {
       expect(find.widgetWithText(ChoiceChip, label), findsOneWidget);
     }
+  });
+
+  testWidgets('in the app, the browser tile reads Scan a browser\'s code and opens the scanner, granting nothing itself',
+      (tester) async {
+    var scans = 0;
+    await pump(tester, scanBrowser: () => scans++);
+    expect(find.text('Scan a browser\'s code'), findsOneWidget);
+    await tester.tap(find.byKey(homeActionKey(1, 'ward')));
+    await tester.pumpAndSettle();
+    expect(scans, 1);
+    expect(grants, isEmpty);
   });
 }

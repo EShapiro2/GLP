@@ -10880,6 +10880,39 @@ HEREDOC
 check "TTT: a phone and a vouched browser, the play settles" "Boot settled" "$sg_ttt_any"
 check "TTT: bob, a phone, wins against the vouched browser" "\[bob\] game(wendy, x, b(x, o, x, o, x, o, x, e, e), won)" "$sg_ttt_any"
 check "TTT: wendy, the vouched browser, loses" "\[wendy\] game(bob, o, b(x, o, x, o, x, o, x, e, e), lost)" "$sg_ttt_any"
+check "TTT: the invitation waits for alice, wendy's guardian, to consent on her phone" "\[alice\] ward_play(wendy, bob, ttt)" "$sg_ttt_any"
+# Since 2026-12-24 (dan/browser-integration): the phone that made the browser
+# its ward by scanning its code plays it itself, its own consent standing for
+# the guardian's (ttt_guardian_boot.glp, sg_init/4 under ttt_guardian_play).
+sg_ttt_guardian=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/tttapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ttt_guardian_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "TTT: the guardian and her browser, the play settles" "Boot settled: 2 agents (alice, wendy)" "$sg_ttt_guardian"
+check "TTT: the guardian befriends the browser she scanned" "\[alice\] connected(wendy)" "$sg_ttt_guardian"
+check "TTT: the guardian, a phone, wins against her browser" "\[alice\] game(wendy, x, b(x, o, x, o, x, o, x, e, e), won)" "$sg_ttt_guardian"
+check "TTT: the browser loses to its guardian" "\[wendy\] game(alice, o, b(x, o, x, o, x, o, x, e, e), lost)" "$sg_ttt_guardian"
+# Since 2026-12-24 (dan/browser-integration): the guardian's consent to each
+# game with her ward (agent.glp, play_gate/11): bob's agent asks alice over
+# their friend channel before it sends the invitation; her no reaches it, it
+# sends nothing and tells bob play_declined(wendy, ttt)
+# (ttt_declined_boot.glp, sg_init/4 under ward_guardian_play_no).
+sg_ttt_declined=$(perl -e 'alarm shift; exec @ARGV or die' 120 "$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/social/graph/tttapp $SG_CORE
+:app TEAM app.grassroots 7
+:unattested wendy
+:boot $GLP_DIR/programs/social/ttt_declined_boot.glp $SG_CORE
+:quit
+HEREDOC
+2>&1)
+check "TTT consent: the play settles" "Boot settled" "$sg_ttt_declined"
+check "TTT consent: alice is asked" "\[alice\] ward_play(wendy, bob, ttt)" "$sg_ttt_declined"
+check "TTT consent: bob is told she did not consent" "\[bob\] play_declined(wendy, ttt)" "$sg_ttt_declined"
+check_not "TTT consent: no game opens without her consent" "\] game(" "$sg_ttt_declined"
 
 # Since the browser design's Task 9: the marks on the screens (the browser
 # design, "Screens": "Wherever a person is listed, a browser peer shows its
@@ -11085,7 +11118,7 @@ play_ward_link(alice, yes, retired, Gl6, Go6).
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\]), form(make_this_browser_my_ward, \[field(Browser, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
+check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel as home's actions (home_actions), with Add Tic-tac-toe (add_game)" "draw(1, named(home_actions, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\]), form(make_this_browser_my_ward, \[field(Browser, peer)\]), form(add_game, \[field(Game, button(tic_tac_toe))\])\]))), stream_request_r(input(\[\])))" "$sg_home"
 check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
 # Since the browser design's Task 9: the output thread draws what the agent
 # tells the person of Ward befriend, a befriending declined, an invitation
@@ -11096,7 +11129,7 @@ check_not "SG super-app home: no connect form, a person befriended by picking th
 # agent's word of a ward committed, ward(W), and of a ward retired,
 # unward(W), each W named with her mark; the menu otherwise as it was.  Was:
 # check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended and befriend_intro_ward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\])\]))" "$sg_home"
-check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended, befriend_intro_ward, ward and unward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\]), form(ward, \[field(Key, shown)\]), form(unward, \[field(Key, shown)\])\]))" "$sg_home"
+check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended, befriend_intro_ward, ward and unward, with ward_play and play_declined (dan/browser-integration)" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(ward_play, \[field(Key, shown), field(Key, shown), field(Constant, shown)\]), form(play_declined, \[field(Key, shown), field(Constant, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\]), form(ward, \[field(Key, shown)\]), form(unward, \[field(Key, shown)\])\]))" "$sg_home"
 
 # The same home on two smartphones (home_boot.glp): each isolate runs
 # superapp/5 of core/, home/3 and its dispatcher between the person and the
@@ -11134,7 +11167,7 @@ HEREDOC
 sg_home_alice0=$(echo "$sg_home_boot" | grep '^\[alice\] draw(0, named(people_home, ' | tail -1)
 check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "\[alice\] draw(0, named(people_home, thread(.*)), output(\[msg(agent, person, known(bob)), msg(agent, person, nearby(\[bob\]))\]))$" "$(echo "$sg_home_alice0" | sed -e 's/, status(bob, known, unmarked, linked, standing)//' -e 's/(\[status(bob, known, unmarked, linked, standing), /([/')"
 boot_same "SG super-app home: bob's statuses on alice's home, exactly one, known, his link open" "status(bob, known, unmarked, linked, standing)" "$(echo "$sg_home_alice0" | grep -o 'status([^()]*)' | paste -sd ' ' -)"
-check "SG super-app home: home draws bob's card in Nearby with the button befriend" "\[alice\] draw(2, form(nearby, \[field('Friend', shown), field('Befriend', button(befriend))\]), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home_boot"
+check "SG super-app home: home draws bob's card in Nearby with the button befriend" "\[alice\] draw(2, named(people_card, form(nearby, \[field('Friend', shown), field('Befriend', button(befriend))\])), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home_boot"
 check "SG super-app home: a friend's request to connect raises respond_friend's card, the friend shown" "L = \[card(bob) | " "$sg_home"
 check "SG super-app home: yes on the card is the person's decision, the pending value passed back" "C = \[msg(person, alice, decision(yes, bob, error))\]" "$sg_home"
 check "SG super-app home: an introduction raises respond_intro's card, the introducer and the other party shown" "LI = \[card(carol, bob) | " "$sg_home"

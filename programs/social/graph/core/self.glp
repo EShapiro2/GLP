@@ -741,6 +741,12 @@ NoticeContent ::= befriend(Key)
                 %% declined (agent.glp, ward_ask/9 and ward_answered).
                 ; ward_befriend(Key, Key)
                 ; declined(Key)
+                %% Since 2026-12-24 (dan/browser-integration): the guardian
+                %% asked to consent to one game of a mini-app between her ward
+                %% and a friend, and, at the friend, her consent not given
+                %% (agent.glp, play_gate/12 and the ward_play_ask clause).
+                ; ward_play(Key, Key, Constant)
+                ; play_declined(Key, Constant)
                 %% Since the browser design's Task 8: an invitation not sent,
                 %% the mini-app attested-only and the peer unattested
                 %% (agent.glp, invite_admitted/9; its rendering, "<App> is not
@@ -851,6 +857,16 @@ notice(msg(A, P, ward_befriend(W, B, V)), Mk, msg(A?, P?, ward_befriend(S1?, S2?
     ground(A?), ground(P?), ground(W?), ground(B?), ground(Mk?) |
     key_name(W?, Mk?, S1),
     key_name(B?, Mk?, S2).
+%% Since 2026-12-24 (dan/browser-integration): the guardian's consent to one
+%% game asked, its pending value going with the message alone; and a game not
+%% consented to.
+notice(msg(A, P, ward_play(W, B, App, V)), Mk, msg(A?, P?, ward_play(S1?, S2?, App?)), msg(A?, P?, ward_play(W?, B?, App?, V?)), Mk?) :-
+    ground(A?), ground(P?), ground(W?), ground(B?), ground(App?), ground(Mk?) |
+    key_name(W?, Mk?, S1),
+    key_name(B?, Mk?, S2).
+notice(msg(A, P, play_declined(K, App)), Mk, msg(A?, P?, play_declined(S?, App?)), msg(A?, P?, play_declined(K?, App?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?), ground(App?), ground(Mk?) |
+    key_name(K?, Mk?, S).
 notice(msg(A, P, declined(K)), Mk, msg(A?, P?, declined(S?)), msg(A?, P?, declined(K?)), Mk?) :-
     ground(A?), ground(P?), ground(K?), ground(Mk?) |
     key_name(K?, Mk?, S).

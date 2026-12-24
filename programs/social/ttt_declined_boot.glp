@@ -1,0 +1,20 @@
+%% ttt_declined_boot.glp --- as ttt_any_boot.glp, but alice, wendy's guardian, does not consent to the game: bob's agent asks her over their friend channel before it sends the invitation to tic-tac-toe, her no reaches it, and it sends nothing and tells bob play_declined(wendy, ttt) (superapp_plays.glp, sg_init/4 under ward_guardian_play_no; agent.glp, play_gate/11).
+%%   :artefact programs/social/graph/tttapp programs/social/graph/core, :app TEAM app.grassroots 7, :unattested wendy, then :boot programs/social/ttt_declined_boot.glp programs/social/graph/core
+%% Expected: [alice] ward_play(wendy, bob, ttt); [bob] play_declined(wendy, ttt), and no game.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, ward_guardian_play_no, [wendy, bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, ttt_peer_any, [alice, wendy], ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@wendy,
+    say(wendy, ttt_browser_any, [alice, bob], ch(_?, _))@wendy.
+
+%% The person scripted at each agent tells it the entry, sg_init/4, with its own key, its mode and the keys of the persons it knows (IGLP, Implementation Notes, "Boot"; Remark "Agent Names"), and reads nothing.
+SayAct ::= sg_init(Key, Constant, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Key?, Constant?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(P, M, Qs, ch(_, [sg_init(P?, M?, Qs?)])).

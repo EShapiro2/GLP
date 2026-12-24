@@ -822,6 +822,17 @@ agent(Id, [ward_answered(W, _, no, A)|UserIn], NetIn, Outs, Host) :-
     ward_no(A?),
     send_user(msg(agent, person, declined(W?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+%% Since 2026-12-24 (dan/browser-integration): the guardian's answer to one
+%% game with her ward (play_gate/11): yes, the invitation sent; no, the person
+%% told play_declined(W, App) and nothing sent.
+agent(Id, [ward_play_answered(W, _, App, yes)|UserIn], NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+    ground(Id?), ground(W?), ground(App?) |
+    app_module(App?, Apps?, Apps1, L),
+    play_consented(L?, Id?, App?, W?, UserIn?, NetIn?, Outs?, host(Apps1?, Atts?, Pend?, Trusted?)).
+agent(Id, [ward_play_answered(W, _, App, no)|UserIn], NetIn, Outs, Host) :-
+    ground(Id?) |
+    send_user(msg(agent, person, play_declined(W?, App?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
 
 %% Since Task 7's fix round 1, part 2 (the controller's ruling): W's answer
 %% to this side's request to befriend it, the browser G vouches for, G having
@@ -972,6 +983,17 @@ agent(Id, UserIn, [msg(From, Id1, befriend_ask(_, Mine?))|NetIn], Outs, Host) :-
 %% write.  The asker presented is the sender, From, whom the operating system
 %% names by the channel the request came over, as befriend_ask's requester
 %% is, and not the key the request names.
+%% Since 2026-12-24 (dan/browser-integration): at the guardian, over her
+%% friend channel with From: From asks to play App with W, put to her on a
+%% card of home's, her answer her consent to that one game, the pending value
+%% holding it.  As Ward befriend's ask (below), W is not looked up among her
+%% wards here: From asks the guardian whose vouch its operating system
+%% accepted for W.  Nothing her ward sends is her consent.
+agent(Id, UserIn, [msg(From, Id1, ward_play_ask(W, App, Mine?))|NetIn], Outs, Host) :-
+    Id? =?= Id1? |
+    send_user(msg(agent, person, ward_play(W?, From?, App?, ward(Mine))), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?, Host?).
+
 agent(Id, UserIn, [msg(From, Id1, ward_befriend_ask(W, _, Mine?))|NetIn], Outs, Host) :-
     Id? =?= Id1? |
     send_user(msg(agent, person, ward_befriend(W?, From?, ward(Mine))), Outs?, Outs1),
@@ -1401,9 +1423,62 @@ invite_step(found(M, P), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Kin, P
     mark_of(Friend?, Kin?, Mk),
     side_of(Kin?, Sd),
     side_admitted(Sd?, P?, Mk?, Ad),
-    invite_admitted(Ad?, M?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?,
-                    host(Apps?, Kin?, Pend?, Trusted?)).
+    mark_of(Friend?, Kin?, Mk1),
+    side_of(Kin?, Sd1),
+    play_gate(Ad?, Sd1?, Mk1?, M?, Id?, App?, Friend?, UserIn?, NetIn?, Outs?,
+              host(Apps?, Kin?, Pend?, Trusted?)).
 invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
+    agent(Id?, UserIn?, NetIn?, Outs?, Host?).
+
+%% Since 2026-12-24 (dan/browser-integration): the guardian's consent to each
+%% game with her ward.  play_gate(Ad, Sd, Mk, M, Id, App, W, ...): on a phone,
+%% an invitation the mini-app admits to W, a browser vouched for by G, is not
+%% sent until G consents to that one game on her phone: G is asked over this
+%% side's friend channel with her, msg(G, ward_play_ask(W, App, C)), and her
+%% answer C awaited (play_ask/8), never read from anything W sends; the
+%% invitation is sent on her yes (the agent's ward_play_answered clauses).
+%% G not a friend: she is not asked, the person told not_a_friend(G), and the
+%% invitation not sent.  Every other invitation as before (invite_admitted/9).
+%% The consent covers the one invitation it was asked for: the next is asked
+%% again.  As Ward befriend (befriend_gate/9), GnW's rule that those who
+%% decide for the ward consent to what it does with others (programs/gsc/
+%% Guardians.txt), here for an invitation, which GnW does not name.
+procedure play_gate(Decision?, OwnSide?, Marked?, Module?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
+play_gate(yes, phone, marked(vouched(G)), _, Id, App, W, UserIn, NetIn, Outs, host(Apps, Kin, Pend, Trusted)) :-
+    ground(G?), ground(Kin?) |
+    is_friend(G?, Kin?, F),
+    play_ask(F?, G?, App?, W?, UserIn?, UserIn1, Outs?, Outs1),
+    agent(Id?, UserIn1?, NetIn?, Outs1?, host(Apps?, Kin?, Pend?, Trusted?)).
+play_gate(Ad, _, _, M, Id, App, W, UserIn, NetIn, Outs, Host) :-
+    otherwise |
+    invite_admitted(Ad?, M?, Id?, App?, W?, UserIn?, NetIn?, Outs?, Host?).
+
+%% play_ask(F, G, App, W, Us, Us1, Outs, Outs1): one game of App with W put
+%% to W's guardian G, F whether G is a friend, as ward_ask/9 puts a
+%% befriending.
+procedure play_ask(AnchorFriend?, Key?, Constant?, Key?, UserInStream?, UserInStream, OutputsList?, OutputsList).
+play_ask(found(_), G, App, W, UserIn, UserIn1?, Outs, Outs1?) :-
+    ground(G?), ground(App?), ground(W?) |
+    send_os(msg(G?, ward_play_ask(W?, App?, C)), Outs?, Outs1),
+    await_play(W?, G?, App?, C?, UserIn?, UserIn1).
+play_ask(none, G, App, W, UserIn, [ward_play_answered(W?, G?, App?, no) | UserIn?], Outs, Outs1?) :-
+    ground(G?) |
+    send_user(msg(agent, person, not_a_friend(G?)), Outs?, Outs1).
+
+%% await_play(W, G, App, D, Us, Us1): G's answer D, injected into the agent's
+%% input once it is known.
+procedure await_play(Key?, Key?, Constant?, Decision?, UserInStream?, UserInStream).
+await_play(W, G, App, yes, Us, [ward_play_answered(W?, G?, App?, yes) | Us?]).
+await_play(W, G, App, no, Us, [ward_play_answered(W?, G?, App?, no) | Us?]).
+await_play(W, G, App, D, [U | Us], [U? | Us1?]) :- await_play(W?, G?, App?, D?, Us?, Us1).
+await_play(_, _, _, _, [], []).
+
+%% play_consented(L, Id, App, W, ...): G consented: the invitation sent, the
+%% mini-app looked up again; one uninstalled since, nothing.
+procedure play_consented(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
+play_consented(found(M, _), Id, App, W, UserIn, NetIn, Outs, Host) :-
+    invite_admitted(yes, M?, Id?, App?, W?, UserIn?, NetIn?, Outs?, Host?).
+play_consented(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 
 %% admitted(P, Mk, Ad): whether a mini-app whose warranty admits P admits a

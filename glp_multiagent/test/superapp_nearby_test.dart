@@ -248,7 +248,10 @@ void main() {
               "form(list, [field('Email', text), field('Name', text)]), "
               "form(list_unlisted, [field('Email', text), field('Name', text)]), "
               "button(unlist), form(acquaint, [field('Person', peer)]), "
-              "form(make_this_browser_my_ward, [field('Browser', peer)])]))"));
+              "form(make_this_browser_my_ward, [field('Browser', peer)]), "
+              // Since 2026-12-24 (dan/browser-integration): Add Tic-tac-toe,
+              // home's form drawn as its actions (home_actions).
+              "form(add_game, [field('Game', button(tic_tac_toe))])])))"));
       await p.host.idle;
       expect(p.net.declared, ['pan closed', 'lan closed'],
           reason: 'both trusts are declared closed at start, and stay so '
@@ -276,7 +279,7 @@ void main() {
       'bob says yes on his card, and both are told they are friends', () async {
     await alice.until(() => alice.nearbyCard(bob.key) != null);
     expect(formatTerm(alice.nearbyCard(bob.key)!.widget),
-        "form(nearby, [field('Friend', shown), field('Befriend', button(befriend))])");
+        "named(people_card, form(nearby, [field('Friend', shown), field('Befriend', button(befriend))]))");
     alice.befriend(bob.key);
     await bob.until(() => bob.card() != null);
     bob.yes();

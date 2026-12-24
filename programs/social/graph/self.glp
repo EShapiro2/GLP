@@ -191,6 +191,14 @@ AgentContent ::= befriend(Key, PendingValue)
                %% guardian not a friend, or her consent no.
                ; ward_befriend(Key, Key, PendingValue)
                ; declined(Key)
+               %% Since 2026-12-24 (dan/browser-integration): the guardian's
+               %% consent to one game of a mini-app between her ward and a
+               %% friend, asked of her on her phone, ward_play(W, B, App,
+               %% ward(Consent)), her consent to write, covering that one
+               %% invitation alone; and, at the friend B, that she did not
+               %% consent, play_declined(W, App), the invitation not sent.
+               ; ward_play(Key, Key, Constant, PendingValue)
+               ; play_declined(Key, Constant)
                %% Since the browser design's Task 8: an invitation the person
                %% asked for that the agent does not send, the mini-app App's
                %% developer's warranty admitting attested participants only
@@ -321,6 +329,11 @@ FriendContent ::= text(Constant)
                 %% befriend W, and G's consent, for G's agent to write (the
                 %% browser design, "Meeting and befriending").
                 ; ward_befriend_ask(Key, Key, Decision?)
+                %% Since 2026-12-24 (dan/browser-integration): to the guardian
+                %% G of a vouched browser W, over the friend channel with G:
+                %% W, the mini-app the sender would play with W, and G's
+                %% consent to that one invitation, for G's agent to write.
+                ; ward_play_ask(Key, Constant, Decision?)
                 %% Since Task 10e (2026-12-18; the browser design, "Meeting
                 %% and befriending", "A vouched browser by link"): from a
                 %% vouched browser to its guardian, over their link, the
@@ -645,6 +658,12 @@ UserInMsg    ::= msg(Constant, Key, UserContent)
                %% again when her answer comes.
                %% Was: ; ward_answered(Key, Decision, WardAsk)
                ; ward_answered(Key, Key, Decision, WardAsk)
+               %% Since 2026-12-24 (dan/browser-integration): the answer of
+               %% the guardian G of the browser W to one game of App between
+               %% this side and W, injected once it is known
+               %% (core/agent.glp, await_play/6), ward_play_answered(W, G,
+               %% App, D), no where G is not a friend.
+               ; ward_play_answered(Key, Key, Constant, Decision)
                %% Since Task 7's fix round 1, part 2: W's answer to this
                %% side's request to befriend W, the browser G vouches for, G
                %% having consented, ward_friends(W, G, D), injected once it
