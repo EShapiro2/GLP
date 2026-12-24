@@ -9599,9 +9599,9 @@ boot_same "SG super-app: a send before the other's answer to befriend is told no
 # Code_inbox.md 2026-12-01 08:13 UTC, item 2), kept open; the persons known, seen
 # nearby, are told the person, nearby([bob]), on the same channel, merged
 # with the draws, and home draws a card for each with the button befriend,
-# which the person picks to befriend them (superapp_ui/4, alice with a
-# scripted peer for each key she knows, here bob, seen nearby; GSA paper,
-# Appendix "The Operating System", "Nearby").  A friend's request to connect
+# which the person picks to befriend them (GSA paper, Appendix "The Operating
+# System", "Nearby"); these are checked below on two smartphones
+# (home_boot.glp).  A friend's request to connect
 # raises respond_friend's card, the friend shown, and the person's yes on it
 # is their decision, with the pending value passed back as it came (home.glp
 # with its dispatcher and a scripted person who grants on the card once it is
@@ -9613,7 +9613,6 @@ boot_same "SG super-app: a send before the other's answer to befriend is told no
 sg_home=$("$REPL_RUN" <<HEREDOC
 $SG_CORE
 :limit 5000000
-superapp_ui(alice, [bob], G?, []).
 play_home(alice, yes, [msg(agent, person, befriend(bob, error))], C, L).
 play_home(alice, yes, [msg(agent, person, befriend_intro(carol, bob, error))], CI, LI).
 play_home(alice, no, [msg(agent, person, befriend_intro(carol, bob, error))], CN, LN).
@@ -9622,8 +9621,6 @@ play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, pers
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "draw(1, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\])\])), stream_request_r(input(\[\])))" "$sg_home"
-check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
 
 # The same home on two smartphones (home_boot.glp): each isolate runs
 # superapp/5 of core/, home/3 and its dispatcher between the person and the
@@ -9642,6 +9639,8 @@ sg_home_boot=$("$REPL_RUN" <<HEREDOC
 HEREDOC
 2>&1)
 check "SG super-app home: the person known, seen nearby, is shown on the person channel, nearby([bob])" "\[alice\] draw(0, thread(.*), output(\[msg(agent, person, known(bob)), msg(agent, person, nearby(\[bob\]))\]))$" "$sg_home_boot"
+check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel" "\[alice\] draw(1, input_box(menu(\[form(trust, \[field('CompilerKey', peer)\]), form(install, \[field('AppName', text), field('Artefact', text)\]), form(invite, \[field('AppName', text), field('Friend', peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field('Link', text)\]), form(list, \[field('Email', text), field('Name', text)\]), form(list_unlisted, \[field('Email', text), field('Name', text)\]), button(unlist), form(acquaint, \[field('Person', peer)\])\])), stream_request_r(input(\[\])))" "$sg_home_boot"
+check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home_boot"
 check "SG super-app home: home draws bob's card in Nearby with the button befriend" "\[alice\] draw(2, form(nearby, \[field('Friend', shown), field('Befriend', button(befriend))\]), nearbyPerson_w(nearby(bob, input(\[2\]))))$" "$sg_home_boot"
 check "SG super-app home: a friend's request to connect raises respond_friend's card, the friend shown" "L = \[card(bob) | " "$sg_home"
 check "SG super-app home: yes on the card is the person's decision, the pending value passed back" "C = \[msg(person, alice, decision(yes, bob, error))\]" "$sg_home"
