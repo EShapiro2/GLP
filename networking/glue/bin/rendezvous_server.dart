@@ -54,6 +54,12 @@
 /// TLS proxy terminates TLS in front, `deploy/Caddyfile.rendezvous`, and the
 /// layer does not.  Port 0 asks for an ephemeral port.
 ///
+/// `--allow-app-attest-development` makes the server accept attestations of
+/// App Attest's development environment beside production's, those of an iPhone
+/// whose build is development-signed: for a staging server, and off by default
+/// (GNA, Implementation Notes, "The attestation": "the verifier's default is
+/// production only").
+///
 /// Prints `READY <port> <key-hex>` once listening, then, with
 /// `--websocket-port`, `WEBSOCKET <port>`, the WebSocket port bound, then
 /// `OUT <term>` for each
@@ -73,8 +79,8 @@ import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 import 'package:grassroots_networking_core/src/headless/identity_file.dart';
 import 'package:grassroots_networking_glue/headless_glp_network.dart';
 
-Future<void> main(List<String> argv) async {
-  final parser = ArgParser()
+/// The server's command line.
+ArgParser argumentParser() => ArgParser()
     ..addOption('identity',
         mandatory: true,
         help: 'The key pair: a JSON identity file, created on first run')
@@ -99,8 +105,21 @@ Future<void> main(List<String> argv) async {
         help: 'The rendezvous agent: programs/examples/rendezvous/rv_agent.glp')
     ..addOption('root-self',
         mandatory: true, help: "The root self.glp: programs/self.glp")
+    ..addFlag('allow-app-attest-development',
+        negatable: false,
+        help: "Accept attestations of App Attest's development environment "
+            'too, for a staging server')
     ..addFlag('help', abbr: 'h', negatable: false);
 
+/// The server's side of the attestation: it offers none, and verifies what its
+/// peers offer.
+NoPlatformAttestation attestationOf(ArgResults args) => NoPlatformAttestation(
+    verifier: AttestationVerifier(
+        allowAppAttestDevelopment:
+            args['allow-app-attest-development'] as bool));
+
+Future<void> main(List<String> argv) async {
+  final parser = argumentParser();
   final ArgResults args;
   try {
     args = parser.parse(argv);
@@ -136,6 +155,7 @@ Future<void> main(List<String> argv) async {
     ),
     rendezvousServer: true,
     webSocketPort: webSocketPort,
+    attestation: attestationOf(args),
     sodium: sodium,
     outboundQueueStore:
         FileOutboundQueueStore(args['outbound-queue-file'] as String),

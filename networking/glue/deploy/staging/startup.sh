@@ -106,6 +106,8 @@ $PUBLIC_IP {
 }
 EOF
 
+# This is a staging server: development-signed iPhone builds reach it, whose
+# attestations are of App Attest's development environment.
 cat >/etc/systemd/system/glp-rv.service <<EOF
 [Unit]
 Description=Staging rendezvous server (GNA Section 6) at $PUBLIC_IP:9516, browsers at wss://$PUBLIC_IP/rv
@@ -115,7 +117,7 @@ Wants=network-online.target
 [Service]
 User=glp-rv
 Group=glp-rv
-ExecStart=$APP/rendezvous_server --identity $STATE/rv-identity.json --port 9516 --public-address $PUBLIC_IP:9516 --outbound-queue-file $STATE/rv-queue.json --state-file $STATE/rv-state --program $APP/programs/examples/rendezvous/rv_agent.glp --root-self $APP/programs/self.glp --websocket-port 9517
+ExecStart=$APP/rendezvous_server --identity $STATE/rv-identity.json --port 9516 --public-address $PUBLIC_IP:9516 --outbound-queue-file $STATE/rv-queue.json --state-file $STATE/rv-state --program $APP/programs/examples/rendezvous/rv_agent.glp --root-self $APP/programs/self.glp --websocket-port 9517 --allow-app-attest-development
 Restart=always
 NoNewPrivileges=yes
 ProtectSystem=full
