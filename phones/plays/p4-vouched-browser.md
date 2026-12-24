@@ -1920,6 +1920,10 @@ times below are converted to hers unless marked "Bob's clock".  Logs are kept ou
 
 ### The kill keeps the friends
 
+_Since 2026-12-24 this result no longer holds: Dan withdrew audit issue #322, and `6b83b9511` and `87dc12b19` are reverted.
+The state is saved when the app goes to the background and at no other time (IGLP, "Persistence"), so what was done
+since the last save is lost at a kill in the foreground.  The record below stands as run._
+
 Alice's Befriend over the LAN; Bob's Yes 20:39:36.8.  `person.state` written 20:39:37.260 (Alice) and 20:39:37.21
 (Bob), with no Home press.  Both screens showed "· Friend ·" at the first screen read after the Yes (finished
 20:39:39.43 and 39.33); `am force-stop` of both, in the foreground, 0.1 and 0.2 s later (Alice 20:39:39.54, Bob

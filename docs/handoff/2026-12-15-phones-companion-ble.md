@@ -589,3 +589,9 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - Location switched off and on again is now told as `unobservable` and `observable`, and watching is taken up again.
 - iOS is unchanged, foreground only. GNA's "Geofencing" still says foreground only; Dan has the text to paste.
 - `glp_multiagent` `flutter test` +367 -3, the three red of old (`coins_screen_test`, `superapp_screen_test`, `village_market_screens_test`); `networking` +702. The Kotlin has no automatic test.
+
+### Save-on-change withdrawn, 2026-12-24
+
+- Dan keeps IGLP's persistence model: the state is saved at a graceful exit only. `6b83b9511` and `87dc12b19` are reverted on this branch, their test file with them, and audit issue #322 is closed. `glp_runtime` `test/multiagent` +396 ~6; `glp_multiagent` +366 -3, the three red of old.
+- After a kill with no save before it: the code restores the state of the last save, in a new incarnation, with every link end retired; where nothing was ever saved the agent starts afresh under its key. IGLP says a crash erases the state, which the code does not do yet; Udi's side has that fix held (issue #322's answers).
+- The held Invite fix (`7eda7f5a5`, `4a1113875`, not pushed) still applies: the friend channel is widowed by a crash with or without save-on-change. Its restart tests call `agent.stored`, which is gone, and must be rewritten before it can land.

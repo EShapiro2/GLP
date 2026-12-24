@@ -168,14 +168,6 @@ class SuperAppHost {
   /// app's data; in a browser, opening the page with `?new` (main_web.dart).
   final String freshStart;
 
-  /// Whether the agent's state is also saved after each event cycle that
-  /// changed it, besides [save] ([AgentRuntime.saveOnChange]; audit issue
-  /// udi-shapiro/Grassroots-Audit#322, pending Udi for IGLP).  True, the
-  /// default, on the phone.  The web app names it (main_web.dart), which is
-  /// Dan's call (review I1 of 6b83b9511): its store writes the whole state
-  /// to localStorage inside the cycle.
-  final bool saveOnChange;
-
   /// The agent.
   final AgentRuntime agent;
 
@@ -207,7 +199,6 @@ class SuperAppHost {
     this.stateStore,
     this.installedApp,
     this.freshStart = phoneFreshStart,
-    this.saveOnChange = true,
   }) : agent = AgentRuntime(
           agentId: agentId,
           program: program,
@@ -219,16 +210,6 @@ class SuperAppHost {
           // fatal, and the agent never runs the version it terminated under
           // ([start]).
           refusedUpdateFatal: true,
-          // Since 2026-12-20: the agent's state is also saved after each
-          // event cycle that changed it, besides the save when the app goes
-          // to the background ([save]), so that a kill or a crash keeps what
-          // the last changing cycle did.  This implements audit issue
-          // udi-shapiro/Grassroots-Audit#322, pending Udi's ruling on it for
-          // IGLP, Implementation Notes, "Persistence" (Dan, 2026-12-20;
-          // device run 13: a kill 50 ms after Home lost both friendships).
-          // Since fix round 1 of 6b83b9511: the host's switch, true by
-          // default, which the web app names ([saveOnChange]).
-          saveOnChange: saveOnChange,
         );
 
   /// The agent's key, as 64 lowercase hex characters: its name, the layer's
@@ -308,10 +289,7 @@ class SuperAppHost {
   /// kill the app, and at no other time (IGLP d70ec2e, Implementation Notes,
   /// "Persistence"; [AgentRuntime.save]).  True where the state is kept;
   /// false where the save failed, the store keeping the state saved before
-  /// it, or there is no store.  Since 2026-12-20 the state is also saved
-  /// after each event cycle that changed it ([AgentRuntime.saveOnChange];
-  /// audit issue udi-shapiro/Grassroots-Audit#322, pending Udi for IGLP),
-  /// and this save waits for such a save running.
+  /// it, or there is no store.
   Future<bool> save() => agent.save();
 
   /// The app resumed from the background: the agent takes events again, and
@@ -319,10 +297,7 @@ class SuperAppHost {
   /// Implementation Notes, "Persistence", When).
   Future<void> resume() => agent.resume();
 
-  /// End this launch of the agent ([AgentRuntime.dispose]).  Completes once
-  /// a save running after a change has ended, so that no write lands after
-  /// the host has let the store go (fix round 1 of 6b83b9511, review M1).
-  Future<void> dispose() => agent.dispose();
+  void dispose() => agent.dispose();
 
   /// [services] as the list term the first act carries, each
   /// `rendezvous(Key, Address)` or `directory(Key, Address)`.

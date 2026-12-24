@@ -206,7 +206,7 @@ void main() {
     // The app goes to the background, which saves the agent's state (IGLP
     // d70ec2e, Implementation Notes, "Persistence"), and is terminated.
     expect(await first.host.save(), isTrue);
-    await first.host.dispose();
+    first.host.dispose();
 
     // The second start, from the same store: no first act, and the screen,
     // which is not part of the local state, drawn again by the refresh the
@@ -238,62 +238,8 @@ void main() {
     expect((second.host.network as _Alone).declared,
         ['pan open', 'lan open', 'pan closed', 'lan closed']);
     expect(second.errors, isEmpty);
-    // Since fix round 1 of 6b83b9511 (review M1): dispose completes once the
-    // save after close_place's cycle is written, so that it does not land
-    // after tearDownAll removes the store's directory.  Was:
-    // second.host.dispose();
-    await second.host.dispose();
+    second.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
-
-  // Since 2026-12-20: the app's host saves the agent's state after each
-  // event cycle that changed it, besides the save when the app goes to the
-  // background ([SuperAppHost], AgentRuntime.saveOnChange).  This implements
-  // audit issue udi-shapiro/Grassroots-Audit#322, pending Udi's ruling on it
-  // for IGLP, Implementation Notes, "Persistence" (Dan, 2026-12-20; device
-  // run 13: a kill 50 ms after Home lost both friendships).
-  test(
-      'the app killed with no going to the background starts again from the '
-      'state its last changing cycle left, a restart after a crash', () async {
-    final kp = generateKeyPair();
-    final path = '${dir.path}/agents/alice-killed.state';
-    _Launch launch() => _Launch(SuperAppHost(
-          agentId: 'alice',
-          program: '$programs/social/graph/core',
-          rootSelfGlpPath: '$programs/self.glp',
-          network: _Alone(kp),
-          manifest: superappManifest,
-          stateStore: FileAgentStateStore(path),
-        ));
-
-    final first = launch();
-    await first.host.start();
-    await first.until(() => first.form() != null);
-    first.request(const GAtom('open_place'));
-    await first.host.idle;
-    await first.host.agent.stored;
-    expect(first.host.saveOnChange, isTrue, reason: 'the host\'s default');
-    final seen = first.screen();
-    expect(first.errors, isEmpty);
-    // The app is killed: no save on going to the background.
-    await first.host.dispose();
-
-    final second = launch();
-    await second.host.start();
-    expect(second.host.agent.firstStart, isFalse,
-        reason: 'the store holds the state of the last changing cycle');
-    expect(second.host.agent.restartedAfterCrash, isTrue,
-        reason: 'no save at a suspension cleared the running mark');
-    await second.until(() => second.screen().length == seen.length);
-    expect(second.screen(), seen);
-    // The place the person opened is open in the restored state: closing it
-    // is taken from it.
-    second.request(const GAtom('close_place'));
-    await second.host.idle;
-    expect((second.host.network as _Alone).declared,
-        ['pan open', 'lan open', 'pan closed', 'lan closed']);
-    expect(second.errors, isEmpty);
-    await second.host.dispose();
-  }, timeout: Timeout.none);
 
   // Since 2026-12-20 (Dan: "the ping tab disappears after an app restart";
   // device runs 10, 13 and 14): a mini-app the person installed is shown
@@ -362,9 +308,6 @@ void main() {
     expect(second.host.apps.keys, contains('ping'),
         reason: 'the restored agent holds ping, and the screen shows it');
     expect(second.errors, isEmpty);
-    // A save after a changing cycle (AgentRuntime.saveOnChange) written in
-    // full before the store's directory is removed (tearDownAll).
-    await second.host.agent.stored;
     second.host.dispose();
     // Since 2026-12-20 (review round 1): Timeout.none, as networking/
     // CLAUDE.md rule 4 has every test; was Timeout(Duration(minutes: 3)).
@@ -436,7 +379,6 @@ void main() {
     expect(drawn(second), seenApp,
         reason: 'the tab is drawn as it was, not blank');
     expect(second.errors, isEmpty);
-    await second.host.agent.stored;
     second.host.dispose();
   }, timeout: Timeout.none);
 }

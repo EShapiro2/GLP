@@ -11,10 +11,6 @@
 /// background, which the platform announces before it may kill it, and at no
 /// other time ([AgentRuntime.save]; IGLP d70ec2e, "Persistence"), and reads
 /// it at restart ([AgentRuntime]).
-/// Since 2026-12-20 a host that sets [AgentRuntime.saveOnChange], the
-/// Grassroots App, saves it after each cycle that changed it too, one save at
-/// a time (audit issue udi-shapiro/Grassroots-Audit#322, pending Udi for
-/// IGLP).
 ///
 /// The store keeps the agent's key pair too, first among what Persistence
 /// lists: the state is first saved when the application first goes to the
