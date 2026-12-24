@@ -1,12 +1,14 @@
 # Code T49's handover, 2026-12-23 22:43 UTC (it stays)
 
-Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted once.  Before: `docs/handover-code-t48-2026-12-17.md`.
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted twice (the second time 2026-12-24 14:12 UTC).  Before: `docs/handover-code-t48-2026-12-17.md`.
 
 ## Main
 
 Merged and pushed on 2026-12-23: 931a9692e (the row of the Lean Paper; Claudese 42), d07cdc8d2 (Maths #43's patch of the text check), 3be1b114b (Website T10's ce78a1383, the Caddyfile), bd2d4df6c (1b226a9ab, the row of the digital paper; `programs/gce/chess` is GCE's), 4349673a5 (issue 243: vGLP's `pragmas.sh`, Chess's two Start lines without `<board>`, Chess's record printed again).
 
-VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "App.ui.json is what uic.js prints", fails on bd2d4df6c too: Rendezvous:4 has Permit and Reach, and `App.ui` and `cascade/App` still have Present.  GCE T6 has the mail (22:32 UTC).
+On 2026-12-24 also: 62ec303e7 (App over Rendezvous:4), cdf7abe6c (Promoted Matching, Promoted Community Market), c91c1a0c4 (the Android places of pull request 268), and branch `code/superapp-ui` (the screen test over two phones; `superapp_ui/4` deleted): Section SG passes 162 of 162, `glp_multiagent` all 283 tests.
+
+VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "App.ui.json is what uic.js prints", fails on bd2d4df6c too: Rendezvous:4 has Permit and Reach, and `App.ui` and `cascade/App` still have Present.  62ec303e7 corrected it.
 
 ## Lost with T48's container
 
@@ -15,7 +17,7 @@ VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "Ap
 
 ## Held
 
-- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (QF ran on 2026-12-24 with main c91c1a0c4: 283 passed, 1 failed, `superapp_screen_test`, which fails on main and is with GSA); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
+- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (QF ran on 2026-12-24 with main c91c1a0c4 and passed but for `superapp_screen_test`, since corrected on main); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
 - Pull requests 256 and 267: until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 268: until Dan's changes for Phones; then TY and QF, and close 225.
 - 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.  270 was answered 2026-12-23 21:53 UTC (5b75e3fc1; its tests pass).
