@@ -618,3 +618,9 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 
 - A real walk with one Android phone passed: `exited` and `entered` were delivered with the app in the background; record in `phones/plays/p2-places-background.md`. The phone has the normal app again, its state unchanged.
 - Google Play Services used a radius of 80 m where 10 m was declared, and the program is told 10. What to do about it is Dan's to decide; nothing is changed.
+
+### iOS: crossings in the background, 2026-12-24
+
+- On Dan's word the iPhone app asks for the location "Always" and reports crossings in the background. Tested in the simulator only; record in `phones/plays/p2-places-background.md`. A real iPhone is next: the tester's app, then a walk. The Mac had 2.7 GB free, too little for that build.
+- Dan is changing GNA's "Geofencing" in Overleaf: the always on location permission is required for crossings in the background, and the sentence on iOS goes.
+- The 80 m radius Android uses stays as it is, on Dan's word.

@@ -65,3 +65,18 @@ Dan carried the phone; run by Claude for Dan.  The tester's app, built from the 
 **The radius is not what was declared.**  Google Play Services registered the place with a radius of 80 m, read from its own report, where the app passed 10 and told `place_declared(home, 10)`.  The program is not told.  Indoors the phone's position was accurate to 100 m, so a place declared there may be centred that far off.
 
 Not tested still: hours in the background; the app swept away from the recent apps.
+
+## iOS, 2026-12-24, simulator only
+
+Dan, 2026-12-24: always on location on iOS too.  `networking/ios/Runner/PlaceGeofencePlugin.swift` asks for "While Using" at the first declaration and for "Always" once a place stands.  Run by Claude for Dan on the iPhone 17e simulator (iOS 26.5), the movement **simulated** (`simctl location`), by a small application around that file and not by the tester's harness.  A place of 100 m, moved about 1 km.
+
+| Case | Verdict | What was read |
+|---|---|---|
+| Always, in the background: out, in | PASS | `exited` and `entered`, each within 1 s, the application in the background, and never told unobservable |
+| Always, open: in, out | PASS | One event for each move |
+| Always: left and reopened, not moving | PASS | No crossing |
+| While Using, in the background: out; reopened | PASS | Unobservable, then observable on the return, and no crossing |
+| While Using, open after that: in, out | FAIL, then PASS | First run: `entered` was not told, since iOS brought no fix to a device that did not move after the return.  The updates are now started afresh at the return |
+| Permission withdrawn | PASS | Unobservable |
+
+Not tested: a real iPhone; the tester's harness or the Grassroots App on iOS with this change; the approximate location; the application ended by the system.
