@@ -595,3 +595,8 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 - Dan keeps IGLP's persistence model: the state is saved at a graceful exit only. `6b83b9511` and `87dc12b19` are reverted on this branch, their test file with them, and audit issue #322 is closed. `glp_runtime` `test/multiagent` +396 ~6; `glp_multiagent` +366 -3, the three red of old.
 - After a kill with no save before it: the code restores the state of the last save, in a new incarnation, with every link end retired; where nothing was ever saved the agent starts afresh under its key. IGLP says a crash erases the state, which the code does not do yet; Udi's side has that fix held (issue #322's answers).
 - The held Invite fix (`7eda7f5a5`, `4a1113875`, not pushed) still applies: the friend channel is widowed by a crash with or without save-on-change. Its restart tests call `agent.stored`, which is gone, and must be rewritten before it can land.
+
+### LAN loss of 40 s fixed, and the places fix on pull request 268, 2026-12-24
+
+- `72610d9fd`: a known peer resolved at a new address while its session stands is sent a handshake there beside the session. On the phones the second loss after a Wi-Fi return is 1 to 2 s (`p2-lan-loss.md`). `networking` +704; `core` +387 -2, the two of old in `ip_address_test.dart`. Bob's second transport restart, as his IPv6 prefix arrives, is unchanged.
+- `bfba07c47` is on `claude/phones-tester-harness` (pull request 268) as `27faf8b91`, on Dan's word. The background permission (`b5ccf8656`) is not there.

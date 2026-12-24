@@ -49,3 +49,14 @@ Run by Claude for Dan with the tester's harness in place of the Grassroots App, 
 | 5 | PASS | Bob opened 01:58:18; session at 01:58:22.038 |
 
 **Step 3.**  The expectation is `onNetworkChanged(null, N)`, N the same as before.  Bob's identity went `null -> 5dcab364…` at 01:56:18.042, read from the IPv4 prefix alone, and `5dcab364… -> d21d7dbf…`, the value before, at 01:56:24.919, when the IPv6 prefix had arrived.  The second change restarted his UDP transport on a new port and ended on his side the session made four seconds earlier.  Alice resolved his new address at 01:56:27.800, kept the dead session until the silence check at 01:56:56.600, and connected again at 01:57:06.717.  The same happened in step 6 of `p2-networking-acts.md` on the same day, so twice in two returns of Wi-Fi.
+
+## Step 3 again with the fix, 2026-12-24
+
+The fix: where a known peer's instance resolves at a new address while its LAN session stands, the deterministic initiator sends a handshake there at once, beside the session, which is replaced when the peer answers and kept when it does not.  Same phones and harness, the build a local merge of `main` with `72610d9fd`; Bluetooth off; Bob's Wi-Fi taken off and on twice.  Bob's clock is about 2 s behind Alice's.
+
+| Return | Verdict | What was read |
+|---|---|---|
+| Wi-Fi on 14:51:52 | PASS for the loss | Session at 14:51:58; Bob's identity went `5dcab364… -> d21d7dbf…` and his transport restarted at 14:51:57 (his clock); Alice resolved his new port and had a new session there at 14:52:00; no silence check until the next loss |
+| Wi-Fi on 14:55:12 | PASS for the loss | Session at 14:55:19; the same restart at 14:55:17; new session at 14:55:20; no further loss to the end of the log |
+
+So the LAN is away for 1 to 2 s at the second restart, where it was about 40 s.  The second loss lasted 150 s and not the 35 s meant; why was not looked into.  Step 3's other expectation still fails: the identity is read as another value first, before the IPv6 prefix arrives, and Bob's transport restarts twice.
