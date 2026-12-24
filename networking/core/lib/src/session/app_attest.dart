@@ -143,11 +143,17 @@ AppAttestResult verifyAppAttestAttestation({
     chain.add(Uint8List.fromList(cert.bytes));
   }
 
-  // 1. The chain, to the pinned Apple root.
+  // 1. The chain, to the pinned Apple root.  Apple's credential certificate
+  // stands for days (three, on an iPhone, 2026-12-14 to 2026-12-17), while the
+  // attestation is made once, "an Apple server once", and sent in every
+  // session (GNA, "Session Establishment"): the certificate states what Apple
+  // attested when it issued it, and its end does not end the key, which the
+  // session's signature shows the peer still holds.
   final credCert = validateChain(
     chain: chain,
     pinnedRoots: pinnedRoots ?? appAttestRootsDer(),
     at: at,
+    leafMayHaveExpired: true,
   );
 
   // 2-3. nonce = SHA-256(authData || clientDataHash), the clientDataHash being
