@@ -562,6 +562,77 @@ void main() {
         reason: 'the IK first message in flight, not a new handshake');
   });
 
+  /// Phones, 2026-12-24, p2-lan-loss step 3 and p2-networking-acts step 6:
+  /// after Wi-Fi came back Bob's UDP transport was restarted a second time, as
+  /// his IPv6 prefix arrived, four seconds after the session was made.  Alice
+  /// resolved his new port and held the dead session until the silence check,
+  /// so the LAN was lost for 40 s.  Here the heartbeat never comes, so only
+  /// the handshake sent as the instance resolves can reach him.
+  test(
+      'a known peer whose transport restarted at a new port while its session '
+      'stands is sent a handshake there at once, and the session it makes '
+      'replaces the dead one',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x9b, 0x9c);
+    final dialer = await startDialer(dialerId, peerId);
+    final (before, left) = await startNode(peerId, dialerId);
+    final lanPath = 'lan/${hex(peerId.publicKey)}';
+    dialer.debugResolveLanInstance(peerId.lanToken, left);
+    await reachedOverLan(dialer, peerId);
+    await reachedOverLan(before, dialerId);
+
+    // The peer is gone from its port, and the dialer is told nothing.
+    await before.dispose();
+    expect(dialer.peerUnderlays(peerId.publicKey), contains(Underlay.lan));
+    final (after, live) = await startNode(peerId, dialerId);
+    dialer.debugResolveLanInstance(peerId.lanToken, live);
+
+    await reachedOverLan(after, dialerId);
+    expect(dialer.debugUdpPeerIdForAddress(live), lanPath);
+    await reachedOverLan(dialer, peerId);
+  });
+
+  /// The ports a peer has left are advertised beside the one it holds, and
+  /// resolve after it too (Alice's log of the same run, 01:56:20.949), so an
+  /// address resolved is no sign that the session is dead.
+  test(
+      'a session that stands is kept, its peer sent no handshake, where an '
+      'instance resolves at a port the peer has left; and the peer is still '
+      'followed to a new port after that',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x9d, 0x9e);
+    final dialer = await startDialer(dialerId, peerId);
+    final (peer, live) = await startNode(peerId, dialerId);
+    final (dead, deadReached) = await port();
+    final lanPath = 'lan/${hex(peerId.publicKey)}';
+    final lost = <Underlay>[];
+    dialer.debugResolveLanInstance(peerId.lanToken, live);
+    await reachedOverLan(dialer, peerId);
+    await reachedOverLan(peer, dialerId);
+    final session = dialer.debugSessionHash(Underlay.lan, peerId.publicKey);
+    expect(session, isNotNull);
+    dialer.onPeerDisconnected = (key, underlay) => lost.add(underlay);
+
+    final closed = Completer<void>();
+    dialer.debugOnLanRoundClosed = (_) => closed.complete();
+    dialer.debugResolveLanInstance(nextSlotToken(peerId), dead);
+    await deadReached;
+    await closed.future;
+    dialer.debugOnLanRoundClosed = null;
+    expect(dialer.debugSessionHash(Underlay.lan, peerId.publicKey), session,
+        reason: 'the session is the one that stood');
+    expect(dialer.debugUdpPeerIdForAddress(live), lanPath);
+    expect(dialer.peerUnderlays(peerId.publicKey), contains(Underlay.lan));
+    expect(lost, isEmpty);
+
+    // The handshake given up holds no later one back.
+    await peer.dispose();
+    final (after, moved) = await startNode(peerId, dialerId);
+    dialer.debugResolveLanInstance(peerId.lanToken, moved);
+    await reachedOverLan(after, dialerId);
+    expect(dialer.debugUdpPeerIdForAddress(moved), lanPath);
+  });
+
   /// An instance renamed by the responder, `<token> (2)`, from the platform's
   /// resolution through the discovery service to the dial (review M2).
   test('a renamed instance of a known peer, resolved by the platform, is '
