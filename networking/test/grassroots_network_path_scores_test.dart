@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import 'package:grassroots_networking/grassroots_networking.dart';
+import 'package:grassroots_networking_core/src/paths/path_record.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 
 import 'helpers/linked_pair.dart';

@@ -7,6 +7,7 @@ import 'package:sodium/sodium_sumo.dart';
 import 'package:test/test.dart';
 
 import 'package:grassroots_networking_core/grassroots_networking_core.dart';
+import 'package:grassroots_networking_core/src/paths/path_record.dart';
 
 import 'helpers/event_waits.dart';
 import 'support/webrtc_dart_engine.dart';

@@ -3,6 +3,7 @@ import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import 'package:grassroots_networking/grassroots_networking.dart';
 import 'package:grassroots_networking_core/src/paths/path_order.dart';
+import 'package:grassroots_networking_core/src/paths/path_record.dart';
 
 import 'helpers/linked_pair.dart';
 import 'helpers/sodium_test_bootstrap.dart';

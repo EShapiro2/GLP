@@ -582,7 +582,9 @@ class HeadlessGrassrootsNetwork {
   void Function(Uint8List pk, Underlay underlay)? onPeerDisconnected;
 
   /// The records of the paths to [pubkey], with their delivery scores (GNA,
-  /// decision 45), as they stand now: for tests and measurements.
+  /// decision 45), as they stand now: for tests, an application having no use
+  /// for them.
+  @visibleForTesting
   List<PathRecord> pathRecords(Uint8List pubkey) =>
       _pathScores.recordsOf(_hex(pubkey));
 

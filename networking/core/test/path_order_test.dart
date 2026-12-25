@@ -2,6 +2,7 @@ import 'package:test/test.dart';
 
 import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 import 'package:grassroots_networking_core/src/paths/path_order.dart';
+import 'package:grassroots_networking_core/src/paths/path_record.dart';
 
 /// The order in which the paths to a peer are tried, as the layer decides it.
 void main() {

@@ -1180,7 +1180,8 @@ class GrassrootsNetwork {
 
   /// The records of the paths to [pk], with their delivery scores (GNA,
   /// decision 45), as they stand now, the PAN's first, then the LAN's and the
-  /// WAN's: for tests and measurements.
+  /// WAN's: for tests, an application having no use for them.
+  @visibleForTesting
   List<PathRecord> pathRecords(Uint8List pk) =>
       _pathScores.recordsOf(_pubkeyToHex(pk));
 
