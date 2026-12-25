@@ -11118,7 +11118,7 @@ play_ward_link(alice, yes, retired, Gl6, Go6).
 :quit
 HEREDOC
 2>&1)
-check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel as home's actions (home_actions), with Add Tic-tac-toe (add_game)" "draw(1, named(home_actions, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\]), form(make_this_browser_my_ward, \[field(Browser, peer)\]), form(add_game, \[field(Game, button(tic_tac_toe))\])\]))), stream_request_r(input(\[\])))" "$sg_home"
+check "SG super-app home: the request form, a menu of three acts, the buttons Open place and Close place (GPE:1) and Invite by link (GRV:2), the form opening a link, List, List unlisted and Unlist (GDS:2), and Acquaint with a person (Knowledge:2, its interface pragma Acquaint: Alice [Acquaint] <person>), drawn on the person channel as home's actions (home_actions), with Add Tic-tac-toe (add_game), and the one-scan pairing (pairing_code, pair_link)" "draw(1, named(home_actions, input_box(menu(\[form(trust, \[field(CompilerKey, peer)\]), form(install, \[field(AppName, text), field(Artefact, text)\]), form(install_any, \[field(AppName, text), field(Artefact, text)\]), form(invite, \[field(AppName, text), field(Friend, peer)\]), button(open_place), button(close_place), button(invite_link), form(open_link, \[field(Link, text)\]), form(list, \[field(Email, text), field(Name, text)\]), form(list_unlisted, \[field(Email, text), field(Name, text)\]), button(unlist), form(acquaint, \[field(Person, peer)\]), form(make_this_browser_my_ward, \[field(Browser, peer)\]), form(add_game, \[field(Game, button(tic_tac_toe))\]), button(pairing_code), form(pair_link, \[field(Link, text)\])\]))), stream_request_r(input(\[\])))" "$sg_home"
 check_not "SG super-app home: no connect form, a person befriended by picking them in Nearby" "form(connect," "$sg_home"
 # Since the browser design's Task 9: the output thread draws what the agent
 # tells the person of Ward befriend, a befriending declined, an invitation
@@ -11129,7 +11129,7 @@ check_not "SG super-app home: no connect form, a person befriended by picking th
 # agent's word of a ward committed, ward(W), and of a ward retired,
 # unward(W), each W named with her mark; the menu otherwise as it was.  Was:
 # check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended and befriend_intro_ward" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\])\]))" "$sg_home"
-check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended, befriend_intro_ward, ward and unward, with ward_play and play_declined (dan/browser-integration)" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(ward_play, \[field(Key, shown), field(Key, shown), field(Constant, shown)\]), form(play_declined, \[field(Key, shown), field(Constant, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\]), form(ward, \[field(Key, shown)\]), form(unward, \[field(Key, shown)\])\]))" "$sg_home"
+check "SG super-app home: the output thread's menu draws ward_befriend, declined, not_admitted, unattested, vouch_ended, befriend_intro_ward, ward and unward, with ward_play and play_declined, pairing_code and paired (dan/browser-integration)" "form(nearby, \[field(List(Key), thread)\]), form(ward_befriend, \[field(Key, shown), field(Key, shown)\]), form(declined, \[field(Key, shown)\]), form(ward_play, \[field(Key, shown), field(Key, shown), field(Constant, shown)\]), form(play_declined, \[field(Key, shown), field(Constant, shown)\]), form(pairing_code, \[field(SignedTerm, shown)\]), form(paired, \[field(Key, shown)\]), form(not_admitted, \[field(Constant, shown), field(Key, shown)\]), form(unattested, \[field(Key, shown), field(Voucher, menu(\[form(vouched, \[field(Key, shown)\]), shown\]))\]), form(vouch_ended, \[field(Key, shown)\]), form(befriend_intro_ward, \[field(Key, shown), field(Key, shown)\]), form(ward, \[field(Key, shown)\]), form(unward, \[field(Key, shown)\])\]))" "$sg_home"
 
 # The same home on two smartphones (home_boot.glp): each isolate runs
 # superapp/5 of core/, home/3 and its dispatcher between the person and the
@@ -11443,6 +11443,41 @@ check "SG links by card: another key's cards to a redemption, no cold call" "^C 
 check_not "SG links by card: on another key's cards to a redemption no card is made" ":punch_webrtc(" "$sg_card_redeem_other"
 check_not "SG links by card: on another key's cards to a redemption no connect(I)" "connect(" "$sg_card_redeem_other"
 check_not "SG links by card: another key's cards to a redemption, no failed goal" "→ failed" "$sg_card_redeem_other"
+
+# Since 2026-12-25 (dan/browser-integration): the one-scan pairing of a
+# browser and its guardian's phone (core/links.glp, pairing/8, paired/4,
+# open_pair/7 and pair_redeemed/5; the browser design, "Pairing (Enter)").
+# The pairing code is an invitation link the browser registers as Invite by
+# link's is, so that the server takes it unchanged; the act on each side
+# tells it apart.  The browser, on the server's cards, takes the phone as its
+# guardian, guardian(R), and is told paired(R); the phone, on the server's
+# cards to its redemption, commits the browser its ward, ward(W, 3600000),
+# with no cold call; a refusal, another key's cards or an expired code
+# commits nothing and tells the phone rejected(pair_link).
+sg_pair=$("$REPL_RUN" <<HEREDOC
+$SG_CORE
+play_pairing_registered(O1, C1).
+play_pairing_refused(O2, C2).
+play_pairing_used(C3).
+play_pairing_used_first(O4, C4).
+play_pairing_other(O5, C5).
+play_pairing_expired(O6, N6).
+:quit
+HEREDOC
+2>&1)
+check "SG pairing: the browser is told its pairing code, and paired(bob) on the server's cards" "O1 = \[msg(agent, person, pairing_code('\{0,1\}[0-9a-f]*'\{0,1\})), msg(agent, person, paired(bob))\]" "$sg_pair"
+check "SG pairing: and takes bob, who used the code, as its guardian" "C1 = \[msg(person, '\{0,1\}[0-9a-f]*'\{0,1\}, guardian(bob))\]" "$sg_pair"
+check "SG pairing: a registration refused is told, and no guardian taken" "O2 = \[msg(agent, person, pairing_code('\{0,1\}[0-9a-f]*'\{0,1\})), msg(agent, person, rejected(pairing_code))\]" "$sg_pair"
+check "SG pairing: no guardian on a refused registration" "C2 = \[\]" "$sg_pair"
+check "SG pairing: the phone, on the server's cards to its use of the code, commits the browser its ward, with no cold call" "C3 = \[msg(person, \('\{0,1\}[0-9a-f]*'\{0,1\}\), ward(\1, 3600000))\]" "$sg_pair"
+check "SG pairing: the code used first by another, the phone told rejected(pair_link)" "O4 = \[msg(agent, person, rejected(pair_link))\]" "$sg_pair"
+check "SG pairing: and nothing committed" "C4 = \[\]" "$sg_pair"
+check "SG pairing: another key's cards to the use, refused" "O5 = \[msg(agent, person, rejected(pair_link))\]" "$sg_pair"
+check "SG pairing: another key's cards, nothing committed" "C5 = \[\]" "$sg_pair"
+check "SG pairing: an expired code refused" "O6 = \[msg(agent, person, rejected(pair_link))\]" "$sg_pair"
+check "SG pairing: an expired code sends no redemption" "N6 = \[\]" "$sg_pair"
+check_not "SG pairing: no connect( on the phone's side" "connect(" "$sg_pair"
+check_not "SG pairing: no failed goal" "→ failed" "$sg_pair"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
 # messages", 2ce8e10), under the plain REPL: List with a directory and a

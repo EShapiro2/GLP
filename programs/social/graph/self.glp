@@ -126,7 +126,15 @@ UserContent ::= connect(Key)
               %% yes to her ward W's request to meet the inviter of the link
               %% L, ward_meet(W, L), on which her operating system redeems
               %% L (core/agent.glp).
-              ; ward_meet(Key, SignedTerm).
+              ; ward_meet(Key, SignedTerm)
+              %% Since 2026-12-25 (dan/browser-integration; the browser
+              %% design, "Pairing (Enter)", one scan): on a browser, make a
+              %% one-time pairing code, pairing_code, an invitation link its
+              %% operating system registers for pairing; on a phone, use a
+              %% browser's pairing code L, pair_link(L), its person having
+              %% said yes to making that browser her ward (core/links.glp).
+              ; pairing_code
+              ; pair_link(SignedTerm).
 
 %% Content carried inside agent-to-user messages (msg(agent, person, Content)).
 %% befriend and befriend_intro carry the pending value, which the person's
@@ -174,6 +182,12 @@ AgentContent ::= befriend(Key, PendingValue)
                %% registered, as text, for the person to send (GSA paper,
                %% Section 4.2, "Legacy online connections"; core/links.glp).
                ; invitation(SignedTerm)
+               %% Since 2026-12-25 (dan/browser-integration): on a browser,
+               %% its one-time pairing code, a link registered for pairing,
+               %% for a phone to scan; and the phone that used it, paired(G),
+               %% now its guardian (core/links.glp, paired/4).
+               ; pairing_code(SignedTerm)
+               ; paired(Key)
                %% List: the directory sent a verification mail to the address
                %% (GNA Section 7: "verify, a mail sent to the address").
                ; verify(String)

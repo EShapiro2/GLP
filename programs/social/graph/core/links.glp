@@ -31,6 +31,37 @@ links(Id, [rendezvous(Rv, RvAddr) | Ss], Dir, Last, [invite_link | Acts], Out?, 
 links(Id, [], Dir, Last, [invite_link | Acts], [msg(agent, person, rejected(no_rendezvous_server)) | Out?], Net?, Cmds?) :-
     links(Id?, [], Dir?, Last?, Acts?, Out, Net, Cmds).
 
+%% Since 2026-12-25 (dan/browser-integration; the browser design, "Pairing
+%% (Enter)", one scan): a pairing code, on a browser, with a rendezvous server
+%% named: a link made and registered as Invite by link's is, told the person
+%% as pairing_code(Link), and its registration's answer taken as a pairing
+%% (paired/4).  With no server named: refused, and told the reason.
+links(Id, [rendezvous(Rv, RvAddr) | Ss], Dir, Last, [pairing_code | Acts], Out?, Net?, Cmds?) :-
+    ground(Id?), ground(Rv?), ground(RvAddr?), ground(Ss?), ground(Dir?), integer(Last?) |
+    now(T),
+    next_serial(T?, Last?, S),
+    pairing(Id?, Rv?, RvAddr?, S?, T?, Out1, Net1, Cmds1),
+    merge(Out1?, Out2?, Out),
+    merge(Net1?, Net2?, Net),
+    merge(Cmds1?, Cmds2?, Cmds),
+    links(Id?, [rendezvous(Rv?, RvAddr?) | Ss?], Dir?, S?, Acts?, Out2, Net2, Cmds2).
+links(Id, [], Dir, Last, [pairing_code | Acts], [msg(agent, person, rejected(no_rendezvous_server)) | Out?], Net?, Cmds?) :-
+    links(Id?, [], Dir?, Last?, Acts?, Out, Net, Cmds).
+
+%% Since 2026-12-25 (dan/browser-integration): a browser's pairing code used,
+%% on a phone, its person having said yes to making that browser her ward:
+%% taken apart, at the clock, and redeemed where admitted, as a link opened
+%% is, with no cold call (open_pair/7).
+links(Id, Ss, Dir, Last, [pair_link(Link) | Acts], Out?, Net?, Cmds?) :-
+    ground(Id?), ground(Link?) |
+    signature(Link?, Sig),
+    now(T),
+    open_pair(Id?, Link?, Sig?, T?, Out1, Net1, Cmds1),
+    merge(Out1?, Out2?, Out),
+    merge(Net1?, Net2?, Net),
+    merge(Cmds1?, Cmds2?, Cmds),
+    links(Id?, Ss?, Dir?, Last?, Acts?, Out2, Net2, Cmds2).
+
 %% Opening a link: taken apart, at the clock, and redeemed where admitted.
 links(Id, Ss, Dir, Last, [open_link(Link) | Acts], Out?, Net?, Cmds?) :-
     ground(Id?), ground(Link?) |
@@ -161,6 +192,103 @@ redeemed(Id, I, card(K, T, M?), [], [msg(person, Id?, connect(I?))]) :-
     ground(Id?), ground(I?), ground(K?), K? =?= I? |
     punch_webrtc(I?, T?, M).
 redeemed(_, _, _, [msg(agent, person, rejected(open_link))], []) :-
+    otherwise | true.
+
+%% =============================================================================
+%% The one-scan pairing of a browser and its guardian's phone
+%% =============================================================================
+%%
+%% Since 2026-12-25 (dan/browser-integration; the browser design, "Pairing
+%% (Enter)", one scan, Dan's design of 2026-12-25).  The browser's pairing
+%% code is an invitation link, invitation(W, Rv, RvAddr, Serial, Expiry)
+%% signed by the browser's key, made and registered with the server as
+%% Invite by link's is, so that the server takes it unchanged: it admits one
+%% redemption of the serial, before its expiry an hour after it is made, and
+%% answers each side with the other's key and two cards (rv_agent.glp,
+%% "Invitation links").  What tells it apart is the act each side takes on it,
+%% not the term: the browser registers it as pairing_code, and the phone
+%% redeems it as pair_link(L), the app marking the code it shows as a
+%% pairing code (glp_multiagent, pairing.dart).  So the redeemer is not a
+%% stranger cold-calling, as by Open invitation, but the phone whose person
+%% said yes to "Make this browser my ward":
+%% - the browser, on the server's answer to the registration, R's key and
+%%   two cards, punches towards R and takes R as its guardian, the person's
+%%   act guardian(R), which the agent forwards to the operating system and
+%%   follows with Knowledge:2's request to R (agent.glp, guardian_step/8); it
+%%   tells its person paired(R), for the app to keep R as its guardian;
+%% - the phone, on the server's answer to the redemption, W's key and two
+%%   cards, punches towards W and commits W its ward, the person's act
+%%   ward(W, 3600000), GnW Enter, as make_this_browser_my_ward(W) does
+%%   (home.vglp), only now that the server has said that this phone used
+%%   the code first;
+%% - a redemption refused (the serial used, the code expired, or another
+%%   key answered) is told the phone's person, rejected(pair_link), and
+%%   commits nothing; the browser's registration of a used code stays
+%%   answered once, and the person makes a new code with pairing_code.
+
+%% pairing(Id, Rv, RvAddr, S, T, Out, Net, Cmds): the pairing code of serial
+%% S made at T, expiring an hour later, signed by the browser's key,
+%% registered, and told the person.
+procedure pairing(Key?, Key?, String?, Integer?, Integer?, AgentToUserStream, NetOutStream, UserInStream).
+pairing(Id, Rv, RvAddr, S, T, [msg(agent, person, pairing_code(Link?)) | Out?], [msg(Rv?, register(Id?, Link?, Reply))], Cmds?) :-
+    ground(Id?), ground(Rv?), ground(RvAddr?), integer(S?), integer(T?) |
+    E := T? + 3600000,
+    self_key(K),
+    sign(invitation(Id?, Rv?, RvAddr?, S?, E?), K?, Link),
+    paired(Id?, Reply?, Out, Cmds).
+
+%% paired(Id, Reply, Out, Cmds): the server's answer to the pairing code's
+%% registration.  The phone's key and two cards: the phone declared a peer
+%% and punched towards by punch_webrtc/3, as registered/2 does, the person
+%% told paired(R) and the phone taken as the guardian, the person's act
+%% guardian(R).  The phone's key and address (neither side a browser): the
+%% same, the address declared and punched.  rejected: told the person.
+procedure paired(Key?, RvReply?, AgentToUserStream, UserInStream).
+paired(Id, card(R, T, M?), [msg(agent, person, paired(R?))], [msg(person, Id?, guardian(R?))]) :-
+    ground(Id?), ground(R?) |
+    declare(peer(R?)),
+    punch_webrtc(R?, T?, M).
+paired(Id, punch(R, AddrR), [msg(agent, person, paired(R?))], [msg(person, Id?, guardian(R?))]) :-
+    ground(Id?), ground(R?), ground(AddrR?) |
+    declare(peer(R?)),
+    declare(address(R?, AddrR?)),
+    punch_udp(AddrR?).
+paired(_, rejected, [msg(agent, person, rejected(pairing_code))], []).
+
+%% open_pair(Id, Link, Sig, T, Out, Net, Cmds): the pairing code Link, which
+%% signature/2 reports as Sig, used at T.  Signed by the browser it names and
+%% not expired: the browser declared a peer, the server the code names
+%% declared, and the code redeemed under the person's key, as open/7 does.
+procedure open_pair(Key?, SignedTerm?, Signature?, Integer?, AgentToUserStream, NetOutStream, UserInStream).
+open_pair(Id, Link, signed(K, _, invitation(W, Rv, RvAddr, _, E)), T, Out?, Net?, Cmds?) :-
+    ground(Id?), ground(Link?), ground(K?), K? =?= W?, string(Rv?), string(RvAddr?), integer(E?), integer(T?), T? < E? |
+    declare(peer(K?)),
+    declare(rendezvous(Rv?, RvAddr?)),
+    self_key(Me),
+    sign(redeem(Id?, Link?), Me?, Signed),
+    redeem_at(Rv?, Id?, Signed?, Reply, Net),
+    pair_redeemed(Id?, K?, Reply?, Out, Cmds).
+%% unsigned, signed by another than the browser it names, another term, or
+%% expired: refused, and told.
+open_pair(_, _, _, _, [msg(agent, person, rejected(pair_link))], [], []) :-
+    otherwise | true.
+
+%% pair_redeemed(Id, W, Reply, Out, Cmds): the server's answer to the
+%% pairing code's redemption.  W's key and two cards: punched towards by
+%% punch_webrtc/3, W declared before the code was redeemed (open_pair/7),
+%% and W committed the person's ward, ward(W, 3600000).  W's key and
+%% address: the address declared, punched towards, and W committed likewise.
+%% Another key, or rejected (the code used by another, or expired): told the
+%% person, and nothing committed.
+procedure pair_redeemed(Key?, Key?, RvReply?, AgentToUserStream, UserInStream).
+pair_redeemed(Id, W, card(K, T, M?), [], [msg(person, Id?, ward(W?, 3600000))]) :-
+    ground(Id?), ground(W?), ground(K?), K? =?= W? |
+    punch_webrtc(W?, T?, M).
+pair_redeemed(Id, W, punch(K, AddrW), [], [msg(person, Id?, ward(W?, 3600000))]) :-
+    ground(Id?), ground(W?), ground(K?), K? =?= W?, ground(AddrW?) |
+    declare(address(W?, AddrW?)),
+    punch_udp(AddrW?).
+pair_redeemed(_, _, _, [msg(agent, person, rejected(pair_link))], []) :-
     otherwise | true.
 
 %% =============================================================================

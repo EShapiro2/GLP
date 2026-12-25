@@ -235,9 +235,16 @@ The set includes persons whose channel is momentarily widowed.
 
 ### Pairing (Enter)
 
-1. The browser shows its key as a QR code and as text.
+<!-- Replaced 2026-12-25 (Dan's design of that day, "one scan, not two"; dan/browser-integration): steps 1 to 3 were
+"1. The browser shows its key as a QR code and as text.
 2. Alice's phone scans it and shows her own code, which the browser scans.  This is the same exchange as GNA's demo.
-3. Alice confirms "make this browser my ward".
+3. Alice confirms "make this browser my ward"."
+That exchange stays in the apps, under "Or exchange codes with the phone by hand", and its steps 4 to 6 below are
+unchanged. -->
+1. The browser shows a one-time pairing code: an invitation link signed by the browser, naming its rendezvous server, registered with that server as an invitation link is.  It works once and expires an hour after it is made.  It is shown as its pairing address, `https://peoplesweb.org/w#` and the code's text, the mark that tells it apart from an invitation (`https://peoplesweb.org/i#`); the signed term is an invitation's, so the server takes it unchanged (`rv_agent.glp`, "Invitation links").
+2. Alice's phone scans it, and she confirms "make this browser my ward".  Her phone uses the code, `pair_link(L)`: her operating system redeems it, with no cold call.
+3. The rendezvous server swaps the two WebRTC cards, and the two connect directly.  Only now, the server having said that her phone used the code first, does her operating system commit the ward, the person's act `ward(W, 3600000)` (step 4).  The browser's operating system takes the phone that used the code as its guardian, the person's act `guardian(A)` (step 6), and tells its person `paired(A)`, which the browser keeps (step 5): it accepts only the phone the server names.
+   If another phone used the code first, that phone is the guardian; Alice's phone is told `rejected(pair_link)`, shown as "already used or has expired", and commits nothing.  The browser makes a new code at any time.  (`links.glp`, "The one-scan pairing of a browser and its guardian's phone".)
 <!-- Replaced 2026-12-18 (the reading of Dan's (i), "A channel is made once a message has come over the session"): "4. GnW Enter commits: Alice's agent writes `ward(W)` and `known(W)`." -->
 4. GnW Enter commits: Alice's agent writes `ward(W)`.  She writes `known(W)` when W's Knowledge:2 request comes over their session.  Her agent answers it yes without asking her again, her yes to "make this browser my ward" being her consent.
 5. The browser stores Alice as its guardian, in local storage.

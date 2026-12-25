@@ -235,7 +235,8 @@ class _WebScreenState extends State<WebScreen> {
       // scanned or pasted (invitation_code.dart).  Was: `SingleChildScrollView(child: BrowserCode(...))` alone.
       code: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        BrowserCode(me: host.key, side: _side!),
+        // Since 2026-12-25: the one-scan pairing first, by home's request Show a pairing code (pairing.dart).
+        BrowserCode(me: host.key, side: _side!, bridge: host.ui.bridge),
         const Divider(),
         InvitationCode(bridge: host.ui.bridge, scan: gna.scanCode),
       ])),

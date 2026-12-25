@@ -58,8 +58,13 @@ VouchVerdict ::= ok(Key, Integer) ; refused.
 %% directory, each by key and address"): a rendezvous server, or the
 %% directory.
 Service ::= rendezvous(Key, String) ; directory(Key, String).
+%% Since 2026-12-25 (dan/browser-integration): and pairing_code and
+%% pair_link(L), the one-scan pairing of a browser and its guardian's phone
+%% (links.glp).  Was: LinkAct ::= invite_link ; open_link(SignedTerm)
+%%            ; list(String, String, Visibility) ; unlist ; more(Integer).
 LinkAct  ::= invite_link ; open_link(SignedTerm)
-           ; list(String, String, Visibility) ; unlist ; more(Integer).
+           ; list(String, String, Visibility) ; unlist ; more(Integer)
+           ; pairing_code ; pair_link(SignedTerm).
 
 %% A directory the operating system lists its person with, by its key and its
 %% address, or none (GNA Section 7; core/links.glp); a listing's visibility
@@ -747,6 +752,12 @@ NoticeContent ::= befriend(Key)
                 %% (agent.glp, play_gate/12 and the ward_play_ask clause).
                 ; ward_play(Key, Key, Constant)
                 ; play_declined(Key, Constant)
+                %% Since 2026-12-25 (dan/browser-integration): on a browser,
+                %% its one-time pairing code, shown as its pairing address, and
+                %% the phone that used it, now its guardian (links.glp,
+                %% pairing/8 and paired/4).
+                ; pairing_code(SignedTerm)
+                ; paired(Key)
                 %% Since the browser design's Task 8: an invitation not sent,
                 %% the mini-app attested-only and the peer unattested
                 %% (agent.glp, invite_admitted/9; its rendering, "<App> is not
@@ -906,6 +917,17 @@ notice(msg(A, P, unward(W)), Mk, msg(A?, P?, unward(S?)), msg(A?, P?, unward(W?)
 notice(msg(A, P, invitation(L)), Mk, msg(A?, P?, invitation(Address?)), msg(A?, P?, invitation(L?)), Mk?) :-
     ground(A?), ground(P?), ground(L?) |
     string_concat(["https://peoplesweb.org/i#", L?], Address).
+%% Since 2026-12-25 (dan/browser-integration): a browser's pairing code shown
+%% as its pairing address, https://peoplesweb.org/w followed by # and the
+%% code's text, the mark that tells it apart from an invitation, which a
+%% phone's app reads as a pairing (glp_multiagent, pairing.dart); and the
+%% phone that used it shown by its key, which the browser's app keeps as its
+%% guardian across reloads.
+notice(msg(A, P, pairing_code(L)), Mk, msg(A?, P?, pairing_code(Address?)), msg(A?, P?, pairing_code(L?)), Mk?) :-
+    ground(A?), ground(P?), ground(L?) |
+    string_concat(["https://peoplesweb.org/w#", L?], Address).
+notice(msg(A, P, paired(K)), Mk, msg(A?, P?, paired(K?)), msg(A?, P?, paired(K?)), Mk?) :-
+    ground(A?), ground(P?), ground(K?) | true.
 notice(msg(A, P, verify(E)), Mk, msg(A?, P?, verify(E?)), msg(A?, P?, verify(E?)), Mk?) :-
     ground(A?), ground(P?), ground(E?) | true.
 notice(msg(A, P, listed(E)), Mk, msg(A?, P?, listed(E?)), msg(A?, P?, listed(E?)), Mk?) :-
@@ -1133,6 +1155,91 @@ play_link_card_redeemed_other(Out?, Cmds?) :-
     links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [invite_link], O1, _, _),
     link_told(O1?, L),
     open_carded_other(L?, Out, Cmds).
+
+%% Since 2026-12-25 (dan/browser-integration): the plays of the one-scan
+%% pairing (links.glp, pairing/8, paired/4, open_pair/7, pair_redeemed/5),
+%% under the plain REPL, no layer bound, one key the browser and the phone
+%% both.  play_pairing_registered/2: a pairing code made and its registration
+%% answered with bob's cards, on which the browser is told the code and
+%% paired(bob), and takes bob as its guardian, guardian(bob) on Cmds;
+%% play_pairing_refused/2: the registration refused, told
+%% rejected(pairing_code), and no guardian taken; play_pairing_used/1: the
+%% code used by pair_link and the redemption answered with the browser's
+%% cards, on which the phone commits the browser its ward, ward(K, 3600000)
+%% on Cmds; play_pairing_used_first/2: the redemption refused, the code used
+%% first by another or expired at the server, told rejected(pair_link) and
+%% nothing committed; play_pairing_other/2: the redemption answered with
+%% carol's cards, refused likewise; play_pairing_expired/2: a code whose
+%% expiry has passed, refused with no redemption sent.
+exported procedure play_pairing_registered(AgentToUserStream, UserInStream).
+play_pairing_registered(Out?, Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [pairing_code], Out, Net, Cmds),
+    answer_register_card(Net?).
+
+exported procedure play_pairing_refused(AgentToUserStream, UserInStream).
+play_pairing_refused(Out?, Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [pairing_code], Out, Net, Cmds),
+    answer_register_refused(Net?).
+
+exported procedure play_pairing_used(UserInStream).
+play_pairing_used(Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [pairing_code], O1, _, _),
+    pairing_told(O1?, L),
+    pair_answered(L?, card, _, Cmds).
+
+exported procedure play_pairing_used_first(AgentToUserStream, UserInStream).
+play_pairing_used_first(Out?, Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [pairing_code], O1, _, _),
+    pairing_told(O1?, L),
+    pair_answered(L?, rejected, Out, Cmds).
+
+exported procedure play_pairing_other(AgentToUserStream, UserInStream).
+play_pairing_other(Out?, Cmds?) :-
+    self_key(K),
+    links # links(K?, [rendezvous(rv, rv_addr)], none, 0, [pairing_code], O1, _, _),
+    pairing_told(O1?, L),
+    pair_answered(L?, other, Out, Cmds).
+
+exported procedure play_pairing_expired(AgentToUserStream, NetOutStream).
+play_pairing_expired(Out?, Net?) :-
+    self_key(K),
+    now(T),
+    E := T? - 1,
+    expired_link(K?, E?, L),
+    links # links(K?, [], none, 0, [pair_link(L?)], Out, Net, _).
+
+%% The pairing code the browser is told, pairing_code(L); where it is told
+%% none, the empty text, which signature/2 reports unsigned.
+procedure pairing_told(AgentToUserStream?, SignedTerm).
+pairing_told([msg(_, _, pairing_code(L)) | _], L?).
+pairing_told([_ | Ms], L?) :- otherwise | pairing_told(Ms?, L).
+pairing_told([], "").
+
+%% pair_answered(L, How, Out, Cmds): the pairing code L used by the person of
+%% this REPL's key, no server named, and the redemption answered How: card,
+%% the browser's key and two cards; rejected; or other, carol's cards.
+procedure pair_answered(SignedTerm?, Constant?, AgentToUserStream, UserInStream).
+pair_answered(L, How, Out?, Cmds?) :-
+    ground(L?), ground(How?) |
+    self_key(K),
+    links # links(K?, [], none, 0, [pair_link(L?)], Out, Net, Cmds),
+    answer_pair(How?, Net?).
+
+procedure answer_pair(Constant?, NetOutStream?).
+answer_pair(card, Net) :- answer_redeem_card(Net?).
+answer_pair(other, Net) :- answer_redeem_other_card(Net?).
+answer_pair(rejected, [msg(_, redeem(_, _, rejected)) | _]).
+answer_pair(_, _) :- otherwise | true.
+
+%% answer_register_refused(Net): the server refuses the one registration on Net.
+procedure answer_register_refused(NetOutStream?).
+answer_register_refused([msg(_, register(_, _, rejected)) | _]).
+answer_register_refused([_ | _]) :- otherwise | true.
+answer_register_refused([]).
 
 %% answer_present_card(C, Net): the server's answer to the one present on Net, C's key and two cards.
 procedure answer_present_card(Key?, NetOutStream?).

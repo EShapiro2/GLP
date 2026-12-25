@@ -103,6 +103,8 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
             key: ValueKey('phone_code:$_scanNow'),
             scanAtStart: _scanNow,
             me: host.key,
+            // Since 2026-12-25: a browser's pairing code used by home's request pair_link(L) (pairing.dart).
+            bridge: host.ui.bridge,
             network: host.network,
             onWard: (w) async {
               final g = wardGrant(host.ui.bridge, w);

@@ -251,7 +251,9 @@ void main() {
               "form(make_this_browser_my_ward, [field('Browser', peer)]), "
               // Since 2026-12-24 (dan/browser-integration): Add Tic-tac-toe,
               // home's form drawn as its actions (home_actions).
-              "form(add_game, [field('Game', button(tic_tac_toe))])])))"));
+              "form(add_game, [field('Game', button(tic_tac_toe))]), "
+              // Since 2026-12-25: the one-scan pairing (pairing.dart).
+              "button(pairing_code), form(pair_link, [field('Link', text)])])))"));
       await p.host.idle;
       expect(p.net.declared, ['pan closed', 'lan closed'],
           reason: 'both trusts are declared closed at start, and stay so '

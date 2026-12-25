@@ -72,6 +72,10 @@ ActorNoticeContent ::= befriend(Key)
                      %% to the guardian, and that consent not given.
                      ; ward_play(Key, Key, Constant)
                      ; play_declined(Key, Constant)
+                     %% Since 2026-12-25, as core/self.glp's NoticeContent:
+                     %% a browser's pairing code and its guardian paired.
+                     ; pairing_code(SignedTerm)
+                     ; paired(Key)
                      %% Since the browser design's Task 8, as core/self.glp's
                      %% NoticeContent: an invitation not sent, the mini-app
                      %% attested-only and the peer unattested.

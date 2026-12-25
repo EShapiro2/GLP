@@ -76,6 +76,129 @@ const ValueKey<String> pairingScanKey = ValueKey('pairing:scan');
 const ValueKey<String> pairingPasteKey = ValueKey('pairing:paste');
 const ValueKey<String> pairingWardYesKey = ValueKey('pairing:ward-yes');
 
+/// The browser's button that makes a one-time pairing code, and the line that says what the last step came
+/// to, on the phone and on the browser.  Since 2026-12-25.
+const ValueKey<String> pairingShowCodeKey = ValueKey('pairing:show-code');
+const ValueKey<String> pairingSaidKey = ValueKey('pairing:said');
+
+// -----------------------------------------------------------------------------------------------------------
+// The one-scan pairing (since 2026-12-25; Dan's design of that day; programs/social/graph/core/links.glp,
+// "The one-scan pairing of a browser and its guardian's phone").
+//
+//   1. The browser shows a one-time pairing code: an invitation link signed by the browser, naming its
+//      rendezvous server, registered with it for pairing, good once and for an hour, told the person as its
+//      pairing address, [pairingAddressPrefix] and the code's text ([toldPairingAddress]).
+//   2. The phone scans it, and its person says yes to "Make this browser my ward"; home's request
+//      pair_link(L) is granted ([pairLinkGrant]).
+//   3. The server swaps the two WebRTC cards, and the two connect directly.
+//   4. The phone's operating system commits the browser its ward; the browser's takes the phone that used
+//      the code as its guardian, tells its agent guardian(G), and tells the person paired(G), which the
+//      browser keeps ([toldPaired], [BrowserSide.adopt]).
+// A code used first by another phone makes that phone the guardian; the second phone is told
+// rejected(pair_link), shown as "already used or has expired", and the browser can make a new code.
+// The pairing address is what tells a pairing code from an invitation, whose address is
+// https://peoplesweb.org/i#: the signed term is an invitation's, so that the server takes it unchanged.
+// -----------------------------------------------------------------------------------------------------------
+
+/// The mark of a pairing code: its address, https://peoplesweb.org/w followed by # and the code's text
+/// (core/self.glp, notice/5).
+const String pairingAddressPrefix = 'https://peoplesweb.org/w#';
+
+/// The code [text] carries, where it is a pairing address; null otherwise, an invitation's address included.
+String? pairingLinkOfText(String text) {
+  final t = text.trim();
+  if (!t.startsWith(pairingAddressPrefix)) return null;
+  final raw = Uri.decodeComponent(t.substring(pairingAddressPrefix.length));
+  return raw.isEmpty ? null : raw;
+}
+
+/// Each notice on the output thread, construct 0, of [bridge], in order.
+List<GTerm> _notices(Bridge bridge) {
+  final v = bridge.construct(0)?.view;
+  final out = <GTerm>[];
+  void walk(GTerm t) {
+    final (f, xs) = ctorArgs(t);
+    if (f == 'msg' && xs.length == 3) {
+      out.add(xs[2]);
+      return;
+    }
+    if (t is GList) {
+      for (final i in t.items) {
+        walk(i);
+      }
+    } else if (t is GStruct) {
+      for (final a in t.args) {
+        walk(a);
+      }
+    }
+  }
+
+  if (v != null) walk(v);
+  return out;
+}
+
+String? _text(GTerm t) => switch (t) {
+      GString(:final value) => value,
+      GAtom(:final name) => name,
+      _ => null,
+    };
+
+/// The pairing address last told the browser's person, pairing_code(Address); null where none.
+String? toldPairingAddress(Bridge bridge) {
+  String? last;
+  for (final n in _notices(bridge)) {
+    final (f, xs) = ctorArgs(n);
+    if (f == 'pairing_code' && xs.length == 1) {
+      final a = _text(xs.single);
+      if (a != null && a.startsWith(pairingAddressPrefix)) last = a;
+    }
+  }
+  return last;
+}
+
+/// The phone last told the browser's person as its guardian, paired(G); null where none.
+String? toldPaired(Bridge bridge) {
+  String? last;
+  for (final n in _notices(bridge)) {
+    final (f, xs) = ctorArgs(n);
+    if (f == 'paired' && xs.length == 1) last = _text(xs.single) ?? last;
+  }
+  return last;
+}
+
+/// How many notices of [functor] with the one argument [arg], or of any argument where [arg] is null.
+int _count(Bridge bridge, String functor, [String? arg]) => _notices(bridge).where((n) {
+      final (f, xs) = ctorArgs(n);
+      return f == functor && xs.length == 1 && (arg == null || _text(xs.single) == arg);
+    }).length;
+
+/// The grant of home's request [ctor] on the open construct of [bridge] whose question is the person's
+/// stream of requests with that request among its alternatives, a button or a form: `(Id, P, raw)`.
+(int, GList, GTerm)? _requestGrant(Bridge bridge, String ctor, GTerm raw) {
+  for (final c in bridge.constructs) {
+    final path = _questionOf(c.view);
+    if (path == null) continue;
+    final (k, ws) = ctorArgs(_unnamed(c.widget));
+    if (k != 'input_box' || ws.length != 1) continue;
+    final (ek, es) = ctorArgs(ws[0]);
+    final alternatives = ek == 'menu' && es.length == 1 && es[0] is GList ? (es[0] as GList).items : [ws[0]];
+    for (final a in alternatives) {
+      final (ak, as_) = ctorArgs(a);
+      if ((ak == 'button' || ak == 'form') && as_.isNotEmpty && ctorArgs(as_[0]).$1 == ctor) return (c.id, path, raw);
+    }
+  }
+  return null;
+}
+
+/// Home's request Show a pairing code, `pairing_code`, on [bridge]; null where home's form is not open.
+(int, GList, GTerm)? pairingCodeGrant(Bridge bridge) =>
+    _requestGrant(bridge, 'pairing_code', const GAtom('pairing_code'));
+
+/// Home's request to use the pairing code [link], `pair_link(L)`, on [bridge]; null where home's form is not
+/// open.
+(int, GList, GTerm)? pairLinkGrant(Bridge bridge, String link) =>
+    _requestGrant(bridge, 'pair_link', GStruct('pair_link', [GString(link)]));
+
 /// A person's key, 64 lowercase hex digits (GNA's keys, as `ConnectCode` reads them).
 final RegExp _personKey = RegExp(r'^[0-9a-f]{64}$');
 
@@ -132,6 +255,16 @@ class BrowserSide extends ChangeNotifier {
   String? card;
 
   BrowserSide(this.kept, this.act, {this.network}) : guardian = kept.read();
+
+  /// The guardian [g] the one-scan pairing gave, paired(G) (since 2026-12-25): kept, for the next start to
+  /// tell the agent, and not told the agent now, its operating system having told it guardian(G).
+  void adopt(String g) {
+    if (guardian == g) return;
+    kept.write(g);
+    guardian = g;
+    card = null;
+    notifyListeners();
+  }
 
   static GTerm _guardian(String g) => GStruct('guardian', [GAtom(g)]);
 
@@ -199,7 +332,11 @@ class _Code extends StatelessWidget {
 class BrowserCode extends StatefulWidget {
   final String me;
   final BrowserSide side;
-  const BrowserCode({super.key, required this.me, required this.side});
+
+  /// The bridge of the browser's home, for the one-scan pairing (since 2026-12-25): its request Show a
+  /// pairing code, the code told, and the guardian paired.  Null: the exchange of codes alone, as before.
+  final Bridge? bridge;
+  const BrowserCode({super.key, required this.me, required this.side, this.bridge});
 
   @override
   State<BrowserCode> createState() => _BrowserCodeState();
@@ -207,6 +344,9 @@ class BrowserCode extends StatefulWidget {
 
 class _BrowserCodeState extends State<BrowserCode> {
   String? _said;
+
+  /// What the one-scan pairing's last step came to.
+  String? _oneSaid;
 
   @override
   void initState() {
@@ -235,8 +375,67 @@ class _BrowserCodeState extends State<BrowserCode> {
     if (mounted) setState(() => _said = said);
   }
 
+  /// Home's request Show a pairing code granted.
+  void _showCode() {
+    final b = widget.bridge;
+    final g = b == null ? null : pairingCodeGrant(b);
+    if (g == null) {
+      setState(() => _oneSaid = 'Home is not ready yet.');
+      return;
+    }
+    final (id, path, raw) = g;
+    b!.grant(id, path, raw);
+    setState(() => _oneSaid = 'Making a pairing code…');
+  }
+
+  /// The one-scan pairing: the code last told as a QR code, the button that makes one, and the guardian the
+  /// code gave, kept ([BrowserSide.adopt]).
+  Widget _oneScan(BuildContext context, Bridge bridge) {
+    final theme = Theme.of(context);
+    final address = toldPairingAddress(bridge);
+    final paired = toldPaired(bridge);
+    if (paired != null && paired != widget.side.guardian) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => widget.side.adopt(paired));
+    }
+    final g = paired ?? widget.side.guardian;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Pair with your phone', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        const Text('Scan this code with the phone that will be this browser\'s guardian. It works once, for an hour.'),
+        const SizedBox(height: 8),
+        if (address != null) ...[
+          Center(child: gna.QrView(address, size: 240)),
+          const SizedBox(height: 8),
+        ],
+        FilledButton(
+            key: pairingShowCodeKey,
+            onPressed: _showCode,
+            child: Text(address == null ? 'Show a pairing code' : 'Make a new pairing code')),
+        const SizedBox(height: 8),
+        Text(g == null ? 'No guardian yet' : 'Guardian: $g', key: pairingGuardianKey),
+        if (_oneSaid != null && paired == null && address == null)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(_oneSaid!, key: pairingSaidKey)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bridge = widget.bridge;
+    if (bridge == null) return _exchange(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _oneScan(context, bridge),
+      ExpansionTile(
+        title: const Text('Or exchange codes with the phone by hand'),
+        children: [_exchange(context, guardianShown: false)],
+      ),
+    ]);
+  }
+
+  /// The exchange of codes, the way before the one-scan pairing (Task 10b).
+  Widget _exchange(BuildContext context, {bool guardianShown = true}) {
     final theme = Theme.of(context);
     final g = widget.side.guardian;
     final card = widget.side.card;
@@ -248,7 +447,7 @@ class _BrowserCodeState extends State<BrowserCode> {
         const SizedBox(height: 8),
         _Code(gna.ConnectCode(key: widget.me, card: card).encode()),
         const Divider(),
-        Text(g == null ? 'No guardian yet' : 'Guardian: $g', key: pairingGuardianKey),
+        if (guardianShown) Text(g == null ? 'No guardian yet' : 'Guardian: $g', key: pairingGuardianKey),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton(
@@ -287,7 +486,19 @@ class PhoneCode extends StatefulWidget {
   /// Whether the scanner opens as the screen is first shown, the person having asked to scan a browser's code
   /// on home (home_actions.dart, [HomeActionsScope]).  Since 2026-12-24.
   final bool scanAtStart;
-  const PhoneCode({super.key, required this.me, required this.onWard, this.scan = face_to_face.scanCode, this.network, this.scanAtStart = false});
+
+  /// The bridge of the phone's home, for the one-scan pairing (since 2026-12-25): a pairing code scanned is
+  /// used by home's request pair_link(L), and what came of it read off the output thread.  Null: a pairing
+  /// code is refused, as any code that is not a browser's.
+  final Bridge? bridge;
+  const PhoneCode(
+      {super.key,
+      required this.me,
+      required this.onWard,
+      this.scan = face_to_face.scanCode,
+      this.network,
+      this.scanAtStart = false,
+      this.bridge});
 
   @override
   State<PhoneCode> createState() => _PhoneCodeState();
@@ -315,8 +526,48 @@ class _PhoneCodeState extends State<PhoneCode> {
     }
   }
 
+  /// Since 2026-12-25, the one-scan pairing: where a pairing code was used, how many refusals of a use
+  /// (rejected(pair_link)) and wards committed (ward(W)) the output thread held then, so that the screen
+  /// says what came of it once either grows; null before any use.
+  (int, int)? _pairedFrom;
+
+  /// A pairing code [link] scanned: on the person's yes to "Make this browser my ward", home's request
+  /// pair_link(L) granted.  The ward is committed by the operating system once the server answers that this
+  /// phone used the code first (links.glp, pair_redeemed/5), not here.
+  Future<void> _pair(String link) async {
+    final b = widget.bridge;
+    if (b == null) {
+      _say('This phone cannot use a pairing code here.');
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Make this browser my ward'),
+        content: const Text('The browser that shows this code becomes your ward, and this phone its guardian. '
+            'You will be asked before it plays or befriends anyone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          TextButton(key: pairingWardYesKey, onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Yes')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    final g = pairLinkGrant(b, link);
+    if (g == null) {
+      _say('Home is not ready yet.');
+      return;
+    }
+    final (id, path, raw) = g;
+    _pairedFrom = (_count(b, 'rejected', 'pair_link'), _count(b, 'ward'));
+    b.grant(id, path, raw);
+    _say('Pairing with the browser…');
+  }
+
   Future<void> _use(String? text) async {
     if (text == null || !mounted) return;
+    final pairing = pairingLinkOfText(text);
+    if (pairing != null) return _pair(pairing);
     final code = codeOf(text);
     if (code == null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('That is not a browser\'s code.')));
@@ -372,10 +623,22 @@ class _PhoneCodeState extends State<PhoneCode> {
     }
   }
 
+  /// What came of the pairing code used, read off the output thread; null while nothing has.
+  String? _pairingOutcome() {
+    final from = _pairedFrom, b = widget.bridge;
+    if (from == null || b == null) return null;
+    if (_count(b, 'rejected', 'pair_link') > from.$1) {
+      return 'This code was already used or has expired. Ask the browser for a new code.';
+    }
+    if (_count(b, 'ward') > from.$2) return 'Paired: the browser is now your ward.';
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final card = _card;
+    final said = _pairingOutcome() ?? _said;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -385,7 +648,7 @@ class _PhoneCodeState extends State<PhoneCode> {
         // the title 'My code, for a browser to scan' and `_Code(gna.ConnectCode(key: widget.me, card:
         // card).encode())` shown before any code was read.
         if (card == null)
-          Text('Scan or paste the browser\'s code.  This phone then shows its own code, for the browser.',
+          Text('Scan the pairing code the browser shows. One scan is enough.',
               style: theme.textTheme.titleMedium)
         else ...[
           Text('My code, for this browser to scan', style: theme.textTheme.titleMedium),
@@ -403,7 +666,7 @@ class _PhoneCodeState extends State<PhoneCode> {
               onPressed: () async => _use(await gna.pasteCode(context)),
               child: const Text('Paste a browser\'s code')),
         ]),
-        if (_said != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_said!)),
+        if (said != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(said, key: pairingSaidKey)),
       ]),
     );
   }

@@ -123,6 +123,12 @@ split_acts(Id, [msg(person, I, accept_intro(O, P)) | Ms], [msg(person, I?, accep
     Id? =?= I?, ground(O?) | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(Id, [msg(person, I, invite_link) | Ms], As?, Ps?, [invite_link | Ls?]) :-
     Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
+%% Since 2026-12-25 (dan/browser-integration): the one-scan pairing, a
+%% browser's pairing code and a phone's use of one, go to the links process.
+split_acts(Id, [msg(person, I, pairing_code) | Ms], As?, Ps?, [pairing_code | Ls?]) :-
+    Id? =?= I? | split_acts(Id?, Ms?, As, Ps, Ls).
+split_acts(Id, [msg(person, I, pair_link(L)) | Ms], As?, Ps?, [pair_link(L?) | Ls?]) :-
+    Id? =?= I?, ground(L?) | split_acts(Id?, Ms?, As, Ps, Ls).
 %% Replaced 2026-12-18 (Task 10e; the browser design, "Meeting and
 %% befriending", "A vouched browser by link"): the opening of a link goes to
 %% the agent, which hands it, on a vouched browser, to its guardian, and

@@ -140,7 +140,13 @@ Request ::= trust(CompilerKey)
           ; unlist
           ; acquaint(Person)
           ; make_this_browser_my_ward(Browser)
-          ; add_game(Game).
+          ; add_game(Game)
+          %% Since 2026-12-25 (dan/browser-integration; the browser design,
+          %% "Pairing (Enter)", one scan): on a browser, Show a pairing code;
+          %% on a phone, the use of a browser's pairing code, its person having
+          %% said yes to making that browser her ward (links.glp).
+          ; pairing_code
+          ; pair_link(Link).
 
 %% Since 2026-12-24 (dan/browser-integration): add_game, Add a game, one tap
 %% for a game the app carries, whose artefact is beside this program: the
@@ -1239,6 +1245,15 @@ serve([invite_link | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
 serve([open_link(L) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
     ground(Id?), ground(L?) |
     place_act(open_link(L?), Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
+%% Since 2026-12-25 (dan/browser-integration): the one-scan pairing, a
+%% browser's pairing code and a phone's use of one, to the operating system's
+%% links process (links.glp, pairing/8 and open_pair/7).
+serve([pairing_code | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
+    ground(Id?) |
+    place_act(pairing_code, Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
+serve([pair_link(L) | Reqs], Id, Cd, Mk, Outs, Cmds?, Os?) :-
+    ground(Id?), ground(L?) |
+    place_act(pair_link(L?), Id?, Cd?, Mk?, Reqs?, Outs?, Cmds, Os).
 
 %% List, List unlisted and Unlist (GDS:2; GNA, Section 7, the box GDS, its
 %% interface pragma Listing, "Alice [List] <email> <name> [List unlisted]

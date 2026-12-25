@@ -192,7 +192,8 @@ void main() {
         "button(unlist), "
         "form(acquaint, [field('Person', peer)]), "
         "form(make_this_browser_my_ward, [field('Browser', peer)]), "
-        "form(add_game, [field('Game', button(tic_tac_toe))])])))";
+        "form(add_game, [field('Game', button(tic_tac_toe))]), "
+        "button(pairing_code), form(pair_link, [field('Link', text)])])))";
     // What the super-app tells its person reaches her only as the thread of
     // construct 0, each notice by the widget of the reserved type Output ::=
     // Notice; the questions are numbered from 1 (vGLP 169b008, Definition
