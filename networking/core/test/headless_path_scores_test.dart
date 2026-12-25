@@ -12,7 +12,7 @@ import 'helpers/event_waits.dart';
 import 'support/webrtc_dart_engine.dart';
 
 /// The headless layer keeps a record of each path to a peer and reports the
-/// peer's addresses by `onPeerAddress` (GNA, decision 45).  It holds one
+/// peer's addresses by `wan.onPeerAddress` (GNA, decision 45).  It holds one
 /// session per peer, so it has no order to choose; the records are fed by its
 /// sessions, over the loopback here.
 ///
@@ -68,12 +68,12 @@ void main() {
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
   /// The reports of [layer], and a wait for the first.
-  (List<(String, Underlay, String, PeerAddressStatus)>, Future<void>) reports(
+  (List<(String, String, PeerAddressStatus)>, Future<void>) reports(
       HeadlessGrassrootsNetwork layer) {
-    final all = <(String, Underlay, String, PeerAddressStatus)>[];
+    final all = <(String, String, PeerAddressStatus)>[];
     final first = Completer<void>();
-    layer.onPeerAddress = (pk, underlay, address, status) {
-      all.add((hexOf(pk), underlay, address, status));
+    layer.wan.onPeerAddress = (pk, address, status) {
+      all.add((hexOf(pk), address, status));
       if (!first.isCompleted) first.complete();
     };
     return (all, first.future);
@@ -119,7 +119,6 @@ void main() {
     expect(atB, [
       (
         hexOf(a.getIdentity()),
-        Underlay.wan,
         addressOfA,
         PeerAddressStatus.answered
       ),
@@ -181,7 +180,7 @@ void main() {
       if (!thrown.isCompleted) thrown.complete(error);
     })!;
     final mistake = StateError('the application\'s mistake');
-    b.onPeerAddress = (pk, underlay, address, status) => throw mistake;
+    b.wan.onPeerAddress = (pk, address, status) => throw mistake;
     b.putKnownPeer(a.getIdentity());
     a.wan.putPeerAddress(b.getIdentity(), '127.0.0.1:${b.boundPort}');
     await a.send(b.getIdentity(), Uint8List.fromList([1]));
@@ -231,7 +230,6 @@ void main() {
     expect(atA, [
       (
         hexOf(b.getIdentity()),
-        Underlay.wan,
         addressOfB,
         PeerAddressStatus.answered
       ),

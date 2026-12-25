@@ -20,7 +20,7 @@ void main() {
   Uint8List session(int n) => Uint8List.fromList([n]);
 
   late Set<String> kept;
-  late List<(Underlay, String, PeerAddressStatus)> reported;
+  late List<(String, PeerAddressStatus)> reported;
   late PathScores scores;
 
   setUp(() {
@@ -28,8 +28,8 @@ void main() {
     reported = [];
     scores = PathScores(
       keeps: kept.contains,
-      onPeerAddress: (peerHex, underlay, address, status) =>
-          reported.add((underlay, address, status)),
+      onPeerAddress: (peerHex, address, status) =>
+          reported.add((address, status)),
     );
   });
 
@@ -361,8 +361,8 @@ void main() {
       expect(recordAt(home)!.misses, 0);
     });
 
-    test('an address the layer drops as unanswered has the failures that '
-        'report it, those of the races it lost with them', () {
+    test('a LAN address the layer drops as unanswered has the failures in a '
+        'row that dropped it, those of the races it lost with them', () {
       for (final address in [home, office]) {
         scores.addressLearned(peer, Underlay.lan, address, PathSource.dnsSd);
       }
@@ -372,15 +372,13 @@ void main() {
       answered(Underlay.lan, office, 1, 0);
       scores.dialEnded(dial, made: true, address: office);
       expect(recordAt(home)!.misses, 0);
-      reported.clear();
 
-      scores.addressDropped(peer, Underlay.lan, home);
+      scores.lanAddressDropped(peer, home);
       expect(recordAt(home)!.misses, PathScoring.missesToReport);
       expect(recordAt(home)!.score, closeTo(50 * 0.6 * 0.6 * 0.6, 1e-9));
-      expect(reported, [(Underlay.lan, home, PeerAddressStatus.unanswered)]);
-      scores.addressDropped(peer, Underlay.lan, home);
+      scores.lanAddressDropped(peer, home);
       expect(recordAt(home)!.misses, PathScoring.missesToReport);
-      expect(reported, hasLength(1));
+      expect(reported, isEmpty);
     });
   });
 
@@ -545,10 +543,11 @@ void main() {
 
   group('onPeerAddress', () {
     /// One dial unanswered while the peer is heard on the PAN.
-    void miss(int from) {
-      final dial = scores.dialStarted(peer, Underlay.wan, at: at(from));
+    void miss(int from,
+        {Underlay underlay = Underlay.wan, String address = public}) {
+      final dial = scores.dialStarted(peer, underlay, at: at(from));
       for (var i = 0; i < 4; i++) {
-        scores.handshakeSent(peer, Underlay.wan, address: public);
+        scores.handshakeSent(peer, underlay, address: address);
       }
       answered(Underlay.pan, null, 9, from + 1);
       scores.dialEnded(dial, made: false);
@@ -558,8 +557,7 @@ void main() {
       answered(Underlay.wan, public, 1, 0);
       answered(Underlay.wan, public, 1, 1);
       answered(Underlay.wan, public, 2, 2);
-      expect(reported,
-          [(Underlay.wan, public, PeerAddressStatus.answered)]);
+      expect(reported, [(public, PeerAddressStatus.answered)]);
     });
 
     test('does not tell one GLP supplied answered', () {
@@ -575,15 +573,13 @@ void main() {
       miss(10);
       expect(reported, isEmpty);
       miss(20);
-      expect(reported,
-          [(Underlay.wan, public, PeerAddressStatus.unanswered)]);
+      expect(reported, [(public, PeerAddressStatus.unanswered)]);
       miss(30);
       miss(40);
       miss(50);
       expect(reported, hasLength(1));
       answered(Underlay.wan, public, 1, 60);
-      expect(reported.last,
-          (Underlay.wan, public, PeerAddressStatus.answered));
+      expect(reported.last, (public, PeerAddressStatus.answered));
       expect(reported, hasLength(2));
     });
 
@@ -598,31 +594,48 @@ void main() {
       expect(reported, isEmpty);
     });
 
+    test('tells nothing of a LAN address, whose record holds it all the '
+        'same', () {
+      for (var i = 0; i < PathScoring.missesToReport; i++) {
+        miss(10 * i, underlay: Underlay.lan, address: home);
+      }
+      expect(recordAt(home)!.misses, PathScoring.missesToReport);
+      answered(Underlay.lan, home, 1, 60);
+      expect(recordAt(home)!.misses, 0);
+      expect(reported, isEmpty);
+    });
+
+    test('tells an address that was the LAN\'s once it is the WAN\'s', () {
+      answered(Underlay.lan, home, 1, 0);
+      scores.sessionEnded(peer, Underlay.lan);
+      answered(Underlay.wan, home, 2, 1);
+      expect(recordAt(home)!.underlay, Underlay.wan);
+      expect(reported, [(home, PeerAddressStatus.answered)]);
+    });
+
     test('may itself supply an address or remove the peer', () {
       scores = PathScores(
         keeps: kept.contains,
-        onPeerAddress: (peerHex, underlay, address, status) {
-          reported.add((underlay, address, status));
+        onPeerAddress: (peerHex, address, status) {
+          reported.add((address, status));
           scores.addressLearned(
-              peer, Underlay.lan, '10.0.0.9:1', PathSource.glp);
+              peer, Underlay.wan, '203.0.113.9:1', PathSource.glp);
           kept.remove(peer);
           scores.release(peer);
         },
       );
-      for (final address in [home, office]) {
-        scores.addressLearned(peer, Underlay.lan, address, PathSource.dnsSd);
-      }
+      const other = '203.0.113.8:4000';
       for (var i = 0; i < 3; i++) {
-        final dial = scores.dialStarted(peer, Underlay.lan, at: at(10 * i));
+        final dial = scores.dialStarted(peer, Underlay.wan, at: at(10 * i));
         for (var j = 0; j < 2; j++) {
-          scores.handshakeSent(peer, Underlay.lan, address: home);
-          scores.handshakeSent(peer, Underlay.lan, address: office);
+          scores.handshakeSent(peer, Underlay.wan, address: public);
+          scores.handshakeSent(peer, Underlay.wan, address: other);
         }
         answered(Underlay.pan, null, 1, 10 * i + 1);
         scores.dialEnded(dial, made: false);
       }
-      expect(reported.map((r) => r.$2), [home, office]);
-      expect(reported.map((r) => r.$3).toSet(),
+      expect(reported.map((r) => r.$1), [public, other]);
+      expect(reported.map((r) => r.$2).toSet(),
           {PeerAddressStatus.unanswered});
     });
   });

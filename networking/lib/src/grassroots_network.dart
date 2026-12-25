@@ -607,9 +607,8 @@ class GrassrootsNetwork {
         _isRendezvousPubkeyHex(peerHex),
     // Out of the step that brought the report, a handshake's, a packet's or a
     // teardown's: what the application does or throws there is its own.
-    onPeerAddress: (peerHex, underlay, address, status) => scheduleMicrotask(
-        () => onPeerAddress?.call(
-            _hexToBytes(peerHex), underlay, address, status)),
+    onPeerAddress: (peerHex, address, status) => scheduleMicrotask(() =>
+        wan?.onPeerAddress?.call(_hexToBytes(peerHex), address, status)),
   );
 
   /// The `ip:port` that the path [connection] of [transport] stands at, for
@@ -1031,15 +1030,6 @@ class GrassrootsNetwork {
   /// peer's public key and that [Underlay] (spec §Connection and
   /// Reachability, `onPeerDisconnected(pk, underlay)`).
   void Function(Uint8List pk, Underlay underlay)? onPeerDisconnected;
-
-  /// Called when a peer's address comes to answer or stops answering (GNA,
-  /// decision 45): [PeerAddressStatus.answered] when a session completes at an
-  /// address that GLP did not supply or that was last reported unanswered,
-  /// and [PeerAddressStatus.unanswered] when the address has failed several
-  /// times in a row while the peer was heard elsewhere.  Once per change;
-  /// never for the PAN or a WebRTC path, which have no address to report.
-  void Function(Uint8List pk, Underlay underlay, String address,
-      PeerAddressStatus status)? onPeerAddress;
 
   /// Called when UDP transport becomes available
   void Function()? onUdpInitialized;
@@ -2827,7 +2817,7 @@ class GrassrootsNetwork {
           matchLanToken(entry.token, [key]) != null);
       dropped.add(address);
       udp?.closeLeftAddress(address, pathId);
-      _pathScores.addressDropped(pubkeyHex, Underlay.lan, address);
+      _pathScores.lanAddressDropped(pubkeyHex, address);
     }
     if (dropped.isEmpty) return;
     debugPrint('[lan] ${pubkeyHex.substring(0, 8)} did not answer at '
@@ -6136,6 +6126,10 @@ class _GrassrootsWan implements WanApi {
   @override
   ObservedAddress? observedPeerAddress(Uint8List pk) =>
       _layer._observedPeerAddress(pk);
+
+  @override
+  void Function(Uint8List pk, String address, PeerAddressStatus status)?
+      onPeerAddress;
 
   @override
   void punchUdp(String address) => _layer._punchUdp(address);

@@ -31,7 +31,7 @@ abstract final class PathScoring {
   /// count as a sample.
   static const int minPartialWindow = 10;
 
-  /// How many counted failures in a row report an address `unanswered`.
+  /// How many counted failures in a row report a WAN address `unanswered`.
   static const int missesToReport = 3;
 
   /// How often a dial sends its handshake to an address before the address
