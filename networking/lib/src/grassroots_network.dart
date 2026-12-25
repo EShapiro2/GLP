@@ -680,6 +680,10 @@ class GrassrootsNetwork {
   /// ([readLocalNetwork]), or a test's.
   final Future<LocalNetwork> Function() _readLocalNetwork;
 
+  /// What binds the layer's UDP sockets: the system, unless a test gives its
+  /// own.
+  final UdpSocketBinder bindUdpSocket;
+
   /// A restart of the UDP transport is queued behind [_transportUpdateLock]
   /// and has not begun: a second cause of one, a new local network reported
   /// with a new connection type, queues no second.
@@ -979,6 +983,7 @@ class GrassrootsNetwork {
     Future<LocalNetwork> Function()? localNetworkReader,
     OutboundQueueStore? outboundQueueStore,
     this.webRtcEngine = const FlutterWebRtcEngine(),
+    this.bindUdpSocket = RawDatagramSocket.bind,
   })  : _identity = identity,
         underlays = Set.unmodifiable(underlays),
         _readLocalHostAddresses =
@@ -1560,6 +1565,7 @@ class GrassrootsNetwork {
         store: store,
         protocolHandler: _protocolHandler,
         sessionOf: _ipSessionFor,
+        bindSocket: bindUdpSocket,
       );
 
       // Initialize the service (dispatches state to Redux)

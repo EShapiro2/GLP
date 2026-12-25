@@ -16,6 +16,11 @@ import '../models/peer.dart';
 import '../protocol/protocol_handler.dart';
 import '../store/store.dart';
 
+/// Binds a UDP socket to an address and a port, as [RawDatagramSocket.bind]
+/// does.
+typedef UdpSocketBinder = Future<RawDatagramSocket> Function(
+    InternetAddress address, int port);
+
 /// Classification of an outbound connect refusal.
 enum UdpConnectFailureKind {
   networkUnreachable,
@@ -61,6 +66,9 @@ class UdpTransportService extends TransportService {
   /// list it as its STUN server.
   final bool answerStun;
 
+  /// What binds the sockets: the system, unless a test gives its own.
+  final UdpSocketBinder bindSocket;
+
   UdpTransportService({
     required this.identity,
     required this.store,
@@ -68,6 +76,7 @@ class UdpTransportService extends TransportService {
     required this.sessionOf,
     this.listenPort = 0,
     this.answerStun = false,
+    this.bindSocket = RawDatagramSocket.bind,
   });
 
   /// The id of the identified path of [session] to the peer holding
@@ -726,7 +735,7 @@ class UdpTransportService extends TransportService {
         ? InternetAddress.anyIPv6
         : InternetAddress.anyIPv4;
     try {
-      final socket = await RawDatagramSocket.bind(bindAddress, listenPort);
+      final socket = await bindSocket(bindAddress, listenPort);
       _rawSockets[type] = socket;
       _localPorts[type] = socket.port;
     } catch (e) {

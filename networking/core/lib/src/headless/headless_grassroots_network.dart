@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show InternetAddressType;
+import 'dart:io' show InternetAddressType, RawDatagramSocket;
 import 'dart:typed_data';
 
 import 'package:redux/redux.dart';
@@ -182,6 +182,7 @@ class HeadlessGrassrootsNetwork {
     this.heartbeatInterval = defaultHeartbeatInterval,
     this.webRtcEngine,
     bool Function(WebRtcSelectedPair pair)? webRtcIsLan,
+    this.bindUdpSocket = RawDatagramSocket.bind,
   }) : _identity = identity,
        _webRtcIsLan = webRtcIsLan ?? _neverLan,
        _knownPeersStore = knownPeersStore ?? MemoryKnownPeersStore() {
@@ -274,6 +275,10 @@ class HeadlessGrassrootsNetwork {
   /// LAN's ([isLanWebRtcPair]); never, by default, this profile running the
   /// WAN only.
   final bool Function(WebRtcSelectedPair pair) _webRtcIsLan;
+
+  /// What binds the layer's UDP sockets: the system, unless a test gives its
+  /// own.
+  final UdpSocketBinder bindUdpSocket;
 
   static bool _neverLan(WebRtcSelectedPair pair) => false;
 
@@ -1046,6 +1051,12 @@ class HeadlessGrassrootsNetwork {
       _udpService?.localPortForAddressType(InternetAddressType.IPv4) ??
       _udpService?.localPortForAddressType(InternetAddressType.IPv6);
 
+  /// The UDP port bound in the family [type], or null, for a test: each
+  /// family's socket has a port of its own where none was asked for.
+  @visibleForTesting
+  int? debugLocalPort(InternetAddressType type) =>
+      _udpService?.localPortForAddressType(type);
+
   /// The actually bound WebSocket port of a rendezvous server given a
   /// [webSocketPort] (after [start]), or null.
   int? get webSocketBoundPort => _webSocketServer?.boundPort;
@@ -1185,6 +1196,7 @@ class HeadlessGrassrootsNetwork {
         sessionOf: (_) => PeerTransport.wan,
         listenPort: serverAddress?.listenPort ?? 0,
         answerStun: rendezvousServer,
+        bindSocket: bindUdpSocket,
       );
       if (!await udp.initialize()) {
         return false;
