@@ -426,8 +426,14 @@ class GrassrootsNetwork {
   UdpTransportService? _udpService;
   LanDiscoveryService? _lanDiscovery;
 
-  /// In what order a message is offered to the paths to its recipient.
-  final PathOrder pathOrder;
+  /// In what order a message is offered to the paths to its recipient (GNA,
+  /// decision 45): the PAN, the LAN, the WAN.  The order is the layer's own,
+  /// kept as one policy so that it can be replaced in one place.
+  PathOrder _pathOrder = const UnderlayOrder();
+
+  /// Another order of the paths, for a test.
+  @visibleForTesting
+  set debugPathOrder(PathOrder order) => _pathOrder = order;
 
   /// Per-connection receive chains (spec §Session Establishment: a receiver
   /// processes each connection's inbound bytes in arrival order). Without
@@ -584,7 +590,7 @@ class GrassrootsNetwork {
 
   /// The records of the paths to the peers, and their delivery scores (GNA,
   /// decision 45), by one rule on the PAN, the LAN and the WAN: in memory
-  /// only, starting afresh with the layer.  They are handed to [pathOrder];
+  /// only, starting afresh with the layer.  They are handed to [_pathOrder];
   /// nothing else here is decided by them.
   late final PathScores _pathScores = PathScores(
     keeps: (peerHex) =>
@@ -1038,9 +1044,7 @@ class GrassrootsNetwork {
   /// To change the underlays, an embedding disposes the layer and
   /// instantiates another; there are no toggles.  The rendezvous servers are
   /// not given here: GLP declares and removes them while the layer runs, on
-  /// the [wan] sub-object (GNA §4.2).  [pathOrder] decides in what order a
-  /// message is offered to the paths to its recipient (GNA, decision 45): the
-  /// PAN, the LAN, the WAN, unless another policy is given.
+  /// the [wan] sub-object (GNA §4.2).
   GrassrootsNetwork({
     required GrassrootsIdentity identity,
     required Set<Underlay> underlays,
@@ -1052,7 +1056,6 @@ class GrassrootsNetwork {
     LocalHostAddressReader? localHostAddressReader,
     Future<LocalNetwork> Function()? localNetworkReader,
     OutboundQueueStore? outboundQueueStore,
-    this.pathOrder = const UnderlayOrder(),
   })  : _identity = identity,
         underlays = Set.unmodifiable(underlays),
         _readLocalHostAddresses =
@@ -3171,12 +3174,12 @@ class GrassrootsNetwork {
   /// Hand [payload] to the carrier of an underlay over which the peer is
   /// reachable — its session there established, authenticated and attested —
   /// and answer whether it did (spec §Session Establishment; GNA, 2026-10-11,
-  /// Task A: `send` is held until the peer is reachable). [pathOrder] gives
-  /// the order: PAN first, then the LAN, then the WAN, unless the layer was
-  /// given another; the message rides one session whole, and a session that
-  /// refuses it hands it to the next. A peer reachable over none is connected
-  /// to in the background ([_openPathsTo]), and the attestation exchange's
-  /// completion drains the queue ([_onAttestationReceived]).
+  /// Task A: `send` is held until the peer is reachable). [_pathOrder] gives
+  /// the order: PAN first, then the LAN, then the WAN; the message rides one
+  /// session whole, and a session that refuses it hands it to the next. A peer
+  /// reachable over none is connected to in the background ([_openPathsTo]),
+  /// and the attestation exchange's completion drains the queue
+  /// ([_onAttestationReceived]).
   Future<_SendOutcome> _trySendMessageNow({
     required Uint8List recipientPubkey,
     required Uint8List payload,
@@ -3194,7 +3197,7 @@ class GrassrootsNetwork {
     final pubkeyHex = peer.pubkeyHex;
 
     final (:taken, :tried) = await offerInOrder(
-      pathOrder,
+      _pathOrder,
       [
         for (final underlay in Underlay.values)
           if (underlays.contains(underlay))

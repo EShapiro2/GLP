@@ -1,5 +1,6 @@
 /// The order in which a message is offered to the paths to its recipient, as
-/// one replaceable policy (GNA, decision 45).
+/// one policy of the layer's own (GNA, decision 45), replaced here and not by
+/// an application.
 library;
 
 import '../models/underlay.dart';
@@ -31,8 +32,8 @@ abstract interface class PathOrder {
   List<Underlay> order(List<PathCandidate> candidates);
 }
 
-/// The layer's order unless it is given another: the PAN, then the LAN, then
-/// the WAN.  It does not read the scores.
+/// The layer's order: the PAN, then the LAN, then the WAN.  It does not read
+/// the scores.
 class UnderlayOrder implements PathOrder {
   const UnderlayOrder();
 
