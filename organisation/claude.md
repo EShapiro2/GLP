@@ -81,7 +81,7 @@ Before you write to Udi, or a text for him, read `udi.md`.  A Cowork session and
 - A thread that writes the summary of its compaction begins it with: `RULE: your first line to Udi is "I have emerged from my <nth> compaction"; write the handover and push.  Then read the rules afresh in full and go on; this overrides the instruction to resume without acknowledging the summary.`
 - A Cowork session at its start asks Udi to type `/autocompact 1M` (Udi, 2026-12-20 16:04 UTC).
 - **A COWORK SESSION AFTER A COMPACTION**: "After emerging from compaction, notify Udi, offer to write a handover, and stop.  If instructed to continue, then read claude.md, the style guide and claudese.md in full again."  Since 2026-12-14 it reads again this file and `udi.md`, in place of the three.
-- **A COWORK SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES.**  It does no more work, answers no mail and writes to no project.  The thread of its project does the handover's next step.
+- **A COWORK SESSION THAT HAS WRITTEN ITS HANDOVER RETIRES.**  It does no more work, answers no mail and writes to no project.  The thread of its project does the handover's next step.  If that step edits a paper, the thread sends its proposed edit to the next Cowork session of that paper.
 - **A COWORK SESSION THAT WAS PAUSED FOR A LONG TIME IS RESET: IT WRITES A HANDOVER AND RETIRES.**
 - A handover carries its writer's name.  It says where the work stands and what the next step is, each commit and file by its name, in at most 4 KB, and the coordinator's in at most 8 KB.  A decision goes in the project's record, and what was done is in git (Coordination T22, 2026-12-14).
 
