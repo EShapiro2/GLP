@@ -455,6 +455,7 @@ class MessageRouter {
       case PacketType.secureSignaling:
       case PacketType.secureAttestationFragment:
       case PacketType.secureAnnounce:
+      case PacketType.otherFamilyAnnounce:
         return;
     }
   }

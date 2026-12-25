@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'ip_address.dart';
+import 'peer_address.dart';
 
 /// Parsed IP address and port pair.
 ///
@@ -243,18 +244,17 @@ bool isGloballyRoutableIPv6(IpAddress addr) {
   return true;
 }
 
-/// Check if an address string (ip:port format) represents a globally routable address.
+/// Check if an address string (ip:port format, or one of each family, a
+/// [PeerAddress]) represents a globally routable address: one of them is.
 ///
 /// A peer with a globally routable address can serve as a well-connected
 /// signaling node (GLP server).
-bool isGloballyRoutableAddress(String addrString) {
-  final parsed = parseAddressString(addrString);
-  if (parsed == null) return false;
-  if (parsed.ip.type == IpAddressType.ipv6) {
-    return isGloballyRoutableIPv6(parsed.ip);
-  }
-  return isGloballyRoutableIPv4(parsed.ip);
-}
+bool isGloballyRoutableAddress(String addrString) =>
+    PeerAddress.tryParse(addrString)?.addresses.any((address) =>
+        address.ip.type == IpAddressType.ipv6
+            ? isGloballyRoutableIPv6(address.ip)
+            : isGloballyRoutableIPv4(address.ip)) ??
+    false;
 
 /// The `ip:port` a datagram's source names, an IPv4-mapped IPv6 source
 /// (`::ffff:x.x.x.x`, as a dual-stack IPv6 socket reports an IPv4 sender) in

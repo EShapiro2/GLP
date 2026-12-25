@@ -16,7 +16,9 @@ import 'package:grassroots_networking_core/src/protocol/outbound_queue_store.dar
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
 import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
+import 'package:grassroots_networking_core/src/transport/ip_address.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
+import 'package:grassroots_networking_core/src/transport/peer_address.dart';
 
 import 'helpers/event_waits.dart';
 import 'helpers/sodium_test_bootstrap.dart';
@@ -150,19 +152,18 @@ void main() {
     );
     addTearDown(server.dispose);
     expect(await server.start(), isTrue);
-    final expectedIp = ipv6 ? '::1' : '127.0.0.1';
+    final family = ipv6 ? IpAddressType.ipv6 : IpAddressType.ipv4;
     final reflected = Completer<String>();
     node.wan!.onConnectivityStatusChanged = (oldAddress, newAddress) {
-      if (newAddress != null &&
-          parseAddressString(newAddress)?.ip.address == expectedIp &&
-          !reflected.isCompleted) {
-        reflected.complete(newAddress);
+      final address = PeerAddress.tryParse(newAddress ?? '')?.ofFamily(family);
+      if (address != null && !reflected.isCompleted) {
+        expect(address.ip.address, ipv6 ? '::1' : '127.0.0.1');
+        expect(node.wan!.getPublicAddress(), newAddress);
+        reflected.complete(address.toAddressString());
       }
     };
     node.wan!.putRendezvousServer(server.getIdentity(), serverAddress);
-    final address = await reflected.future;
-    expect(node.wan!.getPublicAddress(), address);
-    return address;
+    return reflected.future;
   }
 
   /// A rendezvous server on IPv6 loopback, declared to [node]; completes once
@@ -421,10 +422,10 @@ void main() {
     final dialer = linked.dialer;
     final calleePk = linked.calleeId.publicKey;
 
-    await reflectPublicAddress(dialer, ipv6: true, seed: 0x5e);
-    // The IPv4 reflection comes last: the public address is now IPv4.
+    final v6 = await reflectPublicAddress(dialer, ipv6: true, seed: 0x5e);
+    // The IPv4 reflection comes last, and stands beside the IPv6 one.
     final v4 = await reflectPublicAddress(dialer, ipv6: false, seed: 0x5f);
-    expect(dialer.wan!.getPublicAddress(), v4);
+    expect(dialer.wan!.getPublicAddress(), '$v6,$v4');
 
     await dialer.debugSweepKnownPeers();
     expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull,

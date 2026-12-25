@@ -16,6 +16,11 @@ import '../models/peer.dart';
 import '../protocol/protocol_handler.dart';
 import '../store/store.dart';
 
+/// Binds a UDP socket to an address and a port, as [RawDatagramSocket.bind]
+/// does.
+typedef UdpSocketBinder = Future<RawDatagramSocket> Function(
+    InternetAddress address, int port);
+
 /// Classification of an outbound connect refusal.
 enum UdpConnectFailureKind {
   networkUnreachable,
@@ -61,6 +66,9 @@ class UdpTransportService extends TransportService {
   /// list it as its STUN server.
   final bool answerStun;
 
+  /// What binds the sockets: the system, unless a test gives its own.
+  final UdpSocketBinder bindSocket;
+
   UdpTransportService({
     required this.identity,
     required this.store,
@@ -68,6 +76,7 @@ class UdpTransportService extends TransportService {
     required this.sessionOf,
     this.listenPort = 0,
     this.answerStun = false,
+    this.bindSocket = RawDatagramSocket.bind,
   });
 
   /// The id of the identified path of [session] to the peer holding
@@ -147,6 +156,11 @@ class UdpTransportService extends TransportService {
   /// frame, before it is routed: the address answered, whatever the
   /// datagram's fate.
   void Function(String addressKey)? onDatagramFrom;
+
+  /// Called with each [PacketType.otherFamilyAnnounce] and the address it
+  /// came from.  It names its session itself, so it is given to no path, and
+  /// opens none.
+  void Function(AddressInfo from, Uint8List data)? onOtherFamilyAnnounce;
 
   void _pathClosed(String addressKey) {
     if (_addressToPeerId.containsKey(addressKey)) return;
@@ -640,10 +654,13 @@ class UdpTransportService extends TransportService {
   }
 
   /// Send one framed packet as one datagram to [address], over no path: the
-  /// IK first message of a LAN dial, sent to each address the peer's DNS-SD
-  /// instances resolved to beside the one its path stands at.  A reply from
-  /// any of them opens an inbound path, which the completed handshake keys to
-  /// the peer ([mapIncomingConnectionToPubkey]).
+  /// IK first message of a dial, sent to each address the peer is known at
+  /// beside the one its path stands at --- on the LAN those its DNS-SD
+  /// instances resolved to, on the WAN its address of the other IP family ---
+  /// or an announce to a rendezvous server from the other family
+  /// ([onOtherFamilyAnnounce]).  A reply to a first message opens an inbound
+  /// path, which the completed handshake keys to the peer
+  /// ([mapIncomingConnectionToPubkey]).
   Future<bool> sendToAddress(AddressInfo address, Uint8List data) async {
     if (data.length > GrassrootsPacket.maxIpPacketBytes) return false;
     final socket = _rawSockets[address.ip.type.toInternetAddressType()];
@@ -684,6 +701,10 @@ class UdpTransportService extends TransportService {
     final address = AddressInfo(datagram.address.toIpAddress(), datagram.port);
     final addressKey = address.toAddressString();
     onDatagramFrom?.call(addressKey);
+    if (data[0] == PacketType.otherFamilyAnnounce.value) {
+      onOtherFamilyAnnounce?.call(address, data);
+      return;
+    }
     var peerId = _addressToPeerId[addressKey];
     if (peerId == null) {
       // Unsolicited inbound. Contact bootstraps with ANNOUNCE or a Noise
@@ -726,7 +747,7 @@ class UdpTransportService extends TransportService {
         ? InternetAddress.anyIPv6
         : InternetAddress.anyIPv4;
     try {
-      final socket = await RawDatagramSocket.bind(bindAddress, listenPort);
+      final socket = await bindSocket(bindAddress, listenPort);
       _rawSockets[type] = socket;
       _localPorts[type] = socket.port;
     } catch (e) {
