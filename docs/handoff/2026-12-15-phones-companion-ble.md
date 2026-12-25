@@ -788,3 +788,19 @@ No section was written after the 24th; this one covers both.
 - **Found, not mended:** where the person returns to the app before the save has run, `resume()` does nothing, and the save then suspends the agent with the app in front. Seen on an Android phone with a save slowed to 5 seconds, the app back after 2: a link asked for then did not appear in 30 seconds, and appeared after Home and back. The running mark is not set in that time either, so a kill then would not count as a crash. `main_web.dart` handles this case; `main_superapp.dart` does not. The change above does not touch it.
 - Bench notes: each build signs ping with a compiler key of its own, so the pairing script must be given the build that is installed. With the key of another build the ping tab appears and an Invite goes nowhere. A file written into the app's folder for a poll must be written aside and moved.
 - Both Android phones have the normal app again, installed afresh.
+
+## 2026-12-26: after the 32nd compaction: pairing in one scan, tested
+
+- The commit tested: `5cb7bbd61`, "Pair a browser and its guardian's phone in one scan", the tip of the temporary branch `dan/tmp-one-scan-pairing` of `EShapiro2/GLP`, one commit on `27b7a874c`, the tip of `dan/browser-integration` in Dan's fork. **At the time of writing it is not in the fork, and the temporary branch is not deleted**: both wait for Dan's yes in this session.
+- Two Android phones and a browser on the Mac, all on one Wi-Fi network, a profile build and a web build from one bundle, Dan's VM the rendezvous server:
+  1. The browser shows a code; the first phone uses it and says yes: paired in 2.5 s, and each shows the other connected.
+  2. The second phone uses the same code: refused, "This code was already used or has expired. Ask the browser for a new code."
+  3. The browser's page reloaded, and the phone's app sent to the background, stopped and started again: the pairing is kept on both sides, and the session is made again about 8 s after the app's start.
+  4. The browser makes a new code; the second phone uses it: paired in 2.6 s, and the browser names the second phone as its guardian.
+- The code was pasted on the phones. The QR code was read from a screenshot of 240 by 240 pixels by a program on the Mac, and gave the address that was pasted. **No phone's camera has scanned it.** An hour's expiry was not waited for; Section SG tests an expired code.
+- Seen, not mended: after the browser took a new guardian, the first phone still lists it as its ward, connected; the browser goes on showing a code already used; and the page refuses state saved by the web build before it and asks to be opened with `?new`. Whether a phone's saved state is refused in the same way was not tried, for both phones were installed afresh.
+- Suite at `5cb7bbd61`, a tree left alone during the run: Sections TY, VG and SG, 2044 of 2044, `KNOWN_RED_CHECKS` 24. An earlier run gave the same count but was invalid, the apps having been built in the tree meanwhile. The other sections were not run.
+- `flutter test` in `glp_multiagent`: `pairing_one_scan_test` passes. In the whole run 371 passed, 18 failed and two did not finish, and it was stopped. The ten files with those tests were then run at `27b7a874c` and at `5cb7bbd61`, each run stopped after four minutes with no output: 8 pass and the same 19 fail at both, so the commit adds no failure to them. The 19 are one more than the 18 of the whole run, for the two that did not finish count as failed and `glp_sources_platform_test` passes when it does not meet another test's temporary directory.
+- Bench note: a run of `superapp_second_start_test` that is stopped leaves a `programs/tests/glp_second_start_*` directory behind.
+- The background time on an iPhone, the section above, is still untested on one: the phone was not reachable from the Mac.
+- Both Android phones have the normal app again, installed afresh.
