@@ -256,17 +256,21 @@ void main() {
   }, timeout: Timeout.none);
 
   /// Send [datagram] to [layer] from a socket of our own; answer whether
-  /// anything came back, and the socket's address.
+  /// anything came back from the layer, and the socket's address.  A datagram
+  /// from any other port is not the layer's: the test files run side by side
+  /// on the one loopback, and a layer of another file may still dial the port
+  /// this socket was given.
   Future<(bool, String)> answered(GrassrootsNetwork layer, Uint8List datagram,
       {Duration wait = const Duration(seconds: 3)}) async {
     final socket =
         await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(socket.close);
+    final port = int.parse((await listeningAddress(layer)).split(':').last);
     var replies = 0;
     socket.listen((event) {
-      if (event == RawSocketEvent.read && socket.receive() != null) replies++;
+      if (event != RawSocketEvent.read) return;
+      if (socket.receive()?.port == port) replies++;
     });
-    final port = int.parse((await listeningAddress(layer)).split(':').last);
     socket.send(datagram, InternetAddress.loopbackIPv4, port);
     await Future<void>.delayed(wait);
     return (replies > 0, '127.0.0.1:${socket.port}');
