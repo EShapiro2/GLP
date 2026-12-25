@@ -689,3 +689,9 @@ No section was written after the 24th; this one covers both.
 3. Whether to push the commit to the fork is Dan's.
 
 **Do not.** As before. An installed app keeps the server it was first started with; a new `services.json` is read at a first start only.
+
+### The two addresses retested and pushed to the fork, 2026-12-25
+
+- `3357b6f19` is on the fork's `dan/browser-integration`, on Dan's word. The "not pushed" above is of before that.
+- Retest of that commit on two Android phones on two networks, Bluetooth off: the server at IPv6 on both, connected 0.4 s after the dial, befriended by link, a whole Tic-tac-toe game. The phones logged 13 and 15 sends to each other, every one over the WAN, on one direct IPv6 path that did not drop. No LAN, Bluetooth or WebRTC session.
+- The mixed case fails: with one phone reaching the server over IPv4 alone, the server told it the other's IPv6 address and told the other its IPv4 one. Five dials each in about two minutes, no handshake, and no message on either screen. This settles open item 1 above. The phone on IPv4 toward the server still had IPv6 of its own.
