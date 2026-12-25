@@ -695,3 +695,14 @@ No section was written after the 24th; this one covers both.
 - `3357b6f19` is on the fork's `dan/browser-integration`, on Dan's word. The "not pushed" above is of before that.
 - Retest of that commit on two Android phones on two networks, Bluetooth off: the server at IPv6 on both, connected 0.4 s after the dial, befriended by link, a whole Tic-tac-toe game. The phones logged 13 and 15 sends to each other, every one over the WAN, on one direct IPv6 path that did not drop. No LAN, Bluetooth or WebRTC session.
 - The mixed case fails: with one phone reaching the server over IPv4 alone, the server told it the other's IPv6 address and told the other its IPv4 one. Five dials each in about two minutes, no handshake, and no message on either screen. This settles open item 1 above. The phone on IPv4 toward the server still had IPv6 of its own.
+
+### An address of each IP family, live on Dan's VM and two phones, 2026-12-25
+
+- The mixed case is fixed by the cloud session "Score peer addresses by delivery": branch `claude/two-family-addresses`, `74535cee0`, five commits off `3357b6f19`, no pull request. The server learns an agent's address of the other family from an announce the agent sends from its other socket under the same session; both addresses travel as one string, and no `.glp` file changed.
+- Tests on the Mac at `74535cee0`: `networking` 725, all pass; `networking/core` 420 pass and 2 fail, the two long known in `ip_address_test`; `networking/glue` 32, all pass, with the same two left out as before.
+- Dan's VM `glp-rendezvous-ws` runs the server of `74535cee0` since 2026-12-25, on Dan's word. Only the executable changed; the key and the state are the same. To go back: the bucket's `rollback-0985fb7ca/rendezvous_server`, or `/var/lib/glp-rv/backup-20261225` on the VM, which also has the state.
+- Live, two Android phones on two networks, Bluetooth off, each run a fresh start, befriending by link and a whole Tic-tac-toe game where they connected:
+  1. Both reach the server over IPv6: connected, 13 and 15 sends, all over one direct IPv6 path.
+  2. One phone's app names the server at IPv4 alone: not connected in about 90 s. The server had not heard that phone's IPv6 address when it introduced them, and the direct IPv4 dials failed both ways, that hotspot giving a new public port per destination.
+  3. One phone names the server at both addresses, IPv4 first, so that its session runs over IPv4: connected 0.3 s after the dial, over IPv6, 13 and 15 sends, no drop. This is the case that the fix is for.
+- An app older than `74535cee0` refuses an address of two families, so a new phone and an older one probably cannot befriend by link. Read in the code, not tried. The fork's `dan/browser-integration` is still at `3357b6f19`, and the iPhone has an older app.
