@@ -27,6 +27,7 @@ export 'src/store/store.dart';
 export 'src/transport/transport_service.dart';
 export 'src/transport/udp_transport_service.dart';
 export 'src/transport/address_utils.dart';
+export 'src/transport/peer_address.dart';
 export 'src/transport/ip_address.dart';
 export 'src/transport/ip_address_io.dart';
 export 'src/transport/stun_binding.dart';
