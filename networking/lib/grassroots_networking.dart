@@ -86,9 +86,6 @@ export 'package:grassroots_networking_core/src/models/underlay.dart';
 export 'package:grassroots_networking_core/src/models/underlay_api.dart';
 export 'package:grassroots_networking_core/src/models/rendezvous_server.dart';
 
-// The records of the paths to a peer
-export 'package:grassroots_networking_core/src/paths/path_record.dart';
-
 // Redux Store (core states/actions/reducers; persistence is Flutter-side)
 export 'package:grassroots_networking_core/src/store/store.dart';
 export 'src/store/persistence_service.dart';

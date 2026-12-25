@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 
 import 'package:grassroots_networking_core/grassroots_networking_core.dart';
+import 'package:grassroots_networking_core/src/paths/path_record.dart';
+import 'package:grassroots_networking_core/src/paths/path_scores.dart';
 
 /// The rules of what counts toward a path's score, and when (GNA, decision
 /// 45), driven with times passed in: no clock and no network.
