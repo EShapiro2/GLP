@@ -28,6 +28,7 @@ import '../transport/hole_punch_service.dart';
 import '../transport/ip_address.dart';
 import '../transport/ip_address_io.dart';
 import '../transport/local_network.dart';
+import '../transport/peer_address.dart';
 import '../transport/udp_transport_service.dart';
 import '../transport/webrtc_carrier.dart';
 import '../transport/webrtc_engine.dart';
@@ -604,14 +605,19 @@ class HeadlessGrassrootsNetwork {
   /// earlier"). Recorded through the path [_putPeerAddress] uses, so it is
   /// persisted the same way. Only a key already in the known set is recorded
   /// (never created here). This profile runs no LAN, so every IP session is WAN.
+  /// The address replaces the recorded one of its own family: a session over
+  /// one says nothing of where the peer is in the other.
   void _recordObservedWanAddress(Uint8List pubkey) {
     final pubkeyHex = _hex(pubkey);
-    if (!store.state.knownPeers.known.containsKey(pubkeyHex)) return;
+    final known = store.state.knownPeers.known;
+    if (!known.containsKey(pubkeyHex)) return;
     final observed = _observedIpAddress(pubkey);
     final parsed = observed == null ? null : parseAddressString(observed);
     if (parsed == null) return;
-    final address = parsed.toAddressString();
-    if (store.state.knownPeers.known[pubkeyHex] == address) return;
+    final recorded = PeerAddress.tryParse(known[pubkeyHex] ?? '');
+    final address = (recorded?.withAddress(parsed) ?? PeerAddress.of(parsed))
+        .toAddressString();
+    if (known[pubkeyHex] == address) return;
     store.dispatch(AssociateUdpAddressAction(
       publicKey: pubkey,
       address: address,
@@ -640,21 +646,24 @@ class HeadlessGrassrootsNetwork {
 
   /// Send a short burst of UDP datagrams toward [address], opening the NAT
   /// mapping, and return at once (spec §Connectivity and Address,
-  /// `punchUdp(address)`, behind `punch_udp/1`). Throws [ArgumentError] on an
-  /// unparseable address; toward a family this layer has no socket for it is
-  /// a no-op. Behind [WanApi.punchUdp].
+  /// `punchUdp(address)`, behind `punch_udp/1`); toward an address of each
+  /// family, a burst to each. Throws [ArgumentError] on an unparseable
+  /// address; toward a family this layer has no socket for it is a no-op.
+  /// Behind [WanApi.punchUdp].
   void _punchUdp(String address) {
-    final parsed = parseAddressString(address);
+    final parsed = PeerAddress.tryParse(address);
     if (parsed == null) {
       throw ArgumentError.value(address, 'address', 'not a valid ip:port');
     }
-    final service = _holePunchServices[parsed.ip.type.toInternetAddressType()];
-    if (service == null) {
-      debugPrint('[headless][punch-udp] No socket for ${parsed.ip.type.name}; '
-          'ignoring punch toward ${parsed.toAddressString()}');
-      return;
+    for (final one in parsed.addresses) {
+      final service = _holePunchServices[one.ip.type.toInternetAddressType()];
+      if (service == null) {
+        debugPrint('[headless][punch-udp] No socket for ${one.ip.type.name}; '
+            'ignoring punch toward ${one.toAddressString()}');
+        continue;
+      }
+      unawaited(service.punch(one.ip, one.port));
     }
-    unawaited(service.punch(parsed.ip, parsed.port));
   }
 
   /// The WebRTC carrier, or [StateError] where there is none: no
@@ -1148,12 +1157,12 @@ class HeadlessGrassrootsNetwork {
     _rendezvousServers.remove(_hex(pubkey));
   }
 
-  /// Inform the layer of a peer's current public `ip:port` (spec
-  /// §Connectivity and Address). Supplying an address also supplies the key.
-  /// Throws [ArgumentError] on an unparseable address. Behind
-  /// [WanApi.putPeerAddress].
+  /// Inform the layer of a peer's current public `ip:port`, or one of each
+  /// family (spec §Connectivity and Address). Supplying an address also
+  /// supplies the key. Throws [ArgumentError] on an unparseable address.
+  /// Behind [WanApi.putPeerAddress].
   void _putPeerAddress(Uint8List pubkey, String address) {
-    final parsed = parseAddressString(address);
+    final parsed = PeerAddress.tryParse(address);
     if (parsed == null) {
       throw ArgumentError.value(address, 'address', 'not a valid ip:port');
     }
@@ -1395,7 +1404,8 @@ class HeadlessGrassrootsNetwork {
     }
   }
 
-  /// Open a UDP path to [pubkey] at [address], or with the
+  /// Open a UDP path to [pubkey] at [address], the first of its addresses
+  /// that is of a family this layer has a socket for, or with the
   /// [WanCarrier.websocket] carrier a WebSocket to the URL [address] gives
   /// ([rendezvousUrl]). The handshake follows on it, Noise IK with [pubkey]
   /// as the expected key (GNA §2.6: "a WAN connection is initiated by address
@@ -1418,10 +1428,14 @@ class HeadlessGrassrootsNetwork {
     }
     final udp = _udpService;
     if (udp == null) return false;
-    final parsed = parseAddressString(address);
+    final parsed = PeerAddress.tryParse(address);
     if (parsed == null) return false;
-    return await udp.connectToPeer(_hex(pubkey), parsed.ip, parsed.port) !=
-        null;
+    for (final one in parsed.addresses) {
+      if (await udp.connectToPeer(_hex(pubkey), one.ip, one.port) != null) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> stop() async {
@@ -1605,11 +1619,8 @@ class HeadlessGrassrootsNetwork {
         peerId: _path(recipientPubkey),
       );
       if (payload == null) return true;
-      final handshakeBytes = GrassrootsPacket(
-        type: PacketType.noiseHandshake,
-        payload: payload,
-      ).serialize();
-      if (!await _sendRaw(_path(recipientPubkey), handshakeBytes)) {
+      if (!await _sendHandshake(
+          recipientPubkey, _path(recipientPubkey), payload)) {
         _noiseSessions.reset(PeerTransport.wan, recipientPubkey);
         return false;
       }
@@ -1621,6 +1632,51 @@ class HeadlessGrassrootsNetwork {
         await _noiseSessions.waitForSession(PeerTransport.wan, recipientPubkey);
     return established;
   }
+
+  /// Send the handshake message [payload] to [pubkey] on its path [peerId];
+  /// the first message of a dial, each time it is sent, also to every other
+  /// recorded address of the peer, with no path of its own: a peer recorded
+  /// at an address of each family may be reached at one alone, and its reply
+  /// completes the handshake and keys the path to the address it answers from
+  /// (as a LAN dial of the Flutter profile does).  Answers whether it was
+  /// sent anywhere.
+  Future<bool> _sendHandshake(
+      Uint8List pubkey, String peerId, Uint8List payload) async {
+    final bytes =
+        GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
+            .serialize();
+    final sending = [
+      _sendRaw(peerId, bytes),
+      for (final address in _otherRecordedAddresses(pubkey, peerId))
+        _udpService!.sendToAddress(address, bytes),
+    ];
+    return (await Future.wait(sending)).contains(true);
+  }
+
+  /// The recorded addresses of [pubkey] beside the one its UDP path [peerId]
+  /// stands at, while this side's dial of it is in flight; none otherwise.
+  List<AddressInfo> _otherRecordedAddresses(Uint8List pubkey, String peerId) {
+    if (peerId != _path(pubkey) ||
+        (_webRtc?.hasPath(peerId) ?? false) ||
+        !_noiseSessions.initiatesIk(PeerTransport.wan, pubkey)) {
+      return const [];
+    }
+    final standing = _udpService?.getRemoteAddress(peerId);
+    if (standing == null) return const [];
+    final at = AddressInfo(standing.ip, standing.port);
+    return [
+      for (final address
+          in PeerAddress.tryParse(_recordedAddress(_hex(pubkey)) ?? '')
+                  ?.addresses ??
+              const <AddressInfo>[])
+        if (address != at) address,
+    ];
+  }
+
+  /// The recorded address of the peer [hex], or null.
+  String? _recordedAddress(String hex) =>
+      store.state.peers.getPeerByPubkeyHex(hex)?.udpAddress ??
+      store.state.knownPeers.known[hex];
 
   /// Connections in progress, by pubkey hex: one at a time per peer.
   final Map<String, Future<void>> _connecting = {};
@@ -1638,9 +1694,7 @@ class HeadlessGrassrootsNetwork {
       if (!_hasPath(hex)) {
         // A peer is dialed by address over UDP alone.
         if (_udpService == null) return;
-        final address =
-            store.state.peers.getPeerByPubkeyHex(hex)?.udpAddress ??
-                store.state.knownPeers.known[hex];
+        final address = _recordedAddress(hex);
         if (address == null) return;
         if (!await _dial(pubkey, address)) return;
       }
@@ -2087,11 +2141,7 @@ class HeadlessGrassrootsNetwork {
       attempt++;
       debugPrint('[headless][noise] Retransmitting handshake to '
           '${hex.substring(0, 8)} (attempt $attempt)');
-      unawaited(_sendRaw(
-        path,
-        GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
-            .serialize(),
-      ));
+      unawaited(_sendHandshake(pubkey, path, payload));
       _handshakeRetransmits[hex] =
           Timer(Duration(milliseconds: 600 * (1 << attempt)), tick);
     }
