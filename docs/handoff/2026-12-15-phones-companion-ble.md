@@ -762,3 +762,29 @@ No section was written after the 24th; this one covers both.
   1. `invite-fix-retest`, tip `421df3317`, in the worktree of that name: `5b7a98533`, `4eb8ef609`, `ec1185678`, `421df3317`.
   2. `claude/friend-channel-after-crash`, one commit, `4a4da5687`, on `main` at `6cba4ad2f`, in the worktree of that name: the same fix written for `main`, whose `channels.glp` does not have the browser work. Dan had said yes here to a pull request of it, before the decision above; none was opened.
 - The state of the second branch: five tests of `superapp_second_start_test` pass, three of which fail without the fix; 14 plays in Section SG, "SG crash" and "SG unmet", pass, 11 of which fail without it. The full suite was stopped part way: 3471 checks passed and none failed, the sections TY to RV but VG, CAS and SG in full or in part among them; Sections Q, NET, DL and SGLP were not run. It was not tried on phones.
+
+## 2026-12-26: after the 31st compaction: the save on going to the background, measured, and background time on an iPhone
+
+- The task came through the PR babysitter session, Dan having approved it there: measure how long the save takes when the app goes to the background, and hold background time for it on an iPhone; local only, `agent_runtime.dart` not changed. **Nothing of it is pushed.**
+- Worktree `background-save`. Branch `background-save`, one commit, `a307155e2`, on `71b3c2bed`: the change for the iPhone. Branch `background-save-measure`, `8288ee250` on top of it: the measuring code, never to be merged.
+- The change: `BackgroundTimePlugin.swift` holds a UIKit background task from the app's going to the background until `host.save()` has completed or failed, and ends it when the app returns to the foreground and in the expiration handler. The Dart half is `lib/background_time.dart`.
+- Tested: seven new tests in `background_time_test.dart`, six of which failed before the change; `flutter test` in `glp_multiagent`: 375 pass, 3 fail, each for the icon font that this Mac does not have at the path the test names. The iPhone app builds with it. **It was never run on an iPhone**: the phone was not reachable from the Mac that night. Still to do there: the measurement with and without the background time, Home and a restart after the save has completed, a return before the save ends, and a save longer than the time iOS grants.
+- Measured on an Android phone, over the LAN, a profile build, from `paused` to the running mark cleared. Messages waiting are friends' ping invitations kept back and handed to the agent at `paused`.
+
+  | Messages waiting | Wi-Fi | State | Runs | Time |
+  |---|---|---|---|---|
+  | 0 | on | 335 to 347 KB | 18, two phones | 39 to 59 ms |
+  | 0 | on | 418 to 742 KB | 10 | 50 to 87 ms |
+  | 10 | on | 390 to 483 KB | 5 | 0.19 to 0.42 s |
+  | 10 or 11 | off | 1.27 MB | 1 | 0.86 s |
+  | 50 | on | 542 KB to 1.2 MB | 7 | 3.7 to 4.9 s |
+  | 50 to 52 | off | 542 KB to 2.2 MB | 5 | 3.1 to 8.6 s |
+  | 200 | on | 1.38 MB | 1 | 35.6 s |
+  | 200 | off | 1.38 MB | 1 | 29.3 s |
+
+- On the iPhone, before the change, idle, 323 KB, an empty Home: 159 to 201 ms in five runs, and 296 ms in one with the phone locked. The app was suspended two to four seconds after `paused`.
+- Where the time goes: the save waits behind the events already queued. In the last run 27.5 of the 29.3 seconds were the layer's `send`, which returns once the reply is stored in its outbound queue; that store writes the whole list again at each change, so the time for each message grows with the list. The snapshot took at most 0.56 s and the write at most 71 ms. A lost network adds nothing of its own, for `send` does not wait for the delivery. A slow network, as opposed to none, was not tried.
+- Read in the code: the layer delivers again, after a restart, a message that the agent had not acknowledged, so messages still queued at a kill come again. Presence, reach and the person's acts do not. The person's acts are handed over one at a time and cannot queue ahead of the save.
+- **Found, not mended:** where the person returns to the app before the save has run, `resume()` does nothing, and the save then suspends the agent with the app in front. Seen on an Android phone with a save slowed to 5 seconds, the app back after 2: a link asked for then did not appear in 30 seconds, and appeared after Home and back. The running mark is not set in that time either, so a kill then would not count as a crash. `main_web.dart` handles this case; `main_superapp.dart` does not. The change above does not touch it.
+- Bench notes: each build signs ping with a compiler key of its own, so the pairing script must be given the build that is installed. With the key of another build the ping tab appears and an Invite goes nowhere. A file written into the app's folder for a poll must be written aside and moved.
+- Both Android phones have the normal app again, installed afresh.
