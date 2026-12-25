@@ -325,6 +325,61 @@ void main() {
     expect(await againArrived, Underlay.wan);
   }, timeout: Timeout.none);
 
+  // A browser refuses the WebSocket at an address the server's certificate
+  // does not name, and gets no answer at one its network does not carry.
+  for (final (what, silent) in [
+    ('refuses the connection', false),
+    ('takes the connection and never answers', true),
+  ]) {
+    test('where the first address $what, the WebSocket is opened at the next',
+        () async {
+      if (skipped()) return;
+      final (server, _) = await rendezvousServer(silent ? 0xe1 : 0xe3);
+      final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final taken = <Socket>[];
+      final reached = Completer<void>();
+      listener.listen((socket) {
+        taken.add(socket);
+        socket.listen((_) {}, onError: (_) {});
+        if (!reached.isCompleted) reached.complete();
+      });
+      addTearDown(() {
+        for (final socket in taken) {
+          socket.destroy();
+        }
+      });
+      final firstPort = listener.port;
+      if (silent) {
+        addTearDown(listener.close);
+      } else {
+        await listener.close();
+      }
+      final dialed = <String>[];
+      final client = HeadlessGrassrootsNetwork(
+        identity: await identityFromSeed(silent ? 0xe2 : 0xe4),
+        wanCarrier: WanCarrier.websocket,
+        rendezvousUrl: (address) {
+          dialed.add(address);
+          return Uri.parse(address == '[2001:db8::1]:9516'
+              ? 'ws://127.0.0.1:$firstPort/rv'
+              : 'ws://127.0.0.1:${server.webSocketBoundPort}/rv');
+        },
+        sodium: sodium!,
+        outboundQueueStore: MemoryOutboundQueueStore(),
+      );
+      addTearDown(client.dispose);
+      final events = _Events(client);
+      expect(await client.start(), isTrue);
+
+      client.wan.putRendezvousServer(
+          server.getIdentity(), '[2001:db8::1]:9516,192.0.2.1:9516');
+
+      expect(await events.connected(server.getIdentity()), Underlay.wan);
+      expect(dialed, ['[2001:db8::1]:9516', '192.0.2.1:9516']);
+      if (silent) await reached.future;
+    }, timeout: Timeout.none);
+  }
+
   test('defaultRendezvousUrl derives wss://<ip>/rv from the declared address',
       () {
     expect(defaultRendezvousUrl('162.35.126.126:9516').toString(),

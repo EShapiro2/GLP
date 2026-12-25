@@ -28,6 +28,35 @@ void main() {
           reason: 'an IPv6 address is bracketed');
     });
 
+    test('holds several addresses in the order declared', () {
+      final server =
+          RendezvousServer('[2001:db8::10]:9516,198.51.100.20:9516', key);
+
+      expect(server.addresses, ['[2001:db8::10]:9516', '198.51.100.20:9516'],
+          reason: 'the first is the one tried first');
+      expect(server.address, '[2001:db8::10]:9516,198.51.100.20:9516');
+      expect(RendezvousServer('198.51.100.20:9516', key).addresses,
+          ['198.51.100.20:9516']);
+    });
+
+    test('refuses several addresses of which one is unparseable', () {
+      for (final address in [
+        '[2001:db8::10]:9516,rendezvous.example',
+        '[2001:db8::10]:9516,',
+        ',198.51.100.20:9516',
+        '',
+      ]) {
+        expect(() => RendezvousServer(address, key), throwsArgumentError,
+            reason: '"$address"');
+      }
+    });
+
+    test('is not equal to one with an address more', () {
+      expect(RendezvousServer('198.51.100.20:9514', key),
+          isNot(RendezvousServer(
+              '198.51.100.20:9514,[2001:db8::10]:9514', key)));
+    });
+
     test('refuses a key that is not 32 bytes', () {
       expect(() => RendezvousServer('198.51.100.20:9514', Uint8List(31)),
           throwsArgumentError);

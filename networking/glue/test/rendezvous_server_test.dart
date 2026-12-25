@@ -299,10 +299,11 @@ friend_version(2).
   /// A phone running the Grassroots App's operating system,
   /// programs/social/graph/core, each a madGLP agent over its own headless
   /// layer, not yet started and given no first act.
-  Future<_Friend> osPhone(int fill, String id) async {
+  Future<_Friend> osPhone(int fill, String id,
+      {OutboundQueueStore? outboundQueueStore}) async {
     final identity = await identityFromSeed(fill);
     final layer = HeadlessGrassrootsNetwork(
-      outboundQueueStore: MemoryOutboundQueueStore(),
+      outboundQueueStore: outboundQueueStore ?? MemoryOutboundQueueStore(),
       identity: identity,
       sodium: sodium!,
     );
@@ -704,6 +705,80 @@ friend_version(2).
     }
   }, timeout: Timeout.none);
 
+  // The same with the server named at two addresses, of which the first does
+  // not answer: the link carries both, and each phone reaches the server at
+  // the second, Bob from the link alone.
+  test(
+      'a link naming a server at two addresses is redeemed where only the '
+      'second answers', () async {
+    if (sodiumUnavailable != null) {
+      markTestSkipped(sodiumUnavailable!);
+      return;
+    }
+    final srv = await serverIdentity(0x78);
+    final unused = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final deadPort = unused.port;
+    unused.close();
+    final rvAddress = '127.0.0.1:$deadPort,127.0.0.1:${srv.rvPort}';
+
+    final aliceQueue = _DrainedQueueStore();
+    final alice =
+        await osPhone(0x34, 'alice', outboundQueueStore: aliceQueue);
+    final bob = await osPhone(0x45, 'bob');
+    final serverLines = await launch(srv);
+    expect(await alice.layer.start(), isTrue);
+    expect(await bob.layer.start(), isTrue);
+
+    // The first acts: Alice's names the server, Bob's none.
+    await alice.agent.injectUserInput(_struct('link_phone', [
+      _const(alice.key.hex),
+      _nil,
+      _list([
+        _struct('rendezvous', [_const(srv.rvKey.hex), _const(rvAddress)])
+      ]),
+    ]));
+    await bob.agent.injectUserInput(
+        _struct('link_phone', [_const(bob.key.hex), _nil, _nil]));
+
+    // Alice invites by link, and is told the link, as its web address (GNA
+    // Section 6, "Invitation links": "as a web address,
+    // https://peoplesweb.org/i# followed by the link's text").
+    await alice.agent.injectUserInput(_grant(_const('invite_link')));
+    final invitation = await alice.toldOne('invitation');
+    final address = _value(invitation.args[0]);
+    expect(address, matches(RegExp(r'^https://peoplesweb\.org/i#[0-9a-f]+$')),
+        reason: 'a signed term is text, the hex of the signed content');
+
+    // Her phone registers it with the server, which it reaches only once the
+    // first address has not answered: Bob opens it after that.
+    await aliceQueue.drained;
+
+    // Bob taps it: his phone hands his app the link's text, which follows
+    // the #, and he opens it.
+    final link = _const(address.substring(address.indexOf('#') + 1));
+    await bob.agent.injectUserInput(_grant(_struct('open_link', [link])));
+
+    // The server, reached at its second address by both, tells each the key
+    // and the address of the other, and the two connect.
+    await _untilBothReachable(alice.layer, bob.layer);
+
+    // Each declared the other at the address the server observes for it.
+    expect(alice.layer.store.state.knownPeers.known[bob.key.hex],
+        startsWith('127.0.0.1:'));
+    expect(bob.layer.store.state.knownPeers.known[alice.key.hex],
+        startsWith('127.0.0.1:'));
+    // Bob declared the server the link names, and both held a session with
+    // it.
+    expect(serverLines, contains('CONNECTED ${alice.key.hex}'));
+    expect(serverLines, contains('CONNECTED ${bob.key.hex}'));
+    for (final p in [alice, bob]) {
+      expect(p.layer.wan.observedPeerAddress(srv.rvKey.bytes),
+          ObservedAddress.ip('127.0.0.1:${srv.rvPort}'));
+      expect(p.told.map((c) => c.functor), isNot(contains('rejected')),
+          reason: '${p.agent.agentId} was told ${p.told}');
+    }
+  }, timeout: Timeout.none);
+
   // IGLP, Definition "Restart" ("the local state s_p of p at restart is its
   // local state at termination"), for the rendezvous agent (GNA Section 6,
   // "Invitation links"): A registers a link with the server; the server
@@ -871,6 +946,23 @@ typedef _Server = ({
   String identityPath,
   int rvFill,
 });
+
+/// A queue store that tells when the messages it was given to keep have all
+/// been delivered: [drained] completes at the first save of an empty queue
+/// after one that was not.
+class _DrainedQueueStore extends MemoryOutboundQueueStore {
+  final Completer<void> _drained = Completer<void>();
+  bool _held = false;
+
+  Future<void> get drained => _drained.future;
+
+  @override
+  Future<void> save(String ownerHex, List<OutboundQueueEntry> entries) async {
+    await super.save(ownerHex, entries);
+    if (entries.isNotEmpty) _held = true;
+    if (entries.isEmpty && _held && !_drained.isCompleted) _drained.complete();
+  }
+}
 
 /// Completes once [a] and [b] each hold the other reachable: checked now and
 /// after every reachability event of either layer, whose callbacks are

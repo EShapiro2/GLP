@@ -29,16 +29,28 @@ class WebSocketClientCarrier {
 
   final Map<String, _Connection> _connections = {};
 
+  /// How long a dial waits for the connection to open: a network that drops
+  /// what is sent to an address refuses nothing, and the server's next address
+  /// is tried only once this dial has ended.
+  static const Duration connectTimeout = Duration(seconds: 10);
+
   /// Dials [url] and keys the connection `wan/<pubkeyHex>`; false when the
-  /// server cannot be reached. A second connect to the same server replaces
-  /// the first.
+  /// server cannot be reached, a certificate that does not name the host of
+  /// [url] included, or does not answer within [connectTimeout]. A second
+  /// connect to the same server replaces the first.
   Future<bool> connect(String pubkeyHex, Uri url) async {
     final id = '${PeerTransport.wan.name}/$pubkeyHex';
     final WebSocketChannel channel;
     try {
       channel = WebSocketChannel.connect(url);
-      await channel.ready;
     } on Object {
+      return false;
+    }
+    try {
+      await channel.ready.timeout(connectTimeout);
+    } on Object {
+      // Not awaited: a connection that never opened never reports its close.
+      channel.sink.close().ignore();
       return false;
     }
     final previous = _connections.remove(id);

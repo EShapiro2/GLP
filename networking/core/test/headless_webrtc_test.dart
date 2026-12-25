@@ -448,6 +448,12 @@ void main() {
     a.wan.putRendezvousServer(v6Server, '[2001:db8::7]:9516');
     await a.wan.webRtcCard(peer);
     expect(engine.stunUrlsAtCreate.last, ['stun:[2001:db8::7]:9516']);
+
+    // A server declared at several addresses is one ICE server at each.
+    a.wan.putRendezvousServer(v6Server, '[2001:db8::7]:9516,192.0.2.7:9516');
+    await a.wan.webRtcCard(peer);
+    expect(engine.stunUrlsAtCreate.last,
+        ['stun:[2001:db8::7]:9516', 'stun:192.0.2.7:9516']);
   }, timeout: Timeout.none);
 }
 

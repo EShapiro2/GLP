@@ -146,6 +146,68 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
+      'of a server declared at several addresses, the next is dialed where '
+      'one does not answer', () async {
+    if (skipped()) return;
+    final (server, _, _) = await rendezvousServer(0xc1);
+    final (layer, events) = await agent(0xc2);
+    final live = '127.0.0.1:${server.boundPort}';
+
+    layer.wan.putRendezvousServer(
+        server.getIdentity(), '127.0.0.1:${await deadPort()},$live');
+
+    await until([layer], () => layer.isPeerReachable(server.getIdentity()));
+    expect(layer.wan.observedPeerAddress(server.getIdentity()),
+        ObservedAddress.ip(live));
+    expect(events, ['connected ${_hex(server.getIdentity())} wan null'],
+        reason: 'the address that did not answer is reported as nothing');
+  }, timeout: Timeout.none);
+
+  test(
+      'of a server declared at an IPv6 and an IPv4 address, both answering, '
+      'the first declared is the one used', () async {
+    if (skipped()) return;
+    try {
+      (await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0)).close();
+    } on SocketException catch (e) {
+      markTestSkipped('no IPv6 on the loopback: $e');
+      return;
+    }
+    final (server, _, _) = await rendezvousServer(0xc3);
+    final v6 = '[::1]:${server.boundPort}';
+    final v4 = '127.0.0.1:${server.boundPort}';
+
+    for (final (fill, first, second) in [(0xc4, v6, v4), (0xc5, v4, v6)]) {
+      final (layer, _) = await agent(fill);
+      layer.wan.putRendezvousServer(server.getIdentity(), '$first,$second');
+      await until([layer], () => layer.isPeerReachable(server.getIdentity()));
+      expect(layer.wan.observedPeerAddress(server.getIdentity()),
+          ObservedAddress.ip(first));
+    }
+  }, timeout: Timeout.none);
+
+  test(
+      'a server lost at one of its addresses is reached again at another',
+      () async {
+    if (skipped()) return;
+    final (first, _, _) = await rendezvousServer(0xc6);
+    final (second, _, _) = await rendezvousServer(0xc6);
+    final (layer, _) = await agent(0xc7);
+    final serverKey = first.getIdentity();
+    final one = '127.0.0.1:${first.boundPort}';
+    final two = '127.0.0.1:${second.boundPort}';
+    layer.wan.putRendezvousServer(serverKey, '$one,$two');
+    await until([layer], () => layer.isPeerReachable(serverKey));
+    expect(layer.wan.observedPeerAddress(serverKey), ObservedAddress.ip(one));
+
+    // Nothing answers at the first address any more.
+    await first.dispose();
+    await until([layer], () => !layer.isPeerReachable(serverKey));
+    await until([layer], () => layer.isPeerReachable(serverKey));
+    expect(layer.wan.observedPeerAddress(serverKey), ObservedAddress.ip(two));
+  }, timeout: Timeout.none);
+
+  test(
       "a removed server's session ends and it is not dialed again, and "
       'removing a key not declared does nothing', () async {
     if (skipped()) return;

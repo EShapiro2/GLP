@@ -1646,10 +1646,11 @@ class GrassrootsNetwork {
         ownPubkeyHex: _pubkeyToHex(_identity.publicKey),
         engine: engine,
         // The ICE servers: the declared rendezvous servers, each as a STUN
-        // server at its declared address, read at each card; no TURN.
+        // server at each of its declared addresses, read at each card; no
+        // TURN.
         stunUrls: () => [
           for (final server in _rendezvousServers.values)
-            'stun:${server.address}',
+            for (final address in server.addresses) 'stun:$address',
         ],
         isLan: _isLanPair,
       )
@@ -2069,21 +2070,19 @@ class GrassrootsNetwork {
           return false;
         }
 
-        final rendezvousAddress = _parseSupportedUdpAddress(
-          rendezvous.address,
-          context: 'rendezvous',
-        );
-        if (rendezvousAddress == null) {
-          return false;
-        }
-
-        if (!_canDialUdpAddress(rendezvousAddress)) {
+        // Of the server's addresses, those of a family the agent has an
+        // address of: the others are passed over with no dial.
+        final dialable = [
+          for (final address in rendezvous.addresses)
+            if (_canDialUdpAddress(parseAddressString(address)!)) address,
+        ];
+        if (dialable.isEmpty) {
           _logRendezvousSuppression(
             configKey,
-            'no-route:${rendezvousAddress.ip.type.name}',
+            'no-route',
             '[rendezvous] Skipping $reason for '
                 '${rendezvous.pubkeyHex.substring(0, 8)}... — no usable '
-                '${rendezvousAddress.ip.type == IpAddressType.ipv6 ? "IPv6" : "IPv4"} route',
+                'route to ${rendezvous.address}',
           );
           return false;
         }
@@ -2093,9 +2092,13 @@ class GrassrootsNetwork {
         // A session stands: its heartbeat is ANNOUNCE inside it (GNA §2.5).
         // The server's session is the one its address falls under
         // (decision 8).
-        final standing = _ipSessionFor(rendezvousAddress.ip.toInternetAddress());
-        if (standing != null &&
-            _noiseSessions.hasSession(standing, rendezvous.publicKey)) {
+        for (final address in dialable) {
+          final standing = _ipSessionFor(
+              parseAddressString(address)!.ip.toInternetAddress());
+          if (standing == null ||
+              !_noiseSessions.hasSession(standing, rendezvous.publicKey)) {
+            continue;
+          }
           await _announceInSession(standing, rendezvous.publicKey);
           _resetRendezvousLogSuppression(configKey);
           debugPrint(
@@ -2107,42 +2110,47 @@ class GrassrootsNetwork {
 
         // Otherwise the path, then Noise IK with the key GLP declared the
         // server by (GNA §2.6: "for a rendezvous server, whose key GLP
-        // declared").
-        if (!_isDeclared(rendezvous)) return false;
-        final session = await _ensureUdpConnection(
-          rendezvous.pubkeyHex,
-          rendezvous.address,
-        );
-        final success = session != null &&
-            await _ensureNoiseSession(
-              transport: session,
-              recipientPubkey: rendezvous.publicKey,
-              peerId:
-                  UdpTransportService.pathId(session, rendezvous.pubkeyHex),
-            );
-        if (success && !_isDeclared(rendezvous)) {
-          // Removed, or its address replaced, while the dial ran.
-          if (_rendezvousServerFor(rendezvous.pubkeyHex) == null) {
-            _endIpSession(rendezvous.publicKey,
-                'it was removed while the layer dialed it');
-          }
-          return false;
-        }
-        if (success) {
-          _resetRendezvousLogSuppression(configKey);
-          debugPrint(
-            '[rendezvous] Session established '
-            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
+        // declared"), at each of its addresses in the order declared until
+        // one answers.  The path to one that did not is dropped as the next
+        // is associated ([_ensureUdpConnection]).
+        for (final address in dialable) {
+          if (!_isDeclared(rendezvous)) return false;
+          final session = await _ensureUdpConnection(
+            rendezvous.pubkeyHex,
+            address,
+            onlyThere: true,
           );
-          return true;
-        }
+          final success = session != null &&
+              await _ensureNoiseSession(
+                transport: session,
+                recipientPubkey: rendezvous.publicKey,
+                peerId:
+                    UdpTransportService.pathId(session, rendezvous.pubkeyHex),
+              );
+          if (success && !_isDeclared(rendezvous)) {
+            // Removed, or its address replaced, while the dial ran.
+            if (_rendezvousServerFor(rendezvous.pubkeyHex) == null) {
+              _endIpSession(rendezvous.publicKey,
+                  'it was removed while the layer dialed it');
+            }
+            return false;
+          }
+          if (success) {
+            _resetRendezvousLogSuppression(configKey);
+            debugPrint(
+              '[rendezvous] Session established at $address '
+              '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
+            );
+            return true;
+          }
 
-        final failureKind = _udpService!.lastConnectFailureKind;
-        debugPrint(
-          '[rendezvous] Failed to connect '
-          '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
-          '${_describeRendezvousFailure(failureKind)}',
-        );
+          final failureKind = _udpService?.lastConnectFailureKind;
+          debugPrint(
+            '[rendezvous] Failed to connect at $address '
+            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
+            '${_describeRendezvousFailure(failureKind)}',
+          );
+        }
         return false;
       }).whenComplete(() {
         if (identical(_rendezvousSyncInFlight[configKey], syncFuture)) {
@@ -4423,18 +4431,22 @@ class GrassrootsNetwork {
   /// address is the one selected; standing at another, it is dropped and the
   /// path associated at the one selected, so a new recorded address replaces
   /// a dead path.  A WebRTC path of that session is kept, and a path of the
-  /// other IP session neither satisfies nor blocks this one.
+  /// other IP session neither satisfies nor blocks this one.  With
+  /// [onlyThere] the path is opened at [udpAddress] and at no other: a
+  /// rendezvous server's addresses are tried one by one, and the recorded one
+  /// may be the one that has just failed.
   Future<PeerTransport?> _ensureUdpConnection(
     String pubkeyHex,
-    String udpAddress,
-  ) async {
+    String udpAddress, {
+    bool onlyThere = false,
+  }) async {
     final udp = _udpService;
     if (udp == null) return null;
     final peerShort = pubkeyHex.substring(0, 8);
     final peer = store.state.peers.getPeerByPubkeyHex(pubkeyHex);
 
     final remoteCandidates = _udpCandidatesForPeer(
-      peer,
+      onlyThere ? null : peer,
       fallbackAddress: udpAddress,
     );
     // First dials can race the interface read: with no local candidates no

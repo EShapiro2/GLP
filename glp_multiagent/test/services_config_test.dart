@@ -13,12 +13,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/superapp_host.dart';
 
 void main() {
-  test('the repository\'s configuration names the live rendezvous server and '
-      'the live directory', () {
+  /// Dan's rendezvous server, at its IPv6 address and then its IPv4 one, and
+  /// no directory, in place of 162.35.126.126:9516 and the directory at
+  /// 162.35.126.126:9518 (Dan, 2026-12-25).
+  test('the repository\'s configuration names the live rendezvous server, at '
+      'its IPv6 address and then its IPv4 one', () {
     final services = readServices('../programs/social/graph/core');
     expect([for (final s in services) (s.kind, s.address)], [
-      (ServiceKind.rendezvous, '162.35.126.126:9516'),
-      (ServiceKind.directory, '162.35.126.126:9518'),
+      (ServiceKind.rendezvous,
+          '[2600:1900:4020:f9d::]:9516,136.108.40.104:9516'),
     ]);
     for (final s in services) {
       expect(s.key, matches(RegExp(r'^[0-9a-f]{64}$')));

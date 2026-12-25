@@ -93,7 +93,9 @@ abstract interface class WanApi {
   /// `putRendezvousServer(pk, address)`: "Add the rendezvous server with
   /// public key pk at address to the servers the layer connects to; a
   /// further declaration of the same pk replaces its address" (GNA §4.3);
-  /// behind `declare(rendezvous(P, A))`.  Throws [ArgumentError] on an unparseable
+  /// behind `declare(rendezvous(P, A))`.  A server with several addresses is
+  /// declared with all of them, separated by commas, and the layer connects at
+  /// the first that answers.  Throws [ArgumentError] on an unparseable
   /// address or a key that is not 32 bytes.
   void putRendezvousServer(Uint8List pk, String address);
 

@@ -1214,10 +1214,11 @@ class HeadlessGrassrootsNetwork {
         ownPubkeyHex: _hex(_identity.publicKey),
         engine: engine,
         // The ICE servers: the declared rendezvous servers, each as a STUN
-        // server at its declared address, read at each card; no TURN.
+        // server at each of its declared addresses, read at each card; no
+        // TURN.
         stunUrls: () => [
           for (final server in _rendezvousServers.values)
-            'stun:${server.address}',
+            for (final address in server.addresses) 'stun:$address',
         ],
         // The WAN's, but where a profile on this code takes the pair for the
         // LAN's (the browser profile).
@@ -1349,12 +1350,7 @@ class HeadlessGrassrootsNetwork {
       if (_connecting.containsKey(hex)) continue;
       _connecting[hex] = () async {
         try {
-          if (!_hasPath(hex) &&
-              !await _dial(server.publicKey, server.address)) {
-            debugPrint('[headless][rendezvous] could not dial $server');
-            return;
-          }
-          await _ensureWanSession(server.publicKey);
+          await _connectRendezvousServer(server);
           if (!_rendezvousServers.containsKey(hex)) {
             _endSession(server.publicKey);
           }
@@ -1362,6 +1358,28 @@ class HeadlessGrassrootsNetwork {
           _connecting.remove(hex);
         }
       }();
+    }
+  }
+
+  /// Bring the session with [server] up at the first of its addresses that
+  /// answers, tried in the order declared: a path to the address, then the
+  /// handshake on it.  A path on which no handshake completes is dropped, so
+  /// that the next address, or the next heartbeat, starts from none.  A path
+  /// already standing is tried first.
+  Future<void> _connectRendezvousServer(RendezvousServer server) async {
+    final hex = server.pubkeyHex;
+    for (final address in server.addresses) {
+      // Stopped, or the server removed or declared at other addresses, while
+      // the address before was tried.
+      if (!_started || _rendezvousServers[hex] != server) return;
+      if (!_hasPath(hex) && !await _dial(server.publicKey, address)) {
+        debugPrint('[headless][rendezvous] could not dial $server at $address');
+        continue;
+      }
+      if (await _ensureWanSession(server.publicKey)) return;
+      debugPrint('[headless][rendezvous] no session with $server at $address');
+      if (_noiseSessions.hasSession(PeerTransport.wan, server.publicKey)) return;
+      await _disconnect(_pathOfHex(hex));
     }
   }
 

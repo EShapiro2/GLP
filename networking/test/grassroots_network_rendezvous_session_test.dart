@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show InternetAddress, RawDatagramSocket, RawSocketEvent;
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -209,6 +210,71 @@ void main() {
       expect(node.wan!.observedPeerAddress(serverPk),
           ObservedAddress.ip(address));
       expect(events, ['connected ${hex(serverPk)} wan null']);
+    }, timeout: Timeout.none);
+
+    test(
+        'of a server declared at several addresses, the next is dialed where '
+        'one does not answer', () async {
+      final (server, _, _) = await headlessServer(0xb1);
+      final (node, events) = await startBare(await identityFromSeed(0xb2));
+      final serverPk = server.getIdentity();
+      final live = '127.0.0.1:${server.boundPort}';
+
+      node.wan!.putRendezvousServer(
+          serverPk, '127.0.0.1:${await deadPort()},$live');
+
+      await reachability(node, serverPk);
+      expect(
+          node.wan!.observedPeerAddress(serverPk), ObservedAddress.ip(live));
+      expect(events, ['connected ${hex(serverPk)} wan null']);
+    }, timeout: Timeout.none);
+
+    test(
+        'an address of a family the phone has no address of is passed over '
+        'with no dial', () async {
+      final (server, _, _) = await headlessServer(0xb3);
+      // Its host addresses are the IPv4 loopback alone.
+      final (node, _) = await startBare(await identityFromSeed(0xb4));
+      final serverPk = server.getIdentity();
+      final live = '127.0.0.1:${server.boundPort}';
+      final dialed = <String>[];
+      final print = debugPrint;
+      addTearDown(() => debugPrint = print);
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null && message.contains('Associating')) {
+          dialed.add(message);
+        }
+        print(message, wrapWidth: wrapWidth);
+      };
+
+      node.wan!.putRendezvousServer(serverPk, '[2001:db8::1]:9516,$live');
+
+      await reachability(node, serverPk);
+      expect(
+          node.wan!.observedPeerAddress(serverPk), ObservedAddress.ip(live));
+      expect(dialed, hasLength(1));
+      expect(dialed.single, contains(live));
+    }, timeout: Timeout.none);
+
+    // The layer records the address it last held a session with the server
+    // at, and that address must not be dialed in place of the next declared.
+    test('a server lost at one of its addresses is reached again at another',
+        () async {
+      final (first, _, _) = await headlessServer(0xb5);
+      final (second, _, _) = await headlessServer(0xb5);
+      final (node, _) = await startBare(await identityFromSeed(0xb6));
+      final serverPk = first.getIdentity();
+      final one = '127.0.0.1:${first.boundPort}';
+      final two = '127.0.0.1:${second.boundPort}';
+      node.wan!.putRendezvousServer(serverPk, '$one,$two');
+      await reachability(node, serverPk);
+      expect(node.wan!.observedPeerAddress(serverPk), ObservedAddress.ip(one));
+
+      // Nothing answers at the first address any more.
+      await first.dispose();
+      await reachability(node, serverPk, reachable: false);
+      await reachability(node, serverPk);
+      expect(node.wan!.observedPeerAddress(serverPk), ObservedAddress.ip(two));
     }, timeout: Timeout.none);
 
     test(
