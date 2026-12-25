@@ -752,3 +752,13 @@ No section was written after the 24th; this one covers both.
 - The restarted phone had no session with the friend until up to 13 seconds after its agent started; the channel came back within a second of the session. An Invite sent in that time is lost and the person is told nothing. This was so before the change.
 - The second gap, above (the larger key restarted, a friend's message applied after the last save), is not mended.
 - Both phones have the app of `27b7a874c` again, installed afresh.
+
+## 2026-12-25: the Invite fix is shelved
+
+- **The held Invite fix is shelved, and no work is done on it.** The PR babysitter session relayed the decision; Dan's words there: "accept Udi's rule and shelve the Invite fix". Dan accepts Udi's rule that a crash erases the agent's state. "Whether the change goes up or to Udi is Dan's to decide", in the two sections above, is of before that.
+- Why: on udi-shapiro/Grassroots-Audit#322, 2026-12-25, GLP T23 confirmed that IGLP `3923073` stands: a restart after a crash discards the saved state and starts afresh in the next incarnation. The Overleaf text that resumes from the last save is an earlier one. GSA's Section 4, "Reconnection", with "The friendship stays", is behind too, and its new text waits for Udi. So an agent restarted after a crash will have no friends whose channels must be made again.
+- `main` still resumes from the last save. Code's change that erases the state, `d2011ac90` and `4bcdc9c08` on `claude/project-thread-dy9qfj`, is held and not merged. Until it lands, a phone keeps its friends after a kill, and an Invite may go on a dead channel. That is known, and is not mended here. The plays on phones that expect friends to survive a kill in use will change once it lands; nothing is done on that now.
+- Kept, local, not pushed, and not to be deleted:
+  1. `invite-fix-retest`, tip `421df3317`, in the worktree of that name: `5b7a98533`, `4eb8ef609`, `ec1185678`, `421df3317`.
+  2. `claude/friend-channel-after-crash`, one commit, `4a4da5687`, on `main` at `6cba4ad2f`, in the worktree of that name: the same fix written for `main`, whose `channels.glp` does not have the browser work. Dan had said yes here to a pull request of it, before the decision above; none was opened.
+- The state of the second branch: five tests of `superapp_second_start_test` pass, three of which fail without the fix; 14 plays in Section SG, "SG crash" and "SG unmet", pass, 11 of which fail without it. The full suite was stopped part way: 3471 checks passed and none failed, the sections TY to RV but VG, CAS and SG in full or in part among them; Sections Q, NET, DL and SGLP were not run. It was not tried on phones.
