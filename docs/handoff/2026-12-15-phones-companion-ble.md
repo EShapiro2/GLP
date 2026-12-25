@@ -668,3 +668,24 @@ At the 7th compaction (2026-12-17, 18:56 UTC):
 ### The iPhone walk, 2026-12-24
 
 - Done, record in `phones/plays/p2-places-background.md`: iOS reported the exit and the entry with the app in the background. Four false crossings beside them came from the plugin's own check of each location update, which ignores its accuracy. Proposed to Dan: under Always, take crossings from iOS's region monitoring alone; under While Using, count one only where the position's accuracy leaves no doubt.
+
+## 2026-12-25: after the 25th compaction
+
+No section was written after the 24th; this one covers both.
+
+**Where.** This branch at `6bc2fa7f7`, pushed. The work below is on the local branch `dan/both-vm-addresses`, commit `3357b6f19`, off `92c407556` of the fork's `dan/browser-integration`, in the worktree `browser-integration-apk`. It is not pushed: Dan said "Do not push".
+
+**The WAN test, 2026-12-25.** Two Android phones on two networks, Bluetooth off. With the server's IPv4 address the phones never connected, one network giving a new public port per destination. With its IPv6 address they befriended by link and played a whole Tic-tac-toe game, every send over the WAN by direct UDP. There is no relay.
+
+**What the commit does.** The address a rendezvous server is declared with may hold several, separated by commas, the first tried first. Both layers try them in turn, 5 s for a handshake and at most 10 s for a WebSocket to open. The phone passes over a family it has no address of. Each address is an ICE server. `services.json` has Dan's server at IPv6, then IPv4. No `.glp` file and nothing on the server changed.
+
+**Test state.** `networking/core` +396 -2 (the two of old in `ip_address_test.dart`); `networking` +714; `networking/glue` +32 with two tests left out, which fail the same at `92c407556`: "a link made by invite_link" never ends, and the scripted directory's does not type-check. `glp_multiagent`: +345 without the files that fail or stall; 18 tests fail with the change and the same 18 at `92c407556`; `apps_screens_test` and `people_home_wiring_test` did not end in the time given, with the change; at `92c407556` the first was not run and the second had not ended either.
+
+**Live.** Android phones: IPv6 in 0.3 s, and with a dead first address IPv4 after 5 s. A Chromium page: the WebSocket at the IPv6 address fails, the one at the IPv4 address opens.
+
+**Open.**
+1. The server records one address per peer, so a phone it sees over IPv6 and one it sees over IPv4 are told addresses of different families and probably cannot connect. Not tested.
+2. GNA says a server is declared by "its address": a sentence for several is Dan's to decide.
+3. Whether to push the commit to the fork is Dan's.
+
+**Do not.** As before. An installed app keeps the server it was first started with; a new `services.json` is read at a first start only.
