@@ -2,13 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 import 'package:grassroots_networking/grassroots_networking.dart';
+import 'package:grassroots_networking_core/src/paths/path_order.dart';
 
 import 'helpers/linked_pair.dart';
 import 'helpers/sodium_test_bootstrap.dart';
 
 /// The order in which the layer offers a message to the paths to its
-/// recipient is one policy, given at construction (GNA, decision 45): by
-/// default the PAN, then the LAN, then the WAN, whatever the scores say.
+/// recipient is one policy of the layer's own (GNA, decision 45): the PAN,
+/// then the LAN, then the WAN, whatever the scores say.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -19,7 +20,7 @@ void main() {
   setUp(mockPlatformChannels);
 
   test(
-      'by default a message rides the PAN, and with the PAN gone the LAN, and '
+      'a message rides the PAN, and with the PAN gone the LAN, and '
       'with the LAN gone the WAN', () async {
     final pair = await LinkedPair.start(sodium, 0x11, 0x12);
     if (pair == null) return;
@@ -56,7 +57,7 @@ void main() {
   /// heard over the LAN, and bring the PAN up again, its score now the
   /// lowest.
   Future<LinkedPair?> withThePanScoredLowest(
-      int seedA, int seedB, PathOrder order) async {
+      int seedA, int seedB, [PathOrder? order]) async {
     final pair = await LinkedPair.start(sodium, seedA, seedB, order: order);
     if (pair == null) return null;
     await pair.connectAll();
@@ -73,15 +74,14 @@ void main() {
     return pair;
   }
 
-  test('the default order does not read the scores', () async {
-    final pair =
-        await withThePanScoredLowest(0x15, 0x16, const UnderlayOrder());
+  test('the layer\'s order does not read the scores', () async {
+    final pair = await withThePanScoredLowest(0x15, 0x16);
     if (pair == null) return;
     expect(await pair.deliver([1]), Underlay.pan);
   }, timeout: Timeout.none);
 
   test(
-      'another policy given at construction decides: ordered by score, the '
+      'another policy in its place decides: ordered by score, the '
       'message rides the path with the best one', () async {
     final order = _ByScore();
     final pair = await withThePanScoredLowest(0x17, 0x18, order);

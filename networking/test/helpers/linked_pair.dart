@@ -78,7 +78,7 @@ class LinkedPair {
     SodiumSumo sodium,
     int seedA,
     int seedB, {
-    PathOrder order = const UnderlayOrder(),
+    PathOrder? order,
     Future<LocalNetwork> Function()? dialerNetwork,
   }) async {
     final interfaces =
@@ -118,7 +118,7 @@ class LinkedPair {
     GrassrootsIdentity identity,
     FakeGattHost gatt,
     InternetAddress own, {
-    PathOrder order = const UnderlayOrder(),
+    PathOrder? order,
     Future<LocalNetwork> Function()? network,
   }) async {
     final hostsRead = Completer<void>();
@@ -127,7 +127,6 @@ class LinkedPair {
       underlays: Underlay.values.toSet(),
       store: Store<AppState>(appReducer, initialState: const AppState()),
       sodium: sodium,
-      pathOrder: order,
       localHostAddressReader: () async {
         // Once the layer holds what this returns.
         Timer.run(() {
@@ -141,6 +140,7 @@ class LinkedPair {
         announceInterval: Duration(minutes: 30),
       ),
     )..debugBluetooth = gatt.bluetooth;
+    if (order != null) layer.debugPathOrder = order;
     addTearDown(layer.dispose);
     expect(await layer.initialize(), isTrue);
     await layer.debugLocalNetworkRead;

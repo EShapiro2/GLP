@@ -37,7 +37,6 @@ export 'src/transport/webrtc_engine.dart';
 export 'src/transport/webrtc_carrier.dart';
 export 'src/transport/webrtc_lan.dart';
 export 'src/transport/local_network.dart';
-export 'src/paths/path_order.dart';
 export 'src/paths/path_record.dart';
 export 'src/paths/path_scores.dart';
 export 'src/places/place_registry.dart';
