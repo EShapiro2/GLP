@@ -438,7 +438,7 @@ GList? _questionOf(GTerm view) {
 /// this browser my ward, `form(make_this_browser_my_ward, [field(B, peer)])`, or a menu with it among
 /// its alternatives.
 bool _hasWardForm(GTerm widget) {
-  final (k, ws) = ctorArgs(widget);
+  final (k, ws) = ctorArgs(_unnamed(widget));
   if (k != 'input_box' || ws.length != 1) return false;
   final (ek, es) = ctorArgs(ws[0]);
   final alternatives = ek == 'menu' && es.length == 1 && es[0] is GList ? (es[0] as GList).items : [ws[0]];
@@ -452,4 +452,17 @@ bool _hasWardForm(GTerm widget) {
     if (dk == 'field' && ds.length == 2 && formatTerm(ds[1]) == 'peer') return true;
   }
   return false;
+}
+
+/// [w] with the names of declared widgets taken off its top: home's request form is drawn as
+/// `named(home_actions, input_box(...))` since 2026-12-24 (home.vglp, `Stream(Request)? =::= home_actions.`),
+/// and the form looked for is its default widget (bridge.dart, [namedWidget]).
+GTerm _unnamed(GTerm w) {
+  var cur = w;
+  for (var step = 0; step < 8; step++) {
+    final n = namedWidget(cur);
+    if (n == null) return cur;
+    cur = n.$2;
+  }
+  return cur;
 }

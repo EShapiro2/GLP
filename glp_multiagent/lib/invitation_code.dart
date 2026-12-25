@@ -101,7 +101,7 @@ GList? _questionOf(GTerm view) {
 }
 
 bool _hasButton(GTerm widget, String c) {
-  final (k, ws) = ctorArgs(widget);
+  final (k, ws) = ctorArgs(_unnamed(widget));
   if (k != 'input_box' || ws.length != 1) return false;
   final (ek, es) = ctorArgs(ws[0]);
   final alternatives = ek == 'menu' && es.length == 1 && es[0] is GList ? (es[0] as GList).items : [ws[0]];
@@ -204,4 +204,17 @@ class _InvitationCodeState extends State<InvitationCode> {
       ]),
     );
   }
+}
+
+/// [w] with the names of declared widgets taken off its top: home's request form is drawn as
+/// `named(home_actions, input_box(...))` since 2026-12-24 (home.vglp, `Stream(Request)? =::= home_actions.`),
+/// and the form looked for is its default widget (bridge.dart, [namedWidget]).
+GTerm _unnamed(GTerm w) {
+  var cur = w;
+  for (var step = 0; step < 8; step++) {
+    final n = namedWidget(cur);
+    if (n == null) return cur;
+    cur = n.$2;
+  }
+  return cur;
 }
