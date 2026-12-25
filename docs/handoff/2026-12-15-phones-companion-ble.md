@@ -734,3 +734,4 @@ No section was written after the 24th; this one covers both.
 - Three pairings before these do not count for the Invite: the script had not sent Trust, so ping was refused. The trace of the second, the smaller key restarted, shows the same `none`.
 - Bench note: a form of one field is one node on the screen, the whole form, so a tap at its middle hits another button. Tap just above Send, and check in the trace that the act arrived.
 - Both phones have the app of `27b7a874c` again, installed afresh.
+- Address scoring (EShapiro2/GLP#271) is on ice, on Dan's word of 2026-12-25: no work on it until Dan takes it up again. The pull request stays open as it is. The fix for an address of each IP family and the merged EShapiro2/GLP#272 are not part of this.
