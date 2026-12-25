@@ -12,9 +12,9 @@ import 'helpers/linked_pair.dart';
 import 'helpers/sodium_test_bootstrap.dart';
 
 /// The layer keeps a record of each path to a peer, with a delivery score by
-/// one rule on the PAN, the LAN and the WAN, and reports the peer's addresses
-/// by `onPeerAddress` (GNA, decision 45).  The arithmetic and the rules of
-/// what counts are the core's (`path_record_test.dart`,
+/// one rule on the PAN, the LAN and the WAN, and reports the peer's WAN
+/// addresses by `wan.onPeerAddress` (GNA, decision 45).  The arithmetic and
+/// the rules of what counts are the core's (`path_record_test.dart`,
 /// `path_scores_test.dart`); here, that the layer feeds them.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -25,11 +25,11 @@ void main() {
   });
   setUp(mockPlatformChannels);
 
-  List<(String, Underlay, String, PeerAddressStatus)> reportsOf(
+  List<(String, String, PeerAddressStatus)> reportsOf(
       GrassrootsNetwork layer) {
-    final reports = <(String, Underlay, String, PeerAddressStatus)>[];
-    layer.onPeerAddress = (pk, underlay, address, status) =>
-        reports.add((hexOf(pk), underlay, address, status));
+    final reports = <(String, String, PeerAddressStatus)>[];
+    layer.wan!.onPeerAddress = (pk, address, status) =>
+        reports.add((hexOf(pk), address, status));
     return reports;
   }
 
@@ -39,8 +39,8 @@ void main() {
 
   test(
       'one record per path, the PAN\'s without an address, each raised by its '
-      'session; the addresses GLP did not supply are reported answered, on '
-      'both sides', () async {
+      'session; a WAN address GLP did not supply is reported answered, a LAN '
+      'one never', () async {
     final pair = await LinkedPair.start(sodium, 0x21, 0x22);
     if (pair == null) return;
     final atDialer = reportsOf(pair.dialer);
@@ -75,26 +75,10 @@ void main() {
       expect(record.lastAnsweredAt, isNotNull);
     }
 
-    final calleeHex = hexOf(pair.calleePk);
-    final dialerHex = hexOf(pair.dialerPk);
-    expect(atDialer, [
-      (
-        calleeHex,
-        Underlay.lan,
-        pair.lanAddressOf(pair.callee),
-        PeerAddressStatus.answered
-      ),
-    ], reason: 'the WAN address is GLP\'s own, and the PAN has none');
+    expect(atDialer, isEmpty, reason: 'the WAN address is GLP\'s own');
     expect(atCallee, [
       (
-        dialerHex,
-        Underlay.lan,
-        pair.lanAddressOf(pair.dialer),
-        PeerAddressStatus.answered
-      ),
-      (
-        dialerHex,
-        Underlay.wan,
+        hexOf(pair.dialerPk),
         pair.wanAddressOf(pair.dialer),
         PeerAddressStatus.answered
       ),
@@ -135,21 +119,58 @@ void main() {
   }, timeout: Timeout.none);
 
   test(
-      'an address that answers no dial while the peer is heard elsewhere '
+      'a WAN address that answers no dial while the peer is heard elsewhere '
       'counts a failure each time, and is reported unanswered at the third, '
       'once', () async {
+    final pair = await LinkedPair.start(sodium, 0x31, 0x32);
+    if (pair == null) return;
+    await pair.connectPan();
+    final reports = <(String, String, PeerAddressStatus)>[];
+    final reported = Completer<void>();
+    pair.dialer.wan!.onPeerAddress = (pk, address, status) {
+      reports.add((hexOf(pk), address, status));
+      if (!reported.isCompleted) reported.complete();
+    };
+    final deaf = await _DeafPort.bind(InternetAddress(pair.wanHost));
+    final address = deaf.address;
+
+    PathRecord wan() => recordOf(pair.dialer, pair.calleePk, Underlay.wan);
+    pair.dialer.wan!.putPeerAddress(pair.calleePk, address);
+    expect((wan().address, wan().source, wan().misses),
+        (address, PathSource.glp, 0));
+    for (var dial = 1; dial <= 4; dial++) {
+      final reached = deaf.nextDatagram();
+      final swept = pair.dialer.debugSweepKnownPeers();
+      // The peer is heard elsewhere once the dial has begun.
+      await reached;
+      expect(await pair.deliver([dial]), Underlay.pan);
+      await swept;
+      expect(wan().misses, dial);
+      if (dial < PathScoring.missesToReport) {
+        expect(reports, isEmpty);
+      } else {
+        await reported.future;
+      }
+    }
+    expect(await pair.deliver([5]), Underlay.pan);
+    expect(reports,
+        [(hexOf(pair.calleePk), address, PeerAddressStatus.unanswered)]);
+    expect(wan().score, closeTo(50 * 0.6 * 0.6 * 0.6 * 0.6, 1e-9));
+  }, timeout: Timeout.none);
+
+  test(
+      'a LAN address that answers no dial while the peer is heard elsewhere '
+      'counts a failure each time, and is not reported', () async {
     final pair = await LinkedPair.start(sodium, 0x25, 0x26);
     if (pair == null) return;
     await pair.connectWan();
     final reports = reportsOf(pair.dialer);
-    // A port that takes datagrams and answers none.
-    final deaf =
-        await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(deaf.close);
-    final address = '127.0.0.1:${deaf.port}';
+    final deaf = await _DeafPort.bind(InternetAddress.loopbackIPv4);
+    final address = deaf.address;
 
     PathRecord lan() => recordOf(pair.dialer, pair.calleePk, Underlay.lan);
     for (var dial = 1; dial <= 4; dial++) {
+      final reached = deaf.nextDatagram();
       final ended = Completer<void>();
       pair.dialer.debugOnLanRoundClosed = (_) => ended.complete();
       if (dial == 1) {
@@ -160,25 +181,18 @@ void main() {
         await pair.dialer.debugDropIpPath(Underlay.lan, pair.calleePk);
         unawaited(pair.dialer.debugSweepKnownPeers());
       }
+      await reached;
       expect(await pair.deliver([dial]), Underlay.wan);
       await ended.future;
       expect(lan().misses, dial);
-      expect(reports, [
-        if (dial >= PathScoring.missesToReport)
-          (
-            hexOf(pair.calleePk),
-            Underlay.lan,
-            address,
-            PeerAddressStatus.unanswered
-          ),
-      ]);
     }
+    expect(reports, isEmpty);
     expect(lan().score, closeTo(50 * 0.6 * 0.6 * 0.6 * 0.6, 1e-9));
   }, timeout: Timeout.none);
 
   test(
       'a LAN address that three handshakes in a row reach unanswered, the peer '
-      'answering at another, is reported unanswered as the layer drops it',
+      'answering at another, has three failures as the layer drops it',
       () async {
     final pair = await LinkedPair.start(sodium, 0x2d, 0x2e);
     if (pair == null) return;
@@ -197,20 +211,16 @@ void main() {
     pair.dialer.debugResolveLanInstance(pair.calleeId.lanToken, dead);
     await pair.connectLan();
     for (var round = 2; round <= 3; round++) {
-      expect(reports.map((r) => (r.$3, r.$4)),
-          [(live, PeerAddressStatus.answered)]);
+      expect(at(dead).misses, 0);
       await pair.dialer.debugDropIpPath(Underlay.lan, pair.calleePk);
       await pair.until(Underlay.lan, reachable: false);
       await pair.dialer.debugSweepKnownPeers();
       await pair.until(Underlay.lan, reachable: true);
     }
     expect(pair.dialer.debugLanAddressesOf(pair.calleePk), [live]);
-    expect(reports.map((r) => (r.$3, r.$4)), [
-      (live, PeerAddressStatus.answered),
-      (dead, PeerAddressStatus.unanswered),
-    ]);
     expect(at(dead).misses, PathScoring.missesToReport);
     expect(at(live).misses, 0);
+    expect(reports, isEmpty);
   }, timeout: Timeout.none);
 
   test(
@@ -223,9 +233,9 @@ void main() {
     })!;
     if (pair == null) return;
     final mistake = StateError('the application\'s mistake');
-    pair.dialer.onPeerAddress =
-        (pk, underlay, address, status) => throw mistake;
-    await pair.connectLan();
+    pair.callee.wan!.onPeerAddress =
+        (pk, address, status) => throw mistake;
+    await pair.connectWan();
     expect(await thrown.future, same(mistake));
   }, timeout: Timeout.none);
 
@@ -282,4 +292,31 @@ void main() {
     pair.dialer.removeKnownPeer(pair.calleePk);
     expect(pair.dialer.pathRecords(pair.calleePk), isEmpty);
   }, timeout: Timeout.none);
+}
+
+/// A port that takes datagrams and answers none.
+class _DeafPort {
+  _DeafPort._(this._socket) {
+    _socket.listen((event) {
+      if (event != RawSocketEvent.read) return;
+      while (_socket.receive() != null) {
+        _next?.complete();
+        _next = null;
+      }
+    });
+  }
+
+  static Future<_DeafPort> bind(InternetAddress host) async {
+    final socket = await RawDatagramSocket.bind(host, 0);
+    addTearDown(socket.close);
+    return _DeafPort._(socket);
+  }
+
+  final RawDatagramSocket _socket;
+  Completer<void>? _next;
+
+  String get address => '${_socket.address.address}:${_socket.port}';
+
+  /// Completes at the next datagram that arrives here.
+  Future<void> nextDatagram() => (_next = Completer<void>()).future;
 }

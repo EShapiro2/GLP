@@ -5,19 +5,9 @@ library;
 import 'dart:typed_data';
 
 import '../models/underlay.dart';
+import '../models/underlay_api.dart';
 import '../platform/compat.dart';
 import 'path_record.dart';
-
-/// What the layer reports of a peer's address to GLP.
-enum PeerAddressStatus {
-  /// A session completed at the address, which GLP did not supply or which
-  /// was last reported [unanswered].
-  answered,
-
-  /// The address went unanswered [PathScoring.missesToReport] times in a row
-  /// while the peer was heard elsewhere.
-  unanswered,
-}
 
 /// The records of the paths to every peer, fed by the layer that owns the
 /// sessions, the Flutter one or the headless one, with what happens on them.
@@ -42,8 +32,8 @@ enum PeerAddressStatus {
 ///    the peer was heard over another path meanwhile, and a session whose
 ///    attempts ran out if it was heard over any, this one among them: a peer
 ///    heard on the path a message cannot be delivered on is awake, and the
-///    path is at fault.  An address the layer drops as unanswered, by a rule of
-///    its own, has the failures that report it ([addressDropped]).
+///    path is at fault.  A LAN address the layer drops as unanswered, by a
+///    rule of its own, has the failures that dropped it ([lanAddressDropped]).
 ///  * A change of the agent's own network starts the IP records afresh and
 ///    keeps their addresses ([networkChanged]).
 ///
@@ -56,10 +46,10 @@ class PathScores {
   /// its last session, so that strangers leave nothing behind.
   final bool Function(String peerHex) keeps;
 
-  /// Called when what there is to report of an address changes, once per
+  /// Called when what there is to report of a WAN address changes, once per
   /// change; never for a path that has no address.
-  final void Function(String peerHex, Underlay underlay, String address,
-      PeerAddressStatus status)? onPeerAddress;
+  final void Function(
+      String peerHex, String address, PeerAddressStatus status)? onPeerAddress;
 
   final Map<String, _Peer> _peers = {};
 
@@ -314,18 +304,17 @@ class PathScores {
     release(dial.peerHex);
   }
 
-  /// The layer drops [address] of [peerHex] on [underlay], having found it
-  /// unanswered as often in a row as reports it while the peer answered at
-  /// another.  Of those failures, the ones not counted yet are counted: a
-  /// dial leaves out an address that another one outran, since one race lost
-  /// does not tell a port that was left from one that is slower.
-  void addressDropped(String peerHex, Underlay underlay, String address) {
+  /// The layer drops the LAN address [address] of [peerHex], having found it
+  /// unanswered [PathScoring.missesToReport] times in a row while the peer
+  /// answered at another.  Of those failures, the ones not counted yet are
+  /// counted: a dial leaves out an address that another one outran, since one
+  /// race lost does not tell a port that was left from one that is slower.
+  void lanAddressDropped(String peerHex, String address) {
     final peer = _peers.putIfAbsent(peerHex, _Peer.new);
-    final path = _pathAt(peer, underlay, address, PathSource.dialed);
+    final path = _pathAt(peer, Underlay.lan, address, PathSource.dialed);
     while (path.record.misses < PathScoring.missesToReport) {
       path.record = path.record.withMiss();
     }
-    _reportUnanswered(peerHex, path);
     release(peerHex);
   }
 
@@ -460,27 +449,25 @@ class PathScores {
   }
 
   void _reportUnanswered(String peerHex, _Path path) {
-    final address = path.record.address;
+    final address = path.wanAddress;
     if (address == null ||
         path.record.misses < PathScoring.missesToReport ||
         path.reported == PeerAddressStatus.unanswered) {
       return;
     }
     path.reported = PeerAddressStatus.unanswered;
-    onPeerAddress?.call(peerHex, path.record.underlay, address,
-        PeerAddressStatus.unanswered);
+    onPeerAddress?.call(peerHex, address, PeerAddressStatus.unanswered);
   }
 
   void _reportAnswered(String peerHex, _Path path) {
-    final address = path.record.address;
+    final address = path.wanAddress;
     if (address == null || path.reported == PeerAddressStatus.answered) return;
     // An address GLP supplied is news only after it was reported unanswered.
     final news = path.record.source != PathSource.glp ||
         path.reported == PeerAddressStatus.unanswered;
     path.reported = PeerAddressStatus.answered;
     if (!news) return;
-    onPeerAddress?.call(
-        peerHex, path.record.underlay, address, PeerAddressStatus.answered);
+    onPeerAddress?.call(peerHex, address, PeerAddressStatus.answered);
   }
 }
 
@@ -527,8 +514,13 @@ class _Path {
 
   PathRecord record;
 
-  /// What was last reported of its address, or would have been had GLP not
-  /// supplied it.
+  /// Its address, where that is one to report to GLP: the WAN's.  Which LAN
+  /// addresses a peer has is the layer's own concern.
+  String? get wanAddress =>
+      record.underlay == Underlay.wan ? record.address : null;
+
+  /// What was last reported of its [wanAddress], or would have been had GLP
+  /// not supplied it.
   PeerAddressStatus? reported;
 }
 

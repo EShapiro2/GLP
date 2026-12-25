@@ -233,9 +233,8 @@ class HeadlessGrassrootsNetwork {
         _rendezvousServers.containsKey(peerHex),
     // Out of the step that brought the report, a handshake's, a packet's or a
     // teardown's: what the application does or throws there is its own.
-    onPeerAddress: (peerHex, underlay, address, status) => scheduleMicrotask(
-        () => onPeerAddress?.call(
-            _bytes(peerHex), underlay, address, status)),
+    onPeerAddress: (peerHex, address, status) => scheduleMicrotask(
+        () => wan.onPeerAddress?.call(_bytes(peerHex), address, status)),
   );
 
   /// The `ip:port` the path [peerId] stands at, or null where the layer
@@ -407,14 +406,6 @@ class HeadlessGrassrootsNetwork {
   /// [Underlay.wan] in this profile (spec §Connection and Reachability,
   /// `onPeerDisconnected(pk, underlay)`).
   void Function(Uint8List pk, Underlay underlay)? onPeerDisconnected;
-
-  /// Fired when a peer's address comes to answer or stops answering (GNA,
-  /// decision 45): [PeerAddressStatus.answered] when a session completes at an
-  /// address that GLP did not supply or that was last reported unanswered,
-  /// and [PeerAddressStatus.unanswered] when the address has failed several
-  /// times in a row while the peer was heard elsewhere.  Once per change.
-  void Function(Uint8List pk, Underlay underlay, String address,
-      PeerAddressStatus status)? onPeerAddress;
 
   /// The records of the paths to [pubkey], with their delivery scores (GNA,
   /// decision 45), as they stand now: for tests and measurements.
@@ -1892,6 +1883,10 @@ class _HeadlessWan implements WanApi {
 
   @override
   String? observedPeerAddress(Uint8List pk) => _layer._observedPeerAddress(pk);
+
+  @override
+  void Function(Uint8List pk, String address, PeerAddressStatus status)?
+      onPeerAddress;
 
   @override
   void punchUdp(String address) => _layer._punchUdp(address);

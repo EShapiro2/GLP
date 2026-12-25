@@ -90,8 +90,6 @@ export 'package:grassroots_networking_core/src/models/rendezvous_server.dart';
 export 'package:grassroots_networking_core/src/paths/path_order.dart'
     show PathCandidate, PathOrder, UnderlayOrder;
 export 'package:grassroots_networking_core/src/paths/path_record.dart';
-export 'package:grassroots_networking_core/src/paths/path_scores.dart'
-    show PeerAddressStatus;
 
 // Redux Store (core states/actions/reducers; persistence is Flutter-side)
 export 'package:grassroots_networking_core/src/store/store.dart';
