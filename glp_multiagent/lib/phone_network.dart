@@ -87,6 +87,13 @@ class PhoneNetwork {
       identity: identity,
       underlays: const {Underlay.pan, Underlay.lan, Underlay.wan},
       platformAttestation: attestation,
+      // The place predicates' platform half, which the Runner registers on
+      // iOS (AppDelegate.swift) and Android (MainActivity.kt): "the
+      // constructor takes the geofencing binding behind PlaceGeofenceBackend,
+      // which each build's entry point passes for the platform it is built
+      // for" (GNA e48a3fb, Implementation Notes).  Without it the layer threw
+      // on every declare(place(P, R, E)) (GLP pull request 268, expectation 5).
+      placeGeofenceBackend: PlatformPlaceGeofenceBackend(),
       store: Store<AppState>(appReducer,
           initialState: const AppState(), middleware: middleware),
       sodium: sodium,

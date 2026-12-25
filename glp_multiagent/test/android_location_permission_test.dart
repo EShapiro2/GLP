@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// precise location, on every version of Android.  The manifest of
 /// grassroots_bluetooth_layer caps that permission at API 30, and the manifest
 /// merger carries the cap into the application unless its own manifest removes
-/// it (phones/plays/p2-networking-acts.md, record of 2026-12-24, step 5).
+/// it (GLP issue 222).
 void main() {
   test('the application keeps precise location on every version of Android',
       () {

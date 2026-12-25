@@ -7,7 +7,7 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 - Each project has a thread, which the coordinator starts.  A thread named `<Project> #n` until 2026-11-29 20:16 UTC keeps its number as `Tn`.
 - A Cowork session is named by its discussion; the discussions are in `docs/discussions/index.md` of Grassroots-Project-Overview.  A Cowork session named by its project takes the name of its discussion, as Calculus #20 would be Maths #20.  It keeps its number, its project's inbox and its record.
 - A session's number is one more than the largest on record, across Udi's accounts: "Check the handover to decide; and write your name when you produce a handover".
-- Threads run on Fable 5.2.
+- Threads run on Opus 5.5, at high effort.
 - Work delegated to another project runs in parallel: the coordinator starts the owner's thread at once.
 - When a Cowork session retires, the coordinator starts at once the thread of its project, if it does not run.
 - Coordination and Code may send a project's thread a proposal, written "Coordination proposes X; Udi supports my sending it", never as a ruling of his.  The thread discusses it with him and proposes back.
@@ -36,3 +36,14 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 - Then it commits its work, writes its handover into its repo's `docs/`, pushes, sends the coordinator the commit, and retires.
 - Then the coordinator writes its handover, with the handover commit of each thread.  Coordination, the last thread to retire, pushes it as `docs/handover-coordinator-<date>.md` of Grassroots-Project-Overview, and the coordinator retires.
 - Then Udi starts a new project, with the same instructions and the same repos.  Its coordinator reads that handover first and starts the threads, and each thread does its handover's next step.
+
+## The birth of a coordination project
+
+- A new coordination project starts work when it has its startup instructions, its repos and its folder.
+- The startup instructions are in the project's instructions.
+- They name the project's role, the session it is the heir of, its inbox and the files to read first.
+- They have Udi's rule: "If you cannot read `Grassroots/claude.md`, say so and stop.  Do nothing else."
+- The repos are those of the project's entry in `projects.md`.
+- The folder is Grassroots on Udi's Mac, and Udi approves it for the project.
+- A coordinator that retires writes the startup instructions of its heir in its handover.
+- The instructions of a co-work project are in `cowork-instructions.md`.

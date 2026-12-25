@@ -7,6 +7,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Coordination | Grassroots Coordination | Grassroots-Project-Overview | main.tex | | docs/decisions.md; plan.md |
 | Code | the code | GLP; Integration | | | GLP/CLAUDE.md; Integration/CLAUDE.md |
 | Calculus | Grassroots Contracts Calculus | GCC-Grassroots-Contracts-Calculus | main.tex | | docs/design-decisions.md |
+| Calculus | Grassroots Contracts: The Digital Sphere, the digital paper; its Cowork sessions are Maths #n | DigitalRealisation-of-Grassroots-Contracts | main.tex | | docs/decisions.md |
 | GSC | GSC, Formalising Grassroots Social Contracts | Jurix-Formal-Grassroots-Social-Contracts | main.tex | shapiro2026formalising | docs/design-decisions.md |
 | Currencies | GB, Grassroots Bonds | Grassroots-Bonds | main_Grassroots_Bonds.tex | shapiro2026bonds | docs/decisions.md |
 | Currencies | GC, Grassroots Currencies | GC-Grassroots-Currencies | main_Grassroots_Currencies.tex | shapiro2024gc | docs/decisions.md |
@@ -23,7 +24,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | vGLP | OSPM, the old vGLP paper (VEUI) | VEUI-Volition-Elicitation-Rationalizing-the-GLP-Smartphone-User-Interface | main_UIVE.tex | shapiro2026volition | docs/decisions.md |
 | sGLP | sGLP, Stochastic GLP | svGLP-Stochastic-Volitional-GLP | main_svGLP.tex | shapiro2026sglp | docs/decisions.md |
 | VMAT | VMAT, volition-guarded multiagent atomic transactions | Grassroots-atomic-transactions | main VMAT.tex | lewis2026volitional | docs/decisions.md |
-| IVMAT | IVMAT | IVMAT | main_UIVE.tex | keidar2026ivmat | docs/decisions.md |
+| IVMAT | IVMAT, Fault-Resilient Implementations of Volition-Guarded Atomic Transactions; its Cowork sessions are Distributed #n, for the fault-resilient implementation of the digital sphere (Udi, 2026-12-21 15:20 UTC) | IVMAT | main_UIVE.tex | keidar2026ivmat | docs/decisions.md |
 | GO | GO, Grassroots Organisations | GO-Grassroots-Organisations | main_characterisation_ArXiv.tex | | docs/decisions.md |
 | GM | GM, Grassroots Matching | GM-Grassroots-Matching | main_characterisation_ArXiv.tex | | docs/decisions.md |
 | GAI | GAI, Grassroots Corrals AI Risks | GAI-Grassroots-Building-AI-Resilience-with-AI | main_characterisation_ArXiv.tex | | docs/decisions.md |
@@ -48,6 +49,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Legal | KYC, Making Digital Speech Accountable | KYC-Making-Digital-Speech-Accountable | main.tex | golike2026kyc | docs/decisions.md |
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |
 | P99 | P99, the ninety-nine Prolog problems in GLP | P99 | main.tex | shapiro2026p99 | docs/decisions.md |
+| Lean Paper | the Lean formalisations of the grassroots theory, and in what sense they are valid; its mail goes to the inbox Lean-Paper | Lean-Grassrooots-Paper | main.tex | | docs/decisions.md |
 | Meta_Coop | Meta Coop | Meta_Coop | main_meta_coop.tex | caselli2025metacoop | docs/decisions.md |
 | EIC | EIC proposal, Grassroots Cooperatives | EIC-Proposal--Grassroots-Cooperatives | main.tex | | docs/decisions.md |
 | EIC | LSE EIC Pathfinder Open | LSE-EIC-Pathfinder-Open | main.tex | | docs/decisions.md |
@@ -55,6 +57,6 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
-| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui and programs/gce/chess | | | programs/gce/ui/docs/decisions.md |
+| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui | | | programs/gce/ui/docs/decisions.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.

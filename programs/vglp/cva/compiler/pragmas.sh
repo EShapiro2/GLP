@@ -32,7 +32,8 @@ my (%file_of, %name_of_file);
         next unless @c == 4 || @c == 5;
         if (!$in) { $in = 1 if $c[0] eq "name on main"; next }
         next if grep { $_ eq "" } @c;
-        $file_of{$c[0]} //= $c[0]; $name_of_file{$c[0]} //= $c[0];
+        # A name of both columns, as "Public Websites | Public Websites | Public-Websites", is a name of the second: its file is the third column (Code T48 to vGLP, 2026-12-21 20:04 UTC, from GLP PR 269).
+        if ($c[0] ne $c[1]) { $file_of{$c[0]} //= $c[0]; $name_of_file{$c[0]} //= $c[0]; }
         $file_of{$c[1]} //= $c[2]; $name_of_file{$c[2]} //= $c[1];
     }
     close $nh;
@@ -1085,7 +1086,8 @@ sub field_keys3 {
     for (field_slots($S)) {
         my $k = $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]";
         next unless !$b{$k} && ($_->[0] eq "role" || $_->[0] eq "pvar" || $fills{ $_->[2] });
-        if ($_->[0] eq "num" && $cons{$S}) {
+        # A constant the constraint determines by a function of values known, Next = after(Cell, Board), is no field either: the platform computes it (GPM, the tech report "GLP Package Manager": the contract takes the move, and its logic package gives the board after it).
+        if (($_->[0] eq "num" || $_->[0] eq "const") && $cons{$S}) {
             my %known = (%b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") => 1 } @out);
             # A set variable is never known: the proposer chooses its size, a field, and the platform takes the set of that size, new names for an issue and the notes the proposer holds for a payment (Calculus #11, vGLP_inbox.md, 2026-11-24 18:12 UTC: "So Sum is a field in every case; SumSet is never one"), so size(SumSet) = Sum determines no Sum.
             for my $h (@{ $head{$S} }) { if ($h->[0] eq "set") { (my $x = $h->[1][0][0] // "") =~ s/^\x27|\x27$//g; delete $known{"v$x"} } }

@@ -823,7 +823,26 @@ class MadContext {
     // Predicates). A refusal is the layer watching nothing, which is what
     // `unobservable` says; the stream is not closed, since a refusal is neither
     // of the two closing cases.
-    network.declarePlace(place, centre, radiusMetres).then(
+    // A layer that cannot register the place at all, as one built with no
+    // geofencing binding, which throws, refuses it likewise: the stream begins
+    // with `unobservable` in the cycle of the call and the declaration stands
+    // (the GLP paper 07e3b87, "Networking seam": "A place the layer cannot
+    // register ... stands declared, its stream beginning with unobservable";
+    // GLP T22, 2026-12-18, for GLP pull request 268).  A function the
+    // realization does not have, UnsupportedError, is the caller's to abort
+    // on, as for every seam predicate.
+    final Future<PlaceCentre?> answer;
+    try {
+      answer = network.declarePlace(place, centre, radiusMetres);
+    } on UnsupportedError {
+      rethrow;
+    } catch (e) {
+      _trace('[MAD $agentId] declarePlace($place): the layer cannot register '
+          'it: $e — unobservable');
+      _placeEvent(place, PlaceEvent.unobservable, declaration);
+      return;
+    }
+    answer.then(
       (registered) {
         // Answers can arrive after remove(place(P)) or after a superseding
         // declaration, whose stream is the successor's, not this one's: the
@@ -844,8 +863,11 @@ class MadContext {
           keepPlaceCentre(place, registered, declaration);
         }
       },
-      onError: (Object e) => _trace(
-          '[MAD $agentId] declarePlace($place): layer failed: $e'),
+      onError: (Object e) {
+        _trace('[MAD $agentId] declarePlace($place): layer failed: $e — '
+            'unobservable');
+        _placeEvent(place, PlaceEvent.unobservable, declaration);
+      },
     );
   }
 

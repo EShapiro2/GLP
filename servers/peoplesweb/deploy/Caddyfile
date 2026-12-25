@@ -16,5 +16,12 @@ peoplesweb.org {
 	reverse_proxy /directory* 127.0.0.1:8090
 	reverse_proxy /log* 127.0.0.1:8095
 	header /.well-known/apple-app-site-association Content-Type application/json
+	# A browser asks again for the pages and their data at each visit: with no
+	# Cache-Control it kept data.js by its own guess, and a visitor saw the
+	# contracts of an earlier build (Website T9, 2026-12-18).  By suffix, so that the
+	# sites below the root, as /next/digital, and the contracts' detail files have
+	# it too (Website T10, 2026-12-23).
+	@fresh path */ *.html *.json */data.js */nav.js
+	header @fresh Cache-Control no-cache
 	file_server
 }
