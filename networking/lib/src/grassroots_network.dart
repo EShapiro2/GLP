@@ -12,6 +12,7 @@ import 'package:grassroots_networking_core/src/transport/address_utils.dart';
 import 'package:grassroots_networking_core/src/transport/ip_address.dart';
 import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
+import 'package:grassroots_networking_core/src/transport/peer_address.dart';
 import 'package:grassroots_networking_core/src/places/place_registry.dart';
 import 'transport/ble_transport_service.dart';
 import 'transport/connection_service.dart';
@@ -31,6 +32,7 @@ import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 import 'package:grassroots_networking_core/src/protocol/protocol_handler.dart';
 import 'package:grassroots_networking_core/src/protocol/fragment_handler.dart';
 import 'package:grassroots_networking_core/src/protocol/message_transport.dart';
+import 'package:grassroots_networking_core/src/protocol/other_family_announce.dart';
 import 'package:grassroots_networking_core/src/protocol/outbound_queue_store.dart';
 import 'package:grassroots_networking_core/src/routing/message_router.dart';
 import 'package:grassroots_networking_core/src/session/application.dart';
@@ -700,18 +702,14 @@ class GrassrootsNetwork {
   @visibleForTesting
   int debugUdpRestartsScheduled = 0;
 
-  /// Our public IP of each address family, IPv4 and IPv6, as a rendezvous
-  /// server last reflected one of that family: what decision 52 compares a
-  /// dialled address with.  [_publicAddress] holds the last reflection of
-  /// either family, so a reflection of the other would hide this one.
-  final Map<IpAddressType, IpAddress> _reflectedPublicIps = {};
-
-  /// Our public address (ip:port), as a rendezvous server observed it.
+  /// Our public address (ip:port) of each IP family, IPv4 and IPv6, as a
+  /// rendezvous server last observed one of that family: the ip of each is
+  /// what decision 52 compares a dialled address with.
   ///
   /// Null until the first rendezvous connection reflects one (spec
   /// §Connectivity and Address: an agent learns its public address from a
   /// rendezvous server, which observes the source address of its packets).
-  String? _publicAddress;
+  PeerAddress? _publicAddress;
 
   /// The agent's own interface addresses, last read.
   List<InternetAddress> _localHostAddresses = const [];
@@ -1121,6 +1119,9 @@ class GrassrootsNetwork {
   /// (never created here), and only a WAN session: a LAN contact is never the
   /// WAN address.
   ///
+  /// It replaces the recorded address of its own IP family alone: a session
+  /// over one says nothing of where the peer is in the other.
+  ///
   /// The occasion is a packet of [pubkey]'s that opened in that session, never
   /// the handshake that made it: "a recorded IK first message can be replayed"
   /// (GNA §2.6), from any address, and makes a session where none stands.
@@ -1143,8 +1144,11 @@ class GrassrootsNetwork {
     // LAN address. The address must be WAN contact under the prefixes now in
     // force, or it is not the WAN address.
     if (_ipSessionFor(parsed.ip.toInternetAddress()) != PeerTransport.wan) return;
-    final address = parsed.toAddressString();
-    if (store.state.knownPeers.known[pubkeyHex] == address) return;
+    final known = store.state.knownPeers.known[pubkeyHex];
+    final recorded = PeerAddress.tryParse(known ?? '');
+    final address = (recorded?.withAddress(parsed) ?? PeerAddress.of(parsed))
+        .toAddressString();
+    if (known == address) return;
     store.dispatch(AssociateUdpAddressAction(
       publicKey: pubkey,
       address: address,
@@ -1155,7 +1159,8 @@ class GrassrootsNetwork {
     ));
   }
 
-  /// Feed the networking layer a peer's current public `ip:port`, learned at
+  /// Feed the networking layer a peer's current public `ip:port`, or one of
+  /// each IP family separated by a comma ([PeerAddress]), learned at
   /// the GLP level (from a rendezvous agent or a BLE-adjacent friend). The
   /// layer records it in its dial book for [send] and reconnection, creating a
   /// dial-book entry even for a peer it has not yet met. Spec
@@ -1167,7 +1172,7 @@ class GrassrootsNetwork {
   /// address — it never clears one; stored addresses are cleared only when the
   /// peer itself reports it no longer has one.
   void _putPeerAddress(Uint8List pubkey, String address) {
-    final parsed = parseAddressString(address);
+    final parsed = PeerAddress.tryParse(address);
     if (parsed == null) {
       throw ArgumentError.value(address, 'address', 'not a valid ip:port');
     }
@@ -1668,7 +1673,8 @@ class GrassrootsNetwork {
     _started = true;
     // "Fired on startup" (spec §Connectivity and Address): the public address
     // as it stands, none until a rendezvous server reflects one.
-    wan?.onConnectivityStatusChanged?.call(null, _publicAddress);
+    wan?.onConnectivityStatusChanged
+        ?.call(null, _publicAddress?.toAddressString());
     // Keep the Android process unfrozen while transports run — a frozen Dart
     // VM goes ANNOUNCE-silent and never dials reverse BLE legs, while its
     // radio links stay up (peers then flap us through their stale sweeps).
@@ -1833,7 +1839,7 @@ class GrassrootsNetwork {
   bool _behindOwnPublicIp(String pubkeyHex, IpAddress address) {
     if (!_runsLan) return false;
     if (_rendezvousServerFor(pubkeyHex) != null) return false;
-    final ownIp = _reflectedPublicIps[address.type];
+    final ownIp = _publicAddress?.ofFamily(address.type)?.ip;
     if (ownIp == null || ownIp != address) return false;
     return _ipSessionFor(address.toInternetAddress()) == PeerTransport.wan;
   }
@@ -2123,8 +2129,7 @@ class GrassrootsNetwork {
           if (!_isDeclared(rendezvous)) return false;
           final session = await _ensureUdpConnection(
             rendezvous.pubkeyHex,
-            address,
-            onlyThere: true,
+            [parseAddressString(address)!],
           );
           final success = session != null &&
               await _ensureNoiseSession(
@@ -2337,9 +2342,8 @@ class GrassrootsNetwork {
 
   void _clearDiscoveredPublicConnectivity() {
     _localHostAddressGeneration++;
-    final lost = _publicAddress;
+    final lost = _publicAddress?.toAddressString();
     _publicAddress = null;
-    _reflectedPublicIps.clear();
     _localHostAddresses = const [];
     _localHostAddressFuture = null;
     store.dispatch(ClearPublicConnectivityAction());
@@ -2477,7 +2481,7 @@ class GrassrootsNetwork {
     for (final entry in dialBook.entries) {
       final peerAddress =
           _peersState.getPeerByPubkeyHex(entry.key)?.udpAddress ?? entry.value;
-      await _connectToPeerViaUdp(entry.key, peerAddress);
+      await _connectToPeerViaUdp(entry.key, _addressesIn(peerAddress));
     }
   }
 
@@ -3104,9 +3108,10 @@ class GrassrootsNetwork {
   /// `docs/GLP_Networking_API/sections/system-predicates.tex`, backing
   /// `punch_udp/1`.
   ///
-  /// [address] is an `ip:port` (IPv4, or bracketed IPv6 as `[ip]:port`); an
-  /// unparseable one is rejected with an [ArgumentError], as [WanApi.putPeerAddress]
-  /// rejects it. No peer key is named and none is needed: punching is the
+  /// [address] is an `ip:port` (IPv4, or bracketed IPv6 as `[ip]:port`), or
+  /// one of each family, which is a mapping toward each; an unparseable one is
+  /// rejected with an [ArgumentError], as [WanApi.putPeerAddress] rejects it.
+  /// No peer key is named and none is needed: punching is the
   /// mechanism of opening the mapping, and *who* to punch toward, *when*, and
   /// *whether* are GLP's decisions, taken above this line.
   ///
@@ -3115,22 +3120,27 @@ class GrassrootsNetwork {
   /// crosses it — so this returns void and the datagrams continue in the
   /// background. GLP punches and then waits to hear from the peer; it does not
   /// wait on this call. A punch toward an address on an IP family this layer
-  /// has no socket for is a no-op.
+  /// has no socket for is a no-op, and of two, the one of a family the agent
+  /// has no address of is passed over: the system closes a socket that sends
+  /// where it has no route.
   void _punchUdp(String address) {
-    final parsed = parseAddressString(address);
+    final parsed = PeerAddress.tryParse(address);
     if (parsed == null) {
       throw ArgumentError.value(address, 'address', 'not a valid ip:port');
     }
-    final service = _holePunchServiceFor(parsed.ip);
-    if (service == null) {
-      debugPrint(
-        '[punch-udp] No hole-punch service for ${parsed.ip.type.name}; '
-        'ignoring punch toward ${parsed.toAddressString()}',
-      );
-      return;
+    final dialable = parsed.addresses.where(_canDialUdpAddress).toList();
+    for (final one in dialable.isEmpty ? parsed.addresses : dialable) {
+      final service = _holePunchServiceFor(one.ip);
+      if (service == null) {
+        debugPrint(
+          '[punch-udp] No hole-punch service for ${one.ip.type.name}; '
+          'ignoring punch toward ${one.toAddressString()}',
+        );
+        continue;
+      }
+      debugPrint('[punch-udp] Punching toward ${one.toAddressString()}');
+      unawaited(service.punch(one.ip, one.port));
     }
-    debugPrint('[punch-udp] Punching toward ${parsed.toAddressString()}');
-    unawaited(service.punch(parsed.ip, parsed.port));
   }
 
   // ===== Places =====
@@ -3457,11 +3467,11 @@ class GrassrootsNetwork {
     }
 
     Future<bool> dial(PeerState target) async {
-      final candidates = _udpCandidatesForPeer(target);
-      if (candidates.isEmpty) return false;
-      final address = target.udpAddress ?? candidates.first;
-      debugPrint('Connecting via UDP to ${target.displayName} at $address');
-      final session = await _ensureUdpConnection(target.pubkeyHex, address);
+      final addresses = _addressesIn(target.udpAddress);
+      if (addresses.isEmpty) return false;
+      debugPrint('Connecting via UDP to ${target.displayName} '
+          'at ${target.udpAddress}');
+      final session = await _ensureUdpConnection(target.pubkeyHex, addresses);
       if (session == null) return false;
       // Where both ends dial, the first messages cross and the glare rule
       // settles the pair.
@@ -3652,6 +3662,11 @@ class GrassrootsNetwork {
           address.toAddressString(),
       ];
 
+  /// Send the heartbeat over IP once, for a test to beat it by hand
+  /// ([_broadcastAnnounceOverIp]).
+  @visibleForTesting
+  Future<void> debugBroadcastAnnounceOverIp() => _broadcastAnnounceOverIp();
+
   /// Open paths to [pubkey] as a send does when the peer is not reachable,
   /// completing when that opening has: the one in flight, if any.
   @visibleForTesting
@@ -3743,26 +3758,10 @@ class GrassrootsNetwork {
     } catch (_) {}
   }
 
-  AddressInfo? _parseSupportedUdpAddress(
-    String udpAddress, {
-    required String context,
-    String? peerLabel,
-  }) {
-    final parsed = parseAddressString(udpAddress);
-    if (parsed != null) return parsed;
-    final label = peerLabel != null ? ' for $peerLabel' : '';
-    debugPrint('[$context] Invalid UDP address$label: $udpAddress');
-    return null;
-  }
-
-  String? _normalizeAnnouncedUdpAddress(
-    String? udpAddress, {
-    required String context,
-  }) {
-    if (udpAddress == null || udpAddress.isEmpty) return null;
-    final parsed = _parseSupportedUdpAddress(udpAddress, context: context);
-    return parsed?.toAddressString();
-  }
+  /// The addresses in [recorded], a peer's recorded address: one, or one of
+  /// each IP family, IPv6 first.  None where it is null or no address.
+  List<AddressInfo> _addressesIn(String? recorded) =>
+      PeerAddress.tryParse(recorded ?? '')?.addresses ?? const [];
 
   String? _connectedBleDeviceIdForPeer(PeerState? peer) {
     if (peer == null || _bleService == null || !_bleAvailable) {
@@ -3883,6 +3882,9 @@ class GrassrootsNetwork {
     // "Once the session is established, ANNOUNCE is sent inside it" (GNA
     // §2.5).
     unawaited(_announceInSession(transport, pubkey));
+    if (_isRendezvousPubkeyHex(_pubkeyToHex(pubkey))) {
+      _otherFamilyRetries.start(pubkey);
+    }
     // A session over a proximity underlay identifies a nearby agent: its
     // discovery, once per identity, the handshake having taken the place of
     // the ANNOUNCE that identified it before (GNA §3.1). The rendezvous
@@ -4294,7 +4296,45 @@ class GrassrootsNetwork {
         UdpTransportService.pathId(transport, _pubkeyToHex(recipientPubkey));
     final sent = _sendIp(pathId, bytes);
     _sendLanHandshakeToEveryAddress(transport, recipientPubkey, pathId, bytes);
-    return sent;
+    final beside = [
+      for (final address
+          in _otherWanAddresses(transport, recipientPubkey, pathId))
+        _udpService!.sendToAddress(address, bytes),
+    ];
+    return (await Future.wait([sent, ...beside])).contains(true);
+  }
+
+  /// Where a WAN dial's IK first message goes, each time it is sent, beside
+  /// the address its path [pathId] stands at: the peer's recorded address of
+  /// the other IP family, with no path of its own.  A peer recorded at one of
+  /// each may be reached at one alone; its reply completes the handshake and
+  /// keys the path to the address it answers from, as on the LAN
+  /// ([_sendLanHandshakeToEveryAddress]).  Each goes from the socket of its
+  /// own family, and none in a family the agent has no address of.
+  List<AddressInfo> _otherWanAddresses(
+      PeerTransport transport, Uint8List recipientPubkey, String pathId) {
+    final udp = _udpService;
+    final pubkeyHex = _pubkeyToHex(recipientPubkey);
+    if (transport != PeerTransport.wan ||
+        udp == null ||
+        (_webRtc?.hasPath(pathId) ?? false) ||
+        !_noiseSessions.initiatesIk(transport, recipientPubkey) ||
+        pathId != UdpTransportService.pathId(transport, pubkeyHex)) {
+      return const [];
+    }
+    final standing = udp.getRemoteAddress(pathId);
+    if (standing == null) return const [];
+    final recorded =
+        _peersState.getPeerByPubkeyHex(pubkeyHex)?.udpAddress ??
+            store.state.knownPeers.known[pubkeyHex];
+    return [
+      for (final address in _addressesIn(recorded))
+        if (address != AddressInfo(standing.ip, standing.port) &&
+            _ipSessionFor(address.ip.toInternetAddress()) == transport &&
+            !_behindOwnPublicIp(pubkeyHex, address.ip) &&
+            _canDialUdpAddress(address))
+          address,
+    ];
   }
 
   /// A LAN dial's IK first message, each time it is sent, goes to every
@@ -4364,7 +4404,7 @@ class GrassrootsNetwork {
 
   /// The agent's own candidates for the local end of a dial: its interface
   /// addresses at the bound UDP port of their family, plus the public address
-  /// a rendezvous server reflected once one is known.
+  /// a rendezvous server reflected of each family once one is known.
   ///
   /// Only families the UDP socket is actually bound to are offered, since the
   /// pair must be dialable from this socket.
@@ -4380,31 +4420,15 @@ class GrassrootsNetwork {
       candidates.add(AddressInfo(address.toIpAddress(), localPort).toAddressString());
     }
 
-    final publicAddress = _publicAddress;
-    if (publicAddress != null) {
-      final parsed = parseAddressString(publicAddress);
-      if (parsed != null &&
-          udpService.activeAddressTypes
-              .contains(parsed.ip.type.toInternetAddressType())) {
-        candidates.add(parsed.toAddressString());
+    for (final address in _publicAddress?.addresses ?? const <AddressInfo>[]) {
+      if (udpService.activeAddressTypes
+          .contains(address.ip.type.toInternetAddressType())) {
+        candidates.add(address.toAddressString());
       }
     }
 
     return normalizeAddressStrings(candidates);
   }
-
-  /// The peer's dialable addresses: the single dial-book address (supplied
-  /// via putPeerAddress or observed on a live session), plus an optional
-  /// caller-provided fallback. ANNOUNCE carries no addresses (spec §ANNOUNCE
-  /// and Liveness), so there is no advertised candidate set.
-  Set<String> _udpCandidatesForPeer(
-    PeerState? peer, {
-    String? fallbackAddress,
-  }) =>
-      normalizeAddressStrings([
-        peer?.udpAddress,
-        fallbackAddress,
-      ]);
 
   AddressCandidatePair? _selectUdpCandidatePair(
     Set<String> remoteCandidates, {
@@ -4430,31 +4454,23 @@ class GrassrootsNetwork {
 
   // ===== UDP Connect-on-Demand =====
 
-  /// Open a path to [pubkeyHex] at the best remote candidate of its recorded
-  /// address and [udpAddress], and answer the IP session it belongs to — the
-  /// one its address falls under (decision 8) — or null when none opened.  A
-  /// UDP path of that session already standing is kept only where its remote
-  /// address is the one selected; standing at another, it is dropped and the
-  /// path associated at the one selected, so a new recorded address replaces
-  /// a dead path.  A WebRTC path of that session is kept, and a path of the
-  /// other IP session neither satisfies nor blocks this one.  With
-  /// [onlyThere] the path is opened at [udpAddress] and at no other: a
-  /// rendezvous server's addresses are tried one by one, and the recorded one
-  /// may be the one that has just failed.
+  /// Open a path to [pubkeyHex] at the best of [addresses], and answer the IP
+  /// session it belongs to — the one its address falls under (decision 8) —
+  /// or null when none opened.  Of the addresses, one under no underlay this
+  /// layer runs, or behind the agent's own public IP (decision 52), is not
+  /// dialed.  A UDP path of that session already standing is kept only where
+  /// its remote address is one of them; standing at another, it is dropped and
+  /// the path associated at the one selected, so a new recorded address
+  /// replaces a dead path.  A WebRTC path of that session is kept, and a path
+  /// of the other IP session neither satisfies nor blocks this one.
   Future<PeerTransport?> _ensureUdpConnection(
     String pubkeyHex,
-    String udpAddress, {
-    bool onlyThere = false,
-  }) async {
+    List<AddressInfo> addresses,
+  ) async {
     final udp = _udpService;
     if (udp == null) return null;
     final peerShort = pubkeyHex.substring(0, 8);
-    final peer = store.state.peers.getPeerByPubkeyHex(pubkeyHex);
 
-    final remoteCandidates = _udpCandidatesForPeer(
-      onlyThere ? null : peer,
-      fallbackAddress: udpAddress,
-    );
     // First dials can race the interface read: with no local candidates no
     // compatible pair exists and the dial fails spuriously — this is how a
     // rendezvous probe issued right after initialize()
@@ -4467,8 +4483,28 @@ class GrassrootsNetwork {
       );
       await _waitForLocalHostAddresses(timeout: const Duration(seconds: 20));
     }
+    final dialable = <AddressInfo>[];
+    for (final address in addresses) {
+      if (_behindOwnPublicIp(pubkeyHex, address.ip)) {
+        debugPrint(
+          '[udp-send] ${address.toAddressString()} for $peerShort is behind '
+          'our own public IP; the LAN covers it, not dialing over the WAN '
+          '(decision 52)',
+        );
+      } else if (_ipSessionFor(address.ip.toInternetAddress()) == null) {
+        // No session over an underlay this layer does not run (GNA,
+        // 2026-10-11, Q1).
+        debugPrint(
+          '[udp-send] ${address.toAddressString()} for $peerShort falls under '
+          'no underlay this layer runs ($underlays); not dialing',
+        );
+      } else {
+        dialable.add(address);
+      }
+    }
+    if (dialable.isEmpty) return null;
     final pair = _selectUdpCandidatePair(
-      remoteCandidates,
+      {for (final address in dialable) address.toAddressString()},
       context: 'udp-send',
       peerLabel: peerShort,
     );
@@ -4477,34 +4513,20 @@ class GrassrootsNetwork {
     }
     final addr = pair.remote;
     final selectedAddress = addr.toAddressString();
-    if (_behindOwnPublicIp(pubkeyHex, addr.ip)) {
-      debugPrint(
-        '[udp-send] $selectedAddress for $peerShort is behind our own public '
-        'IP; the LAN covers it, not dialing over the WAN (decision 52)',
-      );
-      return null;
-    }
-    final session = _ipSessionFor(addr.ip.toInternetAddress());
-    if (session == null) {
-      // No session over an underlay this layer does not run (GNA, 2026-10-11,
-      // Q1).
-      debugPrint(
-        '[udp-send] $selectedAddress for $peerShort falls under no underlay '
-        'this layer runs ($underlays); not dialing',
-      );
-      return null;
-    }
+    final session = _ipSessionFor(addr.ip.toInternetAddress())!;
     final pathId = UdpTransportService.pathId(session, pubkeyHex);
     if (_webRtc?.hasPath(pathId) ?? false) return session;
     final standing = udp.getRemoteAddress(pathId);
     if (standing != null) {
-      final standingAddress =
-          AddressInfo(standing.ip, standing.port).toAddressString();
-      if (standingAddress == selectedAddress) return session;
-      // The path stands at an address that is no longer the one selected:
-      // a new recorded address replaces it, its session going with it.
+      final standingAddress = AddressInfo(standing.ip, standing.port);
+      // The one selected, or that of the other family, where the peer
+      // answered.
+      if (dialable.contains(standingAddress)) return session;
+      // The path stands at an address that is no longer the peer's: a new
+      // recorded address replaces it, its session going with it.
       debugPrint(
-        '[udp-send] Path to $peerShort stands at $standingAddress, not at '
+        '[udp-send] Path to $peerShort stands at '
+        '${standingAddress.toAddressString()}, not at '
         '$selectedAddress; re-associating',
       );
       await udp.disconnectFromPeer(pathId);
@@ -4550,19 +4572,16 @@ class GrassrootsNetwork {
     return null;
   }
 
-  /// Proactively establish a UDP connection to a known peer at its dial-book
-  /// address. Called by the reconnection sweeps (heartbeat tick, connectivity
-  /// change, settings enable).
+  /// Proactively establish a UDP connection to a known peer at [addresses],
+  /// those of its dial-book address. Called by the reconnection sweeps
+  /// (heartbeat tick, connectivity change, settings enable).
   ///
   /// The connection is initiated by address with the peer's key expected, so
   /// the handshake is Noise IK and no ANNOUNCE precedes it (GNA §2.5, §2.6).
   Future<void> _connectToPeerViaUdp(
     String pubkeyHex,
-    String udpAddress,
+    List<AddressInfo> addresses,
   ) async {
-    final normalizedAddress =
-        _normalizeAnnouncedUdpAddress(udpAddress, context: 'auto-udp') ??
-            udpAddress;
     final peerShort = pubkeyHex.substring(0, 8);
 
     final inFlight = _autoUdpConnectInFlight[pubkeyHex];
@@ -4581,7 +4600,7 @@ class GrassrootsNetwork {
       try {
         final session = await _ensureUdpConnection(
           pubkeyHex,
-          normalizedAddress,
+          addresses,
         );
         final success = session != null &&
             await _ensureNoiseSession(
@@ -5012,6 +5031,10 @@ class GrassrootsNetwork {
 
     final reflectedIp = IpAddress.tryParse(ip);
     if (reflectedIp == null) return;
+    if (_rendezvousPath(senderPubkey)?.address.ip.type != reflectedIp.type) {
+      // The answer to our announce from the other family.
+      _otherFamilyRetries.stop(senderPubkey);
+    }
 
     // Always update the display IP with the reflected address (IPv6 > IPv4).
     final currentIp = store.state.transports.publicIp;
@@ -5032,20 +5055,74 @@ class GrassrootsNetwork {
       return;
     }
 
-    _reflectedPublicIps[reflectedIp.type] = reflectedIp;
-    final reflected = AddressInfo(reflectedIp, port).toAddressString();
+    final reflected = AddressInfo(reflectedIp, port);
     final previous = _publicAddress;
-    if (reflected == previous) return; // No change
+    final address =
+        previous?.withAddress(reflected) ?? PeerAddress.of(reflected);
+    if (address == previous) return; // No change
 
     debugPrint(
-      'Public address updated via reflection: $previous → $reflected',
+      'Public address updated via reflection: '
+      '${previous?.toAddressString()} → ${address.toAddressString()}',
     );
-    _publicAddress = reflected;
-    store.dispatch(PublicAddressUpdatedAction(reflected));
+    _publicAddress = address;
+    store.dispatch(PublicAddressUpdatedAction(address.toAddressString()));
     _resetRendezvousLogSuppression();
     unawaited(_syncDeclaredRendezvous(reason: 'reflected-address-updated'));
     // Spec onConnectivityStatus: RV-reflection-driven address change.
-    wan?.onConnectivityStatusChanged?.call(previous, reflected);
+    wan?.onConnectivityStatusChanged
+        ?.call(previous?.toAddressString(), address.toAddressString());
+  }
+
+  /// The first announces to each rendezvous server from the other family.
+  late final OtherFamilyAnnounceRetries _otherFamilyRetries =
+      OtherFamilyAnnounceRetries(_announceFromOtherFamily);
+
+  /// Whether an announce from the other family is to be sent to [server]
+  /// again before the heartbeat's, for tests.
+  @visibleForTesting
+  bool debugAnnouncesAgain(Uint8List server) =>
+      _otherFamilyRetries.isPending(server);
+
+  /// The IP session standing with the rendezvous server [server] over UDP and
+  /// the address its path stands at, or null where none stands.
+  ({PeerTransport session, AddressInfo address})? _rendezvousPath(
+      Uint8List server) {
+    for (final session in ipSessions) {
+      if (!_noiseSessions.hasSession(session, server)) continue;
+      final path = _udpService?.getRemoteAddress(
+          UdpTransportService.pathId(session, _pubkeyToHex(server)));
+      if (path != null) {
+        return (session: session, address: AddressInfo(path.ip, path.port));
+      }
+    }
+    return null;
+  }
+
+  /// Send the rendezvous server [server], with which a session stands, its
+  /// ANNOUNCE from the agent's socket of the other family than the session's
+  /// path, at the first address of that family the server is declared at, so
+  /// that the server observes the agent there too ([OtherFamilyAnnounce]).
+  /// False where there is none to send: no session over UDP, or no such
+  /// address, or the agent has none of that family.
+  Future<bool> _announceFromOtherFamily(Uint8List server) async {
+    final path = _rendezvousPath(server);
+    if (path == null) return false;
+    for (final text
+        in _rendezvousServerFor(_pubkeyToHex(server))?.addresses ??
+            const <String>[]) {
+      final address = parseAddressString(text)!;
+      if (address.ip.type == path.address.ip.type ||
+          !_canDialUdpAddress(address)) {
+        continue;
+      }
+      final announce = await OtherFamilyAnnounce.seal(_announcePacket(),
+          sessions: _noiseSessions, transport: path.session, server: server);
+      return announce != null &&
+          (await _udpService?.sendToAddress(address, announce.serialize()) ??
+              false);
+    }
+    return false;
   }
 
   /// Diff each peer's set of reachable transports against the previous store
@@ -5223,14 +5300,11 @@ class GrassrootsNetwork {
           // accepted unsolicited inbound.
           final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);
           final observedRemote = _udpService!.getRemoteAddress(event.peerId);
-          final peerCandidates = _udpCandidatesForPeer(peer);
+          final peerCandidates = _addressesIn(peer?.udpAddress);
           final matchedAdvertisedAddress = observedRemote != null &&
-              peerCandidates.any((candidate) {
-                final parsed = parseAddressString(candidate);
-                return parsed != null &&
-                    observedRemote.ip.address == parsed.ip.address &&
-                    observedRemote.port == parsed.port;
-              });
+              peerCandidates.any((candidate) =>
+                  observedRemote.ip.address == candidate.ip.address &&
+                  observedRemote.port == candidate.port);
 
           if (event.isIncoming) {
             // Only record inbound reachability if the peer reached us on the same
@@ -5250,12 +5324,9 @@ class GrassrootsNetwork {
             if (peer.hasPublicUdpAddress && matchedAdvertisedAddress) {
               final remote = _udpService!.getRemoteAddress(event.peerId);
               final reachedAdvertisedAddress = remote != null &&
-                  peerCandidates.any((candidate) {
-                    final advertised = parseAddressString(candidate);
-                    return advertised != null &&
-                        remote.port == advertised.port &&
-                        remote.ip.address == advertised.ip.address;
-                  });
+                  peerCandidates.any((advertised) =>
+                      remote.port == advertised.port &&
+                      remote.ip.address == advertised.ip.address);
               if (reachedAdvertisedAddress) {
                 store.dispatch(PeerDirectReachObservedAction(peer.publicKey));
               } else {
@@ -5340,6 +5411,7 @@ class GrassrootsNetwork {
     _storeSubscription = null;
     _announceTimer?.cancel();
     _scanTimer?.cancel();
+    _otherFamilyRetries.stopAll();
 
     // Wait for any in-flight transport update to finish before disposing
     if (_transportUpdateLock != null) {
@@ -5411,11 +5483,11 @@ class GrassrootsNetwork {
   /// a WAN address — whatever its other sessions: a live LAN session does not
   /// stand in for the WAN one.  A recorded address under no underlay this
   /// layer runs is not dialed, nor, where the layer runs the LAN, a WAN
-  /// address behind the agent's own public IP (decision 52).  A dial in flight is not repeated
-  /// ([_connectToPeerViaUdp]); one that failed is made again on the next
-  /// tick.  The session's
-  /// attestation exchange makes the peer reachable, and that drains its
-  /// queue.
+  /// address behind the agent's own public IP (decision 52).  A peer recorded
+  /// at an address of each IP family is dialed at those of them this leaves.
+  /// A dial in flight is not repeated ([_connectToPeerViaUdp]); one that
+  /// failed is made again on the next tick.  The session's attestation
+  /// exchange makes the peer reachable, and that drains its queue.
   ///
   /// A peer known only from its LAN instance has no recorded address, so the
   /// dial book does not reach it; [_redialLanMatches] redials it from the
@@ -5426,19 +5498,12 @@ class GrassrootsNetwork {
     final dials = <Future<void>>[];
     for (final entry in store.state.knownPeers.dialBook.entries) {
       final peer = _peersState.getPeerByPubkeyHex(entry.key);
-      final address = peer?.udpAddress ?? entry.value;
-      final parsed = parseAddressString(address);
-      final session = parsed == null ? null : _ipSessionFor(parsed.ip.toInternetAddress());
-      // An address under no underlay this layer runs has no session to be
-      // had: it is not dialed, on this tick or any other.
-      if (session == null) continue;
-      if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {
-        continue;
-      }
-      // Behind the agent's own public IP: the LAN covers the peer, not the
-      // WAN (decision 52).
-      if (_behindOwnPublicIp(entry.key, parsed!.ip)) continue;
-      dials.add(_connectToPeerViaUdp(entry.key, address));
+      final addresses = [
+        for (final address in _addressesIn(peer?.udpAddress ?? entry.value))
+          if (_sweeps(entry.key, peer, address)) address,
+      ];
+      if (addresses.isEmpty) continue;
+      dials.add(_connectToPeerViaUdp(entry.key, addresses));
     }
     dials.add(_redialLanMatches());
     // LAN browsing the platform failed to start, or to start again, is
@@ -5446,6 +5511,21 @@ class GrassrootsNetwork {
     final lan = _lanDiscovery;
     if (lan != null) dials.add(lan.ensureBrowsing());
     await Future.wait(dials);
+  }
+
+  /// Whether the heartbeat dials the known peer [pubkeyHex], whose state is
+  /// [peer], at its recorded [address] ([_sweepKnownPeers]).
+  bool _sweeps(String pubkeyHex, PeerState? peer, AddressInfo address) {
+    // An address under no underlay this layer runs has no session to be had:
+    // it is not dialed, on this tick or any other.
+    final session = _ipSessionFor(address.ip.toInternetAddress());
+    if (session == null) return false;
+    if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {
+      return false;
+    }
+    // Behind the agent's own public IP: the LAN covers the peer, not the WAN
+    // (decision 52).
+    return !_behindOwnPublicIp(pubkeyHex, address.ip);
   }
 
   /// Redial each known peer with no LAN session whose LAN instance resolved
@@ -5549,7 +5629,8 @@ class GrassrootsNetwork {
   }
 
   /// The heartbeat over IP (GNA §2.5, Heartbeat): ANNOUNCE inside every IP
-  /// session, the LAN's and the WAN's alike, over UDP or WebRTC; on an
+  /// session, the LAN's and the WAN's alike, over UDP or WebRTC, and to a
+  /// rendezvous server also from the other family; on an
   /// identified path that carries no session, toward a key this side
   /// expects, the IK handshake afresh.
   Future<void> _broadcastAnnounceOverIp() async {
@@ -5573,6 +5654,9 @@ class GrassrootsNetwork {
             peerId: pathId,
           ));
         }
+      }
+      if (_isRendezvousPubkeyHex(peer.pubkeyHex)) {
+        unawaited(_announceFromOtherFamily(pubkey));
       }
     }
   }

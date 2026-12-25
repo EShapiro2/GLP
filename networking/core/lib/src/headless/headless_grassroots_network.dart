@@ -1003,6 +1003,12 @@ class HeadlessGrassrootsNetwork {
   late final OtherFamilyAnnounceRetries _otherFamilyRetries =
       OtherFamilyAnnounceRetries(_announceFromOtherFamily);
 
+  /// Whether an announce from the other family is to be sent to [server]
+  /// again before the heartbeat's, for tests.
+  @visibleForTesting
+  bool debugAnnouncesAgain(Uint8List server) =>
+      _otherFamilyRetries.isPending(server);
+
   /// Send the rendezvous server [server], with which a session stands, its
   /// ANNOUNCE from this agent's socket of the other family than the
   /// session's path, at the first address of that family the server is

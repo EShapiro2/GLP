@@ -119,6 +119,9 @@ class OtherFamilyAnnounceRetries {
     if (next != null && identical(_next[_key(server)], next)) stop(server);
   }
 
+  /// Whether [server] has not answered and is to be sent another.
+  bool isPending(Uint8List server) => _next.containsKey(_key(server));
+
   /// [server] answered, or is to be announced to no more.
   void stop(Uint8List server) => _next.remove(_key(server))?.cancel();
 

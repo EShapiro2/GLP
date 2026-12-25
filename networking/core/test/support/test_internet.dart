@@ -27,12 +27,23 @@ class TestInternet {
 
   /// A host with the address given of each family, or none of it.  Behind a
   /// [firewall], as a phone is behind its network's, its sockets receive only
-  /// from where they have sent.
-  TestHost host({String? ipv4, String? ipv6, bool firewall = false}) =>
-      TestHost._(this, firewall, {
-        if (ipv4 != null) InternetAddressType.IPv4: InternetAddress(ipv4),
-        if (ipv6 != null) InternetAddressType.IPv6: InternetAddress(ipv6),
-      });
+  /// from where they have sent.  With [localIpv6] it reads that address as
+  /// its own, one of its local network alone, with no route to the internet.
+  TestHost host({
+    String? ipv4,
+    String? ipv6,
+    String? localIpv6,
+    bool firewall = false,
+  }) =>
+      TestHost._(
+        this,
+        firewall,
+        {
+          if (ipv4 != null) InternetAddressType.IPv4: InternetAddress(ipv4),
+          if (ipv6 != null) InternetAddressType.IPv6: InternetAddress(ipv6),
+        },
+        [if (localIpv6 != null) InternetAddress(localIpv6)],
+      );
 
   static String _key(InternetAddress address, int port) =>
       '${address.address} $port';
@@ -50,13 +61,16 @@ class TestInternet {
 /// A host of a [TestInternet]: [bind] is what a layer on it is given to bind
 /// its UDP sockets with, and [addresses] what it reads as its own.
 class TestHost {
-  TestHost._(this._internet, this._firewall, this._addresses);
+  TestHost._(
+      this._internet, this._firewall, this._addresses, this._unrouted);
 
   final TestInternet _internet;
   final bool _firewall;
   final Map<InternetAddressType, InternetAddress> _addresses;
+  final List<InternetAddress> _unrouted;
 
-  List<InternetAddress> get addresses => _addresses.values.toList();
+  List<InternetAddress> get addresses =>
+      [..._addresses.values, ..._unrouted];
 
   static int _nextPort = 40000;
 

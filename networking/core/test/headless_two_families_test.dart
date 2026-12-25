@@ -161,6 +161,23 @@ void main() {
         ObservedAddress.ip(addressOf(other, there, v4)));
   }, timeout: Timeout.none);
 
+  test('an agent whose IPv6 address has no route to the internet reaches a '
+      'peer known at both over IPv4', () async {
+    if (skipped()) return;
+    final internet = TestInternet();
+    final a = await agent(
+        0x28, internet.host(ipv4: '198.51.100.1', localIpv6: 'fd00::1'));
+    final hostB = internet.host(ipv4: '203.0.113.1', ipv6: '2001:db8:2::1');
+    final b = await agent(0x29, hostB);
+    b.putKnownPeer(a.getIdentity());
+    a.wan.putPeerAddress(b.getIdentity(),
+        '${addressOf(b, hostB, v6)},${addressOf(b, hostB, v4)}');
+    unawaited(a.send(b.getIdentity(), Uint8List.fromList([1])));
+    await untilBothReachable(a, b);
+    expect(a.wan.observedPeerAddress(b.getIdentity()),
+        ObservedAddress.ip(addressOf(b, hostB, v4)));
+  }, timeout: Timeout.none);
+
   test('a punch toward an address of each family goes to both', () async {
     if (skipped()) return;
     final internet = TestInternet();
@@ -314,6 +331,8 @@ void main() {
     await untilPublic(client,
         '${addressOf(client, host, v6)},${addressOf(client, host, v4)}');
     expect(lost, 3, reason: 'two lost, and the one that arrived');
+    expect(client.debugAnnouncesAgain(server.layer.getIdentity()), isFalse,
+        reason: 'the third was answered');
   }, timeout: Timeout.none);
 
   test(
