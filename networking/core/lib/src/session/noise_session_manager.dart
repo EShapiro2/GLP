@@ -204,6 +204,20 @@ class NoiseSessionManager {
           ?.session
           ?.handshakeHash;
 
+  /// The peer whose session on [transport] has the final handshake hash
+  /// [handshakeHash], or null when none has.
+  Uint8List? peerOfSession(PeerTransport transport, Uint8List handshakeHash) {
+    for (final entry in _entries.entries) {
+      final session = entry.value.session;
+      if (entry.key.transport == transport &&
+          session != null &&
+          _bytesEqual(session.handshakeHash, handshakeHash)) {
+        return _bytes(entry.key.pubkeyHex);
+      }
+    }
+    return null;
+  }
+
   /// Starts a [pattern] initiator handshake with [remotePubkey] over the
   /// connection [peerId] if no session or in-flight handshake exists.
   /// Returns the encoded first handshake message to send, or null if the

@@ -15,6 +15,7 @@ import '../models/underlay_api.dart';
 import '../platform/compat.dart';
 import '../protocol/fragment_handler.dart';
 import '../protocol/message_transport.dart';
+import '../protocol/other_family_announce.dart';
 import '../protocol/outbound_queue_store.dart';
 import '../protocol/protocol_handler.dart';
 import '../routing/message_router.dart';
@@ -554,10 +555,11 @@ class HeadlessGrassrootsNetwork {
   /// packets"), or null when there is neither; behind
   /// [WanApi.getPublicAddress].
   String? _publicAddress() =>
-      serverAddress?.publicAddress ?? _reflectedAddress;
+      serverAddress?.publicAddress ?? _reflectedAddress?.toAddressString();
 
-  /// The address a declared rendezvous server last reflected, or null.
-  String? _reflectedAddress;
+  /// The address a declared rendezvous server last reflected of each IP
+  /// family, or null while none has reflected one.
+  PeerAddress? _reflectedAddress;
 
   /// The agent's own public key (spec §Identity, `getIdentity() → PubKey`).
   Uint8List getIdentity() => _identity.publicKey;
@@ -570,10 +572,11 @@ class HeadlessGrassrootsNetwork {
       isPeerReachable(pubkey) ? [_underlayOf(pubkey)] : const [];
 
   /// What the layer observes of the connected peer — the public `ip:port` of
-  /// its live session, [ObservedAddress.webrtc] for a browser's session on the
-  /// server's WebSocket, or null when it is not connected (spec §Connectivity
-  /// and Address, `observedPeerAddress(pk)`); behind
-  /// [WanApi.observedPeerAddress].
+  /// its live session, and on a rendezvous server the one it was last heard at
+  /// of the other family beside it ([_otherFamily]), [ObservedAddress.webrtc]
+  /// for a browser's session on the server's WebSocket, or null when it is not
+  /// connected (spec §Connectivity and Address, `observedPeerAddress(pk)`);
+  /// behind [WanApi.observedPeerAddress].
   ///
   /// A session over a WebSocket has no address the layer observes: the
   /// browser's connection reaches this process through the reverse proxy.
@@ -582,20 +585,27 @@ class HeadlessGrassrootsNetwork {
     if (_webSocketServer?.hasPath(_path(pubkey)) ?? false) {
       return ObservedAddress.webrtc;
     }
+    final path = _udpPathAddress(pubkey);
+    if (path == null) return null;
+    final other = _otherFamily[_hex(pubkey)];
+    final observed = other != null &&
+            other.address.ip.type != path.ip.type &&
+            _isCurrentSession(pubkey, other.session)
+        ? PeerAddress.of(path).withAddress(other.address)
+        : PeerAddress.of(path);
+    return ObservedAddress.ip(observed.toAddressString());
+  }
+
+  /// The address the UDP path of [pubkey]'s session stands at, or null where
+  /// it has none.
+  AddressInfo? _udpPathAddress(Uint8List pubkey) {
     final udp = _udpService;
     final peerId = udp?.pathIdFor(PeerTransport.wan, _hex(pubkey));
     if (udp == null || peerId == null) return null;
     final remote = udp.getRemoteAddress(peerId);
     return remote == null
         ? null
-        : ObservedAddress.ip(observedAddressString(remote.ip, remote.port));
-  }
-
-  /// The `ip:port` at which the layer observes [pubkey], or null where it
-  /// observes none or the session is a browser's on the WebSocket.
-  String? _observedIpAddress(Uint8List pubkey) {
-    final observed = _observedPeerAddress(pubkey);
-    return observed is ObservedIp ? observed.address : null;
+        : parseAddressString(observedAddressString(remote.ip, remote.port));
   }
 
   /// Record the address at which the layer observes a known peer's
@@ -611,12 +621,13 @@ class HeadlessGrassrootsNetwork {
     final pubkeyHex = _hex(pubkey);
     final known = store.state.knownPeers.known;
     if (!known.containsKey(pubkeyHex)) return;
-    final observed = _observedIpAddress(pubkey);
-    final parsed = observed == null ? null : parseAddressString(observed);
-    if (parsed == null) return;
+    if (_observedPeerAddress(pubkey) is! ObservedIp) return;
+    final observed = _udpPathAddress(pubkey);
+    if (observed == null) return;
     final recorded = PeerAddress.tryParse(known[pubkeyHex] ?? '');
-    final address = (recorded?.withAddress(parsed) ?? PeerAddress.of(parsed))
-        .toAddressString();
+    final address =
+        (recorded?.withAddress(observed) ?? PeerAddress.of(observed))
+            .toAddressString();
     if (known[pubkeyHex] == address) return;
     store.dispatch(AssociateUdpAddressAction(
       publicKey: pubkey,
@@ -972,12 +983,130 @@ class HeadlessGrassrootsNetwork {
     if (serverAddress != null) return;
     final ip = IpAddress.tryParse(message.ip);
     if (ip == null) return;
-    final reflected = AddressInfo(ip, message.port).toAddressString();
+    if (_udpPathAddress(senderPubkey)?.ip.type != ip.type) {
+      // The answer to our announce from the other family.
+      _otherFamilyRetries.stop(senderPubkey);
+    }
+    final reflected = AddressInfo(ip, message.port);
     final previous = _reflectedAddress;
-    if (reflected == previous) return;
-    _reflectedAddress = reflected;
-    debugPrint('[headless][reflect] public address $previous → $reflected');
-    wan.onConnectivityStatusChanged?.call(previous, reflected);
+    final address =
+        previous?.withAddress(reflected) ?? PeerAddress.of(reflected);
+    if (address == previous) return;
+    _reflectedAddress = address;
+    debugPrint('[headless][reflect] public address '
+        '${previous?.toAddressString()} → ${address.toAddressString()}');
+    wan.onConnectivityStatusChanged
+        ?.call(previous?.toAddressString(), address.toAddressString());
+  }
+
+  /// The first announces to each server from the other family.
+  late final OtherFamilyAnnounceRetries _otherFamilyRetries =
+      OtherFamilyAnnounceRetries(_announceFromOtherFamily);
+
+  /// Send the rendezvous server [server], with which a session stands, its
+  /// ANNOUNCE from this agent's socket of the other family than the
+  /// session's path, at the first address of that family the server is
+  /// declared at ([OtherFamilyAnnounce]).  False where there is none to
+  /// send: no session over UDP, or no such address or socket.
+  Future<bool> _announceFromOtherFamily(Uint8List server) async {
+    final udp = _udpService;
+    final path = _udpPathAddress(server);
+    if (udp == null || path == null) return false;
+    for (final text in _rendezvousServers[_hex(server)]?.addresses ??
+        const <String>[]) {
+      final address = parseAddressString(text)!;
+      if (address.ip.type == path.ip.type || !udp.canDialAddress(address.ip)) {
+        continue;
+      }
+      final announce = await _otherFamilyAnnounce(server);
+      return announce != null && await udp.sendToAddress(address, announce);
+    }
+    return false;
+  }
+
+  /// An [OtherFamilyAnnounce] under the session with [pubkey], or null where
+  /// none stands.
+  Future<Uint8List?> _otherFamilyAnnounce(Uint8List pubkey) async =>
+      (await OtherFamilyAnnounce.seal(_announcePacket(),
+              sessions: _noiseSessions,
+              transport: PeerTransport.wan,
+              server: pubkey))
+          ?.serialize();
+
+  /// A fresh announce of the other family under the session with [pubkey],
+  /// for a test to send from where it likes.
+  @visibleForTesting
+  Future<Uint8List> debugOtherFamilyAnnounce(Uint8List pubkey) async =>
+      (await _otherFamilyAnnounce(pubkey))!;
+
+  /// On a rendezvous server: where each client, by pubkey hex, was last heard
+  /// at of the other family than its session's path, under which session (its
+  /// handshake hash), and when.
+  final Map<String, ({Uint8List session, AddressInfo address, DateTime at})>
+      _otherFamily = {};
+
+  /// Called with each announce of the other family that arrived, the address
+  /// it came from, and whether that address was taken for its sender's.  For
+  /// tests.
+  @visibleForTesting
+  void Function(String from, bool taken)? debugOnOtherFamilyAnnounce;
+
+  /// An announce of the other family arrived from [from]: on a rendezvous
+  /// server, one that a client's session opens records where the client is in
+  /// that family, and is answered with the address, as the session itself was
+  /// ([_completeAttestation]).
+  Future<void> _onOtherFamilyAnnounce(AddressInfo from, Uint8List data) async {
+    final address =
+        parseAddressString(observedAddressString(from.ip, from.port))!;
+    final client = await _clientAtOtherFamily(address, data);
+    if (client != null) unawaited(_reflectAddressTo(client, address));
+    debugOnOtherFamilyAnnounce?.call(address.toAddressString(), client != null);
+  }
+
+  /// The client whose session opens the announce [data], now recorded at
+  /// [address] in that family; null where none does, or where the session's
+  /// path is of the same family and itself says where the client is.
+  ///
+  /// It is no traffic of the session for the staleness clock: the path may be
+  /// silent, and is then to be torn down, while the other family is heard.
+  Future<Uint8List?> _clientAtOtherFamily(
+      AddressInfo address, Uint8List data) async {
+    if (!rendezvousServer) return null;
+    final announce = OtherFamilyAnnounce.tryParse(data);
+    if (announce == null) return null;
+    final client = _noiseSessions.peerOfSession(
+        PeerTransport.wan, announce.handshakeHash);
+    if (client == null) return null;
+    try {
+      await _noiseSessions.decryptPacket(announce.sealed,
+          transport: PeerTransport.wan, remotePubkey: client);
+    } on Object catch (e) {
+      debugPrint('[headless][reflect] an announce of the other family that '
+          'its session does not open: $e');
+      return null;
+    }
+    final path = _udpPathAddress(client);
+    if (path == null ||
+        path.ip.type == address.ip.type ||
+        !_isCurrentSession(client, announce.handshakeHash)) {
+      return null;
+    }
+    _otherFamily[_hex(client)] = (
+      session: announce.handshakeHash,
+      address: address,
+      at: DateTime.now(),
+    );
+    return client;
+  }
+
+  /// Forget each client's address of the other family silent for two
+  /// consecutive intervals, as a session is torn down
+  /// ([_tearDownSilentSessions]), or whose session is gone.
+  void _forgetSilentOtherFamilies() {
+    final now = DateTime.now();
+    _otherFamily.removeWhere((hex, heard) =>
+        now.difference(heard.at) > heartbeatInterval * 2 ||
+        !_isCurrentSession(_bytes(hex), heard.session));
   }
 
   /// Whether a session with a declared rendezvous server stands.
@@ -997,7 +1126,7 @@ class HeadlessGrassrootsNetwork {
   /// before it ended; while one stays live nothing is reported.
   void _onRendezvousSessionsEnded(bool standing) {
     if (!standing || _rendezvousSessionStands()) return;
-    final previous = _reflectedAddress;
+    final previous = _reflectedAddress?.toAddressString();
     if (previous == null) return;
     _reflectedAddress = null;
     debugPrint('[headless][reflect] public address $previous lost with its '
@@ -1005,25 +1134,12 @@ class HeadlessGrassrootsNetwork {
     wan.onConnectivityStatusChanged?.call(previous, null);
   }
 
-  /// On a rendezvous server: reflect to [pubkey] the address its session is
-  /// observed at, so that an agent learns its public address from the server
-  /// (spec §Rendezvous Server, "Address observation"; §Connectivity and
-  /// Address).
-  void _reflectAddressTo(Uint8List pubkey) {
-    final observed = _observedIpAddress(pubkey);
-    final parsed = observed == null ? null : parseAddressString(observed);
-    if (parsed == null) return;
-    final payload = const SignalingCodec()
-        .encode(AddrReflectMessage(ip: parsed.ip.address, port: parsed.port));
-    unawaited(() async {
-      final bytes = await _sessionPacketBytes(
-        GrassrootsPacket(type: PacketType.signaling, payload: payload),
-        pubkey,
-      );
-      if (bytes == null) return;
-      await _sendRaw(_path(pubkey), bytes);
-    }());
-  }
+  /// On a rendezvous server: reflect to [pubkey] an [address] it is observed
+  /// at, so that an agent learns its public address from the server (spec
+  /// §Rendezvous Server, "Address observation"; §Connectivity and Address).
+  Future<void> _reflectAddressTo(Uint8List pubkey, AddressInfo address) =>
+      _sendSignaling(pubkey,
+          AddrReflectMessage(ip: address.ip.address, port: address.port));
 
   /// Send a signaling payload to a peer over this layer's session with it;
   /// for tests that stand a rendezvous server up on a headless layer.
@@ -1253,6 +1369,7 @@ class HeadlessGrassrootsNetwork {
     _heartbeatTimer = Timer.periodic(heartbeatInterval, (_) {
       _announceOnLiveSessions();
       _tearDownSilentSessions();
+      _forgetSilentOtherFamilies();
       _holdRendezvousSessions();
       _sweepKnownPeers();
       unawaited(_refreshLocalNetwork());
@@ -1286,6 +1403,9 @@ class HeadlessGrassrootsNetwork {
     if (!_started) return;
     for (final pubkey in _noiseSessions.sessionPeers(PeerTransport.wan)) {
       unawaited(_announceInSession(pubkey));
+      if (_isRendezvousServer(pubkey)) {
+        unawaited(_announceFromOtherFamily(pubkey));
+      }
     }
   }
 
@@ -1456,6 +1576,8 @@ class HeadlessGrassrootsNetwork {
     _webRtc = null;
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
+    _otherFamilyRetries.stopAll();
+    _otherFamily.clear();
     for (final service in _holePunchServices.values) {
       service.dispose();
     }
@@ -1978,6 +2100,8 @@ class HeadlessGrassrootsNetwork {
 
   void _setupUdpCallbacks(UdpTransportService udp) {
     udp.onUdpDataReceived = _receivePacket;
+    udp.onOtherFamilyAnnounce =
+        (from, data) => unawaited(_onOtherFamilyAnnounce(from, data));
 
     _connectionSub = udp.connectionStream.listen((event) {
       if (!event.connected) _onWanPathClosed(event.peerId);
@@ -2223,6 +2347,7 @@ class HeadlessGrassrootsNetwork {
     // "Once the session is established, ANNOUNCE is sent inside it" (GNA
     // §2.5).
     unawaited(_announceInSession(pubkey));
+    if (_isRendezvousServer(pubkey)) _otherFamilyRetries.start(pubkey);
     // The handshake is followed by the mutual attestation exchange, and
     // neither peer is reported reachable until it succeeds (spec §Session
     // Establishment). A profile with no platform attestation to offer sends
@@ -2459,7 +2584,10 @@ class HeadlessGrassrootsNetwork {
       onPeerConnected?.call(
           pubkey, _underlayOf(pubkey), attestation.application);
     }
-    if (rendezvousServer) _reflectAddressTo(pubkey);
+    if (rendezvousServer && _observedPeerAddress(pubkey) is ObservedIp) {
+      final address = _udpPathAddress(pubkey);
+      if (address != null) unawaited(_reflectAddressTo(pubkey, address));
+    }
     _drainQueueFor(pubkey);
   }
 

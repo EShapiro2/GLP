@@ -54,7 +54,13 @@ enum PacketType {
   /// Session-encrypted ANNOUNCE: "Once the session is established, ANNOUNCE
   /// is sent inside it, and repeats periodically ... on every live
   /// connection of every underlay" (GNA §2.5, Heartbeat).
-  secureAnnounce(0x15);
+  secureAnnounce(0x15),
+
+  /// An ANNOUNCE sealed under an agent's session with a rendezvous server and
+  /// sent to it from the agent's socket of the other IP family, beside the
+  /// session's path: the server observes there the agent's address of that
+  /// family (`OtherFamilyAnnounce`).
+  otherFamilyAnnounce(0x16);
 
   final int value;
   const PacketType(this.value);
@@ -87,6 +93,7 @@ extension PacketTypeSessionSecurity on PacketType {
       case PacketType.secureSignaling:
       case PacketType.secureAttestationFragment:
       case PacketType.secureAnnounce:
+      case PacketType.otherFamilyAnnounce:
         return false;
     }
   }
@@ -111,6 +118,7 @@ extension PacketTypeSessionSecurity on PacketType {
       case PacketType.signaling:
       case PacketType.attestationFragment:
       case PacketType.noiseHandshake:
+      case PacketType.otherFamilyAnnounce:
         return false;
     }
   }
@@ -133,6 +141,7 @@ extension PacketTypeSessionSecurity on PacketType {
       case PacketType.secureSignaling:
       case PacketType.secureAttestationFragment:
       case PacketType.secureAnnounce:
+      case PacketType.otherFamilyAnnounce:
         throw StateError('Packet type $this has no secure variant');
     }
   }
@@ -155,6 +164,7 @@ extension PacketTypeSessionSecurity on PacketType {
       case PacketType.signaling:
       case PacketType.attestationFragment:
       case PacketType.noiseHandshake:
+      case PacketType.otherFamilyAnnounce:
         throw StateError('Packet type $this is not session encrypted');
     }
   }

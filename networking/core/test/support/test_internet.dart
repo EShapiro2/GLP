@@ -17,12 +17,19 @@ class TestInternet {
   final List<({InternetAddress from, InternetAddress to, Uint8List data})>
       sent = [];
 
+  /// The hosts' sockets closed by a send of a family the host has no address
+  /// of, by the address it was sent to.
+  final List<InternetAddress> refused = [];
+
   /// When set, a datagram it returns true of is lost on the way.
   bool Function(InternetAddress from, InternetAddress to, Uint8List data)?
       lose;
 
-  /// A host with the address given of each family, or none of it.
-  TestHost host({String? ipv4, String? ipv6}) => TestHost._(this, {
+  /// A host with the address given of each family, or none of it.  Behind a
+  /// [firewall], as a phone is behind its network's, its sockets receive only
+  /// from where they have sent.
+  TestHost host({String? ipv4, String? ipv6, bool firewall = false}) =>
+      TestHost._(this, firewall, {
         if (ipv4 != null) InternetAddressType.IPv4: InternetAddress(ipv4),
         if (ipv6 != null) InternetAddressType.IPv6: InternetAddress(ipv6),
       });
@@ -43,9 +50,10 @@ class TestInternet {
 /// A host of a [TestInternet]: [bind] is what a layer on it is given to bind
 /// its UDP sockets with, and [addresses] what it reads as its own.
 class TestHost {
-  TestHost._(this._internet, this._addresses);
+  TestHost._(this._internet, this._firewall, this._addresses);
 
   final TestInternet _internet;
+  final bool _firewall;
   final Map<InternetAddressType, InternetAddress> _addresses;
 
   List<InternetAddress> get addresses => _addresses.values.toList();
@@ -58,7 +66,7 @@ class TestHost {
   Future<RawDatagramSocket> bind(InternetAddress any, int port) async {
     final own = _addresses[any.type];
     final socket =
-        _TestSocket._(_internet, own, any, port == 0 ? _nextPort++ : port);
+        _TestSocket._(this, own, any, port == 0 ? _nextPort++ : port);
     if (own != null) {
       _internet._sockets[TestInternet._key(own, socket.port)] = socket;
     }
@@ -67,9 +75,13 @@ class TestHost {
 }
 
 class _TestSocket extends Stream<RawSocketEvent> implements RawDatagramSocket {
-  _TestSocket._(this._internet, this._own, this.address, this.port);
+  _TestSocket._(this._host, this._own, this.address, this.port);
 
-  final TestInternet _internet;
+  final TestHost _host;
+  TestInternet get _internet => _host._internet;
+
+  /// Where the socket has sent.
+  final Set<String> _sentTo = {};
 
   /// The host's address of the socket's family, or null for none.
   final InternetAddress? _own;
@@ -86,6 +98,10 @@ class _TestSocket extends Stream<RawSocketEvent> implements RawDatagramSocket {
 
   void _receive(Datagram datagram) {
     if (_closed) return;
+    if (_host._firewall &&
+        !_sentTo.contains(TestInternet._key(datagram.address, datagram.port))) {
+      return;
+    }
     _inbox.add(datagram);
     _events.add(RawSocketEvent.read);
   }
@@ -100,6 +116,7 @@ class _TestSocket extends Stream<RawSocketEvent> implements RawDatagramSocket {
     if (_closed) return 0;
     final own = _own;
     if (own == null) {
+      _internet.refused.add(address);
       _events
         ..addError(const SocketException('Send failed: no route'))
         ..add(RawSocketEvent.closed);
@@ -109,6 +126,7 @@ class _TestSocket extends Stream<RawSocketEvent> implements RawDatagramSocket {
     if (address.type != own.type) {
       throw ArgumentError.value(address, 'address', 'of the other family');
     }
+    _sentTo.add(TestInternet._key(address, port));
     _internet._deliver(
         own, this.port, address, port, Uint8List.fromList(buffer));
     return buffer.length;

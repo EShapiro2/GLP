@@ -157,6 +157,11 @@ class UdpTransportService extends TransportService {
   /// datagram's fate.
   void Function(String addressKey)? onDatagramFrom;
 
+  /// Called with each [PacketType.otherFamilyAnnounce] and the address it
+  /// came from.  It names its session itself, so it is given to no path, and
+  /// opens none.
+  void Function(AddressInfo from, Uint8List data)? onOtherFamilyAnnounce;
+
   void _pathClosed(String addressKey) {
     if (_addressToPeerId.containsKey(addressKey)) return;
     onPathClosed?.call(addressKey);
@@ -649,10 +654,13 @@ class UdpTransportService extends TransportService {
   }
 
   /// Send one framed packet as one datagram to [address], over no path: the
-  /// IK first message of a LAN dial, sent to each address the peer's DNS-SD
-  /// instances resolved to beside the one its path stands at.  A reply from
-  /// any of them opens an inbound path, which the completed handshake keys to
-  /// the peer ([mapIncomingConnectionToPubkey]).
+  /// IK first message of a dial, sent to each address the peer is known at
+  /// beside the one its path stands at --- on the LAN those its DNS-SD
+  /// instances resolved to, on the WAN its address of the other IP family ---
+  /// or an announce to a rendezvous server from the other family
+  /// ([onOtherFamilyAnnounce]).  A reply to a first message opens an inbound
+  /// path, which the completed handshake keys to the peer
+  /// ([mapIncomingConnectionToPubkey]).
   Future<bool> sendToAddress(AddressInfo address, Uint8List data) async {
     if (data.length > GrassrootsPacket.maxIpPacketBytes) return false;
     final socket = _rawSockets[address.ip.type.toInternetAddressType()];
@@ -693,6 +701,10 @@ class UdpTransportService extends TransportService {
     final address = AddressInfo(datagram.address.toIpAddress(), datagram.port);
     final addressKey = address.toAddressString();
     onDatagramFrom?.call(addressKey);
+    if (data[0] == PacketType.otherFamilyAnnounce.value) {
+      onOtherFamilyAnnounce?.call(address, data);
+      return;
+    }
     var peerId = _addressToPeerId[addressKey];
     if (peerId == null) {
       // Unsolicited inbound. Contact bootstraps with ANNOUNCE or a Noise

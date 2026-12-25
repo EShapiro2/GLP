@@ -43,12 +43,15 @@ void main() {
             .newKeyPairFromSeed(Uint8List.fromList(List.filled(32, fill))),
       );
 
-  /// An agent on [host], started.
-  Future<HeadlessGrassrootsNetwork> agent(int fill, TestHost host) async {
+  /// An agent on [host], started; no heartbeat of its falls inside a test
+  /// that names none.
+  Future<HeadlessGrassrootsNetwork> agent(int fill, TestHost host,
+      {Duration heartbeat = const Duration(minutes: 30)}) async {
     final layer = HeadlessGrassrootsNetwork(
       identity: await identityFromSeed(fill),
       sodium: sodium!,
       outboundQueueStore: MemoryOutboundQueueStore(),
+      heartbeatInterval: heartbeat,
       bindUdpSocket: host.bind,
     );
     addTearDown(layer.dispose);
@@ -188,6 +191,300 @@ void main() {
     await untilBothReachable(dialer, other);
     expect(recorded(other, dialer.getIdentity()),
         '[2001:db8:1::1]:8,${addressOf(dialer, here, v4)}');
+  }, timeout: Timeout.none);
+
+  // ===== The server's side: a client observed at both =====
+
+  /// A rendezvous server on [host], started, the address it is declared at in
+  /// each family, and each announce it was sent from the other family with
+  /// whether it took it.
+  Future<
+      ({
+        HeadlessGrassrootsNetwork layer,
+        String v6,
+        String v4,
+        List<(String, bool)> announces,
+        Stream<(String, bool)> onAnnounce,
+      })> rendezvousServer(int fill, TestInternet internet,
+      {Duration heartbeat = const Duration(minutes: 30)}) async {
+    final host = internet.host(ipv4: '192.0.2.1', ipv6: '2001:db8::1');
+    final layer = HeadlessGrassrootsNetwork(
+      identity: await identityFromSeed(fill),
+      serverAddress:
+          ServerAddress(listenPort: 4400, publicAddress: '192.0.2.1:4400'),
+      rendezvousServer: true,
+      sodium: sodium!,
+      outboundQueueStore: MemoryOutboundQueueStore(),
+      heartbeatInterval: heartbeat,
+      bindUdpSocket: host.bind,
+    );
+    addTearDown(layer.dispose);
+    final announces = <(String, bool)>[];
+    final events = StreamController<(String, bool)>.broadcast();
+    layer.debugOnOtherFamilyAnnounce = (from, taken) {
+      announces.add((from, taken));
+      events.add((from, taken));
+    };
+    expect(await layer.start(), isTrue);
+    return (
+      layer: layer,
+      v6: '[2001:db8::1]:4400',
+      v4: '192.0.2.1:4400',
+      announces: announces,
+      onAnnounce: events.stream,
+    );
+  }
+
+  /// Completes once [layer]'s public address is [address], as it reports it.
+  Future<void> untilPublic(HeadlessGrassrootsNetwork layer, String address) {
+    final done = Completer<void>();
+    void check() {
+      if (!done.isCompleted && layer.wan.getPublicAddress() == address) {
+        done.complete();
+      }
+    }
+
+    layer.wan.onConnectivityStatusChanged = (_, __) => check();
+    check();
+    return done.future;
+  }
+
+  bool isAnnounce(Uint8List data) =>
+      data[0] == PacketType.otherFamilyAnnounce.value;
+
+  test(
+      'a client with an address of each family is observed at both, '
+      'whichever its session runs over, and learns both', () async {
+    if (skipped()) return;
+    for (final v6First in [true, false]) {
+      final internet = TestInternet();
+      final server = await rendezvousServer(0x31, internet);
+      final host = internet.host(ipv4: '198.51.100.1', ipv6: '2001:db8:1::1');
+      final client = await agent(0x32, host);
+      final serverKey = server.layer.getIdentity();
+      client.wan.putRendezvousServer(
+          serverKey,
+          v6First
+              ? '${server.v6},${server.v4}'
+              : '${server.v4},${server.v6}');
+
+      final both =
+          '${addressOf(client, host, v6)},${addressOf(client, host, v4)}';
+      await untilPublic(client, both);
+      await untilBothReachable(client, server.layer);
+      expect(server.layer.wan.observedPeerAddress(client.getIdentity()),
+          ObservedAddress.ip(both));
+      expect(client.wan.observedPeerAddress(serverKey),
+          ObservedAddress.ip(v6First ? server.v6 : server.v4),
+          reason: 'one path, at the address declared first');
+    }
+  }, timeout: Timeout.none);
+
+  test('a client declared one address of the server, or having one, is '
+      'observed at one', () async {
+    if (skipped()) return;
+    for (final (declared, ipv6) in [
+      ('192.0.2.1:4400', '2001:db8:1::1'),
+      ('[2001:db8::1]:4400,192.0.2.1:4400', null),
+    ]) {
+      final internet = TestInternet();
+      final server = await rendezvousServer(0x33, internet);
+      final host = internet.host(ipv4: '198.51.100.1', ipv6: ipv6);
+      final client = await agent(0x34, host);
+      client.wan.putRendezvousServer(server.layer.getIdentity(), declared);
+      await untilPublic(client, addressOf(client, host, v4));
+      await untilBothReachable(client, server.layer);
+      expect(server.layer.wan.observedPeerAddress(client.getIdentity()),
+          ObservedAddress.ip(addressOf(client, host, v4)));
+      expect(server.announces, isEmpty);
+    }
+  }, timeout: Timeout.none);
+
+  test('an announce from the other family lost on the way is sent again',
+      () async {
+    if (skipped()) return;
+    final internet = TestInternet();
+    var lost = 0;
+    internet.lose = (from, to, data) => isAnnounce(data) && lost++ < 2;
+    final server = await rendezvousServer(0x35, internet);
+    final host = internet.host(ipv4: '198.51.100.1', ipv6: '2001:db8:1::1');
+    final client = await agent(0x36, host);
+    client.wan.putRendezvousServer(
+        server.layer.getIdentity(), '${server.v6},${server.v4}');
+    await untilPublic(client,
+        '${addressOf(client, host, v6)},${addressOf(client, host, v4)}');
+    expect(lost, 3, reason: 'two lost, and the one that arrived');
+  }, timeout: Timeout.none);
+
+  test(
+      'an announce replayed from another address, or changed, or from the '
+      'family of the session itself, moves nothing', () async {
+    if (skipped()) return;
+    final internet = TestInternet();
+    final server = await rendezvousServer(0x37, internet);
+    final host = internet.host(ipv4: '198.51.100.1', ipv6: '2001:db8:1::1');
+    final client = await agent(0x38, host);
+    client.wan.putRendezvousServer(
+        server.layer.getIdentity(), '${server.v6},${server.v4}');
+    final both =
+        '${addressOf(client, host, v6)},${addressOf(client, host, v4)}';
+    await untilPublic(client, both);
+    await untilBothReachable(client, server.layer);
+    final announce =
+        internet.sent.firstWhere((datagram) => isAnnounce(datagram.data)).data;
+
+    /// What the server makes of [data] sent to its address of [type] from
+    /// elsewhere.
+    Future<bool> sentFromElsewhere(
+        Uint8List data, InternetAddressType type) async {
+      final elsewhere =
+          internet.host(ipv4: '198.51.100.66', ipv6: '2001:db8:66::1');
+      final socket = await elsewhere.bind(
+          type == v6 ? InternetAddress.anyIPv6 : InternetAddress.anyIPv4, 0);
+      final verdict = server.onAnnounce.first;
+      socket.send(
+          data,
+          InternetAddress(type == v6 ? '2001:db8::1' : '192.0.2.1'),
+          4400);
+      return (await verdict).$2;
+    }
+
+    expect(await sentFromElsewhere(announce, v4), isFalse,
+        reason: 'its nonce was used');
+    final changed = Uint8List.fromList(announce)..last ^= 1;
+    expect(await sentFromElsewhere(changed, v4), isFalse,
+        reason: 'the session does not open it');
+    final ofNoSession = Uint8List.fromList(announce)
+      ..[GrassrootsPacket.headerSize] ^= 1;
+    expect(await sentFromElsewhere(ofNoSession, v4), isFalse,
+        reason: 'it names no session');
+    expect(await sentFromElsewhere(announce.sublist(0, 9), v4), isFalse,
+        reason: 'it is cut short');
+    expect(
+        await sentFromElsewhere(
+            await client
+                .debugOtherFamilyAnnounce(server.layer.getIdentity()),
+            v6),
+        isFalse,
+        reason: 'the session itself says where the client is in its family');
+    expect(server.layer.wan.observedPeerAddress(client.getIdentity()),
+        ObservedAddress.ip(both));
+    expect(client.wan.getPublicAddress(), both);
+  }, timeout: Timeout.none);
+
+  test('an agent that is no rendezvous server takes none', () async {
+    if (skipped()) return;
+    final internet = TestInternet();
+    final server = await rendezvousServer(0x39, internet);
+    final host = internet.host(ipv4: '198.51.100.1', ipv6: '2001:db8:1::1');
+    final there = internet.host(ipv4: '203.0.113.1', ipv6: '2001:db8:2::1');
+    final client = await agent(0x3a, host);
+    final other = await agent(0x3b, there);
+    final verdict = Completer<bool>();
+    other.debugOnOtherFamilyAnnounce = (_, taken) => verdict.complete(taken);
+    client.wan.putRendezvousServer(
+        server.layer.getIdentity(), '${server.v6},${server.v4}');
+    await untilBothReachable(client, server.layer);
+    other.putKnownPeer(client.getIdentity());
+    client.wan.putPeerAddress(
+        other.getIdentity(), addressOf(other, there, v6));
+    unawaited(client.send(other.getIdentity(), Uint8List.fromList([1])));
+    await untilBothReachable(client, other);
+    final socket = await host.bind(InternetAddress.anyIPv4, 0);
+    socket.send(await client.debugOtherFamilyAnnounce(other.getIdentity()),
+        InternetAddress('203.0.113.1'), other.debugLocalPort(v4)!);
+    expect(await verdict.future, isFalse);
+    expect(other.wan.observedPeerAddress(client.getIdentity()),
+        ObservedAddress.ip(addressOf(client, host, v6)));
+  }, timeout: Timeout.none);
+
+  test(
+      'an address of the other family no longer heard from is forgotten, and '
+      'the session stands', () async {
+    if (skipped()) return;
+    final internet = TestInternet();
+    const heartbeat = Duration(seconds: 1);
+    final server =
+        await rendezvousServer(0x3c, internet, heartbeat: heartbeat);
+    final host = internet.host(ipv4: '198.51.100.1', ipv6: '2001:db8:1::1');
+    final client = await agent(0x3d, host, heartbeat: heartbeat);
+    client.wan.putRendezvousServer(
+        server.layer.getIdentity(), '${server.v6},${server.v4}');
+    final both =
+        '${addressOf(client, host, v6)},${addressOf(client, host, v4)}';
+    await untilPublic(client, both);
+    await untilBothReachable(client, server.layer);
+    var disconnected = 0;
+    server.layer.onPeerDisconnected = (_, __) => disconnected++;
+
+    /// Completes at the first of the server's heartbeats that finds the
+    /// client observed at [address], [ticks] of them at the least.
+    Future<void> untilObserved(String address, {int ticks = 1}) {
+      final done = Completer<void>();
+      var seen = 0;
+      server.layer.debugOnHeartbeat = () {
+        if (++seen >= ticks &&
+            !done.isCompleted &&
+            server.layer.wan.observedPeerAddress(client.getIdentity()) ==
+                ObservedAddress.ip(address)) {
+          done.complete();
+        }
+      };
+      return done.future;
+    }
+
+    // Heard at every heartbeat, it is kept.
+    await untilObserved(both, ticks: 4);
+    internet.lose = (from, to, data) => from.type == v4 || to.type == v4;
+    await untilObserved(addressOf(client, host, v6));
+    // Heard again, it is observed again.
+    internet.lose = null;
+    await untilObserved(both);
+    expect(disconnected, 0);
+  }, timeout: Timeout.none);
+
+  test(
+      'two agents behind firewalls, one whose session with the server is over '
+      'IPv4 and one whose is over IPv6, connect in the family both are '
+      'observed in', () async {
+    if (skipped()) return;
+    for (final hostA in <TestHost Function(TestInternet)>[
+      // Of both families, declared the server's IPv4 address alone.
+      (internet) => internet.host(
+          ipv4: '198.51.100.1', ipv6: '2001:db8:1::1', firewall: true),
+      (internet) => internet.host(ipv4: '198.51.100.1', firewall: true),
+    ]) {
+      final internet = TestInternet();
+      final server = await rendezvousServer(0x41, internet);
+      final serverKey = server.layer.getIdentity();
+      final a = await agent(0x42, hostA(internet));
+      final hostB = internet.host(
+          ipv4: '203.0.113.1', ipv6: '2001:db8:2::1', firewall: true);
+      final b = await agent(0x43, hostB);
+      a.wan.putRendezvousServer(serverKey, server.v4);
+      b.wan.putRendezvousServer(serverKey, '${server.v6},${server.v4}');
+      final bothOfB = '${addressOf(b, hostB, v6)},${addressOf(b, hostB, v4)}';
+      await untilPublic(b, bothOfB);
+      await untilBothReachable(a, server.layer);
+      await untilBothReachable(b, server.layer);
+
+      // What the rendezvous agent does with the two addresses, and the
+      // agents with each other's: `peer_address/2`, `declare(address(P, A))`
+      // and `punch_udp/1`.
+      String observed(HeadlessGrassrootsNetwork layer) =>
+          (server.layer.wan.observedPeerAddress(layer.getIdentity())
+                  as ObservedIp)
+              .address;
+      expect(observed(b), bothOfB);
+      for (final (layer, peer) in [(a, b), (b, a)]) {
+        layer.wan.putPeerAddress(peer.getIdentity(), observed(peer));
+        layer.wan.punchUdp(observed(peer));
+        unawaited(layer.send(peer.getIdentity(), Uint8List.fromList([1])));
+      }
+      await untilBothReachable(a, b);
+      expect(a.wan.observedPeerAddress(b.getIdentity()),
+          ObservedAddress.ip(addressOf(b, hostB, v4)));
+    }
   }, timeout: Timeout.none);
 }
 
