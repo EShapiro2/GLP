@@ -706,3 +706,10 @@ No section was written after the 24th; this one covers both.
   2. One phone's app names the server at IPv4 alone: not connected in about 90 s. The server had not heard that phone's IPv6 address when it introduced them, and the direct IPv4 dials failed both ways, that hotspot giving a new public port per destination.
   3. One phone names the server at both addresses, IPv4 first, so that its session runs over IPv4: connected 0.3 s after the dial, over IPv6, 13 and 15 sends, no drop. This is the case that the fix is for.
 - An app older than `74535cee0` refuses an address of two families, so a new phone and an older one probably cannot befriend by link. Read in the code, not tried. The fork's `dan/browser-integration` is still at `3357b6f19`, and the iPhone has an older app.
+
+## 2026-12-25: after the 27th compaction
+
+- The fix for an address of each IP family is on the fork's `dan/browser-integration`, on Dan's word: one commit, `27b7a874c`, on top of `3357b6f19`, with no force. Dan allowed the five commits to be condensed. Its tree is the tree of `74535cee0`, the commit that was tested on the Mac, on the VM and on the two phones. The "still at `3357b6f19`" above is of before that.
+- No section was written after the 26th compaction; its work is in the two sections of 2026-12-25 above this one.
+- The cloud session confirmed run 2: `programs/examples/rendezvous/rv_agent.glp` calls `peer_address/2` once, when the request arrives, so an address that the server learns later is told to nobody. It recommends naming the server at both its addresses in the apps, as `services.json` does. The other way is to introduce the two again when an address changes, a change to a `.glp` program and to the paper, for their owners.
+- Open: GNA's sentence "One address per peer", and one for a server declared at several addresses, are Dan's to decide. A new phone with an older app, the browser, and a phone with no IPv6 are not tried.
