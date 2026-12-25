@@ -172,7 +172,8 @@ hold_app_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_app_grants(ch(Ds?, Gs), B?, P
 %% the layer (place.glp, os_phone/8), with the services Services, as the
 %% super-app's first act names them, and a
 %% scripted person on home (picking_home/6, picking none): yes on each card
-%% of a request to connect or an introduction, and, as the person's acts,
+%% of a request to know each other, a request to connect or an introduction,
+%% and, as the person's acts,
 %% the requests Invite by link, the opening of a link, List, List unlisted
 %% and Unlist as they come on the person's grants, input(_, _, Request);
 %% every notice goes to the person, the link made among them,
@@ -287,11 +288,14 @@ picking_home(Id, Pick, Out, Notices?, ScriptCmds, In?) :-
     picking_person(Pick?, Draws?, Grants),
     merge(ScriptCmds?, Home?, In).
 
-%% The person: yes on each card of a friend's request or an introduction;
-%% befriend on the first card of a person nearby, under first.  The person
-%% channel never closes, so the person holds its grant writer for good.
+%% The person: yes on each card of a request to know each other (Knowledge:2),
+%% a friend's request or an introduction; befriend on the first card of a
+%% person nearby, under first.  The person channel never closes, so the person
+%% holds its grant writer for good.
 procedure picking_person(PickMode?, PersonOut(Drawn)?, PersonIn(Drawn)).
 picking_person(P, [draw(N, _, friendRequest_w(from(_, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
+    ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
+picking_person(P, [draw(N, _, acquaintRequest_w(approval(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
 picking_person(P, [draw(N, _, introRequest_w(approval(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
