@@ -105,7 +105,6 @@ SuperAppHost testerHost({
       rootSelfGlpPath: rootSelfGlpPath,
       network: network,
       manifest: testerManifest,
-      entry: testerEntry,
       services: services,
       firstAct: (me) => testerFirstAct(me, known, services),
       stateStore: stateStore,
