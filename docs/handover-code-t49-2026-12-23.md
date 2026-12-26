@@ -32,7 +32,7 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - `spheres`: Udi holds it off main until all collaborators agree.
 - vGLP's bae9c5954 (wards).
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
-- The checker of `programs/gsc` by the Calculus's Definition (Syntax): Calculus T31 writes it on `spheres`; merge it with IVMAT T2's lines, and time the cascades before and after.
+- Calculus T31's `syntax/3` (`programs/gsc/syntax.glp`, 5178d1cbd) comes to main with `spheres`; `check/2` and the compiler do not change.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
 
 ## Next step
