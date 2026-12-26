@@ -598,12 +598,11 @@ IFP_SENT = {
     # Calculus T30, 2026-12-19, for Spheres T1's request of 10:39 UTC (record of Digital Grassroots Contracts, item 26, open 21): the acts of the clauses, in the form of Guardians'; an act by judgement has no button
     'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian] <ward>', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <person>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend] <ward> <person>', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint] <ward>', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend] <ward>', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend] <ward> <other ward>', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it
     'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire] <ward>', 'Undertake: Alice [Undertake] <ward> <contract>'],
-    # Children, a contract of guardian and ward (CSSN T23, GLP ab05154): the lines of CSSN's text on main for the acts of its clauses, 'guardian' for 'parent', and Of age; Calculus T31, 2026-12-26
-    'Children': ['Children: those Alice is a guardian of.', 'Created: those Alice is the creator of.', 'Enter: Alice [Enter] <name>', "A child's acquaintances: Bob [Child acquaint] <person>", '  Alice: Bob wishes that he and your child Wendy know each other.', '  Alice [Children acquaint] <child>', '  Bob: Alice wishes that her child Wendy and your child Will know each other.', 'Child create: Wendy [Child create] <name>', '  Alice: Wendy asks to create a group.', '  Wendy [Child add] <guardian>', '  Will: Wendy asks you to join the group.', '  Alice: Wendy asks that Will join the group.', '  Bob: Wendy asks that your child Will join the group.', 'Of age: Alice [Of age] <child>'],
     'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
 }
 for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
+IFP_HELD = {'Children'}     # its lines are those of its file in the abstract sphere, which CSSN T23 writes (SGLP dadd7c4, 2026-12-26)
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
@@ -647,6 +646,8 @@ def interfaces(abstract, digital, dname):
     def text_of(n):
         if n in IFP_NONE or n[len('Digital '):] in IFP_NONE:
             return None
+        if n in IFP_HELD:
+            return open(os.path.join(ROOT, 'abstract', NM.file_of(n), IFP), encoding='utf-8').read().rstrip('\n').split('\n')[2:]
         if n in IFP_SENT:
             return IFP_SENT[n]
         f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Acquaintance': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
