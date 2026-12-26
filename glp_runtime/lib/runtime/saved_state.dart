@@ -279,9 +279,13 @@ class StateWriter {
     return occurred;
   }
 
-  /// A cell written by its pairing: reached, as [cell] reaches it, and no
-  /// occurrence of it in a scan.
-  void pairedCell(HeapCell c) => _cellRef(_roots, c, pairing: true);
+  /// The cell a wait watches: written as [cell] writes it, and in a scan
+  /// neither an occurrence nor a way to one, the wait being no goal and no
+  /// link end.  Bound since, it leads to its value, which would then occur in
+  /// a wait that nothing else holds.
+  void watchedCell(HeapCell c) {
+    if (_occurred == null) _cellRef(_roots, c, pairing: true);
+  }
 
   void u8(int v) => _roots.u8(v);
   void uint(int v) => _roots.uint(v);
