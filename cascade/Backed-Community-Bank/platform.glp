@@ -8310,9 +8310,11 @@ form_request(propose(R1), F?) :- form_proposal(R1?, F1), join_request_propose_1(
 form_request(_, refused) :- otherwise | true.
 
 procedure answer_list_constant(Path?, List(Constant), Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_list_constant(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_list_constant(P, [], [input(_, P1, [end]) | Gs], Gs?, done) :- P1? =?= P? | true.
 answer_list_constant(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_constant(R?, F), take_list_constant(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_list_constant(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_list_constant(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_list_constant(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_list_constant(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_list_constant(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_list_constant(P?, X, Gs?, Gs1, Done).
 
 procedure take_list_constant(Formed(Constant)?, Path?, List(Constant), Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_list_constant(formed(V), P, [V? | X1?], _, Gs, Gs1?, Done?) :- answer_list_constant(P?, X1, Gs?, Gs1, Done).
@@ -8366,8 +8368,10 @@ open_request(propose(H1), P, propose(X1?), Gs, Gs1?, propose(V1?), D1?) :- path(
 open_request(V, _, X?, Gs, Gs?, W?, done) :- ground(V?) | X = V?, W = V?.
 
 procedure answer_request(Path?, Request, Inputs(Drawn)?, Inputs(Drawn), Stream(Questioned(View_open_request)), Done).
+answer_request(_, W?, Gs, Gs?, [], done) :- widowed_writer(W) | true.
 answer_request(P, X?, [input(Id, P1, R) | Gs], Gs1?, Vs?, Done?) :- P1? =?= P?, ground(R?) | form_request(R?, F), take_request(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Vs, Done).
-answer_request(P, X?, [G | Gs], Gs1?, Vs?, Done?) :- otherwise | take_request(refused, P?, X, G?, Gs?, Gs1, Vs, Done).
+answer_request(P, X?, [input(Id, P1, R) | Gs], Gs1?, Vs?, Done?) :- P1? =?\= P? | take_request(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Vs, Done).
+answer_request(P, X?, [refresh | Gs], [refresh | Gs1?], Vs?, Done?) :- answer_request(P?, X, Gs?, Gs1, Vs, Done).
 
 procedure take_request(Formed(Request)?, Path?, Request, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Stream(Questioned(View_open_request)), Done).
 take_request(formed(V), P, X?, _, Gs, Gs1?, [W?], Done?) :- open_request(V?, P?, X, Gs?, Gs1, W, Done).
@@ -8399,8 +8403,10 @@ form_yesNo(no, formed(no)).
 form_yesNo(_, refused) :- otherwise | true.
 
 procedure answer_yesNo(Path?, YesNo, Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_yesNo(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_yesNo(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_yesNo(R?, F), take_yesNo(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_yesNo(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_yesNo(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_yesNo(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_yesNo(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_yesNo(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_yesNo(P?, X, Gs?, Gs1, Done).
 
 procedure take_yesNo(Formed(YesNo)?, Path?, YesNo, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_yesNo(formed(V), _, V?, _, Gs, Gs?, done).

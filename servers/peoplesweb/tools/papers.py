@@ -254,7 +254,7 @@ FOUNDATIONAL = [
     # "Anonymous Author(s)" in GPW's, none in Secure-GLP's) gives no authors.
     {'key': 'GBM', 'title': 'Grassroots Business Models', 'authors': 'Ehud Shapiro', 'state': 'in preparation'},
     {'key': 'CFRI', 'title': 'Composing Fault-Resilient Implementations', 'authors': 'Anonymous', 'state': 'in preparation'},
-    {'key': 'IVMAT', 'title': 'Fault-Resilient Implementations of Volition-Guarded Atomic Transactions', 'authors': '', 'state': 'in preparation'},
+    {'key': 'IVMAT', 'title': 'Implementing Grassroots Contracts with Volitional Two-Phase Commit', 'authors': '', 'state': 'in preparation'},
     {'key': 'GFWC', 'title': 'Grassroots Federation Without Consensus', 'authors': '', 'state': 'in preparation'},
     {'key': 'CDWC', 'title': 'Constitutional Democracy Without Consensus', 'authors': '', 'state': 'in preparation'},
     {'key': 'GW', 'title': 'The Grassroots Web: A Personal Website on Your Smartphone', 'authors': 'Anonymous', 'state': 'in preparation'},

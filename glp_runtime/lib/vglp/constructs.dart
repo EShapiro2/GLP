@@ -76,13 +76,19 @@
 //     [] of it; a question whose grants never come stays open, its goal
 //     suspended, as the semantics has it (vGLP #5 Cowork, 2026-10-03 08:16
 //     UTC, item 3, and 21:13 UTC, Q1);
-//   - it withdraws when every question it holds is answered and none is
-//     still to come, and on nothing else (run_f/5, f its ask's functor,
-//     each drawn view under f): "The construct process withdraws when
-//     every question it holds is answered.  A reader the program drops leaves
-//     its construct on screen, showing what the program writes into it"
-//     (sections/elicitation.tex, the paragraph before Definition "Canonical
-//     Compilation", at c994328).
+//   - it withdraws when every question it holds is answered or closed and
+//     none is still to come (run_f/5, f its ask's functor, each drawn view
+//     under f): "The construct process withdraws when every question it
+//     holds is answered or closed", and "A question whose reader the program
+//     drops is closed, and the construct process takes it off the screen:
+//     GLP's guard widowed(W) succeeds on a writer W whose reader has been
+//     dropped and occurs nowhere in the agent's state"
+//     (sections/ospm-elicitation.tex, the paragraph "The compilation is
+//     defined", at 0f8d032).  The guard is the root scope's widowed_writer/1,
+//     in the first clause of each answer_N, the open tail of a stream or a
+//     list being a question as its start is.  Until 2026-12-26 a question
+//     whose reader was dropped stayed on the screen (audit issue 339, Dan's
+//     comment of 20:58 UTC; GSA T14, Code_inbox.md, 21:12 UTC).
 //
 // THE FORMING CLAUSES form a term of a question's type from the person's
 // input, which is of T, the type of the person channel, where the type
@@ -1899,7 +1905,14 @@ class _Generator {
   /// from R, and a grant for another position goes on through take_N's
   /// refused clause, whole (2026-10-04 09:05 UTC, C).  A refresh, an Input
   /// too (vGLP d433f71, Section 6.3), never reaches a question, run_f_more
-  /// taking it, and would go on the same way.
+  /// taking it, and would go on by the clause for it.
+  ///
+  /// Its first clause closes a question whose reader the program has
+  /// dropped: Done, its grants passed on (vGLP 0f8d032, the paragraph "The
+  /// compilation is defined").  That clause suspends while the reader is
+  /// there, so no clause after it is guarded by otherwise, which succeeds
+  /// only when every clause before it fails: a grant for another position is
+  /// taken by its position (GLP T23, 2026-12-26 21:15 UTC, item 2).
   ///
   /// A list the person writes is ended by the person: the grant of its end
   /// button, [listEnd], for its position binds the rest of the list to [],
@@ -1949,7 +1962,12 @@ class _Generator {
     _rTypes.putIfAbsent(_formedKey(e ?? n), () => e ?? n);
     if (seq != null && seq.list) _rListEnd = true;
     final open = nested ? _open(n) : null;
-    _out.writeln('procedure$p $name($pt?, $t, $gs?, $gs$vsType, $done).');
+    _out
+      ..writeln('procedure$p $name($pt?, $t, $gs?, $gs$vsType, $done).')
+      // The question is closed once the program has dropped its reader: it
+      // takes no grant, and draws nothing more.
+      ..writeln('$name(_, W?, Gs, Gs?${vs.isEmpty ? '' : ', []'}, done) :- '
+          'widowed_writer(W) | true.');
     if (seq != null && seq.list) {
       _out.writeln('$name(P, [], [input(_, P1, $listEnd) | Gs], Gs?, done) '
           ':- P1? =?= P? | true.');
@@ -1958,9 +1976,11 @@ class _Generator {
       ..writeln('$name(P, X?, [input(Id, P1, R) | Gs], Gs1?$vsOut, Done?) :- '
           'P1? =?= P?, ground(R?) | $form(R?, F), '
           '$take(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1$vs, Done).')
-      ..writeln('$name(P, X?, [G | Gs], Gs1?$vsOut, Done?) :- '
-          'otherwise | '
-          '$take(refused, P?, X, G?, Gs?, Gs1$vs, Done).')
+      ..writeln('$name(P, X?, [input(Id, P1, R) | Gs], Gs1?$vsOut, Done?) :- '
+          'P1? =?\\= P? | '
+          '$take(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1$vs, Done).')
+      ..writeln('$name(P, X?, [refresh | Gs], [refresh | Gs1?]$vsOut, Done?) :- '
+          '$name(P?, X, Gs?, Gs1$vs, Done).')
       ..writeln()
       ..writeln('procedure$p $take($formed(${_formedKey(e ?? n)})?, $pt?, $t, '
           '${gen.inputType}?, $gs?, $gs$vsType, $done).');
@@ -2453,7 +2473,9 @@ class _Generator {
       ..writeln('$name(P, C, X?, Gs, Gs1?, [input(P?) | Vs?], Done?) :- '
           'ground(P?) | $one(P?, C?, X, Gs?, Gs1, Vs, Done).')
       ..writeln()
-      ..writeln('procedure $one($pt?, $pt?, $t, $gs?, $gs, Stream($sv), $done).');
+      ..writeln('procedure $one($pt?, $pt?, $t, $gs?, $gs, Stream($sv), $done).')
+      ..writeln('$one(_, _, W?, Gs, Gs?, [], done) :- '
+          'widowed_writer(W) | true.');
     if (seq.list) {
       _out.writeln('$one(P, _, [], [input(_, P1, $listEnd) | Gs], Gs?, [[]], '
           'done) :- P1? =?= P? | true.');
@@ -2462,8 +2484,11 @@ class _Generator {
       ..writeln('$one(P, C, X?, [input(Id, P1, R) | Gs], Gs1?, Vs?, Done?) :- '
           'P1? =?= P?, ground(R?) | $form(R?, F), '
           '$take(F?, P?, C?, X, input(Id?, P1?, R?), Gs?, Gs1, Vs, Done).')
-      ..writeln('$one(P, C, X?, [G | Gs], Gs1?, Vs?, Done?) :- otherwise | '
-          '$take(refused, P?, C?, X, G?, Gs?, Gs1, Vs, Done).')
+      ..writeln('$one(P, C, X?, [input(Id, P1, R) | Gs], Gs1?, Vs?, Done?) :- '
+          'P1? =?\\= P? | '
+          '$take(refused, P?, C?, X, input(Id?, P1?, R?), Gs?, Gs1, Vs, Done).')
+      ..writeln('$one(P, C, X?, [refresh | Gs], [refresh | Gs1?], Vs?, Done?) :- '
+          '$one(P?, C?, X, Gs?, Gs1, Vs, Done).')
       ..writeln()
       ..writeln('procedure $take(${gen.formedType}(${_formedKey(e)})?, $pt?, '
           '$pt?, $t, ${gen.inputType}?, $gs?, $gs, Stream($sv), $done).')
