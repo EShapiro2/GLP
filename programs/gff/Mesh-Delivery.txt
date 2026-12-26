@@ -1,0 +1,17 @@
+% Mesh Delivery, a part of Mesh Feeds (Mesh-Feeds.txt beside this file), split off it on 2026-12-09: items delivered only over Dave-links, and from the author to his friends (Deliver) --- a draft by Yuval Lande, proposed for GFF in Section 4 of the GFF paper, not yet approved by Udi.  Its name is a working one: a contract's name and owner are Udi's rulings (docs/writing-a-contract.md).
+% Owner: none yet; proposed for GFF.
+% Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+% Extends and restricts: Feeds, GFF's (Feeds.txt beside this file).
+% Last changed: 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+% Schemas: Mesh-Delivery.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+Mesh Delivery
+Mesh Delivery inherits from Feeds.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Deliver: Feeds:2, only to a partner of Bob's, and not back to the one from whom Bob received the item; and the author delivers his items to his friends, who point to him.
+Logic pragmas
+Mesh Delivery extends Feeds, and restricts it.
+Alice, Bob, Carol and Dave are persons, Item an item.
+1. ■ Deliver: Feeds:2, only if Bob has a Carol-pointer to Alice and Bob has not received the item Item of Carol's feed from Alice. Deliver from the author: Alice receives from Bob the item Item of Bob's feed, provided Alice has a Bob-pointer to Bob, Bob counts Alice as a friend and Bob holds the item Item of Bob's feed.
+Logic pragmas.
+Interface pragmas

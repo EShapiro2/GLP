@@ -1,0 +1,36 @@
+% Mesh Links, a part of Mesh Feeds (Mesh-Feeds.txt beside this file), split off it on 2026-12-09: the Dave-links made on a request (Ask, Grant, Splice, Pass, Return).  Ask is proposed where Alice cannot see Bob's part, that he has a Dave-pointer and knows her, and is held back after one refusal until it can be taken --- a draft by Yuval Lande, proposed for GFF in Section 4 of the GFF paper, not yet approved by Udi.  Its name is a working one: a contract's name and owner are Udi's rulings (docs/writing-a-contract.md).
+% Owner: none yet; proposed for GFF.
+% Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+% Extends and augments: Mesh Following (Mesh-Following.txt beside this file): its Unfollow also forgets whom she has asked.
+% Defines: Dave-link.
+% Last changed: 2026-12-09: Unfollow forgets whom she has asked for a Dave-link, after the act-level model showed followers who came back left with no one to ask, some with no link at all; before that, Ask only where Alice and Bob know each other, as Grant and Splice need, after a review found that a request to one who did not know her was held for good; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+% Schemas: Mesh-Links.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+Mesh Links
+Mesh Links inherits from Mesh Following.
+A *Dave-link* between Alice and Bob is a Dave-pointer from each to the other.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Ask: Alice, who follows Dave's feed, has Dave-pointers to fewer than 5 persons and no request out, asks Bob, whom she knows, who knows her and who has a Dave-pointer, for a Dave-link, once.
+2. ■ Grant: Bob, who holds Alice's request, has Dave-pointers to fewer than 6 persons and none to her, forms a Dave-link with her, if she has Dave-pointers to fewer than 6 persons; her request is then done.
+3. ■ Splice: Bob, who holds Alice's request, has Dave-pointers to 6 persons or more, none to her, and a Dave-link to Carol, who is not his friend, places Alice between them, if she has Dave-pointers to fewer than 5 persons: the Dave-link between Bob and Carol is replaced by a Dave-link between Alice and each of them, Alice and Carol come to know each other, and her request is done.
+4. ■ Pass: Bob, who holds Alice's request as she made it, and either has a Dave-link to her or Dave-pointers to 6 persons or more, passes it to Carol, to whom he has a Dave-link, and Alice and Carol come to know each other; if he has no Dave-link to Alice, only to a Carol who has no Dave-pointer to her.
+5. ■ Return: Bob, who holds Alice's request as passed to him, and either has a Dave-link to her or, having none, Dave-pointers to 6 persons or more, gives it back; she may then ask another.
+6. ■ Unfollow: Mesh Following:2, and then she forgets whom she has asked for a Dave-link, so that if she follows again she may ask them again.
+Logic pragmas
+Mesh Links extends Mesh Following, and augments it.
+A *Dave-link* between Alice and Bob is a Dave-pointer from each to the other.
+Alice, Bob, Carol and Dave are persons, Hop a number.
+1. ■ Ask: Alice asks Bob for a Dave-link, provided Alice follows Dave's feed, Alice has a Dave-pointer to fewer than 5 persons, Alice and Bob know each other and Bob has a Dave-pointer to someone.
+2. ■ Grant: Bob grants Alice a Dave-link at the number Hop, provided Bob has a Dave-pointer to fewer than 6 persons, Alice has a Dave-pointer to fewer than 6 persons and Alice and Bob know each other.
+3. ■ Splice: Bob splices Alice into a Dave-link to Carol at the number Hop, provided Bob has a Dave-pointer to at least 6 persons, Bob does not count Carol as a friend, Alice has a Dave-pointer to fewer than 5 persons and Alice and Bob know each other.
+4. ■ Pass: Bob passes Alice on to Carol in Dave's feed, provided Bob has a Dave-pointer to Alice, Bob has a Dave-pointer to Carol and Carol has a Dave-pointer to Bob. Pass when full: Bob passes Alice on to Carol in Dave's feed, provided Bob has a Dave-pointer to at least 6 persons, Bob has a Dave-pointer to Carol, Carol has a Dave-pointer to Bob and Carol does not have a Dave-pointer to Alice.
+5. ■ Return: Bob returns a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice. Return when full: Bob returns a request from Alice for a Dave-link, provided Bob has a Dave-pointer to at least 6 persons and Bob does not have a Dave-pointer to Alice.
+6. ■ Unfollow: Mesh Following:2, and then Alice has asked no one for a Dave-link.
+Logic pragmas.
+Vocabulary: x has asked y for a w-link = asked_link(x,y,w); x has a request out to y in w's feed = asking(x,y,w); x holds a request from y for a w-link at the number n = link_request(x,y,w,n).
+After x asks y for a w-link, which requires x has not asked y for a w-link and x has a request out to no one in w's feed: x has asked y for a w-link, x has a request out to y in w's feed and y holds a request from x for a w-link at the number 0.
+After x grants y a w-link at the number n, which requires x does not have a w-pointer to y and y does not have a w-pointer to x: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, x has a w-pointer to y and y has a w-pointer to x.
+After x splices y into a w-link to z at the number n, which requires x does not have a w-pointer to y, z does not have a w-pointer to y, y does not have a w-pointer to x and y does not have a w-pointer to z: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, no longer x has a w-pointer to z, no longer z has a w-pointer to x, x has a w-pointer to y, z has a w-pointer to y, y has a w-pointer to x, y has a w-pointer to z and y and z know each other.
+After x passes y on to z in w's feed, which requires z does not hold a request from y for a w-link at the number 1: no longer x holds a request from y for a w-link at the number 0, no longer y has a request out to x in w's feed, y has a request out to z in w's feed, z holds a request from y for a w-link at the number 1 and y and z know each other.
+After x returns a request from y for a w-link: no longer x holds a request from y for a w-link at the number 1 and no longer y has a request out to x in w's feed.
+Interface pragmas

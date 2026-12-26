@@ -1,0 +1,254 @@
+%% ---------------------------------------------------------------------------
+%% programs/gff/mesh-plays --- plays with scripted persons for the draft contract Mesh Feeds (programs/gff/Mesh-Feeds.txt and
+%% Mesh-Feeds.glp), Yuval Lande's draft for GFF, Section 4 of the GFF paper.  The platform, platform.vglp, printed by
+%% platform.sh from the contract's cascade and not committed, is compiled to GLP when the directory loads, run as a mini-app
+%% (miniapp.glp, programs/apps/gff's) by scripted persons (person.glp, programs/apps/gff's with every step given by the play)
+%% in the plays of plays.glp, as programs/apps/gff runs Feeds' play.  README.md says what each play shows.
+%%
+%% The types of platform.vglp that this directory's modules name, written again for their declarations: every type the
+%% platform defines that Peer, Class, Proposal, Request, Atom, Output, Approval and Net reach, as the platform prints them
+%% (the compiled module's own definitions shadow these within it, and the two agree), but for those the compilation forms,
+%% Question, Drawn and Ask(Q) (vGLP, Section 6.3, "The canonical compilation"; programs/apps/gff/self.glp).
+%% ---------------------------------------------------------------------------
+
+Class ::=
+establish(Peer)
+;
+acquaint(Peer, Peer)
+;
+introduce(Peer, Peer, Peer)
+;
+befriend(Peer, Peer)
+;
+unfriend(Peer, Peer)
+;
+point_friend(Peer, Peer)
+;
+point_transitive(Peer, Peer, Peer)
+;
+unpoint(Peer, Peer)
+;
+labeled_point_friend(Peer, Peer, Peer)
+;
+labeled_point_transitive(Peer, Peer, Peer, Peer)
+;
+labeled_point_transitive_friend(Peer, Peer, Peer, Peer)
+;
+labeled_unpoint(Peer, Peer, Peer)
+;
+labeled_unpoint_self(Peer, Peer)
+;
+post(Peer, Speech)
+;
+deliver(Peer, Peer, Speech, Peer)
+;
+follow(Peer, Peer, Peer)
+;
+unfollow(Peer, Peer)
+;
+ask(Peer, Peer, Peer)
+;
+grant(Peer, Peer, Peer, Integer)
+;
+withdraw(Peer, Peer, Peer)
+;
+withdraw_when_passed(Peer, Peer, Peer)
+;
+splice(Peer, Peer, Peer, Peer, Integer)
+;
+pass(Peer, Peer, Peer, Peer)
+;
+pass_when_full(Peer, Peer, Peer, Peer)
+;
+return(Peer, Peer, Peer)
+;
+return_when_full(Peer, Peer, Peer)
+;
+decline(Peer, Peer, Peer)
+;
+decline_as_a_friend_of_the_author(Peer, Peer, Peer)
+;
+pass_later(Peer, Peer, Peer, Peer)
+;
+leave(Peer, Peer, Peer, Peer)
+;
+leave_linked_partners(Peer, Peer, Peer, Peer)
+;
+unlink(Peer, Peer, Peer)
+;
+deliver_from_the_author(Peer, Peer, Speech)
+.
+Proposal ::=
+establish(Peer)
+;
+acquaint(Peer, Peer)
+;
+introduce(Peer, Peer, Peer)
+;
+befriend(Peer, Peer)
+;
+unfriend(Peer, Peer)
+;
+point_friend(Peer, Peer)
+;
+point_transitive(Peer, Peer, Peer)
+;
+unpoint(Peer, Peer)
+;
+labeled_point_friend(Peer, Peer, Peer)
+;
+labeled_point_transitive(Peer, Peer, Peer, Peer)
+;
+labeled_point_transitive_friend(Peer, Peer, Peer, Peer)
+;
+labeled_unpoint(Peer, Peer, Peer)
+;
+labeled_unpoint_self(Peer, Peer)
+;
+post(Peer, Speech)
+;
+follow(Peer, Peer, Peer)
+;
+unfollow(Peer, Peer)
+.
+Request ::= propose(Proposal).
+Atom ::=
+identity
+;
+person
+;
+knows(Peer)
+;
+friend(Peer)
+;
+pointer(Peer, Peer)
+;
+points_to(Peer)
+;
+follows(Peer)
+;
+item(Speech, Peer)
+;
+delivered(Speech, Peer, Peer)
+;
+item_from(Speech, Peer, Peer)
+;
+left(Peer)
+;
+asked_link(Peer, Peer)
+;
+asking(Peer, Peer)
+;
+link_request(Peer, Peer, Integer)
+;
+owes(Peer, Peer)
+.
+Peer      ::= Key.
+Speech    ::= speech(Utterance, Peer).
+Utterance ::= utterance(String) ; program(Module) ; Speech.
+YesNo     ::= yes ; no.
+Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
+Vote      ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).
+Decision  ::= commit(Binding) ; abort(Peer, Reason) ; yield.
+Rho       ::= one(Class) ; rho(Proposal).
+Names     ::= none ; request(Rho, Integer).
+Attempt   ::= attempt(Peer, Integer, Integer, Class, Names).
+Cargo     ::= start(Attempt) ; vote(Attempt, Vote) ; outcome(Attempt, Decision)
+            ; yield(Attempt) ; ready(Attempt) ; request(Rho, Integer).
+Content   ::= hello(Peer, Proposal) ; ihello(Peer) ; intro(Peer, Peer) ; cargo(Peer, Cargo).
+Net       ::= msg(Peer, Content).
+Asking    ::= Attempt ; hello(Peer, Proposal).
+Approval  ::= approval(Asking, List(Word), YesNo?).
+Word      ::= text(String) ; person(Peer) ; named(String, Peer) ; valued(String, Number) ; held(Atom, Integer).
+Var       ::= role(Integer) ; pvar(Constant) ; svar(Constant)
+%% A cleared atom (vGLP f8127b1, Section 5.4, "Act schemas as local specifications": "A schema may mark an atom it deletes as cleared, with the wildcard * among its arguments or as the speech act of a name term: the act deletes every atom of the state that it matches, and requires none"), written among the deleted atoms of a role as programs/gsc writes it (GSC 327e035, Definition "Speech-act schema"): any is the wildcard as an argument, and ext_any(N) the name term N.*, the wildcard as its speech act.
+            ; sgn(Constant, Integer) ; nterm(NTerm) ; num(Constant) ; any
+%% item_of(V), the item of the speech act bound to V, its utterance under its signatures, an argument of an atom (vGLP e1d1b8a, Section 5.4).
+%% val(C), a constant the contract names, a value or an utterance, as an act's name or the name of a contract's bylaws, an argument of an atom (vGLP 0eeea71, Section 5.4): its image is v(C), and it matches v(C) alone.
+            ; item_of(Var)
+            ; val(Constant)
+%% inst(K, J, X), the variable X its quantifier binds at the J-th instance of the K-th conjunct of a schema whose instances the attempt names, which stands for X in its conditional literals, the binding sending it to the value that instance gives X (instances, cond_specs).
+            ; inst(Integer, Integer, Var).
+NTerm     ::= own(Integer) ; own_var(Constant) ; ext(NTerm, Constant) ; ext_any(NTerm)
+            ; own_iv(Var) ; ext_iv(NTerm, Var).
+CName     ::= community(Peer) ; dot(CName, Speech) ; dot_any(CName).
+Val       ::= p(Peer) ; s(Speech) ; c(CName) ; n(Integer) ; r(Real) ; i(Utterance) ; lv(Constant, Constant) ; any ; v(Constant).
+Vals      ::= [] ; [Val | Vals].
+GAtom     ::= g(Constant, Vals).
+GAtoms    ::= [] ; [GAtom | GAtoms].
+Approved  ::= Proposal.
+Output    ::= view(Key, List(Atom), List(Key), List(Approved), List(Tab)) ; refused(Approved, Key, Reason).
+Tab       ::= tab(String, Constant) ; tab(String, Constant, Constant).
+Bind      ::= b(Var, Val).
+Binding   ::= [] ; [Bind | Binding].
+Bindings  ::= [] ; [Binding | Bindings].
+Peers     ::= [] ; [Peer | Peers].
+Lock      ::= unlocked ; held(Attempt).
+Rec       ::= asked(Attempt) ; answered(Attempt, YesNo) ; voted(Attempt, YesNo)
+            ; got(Attempt, Peer, Vote) ; chose(Attempt, Binding) ; closed(Attempt) ; wounded(Attempt)
+            ; yielded(Attempt) ; requested(Rho, Integer) ; ended(Rho, Integer)
+            ; readied(Attempt) ; ready(Attempt, Peer) ; unable(Attempt, Peer)
+%% unmet(A, N): the attempt A refused on its condition by its initiator, at the initiator and at each participant that voted yes on it, N the number of attempts the agent had committed then; commits(N), that number, raised at each commit, by Propose of one participant, Commit and Outcome on a commit (vGLP 566c186, Definition "Proposing", Propose: under standing approvals alone, "where p refused beta on its condition, p has recorded ready(beta, q) of some participant q or has committed an attempt since"; Ready: "or i refused alpha on its condition and p has committed an attempt since").
+            ; unmet(Attempt, Integer) ; commits(Integer)
+            ; ended(Attempt) ; introduced(Peer, Peer).
+Recs      ::= [] ; [Rec | Recs].
+Pend      ::= deferred(Net).
+Pends     ::= [] ; [Pend | Pends].
+Kn        ::= kn(Peers, Peers, Peers, Peers).
+V         ::= v(Peer, GAtoms, Lock, Recs, Pends, Kn).
+
+%% What the mini-app's scripted person reports, its screen (person.glp): each view the program writes, once, and each notice; the agent's own key and the persons it knows, as the last view drawn shows them, where the script looks; and each answer it gives an approval question, of the attempt or of an attempt of the class its script names.
+Asked     ::= Class ; Attempt.
+Seen      ::= Output ; menu(Key, List(Key)) ; gave(Asked, YesNo).
+
+%% The scripted person's steps (person.glp), which the play also writes (plays.glp): req(R) grants the request R; own(Ks, R) grants R once the agent's own key is written into each hole of Ks; look reports the agent's own key and the persons it knows; wait(C) waits until the screen shows C; approval(K, A) answers A the approval question of K.
+Step      ::= req(Request) ; own(Holes, Request) ; look ; wait(Cond) ; approval(Asked, YesNo).
+Cond      ::= known(Key) ; holds(Atom) ; lacks(Atom) ; has(Atom, Integer)
+            ; refused(Proposal, Key, Reason) ; asked(Asked) ; asking.
+Steps     ::= [] ; [Step | Steps].
+Holes     ::= [] ; [Key? | Holes].
+
+%% The network of the platform over the conversations (miniapp.glp), as in programs/apps/gsg/self.glp.
+NetEvent  ::= opened(Key, RootChannel(Net)) ; sent(Net) ; declined(Key).
+Route     ::= route(Key, Stream(Net)?).
+Routes    ::= [] ; [Route | Routes].
+Sending   ::= went ; held(Net).
+
+%% The mini-app's entry, the instance of the root's entry template miniapp/3 (programs/self.glp) at the mini-app's two types, Drawn and Net.
+imported procedure miniapp#miniapp(Key?, PersonChannel(Drawn)?, SgChannel(Net)?).
+exported procedure miniapp(Key?, PersonChannel(Drawn)?, SgChannel(Net)?).
+miniapp(Id, Ui, Sg) :- miniapp # miniapp(Id?, Ui?, Sg?).
+
+%% The scripted person, the instance of the root's second template miniapp_person/5 at Drawn and at Seen.
+imported procedure person#miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Seen)).
+exported procedure miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Seen)).
+miniapp_person(Id, Role, Ps, PEnd, Screen?) :- person # miniapp_person(Id?, Role?, Ps?, PEnd?, Screen).
+
+%% The plays with no super-app (plays.glp).
+imported procedure plays#play_unlink(Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_unlink(Stream(Seen), Stream(Seen), Stream(Seen)).
+play_unlink(A?, B?, D?) :- plays # play_unlink(A, B, D).
+imported procedure plays#play_leave(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_leave(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_leave(A?, B?, C?, D?) :- plays # play_leave(A, B, C, D).
+imported procedure plays#play_triangle(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_triangle(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_triangle(A?, B?, C?, D?) :- plays # play_triangle(A, B, C, D).
+imported procedure plays#play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_withdraw(A?, B?, C?, D?, F1?, F2?, F3?, F4?, F5?) :- plays # play_withdraw(A, B, C, D, F1, F2, F3, F4, F5).
+imported procedure plays#play_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+play_oneway(A?, B?, D?) :- plays # play_oneway(A, B, D).
+imported procedure plays#play_friend_leaves(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_friend_leaves(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_friend_leaves(A?, B?, C?, D?) :- plays # play_friend_leaves(A, B, C, D).
+imported procedure plays#play_comes_back(Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_comes_back(Stream(Seen), Stream(Seen), Stream(Seen)).
+play_comes_back(A?, B?, D?) :- plays # play_comes_back(A, B, D).
+imported procedure plays#play_held_no_friends(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_held_no_friends(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_held_no_friends(A?, B?, C?, D?) :- plays # play_held_no_friends(A, B, C, D).
+imported procedure plays#play_held_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_held_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+play_held_oneway(A?, B?, D?) :- plays # play_held_oneway(A, B, D).
