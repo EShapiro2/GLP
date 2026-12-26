@@ -671,8 +671,6 @@ def expand(name, contracts, cache):
         for cl in e.clauses:                  # a clause inherited by two paths appears once
             if dep in c.first.supers:           # a subcontract has none of its supercontract's clauses (the Calculus, Definition Syntax)
                 continue
-            if cl.origin == 'Digital Identity:4':       # the proxy Appoint, of Digital Identity alone (Digital Grassroots Contracts, Section 3; Audit 309)
-                continue
             same = [x for x in exp.clauses if x.origin == cl.origin]
             if not same:
                 exp.clauses.append(cl)

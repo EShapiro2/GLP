@@ -1,5 +1,5 @@
 Digital Acquaintance
-Digital Acquaintance is a subcontract of Digital Proxy.
+Digital Acquaintance is a subcontract of Digital Identity.
 Alice, Bob and Carol are persons.
 1. ■ Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person and Bob is a person.
 2. ■ Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows Carol.
