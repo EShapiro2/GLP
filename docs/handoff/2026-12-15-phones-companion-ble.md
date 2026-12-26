@@ -839,3 +839,4 @@ No section was written after the 24th; this one covers both.
   1. Each `devicectl` command opens a tunnel to the iPhone and closes it a little later. The app sees another network each time and restarts its UDP transport, which ended its session with the server. One `devicectl device process launch --console` left running keeps the tunnel and the session.
   2. State saved by a build that has the server's two addresses, opened by a build older than that, gives an iPhone that never dials the server and says nothing of it. The state must be cleared when going back to an older build.
   3. A fresh Android app did not reach the server in two starts of three, and in one of them did not in the following 70 seconds. The cause was not looked for.
+- Later the same morning, 09:17 IST: the iPhone has the normal app of `27b7a874c` again, in place of the measuring build, with its data cleared. It has not been opened since, the iPhone being locked.
