@@ -18,7 +18,7 @@ interface([
   type('MenuField', [field('Integer', 'String', 'MenuFieldType')]),
   type('MenuFieldType', [person, key, agent, text, number, set, value]),
   type('MenuWord', [say('String'), at('Integer')]),
-  type('Atom', [identity, person, knows('Peer'), note('Peer', 'CValue', 'CValue', 'CValue'), issued_in('CValue'), escrow_note('Peer', 'CValue', 'CValue', 'Peer', 'Peer', 'Speech', 'CValue'), escrow_denomination('Peer', 'Peer', 'Speech', 'CValue'), issued_bond_in('CValue', 'Integer'), accepts('Peer', 'CValue', 'CValue'), accepts('Peer', 'CValue')]),
+  type('Atom', [identity, person, knows('Peer'), note('Peer', 'CValue', 'CValue', 'CValue'), issued_in('CValue'), escrow_note('Peer', 'CValue', 'CValue', 'Peer', 'Peer', 'Speech', 'CValue'), escrow_denomination('Peer', 'Peer', 'Speech', 'CValue'), issued_bond_in('CValue', 'Integer'), accepts('Peer', 'CValue', 'CValue')]),
   type('CValue', ['Constant', bond('Integer')]),
   type('MayOne', [may_one('Integer', 'Integer')]),
   type('MayOnes', [[], ['MayOne' | 'MayOnes']]),

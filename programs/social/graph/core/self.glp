@@ -172,7 +172,8 @@ hold_app_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_app_grants(ch(Ds?, Gs), B?, P
 %% the layer (place.glp, os_phone/8), with the services Services, as the
 %% super-app's first act names them, and a
 %% scripted person on home (picking_home/6, picking none): yes on each card
-%% of a request to connect or an introduction, and, as the person's acts,
+%% of a request to know each other, a request to connect or an introduction,
+%% and, as the person's acts,
 %% the requests Invite by link, the opening of a link, List, List unlisted
 %% and Unlist as they come on the person's grants, input(_, _, Request);
 %% every notice goes to the person, the link made among them,
@@ -225,14 +226,13 @@ directory_of([], none).
 %% the pending value of a befriending or an introduction holds the agent's
 %% consent writer, which home's card answers, and which one reader alone may
 %% hold; until it is answered the message is not ground, so a copy of it
-%% would wait for the very answer it carries the card for.  superapp/4 above
-%% and superapp_ui/4 (home_ui.glp) reach it by scope.
+%% would wait for the very answer it carries the card for.
 procedure split_out(AgentToUserStream?, Stream(Output), AgentToUserStream).
 split_out([M | Ms], [N? | Ns?], [M1? | Seen?]) :- notice(M?, N, M1), split_out(Ms?, Ns, Seen).
 split_out([], [], []).
 
 %% A scripted person on the super-app's person interface (home.vglp), for
-%% the plays (superapp_plays.glp, home_ui.glp, ../play_ui_boot.glp): what the
+%% the plays (superapp_plays.glp, ../play_ui_boot.glp): what the
 %% agent tells the person is split by split_out/3, each message whole to home,
 %% which raises the card of a friend's request to connect and of an
 %% introduction, and its notice to the person's script; the script's commands
@@ -288,11 +288,14 @@ picking_home(Id, Pick, Out, Notices?, ScriptCmds, In?) :-
     picking_person(Pick?, Draws?, Grants),
     merge(ScriptCmds?, Home?, In).
 
-%% The person: yes on each card of a friend's request or an introduction;
-%% befriend on the first card of a person nearby, under first.  The person
-%% channel never closes, so the person holds its grant writer for good.
+%% The person: yes on each card of a request to know each other (Knowledge:2),
+%% a friend's request or an introduction; befriend on the first card of a
+%% person nearby, under first.  The person channel never closes, so the person
+%% holds its grant writer for good.
 procedure picking_person(PickMode?, PersonOut(Drawn)?, PersonIn(Drawn)).
 picking_person(P, [draw(N, _, friendRequest_w(from(_, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
+    ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
+picking_person(P, [draw(N, _, acquaintRequest_w(approval(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
 picking_person(P, [draw(N, _, introRequest_w(approval(_, _, input(Q)))) | Ds], [input(N?, Q?, yes) | Gs?]) :-
     ground(N?), ground(Q?) | picking_person(P?, Ds?, Gs).
@@ -368,7 +371,7 @@ NoticeContent ::= befriend(Key)
 Output ::= Notice.
 
 %% The notices, onto the program's output to the person; the person's input
-%% other than grants is not read.  superapp_ui/4 reaches it by scope.
+%% other than grants is not read.
 procedure show_notices(Channel(Stream(Input(Drawn)), Stream(Output))?, Stream(Output)?).
 show_notices(ch(_, Out?), Shown) :- relay(Shown?, Out).
 
@@ -448,12 +451,6 @@ route_to(K, [msg(D, C) | Ms], [msg(D?, C?) | Mine?], Rest?) :-
 route_to(K, [msg(D, C) | Ms], Mine?, [msg(D?, C?) | Rest?]) :-
     otherwise | route_to(K?, Ms?, Mine, Rest).
 route_to(_, [], [], []).
-
-%% The super-app as a play, the person with a scripted peer for each key the
-%% person knows: what the Flutter agent runtime starts (home_ui.glp).
-imported procedure home_ui#superapp_ui(Key?, List(Key)?, PersonIn(Drawn)?, NetInStream?).
-exported procedure superapp_ui(Key?, List(Key)?, PersonIn(Drawn)?, NetInStream?).
-superapp_ui(Id, Peers, Grants, NetIn) :- home_ui # superapp_ui(Id?, Peers?, Grants?, NetIn?).
 
 %% The plays of superapp_plays.glp, each given the keys of its two agents,
 %% the first the inviter's or the caller's and the second the other's.
@@ -653,16 +650,14 @@ play_sovereign(P, Q, A?, B?) :- superapp_plays # play_sovereign(P?, Q?, A, B).
 %% phone the rendezvous servers the app is configured with (GSA paper,
 %% Appendix "The Operating System", "Boot"), and, for a boot's phone, the
 %% person's part in its script: superapp/5 (the super-app on a phone, its
-%% person live and its network the layer's), superapp_ui/4 (the super-app
-%% with a live person and its peers scripted in one heap, for demonstration),
+%% person live and its network the layer's),
 %% link_phone/5 (the operating system on the layer with a scripted person,
 %% for the tests of invitation links over the WAN), sg_init/4 (the boots of
 %% programs/social), and the smartphone of each app's boot (programs/apps).
 %% The person's acts after the first are the grants of the super-app's
-%% person channel, which superapp/5, superapp_ui/4 and link_phone/5 read; a
+%% person channel, which superapp/5 and link_phone/5 read; a
 %% boot's person closes the stream after the first act.
 CoreAct ::= superapp(Key, List(Key), List(Service))
-          ; superapp_ui(Key, List(Key))
           ; link_phone(Key, List(Key), List(Service))
           ; sg_init(Key, Constant, List(Key))
           ; gsg_phone(Constant, Key, List(Key))
@@ -710,8 +705,6 @@ core_start([superapp(P, Qs, Ss) | Gs], N) :-
     split_grants(Gs?, Grants, AppGrants, AppActs), shown_superapp(P?, Qs?, Ss?, Grants?, AppGrants?, AppActs?, N?).
 core_start([link_phone(P, Qs, Ss) | Gs], N) :-
     link_phone(P?, Qs?, Ss?, Gs?, N?).
-core_start([superapp_ui(P, Qs) | Gs], N) :-
-    person_grants(Gs?, Grants), superapp_ui(P?, Qs?, Grants?, N?).
 core_start([sg_init(P, M, Qs) | _], N) :-
     ground(Qs?) | known_peers(Qs?), sg_init(P?, M?, Qs?, N?).
 core_start([gsg_phone(R, P, Qs) | _], N) :-
@@ -754,25 +747,16 @@ known_peers([]).
 %% channel, which never closes (vGLP, Section 6.3): where the person's stream
 %% closes, no grant comes again, and the channel's grants are held for good,
 %% on a fresh channel nothing writes, as hold_person/1 holds a person channel.
-procedure person_grants(Grants?, PersonIn(Drawn)).
-person_grants(Gs, Ps?) :- split_grants(Gs?, Ps, As, Xs), drop_app_grants(As?), drop_app_acts(Xs?).
-
-%% split_grants(Grants, Ps, As): the person's grants on home's constructs, onto
-%% the super-app's person channel, and those on a mini-app's, under its name.
+%%
+%% split_grants(Grants, Ps, As, Xs): the person's grants on home's constructs, onto
+%% the super-app's person channel, and those on a mini-app's, under its name, onto
+%% As, and the person's acts on her mini-apps onto Xs.
 procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(AppAct)).
 split_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([refresh | Gs], [refresh | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([app(App, G) | Gs], Ps?, [app(App?, G?) | As?], Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([activate(App) | Gs], Ps?, As?, [activate(App?) | Xs?]) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([], Ps?, [], []) :- new_channel(A, B), hold_grants(A?, B?, Ps).
-
-procedure drop_app_grants(Stream(AppEvent)?).
-drop_app_grants([_ | As]) :- drop_app_grants(As?).
-drop_app_grants([]).
-
-procedure drop_app_acts(Stream(AppAct)?).
-drop_app_acts([_ | Xs]) :- drop_app_acts(Xs?).
-drop_app_acts([]).
 
 %% app_acts(Id, Acts, Cmds): the person's acts on her mini-apps, each the act
 %% it puts on her stream to the agent.

@@ -50,7 +50,7 @@ The suite holds the lines whole.  A member atom holds the group's name and its l
 G=$(cd .. && pwd); printf ':artefact %s/programs/apps/gsn %s/programs/social/graph/core\n:boot %s/programs/apps/gsn_boot.glp %s/programs/social/graph/core\n:quit\n' $G $G $G $G | bin/glpc
 ```
 
-As GSG's app's (`../gsg/README.md`, "On two smartphones"): the two super-apps befriend, Alice invites Bob to `gsn`, the conversation opens, and the steps of `play_network` run over it; each event reduces to quiescence and the boot settles.  Each person's lines, in order, held exactly by the suite's Section APPS, are what the super-app told them, `sg(connected(bob))` for Alice and `sg(befriend(alice))`, `sg(connected(alice))` for Bob, followed by the views of `play_network` above.  The Flutter super-app is not yet within reach for the reason `../gsg/README.md` names, Bob's acts for `gsn` not being in `superapp_ui/3`.
+As GSG's app's (`../gsg/README.md`, "On two smartphones"): the two super-apps befriend, Alice invites Bob to `gsn`, the conversation opens, and the steps of `play_network` run over it; each event reduces to quiescence and the boot settles.  Each person's lines, in order, held exactly by the suite's Section APPS, are what the super-app told them, `sg(connected(bob))` for Alice and `sg(befriend(alice))`, `sg(connected(alice))` for Bob, followed by the views of `play_network` above.  In the Flutter super-app each person installs `gsn.glpw` and Alice invites Bob to `gsn`, as `../gsg/README.md`, "In the Flutter super-app", says of `gsg`.
 
 ## The screens
 

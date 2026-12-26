@@ -7,7 +7,7 @@ SCREEN Home ABOUT Alice:
     LIST Apps: "Alice has App of Carol installed" STARTS App OPENS App
 
 SCREEN People ABOUT Alice:
-    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, presented, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed OPENS Person
+    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed OPENS Person
     Make friends: Acquaint AND Befriend, Bob FROM nearby
     Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
     Encounter: Bob TYPED
@@ -28,6 +28,9 @@ SCREEN Settings ABOUT Alice:
     Use link: Alice may present Link of Bob to Dave, Dave FROM knows, Bob TYPED, Link TYPED
     LIST Links: "Alice has signed Link as an invitation link that names Dave"
     LIST Expired: "Alice holds Link expired"
+    Permit: Alice may give Bob Perm that names Dave, Dave FROM knows, Bob TYPED, Perm TYPED
+    Withdraw: Alice may withdraw Perm with Dave, Dave FROM knows, Perm TYPED
+    LIST Withdrawn: "Alice holds the permission Perm withdrawn"
     Lookup: Alice may look Bob up on Dora's page, Dora FROM knows, Bob TYPED, Mail TYPED, Name TYPED
     Lookup by address: Alice may look Bob up with Dora by address, Dora FROM knows, Bob TYPED, Mail TYPED, Name TYPED
     List me: Alice may list with Dora by Mail under Name on its page, Dora FROM knows, Mail TYPED, Name TYPED
@@ -61,14 +64,15 @@ SCREEN Program ABOUT "Alice holds Prog of Carol":
 
 SCREEN Person ABOUT Bob:
     QUESTIONS
-    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, presented, program, installed, participant
+    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant
     Befriend: Alice and Bob may jointly become friends
     Trust: Alice may declare trust in Bob as a developer, Bob FROM knows
     Untrust: Alice may withdraw her declaration of trust in Bob as a developer, Bob FROM trusts_developer
     Introduce: Alice may introduce Carol to Bob, Carol FROM knows
     Introduce: Alice may introduce Bob to Carol, Carol FROM knows
     Trust store: Alice may declare trust in Bob, Carol FROM knows
-    Present: Alice may present to Dave the signature of Bob over the friendship of Alice and Bob, Dave FROM knows
+    Permit: Alice may give Bob Perm that names Dave, Dave FROM knows, Perm TYPED
+    Reach: Alice may present Perm of Bob to Dave as a permission, Perm FROM permission, Dave FROM permission
     Forward: Alice may forward Item to Bob, adding his signature to the signatures Item carries, Item FROM item
     Ward befriend: Alice and Bob may jointly become friends, Alice FROM has_guardian
     Ward end: Alice may end her friendship with Bob, G1 FROM has_guardian

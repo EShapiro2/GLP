@@ -121,6 +121,33 @@ keep([refresh | In], A, B, C, D) :- keep(In?, A?, B?, C?, D?).
 keep([], _, _, _, _).
 ''';
 
+/// `t` shows its person each act of theirs and each message that comes, and
+/// begins with the acts it is given at once.
+const String _teller = r'''
+Told ::= act(Constant) ; message(Constant).
+
+exported procedure agent(Channel(Stream(Constant), Stream(Told))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(N, [])) :- acts(In?), messages(N?).
+
+procedure acts(Stream(Constant)?).
+acts([A | In]) :- ground(A?) | send_to_user([act(A?)]), acts(In?).
+acts([]).
+
+procedure messages(Stream(NetMsg(Constant))?).
+messages([msg(_, C) | N]) :- ground(C?) | send_to_user([message(C?)]), messages(N?).
+messages([]).
+''';
+
+/// `s` sends `t` a message for each act of its person's.
+const String _sender = r'''
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(_, [])) :- send_each(In?).
+
+procedure send_each(Stream(Constant)?).
+send_each([A | In]) :- ground(A?) | send_to_net([msg(t, A?)]), send_each(In?).
+send_each([]).
+''';
+
 /// A message the layer holds: its sender, its recipient, its payload and the
 /// id the layer gave it.
 typedef _Held = ({String from, String to, Uint8List payload, String id});
@@ -133,6 +160,8 @@ void main() {
   late String idle;
   late String own;
   late String big;
+  late String teller;
+  late String sender;
 
   setUpAll(() {
     // Under the root, so the program's scope holds the root self.glp
@@ -148,6 +177,10 @@ void main() {
     File(own).writeAsStringSync(_own);
     big = '${dir.path}/big.glp';
     File(big).writeAsStringSync(_big);
+    teller = '${dir.path}/teller.glp';
+    File(teller).writeAsStringSync(_teller);
+    sender = '${dir.path}/sender.glp';
+    File(sender).writeAsStringSync(_sender);
     root = File('../programs/self.glp').absolute.path;
   });
   tearDownAll(() => dir.deleteSync(recursive: true));
@@ -325,6 +358,8 @@ void main() {
     queue.clear();
     final cycle =
         b.onMadMessageReceived('a', coldCall.payload, messageId: coldCall.id);
+    // The cycle begins once the code that delivered the message has returned.
+    await Future<void>.value();
     final saved = b.save();
     await cycle;
     expect(await saved, isTrue);
@@ -492,6 +527,87 @@ void main() {
     await b2.initialize();
     expect(b2.ctx!.wp.serializerAppendedCount, 1,
         reason: 'the state saved holds the cold call applied');
+  });
+
+  test('a resumption that comes before the save ends is taken when it ends: '
+      'the agent takes the next act, and the running mark is set; a save '
+      'asked for after it suspends the agent again', () async {
+    // Audit issue 339, fault 1.
+    final store = MemoryAgentStateStore();
+    final t = host('t', teller, store, generateKeyPair());
+    await t.initialize();
+    final saved = t.save();
+    final resumed = t.resume();
+    final act = t.injectUserInput(ConstTerm('one'));
+    expect(await saved, isTrue);
+    await resumed;
+    expect(t.suspended, isFalse);
+    expect(store.running, isTrue);
+    await act;
+    expect(out['t'], contains('< act(one)'));
+
+    final again = t.save();
+    unawaited(t.resume());
+    final last = t.save();
+    expect(await again, isTrue);
+    expect(await last, isTrue);
+    await pumpEventQueue();
+    expect(t.suspended, isTrue);
+    expect(store.running, isFalse);
+    expect(store.saves, 3);
+  });
+
+  test('a save is taken ahead of the events that wait: the acts of the '
+      'person are kept with it, in order, and the messages are not applied, '
+      'and are delivered again', () async {
+    // Audit issue 339, fault 2.
+    final store = MemoryAgentStateStore();
+    final kp = generateKeyPair();
+    final s = host('s', sender, MemoryAgentStateStore(), generateKeyPair());
+    final t = host('t', teller, store, kp);
+    await s.initialize();
+    await t.initialize();
+    for (var i = 0; i < 50; i++) {
+      await s.injectUserInput(ConstTerm(i));
+    }
+    final messages = queue.where((m) => m.to == 't').toList();
+    expect(messages, hasLength(50));
+
+    var applied = 0;
+    void count(Future<void> f) => unawaited(f.then((_) => applied++));
+    count(t.injectUserInput(ConstTerm('one')));
+    for (final m in messages) {
+      count(t.onMadMessageReceived(m.from, m.payload, messageId: m.id));
+    }
+    count(t.injectUserInput(ConstTerm('two')));
+    expect(await t.save(), isTrue);
+    expect(applied, 0, reason: 'no event before the save in hand');
+    expect(delivered['t'], isEmpty, reason: 'no message is acknowledged');
+    expect(out['t']!.where((l) => l.startsWith('< ')), isEmpty);
+
+    // The application ends, and a restart takes both acts, once each; the
+    // layer delivers each message again, and it is applied once.
+    out['t']!.clear();
+    final t2 = host('t', teller, store, kp);
+    await t2.initialize();
+    expect(out['t']!.where((l) => l.startsWith('< ')),
+        ['< act(one)', '< act(two)', '< act(refresh)']);
+    await deliverTo('t', t2);
+    expect(out['t']!.where((l) => l.startsWith('< message')),
+        [for (var i = 0; i < 50; i++) '< message($i)']);
+    expect(delivered['t'], [for (final m in messages) m.id]);
+
+    // Where the application resumes instead, the agent takes the acts and
+    // then the messages.
+    out['t']!.clear();
+    await t.resume();
+    await pumpEventQueue();
+    expect(applied, 52);
+    expect(out['t']!.where((l) => l.startsWith('< ')), [
+      '< act(one)',
+      '< act(two)',
+      for (var i = 0; i < 50; i++) '< message($i)',
+    ]);
   });
 
   test('a store that refuses every save: each save asked for is reported, '
