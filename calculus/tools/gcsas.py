@@ -1122,7 +1122,9 @@ class World:
         parties, and that no contract it is written from has derived.  For each nonempty set S of those guards, one
         act '<Act> for <Role>[ and <Role>]', the act taken for each ward R of S by one who decides for it: written from
         GO, by its officer ROfficer, only if ROfficer is entitled to take it for R, on the votes of R for it (GO:2's Act);
-        else by those who decide for R (GnW).  An act that names a ward as such, not as a party, has no such form."""
+        else by those who decide for R (GnW).  An act that names a ward as such, not as a party, has no such form.
+        An operated agent acts by its own will, so the form by those who decide for R is only of an R that is not one
+        (Childhood #2, 2026-12-26 23:03 UTC: Free join, where a child leads the group)."""
         if not any(r[0] == WARD_ROLE for r in lex.roles):
             return []
         entries = []
@@ -1165,7 +1167,8 @@ class World:
                         ttext, votes = {r: fill(WARD_ROLE, {"z": r}) for r in S}, None
                     out.append(dict(pid=pid, act=e, name=e["name"] + sfx, vkey="%s of %s" % (e["name"] + sfx, e["label"]), sfx=sfx, taken=taken, ttext=ttext, votes=votes,
                                     takers=dict(taken) if go else None, agents=agents if go else None,
-                                    knows=reader_edges(e, taken, kn, agents) if go and kn else []))
+                                    knows=reader_edges(e, taken, kn, agents) if go and kn else [],
+                                    wards=[] if go else [(True, p, (r,)) for r in S for p in sorted(lex.env_preds("op"))]))
         return out
 
 
@@ -2301,7 +2304,7 @@ def derive_party(w, n, lex, entries, text=False):
         if text:
             gen = gen_votes_text(lex, o, sp["votes"], sp["vkey"], o["label"], o["mark"], sp["takers"], sp["agents"]) if sp["votes"] else None
             ib, _ = inv_basic(lex)
-            o["conds"] = o["conds"] + [(False, phrase_of(l, ib)) for l in sp["knows"]]
+            o["conds"] = o["conds"] + [(l[0], phrase_of((False,) + tuple(l[1:]), ib)) for l in sp["knows"] + sp["wards"]]
             o["taken"] = dict(sp["ttext"])
             o["persons"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["persons"]))
             if sp["takers"]:     # the date at the officer, as in the schema below
@@ -2310,7 +2313,7 @@ def derive_party(w, n, lex, entries, text=False):
                 o["conds"], o["effects"] = o["conds"] + gen[0], o["effects"] + gen[1]
         else:
             gen = gen_votes(lex, o, sp["votes"], sp["vkey"], o["label"], o["mark"], sp["takers"], sp["agents"]) if sp["votes"] else None
-            o["body"] = o["body"] + sp["knows"]
+            o["body"] = o["body"] + sp["knows"] + sp["wards"]
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
             if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
