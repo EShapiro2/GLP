@@ -467,10 +467,15 @@ class X509Certificate {
 /// root, or the last certificate being signed by one. Both are accepted
 /// because a producer may or may not ship the root it chains to, and neither
 /// is weaker: in both cases the trust ends at bytes this build carries.
+///
+/// Every certificate must be within its validity window at [at].  Where
+/// [leafMayHaveExpired], the leaf may be past the end of its window, and must
+/// still not be before its start; its issuers are held to [at] as ever.
 X509Certificate validateChain({
   required List<Uint8List> chain,
   required List<Uint8List> pinnedRoots,
   required DateTime at,
+  bool leafMayHaveExpired = false,
 }) {
   if (chain.isEmpty) {
     throw const X509Exception('Empty certificate chain');
@@ -483,8 +488,10 @@ X509Certificate validateChain({
   final roots =
       pinnedRoots.map(X509Certificate.fromDer).toList(growable: false);
 
-  for (final cert in certs) {
-    if (!cert.isValidAt(at)) {
+  for (final (i, cert) in certs.indexed) {
+    final expiredLeaf =
+        leafMayHaveExpired && i == 0 && at.isAfter(cert.notAfter);
+    if (!cert.isValidAt(at) && !expiredLeaf) {
       throw X509Exception(
         'A certificate in the chain is outside its validity window '
         '(${cert.notBefore.toIso8601String()} to '

@@ -27,9 +27,6 @@
 /// the link, as if the person had entered its text (IGLP, Implementation
 /// Notes, "Boot"; invitation_link.dart).  A scripted build's person is its
 /// script, and it takes no such act.
-///
-/// The demonstration with scripted peers in one heap, `superapp_ui/4`, is
-/// `main_superapp_ui.dart`.
 library;
 
 import 'app_identity.dart' show installedApp;

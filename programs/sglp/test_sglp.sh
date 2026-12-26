@@ -1305,6 +1305,8 @@ awk -F'\t' 'NF == 4 && $3 == "output" { print $2, $4 }' "$WORK/route.log" | sort
         '3 got(p3, p1)' '3 got(p3, p2)' '3 got(p3, p3)' | sort | cmp -s - "$WORK/route.got"
 check "a census keyed p2, p1, p3, not in the order @< takes: every message reaches the agent of its key, agent 1 p2's three, agent 2 p1's and agent 3 p3's (GLP-Spec, Cold-call)" $?
 [ "$st" -eq 0 ] || sed 's/^/        /' "$WORK/route.out"
+grep -q '^messages 9$' "$WORK/route.out" && grep -qE '^reductions [1-9][0-9]* tries [1-9][0-9]*$' "$WORK/route.out" && ! grep -qE '^(messages|reductions)' "$WORK/route.log"
+check "run.sh prints the number of the messages the network delivered, three from each of three agents, 9, and of its reductions, and leaves both out of the log" $?
 
 echo "--- (xix) the screen: seen before and after an element arrives, and the log's output lines"
 # tests/screen: the program writes note(N1), N1 its first count, not ground
