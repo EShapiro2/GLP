@@ -5228,7 +5228,7 @@ Link
 \}
 \end{align*}
 \iffalse
-present
+permit
 \fi
 \begin{align*}
 &
@@ -5244,12 +5244,14 @@ c_
  \cup 
 \{
 \mathit{\detokenize{
-presented
+permission
 }}
 (
 \Bob
 ,
-\mathit{Carol}
+Perm
+,
+Dave
 )
 \}
 , \qquad 
@@ -5262,6 +5264,109 @@ c_
 {
 \Bob
 }
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+permission
+}}
+(
+\Bob
+,
+Perm
+,
+Dave
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+reach
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+permission_received
+}}
+(
+Perm
+,
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+address
+}}
+(
+\mathit{Carol}
+)
+\}
 , \qquad 
 c'_
 {
@@ -5272,6 +5377,15 @@ c_
 {
 \mathit{Carol}
 }
+ \cup 
+\{
+\mathit{\detokenize{
+address
+}}
+(
+\Bob
+)
+\}
 ,\\
 &
 \text{provided } 
@@ -5292,11 +5406,104 @@ identity
 }}
 ,
 \mathit{\detokenize{
-friend
+knows
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+permission
 }}
 (
 \mathit{Carol}
+,
+Perm
+,
+\Alice
 )
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\mathit{Carol}
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+permission_withdrawn
+}}
+(
+Perm
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+withdraw
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+permission_withdrawn
+}}
+(
+Perm
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
 ,
 \mathit{\detokenize{
 knows
@@ -5312,31 +5519,14 @@ person
 {
 \Bob
 }
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Bob
-)
- \in c_
-{
-\mathit{Carol}
-}
 ,\\
 &
 \text{provided } 
 \mathit{\detokenize{
-presented
+permission_withdrawn
 }}
 (
-\Bob
-,
-\mathit{Carol}
+Perm
 )
  \notin c_
 {
@@ -5349,151 +5539,7 @@ presented
 \}
 \end{align*}
 \iffalse
-match
-\fi
-\begin{align*}
-&
-c'_
-{
-\Alice
-}
- := 
-c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-presented
-}}
-(
-\Bob
-,
-\mathit{Carol}
-)
-,
-\mathit{\detokenize{
-presented
-}}
-(
-\mathit{Carol}
-,
-\Bob
-)
-\}
-, \qquad 
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \cup 
-\{
-\mathit{\detokenize{
-address
-}}
-(
-\mathit{Carol}
-)
-\}
-, \qquad 
-c'_
-{
-\mathit{Carol}
-}
- := 
-c_
-{
-\mathit{Carol}
-}
- \cup 
-\{
-\mathit{\detokenize{
-address
-}}
-(
-\Bob
-)
-\}
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-presented
-}}
-(
-\Bob
-,
-\mathit{Carol}
-)
-,
-\mathit{\detokenize{
-presented
-}}
-(
-\mathit{Carol}
-,
-\Bob
-)
- \in c_
-{
-\Alice
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
- \in c_
-{
-\Bob
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
- \in c_
-{
-\mathit{Carol}
-}
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-address
-}}
-(
-\mathit{Carol}
-)
- \notin c_
-{
-\Bob
-}
- \text{ and } 
-\mathit{\detokenize{
-address
-}}
-(
-\Bob
-)
- \notin c_
-{
-\mathit{Carol}
-}
-,\\
-&
-\text{guarded by } \emptyset
-\end{align*}
-\iffalse
-present_2
+present
 \fi
 \begin{align*}
 &
@@ -5643,7 +5689,7 @@ Other
 \}
 \end{align*}
 \iffalse
-match_2
+match
 \fi
 \begin{align*}
 &
@@ -40181,6 +40227,8 @@ accepts
 \mathit{Carol}
 ,
 Dollar
+,
+CarolDollar1Set
 )
 \}
 ) \cup 
@@ -40254,6 +40302,8 @@ accepts
 \mathit{Carol}
 ,
 Dollar
+,
+CarolDollar1Set
 )
  \in c_
 {
@@ -40279,6 +40329,12 @@ Dollar
 \text{provided } 
 |
 CarolCoinDollar1Set
+|
+=
+1
+\land
+|
+CarolDollar1Set
 |
 =
 1
@@ -40351,6 +40407,8 @@ accepts
 \mathit{Carol}
 ,
 Dollar
+,
+CarolDollar1Set
 )
 \}
 ) \cup 
@@ -40475,6 +40533,8 @@ accepts
 \mathit{Carol}
 ,
 Dollar
+,
+CarolDollar1Set
 )
  \in c_
 {
@@ -40553,6 +40613,12 @@ person
 \text{provided } 
 |
 CarolCoinDollar1Set
+|
+=
+1
+\land
+|
+CarolDollar1Set
 |
 =
 1
@@ -40905,6 +40971,8 @@ accepts
 \Alice
 ,
 Dollar
+,
+AliceDollar1Set
 )
 \}
 ) \cup 
@@ -40975,6 +41043,8 @@ accepts
 \Alice
 ,
 Dollar
+,
+AliceDollar1Set
 )
  \in c_
 {
@@ -40985,6 +41055,12 @@ Dollar
 \text{provided } 
 |
 AliceCoinDollar1Set
+|
+=
+1
+\land
+|
+AliceDollar1Set
 |
 =
 1
@@ -41057,6 +41133,8 @@ accepts
 \Alice
 ,
 Dollar
+,
+AliceDollar1Set
 )
 \}
 ) \cup 
@@ -41178,6 +41256,8 @@ accepts
 \Alice
 ,
 Dollar
+,
+AliceDollar1Set
 )
  \in c_
 {
@@ -41237,6 +41317,12 @@ AliceCoinDollar1Set
 |
 =
 1
+\land
+|
+AliceDollar1Set
+|
+=
+1
 ,\\
 &
 \text{guarded by } \{
@@ -41291,6 +41377,8 @@ accepts
 \Bob
 ,
 Dollar
+,
+BobDollar1Set
 )
 \}
 ) \cup 
@@ -41361,6 +41449,8 @@ accepts
 \Bob
 ,
 Dollar
+,
+BobDollar1Set
 )
  \in c_
 {
@@ -41371,6 +41461,12 @@ Dollar
 \text{provided } 
 |
 BobCoinDollar1Set
+|
+=
+1
+\land
+|
+BobDollar1Set
 |
 =
 1
@@ -41443,6 +41539,8 @@ accepts
 \Bob
 ,
 Dollar
+,
+BobDollar1Set
 )
 \}
 ) \cup 
@@ -41564,6 +41662,8 @@ accepts
 \Bob
 ,
 Dollar
+,
+BobDollar1Set
 )
  \in c_
 {
@@ -41620,6 +41720,12 @@ person
 \text{provided } 
 |
 BobCoinDollar1Set
+|
+=
+1
+\land
+|
+BobDollar1Set
 |
 =
 1
