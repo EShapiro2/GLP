@@ -131,6 +131,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('already used or has expired'), findsOneWidget);
     });
+
+    testWidgets('the ward committed: a success animation plays on the phone', (tester) async {
+      final (bridge, _) = _bridge();
+      await show(tester, bridge, '$pairingAddressPrefix$_code', []);
+      await tester.tap(find.byKey(pairingScanKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(pairingWardYesKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(PairedTick), findsNothing);
+      _tell(bridge, ['ward(w1w1)']);
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: SingleChildScrollView(
+                  child: PhoneCode(me: _phone, bridge: bridge, scan: (_) async => null, onWard: (_) async {})))));
+      await tester.pumpAndSettle();
+      expect(find.byType(PairedTick), findsOneWidget);
+      expect(find.text('Paired: the browser is now your ward.'), findsOneWidget);
+    });
   });
 
   group('the browser', () {
@@ -164,6 +182,24 @@ void main() {
       expect(keeper.read(), _phone);
       expect(acts, isEmpty);
       expect(find.text('Guardian: $_phone'), findsOneWidget);
+      // Since 2026-12-26 (Dan): once scanned, the code is gone and a success animation plays.
+      expect(find.byType(gna.QrView), findsNothing);
+      expect(find.byType(PairedTick), findsOneWidget);
+      expect(find.text('Paired with your phone'), findsOneWidget);
+    });
+
+    testWidgets('a new code made after pairing is shown again, the tick gone', (tester) async {
+      final side = BrowserSide(MemoryGuardianKeeper(), (_) async {});
+      final (bridge, _) = _bridge(told: [
+        'pairing_code("$pairingAddressPrefix$_code")',
+        'paired($_phone)',
+        'pairing_code("${pairingAddressPrefix}20fedcba")'
+      ]);
+      await show(tester, bridge, side);
+      await tester.pumpAndSettle();
+      final qrs = tester.widgetList<gna.QrView>(find.byType(gna.QrView)).map((q) => q.data);
+      expect(qrs, contains('${pairingAddressPrefix}20fedcba'));
+      expect(find.byType(PairedTick), findsNothing);
     });
   });
 }

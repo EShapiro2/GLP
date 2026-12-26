@@ -166,6 +166,106 @@ String? toldPaired(Bridge bridge) {
   return last;
 }
 
+/// The position on the output thread of the last notice of [functor] with one argument, or -1.
+int _lastAt(Bridge bridge, String functor) {
+  final ns = _notices(bridge);
+  for (var i = ns.length - 1; i >= 0; i--) {
+    final (f, xs) = ctorArgs(ns[i]);
+    if (f == functor && xs.length == 1) return i;
+  }
+  return -1;
+}
+
+/// The success of a pairing, shown once it happens (Dan, 2026-12-26: "a small cool animation that shows
+/// success"): a green disc that springs in, a ring that spreads out and fades, and a tick drawn in a stroke.
+/// It plays once, when it first appears.
+class PairedTick extends StatefulWidget {
+  final double size;
+  const PairedTick({super.key, this.size = 96});
+
+  @override
+  State<PairedTick> createState() => _PairedTickState();
+}
+
+class _PairedTickState extends State<PairedTick> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))
+    ..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disc = CurvedAnimation(parent: _c, curve: const Interval(0, 0.55, curve: Curves.elasticOut));
+    final ring = CurvedAnimation(parent: _c, curve: const Interval(0.1, 1, curve: Curves.easeOut));
+    final tick = CurvedAnimation(parent: _c, curve: const Interval(0.35, 0.8, curve: Curves.easeInOut));
+    final green = Colors.green.shade600;
+    return SizedBox(
+      width: widget.size * 1.6,
+      height: widget.size * 1.6,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Stack(alignment: Alignment.center, children: [
+          Opacity(
+            opacity: (1 - ring.value).clamp(0.0, 1.0),
+            child: Container(
+              width: widget.size * (1 + 0.6 * ring.value),
+              height: widget.size * (1 + 0.6 * ring.value),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: green, width: 3)),
+            ),
+          ),
+          Transform.scale(
+            scale: disc.value,
+            child: Container(
+              width: widget.size,
+              height: widget.size,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: green),
+              child: CustomPaint(painter: _TickPainter(tick.value)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TickPainter extends CustomPainter {
+  final double t;
+  _TickPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    final a = Offset(size.width * 0.28, size.height * 0.52),
+        b = Offset(size.width * 0.44, size.height * 0.68),
+        c = Offset(size.width * 0.74, size.height * 0.36);
+    final first = (b - a).distance, second = (c - b).distance, drawn = (first + second) * t;
+    final path = Path()..moveTo(a.dx, a.dy);
+    if (drawn <= first) {
+      final p = Offset.lerp(a, b, drawn / first)!;
+      path.lineTo(p.dx, p.dy);
+    } else {
+      path.lineTo(b.dx, b.dy);
+      final p = Offset.lerp(b, c, (drawn - first) / second)!;
+      path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.width * 0.09
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) => old.t != t;
+}
+
 /// How many notices of [functor] with the one argument [arg], or of any argument where [arg] is null.
 int _count(Bridge bridge, String functor, [String? arg]) => _notices(bridge).where((n) {
       final (f, xs) = ctorArgs(n);
@@ -392,8 +492,11 @@ class _BrowserCodeState extends State<BrowserCode> {
   /// code gave, kept ([BrowserSide.adopt]).
   Widget _oneScan(BuildContext context, Bridge bridge) {
     final theme = Theme.of(context);
-    final address = toldPairingAddress(bridge);
     final paired = toldPaired(bridge);
+    // Since 2026-12-26 (Dan): a code used is gone once a phone has used it, and the success shown in its
+    // place, until the person makes a new code.
+    final pairedNow = paired != null && _lastAt(bridge, 'paired') > _lastAt(bridge, 'pairing_code');
+    final address = pairedNow ? null : toldPairingAddress(bridge);
     if (paired != null && paired != widget.side.guardian) {
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.side.adopt(paired));
     }
@@ -403,16 +506,24 @@ class _BrowserCodeState extends State<BrowserCode> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Pair with your phone', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
-        const Text('Scan this code with the phone that will be this browser\'s guardian. It works once, for an hour.'),
+        if (pairedNow) ...[
+          const Center(child: PairedTick()),
+          Center(child: Text('Paired with your phone', style: theme.textTheme.titleMedium)),
+          const SizedBox(height: 8),
+        ] else
+          const Text('Scan this code with the phone that will be this browser\'s guardian. It works once, for an hour.'),
         const SizedBox(height: 8),
         if (address != null) ...[
           Center(child: gna.QrView(address, size: 240)),
           const SizedBox(height: 8),
         ],
-        FilledButton(
-            key: pairingShowCodeKey,
-            onPressed: _showCode,
-            child: Text(address == null ? 'Show a pairing code' : 'Make a new pairing code')),
+        if (pairedNow)
+          TextButton(key: pairingShowCodeKey, onPressed: _showCode, child: const Text('Make a new pairing code'))
+        else
+          FilledButton(
+              key: pairingShowCodeKey,
+              onPressed: _showCode,
+              child: Text(address == null ? 'Show a pairing code' : 'Make a new pairing code')),
         const SizedBox(height: 8),
         Text(g == null ? 'No guardian yet' : 'Guardian: $g', key: pairingGuardianKey),
         if (_oneSaid != null && paired == null && address == null)
@@ -623,6 +734,8 @@ class _PhoneCodeState extends State<PhoneCode> {
     }
   }
 
+  static const String _pairedSaid = 'Paired: the browser is now your ward.';
+
   /// What came of the pairing code used, read off the output thread; null while nothing has.
   String? _pairingOutcome() {
     final from = _pairedFrom, b = widget.bridge;
@@ -630,7 +743,7 @@ class _PhoneCodeState extends State<PhoneCode> {
     if (_count(b, 'rejected', 'pair_link') > from.$1) {
       return 'This code was already used or has expired. Ask the browser for a new code.';
     }
-    if (_count(b, 'ward') > from.$2) return 'Paired: the browser is now your ward.';
+    if (_count(b, 'ward') > from.$2) return _pairedSaid;
     return null;
   }
 
@@ -638,7 +751,9 @@ class _PhoneCodeState extends State<PhoneCode> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final card = _card;
-    final said = _pairingOutcome() ?? _said;
+    final outcome = _pairingOutcome();
+    final said = outcome ?? _said;
+    final paired = outcome == _pairedSaid;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -666,6 +781,8 @@ class _PhoneCodeState extends State<PhoneCode> {
               onPressed: () async => _use(await gna.pasteCode(context)),
               child: const Text('Paste a browser\'s code')),
         ]),
+        // Since 2026-12-26 (Dan): the success of a pairing shown with an animation.
+        if (paired) const Center(child: PairedTick()),
         if (said != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(said, key: pairingSaidKey)),
       ]),
     );
