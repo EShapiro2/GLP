@@ -74,6 +74,13 @@ void main() {
       });
     }
 
+    test('a goal that waited, went on by another clause and waits again: the '
+        'variable of its first wait, bound since, holds nothing', () async {
+      final r = await _engine().runGoal('feed(X, G?, O), say(G), first(X?)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+      expect(_v(r.bindings['O']), 'widowed');
+    });
+
     test('succeeds once the goal holding W? and a large integer has ended',
         () async {
       final r = await _engine().runGoal(

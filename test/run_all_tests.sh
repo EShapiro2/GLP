@@ -3966,7 +3966,7 @@ check_not "One-clause program no type errors" "Type checking failed" "$vg_load"
 
 vg_answer=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_answer(D, L).
+play_answer(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -3980,7 +3980,7 @@ check "One-clause: the card is drawn, the offering peer shown and the person's p
 # 7a25ff8, after Definition "Restart": the runtime grants it at a restart).
 vg_refresh=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_refresh(D, L).
+play_refresh(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -3990,7 +3990,7 @@ check "One-clause: on refresh construct 0 and the card draw again what they last
 
 vg_decline=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_decline(D, L).
+play_decline(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -4000,7 +4000,7 @@ check "One-clause: the declined card withdraws once answered" "L = \[drawn(0, th
 
 vg_mismatch=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_mismatch(D, L).
+play_mismatch(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -4010,7 +4010,7 @@ check "One-clause: the card stays through the refused grant and withdraws once a
 
 vg_greet=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_greet(D, L).
+play_greet(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -4020,7 +4020,7 @@ check "One-clause: the name the person gives reaches greet's clause" "D = \[gree
 
 vg_pick=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_pick(D, L).
+play_pick(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -9633,6 +9633,7 @@ play_home(alice, yes, [msg(agent, person, befriend(bob, error))], C, L).
 play_home(alice, yes, [msg(agent, person, befriend_intro(carol, bob, error))], CI, LI).
 play_home(alice, no, [msg(agent, person, befriend_intro(carol, bob, error))], CN, LN).
 play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, connected(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob, carol, dave]))], CB, LB).
+play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, nearby([])), msg(agent, person, nearby([bob]))], CR, LR).
 play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, person, connected(carol))], CX, LX).
 :quit
 HEREDOC
@@ -9665,6 +9666,8 @@ check "SG super-app home: yes on the introduction's card is accept_intro, the pe
 check "SG super-app home: no on the introduction's card is reject_intro, the pending value passed back" "CN = \[msg(person, alice, reject_intro(bob, error))\]" "$sg_home"
 check "SG super-app home: each person nearby whom the person knows gets a card with befriend, once, and a friend none (GSA paper, Appendix 'Nearby': the person befriends one by picking them there)" "LB = \[nearby(bob), nearby(dave) | " "$sg_home"
 check "SG super-app home: picking befriend on a card is the person's request to befriend that person, no key typed" "CB = \[msg(person, alice, connect(bob)), msg(person, alice, connect(dave))\]" "$sg_home"
+check "SG super-app home: a person who leaves and comes back is offered a new card" "LR = \[nearby(bob), nearby(bob) | " "$sg_home"
+check "SG super-app home: the card of a person who left is ended, and befriends nobody" "CR = \[msg(person, alice, connect(bob))\]" "$sg_home"
 check "SG super-app home: two friends, home draws a card of the two with the button introduce (GKK's pragma Introduction, Alice [Introduce])" "LX = \[introduction(alice, carol) | " "$sg_home"
 check "SG super-app home: picking introduce is the person's act of GKK:3, the later friend introduced to the earlier" "CX = \[msg(person, bob, introduce(carol, alice))\]" "$sg_home"
 check_not "SG super-app home: no failed goal" "→ failed" "$sg_home"
