@@ -60,7 +60,8 @@
 # clock alone.
 #
 # Prints the goal, the draw's counts, the wall-clock time, the REPL's status
-# lines and the log's size.  Exits 0 if the draw listed agents 1..N in order,
+# lines, with them "messages <n>", the number of the messages the network
+# delivered to the agents (harness.glp.in, leaf/6), and the log's size.  Exits 0 if the draw listed agents 1..N in order,
 # or with a census agents 1.. in order, at least one, and the run loaded, ran
 # with no error, was not refused and its monitor stopped; 1 otherwise; 2 on a
 # bad argument.
@@ -192,6 +193,10 @@ START=$(date +%s)
     /^clock\(/ {
         printf "%s\n", substr($0, 7, length($0) - 7) > logf; fflush(logf)
         clocked = 1
+        next
+    }
+    /^messages\([0-9]+\)/ {
+        print "messages " substr($0, 10, length($0) - 10) > status
         next
     }
     /^(✓ Loaded|Error|→ |\[CERTIFICATE|refused)/ { print > status }
