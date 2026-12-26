@@ -41,6 +41,19 @@ GLP/
 
 `programs/social/`, `programs/currencies/` and `programs/tests/` are containers with no `self.glp` of their own, so they add nothing to the ancestor scope chain: a program under them inherits the root scope directly.
 
+## Build and run from a clone
+
+You need `git`, `bash` and the [Dart SDK](https://dart.dev/get-dart), version 3.9.4 or later.  Version 3.13.7 was tested, on Linux x64.  At its first run `bin/glpc` compiles the REPL.
+
+```
+git clone https://github.com/EShapiro2/GLP
+cd GLP/glp_runtime
+dart pub get
+printf '../programs/apps/gb\n:limit 400000000\nplay_village(A, B, C, D, E, F, G).\n:quit\n' | bin/glpc
+```
+
+The last command runs the village market of the paper Grassroots Bonds, with seven scripted persons, in about half a minute.  It prints the screens of each person, with the person's holdings.  It ends with `suspended`, since the seven persons wait for further acts.
+
 ## Running and testing
 
 `CLAUDE.md` is the authority on both: how to invoke the REPL (`bin/glpc` from `glp_runtime/`, never `dart run` for routine checks), how to load a file or a project, how to run the suite, and what the commit gate is.
