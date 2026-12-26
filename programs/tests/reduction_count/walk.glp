@@ -1,0 +1,18 @@
+%% The number of a run's reductions, beside the number of goals it tried:
+%% walk over a list of 60 reduces 61 times; p(X?) before q(X) suspends once
+%% and then reduces.
+%% Fixture of glp_runtime/test/engine/reduction_count_test.dart.
+
+Choice ::= yes ; no.
+
+procedure walk(Stream(Choice)?).
+walk([]).
+walk([yes|Cs]) :- walk(Cs?).
+walk([no|Cs]) :- walk(Cs?).
+
+procedure p(Choice?).
+p(yes).
+p(no).
+
+procedure q(Choice).
+q(yes).
