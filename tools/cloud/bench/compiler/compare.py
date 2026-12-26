@@ -3,9 +3,9 @@
 platforms it prints and by the cascade, on one copy of GLP or on two in turn (IVMAT's plan of
 2026-12-26, Udi approving, 15:34 UTC; IVMAT T2, sGLP_inbox 2026-12-26 15:36 UTC).
 
-  python3 -I programs/sglp/cva/bench/compare.py <out> <before> [<after>]
+  python3 -I tools/cloud/bench/compiler/compare.py <out> <before> [<after>]
       [--reps <n>] [--only <case>,...] [--skip-check]
-  python3 -I programs/sglp/cva/bench/compare.py --acts <log> ...
+  python3 -I tools/cloud/bench/compiler/compare.py --acts <log> ...
 
 <before> and <after> are the roots of two copies of GLP, each with its own compiler, runtime and
 records of the cascade; with <before> alone the results are a baseline.  Run it with no other work
@@ -20,7 +20,8 @@ population transform.sh prints from the record's source over the copy's interfac
 run.sh of the copy; its load is the same run until 1 second.
 
 The measures of a run: wall and user seconds, of the run's REPL session and its draw's together;
-the reductions and the messages, which run.sh prints; the acts taken and refused and the simulated
+the reductions, the tries, which are the goals taken from the queue, and the messages, which run.sh
+prints; the acts taken and refused and the simulated
 seconds from a request to its act, from the log (acts, below); the largest memory of a process of
 it.  Per act taken is the run less its load, over the acts taken."""
 import collections,filecmp,json,os,platform,re,statistics,subprocess,sys,time
@@ -45,7 +46,7 @@ def split_top(s):
 
 def acts(log):
     """The acts requested in a log, by their outcome: taken and refused, each a count by the act's
-    name; waits, the simulated seconds from the request to the act of each act taken; and open, the
+    name; waits, the simulated seconds from the request to the act of each act taken, by the act's name; and open, the
     requests with no outcome at the end.
 
     The log is read an instant at a time, the lines of one simulated time.  An act is refused at the
@@ -54,9 +55,9 @@ def acts(log):
     is tried and may be tried again, so it is taken at the instant the two are first shown as
     friends; of several requests between the two, the one the other approved then is the act taken,
     or the first requested where both asked."""
-    pend=collections.defaultdict(list); taken=collections.Counter(); refused=collections.Counter(); waits=[]
+    pend=collections.defaultdict(list); taken=collections.Counter(); refused=collections.Counter(); waits=collections.defaultdict(list)
     now=None; shown={}; no=collections.defaultdict(list); yes=set(); friends=collections.defaultdict(set); key={}
-    def take(a,e): pend[a].remove(e); taken[e[0].split('(')[0]]+=1; waits.append(now-e[1])
+    def take(a,e): k=e[0].split('(')[0]; pend[a].remove(e); taken[k]+=1; waits[k].append(now-e[1])
     def instant():
         new=set()
         for a,view in shown.items():
@@ -86,7 +87,7 @@ def acts(log):
         elif ty=='output' and x.startswith('refused('): no[a].append(split_top(x[8:-1])[0])
         elif ty=='output' and x.startswith('view('): shown[a]=x
     instant()
-    return {'taken':dict(taken),'refused':dict(refused),'waits':waits,'open':sum(map(len,pend.values()))}
+    return {'taken':dict(taken),'refused':dict(refused),'waits':dict(waits),'open':sum(map(len,pend.values()))}
 
 def timed(cmd,cwd,out):
     """Run cmd to its end, its output into the file out: its exit, wall and user seconds and the largest memory, in MB, of a process of it."""
@@ -102,14 +103,16 @@ def shell(cmd,cwd):
     return r.stdout
 
 def number(name,text):
-    m=re.search(rf'^{name} (\d+)$',text,re.M); return int(m[1]) if m else None
+    m=re.search(rf'^(?:.* )?{name} (\d+)(?: .*)?$',text,re.M); return int(m[1]) if m else None
 
 def sglp_run(tree,case,printed,seed,until,stem):
     cas=CASES[case][0]; log=stem+'.log'
     r=timed(['bash','programs/sglp/cva/run.sh',f'cascade/{cas}/platform.glp',printed,'census',until,str(seed),log],tree,stem+'.out')
     text=open(stem+'.out').read()
     if r['exit']: sys.exit(f'compare.py: the run {stem} failed:\n{text[-3000:]}')
-    r['reductions']=number('reductions',text); r['messages']=number('messages',text)
+    for k in ('reductions','tries','messages'):
+        r[k]=number(k,text)
+        if r[k] is None: sys.exit(f'compare.py: run.sh printed no {k}: {stem}.out')
     return r
 
 def med(xs): xs=[x for x in xs if x is not None]; return statistics.median(xs) if xs else None
@@ -118,7 +121,7 @@ def main():
     a=sys.argv[1:]
     if a and a[0]=='--acts':
         for f in a[1:]:
-            r=acts(f); w=r['waits']
+            r=acts(f); w=sum(r['waits'].values(),[])
             print(f"{f}: taken {sum(r['taken'].values())} {r['taken']}, refused {sum(r['refused'].values())} {r['refused']}, open {r['open']}, wait median {med(w)}, mean {sum(w)/len(w) if w else None}")
         return 0
     reps=3; only=list(CASES); check=True; pos=[]
@@ -166,7 +169,7 @@ def main():
                         r=sglp_run(t,c,printed[n,c],seed,until,stem)
                         r.update(tree=n,case=c,seed=seed,kind=kind,rep=rep)
                         if kind=='run':
-                            x=acts(stem+'.log'); r.update(taken=x['taken'],refused=x['refused'],open=x['open'],wait_median=med(x['waits']),wait_mean=sum(x['waits'])/len(x['waits']) if x['waits'] else None)
+                            x=acts(stem+'.log'); r.update(taken=x['taken'],refused=x['refused'],open=x['open'],waits={k:med(v) for k,v in x['waits'].items() if any(v)},wait_mean=sum(map(sum,x['waits'].values()))/(sum(x['taken'].values()) or 1))
                             first=f'{out}/{c}_{seed}_run_{n}_1.log'
                             if not filecmp.cmp(first,stem+'.log',False): sys.exit(f'compare.py: two runs of one tree and one seed give two logs: {first}, {stem}.log')
                         res['runs'].append(r); save()
@@ -179,11 +182,11 @@ def summary(res,out,only,trees):
         two=len(trees)==2
         L=['| Measure | '+('Before | After | Change |' if two else 'Median |'),'|---|'+'---|'*(3 if two else 1)]
         for name,vs in rows:
-            ch=[] if not two else ['---' if None in vs or not vs[0] else f'{100*(vs[1]-vs[0])/vs[0]:+.1f} %']
+            ch=[] if not two else ['---' if None in vs else 'none' if vs[0]==vs[1] else 'from 0' if not vs[0] else f'{100*(vs[1]-vs[0])/vs[0]:+.1f} %']
             L.append(f'| {name} | '+' | '.join([fmt(v) for v in vs]+ch)+' |')
         return L+['']
     m=res['machine']
-    L=['# The performance of the compiler of contracts to vGLP','',f"Made by programs/sglp/cva/bench/compare.py on {res['date']}, {res['reps']} repetitions, the median of them.",'',
+    L=['# The performance of the compiler of contracts to vGLP','',f"Made by tools/cloud/bench/compiler/compare.py on {res['date']}, {res['reps']} repetitions, the median of them.",'',
        f"The machine: {m['processor']}, {m['cores']} cores, {m['system']}; {m['dart']}.",'']
     for n in trees:
         t=res['trees'][n]; L.append(f"- {n}: GLP {t['commit']}"+(f", with {len(t['changed'])} files changed" if t['changed'] else ''))
@@ -191,16 +194,18 @@ def summary(res,out,only,trees):
     for c in only:
         for s in SEEDS:
             L+=[f'## {c}, until {CASES[c][3]}, seed {s}','']
-            def total(n,k): r=next(r for r in res['runs'] if (r['tree'],r['case'],r['seed'],r['kind'])==(n,c,s,'run')); return sum(r[k].values())
+            def one(n): return next(r for r in res['runs'] if (r['tree'],r['case'],r['seed'],r['kind'])==(n,c,s,'run'))
+            def total(n,k): return sum(one(n)[k].values())
             def per(n,k):
                 x,l,t=pick(n,c,s,'run',k),pick(n,c,s,'load',k),total(n,'taken')
                 return None if x is None or l is None or not t else (x-l)/t
             rows=[('Wall seconds for each act taken',lambda n:per(n,'wall')),('User seconds for each act taken',lambda n:per(n,'user')),
               ('Reductions for each act taken',lambda n:per(n,'reductions')),('Messages for each act taken',lambda n:per(n,'messages')),
-              ('Simulated seconds from request to act, median',lambda n:pick(n,c,s,'run','wait_median')),('Simulated seconds from request to act, mean',lambda n:pick(n,c,s,'run','wait_mean')),
+              ('Simulated seconds from request to act, the mean of all acts',lambda n:pick(n,c,s,'run','wait_mean')),
+              *[(f'Simulated seconds from request to act, the median of {k}',lambda n,k=k:one(n)['waits'].get(k,0)) for k in sorted({k for n in trees for k in one(n)['waits']})],
               ('Load, wall seconds',lambda n:pick(n,c,s,'load','wall')),('Load, user seconds',lambda n:pick(n,c,s,'load','user')),
               ('Run, wall seconds',lambda n:pick(n,c,s,'run','wall')),('Run, user seconds',lambda n:pick(n,c,s,'run','user')),
-              ('Reductions',lambda n:pick(n,c,s,'run','reductions')),('Messages',lambda n:pick(n,c,s,'run','messages')),
+              ('Reductions',lambda n:pick(n,c,s,'run','reductions')),('Messages',lambda n:pick(n,c,s,'run','messages')),('Tries',lambda n:pick(n,c,s,'run','tries')),
               ('Acts taken',lambda n:total(n,'taken')),('Acts refused',lambda n:total(n,'refused')),('Requests open at the end',lambda n:pick(n,c,s,'run','open')),
               ('Largest memory, MB',lambda n:pick(n,c,s,'run','mb'))]
             L+=table([(k,[f(n) for n in trees]) for k,f in rows])
