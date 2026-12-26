@@ -21,7 +21,7 @@ base reads or writes (new acquaintances aside), and if not, which acts write whi
 
 The paper is the Calculus (branch main, sections/01-contracts-schemas.tex): Definition def:relations, its items
 1 to 5; a first line with several relations "applies each to the result of the one before"; an act of a strengthened
-contract is, the states the strengthening adds left out, an act of the contract cited.  A schema bears the label of
+contract is, the effects the strengthening adds left out, an act of the contract cited.  A schema bears the label of
 its clause; an act of the base is found in NAME's schemas by the first label of its own label and by its name.  The
 base of the relations after the first is the result of those before it: for 'B instantiates C with s, and restricts
 and extends it', C's schemas instantiated; for 'composes it with D', the composition.
@@ -37,10 +37,10 @@ restricts B (def:relations 2, H <- B, i(c+), ~i(c-) guarded by G u i(P)):  an ac
     with literals added, and B's guards with guards added; nothing of B's act is taken away.  FAILS: an act whose head
     differs from B's (and the line does not strengthen B), or that lacks a literal or a guard of B's act; or, where
     the line does not extend B, an act of NAME that is not of B.
-strengthens B (def:relations 3, H, i(e+), ~i(e-) <- B, i(e-) guarded by G, e of basic states B does not have):  an
-    act of B in NAME has B's head with literals added, each of a predicate that no schema of B has, and B's body with
+strengthens B (Definition def:algebra, item 2, Augmenting an implication; NAME declares each predicate of B, by C1):  an
+    act of B in NAME has B's head with literals added, of any predicate of NAME, and B's body with
     the atoms with no wildcard that the added literals delete; any other literal added to the body is a restriction.
-    FAILS: an added effect of a predicate of B, or a literal or a guard of B's act taken away.
+    FAILS: a literal or a guard of B's act taken away.
 instantiates B with s (def:relations 4):  s is read from the first line's 'X for Y': a word for a word (an
     organisation for a ward) is put for it in the names of acts and in the predicates and roles, as has_officer for
     has_guardian; a predicate of B that NAME's schemas no longer have is one s defines, and its atoms are taken out of
@@ -758,7 +758,6 @@ def verdicts(n):
         had_gone = inst and any(pred(l) in gone or (pred(l) in dflt and l not in a['body']) for l in list(b['head']) + list(b['body']))
         had_role = inst and len(bg) < len(b['guards'])
         inst_new = lambda l: inst and (pred(l) not in inst['base_preds'] or had_gone)
-        own_preds = inst['base_preds'] if inst else set().union(*[preds(schemas(c)) for c in b['src']])
         h_add = a['head'] - bh
         h_lost = bh - a['head']
         b_add = a['body'] - bb
@@ -777,12 +776,9 @@ def verdicts(n):
                  '%s: a guard of the base act is gone: %s' % (act, ', '.join(sorted(g_lost))))
         h_add = Counter({l: k for l, k in h_add.items() if not inst_new(l)})
         if h_add:
-            old = sorted(l for l in h_add if pred(l) in own_preds)
             if not rel_str:
                 fail('extends' if rel_ext else ('restricts' if rel_res else 'instantiates' if inst else 'composes'),
                      '%s: effects added and the line does not strengthen: %s' % (act, ', '.join(sorted(h_add))))
-            elif old:
-                fail('strengthens', '%s: an added effect of a state of the contract strengthened: %s' % (act, ', '.join(old)))
         deleted = {l[1:] for l in h_add if l.startswith('~') and not wild(l)}
         cond = sorted(l for l in b_add if l not in deleted and not inst_new(l) and not (had_def and pred(l) in owndef[1]))
         if had_role:
