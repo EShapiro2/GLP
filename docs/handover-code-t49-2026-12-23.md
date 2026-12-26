@@ -6,7 +6,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 
 The merges of 2026-12-23 are in git.
 
-Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4).
+Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  With d2b7fd80e the 77 `platform.glp` of the cascade were emitted again by `:emit`; 16 were run whole and are the same.  Section CAS has not run since; run it with the next full suite.
 
 ## Lost with T48's container
 
@@ -29,7 +29,8 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - Calculus T31's `syntax/3` (`programs/gsc/syntax.glp`, 5178d1cbd) comes to main with `spheres`; `check/2` and the compiler do not change.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
 
-- The card of a person nearby who left (339; GSA T14, 21:12 UTC, blocking): written on the local branch `code-widowed-question`, 3bb5b5b28 and ec3cc93b2, over GSA's f9e1501b6; the patch is /mnt/project-files/code/issue-339-2026-12-26/closed-question-from-main.patch.  It waits for GLP T23's yes (Code's mail of 21:34 UTC) and the tests.  Then merge; mail GSA T14, GLP T23, IVMAT T2, sGLP T17, and Audit T12 for Dan.
+- sGLP T17 sends sGLP's change with widowed_writer in each answer procedure; Code merges it.  IVMAT T2 writes the stages of the compiler of contracts on `claude/project-thread-vi4qb8`; Code merges each once its tests pass and it is measured.
+- 271 comes without the code of GNA's decision 52 (GLP d29695676, 845b53adc), unless Udi approves its text (GSA T14, 22:06 UTC).
 
 ## Next step
 
