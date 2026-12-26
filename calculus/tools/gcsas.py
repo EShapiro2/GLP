@@ -2085,26 +2085,18 @@ def both(a, b, fields):
     o["must"] = more(a.get("must", []), b.get("must", []))
     o["label"] = "+".join(more(a["label"].split("+"), b["label"].split("+")))
     o["names"] = dict(a.get("names", {}), **b.get("names", {}))
-    if "oname" in b and "oname" not in a:
-        o["oname"], o["name"], o["mark"] = b["oname"], b["name"], b["mark"]
+    first = lambda e: e.get("names", {}).get(e["label"].split("+")[0]) or e.get("oname", e.get("name"))
+    if "name" in a and a["name"] == first(a) and b["name"] != first(b):      # the name of the first that gives it a name other than its origin's: Person unfriend in Warded Groups, Found and Appoint in Promoted Matching (Calculus T31, 2026-12-26)
+        o["oname"], o["name"], o["mark"] = first(b), b["name"], b["mark"]
     if a["mark"] in MARKS and b["mark"] in MARKS:     # by two paths in two modalities: the weaker (Calculus #8, 2026-11-17)
         o["mark"] = max(a["mark"], b["mark"], key=MARKS.index)
     return o
 
 
 def unclash(entries):
-    """Two acts of one name, one of them joined from two contracts that name it differently: the joined act takes
-    the first of its other names, from the clauses it comes from, that no act of the contract has, so that every act
-    has a name of its own; GSNW's GSG:2+GSN:3+GnW:3, Unfriend in GSN and Person unfriend in GnW, beside GnW:3's
-    Unfriend, keeps GnW's Person unfriend."""
+    """The names of the forms of the acts: the form of an act of notes, of the kind that keeps the names, beside an act
+    of that name takes its kind, and a ward's form of an act is named for the act."""
     acts = [e for e in entries if e["kind"] == "act" and not e.get("generic")]
-    for e in acts:
-        if e.get("party") or "+" not in e["label"] or sum(1 for f in acts if f["name"] == e["name"]) < 2:
-            continue
-        used = {f["name"] for f in acts}
-        alt = next((m for m in e.get("names", {}).values() if m not in used), None)
-        if alt:
-            e["name"] = alt
     for i, e in enumerate(entries):          # the form of an act of notes, of the kind that keeps the names, beside an act of that name: Joint's Deposit coin
         if e["kind"] == "act" and e.get("kinds") and not e.get("party") and any(f["name"] == e["name"] and not f.get("kinds") for f in acts):
             ks = list(e["kinds"])
