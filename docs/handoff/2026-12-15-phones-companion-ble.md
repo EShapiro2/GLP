@@ -862,3 +862,19 @@ No section was written after the 24th; this one covers both.
 - **Dan's decisions, 2026-12-26**, on two fixes offered:
   1. One guardian for each browser: not now, a point to be decided later ("keep the first point as a point TBD in the future"). `5cb7bbd61` stays held, not pushed to the fork.
   2. The refused links of an iPhone whose data was cleared: no fix in the app; the lost state "would be restored by the state custodians". Until there are such, the fault stands as described above.
+
+## 2026-12-26, later still: where the save's time goes on the iPhone
+
+- Asked for before mending the layer's outbound list, whose store rewrites the whole list at each change. **On the iPhone that store is not the main cost, so the mending was not begun.** 200 ping invitations waiting, Home; the friend's app connected; the branch `a307155e2` with timers (`background-save-measure`, `2859dca6a`, local). Milliseconds:
+
+  | Invitations there before | Total | Layer's store, sent and delivered | Signatures checked (200) | Snapshot | Write of the state | The rest |
+  |---|---|---|---|---|---|---|
+  | 1 | 1547 | 227 | 284 | 69 | 26 | 941 |
+  | 201 | 4665 | 238 | 292 | 147 | 26 | 3962 |
+  | 401 | 10227 | 251 | 274 | 248 | 23 | 9431 |
+
+  One run each. The store and the signatures cost the same each time; the rest grows with the invitations already there.
+- A profile of a fourth run, with 601 before (18.6 s): 94% of the main thread's time under `Scheduler.drainWithStatus`, the reduction; 65% in the guard `ground` (`OpExecutors.execGround`: `termVariables` 32%, `guardUndecided` 32%), 20% in the commit. It fits a guard that walks a growing term again at each message; which clause it is was not looked for.
+- So the 400 messages that made iOS end the app would not be saved within 30 s by a faster store: an estimate, not a run.
+- On Android the store was the main cost, 27.5 of 29.3 s with 200 waiting, 1 run with Wi-Fi off.
+- Tested as well: an iPhone whose data was cleared, then ended in the foreground and started again, has its first link accepted. Both phones have the normal app again, the iPhone's started again in that way.
