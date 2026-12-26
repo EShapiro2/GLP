@@ -1,9 +1,10 @@
 Children
 Children inherits from Warded Groups.
+A *child* is a ward that a minor operates, and takes an act by the will of the minor.
 Alice and Bob are persons, Wendy and Will children.
 1. ◆ Enter: Guardians:1, only if Alice is a legal parent of the minor who operates Wendy.
-2. ■ A child's acquaintances. Child acquaint: Guardians:3, only if Alice knows Bob, and with the consent of Alice. Children acquaint: Guardians:4, only if Alice knows Will and Bob knows Wendy, and with the consent of Alice and Bob, who know each other, Alice and Bob possibly one person.
-3. ■ Child create: Warded Groups:2, only with the consent of Alice, a guardian of Wendy. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
+2. ■ A child's acquaintances and friends. Child acquaint: Guardians:3, only if Alice knows Bob, and with the consent of Alice and Wendy. Children acquaint: Guardians:4, only if Alice knows Will and Bob knows Wendy, and with the consent of Alice and Bob, who know each other, Alice and Bob possibly one person, and of Wendy and Will. Child befriend: Guardians:3, with the consent of Wendy. Children befriend: Guardians:4, with the consent of Wendy and Will. Child end: Wendy may end her friendship with a friend who is not her guardian.
+3. ■ A child's groups. Child create: Warded Groups:2, only with the consent of Alice, a guardian of Wendy. Child join: Warded Groups:3, with the consent of Wendy. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
 4. ○ Of age: Warded Groups:3 Retire. A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
 5. ○ A minor who is not a ward. Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
-6. ■ A child's guardians. Make guardian: Guardians:2, only with the consent of every guardian of Wendy. Only a person may be a guardian of a child.
+6. ■ A child's guardians. Make guardian: Guardians:2, only with the consent of every guardian of Wendy. End guardian: Guardians:2, only with the consent of every guardian of Wendy other than Bob, whose guardianship ends. Resign, Guardian unfriend: Guardians:2, only with the consent of another guardian of Wendy. Only a person may be a guardian of a child.
