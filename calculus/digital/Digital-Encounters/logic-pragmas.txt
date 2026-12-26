@@ -1,0 +1,14 @@
+Digital Encounters
+Digital Encounters extends Digital Acquaintance.
+A person is *nearby* Alice when the two are in one place; a *place* is where Alice is.
+A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.
+Alice and Bob are persons.
+1. ■ Open place: Alice may declare her place open. Close place: Alice may close her place.
+2. ■ Encounter: Alice and Bob meet at an open place, and Alice and Bob must consent, provided Alice does not know Bob, Bob does not know Alice, Alice and Bob are nearby each other, Alice has declared the place open and Bob has declared the place open.
+Logic pragmas.
+Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x); x has met y at an open place = encountered(x,y).
+After x and y meet at an open place: x and y know each other, x has met y at an open place and y has met x at an open place.
+x and y are nearby each other: x is nearby y and y is nearby x.
+After x declares x's place open, which requires that x has not declared the place open: x has declared the place open.
+After x closes x's place, which requires that x has declared the place open: no longer x has declared the place open.
+Computable: x is nearby y.

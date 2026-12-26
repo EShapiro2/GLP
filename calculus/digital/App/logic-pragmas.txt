@@ -1,2 +1,2 @@
 App
-App unites Encounters, AppStore and Directory.
+App unites Digital Encounters, AppStore and Directory.
