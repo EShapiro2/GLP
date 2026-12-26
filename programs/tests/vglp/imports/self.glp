@@ -54,5 +54,5 @@ answer(bob, yes).
 answer(carol, no).
 
 %% The reader of an answer: a question nobody holds the reader of is closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.

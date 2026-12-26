@@ -3966,7 +3966,7 @@ check_not "One-clause program no type errors" "Type checking failed" "$vg_load"
 
 vg_answer=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_answer(D, L).
+play_answer(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -3980,7 +3980,7 @@ check "One-clause: the card is drawn, the offering peer shown and the person's p
 # 7a25ff8, after Definition "Restart": the runtime grants it at a restart).
 vg_refresh=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_refresh(D, L).
+play_refresh(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -3990,7 +3990,7 @@ check "One-clause: on refresh construct 0 and the card draw again what they last
 
 vg_decline=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_decline(D, L).
+play_decline(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -4000,7 +4000,7 @@ check "One-clause: the declined card withdraws once answered" "L = \[drawn(0, th
 
 vg_mismatch=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_mismatch(D, L).
+play_mismatch(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -4010,7 +4010,7 @@ check "One-clause: the card stays through the refused grant and withdraws once a
 
 vg_greet=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_greet(D, L).
+play_greet(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)
@@ -4020,7 +4020,7 @@ check "One-clause: the name the person gives reaches greet's clause" "D = \[gree
 
 vg_pick=$("$REPL_RUN" <<HEREDOC
 $ONECLAUSE
-play_pick(D, L).
+play_pick(D, L), hold(D?).
 :quit
 HEREDOC
 2>&1)

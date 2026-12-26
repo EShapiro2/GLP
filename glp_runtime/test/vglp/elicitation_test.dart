@@ -458,7 +458,7 @@ watching([_ | Ds], Gs?, Log?) :-
 
 %% The reader of the answer, which the program would otherwise not hold, and
 %% the question would be closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.
 ''');
     });
@@ -539,7 +539,7 @@ pricing_person([_ | Ds], Gs?, Log?) :-
 
 %% The reader of the answer, which the program would otherwise not hold, and
 %% the question would be closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.
 ''');
     });
@@ -618,7 +618,7 @@ picking_person([_ | Ds], Gs?, Log?) :-
 
 %% The reader of the answer, which the program would otherwise not hold, and
 %% the question would be closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.
 ''');
     });
@@ -908,7 +908,7 @@ write_person([_ | Ds], Gs?, Log?) :-
 
 %% The reader of the answer, which the program would otherwise not hold, and
 %% the question would be closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.
 ''');
     });
@@ -1146,7 +1146,7 @@ nest_person([_ | Ds], Gs?, Log?) :-
 
 %% The reader of the answer, which the program would otherwise not hold, and
 %% the question would be closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.
 ''');
     });

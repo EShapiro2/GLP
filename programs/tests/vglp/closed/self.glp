@@ -83,5 +83,5 @@ act(nothing, _, _, _, Gs, Gs?).
 
 %% The reader of the answer, which the program would otherwise not hold, and
 %% the question would be closed.
-exported procedure hold(_?).
+exported procedure(X) hold(X?).
 hold(X) :- ground(X?) | true.
