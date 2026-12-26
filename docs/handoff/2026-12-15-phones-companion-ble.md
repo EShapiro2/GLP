@@ -815,3 +815,27 @@ No section was written after the 24th; this one covers both.
   3. `links.glp`, `pairing/8` and `paired/4`, make a code and take the phone that used it, and do not ask whether there is a guardian. The second phone commits the browser its ward as soon as the server answers, so a refusal at the browser alone would leave that phone with a ward that is not its own.
   4. `test/run_all_tests.sh:9745`, "SG side: a new guardian is told the operating system, and asked", expects the replacement. It states the opposite of the rule.
 - The design, `docs/superpowers/specs/2026-12-11-vouched-browser-design.md`, "Pairing (Enter)", step 3, says "The browser makes a new code at any time", and does not say what a browser with a guardian does.
+
+## 2026-12-26: the background time, run on an iPhone
+
+- The change `a307155e2`, branch `background-save`, local, **not pushed**. The same build with and without the time held; with a save made slow by the measuring code, and with friends' ping invitations kept back and handed to the agent at `paused`. Times are from `paused` to the running mark cleared.
+
+  | Case | Without the time | With it |
+  |---|---|---|
+  | Nothing waiting | 141 to 178 ms, 5 runs | 158 to 188 ms, 5 runs |
+  | 10 messages waiting | not run | 0.20 to 0.23 s, 3 runs |
+  | 50 | not run | 0.39 to 0.65 s, 3 runs |
+  | 200 | not saved until the app was opened again 129 s later, 1 run | 4.4 s, 1 run |
+  | A save made to take 20 s, then the app ended and started | not saved, the running mark found, 3 runs of 3 | saved in 20.2 s, no mark found, 3 of 3 |
+  | A save made to take 60 s | not run | suspended about 40 s after `paused`; the same process was there after 75 s, and the save completed on the return; 1 run |
+
+- Without the time the app was suspended about 9 s after `paused` in the runs with a slow save, against 2 to 4 s the evening before; so how long it runs is not to be counted on.
+- One further run of the 20 s save without the time is left out: the app had been sent to the background before its agent ran.
+- **The return before the save has completed**, 1 run: the save completed with the app in front, and the running mark was not set again, so the agent stood still until the next Home and return. This is the fault of the section on the 31st compaction, now seen on an iPhone too. It is not mended, on Dan's word.
+- Not run: a kill with messages waiting; more than 200 messages; an iPhone on mobile data or locked. The iPhone left the network at 08:14 IST.
+- **The iPhone still has the measuring build, with the time turned off by a file (`noholds.txt`), and its app's data was cleared.** The normal app is to be put back when it can be reached. The Android phone used has the normal app again, installed afresh.
+- Branch `background-save-measure` has one more local commit, `1d3930680`: the app writes what it prints to `app.log` in its own folder where `prints.txt` is there.
+- Bench notes:
+  1. Each `devicectl` command opens a tunnel to the iPhone and closes it a little later. The app sees another network each time and restarts its UDP transport, which ended its session with the server. One `devicectl device process launch --console` left running keeps the tunnel and the session.
+  2. State saved by a build that has the server's two addresses, opened by a build older than that, gives an iPhone that never dials the server and says nothing of it. The state must be cleared when going back to an older build.
+  3. A fresh Android app did not reach the server in two starts of three, and in one of them did not in the following 70 seconds. The cause was not looked for.
