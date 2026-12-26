@@ -6,6 +6,8 @@ import 'package:grassroots_networking_core/src/session/app_attest.dart';
 import 'package:grassroots_networking_core/src/session/attestation_roots.dart';
 import 'package:grassroots_networking_core/src/session/x509.dart';
 
+import 'helpers/attestation_fixtures.dart';
+
 /// The Apple App Attest verifier (spec §Session Establishment).
 ///
 /// WHAT THIS FIXTURE IS, AND WHAT IT IS NOT. The attestation object below was
@@ -234,6 +236,33 @@ void main() {
         ),
         throwsA(isA<X509Exception>()),
       );
+    });
+  });
+
+  group('appAttestIssuersValidUntil', () {
+    test('is the end of the certificate that issued the credential, not the '
+        "credential's own, and the verifier refuses the attestation from then",
+        () {
+      final until = DateTime.utc(2030, 3, 13);
+      final fixture = AppAttestFixture(intermediateNotAfter: until);
+      final object = fixture.attestationObject(challenge);
+      expect(appAttestIssuersValidUntil(object), until);
+
+      void verifyAt(DateTime at) => verifyAppAttestAttestation(
+            attestationObject: object,
+            expectedAppId: fixture.appId,
+            expectedChallenge: challenge,
+            at: at,
+            pinnedRoots: [fixture.root],
+          );
+      expect(() => verifyAt(until), returnsNormally);
+      expect(() => verifyAt(until.add(const Duration(seconds: 1))),
+          throwsA(isA<X509Exception>()));
+    });
+
+    test('of an object that cannot be read is an X509Exception', () {
+      expect(() => appAttestIssuersValidUntil(Uint8List.fromList([0xa3, 1, 2])),
+          throwsA(isA<X509Exception>()));
     });
   });
 }

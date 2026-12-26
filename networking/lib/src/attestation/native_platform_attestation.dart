@@ -25,6 +25,13 @@
 ///    `{platform: 'android', chain}`, the chain leaf first. The producer
 ///    generates the attestation key once, attests it over the identity key,
 ///    and keeps both: the attestation is long-lived.
+///  - `renew` `{identityPublicKey}`, iOS alone → a new key's attestation over
+///    the identity key, in `attest`'s shape, kept beside the one in use, which
+///    goes on being sent and signed with; null where none is to be had, a
+///    renewal of the last month having brought nothing better.
+///  - `settleRenewal` `{identityPublicKey, adopt}`, iOS alone → null. The key
+///    `renew` made takes the place of the one in use at the next `attest`, or
+///    is dropped.
 ///  - `version` → the version number of the running application, which it
 ///    signs in each session's digest: on Android the version code, on iOS
 ///    the bundle version (`CFBundleVersion`), a whole number; null where it
@@ -40,12 +47,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'package:grassroots_networking_core/src/session/app_attest.dart';
 import 'package:grassroots_networking_core/src/session/attestation_verifier.dart';
 import 'package:grassroots_networking_core/src/session/platform_attestation.dart';
+import 'package:grassroots_networking_core/src/session/x509.dart';
 
 /// The method channel the native producers answer on.
 const MethodChannel platformAttestationChannel =
     MethodChannel('grassroots/attestation');
+
+/// How long before a certificate that issued an iPhone's attestation expires
+/// the iPhone makes a new key.  Attesting one needs Apple's server, so the
+/// period leaves an iPhone that is seldom online many starts to do it in.
+const Duration kAttestationRenewalPeriod = Duration(days: 180);
 
 /// [PlatformAttestation] over the platform's native producer, verifying with
 /// the core's [AttestationVerifier].
@@ -53,11 +67,14 @@ class NativePlatformAttestation implements PlatformAttestation {
   NativePlatformAttestation({
     MethodChannel channel = platformAttestationChannel,
     AttestationVerifier verifier = const AttestationVerifier(),
+    DateTime Function() now = DateTime.now,
   })  : _channel = channel,
-        _verifier = verifier;
+        _verifier = verifier,
+        _now = now;
 
   final MethodChannel _channel;
   final AttestationVerifier _verifier;
+  final DateTime Function() _now;
 
   /// The long-lived attestation per identity key, obtained once. Concurrent
   /// sessions at startup share one request rather than racing to generate a
@@ -83,20 +100,87 @@ class NativePlatformAttestation implements PlatformAttestation {
   }
 
   Future<Uint8List?> _requestAttestation(Uint8List identityPublicKey) async {
-    final Map<Object?, Object?>? reply;
+    final PlatformAttestationContent? content;
     try {
-      reply = await _channel.invokeMapMethod<Object?, Object?>(
-        'attest',
-        {'identityPublicKey': identityPublicKey},
-      );
+      content = await _askProducer('attest', identityPublicKey);
     } on MissingPluginException {
       // No producer is registered in this embedding — a desktop build, or an
       // app that did not register one. That is a platform with no
       // attestation, which the peer reports as unattested.
       return null;
     }
-    if (reply == null) return null;
-    return encodePlatformAttestation(platformAttestationFromChannel(reply));
+    if (content == null) return null;
+    return encodePlatformAttestation(content is AppAttestContent
+        ? await _renewedWhereDue(identityPublicKey, content)
+        : content);
+  }
+
+  Future<PlatformAttestationContent?> _askProducer(
+    String method,
+    Uint8List identityPublicKey,
+  ) async {
+    final reply = await _channel.invokeMapMethod<Object?, Object?>(
+      method,
+      {'identityPublicKey': identityPublicKey},
+    );
+    return reply == null ? null : platformAttestationFromChannel(reply);
+  }
+
+  /// [current], or the attestation of a new key where a certificate that
+  /// issued [current] has expired.  Every peer refuses [current] from then on,
+  /// so where no new key is to be had this throws, and the agent is
+  /// unattested in place of refused.
+  ///
+  /// In the [kAttestationRenewalPeriod] before that, the new key is made
+  /// beside the sessions, which go on with [current]: a session's signature
+  /// is by the key of the attestation it sends, so the new key takes its place
+  /// only when the attestation is next asked of the producer, at the next
+  /// start.
+  Future<PlatformAttestationContent> _renewedWhereDue(
+    Uint8List identityPublicKey,
+    AppAttestContent current,
+  ) async {
+    final DateTime validUntil;
+    try {
+      validUntil = appAttestIssuersValidUntil(current.attestationObject);
+    } on X509Exception catch (e) {
+      debugPrint('[attest] Our attestation cannot be read: $e');
+      return current;
+    }
+    final now = _now();
+    if (now.isBefore(validUntil.subtract(kAttestationRenewalPeriod))) {
+      return current;
+    }
+    if (!now.isAfter(validUntil)) {
+      unawaited(_renew(identityPublicKey, validUntil).then<void>(
+        (adopted) => debugPrint(adopted
+            ? '[attest] A new key is attested, for the next start'
+            : '[attest] No attestation outlasts ours, to $validUntil'),
+        onError: (Object e) =>
+            debugPrint('[attest] The key was not renewed: $e'),
+      ));
+      return current;
+    }
+    if (await _renew(identityPublicKey, validUntil)) {
+      final renewed = await _askProducer('attest', identityPublicKey);
+      if (renewed != null) return renewed;
+    }
+    throw StateError('our attestation\'s issuer expired on $validUntil, and no '
+        'new key is attested');
+  }
+
+  /// Have the producer attest a new key, and adopt it where its issuers
+  /// outlast [validUntil].  Whether it was adopted.
+  Future<bool> _renew(Uint8List identityPublicKey, DateTime validUntil) async {
+    final renewed = await _askProducer('renew', identityPublicKey);
+    if (renewed is! AppAttestContent) return false;
+    final adopt = appAttestIssuersValidUntil(renewed.attestationObject)
+        .isAfter(validUntil);
+    await _channel.invokeMethod<void>('settleRenewal', {
+      'identityPublicKey': identityPublicKey,
+      'adopt': adopt,
+    });
+    return adopt;
   }
 
   @override

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:grassroots_networking/src/attestation/native_platform_attestation.dart';
 import 'package:grassroots_networking_core/src/session/attestation_verifier.dart';
 import 'package:grassroots_networking_core/src/session/platform_attestation.dart';
+
+import '../../core/test/helpers/attestation_fixtures.dart';
 
 /// The binding to the native producers (spec §Session Establishment), over a
 /// mocked `grassroots/attestation` channel: what the producer replies is
@@ -177,5 +181,131 @@ void main() {
       ),
       isA<InvalidAttestation>(),
     );
+  });
+
+  // An iPhone sends one attestation in every session, and every peer refuses
+  // it once a certificate that issued it has expired.
+  group('the renewal of an App Attest key', () {
+    final expiry = DateTime.utc(2030, 3, 13);
+    final old = AppAttestFixture(seed: 'old', intermediateNotAfter: expiry)
+        .attestationObject(pk);
+    final renewed = AppAttestFixture(
+            seed: 'new', intermediateNotAfter: DateTime.utc(2035, 1, 1))
+        .attestationObject(pk);
+
+    Map<String, Object> reply(Uint8List object) => {
+          'platform': 'ios',
+          'appId': 'ABCDE12345.com.eshapiro.grassapp',
+          'attestationObject': object,
+        };
+
+    // The producer: `renew` answers [next]; an adopted key is the one `attest`
+    // answers with from the next `attest` on.
+    late Completer<bool> settled;
+    void produce(Future<Object?> Function() next) {
+      var current = old;
+      Uint8List? offered;
+      settled = Completer<bool>();
+      answer((call) async {
+        switch (call.method) {
+          case 'attest':
+            return reply(current);
+          case 'renew':
+            final answer = await next();
+            if (answer != null) offered = answer as Uint8List;
+            return answer == null ? null : reply(offered!);
+          case 'settleRenewal':
+            final adopt = call.arguments['adopt'] as bool;
+            if (adopt) current = offered!;
+            settled.complete(adopt);
+            return null;
+        }
+        throw StateError('unexpected ${call.method}');
+      });
+    }
+
+    NativePlatformAttestation bindingAt(DateTime now) =>
+        NativePlatformAttestation(now: () => now);
+
+    Uint8List objectIn(Uint8List? attestation) =>
+        (decodePlatformAttestation(attestation!) as AppAttestContent)
+            .attestationObject;
+
+    List<String> methods() => [for (final call in calls) call.method];
+
+    test('is not asked for long before the issuer expires', () async {
+      produce(() async => renewed);
+      final binding = bindingAt(expiry
+          .subtract(kAttestationRenewalPeriod + const Duration(days: 1)));
+      expect(objectIn(await binding.attestationFor(pk)), old);
+      await pumpEventQueue();
+      expect(methods(), ['attest']);
+    });
+
+    test('is made beside the sessions in the period before the issuer '
+        'expires, and the key in use stays until the next start', () async {
+      produce(() async => renewed);
+      final now = expiry
+          .subtract(kAttestationRenewalPeriod - const Duration(days: 1));
+      final binding = bindingAt(now);
+      expect(objectIn(await binding.attestationFor(pk)), old);
+      expect(await settled.future, isTrue);
+      expect(objectIn(await binding.attestationFor(pk)), old,
+          reason: 'signatures are by the key in use');
+      expect(methods(), ['attest', 'renew', 'settleRenewal']);
+
+      final nextStart = bindingAt(now);
+      expect(objectIn(await nextStart.attestationFor(pk)), renewed);
+      await pumpEventQueue();
+      expect(methods(), ['attest', 'renew', 'settleRenewal', 'attest']);
+    });
+
+    test('drops a key whose issuer ends no later', () async {
+      produce(() async => AppAttestFixture(
+              seed: 'same issuer', intermediateNotAfter: expiry)
+          .attestationObject(pk));
+      final now = expiry.subtract(const Duration(days: 1));
+      expect(objectIn(await bindingAt(now).attestationFor(pk)), old);
+      expect(await settled.future, isFalse);
+      expect(objectIn(await bindingAt(now).attestationFor(pk)), old);
+    });
+
+    test('that fails leaves the attestation in use, while its issuer is valid',
+        () async {
+      produce(() async => throw PlatformException(code: 'attestationFailed'));
+      final binding = bindingAt(expiry.subtract(const Duration(days: 1)));
+      expect(objectIn(await binding.attestationFor(pk)), old);
+      await pumpEventQueue();
+      expect(methods(), ['attest', 'renew']);
+      expect(objectIn(await binding.attestationFor(pk)), old);
+    });
+
+    test('is waited for once the issuer has expired', () async {
+      produce(() async => renewed);
+      final binding = bindingAt(expiry.add(const Duration(seconds: 1)));
+      expect(objectIn(await binding.attestationFor(pk)), renewed);
+      expect(methods(), ['attest', 'renew', 'settleRenewal', 'attest']);
+    });
+
+    test('that fails once the issuer has expired offers no attestation, which '
+        'peers would refuse, and a later session asks again', () async {
+      var online = false;
+      produce(() async => online
+          ? renewed
+          : throw PlatformException(code: 'attestationFailed'));
+      final binding = bindingAt(expiry.add(const Duration(days: 1)));
+      await expectLater(
+          binding.attestationFor(pk), throwsA(isA<PlatformException>()));
+      online = true;
+      expect(objectIn(await binding.attestationFor(pk)), renewed);
+    });
+
+    test('that the producer has none of, once the issuer has expired, offers '
+        'no attestation', () async {
+      produce(() async => null);
+      await expectLater(
+          bindingAt(expiry.add(const Duration(days: 1))).attestationFor(pk),
+          throwsStateError);
+    });
   });
 }
