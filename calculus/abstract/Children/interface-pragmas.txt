@@ -7,7 +7,7 @@ Guardian decisions: Carol [Make guardian] <person>
   Decider: Carol asks that Bob be a guardian of your child Wendy.
   Carol [End guardian] <person>
   Decider: Carol asks to end Bob's guardianship of your child Wendy.
-  Bob [Resign] [Guardian unfriend]
+  Bob [Resign] <guardian> [Guardian unfriend] <guardian>
   Carol: Bob asks to end Bob's guardianship of your child Wendy.
   Alice [Allow] <act> [Disallow] <act>
 A child's acquaintances and friends: Alice [Child acquaint]
@@ -21,14 +21,14 @@ A child's acquaintances and friends: Alice [Child acquaint]
 Ward and person: Alice [Child befriend] <child>
   Wendy: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and Wendy, Alice's child, befriend.
-  Alice [Child unfriend] <child> <person>
+  Alice [Child unfriend] <person>
   Bob [Unfriend]
   Alice [Person unfriend]
 Wards: Alice [Children befriend] <child>
   Wendy: Alice asks that you and Will befriend.
   Will: Alice asks that you and Wendy befriend.
   Bob: Alice asks that Wendy and your child Will befriend.
-  Alice [Children of one guardian befriend] <child> <other child>
+  Alice [Children of one guardian befriend] <other child>
   Wendy: Alice asks that you and Will befriend.
   Will: Alice asks that you and Wendy befriend.
 A ward's messages: Wendy [Child message] <text>
@@ -55,4 +55,4 @@ Ward join: Bob [Child join]
   Alice [Child withdraw] <leader> <group>
   Wendy [Child leave]
   Wendy [Child remove]
-Of age: Alice [Of age] <child>
+Of age: Alice [Of age]

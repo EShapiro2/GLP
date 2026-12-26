@@ -368,8 +368,18 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
                 anchor = lambda v, l=at_z[0]: fm(l, v)
                 holds = lambda v, ls=ls, l0=at_z[0]: [fm(l, v) for l in ls if l is not l0]
             person = lambda v: ['atom(person, [%s])' % q(v)] if marks else []      # those who decide for a ward are persons
-            lists.append(anchor(d))
-            lists.extend(person(d) + holds(d))
+            # A guard whom the act requires to be on the list is the one named, and there is no further role: two roles
+            # are two agents, and with a Decider beside Carol the only guardian of Wendy could decide no Make guardian
+            # (Children; CSSN T23, 2026-12-26 21:42 UTC).
+            stated = {('atom(%s, [%s])' % (l[1], ', '.join(q(x) for x in l[2]))) for l in e['body'] if not l[0]}
+            own = next((g2 for g2 in e['guards'] if '(' not in g2 and g2 not in ex and anchor(g2) in stated), None)
+            if own:
+                deciders.pop()
+                d = own
+                lists.extend(x for x in holds(d) if x not in stated)
+            else:
+                lists.append(anchor(d))
+                lists.extend(person(d) + holds(d))
             if p in ONE:            # a role any one of whom decides ('any one listed by'): the one, and no other (GnW's default, Udi, 2026-11-16: 'any guardian')
                 onecons.extend('ne(%s, %s)' % (q(d), q(y)) for y in ex)
                 continue

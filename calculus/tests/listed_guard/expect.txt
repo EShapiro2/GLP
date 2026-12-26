@@ -1,0 +1,38 @@
+Knowledge  commute yes; return yes; recover same
+CLB        commute yes; return yes; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+2 contracts, 0 with a fault
+--- sasx/CLB.txt
+CLB: Club (expanded schemas)
+Knowledge:0 - | An *identity* is a unique key pair.
+CLB:0 - | Alice, Bob and Carol are persons, Orga a club.
+Knowledge:0 - | A party to a contract must have an identity.
+Knowledge:0 - | Reflexive: x knows y.
+Knowledge:1 ○ Establish: identity(Alice) <- ~identity(Alice) guarded by Alice.
+Knowledge:1 ○ | Alice will make herself known by its public key, sign her acts with its private key, and be accountable for every act signed with it.
+Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- guarded by Alice, Bob.
+Knowledge:3 ■ Introduce: knows(Bob,Carol) <- knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+CLB:1 ■ Admit: member(Bob,Orga), has_member(Orga,Bob) <- ~member(Bob,Orga) guarded by deciders(Orga), Bob.
+CLB:1 ■ Invite: member(Bob,Orga), has_member(Orga,Bob) <- member(Alice,Orga), has_member(Orga,Alice), ~member(Bob,Orga) guarded by Alice, Bob, deciders(Orga).
+CLB:1 ■ Expel: ~member(Bob,Orga), ~has_member(Orga,Bob) <- member(Alice,Orga), has_member(Orga,Alice), member(Bob,Orga), has_member(Orga,Bob) guarded by Alice, deciders(Orga,-Bob).
+--- sasx/Knowledge.txt
+Knowledge (expanded schemas)
+Knowledge:0 - | An *identity* is a unique key pair.
+Knowledge:0 - | Alice, Bob and Carol are persons.
+Knowledge:0 - | A party to a contract must have an identity.
+Knowledge:0 - | Reflexive: x knows y.
+Knowledge:1 ○ Establish: identity(Alice) <- ~identity(Alice) guarded by Alice.
+Knowledge:1 ○ | Alice will make herself known by its public key, sign her acts with its private key, and be accountable for every act signed with it.
+Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- guarded by Alice, Bob.
+Knowledge:3 ■ Introduce: knows(Bob,Carol) <- knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- term CLB
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], ['Carol'], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(admit, ['Bob', 'Orga', 'Decider', 'Codecider'], [], [atom(member, ['Bob', 'Orga']), atom(has_member, ['Orga', 'Bob'])], [atom(identity, ['Bob']), atom(identity, ['Orga']), atom(identity, ['Decider']), not(atom(member, ['Bob', 'Orga'])), atom(has_member, ['Orga', 'Decider']), atom(member, ['Decider', 'Orga']), forall(['Codecider'], atom(has_member, ['Orga', 'Codecider']), true, [atom(identity, ['Codecider']), atom(member, ['Codecider', 'Orga'])])], true, ['Bob', 'Decider', 'Codecider']),
+ sas(invite, ['Bob', 'Orga', 'Alice', 'Codecider'], [], [atom(member, ['Bob', 'Orga']), atom(has_member, ['Orga', 'Bob'])], [atom(identity, ['Bob']), atom(identity, ['Orga']), atom(identity, ['Alice']), atom(member, ['Alice', 'Orga']), atom(has_member, ['Orga', 'Alice']), not(atom(member, ['Bob', 'Orga'])), forall(['Codecider'], atom(has_member, ['Orga', 'Codecider']), true, [atom(identity, ['Codecider']), atom(member, ['Codecider', 'Orga'])])], true, ['Alice', 'Bob', 'Codecider']),
+ sas(expel, ['Bob', 'Orga', 'Alice', 'Codecider'], [], [not(atom(member, ['Bob', 'Orga'])), not(atom(has_member, ['Orga', 'Bob']))], [atom(identity, ['Bob']), atom(identity, ['Orga']), atom(identity, ['Alice']), atom(member, ['Alice', 'Orga']), atom(has_member, ['Orga', 'Alice']), atom(member, ['Bob', 'Orga']), atom(has_member, ['Orga', 'Bob']), forall(['Codecider'], atom(has_member, ['Orga', 'Codecider']), ne('Codecider', 'Bob'), [atom(identity, ['Codecider']), atom(member, ['Codecider', 'Orga'])])], true, ['Alice', 'Codecider'])])
+--- term Knowledge
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], ['Carol'], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob'])])
