@@ -6,4 +6,4 @@ Alice and Bob are persons, Wendy and Will children.
 3. ■ Child create: Warded Groups:2, only with the consent of Alice, a guardian of Wendy. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
 4. ○ Of age: Warded Groups:3 Retire. A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
 5. ○ A minor who is not a ward. Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
-6. ■ A child's guardians. Only a person may be a guardian of a child (Guardians:2).
+6. ■ A child's guardians. Make guardian: Guardians:2, only with the consent of every guardian of Wendy. Only a person may be a guardian of a child.
