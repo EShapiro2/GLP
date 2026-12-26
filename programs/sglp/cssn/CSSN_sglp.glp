@@ -19,7 +19,8 @@
 %% its output, Output, is view(Key, Atoms, Known, Approved, Tabs) or
 %% refused(Approved, Key, Reason), a person procedure reading its own key, its atoms
 %% and the persons its agent knows from the last view seen.
-%% The roles are parent and child; a parent has two dimensions, approach and
+%% The acts are those of Children of the abstract sphere, as Udi approved it on
+%% 2026-12-26 (EShapiro2/SGLP d569509).  Its roles in the runs are parent and child; a parent has two dimensions, approach and
 %% policy, a child one, response.  A rated goal takes inputs and a slot
 %% (sGLP, Section 4); every name here starts with cs, or is a profile's.
 %% ---------------------------------------------------------------------------
@@ -36,8 +37,9 @@ source([
    type('CsKeys', [ks('Key', 'Key', 'Key', 'Key', 'Key')]),
    type('CsPick', [pick('Key'), nothing]),
    type('CsKeys1', [['Key' | 'List'('Key')]]),
-   type('CsTodo', [establish, acquaint('Key'), enter1('Key', 'Key'), befr('Key'), mkp('Key', 'Key', 'Key'), steady]),
-   type('CsMk', [mk('Key', 'Key'), bf('Key'), none]),
+   type('CsTodo', [establish, acquaint('Key'), enter1('Key', 'Key'), befr('Key'), mkp('CsStep', 'Key', 'Key', 'Key'), steady]),
+   type('CsMk', [step('CsStep', 'Key', 'Key'), bf('Key'), none]),
+   type('CsStep', [meet, befriend, guard]),
    type('CsPair', [acq('Key', 'Key')]),
 
    %% THE CENSUS.  cs_village1 draws one village of ten families, the run's (Udi, 2026-10-24: an hour at most); cs_villages four villages of ten families, cs_villages40 forty, for the cost
@@ -49,6 +51,23 @@ source([
    clause(cs_villages(var('S'), var('Ps?')), [], [cs_keys4(var('Ks')), cs_census(var('Ks?'), var('S?'), var('Ps'))]),
    decl(cs_village1(dual('Integer'), 'List'('Person'))),
    clause(cs_village1(var('S'), var('Ps?')), [], [cs_keys1(var('Ks')), cs_census(var('Ks?'), var('S?'), var('Ps'))]),
+   %% cs_village1_25, cs_village1_50 and cs_village1_75 draw the ten families of cs_village1 and then the families that
+   %% use the app, each 25, 50 or 75 times in 100.  A person of another family has no agent and is not in the census.
+   %% The ten families of a seed are those of cs_village1 of that seed, so a run of cs_village1 has the families outside the app.
+   decl(cs_village1_25(dual('Integer'), 'List'('Person'))),
+   clause(cs_village1_25(var('S'), var('Ps?')), [], [cs_part(25, var('S?'), var('Ps'))]),
+   decl(cs_village1_50(dual('Integer'), 'List'('Person'))),
+   clause(cs_village1_50(var('S'), var('Ps?')), [], [cs_part(50, var('S?'), var('Ps'))]),
+   decl(cs_village1_75(dual('Integer'), 'List'('Person'))),
+   clause(cs_village1_75(var('S'), var('Ps?')), [], [cs_part(75, var('S?'), var('Ps'))]),
+   decl(cs_part(dual('Integer'), dual('Integer'), 'List'('Person'))),
+   clause(cs_part(var('N'), var('S'), var('Ps?')), [], [cs_keys1(var('Ks')), cs_draw(var('Ks?'), 1, 1, var('S?'), var('Fs'), var('S1')), cs_users(var('Fs?'), var('N?'), var('S1?'), var('In'), var('S2')), cs_persons_all(var('In?'), var('S2?'), var('Ps'))]),
+   decl(cs_users(dual('List'('CsFam')), dual('Integer'), dual('Integer'), 'List'('CsFam'), 'Integer')),
+   clause(cs_users([], var('_'), var('S'), [], var('S?')), [], []),
+   clause(cs_users([var('F') | var('Fs')], var('N'), var('S'), var('In?'), var('S2?')), [ground(var('N?'))], [random(var('S?'), 100, var('K'), var('S1')), cs_yes_if(var('K?'), var('N?'), var('U')), cs_users(var('Fs?'), var('N?'), var('S1?'), var('In1'), var('S2')), cs_users1(var('U?'), var('F?'), var('In1?'), var('In'))]),
+   decl(cs_users1(dual('YesNo'), dual('CsFam'), dual('List'('CsFam')), 'List'('CsFam'))),
+   clause(cs_users1(yes, var('F'), var('In'), [var('F?') | var('In?')]), [], []),
+   clause(cs_users1(no, var('_'), var('In'), var('In?')), [], []),
    decl(cs_villages40(dual('Integer'), 'List'('Person'))),
    clause(cs_villages40(var('S'), var('Ps?')), [], [cs_keys40(var('Ks')), cs_census(var('Ks?'), var('S?'), var('Ps'))]),
    decl(cs_census(dual('List'('CsKeys')), dual('Integer'), 'List'('Person'))),
@@ -212,11 +231,11 @@ source([
    clause(cs_friends([var('_') | var('As')], var('Fs?')), [otherwise], [cs_friends(var('As?'), var('Fs'))]),
    decl(cs_parenting(dual('List'('Atom')), 'List'('Key'))),
    clause(cs_parenting([], []), [], []),
-   clause(cs_parenting([parent(var('C')) | var('As')], [var('C?') | var('Cs?')]), [], [cs_parenting(var('As?'), var('Cs'))]),
+   clause(cs_parenting([guardian(var('C')) | var('As')], [var('C?') | var('Cs?')]), [], [cs_parenting(var('As?'), var('Cs'))]),
    clause(cs_parenting([var('_') | var('As')], var('Cs?')), [otherwise], [cs_parenting(var('As?'), var('Cs'))]),
    decl(cs_parents_in(dual('List'('Atom')), 'List'('Key'))),
    clause(cs_parents_in([], []), [], []),
-   clause(cs_parents_in([has_parent(var('P')) | var('As')], [var('P?') | var('Ps?')]), [], [cs_parents_in(var('As?'), var('Ps'))]),
+   clause(cs_parents_in([has_guardian(var('P')) | var('As')], [var('P?') | var('Ps?')]), [], [cs_parents_in(var('As?'), var('Ps'))]),
    clause(cs_parents_in([var('_') | var('As')], var('Ps?')), [otherwise], [cs_parents_in(var('As?'), var('Ps'))]),
    decl(cs_all_parents(dual('List'('CsFam')), 'List'('Key'))),
    clause(cs_all_parents([], []), [], []),
@@ -244,7 +263,7 @@ source([
    %%   person local.  Request =::= local_request.
    %%   local_request(R?, person(Me, _, As), S) :- seen(L), cs_parent_menu(95, Me?, As?, L?, S?, slot(R)).
    %%   person open.   Request =::= open_request.   (the same at 60)
-   %% A parent first establishes their identity, comes to know their co-parent, enters their children where they are the family's first parent, the children's creator (enter(C, Me)), befriends the co-parent and makes the co-parent a parent of each (make_parent(Q, C, Me), which takes the co-parent to be a friend of the creator, GnW:2), then proposes to come to know each other adult they know from outside the app, one per request; each of these answers comes after an hour on average.  The creator holds no record of whom they made a parent: a make_parent is done when the creator's screen has shown it among the approvals pending and has not shown its refusal since.  No step of the setup is requested while the last view shows it pending.  Then the parent answers the request question 67 times a year on average (CSSN, Section 5, "The profiles"): 45 in 67 an offer of friendship to a parent the agent knows who is not yet a friend --- a local parent to a parent of their own village 95 times in 100, an open parent 60 times in 100, uniformly from the list; 6 in 67 introducing a friend of theirs to another, both adults, drawn uniformly, propose(introduce(Q, Me, C)), Me making C known to Q; 6 in 67 a request that a child of theirs and a child of a friend come to know each other, children_acquaint, the child, the friend and the friend's child drawn uniformly; 6 in 67 a request that a child of theirs and a child of a friend befriend, children_befriend; 1 in 67 a request that a child of theirs and a friend of theirs come to know each other, child_acquaint, and 1 in 67 that they befriend, child_befriend; 1 in 67 the ending of a friendship of a child of theirs with a child the agent knows, child_unfriend; and 1 in 67 the ending of a friendship of their own with a friend who is not their child, person_unfriend with an adult and unfriend with a child.  Where the act drawn has no candidate the parent offers friendship instead, and where nothing can be done the request is to come to know the first person the agent knows.
+   %% A parent first establishes their identity, comes to know their co-parent, enters their children where they are the family's first parent, the children's creator (enter(C, Me)), befriends the co-parent, and for each child asks that the co-parent and the child come to know each other (child_acquaint(C, Q, Me)), that they befriend (child_befriend(C, Q, Me)), and then makes the co-parent a guardian (make_guardian(Q, C, Me), which takes the co-parent to be a friend of the creator and of the child, Guardians:2), then proposes to come to know each other adult they know from outside the app, one per request; each of these answers comes after an hour on average.  The creator holds no record of the friends of their child or of whom they made a guardian: each of these three steps is done when the creator's screen has shown it among the approvals pending, no longer shows it, and has not shown its refusal since.  No step of the setup is requested while the last view shows it pending.  Then the parent answers the request question 67 times a year on average (CSSN, Section 5, "The profiles"): 45 in 67 an offer of friendship to a parent the agent knows who is not yet a friend --- a local parent to a parent of their own village 95 times in 100, an open parent 60 times in 100, uniformly from the list; 6 in 67 introducing a friend of theirs to another, both adults, drawn uniformly, propose(introduce(Q, Me, C)), Me making C known to Q; 6 in 67 a request that a child of theirs and a child of a friend come to know each other, children_acquaint, the child, the friend and the friend's child drawn uniformly; 6 in 67 a request that a child of theirs and a child of a friend befriend, children_befriend; 1 in 67 a request that a child of theirs and a friend of theirs come to know each other, child_acquaint, and 1 in 67 that they befriend, child_befriend; 1 in 67 the ending of a friendship of a child of theirs with a child the agent knows, child_unfriend; and 1 in 67 the ending of a friendship of their own with a friend who is not their child, person_unfriend with an adult and unfriend with a child.  Where the act drawn has no candidate the parent offers friendship instead, and where nothing can be done the request is to come to know the first person the agent knows.
 
    person(local),
    binds('Request', local_request),
@@ -268,27 +287,30 @@ source([
    clause(cs_created([], []), [], []),
    clause(cs_created([creator(var('C')) | var('As')], [var('C?') | var('Cs?')]), [], [cs_created(var('As?'), var('Cs'))]),
    clause(cs_created([var('_') | var('As')], var('Cs?')), [otherwise], [cs_created(var('As?'), var('Cs'))]),
-   %% cs_mk_next(Cr?, L?, P): the first child the creator entered for whom the screen, L the last first, has not shown a
-   %% make_parent pending since its last refusal, or nothing; cs_mk_seen(L?, C?, R): yes if the latest of the views
-   %% showing a make_parent of C pending and the refusals of one is a view.
-   decl(cs_mk_next(dual('List'('Key')), dual('List'('Output')), 'CsPick')),
-   clause(cs_mk_next([], var('_'), nothing), [], []),
-   clause(cs_mk_next([var('C') | var('Cs')], var('L'), var('P?')), [ground(var('C?')), ground(var('L?'))], [cs_mk_seen(var('L?'), var('C?'), var('R')), cs_mk_next1(var('R?'), var('C?'), var('Cs?'), var('L?'), var('P'))]),
-   decl(cs_mk_next1(dual('YesNo'), dual('Key'), dual('List'('Key')), dual('List'('Output')), 'CsPick')),
-   clause(cs_mk_next1(no, var('C'), var('_'), var('_'), pick(var('C?'))), [], []),
-   clause(cs_mk_next1(yes, var('_'), var('Cs'), var('L'), var('P?')), [], [cs_mk_next(var('Cs?'), var('L?'), var('P'))]),
-   decl(cs_mk_seen(dual('List'('Output')), dual('Key'), 'YesNo')),
-   clause(cs_mk_seen([], var('_'), no), [], []),
-   clause(cs_mk_seen([view(var('_'), var('_'), var('_'), var('Ap'), var('_')) | var('L')], var('C'), var('R?')), [ground(var('Ap?')), ground(var('C?'))], [cs_mk_in(var('Ap?'), var('C?'), var('In')), cs_mk_seen1(var('In?'), var('L?'), var('C?'), var('R'))]),
-   clause(cs_mk_seen([refused(make_parent(var('_'), var('C1'), var('_')), var('_'), var('_')) | var('_')], var('C'), no), ['=?='(var('C1?'), var('C?'))], [true]),
-   clause(cs_mk_seen([var('_') | var('L')], var('C'), var('R?')), [otherwise], [cs_mk_seen(var('L?'), var('C?'), var('R'))]),
-   decl(cs_mk_seen1(dual('YesNo'), dual('List'('Output')), dual('Key'), 'YesNo')),
-   clause(cs_mk_seen1(yes, var('_'), var('_'), yes), [], []),
-   clause(cs_mk_seen1(no, var('L'), var('C'), var('R?')), [], [cs_mk_seen(var('L?'), var('C?'), var('R'))]),
-   decl(cs_mk_in(dual('List'('Approved')), dual('Key'), 'YesNo')),
-   clause(cs_mk_in([], var('_'), no), [], []),
-   clause(cs_mk_in([make_parent(var('_'), var('C1'), var('_')) | var('_')], var('C'), yes), ['=?='(var('C1?'), var('C?'))], [true]),
-   clause(cs_mk_in([var('_') | var('As')], var('C'), var('R?')), [otherwise], [cs_mk_in(var('As?'), var('C?'), var('R'))]),
+   %% cs_mk_next(Cr?, P2?, L?, P): the first child the creator entered for whom the screen, L the last first, has not
+   %% shown the making of P2 a guardian pending since its last refusal, or nothing.  A step of a child, that P2 and the
+   %% child come to know each other, befriend, and P2 is made a guardian, is a CsStep; cs_step_in(Ap?, X?, C?, P2?, R): yes
+   %% if the step X of C is among the approvals pending; cs_step_seen(L?, X?, C?, P2?, R): yes if the latest of the views
+   %% showing it pending and the refusals of it is a view.
+   decl(cs_mk_next(dual('List'('Key')), dual('Key'), dual('List'('Output')), 'CsPick')),
+   clause(cs_mk_next([], var('_'), var('_'), nothing), [], []),
+   clause(cs_mk_next([var('C') | var('Cs')], var('P2'), var('L'), var('P?')), [ground(var('C?')), ground(var('P2?')), ground(var('L?'))], [cs_step_seen(var('L?'), guard, var('C?'), var('P2?'), var('R')), cs_mk_next1(var('R?'), var('C?'), var('Cs?'), var('P2?'), var('L?'), var('P'))]),
+   decl(cs_mk_next1(dual('YesNo'), dual('Key'), dual('List'('Key')), dual('Key'), dual('List'('Output')), 'CsPick')),
+   clause(cs_mk_next1(no, var('C'), var('_'), var('_'), var('_'), pick(var('C?'))), [], []),
+   clause(cs_mk_next1(yes, var('_'), var('Cs'), var('P2'), var('L'), var('P?')), [], [cs_mk_next(var('Cs?'), var('P2?'), var('L?'), var('P'))]),
+   decl(cs_step_seen(dual('List'('Output')), dual('CsStep'), dual('Key'), dual('Key'), 'YesNo')),
+   clause(cs_step_seen([], var('_'), var('_'), var('_'), no), [], []),
+   clause(cs_step_seen([view(var('_'), var('_'), var('_'), var('Ap'), var('_')) | var('L')], var('X'), var('C'), var('P2'), var('R?')), [ground(var('X?')), ground(var('C?')), ground(var('P2?'))], [cs_step_in(var('Ap?'), var('X?'), var('C?'), var('P2?'), var('In')), cs_step_seen1(var('In?'), yes, var('L?'), var('X?'), var('C?'), var('P2?'), var('R'))]),
+   clause(cs_step_seen([refused(var('A'), var('_'), var('_')) | var('L')], var('X'), var('C'), var('P2'), var('R?')), [ground(var('X?')), ground(var('C?')), ground(var('P2?'))], [cs_step_in([var('A?')], var('X?'), var('C?'), var('P2?'), var('In')), cs_step_seen1(var('In?'), no, var('L?'), var('X?'), var('C?'), var('P2?'), var('R'))]),
+   decl(cs_step_seen1(dual('YesNo'), dual('YesNo'), dual('List'('Output')), dual('CsStep'), dual('Key'), dual('Key'), 'YesNo')),
+   clause(cs_step_seen1(yes, var('Y'), var('_'), var('_'), var('_'), var('_'), var('Y?')), [], []),
+   clause(cs_step_seen1(no, var('_'), var('L'), var('X'), var('C'), var('P2'), var('R?')), [], [cs_step_seen(var('L?'), var('X?'), var('C?'), var('P2?'), var('R'))]),
+   decl(cs_step_in(dual('List'('Approved')), dual('CsStep'), dual('Key'), dual('Key'), 'YesNo')),
+   clause(cs_step_in([], var('_'), var('_'), var('_'), no), [], []),
+   clause(cs_step_in([child_acquaint(var('C1'), var('Q'), var('_')) | var('_')], meet, var('C'), var('P2'), yes), ['=?='(var('C1?'), var('C?')), '=?='(var('Q?'), var('P2?'))], [true]),
+   clause(cs_step_in([child_befriend(var('C1'), var('Q'), var('_')) | var('_')], befriend, var('C'), var('P2'), yes), ['=?='(var('C1?'), var('C?')), '=?='(var('Q?'), var('P2?'))], [true]),
+   clause(cs_step_in([make_guardian(var('Q'), var('C1'), var('_')) | var('_')], guard, var('C'), var('P2'), yes), ['=?='(var('C1?'), var('C?')), '=?='(var('Q?'), var('P2?'))], [true]),
+   clause(cs_step_in([var('_') | var('As')], var('X'), var('C'), var('P2'), var('R?')), [otherwise], [cs_step_in(var('As?'), var('X?'), var('C?'), var('P2?'), var('R'))]),
    decl(cs_is_creator(dual('List'('Key')), dual('Key'), 'YesNo')),
    clause(cs_is_creator([], var('_'), no), [], []),
    clause(cs_is_creator([var('P1') | var('_')], var('Me'), yes), ['=?='(var('P1?'), var('Me?')), ground(var('Me?'))], [true]),
@@ -299,17 +321,25 @@ source([
    decl(cs_un(dual('YesNo'), dual('List'('Key')), dual('List'('Key')), 'CsPick')),
    clause(cs_un(yes, var('Ch'), var('Cr'), var('Un?')), [], [cs_first_missing(var('Ch?'), var('Cr?'), var('Un'))]),
    clause(cs_un(no, var('_'), var('_'), nothing), [], []),
-   %% cs_mk(IsC?, Pa?, Cr?, Fr?, Ap?, L?, Mk): for the creator of a family of two parents, the next child to make the
-   %% co-parent a parent of, mk(P2, C), once the co-parent is a friend, and bf(P2) before, unless an offer to P2 is
-   %% pending; none otherwise.
+   %% cs_mk(IsC?, Pa?, Cr?, Fr?, Ap?, L?, Mk): for the creator of a family of two parents, the next step for the next
+   %% child, step(X, P2, C), once the co-parent P2 is a friend, and bf(P2) before, unless an offer to P2 or the step
+   %% before is pending; none otherwise.
    decl(cs_mk(dual('YesNo'), dual('List'('Key')), dual('List'('Key')), dual('List'('Key')), dual('List'('Approved')), dual('List'('Output')), 'CsMk')),
-   clause(cs_mk(yes, [var('_'), var('P2')], var('Cr'), var('Fr'), var('Ap'), var('L'), var('Mk?')), [ground(var('P2?')), ground(var('Fr?'))], [cs_mk_next(var('Cr?'), var('L?'), var('C')), cs_mem(var('P2?'), var('Fr?'), var('IsF')), cs_pend_bf(var('Ap?'), var('P2?'), var('Pb')), cs_mk1(var('C?'), var('IsF?'), var('Pb?'), var('P2?'), var('Mk'))]),
+   clause(cs_mk(yes, [var('_'), var('P2')], var('Cr'), var('Fr'), var('Ap'), var('L'), var('Mk?')), [ground(var('P2?')), ground(var('Ap?')), ground(var('L?'))], [cs_mk_next(var('Cr?'), var('P2?'), var('L?'), var('C')), cs_mem(var('P2?'), var('Fr?'), var('IsF')), cs_pend_bf(var('Ap?'), var('P2?'), var('Pb')), cs_mk1(var('C?'), var('IsF?'), var('Pb?'), var('P2?'), var('Ap?'), var('L?'), var('Mk'))]),
    clause(cs_mk(var('_'), var('_'), var('_'), var('_'), var('_'), var('_'), none), [otherwise], [true]),
-   decl(cs_mk1(dual('CsPick'), dual('YesNo'), dual('YesNo'), dual('Key'), 'CsMk')),
-   clause(cs_mk1(pick(var('C')), yes, var('_'), var('P2'), mk(var('P2?'), var('C?'))), [], []),
-   clause(cs_mk1(pick(var('_')), no, no, var('P2'), bf(var('P2?'))), [], []),
-   clause(cs_mk1(pick(var('_')), no, yes, var('_'), none), [], []),
-   clause(cs_mk1(nothing, var('_'), var('_'), var('_'), none), [], []),
+   decl(cs_mk1(dual('CsPick'), dual('YesNo'), dual('YesNo'), dual('Key'), dual('List'('Approved')), dual('List'('Output')), 'CsMk')),
+   clause(cs_mk1(pick(var('C')), yes, var('_'), var('P2'), var('Ap'), var('L'), var('Mk?')), [ground(var('C?')), ground(var('P2?')), ground(var('Ap?')), ground(var('L?'))], [cs_step_seen(var('L?'), meet, var('C?'), var('P2?'), var('Sm')), cs_step_in(var('Ap?'), meet, var('C?'), var('P2?'), var('Pm')), cs_step_seen(var('L?'), befriend, var('C?'), var('P2?'), var('Sb')), cs_step_in(var('Ap?'), befriend, var('C?'), var('P2?'), var('Pf')), cs_mk2(var('Sm?'), var('Pm?'), var('Sb?'), var('Pf?'), var('P2?'), var('C?'), var('Mk'))]),
+   clause(cs_mk1(pick(var('_')), no, no, var('P2'), var('_'), var('_'), bf(var('P2?'))), [], []),
+   clause(cs_mk1(pick(var('_')), no, yes, var('_'), var('_'), var('_'), none), [], []),
+   clause(cs_mk1(nothing, var('_'), var('_'), var('_'), var('_'), var('_'), none), [], []),
+   %% cs_mk2(Sm?, Pm?, Sb?, Pf?, P2?, C?, Mk): the step, by what the screen has shown of the meeting and of the
+   %% befriending, and whether each is pending.
+   decl(cs_mk2(dual('YesNo'), dual('YesNo'), dual('YesNo'), dual('YesNo'), dual('Key'), dual('Key'), 'CsMk')),
+   clause(cs_mk2(no, var('_'), var('_'), var('_'), var('P2'), var('C'), step(meet, var('P2?'), var('C?'))), [], []),
+   clause(cs_mk2(yes, yes, var('_'), var('_'), var('_'), var('_'), none), [], []),
+   clause(cs_mk2(yes, no, no, var('_'), var('P2'), var('C'), step(befriend, var('P2?'), var('C?'))), [], []),
+   clause(cs_mk2(yes, no, yes, yes, var('_'), var('_'), none), [], []),
+   clause(cs_mk2(yes, no, yes, no, var('P2'), var('C'), step(guard, var('P2?'), var('C?'))), [], []),
    decl(cs_has_identity(dual('List'('Atom')), 'YesNo')),
    clause(cs_has_identity([], no), [], []),
    clause(cs_has_identity([identity | var('_')], yes), [], []),
@@ -325,7 +355,7 @@ source([
    clause(cs_todo_of(yes, pick(var('Q')), var('_'), var('_'), var('_'), var('_'), acquaint(var('Q?'))), [], []),
    clause(cs_todo_of(yes, nothing, pick(var('C')), var('_'), var('_'), var('Me'), enter1(var('Me?'), var('C?'))), [], []),
    clause(cs_todo_of(yes, nothing, nothing, bf(var('P2')), var('_'), var('_'), befr(var('P2?'))), [], []),
-   clause(cs_todo_of(yes, nothing, nothing, mk(var('P2'), var('C')), var('_'), var('Me'), mkp(var('Me?'), var('P2?'), var('C?'))), [], []),
+   clause(cs_todo_of(yes, nothing, nothing, step(var('X'), var('P2'), var('C')), var('_'), var('Me'), mkp(var('X?'), var('Me?'), var('P2?'), var('C?'))), [], []),
    clause(cs_todo_of(yes, nothing, nothing, none, pick(var('Q')), var('_'), acquaint(var('Q?'))), [], []),
    clause(cs_todo_of(yes, nothing, nothing, none, nothing, var('_'), steady), [], []),
    decl(cs_parent_do(dual('CsTodo'), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
@@ -333,7 +363,9 @@ source([
    clause(cs_parent_do(acquaint(var('Q')), var('_'), var('Me'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(acquaint(var('Me?'), var('Q?')))), rate(1, hour))]),
    clause(cs_parent_do(enter1(var('Me'), var('C')), var('_'), var('_'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(enter(var('C?'), var('Me?')))), rate(1, hour))]),
    clause(cs_parent_do(befr(var('Q')), var('_'), var('Me'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(befriend(var('Me?'), var('Q?')))), rate(1, hour))]),
-   clause(cs_parent_do(mkp(var('Me'), var('Q'), var('C')), var('_'), var('_'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(make_parent(var('Q?'), var('C?'), var('Me?')))), rate(1, hour))]),
+   clause(cs_parent_do(mkp(meet, var('Me'), var('Q'), var('C')), var('_'), var('_'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(child_acquaint(var('C?'), var('Q?'), var('Me?')))), rate(1, hour))]),
+   clause(cs_parent_do(mkp(befriend, var('Me'), var('Q'), var('C')), var('_'), var('_'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(child_befriend(var('C?'), var('Q?'), var('Me?')))), rate(1, hour))]),
+   clause(cs_parent_do(mkp(guard, var('Me'), var('Q'), var('C')), var('_'), var('_'), var('_'), var('_'), var('_'), var('_'), slot(var('W?'))), [], [rated(cs_request(slot(var('W')), propose(make_guardian(var('Q?'), var('C?'), var('Me?')))), rate(1, hour))]),
    clause(cs_parent_do(steady, var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [random(var('S?'), 67, var('K'), var('S1')), rated(cs_parent_act(var('K?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S1?'), slot(var('W'))), rate(67, year))]),
    decl(cs_request(dual('Slot'('Request')), dual('Request'))),
    %% cs_request(slot(W), R?): the request R as the answer, after an hour on average where rated so.
@@ -369,7 +401,7 @@ source([
    decl(cs_child_request(dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
    clause(cs_child_request(var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('As?')), ground(var('Atoms?'))], [cs_parenting(var('Atoms?'), var('Mine')), cs_friends(var('Atoms?'), var('Fr')), cs_attr_families(var('As?'), var('All')), cs_child_request0(var('All?'), var('Mine?'), var('Fr?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    decl(cs_child_request0(dual('List'('CsFam')), dual('List'('Key')), dual('List'('Key')), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
-   clause(cs_child_request0(var('All'), var('Mine'), var('Fr'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('All?')), ground(var('Me?'))], [cs_all_parents(var('All?'), var('Ap')), cs_inter(var('Fr?'), var('Ap?'), var('Fp')), cs_without(var('Fp?'), var('Me?'), var('Fq')), random(var('S?'), 2147483646, var('S1'), var('S2')), random(var('S2?'), 2147483646, var('S3'), var('S4')), cs_pick_or_nothing(var('Mine?'), var('S1?'), var('Rp')), cs_pick_or_nothing(var('Fq?'), var('S3?'), var('Qp')), cs_child_request1(var('Rp?'), var('Qp?'), var('All?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S4?'), slot(var('W')))]),
+   clause(cs_child_request0(var('All'), var('Mine'), var('Fr'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('All?')), ground(var('As?'))], [cs_attr_parents(var('As?'), var('Own')), cs_all_parents(var('All?'), var('Ap')), cs_inter(var('Fr?'), var('Ap?'), var('Fp')), cs_minus(var('Fp?'), var('Own?'), var('Fq')), random(var('S?'), 2147483646, var('S1'), var('S2')), random(var('S2?'), 2147483646, var('S3'), var('S4')), cs_pick_or_nothing(var('Mine?'), var('S1?'), var('Rp')), cs_pick_or_nothing(var('Fq?'), var('S3?'), var('Qp')), cs_child_request1(var('Rp?'), var('Qp?'), var('All?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S4?'), slot(var('W')))]),
    decl(cs_child_request1(dual('CsPick'), dual('CsPick'), dual('List'('CsFam')), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
    clause(cs_child_request1(pick(var('R')), pick(var('Q')), var('All'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('Q?'))], [cs_children_of(var('All?'), var('Q?'), var('Cq')), random(var('S?'), 2147483646, var('S1'), var('S2')), cs_pick_or_nothing(var('Cq?'), var('S1?'), var('Sp')), cs_child_request2(var('Sp?'), var('R?'), var('Q?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S2?'), slot(var('W')))]),
    clause(cs_child_request1(nothing, var('_'), var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
@@ -380,7 +412,7 @@ source([
    decl(cs_cm_request(dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
    clause(cs_cm_request(var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('As?')), ground(var('Atoms?'))], [cs_parenting(var('Atoms?'), var('Mine')), cs_friends(var('Atoms?'), var('Fr')), cs_attr_families(var('As?'), var('All')), cs_cm_request0(var('All?'), var('Mine?'), var('Fr?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    decl(cs_cm_request0(dual('List'('CsFam')), dual('List'('Key')), dual('List'('Key')), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
-   clause(cs_cm_request0(var('All'), var('Mine'), var('Fr'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('All?')), ground(var('Me?'))], [cs_all_parents(var('All?'), var('Ap')), cs_inter(var('Fr?'), var('Ap?'), var('Fp')), cs_without(var('Fp?'), var('Me?'), var('Fq')), random(var('S?'), 2147483646, var('S1'), var('S2')), random(var('S2?'), 2147483646, var('S3'), var('S4')), cs_pick_or_nothing(var('Mine?'), var('S1?'), var('Rp')), cs_pick_or_nothing(var('Fq?'), var('S3?'), var('Qp')), cs_cm_request1(var('Rp?'), var('Qp?'), var('All?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S4?'), slot(var('W')))]),
+   clause(cs_cm_request0(var('All'), var('Mine'), var('Fr'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('All?')), ground(var('As?'))], [cs_attr_parents(var('As?'), var('Own')), cs_all_parents(var('All?'), var('Ap')), cs_inter(var('Fr?'), var('Ap?'), var('Fp')), cs_minus(var('Fp?'), var('Own?'), var('Fq')), random(var('S?'), 2147483646, var('S1'), var('S2')), random(var('S2?'), 2147483646, var('S3'), var('S4')), cs_pick_or_nothing(var('Mine?'), var('S1?'), var('Rp')), cs_pick_or_nothing(var('Fq?'), var('S3?'), var('Qp')), cs_cm_request1(var('Rp?'), var('Qp?'), var('All?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S4?'), slot(var('W')))]),
    decl(cs_cm_request1(dual('CsPick'), dual('CsPick'), dual('List'('CsFam')), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
    clause(cs_cm_request1(pick(var('R')), pick(var('Q')), var('All'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('Q?'))], [cs_children_of(var('All?'), var('Q?'), var('Cq')), random(var('S?'), 2147483646, var('S1'), var('S2')), cs_pick_or_nothing(var('Cq?'), var('S1?'), var('Sp')), cs_cm_request2(var('Sp?'), var('R?'), var('Q?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S2?'), slot(var('W')))]),
    clause(cs_cm_request1(nothing, var('_'), var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
@@ -439,38 +471,59 @@ source([
    decl(cs_end_friendship2(dual('YesNo'), dual('Key'), dual('Key'), dual('Slot'('Request')))),
    clause(cs_end_friendship2(no, var('Me'), var('Q'), slot(propose(person_unfriend(var('Me?'), var('Q?'))))), [], []),
    clause(cs_end_friendship2(yes, var('Me'), var('Q'), slot(propose(unfriend(var('Me?'), var('Q?'))))), [], []),
-   %% The policy: strict or permissive.  Asked to be made a parent of the other parent's child, a parent
-   %% approves at once, as they approve an acquaintance, an introduction and an offer of friendship from
+   %% The policy: strict or permissive.  Asked to be made a guardian of the other parent's child, or to
+   %% know or befriend that child, a parent approves at once, as they approve an acquaintance, an introduction and an offer of friendship from
    %% the other parent of their family.  Every other approval is
    %% answered after a day on average: an offer of friendship approved 90 times in 100; a child's
    %% acquaintance, befriending or joining a group, with a child or an adult, approved 20 times in 100
-   %% by a strict parent and 80 by a permissive one; anything else approved.
+   %% by a strict parent and 80 by a permissive one, and 40, 60 or 100 times by a parent yes_40, yes_60
+   %% or yes_100, for the runs by the rate of approval; anything else approved.
    %%   person strict.  Approval =::= strict_approval.
-   %%   strict_approval(approval(attempt(_, _, _, make_parent(_, _, _, _), _), _, A?), _, _) :- cs_say(slot(A), yes).
-   %%   strict_approval(approval(attempt(_, _, _, befriend(P, _), _), _, A?), person(_, _, As), S) :-
+   %%   strict_approval(X, P, S) :- cs_approval(20, X?, P?, S?).
+   %%   cs_approval(_, approval(attempt(_, _, _, make_guardian(_, _, _, _), _), _, A?), _, _) :- cs_say(slot(A), yes).
+   %%   cs_approval(_, approval(attempt(_, _, _, befriend(P, _), _), _, A?), person(_, _, As), S) :-
    %%       cs_attr_parents(As?, Pa), cs_mem(P?, Pa?, Co), cs_befriend_answer(Co?, S?, slot(A)).
-   %%   strict_approval(approval(attempt(_, _, _, C, _), _, A?), _, S) :- otherwise | cs_parent_answer(20, C?, S?, slot(A)) @ 1/day.
-   %%   person permissive.  (the same at 80)
+   %%   cs_approval(N, approval(attempt(_, _, _, child_acquaint(C, Q, G), _), _, A?), person(_, _, As), S) :- ground(C?) |
+   %%       cs_attr_children(As?, Ch), cs_mem(C?, Ch?, Own), cs_parent_own(Own?, N?, child_acquaint(C?, Q?, G?), S?, slot(A)).
+   %%   (and child_befriend)
+   %%   cs_approval(N, approval(attempt(_, _, _, C, _), _, A?), _, S) :- otherwise | cs_parent_answer(N?, C?, S?, slot(A)) @ 1/day.
+   %%   person permissive.  (the same at 80; yes_40, yes_60 and yes_100 at 40, 60 and 100)
 
    person(strict),
    binds('Approval', strict_approval),
    decl(strict_approval(dual('Approval'), dual('Person'), dual('Integer'))),
-   clause(strict_approval(approval(hello(var('_'), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(strict_approval(approval(attempt(var('_'), var('_'), var('_'), make_parent(var('_'), var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(strict_approval(approval(attempt(var('_'), var('_'), var('_'), acquaint(var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(strict_approval(approval(attempt(var('_'), var('_'), var('_'), introduce(var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(strict_approval(approval(attempt(var('_'), var('_'), var('_'), befriend(var('P'), var('_')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [], [cs_attr_parents(var('As?'), var('Pa')), cs_mem(var('P?'), var('Pa?'), var('Co')), cs_befriend_answer(var('Co?'), var('S?'), slot(var('A')))]),
-   clause(strict_approval(approval(attempt(var('_'), var('_'), var('_'), var('C'), var('_')), var('_'), var('A?')), var('_'), var('S')), [otherwise], [rated(cs_parent_answer(20, var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
+   clause(strict_approval(var('X'), var('P'), var('S')), [], [cs_approval(20, var('X?'), var('P?'), var('S?'))]),
 
    person(permissive),
    binds('Approval', permissive_approval),
    decl(permissive_approval(dual('Approval'), dual('Person'), dual('Integer'))),
-   clause(permissive_approval(approval(hello(var('_'), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(permissive_approval(approval(attempt(var('_'), var('_'), var('_'), make_parent(var('_'), var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(permissive_approval(approval(attempt(var('_'), var('_'), var('_'), acquaint(var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(permissive_approval(approval(attempt(var('_'), var('_'), var('_'), introduce(var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(permissive_approval(approval(attempt(var('_'), var('_'), var('_'), befriend(var('P'), var('_')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [], [cs_attr_parents(var('As?'), var('Pa')), cs_mem(var('P?'), var('Pa?'), var('Co')), cs_befriend_answer(var('Co?'), var('S?'), slot(var('A')))]),
-   clause(permissive_approval(approval(attempt(var('_'), var('_'), var('_'), var('C'), var('_')), var('_'), var('A?')), var('_'), var('S')), [otherwise], [rated(cs_parent_answer(80, var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
+   clause(permissive_approval(var('X'), var('P'), var('S')), [], [cs_approval(80, var('X?'), var('P?'), var('S?'))]),
+
+   person(yes_40),
+   binds('Approval', yes_40_approval),
+   decl(yes_40_approval(dual('Approval'), dual('Person'), dual('Integer'))),
+   clause(yes_40_approval(var('X'), var('P'), var('S')), [], [cs_approval(40, var('X?'), var('P?'), var('S?'))]),
+
+   person(yes_60),
+   binds('Approval', yes_60_approval),
+   decl(yes_60_approval(dual('Approval'), dual('Person'), dual('Integer'))),
+   clause(yes_60_approval(var('X'), var('P'), var('S')), [], [cs_approval(60, var('X?'), var('P?'), var('S?'))]),
+
+   person(yes_100),
+   binds('Approval', yes_100_approval),
+   decl(yes_100_approval(dual('Approval'), dual('Person'), dual('Integer'))),
+   clause(yes_100_approval(var('X'), var('P'), var('S')), [], [cs_approval(100, var('X?'), var('P?'), var('S?'))]),
+
+   %% cs_approval(N?, X?, P?, S?): the answer to the approval X of a parent who says yes N times in 100.
+   decl(cs_approval(dual('Integer'), dual('Approval'), dual('Person'), dual('Integer'))),
+   clause(cs_approval(var('_'), approval(hello(var('_'), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
+   clause(cs_approval(var('_'), approval(attempt(var('_'), var('_'), var('_'), make_guardian(var('_'), var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
+   clause(cs_approval(var('_'), approval(attempt(var('_'), var('_'), var('_'), acquaint(var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
+   clause(cs_approval(var('_'), approval(attempt(var('_'), var('_'), var('_'), introduce(var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
+   clause(cs_approval(var('_'), approval(attempt(var('_'), var('_'), var('_'), befriend(var('P'), var('_')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [], [cs_attr_parents(var('As?'), var('Pa')), cs_mem(var('P?'), var('Pa?'), var('Co')), cs_befriend_answer(var('Co?'), var('S?'), slot(var('A')))]),
+   clause(cs_approval(var('N'), approval(attempt(var('_'), var('_'), var('_'), child_acquaint(var('C'), var('Q'), var('G')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [ground(var('C?'))], [cs_attr_children(var('As?'), var('Ch')), cs_mem(var('C?'), var('Ch?'), var('Own')), cs_parent_own(var('Own?'), var('N?'), child_acquaint(var('C?'), var('Q?'), var('G?')), var('S?'), slot(var('A')))]),
+   clause(cs_approval(var('N'), approval(attempt(var('_'), var('_'), var('_'), child_befriend(var('C'), var('Q'), var('G')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [ground(var('C?'))], [cs_attr_children(var('As?'), var('Ch')), cs_mem(var('C?'), var('Ch?'), var('Own')), cs_parent_own(var('Own?'), var('N?'), child_befriend(var('C?'), var('Q?'), var('G?')), var('S?'), slot(var('A')))]),
+   clause(cs_approval(var('N'), approval(attempt(var('_'), var('_'), var('_'), var('C'), var('_')), var('_'), var('A?')), var('_'), var('S')), [otherwise], [rated(cs_parent_answer(var('N?'), var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
    %% cs_befriend_answer(Co?, S?, slot(A)): an offer of friendship from the other parent of the family approved at once,
    %% any other approved 90 times in 100 after a day on average.
    decl(cs_befriend_answer(dual('YesNo'), dual('Integer'), dual('Slot'('YesNo')))),
@@ -480,16 +533,20 @@ source([
    clause(cs_offer_answer(var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), 90, var('A'))]),
    decl(cs_say(dual('Slot'('YesNo')), dual('YesNo'))),
    clause(cs_say(slot(var('V?')), var('V')), [], []),
+   %% cs_parent_own(Own?, P?, C?, S?, slot(A)): asked that their own child and they come to know each other or befriend, a parent says yes at once; another is asked as any other approval.
+   decl(cs_parent_own(dual('YesNo'), dual('Integer'), dual('Class'), dual('Integer'), dual('Slot'('YesNo')))),
+   clause(cs_parent_own(yes, var('_'), var('_'), var('_'), slot(yes)), [], []),
+   clause(cs_parent_own(no, var('P'), var('C'), var('S'), slot(var('A?'))), [], [rated(cs_parent_answer(var('P?'), var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
    decl(cs_parent_answer(dual('Integer'), dual('Class'), dual('Integer'), dual('Slot'('YesNo')))),
    clause(cs_parent_answer(var('_'), befriend(var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), 90, var('A'))]),
    clause(cs_parent_answer(var('P'), children_befriend(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
-   clause(cs_parent_answer(var('P'), children_of_one_parent_befriend(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
+   clause(cs_parent_answer(var('P'), children_of_one_guardian_befriend(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_parent_answer(var('P'), children_acquaint(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_parent_answer(var('P'), child_acquaint(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_parent_answer(var('P'), child_befriend(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_parent_answer(var('P'), child_join(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_parent_answer(var('P'), children_join(var('_'), var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
-   clause(cs_parent_answer(var('P'), children_of_one_parent_join(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
+   clause(cs_parent_answer(var('P'), children_of_one_guardian_join(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_parent_answer(var('_'), var('_'), var('_'), slot(yes)), [otherwise], [true]),
    decl(cs_yes_if(dual('Integer'), dual('Integer'), 'YesNo')),
    clause(cs_yes_if(var('K'), var('P'), yes), ['=<'(var('K?'), var('P?'))], [true]),
@@ -497,15 +554,17 @@ source([
 
    %% THE CHILDREN'S PROFILES.  A child has one dimension, the response, choosy or keen, which answers both
    %% questions.  A child knows their parents by being entered and made their child; then the child answers the request
-   %% question once a year on average, ending a friendship with a friend who is not a parent, child_end(Me, Q), and
+   %% question once a year on average, ending a friendship with a friend who is not a guardian, child_end(Me, Q), and
    %% where there is none ending one with the first person known, which the platform refuses and which changes nothing.
-   %% Asked to approve their entering, a child approves at once; asked to approve an acquaintance, a friendship or a
+   %% Asked to know or befriend a parent of the family, a child approves at once; asked to approve another acquaintance, friendship or
    %% joining, a choosy child approves 50 times in 100 and a keen one 90, after a day on average; anything else they approve.
    %%   person choosy.  Request =::= child_request.  Approval =::= choosy_approval.
    %%   child_request(R?, person(Me, _, As), S) :- seen(L), cs_child_menu(Me?, As?, L?, S?, slot(R)).
-   %%   choosy_approval(approval(attempt(_, _, _, enter(_, _), _), _, A?), _, _) :- cs_say(slot(A), yes).  (and make_parent, and a hello)
-   %%   choosy_approval(approval(attempt(_, _, _, make_parent(_, _, _, _), _), _, A?), _, _) :- cs_say(slot(A), yes).
-   %%   choosy_approval(approval(attempt(_, _, _, C, _), _, A?), _, S) :- otherwise | cs_child_answer(50, C?, S?, slot(A)) @ 1/day.
+   %%   choosy_approval(X, P, S) :- cs_child_approval(50, X?, P?, S?).
+   %%   cs_child_approval(N, approval(attempt(_, _, _, child_acquaint(C, Q, G), _), _, A?), person(_, _, As), S) :- ground(Q?) |
+   %%       cs_attr_parents(As?, Pa), cs_mem(Q?, Pa?, Own), cs_child_own(Own?, N?, child_acquaint(C?, Q?, G?), S?, slot(A)).
+   %%   (and child_befriend)
+   %%   cs_child_approval(N, approval(attempt(_, _, _, C, _), _, A?), _, S) :- otherwise | cs_child_answer(N?, C?, S?, slot(A)) @ 1/day.
    %%   person keen.  (the same menu; the approval at 90)
 
    person(choosy),
@@ -525,29 +584,38 @@ source([
    clause(cs_child_act1(nothing, var('Me'), [var('Q0') | var('_')], slot(propose(child_end(var('Me?'), var('Q0?'))))), [], []),
    clause(cs_child_act1(nothing, var('Me'), [], slot(propose(child_end(var('Me?'), var('Me?'))))), [], []),
    decl(choosy_approval(dual('Approval'), dual('Person'), dual('Integer'))),
-   clause(choosy_approval(approval(hello(var('_'), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(choosy_approval(approval(attempt(var('_'), var('_'), var('_'), enter(var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(choosy_approval(approval(attempt(var('_'), var('_'), var('_'), make_parent(var('_'), var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(choosy_approval(approval(attempt(var('_'), var('_'), var('_'), var('C'), var('_')), var('_'), var('A?')), var('_'), var('S')), [otherwise], [rated(cs_child_answer(50, var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
+   clause(choosy_approval(var('X'), var('P'), var('S')), [], [cs_child_approval(50, var('X?'), var('P?'), var('S?'))]),
 
    person(keen),
    binds('Request', child_request),
    binds('Approval', keen_approval),
    decl(keen_approval(dual('Approval'), dual('Person'), dual('Integer'))),
-   clause(keen_approval(approval(hello(var('_'), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(keen_approval(approval(attempt(var('_'), var('_'), var('_'), enter(var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(keen_approval(approval(attempt(var('_'), var('_'), var('_'), make_parent(var('_'), var('_'), var('_'), var('_')), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
-   clause(keen_approval(approval(attempt(var('_'), var('_'), var('_'), var('C'), var('_')), var('_'), var('A?')), var('_'), var('S')), [otherwise], [rated(cs_child_answer(90, var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
+   clause(keen_approval(var('X'), var('P'), var('S')), [], [cs_child_approval(90, var('X?'), var('P?'), var('S?'))]),
+   %% cs_child_approval(N?, X?, P?, S?): the answer to the approval X of a child who says yes N times in 100.
+   decl(cs_child_approval(dual('Integer'), dual('Approval'), dual('Person'), dual('Integer'))),
+   clause(cs_child_approval(var('_'), approval(hello(var('_'), var('_')), var('_'), var('A?')), var('_'), var('_')), [], [cs_say(slot(var('A')), yes)]),
+   clause(cs_child_approval(var('N'), approval(attempt(var('_'), var('_'), var('_'), child_acquaint(var('C'), var('Q'), var('G')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [ground(var('Q?'))], [cs_attr_parents(var('As?'), var('Pa')), cs_mem(var('Q?'), var('Pa?'), var('Own')), cs_child_own(var('Own?'), var('N?'), child_acquaint(var('C?'), var('Q?'), var('G?')), var('S?'), slot(var('A')))]),
+   clause(cs_child_approval(var('N'), approval(attempt(var('_'), var('_'), var('_'), child_befriend(var('C'), var('Q'), var('G')), var('_')), var('_'), var('A?')), person(var('_'), var('_'), var('As')), var('S')), [ground(var('Q?'))], [cs_attr_parents(var('As?'), var('Pa')), cs_mem(var('Q?'), var('Pa?'), var('Own')), cs_child_own(var('Own?'), var('N?'), child_befriend(var('C?'), var('Q?'), var('G?')), var('S?'), slot(var('A')))]),
+   clause(cs_child_approval(var('N'), approval(attempt(var('_'), var('_'), var('_'), var('C'), var('_')), var('_'), var('A?')), var('_'), var('S')), [otherwise], [rated(cs_child_answer(var('N?'), var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
+   %% cs_child_own(Own?, P?, C?, S?, slot(A)): a child says yes at once to knowing or befriending a parent of the family.
+   decl(cs_child_own(dual('YesNo'), dual('Integer'), dual('Class'), dual('Integer'), dual('Slot'('YesNo')))),
+   clause(cs_child_own(yes, var('_'), var('_'), var('_'), slot(yes)), [], []),
+   clause(cs_child_own(no, var('P'), var('C'), var('S'), slot(var('A?'))), [], [rated(cs_child_answer(var('P?'), var('C?'), var('S?'), slot(var('A'))), rate(1, day))]),
    decl(cs_child_answer(dual('Integer'), dual('Class'), dual('Integer'), dual('Slot'('YesNo')))),
    clause(cs_child_answer(var('P'), children_befriend(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
-   clause(cs_child_answer(var('P'), children_of_one_parent_befriend(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
+   clause(cs_child_answer(var('P'), children_of_one_guardian_befriend(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_child_answer(var('P'), children_acquaint(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_child_answer(var('P'), child_acquaint(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_child_answer(var('P'), child_befriend(var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_child_answer(var('P'), child_join(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_child_answer(var('P'), children_join(var('_'), var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
-   clause(cs_child_answer(var('P'), children_of_one_parent_join(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
+   clause(cs_child_answer(var('P'), children_of_one_guardian_join(var('_'), var('_'), var('_'), var('_')), var('S'), slot(var('A?'))), [], [random(var('S?'), 100, var('K'), var('_')), cs_yes_if(var('K?'), var('P?'), var('A'))]),
    clause(cs_child_answer(var('_'), var('_'), var('_'), slot(yes)), [otherwise], [true]),
+
+   %% THE ENVIRONMENT.  Children has the environment predicate judges_end, by which the judgement of a child ends a
+   %% friendship that a guardian allowed (Guardians:3); no person of the runs allows it, so the environment has no atom.
+   decl(environment(dual('Person'), 'List'('Atom'))),
+   clause(environment(var('_'), []), [], []),
 
    %% THE RUN.  One village of ten families, cs_village1, for one simulated year, the parents half local and half open, all strict, the children all choosy; the three other mixes are all permissive, all keen, and both (CSSN, Section 5), run with the shares exchanged, and the cost run names cs_villages40.
    %%   run cs_village1 [ approach of parent ~ (local : 0.5 ; open : 0.5),
@@ -556,7 +624,7 @@ source([
    %%       until 1 year seed 1.
    run(cs_village1,
        [mix(approach, parent, [share(local, 0.5), share(open, 0.5)]),
-        mix(policy, parent, [share(strict, 1.0), share(permissive, 0.0)]),
+        mix(policy, parent, [share(strict, 1.0), share(permissive, 0.0), share(yes_40, 0.0), share(yes_60, 0.0), share(yes_100, 0.0)]),
         mix(response, child, [share(choosy, 1.0), share(keen, 0.0)])],
        1, year, 1),
 

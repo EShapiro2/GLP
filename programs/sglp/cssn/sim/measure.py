@@ -17,8 +17,7 @@
 # Known, Approved, Tabs); its role is the census's, read off the key,
 # v<village>f<family>p<n> a parent and v<village>f<family>c<n> a child, or, for a
 # key of another form, a child where a view of the agent records it one.  Written
-# for the platform of cascade/CSSN/2026-11-16, the contract adopted from the
-# Calculus, whose request question is Request?, propose(C), and whose approval is
+# for the platform of the contract Children of the abstract sphere, whose request question is Request?, propose(C), and whose approval is
 # approval(Asking, Words, YesNo), Asking an attempt attempt(I, N, Rk, Class, Names),
 # the class carrying the lists of its listed roles, or a meeting's hello(I, C).
 #
@@ -45,9 +44,9 @@
 # each week and each month, a run that ends within one giving its state at the
 # horizon and the fraction covered, a month being the twelfth of a year of 365.25 days, 2,629,800 s,
 # as sGLP's reader of the social graph has it; the parents' requests for a
-# child friendship, children_befriend, children_of_one_parent_befriend or
-# child_befriend, those that commit and those refused, and the days from such a
-# request to its commit; the approvals each parent answers each month, the
+# child friendship outside the family, children_befriend, children_of_one_guardian_befriend or
+# child_befriend, those that commit and those refused, by whom and whether by a no, and
+# the days from such a request to its commit; the approvals each parent answers each month, the
 # hellos of meetings among them; the month by whose end the parents' friendship
 # graph, and the children's, is one connected component; and the acquaintance
 # graph at the end of the run, the persons each agent's last view shows it knows.
@@ -301,7 +300,7 @@ def main():
     unresolved = defaultdict(list)                 # (I, C) -> its requests not yet committed or refused, in order
     shown = Counter()                              # (I, C) -> how many of them the initiator's view shows pending
     approvals = []                                 # (t, guard, part C, yes/no)
-    asked_at = defaultdict(list)                   # (agent, part C) -> the times it requested the part
+    asked_at = defaultdict(list)                   # (agent, part C) -> its requests of the part
     approvals_by_parent_month = Counter()
     hellos_by_parent_month = Counter()
     week_child_edges = {}
@@ -356,6 +355,10 @@ def main():
         while ended:
             r = ended.pop(0); committed(r, r["ended"], r["snap"])
 
+    def mirror(r):
+        # Alice's request to know or befriend Bob, and Bob's to know or befriend Alice, are of one act.
+        return show((r["cls"], tuple(reversed(r["args"])))) if r["cls"] in ("acquaint", "befriend") else r["C"]
+
     def committed(r, t, snap):
         # The monitor: each guard of the act willed it before the commit, by its request or by an answer yes to an
         # attempt or a hello of the same part, whoever's attempt that was; and its precondition held in the states
@@ -371,11 +374,12 @@ def main():
         guards = guards_of(sch, env, snap)
         why = []
         if r["I"] not in guards: why.append("initiator %s is not a guard" % r["I"])
-        # A guard's request or yes counts only between the request and its commit, r["t"] <= ta <= t (Audit #235):
+        # A guard's own request counts if it stood at some time between the request and its commit; a guard's yes counts only
+        # between the request and its commit, r["t"] <= ta <= t (Audit #235):
         # a yes to an earlier act of the same part, as the first friendship of two children before an unfriending,
         # is no approval of this one.
         missing = [g for g in guards
-                   if not (any(r["t"] <= ta <= t for ta in asked_at[(g, r["C"])])
+                   if not (any(q["t"] <= t and q.get("ended", t) >= r["t"] for q in asked_at[(g, r["C"])] + asked_at[(g, mirror(r))])
                            or any(g2 == g and C2 == r["C"] and yn == "yes" and r["t"] <= ta <= t for ta, g2, C2, yn in approvals))]
         if missing: why.append("%s neither requested %s nor answered yes to an attempt or hello of it" % (", ".join(missing), r["C"]))
         why += check_pre(sch, env, snap, REFL)
@@ -397,7 +401,7 @@ def main():
                 r = {"t": t, "I": k, "C": C, "cls": cls, "args": cargs, "commit": None, "refused": None}
                 requests.append(r)
                 unresolved[(k, C)].append(r)
-                asked_at[(k, C)].append(t)
+                asked_at[(k, C)].append(r)
         elif ty == "Approval":
             x = parse(term)
             # approval(Asking, Words, YesNo): Asking an attempt attempt(I, N, Rk, Class, Names), the class carrying
@@ -431,10 +435,11 @@ def main():
                 C = show(x[1][0])
                 e = [r for r in ended if r["I"] == k and r["C"] == C]
                 lst = unresolved.get((k, C))
+                why = (show(x[1][1]), "declined" if x[1][2] == "declined" else "unable")
                 if e:
-                    ended.remove(e[0]); e[0]["refused"] = t
+                    ended.remove(e[0]); e[0]["refused"] = t; e[0]["why"] = why
                 elif lst:
-                    r = lst.pop(0); r["refused"] = t
+                    r = lst.pop(0); r["refused"] = t; r["why"] = why
                     if shown[(k, C)] > 0: shown[(k, C)] -= 1
             else:
                 notices[x[0]] += 1
@@ -457,8 +462,12 @@ def main():
             week_child_edges[week_end_idx] = len(child_edges())
 
     # ---- The measures ----
-    FRIENDSHIP = ("children_befriend", "children_of_one_parent_befriend", "child_befriend")
-    cb = [r for r in requests if role.get(r["I"]) == "parent" and r["cls"] in FRIENDSHIP]
+    FRIENDSHIP = ("children_befriend", "children_of_one_guardian_befriend", "child_befriend")
+    def family(k): return role_of_key(k)[1:]
+    def in_family(r):
+        # The second parent befriends a child of the family before being made a guardian (Guardians:2): no request for a friendship of the child outside it.
+        return r["cls"] == "child_befriend" and family(r["args"][0])[0] is not None and family(r["args"][0]) == family(r["args"][1])
+    cb = [r for r in requests if role.get(r["I"]) == "parent" and r["cls"] in FRIENDSHIP and not in_family(r)]
     cbc = [r for r in cb if r["commit"] is not None]
     days = [(r["commit"] - r["t"]) / 86400.0 for r in cbc]
     horizon = clock if clock is not None else (lines[-1][0] if lines else 0)
@@ -494,11 +503,15 @@ def main():
         "approvals_per_parent_month_attempts_only": appr_att,
         "child_friendships_by_week": [week_child_edges.get(w) for w in range(1, len(week_child_edges) + 1)],
         "last_week_partial": partial_week, "last_month_partial": partial_month,
-        "child_friendship_requests_by_class": dict(Counter(r["cls"] for r in requests if r["cls"] in FRIENDSHIP)),
+        "child_friendship_requests_by_class": dict(Counter(r["cls"] for r in cb)),
         "child_requests_refused": sum(1 for r in cb if r["refused"] is not None),
+        # Who refused a request for a child friendship, a guardian or a child, and whether by a no or since the act was not possible there.
+        "child_requests_refused_by": dict(Counter("%s %s" % (role.get(r["why"][0]), r["why"][1]) for r in cb if r["refused"] is not None)),
         "approvals_per_parent_month_mean": sum(appr) / len(appr) if appr else None,
         "child_friendships_by_month": [month_child_edges.get(m) for m in range(1, months + 1)],
         "child_friendships_end": len(child_edges()),
+        # The pairs of children of two families of the app; a run of the whole village of the same seed has those the app cannot hold.
+        "child_pairs_of_two_families": sum(1 for i, x in enumerate(children) for y in children[i + 1:] if family(x) != family(y)),
         "parent_friendships_end": len(parent_edges()),
         "parents_one_component_month": first_one(month_parent_one),
         "children_one_component_month": first_one(month_child_one),
