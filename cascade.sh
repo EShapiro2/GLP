@@ -651,7 +651,7 @@ if [ "$COMPILED" = 1 ]; then
         grep -E '(Error|error|✗|skipped|failed)' "$WORK/e.out" | head -10
         exit 1
     fi
-    rm -rf "$EMIT" "$GLP_DIR/programs/tests/cascade_emit"
+    rm -rf "$EMIT"
 
     # 7. The run with scripted persons: the plays vGLP keeps for the contract.
     if [ -n "$PLAYS" ] && [ -d "$PLAYS" ] && [ -f "$PLAYS/self.glp" ]; then
