@@ -121,7 +121,7 @@ PROJECTS = [
     # does not give is the paper's title.
     ('GBM', 'Grassroots Business Models', ['GBM']),
     ('CFRI', 'Composing Fault-Resilient Implementations', ['CFRI']),
-    ('IVMAT', 'Fault-Resilient Implementations of Volition-Guarded Atomic Transactions', ['IVMAT']),
+    ('IVMAT', 'Implementing Grassroots Contracts with Volitional Two-Phase Commit', ['IVMAT']),
     ('GFWC', 'Grassroots Federation Without Consensus', ['GFWC']),
     ('CDWC', 'Constitutional Democracy Without Consensus', ['CDWC']),
     ('GW', 'The Grassroots Web', ['GW']),
