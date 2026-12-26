@@ -268,7 +268,7 @@ yes_person([_ | Ds], Gs?) :- otherwise | yes_person(Ds?, Gs).
 
 %% scripted_home/5 with a person who also befriends by picking a person in
 %% Nearby (GSA paper, Appendix "The Operating System", "Nearby": "the person
-%% befriends one by picking them there"; home.vglp, befriend_card/3), for the
+%% befriends one by picking them there"; home.vglp, befriend_card/4), for the
 %% plays of physical encounters (superapp_plays.glp, nearby_phone/4): under
 %% Pick first the person picks befriend on the first card of a person nearby
 %% that home draws, and on none after it; under none on none.  The person

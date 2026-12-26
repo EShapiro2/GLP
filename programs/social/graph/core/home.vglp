@@ -7,7 +7,7 @@
 %%
 %% The requests are acts of GSG paper Section 3: trusting a compiler's key,
 %% installing a certified mini-app and inviting a friend to it; befriending
-%% a person is picking them in Nearby, on their card (befriend_card/3); Open place and Close place are GPE:1 (GSA paper, Section 4).  What the acts produce is the very command stream the
+%% a person is picking them in Nearby, on their card (befriend_card/4); Open place and Close place are GPE:1 (GSA paper, Section 4).  What the acts produce is the very command stream the
 %% super-app's agent reads (agent.glp, agent/4's person input), so the
 %% person's volitions reach the same agent whether they are willed through
 %% the constructs of these questions or written by a play's script.
@@ -64,8 +64,14 @@
 %% Operating System", "Nearby": "the persons nearby the person knows are in
 %% the platform's view, and the person befriends one by picking them there";
 %% GSG's pragma Friendship, "Alice [Befriend]"; GPE's interface pragma
-%% Nearby).  serve offers each person once, Cd the persons offered or friends:
-%% a person whose card stands, or who is a friend, is offered no second card.
+%% Nearby, "those nearby").  serve offers each person one card, Cd the cards that
+%% stand and the friends: a person whose card stands, or who is a friend, is
+%% offered no second card.  The card of a person who is no longer nearby, or
+%% who has become a friend, is ended: befriend_pick drops the reader of its
+%% question, which closes the question and takes the card off the screen
+%% (vGLP, Section "Elicitation": "A question whose reader the program drops is
+%% closed, and the construct process takes it off the screen").  A person who
+%% comes back is offered a new card.
 %%
 %% What the super-app tells the person is not a question: superapp/4
 %% (self.glp) sends it to the person on the program's own end of the person
@@ -104,7 +110,7 @@ Person      ::= Key.
 %% person she names.
 %% No request connects with a person by a key typed: no act of the paper
 %% takes one, a person coming to be known by an encounter, a link or an
-%% introduction, and befriended by picking them in Nearby (befriend_card/3;
+%% introduction, and befriended by picking them in Nearby (befriend_card/4;
 %% GSA #2, 2026-11-08 08:07 UTC, item 2).
 Request ::= trust(CompilerKey)
           ; install(AppName, Artefact)
@@ -176,6 +182,14 @@ Introduction ::= introduction(Friend, Other, Introduce?).
 %% person picks (GSG's pragma Friendship, "Alice [Befriend]").
 Befriend     ::= befriend.
 NearbyPerson ::= nearby(Friend, Befriend?).
+
+%% The cards that stand and the friends: card(K, E), K the person offered and E
+%% ended once K is no longer nearby or is a friend; offered(Cs, Fs), Cs the
+%% cards and Fs the friends.
+Ended   ::= ended.
+Card    ::= card(Key, Ended?).
+Cards   ::= [] ; [Card | Cards].
+Offered ::= offered(Cards, List(Key)).
 
 %% =============================================================================
 %% The person's answer to a friend who asks to connect.
@@ -312,14 +326,16 @@ decide_intro(no, Id, Other, P, [msg(person, Id?, reject_intro(Other?, P?))]).
 %% =============================================================================
 
 %% Show the person a person nearby whom they know, and, on befriend, ask to
-%% befriend them: the person's request to connect, GSG:1.
-procedure (NearbyPerson)*befriend_card(Key?, Key?, Stream(UserInMsg)).
-(nearby(K?, B))*befriend_card(Id, K, Cmds?) :-
+%% befriend them: the person's request to connect, GSG:1.  Once E is ended the
+%% question is dropped, and the card asks nothing more.
+procedure (NearbyPerson)*befriend_card(Key?, Key?, Ended?, Stream(UserInMsg)).
+(nearby(K?, B))*befriend_card(Id, K, E, Cmds?) :-
     ground(Id?), ground(K?) |
-    befriend_pick(B?, Id?, K?, Cmds).
+    befriend_pick(B?, E?, Id?, K?, Cmds).
 
-procedure befriend_pick(Befriend?, Key?, Key?, Stream(UserInMsg)).
-befriend_pick(befriend, Id, K, [msg(person, Id?, connect(K?))]).
+procedure befriend_pick(Befriend?, Ended?, Key?, Key?, Stream(UserInMsg)).
+befriend_pick(befriend, _, Id, K, [msg(person, Id?, connect(K?))]).
+befriend_pick(_, ended, _, _, []).
 
 %% =============================================================================
 %% Introducing two friends by picking them.
@@ -371,23 +387,62 @@ friends_told([M | Ms], [M? | Out?], Ks?) :-
     otherwise | friends_told(Ms?, Out, Ks).
 friends_told([], [], []).
 
-%% offer(Ks, Id, Cd, Cd1, Cmds): a card for each of the persons Ks not in Cd,
-%% the persons offered or friends, Cd1 being Cd with them.
-procedure offer(List(Key)?, Key?, List(Key)?, List(Key), Stream(UserInMsg)).
-offer([K | Ks], Id, Cd, Cd1?, Cmds?) :-
-    ground(K?), ground(Cd?) |
-    in_keys(K?, Cd?, D),
-    offer_one(D?, K?, Ks?, Id?, Cd?, Cd1, Cmds).
-offer([], _, Cd, Cd?, []).
+%% offer(Ks, Id, Cd, Cd1, Cmds): the persons Ks are those now nearby whom the
+%% person knows: the card of each person not in Ks is ended, and each of Ks
+%% with no card and not a friend is given one, Cd1 the cards that then stand and
+%% the friends.
+procedure offer(List(Key)?, Key?, Offered?, Offered, Stream(UserInMsg)).
+offer(Ks, Id, offered(Cs, Fs), offered(Cs2?, Fs1?), Cmds?) :-
+    ground(Ks?), ground(Fs?) |
+    Fs1 = Fs?,
+    keep(Cs?, Ks?, Cs1, Held),
+    offer_new(Ks?, Held?, Fs?, Id?, Cs1?, Cs2, Cmds).
 
-procedure offer_one(Decision?, Key?, List(Key)?, Key?, List(Key)?, List(Key), Stream(UserInMsg)).
-offer_one(yes, _, Ks, Id, Cd, Cd1?, Cmds?) :-
-    offer(Ks?, Id?, Cd?, Cd1, Cmds).
-offer_one(no, K, Ks, Id, Cd, Cd1?, Cmds?) :-
+%% keep(Cs, Ks, Cs1, Held): the cards of Cs whose persons are among Ks are Cs1,
+%% their persons Held; the others are ended.
+procedure keep(Cards?, List(Key)?, Cards, List(Key)).
+keep([card(K, E?) | Cs], Ks, Cs1?, Held?) :-
+    ground(K?), ground(Ks?) |
+    in_keys(K?, Ks?, D),
+    keep_one(D?, K?, E, Cs?, Ks?, Cs1, Held).
+keep([], _, [], []).
+
+procedure keep_one(Decision?, Key?, Ended, Cards?, List(Key)?, Cards, List(Key)).
+keep_one(yes, K, E?, Cs, Ks, [card(K?, E) | Cs1?], [K? | Held?]) :-
+    ground(K?) | keep(Cs?, Ks?, Cs1, Held).
+keep_one(no, _, ended, Cs, Ks, Cs1?, Held?) :-
+    keep(Cs?, Ks?, Cs1, Held).
+
+%% offer_new(Ks, Held, Fs, Id, Cs, Cs1, Cmds): a card for each of Ks not in Held
+%% and not of the friends Fs, Cs1 being Cs with them.
+procedure offer_new(List(Key)?, List(Key)?, List(Key)?, Key?, Cards?, Cards, Stream(UserInMsg)).
+offer_new([K | Ks], Held, Fs, Id, Cs, Cs1?, Cmds?) :-
+    ground(K?), ground(Held?), ground(Fs?) |
+    in_keys(K?, Held?, D1),
+    in_keys(K?, Fs?, D2),
+    offer_one(D1?, D2?, K?, Ks?, Held?, Fs?, Id?, Cs?, Cs1, Cmds).
+offer_new([], _, _, _, Cs, Cs?, []).
+
+procedure offer_one(Decision?, Decision?, Key?, List(Key)?, List(Key)?, List(Key)?, Key?, Cards?, Cards, Stream(UserInMsg)).
+offer_one(no, no, K, Ks, Held, Fs, Id, Cs, Cs1?, Cmds?) :-
     ground(K?), ground(Id?) |
-    befriend_card(Id?, K?, C1),
-    offer(Ks?, Id?, [K? | Cd?], Cd1, C2),
+    befriend_card(Id?, K?, E?, C1),
+    offer_new(Ks?, Held?, Fs?, Id?, [card(K?, E) | Cs?], Cs1, C2),
     merge(C1?, C2?, Cmds).
+offer_one(_, _, _, Ks, Held, Fs, Id, Cs, Cs1?, Cmds?) :-
+    otherwise |
+    offer_new(Ks?, Held?, Fs?, Id?, Cs?, Cs1, Cmds).
+
+%% befriended(K, Cd, Cd1): K is a friend, and the card of K, where one stands,
+%% is ended.
+procedure befriended(Key?, Offered?, Offered).
+befriended(K, offered(Cs, Fs), offered(Cs1?, [K? | Fs?])) :-
+    ground(K?) | end_card(K?, Cs?, Cs1).
+
+procedure end_card(Key?, Cards?, Cards).
+end_card(K, [card(K1, ended) | Cs], Cs?) :- K? =?= K1? | true.
+end_card(K, [C | Cs], [C? | Cs1?]) :- otherwise | end_card(K?, Cs?, Cs1).
+end_card(_, [], []).
 
 %% in_keys(K, Ks, D): yes where K is one of Ks, no otherwise.
 procedure in_keys(Key?, List(Key)?, Decision).
@@ -415,7 +470,7 @@ exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(User
     ground(Id?) |
     friends_told(Outs?, Outs1, Friends),
     copy_keys(Friends?, Fr1, Fr2),
-    serve(Reqs?, Id?, [], Outs1?, Cmds0, Os),
+    serve(Reqs?, Id?, offered([], []), Outs1?, Cmds0, Os),
     made(Cmds0?, Cmds1, Installed),
     introductions(Id?, [], Fr1?, Cmds2),
     friends_made(Fr2?, Befriended),
@@ -425,9 +480,9 @@ exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(User
     merge(Cmds12?, Cmds3?, Cmds).
 
 %% serve(Reqs, Id, Cd, Outs, Cmds, Os): home, with the rest of the person's
-%% requests, Cd the persons nearby offered a card or friends, Os the mini-apps
+%% requests, Cd the cards of the persons nearby and the friends, Os the mini-apps
 %% installed.
-procedure serve(Stream(Request)?, Key?, List(Key)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+procedure serve(Stream(Request)?, Key?, Offered?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 
 %% A friend asks to connect: the person answers on a card of their own.
 serve(Reqs, Id, Cd, [msg(agent, person, befriend(From, P)) | Outs], Cmds?, Os?) :-
@@ -461,17 +516,19 @@ serve(Reqs, Id, Cd, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?)
     serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os).
 
 %% The persons nearby whom the person knows (GPE's interface pragma Nearby):
-%% a card with befriend for each not offered before and not a friend.
+%% a card with befriend for each who has none and is not a friend, and the card
+%% of each no longer nearby ended.
 serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
-    ground(Id?), ground(Ks?), ground(Cd?) |
+    ground(Id?), ground(Ks?) |
     offer(Ks?, Id?, Cd?, Cd1, Picks),
     merge(Picks?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os).
 
-%% A friend: offered no card from now on.
+%% A friend: their card is ended, and they are offered none from now on.
 serve(Reqs, Id, Cd, [msg(agent, person, connected(K)) | Outs], Cmds?, Os?) :-
-    ground(Id?), ground(K?), ground(Cd?) |
-    serve(Reqs?, Id?, [K? | Cd?], Outs?, Cmds, Os).
+    ground(Id?), ground(K?) |
+    befriended(K?, Cd?, Cd1),
+    serve(Reqs?, Id?, Cd1?, Outs?, Cmds, Os).
 
 %% Anything else the super-app says is the person's to see, not an ask.
 serve(Reqs, Id, Cd, [_ | Outs], Cmds?, Os?) :-
@@ -546,15 +603,15 @@ serve([acquaint(P) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
     place_act(acquaint(P?), Id?, Cd?, Reqs?, Outs?, Cmds, Os).
 
 %% The willed acts, each the command it puts on the person's stream.
-procedure trust_act(String?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+procedure trust_act(String?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 trust_act(Key, Id, Cd, Reqs, Outs, [msg(person, Id?, trust(Key?)) | Cmds?], Os?) :-
     ground(Key?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
-procedure invite_act(Constant?, Key?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+procedure invite_act(Constant?, Key?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 invite_act(App, Friend, Id, Cd, Reqs, Outs, [msg(person, Id?, invite(App?, Friend?)) | Cmds?], Os?) :-
     ground(App?), ground(Friend?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
-procedure place_act(UserContent?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+procedure place_act(UserContent?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?) :-
     ground(Id?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
@@ -565,7 +622,7 @@ place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?) :-
 %% super-app grants a mini-app"), and the person's end handed to the screen,
 %% opened(App, End); anything else is not installed, and the person's stream
 %% carries on.
-procedure install_act(Content?, Constant?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
+procedure install_act(Content?, Constant?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 install_act(M, App, Id, Cd, Reqs, Outs, [msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?], [opened(App2?, Person?) | Os?]) :-
     module(M?), ground(App?) |
     App1 = App?, App2 = App?,

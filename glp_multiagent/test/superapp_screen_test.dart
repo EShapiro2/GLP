@@ -257,7 +257,7 @@ void main() {
 
     // --- Open the place, as bob does on his phone; they meet, and home draws
     // bob's card in Nearby with the button befriend (home.vglp,
-    // befriend_card/3). ------------------------------------------------------
+    // befriend_card/4). ------------------------------------------------------
     await request('open_place', const {});
     await live(() async {
       bob.request(const GAtom('open_place'));
