@@ -343,6 +343,9 @@ RULES_DIG = [
     ('Provenance Groups', 'contract.txt', '1. ■ Agent message: An AI agent may send a message to a friend (Groups:1).', '1. ■ Agent message: An AI agent, when allowed (Guardians:2 Allow), sends a message to a friend (Groups:1), by its judgement.'),     # item 17
     ('Tennis Courts', 'contract.txt', '4. ■ Withdraw: Carol', '4. ■ Withdraw as partner: Carol'),     # item 20
     ('Tennis Courts', 'logic-pragmas.txt', '4. ■ Withdraw: Carol', '4. ■ Withdraw as partner: Carol'),
+    # AppStore: the friendship by which a program is offered is that of Signing (Udi 2026-12-26 07:39 UTC, item 15 of docs/marked-changes-86-2026-12-25.md of the Calculus; GSA T14, 2026-12-23 21:44 UTC)
+    ('AppStore', 'contract.txt', 'AppStore inherits from Programs and Services (', 'AppStore inherits from Programs, Signing and Services ('),
+    ('AppStore', 'logic-pragmas.txt', 'AppStore unites Programs and Services, and extends the union', 'AppStore unites Programs, Signing and Services, and extends the union'),
     # GSA T13, 16:04 UTC (confirm-7d4052179.md, items 3 and 4), W2
     ('AppStore', 'logic-pragmas.txt', 'After x delists from d p of y:', 'After x delists from d p of y, which requires d lists p of y:'),
     ('AppStore', 'logic-pragmas.txt', "After x withdraws x's declaration of trust in d:", "After x withdraws x's declaration of trust in d, which requires x trusts the store d:"),
