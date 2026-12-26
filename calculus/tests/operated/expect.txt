@@ -1,0 +1,82 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Ward       commute yes; return equivalent; recover equivalent
+Probe Child commute yes; return equivalent; recover equivalent
+Probe Ward commute yes; return equivalent; recover same
+names: 0 names of two kinds neither of which is under the other
+5 contracts, 0 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Child.txt
+Probe Child (expanded schemas)
+Probe Child:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Probe Child:0 - | Operated: z is a ward.
+Probe Child:1 ■ Speak: spoken(Wendy) <- ward(Wendy), ~retired(Wendy) guarded by Wendy.
+--- sasx/Probe-Ward.txt
+Probe Ward (expanded schemas)
+Probe Ward:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Probe Ward:1 ■ Speak: spoken(Wendy) <- ward(Wendy), ~retired(Wendy) guarded by Wendy.
+--- sasx/Ward.txt
+Ward (expanded schemas)
+Ward:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+--- term Acquaintance
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob'])])
+--- term Identity
+[]
+--- term Probe-Child
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(create, ['Wendy', 'Alice'], [], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(guardian, ['Alice', 'Wendy'])], [atom(identity, ['Alice']), atom(person, ['Alice']), not(atom(identity, ['Wendy']))], true, ['Alice']),
+ sas(retire, ['Wendy', 'Alice'], [], [atom(retired, ['Wendy']), not(atom(has_guardian, ['Wendy', 'Alice'])), not(atom(guardian, ['Alice', 'Wendy']))], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), not(atom(retired, ['Wendy'])), atom(person, ['Alice'])], true, ['Alice']),
+ sas(undertake, ['Wendy', 'Alice'], ['Con'], [atom(undertake, ['Wendy', const('Con')])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(person, ['Alice'])], true, ['Alice']),
+ sas(speak, ['Wendy'], [], [atom(spoken, ['Wendy'])], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), not(atom(retired, ['Wendy']))], true, ['Wendy'])])
+--- term Probe-Ward
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(create, ['Wendy', 'Alice'], [], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(guardian, ['Alice', 'Wendy'])], [atom(identity, ['Alice']), atom(person, ['Alice']), not(atom(identity, ['Wendy']))], true, ['Alice']),
+ sas(retire, ['Wendy', 'Alice'], [], [atom(retired, ['Wendy']), not(atom(has_guardian, ['Wendy', 'Alice'])), not(atom(guardian, ['Alice', 'Wendy']))], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), not(atom(retired, ['Wendy'])), atom(person, ['Alice'])], true, ['Alice']),
+ sas(undertake, ['Wendy', 'Alice'], ['Con'], [atom(undertake, ['Wendy', const('Con')])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(person, ['Alice'])], true, ['Alice']),
+ sas(speak, ['Wendy', 'G1'], ['G1'], [atom(spoken, ['Wendy'])], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), not(atom(retired, ['Wendy'])), atom(ward, ['Wendy']), atom(has_guardian, ['Wendy', 'G1'])], true, ['Wendy'])])
+--- term Ward
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(create, ['Wendy', 'Alice'], [], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(guardian, ['Alice', 'Wendy'])], [atom(identity, ['Alice']), atom(person, ['Alice']), not(atom(identity, ['Wendy']))], true, ['Alice']),
+ sas(retire, ['Wendy', 'Alice'], [], [atom(retired, ['Wendy']), not(atom(has_guardian, ['Wendy', 'Alice'])), not(atom(guardian, ['Alice', 'Wendy']))], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), not(atom(retired, ['Wendy'])), atom(person, ['Alice'])], true, ['Alice']),
+ sas(undertake, ['Wendy', 'Alice'], ['Con'], [atom(undertake, ['Wendy', const('Con')])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(person, ['Alice'])], true, ['Alice'])])
