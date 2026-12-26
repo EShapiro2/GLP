@@ -7,7 +7,7 @@ Alice, Bob, Carol, Dave, Erin and Frank are persons, Orga a trading company, War
 3. ■ Sell: Carol and Erin may jointly decide that Erin pays Orga Sum Frank-coins for Ware, provided Carol is a seller of Orga and Carol and Erin know each other. Ware is then sold to Erin and Orga holds it no more.
 4. ○ Keeping. Bob, a keeper, will keep every good Orga holds, and release a good sold to Erin to Erin.
 Logic pragmas.
-Vocabulary: z has paid a coin for v = paid_for(z,v); z has paid n coins for v = paid_for(z,v,*n); z has paid exactly n coins for v = paid_for(z,v,#n); z has received v = received(z,v); z holds the good v = holds_good(z,v); z has sold v to y = sold(z,v,y).
+Vocabulary: z has paid a coin for v = paid_for(z,v,*1); z has paid n coins for v = paid_for(z,v,*n); z has paid exactly n coins for v = paid_for(z,v,#n); z has received v = received(z,v); z holds the good v = holds_good(z,v); z has sold v to y = sold(z,v,y).
 x is a buyer of z: x holds the role Buyer in z.
 x is a keeper of z: x holds the role Keeper in z.
 x is a seller of z: x holds the role Seller in z.
