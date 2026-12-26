@@ -28,6 +28,10 @@ Introduce ::= introduce.
 Introduction ::= introduction(Friend, Other, Introduce?).
 Befriend ::= befriend.
 NearbyPerson ::= nearby(Friend, Befriend?).
+Ended ::= ended.
+Card ::= card(Key, Ended?).
+Cards ::= [] ; [Card | Cards].
+Offered ::= offered(Cards, List(Key)).
 Made ::= friend(Key) ; installed(Constant).
 Opened ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque))).
 
@@ -104,14 +108,15 @@ procedure decide_intro(Decision?, Key?, Key?, PendingValue?, Stream(UserInMsg)).
 decide_intro(yes, Id, Other, P, [msg(person, Id?, accept_intro(Other?, P?))]).
 decide_intro(no, Id, Other, P, [msg(person, Id?, reject_intro(Other?, P?))]).
 
-procedure befriend_card(Key?, Key?, Stream(UserInMsg), Stream(Ask(Question))).
-befriend_card(S1, S2, S3?, [ask('NearbyPerson', nearbyPerson_w(X?)) | D?]) :- befriend_card1(S1?, S2?, S3, X, D).
+procedure befriend_card(Key?, Key?, Ended?, Stream(UserInMsg), Stream(Ask(Question))).
+befriend_card(S1, S2, S3, S4?, [ask('NearbyPerson', nearbyPerson_w(X?)) | D?]) :- befriend_card1(S1?, S2?, S3?, S4, X, D).
 
-procedure befriend_card1(Key?, Key?, Stream(UserInMsg), NearbyPerson, Stream(Ask(Question))).
-befriend_card1(Id, K, Cmds?, nearby(K?, B), []) :- ground(Id?), ground(K?) | befriend_pick(B?, Id?, K?, Cmds).
+procedure befriend_card1(Key?, Key?, Ended?, Stream(UserInMsg), NearbyPerson, Stream(Ask(Question))).
+befriend_card1(Id, K, E, Cmds?, nearby(K?, B), []) :- ground(Id?), ground(K?) | befriend_pick(B?, E?, Id?, K?, Cmds).
 
-procedure befriend_pick(Befriend?, Key?, Key?, Stream(UserInMsg)).
-befriend_pick(befriend, Id, K, [msg(person, Id?, connect(K?))]).
+procedure befriend_pick(Befriend?, Ended?, Key?, Key?, Stream(UserInMsg)).
+befriend_pick(befriend, _, Id, K, [msg(person, Id?, connect(K?))]).
+befriend_pick(_, ended, _, _, []).
 
 procedure introduce_card(Key?, Key?, Key?, Stream(UserInMsg), Stream(Ask(Question))).
 introduce_card(S1, S2, S3, S4?, [ask('Introduction', introduction_w(X?)) | D?]) :- introduce_card1(S1?, S2?, S3?, S4, X, D).
@@ -139,13 +144,32 @@ friends_told([msg(A, P, connected(K)) | Ms], [msg(A?, P?, connected(K?)) | Out?]
 friends_told([M | Ms], [M? | Out?], Ks?) :- otherwise | friends_told(Ms?, Out, Ks).
 friends_told([], [], []).
 
-procedure offer(List(Key)?, Key?, List(Key)?, List(Key), Stream(UserInMsg), Stream(Ask(Question))).
-offer([K | Ks], Id, Cd, Cd1?, Cmds?, D1?) :- ground(K?), ground(Cd?) | in_keys(K?, Cd?, D), offer_one(D?, K?, Ks?, Id?, Cd?, Cd1, Cmds, D1).
-offer([], _, Cd, Cd?, [], []).
+procedure offer(List(Key)?, Key?, Offered?, Offered, Stream(UserInMsg), Stream(Ask(Question))).
+offer(Ks, Id, offered(Cs, Fs), offered(Cs2?, Fs1?), Cmds?, D?) :- ground(Ks?), ground(Fs?) | Fs1 = Fs?, keep(Cs?, Ks?, Cs1, Held), offer_new(Ks?, Held?, Fs?, Id?, Cs1?, Cs2, Cmds, D).
 
-procedure offer_one(Decision?, Key?, List(Key)?, Key?, List(Key)?, List(Key), Stream(UserInMsg), Stream(Ask(Question))).
-offer_one(yes, _, Ks, Id, Cd, Cd1?, Cmds?, D?) :- offer(Ks?, Id?, Cd?, Cd1, Cmds, D).
-offer_one(no, K, Ks, Id, Cd, Cd1?, Cmds?, D?) :- ground(K?), ground(Id?) | befriend_card(Id?, K?, C1, D1), offer(Ks?, Id?, [K? | Cd?], Cd1, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
+procedure keep(Cards?, List(Key)?, Cards, List(Key)).
+keep([card(K, E?) | Cs], Ks, Cs1?, Held?) :- ground(K?), ground(Ks?) | in_keys(K?, Ks?, D), keep_one(D?, K?, E, Cs?, Ks?, Cs1, Held).
+keep([], _, [], []).
+
+procedure keep_one(Decision?, Key?, Ended, Cards?, List(Key)?, Cards, List(Key)).
+keep_one(yes, K, E?, Cs, Ks, [card(K?, E) | Cs1?], [K? | Held?]) :- ground(K?) | keep(Cs?, Ks?, Cs1, Held).
+keep_one(no, _, ended, Cs, Ks, Cs1?, Held?) :- keep(Cs?, Ks?, Cs1, Held).
+
+procedure offer_new(List(Key)?, List(Key)?, List(Key)?, Key?, Cards?, Cards, Stream(UserInMsg), Stream(Ask(Question))).
+offer_new([K | Ks], Held, Fs, Id, Cs, Cs1?, Cmds?, D?) :- ground(K?), ground(Held?), ground(Fs?) | in_keys(K?, Held?, D1), in_keys(K?, Fs?, D2), offer_one(D1?, D2?, K?, Ks?, Held?, Fs?, Id?, Cs?, Cs1, Cmds, D).
+offer_new([], _, _, _, Cs, Cs?, [], []).
+
+procedure offer_one(Decision?, Decision?, Key?, List(Key)?, List(Key)?, List(Key)?, Key?, Cards?, Cards, Stream(UserInMsg), Stream(Ask(Question))).
+offer_one(no, no, K, Ks, Held, Fs, Id, Cs, Cs1?, Cmds?, D?) :- ground(K?), ground(Id?) | befriend_card(Id?, K?, E?, C1, D1), offer_new(Ks?, Held?, Fs?, Id?, [card(K?, E) | Cs?], Cs1, C2, D2), merge(C1?, C2?, Cmds), merge(D1?, D2?, D).
+offer_one(_, _, _, Ks, Held, Fs, Id, Cs, Cs1?, Cmds?, D?) :- otherwise | offer_new(Ks?, Held?, Fs?, Id?, Cs?, Cs1, Cmds, D).
+
+procedure befriended(Key?, Offered?, Offered).
+befriended(K, offered(Cs, Fs), offered(Cs1?, [K? | Fs?])) :- ground(K?) | end_card(K?, Cs?, Cs1).
+
+procedure end_card(Key?, Cards?, Cards).
+end_card(K, [card(K1, ended) | Cs], Cs?) :- (K? =?= K1?) | true.
+end_card(K, [C | Cs], [C? | Cs1?]) :- otherwise | end_card(K?, Cs?, Cs1).
+end_card(_, [], []).
 
 procedure in_keys(Key?, List(Key)?, Decision).
 in_keys(K, [K1 | _], yes) :- (K? =?= K1?) | true.
@@ -156,15 +180,15 @@ exported procedure home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Open
 home(S1, S2, S3?, S4?, [ask('Stream(Request)?', stream_request_r(X)) | D?]) :- home1(S1?, S2?, S3, S4, X?, D).
 
 exported procedure home1(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Request)?, Stream(Ask(Question))).
-home1(Id, Outs, Cmds?, Os?, Reqs, D?) :- ground(Id?) | friends_told(Outs?, Outs1, Friends), copy_keys(Friends?, Fr1, Fr2), serve(Reqs?, Id?, [], Outs1?, Cmds0, Os, D1), made(Cmds0?, Cmds1, Installed), introductions(Id?, [], Fr1?, Cmds2, D2), friends_made(Fr2?, Befriended), merge(Befriended?, Installed?, Made), invitations(Id?, [], [], Made?, Cmds3, D3), merge(Cmds1?, Cmds2?, Cmds12), merge(Cmds12?, Cmds3?, Cmds), merge(D1?, D2?, D4), merge(D4?, D3?, D).
+home1(Id, Outs, Cmds?, Os?, Reqs, D?) :- ground(Id?) | friends_told(Outs?, Outs1, Friends), copy_keys(Friends?, Fr1, Fr2), serve(Reqs?, Id?, offered([], []), Outs1?, Cmds0, Os, D1), made(Cmds0?, Cmds1, Installed), introductions(Id?, [], Fr1?, Cmds2, D2), friends_made(Fr2?, Befriended), merge(Befriended?, Installed?, Made), invitations(Id?, [], [], Made?, Cmds3, D3), merge(Cmds1?, Cmds2?, Cmds12), merge(Cmds12?, Cmds3?, Cmds), merge(D1?, D2?, D4), merge(D4?, D3?, D).
 
-procedure serve(Stream(Request)?, Key?, List(Key)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
+procedure serve(Stream(Request)?, Key?, Offered?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 serve(Reqs, Id, Cd, [msg(agent, person, befriend(From, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?) | respond_friend(Id?, From?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, [msg(agent, person, acquaint(From, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?) | respond_acquaint(Id?, From?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, [msg(agent, person, befriend_intro(From, Other, P)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(Other?) | respond_intro(Id?, From?, Other?, P?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
 serve(Reqs, Id, Cd, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(From?), ground(App?) | respond_invite(Id?, From?, App?, Answer, D1), merge(Answer?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
-serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(Ks?), ground(Cd?) | offer(Ks?, Id?, Cd?, Cd1, Picks, D1), merge(Picks?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
-serve(Reqs, Id, Cd, [msg(agent, person, connected(K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?), ground(Cd?) | serve(Reqs?, Id?, [K? | Cd?], Outs?, Cmds, Os, D).
+serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(Ks?) | offer(Ks?, Id?, Cd?, Cd1, Picks, D1), merge(Picks?, Cmds1?, Cmds), serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os, D2), merge(D1?, D2?, D).
+serve(Reqs, Id, Cd, [msg(agent, person, connected(K)) | Outs], Cmds?, Os?, D?) :- ground(Id?), ground(K?) | befriended(K?, Cd?, Cd1), serve(Reqs?, Id?, Cd1?, Outs?, Cmds, Os, D).
 serve(Reqs, Id, Cd, [_ | Outs], Cmds?, Os?, D?) :- ground(Id?), otherwise | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 serve(_, _, _, [], [], [], []).
 serve([trust(Key) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(Key?) | trust_act(Key?, Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
@@ -179,16 +203,16 @@ serve([list_unlisted(E, N) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?)
 serve([unlist | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?) | place_act(unlist, Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 serve([acquaint(P) | Reqs], Id, Cd, Outs, Cmds?, Os?, D?) :- ground(Id?), ground(P?) | place_act(acquaint(P?), Id?, Cd?, Reqs?, Outs?, Cmds, Os, D).
 
-procedure trust_act(String?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
+procedure trust_act(String?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 trust_act(Key, Id, Cd, Reqs, Outs, [msg(person, Id?, trust(Key?)) | Cmds?], Os?, D?) :- ground(Key?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 
-procedure invite_act(Constant?, Key?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
+procedure invite_act(Constant?, Key?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 invite_act(App, Friend, Id, Cd, Reqs, Outs, [msg(person, Id?, invite(App?, Friend?)) | Cmds?], Os?, D?) :- ground(App?), ground(Friend?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 
-procedure place_act(UserContent?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
+procedure place_act(UserContent?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?, D?) :- ground(Id?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 
-procedure install_act(Content?, Constant?, Key?, List(Key)?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
+procedure install_act(Content?, Constant?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 install_act(M, App, Id, Cd, Reqs, Outs, [msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?], [opened(App2?, Person?) | Os?], D?) :- module(M?), ground(App?) | App1 = App?, App2 = App?, publication(M?, CSig), new_channel(Ui, Person), serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 install_act(S, _, Id, Cd, Reqs, Outs, Cmds?, Os?, D?) :- string(S?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os, D).
 
