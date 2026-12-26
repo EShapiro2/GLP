@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.2 and cites a clause as Trading Company:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Corporation, instantiating its bylaws and restricting it.
-% Last changed: 2026-11-16, by GO #8.
+% Last changed: 2026-12-26, by GO T19: paid_for is one predicate, with its count (the Calculus, Definition of a contract; Calculus T31).
 % Schemas: Trading-Company.glp beside this file.
 Trading Company
 Trading Company inherits from Corporation.
@@ -21,7 +21,7 @@ Alice, Bob, Carol, Dave, Erin and Frank are persons, Orga a trading company, War
 3. ■ Sell: Carol and Erin may jointly decide that Erin pays Orga Sum Frank-coins for Ware, provided Carol is a seller of Orga and Carol and Erin know each other. Ware is then sold to Erin and Orga holds it no more.
 4. ○ Keeping. Bob, a keeper, will keep every good Orga holds, and release a good sold to Erin to Erin.
 Logic pragmas.
-Vocabulary: z has paid a coin for v = paid_for(z,v); z has paid n coins for v = paid_for(z,v,*n); z has paid exactly n coins for v = paid_for(z,v,#n); z has received v = received(z,v); z holds the good v = holds_good(z,v); z has sold v to y = sold(z,v,y).
+Vocabulary: z has paid a coin for v = paid_for(z,v,*1); z has paid n coins for v = paid_for(z,v,*n); z has paid exactly n coins for v = paid_for(z,v,#n); z has received v = received(z,v); z holds the good v = holds_good(z,v); z has sold v to y = sold(z,v,y).
 x is a buyer of z: x holds the role Buyer in z.
 x is a keeper of z: x holds the role Keeper in z.
 x is a seller of z: x holds the role Seller in z.
