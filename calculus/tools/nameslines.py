@@ -26,8 +26,9 @@ NAMES_SENT = re.compile(r"^%s(?:, %s)*(?:,? (?:and|or) %s)? (?:is|are) " % (NAME
 BASE = {'person': 'party', 'ward': 'party', 'rider': 'person', 'driver': 'person',
         'child': 'ward', 'AI agent': 'ward', 'organisation': 'ward', 'service': 'ward',
         # Community Network's definition opens "A *community network* is created by a backed community" (Udi's text,
-        # 2026-11-20), which names no kind it is under; it extends Organisation, and its Orga is Organisation's.
-        'community network': 'organisation'}
+        # 2026-11-20), which names no kind it is under; it extends Backed Community Bank, and its Orga is the community of
+        # Community Bank.
+        'community network': 'community', 'community': 'organisation'}
 
 IRREGULAR = {'child': 'children', 'person': 'persons', 'party': 'parties'}
 
