@@ -1,0 +1,293 @@
+% ---------------------------------------------------------------------------
+% The Calculus's Definition "Syntax" on the term of a contract.
+%
+% The specification is the Calculus, "Grassroots Contracts Calculus",
+% EShapiro2/GCC-Grassroots-Contracts-Calculus at 319a897,
+% sections/01b-contract-object.tex, Definition Syntax; check.glp decides the
+% older definition, of the GSC paper, def:syntactically-grassroots.
+%
+% A well-formed contract is syntactically grassroots if it or one of its
+% supercontracts has an introductory implication.  calculus/tools/syntax.py
+% decides well-formedness on the contract, with its vocabulary, its types and
+% its origins, which a term has not.  This file decides what the term has:
+%
+%   its form, the conditions of check.glp on a schema (malformed); the
+%     Calculus has no condition that a contract add what its acts require,
+%     so unsupplied is no fault here
+%   W5  with no guard, each agent has a literal in the head: a role that
+%       reads in a schema with no guard is a fault changes_nothing
+%   W9  the graph of the agents is connected, or each of its connected
+%       components has a guard or an agent that the implication creates:
+%       volition(Schema, 1, Role), Role the first one role 1 is not joined to
+%   an introductory implication, of the contract or of a supercontract:
+%       no_introductory_act
+%
+% A contract of which the first three hold and that has no introductory
+% implication, but has an introduction with wards (wards/), has the verdict
+% with the wards, as check gives it: the contracts written before the
+% Calculus are so.
+%
+% identity(x) is an atom of the term, which toglp.py writes for each agent
+% that an implication does not create, and not(identity(x)) for one that it
+% does; the Calculus has neither, so they are not read as atoms of the body.
+% ---------------------------------------------------------------------------
+
+imported procedure check#form_faults(NDeclared?, Faults).
+imported procedure volition#graph_faults(Contract?, Preds?, Faults).
+imported procedure prov#all_preds(Contract?, Preds).
+imported procedure wards#wards(Contract?, Preds?, Wards).
+
+% --- An introductory implication --------------------------------------------
+% Two agents, both guards; the body x:person, y:person; a head of atoms only,
+% with y in each head atom of x and x in each head atom of y.
+
+procedure person_only(Atoms?, Ans?, Ans).
+person_only([], P, P?).
+person_only([atom(person, [])|As], _, R?) :- person_only(As?, yes, R).
+person_only([atom(identity, [])|As], P, R?) :- person_only(As?, P?, R).
+person_only(_, _, no) :- otherwise | true.
+
+procedure atoms_none(Atoms?, Ans).
+atoms_none([], yes).
+atoms_none([_|_], no).
+
+% Each atom has the role J among its arguments.
+procedure all_name(Atoms?, Integer?, Ans).
+all_name([], _, yes).
+all_name([atom(_, As)|Xs], J, R?) :- ground(As?), integer(J?), ground(Xs?) |
+    args_bases(As?, [], Bs),
+    base_member(Bs?, b_role(J?), A),
+    all_name1(A?, Xs?, J?, R).
+
+procedure all_name1(Ans?, Atoms?, Integer?, Ans).
+all_name1(no, _, _, no).
+all_name1(yes, Xs, J, R?) :- integer(J?), ground(Xs?) | all_name(Xs?, J?, R).
+
+% The part of an introductory implication at the one role, J the other.
+procedure intro_role(RoleSpec?, Integer?, Ans).
+intro_role(rs(guarded, P, M, K, N), J, R?) :-
+    integer(J?), ground(P?), ground(M?), ground(K?), ground(N?) |
+    person_only(K?, no, A1),
+    atoms_none(M?, A2),
+    atoms_none(N?, A3),
+    all_name(P?, J?, A4),
+    both_yes(A1?, A2?, B1),
+    both_yes(A3?, A4?, B2),
+    both_yes(B1?, B2?, R).
+intro_role(_, _, no) :- otherwise | true.
+
+% The schema as written has no constraint and no formula, and its plain form
+% the two roles.
+procedure introductory(NSchema?, Schema?, Ans).
+introductory(schema(_, _, _), schema(_, _, [X, Y]), R?) :- ground(X?), ground(Y?) |
+    intro_role(X?, 2, A1),
+    intro_role(Y?, 1, A2),
+    both_yes(A1?, A2?, B1),
+    roles_change2(X?, Y?, B2),
+    both_yes(B1?, B2?, R).
+introductory(_, _, no) :- otherwise | true.
+
+% The head is not empty.
+procedure roles_change2(RoleSpec?, RoleSpec?, Ans).
+roles_change2(X, Y, R?) :-
+    rs_add(X?, P),
+    rs_add(Y?, Q),
+    atoms_none(P?, A),
+    atoms_none(Q?, B),
+    both_yes(A?, B?, C),
+    flip(C?, R).
+
+procedure has_intro(NContract?, Contract?, Ans).
+has_intro([NS|NSs], [S|Ss], R?) :- ground(NSs?), ground(Ss?) |
+    introductory(NS?, S?, A),
+    has_intro1(A?, NSs?, Ss?, R).
+has_intro(_, _, no) :- otherwise | true.
+
+procedure has_intro1(Ans?, NContract?, Contract?, Ans).
+has_intro1(yes, _, _, yes).
+has_intro1(no, NSs, Ss, R?) :- ground(NSs?), ground(Ss?) | has_intro(NSs?, Ss?, R).
+
+procedure decl_intro(NDeclared?, Ans).
+decl_intro(D, R?) :- ground(D?) |
+    ndecl_schemas(D?, NC),
+    nc_intro(NC?, R).
+
+procedure nc_intro(NContract?, Ans).
+nc_intro(NC, R?) :- ground(NC?) |
+    plain_contract(NC?, C),
+    has_intro(NC?, C?, R).
+
+procedure some_intro(NDeclareds?, Ans).
+some_intro([], no).
+some_intro([D|Ds], R?) :- ground(Ds?) |
+    decl_intro(D?, A),
+    some_intro1(A?, Ds?, R).
+
+procedure some_intro1(Ans?, NDeclareds?, Ans).
+some_intro1(yes, _, yes).
+some_intro1(no, Ds, R?) :- some_intro(Ds?, R).
+
+% --- An agent that an implication creates ------------------------------------
+% With a guard, a role that does not guard and does not occur in the body.  The
+% graph (volition.glp) reads such a role as a guard: W9 asks of a component a
+% guard or an agent that the implication creates.
+
+procedure identity_only(Atoms?, Ans).
+identity_only([], yes).
+identity_only([atom(identity, [])|As], R?) :- identity_only(As?, R).
+identity_only(_, no) :- otherwise | true.
+
+% The role J is in no body atom of a role of the schema.
+procedure in_no_body(RoleSpecs?, Integer?, Ans).
+in_no_body([], _, yes).
+in_no_body([RS|Rs], J, R?) :- ground(RS?), ground(Rs?), integer(J?) |
+    rs_req(RS?, Q),
+    rs_forb(RS?, N),
+    atoms_app(Q?, N?, B),
+    atoms_name(B?, J?, A),
+    in_no_body1(A?, Rs?, J?, R).
+
+procedure in_no_body1(Ans?, RoleSpecs?, Integer?, Ans).
+in_no_body1(yes, _, _, no).
+in_no_body1(no, Rs, J, R?) :- ground(Rs?), integer(J?) | in_no_body(Rs?, J?, R).
+
+% Some atom has the role J among its arguments.
+procedure atoms_name(Atoms?, Integer?, Ans).
+atoms_name([], _, no).
+atoms_name([atom(_, As)|Xs], J, R?) :- ground(As?), integer(J?), ground(Xs?) |
+    args_bases(As?, [], Bs),
+    base_member(Bs?, b_role(J?), A),
+    atoms_name1(A?, Xs?, J?, R).
+
+procedure atoms_name1(Ans?, Atoms?, Integer?, Ans).
+atoms_name1(yes, _, _, yes).
+atoms_name1(no, Xs, J, R?) :- integer(J?), ground(Xs?) | atoms_name(Xs?, J?, R).
+
+procedure created(RoleSpec?, Integer?, RoleSpecs?, Ans).
+created(RS, J, Rs, R?) :- ground(RS?), integer(J?), ground(Rs?) |
+    rs_req(RS?, Q),
+    rs_forb(RS?, N),
+    is_party_role(RS?, A0),
+    atoms_none(Q?, A1),
+    identity_only(N?, A2),
+    in_no_body(Rs?, J?, A3),
+    both_yes(A0?, A1?, B1),
+    both_yes(A2?, A3?, B2),
+    both_yes(B1?, B2?, R).
+
+procedure as_guard(Ans?, RoleSpec?, RoleSpec).
+as_guard(yes, rs(_, P, M, K, N), rs(guarded, P?, M?, K?, N?)).
+as_guard(_, RS, RS?) :- otherwise | true.
+
+procedure mark_created(RoleSpecs?, Integer?, RoleSpecs?, RoleSpecs).
+mark_created([], _, _, []).
+mark_created([RS|Rs], J, All, [X?|R?]) :- ground(RS?), ground(Rs?), integer(J?), ground(All?) |
+    created(RS?, J?, All?, A),
+    as_guard(A?, RS?, X),
+    J1 := J? + 1,
+    mark_created(Rs?, J1?, All?, R).
+
+procedure some_guard(RoleSpecs?, Ans).
+some_guard([], no).
+some_guard([RS|Rs], R?) :- ground(RS?), ground(Rs?) |
+    is_guarding(RS?, G),
+    some_guard1(G?, Rs?, R).
+
+procedure some_guard1(Ans?, RoleSpecs?, Ans).
+some_guard1(yes, _, yes).
+some_guard1(no, Rs, R?) :- ground(Rs?) | some_guard(Rs?, R).
+
+procedure marked_roles(RoleSpecs?, RoleSpecs).
+marked_roles(Rs, R?) :- ground(Rs?) |
+    some_guard(Rs?, G),
+    marked_roles1(G?, Rs?, R).
+
+procedure marked_roles1(Ans?, RoleSpecs?, RoleSpecs).
+marked_roles1(no, Rs, Rs?).
+marked_roles1(yes, Rs, R?) :- ground(Rs?) | mark_created(Rs?, 1, Rs?, R).
+
+procedure marked(Contract?, Contract).
+marked([], []).
+marked([schema(Nm, Vs, Rs)|Ss], [schema(Nm?, Vs?, R?)|T?]) :-
+    marked_roles(Rs?, R), marked(Ss?, T).
+marked([cschema(Nm, Vs, X, Rs)|Ss], [cschema(Nm?, Vs?, X?, R?)|T?]) :-
+    marked_roles(Rs?, R), marked(Ss?, T).
+marked([qschema(Nm, Vs, Bd, Cn, Rs, Cj, Fs)|Ss], [qschema(Nm?, Vs?, Bd?, Cn?, R?, Cj?, Fs?)|T?]) :-
+    marked_roles(Rs?, R), marked(Ss?, T).
+
+% --- W5 ----------------------------------------------------------------------
+procedure no_guard_faults(Contract?, Faults).
+no_guard_faults([], []).
+no_guard_faults([S|Ss], R?) :- ground(S?), ground(Ss?) |
+    sch_name(S?, Nm),
+    sch_roles(S?, Rs),
+    no_guard1(Nm?, Rs?, F1),
+    no_guard_faults(Ss?, F2),
+    faults_app(F1?, F2?, R).
+
+procedure no_guard1(Constant?, RoleSpecs?, Faults).
+no_guard1(Nm, Rs, R?) :- ground(Nm?), ground(Rs?) |
+    some_guard(Rs?, G),
+    no_guard2(G?, Nm?, Rs?, R).
+
+procedure no_guard2(Ans?, Constant?, RoleSpecs?, Faults).
+no_guard2(yes, _, _, []).
+no_guard2(no, Nm, Rs, R?) :- ground(Nm?), ground(Rs?) | reads(Rs?, 1, Nm?, R).
+
+procedure reads(RoleSpecs?, Integer?, Constant?, Faults).
+reads([], _, _, []).
+reads([RS|Rs], J, Nm, R?) :- ground(RS?), ground(Rs?), integer(J?), ground(Nm?) |
+    reading_role(RS?, A),
+    J1 := J? + 1,
+    reads(Rs?, J1?, Nm?, T),
+    reads1(A?, J?, Nm?, T?, R).
+
+procedure reads1(Ans?, Integer?, Constant?, Faults?, Faults).
+reads1(no, _, _, T, T?).
+reads1(yes, J, Nm, T, [changes_nothing(Nm?, J?)|T?]).
+
+% --- The verdict --------------------------------------------------------------
+% syntax(D, Ds, Ev, V): V the verdict on the contract D, Ds its supercontracts
+% and Ev its environment predicates, the computable ones.
+exported procedure syntax(NDeclared?, NDeclareds?, Preds?, Verdict).
+syntax(D, Ds, Ev, V?) :- ground(D?), ground(Ds?), ground(Ev?) |
+    check # form_faults(D?, M),
+    syntax1(M?, D?, Ds?, Ev?, V).
+
+procedure syntax1(Faults?, NDeclared?, NDeclareds?, Preds?, Verdict).
+syntax1([F|Fs], _, _, _, malformed([F?|Fs?])).
+syntax1([], D, Ds, Ev, V?) :- ground(D?), ground(Ds?), ground(Ev?) |
+    ndecl_schemas(D?, NC),
+    ndecl_reflexive(D?, Rf),
+    plain_contract(NC?, C),
+    some_intro([D?|Ds?], I),
+    syntax2(C?, I?, Rf?, Ev?, V).
+
+procedure syntax2(Contract?, Ans?, Preds?, Preds?, Verdict).
+syntax2(C, I, Rf, Ev, V?) :- ground(C?), ground(I?), ground(Rf?), ground(Ev?) |
+    prov # all_preds(C?, Ps),
+    preds_diff(Ps?, Ev?, E),
+    marked(C?, CM),
+    volition # graph_faults(CM?, E?, F1),
+    no_guard_faults(C?, F2),
+    faults_app(F1?, F2?, F),
+    syntax3(I?, F?, C?, Rf?, V).
+
+procedure syntax3(Ans?, Faults?, Contract?, Preds?, Verdict).
+syntax3(yes, [], _, _, syntactically_grassroots).
+syntax3(yes, [F|Fs], _, _, not_grassroots([F?|Fs?])).
+syntax3(no, [F|Fs], _, _, not_grassroots([no_introductory_act, F?|Fs?])).
+syntax3(no, [], C, Rf, V?) :- ground(C?), ground(Rf?) |
+    agent_named(C?, A),
+    wards_of_named(A?, C?, Rf?, W),
+    syntax4(W?, V).
+
+% The search is over the schemas of an agent-named contract, as in check.glp, wards2.
+procedure wards_of_named(Ans?, Contract?, Preds?, Wards).
+wards_of_named(yes, C, Rf, W?) :- wards # wards(C?, Rf?, W).
+wards_of_named(no, _, _, no_introduction_with_wards).
+
+procedure syntax4(Wards?, Verdict).
+syntax4(no_introduction_with_wards, not_grassroots([no_introductory_act])).
+syntax4(introduction_with_wards(Nm, M, Gs, Rs, Lv),
+        syntactically_grassroots_with_wards(Nm?, M?, Gs?, Rs?, Lv?)).

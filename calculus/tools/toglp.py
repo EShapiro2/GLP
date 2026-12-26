@@ -4,6 +4,7 @@ and the checker's verdict on them.
 
     python3 tools/toglp.py [NAME ...]          writes glp/NAME.glp.txt, the term, for the contracts named or all
     python3 tools/toglp.py --check [NAME ...]  also runs check(Term, V) of GLP's programs/gsc and writes glp/VERDICTS.txt
+    python3 tools/toglp.py --syntax [NAME ...] runs syntax(Term, Supercontracts, V) in its place, the Calculus's Definition Syntax
 
 Reads sasx/NAME.txt, written by tools/gcsas.py.  The term is sas(Name, Names, Vars, Head, Body, Constraint, Guards)
 of GLP's programs/gsc/README.md, "Writing a contract".  --check needs the Dart SDK on the PATH and a clone of GLP
@@ -791,12 +792,22 @@ def term_hash(t):
     return hashlib.sha256((t.rstrip('\n') + '\n').encode('utf-8')).hexdigest()
 
 
-def check(t, glp):
+def check(t, glp, supers=None):
+    """The verdict of GLP's programs/gsc on the term t: check/2, the definition of the GSC paper, or, supers the terms of
+    the supercontracts, syntax/3, the Calculus's Definition Syntax."""
     env = dict(os.environ)
-    goal = '%s/programs/gsc/\n:limit 1000000000\ncheck(%s, V).\n:quit\n' % (glp, t.replace('\n', ''))
+    one = lambda x: x.replace('\n', '')
+    call = 'check(%s, V)' % one(t) if supers is None else 'syntax(%s, [%s], V)' % (one(t), ', '.join(map(one, supers)))
+    goal = '%s/programs/gsc/\n:limit 1000000000\n%s.\n:quit\n' % (glp, call)
     r = subprocess.run(['bin/glpc'], input=goal, capture_output=True, text=True, cwd=os.path.join(glp, 'glp_runtime'), env=env, timeout=3600)
     m = re.search(r'V = (.*)', r.stdout)
     return m.group(1).strip() if m else 'NO ANSWER: ' + (r.stdout + r.stderr).strip().replace('\n', ' ')[-300:]
+
+
+def supers_of(n):
+    """The terms of the supercontracts of n (syntax.py)."""
+    import gcsas, syntax
+    return [contract_term(s)[0] for s in sorted(syntax.supercontracts(gcsas.World(NM.names_in('gr')), n))]
 
 
 def main():
@@ -815,9 +826,9 @@ def main():
                 os.remove(p)
             bad += 1
             v = 'not translated: %d of its %d schemas end a state for everyone with no list of them' % (roles, acts)
-        elif '--check' in sys.argv:
+        elif '--check' in sys.argv or '--syntax' in sys.argv:
             open(p, 'w', encoding='utf-8').write(t + '\n')
-            v = check(t, glp)
+            v = check(t, glp, supers_of(n) if '--syntax' in sys.argv else None)
             bad += v.startswith('NO ANSWER')
         else:
             open(p, 'w', encoding='utf-8').write(t + '\n')

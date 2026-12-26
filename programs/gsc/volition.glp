@@ -629,3 +629,18 @@ volition_on([S|Ss], [NS|NSs], N, NC, E, R?) :-
 exported procedure volition_faults(Contract?, NContract?, Preds?, Faults).
 volition_faults(C, NC, E, R?) :- ground(C?), ground(NC?), ground(E?) |
     volition_on(C?, NC?, 1, NC?, E?, R).
+
+% The first conjunct of def:volition of each schema, the edges by atoms of the predicates E, for syntax.glp.
+exported procedure graph_faults(Contract?, Preds?, Faults).
+graph_faults([], _, []).
+graph_faults([S|Ss], E, R?) :- ground(S?), ground(Ss?), ground(E?) |
+    sch_name(S?, Nm),
+    sch_roles(S?, Rs),
+    graph_faults1(Nm?, Rs?, E?, F1),
+    graph_faults(Ss?, E?, F2),
+    faults_app(F1?, F2?, R).
+
+procedure graph_faults1(Constant?, RoleSpecs?, Preds?, Faults).
+graph_faults1(Nm, Rs, E, R?) :- ground(Nm?), ground(Rs?), ground(E?) |
+    roles_len(Rs?, K),
+    cv1(K?, Nm?, Rs?, E?, R).
