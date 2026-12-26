@@ -4,9 +4,9 @@ Children: those Alice is a guardian of.
 Enter: Alice [Enter] <name>
 Guardian decisions: Carol [Make guardian] <person>
   Bob: Carol asks you to be a guardian of the child Wendy.
-  Decider: Carol asks that Bob be a guardian of your child Wendy.
+  Codecider: Carol asks that Bob be a guardian of your child Wendy.
   Carol [End guardian] <person>
-  Decider: Carol asks to end Bob's guardianship of your child Wendy.
+  Codecider: Carol asks to end Bob's guardianship of your child Wendy.
   Bob [Resign] <guardian> [Guardian unfriend] <guardian>
   Carol: Bob asks to end Bob's guardianship of your child Wendy.
   Alice [Allow] <act> [Disallow] <act>
