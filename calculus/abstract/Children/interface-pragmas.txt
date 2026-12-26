@@ -1,16 +1,58 @@
 Children
 Interface pragmas.
 Children: those Alice is a guardian of.
-Created: those Alice is the creator of.
 Enter: Alice [Enter] <name>
-A child's acquaintances: Bob [Child acquaint] <person>
-  Alice: Bob wishes that he and your child Wendy know each other.
-  Alice [Children acquaint] <child>
-  Bob: Alice wishes that her child Wendy and your child Will know each other.
-Child create: Wendy [Child create] <name>
+Guardian decisions: Carol [Make guardian] <person>
+  Bob: Carol asks you to be a guardian of the child Wendy.
+  Decider: Carol asks that Bob be a guardian of your child Wendy.
+  Carol [End guardian] <person>
+  Decider: Carol asks to end Bob's guardianship of your child Wendy.
+  Bob [Resign] [Guardian unfriend]
+  Carol: Bob asks to end Bob's guardianship of your child Wendy.
+  Alice [Allow] <act> [Disallow] <act>
+A child's acquaintances and friends: Alice [Child acquaint]
+  Wendy: Alice wishes that you and Bob know each other.
+  Bob: Alice wishes that you and Wendy, Alice's child, know each other.
+  Alice [Children acquaint]
+  Wendy: Alice wishes that you and Will know each other.
+  Will: Alice wishes that you and Wendy know each other.
+  Bob: Alice wishes that Wendy and your child Will know each other.
+  Wendy [Child end]
+Ward and person: Alice [Child befriend] <child>
+  Wendy: Alice asks that you and Bob befriend.
+  Bob: Alice asks that you and Wendy, Alice's child, befriend.
+  Alice [Child unfriend] <child> <person>
+  Bob [Unfriend]
+  Alice [Person unfriend]
+Wards: Alice [Children befriend] <child>
+  Wendy: Alice asks that you and Will befriend.
+  Will: Alice asks that you and Wendy befriend.
+  Bob: Alice asks that Wendy and your child Will befriend.
+  Alice [Children of one guardian befriend] <child> <other child>
+  Wendy: Alice asks that you and Will befriend.
+  Will: Alice asks that you and Wendy befriend.
+A ward's messages: Wendy [Child message] <text>
+  Wendy [Child post] <text>
+  Wendy [Child post own] <text>
+A child's groups: Wendy [Child create] <name>
   Alice: Wendy asks to create a group.
   Wendy [Child add] <guardian>
   Will: Wendy asks you to join the group.
   Alice: Wendy asks that Will join the group.
   Bob: Wendy asks that your child Will join the group.
+A ward's group: Wendy [Child close]
+  Alice [Guardian close] <group>
+Ward join: Bob [Child join]
+  Wendy: Bob asks you to join the group.
+  Alice: Bob asks that your child Wendy join the group.
+  Wendy [Children join] <guardian>
+  Will: Wendy asks you to join the group.
+  Alice: Wendy asks that Will join the group.
+  Bob: Wendy asks that your child Will join the group.
+  Wendy [Children of one guardian join]
+  Will: Wendy asks you to join the group.
+  Alice: Wendy asks that Will join the group.
+  Alice [Child withdraw] <leader> <group>
+  Wendy [Child leave]
+  Wendy [Child remove]
 Of age: Alice [Of age] <child>
