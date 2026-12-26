@@ -840,3 +840,22 @@ No section was written after the 24th; this one covers both.
   2. State saved by a build that has the server's two addresses, opened by a build older than that, gives an iPhone that never dials the server and says nothing of it. The state must be cleared when going back to an older build.
   3. A fresh Android app did not reach the server in two starts of three, and in one of them did not in the following 70 seconds. The cause was not looked for.
 - Later the same morning, 09:17 IST: the iPhone has the normal app of `27b7a874c` again, in place of the measuring build, with its data cleared. It has not been opened since, the iPhone being locked.
+
+## 2026-12-26, later: messages waiting and then a kill, on the iPhone; and why links were refused
+
+- **The background time has a limit that matters.** Ping invitations kept back and handed to the agent at `paused`, then the app ended and started, 1 run each:
+
+  | Messages waiting | Without the time | With it |
+  |---|---|---|
+  | 200 | saved in 4.6 s, no crash counted, the friend and 401 invitations kept | saved in 1.6 s, no crash counted, the friend and 201 invitations kept |
+  | 400, on a state with 401 invitations | not saved in 30 s; the running mark found; the 400 lost, what was saved before kept | **iOS ended the app 30 s after `paused`; nothing saved** |
+
+  The two runs with 200 are not on the same size of state, so their times are not to be compared.
+- The report iOS wrote of the last run: `0x8BADF00D`, "scene-update watchdog transgression ... exhausted real (wall clock) time allowance of 30.00 seconds", the main thread in Dart code. The agent works through the waiting messages without giving the main thread back. Without the time the app is suspended instead, and a save can still complete if the person comes back: that was seen once, after 129 s, with 200 messages.
+- So with the time a save of up to about 30 s completes, and one that holds the main thread longer ends the app. The 60 s save of the section above did not end it, being a wait that leaves the main thread free. Without the time the app was suspended after 2 to 9 s. No remedy was made.
+- **"Rejected open_link" is explained.** An iPhone keeps the person's key in its Keychain when the app's data is cleared, and the agent then numbers its messages from the start again in incarnation 1 (`mad_context.dart`, `_incarnation`). Whoever has had messages of those numbers from that key drops the new ones as repeats (`_handleSerializerAssignment`) and tells nobody. The server dropped the registrations of the iPhone's first links, and refused each when it was opened.
+  - Tested: links 1, 2 and 4 of a cleared iPhone were refused and the 5th accepted, where the server had had 4 before; at the next clearing the 5th was refused and the 7th accepted, where it had had 5. The 6th was not decided: it was opened on an app that no longer acted on links.
+  - To be expected also where the app is deleted from an iPhone and installed again, since iOS leaves the Keychain as it is, and toward friends as well as the server. Neither was tested. On Android clearing the data made a new key each time, so it does not arise there.
+  - Not mended. The iPhone's normal app was started again after a kill in the foreground, which by the code opens incarnation 2, so that its links are not dropped; no link was made to check it.
+- Seen on Android, cause not looked for: after one link of a person was refused, further links of the same person did nothing, until the app was started afresh; and a link opened within seconds of a fresh start sometimes did nothing.
+- Both phones have the normal app again with their data cleared. A locked iPhone and mobile data are still not tested.
