@@ -29,7 +29,10 @@
 %%   networks do, a message to a key of no agent of the run delivered to none
 %%   (GLP-Spec, the transaction Cold-call, which moves a message to the agent
 %%   it names) --- the monitor, with the run's seed and the horizon in seconds,
-%%   and the log's sink.
+%%   the log's sink, and the count of the messages the network delivered, which
+%%   the machine writes after the monitor's clock, messages(N) (IVMAT's plan of
+%%   2026-12-26 for the performance of the compiler of contracts, Udi approving,
+%%   15:34 UTC).
 %%
 %% The persons: where the run declaration gives a number of agents, the census
 %% of run n agents, person(K, agent, []) for each key K of Ks, the run script's:
@@ -93,25 +96,45 @@ go(yes, B, Ks, C, U, Clock) :- integer(B?), ground(Ks?), number(C?), integer(Clo
     allocate_mutual_reference(Mon, Requests),
     allocate_mutual_reference(Log, Entries),
     send_to_user(Entries?),
-    monitor(Requests?, Clock?, H?, Log?),
+    allocate_mutual_reference(End, Ends),
+    monitor(Requests?, Clock?, H?, End?),
+    ended(Ends?, Log?, Zero, Total?),
     population # cva_agents(B?, Ks?, Mon?, Log?, Keys, Seats),
-    network(Keys?, Seats?, B?, Ks?).
+    network(Keys?, Seats?, B?, Ks?, Zero?, Total).
 go(no, _, _, _, _, _) :- send_to_user([refused]).
 
-%% network(Ks?, Ss?, B?, K0?): the network over the agents keyed Ks, and at
+%% ended(Es?, Log?, Zero, Total?): the monitor's one entry, its clock, written
+%% to the log; it starts the count of the messages from 0, and the count is
+%% written after it.  Clock is the monitor's, its last entry (monitor.glp).
+Clock ::= clock(Number).
+procedure ended(Stream(Clock)?, MutualRef?, Integer, Integer?).
+ended([clock(C)|_], Log, 0, Total) :- number(C?) |
+    stream_append(clock(C?), Log?, _),
+    counted(Total?, Log?).
+ended([], _, 0, _).
+
+%% counted(Total?, Log?): the count of the messages, written to the log, from
+%% which run.sh takes it, messages(N), apart from the log's file.
+Count ::= messages(Integer).
+procedure counted(Integer?, MutualRef?).
+counted(N, Log) :- integer(N?) | stream_append(messages(N?), Log?, _).
+
+%% network(Ks?, Ss?, B?, K0?, Zero?, Total): the network over the agents keyed Ks, and at
 %% each agent its initial goal on its seat of Ss, B and K0 the seed and the
 %% keys of the run's persons, from which agent6.glp.in draws them again.  The tree routes by @<, so it is built
 %% over the keys sorted by @< and the seats sorted with them, each agent's
 %% input stream kept with its key: a census's keys are in its own order, which
 %% need not be @<'s, and a message to the key K reaches the agent keyed K
 %% (GLP-Spec, the transaction Cold-call).  Keys p1..pN zero-padded are
-%% already in @< order, and sorting leaves them as they are.
-procedure network(Stream(Key)?, Stream(Seat(Output))?, Integer?, Stream(Key)?).
-network(Ks, Ss, B, K0) :- ground(Ks?) |
+%% already in @< order, and sorting leaves them as they are.  Total is Zero plus
+%% the number of the messages delivered to the agents, once Zero is known.
+procedure network(Stream(Key)?, Stream(Seat(Output))?, Integer?, Stream(Key)?,
+                  Integer?, Integer).
+network(Ks, Ss, B, K0, Zero, Total?) :- ground(Ks?) |
     sort_keys(Ks?, [], SKs),
     sort_seats(Ss?, [], SSs),
     keys_length(Ks?, 0, N),
-    tree(1, N?, SKs?, Net?, Ins, []),
+    tree(1, N?, SKs?, Net?, Ins, [], Zero?, Total),
     mwm(Merges?, Net),
     agents(SSs?, Ins?, Merges, B?, K0?).
 
@@ -163,24 +186,25 @@ nth_key(1, [K|_], K?).
 nth_key(I, [_|Ks], K?) :- I? > 1 | I1 := I? - 1, nth_key(I1?, Ks?, K).
 nth_key(_, [], none).
 
-%% The network.  tree(Lo?, Hi?, Ks?, Ms?, Ins, Rest?): a balanced tree of
-%% deliver/4 goals over agents Lo..Hi, Ks the keys of all the agents, routing
+%% The network.  tree(Lo?, Hi?, Ks?, Ms?, Ins, Rest?, C0?, C): a balanced tree
+%% of deliver/4 goals over agents Lo..Hi, Ks the keys of all the agents, routing
 %% the messages Ms, Ins being the input streams of agents Lo..Hi in order,
-%% followed by Rest.
+%% followed by Rest; C is C0 plus the number of the messages delivered to
+%% agents Lo..Hi, given once C0 is known.
 procedure tree(Integer?, Integer?, Stream(Key)?, Stream(Net)?,
-               Stream(Stream(Net)), Stream(Stream(Net))?).
-tree(Lo, Hi, Ks, Ms, [In?|Rest?], Rest) :-
+               Stream(Stream(Net)), Stream(Stream(Net))?, Integer?, Integer).
+tree(Lo, Hi, Ks, Ms, [In?|Rest?], Rest, C0, C?) :-
     Lo? =:= Hi?, ground(Ks?) |
     nth_key(Lo?, Ks?, K),
-    leaf(Ms?, K?, In).
-tree(Lo, Hi, Ks, Ms, Ins?, Rest) :-
+    leaf(Ms?, K?, In, 0, C0?, C).
+tree(Lo, Hi, Ks, Ms, Ins?, Rest, C0, C?) :-
     Lo? < Hi?, ground(Ks?) |
     Mid := (Lo? + Hi?) // 2,
     Mid1 := Mid? + 1,
     nth_key(Mid?, Ks?, MK),
     deliver(Ms?, MK?, L, R),
-    tree(Lo?, Mid?, Ks?, L?, Ins, Ins1?),
-    tree(Mid1?, Hi?, Ks?, R?, Ins1, Rest?).
+    tree(Lo?, Mid?, Ks?, L?, Ins, Ins1?, C0?, C1),
+    tree(Mid1?, Hi?, Ks?, R?, Ins1, Rest?, C1?, C).
 
 %% deliver(Ms?, Mid?, Ls, Hs) sends each message of Ms addressed to a key
 %% that is Mid or precedes it to Ls, and each other to Hs.
@@ -193,10 +217,18 @@ deliver([msg(To, C)|Ms], Mid, Ls?, [msg(To?, C?)|Hs?]) :-
     Mid? @< To? | deliver(Ms?, Mid?, Ls, Hs).
 deliver([], _, [], []).
 
-%% leaf(Ms?, K?, In): the messages of Ms addressed to the agent keyed K, its
-%% input stream In; one addressed to another key, of no agent of the run, is
-%% dropped.
-procedure leaf(Stream(Net)?, Key?, Stream(Net)).
-leaf([msg(To, C)|Ms], K, [msg(To?, C?)|In?]) :- To? =?= K? | leaf(Ms?, K?, In).
-leaf([msg(To, _)|Ms], K, In?) :- To? =?\= K? | leaf(Ms?, K?, In).
-leaf([], _, []).
+%% leaf(Ms?, K?, In, N?, C0?, C): the messages of Ms addressed to the agent keyed
+%% K, its input stream In; one addressed to another key, of no agent of the run,
+%% is dropped.  N is the number of the messages delivered so far.  Once C0 is
+%% known, at the run's end, C is C0 plus N, and leaf_on/3 delivers what follows.
+procedure leaf(Stream(Net)?, Key?, Stream(Net), Integer?, Integer?, Integer).
+leaf([msg(To, C)|Ms], K, [msg(To?, C?)|In?], N, C0, C1?) :- To? =?= K? |
+    N1 := N? + 1, leaf(Ms?, K?, In, N1?, C0?, C1).
+leaf([msg(To, _)|Ms], K, In?, N, C0, C1?) :- To? =?\= K? | leaf(Ms?, K?, In, N?, C0?, C1).
+leaf(Ms, K, In?, N, C0, C1?) :- integer(C0?) | C1 := C0? + N?, leaf_on(Ms?, K?, In).
+
+%% leaf_on(Ms?, K?, In): as leaf/6, with no count.
+procedure leaf_on(Stream(Net)?, Key?, Stream(Net)).
+leaf_on([msg(To, C)|Ms], K, [msg(To?, C?)|In?]) :- To? =?= K? | leaf_on(Ms?, K?, In).
+leaf_on([msg(To, _)|Ms], K, In?) :- To? =?\= K? | leaf_on(Ms?, K?, In).
+leaf_on([], _, []).
