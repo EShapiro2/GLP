@@ -27,7 +27,8 @@ imported procedure population#person(Integer?, Profiles?, Person?, MutualRef?,
 exported procedure run(Stream(Integer)).
 run(Ns?) :-
     population # declaration(N, C, U, Seed),
-    run(N?, C?, U?, Seed?, Ns).
+    run(N?, C?, U?, Seed?, Ns1),
+    whole(Ns1?, Ns).
 
 %% run(N?, C?, U?, Seed?, Ns): the run of one agent until C Us from Seed: its
 %% person drawn by the census, refused where it draws no person or a person of

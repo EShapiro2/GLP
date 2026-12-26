@@ -43,6 +43,12 @@ answer_1(A?, Type?, X1?, Y2?, X2, Mon?, Log?)
 
 %% The answer, handed over and logged (Section 4, "The person process" and "The log").
 procedure answer_1(Integer?, Constant?, Integer?, YesNo?, YesNo, MutualRef?, MutualRef?).
+answer_1(_, _, _, _, W?, _, _)
+:-
+widowed_writer(W)
+|
+true
+.
 answer_1(A, Type, X1, Y2, Y2?, Mon, Log)
 :-
 ground(Y2?)

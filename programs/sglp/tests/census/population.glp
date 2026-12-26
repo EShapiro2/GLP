@@ -106,6 +106,12 @@ answer_3(A?, Type?, Y1?, X1, Mon?, Log?)
 
 %% The answer, handed over and logged (Section 4, "The person process" and "The log").
 procedure answer_1(Integer?, Constant?, Constant?, Constant, MutualRef?, MutualRef?).
+answer_1(_, _, _, W?, _, _)
+:-
+widowed_writer(W)
+|
+true
+.
 answer_1(A, Type, Y1, Y1?, Mon, Log)
 :-
 ground(Y1?)
@@ -117,6 +123,12 @@ stream_append(entry(Time?, A?, Type?, hello(Y1?, '_')), Log?, _)
 
 %% The answer, handed over and logged (Section 4, "The person process" and "The log").
 procedure answer_2(Integer?, Constant?, Integer?, Integer, MutualRef?, MutualRef?).
+answer_2(_, _, _, W?, _, _)
+:-
+widowed_writer(W)
+|
+true
+.
 answer_2(A, Type, Y2, Y2?, Mon, Log)
 :-
 ground(Y2?)
@@ -128,6 +140,12 @@ stream_append(entry(Time?, A?, Type?, hello('_', Y2?)), Log?, _)
 
 %% The answer, handed over and logged (Section 4, "The person process" and "The log").
 procedure answer_3(Integer?, Constant?, Constant?, Constant, MutualRef?, MutualRef?).
+answer_3(_, _, _, W?, _, _)
+:-
+widowed_writer(W)
+|
+true
+.
 answer_3(A, Type, Y1, Y1?, Mon, Log)
 :-
 ground(Y1?)

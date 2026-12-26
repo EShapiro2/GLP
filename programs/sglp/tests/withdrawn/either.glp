@@ -1,0 +1,29 @@
+%% The compiled program, by hand: the canonical compilation (vGLP, Definition
+%% "Canonical Compilation") of
+%%
+%%   procedure (Poll)*ask(Integer?, YesNo).
+%%   (poll(N?, A))*ask(N, A?).
+%%
+%%   procedure either(YesNo).
+%%   either(R?) :- ask(1, A), ask(2, B), first(A?, B?, R).
+%%
+%% and of first/3, as tests/outside's poll.glp.
+
+procedure ask(Integer?, YesNo, Stream(Ask)).
+ask(N, A?, [ask('Poll', poll_w(X?))|D?]) :- ask1(N?, A, X, D).
+procedure ask1(Integer?, YesNo, Poll, Stream(Ask)).
+ask1(N, A?, poll(N?, A), []).
+
+%% either(R, D): two polls asked together, R the answer given first.
+exported procedure either(YesNo, Stream(Ask)).
+either(R?, D?) :-
+    ask(1, A, D1),
+    ask(2, B, D2),
+    first(A?, B?, R),
+    merge(D1?, D2?, D).
+
+%% first(A?, B?, R): R is the first of A and B to be known.  The goal then has
+%% no more the reader of the other, so the program has withdrawn its question.
+procedure first(YesNo?, YesNo?, YesNo).
+first(A, _, A?) :- ground(A?) | true.
+first(_, B, B?) :- ground(B?) | true.

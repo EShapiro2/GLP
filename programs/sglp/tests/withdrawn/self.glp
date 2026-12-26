@@ -1,0 +1,38 @@
+%% Test (xxiv) of sGLP in GLP: a program that withdraws a question (sGLP's
+%% paper, Section 3, Definition "Relay": a relay answers only while the
+%% question's reader is reachable; Section 4, "The person process": the first
+%% clause of an answer procedure).  The program asks its person two polls
+%% together, takes the first answer, and drops the reader of the other.  The
+%% person answers the other too, later, and the relay discards that answer: the
+%% program never has it, and the log does not have it.
+%%
+%%   either.glp       the compiled program, by hand;
+%%   either_sglp.glp  the sGLP source in the term form (programs/sglp/README.md),
+%%                    the person of tests/outside;
+%%   profiles.glp and population.glp  printed from either_sglp.glp by
+%%                    bash programs/sglp/transform.sh --source programs/sglp/tests/withdrawn,
+%%                    and not edited;
+%%   harness.glp      the run, by hand.
+%%
+%%   either_run(R)    the run of the run declaration; R the answer the
+%%                    program read
+
+%% The vGLP program's types.
+YesNo ::= yes ; no.
+Poll  ::= poll(Integer, YesNo?).
+
+%% The type of the asks, which the canonical compilation adds: Poll is in
+%% writer mode, so its alternative of Question is poll_w(Poll).
+Ask      ::= ask(Constant, Question).
+Question ::= poll_w(Poll).
+
+%% A stochastic person, of the role agent, one profile in the one dimension,
+%% and a person, as run n agents draws them, as the harness hands them from the
+%% population to the person process: structurally population.glp's.
+Voter    ::= agreeable.
+Profiles ::= agent(Voter).
+Person   ::= person(Constant, Constant, List(Constant)).
+
+imported procedure harness#run(YesNo).
+exported procedure either_run(YesNo).
+either_run(R?) :- harness # run(R).
