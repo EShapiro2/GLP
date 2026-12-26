@@ -1,16 +1,10 @@
 # Code T49's handover, 2026-12-23 22:43 UTC (it stays)
 
-Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted five times (the fifth time 2026-12-26, about 16:30 UTC).
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted six times (the sixth time 2026-12-26, 21:22 UTC).
 
 ## Main
 
 The merges of 2026-12-23 are in git.
-
-On 2026-12-24 also: 62ec303e7 (App over Rendezvous:4), cdf7abe6c (Promoted Matching, Promoted Community Market), c91c1a0c4 (the Android places of pull request 268), and branch `code/superapp-ui` (the screen test over two phones; `superapp_ui/4` deleted): Section SG passes 162 of 162, `glp_multiagent` all 283 tests.
-
-On 2026-12-25: 33272625a and 8ed7de4ca (Udi's two rules on edits of papers), e959a19fd (Dan's 272, the replayed handshake), 1a86525b9 (GSA's rendezvous and handshake tests).
-
-On 2026-12-26: d2446ffea (Dan's 273), 310162164 (IVMAT's title), c6a45fadb (Dan's 268, TY and QF pass), 2ecdc5e87 (Phones' handover), 8c04f56a2 (the rule on a pause), e27ac7b8d to 992095d1b (GO's Trading Company; `#n` counts the notes held; the README's build section).
 
 Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4).
 
@@ -34,6 +28,8 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
 - Calculus T31's `syntax/3` (`programs/gsc/syntax.glp`, 5178d1cbd) comes to main with `spheres`; `check/2` and the compiler do not change.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
+
+- The card of a person nearby who left (339; GSA T14, 21:12 UTC, blocking): written on the local branch `code-widowed-question`, 3bb5b5b28 and ec3cc93b2, over GSA's f9e1501b6; the patch is /mnt/project-files/code/issue-339-2026-12-26/closed-question-from-main.patch.  It waits for GLP T23's yes (Code's mail of 21:34 UTC) and the tests.  Then merge; mail GSA T14, GLP T23, IVMAT T2, sGLP T17, and Audit T12 for Dan.
 
 ## Next step
 
