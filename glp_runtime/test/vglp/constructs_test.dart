@@ -374,13 +374,24 @@ procedure (T?)*p.
           s,
           contains('procedure answer_yesNo(Path?, YesNo, Inputs(Drawn)?, '
               'Inputs(Drawn), Done).'));
-      // A grant for another position goes on through take_N's refused
-      // clause, whole (C), as would any other Input.
+      // A question whose reader the program has dropped is closed, its
+      // grants passed on (vGLP 0f8d032, the paragraph "The compilation is
+      // defined").
       expect(
           s,
-          contains('answer_yesNo(P, X?, [G | Gs], Gs1?, '
-              'Done?) :- otherwise | take_yesNo(refused, P?, X, '
-              'G?, Gs?, Gs1, Done).'));
+          contains('answer_yesNo(_, W?, Gs, Gs?, done) :- '
+              'widowed_writer(W) | true.'));
+      // A grant for another position goes on through take_N's refused
+      // clause, whole (C); a refresh is passed on.
+      expect(
+          s,
+          contains(r'answer_yesNo(P, X?, [input(Id, P1, R) | Gs], Gs1?, '
+              r'Done?) :- P1? =?\= P? | take_yesNo(refused, P?, X, '
+              'input(Id?, P1?, R?), Gs?, Gs1, Done).'));
+      expect(
+          s,
+          contains('answer_yesNo(P, X?, [refresh | Gs], [refresh | Gs1?], '
+              'Done?) :- answer_yesNo(P?, X, Gs?, Gs1, Done).'));
     });
   });
 

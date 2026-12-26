@@ -91,3 +91,7 @@ person([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 procedure verdict(Constant?, YesNo).
 verdict(dishes, yes).
 verdict(homework, no).
+
+%% The reader of an answer: a question nobody holds the reader of is closed.
+exported procedure(X) hold(X?).
+hold(X) :- ground(X?) | true.
