@@ -2592,6 +2592,12 @@ def refines_of(w, n):
             for k, v in refines_of(w, p).items():
                 out.setdefault(k, v)
         for word, name in getattr(c, "refines", []):
+            ks = kinds_line(c)
+            if next((x for x in ks if ks[x] == ks.get(name)), None) != name:      # Definition Full text, item 1: the first name of the names line of the type of the new place, new to the act (Calculus 1e119ff)
+                raise Err("%s: %s, in the new place of the kind %s, is not the first name of its type in the names line" % (n, name, word))
+            for p in parents:
+                if word not in refines_of(w, p) and name in kinds_from(w, p):
+                    raise Err("%s: %s, in the new place of the kind %s, is a name of %s" % (n, name, word, p))
             out.setdefault(word, name)
         memo[n] = out
     return memo[n]
