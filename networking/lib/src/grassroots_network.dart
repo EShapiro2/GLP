@@ -968,6 +968,12 @@ class GrassrootsNetwork {
   /// (never created here), and only a WAN session: a LAN contact is never the
   /// WAN address.
   ///
+  /// The occasion is a packet of [pubkey]'s that opened in that session, never
+  /// the handshake that made it: "a recorded IK first message can be replayed"
+  /// (GNA §2.6), from any address, and makes a session where none stands.
+  /// Nor is it a packet of the peer's LAN session, which says nothing of who
+  /// is at the WAN one's address.
+  ///
   /// Nothing is recorded before the first read of the local network
   /// ([_localNetworkRead]): until then [_ipUnderlayFor] classifies every
   /// address as WAN, so a LAN session would be recorded as the WAN address.
@@ -3099,8 +3105,6 @@ class GrassrootsNetwork {
             connected: true,
           ),
         );
-        // F02: only a WAN session's address is ever the recorded WAN address.
-        if (transport == PeerTransport.wan) _recordObservedWanAddress(pubkey);
         break;
       case PeerTransport.bleDirect:
         store.dispatch(PeerBleAuthenticatedAction(pubkey));
@@ -3858,12 +3862,15 @@ class GrassrootsNetwork {
     };
 
     // Map incoming UDP connections from any verified packet's sender: a
-    // verified ANNOUNCE, or a packet a session decrypted.
+    // verified ANNOUNCE, or a packet a session decrypted.  One that came over
+    // the WAN, where no ANNOUNCE is taken outside a session, is the peer's
+    // own word that it is at the address its WAN path stands at.
     _messageRouter.onUdpPeerIdentified = (senderPubkey, udpPeerId) {
+      final session = _udpService?.sessionOfPath(udpPeerId);
       final pubkeyHex =
           senderPubkey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
       _udpService?.mapIncomingConnectionToPubkey(udpPeerId, pubkeyHex);
-      _recordObservedWanAddress(senderPubkey);
+      if (session == PeerTransport.wan) _recordObservedWanAddress(senderPubkey);
     };
 
     _messageRouter.onNoiseHandshakeReceived =

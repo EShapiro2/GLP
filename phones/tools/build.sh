@@ -19,6 +19,12 @@
 # It builds lib/main_scripted.dart in place of lib/main_superapp.dart, and
 # names the .ipa with the mode.
 #
+# The mode `tester` is the tester's build (p2-networking-acts): it builds
+# lib/main_tester.dart, whose agent runs the tester's harness
+# programs/phones/harness in place of the Grassroots App, the bundle staged
+# with that harness by `tool/sync_glp_assets.sh --tester`, which the default
+# bundle lacks; <known> is GLP_KNOWN, as for a scripted build.
+#
 # It cleans the build tree first, every time, since a framework a simulator
 # build leaves there is taken into the next phone build, and iOS refuses it
 # (2026-11-08, objective_c.framework); syncs the GLP assets; and builds the
@@ -64,7 +70,12 @@ udid=$1
 mode=${2:-}
 known=${3:-}
 [ -z "$known" ] || [ -n "$mode" ] || { echo "build.sh: <known> needs a <mode>" >&2; exit 2; }
-if [ -n "$mode" ]; then
+sync_args=
+if [ "$mode" = tester ]; then
+    entry=lib/main_tester.dart
+    kind=tester
+    sync_args=--tester
+elif [ -n "$mode" ]; then
     entry=lib/main_scripted.dart
     kind=$mode
 else
@@ -122,7 +133,7 @@ write_defines "$W/defines.json" "$mode" "$known"
 
 cd "$APP"
 flutter clean
-bash tool/sync_glp_assets.sh
+bash tool/sync_glp_assets.sh $sync_args
 
 if [ $platform = android ]; then
     flutter build apk --profile -t "$entry" --dart-define-from-file="$W/defines.json"

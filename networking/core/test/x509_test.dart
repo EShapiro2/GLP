@@ -253,6 +253,40 @@ void main() {
       );
     });
 
+    test('an expired leaf is refused, and accepted where leafMayHaveExpired; '
+        'a leaf not yet valid and an expired issuer are refused in both', () {
+      final der = leaf(DateTime.utc(2027, 1, 1), DateTime.utc(2027, 1, 4));
+      void check(DateTime at, {required bool allowed, required bool passes}) {
+        X509Certificate run() => validateChain(
+              chain: [der, root],
+              pinnedRoots: [root],
+              at: at,
+              leafMayHaveExpired: allowed,
+            );
+        expect(
+          run,
+          passes
+              ? returnsNormally
+              : throwsA(isA<X509Exception>().having(
+                  (e) => e.message, 'message', contains('validity window'))),
+          reason: '$at, allowed: $allowed',
+        );
+      }
+
+      final within = DateTime.utc(2027, 1, 2);
+      final after = DateTime.utc(2027, 2, 1);
+      final before = DateTime.utc(2026, 12, 1);
+      final issuerExpired = DateTime.utc(2036, 6, 1);
+      check(within, allowed: false, passes: true);
+      check(within, allowed: true, passes: true);
+      check(after, allowed: false, passes: false);
+      check(after, allowed: true, passes: true);
+      for (final allowed in [false, true]) {
+        check(before, allowed: allowed, passes: false);
+        check(issuerExpired, allowed: allowed, passes: false);
+      }
+    });
+
     test('a two-digit year of 50 to 99 is 19YY, of 00 to 49 is 20YY', () {
       final cert = X509Certificate.fromDer(
           leaf(DateTime.utc(1950, 1, 1), DateTime.utc(2049, 12, 31, 23, 59, 59)));

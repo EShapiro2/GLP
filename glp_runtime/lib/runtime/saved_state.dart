@@ -77,11 +77,17 @@ class SavedStateFormatException implements Exception {
 /// (the GLP paper f265fec, "Networking seam": public_address(S) and
 /// network(S); IGLP 07a2b00, "Persistence", What is saved: "the nearby,
 /// reachable, public-address and network declarations"); a version-7 state is
-/// not read.  A state of an earlier version is
+/// not read.  Version 9 (2026-12-26) writes, with each stream of the seam, the
+/// agents it was given and that were not taken off it since
+/// ([PlaceStreams.present]; audit issue 339); a version-8 state is read, with
+/// none.  A state of an earlier version is
 /// lost at the restart, and the agent starts afresh (IGLP db0a117,
 /// "Persistence", Failure; [SavedStateFormatException]).
 const List<int> savedStateMagic = [0x47, 0x4C, 0x50, 0x53];
-const int savedStateVersion = 8;
+const int savedStateVersion = 9;
+
+/// The earliest format version still read.
+const int earliestSavedStateVersion = 8;
 
 // Term tags.
 const int _tVar = 0;
@@ -522,6 +528,9 @@ class StateWriter {
 class StateReader {
   final _In _in;
 
+  /// The format version the state was written under.
+  late final int version;
+
   late final Uint8List programIdentity;
   late final String agentName;
   late final Uint8List agentKey;
@@ -547,10 +556,10 @@ class StateReader {
         throw SavedStateFormatException('no saved agent state (bad magic)');
       }
     }
-    final version = _in.u8();
-    if (version != savedStateVersion) {
-      throw SavedStateFormatException(
-          'saved state version $version; this runtime reads $savedStateVersion');
+    version = _in.u8();
+    if (version < earliestSavedStateVersion || version > savedStateVersion) {
+      throw SavedStateFormatException('saved state version $version; this '
+          'runtime reads $earliestSavedStateVersion to $savedStateVersion');
     }
     programIdentity = _in.bytes();
     agentName = _in.str();

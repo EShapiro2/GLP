@@ -97,57 +97,32 @@ AppAttestResult verifyAppAttestAttestation({
   }
   final CborMap object = decoded;
 
-  CborValue? at_(String key) {
-    for (final entry in object.entries) {
-      final k = entry.key;
-      if (k is CborString && k.toString() == key) return entry.value;
-    }
-    return null;
-  }
-
-  final fmt = at_('fmt');
+  final fmt = _valueAt(object, 'fmt');
   if (fmt is! CborString || fmt.toString() != kAppAttestFormat) {
     throw X509Exception(
       'Attestation format is $fmt, not $kAppAttestFormat',
     );
   }
 
-  final authDataValue = at_('authData');
+  final authDataValue = _valueAt(object, 'authData');
   if (authDataValue is! CborBytes) {
     throw const X509Exception('authData is not a byte string');
   }
   final authData = Uint8List.fromList(authDataValue.bytes);
 
-  final attStmt = at_('attStmt');
-  if (attStmt is! CborMap) {
-    throw const X509Exception('attStmt is not a CBOR map');
-  }
-  final CborMap statement = attStmt;
-  CborValue? stmt(String key) {
-    for (final entry in statement.entries) {
-      final k = entry.key;
-      if (k is CborString && k.toString() == key) return entry.value;
-    }
-    return null;
-  }
+  final chain = _certificateChain(object);
 
-  final x5c = stmt('x5c');
-  if (x5c is! CborList || x5c.isEmpty) {
-    throw const X509Exception('attStmt carries no x5c chain');
-  }
-  final chain = <Uint8List>[];
-  for (final cert in x5c) {
-    if (cert is! CborBytes) {
-      throw const X509Exception('an x5c entry is not a byte string');
-    }
-    chain.add(Uint8List.fromList(cert.bytes));
-  }
-
-  // 1. The chain, to the pinned Apple root.
+  // 1. The chain, to the pinned Apple root.  Apple's credential certificate
+  // stands for days (three, on an iPhone, 2026-12-14 to 2026-12-17), while the
+  // attestation is made once, "an Apple server once", and sent in every
+  // session (GNA, "Session Establishment"): the certificate states what Apple
+  // attested when it issued it, and its end does not end the key, which the
+  // session's signature shows the peer still holds.
   final credCert = validateChain(
     chain: chain,
     pinnedRoots: pinnedRoots ?? appAttestRootsDer(),
     at: at,
+    leafMayHaveExpired: true,
   );
 
   // 2-3. nonce = SHA-256(authData || clientDataHash), the clientDataHash being
@@ -224,6 +199,61 @@ AppAttestResult verifyAppAttestAttestation({
     keyIdentifier: keyIdentifier,
     appId: expectedAppId,
   );
+}
+
+/// When the certificates that issued [attestationObject]'s credential
+/// certificate stop being valid: the first of their ends.  From then on every
+/// verifier refuses the attestation ([verifyAppAttestAttestation]), and its
+/// device must hold a new key, attested under certificates that end later.
+/// Reads the certificates and verifies nothing: a device asks it of its own
+/// attestation.
+///
+/// Throws [X509Exception] where the object cannot be read or carries no
+/// issuer.
+DateTime appAttestIssuersValidUntil(Uint8List attestationObject) {
+  final CborValue decoded;
+  try {
+    decoded = cborDecode(attestationObject);
+  } catch (e) {
+    throw X509Exception('Attestation object is not CBOR: $e');
+  }
+  if (decoded is! CborMap) {
+    throw const X509Exception('Attestation object is not a CBOR map');
+  }
+  final issuers = _certificateChain(decoded).skip(1).toList();
+  if (issuers.isEmpty) {
+    throw const X509Exception('The chain carries no issuer');
+  }
+  return issuers
+      .map((der) => X509Certificate.fromDer(der).notAfter)
+      .reduce((a, b) => a.isBefore(b) ? a : b);
+}
+
+/// The attestation statement's certificate chain, leaf first.
+List<Uint8List> _certificateChain(CborMap object) {
+  final attStmt = _valueAt(object, 'attStmt');
+  if (attStmt is! CborMap) {
+    throw const X509Exception('attStmt is not a CBOR map');
+  }
+  final x5c = _valueAt(attStmt, 'x5c');
+  if (x5c is! CborList || x5c.isEmpty) {
+    throw const X509Exception('attStmt carries no x5c chain');
+  }
+  return [
+    for (final cert in x5c)
+      if (cert is CborBytes)
+        Uint8List.fromList(cert.bytes)
+      else
+        throw const X509Exception('an x5c entry is not a byte string'),
+  ];
+}
+
+CborValue? _valueAt(CborMap map, String key) {
+  for (final entry in map.entries) {
+    final k = entry.key;
+    if (k is CborString && k.toString() == key) return entry.value;
+  }
+  return null;
 }
 
 /// Verify the per-session half: an App Attest assertion over [digest] by the

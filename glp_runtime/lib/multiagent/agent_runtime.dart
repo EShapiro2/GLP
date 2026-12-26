@@ -226,6 +226,16 @@ class AgentRuntime {
   /// completer of whoever submitted it.
   final Queue<(_AgentEvent, Completer<void>)> _events = Queue();
 
+  /// The saves and the resumptions the host asked for, in the order it asked
+  /// ([save], [resume]): the next is taken after the cycle in hand, ahead of
+  /// the events in [_events], suspended or not, so that how long a save waits
+  /// does not depend on how many events wait (audit issue 339).
+  final Queue<(_HostRequest, Completer<void>)> _hostRequests = Queue();
+
+  /// The completers of the events a save bound out of [_events]
+  /// ([_bindWaiting]), completed once the goals they woke are reduced.
+  final List<Completer<void>> _boundAtSave = [];
+
   /// A cycle is being taken, or one is scheduled to be.
   bool _pumping = false;
 
@@ -466,6 +476,10 @@ class AgentRuntime {
       // store kept the places and nearby declarations alone and told the new
       // layer none, so a restarted agent's layer knew no peer, trust level
       // or place.
+      // The agents the program was told are nearby or connected are taken
+      // off first, their presences and sessions having ended with the
+      // application (audit issue 339).
+      _ctx!.takeOffPresent();
       final redeclared = _ctx!.declareStandingToLayer();
       _log('INIT: ${redeclared.length} standing declarations made to the '
           'layer again');
@@ -1111,22 +1125,30 @@ class AgentRuntime {
     }
     final done = Completer<void>();
     _events.add((event, done));
-    if (!_pumping) {
-      _pumping = true;
-      scheduleMicrotask(() => unawaited(_pump()));
-    }
+    _startPump();
     return done.future;
   }
 
+  /// Submit [request] of the host, taken after the cycle in hand and the
+  /// requests before it; completes when it is taken.
+  Future<void> _submitRequest(_HostRequest request) {
+    final done = Completer<void>();
+    _hostRequests.add((request, done));
+    _startPump();
+    return done.future;
+  }
+
+  void _startPump() {
+    if (_pumping) return;
+    _pumping = true;
+    scheduleMicrotask(() => unawaited(_pump()));
+  }
+
   Future<void> _pump() async {
-    while (_events.isNotEmpty) {
-      // A suspended agent takes no event: what arrived waits for [resume].
-      // A save the host asks for while suspended, at a second announcement
-      // of termination, is the host's and is taken, wherever it waits.
-      final (event, done) = _suspended && !_disposed
-          ? (_takeSave() ?? (null, null))
-          : _events.removeFirst();
-      if (event == null || done == null) break;
+    while (true) {
+      final next = _takeRequest() ?? _takeEvent();
+      if (next == null) break;
+      final (event, done) = next;
       if (_disposed) {
         _log('DISPOSED: $event is not taken');
         done.complete();
@@ -1143,20 +1165,60 @@ class AgentRuntime {
     _pumping = false;
   }
 
-  /// Take the first [_Save] waiting in [_events], or null where none waits.
-  (_AgentEvent, Completer<void>)? _takeSave() {
-    for (final entry in _events) {
-      if (entry.$1 is _Save) {
-        _events.remove(entry);
-        return entry;
+  /// Take the host's next request, or null where none waits, or where the
+  /// initial start still waits: there is no state to save before it.
+  (_AgentEvent, Completer<void>)? _takeRequest() {
+    if (_hostRequests.isEmpty) return null;
+    if (!_disposed && _events.any((entry) => entry.$1 is _Boot)) return null;
+    return _hostRequests.removeFirst();
+  }
+
+  /// Take the next event, or null where none waits, or where the agent is
+  /// suspended and takes none: what arrived waits for [resume].
+  (_AgentEvent, Completer<void>)? _takeEvent() {
+    if (_events.isEmpty || (_suspended && !_disposed)) return null;
+    return _events.removeFirst();
+  }
+
+  /// Bind, before a save, what each waiting event delivers that is not
+  /// delivered again, in order: the person's acts, and the layer's reports of
+  /// places, presences, reaches, the public address and the network.  The
+  /// goals they wake wait in the run queue, which the state saved holds, and
+  /// are reduced at the resumption ([_resumeNow]) or at the restart
+  /// ([_Resume]).  A message stays in [_events], not acknowledged, and the
+  /// layer delivers it again if the application ends (IGLP, Implementation
+  /// Notes, "Persistence"; GLP T23, 2026-12-26 16:04 UTC, on audit issue 339).
+  void _bindWaiting() {
+    final waiting = _events.toList();
+    _events.clear();
+    for (final entry in waiting) {
+      final (event, done) = entry;
+      switch (event) {
+        case _Input() ||
+              _PlaceEvent() ||
+              _PlaceCentre() ||
+              _Presence() ||
+              _Reach() ||
+              _PublicAddress() ||
+              _Network():
+          try {
+            _bind(event);
+            _boundAtSave.add(done);
+          } catch (e, st) {
+            _log('CYCLE ERROR: $e\n$st');
+            done.completeError(e, st);
+          }
+        case _Boot() || _Resume() || _Retry() || _Message() || _HostRequest():
+          _events.add(entry);
       }
     }
-    return null;
   }
 
   /// One event cycle (IGLP d70ec2e, Implementation Notes, "Event-driven execution": "On each event the agent binds what the event delivers, reduces until quiescent ... and then performs its Sends"; "Persistence": "A message is handed to the layer, and a delivered message acknowledged to the layer, in the cycle that makes or applies it"): the agent applies [event], reduces and performs its Sends, waiting for the layer's answer to each ([_applyAndSend], [Scheduler.drainAndSend]), and the message it applied is acknowledged to the layer ([GlpNetwork.acknowledge]; GNA, Section 2.9), with or without a store.  The restart's cycle ([_Resume]) and a connection's ([_Retry]) apply nothing, and hand to the layer what M_p holds undelivered.  A save the host asked for is a cycle of its own ([_Save], [save]), so the state saved is one between cycles.  Until 2026-11-10 a cycle over a store saved the state before its Sends, and acknowledged a message once a state holding it applied was saved.
   Future<void> _cycle(_AgentEvent event) async {
+    if (event is _Resumption) return _resumeNow();
     if (event is _Save) {
+      _bindWaiting();
       final kept = await _saveNow();
       // The platform announced termination: the application is suspended
       // from now until it resumes or ends, and the agent takes no event
@@ -1183,7 +1245,7 @@ class AgentRuntime {
     }
   }
 
-  /// Save the agent's local state in its store: the host's one call, made when its platform announces termination --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP d70ec2e, Implementation Notes, "Persistence": the runtime keeps the state "by a store the host gives it, ..., saving it when the application goes to the background, which the platform announces before it may kill the application, and at no other time").  Taken as a cycle of the agent's, after the cycles before it, so that the state saved is one between cycles, every Send of the last cycle handed over.  True where the state is kept.  False where the save fails --- the store keeps the state saved before it, and the failure is reported on [onLog], as `[ERROR]` ("If the save fails, the store keeps the state saved before it, and the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
+  /// Save the agent's local state in its store: the host's one call, made when its platform announces termination --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP d70ec2e, Implementation Notes, "Persistence": the runtime keeps the state "by a store the host gives it, ..., saving it when the application goes to the background, which the platform announces before it may kill the application, and at no other time").  Taken as a cycle of the agent's, after the cycle in hand and ahead of the events that wait, so that the state saved is one between cycles, every Send of the last cycle handed over; what those events deliver that is not delivered again is bound first ([_bindWaiting]).  True where the state is kept.  False where the save fails --- the store keeps the state saved before it, and the failure is reported on [onLog], as `[ERROR]` ("If the save fails, the store keeps the state saved before it, and the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
   ///
   /// The save suspends the agent until [resume]: it takes no event, and a
   /// save asked for again while it is suspended is taken, the state saved
@@ -1191,7 +1253,9 @@ class AgentRuntime {
   Future<bool> save() {
     if (stateStore == null || _disposed) return Future.value(false);
     final event = _Save();
-    unawaited(_submit(event).catchError((Object _) {
+    unawaited(_submitRequest(event).then((_) {
+      if (!event.kept.isCompleted) event.kept.complete(false);
+    }, onError: (Object _) {
       if (!event.kept.isCompleted) event.kept.complete(false);
     }));
     return event.kept.future;
@@ -1202,10 +1266,19 @@ class AgentRuntime {
   /// `AppLifecycleState.resumed`.  The running mark is set again ("At every
   /// start and at every resumption the runtime sets a mark, running, in the
   /// store", IGLP db0a117, Persistence, When), and the agent takes the
-  /// events that arrived while it was suspended, and those to come.  Does
-  /// nothing where the agent is not suspended, or is disposed.
-  Future<void> resume() async {
-    if (!_suspended || _disposed) return;
+  /// events that arrived while it was suspended, and those to come.  A
+  /// resumption that comes while a save waits or runs is taken when that save
+  /// ends, and a save asked for after it suspends the agent again: the host's
+  /// requests are taken in the order it made them (audit issue 339).  Does
+  /// nothing where the agent is then not suspended, or is disposed.
+  Future<void> resume() =>
+      _disposed ? Future.value() : _submitRequest(const _Resumption());
+
+  /// The resumption [resume] asked for, in its cycle: the goals that events
+  /// bound at the save woke are reduced first ([_bindWaiting]), by a cycle
+  /// that binds nothing.
+  Future<void> _resumeNow() async {
+    if (!_suspended) return;
     final store = stateStore;
     if (store != null) {
       try {
@@ -1217,10 +1290,20 @@ class AgentRuntime {
     }
     _suspended = false;
     _log('RESUMED: the agent takes events again');
-    if (!_pumping && _events.isNotEmpty) {
-      _pumping = true;
-      scheduleMicrotask(() => unawaited(_pump()));
-    }
+    if (_boundAtSave.isEmpty) return;
+    final bound = _boundAtSave.toList();
+    _boundAtSave.clear();
+    final reduced = Completer<void>();
+    _events.addFirst((const _Retry(), reduced));
+    unawaited(reduced.future.then((_) {
+      for (final done in bound) {
+        done.complete();
+      }
+    }, onError: (Object e, StackTrace st) {
+      for (final done in bound) {
+        done.completeError(e, st);
+      }
+    }));
   }
 
   /// The save [save] asked for, in its cycle.
@@ -1273,8 +1356,8 @@ class AgentRuntime {
       case _Retry():
         // The layer's report binds nothing.
         break;
-      case _Save():
-        // Taken by [_cycle] before anything is bound.
+      case _HostRequest():
+        // Taken by [_cycle], which binds nothing for it.
         break;
       case _Message(:final from, :final payload):
         try {
@@ -1685,6 +1768,10 @@ class AgentRuntime {
       ctx.networkSink = null;
     }
     onOutput = null;
+    for (final done in _boundAtSave) {
+      done.complete();
+    }
+    _boundAtSave.clear();
   }
 
   /// Whether [dispose] has ended this launch of the agent.
@@ -1713,11 +1800,11 @@ final class _Resume extends _AgentEvent {
   String toString() => 'the restart';
 }
 
-/// The layer reports a peer connected while M_p holds a message the layer refused: the cycle applies nothing, and hands the message to the layer again (IGLP b014a9e, Implementation Notes, "Networking Seam", The contract: "on a refusal, keeps the message and sends it again later").
+/// The layer reports a peer connected while M_p holds a message the layer refused, or the application resumed with goals that events bound at the save woke ([AgentRuntime._resumeNow]): the cycle applies nothing, reduces, and hands the message to the layer again (IGLP b014a9e, Implementation Notes, "Networking Seam", The contract: "on a refusal, keeps the message and sends it again later").
 final class _Retry extends _AgentEvent {
   const _Retry();
   @override
-  String toString() => 'a connection the layer reports, after a refusal';
+  String toString() => 'a cycle that applies nothing';
 }
 
 /// A message the layer delivers, from the agent named [from], under the
@@ -1754,14 +1841,23 @@ final class _PlaceEvent extends _AgentEvent {
   String toString() => 'the place event ${event.name} of $place';
 }
 
-/// A presence the layer reports for the nearby declaration on [underlay] that
-/// stood when it was reported, [declaration]: `seen(K)` or `gone(K)` (GLP-Spec
-/// 210cee1, "Networking seam").
+/// What the host asks of the agent, taken ahead of the events that wait ([AgentRuntime._hostRequests]).
+sealed class _HostRequest extends _AgentEvent {
+  const _HostRequest();
+}
+
 /// The host's save, at its platform's announcement of termination ([AgentRuntime.save]): its cycle saves the state and completes [kept] with whether it is kept.
-final class _Save extends _AgentEvent {
+final class _Save extends _HostRequest {
   final Completer<bool> kept = Completer<bool>();
   @override
   String toString() => 'the save the host asked for';
+}
+
+/// The application's resumption, which the host announces ([AgentRuntime.resume]).
+final class _Resumption extends _HostRequest {
+  const _Resumption();
+  @override
+  String toString() => 'the resumption';
 }
 
 /// The centre the layer registered [place] about, answering the declaration
@@ -1775,6 +1871,9 @@ final class _PlaceCentre extends _AgentEvent {
   String toString() => 'the centre $centre of $place';
 }
 
+/// A presence the layer reports for the nearby declaration on [underlay] that
+/// stood when it was reported, [declaration]: `seen(K)` or `gone(K)` (GLP-Spec
+/// 210cee1, "Networking seam").
 final class _Presence extends _AgentEvent {
   final ProximityUnderlay underlay;
   final rt.Term presence;

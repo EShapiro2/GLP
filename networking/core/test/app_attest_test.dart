@@ -6,6 +6,8 @@ import 'package:grassroots_networking_core/src/session/app_attest.dart';
 import 'package:grassroots_networking_core/src/session/attestation_roots.dart';
 import 'package:grassroots_networking_core/src/session/x509.dart';
 
+import 'helpers/attestation_fixtures.dart';
+
 /// The Apple App Attest verifier (spec §Session Establishment).
 ///
 /// WHAT THIS FIXTURE IS, AND WHAT IT IS NOT. The attestation object below was
@@ -192,6 +194,37 @@ void main() {
       );
     });
 
+    test('an attestation whose credential certificate has expired since Apple '
+        'issued it still verifies', () {
+      // Apple's credential certificate stands for three days (Dan's iPhone,
+      // 2026-12-14 to 2026-12-17), while the attestation is made once and
+      // sent in every session (GNA, "Session Establishment").  The fixture's
+      // expires on 2031-08-02, its root in 2036.
+      final result = verifyAppAttestAttestation(
+        attestationObject: attestationObject,
+        expectedAppId: appId,
+        expectedChallenge: challenge,
+        at: DateTime.utc(2033, 1, 1),
+        pinnedRoots: [testRoot],
+      );
+      expect(result.appId, appId);
+    });
+
+    test('an attestation whose credential certificate is not yet valid is '
+        'refused', () {
+      expect(
+        () => verifyAppAttestAttestation(
+          attestationObject: attestationObject,
+          expectedAppId: appId,
+          expectedChallenge: challenge,
+          at: DateTime.utc(2026, 8, 1),
+          pinnedRoots: [testRoot],
+        ),
+        throwsA(isA<X509Exception>().having(
+            (e) => e.message, 'message', contains('validity window'))),
+      );
+    });
+
     test('an expired chain is refused', () {
       expect(
         () => verifyAppAttestAttestation(
@@ -203,6 +236,33 @@ void main() {
         ),
         throwsA(isA<X509Exception>()),
       );
+    });
+  });
+
+  group('appAttestIssuersValidUntil', () {
+    test('is the end of the certificate that issued the credential, not the '
+        "credential's own, and the verifier refuses the attestation from then",
+        () {
+      final until = DateTime.utc(2030, 3, 13);
+      final fixture = AppAttestFixture(intermediateNotAfter: until);
+      final object = fixture.attestationObject(challenge);
+      expect(appAttestIssuersValidUntil(object), until);
+
+      void verifyAt(DateTime at) => verifyAppAttestAttestation(
+            attestationObject: object,
+            expectedAppId: fixture.appId,
+            expectedChallenge: challenge,
+            at: at,
+            pinnedRoots: [fixture.root],
+          );
+      expect(() => verifyAt(until), returnsNormally);
+      expect(() => verifyAt(until.add(const Duration(seconds: 1))),
+          throwsA(isA<X509Exception>()));
+    });
+
+    test('of an object that cannot be read is an X509Exception', () {
+      expect(() => appAttestIssuersValidUntil(Uint8List.fromList([0xa3, 1, 2])),
+          throwsA(isA<X509Exception>()));
     });
   });
 }

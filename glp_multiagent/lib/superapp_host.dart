@@ -23,8 +23,7 @@
 /// graph with the operating system's Nearby, its invitation links and its
 /// listing with the directory around it (place.glp, os_phone/8; links.glp)
 /// and home, the Grassroots App's own person interface, on the person
-/// channel.  Another entry, `superapp_ui`, the
-/// demonstration in one heap, has no network and takes `superapp_ui(Me, [])`.
+/// channel.
 ///
 /// The agent runs over the [GlpNetwork] it is given ([AgentRuntime]; IGLP,
 /// Implementation Notes, "Networking Seam", One interface: "transport
@@ -93,9 +92,6 @@ class SuperAppHost {
   /// The network the agent runs over.
   final GlpNetwork network;
 
-
-  /// The entry the person's first act names ([superappEntry]).
-  final String entry;
 
   /// The services the app is configured with, which the first act of
   /// [superappEntry] names (GSA paper, Appendix "The Operating System",
@@ -188,7 +184,6 @@ class SuperAppHost {
     required this.rootSelfGlpPath,
     required this.network,
     required this.manifest,
-    this.entry = superappEntry,
     this.services = const [],
     this.firstAct,
     this.stateStore,
@@ -239,10 +234,10 @@ class SuperAppHost {
     await agent.initialize();
     if (agent.firstStart) {
       await act(firstAct?.call(key) ??
-          rt.StructTerm(entry, [
+          rt.StructTerm(superappEntry, [
             rt.ConstTerm(key),
             rt.ConstTerm(rt.nil),
-            if (entry == superappEntry) _services(),
+            _services(),
           ]));
     }
   }

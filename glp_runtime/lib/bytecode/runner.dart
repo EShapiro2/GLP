@@ -406,10 +406,15 @@ class RunnerContext {
   String? goalProcName;  // Procedure name for delayed head formatting
   void Function(int goalId, String head, String body)? onReduction;
 
-  /// Set at each reduction of this run --- its proceed, and each tail call ---
-  /// whether or not the run is traced: the scheduler reads it after the run to
-  /// tell a goal that reduced from one that failed.
-  bool reduced = false;
+  /// The reductions of this run, one at its proceed and one at each tail call,
+  /// counted whether or not the run is traced: a run may make several, up to
+  /// the tail-recursion budget (machine_state.dart, tailRecursionBudgetInit),
+  /// and a run that suspends or fails before it commits to a clause makes none.
+  int reductions = 0;
+
+  /// Whether this run reduced its goal: the scheduler reads it after the run
+  /// to tell a goal that reduced from one that failed.
+  bool get reduced => reductions > 0;
 
   /// Whether this run keeps the reduction trace.  The scheduler passes
   /// [onReduction] and [goalHead] only when it traces, and a goal is formatted
@@ -480,7 +485,7 @@ class RunnerContext {
     U.touched = false;
     argSlots.clear();
     spawnedGoals.clear();
-    reduced = false;
+    reductions = 0;
     E = null;
     CP = null;
     _nextVoidVar = -3;
@@ -882,16 +887,18 @@ void Function(int structures)? groundTestObserver;
 /// A structure being walked by [_termVariables]: [args], its arguments, the
 /// next to examine at [next]; [struct], the structure to mark, null for a
 /// tentative structure, which is never marked; [ground], whether every
-/// argument examined so far is ground on the heap's bindings; and
-/// [tentative], whether the walk reached the structure through a tentative
-/// binding (σ̂), so that its parent is not ground on the heap's bindings.
+/// argument examined so far is ground on the heap's bindings; [tentative],
+/// whether the walk reached the structure through a tentative binding (σ̂), so
+/// that its parent is not ground on the heap's bindings; and [through], the
+/// variables whose bindings led the walk to it, null for none.
 final class _WalkFrame {
   final List<Object?> args;
   final StructTerm? struct;
   final bool tentative;
+  final List<HeapCell>? through;
   int next = 0;
   bool ground = true;
-  _WalkFrame(this.args, this.struct, this.tentative);
+  _WalkFrame(this.args, this.struct, this.tentative, this.through);
 }
 
 /// The unbound variables of [term], a guard argument --- a clause variable's
@@ -907,14 +914,19 @@ final class _WalkFrame {
 /// finds ground on the heap's bindings: its arguments are examined after it,
 /// so it is marked when its last argument is done.  A structure is not marked
 /// when the walk met in it an unbound variable, a mutual reference, a global
-/// name, a binding of σ̂, which the clause may yet abandon, or a variable or
-/// a structure the walk had met before, whose groundness it does not keep.
+/// name, or a binding of σ̂, which the clause may yet abandon.  Whether each
+/// variable and each structure met was found ground is kept for the walk and
+/// is what a further occurrence of it is; until 2026-12-26 a further
+/// occurrence was not ground, so f(X?, X?) was never marked, nor what held it
+/// (audit issue 339).
 _TermVariables _termVariables(RunnerContext cx, Object? term,
     {bool mark = false}) {
   final heap = cx.rt.heap;
   final out = _TermVariables();
-  final visited = <HeapCell>{};
-  final seenStructs = Set<Object>.identity();
+  // Whether each variable and structure met was found ground on the heap's
+  // bindings: false until it is known.
+  final varGround = <HeapCell, bool>{};
+  final structGround = Map<Object, bool>.identity();
   final frames = <_WalkFrame>[];
 
   // Examines [t], an argument of the structure of frames.last or the term at
@@ -923,10 +935,23 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
   // when it is done.
   bool examine(Object? t) {
     var tentative = false;
+    List<HeapCell>? through;
+    bool decided(bool ground) {
+      if (ground && through != null) {
+        for (final v in through) {
+          varGround[v] = true;
+        }
+      }
+      return ground;
+    }
+
     while (true) {
       if (t is VarRef) {
         final addr = t.addr;
-        if (!visited.add(addr)) return false;
+        final met = varGround[addr];
+        if (met != null) return decided(met && !tentative);
+        varGround[addr] = false;
+        (through ??= []).add(addr);
         if (heap.isReader(addr)) {
           final w = heap.tryWriterForReader(addr);
           if (w != null && cx.sigmaHat.containsKey(w)) {
@@ -955,18 +980,24 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         }
       } else if (t is StructTerm) {
         out.structures++;
-        if (t.groundMark) return !tentative;
-        if (!seenStructs.add(t)) return false;
-        frames.add(_WalkFrame(t.args, t, tentative));
+        if (t.groundMark) return decided(!tentative);
+        final met = structGround[t];
+        if (met != null) return decided(met && !tentative);
+        structGround[t] = false;
+        frames.add(_WalkFrame(t.args, t, tentative, through));
         return true;
       } else if (t is _TentativeStruct) {
-        if (seenStructs.add(t)) frames.add(_WalkFrame(t.args, null, true));
+        if (structGround[t] == null) {
+          structGround[t] = false;
+          frames.add(_WalkFrame(t.args, null, true, null));
+        }
         return false;
       } else if (t is MutualRefTerm) {
         out.mutualRef = true;
         return false;
       } else {
-        return !tentative && t is! GlobalNameTerm && t is! HeapCell;
+        return decided(
+            !tentative && t is! GlobalNameTerm && t is! HeapCell);
       }
     }
   }
@@ -980,7 +1011,17 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       if (!examine(f.args[f.next++])) f.ground = false;
     } else {
       frames.removeLast();
-      if (mark && f.ground) f.struct?.groundMark = true;
+      final struct = f.struct;
+      if (f.ground && struct != null) {
+        structGround[struct] = true;
+        if (mark) struct.groundMark = true;
+        final through = f.through;
+        if (through != null && !f.tentative) {
+          for (final v in through) {
+            varGround[v] = true;
+          }
+        }
+      }
       if ((!f.ground || f.tentative) && frames.isNotEmpty) {
         frames.last.ground = false;
       }
@@ -2419,7 +2460,7 @@ mixin OpExecutors {
   /// `proceed` (0x05): the clause body has been launched (or the goal is a
   /// fact); fire the reduction trace callback, then terminate this goal run.
   StepOutcome execProceed(RunnerContext cx) {
-    cx.reduced = true;
+    cx.reductions++;
     if (cx.tracing) {
       final body = cx.spawnedGoals.isEmpty ? 'true' : cx.spawnedGoals.join(', ');
       cx.onReduction!(cx.goalId, cx.reformatHead(), body);

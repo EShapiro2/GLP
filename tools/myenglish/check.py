@@ -554,6 +554,34 @@ SYNTAX = [
     ('a list named by what reads it',
      r"\blists?\s+of\s+(?:the|this|that|its|our|their)\s+(?!(?:people|children|men|women|staff|data|mail|work|rest|code|content|text|material|evidence|information|software|above|following|same|latter|former)\b)[a-z]+(?<!s)(?=\s*(?:[.,;:!?)]|$)|\s+(?:and|or|but|is|are|was|were|will|would|may|must|can|stays?|remains?|has|have|in|on|at|to|by|that|which)\b)",
      'a list is "of" its entries; say who reads it, with the verb: "the list that the check reads"'),
+    # Udi, 2026-12-23 20:53 and 20:56 UTC, to Maths #43, of three sentences of a definition of the Calculus: "Claudese!";
+    # "update the program to recognise the text I stated as Claudese (for a deep reason, not just the example)".
+    # The three: "In each implication of the result and in its origin, it is in place of the predicate of its name that
+    # G or G' declares."; "In its implications and their origins, a predicate that it declares is also in place of each
+    # predicate, with the same name and origin, of a contract that it omits."; "For each implication C of a contract that
+    # it omits, it has an implication with the origin of C, its predicates so replaced, or with that origin lifted."
+    # The deep reason has two parts.  The reader cannot tell which thing each "it" and "its" is: the sentence names
+    # other things first, or has the pronoun before its noun, and names a thing by clauses hung on clauses.  And the
+    # sentence says how one symbol is put for another in a text, the mechanism, where a definition says what a thing has.
+    ('"it" after a fronted phrase that names other things',
+     r"(?:^|[.;:]\s+)(?:In|For|Of|With|By|At|On|Under|Among|From|Within)\s+(?!the future\b|the past\b|the end\b|the meantime\b|(?:this|that|each|either|every|any|such a|the first|the second|the last) case\b|general\b|practice\b|addition\b|particular\b|fact\b|turn\b|short\b|total\b|all\b|the same way\b)(?:each|every|a|an|the|its|their|any|all|this|that|these|those|some|two|both)\s[^.;:]{3,140}?,\s+it\s+(?:also\s+|then\s+)?(?:is|are|has|was|will|may|must|can|does|[a-z]+s)\b",
+     'name the thing: the reader takes "it" for a thing of the fronted phrase (claudese.md, 42)'),
+    ('a pronoun before the thing it stands for',
+     r"(?:^|[.;:]\s+)(?:In|For|Of|With|By|At|On|Under|Among|From|Within)\s+(?:each of |all of |every one of |any of )?(?:its|their)\s[^.;:,]{3,80},\s+(?:a|an|each|every|the|no|some)\s",
+     'name the thing first: "In the implications of the union, ..." (claudese.md, 42)'),
+    ('one thing said to be "in place of" another',
+     r"\b(?:is|are|was|were|be|being|stands?)\s+(?:also\s+|then\s+)?in place of\s+(?:the|each|every|a|an|its|their|that|those|any)\b",
+     'say what the thing has, never how one symbol is put for another (claudese.md, 42; claude.md, My English, 8: "never the mechanism")'),
+    ('the mechanism in place of the fact', r"\bso\s+(?:replaced|renamed|rewritten|substituted|changed|mapped|swapped)\b",
+     'say what the thing has, never how one symbol is put for another (claudese.md, 42)'),
+    ('an elided verb', r",\s+(?:its|their)\s+[\w-]+\s+(?:so\s+)?[a-z]+(?:ed|en|wn)\s*(?:[,.;]|$)",
+     'write the sentence with its verb, and name the thing (claudese.md, construction 3, and 42)'),
+    ('a noun cut from its "of" by a phrase between commas',
+     r"\b[a-z]+,\s+(?:with|in|at|by|under)\s+[^,.;]{3,50},\s+of\s+(?:a|an|the|each|every|its)\b",
+     'one clause to a noun: say the second in a sentence of its own (claudese.md, 42)'),
+    ('a relative clause inside a relative clause',
+     r"\bthat\s+(?:[\w′'-]+\s+){1,6}that\s+(?:[\w′'-]+\s+){1,4}[a-z]+s\s+(?:has|have|is|are|holds)\b",
+     'one clause to a noun: "no two of its predicates have one name" (claudese.md, 40 and 42)'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
@@ -563,6 +591,11 @@ SYNTAX = [(n, re.compile(r, 0 if n.startswith(CASED) else re.I), a) for n, r, a 
 
 
 PAPER_ONLY = ('a revision that mentions the earlier version',)
+
+
+PERSON_WORD = re.compile(r"\b(?:persons?|people|part(?:y|ies)|agents?|members?|guardians?|wards?|Alice|Bob|Carol|Dave|Wendy|Will|"
+                         r"s?he|her|his|him|who|whom|whose|someone|we|our|us|you|your|Udi|threads?|sessions?|coordinator|"
+                         r"owners?|issuers?|holders?|parents?|child|children|authors?|readers?|writers?|participants?|friends?)\b")
 
 
 def syntax(line, mode='paper'):
@@ -938,6 +971,13 @@ def check(text, mode, fails, checks):
         limit = 25 if mode == 'udi' else 40
         for s in sentences(line):
             n = len(s.split())
+            # Udi, 2026-12-23 20:53 UTC, to Maths #43 (claudese.md, 42): a sentence of things with three pronouns or more.
+            # Approved sentences have as many, so it is a check: the writer reads it and names each thing.
+            if not PERSON_WORD.search(s):
+                k = len(re.findall(r"\b(?:it|its|itself|they|their|them|theirs)\b", s, re.I))
+                if k >= 3:
+                    out_check.append((no, 'pronouns', '%d of "it", "its", "their" in: %s ...' % (k, ' '.join(s.split()[:8])),
+                                      'can the reader tell which thing each is?  Name the thing (claudese.md, 42)'))
             if n > limit:
                 out_fail.append((no, 'long sentence', '%d words: %s ...' % (n, ' '.join(s.split()[:8])),
                                  'split it; at most %d words (style guide, 2)' % limit))
