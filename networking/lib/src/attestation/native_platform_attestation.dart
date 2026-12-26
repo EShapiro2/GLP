@@ -79,14 +79,22 @@ class NativePlatformAttestation implements PlatformAttestation {
   /// The long-lived attestation per identity key, obtained once. Concurrent
   /// sessions at startup share one request rather than racing to generate a
   /// key each; a request that fails is forgotten, so a later session asks
-  /// again.
+  /// again, and so is an attestation past its [_validUntil].
   final Map<String, Future<Uint8List?>> _attestations = {};
+
+  /// Until when the certificates that issued the attestation kept in
+  /// [_attestations] are valid, for an iPhone's.  Every peer refuses it from
+  /// then on, also where the application has run since before.
+  final Map<String, DateTime> _validUntil = {};
 
   @override
   Future<Uint8List?> attestationFor(Uint8List identityPublicKey) {
     final key = _hex(identityPublicKey);
     final pending = _attestations[key];
-    if (pending != null) return pending;
+    final validUntil = _validUntil[key];
+    final expired = validUntil != null && _now().isAfter(validUntil);
+    if (pending != null && !expired) return pending;
+    _validUntil.remove(key);
     final request = _requestAttestation(identityPublicKey);
     _attestations[key] = request;
     unawaited(request.then<void>(
@@ -110,9 +118,23 @@ class NativePlatformAttestation implements PlatformAttestation {
       return null;
     }
     if (content == null) return null;
-    return encodePlatformAttestation(content is AppAttestContent
-        ? await _renewedWhereDue(identityPublicKey, content)
-        : content);
+    if (content is! AppAttestContent) return encodePlatformAttestation(content);
+    final offered = await _renewedWhereDue(identityPublicKey, content);
+    final validUntil = _issuersValidUntil(offered);
+    if (validUntil != null) _validUntil[_hex(identityPublicKey)] = validUntil;
+    return encodePlatformAttestation(offered);
+  }
+
+  /// Until when the certificates that issued [content] are valid; null where
+  /// it is not an iPhone's, or cannot be read.
+  static DateTime? _issuersValidUntil(PlatformAttestationContent content) {
+    if (content is! AppAttestContent) return null;
+    try {
+      return appAttestIssuersValidUntil(content.attestationObject);
+    } on X509Exception catch (e) {
+      debugPrint('[attest] Our attestation cannot be read: $e');
+      return null;
+    }
   }
 
   Future<PlatformAttestationContent?> _askProducer(
@@ -134,19 +156,14 @@ class NativePlatformAttestation implements PlatformAttestation {
   /// In the [kAttestationRenewalPeriod] before that, the new key is made
   /// beside the sessions, which go on with [current]: a session's signature
   /// is by the key of the attestation it sends, so the new key takes its place
-  /// only when the attestation is next asked of the producer, at the next
-  /// start.
+  /// only when the attestation is next asked of the producer: at the next
+  /// start, or once [current] has expired.
   Future<PlatformAttestationContent> _renewedWhereDue(
     Uint8List identityPublicKey,
     AppAttestContent current,
   ) async {
-    final DateTime validUntil;
-    try {
-      validUntil = appAttestIssuersValidUntil(current.attestationObject);
-    } on X509Exception catch (e) {
-      debugPrint('[attest] Our attestation cannot be read: $e');
-      return current;
-    }
+    final validUntil = _issuersValidUntil(current);
+    if (validUntil == null) return current;
     final now = _now();
     if (now.isBefore(validUntil.subtract(kAttestationRenewalPeriod))) {
       return current;

@@ -307,5 +307,42 @@ void main() {
           bindingAt(expiry.add(const Duration(days: 1))).attestationFor(pk),
           throwsStateError);
     });
+
+    test('adopted before the issuer expires is gone over to at the expiry, '
+        'where the application runs through it', () async {
+      produce(() async => renewed);
+      var now = expiry.subtract(const Duration(days: 1));
+      final binding = NativePlatformAttestation(now: () => now);
+      expect(objectIn(await binding.attestationFor(pk)), old);
+      expect(await settled.future, isTrue);
+      now = expiry;
+      expect(objectIn(await binding.attestationFor(pk)), old,
+          reason: 'peers accept it to the end of its validity');
+
+      now = expiry.add(const Duration(seconds: 1));
+      final sessions = await Future.wait(
+          [binding.attestationFor(pk), binding.attestationFor(pk)]);
+      expect(sessions.map(objectIn), everyElement(renewed));
+      expect(objectIn(await binding.attestationFor(pk)), renewed);
+      expect(methods(), ['attest', 'renew', 'settleRenewal', 'attest'],
+          reason: 'the sessions share one request, and the new one is kept');
+    });
+
+    test('that brings no new key leaves an application that runs through the '
+        'expiry with no attestation, not the old one, until one is to be had',
+        () async {
+      Uint8List? next;
+      produce(() async => next);
+      var now = expiry.subtract(const Duration(days: 1));
+      final binding = NativePlatformAttestation(now: () => now);
+      expect(objectIn(await binding.attestationFor(pk)), old);
+      await pumpEventQueue();
+
+      now = expiry.add(const Duration(seconds: 1));
+      await expectLater(binding.attestationFor(pk), throwsStateError);
+      await expectLater(binding.attestationFor(pk), throwsStateError);
+      next = renewed;
+      expect(objectIn(await binding.attestationFor(pk)), renewed);
+    });
   });
 }
