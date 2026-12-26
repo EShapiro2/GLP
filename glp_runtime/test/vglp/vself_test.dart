@@ -156,7 +156,7 @@ void main() {
     test('both modules at once, in memory, their questions served by one '
         'dispatcher', () async {
       final (status, b) =
-          await _play('$_vself/family', 'play_family(P, C, L)');
+          await _play('$_vself/family', 'play_family(P, C, L), hold(P?), hold(C?)');
       _expectFamily(status, b);
     });
 
@@ -211,7 +211,7 @@ void main() {
             inMemory.ast.procedures.map((p) => p.signature).toSet());
         expect(selfModule.volitional.keys, inMemory.volitional.keys);
         final (status, b) =
-            await _play('$copy/family', 'play_family(P, C, L)', root: root);
+            await _play('$copy/family', 'play_family(P, C, L), hold(P?), hold(C?)', root: root);
         _expectFamily(status, b);
 
         final before = {
