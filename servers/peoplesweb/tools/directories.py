@@ -13,6 +13,7 @@ DIRECTORIES = [
     ('glp_multiagent', 'GLP', ['IGLP'], 'all Dart'),
     ('programs/tests', 'GLP', ['IGLP'], ''),
     ('programs/vglp', 'vGLP', ['vGLP'], ''),
+    ('programs/vglp/cva/compiler', 'IVMAT', ['IVMAT'], 'the compiler of contracts to vGLP (Udi, 2026-12-26 14:28 UTC, through the coordinator)'),
     ('programs/social/graph/ui', 'vGLP', ['vGLP'], "the user interface's modules inside the social graph, the mediator among them"),
     ('programs/sglp', 'sGLP', ['sGLP'], "an owner's own programs/sglp/<owner>/<NAME>_sglp.glp is that owner's"),
     ('programs/gsc', 'GSC', ['GSC'], 'GnW and programs/gsc/wards included'),
