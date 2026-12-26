@@ -195,7 +195,7 @@ Trading Company:0 - | A *trading company* is a corporation whose bylaws name thr
 Trading Company:0 - | Frank is possibly any of the others or Orga.
 Trading Company:1 ■ Buy: ~note(Orga,Frank,coin,Dollar,*Sum), note(Dave,Frank,coin,Dollar,*Sum), paid_for(Orga,Ware,*Sum) <- role(Alice,Orga,Buyer), knows(Alice,Dave), knows(Dave,Alice), note(Orga,Frank,coin,Dollar,*Sum) guarded by Alice, Dave possibly Alice=Frank, Dave=Frank, Frank=Orga.
 Trading Company:1 ■ | Ware is a good Dave delivers to Orga.
-Trading Company:2 ◆ Receive: received(Orga,Ware), holds_good(Orga,Ware) <- role(Bob,Orga,Keeper), paid_for(Orga,Ware), ~received(Orga,Ware) guarded by Bob.
+Trading Company:2 ◆ Receive: received(Orga,Ware), holds_good(Orga,Ware) <- role(Bob,Orga,Keeper), paid_for(Orga,Ware,*1), ~received(Orga,Ware) guarded by Bob.
 Trading Company:2 ◆ | Orga then holds it.
 Trading Company:3 ■ Sell: ~note(Erin,Frank,coin,Dollar,*Sum), note(Orga,Frank,coin,Dollar,*Sum), ~holds_good(Orga,Ware), sold(Orga,Ware,Erin) <- role(Carol,Orga,Seller), knows(Carol,Erin), knows(Erin,Carol), note(Erin,Frank,coin,Dollar,*Sum), holds_good(Orga,Ware) guarded by Carol, Erin possibly Carol=Frank, Erin=Frank, Frank=Orga.
 Trading Company:3 ■ | Ware is then sold to Erin and Orga holds it no more.
