@@ -10,5 +10,5 @@ Alice, Bob and Carol are persons, Wendy and Will children, Dave a party; in clau
 6. ■ A child's guardians. Make guardian: Guardians:2 Make guardian, with the consent of those who decide for Wendy. End guardian: Guardians:2 End guardian, with the consent of those who decide for Wendy, other than Bob. Resign: Guardians:2 Resign, only if Carol is a guardian of Wendy and Wendy has Carol as a guardian, with the consent of Carol. Guardian unfriend: Guardians:2 Guardian unfriend, only if Carol is a guardian of Wendy and Wendy has Carol as a guardian, with the consent of Carol. Make child guardian: Guardians:2 Make ward guardian, only if Will is a person. Only a person may be a guardian of a child.
 Logic pragmas.
 Renaming of Warded Groups: a child for a ward.
-After x leaves x's friend y, which requires x and y are friends: x and y are no longer friends, x is a member of no group of y, y is a member of no group of x, x has y as a member of no group and y has x as a member of no group.
+After x leaves x's friend y, which requires that x and y are friends: x and y are no longer friends, x is a member of no group of y, y is a member of no group of x, x has y as a member of no group and y has x as a member of no group.
 Operated: z is a child.
