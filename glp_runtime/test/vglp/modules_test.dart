@@ -105,7 +105,7 @@ void main() {
 
     test('both modules at once, their questions served by one dispatcher: '
         'each module\'s card and its own question answered', () async {
-      final (status, b) = await _play('family', 'play_family(P, C, L)');
+      final (status, b) = await _play('family', 'play_family(P, C, L), hold(P?), hold(C?)');
       expect(status, isNot(ExecutionStatus.failed));
       expect(b['P'], '[done(dishes, yes), allowed(5)]');
       expect(b['C'], '[done(homework, no), wished(bike)]');
@@ -124,7 +124,7 @@ void main() {
     });
 
     test('the parent\'s module alone, served by its own dispatcher', () async {
-      final (status, b) = await _play('family', 'play_parent(P, L)');
+      final (status, b) = await _play('family', 'play_parent(P, L), hold(P?)');
       expect(status, isNot(ExecutionStatus.failed));
       expect(b['P'], '[done(dishes, yes), allowed(5)]');
       expect(b['L'], contains('chore(dishes)'));
@@ -136,7 +136,7 @@ void main() {
       'ordinary procedure that reaches a question (item 4, second test)', () {
     test('the person answers the imported card twice, through respond and '
         'through offer_from, and the module\'s own question', () async {
-      final (status, b) = await _play('imports', 'play_befriend(F, L)');
+      final (status, b) = await _play('imports', 'play_befriend(F, L), hold(F?)');
       expect(status, isNot(ExecutionStatus.failed));
       expect(b['F'],
           '[met(accept(bob)), heard(refuse(carol)), confirmed(bob, yes)]');
@@ -310,7 +310,7 @@ go_b(Xs?) :- pick_b(Xs).
     });
 
     test('both cards answered through the child\'s dispatcher', () async {
-      final (status, b) = await _play('two_cards', 'play_cards(P, C, L)');
+      final (status, b) = await _play('two_cards', 'play_cards(P, C, L), hold(P?), hold(C?)');
       expect(status, isNot(ExecutionStatus.failed));
       expect(b['P'], '[yes]');
       expect(b['C'], '[7]');

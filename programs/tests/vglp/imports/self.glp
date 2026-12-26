@@ -52,3 +52,7 @@ person([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 procedure answer(Peer?, YesNo).
 answer(bob, yes).
 answer(carol, no).
+
+%% The reader of an answer: a question nobody holds the reader of is closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.

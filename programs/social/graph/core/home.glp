@@ -344,8 +344,10 @@ form_decision(no, formed(no)).
 form_decision(_, refused) :- otherwise | true.
 
 procedure answer_decision(Path?, Decision, Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_decision(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_decision(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_decision(R?, F), take_decision(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_decision(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_decision(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_decision(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_decision(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_decision(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_decision(P?, X, Gs?, Gs1, Done).
 
 procedure take_decision(Formed(Decision)?, Path?, Decision, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_decision(formed(V), _, V?, _, Gs, Gs?, done).
@@ -428,8 +430,10 @@ form_invite(invite, formed(invite)).
 form_invite(_, refused) :- otherwise | true.
 
 procedure answer_invite(Path?, Invite, Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_invite(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_invite(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_invite(R?, F), take_invite(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_invite(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_invite(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_invite(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_invite(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_invite(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_invite(P?, X, Gs?, Gs1, Done).
 
 procedure take_invite(Formed(Invite)?, Path?, Invite, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_invite(formed(V), _, V?, _, Gs, Gs?, done).
@@ -488,8 +492,10 @@ form_befriend(befriend, formed(befriend)).
 form_befriend(_, refused) :- otherwise | true.
 
 procedure answer_befriend(Path?, Befriend, Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_befriend(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_befriend(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_befriend(R?, F), take_befriend(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_befriend(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_befriend(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_befriend(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_befriend(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_befriend(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_befriend(P?, X, Gs?, Gs1, Done).
 
 procedure take_befriend(Formed(Befriend)?, Path?, Befriend, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_befriend(formed(V), _, V?, _, Gs, Gs?, done).
@@ -524,8 +530,10 @@ form_introduce(introduce, formed(introduce)).
 form_introduce(_, refused) :- otherwise | true.
 
 procedure answer_introduce(Path?, Introduce, Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_introduce(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_introduce(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_introduce(R?, F), take_introduce(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_introduce(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_introduce(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_introduce(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_introduce(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_introduce(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_introduce(P?, X, Gs?, Gs1, Done).
 
 procedure take_introduce(Formed(Introduce)?, Path?, Introduce, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_introduce(formed(V), _, V?, _, Gs, Gs?, done).
@@ -602,8 +610,10 @@ form_request(acquaint(R1), F?) :- form_string(R1?, F1), join_request_acquaint_1(
 form_request(_, refused) :- otherwise | true.
 
 procedure answer_stream_request(Path?, Stream(Request), Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_stream_request(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_stream_request(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_request(R?, F), take_stream_request(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_stream_request(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_stream_request(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_stream_request(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_stream_request(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_stream_request(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_stream_request(P?, X, Gs?, Gs1, Done).
 
 procedure take_stream_request(Formed(Request)?, Path?, Stream(Request), Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_stream_request(formed(V), P, [V? | X1?], _, Gs, Gs1?, Done?) :- answer_stream_request(P?, X1, Gs?, Gs1, Done).

@@ -1905,11 +1905,14 @@ class _Generator {
   /// from R, and a grant for another position goes on through take_N's
   /// refused clause, whole (2026-10-04 09:05 UTC, C).  A refresh, an Input
   /// too (vGLP d433f71, Section 6.3), never reaches a question, run_f_more
-  /// taking it, and would go on the same way.
+  /// taking it, and would go on by the clause for it.
   ///
   /// Its first clause closes a question whose reader the program has
   /// dropped: Done, its grants passed on (vGLP 0f8d032, the paragraph "The
-  /// compilation is defined").
+  /// compilation is defined").  That clause suspends while the reader is
+  /// there, so no clause after it is guarded by otherwise, which succeeds
+  /// only when every clause before it fails: a grant for another position is
+  /// taken by its position (GLP T23, 2026-12-26 21:15 UTC, item 2).
   ///
   /// A list the person writes is ended by the person: the grant of its end
   /// button, [listEnd], for its position binds the rest of the list to [],
@@ -1973,9 +1976,11 @@ class _Generator {
       ..writeln('$name(P, X?, [input(Id, P1, R) | Gs], Gs1?$vsOut, Done?) :- '
           'P1? =?= P?, ground(R?) | $form(R?, F), '
           '$take(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1$vs, Done).')
-      ..writeln('$name(P, X?, [G | Gs], Gs1?$vsOut, Done?) :- '
-          'otherwise | '
-          '$take(refused, P?, X, G?, Gs?, Gs1$vs, Done).')
+      ..writeln('$name(P, X?, [input(Id, P1, R) | Gs], Gs1?$vsOut, Done?) :- '
+          'P1? =?\\= P? | '
+          '$take(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1$vs, Done).')
+      ..writeln('$name(P, X?, [refresh | Gs], [refresh | Gs1?]$vsOut, Done?) :- '
+          '$name(P?, X, Gs?, Gs1$vs, Done).')
       ..writeln()
       ..writeln('procedure$p $take($formed(${_formedKey(e ?? n)})?, $pt?, $t, '
           '${gen.inputType}?, $gs?, $gs$vsType, $done).');
@@ -2468,7 +2473,9 @@ class _Generator {
       ..writeln('$name(P, C, X?, Gs, Gs1?, [input(P?) | Vs?], Done?) :- '
           'ground(P?) | $one(P?, C?, X, Gs?, Gs1, Vs, Done).')
       ..writeln()
-      ..writeln('procedure $one($pt?, $pt?, $t, $gs?, $gs, Stream($sv), $done).');
+      ..writeln('procedure $one($pt?, $pt?, $t, $gs?, $gs, Stream($sv), $done).')
+      ..writeln('$one(_, _, W?, Gs, Gs?, [], done) :- '
+          'widowed_writer(W) | true.');
     if (seq.list) {
       _out.writeln('$one(P, _, [], [input(_, P1, $listEnd) | Gs], Gs?, [[]], '
           'done) :- P1? =?= P? | true.');
@@ -2477,8 +2484,11 @@ class _Generator {
       ..writeln('$one(P, C, X?, [input(Id, P1, R) | Gs], Gs1?, Vs?, Done?) :- '
           'P1? =?= P?, ground(R?) | $form(R?, F), '
           '$take(F?, P?, C?, X, input(Id?, P1?, R?), Gs?, Gs1, Vs, Done).')
-      ..writeln('$one(P, C, X?, [G | Gs], Gs1?, Vs?, Done?) :- otherwise | '
-          '$take(refused, P?, C?, X, G?, Gs?, Gs1, Vs, Done).')
+      ..writeln('$one(P, C, X?, [input(Id, P1, R) | Gs], Gs1?, Vs?, Done?) :- '
+          'P1? =?\\= P? | '
+          '$take(refused, P?, C?, X, input(Id?, P1?, R?), Gs?, Gs1, Vs, Done).')
+      ..writeln('$one(P, C, X?, [refresh | Gs], [refresh | Gs1?], Vs?, Done?) :- '
+          '$one(P?, C?, X, Gs?, Gs1, Vs, Done).')
       ..writeln()
       ..writeln('procedure $take(${gen.formedType}(${_formedKey(e)})?, $pt?, '
           '$pt?, $t, ${gen.inputType}?, $gs?, $gs, Stream($sv), $done).')

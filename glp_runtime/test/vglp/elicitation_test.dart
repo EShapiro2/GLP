@@ -193,6 +193,52 @@ void main() {
     });
   });
 
+  group('(iv.a) a question whose reader the program drops is closed, and the '
+      'construct withdraws when every question is answered or closed', () {
+    // The person sees the pair, both its questions open, and the construct is
+    // taken off once: no answer or closing alone takes it off, or leaves it.
+    const pair = '[two([1], [2]), withdrawn(1) | _]';
+
+    for (final (act, out) in [('first', '[yes]'), ('second', '[no]')]) {
+      test('the $act of two questions answered, the other dropped', () async {
+        final r = await _play('closed', 'play_first($act, Out, Log)');
+        expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
+        expect(r['Out'], out);
+        expect(r['Log'], pair);
+      });
+    }
+
+    for (final act in ['in_order', 'reversed', 'refused_first']) {
+      test('two questions answered: $act', () async {
+        final r = await _play('closed', 'play_both($act, Out, Log), hold(Out?)');
+        expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
+        expect(r['Out'], '[yes, no]');
+        expect(r['Log'], pair);
+      });
+    }
+
+    test('two questions dropped once they are drawn', () async {
+      final r = await _play('closed', 'play_ended(Log)');
+      expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
+      expect(r['Log'], pair);
+    });
+
+    test('an input box whose tail is dropped after its first element',
+        () async {
+      final r = await _play('closed', 'play_line(Out, Log)');
+      expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
+      expect(r['Out'], '[yes]');
+      expect(r['Log'], '[one([]), withdrawn(1) | _]');
+    });
+
+    test('a question dropped before its construct is drawn', () async {
+      final r = await _play('closed', 'play_late(Log)');
+      expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
+      expect(r['Log'],
+          '[view(card_w(card(bob, input([2])))), withdrawn(1) | _]');
+    });
+  });
+
   group('(v) a reader-mode stream question, and the agent\'s message clause',
       () {
     test('a stream question takes one element per submission, a submission '
@@ -234,13 +280,14 @@ void main() {
 
   group('the agent\'s question, a stream of requests asked once', () {
     test('the person posts a text, a post of a number refused on the way, and '
-        'quits, all on one construct, drawn once and kept open', () async {
+        'quits, all on one construct, drawn once and kept open until the '
+        'program, having read quit, drops the stream', () async {
       final r = await _play('fragments', 'play_request(Outs, Log)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['Outs'], '[hi]');
       expect(r['Log'],
           '[drawn(1, input_box(menu([form(post, [field(String, text)]), '
-          'button(quit)])), input([])) | _]');
+          'button(quit)])), input([])), withdrawn(1) | _]');
     });
   });
 
@@ -408,6 +455,11 @@ watching([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 watching([_ | Ds], Gs?, Log?) :-
     otherwise |
     watching(Ds?, Gs, Log).
+
+%% The reader of the answer, which the program would otherwise not hold, and
+%% the question would be closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.
 ''');
     });
     tearDown(() {
@@ -418,7 +470,7 @@ watching([_ | Ds], Gs?, Log?) :-
         'and sent after; the stream stays open, its tail input([])', () async {
       final engine = GlpEngine(rootSelfGlpPath: _root);
       expect(engine.loadProgram(fixture.absolute.path), isTrue);
-      final r = _Run(await engine.runGoal('play_chat(Out, Log)'), engine);
+      final r = _Run(await engine.runGoal('play_chat(Out, Log), hold(Out?)'), engine);
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['Out'], '[msg(bob, hi), msg(bob, yo) | _]');
       final log = r['Log'];
@@ -484,6 +536,11 @@ pricing_person([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 pricing_person([_ | Ds], Gs?, Log?) :-
     otherwise |
     pricing_person(Ds?, Gs, Log).
+
+%% The reader of the answer, which the program would otherwise not hold, and
+%% the question would be closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.
 ''');
     });
     tearDown(() {
@@ -498,7 +555,7 @@ pricing_person([_ | Ds], Gs?, Log?) :-
         'real answers it; the construct is a number field', () async {
       final engine = GlpEngine(rootSelfGlpPath: _root);
       expect(engine.loadProgram(fixture.absolute.path), isTrue);
-      final r = _Run(await engine.runGoal('play_quote(P, Log)'), engine);
+      final r = _Run(await engine.runGoal('play_quote(P, Log), hold(P?)'), engine);
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['P'], 'price(2.5)');
       expect(r['Log'],
@@ -558,6 +615,11 @@ picking_person([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 picking_person([_ | Ds], Gs?, Log?) :-
     otherwise |
     picking_person(Ds?, Gs, Log).
+
+%% The reader of the answer, which the program would otherwise not hold, and
+%% the question would be closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.
 ''');
     });
     tearDown(() {
@@ -575,7 +637,7 @@ picking_person([_ | Ds], Gs?, Log?) :-
       expect(text, isNot(contains('join_pick_odd one')));
       final engine = GlpEngine(rootSelfGlpPath: _root);
       expect(engine.loadProgram(fixture.absolute.path), isTrue);
-      final r = _Run(await engine.runGoal('play_pick(P, Log)'), engine);
+      final r = _Run(await engine.runGoal('play_pick(P, Log), hold(P?)'), engine);
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['P'], 'odd one(b)');
       expect(r['Log'], startsWith('[drawn(1, '));
@@ -843,6 +905,11 @@ write_person([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 write_person([_ | Ds], Gs?, Log?) :-
     otherwise |
     write_person(Ds?, Gs, Log).
+
+%% The reader of the answer, which the program would otherwise not hold, and
+%% the question would be closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.
 ''');
     });
     tearDown(() {
@@ -858,7 +925,7 @@ write_person([_ | Ds], Gs?, Log?) :-
     test('(1) a list the person writes takes one element per grant and ends '
         'on the grant of its end button, [end], and its construct withdraws',
         () async {
-      final r = await play('play_numbers(Ns, Log)');
+      final r = await play('play_numbers(Ns, Log), hold(Ns?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['Ns'], '[1, 2]');
       expect(r['Log'],
@@ -867,7 +934,7 @@ write_person([_ | Ds], Gs?, Log?) :-
 
     test('(1) a stream the person writes is not ended: a grant of [end] or '
         'of [] answers nothing, and the stream stays open', () async {
-      final r = await play('play_counts(Cs, Log)');
+      final r = await play('play_counts(Cs, Log), hold(Cs?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['Cs'], '[1, 2 | _]');
       expect(r['Log'], '[drawn(1, input_box(number), input([])) | _]');
@@ -876,7 +943,7 @@ write_person([_ | Ds], Gs?, Log?) :-
     test('(1) the end\'s grant is no element\'s: a list whose element type '
         'has [], a constant, takes [] as an element and ends on [end] (vGLP #7 '
         'Cowork, 2026-10-11 14:31 UTC, item 3)', () async {
-      final r = await play('play_opts(Os, Log)');
+      final r = await play('play_opts(Os, Log), hold(Os?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['Os'], '[none, []]');
       expect(r['Log'],
@@ -886,7 +953,7 @@ write_person([_ | Ds], Gs?, Log?) :-
 
     test('an alias of a stream draws as the stream it names and is answered '
         'as it (vGLP #7 Cowork, 2026-10-11 14:31 UTC, item 2)', () async {
-      final r = await play('play_write(Ls, Log)');
+      final r = await play('play_write(Ls, Log), hold(Ls?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['Ls'], '[one, two | _]');
       expect(r['Log'], '[drawn(1, input_box(text), input([])) | _]');
@@ -895,7 +962,7 @@ write_person([_ | Ds], Gs?, Log?) :-
     test('(3) a stream inside a form: the form answered with a fresh stream, '
         'drawn again with the answer, the stream taking its lines at its own '
         'position, and the construct staying', () async {
-      final r = await play('play_post(P, Log)');
+      final r = await play('play_post(P, Log), hold(P?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['P'], 'post(hi, [x, y | _])');
       expect(
@@ -908,7 +975,7 @@ write_person([_ | Ds], Gs?, Log?) :-
 
     test('(3) a list inside a form: answered, then ended, and the construct '
         'withdraws', () async {
-      final r = await play('play_tags(P, Log)');
+      final r = await play('play_tags(P, Log), hold(P?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['P'], 'tags([a])');
       expect(r['Log'],
@@ -917,7 +984,7 @@ write_person([_ | Ds], Gs?, Log?) :-
 
     test('(3) in a question of a structure the program writes: the card drawn '
         'again with the reply, its stream at the path down to it', () async {
-      final r = await play('play_respond(R, Log)');
+      final r = await play('play_respond(R, Log), hold(R?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['R'], 'reply(hi, [x | _])');
       expect(
@@ -928,7 +995,7 @@ write_person([_ | Ds], Gs?, Log?) :-
 
     test('(5) and (6) a key is a peer field, each field labelled by its '
         'declared type\'s name, and the lot formed', () async {
-      final r = await play('play_lot(L, Log)');
+      final r = await play('play_lot(L, Log), hold(L?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['L'], 'lot(0a1b, 5)');
       expect(
@@ -1076,6 +1143,11 @@ nest_person([withdraw(Id) | Ds], Gs?, [withdrawn(Id?) | Log?]) :-
 nest_person([_ | Ds], Gs?, Log?) :-
     otherwise |
     nest_person(Ds?, Gs, Log).
+
+%% The reader of the answer, which the program would otherwise not hold, and
+%% the question would be closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.
 ''');
     });
     tearDown(() {
@@ -1090,7 +1162,7 @@ nest_person([_ | Ds], Gs?, Log?) :-
 
     test('a card with two questions of one type: each is answered by its own '
         'grant and not by the other\'s', () async {
-      final r = await play('play_each(B, Log)');
+      final r = await play('play_each(B, Log), hold(B?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       // The view marks the two questions input([2]) and input([3]).  The
       // person granted no at [3] first and yes at [2] after: by the order of
@@ -1105,7 +1177,7 @@ nest_person([_ | Ds], Gs?, Log?) :-
 
     test('a grant at the second question answers it and leaves the first, '
         'before it in the view, open', () async {
-      final r = await play('play_second(B, Log)');
+      final r = await play('play_second(B, Log), hold(B?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['B'], 'both(bob, _, no)');
       expect(r['Log'], '[drawn(1, card(bob, input([2]), input([3]))) | _]');
@@ -1113,7 +1185,7 @@ nest_person([_ | Ds], Gs?, Log?) :-
 
     test('a grant with a position at which the construct has no question is '
         'refused, and the questions stay open', () async {
-      final r = await play('play_nowhere(B, Log)');
+      final r = await play('play_nowhere(B, Log), hold(B?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['B'], 'both(bob, _, _)');
       expect(r['Log'], '[drawn(1, card(bob, input([2]), input([3]))) | _]');
@@ -1121,7 +1193,7 @@ nest_person([_ | Ds], Gs?, Log?) :-
 
     test('a question below the root of a structure the program writes is at '
         'the path down to it, and each is answered by its own grant', () async {
-      final r = await play('play_nested(B, Log)');
+      final r = await play('play_nested(B, Log), hold(B?)');
       expect(r.status, isNot(ExecutionStatus.failed), reason: '${r.error}');
       expect(r['B'], 'both(carol, yes, no)');
       expect(

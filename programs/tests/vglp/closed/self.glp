@@ -1,0 +1,87 @@
+%% self.glp --- the plays of closed.vglp, each a scripted person who answers by
+%% the views it reads and logs every draw and withdrawal, for
+%% glp_runtime/test/vglp/elicitation_test.dart.
+
+%% What the person logs: a view with two questions open, one with one, any
+%% other view, and each withdrawal.
+Logged ::= two(Path, Path) ; one(Path) ; view(Drawn) ; withdrawn(Integer).
+
+%% What the person does at a view with two questions, at Q1 and Q2: answer the
+%% first, the second, one after the other in either order, with a refused
+%% input first or not, or nothing; and at a view with one, answer it.  The act
+%% is a constant: first, second, in_order, reversed, refused_first, nothing.
+
+imported procedure closed#first(Stream(YesNo), Stream(Ask(Question))).
+imported procedure closed#both(Stream(YesNo), Stream(Ask(Question))).
+imported procedure closed#ended(Word?, Stream(Ask(Question))).
+imported procedure closed#line(Stream(YesNo), Stream(Ask(Question))).
+imported procedure closed#late(Word?, Stream(Ask(Question))).
+imported procedure closed#dispatch(Stream(Ask(Question))?,
+    PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Draw(Drawn)))).
+
+exported procedure play_first(Constant?, Stream(YesNo), Stream(Logged)).
+play_first(Act, Out?, Log?) :-
+    closed # first(Out, Asks),
+    closed # dispatch(Asks?, ch(Gs?, Ds), _),
+    person(Ds?, Act?, Gs, Log).
+
+exported procedure play_both(Constant?, Stream(YesNo), Stream(Logged)).
+play_both(Act, Out?, Log?) :-
+    closed # both(Out, Asks),
+    closed # dispatch(Asks?, ch(Gs?, Ds), _),
+    person(Ds?, Act?, Gs, Log).
+
+%% The word stop comes once the pair is drawn.
+exported procedure play_ended(Stream(Logged)).
+play_ended(Log?) :-
+    closed # ended(In?, Asks),
+    closed # dispatch(Asks?, ch(Gs?, Ds), _),
+    person(Ds?, nothing, Gs, Log1),
+    stop_after(Log1?, In, Log).
+
+exported procedure play_line(Stream(YesNo), Stream(Logged)).
+play_line(Out?, Log?) :-
+    closed # line(Out, Asks),
+    closed # dispatch(Asks?, ch(Gs?, Ds), _),
+    person(Ds?, nothing, Gs, Log).
+
+exported procedure play_late(Stream(Logged)).
+play_late(Log?) :-
+    closed # late(stop, Asks),
+    closed # dispatch(Asks?, ch(Gs?, Ds), _),
+    person(Ds?, nothing, Gs, Log).
+
+procedure stop_after(Stream(Logged)?, Word, Stream(Logged)).
+stop_after([L | Ls], stop, [L? | Ls?]).
+stop_after([], stop, []).
+
+procedure person(PersonOut(Drawn)?, Constant?, PersonIn(Drawn), Stream(Logged)).
+person([draw(Id, _, pair_w(pair(input(Q1), input(Q2)))) | Ds], Act, Gs?,
+       [two(Q1?, Q2?) | Log?]) :-
+    ground(Id?), ground(Q1?), ground(Q2?) |
+    act(Act?, Id?, Q1?, Q2?, Gs1?, Gs),
+    person(Ds?, nothing, Gs1, Log).
+person([draw(Id, _, stream_yesNo_r(input(Q))) | Ds], Act, [input(Id?, Q?, yes) | Gs?],
+       [one(Q?) | Log?]) :-
+    ground(Id?), ground(Q?) |
+    person(Ds?, Act?, Gs, Log).
+person([withdraw(Id) | Ds], Act, Gs?, [withdrawn(Id?) | Log?]) :-
+    person(Ds?, Act?, Gs, Log).
+person([draw(_, _, V) | Ds], Act, Gs?, [view(V?) | Log?]) :-
+    otherwise |
+    person(Ds?, Act?, Gs, Log).
+
+procedure act(Constant?, Integer?, Path?, Path?, PersonIn(Drawn)?, PersonIn(Drawn)).
+act(first, Id, Q1, _, Gs, [input(Id?, Q1?, yes) | Gs?]).
+act(second, Id, _, Q2, Gs, [input(Id?, Q2?, no) | Gs?]).
+act(in_order, Id, Q1, Q2, Gs, [input(Id?, Q1?, yes), input(Id?, Q2?, no) | Gs?]) :- ground(Id?) | true.
+act(reversed, Id, Q1, Q2, Gs, [input(Id?, Q2?, no), input(Id?, Q1?, yes) | Gs?]) :- ground(Id?) | true.
+act(refused_first, Id, Q1, Q2, Gs,
+    [input(Id?, Q2?, pair_w(pair(yes, yes))), input(Id?, Q2?, no), input(Id?, Q1?, yes) | Gs?]) :-
+    ground(Id?), ground(Q2?) | true.
+act(nothing, _, _, _, Gs, Gs?).
+
+%% The reader of the answer, which the program would otherwise not hold, and
+%% the question would be closed.
+exported procedure hold(_?).
+hold(X) :- ground(X?) | true.
