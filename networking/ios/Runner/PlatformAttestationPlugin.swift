@@ -21,11 +21,16 @@ import Foundation
 /// clientDataHash. Verification is the core's (`app_attest.dart`); this file
 /// produces and nothing else.
 ///
-/// The channel is `grassroots/attestation`; its three methods are documented
+/// Every peer refuses the attestation once the certificate that issued Apple's
+/// has expired, so before then the Dart side asks for a new key (`renew`) and,
+/// having read its certificates, says whether it takes the place of the one in
+/// use (`settleRenewal`).
+///
+/// The channel is `grassroots/attestation`; its five methods are documented
 /// on the Dart side, `native_platform_attestation.dart`.
 ///
 /// What is kept, per identity key: the key identifier and the attestation
-/// object. Neither is secret — the identifier is a hash of the public key and
+/// object, of the key in use and of one that is to follow it. Neither is secret — the identifier is a hash of the public key and
 /// the attestation is sent to every peer — and both live in the application's
 /// defaults, which go with the application when it is deleted, as App Attest
 /// keys do.
@@ -42,6 +47,13 @@ class PlatformAttestationPlugin: NSObject {
   /// Attestation requests waiting on one already in flight, by identity key:
   /// concurrent sessions at startup share one key generation.
   private var waiting: [String: [FlutterResult]] = [:]
+
+  /// Renewal requests waiting on one already in flight, likewise.
+  private var renewing: [String: [FlutterResult]] = [:]
+
+  /// How long no further key is made after one that was not adopted. Apple
+  /// counts a device's keys over 30 days as a sign of fraud.
+  private static let renewalPause: TimeInterval = 30 * 24 * 60 * 60
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(
@@ -71,6 +83,17 @@ class PlatformAttestationPlugin: NSObject {
     switch call.method {
     case "attest":
       attest(identityKey: pk, result: result)
+    case "renew":
+      renew(identityKey: pk, result: result)
+    case "settleRenewal":
+      guard let adopt = args["adopt"] as? Bool else {
+        result(
+          FlutterError(
+            code: "badArguments", message: "adopt is required", details: nil))
+        return
+      }
+      settleRenewal(identityKey: pk, adopt: adopt)
+      result(nil)
     case "sign":
       guard let digest = (args["digest"] as? FlutterStandardTypedData)?.data else {
         result(
@@ -134,6 +157,7 @@ class PlatformAttestationPlugin: NSObject {
     }
 
     let id = Self.hex(pk)
+    promote(id)
     if let attestation = entry(id)?.attestation {
       result(Self.reply(appId: appId, attestation: attestation))
       return
@@ -187,6 +211,92 @@ class PlatformAttestationPlugin: NSObject {
     }
   }
 
+  // MARK: - Renew
+
+  /// Attest a new key over the same identity key, beside the one in use.
+  private func renew(identityKey pk: Data, result: @escaping FlutterResult) {
+    let id = Self.hex(pk)
+    guard #available(iOS 14.0, *), DCAppAttestService.shared.isSupported,
+      let appId = appId, entry(id)?.attestation != nil
+    else {
+      result(nil)
+      return
+    }
+    if let attestation = successor(id)?.attestation {
+      // Attested before, and the app ended before it was settled.
+      result(Self.reply(appId: appId, attestation: attestation))
+      return
+    }
+    if let dropped = record(id)?["renewalDropped"] as? Date,
+      abs(dropped.timeIntervalSinceNow) < Self.renewalPause
+    {
+      result(nil)
+      return
+    }
+    if renewing[id] != nil {
+      renewing[id]!.append(result)
+      return
+    }
+    renewing[id] = [result]
+
+    let finish: (Any?) -> Void = { [weak self] value in
+      DispatchQueue.main.async {
+        let results = self?.renewing.removeValue(forKey: id) ?? []
+        for r in results { r(value) }
+      }
+    }
+    let service = DCAppAttestService.shared
+    let clientDataHash = Data(SHA256.hash(data: pk))
+    let attestKey: (String) -> Void = { [weak self] keyId in
+      service.attestKey(keyId, clientDataHash: clientDataHash) { attestation, error in
+        DispatchQueue.main.async {
+          guard let self = self else { return }
+          if let attestation = attestation {
+            self.update(id) { $0["nextAttestation"] = attestation }
+            finish(Self.reply(appId: appId, attestation: attestation))
+          } else {
+            if Self.isInvalidKey(error) { self.dropSuccessor(id) }
+            finish(Self.flutterError("attestKey", error))
+          }
+        }
+      }
+    }
+    if let keyId = successor(id)?.keyId {
+      attestKey(keyId)
+      return
+    }
+    service.generateKey { [weak self] keyId, error in
+      guard let keyId = keyId else {
+        finish(Self.flutterError("generateKey", error))
+        return
+      }
+      DispatchQueue.main.async {
+        self?.update(id) { $0["nextKeyId"] = keyId }
+        attestKey(keyId)
+      }
+    }
+  }
+
+  /// The new key follows the one in use at the next `attest`, or is dropped.
+  private func settleRenewal(identityKey pk: Data, adopt: Bool) {
+    let id = Self.hex(pk)
+    if adopt {
+      update(id) { $0["nextAdopted"] = true }
+    } else {
+      dropSuccessor(id)
+      update(id) { $0["renewalDropped"] = Date() }
+    }
+  }
+
+  /// Put an adopted new key in the place of the one in use. Only `attest`
+  /// does, since a session signs with the key of the attestation it sends.
+  private func promote(_ id: String) {
+    guard record(id)?["nextAdopted"] as? Bool == true,
+      let next = successor(id), let attestation = next.attestation
+    else { return }
+    store(id, keyId: next.keyId, attestation: attestation)
+  }
+
   // MARK: - Sign
 
   private func sign(identityKey pk: Data, digest: Data, result: @escaping FlutterResult) {
@@ -223,13 +333,40 @@ class PlatformAttestationPlugin: NSObject {
     let attestation: Data?
   }
 
+  private func record(_ id: String) -> [String: Any]? {
+    UserDefaults.standard.dictionary(forKey: Self.storeKey)?[id] as? [String: Any]
+  }
+
+  /// The key in use.
   private func entry(_ id: String) -> Entry? {
-    guard
-      let all = UserDefaults.standard.dictionary(forKey: Self.storeKey),
-      let record = all[id] as? [String: Any],
-      let keyId = record["keyId"] as? String
+    guard let record = record(id), let keyId = record["keyId"] as? String
     else { return nil }
     return Entry(keyId: keyId, attestation: record["attestation"] as? Data)
+  }
+
+  /// The key that is to follow it.
+  private func successor(_ id: String) -> Entry? {
+    guard let record = record(id), let keyId = record["nextKeyId"] as? String
+    else { return nil }
+    return Entry(keyId: keyId, attestation: record["nextAttestation"] as? Data)
+  }
+
+  /// Change the record of [id]; one that was forgotten meanwhile stays so.
+  private func update(_ id: String, _ change: (inout [String: Any]) -> Void) {
+    guard var all = UserDefaults.standard.dictionary(forKey: Self.storeKey),
+      var record = all[id] as? [String: Any]
+    else { return }
+    change(&record)
+    all[id] = record
+    UserDefaults.standard.set(all, forKey: Self.storeKey)
+  }
+
+  private func dropSuccessor(_ id: String) {
+    update(id) {
+      $0["nextKeyId"] = nil
+      $0["nextAttestation"] = nil
+      $0["nextAdopted"] = nil
+    }
   }
 
   private func store(_ id: String, keyId: String, attestation: Data?) {

@@ -10,7 +10,7 @@ On 2026-12-24 also: 62ec303e7 (App over Rendezvous:4), cdf7abe6c (Promoted Match
 
 On 2026-12-25: 33272625a and 8ed7de4ca (Udi's two rules on edits of papers), e959a19fd (Dan's 272, the replayed handshake), 1a86525b9 (GSA's rendezvous and handshake tests).
 
-On 2026-12-26: d2446ffea (Dan's 273), 310162164 (IVMAT's title), c6a45fadb (Dan's 268, TY and QF pass), 2ecdc5e87 (Phones' handover).
+On 2026-12-26: d2446ffea (Dan's 273), 310162164 (IVMAT's title), c6a45fadb (Dan's 268, TY and QF pass), 2ecdc5e87 (Phones' handover), 8c04f56a2 (the rule on a pause), e27ac7b8d to 992095d1b (GO's Trading Company; `#n` counts the notes held; the README's build section).
 
 VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "App.ui.json is what uic.js prints", fails on bd2d4df6c too: Rendezvous:4 has Permit and Reach, and `App.ui` and `cascade/App` still have Present.  62ec303e7 corrected it.
 
@@ -32,6 +32,7 @@ VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "Ap
 - GCE T6's `claude/project-thread-8q5633`: until the Calculus prints its five contracts; it goes with `spheres` or after it.
 - `spheres`: Udi holds it off main until all collaborators agree.
 - vGLP's bae9c5954 (wards).
+- Thirteen contracts of `programs/gm` still print the old Rendezvous:4: until GM's yes to run `adopt.py` (its inbox, 2026-12-26), then `cascade.sh` on each.
 
 ## Next step
 
