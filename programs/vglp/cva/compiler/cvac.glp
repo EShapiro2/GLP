@@ -30,6 +30,7 @@ imported procedure local#tag_form(Form?, Form).
 imported procedure local#form_held(Form?, Locs?, HPats).
 imported procedure local#proposable(Contract?, Preds?, Ones?, Preds).
 imported procedure local#listed_ok(Integer?, Ints?, YesNo).
+imported procedure voters#voters_of(Contract?, NumInfos?, Ones?, Lxs?, SIntsL?, Preds?, Preds?, VTable).
 
 Found ::= named(String, String) ; unnamed.
 
@@ -2355,7 +2356,16 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     lapp(Lm00?, Lls?, Lm0),
     worded_acts(W?, Was),
     worded_lx(W?, Lx2),
-    base_lines(C?, Was?, Lx2?, Lb00),
+    base_lines(C?, Was?, Lx2?, Lbs),
+    worded_acts(W?, Wav),
+    worded_lx(W?, Lx14),
+    must_roles(C?, Wav?, Lx14?, Mr),
+    worded_ones(W?, Wov),
+    worded_lx(W?, Lx15),
+    worded_env(W?, Evv),
+    voters # voters_of(C?, Nt?, Wov?, Lx15?, Mr?, Rf?, Evv?, Vt),
+    voter_lines(Vt?, Lvr),
+    lapp(Lbs?, Lvr?, Lb00),
     worded_ones(W?, Wos),
     ones_lines(Wos?, Lon0),
     worded_vones(W?, Wvs),
@@ -3638,18 +3648,44 @@ vones_lines1([vones(N, [V|Vs])|Os], [T?, '.'|L?]) :- ground(N?), ground(V?), gro
     T0 =.. [schema_vones, N?, [V?|Vs?]],
     term_to_string(T0?, T),
     vones_lines1(Os?, L).
+%% The voters of each schema, schema_voters(Name, V), all its roles or only(Roles) (voters.glp; IVMAT a9d6e0b, Section 5): the machine asks them for their votes, and tells them of an abort (text.glp, voters_at).
+procedure voter_lines(VTable?, Lines).
+voter_lines(T, ['', 'VSet      ::= all ; only(Ints).', 'procedure schema_voters(Constant?, VSet).'|L?]) :- voter_lines1(T?, L).
+procedure voter_lines1(VTable?, Lines).
+voter_lines1([], ['schema_voters(_, all) :- otherwise | true.']).
+voter_lines1([voters(_, all)|Vs], L?) :- voter_lines1(Vs?, L).
+voter_lines1([voters(S, only(Is))|Vs], [T?, '.'|L?]) :- ground(S?), ground(Is?) |
+    T0 =.. [schema_voters, S?, only(Is?)],
+    term_to_string(T0?, T),
+    voter_lines1(Vs?, L).
+%% The roles of each schema that vote whatever its atoms are: its base, whose person finds its instances and proposes, and those that must consent.
+procedure must_roles(Contract?, TActs?, Lxs?, SIntsL).
+must_roles([], _, _, []).
+must_roles([schema(S, _, Rs)|Ss], As, Lx, [sints(S?, [B?|Is?])|Ms?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    base_role(Rs?, S?, As?, Lx?, B),
+    act_consents(As?, S?, Is),
+    must_roles(Ss?, As?, Lx?, Ms).
+must_roles([cschema(_, _, _, _)|Ss], As, Lx, Ms?) :- must_roles(Ss?, As?, Lx?, Ms).
+must_roles([nschema(_, _, _, _)|Ss], As, Lx, Ms?) :- must_roles(Ss?, As?, Lx?, Ms).
+procedure act_consents(TActs?, Constant?, Ints).
+act_consents([], _, []).
+act_consents([act(S1, _, _, _, _, _, Ft)|_], S, Is?) :- S1? =?= S? | consent_roles(Ft?, Is).
+act_consents([_|As], S, Is?) :- otherwise | act_consents(As?, S?, Is).
+procedure base_role(RoleSpecs?, Constant?, TActs?, Lxs?, Integer).
+base_role(Rs, S, As, Lx, B?) :- ground(S?), ground(Rs?) |
+    listed_bases(Rs?, Bs0),
+    ix_bases(Lx?, S?, Bs1),
+    app(Bs0?, Bs1?, Bs),
+    guard_indices1(Rs?, 1, Gs),
+    named_role(As?, S?, Gs?, Ns),
+    base_of(Bs?, Ns?, B).
 procedure base_lines(Contract?, TActs?, Lxs?, Lines).
 base_lines(C, As, Lx, ['', 'procedure schema_base(Constant?, Integer).'|L?]) :- ground(C?), ground(As?), ground(Lx?) | base_lines1(C?, As?, Lx?, L).
 %% The base of the conjuncts of a schema local to their base, its listed roles' and those of its conjuncts whose instances the attempt names, which have one (q_lines, local.glp).
 procedure base_lines1(Contract?, TActs?, Lxs?, Lines).
 base_lines1([], _, _, ['schema_base(_, 1) :- otherwise | true.']).
 base_lines1([schema(S, _, Rs)|Ss], As, Lx, [T?, '.'|L?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
-    listed_bases(Rs?, Bs0),
-    ix_bases(Lx?, S?, Bs1),
-    app(Bs0?, Bs1?, Bs),
-    guard_indices1(Rs?, 1, Gs),
-    named_role(As?, S?, Gs?, Ns),
-    base_of(Bs?, Ns?, B),
+    base_role(Rs?, S?, As?, Lx?, B),
     T0 =.. [schema_base, S?, B?],
     term_to_string(T0?, T),
     base_lines1(Ss?, As?, Lx?, L).

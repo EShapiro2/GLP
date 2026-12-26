@@ -686,6 +686,12 @@ Lx        ::= lx(Constant, Integer, Form, HMults, HMults)
             ; cn(Constant, Constant)
             ; st(Constant, Constant).
 Lxs       ::= [] ; [Lx | Lxs].
+%% The voters of each act schema, voters(Name, V), V all its roles or only(Roles), those of its other participants being recipients (voters.glp); and some roles of each schema, sints(Name, Roles).
+VSet      ::= all ; only(Ints).
+VoterRow  ::= voters(Constant, VSet).
+VTable    ::= [] ; [VoterRow | VTable].
+SInts     ::= sints(Constant, Ints).
+SIntsL    ::= [] ; [SInts | SIntsL].
 procedure listed_ixs(RoleSpecs?, Integer?, Ints).
 listed_ixs([], _, []).
 listed_ixs([crs(listed(_, _, _), _, _, _, _, _)|Rs], I, [I?|Is?]) :- integer(I?) | I1 := I? + 1, listed_ixs(Rs?, I1?, Is).
