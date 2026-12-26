@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(p.url() + ' ' + e.message));
   const base = process.argv[2];
-  for (const [s, cs] of [['abstract', ['Friendship', 'Guardians', 'Identity']], ['digital', ['Digital-Friendship', 'Digital-Children', 'App']]]) {
+  for (const [s, cs] of [['abstract', ['Friendship', 'Guardians', 'Identity']], ['digital', ['Digital-Friendship', 'Digital-Acquaintance', 'App']]]) {
     await p.goto(`${base}/${s}/index.html`, {waitUntil:'networkidle'}); await p.waitForTimeout(3000);
     const g = await p.evaluate(() => ({globe: document.querySelectorAll('#graph *').length, title: document.title, h2: document.querySelector('#sphere') && document.querySelector('#sphere').textContent, bar: document.querySelector('.bar-logo') && document.querySelector('.bar-logo').textContent}));
     await p.goto(`${base}/${s}/index.html#contracts`, {waitUntil:'networkidle'}); await p.waitForTimeout(1500);
