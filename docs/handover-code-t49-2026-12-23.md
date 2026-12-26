@@ -1,10 +1,10 @@
 # Code T49's handover, 2026-12-23 22:43 UTC (it stays)
 
-Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted five times (the fifth time 2026-12-26, about 16:30 UTC).  Before: `docs/handover-code-t48-2026-12-17.md`.
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted five times (the fifth time 2026-12-26, about 16:30 UTC).
 
 ## Main
 
-Merged and pushed on 2026-12-23: 931a9692e (the row of the Lean Paper; Claudese 42), d07cdc8d2 (Maths #43's patch of the text check), 3be1b114b (Website T10's ce78a1383, the Caddyfile), bd2d4df6c (1b226a9ab, the row of the digital paper; `programs/gce/chess` is GCE's), 4349673a5 (issue 243: vGLP's `pragmas.sh`, Chess's two Start lines without `<board>`, Chess's record printed again).
+The merges of 2026-12-23 are in git.
 
 On 2026-12-24 also: 62ec303e7 (App over Rendezvous:4), cdf7abe6c (Promoted Matching, Promoted Community Market), c91c1a0c4 (the Android places of pull request 268), and branch `code/superapp-ui` (the screen test over two phones; `superapp_ui/4` deleted): Section SG passes 162 of 162, `glp_multiagent` all 283 tests.
 
@@ -31,8 +31,9 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - GCE T6's `claude/project-thread-8q5633`: until the Calculus prints its five contracts; it goes with `spheres` or after it.
 - `spheres`: Udi holds it off main until all collaborators agree.
 - vGLP's bae9c5954 (wards).
-- The engine, `programs/vglp/cva/compiler` and `programs/sglp/cva`: no change until sGLP T17 has run the baseline of IVMAT T2's plan on a020cff6e; then put the baseline on main, in `tools/cloud/bench/compiler`.
-- Audit issue 339, item 5: `output_draw/5` walks its list N times; the mend in the engine waits for GLP T23's yes (its inbox, 17:37 UTC) and for the baseline.
+- IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
+- The checker of `programs/gsc` by the Calculus's Definition (Syntax): Calculus T31 writes it on `spheres`; merge it with IVMAT T2's lines, and time the cascades before and after.
+- Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
 
 ## Next step
 
@@ -41,3 +42,5 @@ Read the mail and the pull requests, hourly at :00 (a scheduled task), and merge
 ## Flutter on this machine
 
 Flutter 3.47.9 from storage.googleapis.com, in `/home/user/sdk`, run as the user `fl`.  The tests need `/private/tmp`, libsodium, and fonts at `/System/Library/Fonts/Supplemental/Arial.ttf`, `Arial Bold.ttf` and `/opt/homebrew/share/flutter`.
+
+GitHub's branch `claude/project-thread-dy9qfj-ground` is Code T49's by mistake; it may be deleted (GitHub refused me).
