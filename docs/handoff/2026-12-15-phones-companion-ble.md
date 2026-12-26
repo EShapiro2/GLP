@@ -804,3 +804,14 @@ No section was written after the 24th; this one covers both.
 - Bench note: a run of `superapp_second_start_test` that is stopped leaves a `programs/tests/glp_second_start_*` directory behind.
 - The background time on an iPhone, the section above, is still untested on one: the phone was not reachable from the Mac.
 - Both Android phones have the normal app again, installed afresh.
+
+## 2026-12-26: after the 33rd compaction: a browser has one guardian; `5cb7bbd61` is held
+
+- Dan's rule, his words of 2026-12-26 05:18 UTC, relayed by a cloud session: "Once a browser has a guardian, it cannot get another guardian." By it, step 4 of the check on the devices, in the section above, is a failure and not a pass.
+- **So `5cb7bbd61` is not pushed to the fork, and `dan/tmp-one-scan-pairing` is not deleted.** No fix has been asked for, and no code is changed.
+- Read in the code, at `5cb7bbd61`; nothing was run for this:
+  1. `programs/social/graph/core/agent.glp:2362`, the last clause of `guardian_step/8`: a ward of one guardian, told `guardian(G)` of another, becomes the ward of G. The clause is the same at `27b7a874c`, so the fork's present version lets the guardian be replaced too, by the exchange of codes by hand.
+  2. `glp_multiagent/lib/pairing.dart`: the browser offers "Make a new pairing code" when it has a guardian; `BrowserSide.adopt` (new in the commit) and `BrowserSide.pair` (there before) write the new guardian's key over the old one.
+  3. `links.glp`, `pairing/8` and `paired/4`, make a code and take the phone that used it, and do not ask whether there is a guardian. The second phone commits the browser its ward as soon as the server answers, so a refusal at the browser alone would leave that phone with a ward that is not its own.
+  4. `test/run_all_tests.sh:9745`, "SG side: a new guardian is told the operating system, and asked", expects the replacement. It states the opposite of the rule.
+- The design, `docs/superpowers/specs/2026-12-11-vouched-browser-design.md`, "Pairing (Enter)", step 3, says "The browser makes a new code at any time", and does not say what a browser with a guardian does.
