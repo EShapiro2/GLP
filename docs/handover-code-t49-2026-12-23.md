@@ -10,6 +10,8 @@ On 2026-12-24 also: 62ec303e7 (App over Rendezvous:4), cdf7abe6c (Promoted Match
 
 On 2026-12-25: 33272625a and 8ed7de4ca (Udi's two rules on edits of papers), e959a19fd (Dan's 272, the replayed handshake), 1a86525b9 (GSA's rendezvous and handshake tests).
 
+On 2026-12-26: d2446ffea (Dan's 273), 310162164 (IVMAT's title), c6a45fadb (Dan's 268, TY and QF pass), 2ecdc5e87 (Phones' handover).
+
 VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "App.ui.json is what uic.js prints", fails on bd2d4df6c too: Rendezvous:4 has Permit and Reach, and `App.ui` and `cascade/App` still have Present.  62ec303e7 corrected it.
 
 ## Lost with T48's container
@@ -20,10 +22,10 @@ VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "Ap
 ## Held
 
 - Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (QF ran on 2026-12-24 with main c91c1a0c4 and passed but for `superapp_screen_test`, since corrected on main); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
-- Pull requests 256 and 267: until Udi's yes to the three items of GNA's pull request 2; then run NET.
-- 268: at 1ff5d8fd2 its 292 tests pass; until the three changes Phones asked for (Dan is asked, 2026-12-25); then TY and QF, and close 225.
-- 271 at 96f0534e0: GSA said yes to its content; until 256 and 267 are in, its base is on 267's head with 272's fix, and Udi's yes to GNA's four items.
-- Audit issue 338: its code is on main (d2446ffea, pull request 273).  Open: the iPhone's new key before 2030-03-13, and the paper's sentences.
+- Pull request 256, which holds 267 since 2026-12-26 (5fe715ec1): until Udi's yes to the three items of GNA's pull request 2; then run NET.
+- 274 (Dan, an iPhone attests a new key before 2030-03-13): until GSA T14's yes for GNA; its tests pass at ad38f6b7a.
+- 271 at 96f0534e0: GSA said yes to its content; until 256 is in, its base is on 256's head with 272's fix, and Udi's yes to GNA's four items.
+- Audit issue 338: its code is on main (d2446ffea, pull request 273).  Open: 274, and the paper's sentences.
 - 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.  270 was answered 2026-12-23 21:53 UTC (5b75e3fc1; its tests pass).
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
