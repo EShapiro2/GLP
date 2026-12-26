@@ -3,7 +3,7 @@ import 'dart:collection' show Queue, SetBase;
 
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
-import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
+import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
 import 'package:glp_runtime/runtime/commit.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
 import 'opcodes.dart';
@@ -873,6 +873,10 @@ class _TermVariables {
   bool writer = false;
   bool mutualRef = false;
 
+  /// Whether the walk met a binding of σ̂, or a global name: what it found is
+  /// then not kept with the term.
+  bool unkept = false;
+
   /// The structures the walk examined, a structure carrying the ground mark
   /// counted once and its arguments not examined.
   int structures = 0;
@@ -919,6 +923,15 @@ final class _WalkFrame {
 /// is what a further occurrence of it is; until 2026-12-26 a further
 /// occurrence was not ground, so f(X?, X?) was never marked, nor what held it
 /// (audit issue 339).
+///
+/// A ground test that suspends keeps with the structure it tested the
+/// unassigned readers it met ([StructTerm.groundWait]), and a later walk that
+/// comes to the structure examines what those readers are assigned in place of
+/// its arguments, so a list that one goal writes and another tests ground is
+/// walked once and not again at each new element.  Nothing is kept when the
+/// walk met an unassigned writer or a mutual reference, the test then failing,
+/// or a binding of σ̂ or a global name.  When such a structure is found ground,
+/// every structure in it is marked ([_markGround]).
 _TermVariables _termVariables(RunnerContext cx, Object? term,
     {bool mark = false}) {
   final heap = cx.rt.heap;
@@ -957,6 +970,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
           if (w != null && cx.sigmaHat.containsKey(w)) {
             t = cx.sigmaHat[w];
             tentative = true;
+            out.unkept = true;
           } else if (heap.isReaderBound(addr)) {
             t = heap.getReaderValue(addr);
           } else {
@@ -967,6 +981,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
           if (cx.sigmaHat.containsKey(addr)) {
             t = cx.sigmaHat[addr];
             tentative = true;
+            out.unkept = true;
           } else if (heap.isFullyBound(addr)) {
             t = heap.getValue(addr);
           } else {
@@ -976,6 +991,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         } else if (heap.isValue(addr)) {
           t = heap.getValue(addr);
         } else {
+          out.unkept = true;
           return false;
         }
       } else if (t is StructTerm) {
@@ -984,9 +1000,17 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         final met = structGround[t];
         if (met != null) return decided(met && !tentative);
         structGround[t] = false;
-        frames.add(_WalkFrame(t.args, t, tentative, through));
+        final wait = t.groundWait;
+        frames.add(_WalkFrame(
+            wait == null
+                ? t.args
+                : [for (final r in wait.readers) VarRef(r)],
+            t,
+            tentative,
+            through));
         return true;
       } else if (t is _TentativeStruct) {
+        out.unkept = true;
         if (structGround[t] == null) {
           structGround[t] = false;
           frames.add(_WalkFrame(t.args, null, true, null));
@@ -996,8 +1020,9 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         out.mutualRef = true;
         return false;
       } else {
-        return decided(
-            !tentative && t is! GlobalNameTerm && t is! HeapCell);
+        final constant = t is! GlobalNameTerm && t is! HeapCell;
+        if (!constant) out.unkept = true;
+        return decided(!tentative && constant);
       }
     }
   }
@@ -1005,6 +1030,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
   // A bare int is a variable's address at the top only: inside a tentative
   // structure it is a constant.
   examine(term is HeapCell ? VarRef(term) : term);
+  final tested = frames.isEmpty ? null : frames.first.struct;
   while (frames.isNotEmpty) {
     final f = frames.last;
     if (f.next < f.args.length) {
@@ -1014,7 +1040,12 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       final struct = f.struct;
       if (f.ground && struct != null) {
         structGround[struct] = true;
-        if (mark) struct.groundMark = true;
+        if (mark) {
+          if (struct.groundWait != null) {
+            out.structures += _markGround(heap, struct);
+          }
+          struct.groundMark = true;
+        }
         final through = f.through;
         if (through != null && !f.tentative) {
           for (final v in through) {
@@ -1027,7 +1058,49 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       }
     }
   }
+  if (mark &&
+      tested != null &&
+      out.readers.isNotEmpty &&
+      !out.writer &&
+      !out.mutualRef &&
+      !out.unkept) {
+    final readers = out.readers.toList(growable: false);
+    final wait = tested.groundWait;
+    if (wait == null) {
+      tested.groundWait = GroundWait(readers);
+    } else {
+      wait.readers = readers;
+    }
+  }
   return out;
+}
+
+/// Marks [struct], ground on the heap's bindings, and every structure in it
+/// that has no mark, and returns their number.  A walk that took a structure's
+/// kept readers ([StructTerm.groundWait]) in place of its arguments has not
+/// come to the structures in it.
+int _markGround(HeapFCP heap, StructTerm struct) {
+  var marked = 0;
+  final pending = <StructTerm>[struct];
+  while (pending.isNotEmpty) {
+    final s = pending.removeLast();
+    if (s.groundMark) continue;
+    s
+      ..groundMark = true
+      ..groundWait = null;
+    marked++;
+    for (final arg in s.args) {
+      Object? t = arg;
+      while (t is VarRef) {
+        final addr = t.addr;
+        t = heap.isReader(addr)
+            ? heap.getReaderValue(addr)
+            : heap.getValue(addr);
+      }
+      if (t is StructTerm && !t.groundMark) pending.add(t);
+    }
+  }
+  return marked;
 }
 
 /// ground/1 on [arg], the argument the generic guard call built
@@ -4403,7 +4476,7 @@ mixin OpExecutors {
       // under the writer mgu); until 2026-10-12 it was refused here.
       final (writerAddr, readerAddr) = cx.rt.heap.allocateVariable();
       cx.rt.heap.bindVariableStruct(writerAddr, value.functor, value.args,
-          groundMark: value.groundMark);
+          groundMark: value.groundMark, groundWait: value.groundWait);
       cx.argSlots[argSlot] = VarRef(readerAddr);
     } else if (value is ConstTerm) {
       // A constant the head gave the variable, in either mode, as a

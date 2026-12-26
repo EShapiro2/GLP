@@ -38,6 +38,16 @@ class ConstTerm implements Term {
   String toString() => 'Const($value)';
 }
 
+/// What a ground test keeps with a structure it suspended on: [readers], the
+/// cells of the unassigned readers it met, in the order it met them.  Every
+/// other part of the structure is ground, and stays ground, so the structure
+/// is ground exactly when each of [readers] is assigned a ground term, and a
+/// later ground test examines those terms in place of the structure's.
+class GroundWait {
+  List<HeapCell> readers;
+  GroundWait(this.readers);
+}
+
 class StructTerm implements Term {
   final String functor;
   final List<Term> args;
@@ -50,6 +60,12 @@ class StructTerm implements Term {
   /// being assigned once, so the mark is never cleared.  A copy of the term,
   /// as a message to another isolate makes, starts unmarked.
   bool groundMark = false;
+
+  /// What a ground test that suspended on this structure keeps with it (IGLP
+  /// appendix-implementation-notes.tex, "Ground mark"), null for nothing kept.
+  /// A copy of the structure on the same heap shares it.  The saved state has
+  /// none, nor a copy another isolate gets.
+  GroundWait? groundWait;
 
   /// `functor(arg,...)`, each argument as its own toString gives it.  The
   /// text is written with a stack of its own, a frame for each structure
