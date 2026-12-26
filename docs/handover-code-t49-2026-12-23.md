@@ -23,7 +23,7 @@ VG and GCE at issue 243's branch: 1626 of 1627 passed.  The one that failed, "Ap
 - Pull requests 256 and 267: until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 268: at 1ff5d8fd2 its 292 tests pass; until the three changes Phones asked for (Dan is asked, 2026-12-25); then TY and QF, and close 225.
 - 271 at 96f0534e0: GSA said yes to its content; until 256 and 267 are in, its base is on 267's head with 272's fix, and Udi's yes to GNA's four items.
-- Audit issue 338: do not merge `claude/continue-previous-session-rl29ml`, or 271 on it, before GSA's answer.
+- Audit issue 338: its code is on main (d2446ffea, pull request 273).  Open: the iPhone's new key before 2030-03-13, and the paper's sentences.
 - 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.  270 was answered 2026-12-23 21:53 UTC (5b75e3fc1; its tests pass).
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
