@@ -23,7 +23,7 @@ The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
 
 ## Waiting on others
 
-- Udi, through the coordinator: Chess and Library name parties, so that a child may take their acts (Childhood #2, 2026-12-26 22:09 UTC).  Marked text, question and Library's pragmas are in `/mnt/project-files/gce/`.  Library may change at the yes.  Chess waits for two faults of gcsas.py (Calculus_inbox.md, 2026-12-26 22:47 UTC).
+- Udi, in Childhood #2 (CSSN_inbox.md, 2026-12-26): Chess and Library name parties, so that a child may take their acts (Childhood #2, 2026-12-26 22:09 UTC).  Marked text, question and Library's pragmas are in `/mnt/project-files/gce/`.  Library may change at the yes.  Chess waits for two faults of gcsas.py (Calculus_inbox.md, 2026-12-26 22:47 UTC).
 - Calculus T31: when spheres goes to main.
 - The Calculus's verdict on Dial Governance and Plane Governance (#128), and on Budget and Committee (#226).
 - Charter:1 Amend fails W7 by a count of votes.  It stays until the logic has a count.
