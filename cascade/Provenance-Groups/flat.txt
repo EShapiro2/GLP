@@ -32,7 +32,7 @@ Groups:4+Provenance Groups:1 ■ Deliver leader: Alice has delivered the message
 Guardians:0 - | Bob *trusts* Alf, an AI agent of Alice, when he trusts Alice. The *decision rule*, which the principal of an AI agent decides, says who decides for an AI agent and how. An AI agent takes an act of a party by those who decide for the AI agent.
 Guardians:0 - | In clause 4 Alice and Bob are possibly one person.
 Guardians:1+AI Agents:2 ■ Enter: Alice and Alf may jointly Alf has an identity, Alf is an AI agent, Alf has Alice as a guardian, Alice is the principal of Alf, Alice is a guardian of Alf, Alice knows Alf, Alf knows Alice, Alice counts Alf as a friend, Alf counts Alice as a friend, Alf holds the attestation Proof and Alice holds a record of Alf's attestation Proof, provided Alice is a person, not Alf has an identity, Alice holds the item Proof and Alice is the author of Proof. Must consent: Alf.
-Guardians:1 ■ | Alice chooses Alf's key pair.
+Guardians:1 ■ | Alf's device makes Alf's key pair and keeps the private key; Alice may create Alf under the public key it shows her.
 Guardians:2 ■ | Guardian decisions.
 Guardians:2+AI Agents:2 ■ Make guardian: The guardians of Alf and Bob may jointly Bob is a guardian of Alf, Alf has Bob as a guardian, Bob knows Alf, Alf knows Bob, Bob counts Alf as a friend, Alf counts Bob as a friend and Bob holds a record of Alf's attestation Proof, provided Alf is an AI agent, not Alf is retired, Bob is a person, Alf has Alice as a guardian, Bob counts Alice as a friend, not Bob is a guardian of Alf, not Alf has Bob as a guardian and Alf holds the attestation Proof.
 Guardians:2 ■ Resign: Bob may no longer Bob is a guardian of Alf and no longer Alf has Bob as a guardian.
