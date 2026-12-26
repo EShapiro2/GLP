@@ -1,7 +1,6 @@
 # p2-ble-loss: two friends lose and regain Bluetooth
 
 Dan Bachar, 2026-12-01.  The devices are two Android phones, Alice's and Bob's, already friends from `p1-two-phones-ble.md` or `p1-two-phones-lan.md`.  What must happen is GNA's Sections "Connection and Reachability", "PAN" and "Proximity Underlays", and the Implementation Notes, "Dual-role BLE".
-<!-- Replaced 2026-12-18 (Phones T1, 2026-12-01 00:52 UTC, item 1: "It should open Dan Bachar, 2026-12-01"): the play opened "Phones Mac, 2026-12-01." -->
 
 ## Functions
 
