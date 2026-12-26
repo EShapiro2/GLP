@@ -890,6 +890,22 @@ check_not "bounded buffer consumer-first does not fail" "→ failed" "$a19bb_con
 check "bounded buffer producer-first runs to the cycle limit" "capped" "$a19bb_prod"
 check_not "bounded buffer producer-first does not fail" "→ failed" "$a19bb_prod"
 
+# :reductions prints, after a goal, the numbers of its run's reductions and of
+# the goals it tried: 2 and 3 for p(X?), q(X), p's first try suspending.  Off
+# at the start, as in the first goal here.
+echo "--- A19c: The number of reductions (:reductions) ---"
+a19c=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/tests/reduction_count/walk.glp
+p(X?), q(X).
+:reductions
+p(X?), q(X).
+:quit
+HEREDOC
+2>&1)
+
+check "a goal that suspends once and then reduces adds one reduction and two tries" "^reductions 2 tries 3$" "$a19c"
+check "the number of reductions is printed for one goal of the two" "^1$" "$(echo "$a19c" | grep -c '^reductions ')"
+
 # --- A20: Channel guards ---
 # new_channel/send/receive are prelude defined guards, unfolded by the PE.
 echo "--- A20: Channel guards ---"
