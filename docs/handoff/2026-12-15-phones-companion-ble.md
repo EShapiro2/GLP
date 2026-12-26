@@ -859,3 +859,6 @@ No section was written after the 24th; this one covers both.
   - Not mended. The iPhone's normal app was started again after a kill in the foreground, which by the code opens incarnation 2, so that its links are not dropped; no link was made to check it.
 - Seen on Android, cause not looked for: after one link of a person was refused, further links of the same person did nothing, until the app was started afresh; and a link opened within seconds of a fresh start sometimes did nothing.
 - Both phones have the normal app again with their data cleared. A locked iPhone and mobile data are still not tested.
+- **Dan's decisions, 2026-12-26**, on two fixes offered:
+  1. One guardian for each browser: not now, a point to be decided later ("keep the first point as a point TBD in the future"). `5cb7bbd61` stays held, not pushed to the fork.
+  2. The refused links of an iPhone whose data was cleared: no fix in the app; the lost state "would be restored by the state custodians". Until there are such, the fault stands as described above.
