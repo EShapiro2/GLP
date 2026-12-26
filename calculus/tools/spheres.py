@@ -604,6 +604,8 @@ for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (sphe
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    'Organisation': [('Found: Alice [Found] <organisation> <role>', 'Create: Alice [Create] <name>\nFound: Alice [Found] <organisation> <role>'),     # the acts on a ward that is not an organisation (GO T19, 2026-12-26 14:27 UTC, GO repo e9888aa)
+                     ('Officers: Decider [Appoint] <person> <role>', 'Guardian decisions: Carol [Make guardian] <person>\n  Bob: Carol asks you to be a guardian of the ward Wendy.\n  Alice [Make ward guardian] <ward>\n  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.\n  Carol [End guardian] <person>\n  Bob [Guardian resign] [Guardian unfriend]\n  Alice [Ward retire]\nOfficers: Decider [Appoint] <person> <role>')],
     'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>')],     # GCE T6, 2026-12-23
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),
