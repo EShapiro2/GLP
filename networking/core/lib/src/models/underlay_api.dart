@@ -85,6 +85,17 @@ abstract interface class WanApi {
   /// observed (GNA §4.3, `Address | webrtc | null`); behind `peer_address/2`.
   ObservedAddress? observedPeerAddress(Uint8List pk);
 
+  /// `onPeerAddress(pk, address, status)`: callback when a peer's WAN address
+  /// comes to answer or stops answering (GNA, decision 45), once per change.
+  /// [PeerAddressStatus.answered]: a session completed at an address that GLP
+  /// did not supply or that was last reported unanswered.
+  /// [PeerAddressStatus.unanswered]: the address failed several times in a
+  /// row while the peer was heard elsewhere.  Never for a path over a
+  /// WebSocket or a WebRTC connection, which has no address the layer
+  /// observes; and a LAN address is the layer's own concern, never GLP's.
+  abstract void Function(
+      Uint8List pk, String address, PeerAddressStatus status)? onPeerAddress;
+
   /// `punchUdp(address)`: "Send toward the address a short burst of UDP
   /// datagrams to open the NAT mapping" (GNA §4.3); behind `punch_udp/1`.
   /// Throws [ArgumentError] on an unparseable address.
@@ -129,6 +140,15 @@ abstract interface class WanApi {
   /// or the platform rejects the answer made from it, this side's card then
   /// still waiting, so that the right card can complete it.
   Future<void> punchWebRtc(Uint8List pk, String card);
+}
+
+/// What [WanApi.onPeerAddress] reports of a peer's address.
+enum PeerAddressStatus {
+  /// A session with the peer completed at it.
+  answered,
+
+  /// It failed several times in a row while the peer was heard elsewhere.
+  unanswered,
 }
 
 /// What [WanApi.observedPeerAddress] observes of a connected peer (GNA

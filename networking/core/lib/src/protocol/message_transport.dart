@@ -33,6 +33,8 @@ class MessageTransportSender {
     this.maxBackoff = const Duration(seconds: 6),
     this.maxAttempts = 8,
     this.onAttemptsExhausted,
+    this.onFragmentAcknowledged,
+    this.onFragmentUnanswered,
   });
 
   /// The GATT carrier (spec §Message Protocol: over BLE a fragment rides a
@@ -43,6 +45,8 @@ class MessageTransportSender {
   factory MessageTransportSender.gatt({
     required PacketSender sendPacket,
     void Function(String peerHex)? onAttemptsExhausted,
+    void Function(GrassrootsPacket fragment)? onFragmentAcknowledged,
+    void Function(GrassrootsPacket fragment)? onFragmentUnanswered,
   }) =>
       MessageTransportSender(
         maxChunk: FragmentHandler.bleMaxChunk,
@@ -51,6 +55,8 @@ class MessageTransportSender {
         maxAttempts: 3,
         sendPacket: sendPacket,
         onAttemptsExhausted: onAttemptsExhausted,
+        onFragmentAcknowledged: onFragmentAcknowledged,
+        onFragmentUnanswered: onFragmentUnanswered,
       );
 
   final int maxChunk;
@@ -73,6 +79,15 @@ class MessageTransportSender {
   /// on its first transmission, failed by [abandonPeer], or failed by its
   /// `isCurrent` check: none of those is exhaustion.
   final void Function(String peerHex)? onAttemptsExhausted;
+
+  /// Called with a fragment in flight, the packet [sendPacket] was handed,
+  /// when its peer acknowledges it.
+  final void Function(GrassrootsPacket fragment)? onFragmentAcknowledged;
+
+  /// Called with a fragment in flight, the packet [sendPacket] was handed,
+  /// when a transmission of it has gone its backoff unacknowledged: once per
+  /// transmission, before the next one or the exhaustion of its attempts.
+  final void Function(GrassrootsPacket fragment)? onFragmentUnanswered;
 
   final FragmentHandler _fragmenter = FragmentHandler();
   final Map<String, _PeerLane> _lanes = {};
@@ -147,6 +162,7 @@ class MessageTransportSender {
     if (inFlight == null) return;
     inFlight.timer?.cancel();
     lane.slotsInUse--;
+    onFragmentAcknowledged?.call(message.fragments[index]);
     _completeIfDone(lane, message);
     _pump(lane);
   }
@@ -243,6 +259,7 @@ class MessageTransportSender {
     inFlight.timer = Timer(delay, () {
       if (message.completer.isCompleted) return;
       if (!message.inFlight.containsKey(inFlight.index)) return;
+      onFragmentUnanswered?.call(message.fragments[inFlight.index]);
       debugPrint('[transport] Retransmitting ${message.messageId} '
           'fragment ${inFlight.index} (attempt ${inFlight.attempts + 1})');
       _transmit(lane, message, inFlight);
