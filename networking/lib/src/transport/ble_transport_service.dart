@@ -837,6 +837,7 @@ class BleTransportService extends TransportService {
     // Resolve the advertised (rotating) beacon back to an already-identified
     // peer by matching current+adjacent-slot candidates. Null pre-ANNOUNCE.
     final resolvedPubkey = _pubkeyForAdvertisedUuid(serviceUuid);
+    _logAdvertisementSeen(pathId, serviceUuid);
     // Every UUID this logical peer may currently be advertising under. For an
     // unresolved (unknown) peer only the observed beacon itself is usable.
     final uuidAliases = resolvedPubkey != null
@@ -961,7 +962,27 @@ class BleTransportService extends TransportService {
       return;
     }
 
+    debugPrint('[stage 1->2] Central dials peripheral: GATT link $pathId');
     unawaited(connectToDevice(pathId));
+  }
+
+  /// The advertisers logged at stage 1, by GATT link; bounded, since the
+  /// advertised address rotates.
+  final Set<String> _stage1Logged = {};
+
+  /// Log stage 1 of the TUM thesis's link states, "Advertisement seen", once
+  /// per advertised address: whether the advertisement's recognition token
+  /// names a known peer.
+  void _logAdvertisementSeen(String pathId, String serviceUuid) {
+    if (!_stage1Logged.add(pathId)) return;
+    if (_stage1Logged.length > 512) {
+      _stage1Logged
+        ..clear()
+        ..add(pathId);
+    }
+    final known = _knownPeerPubkeyForDerivedServiceUuid(serviceUuid);
+    debugPrint('[stage 1] Advertisement seen: GATT link $pathId, '
+        '${known == null ? 'unrecognized presence' : 'recognized presence ${_pubkeyHexOf(known).substring(0, 8)}'}');
   }
 
   /// True when we already hold a live central (outbound) BLE path to the peer
