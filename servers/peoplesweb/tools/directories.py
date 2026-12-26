@@ -48,6 +48,7 @@ DIRECTORIES = [
     ('programs/federation', 'GFWC', [], ''),
     ('programs/p99', 'P99', [], ''),
     ('phones', 'Phones', [], 'phone testing; GSA its specification, Code its code'),
+    ('programs/phones', 'Phones', [], "the tester's harness on the networking layer, programs/phones/harness, which the tester's build of the app runs in place of the Grassroots App (glp_multiagent/lib/main_tester.dart); a program lies at or below the root, programs/ (TGLP modules.tex, \"Scope construction\")"),
     ('calculus', 'Calculus', [], "the Calculus: each contract in its text and what its tools print of it, until its owner adopts it; the tools and the tests (Coordination #16, 2026-11-15, by calculus/MIGRATION.md)"),
     ('organisation', 'Coordination', [], "the organisation's rules: claude.md, the style guide and claudese.md"),
     ('programs/apps', 'Code', [], "the apps' boot files and compile.sh"),
