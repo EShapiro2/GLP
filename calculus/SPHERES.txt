@@ -1,5 +1,5 @@
 The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written
-(calculus/tools/spheres.py).  Not in a sphere: Children, waits for the text of CSSN on minors, in another sphere (Udi, 2026-12-26 10:13 UTC); Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
+(calculus/tools/spheres.py).  Not in a sphere: Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.  The digital sphere has no Digital X of Children.
 
 Acquaintance | abstract | held
 Ads | abstract | main
@@ -16,6 +16,7 @@ Central Bank | abstract | main
 Charter | abstract | main
 Chat | abstract | main
 Chess | abstract | main
+Children | abstract | held
 Coins | abstract | main
 Commercial Bank | abstract | main
 Community Bank | abstract | main
@@ -33,6 +34,7 @@ Denominated Coins | abstract | main
 Denominated Currencies | abstract | main
 Disputes | abstract | main
 Distrust | abstract | main
+Encounters | abstract | held
 Feeds | abstract | main
 Foundation | abstract | main
 Friendship | abstract | main
@@ -116,6 +118,7 @@ Digital Denominated Coins | digital | digital of Denominated Coins
 Digital Denominated Currencies | digital | digital of Denominated Currencies
 Digital Disputes | digital | digital of Disputes
 Digital Distrust | digital | digital of Distrust
+Digital Encounters | digital | digital of Encounters
 Digital Feeds | digital | digital of Feeds
 Digital Foundation | digital | digital of Foundation
 Digital Friendship | digital | digital of Friendship
@@ -161,7 +164,6 @@ Digital Warnings | digital | digital of Warnings
 Digital Websites | digital | digital of Websites
 Digital Workers' Cooperative | digital | digital of Workers' Cooperative
 Directory | digital | main
-Encounters | digital | main
 Free Matching | digital | main
 Help | digital | main
 Home Exchange | digital | main

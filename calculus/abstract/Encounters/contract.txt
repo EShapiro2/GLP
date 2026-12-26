@@ -1,6 +1,6 @@
 Encounters
-Encounters inherits from Digital Acquaintance.
-A person is *nearby* Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet; a *place* is where Alice is.
+Encounters inherits from Acquaintance.
+A person is *nearby* Alice when the two are in one place; a *place* is where Alice is.
 Alice and Bob are persons.
 1. ■ Open place: Alice may declare her place open, and so consent to Encounter while it stays open; it stays open wherever she goes. Close place: Alice may close it.
 2. ■ Encounter: Alice and Bob, nearby each other, who have both declared their places open, come to know each other, by the consent each gave at Open place.

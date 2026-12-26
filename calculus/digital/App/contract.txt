@@ -1,2 +1,2 @@
 App
-App inherits from Encounters, AppStore and Directory.
+App inherits from Digital Encounters, AppStore and Directory.

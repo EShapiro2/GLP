@@ -1,0 +1,16 @@
+Children
+Interface pragmas.
+Children: those Alice is a guardian of.
+Created: those Alice is the creator of.
+Enter: Alice [Enter] <name>
+A child's acquaintances: Bob [Child acquaint] <person>
+  Alice: Bob wishes that he and your child Wendy know each other.
+  Alice [Children acquaint] <child>
+  Bob: Alice wishes that her child Wendy and your child Will know each other.
+Child create: Wendy [Child create] <name>
+  Alice: Wendy asks to create a group.
+  Wendy [Child add] <guardian>
+  Will: Wendy asks you to join the group.
+  Alice: Wendy asks that Will join the group.
+  Bob: Wendy asks that your child Will join the group.
+Of age: Alice [Of age] <child>

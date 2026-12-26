@@ -222,3 +222,4 @@ Digital Acquaintance | Digital Acquaintance | Digital-Acquaintance | digital_acq
 Digital Charter | Digital Charter | Digital-Charter | digital_charter | digital_charter
 Digital Chat | Digital Chat | Digital-Chat | digital_chat | digital_chat
 Digital Consensus DAO | Digital Consensus DAO | Digital-Consensus-DAO | digital_consensus_dao | digital_consensus_dao
+Digital Encounters | Digital Encounters | Digital-Encounters | digital_encounters | digital_encounters

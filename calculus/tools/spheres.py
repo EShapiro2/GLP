@@ -39,17 +39,23 @@ import names as NM
 SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
 FILES = ('contract.txt', 'logic-pragmas.txt')
 
-# The digital sphere only: keys (AI Agents, Anonymous Rendezvous, Anonymous Matching), a phone (Encounters), a machine
-# (Services, Rendezvous, Directory).  Children waits for the text of CSSN.  Secure Friendship waits for SPM.
-SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
+# The digital sphere only: keys (AI Agents, Anonymous Rendezvous, Anonymous Matching), a machine
+# (Services, Rendezvous, Directory).  Secure Friendship waits for SPM.
+SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
 GONE = {'Knowledge': 'Identity is held in its place',
-        'Children': 'waits for the text of CSSN on minors, in another sphere (Udi, 2026-12-26 10:13 UTC)',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
-HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Children']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Children: CSSN T23, GLP ab05154; its Of age is Retire of Ward:2, which the Guardians of calculus/contracts does not have
+#      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
-HELD_DIG = ['Digital Identity']     # no Digital Proxy and no Digital Children: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
+# A contract of the abstract sphere that the digital sphere has no Digital X of.  Children: a contract of guardian and ward (CSSN T23, GLP ab05154),
+# which the Childhood sphere extends; Udi, 2026-12-26 10:13 UTC: "put them back in /childhood I think not in /digital".
+NO_DIG = ['Children']
+# What the contract.txt of a Digital X has after its first line.  Digital Encounters: Digital Grassroots Contracts 8fcd0eb, Section 4.
+DIG_TEXT = {'Encounters': 'A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.'}
+HELD_DIG = ['Digital Identity']     # no Digital Proxy: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
 # Digital X for these also, which Digital Grassroots Contracts presents.
 ALSO = ['Identity', 'Acquaintance', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
         'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
@@ -280,7 +286,6 @@ RULES_DIG = [
     ('AI Agents', '*', 'Enter: ', 'Create: '),
     ('AI Agents', 'logic-pragmas.txt', "Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof, and then Bob holds a record of Alf's attestation Proof.",
      'Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof.'),      # GAI T18, 2026-12-19, item 1: since Make guardian requires friends, Bob holds the record
-    ('Encounters', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),     # GSA T13, 2026-12-19
     ('Services', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),
     # AI Agents inherits from Warded Signing: an AI agent signs and forwards by its judgement, as any ward allowed it.
     ('AI Agents', 'contract.txt', 'AI Agents inherits from Guardians and Signing (', 'AI Agents inherits from Warded Signing ('),
@@ -311,10 +316,8 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof.', "AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof and Alice holds a record of Alf's attestation Proof."),
     ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf may send Text to Bob, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text and Alf and Bob are friends.', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired, Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text, Alf and Bob are friends and Alf judges to send Text to Bob.'),
     ('Provenance Groups', 'logic-pragmas.txt', 'Logic pragmas.\n', 'Logic pragmas.\nVocabulary: z judges to send t to y = judges_message(z,t,y); z has sent t to y = sent(z,t,y).\nComputable: z judges to send t to y.\nAfter x sends t to y by judgement, which requires x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.\n'),
-    ('Encounters', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
-    ('Encounters', 'logic-pragmas.txt', "After x closes x's place: no longer x has declared the place open.", "After x closes x's place, which requires x has declared the place open: no longer x has declared the place open."),
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m off its page: no longer', 'After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer'),
@@ -324,8 +327,6 @@ RULES_DIG = [
     ('Anonymous Matching', 'logic-pragmas.txt', 'Meet: Matching:2, only if Alice has the address of Carol and Carol has the address of Alice.', 'Meet: Matching:2, only if Post carries the public key of Key, Other carries the public key of Pair, Alice has the address of Carol by Key and Pair from Dave, Carol has the address of Alice by Pair and Key from Dave and Dave is named by the one of Post and Other whose public key has the smaller hash.'),
     # Maths #37, 2026-12-19 15:34 UTC, at Udi's 15:30 UTC "ok, apply all changes and push": docs/marked-changes-68-2026-12-19.md of the Calculus repo, items 13 to 17 and 20
     ('Promoted Community Market', '*', 'An *offer* is a listing of Community Market,', 'An *offer* is a listing of Digital Community Market,'),     # item 13
-    ('Encounters', 'contract.txt', '1. ■ Open place: Alice may declare the place she is in open. Close place: Alice may close it.', '1. ■ Open place: Alice may declare her place open, and so consent to Encounter while it stays open; it stays open wherever she goes. Close place: Alice may close it.'),     # item 14
-    ('Encounters', 'contract.txt', '2. ■ Encounter: Alice and Bob, nearby each other, who have both declared the place open, come to know each other.', '2. ■ Encounter: Alice and Bob, nearby each other, who have both declared their places open, come to know each other, by the consent each gave at Open place.'),
     ('Directory', 'contract.txt', "List me: Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's."),     # item 15
     # Dora consents by its judgement, in the form of Ward sign (Calculus T30, for GSA T13)
     ('Directory', 'logic-pragmas.txt', "List me: Alice may list with Dora by Mail under Name on its page, with the consent of Dora, provided Dora is a directory and Alice knows Dora. List me unshown: Alice may list with Dora by Mail under Name off its page, with the consent of Dora, provided Dora is a directory and Alice knows Dora. Dora consents having verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not, and her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list with Dora by Mail under Name on its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. List me unshown: Alice may list with Dora by Mail under Name off its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. Dora judges so once it has verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not."),
@@ -393,10 +394,6 @@ RULES_DIG = [
     ('Rendezvous', 'logic-pragmas.txt', 'd holds n spent for x, x has the address of y and y has the address of x.', 'd holds n spent for x, x has the address of y by n and y has the address of x by n.'),
     ('Rendezvous', 'logic-pragmas.txt', 'After x presents n of y to d as a permission, which requires x holds n of y that names d: d has received the permission n from x, x has the address of y and y has the address of x.', 'After x presents n of y to d as a permission in r, which requires x holds n of y that names d and d has not received the permission n from x in r: d has received the permission n from x in r, x has the address of y by r and y has the address of x by r.'),
     ('Rendezvous', 'logic-pragmas.txt', 'Dave does not hold the permission Perm withdrawn. Withdraw:', 'Dave does not hold the permission Perm withdrawn. Req is a new request. Withdraw:'),     # GSA T13, audit 328
-    # Encounters (GSA T13, 19:15 UTC, /mnt/project-files/gsa/t13-2026-12-17/audit-327/answer.txt; Grassroots-Audit 327): Encounter has a fact of its own, so its volition is not Acquaint's
-    ('Encounters', 'logic-pragmas.txt', '2. ■ Encounter: Alice and Bob come to know each other, and Alice and Bob must consent,', '2. ■ Encounter: Alice and Bob meet at an open place, and Alice and Bob must consent,'),
-    ('Encounters', 'logic-pragmas.txt', 'Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x).', 'Vocabulary: x is nearby y = nearby(x,y); x has declared the place open = open_place(x); x has met y at an open place = encountered(x,y).'),
-    ('Encounters', 'logic-pragmas.txt', 'After x and y come to know each other: x and y know each other.', 'After x and y meet at an open place: x and y know each other, x has met y at an open place and y has met x at an open place.'),
     ('*', '*', 'Identity', 'Acquaintance'),     # Maths #42's mail 20:23 UTC, item 3: Acquaintance in place of Identity in each first line (Udi 20:19-20:22 UTC; the Calculus 7c332c5, Section 2.2), Digital Acquaintance once renamed (item 4)
     # Provenance Groups: Agent message without the attestation, AI agents being as any digital agent (Udi 2026-12-21 15:18 UTC; GAI T18, GLP f9a975a, docs/gai-ai-agents-2026-12-21/)
     ('Provenance Groups', 'logic-pragmas.txt', 'Text a message, Item an item, Proof an attestation.', 'Text a message, Item an item.'),
@@ -486,7 +483,7 @@ def plan():
     par = {n: parents(read(SRC, n, 'contract.txt')) for n in main}
     only = set(SEEDS)
     while True:
-        more = {n for n in main if n not in only and n not in GONE and any(p in only or p in ('Children', 'Secure Friendship') for p in par[n])}
+        more = {n for n in main if n not in only and n not in GONE and any(p in only or p == 'Secure Friendship' for p in par[n])}
         if not more:
             break
         only |= more
@@ -508,7 +505,7 @@ def plan():
             if p not in abstract:
                 raise SystemExit("spheres.py: %s of the abstract sphere inherits from %s, which is not of it" % (n, p))
     # Digital X for each abstract X that the digital sphere needs.
-    need, todo = set(), list(ALSO) + sorted(abstract)      # Digital X for every X of the abstract sphere (Udi, 2026-12-19 09:26 UTC, to Spheres T1's q2)
+    need, todo = set(), list(ALSO) + sorted(set(abstract) - set(NO_DIG))      # Digital X for every X of the abstract sphere (Udi, 2026-12-19 09:26 UTC, to Spheres T1's q2)
     for n in only:
         todo += [p for p in [{'Knowledge': 'Identity', **RENAMED}.get(q, q) for q in par[n]] if p in abstract]
     while todo:
@@ -555,9 +552,13 @@ def plan():
                     if old not in t:
                         raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
                     t = t.replace(old, new)
+            if n in DIG_TEXT:       # after the definitions of X
+                ls = t.split('\n')
+                ls.insert(next(i for i, l in enumerate(ls) if l.startswith('Alice and Bob are persons')), DIG_TEXT[n])
+                t = '\n'.join(ls)
             fs[f] = t      # Digital Notes has the definition of Notes (Maths #38, 2026-12-19 18:24 UTC, item 2 (d))
             if f == 'contract.txt':
-                fs[SHORT] = '\n'.join(ls[:2]) + '\n'      # the first line only, written in the sphere; the tree has the text
+                fs[SHORT] = '\n'.join(ls[:2] + [DIG_TEXT[x] for x in [n] if x in DIG_TEXT]) + '\n'      # the first line only, written in the sphere; the tree has the text
         digital[d] = fs
         how.append((d, 'digital', 'digital of ' + n))
     for n in sorted(only):
@@ -594,6 +595,8 @@ IFP_SENT = {
     # Calculus T30, 2026-12-19, for Spheres T1's request of 10:39 UTC (record of Digital Grassroots Contracts, item 26, open 21): the acts of the clauses, in the form of Guardians'; an act by judgement has no button
     'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian] <ward>', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <person>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend] <ward> <person>', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint] <ward>', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend] <ward>', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend] <ward> <other ward>', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it
     'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire] <ward>', 'Undertake: Alice [Undertake] <ward> <contract>'],
+    # Children, a contract of guardian and ward (CSSN T23, GLP ab05154): the lines of CSSN's text on main for the acts of its clauses, 'guardian' for 'parent', and Of age; Calculus T31, 2026-12-26
+    'Children': ['Children: those Alice is a guardian of.', 'Created: those Alice is the creator of.', 'Enter: Alice [Enter] <name>', "A child's acquaintances: Bob [Child acquaint] <person>", '  Alice: Bob wishes that he and your child Wendy know each other.', '  Alice [Children acquaint] <child>', '  Bob: Alice wishes that her child Wendy and your child Will know each other.', 'Child create: Wendy [Child create] <name>', '  Alice: Wendy asks to create a group.', '  Wendy [Child add] <guardian>', '  Will: Wendy asks you to join the group.', '  Alice: Wendy asks that Will join the group.', '  Bob: Wendy asks that your child Will join the group.', 'Of age: Alice [Of age] <child>'],
     'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
 }
 for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
@@ -682,7 +685,7 @@ IMP_RULES = {
                    (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
                     "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
-    'Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
+    'Digital Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
 }
 
 
@@ -706,7 +709,8 @@ def implementations(digital):
     except Exception:
         return
     for n, rules in IMP_RULES.items():
-        f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n)
+        x = n[len('Digital '):] if n.startswith('Digital ') else n
+        f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)
         if not f:
             raise SystemExit("spheres.py: no text of %s on GLP main for its Implementation pragmas" % n)
         ls = implementation_of(f[2])
@@ -722,7 +726,7 @@ def implementations(digital):
 
 def spheres_txt(how):
     head = ["The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written",
-            "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.', ""]
+            "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.  The digital sphere has no Digital X of ' + ', '.join(NO_DIG) + '.', ""]
     return '\n'.join(head + ['%s | %s | %s' % h for h in sorted(how, key=lambda h: (h[1], h[0].lower()))]) + '\n'
 
 

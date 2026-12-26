@@ -1,4 +1,4 @@
-Encounters
+Digital Encounters
 Implementation pragmas.
 Open place: while the place is open Alice's app sets the trust of Bluetooth and of the local network open, and closed otherwise (GNA).
 Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.
