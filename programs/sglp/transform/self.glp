@@ -3,7 +3,7 @@
 %% programs/sglp/transform.sh loads.  Its chain of self.glp files reaches
 %% programs/sglp/self.glp, which exposes sglp.glp, the term form (SglpTerms)
 %% among it, to its subtree (TGLP, modules.tex, "The -expose directive").
-%% This self.glp holds the transformation's two entries (sGLP #11, Code_inbox
+%% This self.glp holds the transformation's entries (sGLP #11, Code_inbox
 %% 2026-11-09 14:53 UTC, Udi approving; sGLP #12's decision of Code #27's two
 %% points, Code_inbox 2026-11-11 20:14 UTC, item 5).
 
@@ -22,3 +22,11 @@ transform(P, V, S, Part) :- transform # transform(P?, V?, S?, Part?).
 imported procedure transform#transform_terms(SglpTerms?, SglpTerms?, Constant?).
 exported procedure transform_terms(SglpTerms?, SglpTerms?, Constant?).
 transform_terms(V, S, Part) :- transform # transform_terms(V?, S?, Part?).
+
+%% transform_uses(V?, S?, Ls?, Part?): transform_terms(V, S, Part), each item
+%% uses(Name) of S, at its list's top level, first replaced by the items of
+%% the library Name, library(Name, Items) of Ls (transform.glp;
+%% transform.sh --interface reads the libraries).
+imported procedure transform#transform_uses(SglpTerms?, SglpTerms?, SglpTerms?, Constant?).
+exported procedure transform_uses(SglpTerms?, SglpTerms?, SglpTerms?, Constant?).
+transform_uses(V, S, Ls, Part) :- transform # transform_uses(V?, S?, Ls?, Part?).

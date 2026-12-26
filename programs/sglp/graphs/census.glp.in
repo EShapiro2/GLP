@@ -1,0 +1,25 @@
+%% The census of a run, without the run: the self.glp of the directory
+%% programs/sglp/graphs/run.sh assembles, programs/sglp/runs/graph_<pid>/,
+%% beside the platform's canonical compilation, platform.glp, and the two
+%% modules programs/sglp/transform.sh --interface printed from the source,
+%% profiles.glp and population.glp, so that run.sh writes the drawn graph
+%% beside the log (README.md, "The drawn graph").  It is kept as a .in file
+%% for the reason programs/sglp/cva/self.glp.in is: a .glp of this directory
+%% would be a module of the program rooted here.
+%%
+%% The platform's module is exposed, as programs/sglp/cva/self.glp.in exposes
+%% it, so that the printed modules' Key, Request and Approval are the
+%% platform's.
+-expose(platform).
+
+imported procedure population#persons(Integer?, Stream(Key)?, Constant, List(population#Person), Integer).
+
+%% census(Seed?, Ps): Ps the persons the census of the source's run
+%% declaration draws in a run of seed Seed, the census's seed split from it
+%% as the harness splits it (programs/sglp/cva/harness.glp.in, started/5: the
+%% clock's seed first, then, from the rest, population.glp's persons/5 the
+%% census's).
+exported procedure census(Integer?, List(population#Person)).
+census(Seed, Ps?) :- integer(Seed?) |
+    split_random_seed(Seed?, _, B),
+    population # persons(B?, [], _, Ps, _).

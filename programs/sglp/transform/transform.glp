@@ -141,6 +141,62 @@ transform(Prog, V, S, Part) :- part(Prog?, Part?, V?, S?).
 exported procedure transform_terms(SglpTerms?, SglpTerms?, Constant?).
 transform_terms(V, S, Part) :- part(given, Part?, V?, S?).
 
+%% transform_uses(V?, S?, Ls?, Part?): transform_terms(V, S, Part), each item
+%% uses(Name) of S, an item of its list at the top level, first replaced in its
+%% place by the items of the library Name, library(Name, Items) of Ls, whose
+%% own items uses(Name1) are replaced in turn (use_items/5); an item
+%% uses(Name) no library of Ls names is a fault, printed with the faults of
+%% the reading and the checks (checks/4).  A term uses(Name) inside an item,
+%% or inside a quoted atom, is no item of the list and is left as it is.
+%% transform.sh reads the libraries, programs/sglp/<Name>/library.glp, as it
+%% reads the source (transform/4, above).
+exported procedure transform_uses(SglpTerms?, SglpTerms?, SglpTerms?, Constant?).
+transform_uses(V, S, Ls, Part) :- ground(V?), ground(S?), ground(Ls?), ground(Part?) |
+    use_items(S?, Ls?, 0, S1, F0),
+    read_items(V?, Vs, F1), read_items(S1?, Ss, F2), append(F1?, F2?, F12), append(F0?, F12?, Fs),
+    part1(Fs?, given, Part?, Vs?, Ss?).
+
+%% use_items(S?, Ls?, D?, S1, Fs): S1 is the list of items S, each item
+%% uses(Name) replaced by the items of the library Name of Ls, so replaced in
+%% turn, D the depth of libraries S lies in; Fs a fault for each item
+%% uses(Name) no library of Ls names, and for one 16 libraries deep, as of
+%% libraries that use each other.
+procedure use_items(SglpTerms?, SglpTerms?, Integer?, SglpTerms, Terms).
+use_items([], _, _, [], []).
+use_items([T|Ts], Ls, D, S?, Fs?) :- ground(Ls?), ground(D?) |
+    use_item(T?, Ls?, D?, S1, F1), use_items(Ts?, Ls?, D?, S2, F2),
+    append(S1?, S2?, S), append(F1?, F2?, Fs).
+
+%% use_item(T?, Ls?, D?, S, Fs): S the items the item T stands for, the
+%% library's where T is uses(Name), and T itself otherwise.
+procedure use_item(Term?, SglpTerms?, Integer?, SglpTerms, Terms).
+use_item(uses(N), Ls, D, S?, Fs?) :- ground(N?), ground(Ls?), D? < 16 |
+    library_of(N?, Ls?, Is, A), D1 := D? + 1, used(A?, N?, Is?, Ls?, D1?, S, Fs).
+use_item(uses(N), _, D, [], [E?]) :- ground(N?), D? >= 16 |
+    E =.. ['%% not transformed: libraries using each other 16 deep', uses(N?)].
+use_item(T, _, _, [T?], []) :- otherwise | true.
+
+%% used(A?, N?, Is?, Ls?, D?, S, Fs): S the items Is of the library N, its own
+%% items uses(Name) replaced, where A is yes; none where it is no, and the
+%% fault of an item uses(N) naming no library.
+procedure used(Ans?, Term?, SglpTerms?, SglpTerms?, Integer?, SglpTerms, Terms).
+used(yes, _, Is, Ls, D, S?, Fs?) :- use_items(Is?, Ls?, D?, S, Fs).
+used(no, N, _, _, _, [], [E?]) :-
+    E =.. ['%% not transformed: no library for the item', uses(N?)].
+
+%% library_of(N?, Ls?, Is, A): Is the items of the library N, library(N, Is)
+%% of Ls, and A yes; [] and no where Ls has no library N whose items are a list.
+procedure library_of(Term?, SglpTerms?, SglpTerms, Ans).
+library_of(_, [], [], no).
+library_of(N, [library(N1, Is)|_], S?, A?) :- N? =?= N1? | library_items(Is?, S, A).
+library_of(N, [_|Ls], S?, A?) :- otherwise | library_of(N?, Ls?, S, A).
+
+%% library_items(T?, S, A): S the list of terms T, and A yes; [] and no where T is no list.
+procedure library_items(Term?, SglpTerms, Ans).
+library_items([], [], yes).
+library_items([T|Ts], [T?|S?], A?) :- library_items(Ts?, S, A).
+library_items(_, [], no) :- otherwise | true.
+
 procedure part(Constant?, Constant?, SglpTerms?, SglpTerms?).
 part(Prog, Part, V, S) :- ground(Prog?), ground(Part?), ground(V?), ground(S?) |
     read_items(V?, Vs, F1), read_items(S?, Ss, F2), append(F1?, F2?, Fs),
