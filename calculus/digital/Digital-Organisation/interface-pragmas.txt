@@ -32,21 +32,26 @@ Officers: Decider [Appoint] <person> <role>
   Codecider: Decider asks to end Bob's office in your organisation Orga.
   Bob [Resign] [Officer unfriend]
 Amend: Alice [Amend]
-Ward and person: Bob [Organisation acquaint] <organisation>
-  Orga: Bob wishes that you know each other.
+Ward and person: Bob [Ward acquaint] <person>
+  Alice: Bob wishes that he and your ward Wendy know each other.
+  Alice [Ward befriend] <ward>
+  Bob: Alice asks that you and her ward Wendy befriend.
+  Bob [Organisation acquaint] <person>
+  Alice: Bob wishes that he and your organisation Orga know each other.
   Alice [Organisation befriend] <organisation>
-  Orga: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and her organisation Orga befriend.
-  Alice [Organisation unfriend] <organisation> <person>
-  Orga [Organisation end]
-Wards: Orga [Organisations acquaint] <organisation>
-  Will: Orga wishes that you know each other.
+  Alice [Ward unfriend] <ward> <person>
+  Bob [Unfriend]
+  Alice [Person unfriend]
+Wards: Alice [Wards acquaint] <ward>
+  Bob: Alice wishes that her ward Wendy and your ward Will know each other.
+  Alice [Wards befriend] <ward>
+  Bob: Alice asks that Wendy and your ward Will befriend.
+  Alice [Wards of one guardian befriend] <ward> <other ward>
+  Alice [Organisations acquaint] <organisation>
+  Bob: Alice wishes that her organisation Orga and your organisation Will know each other.
   Alice [Organisations befriend] <organisation>
-  Orga: Alice asks that you and Will befriend.
-  Will: Alice asks that you and Orga befriend.
   Bob: Alice asks that Orga and your organisation Will befriend.
   Alice [Organisations of one officer befriend] <organisation> <other organisation>
-  Orga: Alice asks that you and Will befriend.
-  Will: Alice asks that you and Orga befriend.
 Retire: Decider [Retire]
   Codecider: Decider asks to retire your organisation Orga.
