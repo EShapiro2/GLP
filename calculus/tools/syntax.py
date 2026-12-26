@@ -115,7 +115,7 @@ def check(n, w):
             m = re.match(r'^\w+\((\w+)[,)]', g)          # a role in place of a guard, 'deciders(Wendy)' or 'deciders(Wendy,-Bob)', guards for the agent it names
             Q.append(m.group(1) if m else g)
         prim = lambda l: l[1] not in comp
-        agents = {l[2][0] for l in H + B if l[2] and prim(l) and is_var(l[2][0])} | set(Q)
+        agents = {l[2][0] for l in H + B if l[2] and is_var(l[2][0]) and (prim(l) or l[1] not in NUM and l[2][0] in agentnames)} | set(Q)     # x of each literal x:s, s primitive or computable (Definition Syntax); a computable atom whose first argument is no agent, as one of numbers or of a deal, is of the initiator (given_by)
         created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
         allvars = {x for l in H + B for x in vs(l)} | set(Q)

@@ -2906,5 +2906,30 @@ check "a whole value variable does not: meet unobstructed" "intro_act(meet, unob
 bond_notation=$(notation "$SBG, $SKA, $SBP])")
 check "the notation prints a compound value bond(Day)" "bond(Day)" "$bond_notation"
 
+# --- the Calculus's Definition "Syntax" on a term (syntax.glp, syntax/3) ----
+SYE="sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice'])"
+SYP="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])"
+SYA="sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [$SYP], true, ['Alice', 'Bob'])"
+SYF="sas(befriend, ['Alice', 'Bob'], [], [atom(friend, ['Alice', 'Bob']), atom(friend, ['Bob', 'Alice'])], [$SYP, atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Alice', 'Bob'])"
+SYC="sas(create, ['Wendy', 'Alice'], [], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), atom(guardian, ['Alice', 'Wendy'])], [atom(identity, ['Alice']), atom(person, ['Alice']), not(atom(identity, ['Wendy']))], true, ['Alice'])"
+SYI="sas(impose, ['Alice', 'Bob'], [], [atom(friend, ['Alice', 'Bob']), atom(friend, ['Bob', 'Alice'])], [$SYP], true, ['Alice'])"
+SYR="sas(read, ['Alice', 'Bob'], [], [atom(seen, ['Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob'])], true, G)"
+SYX="sas(ask, ['Alice', 'Bob'], [], [atom(asked, ['Alice']), atom(asked, ['Bob'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(near, ['Alice', 'Bob'])], true, ['Alice'])"
+SYL="sas(alone, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(seen, ['Bob'])], [$SYP], true, ['Alice', 'Bob'])"
+out=$(run "syntax([$SYE, $SYA], [], V1)." "syntax([$SYF], [], V2)." "syntax([$SYF], [[$SYE, $SYA]], V3)." \
+          "syntax([$SYE, $SYA, $SYC], [], V4)." "syntax([$SYE, $SYA, $SYI], [], V5)." \
+          "syntax([$SYE, $SYA, ${SYR/true, G/true, [\'Alice\']}], [], V6)." "syntax([$SYE, $SYA, ${SYR/true, G/true, []}], [], V7)." \
+          "syntax([$SYE, $SYA, $SYX], [], V8)." "syntax(environment([near], [$SYE, $SYA, $SYX]), [], V9)." "syntax([$SYE, $SYL], [], V10).")
+check "syntax: Acquaint is introductory" "V1 = syntactically_grassroots" "$out"
+check "syntax: Befriend, which requires knows, is not" "V2 = not_grassroots([no_introductory_act])" "$out"
+check "syntax: a contract with it whose supercontract has Acquaint is syntactically grassroots" "V3 = syntactically_grassroots" "$out"
+check "syntax: the ward that Create creates needs no guard of its own (W9)" "V4 = syntactically_grassroots" "$out"
+check "syntax: Bob, whom Alice's act names nowhere in its body and does not create, has no guard (W9)" "V5 = not_grassroots([volition(impose, 1, 2)])" "$out"
+check "syntax: with a guard, an agent may have no literal in the head" "V6 = syntactically_grassroots" "$out"
+check "syntax: with no guard, each agent has one (W5)" "V7 = not_grassroots([changes_nothing(read, 2)])" "$out"
+check "syntax: a primitive body atom is an edge of the graph" "V8 = syntactically_grassroots" "$out"
+check "syntax: a computable one is not" "V9 = not_grassroots([volition(ask, 1, 2)])" "$out"
+check "syntax: an act whose head atom at Bob does not name Alice is not introductory" "V10 = not_grassroots([no_introductory_act])" "$out"
+
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]
