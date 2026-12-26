@@ -258,7 +258,7 @@ def binding_holds(e, x, y):
     return x in rs and y in rs and not names(x, y) and not names(y, x)
 
 
-def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), persons=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None):
+def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), persons=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None, operated=frozenset()):
     # A name of the act that holds, in what the act requires, the state that lists a role of those who decide, of the
     # same agent, is the one of them who decides, Decider: "Bob, a friend of a guardian of Carol" (GnW:2) is a friend
     # of the guardian who decides, as CSSN's make_guardian had it (Alice, a guardian, deciding).
@@ -582,7 +582,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
         has = lambda p, g: any(not l[0] and l[1] == p and l[2] and l[2][0] == g for l in e['body'])
         k = 0
         for g in [g for g in e['guards'] if '(' not in g]:
-            if g in made or has('person', g) or any(has(m, g) and has(u, g) for m, u in marks.items()):
+            if g in made or has('person', g) or any(has(m, g) for m in operated) or any(has(m, g) and has(u, g) for m, u in marks.items()):      # an operated agent acts by its own will, and no guardian takes the act for it
                 continue
             if g in persons:        # a guard the act's own contract declares a person or a party is a person, not a ward (Bonds:4's escrow agent, Calculus #6, 2026-11-15 17:23 UTC; a party, Udi, 2026-11-15)
                 lists.append('atom(person, [%s])' % q(g))
@@ -594,6 +594,9 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             for m, u in marks.items():
                 k += 1
                 if own and m not in own:
+                    continue
+                if m in operated:
+                    f = 'atom(%s, [%s])' % (m, q(g)) if f is None else 'or(%s, atom(%s, [%s]))' % (f, m, q(g))
                     continue
                 if own and len(own) == 1:
                     # one kind: the guard's ward and its guardian are required literals, G a name of the schema
@@ -705,6 +708,7 @@ def contract_term(n):
     own = gcsas.kinds_line(gcsas.read_gr(n))
     agents = agents - {x for x, ks in own.items() if 'issuer' in ks}   # a name the contract's own names line makes an issuer is a value of no role: the coins an organisation moves (GO #5; Calculus #6, 2026-11-15 16:13 UTC)
     marks = marks_of(acts) if any(l[1] == 'person' for e in acts for l in e['head']) else {}
+    operated = frozenset(gcsas.World(NM.names_in(os.path.join(ROOT, 'gr'))).lexicon(n).env_preds('op'))
     places = num_places(acts, values)
     consts = {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
               if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in agents}
@@ -753,7 +757,7 @@ def contract_term(n):
         return out
     for e in acts:
         e = dict(e, _kinds=kinds_of(e))
-        t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders)
+        t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders, operated)
         if t is None:
             roles += 1
         else:

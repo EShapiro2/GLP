@@ -1,0 +1,7 @@
+Probe Ward
+Probe Ward extends Ward.
+Alice is a person, Wendy a ward.
+1. ■ Speak: Wendy may speak, provided Wendy is a ward and Wendy is not retired.
+Logic pragmas.
+Vocabulary: z has spoken = spoken(z).
+After z speaks: z has spoken.
