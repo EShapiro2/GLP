@@ -670,8 +670,27 @@ def origin_order(o):
     return ORDERS[o]
 
 
+ESTABLISH = 'Identity:0 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.'
+
+
+def with_identity(acts):
+    """The acts of a contract whose persons are given, as GLP runs them (Calculus, Definition Syntax: Identity declares
+    person, and by C4 no act gives it).  GLP gives each agent its identity by an act: a person establishes their own
+    when they start, and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
+    as Enter did on main.  A contract with an act that gives person has both already."""
+    if any(l[1] == 'person' and not l[0] for e in acts for l in e['head']) or not any(l[1] == 'person' for e in acts for l in e['body']):
+        return acts
+    out = [gcsas.read_schema_line(ESTABLISH)]
+    hold = agents_of(acts)
+    for e in acts:
+        guards = {re.sub(r'^\w+\((\w+).*', r'\1', g) for g in e['guards']}
+        made = [x for x in dict.fromkeys(l[2][0] for l in e['head'] if not l[0] and l[2]) if guards and x in hold and x not in guards and not any(x in l[2] for l in e['body'])]
+        out.append(dict(e, head=[(False, 'identity', (x,)) for x in made] + e['head'], body=e['body'] + [(True, 'identity', (x,)) for x in made]) if made else e)
+    return out
+
+
 def contract_term(n):
-    acts = [e for e in schemas(n) if e['kind'] == 'act']
+    acts = with_identity([e for e in schemas(n) if e['kind'] == 'act'])
     known = set(NM.names_in(os.path.join(ROOT, 'gr')))
     prefs = {}
     for e in acts:          # the orders of the contracts the acts come from, before this contract's own reading (values_of sets ONE)
