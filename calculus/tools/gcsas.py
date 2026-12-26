@@ -2172,6 +2172,25 @@ def inherit(entries, have, new, fields):
             entries[have[k]] = both(entries[have[k]], e, fields)
 
 
+def apart(w, n):
+    """[(act, the act it was cited from, the clauses)]: an act that a contract adds by a citation, beside the act cited, is
+    an act of that contract.  So a union gives it no addition that another contract makes to the act cited (Childhood:
+    Mute's condition on Deliver is not on Class deliver of Classes; CSSN T23, 2026-12-26).  Each is a finding, for the
+    writer of the union, who may cite the act with the addition; it is no fault."""
+    es = [e for e in expand_schemas(w, n) if e["kind"] == "act"]
+    at, out = {key(e): e for e in es}, []
+    for e in es:
+        if e.get("again") and not e.get("party") and not e.get("voteact") and not any(l.startswith(n + ":") for l in e["label"].split("+")):
+            by, k = e["again"]
+            f = at.get(k)
+            ls = [l for l in f["label"].split("+") if l not in e["label"].split("+") and by not in order([l.rsplit(":", 1)[0]], w)] if f else []
+            if ls:
+                out.append((e["name"], f["name"], ls))
+    w.__dict__.setdefault("_apart", {})[n] = {(x, l) for x, _, ls in out for l in ls}
+    old = set().union(*[w._apart.get(p, set()) for p in first_line(w.contract(n), w.known)[0]], set())      # told where it is first so
+    return [(x, y, ls) for x, y, ls in out if any((x, l) not in old for l in ls)]
+
+
 def cited(entries, target, tname, where):
     def named(e):       # the name the act has at the clause cited
         at = e.get("names", {}).get(target)
@@ -2351,7 +2370,7 @@ def relax_schemas(w, n, e, entries):
     o["name"] = o["oname"] = e["name"]
     o["names"] = {e["label"]: e["name"]}
     o.pop("pid", None)
-    entries.insert(after(entries, i), dict(o, of=key(entries[i])))
+    entries.insert(after(entries, i), dict(o, of=key(entries[i]), again=(n, key(entries[i]))))
 
 
 def relax_text(w, n, e, entries):
@@ -2518,7 +2537,7 @@ def expand_schemas(w, n):
                     j = after(entries, i)
                     entries.insert(j, dict(o, of=key(entries[i])))
                 elif twin:
-                    o["twin"] = e["name"]
+                    o["twin"], o["again"] = "%s, %s" % (n, e["name"]), (n, key(entries[i]))       # an act that the contract adds, its own origin (Calculus, Definition Operations on well-formed contracts, item 1; Maths #46, 2026-12-26 16:43 UTC)
                     second[id(o)] = o
                     j = after(entries, i)
                     entries.insert(j, o)
@@ -3495,7 +3514,7 @@ def expand_text(w, n, own):
                     j = after(entries, i)
                     entries.insert(j, dict(o, of=key(entries[i])))
                 elif twin:
-                    o["twin"] = e["name"]
+                    o["twin"], o["again"] = "%s, %s" % (n, e["name"]), (n, key(entries[i]))       # an act that the contract adds, its own origin (Calculus, Definition Operations on well-formed contracts, item 1; Maths #46, 2026-12-26 16:43 UTC)
                     second[id(o)] = o
                     j = after(entries, i)
                     entries.insert(j, o)
@@ -4261,6 +4280,9 @@ def main():
     print("names: %d names of two kinds neither of which is under the other" % len(two))
     for n, x, ks in two:
         print("kinds: %s: %s is %s" % (n, x, " and ".join("%s ('%s')" % k for k in ks)))
+    for n in names:
+        for x, y, ls in apart(w, n) if n in w.sasx else []:
+            print("apart: %s: %s has not what %s adds to %s" % (n, x, " and ".join(ls), y))
     print("%d contracts, %d with a fault" % (len(names), bad))
     return 1 if bad else 0
 
