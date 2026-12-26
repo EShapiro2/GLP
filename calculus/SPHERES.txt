@@ -1,5 +1,5 @@
 The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written
-(calculus/tools/spheres.py).  Not in a sphere: Children, Digital Children is held in its place, in the digital sphere; Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
+(calculus/tools/spheres.py).  Not in a sphere: Children, waits for the text of CSSN on minors, in another sphere (Udi, 2026-12-26 10:13 UTC); Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
 
 Acquaintance | abstract | held
 Ads | abstract | main
@@ -99,7 +99,6 @@ Digital Central Bank | digital | digital of Central Bank
 Digital Charter | digital | digital of Charter
 Digital Chat | digital | digital of Chat
 Digital Chess | digital | digital of Chess
-Digital Children | digital | held
 Digital Coins | digital | digital of Coins
 Digital Commercial Bank | digital | digital of Commercial Bank
 Digital Community Bank | digital | digital of Community Bank
@@ -143,7 +142,6 @@ Digital Overlay | digital | digital of Overlay
 Digital Partnership | digital | digital of Partnership
 Digital Programs | digital | digital of Programs
 Digital Promoted Gossip | digital | digital of Promoted Gossip
-Digital Proxy | digital | held
 Digital Recommendations | digital | digital of Recommendations
 Digital Resilient Feeds | digital | digital of Resilient Feeds
 Digital Rides | digital | digital of Rides

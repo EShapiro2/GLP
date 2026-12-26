@@ -40,16 +40,16 @@ SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digit
 FILES = ('contract.txt', 'logic-pragmas.txt')
 
 # The digital sphere only: keys (AI Agents, Anonymous Rendezvous, Anonymous Matching), a phone (Encounters), a machine
-# (Services, Rendezvous, Directory).  Children is Digital Children, held.  Secure Friendship waits for SPM.
+# (Services, Rendezvous, Directory).  Children waits for the text of CSSN.  Secure Friendship waits for SPM.
 SEEDS = ['AI Agents', 'Encounters', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
 GONE = {'Knowledge': 'Identity is held in its place',
-        'Children': 'Digital Children is held in its place, in the digital sphere',
+        'Children': 'waits for the text of CSSN on minors, in another sphere (Udi, 2026-12-26 10:13 UTC)',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
 HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
-HELD_DIG = ['Digital Identity', 'Digital Proxy', 'Digital Children']     # Digital Proxy: Digital Grassroots Contracts ea4cd5d, Section 2 (Udi 2026-12-20 20:20 UTC)
+HELD_DIG = ['Digital Identity']     # no Digital Proxy and no Digital Children: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
 # Digital X for these also, which Digital Grassroots Contracts presents.
 ALSO = ['Identity', 'Acquaintance', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
         'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
@@ -528,7 +528,6 @@ def plan():
     it = abstract['Identity']['contract.txt'].rstrip('\n').split('\n')
     if di[1] != 'Digital Identity inherits Identity.':
         raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
-    # the text the tools read: Identity's, with the digital proxy of Digital Identity (Digital Grassroots Contracts 2165a24, Section 2)
     # Identity's definitions, then the digital identity and Adopt of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2; Udi 2026-12-20 20:20 UTC)
     full = di[:2] + it[1:3] + di[2:4] + it[4:] + di[4:]
     digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
@@ -543,11 +542,9 @@ def plan():
                 continue
             ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
             ls[0] = d
-            if len(ls) > 1:      # Digital Acquaintance is a subcontract of Digital Proxy, in place of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2)
-                ls[1] = re.sub(r'(?<![A-Za-z])Digital Identity(?![A-Za-z])', 'Digital Proxy', ls[1])
             if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
                 ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
-            ps = [{'Digital Identity': 'Digital Proxy'}.get(dname[p], dname[p]) for p in apar[n]]
+            ps = [dname[p] for p in apar[n]]
             lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
             if f == 'contract.txt':
                 rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
@@ -598,24 +595,6 @@ IFP_SENT = {
     'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian] <ward>', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <person>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend] <ward> <person>', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint] <ward>', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend] <ward>', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend] <ward> <other ward>', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it
     'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire] <ward>', 'Undertake: Alice [Undertake] <ward> <contract>'],
     'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
-    'Digital Children': ['Children: those Carol is a parent of.',
-        'Create: Carol [Create] <person>', '  Alice: Carol asks to create your digital proxy.',
-        'Parents: Carol [Make parent] <child> <person>', '  Dave: Carol asks you to be a parent of Alice.', '  Alice: Carol asks that Dave be your parent.',
-        '  Dave [Resign] <child>', '  Carol [End parent] <child> <person>',
-        "A minor's acquaintances: Alice [Child acquaint] <person>", '  Bob: Alice wishes that you know each other.', '  Carol: Alice asks that she and Bob know each other.',
-        '  Alice [Children acquaint] <person>', '  Bob: Alice wishes that you know each other.', '  Carol: Alice asks that she and Bob know each other.', '  Dave: Alice asks that she and your child Bob know each other.',
-        '  Alice [Children of one parent acquaint] <person>', '  Bob: Alice wishes that you know each other.', '  Carol: Alice asks that she and Bob know each other.',
-        "A minor's friendships: Alice [Child befriend] <person>", '  Bob: Alice asks that you befriend.', '  Carol: Alice asks that she and Bob befriend.',
-        '  Alice [Children befriend] <person>', '  Bob: Alice asks that you befriend.', '  Carol: Alice asks that she and Bob befriend.', '  Dave: Alice asks that she and your child Bob befriend.',
-        '  Alice [Children of one parent befriend] <person>', '  Bob: Alice asks that you befriend.', '  Carol: Alice asks that she and Bob befriend.',
-        '  Carol [Child unfriend] <child> <person>',
-        "A minor's groups: Alice [Child create group] <name>", '  Carol: Alice asks to create a group.',
-        '  Alice [Child join] <group> <person>', '  Bob: Alice asks you to join the group.', '  Dave: Alice asks that your child Bob join the group.',
-        '  Alice [Parent join] <group> <child>', '  Bob: Alice asks you to join the group.',     # CSSN T22, 16:05 UTC
-        '  Alice [Children join] <group> <person>', '  Bob: Alice asks you to join the group.', '  Carol: Alice asks that Bob join her group.', '  Dave: Alice asks that your child Bob join the group.',
-        '  Alice [Children of one parent join] <group> <person>', '  Bob: Alice asks you to join the group.', '  Carol: Alice asks that Bob join her group.',
-        '  Carol [Child leave] <child> <group>', '  Carol [Parent close] <child> <group>',
-        'Of age: Carol [Of age] <child>'],
 }
 for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))

@@ -2433,18 +2433,11 @@ def keep_last(xs):
     return list(reversed(list(dict.fromkeys(reversed(xs)))))
 
 
-RESERVED = {"Digital Identity:4"}     # the proxy Appoint: of Digital Identity, and of no contract that inherits from it (Digital Grassroots Contracts, Section 3; Audit 309)
-
-
 def supers(n, first):
     """The supercontracts a first line 'N is a subcontract of A, B and C.' names: N has their vocabulary and none of
     their acts (the Calculus, Definition Syntax, C1 and C2; GRH item 3, Udi 2026-12-19 09:37 UTC)."""
     m = re.match(re.escape(n) + r" is a subcontract of (.*)$", strip_refs(first or "").rstrip(".")) if first else None
     return set(re.split(r", | and ", m.group(1))) if m else set()
-
-
-def unreserved(entries):
-    return [e for e in entries if e.get("label") not in RESERVED]
 
 
 def all_supers(w, n, seen=None):
@@ -2463,14 +2456,13 @@ def all_supers(w, n, seen=None):
 
 def super_act(w, n, entries, e, text=False):
     """Definition Full text, item 2: the full text of n has each act that n cites of a contract that n is a subcontract
-    of.  An act of a supercontract is not in the full text until n cites it (Digital Children:1 cites Appoint,
-    Digital Proxy:1; Maths #42, 2026-12-20 21:06 UTC, item 5)."""
-    t = e["target"]            # 'Digital Proxy:1', the contract and the clause
+    of.  An act of a supercontract is not in the full text until n cites it (Maths #42, 2026-12-20 21:06 UTC, item 5)."""
+    t = e["target"]            # as 'Digital Acquaintance:1', the contract and the clause
     c = re.sub(r":\d+$", "", t)
     if any(x["kind"] == "act" and t in x["label"].split("+") for x in entries) or c not in all_supers(w, n):
         return
     src = w.flat.get(c) if text else expand_schemas(w, c)
-    for x in unreserved(src or []):
+    for x in src or []:
         if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]):
             entries.append(dict(x))
 
@@ -2482,7 +2474,7 @@ def expand_schemas(w, n):
     lex = w.lexicon(n)
     entries, have = [], {}
     for p in [q for q in parents if q not in supers(n, first)]:
-        inherit(entries, have, unreserved(renamed_entries(w, n, p, instantiate_schemas(expand_schemas(w, p), derive_atoms(subs.get(p, []), lex.votes)))), ("head", "body", "guards"))
+        inherit(entries, have, renamed_entries(w, n, p, instantiate_schemas(expand_schemas(w, p), derive_atoms(subs.get(p, []), lex.votes))), ("head", "body", "guards"))
     entries = settle_copies(w, n, entries)
     for p in parents:
         if own_for(w, n, p):       # a copy of its own: its chain's bindings are its own (World.binds)
@@ -3453,7 +3445,7 @@ def expand_text(w, n, own):
     parents, subs, _ = first_line(c, w.known)
     entries, have = [], {}
     for p in [q for q in parents if q not in supers(n, c.first)]:
-        inherit(entries, have, unreserved(renamed_entries(w, n, p, instantiate_text(w, w.flat[p], derive_items(subs.get(p, []), w.lexicon(p)), p, n), True)), ("effects", "conds", "persons"))
+        inherit(entries, have, renamed_entries(w, n, p, instantiate_text(w, w.flat[p], derive_items(subs.get(p, []), w.lexicon(p)), p, n), True), ("effects", "conds", "persons"))
     entries = settle_copies(w, n, entries)
     for p in parents:
         if own_for(w, n, p):

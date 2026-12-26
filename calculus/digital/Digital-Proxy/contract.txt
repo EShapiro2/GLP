@@ -1,5 +1,0 @@
-Digital Proxy
-Digital Proxy is a subcontract of Digital Identity.
-A *digital proxy* of a person is a digital agent that has their state and takes their acts on their behalf.
-Alice is a person, and Mac a digital proxy.
-1. ■ Appoint: Alice, who (◆ has no digital proxy), may make Mac her digital proxy. Alice signs this act with the private key of her digital identity.
