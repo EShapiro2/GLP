@@ -2473,6 +2473,7 @@ def expand_schemas(w, n):
             continue
         entries = instantiate_schemas(entries, derive_atoms([i for i in binds_sas(w, p) if not given_apart(w, n, p, i)], w.lexicon(p).votes))      # for the motions of p's own chain, as expand_text has it (w.binds(p)): the acts another contract of the first line brings on votes keep its rule, or take n's Default (Democratic Community: Community's treasurers do not decide Constitution's Join and Expel)
     entries = kind_forms(w, n, entries)
+    second = {}       # the act of each later citation of an act by this contract
     first_cite = {}       # an act this contract has augmented already: the act before it, and the name of the citation
     for e in own:
         if e["kind"] == "cite" and e.get("relax"):
@@ -2480,6 +2481,7 @@ def expand_schemas(w, n):
         elif e["kind"] == "cite":
             super_act(w, n, entries, e, False)
             hit = for_kinds(w, n, entries, cited(entries, e["target"], e["tname"], e["label"]), e)
+            hit = [i for i in hit if id(entries[i]) not in second] or hit       # a third citation is of the act before the first, not of the second's act too
             if e.get("taken") or e.get("votes"):
                 hit = own_acts(entries, hit)
                 if len(hit) != 1:
@@ -2517,6 +2519,7 @@ def expand_schemas(w, n):
                     entries.insert(j, dict(o, of=key(entries[i])))
                 elif twin:
                     o["twin"] = e["name"]
+                    second[id(o)] = o
                     j = after(entries, i)
                     entries.insert(j, o)
                 else:
@@ -3445,6 +3448,7 @@ def expand_text(w, n, own):
         for item, q in w.binds(p):
             entries = instantiate_text(w, entries, [item], q, n)
     entries = kind_forms(w, n, entries, True)
+    second = {}
     first_cite = {}       # an act this contract has augmented already: the act before it, and the name of the citation
     for e in own:
         if e["kind"] == "cite" and e.get("relax"):
@@ -3452,6 +3456,7 @@ def expand_text(w, n, own):
         elif e["kind"] == "cite":
             super_act(w, n, entries, e, True)
             hit = for_kinds(w, n, entries, cited(entries, e["target"], e["tname"], e["label"]), e)
+            hit = [i for i in hit if id(entries[i]) not in second] or hit
             if e.get("taken") or e.get("votes"):
                 hit = own_acts(entries, hit)
                 if len(hit) != 1:
@@ -3485,6 +3490,7 @@ def expand_text(w, n, own):
                     entries.insert(j, dict(o, of=key(entries[i])))
                 elif twin:
                     o["twin"] = e["name"]
+                    second[id(o)] = o
                     j = after(entries, i)
                     entries.insert(j, o)
                 else:
