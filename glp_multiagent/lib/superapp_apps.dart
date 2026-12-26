@@ -44,7 +44,24 @@ class SuperAppScreens extends StatefulWidget {
 
   /// The screen My code: by default the phone's, its key and the scanning of a browser's code ([PhoneCode]).
   final Widget? code;
-  const SuperAppScreens({super.key, required this.host, required this.home, this.appScreen, this.code});
+
+  /// Whether a wide window draws the screens as a desktop page: a side list of where the person can go, and
+  /// the screen beside it, no wider than [maxContentWidth] (since 2026-12-26, for the browser; Dan: "it should
+  /// look like a browser not a phone").  A window narrower than [desktopMinWidth] keeps the phone's row.
+  final bool desktop;
+
+  /// The name of My code in the side list and the row.
+  final String codeLabel;
+  static const double desktopMinWidth = 720;
+  static const double maxContentWidth = 1100;
+  const SuperAppScreens(
+      {super.key,
+      required this.host,
+      required this.home,
+      this.appScreen,
+      this.code,
+      this.desktop = false,
+      this.codeLabel = 'My code'});
 
   @override
   State<SuperAppScreens> createState() => _SuperAppScreensState();
@@ -118,11 +135,104 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
         ]),
       );
 
+  void _goHome() => setState(() {
+        _at = null;
+        _atCode = false;
+      });
+
+  void _goCode() => setState(() {
+        _atCode = true;
+        _scanNow = false;
+      });
+
+  /// The screen where the person is: My code, home, or a mini-app.
+  Widget _body() {
+    final at = _at, ui = at == null ? null : host.apps[at];
+    if (_atCode) return widget.code ?? _phoneCode();
+    if (at == null || ui == null) {
+      // Since 2026-12-24: home's Scan a browser's code opens My code with the scanner on.
+      return HomeActionsScope(
+          scanBrowser: widget.code != null
+              ? null
+              : () => setState(() {
+                    _atCode = true;
+                    _scanNow = true;
+                  }),
+          child: widget.home);
+    }
+    if (ui.bridge.constructs.isEmpty) {
+      return Center(child: Text('Opening ${_title(at)}…', style: const TextStyle(color: Colors.grey)));
+    }
+    return (widget.appScreen ?? (a, t, surface) => surface)(at, _title(at), AgentSurface(agentId: host.agentId, runtime: ui));
+  }
+
+  static IconData _icon(String? app) => switch (app) {
+        null => Icons.home_outlined,
+        'friendship' => Icons.people_outline,
+        'groups' => Icons.groups_outlined,
+        'coins' => Icons.toll_outlined,
+        _ => Icons.widgets_outlined,
+      };
+
+  /// The desktop page: the side list, and the screen beside it, centred and no wider than a page.
+  Widget _desktop(ThemeData theme) {
+    final tabs = <(String?, String)>[(null, 'Home'), for (final n in host.apps.keys) (n, _title(n))];
+    Widget item(Key key, IconData icon, String label, bool selected, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: ListTile(
+            key: key,
+            dense: true,
+            leading: Icon(icon, size: 20),
+            title: Text(label),
+            selected: selected,
+            selectedTileColor: theme.colorScheme.secondaryContainer,
+            selectedColor: theme.colorScheme.onSecondaryContainer,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            onTap: onTap,
+          ),
+        );
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        width: 232,
+        child: Material(
+          key: const ValueKey('superapp:where'),
+          color: theme.colorScheme.surfaceContainerLow,
+          child: ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
+            for (final (a, label) in tabs)
+              item(ValueKey('superapp:tab:${a ?? 'home'}'), _icon(a), label, !_atCode && _at == a,
+                  () => a == null ? _goHome() : _open(a)),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8), child: Divider(height: 1)),
+            item(const ValueKey('superapp:tab:code'), Icons.qr_code_2, widget.codeLabel, _atCode, _goCode),
+          ]),
+        ),
+      ),
+      const VerticalDivider(width: 1),
+      Expanded(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: SuperAppScreens.maxContentWidth),
+            child: Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 0), child: _body()),
+          ),
+        ),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (widget.desktop) {
+      return LayoutBuilder(
+          builder: (context, c) =>
+              c.maxWidth >= SuperAppScreens.desktopMinWidth ? _desktop(theme) : _phone(theme));
+    }
+    return _phone(theme);
+  }
+
+  /// The phone's page: the row of where the person can go on top, and the screen under it.
+  Widget _phone(ThemeData theme) {
     final tabs = <(String?, String)>[(null, 'Home'), for (final n in host.apps.keys) (n, _title(n))];
-    final at = _at, ui = at == null ? null : host.apps[at];
     return Column(children: [
       Material(
         color: theme.colorScheme.surface,
@@ -138,44 +248,20 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
                   key: ValueKey('superapp:tab:${a ?? 'home'}'),
                   label: Text(label),
                   selected: !_atCode && _at == a,
-                  onSelected: (_) => a == null
-                      ? setState(() {
-                          _at = null;
-                          _atCode = false;
-                        })
-                      : _open(a),
+                  onSelected: (_) => a == null ? _goHome() : _open(a),
                 ),
               ),
             ChoiceChip(
               key: const ValueKey('superapp:tab:code'),
-              label: const Text('My code'),
+              label: Text(widget.codeLabel),
               selected: _atCode,
-              onSelected: (_) => setState(() {
-                _atCode = true;
-                _scanNow = false;
-              }),
+              onSelected: (_) => _goCode(),
             ),
           ]),
         ),
       ),
       const Divider(height: 1),
-      Expanded(
-        child: _atCode
-            ? widget.code ?? _phoneCode()
-            : at == null || ui == null
-            // Since 2026-12-24: home's Scan a browser's code opens My code with the scanner on.
-            ? HomeActionsScope(
-                scanBrowser: widget.code != null
-                    ? null
-                    : () => setState(() {
-                          _atCode = true;
-                          _scanNow = true;
-                        }),
-                child: widget.home)
-            : ui.bridge.constructs.isEmpty
-                ? Center(child: Text('Opening ${_title(at)}…', style: const TextStyle(color: Colors.grey)))
-                : (widget.appScreen ?? (a, t, surface) => surface)(at, _title(at), AgentSurface(agentId: host.agentId, runtime: ui)),
-      ),
+      Expanded(child: _body()),
     ]);
   }
 }

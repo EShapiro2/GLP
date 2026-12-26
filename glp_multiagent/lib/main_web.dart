@@ -38,6 +38,7 @@ import 'ui_runtime/agent_surface.dart';
 import 'ui_runtime/look.dart';
 import 'ui_runtime/plain_look.dart';
 import 'web/web_files.dart';
+import 'web/web_layout.dart';
 import 'web/web_network.dart';
 
 /// Whether the page was asked to start over (`?new`): the agent's state in the database is forgotten too.
@@ -70,31 +71,16 @@ class WebApp extends StatelessWidget {
       );
 }
 
-/// On a wide screen the app is drawn as a phone, in the middle; on a phone's screen it fills it.
+/// The page: the app fills the window.  Since 2026-12-26 a wide window is no longer drawn as a phone in the middle
+/// of it (Dan: "The browser UI shouldn't be smartphone based, it should look like a browser not a phone"); the
+/// screens lay themselves out for it ([WebScreen], [SuperAppScreens.desktop]).  Was: at 600 pixels or wider, a
+/// black phone 0.48 times as wide as it was high, its corners rounded, on a dark ground.
 class _Frame extends StatelessWidget {
   final Widget child;
   const _Frame({required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    if (size.width < 600) return Scaffold(body: SafeArea(child: child));
-    final h = (size.height - 48).clamp(560.0, 900.0);
-    return Scaffold(
-      backgroundColor: const Color(0xFF1F2430),
-      body: Center(
-        child: Container(
-          width: h * .48,
-          height: h,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(44), boxShadow: const [
-            BoxShadow(color: Color(0x66000000), blurRadius: 30, offset: Offset(0, 12)),
-          ]),
-          child: ClipRRect(borderRadius: BorderRadius.circular(34), child: Material(child: child)),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: child));
 }
 
 /// The browser's guardian, kept in the browser's storage with its other things, the person's under `?as=`, and
@@ -139,8 +125,8 @@ class _WebScreenState extends State<WebScreen> {
 
   Future<void> _start() async {
     try {
-      _say('Getting your phone ready…');
-      final root = await layOutBundle(progress: (d, n) => _say('Getting your phone ready… ${(100 * d / n).round()}%'));
+      _say('Getting Grassroots ready…');
+      final root = await layOutBundle(progress: (d, n) => _say('Getting Grassroots ready… ${(100 * d / n).round()}%'));
       final programs = File(root).parent.path;
       final core = '$programs/social/graph/core';
       try {
@@ -226,20 +212,28 @@ class _WebScreenState extends State<WebScreen> {
       ));
     }
     // Home, and each mini-app the person installed on a screen of its own, as on a phone (main_superapp.dart).
-    final home = AgentSurface(agentId: 'person', runtime: host.ui, icon: _look?.icon);
     // My code: the browser's key, for the guardian's phone to scan, and its guardian (pairing.dart).
-    return SuperAppScreens(
-      host: host,
-      home: _look == null ? home : Theme(data: _look!.theme(), child: home),
-      // Since Task 10c (2026-12-18), and Invite by link: the invitation link as a QR code and as text, and a link
-      // scanned or pasted (invitation_code.dart).  Was: `SingleChildScrollView(child: BrowserCode(...))` alone.
-      code: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Since 2026-12-25: the one-scan pairing first, by home's request Show a pairing code (pairing.dart).
-        BrowserCode(me: host.key, side: _side!, bridge: host.ui.bridge),
-        const Divider(),
-        InvitationCode(bridge: host.ui.bridge, scan: gna.scanCode),
-      ])),
-    );
+    // Since 2026-12-26: in a wide window a page of a browser, the top bar, the side list and the screen beside it,
+    // home without a phone's bar of its own, and My code's two parts side by side (Dan: "it should look like a
+    // browser not a phone").  Was: the SuperAppScreens alone, home with its bar, and My code's parts one under the
+    // other in a SingleChildScrollView.
+    return LayoutBuilder(builder: (context, c) {
+      final wide = c.maxWidth >= SuperAppScreens.desktopMinWidth;
+      final home = AgentSurface(agentId: 'person', runtime: host.ui, icon: _look?.icon, showBar: !wide);
+      final screens = SuperAppScreens(
+        host: host,
+        desktop: true,
+        codeLabel: 'Pair with your phone',
+        home: _look == null ? home : Theme(data: _look!.theme(), child: home),
+        // Since Task 10c (2026-12-18), and Invite by link: the invitation link as a QR code and as text, and a link
+        // scanned or pasted (invitation_code.dart).
+        code: WebCodePage(
+          // Since 2026-12-25: the one-scan pairing first, by home's request Show a pairing code (pairing.dart).
+          pairing: BrowserCode(me: host.key, side: _side!, bridge: host.ui.bridge),
+          invitation: InvitationCode(bridge: host.ui.bridge, scan: gna.scanCode),
+        ),
+      );
+      return wide ? Column(children: [WebTopBar(side: _side), Expanded(child: screens)]) : screens;
+    });
   }
 }
