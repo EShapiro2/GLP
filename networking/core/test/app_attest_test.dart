@@ -192,6 +192,37 @@ void main() {
       );
     });
 
+    test('an attestation whose credential certificate has expired since Apple '
+        'issued it still verifies', () {
+      // Apple's credential certificate stands for three days (Dan's iPhone,
+      // 2026-12-14 to 2026-12-17), while the attestation is made once and
+      // sent in every session (GNA, "Session Establishment").  The fixture's
+      // expires on 2031-08-02, its root in 2036.
+      final result = verifyAppAttestAttestation(
+        attestationObject: attestationObject,
+        expectedAppId: appId,
+        expectedChallenge: challenge,
+        at: DateTime.utc(2033, 1, 1),
+        pinnedRoots: [testRoot],
+      );
+      expect(result.appId, appId);
+    });
+
+    test('an attestation whose credential certificate is not yet valid is '
+        'refused', () {
+      expect(
+        () => verifyAppAttestAttestation(
+          attestationObject: attestationObject,
+          expectedAppId: appId,
+          expectedChallenge: challenge,
+          at: DateTime.utc(2026, 8, 1),
+          pinnedRoots: [testRoot],
+        ),
+        throwsA(isA<X509Exception>().having(
+            (e) => e.message, 'message', contains('validity window'))),
+      );
+    });
+
     test('an expired chain is refused', () {
       expect(
         () => verifyAppAttestAttestation(
