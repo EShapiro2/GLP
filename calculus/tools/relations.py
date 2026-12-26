@@ -164,7 +164,35 @@ def _schemas(n, d):
         out.append({'label': m.group(1), 'labels': m.group(1).split('+'), 'first': m.group(1).split('+')[0],
                     'mark': m.group(2), 'name': name, 'head': Counter(split_top(head)),
                     'body': Counter(split_top(body)), 'guards': set(split_top(g)), 'src': [n]})
+    tw = twins(n)
+    for a in out:
+        t, o = tw.get((a['label'], a['name']), (None, None))
+        if t:
+            a['first'] += '#' + t
+        if o and not DERIVED.match(a['name']):
+            a['of'] = o
     return out
+
+
+def twins(n):
+    """{(label, name): (the name of the citation, the name at the origin with the kinds of note and the copy, as gcsas.py's key)} of the acts of n.  The name of the citation is of
+    an act that a second citation of one act gives, in n or in a contract it is written from (gcsas.py, 'twin').  Such an act is an act of its own: its first label has this name
+    too, so that it is compared with none but itself.  None in a publication directory, which has no sas/."""
+    if published() or not os.path.exists(os.path.join(ROOT, 'sas', NM.file_of(n) + '.txt')):
+        return {}
+    import gcsas
+    w, root = gworld(n)
+    saved, gcsas.ROOT = gcsas.ROOT, root
+    try:
+        es = gcsas.expand_schemas(w, n)
+    finally:
+        gcsas.ROOT = saved
+    return {(e['label'], e['name']): (e.get('twin'), repr(gcsas.key(e)[1:2] + gcsas.key(e)[3:])) for e in es if e.get('kind') == 'act'}
+
+
+def one_act(x, y):
+    """Whether x and y are of one act: of one first label, and of one name, or of one name at the origin."""
+    return x['first'] == y['first'] and (x['name'] == y['name'] or bool(x.get('of')) and x.get('of') == y.get('of'))
 
 
 def pred(lit):
@@ -272,7 +300,7 @@ def merge(a, b):
         # Two contracts that instantiate differently the contract an act is of have it each (Definition Operations,
         # Composition): where the contract judged has the act twice (TWICE), two schemas whose effects differ are two.
         near = lambda x: sum((x['head'] & y['head']).values())
-        xs = [i for i, x in enumerate(out) if i not in pair.values() and x['first'] == y['first'] and x['name'] == y['name']
+        xs = [i for i, x in enumerate(out) if i not in pair.values() and one_act(x, y)
               and (x['head'] == y['head'] or (y['first'], y['name']) not in TWICE or not (x['head'] and y['head']))]
         if xs:
             pair[k] = max(xs, key=lambda i: (near(out[i]), -i))
@@ -343,7 +371,7 @@ def match(base, mine):
     order where as many are left on each side."""
     got, used = {}, set()
     for i, b in enumerate(base):
-        js = [j for j, a in enumerate(mine) if j not in used and a['first'] == b['first'] and a['name'] == b['name']]
+        js = [j for j, a in enumerate(mine) if j not in used and one_act(a, b)]
         # NAME may have an act of one clause and name twice, for two contracts of its first line that instantiate
         # differently the contract the act is of (Definition Operations, Composition): the one with most of b's atoms.
         near = lambda a: sum((a['head'] & b['head']).values()) + sum((a['body'] & b['body']).values()) + len(set(a['guards']) & set(b['guards']))
@@ -597,11 +625,14 @@ def puts(base, n):
     p = os.path.join(ROOT, 'sas', NM.file_of(n) + '.txt')
     if not os.path.exists(p):
         return base
-    put = {}
+    put, cites = {}, set()
     for l in open(p, encoding='utf-8'):
-        mm = re.match(r'^\S.*?:\d+ \S+ (.+?): .+?:\d+ .+?, ([A-Z]\w*) in place of ([A-Z]\w*)', l)
-        if mm:
-            put[mm.group(1)] = (mm.group(3), mm.group(2))
+        mm = re.match(r'^\S.*?:\d+ \S+ (.+?): (.+?:\d+ [A-Z][A-Za-z ]*?)(?:, ([A-Z]\w*) in place of ([A-Z]\w*).*| <-.*|\.?)$', l.rstrip('\n'))
+        if not mm or mm.group(2) in cites:      # a second citation of one act gives an act of its own, which the base has not (twins)
+            continue
+        cites.add(mm.group(2))
+        if mm.group(3):
+            put[mm.group(1)] = (mm.group(4), mm.group(3))
     if not put:
         return base
     out = []
@@ -626,13 +657,14 @@ def verdicts(n):
     TWICE.update(k for k, c in seen.items() if c > 1)
     # An act the contract has twice, one of the two named anew beside the other (gcsas.py, unclash): an act of the very
     # clauses of an act of a contract of the first line, under another name, beside an act of that clause and name.
-    named = {}
+    named, of = {}, set()
     for _, bs, _ in steps:
         for c in bs or []:
             for x in schemas(c) or []:
                 named.setdefault(x['label'], set()).add(x['name'])
+                of.add((x['label'], x['first'], x.get('of')))
     for a in mine:
-        if a['label'] in named and a['name'] not in named[a['label']]:
+        if a['label'] in named and a['name'] not in named[a['label']] and not (a.get('of') and (a['label'], a['first'], a['of']) in of):
             TWICE.update((a['first'], k) for k in named[a['label']] if (a['first'], k) in seen)
     stated = {}
     for v, bs, _ in steps:

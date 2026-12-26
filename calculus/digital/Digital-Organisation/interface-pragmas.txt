@@ -2,6 +2,7 @@ Digital Organisation
 Interface pragmas.
 Look: 🏛️, governance
 Organisations: those Alice is a participant of.
+Create: Alice [Create] <name>
 Found: Alice [Found] <organisation> <role>
   Orga: Alice asks to found you.
   Alice [Found by an organisation] <organisation> <founder> <role>
@@ -17,6 +18,13 @@ Participation: Bob [Join] <organisation> <officer>
   Codecider: Decider asks to end Bob's participation in Orga.
   Decider [Officer expel] <person>
   Codecider: Decider asks to end Bob's participation and his office in Orga.
+Guardian decisions: Carol [Make guardian] <person>
+  Bob: Carol asks you to be a guardian of the ward Wendy.
+  Alice [Make ward guardian] <ward>
+  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.
+  Carol [End guardian] <person>
+  Bob [Guardian resign] [Guardian unfriend]
+  Alice [Ward retire]
 Officers: Decider [Appoint] <person> <role>
   Bob: Decider asks you to be an officer of the organisation Orga.
   Codecider: Decider asks that Bob be an officer of your organisation Orga.
