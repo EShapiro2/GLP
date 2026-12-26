@@ -1083,7 +1083,7 @@ class World:
                         zp = [v for v in tvars(t) if b.get(v) == org]
                         if not zp:
                             raise Err("%s is no place of the act decided on its votes" % org)
-                        fams.append(pick_family(lex, actname, t, zp, org, out))
+                        fams.append(pick_family(lex, actname, t, zp, org, out, e["label"] if cm else "%s:%d" % (n, num)))
                     out.append((m.group(1), fams))
                 except Err as ex:
                     raise Err("%s: %s" % (where, ex))
@@ -1094,18 +1094,26 @@ class World:
                 continue
             plain = [a for a in act_phrases(lex) if a[0] not in REFINED]
             gts = [guard_text(g, ir) for g in sp["act"]["guards"]]
-            best = min([b for b in (best_phrase(sp["act"], lex, plain, gts), best_phrase(unrefine_entry(self, n, sp["act"], lex), lex, plain, gts)) if b],
-                       key=lambda b: b[0], default=None)
+            forms = (sp["act"], unrefine_entry(self, n, sp["act"], lex))
+            best = min([b for b in (best_phrase(x, lex, plain, gts) for x in forms) if b], key=lambda b: b[0], default=None)
             if not best:
                 raise Err("%s %s: no act phrase has the effects of the act" % (n, sp["name"]))
+            more = {}
+            # of two act phrases with the same effects, the one that the act's own clause writes, so that each act has its
+            # own motion (Chess:3 Win and Chess:4 Time; GCE T6, 2026-12-26 22:47 UTC)
+            own, given = written_phrase(self, sp["act"], plain)
+            if own and own != best[1]:
+                b2 = min([b for b in (best_phrase(x, lex, plain, gts, own, given) for x in forms) if b and b[1] == own], key=lambda b: b[0], default=None)
+                if b2 and b2[0][1:3] == best[0][1:3]:
+                    best, more = b2, {v: a for v, a in given.items() if v in tvars(own)}
             t, b = best[1], best[2]
             fams = []
             for org in sp["votes"]:
                 zp = [v for v in tvars(t) if b.get(v) == org]
                 if not zp:
                     raise Err("%s %s: %s is no place of the act" % (n, sp["name"], org))
-                fams.append(pick_family(lex, sp["act"]["name"], t, zp, org, out))
-            out.append((sp["name"], fams))
+                fams.append(dict(pick_family(lex, sp["act"]["name"], t, zp, org, out, sp["act"]["label"]), given=more))
+            out.append((sp["vkey"], fams))
         return out
 
     def party_specs(self, n, lex, parents, subs):
@@ -1114,7 +1122,9 @@ class World:
         parties, and that no contract it is written from has derived.  For each nonempty set S of those guards, one
         act '<Act> for <Role>[ and <Role>]', the act taken for each ward R of S by one who decides for it: written from
         GO, by its officer ROfficer, only if ROfficer is entitled to take it for R, on the votes of R for it (GO:2's Act);
-        else by those who decide for R (GnW).  An act that names a ward as such, not as a party, has no such form."""
+        else by those who decide for R (GnW).  An act that names a ward as such, not as a party, has no such form.
+        An operated agent acts by its own will, so the form by those who decide for R is only of an R that is not one
+        (Childhood #2, 2026-12-26 23:03 UTC: Free join, where a child leads the group)."""
         if not any(r[0] == WARD_ROLE for r in lex.roles):
             return []
         entries = []
@@ -1155,9 +1165,10 @@ class World:
                     else:
                         taken = {r: "%s(%s)" % (role[1], r) for r in S}
                         ttext, votes = {r: fill(WARD_ROLE, {"z": r}) for r in S}, None
-                    out.append(dict(pid=pid, act=e, name=e["name"] + sfx, sfx=sfx, taken=taken, ttext=ttext, votes=votes,
+                    out.append(dict(pid=pid, act=e, name=e["name"] + sfx, vkey="%s of %s" % (e["name"] + sfx, e["label"]), sfx=sfx, taken=taken, ttext=ttext, votes=votes,
                                     takers=dict(taken) if go else None, agents=agents if go else None,
-                                    knows=reader_edges(e, taken, kn, agents) if go and kn else []))
+                                    knows=reader_edges(e, taken, kn, agents) if go and kn else [],
+                                    wards=[] if go else [(True, p, (r,)) for r in S for p in sorted(lex.env_preds("op"))]))
         return out
 
 
@@ -1194,13 +1205,21 @@ def vote_family(lex, name, t, zp, org):
     return dict(name=name, vname="Vote of %s for %s" % (org, name), pname="Proposal of %s for %s" % (org, name), id=fid, org=org, t=t, zp=zp, ren=ren, P=P, places=places, st=st)
 
 
-def pick_family(lex, name, t, zps, org, out):
+def pick_family(lex, name, t, zps, org, out, label):
     """The vote family of an act decided on the votes of org, which holds the places zps of its act phrase: of the
     place that gives a motion the contract has already, if one does (an act of one agent in two roles, as Helper #7's
-    Deposit with the issuer, is decided as the act it specialises), else of the first."""
-    have = {f["st"]["vote"]["tpl"] for f in lex.votes} | {f["st"]["vote"]["tpl"] for _, fs in out for f in fs}
+    Deposit with the issuer, is decided as the act it specialises), else of the first.  Where another act of the same name
+    has a motion already, this one's states and vote act name its contract too: 'Vote of Alice for Start of Chess' beside
+    Making Together's 'Vote of Alice for Start' (GCE T6, 2026-12-26 22:47 UTC).  label is the act's."""
+    known = lex.votes + [f for _, fs in out for f in fs]
+    have = {f["st"]["vote"]["tpl"] for f in known}
     cands = [vote_family(lex, name, t, z, org) for z in zps]
-    return next((f for f in cands if f["st"]["vote"]["tpl"] in have), cands[0])
+    f = next((f for f in cands if f["st"]["vote"]["tpl"] in have), None)
+    if f:
+        return f
+    if cands[0]["id"] in {g["id"] for g in known}:
+        return vote_family(lex, "%s of %s" % (name, label.split("+")[0].split(":")[0]), t, zps[0], org)
+    return cands[0]
 
 
 def add_family(lex, f):
@@ -2283,9 +2302,9 @@ def derive_party(w, n, lex, entries, text=False):
                         o["body"] = o["body"] + [(False, q, (tk, r))]
             sp = dict(sp, votes=None)
         if text:
-            gen = gen_votes_text(lex, o, sp["votes"], sp["name"], o["label"], o["mark"], sp["takers"], sp["agents"]) if sp["votes"] else None
+            gen = gen_votes_text(lex, o, sp["votes"], sp["vkey"], o["label"], o["mark"], sp["takers"], sp["agents"]) if sp["votes"] else None
             ib, _ = inv_basic(lex)
-            o["conds"] = o["conds"] + [(False, phrase_of(l, ib)) for l in sp["knows"]]
+            o["conds"] = o["conds"] + [(l[0], phrase_of((False,) + tuple(l[1:]), ib)) for l in sp["knows"] + sp["wards"]]
             o["taken"] = dict(sp["ttext"])
             o["persons"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["persons"]))
             if sp["takers"]:     # the date at the officer, as in the schema below
@@ -2293,8 +2312,8 @@ def derive_party(w, n, lex, entries, text=False):
             if gen:
                 o["conds"], o["effects"] = o["conds"] + gen[0], o["effects"] + gen[1]
         else:
-            gen = gen_votes(lex, o, sp["votes"], sp["name"], o["label"], o["mark"], sp["takers"], sp["agents"]) if sp["votes"] else None
-            o["body"] = o["body"] + sp["knows"]
+            gen = gen_votes(lex, o, sp["votes"], sp["vkey"], o["label"], o["mark"], sp["takers"], sp["agents"]) if sp["votes"] else None
+            o["body"] = o["body"] + sp["knows"] + sp["wards"]
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
             if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
@@ -3312,6 +3331,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
     for head in (o["head"], unrefine_lits(o["head"], lex)):      # the act's phrase without the denomination (refine_phrases)
         for b, _ in match_some(pattern(r, lex), head):
             for fb in subject_bindings(sv, b, [guard_text(g, ir) for g in o["guards"]]):
+                fb = dict(f.get("given") or {}, **fb)      # a place of the act phrase that no effect names, as its clause writes it (Chess:4, the time limit)
                 if all(v in fb for v in tvars(f["t"])) and fb[f["zp"]] == org:
                     full = fb
                     break
@@ -3862,14 +3882,17 @@ def act_phrases(lex):
     return out
 
 
-def best_phrase(e, lex, acts, gts, prefer=None):
+def best_phrase(e, lex, acts, gts, prefer=None, given=None):
     """The act phrase whose effects are the head of the act schema e, its binding, persons, conditions and the effects
-    left; the phrase prefer first where it has these effects (the phrase of the act of the clause e strengthens)."""
+    left; the phrase prefer first where it has these effects (the phrase of the act of the clause e strengthens).
+    given: the names at places of prefer that no effect names (own_phrase)."""
     best = None
     for k, (t, pat) in enumerate(acts):
         sv, rest = subject(t)
         for b, rest_h in match_some(pat, e["head"]):
             for full in subject_bindings(sv, b, gts):
+                if given and t == prefer:
+                    full = dict(given, **full)
                 if any(v not in full for v in tvars(t)) or (gts and not rest):
                     continue
                 conds = conditions(e)
@@ -3922,7 +3945,16 @@ def own_text(w, e):
     return next((l for l in open(p, encoding="utf-8") if l.startswith(k + ". ")), "") if os.path.exists(p) else ""
 
 
-def own_phrase(w, e, acts):
+def written_phrase(w, e, acts):
+    """own_phrase of the act at its origin, of the first clause of e's label, under the name it has there; and the names
+    that the clause writes at the places of the phrase, {place: name}.  (None, {}) if none."""
+    o = e["label"].split("+")[0]
+    names = {}
+    t = own_phrase(w, dict(kind=e["kind"], label=o, name=e.get("names", {}).get(o) or e["name"]), acts, names)
+    return t, names.get(t, {})
+
+
+def own_phrase(w, e, acts, names=None):
     """The act phrase that the sentence of e's own clause writes, where two act phrases have its effects: Directory:3
     Lookup 'look Alice up on Dora's page' and Lookup by address 'look Alice up with Dora by address'; None if none."""
     if e["kind"] != "act" or "+" in e["label"]:
@@ -3946,9 +3978,12 @@ def own_phrase(w, e, acts):
     for t, _ in acts:
         rest = t.split(" ", 2)[2] if t.count(" ") >= 2 else ""      # after the subject and the verb, whose form the text conjugates
         parts = re.split(r"\b[a-z]\b", rest)
-        rx = r"\S+".join(re.escape(x) for x in parts)
-        if any(x.strip() for x in parts) and re.match(r"\S+ may \S+ " + rx + r"(,|$)", seg) and (best is None or len(rest) > len(best[1])):
+        rx = r"(\S+)".join(re.escape(x) for x in parts)
+        m = re.match(r"\S+ may \S+ " + rx + r"(?:,|$)", seg) if any(x.strip() for x in parts) else None
+        if m and (best is None or len(rest) > len(best[1])):
             best = (t, rest)
+            if names is not None:
+                names[t] = {v: a for v, a in zip(re.findall(r"\b[a-z]\b", rest), m.groups()) if v in tvars(t) and re.fullmatch(NAME, a)}
     return best[0] if best else None
 
 

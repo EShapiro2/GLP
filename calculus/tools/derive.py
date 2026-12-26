@@ -111,6 +111,13 @@ def compiled(c):
     return c["taken"] or c["name"].startswith(("Vote of ", "Proposal of "))
 
 
+def voted_names(m):
+    """The names of the act that 'Vote of ORG for NAME' may be compiled from: NAME, or NAME of a contract where another act
+    of the name has a motion already ('Vote of Alice for Start of Chess', gcsas.py pick_family); each also 'for ORG'."""
+    ns = [m.group(2)] + ([m.group(2).rsplit(" of ", 1)[0]] if " of " in m.group(2) else [])
+    return [x for n in ns for x in (n, "%s for %s" % (n, m.group(1)))]
+
+
 class Pair:
     """The maps of one contract of the first line into N: renaming (pred -> pred) and lifting (pred -> place)."""
     def __init__(self, ren=None, lift=None):
@@ -507,12 +514,11 @@ class Deriver:
             if not all(l[1] in GO_PART + ("knows",) and not l[0] or l[0] and l[1] == v for l in d["B"]):
                 return None
             for c in mine:
-                if c["name"] in (m.group(2), "%s for %s" % (m.group(2), m.group(1))) and v in {l[1] for l in c["B"]} and v in {l[1] for l in c["H"] if l[0]}:
+                if c["name"] in voted_names(m) and v in {l[1] for l in c["B"]} and v in {l[1] for l in c["H"] if l[0]}:
                     return c
             return None
         if d["name"].startswith("Vote of "):
             m = re.match(r"Vote of (.+?) for (.+)$", d["name"])
-            bn = m.group(2) if m else None
             # the act it is compiled from reads the vote it adds, or clears it when it is taken: a vote no act counts is no vote of the contract
             # (Audit PR 123 on Finding 18: Library with a vote for Lend that Lend does not count)
             # and the vote is all it does: it adds the one vote atom and deletes nothing, on the voter's atom, the vote
@@ -524,7 +530,7 @@ class Deriver:
             voter = "voter_" + v[len("vote_"):] if v.startswith("vote_") else None
             prop = "proposed_" + v[len("vote_"):] if v.startswith("vote_") else None
             for c in mine:
-                if c["name"] not in (bn, "%s for %s" % (bn, m.group(1)) if m else ""):
+                if not m or c["name"] not in voted_names(m):
                     continue
                 if v not in {l[1] for l in c["B"] + [x for x in c["H"] if x[0]]}:
                     continue
