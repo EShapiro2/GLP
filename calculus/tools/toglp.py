@@ -259,7 +259,7 @@ def binding_holds(e, x, y):
     return x in rs and y in rs and not names(x, y) and not names(y, x)
 
 
-def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), persons=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None, operated=frozenset()):
+def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), persons=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None, operated=frozenset(), parties=frozenset()):
     # A name of the act that holds, in what the act requires, the state that lists a role of those who decide, of the
     # same agent, is the one of them who decides, Decider: "Bob, a friend of a guardian of Carol" (GnW:2) is a friend
     # of the guardian who decides, as CSSN's make_guardian had it (Alice, a guardian, deciding).
@@ -368,8 +368,18 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
                 anchor = lambda v, l=at_z[0]: fm(l, v)
                 holds = lambda v, ls=ls, l0=at_z[0]: [fm(l, v) for l in ls if l is not l0]
             person = lambda v: ['atom(person, [%s])' % q(v)] if marks else []      # those who decide for a ward are persons
-            lists.append(anchor(d))
-            lists.extend(person(d) + holds(d))
+            # A guard whom the act requires to be on the list is the one named, and there is no further role: two roles
+            # are two agents, and with a Decider beside Carol the only guardian of Wendy could decide no Make guardian
+            # (Children; CSSN T23, 2026-12-26 21:42 UTC).
+            stated = {('atom(%s, [%s])' % (l[1], ', '.join(q(x) for x in l[2]))) for l in e['body'] if not l[0]}
+            own = next((g2 for g2 in e['guards'] if '(' not in g2 and g2 not in ex and anchor(g2) in stated), None)
+            if own:
+                deciders.pop()
+                d = own
+                lists.extend(x for x in holds(d) if x not in stated)
+            else:
+                lists.append(anchor(d))
+                lists.extend(person(d) + holds(d))
             if p in ONE:            # a role any one of whom decides ('any one listed by'): the one, and no other (GnW's default, Udi, 2026-11-16: 'any guardian')
                 onecons.extend('ne(%s, %s)' % (q(d), q(y)) for y in ex)
                 continue
@@ -586,7 +596,12 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             if g in made or has('person', g) or any(has(m, g) for m in operated) or any(has(m, g) and has(u, g) for m, u in marks.items()):      # an operated agent acts by its own will, and no guardian takes the act for it
                 continue
             if g in persons:        # a guard the act's own contract declares a person or a party is a person, not a ward (Bonds:4's escrow agent, Calculus #6, 2026-11-15 17:23 UTC; a party, Udi, 2026-11-15)
-                lists.append('atom(person, [%s])' % q(g))
+                f = 'atom(person, [%s])' % q(g)
+                if g in parties:    # a party is a person or an operated agent: a volition is willed for either (Calculus, rule Will; Childhood #2, 2026-12-26 22:09 UTC, a child's Hand in, Mute and Speak)
+                    for m in marks:
+                        if m in operated:
+                            f = 'or(%s, atom(%s, [%s]))' % (f, m, q(g))
+                lists.append(f)
                 continue
             # a guard the act's contract declares an organisation or a ward is one, acting through its officer or
             # guardian, never a person (Audit PR 102, Finding 19; GO #15, 2026-11-24): the mirror of persons above
@@ -728,7 +743,7 @@ def contract_term(n):
         drop = lambda ls: [l for l in ls if not (l[1] in refl and len(l[2]) == 2 and l[2][0] == l[2][1])]
         acts = [dict(e, head=drop(e['head']), body=drop(e['body'])) for e in acts]
     w = gcsas.World(NM.names_in(os.path.join(ROOT, 'gr')))
-    pmemo = {}
+    pmemo, qmemo = {}, {}
     def persons_of(e):      # the names the contract that wrote the act declares persons or parties, and only those
         out = frozenset()
         for part in e['label'].split('+'):     # every contract whose clause the act is of (Rides:1 makes Award's Alice a person)
@@ -739,6 +754,15 @@ def contract_term(n):
         # a party guards the act in its person's form as a person, its ward's form being the act derived 'for' it
         # (gcsas.party_specs); who takes an act for a party, and who votes on it, is a person (GO:2's Act and Vote)
         return out | frozenset((e.get('taken') or {}).values()) | {gcsas.VOTER}
+    def parties_of(e):      # those of them that a contract of the act declares parties and none declares persons
+        out, pers = frozenset(), frozenset((e.get('taken') or {}).values()) | {gcsas.VOTER}
+        for part in e['label'].split('+'):
+            o = part.split(':')[0]
+            if o not in qmemo:
+                ks = gcsas.kinds_from(w, n, o) if o in w.known else {}
+                qmemo[o] = frozenset(x for x, k in ks.items() if 'party' in k and 'person' not in k), frozenset(x for x, k in ks.items() if 'person' in k)
+            out, pers = out | qmemo[o][0], pers | qmemo[o][1]
+        return out - pers
     amemo = {}
     def anyof(e):           # the names the clause that wrote the act declares possibly any of the others (gcsas.possibly)
         o, num = re.split(r'[:+]', e['label'])[0], int(re.split(r'[:+]', e['label'])[1])
@@ -758,7 +782,7 @@ def contract_term(n):
         return out
     for e in acts:
         e = dict(e, _kinds=kinds_of(e))
-        t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders, operated)
+        t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders, operated, parties_of(e))
         if t is None:
             roles += 1
         else:

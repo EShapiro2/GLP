@@ -43,16 +43,13 @@ FILES = ('contract.txt', 'logic-pragmas.txt')
 # (Services, Rendezvous, Directory).  Secure Friendship waits for SPM.
 SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
 GONE = {'Knowledge': 'Identity is held in its place',
-        'Secure Friendship': 'waits for SPM, Securing People and their Machines'}
-HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Children']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
-#      # Children: CSSN T23, GLP ab05154; its Of age is Retire of Ward:2, which the Guardians of calculus/contracts does not have
+        'Secure Friendship': 'waits for SPM, Securing People and their Machines',
+        'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
+HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
-# A contract of the abstract sphere that the digital sphere has no Digital X of.  Children: a contract of guardian and ward (CSSN T23, GLP ab05154),
-# which the Childhood sphere extends; Udi, 2026-12-26 10:13 UTC: "put them back in /childhood I think not in /digital".
-NO_DIG = ['Children']
 # What the contract.txt of a Digital X has after its first line.  Digital Encounters: Digital Grassroots Contracts 8fcd0eb, Section 4.
 DIG_TEXT = {'Encounters': 'A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.'}
 HELD_DIG = ['Digital Identity']     # no Digital Proxy: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
@@ -508,7 +505,7 @@ def plan():
             if p not in abstract:
                 raise SystemExit("spheres.py: %s of the abstract sphere inherits from %s, which is not of it" % (n, p))
     # Digital X for each abstract X that the digital sphere needs.
-    need, todo = set(), list(ALSO) + sorted(set(abstract) - set(NO_DIG))      # Digital X for every X of the abstract sphere (Udi, 2026-12-19 09:26 UTC, to Spheres T1's q2)
+    need, todo = set(), list(ALSO) + sorted(abstract)      # Digital X for every X of the abstract sphere (Udi, 2026-12-19 09:26 UTC, to Spheres T1's q2)
     for n in only:
         todo += [p for p in [{'Knowledge': 'Identity', **RENAMED}.get(q, q) for q in par[n]] if p in abstract]
     while todo:
@@ -602,7 +599,6 @@ IFP_SENT = {
 }
 for _f in ('interface-sent-gm.json',):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
-IFP_HELD = {'Children'}     # its lines are those of its file in the abstract sphere, which CSSN T23 writes (SGLP dadd7c4, 2026-12-26)
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
@@ -646,8 +642,6 @@ def interfaces(abstract, digital, dname):
     def text_of(n):
         if n in IFP_NONE or n[len('Digital '):] in IFP_NONE:
             return None
-        if n in IFP_HELD:
-            return open(os.path.join(ROOT, 'abstract', NM.file_of(n), IFP), encoding='utf-8').read().rstrip('\n').split('\n')[2:]
         if n in IFP_SENT:
             return IFP_SENT[n]
         f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Acquaintance': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
@@ -732,7 +726,7 @@ def implementations(digital):
 
 def spheres_txt(how):
     head = ["The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written",
-            "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.  The digital sphere has no Digital X of ' + ', '.join(NO_DIG) + '.', ""]
+            "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.', ""]
     return '\n'.join(head + ['%s | %s | %s' % h for h in sorted(how, key=lambda h: (h[1], h[0].lower()))]) + '\n'
 
 

@@ -1,5 +1,5 @@
 The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written
-(calculus/tools/spheres.py).  Not in a sphere: Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.  The digital sphere has no Digital X of Children.
+(calculus/tools/spheres.py).  Not in a sphere: Children, is of the Childhood sphere, EShapiro2/Children; Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
 
 Acquaintance | abstract | held
 Ads | abstract | main
@@ -16,7 +16,6 @@ Central Bank | abstract | main
 Charter | abstract | main
 Chat | abstract | main
 Chess | abstract | main
-Children | abstract | held
 Coins | abstract | main
 Commercial Bank | abstract | main
 Community Bank | abstract | main

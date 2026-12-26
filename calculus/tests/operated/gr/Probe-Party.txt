@@ -1,0 +1,8 @@
+Probe Party
+Probe Party extends Ward.
+Alice is a party, Wendy a ward.
+1. ■ Wave: Alice may wave.
+Logic pragmas.
+Vocabulary: z has waved = waved(z).
+After z waves: z has waved.
+Operated: z is a ward.
