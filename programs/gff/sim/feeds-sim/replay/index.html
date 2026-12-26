@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grassroots Feeds replay</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --ink: #1f1f1f; --muted: #6b6b6b; --line: #e3e1da;
+    --member: #2f6fd6; --waiting: #8a8a8a; --other: #c8c6c0; --author: #111111; --nonfollow: #d98a00;
+    --act: #e0482b; --never: #c62f4e; --down: #3a3a3a; --reached: #1f9e74; --left: #9a6bd1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  #app { display: grid; grid-template-columns: 1fr 350px; grid-template-rows: auto auto 1fr; height: 100%; }
+  header { grid-column: 1 / 3; display: flex; gap: 14px; align-items: center; padding: 7px 14px;
+    background: var(--panel); flex-wrap: wrap; }
+  header.top { border-bottom: 1px solid #f0eee8; }
+  header.sub { border-bottom: 1px solid var(--line); padding-top: 5px; padding-bottom: 7px; }
+  header h1 { font-size: 15px; margin: 0 6px 0 0; font-weight: 600; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .tabs button { border: 0; background: transparent; padding: 5px 12px; cursor: pointer; font: inherit; color: var(--muted); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  select, button, input { font: inherit; }
+  select, input[type=number] { padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+  input[type=number] { width: 90px; }
+  label.inline { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  #status { color: var(--muted); font-size: 12px; }
+  #status.err { color: var(--never); }
+  #stage { position: relative; display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--line); min-height: 0; }
+  #stage.two { grid-template-columns: 1fr 1fr; }
+  .pane { position: relative; background: var(--bg); min-width: 0; min-height: 0; overflow: hidden; }
+  .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  .pane .title { position: absolute; left: 10px; top: 8px; background: rgba(255,255,255,.9); padding: 4px 8px;
+    border-radius: 5px; border: 1px solid var(--line); pointer-events: none; font-weight: 600; max-width: 70%; }
+  .pane .title small { display: block; font-weight: 400; color: var(--muted); }
+  .pane .step { position: absolute; left: 10px; bottom: 10px; background: rgba(31,31,31,.85); color: #fff; padding: 4px 9px;
+    border-radius: 5px; pointer-events: none; font-weight: 600; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 14px; grid-row: 3; grid-column: 2; }
+  aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; font-weight: 600; }
+  aside h2:first-child { margin-top: 0; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  #play { width: 74px; padding: 5px 0; border-radius: 5px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  #restart { padding: 5px 9px; border-radius: 5px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  #slider { width: 100%; }
+  #clock { font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; }
+  table.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.stats td { padding: 2px 0; border-bottom: 1px solid #f0eee8; vertical-align: top; }
+  table.stats td.v { text-align: right; font-weight: 600; padding-left: 8px; }
+  table.stats th { text-align: right; font-weight: 600; color: var(--muted); font-size: 11px; }
+  table.stats th:first-child { text-align: left; }
+  .legend div { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .sw { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .sw.ring { background: transparent !important; border: 2px solid; }
+  .sw.line { height: 3px; border-radius: 2px; width: 18px; }
+  .sw.x { background: transparent !important; position: relative; border-radius: 0; }
+  .sw.x::before, .sw.x::after { content: ""; position: absolute; left: 5px; top: -1px; width: 2px; height: 14px; background: var(--down); }
+  .sw.x::before { transform: rotate(45deg); } .sw.x::after { transform: rotate(-45deg); }
+  .log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.45; }
+  .log div { padding: 1px 0; border-bottom: 1px dotted #eee; }
+  .log .t { color: var(--muted); }
+  .log .a { color: var(--act); font-weight: 600; }
+  #agent { font-size: 12px; }
+  #agent .k { color: var(--muted); }
+  .note { color: var(--muted); font-size: 12px; }
+  .hidden { display: none !important; }
+  .msg { padding: 40px; max-width: 640px; }
+  code { background: #f0eee8; padding: 0 3px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1>Grassroots Feeds replay</h1>
+    <div class="tabs" id="modes">
+      <button data-mode="form" class="on">Contract forming</button>
+      <button data-mode="post">One post</button>
+    </div>
+    <label class="inline">Network <select id="net"></select></label>
+    <label class="inline">Agents <select id="size"></select><input type="number" id="sizeIn" class="hidden" min="16" max="200000" step="1"></label>
+    <label class="inline">Layout <select id="lay"><option value="natural">its own shape</option><option value="force">force-directed</option></select></label>
+    <span id="status"></span>
+  </header>
+  <header class="sub">
+    <span id="formctl">
+      <label class="inline">Contract <select id="contract"></select></label>
+      <label class="inline">&nbsp;Scenario <select id="scen"></select></label>
+    </span>
+    <span id="postctl" class="hidden">
+      <label class="inline">Design <select id="dA"></select></label>
+      <label class="inline">beside <select id="dB"></select></label>
+      <label class="inline">Mesh Feeds version <select id="postVer"></select></label>
+      <label class="inline">Phones down <select id="down"></select></label>
+    </span>
+  </header>
+  <div id="stage"></div>
+  <aside>
+    <h2>Playback</h2>
+    <div class="row"><button id="play">Play</button><button id="restart">Restart</button>
+      <label class="inline">Speed <select id="speed"></select></label></div>
+    <input type="range" id="slider" min="0" max="1000" value="0">
+    <div class="row"><span id="clock">0</span></div>
+    <div class="note" id="clocknote"></div>
+    <div class="row">
+      <label class="inline"><input type="checkbox" id="showFriends" checked> friendships</label>
+      <label class="inline"><input type="checkbox" id="showLinks" checked> <span id="linksLabel">links</span></label>
+    </div>
+    <h2>Now</h2>
+    <table class="stats" id="stats"></table>
+    <h2>Legend</h2>
+    <div class="legend" id="legend"></div>
+    <h2 id="logTitle">Latest acts</h2>
+    <div id="log" class="log"></div>
+    <h2>Agent <span class="note">(click one)</span></h2>
+    <div id="agent" class="note">Click an agent to see its links and its acts. Scroll to zoom, drag to pan, double-click to reset the view. Space plays and pauses.</div>
+    <h2>About this run</h2>
+    <div id="about" class="note"></div>
+  </aside>
+</div>
+<script src="data/manifest.js" onerror="0"></script>
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------------------------------------
+// What can be shown.  Every run was made in Rust (gff_replay); this page only draws them and counts.
+const FAMILIES = { ws: "Watts–Strogatz", ba: "Barabási–Albert", expander: "Random 3-out (expander)",
+                   kleinberg: "Kleinberg grid", grid: "Grid" };
+const MESH_VERSIONS = { v7: "Mesh Feeds" };
+const POINTER = { feeds: "Feeds", resilient_d2: "Resilient Feeds, 2 parents", resilient_d3: "Resilient Feeds, 3 parents",
+                  backchannel_d2: "Backchannel Feeds, 2 parents", backchannel_d3: "Backchannel Feeds, 3 parents",
+                  short_p50: "Short Feeds" };
+const SCENARIOS = {
+  none: "Forming only",
+  cf30: "30% of phones off while forming (once half have joined)",
+  c30: "30% of phones off after forming, nothing repairing",
+  c30d: "30% off after forming, those linked to them drop them",
+  unf: "Unfollowing: each follower in turn unfollows, a newcomer follows",
+  lost: "Lost phones: each follower in turn loses hers, back with a new phone",
+  lostd: "Lost phones, those linked to the lost one drop it",
+};
+const PRESET_SIZES = [196, 484, 2025, 10000];
+const COL = Object.fromEntries(["member","waiting","other","author","nonfollow","act","never","down","reached","left"]
+  .map(k => [k, getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim()]));
+const $ = id => document.getElementById(id);
+const R = window.REPLAYS = window.REPLAYS || {};
+let SERVER = false;
+const KEYS = new Set((window.REPLAY_MANIFEST || {}).keys || []);
+const sizeOf = (fam, n) => (fam === "grid" || fam === "kleinberg") ? Math.round(Math.sqrt(n)) ** 2 : n;
+
+// ---------- loading ----------
+function inject(src) {
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src;
+    s.onload = () => res(); s.onerror = () => rej(new Error("could not load " + src)); document.head.append(s); });
+}
+async function load(part, fam, n, contract, scen) {
+  n = sizeOf(fam, n);
+  const key = part === "base" ? `base-${fam}-${n}` : `${part === "mesh" ? "mesh" : "ptr"}-${fam}-${n}-${contract}-${scen}`;
+  if (R[key]) return R[key];
+  if (SERVER) {
+    window.REPLAY_ERROR = null;
+    status(`running ${key} in Rust…`);
+    await inject(`api/replay?part=${part}&family=${fam}&n=${n}&contract=${contract || ""}&scenario=${scen || ""}`);
+    if (window.REPLAY_ERROR) throw new Error(window.REPLAY_ERROR);
+  } else {
+    if (!KEYS.has(key)) throw new Error(`“${key}” was not built. Start the viewer with  python3 replay_tool.py serve  to have any combination made on demand.`);
+    await inject(`data/${key}.js`);
+  }
+  if (!R[key]) throw new Error("no replay in " + key);
+  return R[key];
+}
+function status(msg, err) { const s = $("status"); s.textContent = msg || ""; s.classList.toggle("err", !!err); }
+
+// ---------- the graph and its layouts ----------
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function prepBase(b) {
+  if (b._p) return b._p;
+  const n = b.meta.n, author = b.meta.author;
+  const isF = new Uint8Array(n); b.followers.forEach(u => isF[u] = 1);
+  const adj = Array.from({ length: n }, () => []);
+  for (let i = 0; i < b.edges.length; i += 2) { const x = b.edges[i], y = b.edges[i + 1]; adj[x].push(y); adj[y].push(x); }
+  const friendA = new Uint8Array(n); adj[author].forEach(f => friendA[f] = 1);
+  const downSets = { "0": new Uint8Array(n) };
+  for (const [lvl, list] of Object.entries(b.down)) { const s = new Uint8Array(n); list.forEach(u => s[u] = 1); downSets[lvl] = s; }
+  b._p = { b, n, author, isF, adj, friendA, downSets, layouts: {}, designs: b.designs.map(d => prepDesign(d, author)) };
+  return b._p;
+}
+function prepDesign(ds, author) {
+  if (ds._p) return ds._p;
+  const posts = {};
+  for (const [lvl, p] of Object.entries(ds.posts)) {
+    const n = p.arr.length, arr = Float64Array.from(p.arr, x => x < 0 ? Infinity : x / 100), from = Int32Array.from(p.from);
+    const hops = new Int32Array(n).fill(-1); hops[author] = 0;
+    for (let v = 0; v < n; v++) { if (!(arr[v] < Infinity) || hops[v] >= 0) continue;
+      const path = []; let u = v; while (hops[u] < 0 && from[u] >= 0 && path.length < n) { path.push(u); u = from[u]; }
+      let h = hops[u] < 0 ? 0 : hops[u]; for (let i = path.length - 1; i >= 0; i--) hops[path[i]] = ++h; }
+    let maxT = 0; for (let v = 0; v < n; v++) if (arr[v] < Infinity && arr[v] > maxT) maxT = arr[v];
+    posts[lvl] = { arr, from, hops, copies: p.copies, ids: p.ids, dups: p.dups, maxT };
+  }
+  ds._p = { name: ds.name, label: ds.label, down: ds.down, up: ds.up, lazy: ds.lazy, members: ds.members, posts };
+  return ds._p;
+}
+function layout(Bp, mode) {
+  if (Bp.layouts[mode]) return Bp.layouts[mode];
+  const d = Bp.b, n = Bp.n, X = new Float64Array(n), Y = new Float64Array(n), adj = Bp.adj;
+  if (mode === "natural" && d.meta.layout === "grid") {
+    const c = d.meta.cols; for (let i = 0; i < n; i++) { X[i] = i % c; Y[i] = Math.floor(i / c); }
+  } else if (mode === "natural" && d.meta.layout === "ring") {
+    for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n - Math.PI / 2; X[i] = Math.cos(a); Y[i] = Math.sin(a); }
+  } else {
+    // spring-electrical, repulsion from the neighbouring cells only (display only)
+    const rnd = mulberry(7), k = 1 / Math.sqrt(n);
+    for (let i = 0; i < n; i++) { X[i] = rnd(); Y[i] = rnd(); }
+    const DX = new Float64Array(n), DY = new Float64Array(n); let temp = 0.1;
+    const iters = n > 5000 ? 220 : 350;
+    for (let it = 0; it < iters; it++) {
+      DX.fill(0); DY.fill(0);
+      const cs = 2 * k, cells = new Map();
+      for (let i = 0; i < n; i++) { const key = Math.floor(X[i] / cs) * 100003 + Math.floor(Y[i] / cs);
+        let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(i); }
+      for (let i = 0; i < n; i++) {
+        const cx = Math.floor(X[i] / cs), cy = Math.floor(Y[i] / cs);
+        for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+          const c = cells.get((cx + ox) * 100003 + cy + oy); if (!c) continue;
+          for (const j of c) { if (j === i) continue; let dx = X[i] - X[j], dy = Y[i] - Y[j];
+            let d2 = dx * dx + dy * dy; if (d2 < 1e-12) { dx = rnd() * 1e-4; dy = rnd() * 1e-4; d2 = 1e-8; }
+            if (d2 > cs * cs) continue; const f = k * k / d2; DX[i] += dx * f; DY[i] += dy * f; }
+        }
+      }
+      for (let i = 0; i < n; i++) for (const j of adj[i]) { if (j < i) continue;
+        const dx = X[i] - X[j], dy = Y[i] - Y[j], dd = Math.sqrt(dx * dx + dy * dy) || 1e-9, f = dd / k;
+        DX[i] -= dx * f; DY[i] -= dy * f; DX[j] += dx * f; DY[j] += dy * f; }
+      for (let i = 0; i < n; i++) { DX[i] += (0.5 - X[i]) * 0.6; DY[i] += (0.5 - Y[i]) * 0.6;
+        const l = Math.sqrt(DX[i] * DX[i] + DY[i] * DY[i]) || 1e-9, s = Math.min(l, temp) / l;
+        X[i] += DX[i] * s; Y[i] += DY[i] * s; }
+      temp *= 0.985;
+    }
+  }
+  return Bp.layouts[mode] = { X, Y };
+}
+// positions for agents beyond the graph (new phones): beside the phone they replace
+function positions(track) {
+  const base = layout(B, $("lay").value);
+  if (!track || track.agents === B.n) return base;
+  const key = $("lay").value + ":" + track.key;
+  if (B.layouts[key]) return B.layouts[key];
+  const X = new Float64Array(track.agents), Y = new Float64Array(track.agents); X.set(base.X); Y.set(base.Y);
+  let x0 = Infinity, x1 = -Infinity; for (let i = 0; i < B.n; i++) { x0 = Math.min(x0, base.X[i]); x1 = Math.max(x1, base.X[i]); }
+  const off = (x1 - x0) / Math.sqrt(B.n) * 0.45, rnd = mulberry(11);
+  for (const [nw, old] of track.newPhones) { const a = rnd() * 2 * Math.PI; X[nw] = X[old] + off * Math.cos(a); Y[nw] = Y[old] + off * Math.sin(a); }
+  return B.layouts[key] = { X, Y };
+}
+
+// ---------- tracks: what the forming view plays, as timed events ----------
+// Mesh Feeds, from a mesh part: the forming days in hours, then the scenario's steps, one unit each.  A pointer
+// contract under a scenario (a pointer part, gff_replay --part pointer) plays the same way: its events are its
+// pointers made and removed (a link [holder, the phone pointed to, made]).
+function meshTrack(m) {
+  if (m._t) return m._t;
+  const H = m.meta.horizon_h, acts = m.acts;
+  const ev = m.events.map(e => ({ t: e[0] / 100, act: e[1], parties: e[2], links: e[3] }));
+  const agents = m.meta.agents;
+  const joinT = new Float64Array(agents).fill(Infinity); m.joins.forEach(([x, t]) => joinT[x] = Math.min(joinT[x], t / 100));
+  const newPhones = ev.filter(e => e.act === -2).map(e => e.parties);
+  const steps = m.steps.map(([t, k, j]) => ({ t: t / 100, kind: k, k: j }));
+  const rec = m.receipts.map(([x, it, f, t]) => ({ x, item: it, from: f, t: t / 100 })).sort((a, b) => a.t - b.t);
+  const nTurn = steps.filter(s => s.kind === 4).length;
+  let lastForm = 1; for (const e of ev) { if (e.t > H) break; lastForm = e.t; }
+  const end = steps.length ? steps[steps.length - 1].t + 1 : lastForm * 1.02;
+  const ptr = m.part === "pointer";
+  const t = { kind: "mesh", ptr, wants: m.meta.wants || 6, key: m.part + ":" + m.meta.contract + ":" + m.meta.scenario, m, H, ev,
+    agents, joinT, newPhones, steps, rec, nTurn, end, lastForm,
+    fo: ptr ? -99 : acts.indexOf("follow"), un: ptr ? -99 : acts.indexOf("unfollow") };
+  t.stepAt = time => { if (time < H || !steps.length) return null; let s = null; for (const x of steps) { if (x.t <= time) s = x; else break; } return s; };
+  t.stepLabel = s => !s ? "" : s.kind === 1 ? "phones go off" : s.kind === 2 ? (ptr ? "the followers repair" : "the platform settles")
+    : s.kind === 3 ? `the author posts item ${s.k}` : s.kind === 5 ? `the acts ${m.meta.contract} adds after Feeds formed`
+    : `turnover event ${s.k} of ${nTurn}`;
+  return m._t = t;
+}
+// A pointer contract, from the base: Feeds' formation over the hours, then the acts its extension adds
+function pointerTrack(name) {
+  B.tracks = B.tracks || {};
+  if (B.tracks[name]) return B.tracks[name];
+  const b = B.b, H = b.meta.days * 24;
+  const ev = b.feeds.map(([t, a, c]) => ({ t: t / 100, kind: 0, a, b: c }));
+  const st = name === "feeds" ? [] : b.steps[name.replace("backchannel", "resilient")];
+  const lastForm = ev.length ? ev[ev.length - 1].t : 1;
+  const p0 = st.length ? H : lastForm;
+  st.forEach(([k, a, x, c], i) => ev.push({ t: p0 + i + 0.5, kind: k, a, b: x, c, i }));
+  const end = st.length ? p0 + st.length : lastForm * 1.03;
+  const t = { kind: "pointer", key: "ptr:" + name, name, H: p0, ev, agents: B.n, newPhones: [], end, lastForm,
+    nSteps: st.length, steps: st.length ? [{ t: p0 }] : [] };
+  t.stepAt = time => time >= p0 && st.length ? { t: p0 + Math.floor(time - p0), i: Math.floor(time - p0) } : null;
+  t.stepLabel = s => !s ? "" : `after Feeds formed: act ${Math.min(st.length, s.i + 1)} of ${st.length}`;
+  return B.tracks[name] = t;
+}
+
+// ---------- state ----------
+const S = { mode: "form", fam: "ws", n: 2025, contract: "v7", scen: "none", t: 0, playing: false, mult: 1, last: 0, sel: -1,
+            dA: "mesh", dB: "feeds", postVer: "v7", down: "0", view: null };
+let B = null, TR = null, POSTMESH = null, panes = [];
+
+// the forming state at time t, rebuilt from the start when time goes back
+const F = {};
+function resetF() {
+  F.ptr = 0; F.rptr = 0; F.counts = new Map();
+  if (TR.kind === "mesh") {
+    F.held = new Set(); F.und = new Map(); F.deg = new Int32Array(TR.agents); F.own = new Int32Array(TR.agents);
+    F.follows = new Uint8Array(TR.agents); F.off = new Uint8Array(TR.agents);
+    F.born = new Uint8Array(TR.agents); F.born.fill(1, 0, B.n); F.hasItem = new Map();
+    for (const [h, pt] of TR.m.initial_links) { setLink(h, pt, true); if (TR.ptr) F.follows[h] = 1; }
+  } else {
+    F.ptr2 = new Map();
+  }
+}
+function setLink(h, pt, made) {
+  const n = TR.agents, kd = h * n + pt;
+  if (F.held.has(kd) === made) return;
+  if (made) F.held.add(kd); else F.held.delete(kd);
+  F.own[h] += made ? 1 : -1;
+  const ku = Math.min(h, pt) * n + Math.max(h, pt), was = F.und.get(ku) || 0, c = was + (made ? 1 : -1);
+  if (c > 0) F.und.set(ku, c); else F.und.delete(ku);
+  if (was === 0 && c > 0) { F.deg[h]++; F.deg[pt]++; } else if (was > 0 && c === 0) { F.deg[h]--; F.deg[pt]--; }
+}
+function addPtr(a, b) { let s = F.ptr2.get(a); if (!s) F.ptr2.set(a, s = new Set()); s.add(b); }
+function delPtr(a, b) { const s = F.ptr2.get(a); if (s) { s.delete(b); if (!s.size) F.ptr2.delete(a); } }
+const PKIND = ["Labeled point friend", "Redundant point", "Introduce", "Shorten"];
+function advance(t) {
+  if (F.ptr > 0 && TR.ev[F.ptr - 1].t > t) resetF();
+  if (TR.kind === "mesh") {
+    if (F.rptr > 0 && TR.rec[F.rptr - 1].t > t) { F.rptr = 0; F.hasItem = new Map(); }
+    const acts = TR.m.acts;
+    while (F.ptr < TR.ev.length && TR.ev[F.ptr].t <= t) {
+      const e = TR.ev[F.ptr++];
+      const name = e.act === -1 ? "phone off" : e.act === -2 ? "new phone" : e.act === -4 ? "stops following" : acts[e.act];
+      F.counts.set(name, (F.counts.get(name) || 0) + 1);
+      if (e.act === TR.fo) F.follows[e.parties[0]] = 1;
+      else if (e.act === TR.un || e.act === -4) F.follows[e.parties[0]] = 0;
+      else if (e.act === -1) F.off[e.parties[0]] = 1;
+      else if (e.act === -2) F.born[e.parties[0]] = 1;
+      for (const [h, pt, m] of e.links) { setLink(h, pt, !!m); if (TR.ptr && m) F.follows[h] = 1; }
+    }
+    while (F.rptr < TR.rec.length && TR.rec[F.rptr].t <= t) { const r = TR.rec[F.rptr++];
+      let s = F.hasItem.get(r.item); if (!s) F.hasItem.set(r.item, s = new Set()); s.add(r.x); }
+  } else {
+    while (F.ptr < TR.ev.length && TR.ev[F.ptr].t <= t) {
+      const e = TR.ev[F.ptr++];
+      F.counts.set(PKIND[e.kind], (F.counts.get(PKIND[e.kind]) || 0) + 1);
+      if (e.kind === 0 || e.kind === 1) addPtr(e.a, e.b);
+      else if (e.kind === 3) { delPtr(e.a, e.b); addPtr(e.a, e.c); }
+    }
+  }
+}
+function reachNow() {
+  const kids = new Map();
+  for (const kd of F.held) { const h = Math.floor(kd / TR.agents), pt = kd % TR.agents;
+    let s = kids.get(pt); if (!s) kids.set(pt, s = []); s.push(h); }
+  const seen = new Uint8Array(TR.agents); seen[B.author] = 1; const q = [B.author];
+  while (q.length) { const u = q.pop(); for (const v of kids.get(u) || []) if (!seen[v] && !F.off[v]) { seen[v] = 1; q.push(v); } }
+  return { seen, kids };
+}
+function itemOfStep(step) {
+  return step && step.kind === 3 ? TR.m.items.findIndex(x => x.startsWith("after") && x.endsWith(String(step.k))) : -1;
+}
+
+// ---------- panes ----------
+function makePanes(count) {
+  const st = $("stage"); st.innerHTML = ""; st.classList.toggle("two", count === 2); panes = [];
+  for (let i = 0; i < count; i++) {
+    const div = document.createElement("div"); div.className = "pane";
+    const cv = document.createElement("canvas"); const tt = document.createElement("div"); tt.className = "title";
+    const sp = document.createElement("div"); sp.className = "step hidden";
+    div.append(cv, tt, sp); st.append(div);
+    const pane = { div, cv, tt, sp, ctx: cv.getContext("2d") };
+    panes.push(pane); bindPan(pane);
+  }
+  resize();
+}
+function fitView() {
+  const { X, Y } = layout(B, $("lay").value); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < B.n; i++) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); y0 = Math.min(y0, Y[i]); y1 = Math.max(y1, Y[i]); }
+  S.view = { x0, x1, y0, y1, zoom: 1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+}
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  for (const p of panes) { const r = p.div.getBoundingClientRect(); p.w = r.width; p.h = r.height;
+    p.cv.width = r.width * dpr; p.cv.height = r.height * dpr; p.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  draw();
+}
+function proj(p) {
+  const v = S.view, pad = 36, sw = (v.x1 - v.x0) || 1, sh = (v.y1 - v.y0) || 1;
+  const s = Math.min((p.w - 2 * pad) / sw, (p.h - 2 * pad - 30) / sh) * v.zoom;
+  const ox = p.w / 2 - v.cx * s, oy = (p.h + 30) / 2 - v.cy * s;
+  return { s, sx: x => ox + x * s, sy: y => oy + y * s, ix: x => (x - ox) / s, iy: y => (y - oy) / s };
+}
+let dragging = null;
+window.addEventListener("mousemove", e => { if (!dragging) return; const { p, x, y, cx, cy } = dragging, pr = proj(p);
+  const dx = e.clientX - x, dy = e.clientY - y; if (Math.abs(dx) + Math.abs(dy) > 3) dragging.moved = true;
+  S.view.cx = cx - dx / pr.s; S.view.cy = cy - dy / pr.s; draw(); });
+window.addEventListener("mouseup", e => { if (dragging && !dragging.moved && e.target === dragging.p.cv) pick(dragging.p, e); dragging = null; });
+function bindPan(p) {
+  p.cv.addEventListener("mousedown", e => { dragging = { p, x: e.clientX, y: e.clientY, cx: S.view.cx, cy: S.view.cy, moved: false }; });
+  p.cv.addEventListener("wheel", e => { e.preventDefault(); const r = p.cv.getBoundingClientRect(), pr = proj(p);
+    const mx = pr.ix(e.clientX - r.left), my = pr.iy(e.clientY - r.top), f = Math.exp(-e.deltaY * 0.0015);
+    S.view.zoom = Math.max(0.5, Math.min(80, S.view.zoom * f));
+    const pr2 = proj(p); S.view.cx += mx - pr2.ix(e.clientX - r.left); S.view.cy += my - pr2.iy(e.clientY - r.top); draw(); },
+    { passive: false });
+  p.cv.addEventListener("dblclick", () => { fitView(); draw(); });
+}
+function curPos() { return positions(S.mode === "form" ? TR : null); }
+function pick(p, e) {
+  const r = p.cv.getBoundingClientRect(), pr = proj(p), mx = e.clientX - r.left, my = e.clientY - r.top, P = curPos();
+  let best = -1, bd = 12 * 12;
+  for (let i = 0; i < P.X.length; i++) { if (S.mode === "form" && TR.kind === "mesh" && !F.born[i]) continue;
+    const dx = pr.sx(P.X[i]) - mx, dy = pr.sy(P.Y[i]) - my, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = i; } }
+  S.sel = best; draw();
+}
+
+// ---------- drawing ----------
+function nodeR() { return Math.max(1.3, Math.min(6, 2.2 * Math.sqrt(S.view.zoom) * Math.sqrt(2000 / B.n))); }
+function drawFriends(ctx, pr, P) {
+  if (!$("showFriends").checked) return;
+  const e = B.b.edges;
+  ctx.strokeStyle = B.n > 5000 ? "rgba(0,0,0,0.04)" : "rgba(0,0,0,0.07)"; ctx.lineWidth = 0.6; ctx.beginPath();
+  for (let i = 0; i < e.length; i += 2) { ctx.moveTo(pr.sx(P.X[e[i]]), pr.sy(P.Y[e[i]])); ctx.lineTo(pr.sx(P.X[e[i + 1]]), pr.sy(P.Y[e[i + 1]])); }
+  ctx.stroke();
+}
+function dot(ctx, x, y, r, fill, stroke) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.3; ctx.stroke(); }
+}
+function cross(ctx, x, y, s) { ctx.strokeStyle = COL.down; ctx.lineWidth = 1.2; ctx.beginPath();
+  ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s); ctx.stroke(); }
+function drawAuthor(ctx, pr, P, r) {
+  const x = pr.sx(P.X[B.author]), y = pr.sy(P.Y[B.author]);
+  dot(ctx, x, y, r * 2.4, COL.author); dot(ctx, x, y, r * 3.6, null, COL.author);
+}
+function drawSel(ctx, pr, P, r) {
+  if (S.sel < 0 || S.sel >= P.X.length) return;
+  const x = pr.sx(P.X[S.sel]), y = pr.sy(P.Y[S.sel]);
+  ctx.strokeStyle = COL.act; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, 2 * Math.PI); ctx.stroke();
+}
+const visible = (p, x, y) => x > -10 && y > -10 && x < p.w + 10 && y < p.h + 10;
+
+function drawForm(p) {
+  const ctx = p.ctx, pr = proj(p), r = nodeR(), P = curPos(), t = S.t;
+  ctx.clearRect(0, 0, p.w, p.h);
+  drawFriends(ctx, pr, P);
+  const step = TR.stepAt(t);
+  // the acts of the last moment of play, fading with age
+  const win = step && TR.kind === "mesh" ? Math.max(1e-6, t - step.t) : step ? 0.5 : Math.max(0.02, rate() * 0.2), recent = new Set();
+  if (TR.kind === "mesh") {
+    if ($("showLinks").checked) {
+      const dead = [];
+      ctx.strokeStyle = "rgba(47,111,214,0.45)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (const ku of F.und.keys()) { const a = Math.floor(ku / TR.agents), b = ku % TR.agents;
+        if (F.off[a] || F.off[b]) { dead.push(a, b); continue; }
+        ctx.moveTo(pr.sx(P.X[a]), pr.sy(P.Y[a])); ctx.lineTo(pr.sx(P.X[b]), pr.sy(P.Y[b])); }
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.setLineDash([3, 3]); ctx.beginPath();
+      for (let i = 0; i < dead.length; i += 2) { ctx.moveTo(pr.sx(P.X[dead[i]]), pr.sy(P.Y[dead[i]])); ctx.lineTo(pr.sx(P.X[dead[i + 1]]), pr.sy(P.Y[dead[i + 1]])); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.lineWidth = 2.2;
+    for (let i = F.ptr - 1, k = 0; i >= 0 && (TR.ev[i].t > t - win || k < 3) && k < 300; i--, k++) {
+      const e = TR.ev[i], a = Math.max(0.15, 1 - (t - e.t) / win); e.parties.forEach(x => recent.add(x));
+      ctx.strokeStyle = `rgba(224,72,43,${a.toFixed(2)})`; ctx.beginPath();
+      for (const [h, pt, m] of e.links) if (m) { ctx.moveTo(pr.sx(P.X[h]), pr.sy(P.Y[h])); ctx.lineTo(pr.sx(P.X[pt]), pr.sy(P.Y[pt])); }
+      ctx.stroke();
+    }
+    const item = itemOfStep(step), got = item >= 0 ? (F.hasItem.get(item) || new Set()) : null;
+    const reach = TR.ptr ? reachNow().seen : null;
+    for (let i = 0; i < TR.agents; i++) {
+      if (i === B.author || !F.born[i]) continue;
+      const x = pr.sx(P.X[i]), y = pr.sy(P.Y[i]); if (!visible(p, x, y)) continue;
+      if (F.off[i]) { cross(ctx, x, y, r * 0.9); continue; }
+      if (got && got.has(i)) dot(ctx, x, y, r, COL.reached);
+      else if (got && F.follows[i]) dot(ctx, x, y, r, "#fff", COL.never);
+      else if (TR.ptr) {
+        if (F.follows[i] && F.own[i] > 0) dot(ctx, x, y, r, reach[i] ? COL.member : COL.never);
+        else if (F.follows[i]) dot(ctx, x, y, r, "#fff", COL.waiting);
+        else if (i < B.n && B.friendA[i] && !B.isF[i]) dot(ctx, x, y, r * 1.3, COL.nonfollow);
+        else dot(ctx, x, y, r * 0.7, COL.other);
+      }
+      else if (i < B.n && B.friendA[i] && !B.isF[i]) dot(ctx, x, y, r * 1.3, COL.nonfollow);
+      else if (F.follows[i] && TR.joinT[i] <= t) dot(ctx, x, y, r, COL.member);
+      else if (F.follows[i]) dot(ctx, x, y, r, "#fff", COL.waiting);
+      else if (F.own[i] > 0) dot(ctx, x, y, r, COL.left);
+      else dot(ctx, x, y, r * 0.7, COL.other);
+      if (recent.has(i)) dot(ctx, x, y, r * 1.5, null, COL.act);
+    }
+  } else {
+    if ($("showLinks").checked) {
+      ctx.strokeStyle = "rgba(47,111,214,0.5)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (const [a, s] of F.ptr2) for (const b of s) { ctx.moveTo(pr.sx(P.X[a]), pr.sy(P.Y[a])); ctx.lineTo(pr.sx(P.X[b]), pr.sy(P.Y[b])); }
+      ctx.stroke();
+    }
+    ctx.lineWidth = 2.2;
+    for (let i = F.ptr - 1, k = 0; i >= 0 && (TR.ev[i].t > t - win || k < 3) && k < 300; i--, k++) {
+      const e = TR.ev[i], a = Math.max(0.15, 1 - (t - e.t) / win); recent.add(e.a); recent.add(e.b); if (e.kind === 3) recent.add(e.c);
+      if (e.kind === 2) continue;
+      const to = e.kind === 3 ? e.c : e.b;
+      ctx.strokeStyle = `rgba(224,72,43,${a.toFixed(2)})`; ctx.beginPath();
+      ctx.moveTo(pr.sx(P.X[e.a]), pr.sy(P.Y[e.a])); ctx.lineTo(pr.sx(P.X[to]), pr.sy(P.Y[to])); ctx.stroke();
+    }
+    for (let i = 0; i < B.n; i++) {
+      if (i === B.author) continue;
+      const x = pr.sx(P.X[i]), y = pr.sy(P.Y[i]); if (!visible(p, x, y)) continue;
+      if (B.isF[i] && F.ptr2.has(i)) dot(ctx, x, y, r, COL.member);
+      else if (B.isF[i]) dot(ctx, x, y, r, "#fff", COL.waiting);
+      else dot(ctx, x, y, r * 0.7, COL.other);
+      if (recent.has(i)) dot(ctx, x, y, r * 1.5, null, COL.act);
+    }
+  }
+  drawAuthor(ctx, pr, P, r); drawSel(ctx, pr, P, r);
+  const name = TR.kind === "mesh" && !TR.ptr ? MESH_VERSIONS[S.contract] : POINTER[S.contract];
+  const sc = TR.kind === "mesh" && S.scen !== "none" ? " · " + SCENARIOS[S.scen] : "";
+  p.tt.innerHTML = `${name} forming<small>${FAMILIES[S.fam]} · ${B.n.toLocaleString()} agents${sc}</small>`;
+  p.sp.classList.toggle("hidden", !step); if (step) p.sp.textContent = TR.stepLabel(step);
+}
+
+function drawPost(p, dname) {
+  const ctx = p.ctx, pr = proj(p), r = nodeR(), P = curPos(), t = S.t;
+  const ds = design(dname), po = ds.posts[S.down], down = B.downSets[S.down];
+  ctx.clearRect(0, 0, p.w, p.h);
+  drawFriends(ctx, pr, P);
+  if ($("showLinks").checked) {
+    const seg = (list, style) => { ctx.strokeStyle = style; ctx.beginPath();
+      for (let i = 0; i < list.length; i += 2) { const a = list[i], b = list[i + 1]; if (dname === "mesh" && a > b) continue;
+        ctx.moveTo(pr.sx(P.X[a]), pr.sy(P.Y[a])); ctx.lineTo(pr.sx(P.X[b]), pr.sy(P.Y[b])); } ctx.stroke(); };
+    ctx.lineWidth = 0.8;
+    seg(ds.lazy, "rgba(47,111,214,0.18)");
+    seg(ds.down, "rgba(47,111,214,0.40)");
+  }
+  ctx.strokeStyle = "rgba(224,72,43,0.55)"; ctx.lineWidth = 1.4; ctx.beginPath();
+  const flying = [];
+  for (let v = 0; v < B.n; v++) {
+    const u = po.from[v]; if (u < 0 || u === v) continue;
+    const a0 = po.arr[u], a1 = po.arr[v]; if (!(a0 <= t && t < a1)) continue;
+    const f = (t - a0) / (a1 - a0), x = pr.sx(P.X[u] + (P.X[v] - P.X[u]) * f), y = pr.sy(P.Y[u] + (P.Y[v] - P.Y[u]) * f);
+    ctx.moveTo(pr.sx(P.X[u]), pr.sy(P.Y[u])); ctx.lineTo(x, y); flying.push([x, y]);
+  }
+  ctx.stroke();
+  const end = t >= po.maxT;
+  for (let i = 0; i < B.n; i++) {
+    if (i === B.author) continue;
+    const x = pr.sx(P.X[i]), y = pr.sy(P.Y[i]); if (!visible(p, x, y)) continue;
+    if (down[i]) { cross(ctx, x, y, r * 0.9); continue; }
+    if (!B.isF[i] && po.arr[i] === Infinity) { dot(ctx, x, y, r * 0.7, COL.other); continue; }
+    if (po.arr[i] <= t) dot(ctx, x, y, r, B.isF[i] ? COL.reached : "#7fc8ae");
+    else if (po.arr[i] < Infinity) dot(ctx, x, y, r, "#fff", COL.waiting);
+    else dot(ctx, x, y, r, end ? COL.never : "#fff", end ? null : COL.waiting);
+  }
+  for (const [x, y] of flying) dot(ctx, x, y, Math.max(2, r * 0.9), COL.act);
+  drawAuthor(ctx, pr, P, r); drawSel(ctx, pr, P, r);
+  const lv = S.down === "0" ? "no phones down" : `${Math.round(+S.down * 100)}% of phones down`;
+  const lab = dname === "mesh" ? MESH_VERSIONS[S.postVer] : ds.label;
+  p.tt.innerHTML = `${lab}<small>${FAMILIES[S.fam]} · ${B.n.toLocaleString()} agents · one post · ${lv}</small>`;
+  p.sp.classList.add("hidden");
+}
+function design(name) { return name === "mesh" ? prepDesign(POSTMESH.design, B.author) : B.designs.find(d => d.name === name); }
+
+function draw() {
+  if (!B || !panes.length || !S.view) return;
+  if (S.mode === "form") { if (!TR) return; advance(S.t); drawForm(panes[0]); }
+  else { if (!POSTMESH) return; drawPost(panes[0], S.dA); if (panes[1]) drawPost(panes[1], S.dB); }
+  panel();
+}
+
+// ---------- side panel ----------
+const fmt = (x, d = 1) => Number.isFinite(x) ? x.toFixed(d) : "–";
+const pct = x => Number.isFinite(x) ? (100 * x).toFixed(1) + "%" : "–";
+const row = (k, v) => `<tr><td>${k}</td><td class="v">${v}</td></tr>`;
+const nm = s => s.replaceAll("_", " ");
+const who = i => i === B.author ? "the author" : `agent ${i}`;
+function panel() {
+  $("slider").value = Math.round(1000 * Math.min(1, S.t / maxT()));
+  if (S.mode === "form") formPanel(S.t); else postPanel(S.t);
+  legend(); agentInfo();
+}
+function formPanel(t) {
+  const step = TR.stepAt(t);
+  if (!step) { $("clock").textContent = `hour ${fmt(Math.min(t, TR.H))}`;
+    $("clocknote").textContent = `day ${Math.min(B.b.meta.days, Math.floor(t / 24) + 1)} of ${B.b.meta.days} of forming`; }
+  else { $("clock").textContent = TR.stepLabel(step);
+    $("clocknote").textContent = TR.kind === "mesh" ? (step.kind === 5 ? "after Feeds formed, the acts this contract adds, in feeds-sim's order (they have no time of their own)" : "after the forming days; each step plays the acts it set off, in order")
+      : "after Feeds formed, the acts this contract adds, in the order feeds-sim adds them (they have no time of their own)"; }
+  const top = [...F.counts].sort((a, b) => b[1] - a[1]).slice(0, 9);
+  let html = "";
+  if (TR.kind === "mesh" && TR.ptr) {
+    const { seen, kids } = reachNow();
+    let fol = 0, withP = 0, reached = 0, off = 0, s = 0, under = 0, leavers = 0, live = 0, dead = 0;
+    for (let i = 0; i < TR.agents; i++) { if (!F.born[i] || i === B.author) continue;
+      if (F.off[i]) { off++; continue; }
+      if (F.follows[i]) { fol++; if (F.own[i] > 0) { withP++; s += F.own[i]; } if (F.own[i] < TR.wants) under++; if (seen[i]) reached++; }
+      else if ((kids.get(i) || []).some(k => !F.off[k])) leavers++; }
+    for (const kd of F.held) { const h = Math.floor(kd / TR.agents), pt = kd % TR.agents; if (F.off[h] || F.off[pt]) dead++; else live++; }
+    html += row("Following now", fol) + row("Of them with a pointer", `${withP} (${pct(withP / Math.max(1, fol))})`) +
+      row("Reached from the author now", `${reached} (${pct(reached / Math.max(1, fol))})`) +
+      row("Pointers between phones on", live) + row("Pointers per follower (her own)", fmt(s / Math.max(1, withP), 2)) +
+      row(`Followers under ${TR.wants} pointer${TR.wants > 1 ? "s" : ""}`, under);
+    if (TR.steps.length || off) html += row("Phones off", off) + row("Pointers to or from a phone off", dead) + row("Not following, still pointed to", leavers);
+    const item = itemOfStep(step);
+    if (item >= 0) {
+      const got = F.hasItem.get(item) || new Set(); let lv = 0, have = 0;
+      for (let i = 0; i < TR.agents; i++) if (F.born[i] && i !== B.author && !F.off[i] && F.follows[i]) { lv++; if (got.has(i)) have++; }
+      html += row(`Item ${step.k} held by live followers`, `${have} of ${lv} (${pct(have / Math.max(1, lv))})`);
+    }
+  } else if (TR.kind === "mesh") {
+    let fol = 0, mem = 0, off = 0, s = 0, under5 = 0, leavers = 0, live = 0, dead = 0;
+    for (let i = 0; i < TR.agents; i++) { if (!F.born[i] || i === B.author) continue;
+      if (F.off[i]) { off++; continue; }
+      if (F.follows[i]) { fol++; if (TR.joinT[i] <= t) { mem++; s += F.own[i]; if (F.own[i] < 5) under5++; } }
+      else if (F.own[i] && !(i < B.n && B.friendA[i])) leavers++; }
+    for (const ku of F.und.keys()) { const a = Math.floor(ku / TR.agents), b = ku % TR.agents; if (F.off[a] || F.off[b]) dead++; else live++; }
+    html += row("Following now", fol) + row("Of them in the mesh", `${mem} (${pct(mem / Math.max(1, fol))})`) +
+      row("Mesh links between phones on", live) + row("Links per member (her own)", fmt(s / Math.max(1, mem), 2)) +
+      row("Members under 5 links", under5);
+    if (TR.steps.length || off) html += row("Phones off", off) + row("Links to a phone off", dead) + row("Not following, still linked", leavers);
+    const item = itemOfStep(step);
+    if (item >= 0) {
+      const got = F.hasItem.get(item) || new Set(); let live = 0, have = 0;
+      for (let i = 0; i < TR.agents; i++) if (F.born[i] && i !== B.author && !F.off[i] && F.follows[i]) { live++; if (got.has(i)) have++; }
+      html += row(`Item ${step.k} held by live followers`, `${have} of ${live} (${pct(have / Math.max(1, live))})`);
+    }
+  } else {
+    let withP = 0, ptrs = 0; const inDeg = new Map();
+    for (const u of B.b.followers) { const s = F.ptr2.get(u); if (s) { withP++; ptrs += s.size; for (const b of s) inDeg.set(b, (inDeg.get(b) || 0) + 1); } }
+    let busiest = 0; for (const [b, c] of inDeg) if (b !== B.author) busiest = Math.max(busiest, c);
+    html += row("Followers with a pointer", `${withP} of ${B.b.followers.length} (${pct(withP / B.b.followers.length)})`) +
+      row("Pointers", ptrs) + row("Pointers per follower", fmt(ptrs / Math.max(1, withP), 2)) +
+      row("Most pointers to one phone", busiest) + row("&nbsp;&nbsp;to the author", inDeg.get(B.author) || 0);
+  }
+  html += row("Acts so far", F.ptr.toLocaleString()) + top.map(([a, c]) => row(`&nbsp;&nbsp;${nm(a)}`, c)).join("");
+  $("stats").innerHTML = html;
+  $("logTitle").textContent = "Latest acts";
+  const lines = [];
+  for (let i = F.ptr - 1; i >= 0 && lines.length < 14; i--) {
+    const e = TR.ev[i];
+    if (TR.kind === "mesh") {
+      const st = e.t > TR.H && TR.steps.length ? "·" : `h ${fmt(e.t, 2)}`;
+      if (e.act === -1) { lines.push(`<div><span class="t">${st}</span> <span class="a">phone off</span> ${e.parties[0]}</div>`); continue; }
+      if (e.act === -2) { lines.push(`<div><span class="t">${st}</span> <span class="a">new phone</span> ${e.parties[0]} for ${e.parties[1]}</div>`); continue; }
+      if (e.act === -4) { lines.push(`<div><span class="t">${st}</span> <span class="a">stops following</span> ${e.parties[0]}</div>`); continue; }
+      const roles = TR.m.roles[e.act];
+      const ps = e.parties.map((x, j) => `${roles[j] || "?"} ${x === B.author ? "author" : x}`).join(", ");
+      const ls = e.links.map(([h, pt, m]) => `${m ? "+" : "−"}${h}–${pt === B.author ? "author" : pt}`).join(" ");
+      lines.push(`<div><span class="t">${st}</span> <span class="a">${nm(TR.m.acts[e.act])}</span> ${ps}${ls ? " · " + ls : ""}</div>`);
+    } else {
+      const st = e.kind === 0 ? `h ${fmt(e.t, 2)}` : `#${e.i + 1}`;
+      const au = x => x === B.author ? "author" : x;
+      const txt = e.kind === 0 || e.kind === 1 ? `${e.a} → ${au(e.b)}` : e.kind === 2 ? `${e.a} meets ${e.b}${e.c ? "" : " (refused)"}`
+        : `${e.a}: ${au(e.b)} → ${au(e.c)}`;
+      lines.push(`<div><span class="t">${st}</span> <span class="a">${PKIND[e.kind]}</span> ${txt}</div>`);
+    }
+  }
+  $("log").innerHTML = lines.join("") || '<span class="note">No act yet.</span>';
+}
+function postPanel(t) {
+  $("clock").textContent = `time ${fmt(t, 2)}`;
+  $("clocknote").textContent = "each message takes 1 to 2 units; a mesh pull waits 3";
+  const cols = [S.dA].concat(panes[1] ? [S.dB] : []);
+  const down = B.downSets[S.down];
+  const live = B.b.followers.filter(u => !down[u]);
+  const stat = name => { const ds = design(name), po = ds.posts[S.down];
+    let now = 0, fin = 0, hs = 0, busiest = 0, total = 0;
+    for (const u of live) { if (po.arr[u] <= t) now++; if (po.arr[u] < Infinity) { fin++; hs += po.hops[u]; } }
+    for (let v = 0; v < B.n; v++) if (v !== B.author) { busiest = Math.max(busiest, po.copies[v]); total += po.copies[v]; }
+    return { now: now / live.length, fin: fin / live.length, hops: hs / Math.max(1, fin), busiest, total, dups: po.dups, members: ds.members, end: po.maxT }; };
+  const st = cols.map(stat);
+  const labels = cols.map(c => c === "mesh" ? MESH_VERSIONS[S.postVer] : design(c).label);
+  const r2 = (k, f) => `<tr><td>${k}</td>${st.map(s => `<td class="v">${f(s)}</td>`).join("")}</tr>`;
+  $("stats").innerHTML = (cols.length > 1 ? `<tr><th></th>${labels.map(l => `<th>${l}</th>`).join("")}</tr>` : "") +
+    r2("Live followers reached now", s => pct(s.now)) + r2("Reached by the end", s => pct(s.fin)) +
+    r2("Mean hops (reached)", s => fmt(s.hops, 2)) + r2("Busiest phone's copies", s => s.busiest) +
+    r2("Copies sent in all", s => s.total.toLocaleString()) + r2("Copies refused (had it)", s => s.dups) +
+    r2("Phones in the overlay", s => s.members.toLocaleString()) + r2("Last copy arrives at", s => fmt(s.end, 1));
+  $("logTitle").textContent = "Live followers";
+  $("log").innerHTML = `<div class="note">${live.length} of ${B.b.followers.length} followers have their phone on. The post is delivered once, with nothing repairing during it.</div>`;
+}
+function legend() {
+  const item = (cls, col, txt) => `<div><span class="sw ${cls}" style="background:${col};border-color:${col}"></span>${txt}</div>`;
+  let h = item("", COL.author, "the author");
+  if (S.mode === "form" && TR.kind === "mesh" && TR.ptr) h +=
+    item("", COL.member, "follower whose pointers reach the author") + item("", COL.never, "follower with a pointer, cut off from the author (behind a phone off, or in a cycle of pointers)") +
+    item("ring", COL.waiting, "follower without a pointer") + item("", COL.other, "does not follow") + item("x", "", "phone off") +
+    item("", COL.nonfollow, "friend of the author who does not follow") +
+    item("", COL.reached, "holds the item being posted") + item("ring", COL.never, "follower without it") +
+    item("ring", COL.act, "a party to an act just now") + item("line", "rgba(47,111,214,.6)", "pointer (from a follower to the phone she gets the posts from)") +
+    item("line", "rgba(0,0,0,.25)", "pointer to or from a phone that is off") + item("line", COL.act, "pointer just made");
+  else if (S.mode === "form" && TR.kind === "mesh") h +=
+    item("", COL.member, "follower in the mesh") + item("ring", COL.waiting, "follower not yet in the mesh") +
+    item("", COL.other, "does not follow") + item("", COL.left, "stopped following, still linked") + item("x", "", "phone off") +
+    item("", COL.nonfollow, "friend of the author who does not follow (linked to the author from the start)") +
+    item("", COL.reached, "holds the item being posted") + item("ring", COL.never, "follower without it (yet)") +
+    item("ring", COL.act, "a party to an act just now") + item("line", "rgba(47,111,214,.6)", "mesh link") + item("line", "rgba(0,0,0,.25)", "link to a phone that is off") + item("line", COL.act, "link just made");
+  else if (S.mode === "form") h +=
+    item("", COL.member, "follower with a pointer") + item("ring", COL.waiting, "follower without one yet") +
+    item("", COL.other, "does not follow") + item("ring", COL.act, "a party to an act just now") +
+    item("line", "rgba(47,111,214,.6)", "pointer (from a follower to the phone she gets the posts from)") + item("line", COL.act, "pointer just made");
+  else h +=
+    item("", COL.reached, "follower holding the post") + item("", "#7fc8ae", "relay holding it (not a follower)") +
+    item("ring", COL.waiting, "will get it later") + item("", COL.never, "live follower never reached") +
+    item("x", "", "phone down") + item("", COL.act, "a copy on its way") +
+    item("line", "rgba(47,111,214,.5)", "link a copy may take (mesh: tree; faint: ids only)");
+  $("legend").innerHTML = h;
+}
+function agentInfo() {
+  const i = S.sel;
+  if (i < 0) return;
+  const isNew = i >= B.n;
+  const role = i === B.author ? "the author" : isNew ? "a new phone" : B.isF[i] ? "a follower at the start" : B.friendA[i] ? "a friend of the author who does not follow" : "does not follow at the start";
+  let html = `<div><b>${who(i)}</b>: ${role}${isNew ? "" : `; ${B.adj[i].length} friends${B.friendA[i] ? ", one of them the author" : ""}`}.</div>`;
+  if (S.mode === "form" && TR.kind === "mesh") {
+    if (isNew) { const np = TR.newPhones.find(x => x[0] === i); if (np) html += `<div><span class="k">replaces the lost phone of</span> agent ${np[1]}</div>`; }
+    const parts = []; const n = TR.agents;
+    for (const ku of F.und.keys()) { const a = Math.floor(ku / n), b = ku % n; if (a === i) parts.push(b); else if (b === i) parts.push(a); }
+    html += `<div><span class="k">now:</span> ${F.off[i] ? "phone off" : F.follows[i] ? "follows" : "does not follow"}; ${TR.ptr ? "first pointer" : "joined the mesh"} ${TR.joinT[i] < Infinity ? (TR.joinT[i] <= TR.H ? "at hour " + fmt(TR.joinT[i], 2) : "in the scenario") : "never"}</div>`;
+    if (TR.ptr) {
+      const to = [], by = [];
+      for (const kd of F.held) { const h = Math.floor(kd / n), pt = kd % n; if (h === i) to.push(pt); else if (pt === i) by.push(h); }
+      const au = x => x === B.author ? "author" : x;
+      html += `<div><span class="k">points to:</span> ${to.map(au).join(", ") || "no one"}${to.length && !reachNow().seen[i] && !F.off[i] ? " (cut off from the author)" : ""}</div>`;
+      html += `<div><span class="k">pointed to by (${by.length}):</span> ${by.join(", ") || "no one"}</div>`;
+    } else
+    html += `<div><span class="k">linked now to (${parts.length}):</span> ${parts.map(x => x === B.author ? "author" : x).join(", ") || "no one"}</div>`;
+    const mine = []; for (let k = 0; k < F.ptr; k++) if (TR.ev[k].act >= 0 && TR.ev[k].parties.includes(i)) mine.push(TR.ev[k]);
+    html += `<div><span class="k">acts it took part in so far (${mine.length}):</span></div><div class="log">` +
+      mine.slice(-12).reverse().map(e => { const roles = TR.m.roles[e.act]; const j = e.parties.indexOf(i);
+        return `<div><span class="t">${e.t <= TR.H ? "h " + fmt(e.t, 2) : "·"}</span> <span class="a">${nm(TR.m.acts[e.act])}</span> as ${roles[j]}</div>`; }).join("") + "</div>";
+  } else if (S.mode === "form") {
+    const s = F.ptr2.get(i); let kids = 0; for (const [, set] of F.ptr2) if (set.has(i)) kids++;
+    html += `<div><span class="k">points to:</span> ${s ? [...s].map(x => x === B.author ? "author" : x).join(", ") : "no one"}</div>`;
+    html += `<div><span class="k">phones pointing to it:</span> ${kids} (the copies it sends per post)</div>`;
+  } else {
+    for (const name of [S.dA].concat(panes[1] ? [S.dB] : [])) {
+      const ds = design(name), po = ds.posts[S.down];
+      const st = B.downSets[S.down][i] ? "phone down" : po.arr[i] < Infinity ? `got it at ${fmt(po.arr[i], 2)} from ${po.from[i] === B.author ? "the author" : "agent " + po.from[i]}, ${po.hops[i]} hops` : "never got it";
+      html += `<div><span class="k">${name === "mesh" ? MESH_VERSIONS[S.postVer] : ds.label}:</span> ${st}; sent ${po.copies[i]} copies${po.ids[i] ? ` and ${po.ids[i]} ids` : ""}</div>`;
+    }
+  }
+  $("agent").innerHTML = html;
+}
+function about() {
+  const m = B.b.meta;
+  let h = `${FAMILIES[S.fam]}, ${m.n.toLocaleString()} agents, graph seed ${m.gseed}; ${m.followers.toLocaleString()} follow the author (a cascade at ${m.pmille}‰, the one closest to half). `;
+  if (S.mode === "form" && TR.kind === "mesh" && TR.ptr) {
+    const mm = TR.m.meta;
+    h += `${POINTER[S.contract]} by feeds-sim's persons (run seed ${m.seed}): Feeds formed over ${m.days} days, ${mm.mesh_joined.toLocaleString()} followers with a pointer by the end`;
+    h += S.contract !== "feeds" ? `, then the acts ${POINTER[S.contract]} adds, in feeds-sim's order. ` : ". ";
+    if (mm.crashed) h += `Phones off at hour ${fmt(mm.crashed[0], 1)}, with ${pct(mm.crashed[1])} of the followers holding a pointer: ${mm.crashed[2]} phones (the same phones as Mesh Feeds' run). `;
+    if (mm.churn) h += `Turnover: ${mm.churn.initial_members.toLocaleString()} followers at the start, ${mm.churn.agents_at_end.toLocaleString()} agents at the end. `;
+    h += `The scenario is gff_pointers' (feeds-sim's scenarios.rs), on the contracts' own acts: a follower drops a pointer to a phone that is gone, or to one who unfollowed, by Labeled unpoint, and one left without makes another as she did while forming (Labeled point friend to a friend with a pointer, then Redundant point or Shorten), which can point into a part cut off from the author: nothing in her state says which friends the author's items still reach. `;
+    if (TR.steps.length) h += `After it the author posts ${TR.steps.filter(s => s.kind === 3).length} items. `;
+  } else if (S.mode === "form" && TR.kind === "mesh") {
+    const mm = TR.m.meta;
+    h += `${MESH_VERSIONS[S.contract]} (${mm.contract}) on the Mesh Feeds core for ${m.days} days, run seed ${m.seed}: ${TR.ev.length.toLocaleString()} acts and marks kept; ${mm.mesh_joined.toLocaleString()} joined by the end of the forming days. `;
+    if (mm.crashed) h += `Phones off at hour ${fmt(mm.crashed[0], 1)}, with ${pct(mm.crashed[1])} of the followers joined: ${mm.crashed[2]} phones. `;
+    if (mm.churn) h += `Turnover: ${mm.churn.initial_members.toLocaleString()} followers at the start, ${mm.churn.agents_at_end.toLocaleString()} agents at the end. `;
+    if (TR.steps.length) h += `The scenario is gff_mesh's, with the same draws; after it the author posts ${TR.steps.filter(s => s.kind === 3).length} items. `;
+  } else if (S.mode === "form") {
+    h += `${POINTER[S.contract]} by feeds-sim's persons (run seed ${m.seed}): Feeds formed over ${m.days} days, ${m.feeds_joined.toLocaleString()} followers with a pointer. `;
+    if (S.contract !== "feeds") h += `Then the ${TR.nSteps.toLocaleString()} acts ${POINTER[S.contract]} adds, in the order feeds-sim adds them${S.contract.startsWith("backchannel") ? "; Backchannel Feeds has Resilient Feeds' pointers and differs only in delivery" : ""}. `;
+    h += `Choose a scenario to see it run on this contract. `;
+  } else {
+    h += `Each post is feeds-sim's delivery over that design's overlay; the phones down are gff_run's trial ${m.trial} of each level, the same for every design. The mesh is ${MESH_VERSIONS[S.postVer]} at the end of its forming days. `;
+  }
+  h += `Every run here was simulated in Rust (gff_replay); this page only plays it back. ${SERVER ? "Served by replay_tool.py: any combination is made on demand." : "Opened from the disk: only the replays built beforehand can be chosen."}`;
+  $("about").innerHTML = h;
+}
+
+// ---------- playback ----------
+function maxT() {
+  if (S.mode === "form") return TR ? TR.end : 1;
+  let m = 0; for (const name of [S.dA].concat(panes[1] ? [S.dB] : [])) m = Math.max(m, design(name).posts[S.down].maxT);
+  return m * 1.03 + 0.5;
+}
+// model time per second of play: forming in about 20 s, the scenario's steps in about 20 s, a post in about 15 s
+function rate() {
+  if (S.mode === "post") return S.mult * maxT() / 15;
+  if (!TR.steps.length || S.t < TR.H) return S.mult * Math.max(1, TR.lastForm) / 20;
+  return S.mult * Math.max(0.5, (TR.end - TR.H) / 20);
+}
+function tick(now) {
+  if (S.playing) {
+    const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0;
+    let t = S.t + dt * rate();
+    // skip the quiet end of the forming days before a scenario
+    if (S.mode === "form" && TR.steps.length && S.t < TR.H && t > TR.lastForm + 0.5) t = Math.max(t, TR.H);
+    S.t = Math.min(maxT(), t);
+    if (S.t >= maxT()) { S.playing = false; $("play").textContent = "Play"; }
+    draw();
+  }
+  S.last = now; requestAnimationFrame(tick);
+}
+
+// ---------- controls ----------
+function fillSelect(sel, opts, value) {
+  sel.innerHTML = opts.map(([v, l, dis]) => `<option value="${v}"${dis ? " disabled" : ""}>${l}</option>`).join("");
+  const ok = opts.filter(o => !o[2]);
+  if (value != null && ok.some(o => String(o[0]) === String(value))) sel.value = value;
+  else if (ok.length) sel.value = ok[0][0];
+}
+function available(part, fam, n, c, s) {
+  if (SERVER) return true;
+  n = sizeOf(fam, n);
+  return KEYS.has(part === "base" ? `base-${fam}-${n}` : `${part === "mesh" ? "mesh" : "ptr"}-${fam}-${n}-${c}-${s}`);
+}
+function refreshControls() {
+  const fams = Object.keys(FAMILIES).filter(f => SERVER || [...KEYS].some(k => k.startsWith(`base-${f}-`)));
+  fillSelect($("net"), fams.map(f => [f, FAMILIES[f]]), S.fam); S.fam = $("net").value;
+  const built = [...KEYS].filter(k => k.startsWith(`base-${S.fam}-`)).map(k => +k.split("-")[2]);
+  const sizes = [...new Set((SERVER ? PRESET_SIZES.map(n => sizeOf(S.fam, n)) : []).concat(built, SERVER ? [sizeOf(S.fam, S.n)] : []))].sort((a, b) => a - b);
+  fillSelect($("size"), sizes.map(n => [n, n.toLocaleString()]).concat(SERVER ? [["custom", "other…"]] : []), sizeOf(S.fam, S.n));
+  S.n = +$("size").value;
+  const cs = Object.keys(MESH_VERSIONS).map(v => [v, MESH_VERSIONS[v], !available("mesh", S.fam, S.n, v, "none")])
+    .concat(Object.keys(POINTER).map(k => [k, POINTER[k]]));
+  fillSelect($("contract"), cs, S.contract); S.contract = $("contract").value;
+  const isMesh = S.contract in MESH_VERSIONS;
+  fillSelect($("scen"), Object.keys(SCENARIOS).map(s => [s, SCENARIOS[s],
+    isMesh ? !available("mesh", S.fam, S.n, S.contract, s) : s !== "none" && !available("pointer", S.fam, S.n, S.contract, s)]), S.scen);
+  S.scen = $("scen").value;
+  fillSelect($("postVer"), Object.keys(MESH_VERSIONS).map(v => [v, MESH_VERSIONS[v], !available("mesh", S.fam, S.n, v, "none")]), S.postVer);
+  S.postVer = $("postVer").value;
+}
+let loading = 0;
+async function reload() {
+  refreshControls();
+  const my = ++loading, fam = S.fam, n = S.n;
+  try {
+    const nb = prepBase(await load("base", fam, n));
+    let tr = null, pm = null;
+    if (S.mode === "form") tr = S.contract in MESH_VERSIONS ? meshTrack(await load("mesh", fam, n, S.contract, S.scen))
+      : S.scen !== "none" ? meshTrack(await load("pointer", fam, n, S.contract, S.scen)) : null;
+    else pm = await load("mesh", fam, n, S.postVer, "none");
+    if (my !== loading) return;
+    const sameGraph = B === nb;
+    B = nb;
+    TR = S.mode === "form" ? (tr || pointerTrack(S.contract)) : TR;
+    if (S.mode === "post") {
+      POSTMESH = pm;
+      const opts = B.designs.map(d => [d.name, d.label]).concat([["mesh", "Mesh Feeds"]]);
+      fillSelect($("dA"), opts, S.dA); fillSelect($("dB"), [["", "nothing"]].concat(opts), S.dB);
+      S.dA = $("dA").value; S.dB = $("dB").value;
+      fillSelect($("down"), [["0", "none"]].concat(Object.keys(B.b.down).map(l => [l, Math.round(l * 100) + "%"])), S.down);
+      S.down = $("down").value;
+    }
+    status("");
+    S.playing = false; $("play").textContent = "Play"; S.t = 0; if (!sameGraph) S.sel = -1;
+    if (S.mode === "form") resetF();
+    if (!sameGraph || !S.view) fitView();
+    makePanes(S.mode === "post" && S.dB ? 2 : 1);
+    fillSelect($("speed"), [0.25, 0.5, 1, 2, 4, 8, 16].map(v => [v, v + "×"]), S.mult);
+    $("linksLabel").textContent = S.mode === "post" ? "overlay links" : TR.kind === "mesh" && !TR.ptr ? "mesh links" : "pointers";
+    about(); draw();
+  } catch (e) { if (my === loading) status(e.message, true); }
+}
+function setMode(mode) {
+  S.mode = mode;
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  $("postctl").classList.toggle("hidden", mode !== "post"); $("formctl").classList.toggle("hidden", mode !== "form");
+  reload();
+}
+async function start() {
+  if (location.protocol.startsWith("http")) {
+    try { const r = await fetch("api/ping"); SERVER = r.ok && (await r.json()).ok; } catch (e) { SERVER = false; }
+  }
+  if (!SERVER && !KEYS.size) {
+    $("stage").innerHTML = '<div class="msg">No replay found next to this page. Build some with <code>python3 replay_tool.py build</code>, or start <code>python3 replay_tool.py serve</code> and open the address it prints.</div>';
+    return;
+  }
+  $("net").onchange = e => { S.fam = e.target.value; reload(); };
+  $("size").onchange = e => {
+    if (e.target.value === "custom") { $("sizeIn").classList.remove("hidden"); $("sizeIn").value = S.n; $("sizeIn").focus(); e.target.value = S.n; return; }
+    $("sizeIn").classList.add("hidden"); S.n = +e.target.value; reload(); };
+  $("sizeIn").onchange = e => {
+    const v = sizeOf(S.fam, Math.max(16, Math.min(200000, Math.round(+e.target.value || 0))));
+    if (v > 20000 && !confirm(`${v.toLocaleString()} agents: the run takes a while and the drawing gets slow. Go on?`)) return;
+    $("sizeIn").classList.add("hidden"); S.n = v; reload(); };
+  $("lay").onchange = () => { fitView(); draw(); };
+  $("contract").onchange = e => { S.contract = e.target.value; reload(); };
+  $("scen").onchange = e => { S.scen = e.target.value; reload(); };
+  $("postVer").onchange = e => { S.postVer = e.target.value; reload(); };
+  $("dA").onchange = e => { S.dA = e.target.value; reload(); };
+  $("dB").onchange = e => { S.dB = e.target.value; reload(); };
+  $("down").onchange = e => { S.down = e.target.value; reload(); };
+  document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  $("play").onclick = () => { if (S.t >= maxT()) S.t = 0; S.playing = !S.playing; $("play").textContent = S.playing ? "Pause" : "Play"; };
+  $("restart").onclick = () => { S.t = 0; draw(); };
+  $("speed").onchange = e => S.mult = +e.target.value;
+  $("slider").oninput = e => { S.t = maxT() * e.target.value / 1000; draw(); };
+  $("showFriends").onchange = draw; $("showLinks").onchange = draw;
+  window.addEventListener("resize", resize);
+  window.addEventListener("keydown", e => { if (e.code === "Space" && !["SELECT", "INPUT"].includes(e.target.tagName)) { e.preventDefault(); $("play").click(); } });
+  await reload();
+  requestAnimationFrame(tick);
+}
+start();
+</script>
+</body>
+</html>
