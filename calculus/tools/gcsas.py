@@ -2488,7 +2488,7 @@ def expand_schemas(w, n):
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] != e["name"]
+                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] not in (None, e["name"])
                 base = first_cite[id(entries[i])][0] if twin else entries[i]
                 o = put_in(dict(base), e)
                 mp = cite_map(w, n, e, o)
@@ -2525,7 +2525,7 @@ def expand_schemas(w, n):
                 else:
                     j = i
                     entries[i] = o
-                    first_cite[id(o)] = (base, e["name"])
+                    first_cite[id(o)] = (base, e["name"] if one else None)       # a citation of several acts names none of them, and a later one of them has no twin (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:
@@ -3463,7 +3463,7 @@ def expand_text(w, n, own):
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] != e["name"]
+                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] not in (None, e["name"])
                 base = first_cite[id(entries[i])][0] if twin else entries[i]
                 o = put_in(dict(base), e, True)
                 mp = cite_map(w, n, e, o, True)
@@ -3496,7 +3496,7 @@ def expand_text(w, n, own):
                 else:
                     j = i
                     entries[i] = o
-                    first_cite[id(o)] = (base, e["name"])
+                    first_cite[id(o)] = (base, e["name"] if one else None)       # a citation of several acts names none of them, and a later one of them has no twin (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:

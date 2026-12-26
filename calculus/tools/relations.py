@@ -175,7 +175,7 @@ def _schemas(n, d):
 
 
 def twins(n):
-    """{(label, name): (the name of the citation, the name at the origin)} of the acts of n.  The name of the citation is of
+    """{(label, name): (the name of the citation, the name at the origin with the kinds of note and the copy, as gcsas.py's key)} of the acts of n.  The name of the citation is of
     an act that a second citation of one act gives, in n or in a contract it is written from (gcsas.py, 'twin').  Such an act is an act of its own: its first label has this name
     too, so that it is compared with none but itself.  None in a publication directory, which has no sas/."""
     if published() or not os.path.exists(os.path.join(ROOT, 'sas', NM.file_of(n) + '.txt')):
@@ -187,7 +187,7 @@ def twins(n):
         es = gcsas.expand_schemas(w, n)
     finally:
         gcsas.ROOT = saved
-    return {(e['label'], e['name']): (e.get('twin'), gcsas.key(e)[1]) for e in es if e.get('kind') == 'act'}
+    return {(e['label'], e['name']): (e.get('twin'), repr(gcsas.key(e)[1:2] + gcsas.key(e)[3:])) for e in es if e.get('kind') == 'act'}
 
 
 def one_act(x, y):
