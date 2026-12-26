@@ -419,7 +419,11 @@ Mates     ::= [] ; [Mate | Mates].
 Opener    ::= opener(Peer) ; proposed(Peers).
 Part      ::= pt(Class, Peers, Opener).
 Parts     ::= [] ; [Part | Parts].
-Info      ::= ci(Class, Deltas, Peers, Parts, Mates).
+%% The acts of an entry's class, each act(C, T): the term C of an act of the class, and the term T that names its part (acts_of, act_join).  The acts of the class are the acts of one volition (IVMAT, Section 1, Definition "Contracts, Acts, Volitions"): the agent finds them once, when it first meets one of them, and afterwards knows an act by its term.
+Act       ::= act(Class, Class).
+Acts      ::= [] ; [Act | Acts].
+ActPart   ::= part_is(Class) ; no_act.
+Info      ::= ci(Class, Deltas, Peers, Parts, Mates, Acts).
 Infos     ::= [] ; [Info | Infos].
 ClassRes  ::= cls(Info) ; nocls.
 %% An atom of a schema-binding as it is compared, within the schema-binding and with another's: a variable the binding leaves free stands for itself, cmp_free(V), one person or speech act in every atom it occurs in and named by no other variable.
@@ -980,32 +984,27 @@ cls_in_rho(nocls, _, _, no).
 cls_in_rho(cls(I), N, Id, B?) :- in_rho(I?, N?, Id?, B).
 %% Whether the class I is a class of rho_N: a guarded part of it with an opener is named N, one of the schema-bindings that determine the part having the request name N (request_name; Definition "Effective Local Specification": "whether a class is in rho_N being decidable from a part of it and N").
 procedure in_rho(Info?, Proposal?, Peer?, YesNo).
-in_rho(ci(_, _, Q, Pts, Ms), N, Id, B?) :- ground(Q?), ground(Ms?), ground(N?) |
-    opener_parts(Pts?, Q?, Ms?, N?, Id?, B).
-procedure opener_parts(Parts?, Peers?, Mates?, Proposal?, Peer?, YesNo).
-opener_parts([], _, _, _, _, no).
-opener_parts([pt(T, G, opener(_))|Ps], Q, Ms, N, Id, B?) :-
-    ground(T?), ground(G?), ground(Q?), ground(Ms?), ground(N?) |
-    part_named(Ms?, T?, G?, Q?, N?, Id?, B1),
-    opener_parts1(B1?, Ps?, Q?, Ms?, N?, Id?, B).
-opener_parts([pt(_, _, proposed(_))|Ps], Q, Ms, N, Id, B?) :- opener_parts(Ps?, Q?, Ms?, N?, Id?, B).
-procedure opener_parts1(YesNo?, Parts?, Peers?, Mates?, Proposal?, Peer?, YesNo).
-opener_parts1(yes, _, _, _, _, _, yes).
-opener_parts1(no, Ps, Q, Ms, N, Id, B?) :- opener_parts(Ps?, Q?, Ms?, N?, Id?, B).
-procedure part_named(Mates?, Class?, Peers?, Peers?, Proposal?, Peer?, YesNo).
-part_named([], _, _, _, _, _, no).
-part_named([mate(Nm, Bn, G1, _)|Ms], T, G, Q, N, Id, B?) :-
-    ground(Nm?), ground(Bn?), ground(G1?), ground(T?), ground(G?), ground(Q?), ground(N?) |
-    binding_of(T?, Nm2, Bn2),
-    same_bpart(Q?, Nm?, Bn?, G1?, Nm2?, Bn2?, G?, Sp),
-    class_of(Nm?, Bn?, Id?, C),
+in_rho(ci(_, _, _, Pts, _, As), N, _, B?) :- ground(As?), ground(N?) |
+    opener_parts(Pts?, As?, N?, B).
+procedure opener_parts(Parts?, Acts?, Proposal?, YesNo).
+opener_parts([], _, _, no).
+opener_parts([pt(T, _, opener(_))|Ps], As, N, B?) :- ground(As?), ground(N?) |
+    part_named(As?, T?, N?, B1),
+    opener_parts1(B1?, Ps?, As?, N?, B).
+opener_parts([pt(_, _, proposed(_))|Ps], As, N, B?) :- opener_parts(Ps?, As?, N?, B).
+procedure opener_parts1(YesNo?, Parts?, Acts?, Proposal?, YesNo).
+opener_parts1(yes, _, _, _, yes).
+opener_parts1(no, Ps, As, N, B?) :- opener_parts(Ps?, As?, N?, B).
+procedure part_named(Acts?, Class?, Proposal?, YesNo).
+part_named([], _, _, no).
+part_named([act(C, P)|As], T, N, B?) :- P? =?= T?, ground(N?) |
     request_name(C?, Pn),
     pname_is(Pn?, N?, Nn),
-    and(Sp?, Nn?, B1),
-    part_named1(B1?, Ms?, T?, G?, Q?, N?, Id?, B).
-procedure part_named1(YesNo?, Mates?, Class?, Peers?, Peers?, Proposal?, Peer?, YesNo).
-part_named1(yes, _, _, _, _, _, _, yes).
-part_named1(no, Ms, T, G, Q, N, Id, B?) :- part_named(Ms?, T?, G?, Q?, N?, Id?, B).
+    part_named1(Nn?, As?, T?, N?, B).
+part_named([_|As], T, N, B?) :- otherwise | part_named(As?, T?, N?, B).
+procedure part_named1(YesNo?, Acts?, Class?, Proposal?, YesNo).
+part_named1(yes, _, _, _, yes).
+part_named1(no, As, T, N, B?) :- part_named(As?, T?, N?, B).
 procedure pname_is(PName?, Proposal?, YesNo).
 pname_is(pname(M), N, B?) :- same(M?, N?, B).
 pname_is(nopname, _, no).
@@ -3812,17 +3811,15 @@ answer_of(_, [], no).
 answer_of(At, [answered(A, Y)|_], Y?) :- At? =?= A? | true.
 answer_of(At, [_|Rs], Y?) :- otherwise | answer_of(At?, Rs?, Y).
 
-%% Whether an attempt's class is the class of an entry: the schema-binding of its part has the entry's participants and the same atoms deleted and added at each, and is linked to one of the entry's schema-bindings (in_class).  Its term met st_class when the agent first read it, or is a schema-binding of an entry's class, so the schema-binding determines a transaction.
+%% Whether an attempt's class is the class of an entry: the schema-binding of its part has the entry's participants and the same atoms deleted and added at each, and is linked to one of the entry's schema-bindings.  Its term met st_class when the agent first read it, or is a schema-binding of an entry's class, so it is among the entry's acts (acts_of, act_join).
 procedure of_class(Attempt?, Info?, YesNo).
 of_class(attempt(_, _, _, C, _), I, B?) :- term_of_class(C?, I?, B).
 procedure term_of_class(Class?, Info?, YesNo).
-term_of_class(C, ci(_, Ps, Q, _, Ms), B?) :- ground(C?) |
-    term_spec(C?, _, Rs, Bn),
-    of_class1(Rs?, Bn?, Ps?, Q?, Ms?, B).
-procedure of_class1(RoleSpecs?, Binding?, Deltas?, Peers?, Mates?, YesNo).
-of_class1(Rs, Bn, Ps, Q, Ms, B?) :- ground(Rs?), ground(Bn?) |
-    sig_of(Rs?, Bn?, Ps1),
-    in_class(Rs?, Bn?, Ps1?, Ps?, Q?, Ms?, B).
+term_of_class(C, ci(_, _, _, _, _, As), B?) :- act_in(As?, C?, B).
+procedure act_in(Acts?, Class?, YesNo).
+act_in([], _, no).
+act_in([act(D, _)|_], C, yes) :- C? =?= D? | true.
+act_in([_|As], C, B?) :- otherwise | act_in(As?, C?, B).
 
 %% The participants other than the agent known, or the first that is not.
 procedure others_known(Info?, V?, Known).
@@ -4211,8 +4208,18 @@ keep_class(yes, P, R, [P?|R?]).
 keep_class(no, _, R, R?).
 %% Whether the schema-bindings two terms name, of the class of the entry I, determine one part: the same people marked, and the same atoms required, as multisets, and the same atoms forbidden, at every participant, the deleted and added atoms being the class's (vGLP #15, Code_inbox.md, 2026-10-19 10:50 UTC, item 1).
 procedure same_part(Info?, Class?, Class?, YesNo).
-same_part(I, C1, C2, B?) :- ground(I?), ground(C1?), ground(C2?) |
-    info_q(I?, Q),
+same_part(_, C1, C2, yes) :- C1? =?= C2? | true.
+same_part(ci(_, _, Q, _, _, As), C1, C2, B?) :- otherwise, ground(As?), ground(C1?), ground(C2?) |
+    act_part(As?, C1?, P1),
+    act_part(As?, C2?, P2),
+    same_part0(P1?, P2?, Q?, C1?, C2?, B).
+procedure act_part(Acts?, Class?, ActPart).
+act_part([], _, no_act).
+act_part([act(D, P)|_], C, part_is(P?)) :- C? =?= D? | true.
+act_part([_|As], C, P?) :- otherwise | act_part(As?, C?, P).
+procedure same_part0(ActPart?, ActPart?, Peers?, Class?, Class?, YesNo).
+same_part0(part_is(P1), part_is(P2), _, _, _, B?) :- same(P1?, P2?, B).
+same_part0(_, _, Q, C1, C2, B?) :- otherwise |
     binding_of(C1?, N1, B1),
     binding_of(C2?, N2, B2),
     same_part1(Q?, N1?, B1?, N2?, B2?, B).
@@ -4595,7 +4602,21 @@ st_class(C, st(Id, Ap, D, Se, Rc, ISe, IRc, W, Ca, Pd, Pr, Hd, Ix, Rq), R?,
     ground(Id?) |
     class_info(C?, Id?, Ca?, R, Ca1).
 procedure class_info(Class?, Peer?, Infos?, ClassRes, Infos).
-class_info(C, Id, Ca, R?, Ca1?) :- ground(C?) |
+class_info(C, Id, Ca, R?, Ca1?) :- ground(C?), ground(Ca?) |
+    act_find(Ca?, C?, F),
+    class_info0(F?, C?, Id?, Ca?, R, Ca1).
+%% The entry among whose acts the term C is, or nocls.
+procedure act_find(Infos?, Class?, ClassRes).
+act_find([], _, nocls).
+act_find([I|Is], C, F?) :- ground(I?), ground(C?) |
+    term_of_class(C?, I?, B),
+    act_find1(B?, I?, Is?, C?, F).
+procedure act_find1(YesNo?, Info?, Infos?, Class?, ClassRes).
+act_find1(yes, I, _, _, cls(I?)).
+act_find1(no, _, Is, C, F?) :- act_find(Is?, C?, F).
+procedure class_info0(ClassRes?, Class?, Peer?, Infos?, ClassRes, Infos).
+class_info0(cls(I), _, _, Ca, cls(I?), Ca?).
+class_info0(nocls, C, Id, Ca, R?, Ca1?) :- ground(C?) |
     binding_of(C?, Nm, B),
     class_info1(Nm?, B?, C?, Id?, Ca?, R, Ca1).
 procedure class_info1(Constant?, Binding?, Class?, Peer?, Infos?, ClassRes, Infos).
@@ -4632,20 +4653,41 @@ class_info5(yes, Ps, Rs, B, C, Id, Ca, R?, Ca1?) :- ground(Ps?), ground(Ca?) |
     cache_find(Rs?, B?, Ps?, Ca?, F),
     class_info6(F?, Ps?, C?, Id?, Ca?, R, Ca1).
 procedure class_info6(ClassRes?, Deltas?, Class?, Peer?, Infos?, ClassRes, Infos).
-class_info6(cls(I), _, _, _, Ca, cls(I?), Ca?).
+class_info6(cls(I), _, C, _, Ca, R?, Ca1?) :- ground(I?) |
+    act_join(I?, C?, I1),
+    class_info7(I1?, I?, Ca?, R, Ca1).
 class_info6(nocls, Ps, C, Id, Ca, R?, Ca1?) :-
     new_info(C?, Ps?, Id?, I),
     add_info(I?, Ca?, R, Ca1).
 procedure add_info(Info?, Infos?, ClassRes, Infos).
 add_info(I, Ca, cls(I?), Ca1?) :- ground(I?) | app(Ca?, [I?], Ca1).
+procedure class_info7(Info?, Info?, Infos?, ClassRes, Infos).
+class_info7(I1, I, Ca, cls(I1?), Ca1?) :- ground(I1?) | put_info(Ca?, I?, I1?, Ca1).
+%% The entry I with the act of the term C among its acts, C naming the part of the class that same_part finds for it.
+procedure act_join(Info?, Class?, Info).
+act_join(I, C, I1?) :- ground(I?), ground(C?) |
+    term_of_class(C?, I?, B),
+    act_join1(B?, I?, C?, I1).
+procedure act_join1(YesNo?, Info?, Class?, Info).
+act_join1(yes, I, _, I?).
+act_join1(no, I, C, I1?) :- ground(I?), ground(C?) |
+    term_part_of(I?, C?, Pr),
+    act_join2(Pr?, I?, C?, I1).
+procedure act_join2(PartRes?, Info?, Class?, Info).
+act_join2(part(pt(T, _, _)), ci(D, Ps, Q, Pts, Ms, As), C, ci(D?, Ps?, Q?, Pts?, Ms?, [act(C?, T?)|As?])).
+act_join2(nopart, I, _, I?).
+procedure put_info(Infos?, Info?, Info?, Infos).
+put_info([], _, _, []).
+put_info([J|Is], I, I1, [I1?|Is?]) :- I? =?= J? | true.
+put_info([J|Is], I, I1, [J?|Is1?]) :- otherwise | put_info(Is?, I?, I1?, Is1).
 
 %% The agent's entry for the class of a schema-binding of the participants and atoms Ps: the entry one of whose schema-bindings it is linked to (in_class), and nocls where none is.
 procedure cache_find(RoleSpecs?, Binding?, Deltas?, Infos?, ClassRes).
 cache_find(_, _, _, [], nocls).
-cache_find(Rs, B, Ps, [ci(C, Ps1, Q, Pts, Ms)|Is], R?) :-
+cache_find(Rs, B, Ps, [ci(C, Ps1, Q, Pts, Ms, As)|Is], R?) :-
     ground(Rs?), ground(B?), ground(Ps?), ground(Ps1?), ground(Q?), ground(Ms?) |
     in_class(Rs?, B?, Ps?, Ps1?, Q?, Ms?, E),
-    cache_find1(E?, ci(C?, Ps1?, Q?, Pts?, Ms?), Rs?, B?, Ps?, Is?, R).
+    cache_find1(E?, ci(C?, Ps1?, Q?, Pts?, Ms?, As?), Rs?, B?, Ps?, Is?, R).
 procedure cache_find1(YesNo?, Info?, RoleSpecs?, Binding?, Deltas?, Infos?, ClassRes).
 cache_find1(yes, I, _, _, _, _, cls(I?)).
 cache_find1(no, _, Rs, B, Ps, Is, R?) :- cache_find(Rs?, B?, Ps?, Is?, R).
@@ -4666,15 +4708,50 @@ new_info0(C, Ps, Ms1, Q, Rf, Id, I?) :- ground(C?), ground(Q?), ground(Rf?) |
     class_mates(Nm?, B?, Ms2?, Q?, Rf?, Ms),
     new_info1(C?, Ps?, Ms?, Id?, I).
 procedure new_info1(Class?, Deltas?, Mates?, Peer?, Info).
-new_info1(C, Ps, Ms, Id, ci(C?, Ps?, Q?, Pts?, Ms?)) :- ground(Ps?), ground(Ms?) |
+new_info1(C, Ps, Ms, Id, I?) :- ground(C?), ground(Ps?), ground(Ms?), ground(Id?) |
+    deltas_peers(Ps?, Q),
+    info_parts_of(Ms?, Q?, Id?, Pts),
+    new_info2(C?, Ps?, Ms?, Id?, Pts?, I).
+procedure new_info2(Class?, Deltas?, Mates?, Peer?, Parts?, Info).
+new_info2(C, Ps, Ms, Id, Pts, I?) :- ground(C?), ground(Ps?), ground(Ms?), ground(Pts?) |
     deltas_peers(Ps?, Q),
     deltas_peers(Ps?, Q1),
-    info_parts_of(Ms?, Q1?, Id?, Pts).
+    acts_of(Ms?, Pts?, Q1?, Id?, As),
+    act_join(ci(C?, Ps?, Q?, Pts?, Ms?, As?), C?, I).
+%% The acts of the schema-bindings Ms of a class, each act(C, T): C its term, and T the term of the part among Pts that it determines.
+procedure acts_of(Mates?, Parts?, Peers?, Peer?, Acts).
+acts_of([], _, _, _, []).
+acts_of([mate(N, B, G, _)|Ms], Pts, Q, Id, [A?|As?]) :-
+    ground(N?), ground(B?), ground(Pts?), ground(Q?), ground(Id?) |
+    class_of(N?, B?, Id?, C),
+    act_of(C?, Pts?, N?, B?, G?, Q?, A),
+    acts_of(Ms?, Pts?, Q?, Id?, As).
+procedure act_of(Class?, Parts?, Constant?, Binding?, Peers?, Peers?, Act).
+act_of(C, Pts, N, B, G, Q, act(C?, T?)) :- ground(C?), ground(Pts?) |
+    act_among(Pts?, C?, Am),
+    act_term(Am?, Pts?, C?, N?, B?, G?, Q?, T).
+%% Whether the term C names one of the parts.
+procedure act_among(Parts?, Class?, YesNo).
+act_among([], _, no).
+act_among([pt(T, _, _)|_], C, yes) :- C? =?= T? | true.
+act_among([_|Pts], C, B?) :- otherwise | act_among(Pts?, C?, B).
+procedure act_term(YesNo?, Parts?, Class?, Constant?, Binding?, Peers?, Peers?, Class).
+act_term(yes, _, C, _, _, _, _, C?).
+act_term(no, [pt(T, _, _)], _, _, _, _, _, T?).
+act_term(no, [], C, _, _, _, _, C?).
+act_term(no, [pt(T, G1, _), P|Pts], C, N, B, G, Q, R?) :-
+    ground(T?), ground(N?), ground(B?), ground(G?), ground(Q?) |
+    binding_of(T?, N1, B1),
+    same_bpart(Q?, N?, B?, G?, N1?, B1?, G1?, S),
+    act_term1(S?, T?, [P?|Pts?], C?, N?, B?, G?, Q?, R).
+procedure act_term1(YesNo?, Class?, Parts?, Class?, Constant?, Binding?, Peers?, Peers?, Class).
+act_term1(yes, T, _, _, _, _, _, _, T?).
+act_term1(no, _, Pts, C, N, B, G, Q, R?) :- act_term(no, Pts?, C?, N?, B?, G?, Q?, R).
 
 procedure info_q(Info?, Peers).
-info_q(ci(_, _, Q, _, _), Q?).
+info_q(ci(_, _, Q, _, _, _), Q?).
 procedure info_parts(Info?, Parts).
-info_parts(ci(_, _, _, Pts, _), Pts?).
+info_parts(ci(_, _, _, Pts, _, _), Pts?).
 
 %% The participants of a class and the atoms each deletes and adds: the join
 %% of those of the roles sent to it (GSC, Definition "Compilation").
