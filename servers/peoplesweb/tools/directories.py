@@ -127,7 +127,7 @@ PROJECTS = [
     ('IVMAT', 'Implementing Grassroots Contracts with Volitional Two-Phase Commit', ['IVMAT']),
     ('GFWC', 'Grassroots Federation Without Consensus', ['GFWC']),
     ('CDWC', 'Constitutional Democracy Without Consensus', ['CDWC']),
-    ('GW', 'The Grassroots Web', ['GW']),
+    ('GW', 'Grassroots and the Web', ['GW']),
     ('Secure-GLP', 'Secure GLP', ['Secure-GLP']),
     ('P99', 'Solving the Ninety-Nine Prolog Problems in Grassroots Logic Programming', ['P99']),
     ('DDD', 'Digital Speech Acts Dissolve Orphaned Disinformation', ['DDD']),
