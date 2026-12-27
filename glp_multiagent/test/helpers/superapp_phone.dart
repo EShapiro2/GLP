@@ -131,7 +131,7 @@ class SuperAppPhone {
 
   /// The card home draws of a person nearby whom the person knows, the
   /// person of key [key], where one is open: `form(nearby, ...)`, the person
-  /// and the button befriend (home.vglp, befriend_card/3).
+  /// and the button befriend (home.vglp, befriend_card/4).
   OpenConstruct? nearbyCard(String key) {
     for (final c in ui.bridge.constructs) {
       if (c.id != 0 &&

@@ -93,4 +93,32 @@ trio(SA, SB, SC, LA?, LB?, LC?, N?) :-
     person(DC?, GC, ps(nosess, [], [], SC?), LC),
     merge(OutA?, OutB?, Net1),
     merge(Net1?, OutC?, Net),
-    route3(Net?, alice, InA, bob, InB, carol, InC, N).
+    hold_intros(Net?, [], Net2),
+    hold_pay(Net2?, Net3),
+    route3(Net3?, alice, InA, bob, InB, carol, InC, N).
+
+%% The network keeps the order of the play, however fast each machine is.  hold_intros(In?, Held?, Out): carol's introductions of alice and bob to each other, held until alice's hello of the swap passes, so that alice requests the payment and the swap while bob is unknown to her.
+procedure hold_intros(Stream(Net)?, Nets?, Stream(Net)).
+hold_intros([], Hs, Hs?).
+hold_intros([msg(P, intro(A, B))|Ms], Hs, Out?) :- hold_intros(Ms?, [msg(P?, intro(A?, B?))|Hs?], Out).
+hold_intros([msg(bob, hello(alice, swap(alice, bob, carol, bob)))|Ms], Hs, [msg(bob, hello(alice, swap(alice, bob, carol, bob)))|Out?]) :-
+    put_nets(Hs?, Ms?, Out).
+hold_intros([M|Ms], Hs, [M?|Out?]) :- otherwise | hold_intros(Ms?, Hs?, Out).
+Nets ::= [] ; [Net | Nets].
+procedure put_nets(Nets?, Stream(Net)?, Stream(Net)).
+put_nets([], Ms, Ms?).
+put_nets([H|Hs], Ms, [H?|Out?]) :- put_nets(Hs?, Ms?, Out).
+
+%% hold_pay(In?, Out): alice's start of the payment, held until bob's start of the swap has passed, so that bob proposes the swap before he reads the payment.
+procedure hold_pay(Stream(Net)?, Stream(Net)).
+hold_pay([], []).
+hold_pay([msg(bob, cargo(alice, start(attempt(alice, K, R, pay(alice, bob), Nm))))|Ms], Out?) :- ground(K?), ground(R?), ground(Nm?) |
+    hold_pay1(Ms?, msg(bob, cargo(alice, start(attempt(alice, K?, R?, pay(alice, bob), Nm?)))), Out).
+hold_pay([msg(alice, cargo(bob, start(attempt(bob, K, R, swap(alice, bob, carol, bob), Nm))))|Ms],
+        [msg(alice, cargo(bob, start(attempt(bob, K?, R?, swap(alice, bob, carol, bob), Nm?))))|Ms?]).
+hold_pay([M|Ms], [M?|Out?]) :- otherwise | hold_pay(Ms?, Out).
+procedure hold_pay1(Stream(Net)?, Net?, Stream(Net)).
+hold_pay1([], H, [H?]).
+hold_pay1([msg(alice, cargo(bob, start(attempt(bob, K, R, swap(alice, bob, carol, bob), Nm))))|Ms], H,
+        [msg(alice, cargo(bob, start(attempt(bob, K?, R?, swap(alice, bob, carol, bob), Nm?)))), H?|Ms?]).
+hold_pay1([M|Ms], H, [M?|Out?]) :- otherwise | hold_pay1(Ms?, H?, Out).

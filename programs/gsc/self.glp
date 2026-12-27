@@ -278,6 +278,7 @@ NSchema    ::= schema(Constant, Args, NRoleSpecs)
              ; qschema(Constant, Args, Args, Constraint, NRoleSpecs, Conjuncts, Forms).
 NContract  ::= [] ; [NSchema | NContract].
 NDeclared  ::= NContract ; reflexive(Preds, NContract).
+NDeclareds ::= [] ; [NDeclared | NDeclareds].
 
 % The contract as its owner writes it (GSC 25b6b3c, Section 2: "A name in a
 % pragma is the schema's role of that name, the schemas naming their roles as
@@ -350,6 +351,7 @@ WContract  ::= [] ; [WSchema | WContract].
 % declares its term by them and declares no copy.
 WBody      ::= WContract ; reflexive(Preds, WContract).
 WDeclared  ::= WBody ; environment(Preds, WBody) ; parametric(SParams, WDeclared).
+WDeclareds ::= [] ; [WDeclared | WDeclareds].
 
 % The contract as the checker reads it, its names and environment predicates
 % dropped.
@@ -4562,6 +4564,25 @@ check_read([], C, V?) :- ground(C?) |
     param_list(C?, Pm),
     check # check_env_params(D?, Ev?, Pm?, V).
 check_read([F|Fs], _, malformed([F?|Fs?])).
+
+% The verdict by the Calculus's Definition "Syntax" (syntax.glp), C the contract and Cs its supercontracts.
+imported procedure syntax#syntax(NDeclared?, NDeclareds?, Preds?, Verdict).
+exported procedure syntax(WDeclared?, WDeclareds?, Verdict).
+syntax(C, Cs, V?) :- ground(C?), ground(Cs?) |
+    read_faults(C?, F),
+    syntax_read(F?, C?, Cs?, V).
+
+procedure syntax_read(Faults?, WDeclared?, WDeclareds?, Verdict).
+syntax_read([], C, Cs, V?) :- ground(C?) |
+    unnamed(C?, D),
+    env_preds(C?, Ev),
+    unnamed_all(Cs?, Ds),
+    syntax # syntax(D?, Ds?, Ev?, V).
+syntax_read([F|Fs], _, _, malformed([F?|Fs?])).
+
+procedure unnamed_all(WDeclareds?, NDeclareds).
+unnamed_all([], []).
+unnamed_all([C|Cs], [D?|Ds?]) :- unnamed(C?, D), unnamed_all(Cs?, Ds).
 
 % A contract as the checker reads it, each schema of the clause syntax in
 % the checker's form with its roles' names, schema(Name, Names, Vars,

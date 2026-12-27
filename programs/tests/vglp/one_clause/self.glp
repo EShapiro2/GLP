@@ -251,3 +251,7 @@ agent(ch([E | Gs], []), ch(N, [])) :- start(E?, Gs?, N?).
 
 procedure start(Constant?, PersonIn(Drawn)?, Stream(NetMsg(Constant))?).
 start(responder_init, Gs, N) :- responder_init(bob, Gs?, N?).
+
+%% The reader of an answer: a question nobody holds the reader of is closed.
+exported procedure(X) hold(X?).
+hold(X) :- ground(X?) | true.

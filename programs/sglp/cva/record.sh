@@ -44,6 +44,9 @@
 # --check), and each seed's first simulated day, holding the log's entries up
 # to 86400 s, or up to the record's horizon where it is shorter, to the
 # record's.  The suite's Section SGLP runs it on every record under simulation/.
+# A record whose first day takes too long to run again names in its manifest the
+# hours that the check runs in place of the day, "- check: 4 hours": no
+# simulation runs longer than ten minutes (Udi, 2026-11-04).
 #
 # Exits 0 when every step ran and, with --check, everything is as recorded; 1
 # otherwise, the differing file or the failed step named; 2 on a bad argument.
@@ -83,6 +86,14 @@ cascade_files() {
 # field <manifest> <key>: the value of the manifest's line "- <key>: <value>".
 field() { sed -n "s/^- $2: //p" "$1" | head -1; }
 
+# seconds <count> <unit>: the length in seconds, -1 for what is no unit of time.
+seconds() {
+    awk -v c="$1" -v u="$2" 'BEGIN {
+        s["second"] = s["seconds"] = 1; s["minute"] = s["minutes"] = 60; s["hour"] = s["hours"] = 3600
+        s["day"] = s["days"] = 86400; s["week"] = s["weeks"] = 604800; s["year"] = s["years"] = 31557600
+        print (u in s) ? c * s[u] : -1 }'
+}
+
 # first_day <log> <secs>: the log's entries of time up to <secs>.
 first_day() { awk -F'\t' -v h="$2" 'NF == 4 && $1 + 0 <= h + 0' "$1"; }
 
@@ -102,23 +113,28 @@ if [ $# -ge 1 ] && [ "$1" = "--check" ]; then
     done
     [ "$STATUS" = 0 ] || printf '%s\n' "$TX" | grep -v ': as printed$' | head -10
     read -r COUNT UNIT <<< "$UNTIL"
-    SECS=$(awk -v c="$COUNT" -v u="$UNIT" 'BEGIN {
-        s["second"] = s["seconds"] = 1; s["minute"] = s["minutes"] = 60; s["hour"] = s["hours"] = 3600
-        s["day"] = s["days"] = 86400; s["week"] = s["weeks"] = 604800; s["year"] = s["years"] = 31557600
-        print (u in s) ? c * s[u] : -1 }')
+    SECS=$(seconds "$COUNT" "$UNIT")
     [ "$SECS" != "-1" ] || { echo "record.sh: the horizon $UNTIL has no unit of time"; exit 1; }
     if awk -v x="$SECS" 'BEGIN { exit !(x + 0 > 86400) }'; then H=86400; HU="1 day"; else H=$SECS; HU="$UNTIL"; fi
+    PART="first day"; CHECK=$(field "$M" check)
+    if [ -n "$CHECK" ]; then
+        read -r COUNT UNIT <<< "$CHECK"
+        SECS=$(seconds "$COUNT" "$UNIT")
+        awk -v x="$SECS" -v h="$H" 'BEGIN { exit !(x + 0 > 0 && x + 0 <= h + 0) }' ||
+            { echo "record.sh: the check $CHECK is no part of the first day"; exit 1; }
+        H=$SECS; HU=$CHECK; PART="first $CHECK"
+    fi
     mkdir -p "$WORK/printed" && cp "$REC/profiles.glp" "$REC/population.glp" "$WORK/printed/" || exit 1
     for s in $(printf '%s' "$SEEDS" | tr ',' ' '); do
         if ! bash "$HERE/run.sh" "$WORK/platform.glp" "$WORK/printed" "$N" "$HU" "$s" "$WORK/$s.log" > "$WORK/$s.out" 2>&1; then
-            echo "$s.log: the run of the first day failed"; sed 's/^/    /' "$WORK/$s.out" | tail -5; STATUS=1; continue
+            echo "$s.log: the run of the $PART failed"; sed 's/^/    /' "$WORK/$s.out" | tail -5; STATUS=1; continue
         fi
         first_day "$REC/$s.log" "$H" > "$WORK/$s.rec"
         first_day "$WORK/$s.log" "$H" > "$WORK/$s.now"
         if [ -f "$REC/$s.log" ] && cmp -s "$WORK/$s.rec" "$WORK/$s.now"; then
-            echo "$s.log: first day as recorded, $(wc -l < "$WORK/$s.now" | tr -d ' ') entries"
+            echo "$s.log: $PART as recorded, $(wc -l < "$WORK/$s.now" | tr -d ' ') entries"
         else
-            echo "$s.log: first day NOT as recorded"
+            echo "$s.log: $PART NOT as recorded"
             diff "$WORK/$s.rec" "$WORK/$s.now" | head -4 | sed 's/^/    /'
             STATUS=1
         fi

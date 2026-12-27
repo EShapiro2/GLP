@@ -101,6 +101,8 @@ cd <worktree>/glp_runtime && printf 'load ../programs/path/to/file.glp\ngoal.\n:
 
 Loading a project: enter the directory path at the prompt; the project linker resolves all `M # goal(...)` cross-module calls at compile time.  REPL commands: `:quit`, `:trace`, `:debug`, `:limit N`, `:emit <dir>`.
 
+A query's answer that you read at the REPL is held by no goal.  So a volitional procedure run there, whose answer goes to the query and to nothing else, has its question closed and taken off the screen.  Hold the answer in a goal, as `hold(D?)` of `programs/tests/vglp/one_clause/self.glp` (GLP T23, 2026-12-26 21:36 UTC, item 7).
+
 ### Test suites
 
 | Suite | Command (from the worktree root) | Tests |

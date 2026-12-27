@@ -46,3 +46,19 @@ owner(none, go).
 
 procedure assign(Constant).
 assign(hello).
+
+%% feed(X, G?, O), say(G), first(X?)          O = widowed: first/1 drops the tail
+%%
+%% feed/3 waits on widowed_writer/1, goes on by its second clause and waits
+%% again, for the tail of what it wrote.  Its first wait is over: the list it
+%% watched, bound since, is no occurrence of that tail.
+procedure feed(Stream(Constant), Stream(Go)?, Fate).
+feed(X?, _, widowed) :- widowed_writer(X) | true.
+feed([a | X?], [go | Gs], F?) :- feed(X, Gs?, F).
+
+procedure say(Stream(Go)).
+say([go]).
+
+procedure first(Stream(Constant)?).
+first([_ | _]).
+first([]).

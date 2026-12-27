@@ -18,4 +18,4 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 |---|---|
 | `GSG_sglp.glp` | the owner's sGLP source, as it stood |
 | `profiles.glp`, `population.glp` | printed by programs/sglp/transform.sh --interface from it over the platform's interface |
-| `1.log`, `1.draw` | seed 1: 4388 answers, the clock 86369.58810615343; the population's draw, draw local 10 open 6 keen 6 choosy 10 |
+| `1.log`, `1.draw` | seed 1: 4292 answers, the clock 86369.58810615343; the population's draw, draw local 10 open 6 keen 6 choosy 10 |

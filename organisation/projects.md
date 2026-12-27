@@ -24,7 +24,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | vGLP | OSPM, the old vGLP paper (VEUI) | VEUI-Volition-Elicitation-Rationalizing-the-GLP-Smartphone-User-Interface | main_UIVE.tex | shapiro2026volition | docs/decisions.md |
 | sGLP | sGLP, Stochastic GLP | svGLP-Stochastic-Volitional-GLP | main_svGLP.tex | shapiro2026sglp | docs/decisions.md |
 | VMAT | VMAT, volition-guarded multiagent atomic transactions | Grassroots-atomic-transactions | main VMAT.tex | lewis2026volitional | docs/decisions.md |
-| IVMAT | IVMAT, Grassroots Contracts: An Asynchronous Implementation of the Digital Sphere; its Cowork sessions are Distributed #n, for the fault-resilient implementation of the digital sphere (Udi, 2026-12-21 15:20 UTC); it has the compiler of contracts to vGLP, GLP programs/vglp/cva/compiler, and cites the vGLP paper (Udi, 2026-12-26 14:28 UTC) | IVMAT | main_UIVE.tex | keidar2026ivmat | docs/decisions.md |
+| IVMAT | IVMAT, Implementing Grassroots Contracts with Volitional Two-Phase Commit; its Cowork sessions are Distributed #n, for the fault-resilient implementation of the digital sphere (Udi, 2026-12-21 15:20 UTC); it has the compiler of contracts to vGLP, GLP programs/vglp/cva/compiler, and cites the vGLP paper (Udi, 2026-12-26 14:28 UTC) | IVMAT | main_UIVE.tex | keidar2026ivmat | docs/decisions.md |
 | GO | GO, Grassroots Organisations | GO-Grassroots-Organisations | main_characterisation_ArXiv.tex | | docs/decisions.md |
 | GM | GM, Grassroots Matching | GM-Grassroots-Matching | main_characterisation_ArXiv.tex | | docs/decisions.md |
 | GAI | GAI, Grassroots Corrals AI Risks | GAI-Grassroots-Building-AI-Resilience-with-AI | main_characterisation_ArXiv.tex | | docs/decisions.md |
@@ -44,7 +44,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Monotonic | Monotonic Grassroots Contracts (Monotonic #N) | MonotonicGC | main.tex | | docs/decisions.md |
 | CCDG | Constitutional Consensus, OPODIS version | Constitutional-Consensus | mainConstitutionalConsensus_OPODIS.tex | | docs/decisions.md |
 | Secure-GLP | Secure GLP | Secure-GLP | main_SGLP.tex | keidar2026secure | docs/decisions.md |
-| GW | GW, the grassroots web (GPW, Grassroots Personal Websites, until 2026-12-07) | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
+| GW | GW, Grassroots and the Web (Udi, 2026-12-27 20:54 UTC: "I renamed GPW to Grassroots and the Web"; the grassroots web until then, and GPW, Grassroots Personal Websites, until 2026-12-07); its Cowork sessions are Grassroots+Web #n | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
 | Legal | DSA | DSA | main.tex | golike2026digital | docs/decisions.md |
 | Legal | KYC, Making Digital Speech Accountable | KYC-Making-Digital-Speech-Accountable | main.tex | golike2026kyc | docs/decisions.md |
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |

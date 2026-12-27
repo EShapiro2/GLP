@@ -44,50 +44,76 @@ def split_top(s):
         elif c==',' and depth==0: out.append(s[begin:i].strip()); begin=i+1
     return out+[s[begin:].strip()]
 
+def effect(act,came,gone):
+    """The atoms, of those that came and went at one instant at each person of the views, that show
+    the act taken: came and gone each give the atoms of a key.  The act's first argument is the key
+    of the person who requests it."""
+    k,xs=act[:act.index('(')],split_top(act[act.index('(')+1:-1]); me=xs[0]
+    def c(p,x): return [(p,x)] if x in came[p] else []
+    if k=='establish': return c(me,'identity')
+    if k=='befriend': return c(me,f'friend({xs[1]})')
+    if k=='unfriend': return [(me,f'friend({xs[1]})')] if f'friend({xs[1]})' in gone[me] else []
+    notes=[x for x in xs if re.fullmatch(r'\[\d+(, \d+)*\]',x)]
+    if not notes: sys.exit(f'compare.py: acts() has no reading of the act {act}')
+    ids=set(re.findall(r'\d+',notes[0]))
+    return [(me,x) for x in came[me]|gone[me] if ids&set(re.findall(r'\d+',x))]
+
 def acts(log):
     """The acts requested in a log, by their outcome: taken and refused, each a count by the act's
-    name; waits, the simulated seconds from the request to the act of each act taken, by the act's name; and open, the
-    requests with no outcome at the end.
+    name; waits, the simulated seconds from the request to the act of each act taken, by the act's
+    name; open, the requests with no outcome at the end; and unasked, the events of a repeated
+    course (replay.py) that make a request and that no question of the platform took.
 
     The log is read an instant at a time, the lines of one simulated time.  An act is refused at the
-    instant its person's screen shows its refusal.  It is taken at the instant whose last view of its
-    person lists it no more among the acts under way.  A request to befriend is listed only while it
-    is tried and may be tried again, so it is taken at the instant the two are first shown as
-    friends; of several requests between the two, the one the other approved then is the act taken,
-    or the first requested where both asked."""
+    instant its person's screen shows its refusal.  It is taken at the instant the atoms of the views
+    show it: establish by the person's identity; befriend and unfriend by friend; an act on notes by
+    the change of an atom of its person that names one of them.  Of several requests that one change
+    shows, the act taken is, of a befriending, the one the other approved then, and otherwise the
+    first requested.  Two who know each other may acquaint again, and may be introduced, which
+    changes no atom; so acquaint and introduce are taken at the instant the two know each other and
+    the last view of the person who requests it lists it no more among the acts under way.
+
+    A request is made at its event, where the log has the events of a repeated course, and otherwise
+    at the instant it is answered."""
     pend=collections.defaultdict(list); taken=collections.Counter(); refused=collections.Counter(); waits=collections.defaultdict(list)
-    now=None; shown={}; no=collections.defaultdict(list); yes=set(); friends=collections.defaultdict(set); key={}
-    def take(a,e): k=e[0].split('(')[0]; pend[a].remove(e); taken[k]+=1; waits[k].append(now-e[1])
+    lines=[p for p in (l.rstrip('\n').split('\t') for l in open(log)) if len(p)==4]
+    events=collections.defaultdict(list); asked=collections.Counter()
+    for t,a,ty,x in lines:
+        if ty=='event' and x=='request': events[a].append(float(t))
+    now=None; shown={}; no=collections.defaultdict(list); yes=set(); atoms=collections.defaultdict(set)
     def instant():
-        new=set()
+        came=collections.defaultdict(set); gone=collections.defaultdict(set); under_way={}
         for a,view in shown.items():
-            f=split_top(view[5:-1]); key[f[0]]=a
-            fr=set(re.findall(r'\bfriend\((\w+)\)',f[1]))
-            new|={frozenset((f[0],b)) for b in fr-friends[a]}; friends[a]=fr
+            f=split_top(view[5:-1]); under_way[a]=split_top(f[3][1:-1])
+            new=set(split_top(f[1][1:-1])); came[f[0]]=new-atoms[f[0]]; gone[f[0]]=atoms[f[0]]-new; atoms[f[0]]=new
         for a,rs in no.items():
             for act in rs:
                 e=next((e for e in pend[a] if e[0]==act),None)
                 if e: refused[act.split('(')[0]]+=1; pend[a].remove(e)
-        for a,view in shown.items():
-            under_way=split_top(split_top(view[5:-1])[3][1:-1])
-            for e in list(pend[a]):
-                if e[0] not in under_way and not e[0].startswith('befriend('): take(a,e)
-        for pair in new:
-            c=[(e[0] not in yes,e[1],a,e) for p in pair for a in [key.get(p)] for e in pend.get(a,[])
-               if e[0].startswith('befriend(') and frozenset(split_top(e[0][9:-1]))==pair]
-            if c: _,_,a,e=min(c); take(a,e)
+        for _,_,_,a,e in sorted((not e[0].startswith('befriend(') or e[0] not in yes,e[1],i,a,e) for a,es in pend.items() for i,e in enumerate(es)):
+            k=e[0].split('(')[0]
+            if k in ('acquaint','introduce'):
+                x,y=split_top(e[0][len(k)+1:-1])[-2:]; shows=[]
+                if f'knows({y})' not in atoms[x] or e[0] in under_way.get(a,[e[0]]): continue
+            else:
+                shows=effect(e[0],came,gone)
+                if not shows: continue
+            pend[a].remove(e); taken[k]+=1; waits[k].append(now-e[1])
+            if k=='befriend': x,y=split_top(e[0][9:-1]); shows=[(x,f'friend({y})'),(y,f'friend({x})')]
+            for q,x in shows: came[q].discard(x); gone[q].discard(x)
         shown.clear(); no.clear(); yes.clear()
-    for l in open(log):
-        p=l.rstrip('\n').split('\t')
-        if len(p)!=4: continue
-        t,a,ty,x=float(p[0]),p[1],p[2],p[3]
+    for t,a,ty,x in lines:
+        t=float(t)
         if t!=now: instant(); now=t
-        if ty=='Request?' and x.startswith('propose('): pend[a].append((x[8:-1],t))
+        if ty=='Request?':
+            i=asked[a]; asked[a]+=1
+            if x.startswith('propose('): pend[a].append((x[8:-1],events[a][i] if a in events else t))
         elif ty=='Approval' and x.endswith(', yes)'): yes.update(split_top(split_top(x[9:-1])[0].split('(',1)[1][:-1]))
         elif ty=='output' and x.startswith('refused('): no[a].append(split_top(x[8:-1])[0])
         elif ty=='output' and x.startswith('view('): shown[a]=x
     instant()
-    return {'taken':dict(taken),'refused':dict(refused),'waits':dict(waits),'open':sum(map(len,pend.values()))}
+    return {'taken':dict(taken),'refused':dict(refused),'waits':dict(waits),'open':sum(map(len,pend.values())),
+            'unasked':sum(len(v)-asked[a] for a,v in events.items())}
 
 def timed(cmd,cwd,out):
     """Run cmd to its end, its output into the file out: its exit, wall and user seconds and the largest memory, in MB, of a process of it."""
@@ -175,16 +201,20 @@ def main():
                         res['runs'].append(r); save()
     summary(res,out,only,list(trees)); print(open(out+'/summary.md').read()); return 0
 
+def fmt(x): return '---' if x is None else f'{x:,.0f}' if abs(x)>=1000 else f'{x:.4g}'
+
+def table(rows,trees,one='Value'):
+    """The lines of a table of the measures rows, each a name and a function of a copy, with the change where the copies are two."""
+    two=len(trees)==2
+    L=['| Measure | '+('Before | After | Change |' if two else f'{one} |'),'|---|'+'---|'*(3 if two else 1)]
+    for name,f in rows:
+        vs=[f(n) for n in trees]
+        ch=[] if not two else ['---' if None in vs else 'none' if vs[0]==vs[1] else 'from 0' if not vs[0] else f'{100*(vs[1]-vs[0])/vs[0]:+.1f} %']
+        L.append(f'| {name} | '+' | '.join([fmt(v) for v in vs]+ch)+' |')
+    return L+['']
+
 def summary(res,out,only,trees):
     def pick(n,c,s,kind,k): return med([r.get(k) for r in res['runs'] if (r['tree'],r['case'],r['seed'],r['kind'])==(n,c,s,kind)])
-    def fmt(x): return '---' if x is None else f'{x:,.0f}' if abs(x)>=1000 else f'{x:.4g}'
-    def table(rows):
-        two=len(trees)==2
-        L=['| Measure | '+('Before | After | Change |' if two else 'Median |'),'|---|'+'---|'*(3 if two else 1)]
-        for name,vs in rows:
-            ch=[] if not two else ['---' if None in vs else 'none' if vs[0]==vs[1] else 'from 0' if not vs[0] else f'{100*(vs[1]-vs[0])/vs[0]:+.1f} %']
-            L.append(f'| {name} | '+' | '.join([fmt(v) for v in vs]+ch)+' |')
-        return L+['']
     m=res['machine']
     L=['# The performance of the compiler of contracts to vGLP','',f"Made by tools/cloud/bench/compiler/compare.py on {res['date']}, {res['reps']} repetitions, the median of them.",'',
        f"The machine: {m['processor']}, {m['cores']} cores, {m['system']}; {m['dart']}.",'']
@@ -208,14 +238,14 @@ def summary(res,out,only,trees):
               ('Reductions',lambda n:pick(n,c,s,'run','reductions')),('Messages',lambda n:pick(n,c,s,'run','messages')),('Tries',lambda n:pick(n,c,s,'run','tries')),
               ('Acts taken',lambda n:total(n,'taken')),('Acts refused',lambda n:total(n,'refused')),('Requests open at the end',lambda n:pick(n,c,s,'run','open')),
               ('Largest memory, MB',lambda n:pick(n,c,s,'run','mb'))]
-            L+=table([(k,[f(n) for n in trees]) for k,f in rows])
+            L+=table(rows,trees,'Median')
             if len(trees)==2:
                 same=filecmp.cmp(f'{out}/{c}_{s}_run_before_1.log',f'{out}/{c}_{s}_run_after_1.log',False)
                 L+=['The logs of the two copies are '+('the same.' if same else 'not the same.'),'']
-    L+=['## The size of the platforms, in bytes','']+table([(f'{c}, {f}',[res['trees'][n]['sizes'][c][f] for n in trees]) for c in only for f in ('platform.vglp','platform.glp')])
+    L+=['## The size of the platforms, in bytes','']+table([(f'{c}, {f}',lambda n,c=c,f=f:res['trees'][n]['sizes'][c][f]) for c in only for f in ('platform.vglp','platform.glp')],trees)
     if res['cascade']:
         cs=list(dict.fromkeys(r['contract'] for r in res['cascade']))
-        L+=['## The cascade, cascade.sh --check','']+table([(f'{c}, {k} seconds',[med([r[k] for r in res['cascade'] if (r['contract'],r['tree'])==(c,n)]) for n in trees]) for c in cs for k in ('wall','user')])
+        L+=['## The cascade, cascade.sh --check','']+table([(f'{c}, {k} seconds',lambda n,c=c,k=k:med([r[k] for r in res['cascade'] if (r['contract'],r['tree'])==(c,n)])) for c in cs for k in ('wall','user')],trees,'Median')
         L+=['The contracts run once: '+', '.join(CASCADE_ONCE)+'.','']
     open(out+'/summary.md','w').write('\n'.join(L))
 
