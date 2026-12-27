@@ -193,10 +193,10 @@ Act: Alice [Act]
 Join: Bob [Join] <orga> <decider>
   Decider: Bob asks for your consent to join.
   Codecider: Bob asks for your consent to join.
-Leave: Bob [Leave] <dollar>
-Leave owed nothing: Bob [Leave owed nothing] <dollar>
-Officer leave: Bob [Officer leave] <dollar>
-Officer leave owed nothing: Bob [Officer leave owed nothing] <dollar>
+Leave: Bob [Leave]
+Leave owed nothing: Bob [Leave owed nothing]
+Officer leave: Bob [Officer leave]
+Officer leave owed nothing: Bob [Officer leave owed nothing]
 Expel: Decider [Expel] <bob>
   Codecider: Decider asks for your consent to expel.
 Officer expel: Decider [Officer expel] <bob>
