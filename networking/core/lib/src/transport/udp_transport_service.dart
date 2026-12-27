@@ -670,6 +670,17 @@ class UdpTransportService extends TransportService {
     final addressKey = address.toAddressString();
     onDatagramFrom?.call(addressKey);
     var peerId = _addressToPeerId[addressKey];
+    if (peerId != null && !_peerPaths.containsKey(peerId)) {
+      // An entry that outlived its path: a peer keyed here and then at
+      // another address keeps this entry while its path stands, so that a
+      // reply from here still reaches it ([mapIncomingConnectionToPubkey]),
+      // and once the path goes the entry names no one.  What comes from the
+      // address is then unsolicited, as from an address never seen; dropped,
+      // a new peer's handshake from a port the router gave out again went
+      // unanswered (device run of 2026-12-27).
+      _addressToPeerId.remove(addressKey);
+      peerId = null;
+    }
     if (peerId == null) {
       // Unsolicited inbound. Contact bootstraps with ANNOUNCE or a Noise
       // handshake (spec §Session Establishment); only those earn a temp
