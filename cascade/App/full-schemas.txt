@@ -71,6 +71,7 @@ AppStore:3 ■ Untrust store: ~trusts_store(Alice,Dave) <- trusts_store(Alice,Da
 AppStore:4 ■ Install from store: program(Alice,Prog,Bob), installed(Alice,Prog,Bob) <- lists_program(Dave,Prog,Bob), trusts_store(Alice,Dave), ~installed(Alice,Prog,Bob) guarded by Alice.
 Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
 Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
+Rendezvous:0 - | Environment: d holds n expired; z reads n as a permission of y at d; x is the recipient of n.
 Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
@@ -79,9 +80,9 @@ Rendezvous:2 ■ | Link has a new serial.
 Rendezvous:3 ■ Use link: ~registered(Dave,Link,Alice), spent(Dave,Link,Alice), address(Alice,Bob), address(Bob,Alice) <- knows(Bob,Dave), ~expired(Dave,Link), registered(Dave,Link,Alice) guarded by Bob.
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
-Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- knows(Alice,Bob), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
+Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- permission_of(Alice,Perm,Bob,Dave), recipient(Alice,Perm), knows(Alice,Bob), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
 Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice), address(Alice,Bob), address(Bob,Alice) <- knows(Alice,Dave), rendezvous_server(Dave), ~permission_withdrawn(Dave,Perm), permission(Alice,Bob,Perm,Dave) guarded by Alice.
-Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
+Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
 Directory:0 - | A *directory* is a service with a page every person can read.
 Directory:1 ■ Open directory: directory(Dora) <- guardian(Carol,Dora), ~directory(Dora) guarded by Carol.
 Directory:2 ■ | Listing.

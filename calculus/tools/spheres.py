@@ -733,7 +733,8 @@ def implementations(digital):
         ls = implementation_of(f[2])
         for old, new in rules:
             if old is None:
-                ls.append(new)
+                if new not in ls:      # the owner's text on main may have it already
+                    ls.append(new)
             elif old not in ls:
                 raise SystemExit("spheres.py: the Implementation rule of %s does not apply: %r" % (n, old[:60]))
             else:
