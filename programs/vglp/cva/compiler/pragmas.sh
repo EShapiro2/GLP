@@ -869,7 +869,7 @@ for my $f (@order) {
                     push @w, substr($w, 0, -1) if length($w) > 1 && $w =~ /s$/;
                 }
             }
-            push @tabs, { f => $f, name => $name, title => $title, list => "list(" . q_string($title) . ", [" . join(", ", map { q_atom($_) } @w) . "])" };
+            push @tabs, { f => $f, name => $name, title => $title, words => join(", ", @w), list => "list(" . q_string($title) . ", [" . join(", ", map { q_atom($_) } @w) . "])" };
             $tab = $title if $first;
             $first = 0;
             next;
@@ -1035,13 +1035,13 @@ for my $f (@order) {
         die "pragmas.sh: $f: the pragma \"$title\" names no person before its button, and a button is offered only to the person named before it\n";
     }
 }
-# A tab of an inherited tab’s name replaces it: a contract "has their tabs with its own, a tab of an inherited tab’s name replacing it" (vGLP 14d9064, Section 5.4, "The contract’s words", its last sentence), as GDO-L’s Pointing replaces GDO’s and DGC’s Coins those of GB and GC.  The tabs replacing a tab are those of its name in the contracts extending its contract, directly or through another; the last of them, those no other replaces, stand in its place.
-sub replacing_tabs { my ($t) = @_; return grep { $_->{title} eq $t->{title} && $_->{f} ne $t->{f} && $anc{ $_->{f} }{ $t->{f} } } @tabs }
+# A tab of an inherited tab’s name replaces it: a contract "has their tabs with its own, a tab of an inherited tab’s name replacing it" (vGLP 14d9064, Section 5.4, "The contract’s words", its last sentence), as GDO-L’s Pointing replaces GDO’s and DGC’s Coins those of GB and GC.  A tab that lists the same predicates replaces it too, as Children’s "Children" replaces Guardians’ "Guardianships" and Ward’s "Wards", all three of guardian (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:14 UTC).  The tabs replacing a tab are those of its name or its predicates in the contracts extending its contract, directly or through another; the last of them, those no other replaces, stand in its place.
+sub replacing_tabs { my ($t) = @_; return grep { ($_->{title} eq $t->{title} || $_->{words} eq $t->{words}) && $_->{f} ne $t->{f} && $anc{ $_->{f} }{ $t->{f} } } @tabs }
 my %tab_placed;
 for my $t (@tabs) {
     my @by = replacing_tabs($t);
     my @last = @by ? grep { !replacing_tabs($_) } @by : ($t);
-    push @lines_out, "$t->{name}: the tab $t->{title}: replaced by the tab of " . join(" and ", map { $_->{name} } @last) . " of the same name" if @by;
+    push @lines_out, "$t->{name}: the tab $t->{title}: replaced by the tab of " . join(" and ", map { $_->{name} } @last) . (@last == grep({ $_->{title} eq $t->{title} } @last) ? " of the same name" : " that lists the same") if @by;
     # A tab two contracts write alike, its name and its predicate, is one tab, taken once ("what two of them inherit from one contract is taken once", vGLP, Section 5.4, "The contract\x27s words"; vGLP #26).
     for my $k (@last) { push @lists, $k->{list} unless $tab_placed{ $k->{list} }++ }
 }
@@ -1160,6 +1160,11 @@ my %kept_fit; my @line_of;
 for my $i (0 .. $#pending) {
     my $pd = $pending[$i];
     my ($f, $title, $tab, $name) = @{$pd}{qw(f title tab name)};
+    # An act stands on the tab of its contract; where that tab is replaced, on the tab that replaces it.
+    if (my ($t) = grep { $_->{f} eq $f && $_->{title} eq $tab } @tabs) {
+        my ($by) = grep { !replacing_tabs($_) } replacing_tabs($t);
+        $tab = $by->{title} if $by;
+    }
     my @fields = @{ $pd->{fields} };
     my @real;
     my $failed = 0;
