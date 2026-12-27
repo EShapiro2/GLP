@@ -594,7 +594,7 @@ IFP_SENT = {
     'Provenance Groups': ['Agent message: Alice [Message]', '  Bob [Post]', '  Alice [Post own]', 'Post forward: Bob [Post forward]'],
     # Calculus T30, 2026-12-19, for Spheres T1's request of 10:39 UTC (record of Digital Grassroots Contracts, item 26, open 21): the acts of the clauses, in the form of Guardians'; an act by judgement has no button
     'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian] <ward>', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <person>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend] <ward> <person>', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint] <ward>', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend] <ward>', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend] <ward> <other ward>', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it
-    'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire] <ward>', 'Undertake: Alice [Undertake] <ward> <contract>'],
+    'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire]', 'Undertake: Alice [Undertake] <contract>'],     # the tab Wards shows the ward (IVMAT T2, 2026-12-27 02:59 UTC)
     'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
 }
 for _f in ('interface-sent-gm.json', 'interface-sent-go.json'):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts; GO T19, 2026-12-26 22:30 UTC (GO repo 9e4342d, docs/organisation-friends-2026-12-26/): Organisation
@@ -602,6 +602,9 @@ for _f in ('interface-sent-gm.json', 'interface-sent-go.json'):       # GM T2, 2
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
+    'Warded Groups': [('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]")],
+    'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
     'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>')],     # GCE T6, 2026-12-23
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),

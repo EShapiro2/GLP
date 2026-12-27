@@ -2,7 +2,7 @@ Digital Shareholding Corporation
 Interface pragmas.
 Look: 📈, money
 Shareholdings: the notes Alice holds.
-Officers: Decider [Appoint] <person> <role>
+Officers and organs: Decider [Appoint] <person> <role>
   Bob: Decider asks you to be an officer of the organisation Orga.
   Codecider: Decider asks that Bob be an officer of your organisation Orga.
   Decider [End officer] <person>
