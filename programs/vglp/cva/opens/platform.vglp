@@ -376,7 +376,8 @@ YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 %% A vote yes carries the readings of its voter's state, each a binding of the variables read at its roles and of the counts of the condition it takes (vGLP 566c186, Definition "Cargo, App State, Question, Approval, Free, Ready": "a vote yes carrying the readings of its voter's state and a vote no its reason"); a commit the readings the initiator chose, one of each participant's, joined ("a commit carrying the readings its initiator chose").
 %% A vote yes carries the readings of the voter's state, and, for a part whose condition holds a formula across roles, the atoms of its state the formula's atoms at its role match, yes(Readings, Atoms) (vGLP 5f55cf3, Section 5.4).
-Vote      ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).
+%% A vote is yes, no or unwilling (IVMAT aa776dc, Definition "Proposal, Attempt, Vote, Wound, Abort, Transaction"): no(D) of a voter that the act is not ready at, D what its state lacks, and unwilling of a guard whose person does not will the act.
+Vote      ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason) ; unwilling.
 Decision  ::= commit(Binding) ; abort(Peer, Reason) ; yield.
 Rho       ::= one(Class) ; rho(Proposal).
 Names     ::= none ; request(Rho, Integer).
@@ -3028,9 +3029,15 @@ procedure yes_vote(GAtoms?, Bindings?, Vote).
 yes_vote([], Ws, yes(Ws?)).
 yes_vote([G|Gs], Ws, yes(Ws?, [G?|Gs?])).
 %% Vote no, of reason D (Section 3.2, before Definition "Proposing": "vote y records voted(alpha, y), adds message(p, i, vote(alpha, y)) to o_p, ... and, if y = no and p is a guard of [t]_j, ends every approval of [t] pending at p; the reason of a vote no is declined where p has recorded answered(alpha, no) and unable otherwise"): recorded, sent to the initiator with its reason, and, the agent a guard of the attempt's part, every approval of the class pending at it ended, with the notice, the agent its refuser (vGLP f0acbc1, Section 5.4, "The compilation": "or from the vote where the agent's own vote no refused it").
+%% The vote of a refusal, by its reason: unwilling where the person declined, and no otherwise.
+procedure refusal(Reason?, Vote).
+refusal(declined, unwilling).
+refusal(unable, no(unable)).
+refusal(unable(Ls, Hs, Us), no(unable(Ls?, Hs?, Us?))).
 procedure vote_no(Info?, Attempt?, Peer?, Reason?, App?, Sends, Outputs, App).
-vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, no(D?)))], Ns?, app(S?, K?, L?, R2?)) :-
+vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?, L?, R2?)) :-
     ground(At?), ground(D?), ground(R?) |
+    refusal(D?, V),
     attempt_id(At?, P),
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
@@ -3220,6 +3227,7 @@ tally1(no, I, At, F, yes(Ws, Gs), St, Ss?, Ns?, St2?) :- ground(I?), ground(At?)
     set_app(St?, Ap1?, St1),
     tally_last(I?, At?, St1?, Ss, Ns, St2).
 tally1(no, I, At, F, no(D), St, Ss?, Ns?, St3?) :- tally_no(I?, At?, F?, D?, St?, Ss, Ns, St3).
+tally1(no, I, At, F, unwilling, St, Ss?, Ns?, St3?) :- tally_no(I?, At?, F?, declined, St?, Ss, Ns, St3).
 %% On the last yes (vGLP 566c186, Definition "Deciding", Tally: "If y = yes and a yes of every participant other than p is now recorded, p records chose(alpha, w) for some w in W with w_p in g(s) and, for each other participant q', w_q' among the readings recorded with its yes, if there is such a w.  If ... there is none, p refuses alpha ... a refusal on its condition, with itself as refuser, as unable"): the readings chosen, the first in a fixed order --- the participants in the order of the class, the agent's own readings of its state among them, each participant's in the order its vote carried them --- under which the part's condition holds with the schema-binding (choose_readings), recorded chose(At, W), W the readings joined; none, the attempt refused as on a no, the agent its refuser, unable, and unmet(At, N) recorded, N the attempts the agent has committed, which Propose under standing approvals reads.
 procedure tally_last(Info?, Attempt?, St?, Sends, Outputs, St).
 tally_last(I, At, St, Ss?, Ns?, St1?) :- ground(I?), ground(At?), ground(St?) |
@@ -3427,7 +3435,8 @@ tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?)
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
     unable_rec(D?, At?, F?, Id?, R?, R0),
-    guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?))|R0?], R1, En),
+    guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, V?)|R0?], R1, En),
+    refusal(D?, V),
     attempt_class(At?, C2),
     ended_notice(En?, C2?, F?, D?, Ns),
     st_app(St?, Ap2),

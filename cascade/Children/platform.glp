@@ -68,7 +68,7 @@ Speech ::= speech(Utterance, Peer).
 Utterance ::= utterance(String) ; program(Module) ; Speech.
 YesNo ::= yes ; no.
 Reason ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
-Vote ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).
+Vote ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason) ; unwilling.
 Decision ::= commit(Binding) ; abort(Peer, Reason) ; yield.
 Rho ::= one(Class) ; rho(Proposal).
 Names ::= none ; request(Rho, Integer).
@@ -2077,8 +2077,13 @@ procedure yes_vote(GAtoms?, Bindings?, Vote).
 yes_vote([], Ws, yes(Ws?)).
 yes_vote([G | Gs], Ws, yes(Ws?, [G? | Gs?])).
 
+procedure refusal(Reason?, Vote).
+refusal(declined, unwilling).
+refusal(unable, no(unable)).
+refusal(unable(Ls, Hs, Us), no(unable(Ls?, Hs?, Us?))).
+
 procedure vote_no(Info?, Attempt?, Peer?, Reason?, App?, Sends, Outputs, App).
-vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, no(D?)))], Ns?, app(S?, K?, L?, R2?)) :- ground(At?), ground(D?), ground(R?) | attempt_id(At?, P), attempt_class(At?, C), guards_part(C?, Id?, Gd), attempt_names(At?, Nm), vote_ends(Gd?, Nm?, I?, Id?, [voted(At?, no) | R?], R2, En), attempt_class(At?, C2), ended_notice(En?, C2?, Id?, D?, Ns).
+vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?, L?, R2?)) :- ground(At?), ground(D?), ground(R?) | refusal(D?, V), attempt_id(At?, P), attempt_class(At?, C), guards_part(C?, Id?, Gd), attempt_names(At?, Nm), vote_ends(Gd?, Nm?, I?, Id?, [voted(At?, no) | R?], R2, En), attempt_class(At?, C2), ended_notice(En?, C2?, Id?, D?, Ns).
 
 procedure vote_ends(YesNo?, Names?, Info?, Peer?, Recs?, Recs, YesNo).
 vote_ends(no, _, _, _, R, R?, no).
@@ -2185,6 +2190,7 @@ tally1(yes, _, _, _, _, St, [], [], St?).
 tally1(no, I, At, F, yes(Ws), St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(St?) | st_app(St?, Ap), add_rec(got(At?, F?, yes(Ws?)), Ap?, Ap1), set_app(St?, Ap1?, St1), tally_last(I?, At?, St1?, Ss, Ns, St2).
 tally1(no, I, At, F, yes(Ws, Gs), St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(St?) | st_app(St?, Ap), add_rec(got(At?, F?, yes(Ws?, Gs?)), Ap?, Ap1), set_app(St?, Ap1?, St1), tally_last(I?, At?, St1?, Ss, Ns, St2).
 tally1(no, I, At, F, no(D), St, Ss?, Ns?, St3?) :- tally_no(I?, At?, F?, D?, St?, Ss, Ns, St3).
+tally1(no, I, At, F, unwilling, St, Ss?, Ns?, St3?) :- tally_no(I?, At?, F?, declined, St?, Ss, Ns, St3).
 
 procedure tally_last(Info?, Attempt?, St?, Sends, Outputs, St).
 tally_last(I, At, St, Ss?, Ns?, St1?) :- ground(I?), ground(At?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), app_recs(Ap?, R), all_yes(I?, At?, Id?, R?, All), tally_last1(All?, I?, At?, St?, Ss, Ns, St1).
@@ -2319,7 +2325,7 @@ held_keep(yes, G, R, [G? | R?]).
 held_keep(no, _, R, R?).
 
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
-tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?)) | R0?], R1, En), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, At?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
+tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, V?) | R0?], R1, En), refusal(D?, V), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, At?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
 
 procedure add_rec(Rec?, App?, App).
 add_rec(X, app(S, K, L, R), app(S?, K?, L?, [X? | R?])).
