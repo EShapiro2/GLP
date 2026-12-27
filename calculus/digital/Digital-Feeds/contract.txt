@@ -1,0 +1,2 @@
+Digital Feeds
+Digital Feeds inherits Feeds, and inherits from Digital Labelled Overlay.

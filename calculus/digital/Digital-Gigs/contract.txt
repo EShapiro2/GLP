@@ -1,0 +1,2 @@
+Digital Gigs
+Digital Gigs inherits Gigs, and inherits from Digital Community Network, Digital Overlay and Digital Recommendations.

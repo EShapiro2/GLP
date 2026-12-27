@@ -1,0 +1,9 @@
+Trading Company
+Interface pragmas.
+Look: 📦, money
+Goods: the goods sold to Alice.
+Buy: Alice [Buy] <issuer> <denomination> <amount> <good>
+  Dave: Alice asks that Orga pay you coins for a good you deliver to it.
+Receive: Bob [Receive] <good>
+Sell: Carol [Sell] <issuer> <denomination> <amount> <good>
+  Erin: Carol asks that you pay Orga coins for a good it holds.

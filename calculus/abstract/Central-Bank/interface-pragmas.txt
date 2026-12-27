@@ -1,0 +1,24 @@
+Central Bank
+Interface pragmas.
+Look: 🏛️, money
+Leave, Expel: Bob [Leave] <governor>
+  Decider: Bob asks to end his participation in Orga.
+  Codecider: Bob asks to end his participation in Orga.
+  Bob [Officer leave] <governor>
+  Decider: Bob asks to end his participation and his office in Orga.
+  Codecider: Bob asks to end his participation and his office in Orga.
+  Bob [Expel] <officer> <governor>
+  Decider: Bob consents to end his participation in Orga.
+  DeciderB: Bob consents to end his participation in Orga.
+  Codecider: Bob consents to end his participation in Orga.
+  CodeciderB: Bob consents to end his participation in Orga.
+  Bob [Officer expel] <officer> <governor>
+  Decider: Bob consents to end his participation and his office in Orga.
+  DeciderB: Bob consents to end his participation and his office in Orga.
+  Codecider: Bob consents to end his participation and his office in Orga.
+  CodeciderB: Bob consents to end his participation and his office in Orga.
+Set policy rate: Alice [Set policy rate] <term> <rate> <votes>
+  Carol [Vote on policy rate] <term> <rate>
+Lend: Alice [Lend] <counterparty> <denomination> <amount> <term> <votes>
+  Bob: Alice asks to swap your bonds for coins of Orga at the policy rate.
+  Carol [Vote to lend] <counterparty> <amount> <term>

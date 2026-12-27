@@ -1,0 +1,4 @@
+Digital Community Bank
+Interface pragmas.
+Draw: Alice [Draw] <amount>
+Issue denominated bond: Alice [Issue denominated bond] <maturity> <denomination> <amount>

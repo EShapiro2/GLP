@@ -1,0 +1,5 @@
+Signing
+Interface pragmas.
+Items: the items Alice holds, each with its signatures.
+Sign: Alice [Sign] <text>
+Forward: Alice [Forward]

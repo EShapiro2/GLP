@@ -1,0 +1,5 @@
+Booking
+Interface pragmas.
+Look: 📅, sharing
+Book: Alice [Book] <resource> <slot>
+  Alice [Cancel]

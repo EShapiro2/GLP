@@ -1,0 +1,5 @@
+Encounters
+Interface pragmas.
+Look: 📶, network
+Nearby: those nearby.
+Open place: Alice [Open place] [Close place]

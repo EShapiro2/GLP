@@ -69,7 +69,7 @@ LEAD_IN = ('Each contract with the operations of its first line and of its citin
 
 NAME = NM.NAME_RX      # a name of the table, longest first, or one word (tools/names.py)
 REF = NM.REF
-VERBS = ('inherits', 'extends', 'restricts', 'strengthens', 'instantiates', 'composes', 'relaxes', 'weakens', 'augments', 'renames', 'lifts', 'unites')
+VERBS = ('is a subcontract of', 'inherits', 'extends', 'restricts', 'strengthens', 'instantiates', 'composes', 'relaxes', 'weakens', 'augments', 'renames', 'lifts', 'unites')
 VERB = r'(?:%s)' % '|'.join(VERBS)
 PRONOUNS = ('it', 'them', 'the composition', 'the union')
 OF = re.compile(r'^(?:an? (?:weakening|strengthening|augmentation|renaming|lift) of )+')      # 'a weakening of a lift of Bonds': the contract Bonds
@@ -191,6 +191,7 @@ class First(object):
         self.pairs = []       # (W1, W2): W1 becomes W2
         self.papers = []      # the papers cited
         self.verbs = []
+        self.supers = []      # the supercontracts: 'N is a subcontract of A.', A's vocabulary and none of its clauses
 
 
 def parse_pairs(text):
@@ -258,6 +259,8 @@ def parse_first(name, line, known):
             got = names_of(m.group(1), chunk) + names_of(m.group(2), chunk)
         else:
             got = names_of(rest, chunk)
+        if verb == 'is a subcontract of':
+            f.supers += [x for x in got if x not in f.supers]
         for x in got:
             if x not in f.deps:
                 f.deps.append(x)
@@ -287,7 +290,7 @@ class Contract(object):
                 note(name, '%s:%d' % (name, self.clauses[-1][0]), 'an unnumbered paragraph is joined to the clause above it')
             else:
                 header.append(l)
-        if header and re.match(r'^%s %s\b' % (re.escape(name), VERB), header[0]):
+        if header and re.match(r'^%s (?:(?:implements|inherits(?! from)) .+?, and )?%s\b' % (re.escape(name), VERB), header[0]):     # 'Digital X implements X, and inherits from ...' (Digital Grassroots Contracts, Section 2)
             self.first_line = header.pop(0)
         for l in header:
             (self.names_lines if NAMES_LINE.match(l) else self.def_lines).append(l)
@@ -333,7 +336,10 @@ def renamings(name):
 def operations_line(name, line):
     """The line a first line 'NAME inherits from A and B.' stands for: the operations by which NAME is obtained from them,
     the first line of gr/NAME.txt, 'NAME unites A and B, and extends the union.' (Definition Inheritance; record item 71)."""
-    if not re.match(r'^%s inherits from ' % re.escape(name), line):
+    m = re.match(r'^%s (?:implements|inherits(?! from)) .+?, and (is a subcontract of .*)$' % re.escape(name), line)
+    if m:           # 'Digital X implements X, and is a subcontract of Digital P.'
+        return '%s %s' % (name, m.group(1))
+    if not re.match(r'^%s (?:(?:implements|inherits(?! from)) .+?, and )?inherits from ' % re.escape(name), line):     # 'Digital X implements X, and inherits from ...' (Digital Grassroots Contracts, Section 2)
         return line
     p = os.path.join(GR or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gr'), NM.file_of(name) + '.txt')
     lines = [l.rstrip('\n') for l in open(p, encoding='utf-8')] if os.path.exists(p) else []
@@ -349,8 +355,8 @@ def link(contracts):
         c = contracts[name]
         if not (c.title_line.startswith(name + ':') or c.title_line == name):      # 'NAME: Title', or the name alone (Notes, Coins, Bonds, Shares, Udi, 2026-11-16)
             fail("%s: the title line does not open with '%s:' and is not the name alone" % (name, name))
-        if c.first_line is None:
-            c.first = First()
+        if c.first_line is None or re.match(r'^%s (?:implements|inherits(?! from)) [^,]+\.$' % re.escape(name), c.first_line):
+            c.first = First()       # also 'Digital Identity inherits Identity.': it inherits only the text of a contract of the abstract sphere, and has no supercontract in its sphere (Digital Grassroots Contracts, Section 2)
             continue
         try:
             c.first = parse_first(name, operations_line(name, c.first_line), contracts)
@@ -663,6 +669,8 @@ def expand(name, contracts, cache):
             if s not in exp.names:
                 exp.names.append(s)
         for cl in e.clauses:                  # a clause inherited by two paths appears once
+            if dep in c.first.supers:           # a subcontract has none of its supercontract's clauses (the Calculus, Definition Syntax)
+                continue
             same = [x for x in exp.clauses if x.origin == cl.origin]
             if not same:
                 exp.clauses.append(cl)

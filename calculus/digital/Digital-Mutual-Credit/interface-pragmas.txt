@@ -1,0 +1,5 @@
+Digital Mutual Credit
+Interface pragmas.
+Look: 🤝, money
+Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>
+Redeem member's coin: Bob [Redeem member's coin]

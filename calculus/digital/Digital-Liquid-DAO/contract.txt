@@ -1,0 +1,2 @@
+Digital Liquid DAO
+Digital Liquid DAO inherits Liquid DAO, and inherits from Digital DAO.

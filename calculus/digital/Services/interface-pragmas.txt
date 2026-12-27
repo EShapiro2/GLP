@@ -1,0 +1,11 @@
+Services
+Interface pragmas.
+Look: 🖥️, network
+Guardian decisions: Decider [Make guardian] <person>
+  Bob: Decider asks you to be a guardian of the service Wendy.
+  Codecider: Decider asks that Bob be a guardian of your service Wendy.
+  Decider [End guardian] <person>
+  Codecider: Decider asks to end Bob's guardianship of your service Wendy.
+  Bob [Resign] [Guardian unfriend]
+Retire: Decider [Retire]
+  Codecider: Decider asks to retire your service Wendy.

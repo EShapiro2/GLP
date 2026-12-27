@@ -1,0 +1,2 @@
+Digital Promoted Gossip
+Digital Promoted Gossip inherits Promoted Gossip, and inherits from Digital Gossip and Digital Community Bank.

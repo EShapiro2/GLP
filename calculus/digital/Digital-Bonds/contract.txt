@@ -1,0 +1,2 @@
+Digital Bonds
+Digital Bonds inherits Bonds, and inherits from Digital Coins.

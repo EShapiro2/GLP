@@ -1,0 +1,14 @@
+Notes
+Interface pragmas.
+Notes: the notes Alice holds.
+Issue: Alice [Issue] <type> <amount>
+Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>
+  Bob: Alice asks to swap notes with you.
+Pay: Alice [Pay] <amount>
+  Bob: Alice asks to pay you notes.
+Escrow: Alice [Deposit] <amount> <condition>
+  Carol: Alice asks to deposit notes with you.
+  Carol [Release] <amount>
+  Bob: Carol asks to release notes to you.
+  Carol [Return] <amount>
+  Alice: Carol asks to return notes to you.

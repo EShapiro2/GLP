@@ -1,0 +1,3 @@
+Digital Denominated Coins
+Interface pragmas.
+Issue: Alice [First issue] <denomination> <amount> [Issue] <type> <amount>

@@ -1,0 +1,2 @@
+Digital Mutual Credit
+Digital Mutual Credit inherits Mutual Credit, and inherits from Digital Bank.

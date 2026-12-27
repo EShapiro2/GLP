@@ -1,0 +1,11 @@
+Stays
+Interface pragmas.
+Places: the places Alice hosts.
+Stays: the stays Alice has.
+Guests: the guests Alice hosts.
+Reviews: the reviews Alice received.
+List place: Alice [List place] <place>
+Book: Bob [Book] <place> <night> <sum>
+  Alice: Bob asks to stay at your place.
+Cancel: Alice [Cancel] <bob>
+Review: Bob [Review]

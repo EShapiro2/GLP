@@ -136,4 +136,90 @@ Villagers | Villagers | Villagers | villagers | villagers
 Chess | Chess | Chess | chess | chess
 Websites | Websites | Websites | websites | websites
 Public Websites | Public Websites | Public-Websites | public_websites | public_websites
+Chat | Chat | Chat | chat | chat
+Consensus DAO | Consensus DAO | Consensus-DAO | consensus_dao | consensus_dao
+Charter | Charter | Charter | charter | charter
 Relay | Relay | Relay | relay | relay
+Identity | Identity | Identity | identity | identity
+Ward | Ward | Ward | ward | ward
+Digital Identity | Digital Identity | Digital-Identity | digital_identity | digital_identity
+Digital Backed Community Bank | Digital Backed Community Bank | Digital-Backed-Community-Bank | digital_backed_community_bank | digital_backed_community_bank
+Digital Bank | Digital Bank | Digital-Bank | digital_bank | digital_bank
+Digital Bonds | Digital Bonds | Digital-Bonds | digital_bonds | digital_bonds
+Digital Booking | Digital Booking | Digital-Booking | digital_booking | digital_booking
+Digital Coins | Digital Coins | Digital-Coins | digital_coins | digital_coins
+Digital Community Bank | Digital Community Bank | Digital-Community-Bank | digital_community_bank | digital_community_bank
+Digital Community Market | Digital Community Market | Digital-Community-Market | digital_community_market | digital_community_market
+Digital Community Network | Digital Community Network | Digital-Community-Network | digital_community_network | digital_community_network
+Digital Denominated Coins | Digital Denominated Coins | Digital-Denominated-Coins | digital_denominated_coins | digital_denominated_coins
+Digital Denominated Currencies | Digital Denominated Currencies | Digital-Denominated-Currencies | digital_denominated_currencies | digital_denominated_currencies
+Digital Friendship | Digital Friendship | Digital-Friendship | digital_friendship | digital_friendship
+Digital Gossip | Digital Gossip | Digital-Gossip | digital_gossip | digital_gossip
+Digital Groups | Digital Groups | Digital-Groups | digital_groups | digital_groups
+Digital Guardians | Digital Guardians | Digital-Guardians | digital_guardians | digital_guardians
+Digital Joint Accounts | Digital Joint Accounts | Digital-Joint-Accounts | digital_joint_accounts | digital_joint_accounts
+Digital Matching | Digital Matching | Digital-Matching | digital_matching | digital_matching
+Digital Notes | Digital Notes | Digital-Notes | digital_notes | digital_notes
+Digital Organisation | Digital Organisation | Digital-Organisation | digital_organisation | digital_organisation
+Digital Overlay | Digital Overlay | Digital-Overlay | digital_overlay | digital_overlay
+Digital Programs | Digital Programs | Digital-Programs | digital_programs | digital_programs
+Digital Promoted Gossip | Digital Promoted Gossip | Digital-Promoted-Gossip | digital_promoted_gossip | digital_promoted_gossip
+Digital Recommendations | Digital Recommendations | Digital-Recommendations | digital_recommendations | digital_recommendations
+Digital Stays | Digital Stays | Digital-Stays | digital_stays | digital_stays
+Digital Ward | Digital Ward | Digital-Ward | digital_ward | digital_ward
+Digital Websites | Digital Websites | Digital-Websites | digital_websites | digital_websites
+Warded Signing | Warded Signing | Warded-Signing | warded_signing | warded_signing
+Signing | Signing | Signing | signing | signing
+Digital Signing | Digital Signing | Digital-Signing | digital_signing | digital_signing
+Digital Warded Signing | Digital Warded Signing | Digital-Warded-Signing | digital_warded_signing | digital_warded_signing
+Digital Ads | Digital Ads | Digital-Ads | digital_ads | digital_ads
+Digital Agora | Digital Agora | Digital-Agora | digital_agora | digital_agora
+Digital Appointments | Digital Appointments | Digital-Appointments | digital_appointments | digital_appointments
+Digital Auction | Digital Auction | Digital-Auction | digital_auction | digital_auction
+Digital Backchannel Feeds | Digital Backchannel Feeds | Digital-Backchannel-Feeds | digital_backchannel_feeds | digital_backchannel_feeds
+Digital Central Bank | Digital Central Bank | Digital-Central-Bank | digital_central_bank | digital_central_bank
+Digital Chess | Digital Chess | Digital-Chess | digital_chess | digital_chess
+Digital Commercial Bank | Digital Commercial Bank | Digital-Commercial-Bank | digital_commercial_bank | digital_commercial_bank
+Digital Constitution | Digital Constitution | Digital-Constitution | digital_constitution | digital_constitution
+Digital Consumers' Cooperative | Digital Consumers' Cooperative | Digital-Consumers-Cooperative | digital_consumers_cooperative | digital_consumers_cooperative
+Digital Cooperative | Digital Cooperative | Digital-Cooperative | digital_cooperative | digital_cooperative
+Digital Cooperative DAO | Digital Cooperative DAO | Digital-Cooperative-DAO | digital_cooperative_dao | digital_cooperative_dao
+Digital Corporation | Digital Corporation | Digital-Corporation | digital_corporation | digital_corporation
+Digital DAO | Digital DAO | Digital-DAO | digital_dao | digital_dao
+Digital Democratic Community | Digital Democratic Community | Digital-Democratic-Community | digital_democratic_community | digital_democratic_community
+Digital Disputes | Digital Disputes | Digital-Disputes | digital_disputes | digital_disputes
+Digital Distrust | Digital Distrust | Digital-Distrust | digital_distrust | digital_distrust
+Digital Feeds | Digital Feeds | Digital-Feeds | digital_feeds | digital_feeds
+Digital Foundation | Digital Foundation | Digital-Foundation | digital_foundation | digital_foundation
+Digital Funded DAO | Digital Funded DAO | Digital-Funded-DAO | digital_funded_dao | digital_funded_dao
+Digital Gigs | Digital Gigs | Digital-Gigs | digital_gigs | digital_gigs
+Digital Labelled Overlay | Digital Labelled Overlay | Digital-Labelled-Overlay | digital_labelled_overlay | digital_labelled_overlay
+Digital Library | Digital Library | Digital-Library | digital_library | digital_library
+Digital Liquid Cooperative | Digital Liquid Cooperative | Digital-Liquid-Cooperative | digital_liquid_cooperative | digital_liquid_cooperative
+Digital Liquid DAO | Digital Liquid DAO | Digital-Liquid-DAO | digital_liquid_dao | digital_liquid_dao
+Digital Local Overlay | Digital Local Overlay | Digital-Local-Overlay | digital_local_overlay | digital_local_overlay
+Digital Lodging | Digital Lodging | Digital-Lodging | digital_lodging | digital_lodging
+Digital Meeting Rooms | Digital Meeting Rooms | Digital-Meeting-Rooms | digital_meeting_rooms | digital_meeting_rooms
+Digital Mutual Credit | Digital Mutual Credit | Digital-Mutual-Credit | digital_mutual_credit | digital_mutual_credit
+Digital Nonprofit | Digital Nonprofit | Digital-Nonprofit | digital_nonprofit | digital_nonprofit
+Digital Partnership | Digital Partnership | Digital-Partnership | digital_partnership | digital_partnership
+Digital Resilient Feeds | Digital Resilient Feeds | Digital-Resilient-Feeds | digital_resilient_feeds | digital_resilient_feeds
+Digital Rides | Digital Rides | Digital-Rides | digital_rides | digital_rides
+Digital Second-Score Auction | Digital Second-Score Auction | Digital-Second-Score-Auction | digital_second_score_auction | digital_second_score_auction
+Digital Separating Distrust | Digital Separating Distrust | Digital-Separating-Distrust | digital_separating_distrust | digital_separating_distrust
+Digital Shareholding Corporation | Digital Shareholding Corporation | Digital-Shareholding-Corporation | digital_shareholding_corporation | digital_shareholding_corporation
+Digital Shares | Digital Shares | Digital-Shares | digital_shares | digital_shares
+Digital Short Feeds | Digital Short Feeds | Digital-Short-Feeds | digital_short_feeds | digital_short_feeds
+Digital Single-Person Company | Digital Single-Person Company | Digital-Single-Person-Company | digital_single_person_company | digital_single_person_company
+Digital Trading Company | Digital Trading Company | Digital-Trading-Company | digital_trading_company | digital_trading_company
+Digital Warded Groups | Digital Warded Groups | Digital-Warded-Groups | digital_warded_groups | digital_warded_groups
+Digital Warnings | Digital Warnings | Digital-Warnings | digital_warnings | digital_warnings
+Digital Workers' Cooperative | Digital Workers' Cooperative | Digital-Workers-Cooperative | digital_workers_cooperative | digital_workers_cooperative
+Basic Democratic Organ | Basic Democratic Organ | Basic-Democratic-Organ | basic_democratic_organ | basic_democratic_organ
+Digital Basic Democratic Organ | Digital Basic Democratic Organ | Digital-Basic-Democratic-Organ | digital_basic_democratic_organ | digital_basic_democratic_organ
+Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
+Digital Acquaintance | Digital Acquaintance | Digital-Acquaintance | digital_acquaintance | digital_acquaintance
+Digital Charter | Digital Charter | Digital-Charter | digital_charter | digital_charter
+Digital Chat | Digital Chat | Digital-Chat | digital_chat | digital_chat
+Digital Consensus DAO | Digital Consensus DAO | Digital-Consensus-DAO | digital_consensus_dao | digital_consensus_dao
+Digital Encounters | Digital Encounters | Digital-Encounters | digital_encounters | digital_encounters

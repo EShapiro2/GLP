@@ -1,0 +1,3 @@
+Services
+Services extends Digital Guardians.
+A *service* is a ward operated by a machine at an address every person can reach.

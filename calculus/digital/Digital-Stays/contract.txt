@@ -1,0 +1,2 @@
+Digital Stays
+Digital Stays inherits Stays, and is a subcontract of Digital Coins.

@@ -1,0 +1,2 @@
+Digital Meeting Rooms
+Digital Meeting Rooms inherits Meeting Rooms, and inherits from Digital Booking.

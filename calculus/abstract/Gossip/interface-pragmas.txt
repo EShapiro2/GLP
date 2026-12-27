@@ -1,0 +1,6 @@
+Gossip
+Interface pragmas.
+Look: 💬, social
+Posts: the posts Alice holds.
+Post: Alice [Post] <post>
+Tell: Alice [Tell]

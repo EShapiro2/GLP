@@ -1,0 +1,3 @@
+Digital Encounters
+Digital Encounters inherits Encounters, and inherits from Digital Acquaintance.
+A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.

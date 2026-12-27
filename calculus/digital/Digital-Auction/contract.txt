@@ -1,0 +1,2 @@
+Digital Auction
+Digital Auction inherits Auction, and is a subcontract of Digital Local Overlay.

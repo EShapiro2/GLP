@@ -1,0 +1,13 @@
+Programs
+Interface pragmas.
+Look: 📦, os
+Programs: those Alice installed.
+Developers: Alice trusts developers of her choice.
+Offers: the programs Alice holds.
+Publish: Carol [Publish] <prog>
+Developer Trust: Alice [Trust] [Untrust]
+Offer: Carol [Offer]
+Install: Alice [Install own] [Install]
+Invite: Alice [Invite]
+  Bob: Alice invites you to join her in a program.
+Leave: Alice [Leave]

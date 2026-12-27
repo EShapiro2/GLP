@@ -1,0 +1,27 @@
+Digital Commercial Bank
+Interface pragmas.
+Look: 🏦, money
+Leave, Expel: Bob [Leave] <director>
+  Decider: Bob asks to end his participation in Orga.
+  Codecider: Bob asks to end his participation in Orga.
+  Bob [Officer leave] <director>
+  Decider: Bob asks to end his participation and his office in Orga.
+  Codecider: Bob asks to end his participation and his office in Orga.
+  Bob [Expel] <officer> <director>
+  Decider: Bob consents to end his participation in Orga.
+  DeciderB: Bob consents to end his participation in Orga.
+  Codecider: Bob consents to end his participation in Orga.
+  CodeciderB: Bob consents to end his participation in Orga.
+  Bob [Officer expel] <officer> <director>
+  Decider: Bob consents to end his participation and his office in Orga.
+  DeciderB: Bob consents to end his participation and his office in Orga.
+  Codecider: Bob consents to end his participation and his office in Orga.
+  CodeciderB: Bob consents to end his participation and his office in Orga.
+Bank deposit: Bob [Bank deposit] <amount>
+Loan: Alice [Loan] <customer> <denomination> <amount> <maturity> <total>
+  Bob: Alice offers you coins of Orga for your bonds.
+  Alice [Loan by the directors] <customer> <denomination> <amount> <maturity> <total> <votes>
+  Bob: Alice offers you coins of Orga for your bonds.
+  Erin [Vote to lend] <customer> <amount> <maturity>
+Set lending limit: Alice [Set lending limit] <loan officer> <limit> <votes>
+  Erin [Vote on lending limit] <loan officer> <limit>

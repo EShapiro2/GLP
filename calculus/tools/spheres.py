@@ -1,0 +1,778 @@
+#!/usr/bin/env python3
+"""spheres.py [--check] [--tree DIR] --- the abstract sphere and the digital sphere, printed from the contracts of calculus/contracts.
+
+The abstract sphere of grassroots contracts is of persons and the wards they create, each with an identity and an
+unforgeable and nonrepudiable signature (the Calculus, the box Grassroots Contracts, item 1).  The digital sphere
+implements it with digital agents and public key cryptography, and has the contracts that need keys, a phone or a
+machine (Digital Grassroots Contracts, in preparation).  The contracts of a sphere inherit from contracts of that
+sphere only, and a digital contract may implement an abstract one: it then has its terms and its implications.
+
+    calculus/abstract/NAME/contract.txt, logic-pragmas.txt    the abstract sphere
+    calculus/digital/NAME/contract.txt, logic-pragmas.txt     the digital sphere
+    calculus/SPHERES.txt                                      a line a contract: its sphere and how its files are written
+
+A contract is written in one of three ways, which SPHERES.txt names.
+    held      its two files are written by hand in its sphere, from the text Udi approved; this tool reads them only.
+    main      printed from calculus/contracts/NAME with the changes of RULES below, under its name of RENAMED if it has one.
+    digital   Digital X, printed from X of the abstract sphere: its contract.txt is its first line only, 'Digital X
+              inherits X, and inherits from Digital P' for each P that X inherits from ('is a subcontract of' where X
+              is), and its text is X's, which the tree has with each citation of an abstract contract a citation of its
+              Digital one (Digital Grassroots Contracts 2165a24, Section 2; Udi, 2026-12-19 17:52 UTC: "why not say, for
+              example: Digital Community Bank inherits Community Bank, and inherits from Digital Bank. and not show any
+              further text").
+
+The digital sphere only (SEEDS, and every contract that inherits from one of them): the contracts with keys, a phone or
+a machine.  Each is printed from calculus/contracts with the abstract contracts it names as their Digital ones.  The
+digital sphere has Digital X for each abstract X that a contract of the digital sphere needs, and for each X of ALSO.
+
+    python3 calculus/tools/spheres.py           writes the two spheres and SPHERES.txt
+    python3 calculus/tools/spheres.py --check   prints what differs from what is written, and exits 1 if anything does
+    python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
+                                                NAMES.txt, tools/), on which tools/gcsas.py is run
+"""
+import json, os, re, shutil, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import names as NM
+
+SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
+FILES = ('contract.txt', 'logic-pragmas.txt')
+
+# The digital sphere only: keys (AI Agents, Anonymous Rendezvous, Anonymous Matching), a machine
+# (Services, Rendezvous, Directory).  Secure Friendship waits for SPM.
+SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
+GONE = {'Knowledge': 'Identity is held in its place',
+        'Secure Friendship': 'waits for SPM, Securing People and their Machines',
+        'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
+HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
+#      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
+# A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
+RENAMED = {'Forwarding': 'Signing'}
+# What the contract.txt of a Digital X has after its first line.  Digital Encounters: Digital Grassroots Contracts 8fcd0eb, Section 4.
+DIG_TEXT = {'Encounters': 'A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.'}
+HELD_DIG = ['Digital Identity']     # no Digital Proxy: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
+# Digital X for these also, which Digital Grassroots Contracts presents.
+ALSO = ['Identity', 'Acquaintance', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
+        'Bonds', 'Denominated Coins', 'Joint Accounts', 'Stays']
+
+# The changes of a contract printed from calculus/contracts into the abstract sphere: (contract or '*', file or '*',
+# the text as it is on main, the text in the abstract sphere).  Each rule of a named contract must apply.
+RULES = [
+    ('*', '*', 'Knowledge', 'Identity'),
+    ('*', '*', 'Forwarding', 'Signing'),
+    ('Notes', '*', "A *note* includes its issuer's public key and a unique note identifier, is signed by their private key,",
+     'A *note* names its issuer and a unique note identifier, is signed by its issuer,'),
+    ('Coins', 'contract.txt', '1. ■ Pay issuer: Notes:3, without the consent of Bob, if the coins are Bob-coins.',
+     '1. ■ Pay issuer: Alice may pay Bob-coins she holds to Bob, whom she knows.'),
+    ('Coins', 'logic-pragmas.txt', '1. ■ Pay issuer: Notes:3, without the consent of Bob, if Carol is Bob.',
+     '1. ■ Pay issuer: Alice may pay the issuer Bob Sum Bob-coins, provided Alice knows Bob.'),
+    ('Coins', 'logic-pragmas.txt', 'After x pays the issuer y n y-notes of type t: no longer x holds n y-notes of type t and y holds n y-notes of type t.',
+     'After x pays the issuer y n y-coins: no longer x holds n y-coins and y holds n y-coins.'),
+    ('Organisation', 'logic-pragmas.txt', ', which requires z does not have an identity: z has an identity, z is an organisation,',
+     ': z is an organisation,'),       # GO T18, 2026-12-19: no condition on Orga, which the act creates (R4), as Ward:1 has none
+    # Pragmas, on main too (Code): GGGA T5, 2026-12-19, item 1
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice knows Carol and',
+     'Alice may declare distrust of Carol, provided Alice is a person, Carol is a person, Alice knows Carol and'),
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of her friend Carol, provided Alice knows Carol.',
+     'Alice may declare distrust of her friend Carol, provided Alice is a person, Carol is a person and Alice knows Carol.'),
+    ('Distrust', 'logic-pragmas.txt', 'Alice may declare distrust of Carol, provided Alice does not know Carol,',
+     'Alice may declare distrust of Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice does not know Carol,'),
+    # Pragmas, on main too (Code): GRH T4, 2026-12-19, items 1 and 4
+    ('Second-Score Auction', 'logic-pragmas.txt', 'released to', 'due to'),
+    ('Rides', 'logic-pragmas.txt', 'min{P, λδ} is released to', 'min{P, λδ} is due to'),       # the phrases of Second-Score Auction, as it now has them
+    ('Rides', 'logic-pragmas.txt', 'the fare and the deposit are released to', 'the fare and the deposit are due to'),
+    # GRH item 3 (Udi 2026-12-19 09:37 UTC, GRH marked.md items 11 to 13): Overlay and Auction are subcontracts; Second-Score Auction inherits from Local Overlay and Auction
+    ('Overlay', 'contract.txt', 'Overlay inherits from Friendship.', 'Overlay is a subcontract of Friendship.'),
+    ('Overlay', 'logic-pragmas.txt', 'Overlay extends Friendship.', 'Overlay is a subcontract of Friendship.'),
+    ('Auction', 'contract.txt', 'Auction inherits from Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
+    ('Auction', 'logic-pragmas.txt', 'Auction extends Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
+    ('Second-Score Auction', 'contract.txt', 'Second-Score Auction inherits from Auction.', 'Second-Score Auction inherits from Local Overlay and Auction.'),
+    ('Second-Score Auction', 'logic-pragmas.txt', 'Second-Score Auction weakens Auction.', 'Second-Score Auction unites Local Overlay and Auction, and weakens the union.'),
+    # GO T18, 2026-12-19 10:28 and 10:29 UTC (spheres/review-2026-12-19/GO/syntax/fix.md Section 4, items 1 and 6; items 2 to 5 wait on Udi)
+    ('Mutual Credit', 'logic-pragmas.txt', 'only if every member of Orga is then in the red', 'only if every member is then in the red'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'every member of z is then in the red by at most 1000 coins, for x = credit_limit(x,z)', 'every member is then in the red by at most 1000 coins, for x = credit_limit(x)'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'Environment: every member of z is then', 'Environment: every member is then'),     # Computable: once printed
+    ("Workers' Cooperative", 'logic-pragmas.txt', ', Orga has Bob as a participant and Orga holds a Dollar-denominated Iris-coin.', ' and Orga has Bob as a participant.'),
+    # Unfriend requires the friendship it ends, as the Calculus has it (GGGA T5, 2026-12-19 10:24 UTC)
+    ('Friendship', 'logic-pragmas.txt', "After x ends x's friendship with y: x and y are no longer friends.", "After x ends x's friendship with y, which requires x and y are friends: x and y are no longer friends."),
+    # Labelled Overlay augments Friendship:1 and 2, which Overlay, a subcontract of Friendship, no longer has (Calculus T30, for GFF, 2026-12-19)
+    ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay.', 'Labelled Overlay inherits from Overlay and Friendship.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Labelled Overlay extends Overlay, and augments it.', 'Labelled Overlay unites Overlay and Friendship, and extends and augments the union.'),
+    ('Auction', 'logic-pragmas.txt', ' Alice calls for bids from the persons Alice points to, stating the pickup point, the destination, the bidding period and the terms.', ''),
+    ('Auction', 'logic-pragmas.txt', ' Alice may not open a bid before then.', ''),
+    ('Auction', 'logic-pragmas.txt', " The ride is awarded at the fare the terms set, and Alice's fare and the deposit the terms set for Bob are then locked.", ''),
+    ('Auction', 'logic-pragmas.txt', ' The fare and the deposit are then released to Alice and to Bob as the terms say.', ''),
+    # Contract text Udi approved on 2026-12-10 (the Calculus's record, items 196 and 198), on main too (Code)
+    ('Friendship', 'contract.txt', '1. ○ Befriend: Alice and Bob, who trust each other and are not friends,',
+     '1. ■ Befriend: Alice and Bob, who (○ trust each other) and are not friends,'),
+    ('Friendship', 'logic-pragmas.txt', '1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.',
+     '1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.'),
+    ('Separating Distrust', '*', '1. ○ Befriend: Friendship:1,', '1. ■ Befriend: Friendship:1,'),
+    # Pragmas, for Definition Syntax W7 (calculus/tools/syntax.py): GW T4, 2026-12-19, Bob reads a page with its visibility
+    ('Websites', 'logic-pragmas.txt', 'Read: Bob may read Page under Path from Alice', 'Read: Bob may read Page under Path as Vis from Alice'),
+    ('Websites', 'logic-pragmas.txt', 'y has received t under p from x = read_page(y,x,p,t)', 'y has received t under p as v from x = read_page(y,x,p,t,v)'),
+    ('Websites', 'logic-pragmas.txt', 'After y reads t under p from x, which requires y has not received t under p from x: y has received t under p from x.',
+     'After y reads t under p as v from x, which requires y has not received t under p as v from x: y has received t under p as v from x.'),
+    # GFF T8, 2026-12-19: a pointer to someone, the anonymous variable
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Erin is possibly any of the others; in clause 2 Carol is possibly Dave.',
+     'Alice, Bob, Carol and Dave are persons; in clause 2 Carol is possibly Dave.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Bob has a Dave-pointer to Erin.', 'Bob has a Dave-pointer to someone.'),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Dave and Erin are possibly any of the others.', 'Alice, Bob and Carol are persons.'),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Alice has a Carol-pointer to Dave, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to Erin.',
+     'Alice has a Carol-pointer to someone, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to someone.'),
+    # GM T2, 2026-12-19: Tell with a part of the rest of the budget, Rest gone
+    ('Gossip', 'logic-pragmas.txt', 'Post a post, Budget, Rest and Part numbers.', 'Post a post, Budget and Part numbers.'),
+    ('Gossip', 'logic-pragmas.txt', 'Budget covers the cost of a forward leaving Rest,', 'Budget covers the cost of a forward,'),
+    ('Gossip', 'logic-pragmas.txt', 'forwards Post to Bob with Part of Rest.', 'forwards Post to Bob with Part of the rest of Budget.'),
+    ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x = covers(x,n,m)', 'n covers the cost of a forward, for x = covers(x,n)'),
+    ('Gossip', 'logic-pragmas.txt', 'the gossip protocol forwards p to y with m of n, for x = protocol(x,p,y,m,n)', 'the gossip protocol forwards p to y with m of the rest of n, for x = protocol(x,p,y,n,m)'),
+    ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x; the gossip protocol forwards p to y with m of n, for x.',
+     'n covers the cost of a forward, for x; the gossip protocol forwards p to y with m of the rest of n, for x.'),
+    # GO T18, 2026-12-19, for Definition Syntax (spheres/review-2026-12-19/GO/syntax/fix.md, Section 1; Backed Community Bank:1 is Currencies T27's, GO agreeing)
+    ('Backed Community Bank', 'logic-pragmas.txt', 'every treasurer of Orga stays backed', 'every treasurer stays backed'),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'every treasurer of z stays backed, for x = all_stay_backed(x,z)', 'every treasurer stays backed, for x = all_stay_backed(x)'),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'Environment: every treasurer of z stays backed, for x', 'Environment: every treasurer stays backed, for x'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'Vocabulary: z has the lending limit of x at the number n = lending_limit(z,x,n);', 'Vocabulary: z holds the lending limit of x at the number n = lending_limit(z,x,n); x has the lending limit at the number n in z = own_lending_limit(x,z,n);'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'the earlier lending limit of x in z has ended: z has the lending limit of x at no number.', 'z has the lending limit of x at the number n: z holds the lending limit of x at the number n and x has the lending limit at the number n in z.\nthe earlier lending limit of x in z has ended: z holds the lending limit of x at no number and x has the lending limit at no number in z.'),
+    ('Community Network', 'logic-pragmas.txt', 'x has n f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n); y has n f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n)', 'x has n and m f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n,m); y has n and m f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n,m)'),
+    ('Community Network', 'logic-pragmas.txt', "the terms of k set the arbiter's fee at n, for w = arbiter_fee(w,k,n).", "n is the arbiter's fee of k = arbiter_fee(n,k).\nFunctions: n is the arbiter's fee of k."),
+    ('Community Network', 'logic-pragmas.txt', 'x has n Dollar-denominated c-coins locked in z on k as the customer of y and y has m Dollar-denominated c-coins locked in z on k as the provider of x.', "x has n and m Dollar-denominated c-coins locked in z on k as the customer of y and y has n and m Dollar-denominated c-coins locked in z on k as the provider of x.\nthe terms of k set the arbiter's fee at n: n is the arbiter's fee of k."),
+    ('Community Network', 'logic-pragmas.txt', "Environment: the terms of k set the arbiter's fee at n, for w.\n", ''),
+    ('Community Network', 'logic-pragmas.txt', 'Parameters: x has n f-denominated c-coins locked in z on k as the customer of y; y has n f-denominated c-coins locked in z on k as the provider of x.', 'Parameters: x has n and m f-denominated c-coins locked in z on k as the customer of y; y has n and m f-denominated c-coins locked in z on k as the provider of x.'),
+    ('Community Market', 'logic-pragmas.txt', 'the terms of l release p to the customer and q to the provider on cancellation, for x = cancel_terms(x,l,p,q)', "p is the customer's release of l on cancellation = cancel_customer(p,l); q is the provider's release of l on cancellation = cancel_provider(q,l)"),
+    ('Community Market', 'logic-pragmas.txt', '; the terms of l release p to the customer and q to the provider on cancellation, for x.', ".\nFunctions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.\nthe terms of l release p to the customer and q to the provider on cancellation: p is the customer's release of l on cancellation and q is the provider's release of l on cancellation."),
+    ('Lodging', 'logic-pragmas.txt', 'the terms of l release p to the customer and q to the provider on cancellation, for x = cancel_terms(x,l,p,q)', "p is the customer's release of l on cancellation = cancel_customer(p,l); q is the provider's release of l on cancellation = cancel_provider(q,l)"),
+    ('Lodging', 'logic-pragmas.txt', '; the terms of l release p to the customer and q to the provider on cancellation, for x.', ".\nFunctions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.\nthe terms of l release p to the customer and q to the provider on cancellation: p is the customer's release of l on cancellation and q is the provider's release of l on cancellation."),
+    ('Gigs', 'logic-pragmas.txt', 'the terms of j release p to the customer and q to the provider on cancellation, for x = cancel_terms(x,j,p,q)', "p is the customer's release of j on cancellation = cancel_customer(p,j); q is the provider's release of j on cancellation = cancel_provider(q,j)"),
+    ('Gigs', 'logic-pragmas.txt', '; the terms of j release p to the customer and q to the provider on cancellation, for x.', ".\nFunctions: p is the customer's release of j on cancellation; q is the provider's release of j on cancellation.\nthe terms of j release p to the customer and q to the provider on cancellation: p is the customer's release of j on cancellation and q is the provider's release of j on cancellation."),
+    ('Rides', 'logic-pragmas.txt', 'the terms of c release p to x and q to y on arrival = arrival_terms(x,y,c,p,q); the terms of c release p to x and q to y on cancellation = cancel_terms(x,y,c,p,q).', 'p is the release of c to x on arrival = arrival_release(p,c,x); p is the release of c to x on cancellation = cancel_release(p,c,x).\nFunctions: p is the release of c to x on arrival; p is the release of c to x on cancellation.\nthe terms of c release p to x and q to y on arrival: p is the release of c to x on arrival and q is the release of c to y on arrival.\nthe terms of c release p to x and q to y on cancellation: p is the release of c to x on cancellation and q is the release of c to y on cancellation.'),
+    ('Rides', 'logic-pragmas.txt', '; the terms of c release p to x and q to y on arrival; the terms of c release p to x and q to y on cancellation.', '.'),
+    ('Liquid Cooperative', 'logic-pragmas.txt', 'Vocabulary: y has a delegate in z = delegating(y,z);', 'Vocabulary: y has a delegate in z = delegating(y,z); y has a vote on m counted in z = counted(y,z,m);'),
+    ('Liquid Cooperative', 'logic-pragmas.txt', "After z counts y as voting on m, which requires z does not hold y's vote on m: z holds y's vote on m.", "After z counts y as voting on m, which requires z does not hold y's vote on m: z holds y's vote on m and y has a vote on m counted in z."),
+    ('Community Network', 'logic-pragmas.txt', 'w holds the dispute of x and y over k in z = dispute(w,x,y,z,k);', 'w holds the dispute of x and y over n and m c-coins on k in z = dispute(w,x,y,z,k,c,n,m);'),
+    ('Community Network', 'logic-pragmas.txt', 'the earlier stake of z has ended:', 'w holds the dispute of x and y over k in z: w holds the dispute of x and y over Sum and Total Gov-coins on k in z.\nthe earlier stake of z has ended:'),
+    # Maths #37, 2026-12-19 15:34 UTC, at Udi's 15:30 UTC "ok, apply all changes and push": docs/marked-changes-68-2026-12-19.md of the Calculus repo
+    ('Friendship', 'contract.txt', 'Friendship inherits from Identity.', 'Friendship is a subcontract of Identity.'),     # Maths #37 15:19 UTC: both papers have it
+    ('Friendship', 'logic-pragmas.txt', 'Friendship extends Identity.', 'Friendship is a subcontract of Identity.'),
+    ('Community Network', 'contract.txt', '1. ■ Set stake: Those who decide for Orga may set S.', '1. ■ Set stake: Those who decide for Orga may set S, and S then goes to each participant.'),     # item 18
+    ('Community Market', '*', 'Listing. Post: ', 'Listing. Post listing: '),     # item 19
+    ('Lodging', '*', 'Listing. Post: ', 'Listing. Post listing: '),
+    ('Gigs', '*', 'Job. Post: ', 'Job. Post job: '),
+    # GO T18, items 2 to 5 (GLP 46ba0b68b, docs/spheres-review-2026-12-19/GO/fix.md, Section 4, and fulltext.py)
+    ('Community Network', 'logic-pragmas.txt', '1. ■ Set stake: Those who decide for Orga may set the stake of Orga at S, provided Orga is an organisation.', '1. ■ Stake. Set stake: Those who decide for Orga may set the stake of Orga at S, provided Orga is an organisation. Send stake: The stake of Orga goes to Bob, provided Orga has the stake at the number S and Orga has Bob as a participant.'),
+    ('Community Network', 'logic-pragmas.txt', 'Vocabulary: z has the stake at the number n = stake(z,n);', 'Vocabulary: z has the stake at the number n = stake(z,n); y holds the stake of z at the number n = stake_of(y,z,n); z has sent its current stake to y = stake_sent(z,y);'),
+    ('Community Network', 'logic-pragmas.txt', 'After g sets the stake of z at n: the earlier stake of z has ended and z has the stake at the number n.', 'After g sets the stake of z at n: the earlier stake of z has ended, z has the stake at the number n and z has sent its current stake to no one.\nthe earlier stake of z held by y has ended: y holds the stake of z at no number.\nAfter the stake of z goes to y, which requires z has not sent its current stake to y: the earlier stake of z held by y has ended, y holds the stake of z at the number S and z has sent its current stake to y.'),
+    ('Community Network', 'logic-pragmas.txt', 'y is a participant of Gov, z has the stake at the number S, y holds Held Gov-coins and Held is at least S.', 'y is a participant of Gov, y holds the stake of z at the number S, z has the stake at the number S and y holds S Gov-coins.'),
+    ('Community Market', 'logic-pragmas.txt', 'Send listing: Listing of Bob goes to Alice in Orga, provided Bob has Listing posted in Orga, Bob points to Alice and Alice is a buyer of Orga.', 'Send listing: Bob may send Listing to Alice in Orga, provided Bob is a seller of Orga, Bob has Listing posted in Orga, Bob points to Alice and Alice is a buyer of Orga.'),
+    ('Community Market', 'logic-pragmas.txt', 'After l of y goes to x in z, which requires', 'After y sends l to x in z, which requires'),
+    ('Community Market', 'logic-pragmas.txt', ', Carol is a participant of Gov and Carol accepts a Mark-denominated Gov-coin in payment.', ' and Carol is a buyer of Orga.'),
+    ('Community Market', 'logic-pragmas.txt', ' Mark a fiat currency,', ''),
+    ('Community Market', 'logic-pragmas.txt', 'the deposit at Total, Orga has the stake at the number S, Bob holds Held Gov-coins, Top is S plus Total and Held is at least Top.', 'the deposit at Total, Bob is a seller of Orga, Top is S plus Total and Bob holds Top Gov-coins.'),
+    ('Lodging', 'logic-pragmas.txt', 'Send listing: Listing of Bob goes to Alice in Orga, provided Bob has Listing posted in Orga, Bob points to Alice and Alice is a traveller of Orga.', 'Send listing: Bob may send Listing to Alice in Orga, provided Bob is a host of Orga, Bob has Listing posted in Orga, Bob points to Alice and Alice is a traveller of Orga.'),
+    ('Lodging', 'logic-pragmas.txt', 'After l of y goes to x in z, which requires', 'After y sends l to x in z, which requires'),
+    ('Lodging', 'logic-pragmas.txt', ', Carol is a participant of Gov and Carol accepts a Mark-denominated Gov-coin in payment.', ' and Carol is a traveller of Orga.'),
+    ('Lodging', 'logic-pragmas.txt', ' Mark a fiat currency,', ''),
+    ('Lodging', 'logic-pragmas.txt', 'the deposit at Total, Orga has the stake at the number S, Bob holds Held Gov-coins, Top is S plus Total and Held is at least Top.', 'the deposit at Total, Bob is a host of Orga, Top is S plus Total and Bob holds Top Gov-coins.'),
+    ('Gigs', 'logic-pragmas.txt', 'Send job: Job of Alice goes to Bob in Orga, provided Alice has Job posted in Orga, Alice points to Bob and Bob is a worker of Orga.', 'Send job: Alice may send Job to Bob in Orga, provided Alice is a client of Orga, Alice has Job posted in Orga, Alice holds the stake of Orga at the number S, Alice points to Bob and Bob is a worker of Orga.'),
+    ('Gigs', 'logic-pragmas.txt', 'After j of x goes to y in z, which requires', 'After x sends j to y in z, which requires'),
+    ('Gigs', 'logic-pragmas.txt', ', Carol is a participant of Gov, Orga has the stake at the number S, Carol holds Kept Gov-coins and Kept is at least S.', ' and Carol is a worker of Orga.'),
+    ('Gigs', 'logic-pragmas.txt', ' Kept, Sum,', ' Sum,'),
+    ('Gigs', 'logic-pragmas.txt', 'Top is S plus Total and Held is at least Top.', 'Top is S plus Total and Bob holds Top Gov-coins.'),
+    # GGGA T5, 16:03 UTC (GLP f1c6625, docs/spheres-review-2026-12-19/GGGA/item-4.md): each fact Distrust's acts end is required
+    ('Distrust', 'logic-pragmas.txt', "After x declares distrust of x's friend y, which requires x has not declared distrust of y:", "After x declares distrust of x's friend y, which requires x has not declared distrust of y and x and y are friends:"),
+    ('Distrust', 'logic-pragmas.txt', "After x withdraws x's declaration of distrust of y:", "After x withdraws x's declaration of distrust of y, which requires x has declared distrust of y:"),
+    # GSA T13, 16:04 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/confirm-7d4052179.md, items 1 and 2), W2
+    ('Programs', 'logic-pragmas.txt', "After x withdraws x's declaration of trust in y as a developer:", "After x withdraws x's declaration of trust in y as a developer, which requires x trusts y as a developer:"),
+    ('Programs', 'logic-pragmas.txt', 'After x leaves p of z:', 'After x leaves p of z, which requires x has p of z installed:'),
+    # GO T18, 16:11 UTC (/mnt/project-files/spheres/review-2026-12-19/GO/confirm-7d4052179/paperform.py): functions in the Calculus's form, 'Computable:' and 'Functional:', the value last
+    ('Community Market', 'logic-pragmas.txt', "p is the customer's release of l on cancellation = cancel_customer(p,l); q is the provider's release of l on cancellation = cancel_provider(q,l)", "p is the customer's release of l on cancellation = cancel_customer(l,p); q is the provider's release of l on cancellation = cancel_provider(l,q)"),
+    ('Community Market', 'logic-pragmas.txt', "Functions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.", "Computable: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.\nFunctional: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation."),
+    ('Lodging', 'logic-pragmas.txt', "p is the customer's release of l on cancellation = cancel_customer(p,l); q is the provider's release of l on cancellation = cancel_provider(q,l)", "p is the customer's release of l on cancellation = cancel_customer(l,p); q is the provider's release of l on cancellation = cancel_provider(l,q)"),
+    ('Lodging', 'logic-pragmas.txt', "Functions: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.", "Computable: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation.\nFunctional: p is the customer's release of l on cancellation; q is the provider's release of l on cancellation."),
+    ('Gigs', 'logic-pragmas.txt', "p is the customer's release of j on cancellation = cancel_customer(p,j); q is the provider's release of j on cancellation = cancel_provider(q,j)", "p is the customer's release of j on cancellation = cancel_customer(j,p); q is the provider's release of j on cancellation = cancel_provider(j,q)"),
+    ('Gigs', 'logic-pragmas.txt', "Functions: p is the customer's release of j on cancellation; q is the provider's release of j on cancellation.", "Computable: p is the customer's release of j on cancellation; q is the provider's release of j on cancellation.\nFunctional: p is the customer's release of j on cancellation; q is the provider's release of j on cancellation."),
+    ('Rides', 'logic-pragmas.txt', 'p is the release of c to x on arrival = arrival_release(p,c,x); p is the release of c to x on cancellation = cancel_release(p,c,x).', 'p is the release of c to x on arrival = arrival_release(c,x,p); p is the release of c to x on cancellation = cancel_release(c,x,p).'),
+    ('Rides', 'logic-pragmas.txt', 'Functions: p is the release of c to x on arrival; p is the release of c to x on cancellation.\n', ''),
+    ('Rides', 'logic-pragmas.txt', "Environment: the fare and the deposit of x's call c are n and m z-coins.", "Computable: the fare and the deposit of x's call c are n and m z-coins; p is the release of c to x on arrival; p is the release of c to x on cancellation.\nFunctional: p is the release of c to x on arrival; p is the release of c to x on cancellation."),
+    ('Community Network', 'logic-pragmas.txt', "n is the arbiter's fee of k = arbiter_fee(n,k).", "n is the arbiter's fee of k = arbiter_fee(k,n)."),
+    ('Community Network', 'logic-pragmas.txt', "Functions: n is the arbiter's fee of k.", "Computable: n is the arbiter's fee of k.\nFunctional: n is the arbiter's fee of k."),
+    # GO T18 with GRH T4, 16:26 UTC (/mnt/project-files/spheres/review-2026-12-19/GO/rides-award/fix.md): W7 of Rides:1 Award
+    ('Rides', 'logic-pragmas.txt', "only if Alice is a customer of Orga, Bob is a provider of Orga, the fare and the deposit of Alice's call Trip are Sum and Total Gov-coins, Top is S plus Total and Held is at least Top,", "only if Alice is a customer of Orga, Alice holds the stake of Orga at the number S, Bob is a provider of Orga, the fare and the deposit of Alice's call Trip are Sum and Total Gov-coins, Top is S plus Total and Bob holds Top Gov-coins,"),
+    # Maths #38, 2026-12-19 18:24 UTC, at Udi's approval of 17:47, 17:52 and 18:20 UTC (Calculus repo f0fa5f1, docs/marked-changes-69 and 70)
+    ('Friendship', '*', 'believes him to keep the undertakings he signs under grassroots contracts', 'believes him to keep his undertakings under grassroots contracts'),     # the Calculus at f0fa5f1, sections/01a-english.tex
+    ('Warded Groups', 'contract.txt', '3. ■ Ward join: Wendy may join a group (Groups:3) only with the consent of Alice, a guardian of Wendy.', '3. ■ A ward\'s memberships. Ward join: Wendy may join a group (Groups:3) only with the consent of Alice, a guardian of Wendy. Ward withdraw: Alice may end Wendy\'s membership in a group. Retire: Guardians:5, and then every membership of Wendy ends and every group of which she is the leader is closed.'),     # file 69, item 14 (CSSN T22)
+    ('Warded Groups', 'logic-pragmas.txt', '3. ■ Join: Groups:3 Join,', '3. ■ A ward\'s memberships. Join: Groups:3 Join,'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Retire: Guardians:5 Retire, and then Wendy is a member of no group of anyone and no one has Wendy as a member of any group.', 'Retire: Guardians:5 Retire, and then Wendy is a member of no group of anyone, no one has Wendy as a member of any group, Wendy is the leader of no one, Wendy has no one as a member of any group and no one is a member of any group of Wendy.'),     # CSSN's draft, GLP cdac373c7, with 'no one' where the tools read 'no group' of 'x is the leader of g' wrongly
+    # Currencies T27, 18:27 UTC (/mnt/project-files/spheres/review-2026-12-19/Currencies/date-at-guard/Bonds-logic-pragmas.diff): the issuer's date, W7 kept (Maths #38, 18:24 UTC, item 3)
+    ('Bonds', 'logic-pragmas.txt', 'Day and Term maturity dates, Today a date;', 'Day and Term maturity dates;'),
+    ('Bonds', 'logic-pragmas.txt', 'provided Alice knows Bob, the current date is Today for Bob and Day is at most Today. Redeem bond against bond', 'provided Alice knows Bob and Day has come for Bob. Redeem bond against bond'),
+    ('Bonds', 'logic-pragmas.txt', 'against a Carol-bond due Term, provided Alice knows Bob, the current date is Today for Bob and Day is at most Today.', 'against a Carol-bond due Term, provided Alice knows Bob and Day has come for Bob.'),
+    ('Bonds', 'logic-pragmas.txt', 'the current date is e, for x = today(x,e);', 'the current date is e, for x = today(x,e); e has come, for x = has_come(x,e);'),
+    ('Bonds', 'logic-pragmas.txt', 'After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bond due e, y holds a y-bond due e, no longer y holds a z-bond due f, x holds a z-bond due f and x knows z.', 'After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bond due e, y holds a y-bond due e, no longer y holds a z-bond due f, x holds a z-bond due f and x knows z.\nEnvironment: e has come, for x.'),
+    # File 77 of the Calculus (docs/marked-changes-77-2026-12-20.md, record item 296), approved by Udi 2026-12-20 17:40 UTC; his word for GLP 17:58 UTC (record item 298)
+    ('Library', 'contract.txt', 'Library inherits from Identity.', 'Library is a subcontract of Identity.'),
+    ('Library', 'logic-pragmas.txt', 'Library extends Identity.', 'Library is a subcontract of Identity.'),
+    ('Recommendations', 'contract.txt', 'Recommendations inherits from Identity.', 'Recommendations is a subcontract of Identity.'),
+    ('Recommendations', 'logic-pragmas.txt', 'Recommendations extends Identity.', 'Recommendations is a subcontract of Identity.'),
+    ('DAO', 'contract.txt', 'DAO inherits from Identity.', 'DAO is a subcontract of Identity.'),
+    ('DAO', 'logic-pragmas.txt', 'DAO extends Identity.', 'DAO is a subcontract of Identity.'),
+    ('Chess', 'contract.txt', 'Chess inherits from Friendship.', 'Chess is a subcontract of Friendship.'),
+    ('Chess', 'logic-pragmas.txt', 'Chess extends Friendship.', 'Chess is a subcontract of Friendship.'),
+    ('Gossip', 'contract.txt', 'Gossip inherits from Friendship.', 'Gossip is a subcontract of Friendship.'),
+    ('Gossip', 'logic-pragmas.txt', 'Gossip extends Friendship.', 'Gossip is a subcontract of Friendship.'),
+    ('Websites', 'contract.txt', 'Websites inherits from Friendship.', 'Websites is a subcontract of Friendship.'),
+    ('Websites', 'logic-pragmas.txt', 'Websites extends Friendship.', 'Websites is a subcontract of Friendship.'),
+    ('Distrust', 'contract.txt', 'Distrust inherits from Friendship.', 'Distrust is a subcontract of Friendship.'),
+    ('Distrust', 'logic-pragmas.txt', 'Distrust extends Friendship.', 'Distrust is a subcontract of Friendship.'),
+    ('Stays', 'contract.txt', 'Stays inherits from Coins.', 'Stays is a subcontract of Coins.'),
+    ('Stays', 'logic-pragmas.txt', 'Stays extends Coins.', 'Stays is a subcontract of Coins.'),
+    ('Forwarding', 'contract.txt', 'Signing inherits from Friendship.', 'Signing is a subcontract of Friendship.'),
+    ('Forwarding', 'logic-pragmas.txt', 'Signing extends Friendship.', 'Signing is a subcontract of Friendship.'),
+    ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
+    ('Programs', 'logic-pragmas.txt', 'Programs extends Signing (', 'Programs is a subcontract of Signing ('),
+    ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay and Friendship.', 'Labelled Overlay is a subcontract of Overlay.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'Labelled Overlay unites Overlay and Friendship, and extends and augments the union.', 'Labelled Overlay is a subcontract of Overlay.'),
+    ('Separating Distrust', 'contract.txt', 'Separating Distrust inherits from Distrust.', 'Separating Distrust inherits from Distrust and Friendship.'),
+    ('Separating Distrust', 'logic-pragmas.txt', 'Separating Distrust weakens Distrust.', 'Separating Distrust unites Distrust and Friendship, and weakens the union.'),
+    # Stays:3 (file 77, item 14; Udi 2026-12-19 21:55 UTC): Cancel is Pay of Notes:3 in Coins, Bob a guard whom the interface does not ask (Maths #39, 22:23 UTC)
+    ('Stays', 'contract.txt', 'paying Bob back its price in Alice-coins.', 'paying Bob back its price in Alice-coins, with the consent that Bob gave at Book.'),
+    ('Stays', 'logic-pragmas.txt', '3. ■ Cancel: Alice may cancel Bob\'s stay at Place on Night for Sum Alice-coins, provided the current date', '3. ■ Cancel: Alice may cancel Bob\'s stay at Place on Night for Sum Alice-coins, with the consent of Bob, provided Alice knows Bob, the current date'),
+    # Groups: Bob and Carol possibly Alice (file 77); Groups inherits from Friendship and its Unfriend ends the memberships (file 82, item 15, Udi 2026-12-21 14:05 UTC)
+    ('Groups', 'logic-pragmas.txt', 'Alice, Bob and Carol are persons, Grupo a group, Text a message, Bob and Carol possibly Alice or one person.', 'Alice, Bob and Carol are persons, Grupo a group, Text a message; in clauses 1, 2, 3 and 4 Bob and Carol are possibly Alice or one person.'),
+    # Post and Deliver of Groups:4 have the friendship as a condition (record 215, Udi 2026-12-13 22:29 UTC; audit 332)
+    ('Groups', 'logic-pragmas.txt', 'provided Bob is a member of the group Grupo of Alice. Post own:', 'provided Bob is a member of the group Grupo of Alice and Alice and Bob are friends. Post own:'),
+    ('Groups', 'logic-pragmas.txt', 'Alice has the post Text of Bob in Grupo and Alice has Carol as a member of the group Grupo. Deliver leader:', 'Alice has the post Text of Bob in Grupo, Alice has Carol as a member of the group Grupo and Alice and Carol are friends. Deliver leader:'),
+    # Labelled Overlay: the pointers of friends by two acts with no guard, in place of Befriend and Unfriend of Friendship (file 77, What follows from it, item 2)
+    ('Labelled Overlay', 'logic-pragmas.txt', '4. ■ Friend pointers. Befriend: Friendship:1, and then Alice has a Bob-pointer to Bob and Bob has an Alice-pointer to Alice. Unfriend: Friendship:2, and then no longer Alice has a Bob-pointer to Bob and no longer Bob has an Alice-pointer to Alice.', '4. ■ Friend pointers. Point friend: Alice adds a Bob-pointer to Bob, provided Alice counts Bob as a friend. Unpoint friend: Alice unpoints Bob, provided Alice has a Bob-pointer to Bob and Alice does not count Bob as a friend.'),
+    ('Labelled Overlay', 'logic-pragmas.txt', "\nAfter x removes x's w-pointer to y:", "\nAfter x unpoints y: no longer x has a y-pointer to y.\nAfter x removes x's w-pointer to y:"),
+    # Meet of Matching:2 has the two conditions of Acquaint of Identity:2 (file 77, What follows from it, item 2)
+    ('Matching', 'logic-pragmas.txt', '2. ■ Meet: Alice and Carol may jointly come to know each other, provided Alice has made', '2. ■ Meet: Alice and Carol may jointly come to know each other, provided Alice is a person, Carol is a person, Alice has made'),
+    # Ward join of Warded Groups:3, step 3 of the Calculus docs/approved-2026-12-20-wards.md (Udi 2026-12-20 08:00 UTC): the ward is no guard, a guardian of it is
+    ('Warded Groups', 'logic-pragmas.txt', 'Ward join: Bob may add Wendy to Grupo, with the consent of Wendy and Alice, provided Bob is the leader of Grupo, Bob is a person, Bob and Wendy are friends, Wendy has Alice as a guardian,', 'Ward join: Bob may add Wendy to Grupo, with the consent of Alice, provided Bob is the leader of Grupo, Bob is a person, Bob and Wendy are friends, Wendy is not a person, Alice is a person, Wendy has Alice as a guardian,'),
+    # Organisation, step 4 of the Calculus docs/approved-2026-12-20-wards.md (Udi 2026-12-20 09:21 UTC; its first sentence 15:58 UTC, record item 293); its Logic pragmas are GO's to write again
+    ('Organisation', 'contract.txt', "An *organisation* is a ward with *participants*, which include its *officers*, each with a *role*. The *bylaws*, which its founder decides, name the roles of an organisation and say who decides each of its acts and how, their own amendment included.\nAlice and Bob are persons, Orga an organisation.\n1. ■ Found: Alice, or an organisation with the consent of Alice, may create Orga (Guardians:1); Alice is then its first officer.\n2. ■ Acts of the organisation. Propose: An officer, or a person the bylaws name, may propose an act of Orga. Vote: Those who decide the act may vote on it. Act: An officer the bylaws name for the act may take it for Orga after the votes decide it according to the bylaws.\n3. ■ Participation. Join: Bob may become a participant of Orga with the consent of those who decide for Orga. Leave, Expel: Either Bob or those who decide for Orga may end Bob's participation, and with it every role he holds.\n4. ■ Officers. Appoint: Guardians:2, only if Bob is a participant; the decision names his role.\n5. ■ Amend: Those who decide it may amend the bylaws.\n6. ○ Accountability. Orga will be accountable at law for its undertakings where it is a juridical person, and every officer who decided an act of Orga will be accountable for it with Orga.",
+     "An *organisation* is a ward with *participants*, which include its *officers*, each a person with a *role* and a guardian of it. An *organ* of an organisation is a ward that is a guardian of it. The *bylaws*, which its founder decides, name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included.\nAlice and Bob are persons, Orga an organisation, Will a ward.\n1. ■ Found: Alice, or an organisation with the consent of Alice, may create Orga (Guardians:1); Alice is then its first officer.\n2. ■ Acts of the organisation. Act: An officer or an organ of Orga takes each act of Orga, after it was decided according to the bylaws.\n3. ■ Participation. Join: Bob may become a participant of Orga with the consent of Orga. Leave, Expel: Either Bob or Orga may end Bob's participation, and with it every role he holds.\n4. ■ Officers and organs. Appoint: Guardians:2, only if Bob is a participant; the decision names his role. Establish: Orga may make Will an organ of Orga (Guardians:2).\n5. ■ Amend: Orga may amend the bylaws.\n6. ○ Accountability. Orga will be accountable at law for its undertakings where it is a juridical person, and every person who decided an act of Orga, as an officer or in an organ, will be accountable for it with Orga."),
+    # Mutual Credit:1 (Currencies T27, 19:42 UTC, /mnt/project-files/currencies/mutual-credit-w7/; GO T18 agreed 19:43 UTC): W7, Bob given Dollar
+    ('Mutual Credit', 'logic-pragmas.txt', 'Leave owed nothing: Organisation:3 Leave, only if Orga holds exactly 0 Bob-coins.', 'Leave owed nothing: Organisation:3 Leave, only if Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.'),
+    ('Mutual Credit', 'logic-pragmas.txt', 'Officer leave owed nothing: Organisation:3 Officer leave, only if Orga holds exactly 0 Bob-coins.', 'Officer leave owed nothing: Organisation:3 Officer leave, only if Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.'),
+    ('*', '*', 'Identity', 'Acquaintance'),     # Maths #42's mail 20:23 UTC, item 3: Acquaintance in place of Identity in each first line (Udi 20:19-20:22 UTC; the Calculus 7c332c5, Section 2.2)
+    # Central Bank:2, file 82 item 14 (Udi 2026-12-21 14:05 UTC): the policy rate goes to each governor; GO T18's Logic pragmas, GLP afe1ea397, docs/spheres-review-2026-12-21/GO/Central-Bank-logic-pragmas.txt
+    ('Central Bank', 'contract.txt', '2. ■ Set policy rate: The committee members may set the policy rate for a term.', '2. ■ Set policy rate: The committee members may set the policy rate for a term, and the rate then goes to each governor.'),
+    ('Central Bank', 'logic-pragmas.txt', '2. ■ Set policy rate: Alice may set the policy rate of Orga for Term at Rate, provided Alice is a committee member of Orga, Orga holds the votes of at least Votes persons to set the policy rate for Term at Rate, Double is Votes times 2 and Orga has fewer than Double persons in the role Committee. Vote on policy rate: Carol may vote to set the policy rate of Orga for Term at Rate, provided Carol is a committee member of Orga.', '2. ■ Set policy rate: Alice may set the policy rate of Orga for Term at Rate, provided Alice is a committee member of Orga, Orga holds the votes of at least Votes persons to set the policy rate for Term at Rate, Double is Votes times 2 and Orga has fewer than Double persons in the role Committee. Vote on policy rate: Carol may vote to set the policy rate of Orga for Term at Rate, provided Carol is a committee member of Orga. Send policy rate: The policy rate of Orga for Term goes to Alice, provided Orga has the policy rate for Term at the number Rate and Orga has Alice in the role Governor.'),
+    ('Central Bank', 'logic-pragmas.txt', '3. ■ Lend: Alice may swap Sum Orga-coins of Orga with Bob for Total Bob-bonds due Term, with the consent of Bob, provided Alice is a governor of Orga, Orga holds the votes of at least Votes persons to lend Bob Sum Orga-coins due Term, Double is Votes times 2, Orga has fewer than Double persons in the role Governor, Bob is a counterparty of Orga, Orga has the policy rate for Term at the number Rate, Interest is Sum times Rate and Total is Sum plus Interest. Bob and Orga swap as many bonds as the coins and the interest on them at the policy rate for that term. Vote to lend: Carol may vote to lend Bob Sum Orga-coins of Orga due Term, provided Carol is a governor of Orga and Orga has Bob as a participant.', '3. ■ Lend: Alice may swap Sum Orga-coins of Orga with Bob for Total Bob-bonds due Term, with the consent of Bob, provided Alice is a governor of Orga, Orga holds the votes of at least Votes persons to lend Bob Sum Orga-coins due Term, Double is Votes times 2, Orga has fewer than Double persons in the role Governor, Bob is a counterparty of Orga, Alice holds the policy rate of Orga for Term at the number Rate, Interest is Sum times Rate and Total is Sum plus Interest. Bob and Orga swap as many bonds as the coins and the interest on them at the policy rate for that term. Vote to lend: Carol may vote to lend Bob Sum Orga-coins of Orga due Term, provided Carol is a governor of Orga and Orga has Bob as a participant.'),
+    ('Central Bank', 'logic-pragmas.txt', "Vocabulary: z has the policy rate for e at the number n = policy_rate(z,e,n); z holds v's vote to set the policy rate for e at n = vote_rate(z,v,e,n); z holds v's vote to lend y n z-coins due e = vote_lend(z,v,y,n,e).", "Vocabulary: z has the policy rate for e at the number n = policy_rate(z,e,n); y holds the policy rate of z for e at the number n = rate_of(y,z,e,n); z has sent its current policy rate for e to y = rate_sent(z,e,y); z holds v's vote to set the policy rate for e at n = vote_rate(z,v,e,n); z holds v's vote to lend y n z-coins due e = vote_lend(z,v,y,n,e)."),
+    ('Central Bank', 'logic-pragmas.txt', 'the earlier policy rate of z for e has ended: z has the policy rate for e at no number.', 'the earlier policy rate of z for e has ended: z has the policy rate for e at no number.\nthe earlier policy rate of z for e held by y has ended: y holds the policy rate of z for e at no number.'),
+    ('Central Bank', 'logic-pragmas.txt', "After x sets the policy rate of z for e at n: the earlier policy rate of z for e has ended, z has the policy rate for e at the number n and z holds no one's vote to set the policy rate for e at n.", "After x sets the policy rate of z for e at n: the earlier policy rate of z for e has ended, z has the policy rate for e at the number n, z holds no one's vote to set the policy rate for e at n and z has sent its current policy rate for e to no one.\nAfter the policy rate of z for e goes to y, which requires z has not sent its current policy rate for e to y: the earlier policy rate of z for e held by y has ended, y holds the policy rate of z for e at the number Rate and z has sent its current policy rate for e to y."),
+    # Shareholding Corporation, governed by its shareholders, one share one vote (Udi 2026-12-21 14:16 UTC, Calculus record 308; GO T18, GLP 22b85d95a, docs/spheres-review-2026-12-21/GO/; audit 335)
+    ('Shareholding Corporation', 'contract.txt', 'A *shareholding corporation* is a corporation whose bylaws name two roles, *shareholder*, held by every person who holds a share of Orga, and *director*, held by its first officer.', 'A *shareholding corporation* is a corporation governed by its shareholders, one share one vote, whose bylaws name two roles, *shareholder*, held by every person who holds a share of Orga, and *director*, held by its first officer.'),
+    ('Shareholding Corporation', 'contract.txt', '1. ■ Dividend. Set dividend: The directors may set a dividend, a number of Dollars a share. Claim: A shareholder may then claim it from Orga, once, in Dollar-denominated coins for the shares they hold.', '1. ■ Dividend. Set dividend: The directors may set a dividend, a number of Dollars a share. Claim: A shareholder may then claim it from Orga, once, in Dollar-denominated coins for the shares they hold.\n2. ■ Governance. Appoint and Establish (Organisation:4), End guardian (Guardians:2), Retire (Guardians:5) and Amend (Organisation:5), each only if the holders of a majority of the shares vote for that act.'),
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'A *shareholding corporation* is a corporation whose bylaws name two roles, *shareholder*, held by every person who holds a share of Orga, and *director*, held by its first officer.\nAlice, Bob, Carol and Erin are persons, Orga a shareholding corporation, Dollar a fiat currency, Div a dividend, a number of Dollars a share, Held, Total, Votes and Double numbers; Carol is possibly Alice, Bob or Orga.', 'A *shareholding corporation* is a corporation governed by its shareholders, one share one vote, whose bylaws name two roles, *shareholder*, held by every person who holds a share of Orga, and *director*, held by its first officer.\nAlice, Bob, Carol and Erin are persons, Orga a shareholding corporation, Dollar a fiat currency, Div a dividend, a number of Dollars a share, Held, Total, Votes and Double numbers, Motion an act of Orga, Role a role, Will a ward; Carol is possibly Alice, Bob or Orga.'),
+    ('Shareholding Corporation', 'logic-pragmas.txt', '1. ■ Dividend. Set dividend: Alice may set Div as a dividend of Orga, provided Alice is a director of Orga, Orga holds the votes of at least Votes persons to set Div as a dividend, Double is Votes times 2 and Orga has fewer than Double persons in the role Director. Vote on dividend: Erin may vote to set Div as a dividend of Orga, provided Erin is a director of Orga. Claim: Bob may claim Total Dollar-denominated Carol-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Total is Held times Div, Carol has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Carol-coin in payment. Claim own coins: Bob may claim Total Dollar-denominated Bob-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Total is Held times Div, Bob has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Bob-coin in payment. Claim coins of the corporation: Bob may claim Total Dollar-denominated Orga-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Total is Held times Div, Orga has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Orga-coin in payment.', "1. ■ Dividend. Set dividend: Alice may set Div as a dividend of Orga, provided Alice is a director of Orga, Orga holds the votes of at least Votes persons to set Div as a dividend, Double is Votes times 2 and Orga has fewer than Double persons in the role Director. Vote on dividend: Erin may vote to set Div as a dividend of Orga, provided Erin is a director of Orga. Claim: Bob may claim Total Dollar-denominated Carol-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Total is Held times Div, Carol has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Carol-coin in payment. Claim own coins: Bob may claim Total Dollar-denominated Bob-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Total is Held times Div, Bob has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Bob-coin in payment. Claim coins of the corporation: Bob may claim Total Dollar-denominated Orga-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Total is Held times Div, Orga has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Orga-coin in payment.\n2. ■ Governance. Appoint: Organisation:4 Appoint, only if the holders of a majority of the shares of Orga voted that Carol appoints Bob in the role Role. Establish: Organisation:4 Establish, only if the holders of a majority of the shares of Orga voted that Alice makes Will an organ of Orga. End officer: Organisation:4 End officer, only if the holders of a majority of the shares of Orga voted that Carol ends Bob's office in Orga. Officer expel: Organisation:3 Officer expel, only if the holders of a majority of the shares of Orga voted that Carol ends Bob's office in Orga. Retire: Organisation:4 Retire, only if the holders of a majority of the shares of Orga voted that Alice retires Orga. Amend: Organisation:5 Amend, only if the holders of a majority of the shares of Orga voted that Alice amends the bylaws of Orga as Motion says. Resign, Officer leave and Officer unfriend end an office by the director's own act, with no vote."),
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'Vocabulary: z has issued shares = issued_shares(z); the shareholders of z decided the issue of shares by a majority of the shares they hold = share_majority(z); the shareholders of z decided the officers by a majority of the shares they hold = officer_majority(z).', "Vocabulary: z has issued shares = issued_shares(z); the shareholders of z decided the issue of shares by a majority of the shares they hold = share_majority(z); the holders of a majority of the shares of z voted that x appoints y in the role r = appoint_vote(z,x,y,r); the holders of a majority of the shares of z voted that x makes w an organ of z = organ_vote(z,x,w); the holders of a majority of the shares of z voted that x ends y's office in z = end_vote(z,x,y); the holders of a majority of the shares of z voted that x retires z = retire_vote(z,x); the holders of a majority of the shares of z voted that x amends the bylaws of z as m says = amend_vote(z,x,m)."),
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'Environment: z has issued shares; the shareholders of z decided the issue of shares by a majority of the shares they hold; the shareholders of z decided the officers by a majority of the shares they hold.', "Computable: z has issued shares; the shareholders of z decided the issue of shares by a majority of the shares they hold; the holders of a majority of the shares of z voted that x appoints y in the role r; the holders of a majority of the shares of z voted that x makes w an organ of z; the holders of a majority of the shares of z voted that x ends y's office in z; the holders of a majority of the shares of z voted that x retires z; the holders of a majority of the shares of z voted that x amends the bylaws of z as m says."),
+    # Shareholding Corporation: the director at first (Udi 2026-12-21 15:18 UTC; GO T18, GLP 6b9e8780f, docs/spheres-review-2026-12-21/GO/marked-Shareholding-Corporation-director.md)
+    ('Shareholding Corporation', 'contract.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
+]
+# The same for a contract of the digital sphere only.
+RULES_DIG = [
+    ('*', '*', 'Knowledge', 'Identity'),
+    ('*', '*', 'Forwarding', 'Signing'),
+    ('AI Agents', '*', 'Enter: ', 'Create: '),
+    ('AI Agents', 'logic-pragmas.txt', "Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof, and then Bob holds a record of Alf's attestation Proof.",
+     'Make guardian: Guardians:2 Make guardian, only if Alf holds the attestation Proof.'),      # GAI T18, 2026-12-19, item 1: since Make guardian requires friends, Bob holds the record
+    ('Services', 'logic-pragmas.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).', '.'),
+    # AI Agents inherits from Warded Signing: an AI agent signs and forwards by its judgement, as any ward allowed it.
+    ('AI Agents', 'contract.txt', 'AI Agents inherits from Guardians and Signing (', 'AI Agents inherits from Warded Signing ('),
+    ('AI Agents', 'contract.txt', 'The *developer* of an AI agent is the signer of its code.',
+     'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
+    ('AI Agents', 'logic-pragmas.txt', 'AI Agents unites a renaming of Guardians and Signing, and extends and augments the union (',
+     'AI Agents renames Warded Signing, and extends and augments it ('),
+    ('AI Agents', 'logic-pragmas.txt', 'The *developer* of an AI agent is the signer of its code.',
+     'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.'),
+    ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Alf may create Item by signing it, provided Alf is an AI agent, Alf holds the attestation Proof and Alf has Alice as a guardian. Agent forward: Alf may forward Item to Bob, adding its signature to the signatures Item carries, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Item and Alf and Bob are friends.',
+     'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward.'),      # GAI T18, 2026-12-19: Alice takes Forward to an AI agent, not Alf
+    ('AI Agents', 'logic-pragmas.txt', 'Renaming of Guardians:', 'Renaming of Warded Signing:'),
+    # GAI T18, 2026-12-19, for Definition Syntax W7: Alice, the guardian, holds both records, and is the initiator
+    ('AI Agents', 'logic-pragmas.txt', 'AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
+     "AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
+    ('AI Agents', 'logic-pragmas.txt', 'AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
+     "AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
+    # GSA T13, 2026-12-19, for Definition Syntax W7: Bob holds the link by Mail under Name (GNA's box: "by her email address and name if not")
+    ('Directory', 'logic-pragmas.txt', "Bob may look Alice up on Dora's page, provided", "Bob may look Alice up on Dora's page by Mail under Name, provided"),
+    ('Directory', 'logic-pragmas.txt', 'Bob may look Alice up with Dora by address, provided', 'Bob may look Alice up with Dora by Mail under Name by address, provided'),
+    ('Directory', 'logic-pragmas.txt', 'y holds an invitation link of x from d = holds_link(y,x,d).', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m).'),
+    ('Directory', 'logic-pragmas.txt', "After y looks x up on d's page: y holds an invitation link of x from d.", "After y looks x up on d's page by e under m: y holds an invitation link of x from d by e under m."),
+    ('Directory', 'logic-pragmas.txt', 'After y looks x up with d by address: y holds an invitation link of x from d.', 'After y looks x up with d by e under m by address: y holds an invitation link of x from d by e under m.'),
+    # Udi, 2026-12-19 09:37 UTC, to Spheres T1's q3: no citation of GSC in the first lines
+    ('AI Agents', '*', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    ('Provenance Groups', '*', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    # GAI T18, 2026-12-19 09:58 UTC (spheres/review-2026-12-19/GAI/agent-message/pragmas-for-calculus-t30.txt): the befriend record (W7), Agent message by judgement (W5); Agent sign and forward have the guardian by Warded Signing (GAI T18, 16:07 UTC)
+    ('AI Agents', 'logic-pragmas.txt', 'AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof.', "AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof and Alice holds a record of Alf's attestation Proof."),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf may send Text to Bob, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text and Alf and Bob are friends.', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired, Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text, Alf and Bob are friends and Alf judges to send Text to Bob.'),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Logic pragmas.\n', 'Logic pragmas.\nVocabulary: z judges to send t to y = judges_message(z,t,y); z has sent t to y = sent(z,t,y).\nComputable: z judges to send t to y.\nAfter x sends t to y by judgement, which requires x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.\n'),
+    ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
+    # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
+    ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
+    ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
+    ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m off its page: no longer', 'After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'd has the keys k and l presented by x = presented_keys(d,k,l,x).', 'd has the keys k and l presented by x = presented_keys(d,k,l,x); x has the address of y by k and l from d = address_by(x,y,k,l,d).'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After d matches x and y on k and l, which requires x does not have the address of y and y does not have the address of x: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y and y has the address of x.', 'After d matches x and y on k and l, which requires that d has the keys k and l presented by x and d has the keys l and k presented by y: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y by k and l from d and y has the address of x by l and k from d.'),     # the server in the address (Audit 312; GSA T13 and GM T2, 2026-12-19 10:04 UTC)
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'Dave a service, Key and Other one-time keys.', 'Dave a service, Key and Pair one-time keys.'),     # GSA T14, 2026-12-26 16:37 UTC: Other is a type in Notes
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'the keys Key and Other signed with Key', 'the keys Key and Pair signed with Key'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'knows the public key of Other,', 'knows the public key of Pair,'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'Alice and Bob on Key and Other.', 'Alice and Bob on Key and Pair.'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Meet: Matching:2, only if Alice has the address of Carol and Carol has the address of Alice.', 'Meet: Matching:2, only if Post carries the public key of Key, Reply carries the public key of Pair, Alice has the address of Carol by Key and Pair from Dave, Carol has the address of Alice by Pair and Key from Dave and Dave is named by the one of Post and Reply whose public key has the smaller hash.'),     # GM T3, 2026-12-26 16:40 UTC
+    # Maths #37, 2026-12-19 15:34 UTC, at Udi's 15:30 UTC "ok, apply all changes and push": docs/marked-changes-68-2026-12-19.md of the Calculus repo, items 13 to 17 and 20
+    ('Promoted Community Market', '*', 'An *offer* is a listing of Community Market,', 'An *offer* is a listing of Digital Community Market,'),     # item 13
+    ('Directory', 'contract.txt', "List me: Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's."),     # item 15
+    # Dora consents by its judgement, in the form of Ward sign (Calculus T30, for GSA T13)
+    ('Directory', 'logic-pragmas.txt', "List me: Alice may list with Dora by Mail under Name on its page, with the consent of Dora, provided Dora is a directory and Alice knows Dora. List me unshown: Alice may list with Dora by Mail under Name off its page, with the consent of Dora, provided Dora is a directory and Alice knows Dora. Dora consents having verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not, and her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list with Dora by Mail under Name on its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. List me unshown: Alice may list with Dora by Mail under Name off its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. Dora judges so once it has verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not."),
+    ('Directory', 'logic-pragmas.txt', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m).', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m); d judges by k to list x by e under m = judges_list(d,k,x,e,m).\nComputable: d judges by k to list x by e under m.'),
+    # Q: Alice, the guard of Delist me, is the agent of a literal (Calculus T30, for GSA T13)
+    ('Directory', 'logic-pragmas.txt', 'Delist me: Alice may delist from Dora by Mail under Name on its page.', 'Delist me: Alice may delist from Dora by Mail under Name on its page, provided Alice knows Dora.'),
+    ('Directory', 'logic-pragmas.txt', 'Delist me unshown: Alice may delist from Dora by Mail under Name off its page.', 'Delist me unshown: Alice may delist from Dora by Mail under Name off its page, provided Alice knows Dora.'),
+    ('Public Websites', 'contract.txt', "Adopt: Alice, who has opened her website, may adopt Mira, with the consent of Mira, under a web address that is free with Mira; Mira then holds a copy of her public pages.", "Adopt: Alice, who has opened her website and knows Mira, may adopt Mira, with the consent of Mira, under a web address that is free with Mira. Mira consents by its judgement, when allowed (Digital Guardians:2 Allow); Mira then holds a copy of her public pages."),     # item 16
+    ('Public Websites', 'contract.txt', 'Abandon: Either Alice or Mira may end the adoption;', 'Abandon: Alice may end the adoption, and so may Mira, when allowed, by its judgement;'),
+    # GW, its Logic pragmas of item 16 (GLP 23021d599, docs/spheres-review-2026-12-19/for-maths37/q6/GW-public-websites-2.md, items 2 to 4)
+    ('Public Websites', 'logic-pragmas.txt', 'Adopt: Alice may adopt Mira under Addr with Pages, with the consent of Mira, provided Alice is a person, Alice has opened her website and Mira is a mirroring server.', 'Adopt: Alice may adopt Mira under Addr with Pages, provided Alice is a person, Alice has opened her website, Alice knows Mira, Mira is a mirroring server, Mira is not retired, Mira is allowed the act Adopt and Mira judges by Adopt to adopt Alice under Addr.'),
+    ('Public Websites', 'logic-pragmas.txt', 'Drop: Mira may drop Alice under Addr with Pages.', 'Drop: Mira drops Alice under Addr with Pages by judgement, provided Mira is not retired, Mira has Carol as a guardian, Mira is allowed the act Drop and Mira judges by Drop to drop Alice under Addr.'),
+    ('Public Websites', 'logic-pragmas.txt', 'd holds the copy s of x = mirror_copy(d,x,s).', 'd holds the copy s of x = mirror_copy(d,x,s); d judges by m to adopt x under w = judges_adopt(d,m,x,w); d judges by m to drop x under w = judges_drop(d,m,x,w).\nComputable: d judges by m to adopt x under w; d judges by m to drop x under w.'),
+    ('Public Websites', 'logic-pragmas.txt', 'After d drops x under w with s:', 'After d drops x under w with s by judgement:'),
+    ('Provenance Groups', 'contract.txt', '1. ■ Agent message: An AI agent may send a message to a friend (Groups:1).', '1. ■ Agent message: An AI agent, when allowed (Guardians:2 Allow), sends a message to a friend (Groups:1), by its judgement.'),     # item 17
+    ('Tennis Courts', 'contract.txt', '4. ■ Withdraw: Carol', '4. ■ Withdraw as partner: Carol'),     # item 20
+    ('Tennis Courts', 'logic-pragmas.txt', '4. ■ Withdraw: Carol', '4. ■ Withdraw as partner: Carol'),
+    # AppStore: the friendship by which a program is offered is that of Signing (Udi 2026-12-26 07:39 UTC, item 15 of docs/marked-changes-86-2026-12-25.md of the Calculus; GSA T14, 2026-12-23 21:44 UTC)
+    ('AppStore', 'contract.txt', 'AppStore inherits from Programs and Services (', 'AppStore inherits from Programs, Signing and Services ('),
+    ('AppStore', 'logic-pragmas.txt', 'AppStore unites Programs and Services, and extends the union', 'AppStore unites Programs, Signing and Services, and extends the union'),
+    # GSA T13, 16:04 UTC (confirm-7d4052179.md, items 3 and 4), W2
+    ('AppStore', 'logic-pragmas.txt', 'After x delists from d p of y:', 'After x delists from d p of y, which requires d lists p of y:'),
+    ('AppStore', 'logic-pragmas.txt', "After x withdraws x's declaration of trust in d:", "After x withdraws x's declaration of trust in d, which requires x trusts the store d:"),
+    # GM T2, 16:04 UTC (/mnt/project-files/spheres/review-2026-12-19/GM/confirm-7d4052179.md): W7 of Organisation ward acquaint; Q of Tennis Courts:4 and 5, the partner's booking
+    ('Tennis Courts', 'logic-pragmas.txt', ', provided Club is an organisation, Club has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ', provided Club is an organisation and Wendy is a ward.'),
+    ('Promoted Matching', 'logic-pragmas.txt', ', provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ', provided Orga is an organisation and Wendy is a ward.'),
+    ('Rehearsal Rooms', 'logic-pragmas.txt', ', provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ', provided Orga is an organisation and Wendy is a ward.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'with the consent of Carol, and then Club has Slot of Court partnered by Carol.', 'with the consent of Carol, and then Club has Slot of Court partnered by Carol and Carol has a booking of Slot of Court in Club.'),
+    ('Tennis Courts', 'logic-pragmas.txt', '3. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one.', '3. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one and no one has a booking of Slot of Court in Club.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'in Club, provided Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one,', 'in Club, provided Alice has a booking of Slot of Court in Club, Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one,'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'After x withdraws from s of r in z: no longer z has s of r partnered by x.', 'After x withdraws from s of r in z: no longer z has s of r partnered by x and no longer x has a booking of s of r in z.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'After x and y partner s of r in z: z has s of r partnered by y.', 'After x and y partner s of r in z: z has s of r partnered by y and y has a booking of s of r in z.'),
+    # Directory:2 and 3 with Supply and Lookup of a link that Alice supplied (the Calculus docs/marked-changes-78-2026-12-20.md, items 8 and 9, Udi 2026-12-20 17:48 UTC),
+    # and the Logic pragmas of Directory and Rendezvous of the Calculus docs/digital-contracts-2026-12-20 (digital record item 34); Udi's word for GLP 17:58 UTC (Calculus record item 298)
+    ('Directory', 'contract.txt', "once it has verified the email address as Alice's. Delist me:", "once it has verified the email address as Alice's. Supply: Alice, listed with Dora, may give Dora invitation links of hers registered with a rendezvous server (Rendezvous:2). Delist me:"),
+    ('Directory', 'contract.txt', "Dora then gives Bob an invitation link of Alice's.", 'Dora then gives Bob an invitation link that Alice supplied, which Dora then no longer holds.'),
+    ('Directory', 'logic-pragmas.txt', "Directory\nDirectory extends Rendezvous.\nA *directory* is a service with a page every person can read.\nAlice, Bob and Carol are persons, Dora a service, Mail an email address, Name a name.\n1. ■ Open directory: Carol may make Dora a directory, provided Carol is a guardian of Dora.\n2. ■ Listing. List me: Alice may list with Dora by Mail under Name on its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. List me unshown: Alice may list with Dora by Mail under Name off its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. Dora judges so once it has verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not. Delist me: Alice may delist from Dora by Mail under Name on its page, provided Alice knows Dora. Delist me unshown: Alice may delist from Dora by Mail under Name off its page, provided Alice knows Dora.\n3. ■ Lookup: Bob may look Alice up on Dora's page by Mail under Name, provided Bob knows Dora and Dora lists Alice by Mail under Name on its page. Lookup by address: Bob may look Alice up with Dora by Mail under Name by address, provided Bob knows Dora and Dora lists Alice by Mail under Name off its page. Bob looks Alice up on Dora's page if she is shown there, and by her email address and name if not.\nLogic pragmas.\nVocabulary: d is a directory = directory(d); d lists x by e under m on its page = lists_shown(d,x,e,m); d lists x by e under m off its page = lists_unshown(d,x,e,m); y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m); d judges by k to list x by e under m = judges_list(d,k,x,e,m).\nComputable: d judges by k to list x by e under m.\nAfter x makes d a directory, which requires d is not a directory: d is a directory.\nAfter x lists with d by e under m on its page, which requires d does not list x by e under m on its page: d lists x by e under m on its page.\nAfter x lists with d by e under m off its page, which requires d does not list x by e under m off its page: d lists x by e under m off its page.\nAfter x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer d lists x by e under m on its page.\nAfter x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer d lists x by e under m off its page.\nAfter y looks x up on d's page by e under m: y holds an invitation link of x from d by e under m.\nAfter y looks x up with d by e under m by address: y holds an invitation link of x from d by e under m.",
+     "Directory\nDirectory extends Rendezvous.\nA *directory* is a service with a page every person can read.\nAlice, Bob and Carol are persons, Dora and Dave services, Mail an email address, Name a name, Link an invitation link.\n1. ■ Open directory: Carol may make Dora a directory, provided Carol is a guardian of Dora.\n2. ■ Listing. List me: Alice may list with Dora by Mail under Name on its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. List me unshown: Alice may list with Dora by Mail under Name off its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. Dora judges so once it has verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not. Supply: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name on its page and Dave has Link registered for Alice. Supply unshown: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name off its page and Dave has Link registered for Alice. Delist me: Alice may delist from Dora by Mail under Name on its page, provided Alice knows Dora. Delist me unshown: Alice may delist from Dora by Mail under Name off its page, provided Alice knows Dora.\n3. ■ Lookup: Bob may look Alice up on Dora's page by Mail under Name for Link, provided Bob knows Dora and Dora lists Alice by Mail under Name on its page. Lookup by address: Bob may look Alice up with Dora by Mail under Name by address for Link, provided Bob knows Dora and Dora lists Alice by Mail under Name off its page. Bob looks Alice up on Dora's page if she is shown there, and by her email address and name if not.\nLogic pragmas.\nVocabulary: d is a directory = directory(d); d lists x by e under m on its page = lists_shown(d,x,e,m); d lists x by e under m off its page = lists_unshown(d,x,e,m); d holds n of x = supplied(d,n,x); y holds the invitation link n of x from d by e under m = holds_link(y,n,x,d,e,m); d judges by k to list x by e under m = judges_list(d,k,x,e,m).\nComputable: d judges by k to list x by e under m.\nAfter x makes d a directory, which requires d is not a directory: d is a directory.\nAfter x lists with d by e under m on its page, which requires d does not list x by e under m on its page: d lists x by e under m on its page.\nAfter x lists with d by e under m off its page, which requires d does not list x by e under m off its page: d lists x by e under m off its page.\nAfter x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer d lists x by e under m on its page.\nAfter x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer d lists x by e under m off its page.\nAfter x supplies d with n, which requires d does not hold n of x: d holds n of x.\nAfter y looks x up on d's page by e under m for n, which requires d holds n of x: no longer d holds n of x and y holds the invitation link n of x from d by e under m.\nAfter y looks x up with d by e under m by address for n, which requires d holds n of x: no longer d holds n of x and y holds the invitation link n of x from d by e under m."),
+    ('Rendezvous', 'logic-pragmas.txt', 'd does not hold the permission n withdrawn: d holds the permission n withdrawn.', 'd does not hold the permission n withdrawn: d holds the permission n withdrawn.\nComputable: d holds n expired.'),     # GSA T13, 301, item 1
+    # Udi's yes, 2026-12-20 17:58 UTC (Calculus record item 298): AI Agents' definitions as the digital paper at 23ead1e has them, and no line of renaming or of roles in AI Agents and Services (digital record item 34)
+    ('AI Agents', '*', 'The *developer* of an AI agent is the signer of its code. The judgement of an AI agent is by its code.', 'An *AI agent* is a ward whose judgement is by its code. Its *developer* is the signer of its code, and its *principal* is its creator.'),
+    ('AI Agents', 'logic-pragmas.txt', 'AI Agents renames Warded Signing, and extends and augments it.', 'AI Agents extends Warded Signing, and augments it.'),
+    ('AI Agents', 'logic-pragmas.txt', '\nRenaming of Warded Signing: an AI agent for a ward, a principal for a creator and the guardians of z for those who decide for z.', ''),
+    ('AI Agents', 'logic-pragmas.txt', "\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian, y is a guardian of z and y holds a record of z's attestation Proof.", ''),
+    ('Services', 'logic-pragmas.txt', '\nLogic pragmas.\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.', ''),
+    # Directory: "d holds n of x" is the phrase of Programs' "x holds p of y", and App, which unites Directory and AppStore, reads Publish as of both (Calculus T30, 2026-12-20)
+    ('Directory', 'logic-pragmas.txt', 'd holds n of x = supplied(d,n,x)', 'd holds n supplied by x by e under m = supplied(d,n,x,e,m)'),
+    ('Directory', 'logic-pragmas.txt', 'which requires d does not hold n of x: d holds n of x', 'which requires d does not hold n supplied by x by e under m: d holds n supplied by x by e under m'),
+    ('Directory', 'logic-pragmas.txt', 'which requires d holds n of x: no longer d holds n of x and', 'which requires d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and'),
+    # Provenance Groups: with no Renaming in AI Agents, "Alf is an AI agent" is no state; an AI agent is a ward (AI Agents, its definition)
+    ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired,', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is a ward, Alf is not retired,'),
+    # Directory: Supply's W7 (GSA T13, 18:46 UTC, /mnt/project-files/gsa/t13-2026-12-17/recheck-301-2026-12-20/supply-w7.txt): Alice's own fact gives her Dave, and Mail and Name are in the head
+    ('Directory', 'logic-pragmas.txt', 'After x supplies d with n, which requires', 'After x supplies d with n by e under m, which requires'),
+    ('Directory', 'logic-pragmas.txt', 'Supply: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name on its page and Dave has Link registered for Alice.', 'Supply: Alice may supply Dora with Link by Mail under Name, provided Alice knows Dora, Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name on its page.'),
+    ('Directory', 'logic-pragmas.txt', 'Supply unshown: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name off its page and Dave has Link registered for Alice.', 'Supply unshown: Alice may supply Dora with Link by Mail under Name, provided Alice knows Dora, Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name off its page.'),
+    # AI Agents (GAI T18, 18:55 UTC, /mnt/project-files/spheres/review-2026-12-20/GAI/wards-1deb1d38c/): with no renaming the inherited acts name the ward Wendy, so the Logic pragmas name Wendy; Bob, a guard of Make guardian, is given Proof (W7)
+    ('AI Agents', 'logic-pragmas.txt', 'Alf', 'Wendy'),
+    ('AI Agents', 'logic-pragmas.txt', 'Make guardian: Guardians:2 Make guardian, only if Wendy holds the attestation Proof.', "Make guardian: Guardians:2 Make guardian, only if Wendy holds the attestation Proof and Bob holds a record of Wendy's attestation Proof."),
+    # GSA T13, 19:05 UTC (/mnt/project-files/gsa/t13-2026-12-17/audit-325-328/answer.txt), Grassroots-Audit 325: Supply has Dave's registration too; 328: each exchange of addresses has its own identifier, the link at Use link and the time at Reach
+    ('Directory', 'logic-pragmas.txt', 'Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name on its page.', 'Alice has signed Link as an invitation link that names Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name on its page.'),
+    ('Directory', 'logic-pragmas.txt', 'Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name off its page.', 'Alice has signed Link as an invitation link that names Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name off its page.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'Reach: Alice may present Perm of Bob to Dave as a permission, provided Alice knows Dave, Dave is a rendezvous server', 'Reach: Alice may present Perm of Bob to Dave as a permission in Req, provided Alice knows Dave, Dave is a rendezvous server'),     # GSA T13, audit 328 (2026-12-21, gsa/t13-2026-12-17/audit-325-328/answer-328-2.txt): a new request in place of the time
+    ('Rendezvous', 'logic-pragmas.txt', 'x has the address of y = address(x,y);', 'x has the address of y by n = address(x,y,n);'),
+    ('Rendezvous', 'logic-pragmas.txt', 'd has received the permission n from x = permission_received(d,n,x)', 'd has received the permission n from x in r = permission_received(d,n,x,r)'),
+    ('Rendezvous', 'logic-pragmas.txt', 'd holds n spent for x, x has the address of y and y has the address of x.', 'd holds n spent for x, x has the address of y by n and y has the address of x by n.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'After x presents n of y to d as a permission, which requires x holds n of y that names d: d has received the permission n from x, x has the address of y and y has the address of x.', 'After x presents n of y to d as a permission in r, which requires x holds n of y that names d and d has not received the permission n from x in r: d has received the permission n from x in r, x has the address of y by r and y has the address of x by r.'),
+    ('Rendezvous', 'logic-pragmas.txt', 'Dave does not hold the permission Perm withdrawn. Withdraw:', 'Dave does not hold the permission Perm withdrawn. Req is a new request. Withdraw:'),     # GSA T13, audit 328
+    ('*', '*', 'Identity', 'Acquaintance'),     # Maths #42's mail 20:23 UTC, item 3: Acquaintance in place of Identity in each first line (Udi 20:19-20:22 UTC; the Calculus 7c332c5, Section 2.2), Digital Acquaintance once renamed (item 4)
+    # Provenance Groups: Agent message without the attestation, AI agents being as any digital agent (Udi 2026-12-21 15:18 UTC; GAI T18, GLP f9a975a, docs/gai-ai-agents-2026-12-21/)
+    ('Provenance Groups', 'logic-pragmas.txt', 'Text a message, Item an item, Proof an attestation.', 'Text a message, Item an item.'),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian,', 'Alf is allowed the act AgentMessage, Alf has Alice as a guardian,'),
+]
+# The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
+DIG_OF = [
+    ('Gossip', '*', 'Gossip has a *gossip protocol*', 'Digital Gossip has a *gossip protocol*'),     # Maths #37's file 68, item 12
+]
+
+
+# An owner's whole file for a contract of the digital sphere: (name, file) -> (its base, as printed, and the owner's file), in calculus/tools/sent/
+SENT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sent')
+SENT_DIG = {('AI Agents', 'logic-pragmas.txt'): ('AI-Agents-logic-pragmas.base.txt', 'AI-Agents-logic-pragmas.txt'),
+            ('AI Agents', 'contract.txt'): ('AI-Agents-contract.base.txt', 'AI-Agents-contract.txt'),     # AI agents as any digital agent (Udi 2026-12-21 15:18 UTC, GAI T18 f9a975a)
+            ('Rendezvous', 'logic-pragmas.txt'): ('Rendezvous-logic-pragmas.base.txt', 'Rendezvous-logic-pragmas.txt')}     # GSA T13, audit 301, GLP ab55d03bc: the serial reserved per issuer
+# AI Agents: GAI T18, 2026-12-21 08:44 UTC (spheres/review-2026-12-21/GAI/evidence/): each act with Wendy requires her attestation (audit 301, 326)
+
+
+NEW = []     # the rows of NAMES.txt that the spheres add: Identity, Ward and each Digital X
+
+
+def name(n):
+    """A name of a sphere that calculus/NAMES.txt may not have yet: its row, in the table and in NEW."""
+    if n not in [r[1] for r in NM.TABLE]:
+        fl = n.replace(' ', '-').replace("'", '')
+        at = re.sub(r'[^a-z0-9]', '_', fl.lower())
+        NM.TABLE.append((n, n, fl, at, at))
+        NM._index()
+    if n not in [r[1] for r in NEW]:
+        NEW.append(next(r for r in NM.TABLE if r[1] == n))
+
+
+for _n in HELD_ABS + HELD_DIG + list(RENAMED.values()):
+    name(_n)
+
+
+def read(d, n, f):
+    p = os.path.join(d, NM.file_of(n), f)
+    return open(p, encoding='utf-8').read() if os.path.exists(p) else None
+
+
+def parents(text):
+    """The contracts the first line names: 'N inherits from A, B and C (a reference).', 'N extends A and B.'"""
+    l = text.split('\n')[1] if '\n' in text else ''
+    t = text.split('\n')[0]
+    if not l.startswith(t + ' '):
+        return []
+    s = re.sub(r' \(.*$', '', l[len(t):]).rstrip('.')
+    if re.match(r'^ inherits (?!from )', s) or ' implements ' in s:       # 'Digital X inherits X, and inherits from Digital P': X is of the abstract sphere
+        s = re.split(r' inherits from | is a subcontract of ', s, maxsplit=1)[1] if re.search(r' inherits from | is a subcontract of ', s) else ''
+    return [n for _, _, n in NM.find(s, [r[1] for r in NM.TABLE])]
+
+
+def rename(text, of):
+    """Each name of `of` where it names a contract: in the first line, in a citation NAME:n, and in 'Renaming of NAME'."""
+    alt = '|'.join(re.escape(n) for n in sorted([r[1] for r in NM.TABLE], key=lambda n: -len(n)))
+    one = lambda m: of.get(m.group(1), m.group(1)) + m.group(2)
+    ls = text.split('\n')
+    if len(ls) > 1:
+        m = re.search(r'^(.*?)((?: \(.*)?\.?)$', ls[1])       # the first line, a reference in parentheses apart
+        if m and ls[1].startswith(ls[0] + ' '):
+            ls[1] = re.sub(r"(?<![A-Za-z0-9'-])(%s)()(?![A-Za-z0-9'-])" % alt, one, m.group(1)) + m.group(2)
+    out = '\n'.join(ls)
+    out = re.sub(r"(?<![A-Za-z0-9'-])(%s)(:\d+)" % alt, one, out)
+    return re.sub(r"(Renaming of )(%s)(?![A-Za-z0-9'-])" % alt, lambda m: m.group(1) + of.get(m.group(2), m.group(2)), out)
+
+
+def apply(n, f, text, rules):
+    for who, fl, old, new in rules:
+        if who not in ('*', n) or fl not in ('*', f):
+            continue
+        if who == '*':
+            text = rename(text, {old: new})
+        else:
+            if old not in text:
+                raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
+            text = text.replace(old, new)
+    if f == 'logic-pragmas.txt':        # the Calculus at 218883b: 'Computable: phrase, ...' declares a computable phrase (Maths #37, Udi 2026-12-19 07:51 UTC)
+        text = re.sub(r'(?m)^Environment: ', 'Computable: ', text)
+    return text
+
+
+def plan():
+    """(abstract, digital, how): the files of each sphere, name -> {file: text}, and a line a contract."""
+    main = {r[1] for r in NM.TABLE if read(SRC, r[1], 'contract.txt') is not None}
+    par = {n: parents(read(SRC, n, 'contract.txt')) for n in main}
+    only = set(SEEDS)
+    while True:
+        more = {n for n in main if n not in only and n not in GONE and any(p in only or p == 'Secure Friendship' for p in par[n])}
+        if not more:
+            break
+        only |= more
+    abstract, digital, how = {}, {}, []
+    for n in HELD_ABS:
+        abstract[n] = {f: read(ABS, n, f) for f in FILES}
+        if abstract[n]['contract.txt'] is None:
+            raise SystemExit("spheres.py: %s is held, and calculus/abstract/%s/contract.txt is not written" % (n, NM.file_of(n)))
+        how.append((n, 'abstract', 'held'))
+    for n in sorted(main - only - set(GONE) - set(HELD_ABS)):
+        a = RENAMED.get(n, n)
+        abstract[a] = {f: apply(n, f, t, RULES) for f in FILES for t in [read(SRC, n, f)] if t is not None}
+        if a != n:
+            abstract[a] = {f: a + t[len(n):] for f, t in abstract[a].items()}       # its title
+        how.append((a, 'abstract', 'main' if a == n else 'main, where it is ' + n))
+    apar = {n: parents(abstract[n]['contract.txt']) for n in abstract}
+    for n in abstract:
+        for p in apar[n]:
+            if p not in abstract:
+                raise SystemExit("spheres.py: %s of the abstract sphere inherits from %s, which is not of it" % (n, p))
+    # Digital X for each abstract X that the digital sphere needs.
+    need, todo = set(), list(ALSO) + sorted(abstract)      # Digital X for every X of the abstract sphere (Udi, 2026-12-19 09:26 UTC, to Spheres T1's q2)
+    for n in only:
+        todo += [p for p in [{'Knowledge': 'Identity', **RENAMED}.get(q, q) for q in par[n]] if p in abstract]
+    while todo:
+        n = todo.pop()
+        if n not in need:
+            need.add(n)
+            todo += apar[n]
+    dname = {n: 'Digital ' + n for n in need}
+    for n in sorted(need):
+        name(dname[n])
+    for n in HELD_DIG:
+        digital[n] = {f: read(DIG, n, f) for f in FILES}
+        if digital[n]['contract.txt'] is None:
+            raise SystemExit("spheres.py: %s is held, and calculus/digital/%s/contract.txt is not written" % (n, NM.file_of(n)))
+        how.append((n, 'digital', 'held'))
+    di = digital['Digital Identity']['contract.txt'].split('\n')
+    it = abstract['Identity']['contract.txt'].rstrip('\n').split('\n')
+    if di[1] != 'Digital Identity inherits Identity.':
+        raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
+    # Identity's definitions, then the digital identity and Adopt of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2; Udi 2026-12-20 20:20 UTC)
+    full = di[:2] + it[1:3] + di[2:4] + it[4:] + di[4:]
+    digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
+    for n in sorted(need):
+        d = dname[n]
+        if d in HELD_DIG:
+            continue
+        fs = {}
+        for f in FILES:
+            t = abstract[n].get(f)
+            if t is None:
+                continue
+            ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
+            ls[0] = d
+            if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
+                ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
+            ps = [dname[p] for p in apar[n]]
+            lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
+            if f == 'contract.txt':
+                rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
+                ls[1] = '%s inherits %s%s.' % (d, n, rel + lst if ps else '')
+            t = '\n'.join(ls)
+            for x, fl, old, new in DIG_OF:
+                if x == n and fl in ('*', f):
+                    if old not in t:
+                        raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
+                    t = t.replace(old, new)
+            if n in DIG_TEXT:       # after the definitions of X
+                ls = t.split('\n')
+                ls.insert(next(i for i, l in enumerate(ls) if l.startswith('Alice and Bob are persons')), DIG_TEXT[n])
+                t = '\n'.join(ls)
+            fs[f] = t      # Digital Notes has the definition of Notes (Maths #38, 2026-12-19 18:24 UTC, item 2 (d))
+            if f == 'contract.txt':
+                fs[SHORT] = '\n'.join(ls[:2] + [DIG_TEXT[x] for x in [n] if x in DIG_TEXT]) + '\n'      # the first line only, written in the sphere; the tree has the text
+        digital[d] = fs
+        how.append((d, 'digital', 'digital of ' + n))
+    for n in sorted(only):
+        fs = {}
+        for f in FILES:
+            t = read(SRC, n, f)
+            if t is not None:
+                fs[f] = rename(apply(n, f, t, RULES_DIG), dname)
+                if (n, f) in SENT_DIG:      # an owner's whole file, written against the file as printed (its base)
+                    base, new = (open(os.path.join(SENT, x), encoding='utf-8').read() for x in SENT_DIG[(n, f)])
+                    if fs[f] != base:
+                        raise SystemExit("spheres.py: %s, %s, differs from the base of its owner's file %s" % (n, f, SENT_DIG[(n, f)][1]))
+                    fs[f] = new
+        digital[n] = fs
+        how.append((n, 'digital', 'main'))
+    for n in digital:
+        for p in parents(digital[n]['contract.txt'] or ''):
+            if p not in digital:
+                raise SystemExit("spheres.py: %s of the digital sphere inherits from %s, which is not of it" % (n, p))
+    return abstract, digital, how
+
+
+IFP = 'interface-pragmas.txt'
+SHORT = 'first-line'     # the contract.txt of Digital X as the sphere writes it: its title and its first line
+# Interface pragmas an owner sent for a contract whose text on main has none: name -> lines
+IFP_SENT = {
+    # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
+    # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
+    'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
+    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Present: Alice [Present]'],
+    # GAI T18, 18:55 UTC (/mnt/project-files/spheres/review-2026-12-19/GAI/confirm-4cc849173/): Create in place of Enter, no line for acts by judgement
+    'AI Agents': ['Known AI agents: the attestation records Alice holds.', 'Guardian decisions: Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Retire: Alice [Retire]', 'AI acts: Alice [Create] <name>', '  Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the AI agent Wendy.', '  Bob [AI agent acquaint] <AI agent>', '  Alice: Bob wishes that he and your AI agent Wendy know each other.', '  Alice [AI agent befriend] <AI agent>', '  Bob: Alice asks that you and her AI agent Wendy befriend.', '  Alice [AI agent unfriend] <AI agent> <person>', '  Alice [AI agents acquaint] <AI agent>', '  Bob: Alice wishes that her AI agent Wendy and your AI agent Will know each other.', '  Alice [AI agents befriend] <AI agent>', '  Bob: Alice asks that Wendy and your AI agent Will befriend.', '  Alice [AI agents of one guardian befriend] <AI agent> <other AI agent>', '  Alice [Sign] <text> [Forward]', '  Alice [Forward to an AI agent] <item> <AI agent>'],     # GAI T18, 19:28 UTC (spheres/review-2026-12-20/GAI/wards-ce1fa6e33/): only a guard proposes or is asked, and a ward is no guard
+    'Provenance Groups': ['Agent message: Alice [Message]', '  Bob [Post]', '  Alice [Post own]', 'Post forward: Bob [Post forward]'],
+    # Calculus T30, 2026-12-19, for Spheres T1's request of 10:39 UTC (record of Digital Grassroots Contracts, item 26, open 21): the acts of the clauses, in the form of Guardians'; an act by judgement has no button
+    'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian] <ward>', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <person>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend] <ward> <person>', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint] <ward>', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend] <ward>', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend] <ward> <other ward>', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it
+    'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire]', 'Undertake: Alice [Undertake] <contract>'],     # the tab Wards shows the ward (IVMAT T2, 2026-12-27 02:59 UTC)
+    'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
+}
+for _f in ('interface-sent-gm.json', 'interface-sent-go.json'):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts; GO T19, 2026-12-26 22:30 UTC (GO repo 9e4342d, docs/organisation-friends-2026-12-26/): Organisation
+    IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
+IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
+#     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
+IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
+    'Warded Groups': [('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]")],
+    'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
+    'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>')],     # GCE T6, 2026-12-23
+    'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
+                  ('  Wendy: Alice asks to be your guardian.', None),
+                  ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
+    'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
+    'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>')],     # GSA T13, 16:04 UTC, item 5
+    'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)
+    'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
+    'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
+}
+NO_ACT = {'Identity': ['Establish'], 'Acquaintance': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
+
+
+def interface_of(text):
+    """The Interface pragmas of an owner's programs/<dir>/NAME.txt: the lines after its heading 'Interface pragmas', to
+    the next heading of pragmas or its end."""
+    out, on = [], False
+    for l in text.split('\n'):
+        if re.match(r'^(Interface |Implementation |Logic )?[Pp]ragmas\b', l):
+            on = l.startswith('Interface pragmas')
+            continue
+        if on and l.strip() and not l.startswith('%'):
+            out.append(l.rstrip())
+    return out
+
+
+def interfaces(abstract, digital, dname):
+    """interface-pragmas.txt of each contract of the two spheres whose owner's text on GLP main has Interface pragmas
+    (Spheres T1 for vGLP T40, 2026-12-19: 'carry the owners' Interface pragmas into each sphere contract'): the abstract
+    X has X's, Digital X has them too, and a contract of the digital sphere alone its own."""
+    try:
+        import owners
+        files = owners.owner_files('origin/main')
+    except Exception:
+        return
+    def text_of(n):
+        if n in IFP_NONE or n[len('Digital '):] in IFP_NONE:
+            return None
+        if n in IFP_SENT:
+            return IFP_SENT[n]
+        f = files.get(NM.file_of(n)) or files.get(NM.glp_name(n)) or files.get(n) or files.get({'Identity': 'Knowledge', 'Acquaintance': 'Knowledge', 'Signing': 'Forwarding'}.get(n, n))
+        if not f:
+            return None
+        ls, drop = interface_of(f[2]), NO_ACT.get(n, [])
+        keep, skip = [], False
+        for l in ls:
+            if not l.startswith(' '):
+                skip = any(l.startswith(a + ':') for a in drop)
+            if not skip:
+                keep.append(l)
+        for old, new in IFP_RULES.get(n, []):
+            if old not in keep:
+                raise SystemExit("spheres.py: the Interface rule of %s does not apply: %r" % (n, old))
+            if new is None:
+                keep.remove(old)
+            else:
+                keep[keep.index(old)] = new
+        return keep or None
+    for n in abstract:
+        ls = text_of(n)
+        if ls is not None:
+            abstract[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+            d = dname.get(n)
+            if d in digital:
+                digital[d][IFP] = '\n'.join([d, 'Interface pragmas.'] + IFP_SENT.get(d, ls)) + '\n'
+    for n in digital:
+        if IFP not in digital[n]:
+            ls = text_of(n)
+            if ls is not None:
+                digital[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+
+
+IMP = 'implementation-pragmas.txt'
+# Implementation pragmas of the owner's text on GLP main, carried into the digital contract, with the owner's changes:
+# GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
+IMP_RULES = {
+    'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
+                    "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
+                   (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
+                   ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
+                    "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
+    'Digital Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
+}
+
+
+def implementation_of(text):
+    """The Implementation pragmas of an owner's programs/<dir>/NAME.txt: the lines after its heading, to the next
+    heading of pragmas or its end."""
+    out, on = [], False
+    for l in text.split('\n'):
+        if re.match(r'^(Interface |Implementation |Logic )?[Pp]ragmas\b', l):
+            on = l.startswith('Implementation pragmas')
+            continue
+        if on and l.strip() and not l.startswith('%'):
+            out.append(l.rstrip())
+    return out
+
+
+def implementations(digital):
+    try:
+        import owners
+        files = owners.owner_files('origin/main')
+    except Exception:
+        return
+    for n, rules in IMP_RULES.items():
+        x = n[len('Digital '):] if n.startswith('Digital ') else n
+        f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)
+        if not f:
+            raise SystemExit("spheres.py: no text of %s on GLP main for its Implementation pragmas" % n)
+        ls = implementation_of(f[2])
+        for old, new in rules:
+            if old is None:
+                ls.append(new)
+            elif old not in ls:
+                raise SystemExit("spheres.py: the Implementation rule of %s does not apply: %r" % (n, old[:60]))
+            else:
+                ls[ls.index(old)] = new
+        digital[n][IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'
+
+
+def spheres_txt(how):
+    head = ["The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written",
+            "(calculus/tools/spheres.py).  Not in a sphere: " + '; '.join('%s, %s' % kv for kv in sorted(GONE.items())) + '.', ""]
+    return '\n'.join(head + ['%s | %s | %s' % h for h in sorted(how, key=lambda h: (h[1], h[0].lower()))]) + '\n'
+
+
+def main():
+    abstract, digital, how = plan()
+    interfaces(abstract, digital, {n: 'Digital ' + n for n in abstract})
+    implementations(digital)
+    for cs in (abstract, digital):      # 'After act phrase, which requires that conditions: effects.' (the Calculus, Section 2.2, the grammar; Maths #43, 2026-12-21 14:18 UTC)
+        for fs in cs.values():
+            if fs.get('logic-pragmas.txt') is not None:
+                fs['logic-pragmas.txt'] = re.sub(r'(?m)^(After [^\n]*?), which requires (?!that )', r'\1, which requires that ', fs['logic-pragmas.txt'])
+    out = {os.path.join(ROOT, 'SPHERES.txt'): spheres_txt(how)}
+    table = open(os.path.join(ROOT, 'NAMES.txt'), encoding='utf-8').read()
+    rows = ''.join(' | '.join(r) + '\n' for r in NEW if ('\n' + ' | '.join(r) + '\n') not in table)
+    out[os.path.join(ROOT, 'NAMES.txt')] = table + rows
+    for d, cs in ((ABS, abstract), (DIG, digital)):
+        for n, fs in cs.items():
+            for f, t in fs.items():
+                if t is not None and f != SHORT:
+                    out[os.path.join(d, NM.file_of(n), f)] = fs.get(SHORT, t) if f == 'contract.txt' else t
+    if '--tree' in sys.argv:
+        D = sys.argv[sys.argv.index('--tree') + 1]
+        for s, cs in (('abstract', abstract), ('digital', digital)):
+            r = os.path.join(D, s)
+            for sub in ('gr', 'rev'):
+                os.makedirs(os.path.join(r, sub), exist_ok=True)
+            shutil.copytree(os.path.join(ROOT, 'tools'), os.path.join(r, 'tools'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
+            open(os.path.join(r, 'NAMES.txt'), 'w', encoding='utf-8').write(out[os.path.join(ROOT, 'NAMES.txt')])
+            for n, fs in cs.items():
+                for f, sub in (('contract.txt', 'rev'), ('logic-pragmas.txt', 'gr')):
+                    if fs.get(f) is not None:
+                        open(os.path.join(r, sub, NM.file_of(n) + '.txt'), 'w', encoding='utf-8').write(fs[f])
+        print("spheres.py: %s/abstract, %d contracts; %s/digital, %d contracts" % (D, len(abstract), D, len(digital)))
+        return
+    if '--check' in sys.argv:
+        bad = [p for p, t in sorted(out.items()) if not os.path.exists(p) or open(p, encoding='utf-8').read() != t]
+        for p in bad:
+            print("differs: " + os.path.relpath(p, ROOT))
+        print("spheres.py: %d abstract, %d digital, %d files that differ" % (len(abstract), len(digital), len(bad)))
+        sys.exit(1 if bad else 0)
+    for p, t in out.items():
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, 'w', encoding='utf-8').write(t)
+    print("spheres.py: %d abstract, %d digital" % (len(abstract), len(digital)))
+
+
+if __name__ == '__main__':
+    main()

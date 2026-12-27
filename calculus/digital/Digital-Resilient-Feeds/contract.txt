@@ -1,0 +1,2 @@
+Digital Resilient Feeds
+Digital Resilient Feeds inherits Resilient Feeds, and inherits from Digital Feeds.

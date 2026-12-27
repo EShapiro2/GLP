@@ -78,9 +78,9 @@ Join: Bob [Join] <orga> <decider>
   Codecider: Bob asks for your consent to join.
 Leave: Bob [Leave]
 Officer leave: Bob [Officer leave]
-Expel: Decider [Expel] <bob> <enough>
+Expel: Decider [Expel] <bob>
   Codecider: Decider asks for your consent to expel.
-Officer expel: Decider [Officer expel] <bob> <enough>
+Officer expel: Decider [Officer expel] <bob>
   Codecider: Decider asks for your consent to officer expel.
 Amend: Alice [Amend]
 Warn: Alice [Warn] <bob> <case>

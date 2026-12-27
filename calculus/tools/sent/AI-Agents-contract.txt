@@ -1,0 +1,3 @@
+AI Agents
+AI Agents inherits from Digital Warded Signing.
+An *AI agent* is a ward whose judgement is by its code.

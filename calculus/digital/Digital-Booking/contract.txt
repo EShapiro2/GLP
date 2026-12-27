@@ -1,0 +1,2 @@
+Digital Booking
+Digital Booking inherits Booking, and inherits from Digital Organisation.

@@ -1,0 +1,6 @@
+Promoted Gossip
+Interface pragmas.
+Look: 📢, money
+Post: Alice [Post] <post>
+Tell: Alice [Tell]
+Keep: Alice [Keep]

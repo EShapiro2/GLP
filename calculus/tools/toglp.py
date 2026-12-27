@@ -4,6 +4,7 @@ and the checker's verdict on them.
 
     python3 tools/toglp.py [NAME ...]          writes glp/NAME.glp.txt, the term, for the contracts named or all
     python3 tools/toglp.py --check [NAME ...]  also runs check(Term, V) of GLP's programs/gsc and writes glp/VERDICTS.txt
+    python3 tools/toglp.py --syntax [NAME ...] runs syntax(Term, Supercontracts, V) in its place, the Calculus's Definition Syntax
 
 Reads sasx/NAME.txt, written by tools/gcsas.py.  The term is sas(Name, Names, Vars, Head, Body, Constraint, Guards)
 of GLP's programs/gsc/README.md, "Writing a contract".  --check needs the Dart SDK on the PATH and a clone of GLP
@@ -258,7 +259,7 @@ def binding_holds(e, x, y):
     return x in rs and y in rs and not names(x, y) and not names(y, x)
 
 
-def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), persons=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None):
+def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), persons=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None, operated=frozenset(), parties=frozenset()):
     # A name of the act that holds, in what the act requires, the state that lists a role of those who decide, of the
     # same agent, is the one of them who decides, Decider: "Bob, a friend of a guardian of Carol" (GnW:2) is a friend
     # of the guardian who decides, as CSSN's make_guardian had it (Alice, a guardian, deciding).
@@ -367,8 +368,18 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
                 anchor = lambda v, l=at_z[0]: fm(l, v)
                 holds = lambda v, ls=ls, l0=at_z[0]: [fm(l, v) for l in ls if l is not l0]
             person = lambda v: ['atom(person, [%s])' % q(v)] if marks else []      # those who decide for a ward are persons
-            lists.append(anchor(d))
-            lists.extend(person(d) + holds(d))
+            # A guard whom the act requires to be on the list is the one named, and there is no further role: two roles
+            # are two agents, and with a Decider beside Carol the only guardian of Wendy could decide no Make guardian
+            # (Children; CSSN T23, 2026-12-26 21:42 UTC).
+            stated = {('atom(%s, [%s])' % (l[1], ', '.join(q(x) for x in l[2]))) for l in e['body'] if not l[0]}
+            own = next((g2 for g2 in e['guards'] if '(' not in g2 and g2 not in ex and anchor(g2) in stated), None)
+            if own:
+                deciders.pop()
+                d = own
+                lists.extend(x for x in holds(d) if x not in stated)
+            else:
+                lists.append(anchor(d))
+                lists.extend(person(d) + holds(d))
             if p in ONE:            # a role any one of whom decides ('any one listed by'): the one, and no other (GnW's default, Udi, 2026-11-16: 'any guardian')
                 onecons.extend('ne(%s, %s)' % (q(d), q(y)) for y in ex)
                 continue
@@ -421,7 +432,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
     # counted person and the places of the atom the definition adds, Phi its states of numbers.  The checker admits in
     # Phi no variable that is not in Xs (quantified_condition), so a place defined by a state of numbers, a sum, a
     # product or a difference, is put in its place as an expression, a difference by its two cases joined by or.
-    cnt_bound = {re.sub(r'^[<>=]+', '', a) for l in e['body'] for a in l[2] if re.fullmatch(r'(<=|>=|<|>|=)[A-Z]\w*', a)}
+    cnt_bound = {gcsas.bound_name(re.sub(r'^[<>=]+', '', a)) for l in e['body'] for a in l[2] if re.fullmatch(r'(<=|>=|<|>|=)([A-Z]\w*|\d+)', a)}
     is_local = lambda a: any(re.fullmatch(re.escape(b) + '[A-Z]+', a) for b in cnt_bound)
     cond_lits = [l for l in e['body'] if l[1] in ('le', 'ge', 'gt', 'lt', 'sum', 'product', 'difference') and any(is_local(a) for a in l[2])]
 
@@ -486,7 +497,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
         if args and args[-1][:1] == '#':
             exact, args = args[-1][1:], args[:-1]
         out = []
-        cb = next((re.sub(r'^[<>=]+', '', a) for a in args if re.fullmatch(r'(<=|>=|<|>|=)[A-Z]\w*', a)), None)
+        cb = next((gcsas.bound_name(re.sub(r'^[<>=]+', '', a)) for a in args if re.fullmatch(r'(<=|>=|<|>|=)([A-Z]\w*|\d+)', a)), None)
         locs = [a for a in args if cb and re.fullmatch(re.escape(cb) + '[A-Z]+', a)]
         for a in args:
             m = re.fullmatch(r'(<=|>=|<|>|=)(\w+)', a)
@@ -582,10 +593,15 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
         has = lambda p, g: any(not l[0] and l[1] == p and l[2] and l[2][0] == g for l in e['body'])
         k = 0
         for g in [g for g in e['guards'] if '(' not in g]:
-            if g in made or has('person', g) or any(has(m, g) and has(u, g) for m, u in marks.items()):
+            if g in made or has('person', g) or any(has(m, g) for m in operated) or any(has(m, g) and has(u, g) for m, u in marks.items()):      # an operated agent acts by its own will, and no guardian takes the act for it
                 continue
             if g in persons:        # a guard the act's own contract declares a person or a party is a person, not a ward (Bonds:4's escrow agent, Calculus #6, 2026-11-15 17:23 UTC; a party, Udi, 2026-11-15)
-                lists.append('atom(person, [%s])' % q(g))
+                f = 'atom(person, [%s])' % q(g)
+                if g in parties:    # a party is a person or an operated agent: a volition is willed for either (Calculus, rule Will; Childhood #2, 2026-12-26 22:09 UTC, a child's Hand in, Mute and Speak)
+                    for m in marks:
+                        if m in operated:
+                            f = 'or(%s, atom(%s, [%s]))' % (f, m, q(g))
+                lists.append(f)
                 continue
             # a guard the act's contract declares an organisation or a ward is one, acting through its officer or
             # guardian, never a person (Audit PR 102, Finding 19; GO #15, 2026-11-24): the mirror of persons above
@@ -594,6 +610,9 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             for m, u in marks.items():
                 k += 1
                 if own and m not in own:
+                    continue
+                if m in operated:
+                    f = 'atom(%s, [%s])' % (m, q(g)) if f is None else 'or(%s, atom(%s, [%s]))' % (f, m, q(g))
                     continue
                 if own and len(own) == 1:
                     # one kind: the guard's ward and its guardian are required literals, G a name of the schema
@@ -670,8 +689,27 @@ def origin_order(o):
     return ORDERS[o]
 
 
+ESTABLISH = 'Identity:0 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.'
+
+
+def with_identity(acts):
+    """The acts of a contract whose persons are given, as GLP runs them (Calculus, Definition Syntax: Identity declares
+    person, and by C4 no act gives it).  GLP gives each agent its identity by an act: a person establishes their own
+    when they start, and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
+    as Enter did on main.  A contract with an act that gives person has both already."""
+    if any(l[1] == 'person' and not l[0] for e in acts for l in e['head']) or not any(l[1] == 'person' for e in acts for l in e['body']):
+        return acts
+    out = [gcsas.read_schema_line(ESTABLISH)]
+    hold = agents_of(acts)
+    for e in acts:
+        guards = {re.sub(r'^\w+\((\w+).*', r'\1', g) for g in e['guards']}
+        made = [x for x in dict.fromkeys(l[2][0] for l in e['head'] if not l[0] and l[2]) if guards and x in hold and x not in guards and not any(x in l[2] for l in e['body'])]
+        out.append(dict(e, head=[(False, 'identity', (x,)) for x in made] + e['head'], body=e['body'] + [(True, 'identity', (x,)) for x in made]) if made else e)
+    return out
+
+
 def contract_term(n):
-    acts = [e for e in schemas(n) if e['kind'] == 'act']
+    acts = with_identity([e for e in schemas(n) if e['kind'] == 'act'])
     known = set(NM.names_in(os.path.join(ROOT, 'gr')))
     prefs = {}
     for e in acts:          # the orders of the contracts the acts come from, before this contract's own reading (values_of sets ONE)
@@ -686,6 +724,7 @@ def contract_term(n):
     own = gcsas.kinds_line(gcsas.read_gr(n))
     agents = agents - {x for x, ks in own.items() if 'issuer' in ks}   # a name the contract's own names line makes an issuer is a value of no role: the coins an organisation moves (GO #5; Calculus #6, 2026-11-15 16:13 UTC)
     marks = marks_of(acts) if any(l[1] == 'person' for e in acts for l in e['head']) else {}
+    operated = frozenset(gcsas.World(NM.names_in(os.path.join(ROOT, 'gr'))).lexicon(n).env_preds('op'))
     places = num_places(acts, values)
     consts = {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
               if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in agents}
@@ -704,7 +743,7 @@ def contract_term(n):
         drop = lambda ls: [l for l in ls if not (l[1] in refl and len(l[2]) == 2 and l[2][0] == l[2][1])]
         acts = [dict(e, head=drop(e['head']), body=drop(e['body'])) for e in acts]
     w = gcsas.World(NM.names_in(os.path.join(ROOT, 'gr')))
-    pmemo = {}
+    pmemo, qmemo = {}, {}
     def persons_of(e):      # the names the contract that wrote the act declares persons or parties, and only those
         out = frozenset()
         for part in e['label'].split('+'):     # every contract whose clause the act is of (Rides:1 makes Award's Alice a person)
@@ -715,6 +754,15 @@ def contract_term(n):
         # a party guards the act in its person's form as a person, its ward's form being the act derived 'for' it
         # (gcsas.party_specs); who takes an act for a party, and who votes on it, is a person (GO:2's Act and Vote)
         return out | frozenset((e.get('taken') or {}).values()) | {gcsas.VOTER}
+    def parties_of(e):      # those of them that a contract of the act declares parties and none declares persons
+        out, pers = frozenset(), frozenset((e.get('taken') or {}).values()) | {gcsas.VOTER}
+        for part in e['label'].split('+'):
+            o = part.split(':')[0]
+            if o not in qmemo:
+                ks = gcsas.kinds_from(w, n, o) if o in w.known else {}
+                qmemo[o] = frozenset(x for x, k in ks.items() if 'party' in k and 'person' not in k), frozenset(x for x, k in ks.items() if 'person' in k)
+            out, pers = out | qmemo[o][0], pers | qmemo[o][1]
+        return out - pers
     amemo = {}
     def anyof(e):           # the names the clause that wrote the act declares possibly any of the others (gcsas.possibly)
         o, num = re.split(r'[:+]', e['label'])[0], int(re.split(r'[:+]', e['label'])[1])
@@ -734,7 +782,7 @@ def contract_term(n):
         return out
     for e in acts:
         e = dict(e, _kinds=kinds_of(e))
-        t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders)
+        t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders, operated, parties_of(e))
         if t is None:
             roles += 1
         else:
@@ -768,12 +816,22 @@ def term_hash(t):
     return hashlib.sha256((t.rstrip('\n') + '\n').encode('utf-8')).hexdigest()
 
 
-def check(t, glp):
+def check(t, glp, supers=None):
+    """The verdict of GLP's programs/gsc on the term t: check/2, the definition of the GSC paper, or, supers the terms of
+    the supercontracts, syntax/3, the Calculus's Definition Syntax."""
     env = dict(os.environ)
-    goal = '%s/programs/gsc/\n:limit 1000000000\ncheck(%s, V).\n:quit\n' % (glp, t.replace('\n', ''))
+    one = lambda x: x.replace('\n', '')
+    call = 'check(%s, V)' % one(t) if supers is None else 'syntax(%s, [%s], V)' % (one(t), ', '.join(map(one, supers)))
+    goal = '%s/programs/gsc/\n:limit 1000000000\n%s.\n:quit\n' % (glp, call)
     r = subprocess.run(['bin/glpc'], input=goal, capture_output=True, text=True, cwd=os.path.join(glp, 'glp_runtime'), env=env, timeout=3600)
     m = re.search(r'V = (.*)', r.stdout)
     return m.group(1).strip() if m else 'NO ANSWER: ' + (r.stdout + r.stderr).strip().replace('\n', ' ')[-300:]
+
+
+def supers_of(n):
+    """The terms of the supercontracts of n (syntax.py)."""
+    import gcsas, syntax
+    return [contract_term(s)[0] for s in sorted(syntax.supercontracts(gcsas.World(NM.names_in('gr')), n))]
 
 
 def main():
@@ -792,9 +850,9 @@ def main():
                 os.remove(p)
             bad += 1
             v = 'not translated: %d of its %d schemas end a state for everyone with no list of them' % (roles, acts)
-        elif '--check' in sys.argv:
+        elif '--check' in sys.argv or '--syntax' in sys.argv:
             open(p, 'w', encoding='utf-8').write(t + '\n')
-            v = check(t, glp)
+            v = check(t, glp, supers_of(n) if '--syntax' in sys.argv else None)
             bad += v.startswith('NO ANSWER')
         else:
             open(p, 'w', encoding='utf-8').write(t + '\n')

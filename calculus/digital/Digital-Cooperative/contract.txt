@@ -1,0 +1,2 @@
+Digital Cooperative
+Digital Cooperative inherits Cooperative, and inherits from Digital Constitution and Digital Denominated Currencies.

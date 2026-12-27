@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""syntax.py [NAME ...] --- the verdict of the Calculus on each contract: syntactically grassroots, or the conditions of
+Definition Syntax (the Calculus, Section 2.1) that its implications fail.  Run from the top of a tree of the tools, after
+tools/gcsas.py (sas/, sasx/); calculus/tools/spheres.py --tree D writes one for each sphere.
+
+    python3 tools/syntax.py            every contract of sasx/, a line each, and the count
+    python3 tools/syntax.py NAME ...   the contracts named
+
+The implications of a contract are its expanded schemas (sasx/, the full text: Definition Full text), each with its
+origin, the label before its name.  The checks, by the names of the paper:
+
+    W1 Head        each head literal is of a primitive predicate; no x:phi(x) of a reflexive phi; no deletion of a
+                   persistent predicate ('Persistent: ...' of the Logic pragmas)
+    W2 Deletion    the body has x:s for each literal ~x:s of the head
+    W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
+                   the head, and ~x:phi(t..., _) in the body if the implication does not create x
+    W4 Computable  each variable of a computable atom occurs in the head or in a primitive body atom
+    W5 No guard    with no guard, each agent has a literal in the head
+    W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
+                   x (it occurs in a primitive body atom of x, or is the last argument of a functional computable body
+                   atom whose other variables occur in such atoms) or, x in Q, occurs in the head
+    W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
+    W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
+                   its components has a guard or an agent that the implication creates
+    C1             the head of each implication has only predicates of the contract
+    C2             the contract declares person and has an introductory implication (k = 0: the tools read no
+                   'is a subcontract of' yet, so every contract here inherits, and has its supercontracts' acts)
+    C3             an introductory implication is in its own origin and in the origin of no other implication
+    C4             no head has an atom of person
+
+Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
+the agent it names; a guard that is a ward is a guard; 'no one' in a place of an effect, an argument '_' of a head
+literal, ends a fact for every agent, and W2 and W8 are not read of it.  W6 (each variable of the head of an answer
+type) holds of every contract here, whose types have no recursion and no parameters.  The computable predicates
+are those of numbers and constraints and those the 'Environment:' pragma names; of them today, sum, product and
+difference and those the 'Functions:' pragma names are functional, the value first as the tools write the atom (the paper's last argument), and last in today(x,t), the paper having no declaration of a functional
+computable predicate yet (record item 278 (e)).  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
+implication are its agents and the names that are the agent of a literal of some implication of the contract.
+"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, 'tools')
+import names as NM
+import gcsas
+import toglp
+
+NUM = {'le', 'ge', 'gt', 'lt', 'eq', 'ne', 'sum', 'product', 'difference', 'today', 'author'}    # numbers and constraints, computable (supplied.py)
+WILDS = ('_', gcsas.WILD)
+
+
+def pragma_preds(w, n, word):
+    """The predicates of the phrases of a pragma 'Functional: s, ...' or 'Persistent: s, ...' of n and of the contracts
+    it is written from (the Calculus, Section 2.2)."""
+    out = set()
+    lex = w.lexicon(n)
+    norm = lambda t: re.sub(r'[ ,]+', ' ', t).strip()
+    for c in [n] + [x for x in w.known if x != n]:
+        p = os.path.join('gr', NM.file_of(c) + '.txt')
+        if not os.path.exists(p):
+            continue
+        for l in open(p, encoding='utf-8'):
+            if l.startswith(word + ': '):
+                for t in re.split(r'; |, (?=[a-z])', l[len(word) + 2:].rstrip().rstrip('.')):
+                    out |= {pr for tt, pr, a in lex.basic if norm(tt) == norm(t)}
+    return out
+
+
+def is_var(x):
+    return re.fullmatch(gcsas.NAME, x) is not None and x not in WILDS
+
+
+def VS(l):
+    """The variables of a literal, those inside a compound term, 'bond(Day)', among them."""
+    return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[A-Z][A-Za-z0-9]*", a) if is_var(x)}
+
+
+FUNCTIONAL = {'today', 'sum', 'product', 'difference'}    # computable and functional: the value, the first argument as the tools write it
+
+
+def check(n, w):
+    lex = w.lexicon(n)
+    comp = lex.env_preds() | lex.env_preds('fn') | NUM
+    refl = lex.refl_preds()
+    func, pers = pragma_preds(w, n, 'Functional'), pragma_preds(w, n, 'Persistent')
+    own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
+    acts = [e for e in toglp.schemas(n) if e['kind'] == 'act']
+    # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
+    # the currency Dollar, as toglp.py writes the term (val(C))
+    values, _, kinds = toglp.values_of(n, set(), set(), set())
+    ag = toglp.agents_of(acts, values)
+    ak = {'person'} | {k for x in ag for k in kinds.get(x, ())}
+    ag = ag | {x for x, ks in kinds.items() if ks & ak}
+    consts = {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
+              if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in ag}
+    vs = lambda l: VS(l) - consts
+    star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
+    for e in acts:
+        e['head'], e['body'] = star(e['head']), star(e['body'])
+    agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and l[1] not in comp and is_var(l[2][0])}
+    faults = []
+    intro = []
+    for e in acts:
+        lab = '%s %s' % (e['label'], e['name'])
+        H, B = e['head'], e['body']
+        Q = []
+        for g in e['guards']:
+            m = re.match(r'^\w+\((\w+)[,)]', g)          # a role in place of a guard, 'deciders(Wendy)' or 'deciders(Wendy,-Bob)', guards for the agent it names
+            Q.append(m.group(1) if m else g)
+        prim = lambda l: l[1] not in comp
+        agents = {l[2][0] for l in H + B if l[2] and prim(l) and is_var(l[2][0])} | set(Q)
+        created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
+        bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
+        allvars = {x for l in H + B for x in vs(l)} | set(Q)
+        fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
+        fnc = FUNCTIONAL | lex.env_preds('fn') | fcomp
+        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
+        hp = {x for l in H + bpos for x in vs(l)}      # the variables of the head and of the primitive body atoms (W4)
+        # W1
+        for l in H:
+            if l[1] in comp:
+                faults.append('%s: W1, %s is computable' % (lab, l[1]))
+            if l[1] in refl and len(l[2]) == 2 and l[2][0] == l[2][1]:
+                faults.append('%s: W1, %s(%s) of a reflexive predicate' % (lab, l[1], ','.join(l[2])))
+            if l[0] and l[1] in pers:
+                faults.append('%s: W1, deletes %s, which is persistent' % (lab, l[1]))
+        # W2
+        for l in H:
+            if l[0] and not any(x in WILDS for x in l[2]) and (False, l[1], l[2]) not in B:
+                faults.append('%s: W2, deletes %s(%s), which the body does not require' % (lab, l[1], ','.join(l[2])))
+        # W3
+        for l in H:
+            if not l[0] and l[1] in func - comp:
+                key = l[2][:-1]
+                if any(m is not l and not m[0] and m[1] == l[1] and m[2][0] == l[2][0] for m in H):
+                    faults.append('%s: W3, two head atoms of %s at %s' % (lab, l[1], l[2][0]))
+                if l[2][0] not in created and not any(b[0] and b[1] == l[1] and b[2][:-1] == key and b[2][-1] in WILDS for b in B):
+                    faults.append('%s: W3, the body does not require that no %s(%s, _) holds' % (lab, l[1], ','.join(key)))
+        # W4
+        for l in B:
+            if l[1] in comp:
+                for x in vs(l):
+                    if x not in hp:
+                        faults.append('%s: W4, %s of %s is in no head atom and no primitive body atom' % (lab, x, l[1]))
+        # W5
+        if not Q:
+            for x in agents:
+                if not any(l[2] and l[2][0] == x for l in H):
+                    faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
+        # W7
+        def given(x):
+            """The variables given by x (W7 of the Calculus at 218883b): those of a primitive body atom of x, and the last
+            argument of a functional computable body atom of x if each variable of its other arguments occurs in a
+            primitive body atom of x.  An atom of numbers (sum, product, difference) has no agent: of every agent."""
+            base = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
+            out = set(base)
+            for l in B:
+                if l[1] in fnc and not l[0] and l[2] and (l[1] in ('sum', 'product', 'difference') or l[2][0] == x):
+                    val, rest = value(l)
+                    if vs((l[0], l[1], rest)) <= base:
+                        out |= vs((l[0], l[1], val))
+            return out
+
+        def missing(x):
+            mine = given(x) | ({y for l in H for y in vs(l)} if x in Q else set())
+            return sorted(y for y in allvars if y != x and y not in mine)
+        cands = Q if Q else sorted(agents)
+        if cands and not any(not missing(x) for x in cands):
+            faults.append('%s: W7, no initiator: %s' % (lab, '; '.join('%s is not given %s' % (x, ', '.join(missing(x))) for x in cands)))
+        elif not cands:
+            faults.append('%s: W7, no initiator: no agent' % lab)
+        # W8
+        bvars = {x for l in bpos for x in vs(l)}
+        for l in H:
+            for x in vs((l[0], l[1], l[2][1:])):
+                if x in agentnames and x not in agents and x not in bvars:
+                    faults.append('%s: W8, %s of a head atom is no agent and in no primitive body atom' % (lab, x))
+        # W9
+        adj = {x: set() for x in agents}
+        for l in bpos:
+            if l[2] and l[2][0] in adj:
+                for y in vs((l[0], l[1], l[2][1:])):
+                    if y in adj and y != l[2][0]:
+                        adj[l[2][0]].add(y)
+                        adj[y].add(l[2][0])
+        seen, comps = set(), []
+        for x in sorted(agents):
+            if x not in seen:
+                st, c = [x], set()
+                while st:
+                    y = st.pop()
+                    if y not in c:
+                        c.add(y)
+                        st.extend(adj[y] - c)
+                seen |= c
+                comps.append(c)
+        if len(comps) > 1:
+            for c in comps:
+                if not (c & set(Q)) and not (c & created):
+                    faults.append('%s: W9, %s has no guard and no agent it creates' % (lab, ' and '.join(sorted(c))))
+        # C1, C4
+        for l in H:
+            if l[1] == 'person':
+                faults.append('%s: C4, the head has person' % lab)
+            elif l[1] not in own:
+                faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
+        # introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other
+        if len(Q) == 2 and set(Q) == agents and sorted(B) == sorted([(False, 'person', (x,)) for x in Q]) \
+                and all(not l[0] for l in H) and all(Q[1 - Q.index(l[2][0])] in l[2] for l in H):
+            intro.append(e)
+    # C2, C3
+    if not intro:
+        faults.append('C2: no introductory implication')
+    for i in intro:
+        org = i['label'].split('+')[0]
+        for e in acts:
+            if e is not i and org in e['label'].split('+'):
+                faults.append('C3: %s %s has the origin of the introductory %s' % (e['label'], e['name'], org))
+    return list(dict.fromkeys(faults))
+
+
+def main():
+    names = [NM.name_of(a) for a in sys.argv[1:]] or NM.names_in('sasx')
+    w = gcsas.World(NM.names_in('gr'))
+    bad = 0
+    for n in names:
+        try:
+            fs = check(n, w)
+        except gcsas.Err as e:
+            fs = ['not read: %s' % e]
+        bad += bool(fs)
+        print('%-10s %s' % (NM.file_of(n), 'syntactically grassroots' if not fs else 'not syntactically grassroots'))
+        for f in fs:
+            print('    ' + f)
+    print('%d contracts, %d not syntactically grassroots' % (len(names), bad))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

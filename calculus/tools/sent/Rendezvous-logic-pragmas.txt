@@ -1,0 +1,20 @@
+Rendezvous
+Rendezvous extends Services.
+An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
+A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
+Alice, Bob and Carol are persons, Dave a service, Link an invitation link, Serial a serial, Perm a permission, Req a request.
+1. ■ Open server: Carol may make Dave a rendezvous server, provided Carol is a guardian of Dave.
+2. ■ Invite by link. Sign link: Alice may sign Link as an invitation link that names Dave, provided Alice knows Dave. Invite by link: Alice may register Link with Dave under Serial, provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave, Serial is the serial of Link, Dave is a rendezvous server and Dave has not reserved the serial Serial for Alice.
+3. ■ Use link: Bob may present Link of Alice to Dave, provided Bob knows Dave and Dave does not hold Link expired. The link is then spent.
+4. ■ Reconnection. Permit: Bob may give Alice Perm that names Dave, provided Alice knows Bob and Bob knows Dave. Reach: Alice may present Perm of Bob to Dave as a permission in Req, provided Alice knows Dave, Dave is a rendezvous server and Dave does not hold the permission Perm withdrawn. Req is a new request. Withdraw: Bob may withdraw Perm with Dave, provided Bob knows Dave.
+Logic pragmas.
+Vocabulary: d is a rendezvous server = rendezvous_server(d); x has signed n as an invitation link that names d = link(x,n,d); d has n registered for x = registered(d,n,x); d holds n expired = expired(d,n); d holds n spent for x = spent(d,n,x); x has the address of y by n = address(x,y,n); x holds n of y that names d = permission(x,y,n,d); d holds the permission n withdrawn = permission_withdrawn(d,n); d has received the permission n from x in r = permission_received(d,n,x,r); d has reserved the serial s for x = serial_reserved(d,s,x); s is the serial of n = serial(n,s).
+After x makes d a rendezvous server, which requires d is not a rendezvous server: d is a rendezvous server.
+After x signs n as an invitation link that names d, which requires x has not signed n as an invitation link that names d: x has signed n as an invitation link that names d.
+After x registers n with d under s, which requires s is the serial of n and d has not reserved the serial s for x: d has n registered for x and d has reserved the serial s for x.
+After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x, d holds n spent for x, x has the address of y by n and y has the address of x by n.
+After y gives x n that names d, which requires x does not hold n of y that names d: x holds n of y that names d.
+After x presents n of y to d as a permission in r, which requires x holds n of y that names d and d has not received the permission n from x in r: d has received the permission n from x in r, x has the address of y by r and y has the address of x by r.
+After y withdraws n with d, which requires d does not hold the permission n withdrawn: d holds the permission n withdrawn.
+Computable: d holds n expired; s is the serial of n.
+Functional: s is the serial of n.

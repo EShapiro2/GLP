@@ -1,0 +1,2 @@
+Digital Lodging
+Digital Lodging inherits Lodging, and inherits from Digital Community Network, Digital Overlay and Digital Recommendations.

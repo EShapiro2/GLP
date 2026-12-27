@@ -1,0 +1,2 @@
+Digital Short Feeds
+Digital Short Feeds inherits Short Feeds, and inherits from Digital Feeds.
