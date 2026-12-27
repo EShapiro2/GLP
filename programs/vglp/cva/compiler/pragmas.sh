@@ -338,10 +338,41 @@ my %named_by_button;
 sub act_name { my ($b) = @_; (my $a = lc $b) =~ s/ +/_/g; $a =~ s/[^a-z0-9_-]//g; return $a }
 # The guarding roles of a schema whose persons must consent to its act and are not asked (below).
 my %consent_of;
+# The origins of the acts of one name.  In the Calculus an act is known by its origin, a contract and a name, so a contract may have two acts of one name, as Create of Groups and Create of Ward in Warded Groups.  The term names their schemas create and create_2, and the NAME.glp beside the contract, as calculus/tools/adopt.py prints it, says of each schema its contracts, origins_named(warded_groups, [origin(create, [\x27Groups\x27, \x27Warded Groups\x27]), ...]), the first the contract of its origin, and each other one that cites the act (Calculus T31, IVMAT_inbox.md, 2026-12-27 06:24 UTC).
+my (%origin, %anc);
+sub base_name { my ($n) = @_; $n =~ s/_\d+$//; return $n }
+sub same_origin { my ($s) = @_; return grep { exists $origin{$_} && base_name($_) eq base_name($s) && $origin{$_}[0] eq $origin{$s}[0] } @snames }
+# The act a button of a line of the contract $f names, by the name of its first schema: of the acts of the button\x27s name, the one whose contracts have the contract of the line, or, where none has it, the one whose origin that contract inherits from; more than one is a fault, and none leaves the button without an act.
+my %origin_told;
+sub act_at {
+    my ($f, $b) = @_;
+    my $a = act_name($b);
+    my @c = grep { exists $origin{$_} && ($_ eq $a || base_name($_) eq $a) } @snames;
+    return $a unless @c;
+    my $x = shown_name($f);
+    my @in = grep { grep { $_ eq $x } @{ $origin{$_} } } @c;
+    @in = grep { my $o = $origin{$_}[0]; grep { shown_name($_) eq $o } keys %{ $anc{$f} // {} } } @c unless @in;
+    return "$a, an act of no contract that $x is or inherits from" unless @in;
+    my %o = map { $origin{$_}[0] => 1 } @in;
+    push @faults, "pragmas.sh: the button [$b] of a line of $x is of two acts of the contract, of " . join(" and of ", sort keys %o) . "\n" if keys %o > 1 && !$origin_told{"$x $a"}++;
+    return $in[0];
+}
+# The label of the button of an act: the second of two acts of one name has its label written with a space after it, which the printed text shows alike, so that each has its button (cvac.glp, add_button, joins the acts of one label).
+sub button_label {
+    my ($S, $b) = @_;
+    my $q = q_string($b);
+    return $q unless exists $origin{$S};
+    my (@o, %had);
+    for (@snames) { push @o, $origin{$_}[0] if exists $origin{$_} && base_name($_) eq base_name($S) && !$had{ $origin{$_}[0] }++ }
+    my ($k) = grep { $o[$_] eq $origin{$S}[0] } 0 .. $#o;
+    substr($q, -1, 0) = " " x $k;
+    return $q;
+}
 sub realising {
     my ($act) = @_;
     return ($act) if !@snames;
-    my @r = grep { $_ eq $act || (index($_, "${act}_") == 0 && !$named_by_button{$_}) } @snames;
+    return same_origin($act) if exists $origin{$act};
+    my @r = grep { $_ eq $act || (index($_, "${act}_") == 0 && !$named_by_button{$_} && !exists $origin{$_}) } @snames;
     return @r ? @r : ($act);
 }
 # The places of a schema’s persons, in the order of its variables, its roles then its head: its roles that are not listed roles, then its agent variables (cvac.glp, person_places).
@@ -354,10 +385,19 @@ sub person_places {
 }
 sub guarding { my ($s) = @_; my $i = 0; my @g; for my $r (@{ $roles{$s} }) { $i++; push @g, $i if $r->{guarded} } return @g }
 # The NAME.txt of the contract named $name, by the file name the table gives it (calculus/NAMES.txt: "The file name is the name with a hyphen for each space and no apostrophe: NAME.txt"; a name on main the name of its file, as today): beside the contract, or else under programs/.
+# A NAME.txt with the line "% Sphere: abstract." is written from contracts of the abstract sphere, each in its directory calculus/abstract/NAME/ and in no other place, as calculus/tools/adopt.py reads it (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:27 UTC).  Such a contract is named here calculus/abstract/NAME/NAME.txt, a file that is not there (read_txt).
+my $abstract = "$programs/../calculus/abstract";
+my $over_sphere = 0;
+if (open(my $h, "<", $top)) {
+    while (<$h>) { if (/^% Sphere:\s*(\w+)\.?\s*$/) { $1 eq "abstract" or die "pragmas.sh: $top: the one sphere read is abstract, and the line names $1\n"; $over_sphere = 1 } }
+    close $h;
+}
+sub sphere_dir { my ($f) = @_; return $f =~ m{^(\Q$abstract\E/([^/]+))/\2\.txt$} ? $1 : undef }
 sub find_txt {
     my ($name, $beside) = @_;
     my $b = $file_of{$name};
     return undef unless defined $b;
+    return -f "$abstract/$b/contract.txt" ? "$abstract/$b/$b.txt" : undef if $over_sphere;
     my $f = "$beside/$b.txt";
     return $f if -f $f;
     for my $g (glob("$programs/*/$b.txt"), glob("$programs/*/*/$b.txt")) { return $g }
@@ -545,8 +585,22 @@ sub bound_button {
 }
 sub read_txt {
     my ($f) = @_;
-    open(my $h, "<", $f) or die "pragmas.sh: cannot read $f\n";
-    my @l = <$h>; close $h; chomp @l;
+    my @l;
+    if (my $d = sphere_dir($f)) {
+        # A contract of the abstract sphere: its text, its Logic pragmas and its Interface pragmas, in the three files of its directory, the last absent where it has none.
+        for my $p (["contract.txt"], ["logic-pragmas.txt", "Logic pragmas"], ["interface-pragmas.txt", "Interface pragmas"]) {
+            my ($n, $head) = @$p;
+            next if !-f "$d/$n" && defined $head;
+            open(my $h, "<", "$d/$n") or die "pragmas.sh: cannot read $d/$n\n";
+            my @p = <$h>; close $h; chomp @p;
+            if ($n eq "interface-pragmas.txt") { shift @p while @p && $p[0] !~ /^Interface pragmas\.?\s*$/; shift @p }
+            push @l, $head if defined $head;
+            push @l, @p;
+        }
+    } else {
+        open(my $h, "<", $f) or die "pragmas.sh: cannot read $f\n";
+        @l = <$h>; close $h; chomp @l;
+    }
     if (%bind && $f ne $top) { for (@l) { next if /^%/; s{\[([^\]]+)\]}{"[" . bound_button($1) . "]"}ge } }
     return @l;
 }
@@ -651,11 +705,20 @@ sub visit {
     }
     push @order, $f;
 }
-if ($from) { visit($top); print Cwd::abs_path($_) . "\n" for @order; exit 0 }
+if ($from) { visit($top); print Cwd::abs_path(sphere_dir($_) ? sphere_dir($_) . "/contract.txt" : $_) . "\n" for @order; exit 0 }
 read_bindings($top);
 my @own = read_txt($top);
 unless (grep { iface_head($_) } @own) { print "no_pragmas\n"; exit 0 }
 visit($top);
+{
+    (my $g = $top) =~ s/\.txt$/.glp/;
+    if (-f $g && open(my $h, "<", $g)) {
+        my $t = do { local $/; <$h> };
+        close $h;
+        $t =~ s/^\s*%.*$//mg;
+        while ($t =~ /\borigin\(\s*(?:\x27)?([\w-]+)(?:\x27)?\s*,\s*\[([^\]]*)\]\s*\)/g) { my ($n, $cs) = ($1, $2); $origin{$n} = [ $cs =~ /\x27([^\x27]*)\x27/g ] }
+    }
+}
 my (@tabs, @lists, @acts);
 # The types the contract\x27s schemas give their speech-act variables, typed(T, x) in the clause syntax of the NAME.glp beside each NAME.txt read, one occurrence typing the variable (programs/self.glp, SArg; vGLP 37fe038, Section 5.4), by schema and variable.
 my %ftype;
@@ -749,7 +812,6 @@ sub joined {
     return @m;
 }
 # The contracts each contract extends, directly or through another: $anc{F}{G} where F extends G.
-my %anc;
 sub ancestors { my ($f, $g) = @_; for my $h (@{ $extends{$g} // [] }) { next if $anc{$f}{$h}++; ancestors($f, $h) } }
 ancestors($_, $_) for @order;
 # The button lines of every contract read, each a line naming a person and the buttons they propose, the clause line or an indented line after it, with its question lines (vGLP 40f8444, Section 5.4, "The contract’s words": "A line follows for each other person who proposes, likewise, and for each person asked, their name, a colon, and the question put to them; a question line belongs to the button line nearest above it"), by its key, file, line and rank; and the buttons each bears.
@@ -774,7 +836,7 @@ for my $f (@order) {
             $pi++;
             my $k = "$f\x02$ln\x02$pi";
             push @line_keys, $k;
-            $line_buttons{$k} = [ map { act_name($_) } ($part =~ /\[([^\]]+)\]/g) ];
+            $line_buttons{$k} = [ map { act_at($f, $_) } ($part =~ /\[([^\]]+)\]/g) ];
             my $nm = shown_name($f);
             (my $txt = $part) =~ s/^\s+//;
             $line_shown{$k} = "$nm: $title: $txt";
@@ -932,7 +994,7 @@ for my $f (@order) {
                     my @fields;
                     while ($tail =~ s/^<([^>]+)>\s*//) { push @fields, $1 }
                     $tail =~ /^(\[|$)/ or die "pragmas.sh: $f: the pragma \"$title\" has words it cannot read: $tail\n";
-                    my $ba = act_name($buttons[0]);
+                    my $ba = act_at($f, $buttons[0]);
                     if ($replaced{$lk} && $replaced{$lk}{$ba}) {
                         (my $g = (split /\x02/, $replaced{$lk}{$ba})[0]) =~ s{.*/}{};
                         push @lines_out, "$name: $title: $pr->{name} [$buttons[0]]" . join("", map { " <$_>" } @fields) . ": replaced by the line of $g with a button of the same name, the other buttons of the line standing";
@@ -940,7 +1002,7 @@ for my $f (@order) {
                     }
                     # An inherited button stands while the contract has an act it names, and goes with its fields and its questions where it has none (vGLP 40f8444, Section 5.4, "The contract’s words", its last sentence: "an inherited button, with its fields and its questions, stands while the contract has an act it names, an act the contract replaces being gone and its button with it"), as GC’s [Mint] in DGC, whose term has no mint; a button of the contract itself that names no act is a fault (below).
                     if ($f ne $top && @snames) {
-                        my @gone = grep { my $a = act_name($_); !grep { exists $roles{$_} } realising($a) } @buttons;
+                        my @gone = grep { my $a = act_at($f, $_); !grep { exists $roles{$_} } realising($a) } @buttons;
                         if (@gone) {
                             push @lines_out, "$name: $title: $pr->{name} " . join("", map { "[$_]" } @gone) . ": gone, the contract having no act it names";
                             my %g = map { $_ => 1 } @gone;
@@ -950,7 +1012,7 @@ for my $f (@order) {
                     }
                     my (%said, %by, %plof, %fit, %err, %reals);
                     for my $button (@buttons) {
-                        my $a = act_name($button);
+                        my $a = act_at($f, $button);
                         my @real = realising($a);
                         $reals{$button} = [@real];
                         $covered{$_} = $button for @real;
@@ -1219,7 +1281,7 @@ for my $i (0 .. $#pending) {
         push @ft, map { "names(" . q_atom($_) . ")" } sort keys %{ $named_del{$S} // {} };
         pop @own while @own && $own[-1] eq "";
         my $button = (grep { grep { $_ eq $S } @{ $pd->{reals}{$_} } } @{ $pd->{buttons} })[0];
-        push @acts, "act(" . q_atom($S) . ", " . q_string($button) . ", ["
+        push @acts, "act(" . q_atom($S) . ", " . button_label($S, $button) . ", ["
             . join(", ", map { q_string($_) } @own) . "], " . ($pd->{said}{$S} // "none") . ", " . q_string($tab) . ", " . ($pd->{by}{$S} // "any") . (@ft ? ", [" . join(", ", @ft) . "]" : "") . ")";
     }
 }
