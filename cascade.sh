@@ -528,7 +528,13 @@ fi
 # Checked once: with --schemas by check/2; otherwise by compile_contract/3, which
 # compiles the contract on that verdict and gives it back, the verdict and the
 # displays being of one term (GSC, programs/gsc/self.glp).
-if [ "$MODE" = "--schemas" ]; then
+# A contract of the Calculus's Definition "Syntax", its text with calculus/abstract's, has its verdict from syntax/3, and not from check/2, whose rules it does not follow
+# (Calculus T31, 2026-12-27; CSSN T23, Code_inbox.md, 2026-12-27 06:10 UTC).  Children is written whole, so it names no supercontract.
+SYNTAX=0
+case "$NAME" in children) SYNTAX=1 ;; esac
+if [ "$SYNTAX" = 1 ]; then
+    printf '%s\n:limit 1000000000\nsyntax(%s, [], V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$CT" > "$WORK/v.in"
+elif [ "$MODE" = "--schemas" ]; then
     printf '%s\n:limit 1000000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$CT" > "$WORK/v.in"
 else
     printf '%s\n:limit 1000000000\ncompile_contract(%s, %s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$NAME" "$CT" > "$WORK/v.in"
@@ -561,6 +567,10 @@ if [ "$MODE" = "--schemas" ]; then
     exit 0
 fi
 
+if [ "$SYNTAX" = 1 ]; then
+    NOTE+=("VMAT: not printed; programs/gsc prints the form on the verdict of check/2, and this contract's is of syntax/3")
+    say "VMAT form: not printed, the verdict being of syntax/3"
+else
 cp "$WORK/v.out" "$WORK/m.out"
 # What the compiler prints between the goal and its status line: the displays,
 # a token to a line, or the lines of its refusal.
@@ -575,6 +585,7 @@ if grep -q '^% not compiled' "$OUT/vmat.tex"; then
     say "VMAT form: not compiled"
 else
     say "VMAT form: $(grep -c '^\\begin{align\*}$' "$OUT/vmat.tex") displays"
+fi
 fi
 
 # 5. The canonical platform, from programs/vglp/cva/compiler, with the
@@ -659,12 +670,13 @@ if [ "$COMPILED" = 1 ]; then
             say "the plays' platform.vglp in $PLAYS is not the one printed now; run its compile.sh first (programs/vglp/cva/compile.sh, or the owner's)"
             exit 1
         fi
-        # One goal per play the plays export, a fresh variable per argument.
+        # One goal per play the plays export, a fresh variable per argument; a play with an input, as Children's play_four(Constant?, ...), which takes each person's answer, is not run, a fresh variable being no input.
         # A declaration may run over several lines.
         GOALS=$(perl -0777 -ne '
             while (/^exported procedure (play_[a-z0-9_]*)\((.*?)\)\.[ \t]*$/msg) {
-            my ($p, $args) = ($1, $2); my $d = 0; my $n = 1;
-            for my $ch (split //, $args) { $d++ if $ch eq "("; $d-- if $ch eq ")"; $n++ if $ch eq "," && $d == 0 }
+            my ($p, $args) = ($1, $2); my $d = 0; my $n = 1; my $in = 0;
+            for my $ch (split //, $args) { $d++ if $ch eq "("; $d-- if $ch eq ")"; $n++ if $ch eq "," && $d == 0; $in = 1 if $ch eq "?" && $d == 0 }
+            next if $in;
             print "$p(", join(", ", map { "V$_" } 1 .. $n), ").\n";
             }
         ' "$PLAYS/self.glp")
@@ -726,8 +738,10 @@ paper_line() {   # paper_line <paper directory>: its remote and its commit
     echo "| \`full-pragmas.txt\` | the same | calculus/tools/adopt.py | the Logic pragmas' sentences, the relations applied |"
     echo "| \`flat.txt\` | the same | calculus/tools/adopt.py | the flat text, the relations applied |"
     echo "| \`full-schemas.txt\` | the same | calculus/tools/adopt.py | the schemas, the relations applied |"
-    echo "| \`verdict.txt\` | \`$FILE.glp\` | programs/gsc, check/2 | the checker's verdict: \`$VT\` |"
-    if grep -q '^% not compiled' "$OUT/vmat.tex"; then
+    echo "| \`verdict.txt\` | \`$FILE.glp\` | programs/gsc, $([ "$SYNTAX" = 1 ] && echo syntax/3 || echo check/2) | the checker's verdict: \`$VT\` |"
+    if [ "$SYNTAX" = 1 ]; then
+        echo "| (no \`vmat.tex\`) | \`$FILE.glp\` | programs/gsc | ${NOTE[0]#VMAT: } |"
+    elif grep -q '^% not compiled' "$OUT/vmat.tex"; then
         echo "| \`vmat.tex\` | \`$FILE.glp\` | programs/gsc, compile_contract/2 | the compiler to VMAT's refusal |"
     else
         echo "| \`vmat.tex\` | \`$FILE.glp\` | programs/gsc, compile_contract/2 | the VMAT form, $(grep -c '^\\begin{align\*}$' "$OUT/vmat.tex") displays, one per schema |"
@@ -758,7 +772,9 @@ paper_line() {   # paper_line <paper directory>: its remote and its commit
     done
     echo "| \`schemas.txt\` | the act schemas in GSC's notation, printed from the terms |"
     echo "| \`verdict.txt\` | the checker's verdict: \`$VT\` |"
-    if grep -q '^% not compiled' "$OUT/vmat.tex"; then
+    if [ "$SYNTAX" = 1 ]; then
+        echo "| (no \`vmat.tex\`) | ${NOTE[0]#VMAT: } |"
+    elif grep -q '^% not compiled' "$OUT/vmat.tex"; then
         echo "| \`vmat.tex\` | the compiler to VMAT's refusal |"
     else
         echo "| \`vmat.tex\` | the VMAT form, $(grep -c '^\\begin{align\*}$' "$OUT/vmat.tex") displays, one per schema |"
