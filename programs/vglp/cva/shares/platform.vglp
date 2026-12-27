@@ -156,6 +156,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(start, [], [rs(guarded, [atom(started, [])], [], [], [atom(started, [])])]), schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(started, [])], [atom(knows, [role(2)])]), rs(guarded, [atom(knows, [role(1)])], [], [atom(started, [])], [atom(knows, [role(1)])])]), schema(note, [pvar(x)], [rs(guarded, [atom(noted, [pvar(x)])], [], [atom(started, []), atom(knows, [pvar(x)])], [atom(noted, [pvar(x)])])]), lschema(share, [], [rs(guarded, [], [], [atom(started, []), atom(knows, [role(2)])], []), rs(guarded, [atom(shared, [role(1)])], [], [atom(started, []), atom(knows, [role(1)])], [atom(shared, [role(1)])])], [instances(1, 1, [pvar(x)], atom(noted, [pvar(x)]), fcons(true), [hm(2, atom(seen, [pvar(x)]))], [])]), schema(owe, [pvar(x), num(k)], [rs(guarded, [atom(owes, [pvar(x), num(k)])], [], [atom(started, []), atom(knows, [pvar(x)])], [atom(owes, [pvar(x), num(k)])])]), lschema(pass, [], [rs(guarded, [], [], [atom(started, []), atom(knows, [role(2)])], []), rs(guarded, [atom(passed, [role(1)])], [], [atom(started, []), atom(knows, [role(1)])], [atom(passed, [role(1)])])], [instances(1, 1, [pvar(x), num(k)], atom(owes, [pvar(x), num(k)]), fcons(true), [hm(2, atom(owed, [pvar(x), num(k)]))], [])]), lschema(tally, [], [rs(guarded, [], [], [atom(started, []), atom(knows, [role(2)])], []), rs(guarded, [atom(tallied, [role(1)])], [], [atom(started, []), atom(knows, [role(1)])], [atom(tallied, [role(1)])])], [instances(1, 1, [pvar(x)], atom(owes, [pvar(x), num(k)]), fcons(true), [hm(2, atom(owed_by, [pvar(x)]))], [])]), lschema(clear, [], [rs(guarded, [], [], [atom(started, []), atom(knows, [role(2)])], []), rs(guarded, [atom(cleared, [role(1)])], [], [atom(started, []), atom(knows, [role(1)])], [atom(cleared, [role(1)])])], [instances(1, 1, [pvar(x)], atom(noted, [pvar(x)]), fcons(true), [], [hm(2, atom(seen, [pvar(x)]))])]), schema(settle, [], [rs(guarded, [atom(settled, [])], [], [atom(started, [])], [atom(settled, [])])]), schema(wipe, [], [rs(guarded, [atom(wiped, [])], [], [atom(started, []), atom(settled, [])], [atom(wiped, [])])]), schema(pour, [num(v)], [rs(guarded, [atom(poured, [num(v)])], [], [atom(started, [])], [])]), schema(drain, [num(v)], [rs(guarded, [atom(drained, [num(v)])], [atom(poured, [num(v)])], [atom(started, [])], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(start, schema(start, [], [rs(guarded, [atom(started, [])], [], [], [atom(started, [])])]))
 .
@@ -3046,7 +3050,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

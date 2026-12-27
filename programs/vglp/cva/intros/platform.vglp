@@ -128,6 +128,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [], []), rs(guarded, [atom(knows, [role(1)])], [], [], [])]), schema(introduce, [pvar(c)], [rs(guarded, [], [], [atom(knows, [role(2)]), atom(knows, [pvar(c)])], []), rs(guarded, [atom(knows, [pvar(c)])], [], [atom(knows, [role(1)])], [])]), schema(open, [], [rs(guarded, [atom(open, [])], [], [], [atom(open, [])])]), schema(peek, [], [rs(guarded, [atom(seen, [role(2)])], [], [atom(knows, [role(2)])], [atom(seen, [role(2)])]), rs(unguarded, [], [], [atom(open, [])], [])]), schema(post, [svar(x)], [rs(guarded, [atom(item, [svar(x)])], [], [], [])]), schema(send, [svar(x)], [rs(unguarded, [atom(sent, [svar(x), role(2)])], [], [atom(item, [svar(x)]), atom(knows, [role(2)])], [atom(sent, [svar(x), role(2)])]), rs(unguarded, [atom(got, [svar(x)])], [], [], [])]), schema(credit, [svar(x)], [rs(unguarded, [atom(credited, [svar(x), role(2)])], [], [atom(item, [svar(x)]), atom(knows, [role(2)])], [atom(credited, [svar(x), role(2)])]), rs(unguarded, [atom(credit, [svar(x)])], [], [], [])]), schema(cite, [svar(x)], [rs(unguarded, [atom(cited, [svar(x), role(2)])], [], [atom(item, [svar(x)]), atom(knows, [role(2)])], [atom(cited, [svar(x), role(2)])]), rs(unguarded, [atom(cites, [svar(x)])], [], [], [])]), schema(arrive, [], [rs(guarded, [atom(here, [])], [], [], [atom(here, [])])]), schema(leave, [], [rs(guarded, [], [atom(here, [])], [], [])]), schema(greet, [], [rs(guarded, [atom(greeted, [role(2)])], [], [atom(here, []), atom(knows, [role(2)])], [atom(greeted, [role(2)])]), rs(guarded, [atom(greeted, [role(1)])], [], [atom(here, []), atom(knows, [role(1)])], [atom(greeted, [role(1)])])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([schema(send, [svar(x)], [rs(unguarded, [atom(sent, [svar(x), role(2)])], [], [atom(item, [svar(x)]), atom(knows, [role(2)])], [atom(sent, [svar(x), role(2)])]), rs(unguarded, [atom(got, [svar(x)])], [], [], [])]), schema(credit, [svar(x)], [rs(unguarded, [atom(credited, [svar(x), role(2)])], [], [atom(item, [svar(x)]), atom(knows, [role(2)])], [atom(credited, [svar(x), role(2)])]), rs(unguarded, [atom(credit, [svar(x)])], [], [], [])]), schema(cite, [svar(x)], [rs(unguarded, [atom(cited, [svar(x), role(2)])], [], [atom(item, [svar(x)]), atom(knows, [role(2)])], [atom(cited, [svar(x), role(2)])]), rs(unguarded, [atom(cites, [svar(x)])], [], [], [])])])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(acquaint, schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [], []), rs(guarded, [atom(knows, [role(1)])], [], [], [])]))
 .
@@ -3050,7 +3054,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).
