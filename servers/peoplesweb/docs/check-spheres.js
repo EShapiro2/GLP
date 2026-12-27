@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
     }
   }
   await p.goto(`${base}/digital/index.html#projects`, {waitUntil:'load'}); await p.waitForTimeout(1000);
-  console.log('projects', JSON.stringify((await p.evaluate(() => document.querySelector('#view') ? document.querySelector('#view').innerText : document.body.innerText)).slice(0, 300)));
+  console.log('projects', JSON.stringify((await p.evaluate(() => document.querySelector('#tab-projects').innerText)).slice(0, 300)));
   console.log('errors', errs.length, errs.slice(0, 5).join(' | '));
   await b.close();
 })();
