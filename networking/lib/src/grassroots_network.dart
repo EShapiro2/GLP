@@ -4965,13 +4965,19 @@ class GrassrootsNetwork {
   /// (GNA §4.2, Address-change recovery: "The heartbeat sweep therefore
   /// re-initiates connections to the known peers and the declared rendezvous
   /// servers"; §2.5, Heartbeat). The per-server backoff in
-  /// [_syncDeclaredRendezvous] spaces the attempts.
+  /// [_syncDeclaredRendezvous] spaces the attempts.  A server is down while
+  /// no session with it stands, a path or none: a dial the server did not
+  /// answer leaves its path standing, and that path carries no session
+  /// (device run of 2026-12-27: a Pixel back on Wi-Fi after two minutes
+  /// never dialed the server again).
   void _holdRendezvousSessions() {
     final udp = _udpService;
     if (udp == null || !_udpAvailable) return;
     final down = [
       for (final server in _rendezvousServers.values)
-        if (!ipSessions.any((s) => udp.hasPath(s, server.pubkeyHex))) server,
+        if (!ipSessions
+            .any((s) => _noiseSessions.hasSession(s, server.publicKey)))
+          server,
     ];
     if (down.isEmpty) return;
     unawaited(_syncDeclaredRendezvous(configs: down, reason: 'heartbeat'));

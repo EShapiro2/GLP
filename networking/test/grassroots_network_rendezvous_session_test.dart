@@ -275,6 +275,39 @@ void main() {
       expect(node.wan!.observedPeerAddress(serverPk), two);
     }, timeout: Timeout.none);
 
+    // Device run of 2026-12-27: after two minutes with no Wi-Fi, a Pixel's
+    // dial of the server failed, and the layer never dialed it again: the
+    // path the failed dial opened stood, and the heartbeat redials only a
+    // server it holds no path to.
+    test(
+        'a server that did not answer the first dial is reached once it '
+        'answers, its path from that dial standing', () async {
+      final serverId = await identityFromSeed(0xb7);
+      final port = await deadPort();
+      final (node, _) = await startBare(await identityFromSeed(0xb8));
+      final serverPk = serverId.publicKey;
+      node.wan!.putRendezvousServer(serverPk, '127.0.0.1:$port');
+
+      // The first dial goes unanswered: its handshake waits 5 s.
+      await Future<void>.delayed(const Duration(seconds: 7));
+      expect(node.isPeerReachable(serverPk), isFalse);
+
+      // The server comes up at the address declared.
+      final server = HeadlessGrassrootsNetwork(
+        outboundQueueStore: MemoryOutboundQueueStore(),
+        identity: serverId,
+        serverAddress:
+            ServerAddress(listenPort: port, publicAddress: '127.0.0.1:$port'),
+        rendezvousServer: true,
+        sodium: sodium,
+      );
+      addTearDown(server.dispose);
+      expect(await server.start(), isTrue);
+
+      await reachability(node, serverPk)
+          .timeout(const Duration(seconds: 30));
+    }, timeout: Timeout.none);
+
     test(
         "a removed server's session ends and it is not dialed again, and "
         'removing a key not declared does nothing', () async {
