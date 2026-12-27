@@ -7,7 +7,7 @@ A ward's messages: Wendy [Ward message] <text>
 A ward's group: Wendy [Ward create] <name>
   Wendy [Ward close]
   Alice [Guardian close] <group>
-Ward join: Bob [Ward join]
+A ward's memberships: Bob [Ward join]
   Wendy: Bob asks you to join the group.
   Alice: Bob asks that your ward Wendy join the group.
   Wendy [Wards join] <guardian>

@@ -25,7 +25,7 @@ Guardian decisions: Carol [Make guardian] <person>
   Carol [End guardian] <person>
   Bob [Guardian resign] [Guardian unfriend]
   Alice [Ward retire]
-Officers: Decider [Appoint] <person> <role>
+Officers and organs: Decider [Appoint] <person> <role>
   Bob: Decider asks you to be an officer of the organisation Orga.
   Codecider: Decider asks that Bob be an officer of your organisation Orga.
   Decider [End officer] <person>
