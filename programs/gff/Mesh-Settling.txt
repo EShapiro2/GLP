@@ -2,7 +2,7 @@
 % Owner: none yet; proposed for GFF.
 % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
 % Extends: Mesh Links (Mesh-Links.txt beside this file).
-% Last changed: 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Last changed: 2026-12-27: Decline tests that the Dave-link its clause names is one, a Dave-pointer from each to the other, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
 % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
 % Schemas: Mesh-Settling.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Mesh Settling
@@ -14,7 +14,7 @@ Logic pragmas
 Mesh Settling extends Mesh Links.
 Alice, Bob, Carol and Dave are persons.
 1. ■ Withdraw: Alice takes back from Bob a request for a Dave-link at the number 0, provided Alice has a Dave-pointer to at least 6 persons. Withdraw when passed: Alice takes back from Bob a request for a Dave-link at the number 1, provided Alice has a Dave-pointer to at least 6 persons.
-2. ■ Decline: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice and Bob has a Dave-pointer to fewer than 2 persons. Decline as a friend of the author: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Bob counts Dave as a friend and Bob has a Dave-pointer to fewer than 3 persons. Pass later: Bob passes Alice on to Carol later in Dave's feed, provided Bob has a Dave-pointer to Carol, Carol has a Dave-pointer to Bob, Carol does not have a Dave-pointer to Alice, Alice follows Dave's feed and Alice has a Dave-pointer to fewer than 5 persons.
+2. ■ Decline: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob and Bob has a Dave-pointer to fewer than 2 persons. Decline as a friend of the author: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob, Bob counts Dave as a friend and Bob has a Dave-pointer to fewer than 3 persons. Pass later: Bob passes Alice on to Carol later in Dave's feed, provided Bob has a Dave-pointer to Carol, Carol has a Dave-pointer to Bob, Carol does not have a Dave-pointer to Alice, Alice follows Dave's feed and Alice has a Dave-pointer to fewer than 5 persons.
 Logic pragmas.
 Vocabulary: x owes y an introduction in w's feed = owes(x,y,w).
 After x takes back from y a request for a w-link at the number n: no longer x has a request out to y in w's feed and no longer y holds a request from x for a w-link at the number n.

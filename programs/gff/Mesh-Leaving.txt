@@ -2,13 +2,13 @@
 % Owner: none yet; proposed for GFF.
 % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
 % Extends: Mesh Links (Mesh-Links.txt beside this file).
-% Last changed: 2026-12-09: a friend of the author who has left pairs off her Dave-links only while she has 3 or more, so that she keeps one or two, where before she kept her last only when she had an odd number, after the act-level model showed such friends leaving with none; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Last changed: 2026-12-27: Leave says what it needs between Bob and Carol, and counts the Dave-pointers of a friend of the author, as its schema does, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: a friend of the author who has left pairs off her Dave-links only while she has 3 or more, so that she keeps one or two, where before she kept her last only when she had an odd number, after the act-level model showed such friends leaving with none; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
 % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
 % Schemas: Mesh-Leaving.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Mesh Leaving
 Mesh Leaving inherits from Mesh Links.
 Alice, Bob, Carol and Dave are persons.
-1. ■ Leave: Alice, who has left Dave's feed, does not follow it and has Dave-links to Bob and to Carol, ends both, and Bob and Carol, who come to know each other, form a Dave-link; if they have one already, she ends both and they form none. A friend of Dave's does so only while she has Dave-links to 3 persons or more, so that she keeps one or two.
+1. ■ Leave: Alice, who has left Dave's feed, does not follow it and has Dave-links to Bob and to Carol, ends both, and Bob and Carol, if there is no Dave-pointer between them, come to know each other and form a Dave-link; if they have one already, she ends both and they form none. A friend of Dave's does so only while she has Dave-pointers to 4 persons or more, Dave among them, so that, once she has dropped those who have none to her (Mesh Links:7), she keeps one or two Dave-links.
 2. ■ Unlink: Alice, who has left Dave's feed, does not follow it and has a Dave-pointer to one person only, Bob, ends her Dave-link to him.
 Logic pragmas
 Mesh Leaving extends Mesh Links.
