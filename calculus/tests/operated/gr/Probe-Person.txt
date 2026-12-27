@@ -3,4 +3,6 @@ Probe Person extends and strengthens Ward.
 Alice is a person, Wendy a ward.
 1. ■ Undertake for a person: Ward:3 Undertake, only if Wendy is a ward and Wendy is a person.
 2. ■ Undertake: Ward:3 Undertake, only if Wendy is a ward.
+3. ■ Acquaint: Alice may acquaint Wendy with Bob, provided Alice is a guardian of Wendy and Alice knows Bob.
 Logic pragmas.
+After x acquaints z with y: z knows y.
