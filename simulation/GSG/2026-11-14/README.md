@@ -15,4 +15,4 @@ The scripted runs draw each proposal from a list. In the village runs, CSSN's si
 
 Each record holds what `cva/record.sh` writes: the source as run (`GSG_sglp.glp`), the printed `profiles.glp` and `population.glp`, each seed's log and draw, and `manifest.md`.
 
-On 2026-12-27 the four records were run again whole, since a relay now discards the answer to a question that the program withdrew (sGLP's paper, Section 3, Definition "Relay"). Those answers left the logs, 30 and 40 in `scripted6/`, 92 in `scripted12/`, 96 in `village1/` and 312 in `village3/`, and every other line is as it was. The numbers declined above are of the new logs. `gsg-simulation.html` replays the old ones.
+On 2026-12-27 the four records were run again whole, since a relay now discards the answer to a question that the program withdrew (sGLP's paper, Section 3, Definition "Relay"). Those answers left the logs, 30 and 40 in `scripted6/`, 92 in `scripted12/`, 96 in `village1/` and 312 in `village3/`, and every other line is as it was. The numbers declined above and `gsg-simulation.html` are of the new logs.
