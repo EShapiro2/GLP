@@ -6,7 +6,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 
 The merges of 2026-12-23 are in git.
 
-Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  The 77 records of the cascade were run whole again on 2026-12-27, at e546a6510, all as on main.
+Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  The 77 records of the cascade were run whole again on 2026-12-27, at e546a6510: 76 as on main; Groups+Coins was of an older text of both contracts and is printed anew (the message of 7abd9d825 says wrongly that none changed).
 
 ## Lost with T48's container
 
