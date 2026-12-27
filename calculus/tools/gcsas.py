@@ -3765,14 +3765,17 @@ def match_lits(pats, lits, b=None):
     return out
 
 
-def pattern(text, lex):
-    """A phrase with places as literals with places."""
+NOBODY = 'Nobody'     # who holds a state of a definition that names no holder, where nobody acts: no literal has this name
+
+
+def pattern(text, lex, actor=None):
+    """A phrase with places as literals with places; a state whose holder it does not name is held by actor."""
     vs = sorted(set(re.findall(r"(?<![A-Za-z'-])([b-z])(?='s|-[A-Za-z]|[ ,.]|$)", text)))
     up = {v: "Zz" + v.upper() + "zz" for v in vs}
     filled = " ".join(fill(tok, up) for tok in toks(text))
     back = {v: k for k, v in up.items()}
     bk = lambda a: "@".join(back.get(x, x) if "(" not in x else re.sub(r"Zz[A-Z]zz", lambda m: back.get(m.group(0), m.group(0)), x) for x in a.split("@"))
-    return [(n, p, tuple(a[0] + bk(a[1:]) if a[:1] in MARK else bk(a) for a in args)) for n, p, args in lits_of(filled, lex)]
+    return [(n, p, tuple(a[0] + bk(a[1:]) if a[:1] in MARK else bk(a) for a in args)) for n, p, args in lits_of(filled, lex, actor=actor)]
 
 
 def fold_states(lits, lex, actor=None):
@@ -3792,7 +3795,7 @@ def fold_states(lits, lex, actor=None):
     for t, r, isact in lex.defs:
         if isact:
             continue
-        pat = pattern(r, lex)
+        pat = pattern(r, lex, actor or NOBODY)
         if pat and not any(x[0] for x in pat) and set(tvars(t)) <= set(tvars(r)):   # a place the right side does not name cannot be folded back
             defs.append((t, pat))
     defs.sort(key=lambda d: -len(d[1]))

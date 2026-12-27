@@ -68,7 +68,7 @@ def pragma_preds(w, n, word):
             continue
         for l in open(p, encoding='utf-8'):
             if l.startswith(word + ': '):
-                for t in re.split(r'; |, (?=[a-z])', l[len(word) + 2:].rstrip().rstrip('.')):
+                for t in re.split(r'; |, (?!for [a-z](?:[;,.]|$))(?=[a-z])', l[len(word) + 2:].rstrip().rstrip('.')):
                     out |= {pr for tt, pr, a in lex.basic if norm(tt) == norm(t)}
     return out
 

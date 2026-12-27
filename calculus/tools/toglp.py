@@ -729,6 +729,13 @@ def contract_term(n):
     declared, envd, pard = set(), set(), set()
     values, rlist, kinds = values_of(n, declared, envd, pard)
     agents, used, out, roles = agents_of(acts, values), {}, [], 0
+    # A phrase's first place is of an agent (Calculus, Section 6.1): a name that is first in computable atoms only, and of
+    # the kind of no agent, as Perm in 'Perm is a permission of Bob at Dave', would be a role that no agent is in.
+    hold = agents_of(acts, set(values) | envd)
+    hk = {'person', 'party', 'ward'} | {k for x in hold for k in kinds.get(x, ())}
+    bad = sorted(x for x in agents - hold if kinds.get(x) and not set(kinds[x]) & hk)
+    if bad:
+        raise gcsas.Err('%s: a phrase has %s, no agent, in its first place' % (n, ', '.join(bad)))
     ak = {'person'} | {k for x in agents for k in kinds.get(x, ())}      # a name of the kind of one who holds a state is an agent
     agents = agents | {x for x, ks in kinds.items() if ks & ak}
     own = gcsas.kinds_line(gcsas.read_gr(n))
