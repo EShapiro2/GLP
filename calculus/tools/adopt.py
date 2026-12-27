@@ -53,11 +53,10 @@ programs/cssn/Children.txt, is compiled from its text there and from calculus/ab
 written from, and from no other place: the contracts of the abstract sphere are in one copy, calculus/abstract/
 (tools/spheres.py), and programs/ may have another contract of the same name.
 
-Where the contract has two acts of one name and different origins, as Create of Groups and Create of Ward in Warded
-Groups, NAME.glp also has origins_named(name, [origin(create, ['Groups', 'Warded Groups']), origin(create_2,
-['Ward', 'Guardians'])]): each schema of such a name, the contract its act has its origin in, and then each contract that
-cites the act (toglp.py, origins; for the compiler of vGLP, to which a line of the Interface pragmas of Groups is of the
-first).
+NAME.glp also has origins_named(name, Os), an entry for each schema: the contract its act has its origin in, and then
+each contract that cites the act (toglp.py, origins).  Warded Groups has two acts of one name, Create of Groups and
+Create of Ward, origin(create, ['Groups', 'Warded Groups']) and origin(create_2, ['Ward', 'Guardians']), and the compiler
+of vGLP takes a line of the Interface pragmas of Groups for the first.
 
 A contract not adopted is read from calculus/NAME/ in the checkout, or, where the checkout has no calculus/NAME/, as
 on the branches migration and main, from calculus/NAME/ of the branch Calculus (origin/Calculus or Calculus) of the
@@ -455,7 +454,7 @@ def module(name, term, intro=None, origins=''):
                  'procedure introduction_named(Constant?, Intro).\n'
                  'introduction_named(%s, introduction(%s)).\n' % (ident, intro, intro, ident, intro))
     if origins:
-        body += ('\n%% origins_named(%s, Os): the schemas whose act has the name of an act of another origin, each with the\n'
+        body += ('\n%% origins_named(%s, Os): the schemas of the term, each with the\n'
                  '%% contract its act has its origin in, and then each contract that cites the act.\n'
                  'Contracts ::= [] ; [Constant | Contracts].\n'
                  'Origin ::= origin(Constant, Contracts).\n'

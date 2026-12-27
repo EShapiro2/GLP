@@ -9,7 +9,7 @@ publication directory tests/CASE/pub, or, with neither, on the schemas gcsas.py 
     python3 tools/tests.py            run every case and compare
     python3 tools/tests.py --write    write expect.txt of every case from this run (read it before you commit it)
 """
-import io, os, shutil, subprocess, sys, tempfile, contextlib
+import io, os, re, shutil, subprocess, sys, tempfile, contextlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -95,7 +95,7 @@ def run_case(case):
             for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
                 try:
                     out += ['--- term ' + f[:-4]] + toglp.contract_term(NM.name_of(f[:-4]))[0].split('\n')
-                    out += ['origin %s: %s' % (s, ', '.join(cs)) for s, cs in toglp.origins(NM.name_of(f[:-4]))]      # the acts of one name
+                    out += ['origin %s: %s' % (s, ', '.join(cs)) for s, cs in toglp.origins(NM.name_of(f[:-4])) if re.search(r"_\d+'?$", s)]      # the acts of one name
                 except Exception as ex:
                     out += ['--- term ' + f[:-4], 'EXCEPTION %s: %s' % (type(ex).__name__, ex)]
         finally:
