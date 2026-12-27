@@ -544,8 +544,11 @@ class Deriver:
                     return c
             return None
         bn = re.sub(r" for [A-Z][A-Za-z]*(?: and [A-Z][A-Za-z]*)*$", "", d["name"])
+        # the taker of an act taken for a party reads the clock of its own agent (gcsas.py): in the act it is compiled from, the party does
+        party = {y: x for x, y in re.findall(r"([A-Z][A-Za-z0-9]*) by ([A-Z][A-Za-z0-9]*)", d["taken"])}
+        d = dict(d, B=[(l[0], l[1], (party.get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] else l for l in d["B"]])
         for c in mine:
-            if c is d or c["name"] != bn or c["first"] != d["first"]:
+            if c["raw"] == d["raw"] or c["name"] != bn or c["first"] != d["first"]:
                 continue
             if embed(c, dict(d, G=[]), Pair(), False) is not None or embed(dict(c, G=[]), dict(d, G=[]), Pair()) is not None:
                 return c
