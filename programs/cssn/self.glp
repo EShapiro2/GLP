@@ -105,6 +105,9 @@ play_figure(A?, B?, C?, D?) :- plays # play_figure(A, B, C, D).
 imported procedure plays#play_four(Constant?, Constant?, Constant?, Constant?, Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_four(Constant?, Constant?, Constant?, Constant?, Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 play_four(RA, RB, RC, RD, A?, B?, C?, D?) :- plays # play_four(RA?, RB?, RC?, RD?, A, B, C, D).
+imported procedure plays#play_refused(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_refused(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_refused(A?, B?, C?, D?) :- plays # play_refused(A, B, C, D).
 imported procedure plays#play_resigned(Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_resigned(Stream(Seen), Stream(Seen), Stream(Seen)).
 play_resigned(A?, B?, C?) :- plays # play_resigned(A, B, C).

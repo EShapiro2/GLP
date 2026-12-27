@@ -2934,13 +2934,13 @@ k_rlacks "CSSN resigned guardian: ... bob's guardianship ended, at carol" C "has
 k_rlacks "CSSN resigned guardian: ... and at bob" B "guardian(carol)"
 k_rlacks "CSSN resigned guardian: ... and carol's friendships" C "friend(bob)"
 
-# The first acceptance run (CSSN's review before the implementation, Section 5): four persons, one of whom refuses the friendship of carol and dave or does not answer, and a child who leads two groups declared of age (play_four, plays.glp; the roles in person.glp).  The seven runs are three at a time.
+# The first acceptance run (CSSN's review before the implementation, Section 5): four persons, one of whom refuses the friendship of carol and dave or does not answer, and a child who leads two groups declared of age (play_four, plays.glp, dave's refusal being play_refused, which the cascade records; the roles in person.glp).  The seven runs are three at a time.
 echo "--- CSSN, four persons: a refusal, no answer, and a child who leads two groups ---"
 K4=$(mktemp -d)
 k_four() {   # k_four <name> <the four roles>; the run's output, prompts stripped, in $K4/<name>
     printf '%s\n:limit 100000000\nplay_four(%s, A, B, C, D).\n:quit\n' "$CSSN_DIR" "$2" | "$REPL_RUN" 2>&1 | sed -e 's/^\(GLP> \)*//' > "$K4/$1"
 }
-k_four no_bob "alice_after_bob, bob_no, carol_yes, dave_yes" & k_four no_carol "alice_after_carol, bob_yes, carol_no, dave_yes" & k_four no_dave "alice_after_dave, bob_yes, carol_yes, dave_no" & wait
+k_four no_bob "alice_after_bob, bob_no, carol_yes, dave_yes" & k_four no_carol "alice_after_carol, bob_yes, carol_no, dave_yes" & { printf '%s\n:limit 100000000\nplay_refused(A, B, C, D).\n:quit\n' "$CSSN_DIR" | "$REPL_RUN" 2>&1 | sed -e 's/^\(GLP> \)*//' > "$K4/no_dave"; } & wait
 k_four silent_bob "fig_alice, bob_silent, carol_yes, dave_yes" & k_four silent_carol "fig_alice, bob_yes, carol_silent, dave_yes" & k_four silent_dave "fig_alice, bob_yes, carol_yes, dave_silent" & wait
 k_four lead "lead_alice, lead_bob, lead_carol, lead_dave"
 k4_screen() { grep "^$2 = " "$K4/$1" | head -1; }

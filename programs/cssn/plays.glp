@@ -38,6 +38,10 @@ play_village(A?, B?, G?, F?, C?, D?, E?) :-
 exported procedure play_figure(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 play_figure(A?, B?, C?, D?) :- play_four(fig_alice, fig_bob, fig_carol, fig_dave, A, B, C, D).
 
+%% play_refused(A, B, C, D): the same four persons, dave declining the friendship of carol and dave the first time, and alice requesting it again, which dave approves: play_four under person.glp's alice_after_dave, bob_yes, carol_yes and dave_no.
+exported procedure play_refused(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_refused(A?, B?, C?, D?) :- play_four(alice_after_dave, bob_yes, carol_yes, dave_no, A, B, C, D).
+
 %% play_four(RA, RB, RC, RD, A, B, C, D): the same four persons, each under the role given (person.glp): one of whom refuses, as play_four(alice_after_dave, bob_yes, carol_yes, dave_no, A, B, C, D) or play_four(fig_alice, bob_silent, carol_yes, dave_yes, A, B, C, D), or a child who leads two groups declared of age, play_four(lead_alice, lead_bob, lead_carol, lead_dave, A, B, C, D).
 exported procedure play_four(Constant?, Constant?, Constant?, Constant?, Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 play_four(RA, RB, RC, RD, A?, B?, C?, D?) :-
