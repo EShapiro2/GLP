@@ -5399,8 +5399,9 @@ class_info6(cls(I), _, C, _, Ca, R?, Ca1?) :- ground(I?) |
 class_info6(nocls, Ps, C, Id, Ca, R?, Ca1?) :-
     new_info(C?, Ps?, Id?, I),
     add_info(I?, Ca?, R, Ca1).
+%% A class met for the first time is put first, since the classes of the acts under way are the ones read again.
 procedure add_info(Info?, Infos?, ClassRes, Infos).
-add_info(I, Ca, cls(I?), Ca1?) :- ground(I?) | app(Ca?, [I?], Ca1).
+add_info(I, Ca, cls(I?), [I?|Ca?]) :- ground(I?) | true.
 procedure class_info7(Info?, Info?, Infos?, ClassRes, Infos).
 class_info7(I1, I, Ca, cls(I1?), Ca1?) :- ground(I1?) | put_info(Ca?, I?, I1?, Ca1).
 %% The entry I with the act of the term C among its acts, C naming the part of the class that same_part finds for it.
