@@ -4810,6 +4810,9 @@ rm -rf "$cva_por"
 check "CVA pragmas: a button is of each act whose name has a suffix after the button's, though each act has its origin (origins)" "act('close_all', '\"Close\"', .*act('close_one', '\"Close\"', " "$cva_por_two"
 check "CVA pragmas: ... two acts of one name have a button each, the label of the second with a space after it (origins)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], .*act('create_2', '\"Create\" ', \['\"\"', '\"ward\"'\], " "$cva_por_two"
 check "CVA pragmas: ... and pragmas.sh exits 0 (origins)" "^exit 0$" "$cva_por_two"
+# A contract given by a path from the directory one is in is the same contract as the one found by its name: Democratic Community, whose amendment Constitution amends Organisation, reads Organisation once (GO T19, IVMAT_inbox.md, 2026-12-27 10:34 UTC).
+cva_prp=$(cd "$GLP_DIR" && bash programs/vglp/cva/compiler/pragmas.sh --from programs/go/Democratic-Community.txt 2>&1 | sort | uniq -d; echo "end")
+check "CVA pragmas: a contract given by a relative path is read once (one path)" "^end$" "$(printf '%s' "$cva_prp" | head -1)"
 # An inherited tab stands while the contract has the predicate it lists (vGLP e1d1b8a, Section 5.4, "The contract's words": "an inherited tab standing while the contract has the predicate it lists, as an inherited button stands while the contract has an act it names"), as GSN's Messages and Posts are gone in GSNP: XW amends XT, whose Closed lists closed; compiled with create alone, Closed is gone and Led stands, and with close too, both stand (drop_tab).
 cva_pdt=$(mktemp -d)
 printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Closed: the groups Alice closed.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pdt/XT.txt"
