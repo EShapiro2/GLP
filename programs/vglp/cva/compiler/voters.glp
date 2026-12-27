@@ -1,0 +1,769 @@
+%% voters.glp --- the voters of each act schema of a contract (IVMAT a9d6e0b, Section 5, "Finding the voters"): the roles whose persons vote on its acts, all or only(Roles).  The other participants of an act are its recipients: they log its transaction when it arrives, and neither are asked for a vote nor learn of an attempt that is aborted.
+%%
+%% The voters of a schema are at first its guarding roles and the roles that find values of the act in their states: its base, those that must consent, and those with a variable, a conjunct, a formula or a reading local to them.  They are all its roles where it has no guarding role, a listed role, a conjunct with conditional literals, two roles that may be one person, or a formula across roles.  Then the check of the voters (Definition "Check of the Voters") is made on the schemas, and a schema that fails it at a recipient, or that adds at a recipient a delivery by which a schema fails at a voter, has all its roles as voters; and so again, until every schema passes at each of its roles.
+%%
+%% The check on the schemas is sufficient for that of the paper (ibid., "So on the implications we make a check that is sufficient for the check above"), in four ways.  An atom rests on another by one step, "of a length that we bound".  An atom rests only on one whose predicate no schema deletes.  A delivery is taken by its predicate.  And an atom whose predicate the environment or a conditional literal adds rests on none.
+%%
+%% The voters of two schemas that have acts with one volition are the same persons: "Two implications are taken to have acts with one volition if their heads and their agents unify" (twins).
+
+%% A schema with its voters found so far: its name, its roles, whether its acts vary in their participants or changes (loose), and its voters.
+VEntry  ::= ve(Constant, RoleSpecs, YesNo, VSet).
+VEntries ::= [] ; [VEntry | VEntries].
+%% An atom that a schema adds or deletes at a role, conditional literals and those of listed roles marked maybe.
+VHow    ::= surely ; maybe.
+VHead   ::= vh(VHow, Integer, Atom).
+VHeads  ::= [] ; [VHead | VHeads].
+%% The arguments of one schema's atom at which the variables of another's are bound.
+VBnd    ::= vb(Arg, Arg).
+VBnds   ::= [] ; [VBnd | VBnds].
+%% Matching a schema's atom with an atom of another: at these bindings, at none, or not decided here.
+VFit    ::= vfit(VBnds) ; vnever ; vunsure.
+%% What the check reads of the whole contract: the atoms that its schemas add, the predicates of atoms that a rest cannot be proved for (added by the environment or conditionally), those that are deleted by some schema or the environment, and the reflexive predicates.
+VCtx    ::= vctx(VAdds, Preds, Preds, Preds).
+%% An atom that a schema adds, by its predicate, with the roles of the schema.
+VAdd    ::= va(Constant, VHead, RoleSpecs).
+VAdds   ::= [] ; [VAdd | VAdds].
+%% What the search for acts with one volition reads of a schema: the predicates of the atoms that each of its acts adds, those of all the atoms that it may add, the two of those deleted, whether its acts vary, its roles and its voters.
+VTwin   ::= tw(Preds, Preds, Preds, Preds, YesNo, RoleSpecs, VSet).
+VTwins  ::= [] ; [VTwin | VTwins].
+VArgF   ::= varg(Arg) ; vnoarg.
+
+exported procedure voters_of(Contract?, NumInfos?, Ones?, Lxs?, SIntsL?, Preds?, Preds?, VTable).
+voters_of(C, Nt, Os, Lx, Ms, Rf, Ev, T?) :- ground(C?), ground(Lx?), ground(Ev?) |
+    first_entries(C?, Nt?, Os?, Lx?, Ms?, Es),
+    lx_adds(Lx?, A0),
+    lx_dels(Lx?, D0),
+    app(Ev?, A0?, Ba),
+    rest_dels(C?, D1),
+    app(Ev?, D0?, D2),
+    app(D1?, D2?, Bd),
+    close_twins(Es?, Es1),
+    v_settle(Es1?, Ba?, Bd?, Rf?, Es2),
+    table_of(Es2?, T).
+procedure table_of(VEntries?, VTable).
+table_of([], []).
+table_of([ve(S, _, _, V)|Es], [voters(S?, V?)|T?]) :- table_of(Es?, T).
+
+%% --- The voters at first ----------------------------------------------------
+procedure first_entries(Contract?, NumInfos?, Ones?, Lxs?, SIntsL?, VEntries).
+first_entries([], _, _, _, _, []).
+first_entries([schema(S, _, Rs)|Ss], Nt, Os, Lx, Ms, [ve(S?, Rs?, Ls?, V?)|Es?]) :- ground(S?), ground(Rs?), ground(Nt?), ground(Os?), ground(Lx?), ground(Ms?) |
+    roles_loose(Rs?, L1),
+    ones_pairs(Os?, S?, Ps),
+    pairs_loose(Ps?, L2),
+    lx_loose(Lx?, S?, L3),
+    or(L1?, L2?, L12),
+    or(L12?, L3?, Ls1),
+    first_all(Ls1?, Ls, La),
+    num_lookup(S?, Nt?, Ni),
+    num_all(Ni?, A1),
+    v_guards(Rs?, 1, Gs),
+    or(La?, A1?, A12),
+    musts_of(Ms?, S?, M),
+    num_lookup(S?, Nt?, Ni2),
+    num_roles(Ni2?, I1),
+    lc_roles(Lx?, S?, I2),
+    app(I1?, I2?, I12),
+    app(M?, I12?, I),
+    first_voters(A12?, Gs?, I?, Rs?, V),
+    first_entries(Ss?, Nt?, Os?, Lx?, Ms?, Es).
+first_entries([cschema(_, _, _, _)|Ss], Nt, Os, Lx, Ms, Es?) :- first_entries(Ss?, Nt?, Os?, Lx?, Ms?, Es).
+first_entries([nschema(_, _, _, _)|Ss], Nt, Os, Lx, Ms, Es?) :- first_entries(Ss?, Nt?, Os?, Lx?, Ms?, Es).
+procedure first_all(YesNo?, YesNo, YesNo).
+first_all(yes, yes, yes).
+first_all(no, no, no).
+%% Its voters: all where All, or no role guards it; else the guards Gs and the roles I, all where they are all its roles.
+procedure first_voters(YesNo?, Ints?, Ints?, RoleSpecs?, VSet).
+first_voters(yes, _, _, _, all).
+first_voters(no, [], _, _, all).
+first_voters(no, [G|Gs], I, Rs, V?) :-
+    app([G?|Gs?], I?, J),
+    v_only(J?, Rs?, V).
+procedure v_only(Ints?, RoleSpecs?, VSet).
+v_only(J, Rs, V?) :- ground(Rs?) |
+    v_among(Rs?, 1, J?, J1),
+    rs_count(Rs?, K),
+    v_only1(J1?, K?, V).
+%% The roles of Rs, in their order, that J has.
+procedure v_among(RoleSpecs?, Integer?, Ints?, Ints).
+v_among([], _, _, []).
+v_among([_|Rs], I, J, Is?) :- integer(I?), ground(J?) |
+    mem(I?, J?, B),
+    I1 := I? + 1,
+    v_among(Rs?, I1?, J?, Is1),
+    v_keep(B?, I?, Is1?, Is).
+procedure v_only1(Ints?, Integer?, VSet).
+v_only1(J, K, V?) :- ground(J?) | v_count(J?, N), v_only2(N?, K?, J?, V).
+procedure v_only2(Integer?, Integer?, Ints?, VSet).
+v_only2(N, K, _, all) :- N? >= K? | true.
+v_only2(N, K, J, only(J?)) :- N? < K? | true.
+procedure v_count(Ints?, Integer).
+v_count([], 0).
+v_count([_|Is], N?) :- v_count(Is?, M), N := M? + 1.
+procedure v_guards(RoleSpecs?, Integer?, Ints).
+v_guards([], _, []).
+v_guards([R|Rs], I, Gs?) :- integer(I?) |
+    rs_guarded(R?, G),
+    I1 := I? + 1,
+    v_guards(Rs?, I1?, Gs1),
+    v_keep(G?, I?, Gs1?, Gs).
+procedure v_keep(YesNo?, Integer?, Ints?, Ints).
+v_keep(yes, I, Is, [I?|Is?]).
+v_keep(no, _, Is, Is?).
+procedure roles_loose(RoleSpecs?, YesNo).
+roles_loose([], no).
+roles_loose([crs(_, _, _, _, _, _)|_], yes).
+roles_loose([rs(_, _, _, _, _)|Rs], L?) :- roles_loose(Rs?, L).
+procedure pairs_loose(Sames?, YesNo).
+pairs_loose([], no).
+pairs_loose([same(_, _)|_], yes).
+pairs_loose([mark(_)|Ps], L?) :- pairs_loose(Ps?, L).
+pairs_loose([gship(_, _, _)|Ps], L?) :- pairs_loose(Ps?, L).
+procedure ones_pairs(Ones?, Constant?, Sames).
+ones_pairs([], _, []).
+ones_pairs([ones(N, Ps)|_], S, Ps?) :- N? =?= S? | true.
+ones_pairs([_|Os], S, Ps?) :- otherwise | ones_pairs(Os?, S?, Ps).
+procedure lx_loose(Lxs?, Constant?, YesNo).
+lx_loose([], _, no).
+lx_loose([lx(S1, _, _, _, _)|_], S, yes) :- S1? =?= S? | true.
+lx_loose([ix(S1, _, _, _, _, _, _, _)|_], S, yes) :- S1? =?= S? | true.
+lx_loose([lc(S1, _, _, _, _, [_|_], _)|_], S, yes) :- S1? =?= S? | true.
+lx_loose([lc(S1, _, _, _, _, _, [_|_])|_], S, yes) :- S1? =?= S? | true.
+lx_loose([_|Lx], S, L?) :- otherwise | lx_loose(Lx?, S?, L).
+procedure lc_roles(Lxs?, Constant?, Ints).
+lc_roles([], _, []).
+lc_roles([lc(S1, B, _, _, _, _, _)|Lx], S, [B?|Is?]) :- S1? =?= S? | lc_roles(Lx?, S?, Is).
+lc_roles([_|Lx], S, Is?) :- otherwise | lc_roles(Lx?, S?, Is).
+procedure musts_of(SIntsL?, Constant?, Ints).
+musts_of([], _, []).
+musts_of([sints(S1, Is)|_], S, Is?) :- S1? =?= S? | true.
+musts_of([_|Ms], S, Is?) :- otherwise | musts_of(Ms?, S?, Is).
+%% A formula across roles, or one that no role evaluates, asks every role.
+procedure num_all(NumInfo?, YesNo).
+num_all(num_info(_, _, _, _, Fs, _), A?) :- forms_all(Fs?, A).
+procedure forms_all(FInfos?, YesNo).
+forms_all([], no).
+forms_all([fi(cond, _)|_], yes).
+forms_all([fi(nowhere, _)|_], yes).
+forms_all([fi(every, _)|Fs], A?) :- forms_all(Fs?, A).
+forms_all([fi(at(_), _)|Fs], A?) :- forms_all(Fs?, A).
+%% The roles with a local variable, a conjunct, a formula or a reading.
+procedure num_roles(NumInfo?, Ints).
+num_roles(num_info(_, _, Ls, Js, Fs, Ds), Is?) :-
+    locs_roles(Ls?, I1),
+    conjs_roles(Js?, I2),
+    forms_roles(Fs?, I3),
+    reads_roles(Ds?, I4),
+    app(I1?, I2?, I12),
+    app(I3?, I4?, I34),
+    app(I12?, I34?, Is).
+procedure locs_roles(Locs?, Ints).
+locs_roles([], []).
+locs_roles([loc(I, _)|Ls], [I?|Is?]) :- locs_roles(Ls?, Is).
+procedure conjs_roles(Conjs?, Ints).
+conjs_roles([], []).
+conjs_roles([cj(at(I), _)|Js], [I?|Is?]) :- conjs_roles(Js?, Is).
+conjs_roles([cj(every, _)|Js], Is?) :- conjs_roles(Js?, Is).
+conjs_roles([cj(cond, _)|Js], Is?) :- conjs_roles(Js?, Is).
+procedure forms_roles(FInfos?, Ints).
+forms_roles([], []).
+forms_roles([fi(at(I), _)|Fs], [I?|Is?]) :- forms_roles(Fs?, Is).
+forms_roles([_|Fs], Is?) :- otherwise | forms_roles(Fs?, Is).
+procedure reads_roles(Reads?, Ints).
+reads_roles([], []).
+reads_roles([read(I, _, _)|Ds], [I?|Is?]) :- reads_roles(Ds?, Is).
+
+%% --- The predicates of the conditional literals, and of the atoms deleted -----
+procedure lx_adds(Lxs?, Preds).
+lx_adds([], []).
+lx_adds([lx(_, _, _, A, _)|Lx], P?) :- hms_preds(A?, P1), lx_adds(Lx?, P2), app(P1?, P2?, P).
+lx_adds([ix(_, _, _, _, _, _, A, _)|Lx], P?) :- hms_preds(A?, P1), lx_adds(Lx?, P2), app(P1?, P2?, P).
+lx_adds([lc(_, _, _, _, _, A, _)|Lx], P?) :- hms_preds(A?, P1), lx_adds(Lx?, P2), app(P1?, P2?, P).
+lx_adds([rl(_, _)|Lx], P?) :- lx_adds(Lx?, P).
+lx_adds([cn(_, _)|Lx], P?) :- lx_adds(Lx?, P).
+lx_adds([st(_, _)|Lx], P?) :- lx_adds(Lx?, P).
+procedure lx_dels(Lxs?, Preds).
+lx_dels([], []).
+lx_dels([lx(_, _, _, _, D)|Lx], P?) :- hms_preds(D?, P1), lx_dels(Lx?, P2), app(P1?, P2?, P).
+lx_dels([ix(_, _, _, _, _, _, _, D)|Lx], P?) :- hms_preds(D?, P1), lx_dels(Lx?, P2), app(P1?, P2?, P).
+lx_dels([lc(_, _, _, _, _, _, D)|Lx], P?) :- hms_preds(D?, P1), lx_dels(Lx?, P2), app(P1?, P2?, P).
+lx_dels([rl(_, _)|Lx], P?) :- lx_dels(Lx?, P).
+lx_dels([cn(_, _)|Lx], P?) :- lx_dels(Lx?, P).
+lx_dels([st(_, _)|Lx], P?) :- lx_dels(Lx?, P).
+procedure hms_preds(HMults?, Preds).
+hms_preds([], []).
+hms_preds([hm(_, A)|Hs], [P?|Ps?]) :- v_pred(A?, P), hms_preds(Hs?, Ps).
+procedure v_pred(Atom?, Constant).
+v_pred(atom(P, _), P?).
+v_pred(times(_, A), P?) :- v_pred(A?, P).
+v_pred(rest(_, _, A), P?) :- v_pred(A?, P).
+procedure rest_dels(Contract?, Preds).
+rest_dels([], []).
+rest_dels([schema(_, _, Rs)|Ss], P?) :- dels_preds(Rs?, P1), rest_dels(Ss?, P2), app(P1?, P2?, P).
+rest_dels([cschema(_, _, _, Rs)|Ss], P?) :- dels_preds(Rs?, P1), rest_dels(Ss?, P2), app(P1?, P2?, P).
+rest_dels([nschema(_, _, _, Rs)|Ss], P?) :- dels_preds(Rs?, P1), rest_dels(Ss?, P2), app(P1?, P2?, P).
+procedure dels_preds(RoleSpecs?, Preds).
+dels_preds([], []).
+dels_preds([R|Rs], P?) :- rs_lists(R?, _, D, _, _), v_preds(D?, P1), dels_preds(Rs?, P2), app(P1?, P2?, P).
+procedure v_preds(Atoms?, Preds).
+v_preds([], []).
+v_preds([A|As], [P?|Ps?]) :- v_pred(A?, P), v_preds(As?, Ps).
+
+%% --- Acts with one volition ---------------------------------------------------
+%% The voters of each entry joined with those of each entry that may have an act with one volition with it, until nothing changes.
+procedure close_twins(VEntries?, VEntries).
+close_twins(Es, Es2?) :- ground(Es?) |
+    twins_of(Es?, Ts),
+    twins_each(Es?, Ts?, Es1),
+    twins_again(Es?, Es1?, Es2).
+procedure twins_again(VEntries?, VEntries?, VEntries).
+twins_again(Es, Es1, Es1?) :- Es? =?= Es1? | true.
+twins_again(_, Es1, Es2?) :- otherwise | close_twins(Es1?, Es2).
+procedure twins_of(VEntries?, VTwins).
+twins_of([], []).
+twins_of([ve(_, Rs, L, V)|Es], [T?|Ts?]) :- twin_of(Rs?, L?, V?, T), twins_of(Es?, Ts).
+procedure twin_of(RoleSpecs?, YesNo?, VSet?, VTwin).
+twin_of(Rs, L, V, tw(A1?, A2?, D1?, D2?, L?, Rs?, V?)) :- ground(Rs?) |
+    v_heads(Rs?, add, Ha), v_heads(Rs?, del, Hd),
+    heads_preds(Ha?, A1, A2), heads_preds(Hd?, D1, D2).
+%% The predicates of the sure atoms, and of all.
+procedure heads_preds(VHeads?, Preds, Preds).
+heads_preds([], [], []).
+heads_preds([vh(surely, _, A)|Hs], [P1?|Ps?], [P2?|Qs?]) :- ground(A?) | v_pred(A?, P1), v_pred(A?, P2), heads_preds(Hs?, Ps, Qs).
+heads_preds([vh(maybe, _, A)|Hs], Ps?, [P?|Qs?]) :- v_pred(A?, P), heads_preds(Hs?, Ps, Qs).
+procedure twins_each(VEntries?, VTwins?, VEntries).
+twins_each([], _, []).
+twins_each([ve(S, Rs, L, V)|Es], All, [ve(S?, Rs?, L?, V1?)|Es1?]) :- ground(All?), ground(Rs?), ground(L?), ground(V?) |
+    twin_of(Rs?, L?, V?, T),
+    twins_one(All?, T?, V1),
+    twins_each(Es?, All?, Es1).
+%% The voters of the schema T, joined with those of each schema of the list that may have an act with one volition with it.
+procedure twins_one(VTwins?, VTwin?, VSet).
+twins_one([], tw(_, _, _, _, _, _, V), V?).
+twins_one([_|_], tw(_, _, _, _, _, _, all), all).
+twins_one([tw(A1, _, D1, _, L1, Rs1, V1)|Ts], tw(B1, B2, E1, E2, L, Rs, only(Is)), V?) :- ground(B1?), ground(B2?), ground(E1?), ground(E2?), ground(L?), ground(Rs?), ground(A1?), ground(D1?), ground(Is?) |
+    or(L?, L1?, Ls),
+    twin_preds(Ls?, A1?, D1?, B1?, B2?, E1?, E2?, M),
+    twin_voters(M?, Rs1?, V1?, Rs?, Js),
+    twin_join(Js?, Is?, Rs?, V2),
+    twins_one(Ts?, tw(B1?, B2?, E1?, E2?, L?, Rs?, V2?), V).
+%% What the predicates decide of two schemas, A1 and D1 those of the sure atoms that the one adds and deletes, B1, B2, E1 and E2 of the other's: never, no act of the one changes the same atoms as an act of the other; vary, an act may, and the acts of either vary; or maps, the roles decide.
+VMeet ::= never ; vary ; maps.
+procedure twin_preds(YesNo?, Preds?, Preds?, Preds?, Preds?, Preds?, Preds?, VMeet).
+twin_preds(yes, A1, D1, _, B2, _, E2, M?) :- preds_sub(A1?, B2?, X1), preds_sub(D1?, E2?, X2), and(X1?, X2?, X), v_meet(X?, vary, M).
+twin_preds(no, A1, D1, B1, B2, E1, E2, M?) :- ground(A1?), ground(D1?) |
+    preds_sub(A1?, B2?, X1), preds_sub(D1?, E2?, X2),
+    preds_sub(B1?, A1?, X3), preds_sub(E1?, D1?, X4),
+    and(X1?, X2?, X12), and(X3?, X4?, X34), and(X12?, X34?, X),
+    v_meet(X?, maps, M).
+procedure v_meet(YesNo?, VMeet?, VMeet).
+v_meet(yes, M, M?).
+v_meet(no, _, never).
+%% Whether each of the predicates is among the others; it ends at the first that is not.
+procedure preds_sub(Preds?, Preds?, YesNo).
+preds_sub([], _, yes).
+preds_sub([X|Xs], Q, B?) :- ground(Q?) | mem(X?, Q?, B1), preds_sub1(B1?, Xs?, Q?, B).
+procedure preds_sub1(YesNo?, Preds?, Preds?, YesNo).
+preds_sub1(no, _, _, no).
+preds_sub1(yes, Xs, Q, B?) :- preds_sub(Xs?, Q?, B).
+procedure twin_join(VSet?, Ints?, RoleSpecs?, VSet).
+twin_join(all, _, _, all).
+twin_join(only(Js), Is, Rs, V?) :- app(Is?, Js?, Ks), v_only(Ks?, Rs?, V).
+%% The roles of the schema of the roles Rs that an act with one volition of the schema of the roles Rs1 and the voters V1 has as voters.  Where the acts of either vary, the predicates that each changes decide.
+procedure twin_voters(VMeet?, RoleSpecs?, VSet?, RoleSpecs?, VSet).
+twin_voters(never, _, _, _, only([])).
+twin_voters(vary, _, _, _, all).
+twin_voters(maps, Rs1, V1, Rs, V?) :- ground(Rs1?), ground(Rs?) |
+    rs_count(Rs1?, K1),
+    rs_count(Rs?, K),
+    twin_maps(K1?, K?, Rs1?, Rs?, Ms),
+    twin_images(Ms?, V1?, V).
+%% The atoms a schema adds, or deletes, at each role.
+procedure v_heads(RoleSpecs?, Constant?, VHeads).
+v_heads(Rs, W, Hs?) :- v_heads1(Rs?, 1, W?, Hs).
+procedure v_heads1(RoleSpecs?, Integer?, Constant?, VHeads).
+v_heads1([], _, _, []).
+v_heads1([R|Rs], I, W, Hs?) :- ground(R?), integer(I?), ground(W?) |
+    rs_lists(R?, A, D, _, _),
+    v_which(W?, A?, D?, As),
+    v_how(R?, H),
+    v_heads2(As?, H?, I?, Hs1),
+    I1 := I? + 1,
+    v_heads1(Rs?, I1?, W?, Hs2),
+    app(Hs1?, Hs2?, Hs).
+procedure v_which(Constant?, Atoms?, Atoms?, Atoms).
+v_which(W, A, _, A?) :- W? =?= add | true.
+v_which(_, _, D, D?) :- otherwise | true.
+procedure v_how(RoleSpec?, VHow).
+v_how(rs(_, _, _, _, _), surely).
+v_how(crs(_, _, _, _, _, _), maybe).
+procedure v_heads2(Atoms?, VHow?, Integer?, VHeads).
+v_heads2([], _, _, []).
+v_heads2([A|As], H, I, [vh(H?, I?, A?)|Hs?]) :- ground(H?), integer(I?) | v_heads2(As?, H?, I?, Hs).
+%% The maps of the roles of Rs1 onto those of Rs, one to one, each the list of the images of the roles 1, 2, ..., under which each adds and deletes at each role what may be the same atoms.
+VMaps ::= [] ; [Ints | VMaps].
+procedure twin_maps(Integer?, Integer?, RoleSpecs?, RoleSpecs?, VMaps).
+twin_maps(K1, K, _, _, []) :- K1? =\= K? | true.
+twin_maps(K1, K, Rs1, Rs, Ms?) :- K1? =:= K?, ground(Rs1?), ground(Rs?) |
+    v_cands(Rs1?, Rs?, Css),
+    v_picks(Css?, [], Ps),
+    maps_ok(Ps?, Rs1?, Rs?, Ms).
+%% The maps that take each role to one of its candidates (Css, in order), no two to one, Used those that are taken: one role at a time, so that the number of maps made is small where the predicates tell the roles apart.
+procedure v_picks(VMaps?, Ints?, VMaps).
+v_picks([], _, [[]]).
+v_picks([Js|Css], Used, Ps?) :- v_picks1(Js?, Css?, Used?, Ps).
+procedure v_picks1(Ints?, VMaps?, Ints?, VMaps).
+v_picks1([], _, _, []).
+v_picks1([J|Js], Css, Used, Ps?) :- integer(J?), ground(Css?), ground(Used?) |
+    mem(J?, Used?, B),
+    v_picks2(B?, J?, Css?, Used?, P1),
+    v_picks1(Js?, Css?, Used?, P2),
+    app(P1?, P2?, Ps).
+procedure v_picks2(YesNo?, Integer?, VMaps?, Ints?, VMaps).
+v_picks2(yes, _, _, _, []).
+v_picks2(no, J, Css, Used, Ps?) :- integer(J?) |
+    v_picks(Css?, [J?|Used?], P0),
+    v_cons(P0?, J?, Ps).
+%% For each role of Rs1, the roles of Rs that add atoms of the same predicates, and delete atoms of the same predicates.
+procedure v_cands(RoleSpecs?, RoleSpecs?, VMaps).
+v_cands([], _, []).
+v_cands([R1|Rs1], Rs, [Js?|Css?]) :- ground(Rs?) |
+    rs_lists(R1?, A, D, _, _),
+    v_preds(A?, Pa),
+    v_preds(D?, Pd),
+    v_cands1(Rs?, 1, Pa?, Pd?, Js),
+    v_cands(Rs1?, Rs?, Css).
+procedure v_cands1(RoleSpecs?, Integer?, Preds?, Preds?, Ints).
+v_cands1([], _, _, _, []).
+v_cands1([R|Rs], J, Pa, Pd, Js?) :- integer(J?), ground(Pa?), ground(Pd?) |
+    rs_lists(R?, A, D, _, _),
+    v_preds(A?, Qa),
+    v_preds(D?, Qd),
+    preds_same(Pa?, Qa?, B1),
+    preds_same(Pd?, Qd?, B2),
+    and(B1?, B2?, B),
+    J1 := J? + 1,
+    v_cands1(Rs?, J1?, Pa?, Pd?, Js1),
+    v_keep(B?, J?, Js1?, Js).
+procedure preds_same(Preds?, Preds?, YesNo).
+preds_same(P, Q, B?) :- ground(P?), ground(Q?) |
+    preds_sub(P?, Q?, B1),
+    preds_sub(Q?, P?, B2),
+    and(B1?, B2?, B).
+procedure v_cons(VMaps?, Integer?, VMaps).
+v_cons([], _, []).
+v_cons([P|Ps], J, [[J?|P?]|Qs?]) :- integer(J?) | v_cons(Ps?, J?, Qs).
+procedure maps_ok(VMaps?, RoleSpecs?, RoleSpecs?, VMaps).
+maps_ok([], _, _, []).
+maps_ok([M|Ms], Rs1, Rs, Os?) :- ground(M?), ground(Rs1?), ground(Rs?) |
+    map_ok(M?, M?, Rs1?, Rs?, Ok),
+    maps_ok(Ms?, Rs1?, Rs?, Os1),
+    map_keep(Ok?, M?, Os1?, Os).
+procedure map_keep(YesNo?, Ints?, VMaps?, VMaps).
+map_keep(yes, M, Ms, [M?|Ms?]).
+map_keep(no, _, Ms, Ms?).
+%% Under the map M, each role of Rs1, in order, and its image, the head of the list left.
+procedure map_ok(Ints?, Ints?, RoleSpecs?, RoleSpecs?, YesNo).
+map_ok(_, _, [], _, yes).
+map_ok([], _, [_|_], _, no).
+map_ok([J|Js], M, [R1|Rs1], Rs, Ok?) :- ground(M?), ground(Rs?) |
+    v_nth(Rs?, J?, R),
+    rs_lists(R1?, A1, D1, _, _),
+    rs_lists(R?, A, D, _, _),
+    atoms_may(A1?, A?, M?, B1),
+    atoms_may(D1?, D?, M?, B2),
+    and(B1?, B2?, B),
+    map_ok1(B?, Js?, M?, Rs1?, Rs?, Ok).
+procedure map_ok1(YesNo?, Ints?, Ints?, RoleSpecs?, RoleSpecs?, YesNo).
+map_ok1(no, _, _, _, _, no).
+map_ok1(yes, Js, M, Rs1, Rs, Ok?) :- map_ok(Js?, M?, Rs1?, Rs?, Ok).
+procedure v_nth(RoleSpecs?, Integer?, RoleSpec).
+v_nth([], _, rs(unguarded, [], [], [], [])).
+v_nth([R|_], 1, R?).
+v_nth([_|Rs], I, R?) :- I? > 1 | I1 := I? - 1, v_nth(Rs?, I1?, R).
+%% Each atom of either list may be one of the other's.
+procedure atoms_may(Atoms?, Atoms?, Ints?, YesNo).
+atoms_may(A1, A, M, B?) :- ground(A1?), ground(A?), ground(M?) |
+    atoms_sub(A1?, A?, M?, B1),
+    atoms_sup(A?, A1?, M?, B2),
+    and(B1?, B2?, B).
+procedure atoms_sub(Atoms?, Atoms?, Ints?, YesNo).
+atoms_sub([], _, _, yes).
+atoms_sub([X|Xs], Ys, M, B?) :- ground(Ys?), ground(M?) |
+    atom_some(Ys?, X?, M?, B1),
+    atoms_sub(Xs?, Ys?, M?, B2),
+    and(B1?, B2?, B).
+procedure atom_some(Atoms?, Atom?, Ints?, YesNo).
+atom_some([], _, _, no).
+atom_some([Y|Ys], X, M, B?) :- ground(X?), ground(M?) |
+    atom_may(X?, Y?, M?, B1),
+    atom_some(Ys?, X?, M?, B2),
+    or(B1?, B2?, B).
+procedure atoms_sup(Atoms?, Atoms?, Ints?, YesNo).
+atoms_sup([], _, _, yes).
+atoms_sup([Y|Ys], Xs, M, B?) :- ground(Xs?), ground(M?) |
+    atom_somes(Xs?, Y?, M?, B1),
+    atoms_sup(Ys?, Xs?, M?, B2),
+    and(B1?, B2?, B).
+procedure atom_somes(Atoms?, Atom?, Ints?, YesNo).
+atom_somes([], _, _, no).
+atom_somes([X|Xs], Y, M, B?) :- ground(Y?), ground(M?) |
+    atom_may(X?, Y?, M?, B1),
+    atom_somes(Xs?, Y?, M?, B2),
+    or(B1?, B2?, B).
+%% Whether the atom X of the first schema and the atom Y of the second may be one atom under the map M of the first's roles.
+procedure atom_may(Atom?, Atom?, Ints?, YesNo).
+atom_may(X, Y, M, B?) :- atom_plain(X?, P, As), atom_plain(Y?, Q, Bs), atom_may1(P?, Q?, As?, Bs?, M?, B).
+procedure atom_may1(Constant?, Constant?, Args?, Args?, Ints?, YesNo).
+atom_may1(P, Q, As, Bs, M, B?) :- P? =?= Q? | args_may(As?, Bs?, M?, B).
+atom_may1(_, _, _, _, _, no) :- otherwise | true.
+procedure atom_plain(Atom?, Constant, Args).
+atom_plain(atom(P, As), P?, As?).
+atom_plain(times(_, A), P?, As?) :- atom_plain(A?, P, As).
+atom_plain(rest(_, _, A), P?, As?) :- atom_plain(A?, P, As).
+procedure args_may(Args?, Args?, Ints?, YesNo).
+args_may([], [], _, yes).
+args_may([], [_|_], _, no).
+args_may([_|_], [], _, no).
+args_may([X|Xs], [Y|Ys], M, B?) :- ground(M?) |
+    arg_may(X?, Y?, M?, B1),
+    args_may(Xs?, Ys?, M?, B2),
+    and(B1?, B2?, B).
+%% Two roles are one where the map has it, two constants where they are the same, and any other two arguments may be one.
+procedure arg_may(Arg?, Arg?, Ints?, YesNo).
+arg_may(role(I), role(J), M, B?) :- int_nth(M?, I?, K), int_same(K?, J?, B).
+arg_may(val(X), val(Y), _, B?) :- const_same(X?, Y?, B).
+arg_may(_, _, _, yes) :- otherwise | true.
+procedure int_nth(Ints?, Integer?, Integer).
+int_nth([], _, 0).
+int_nth([J|_], 1, J?).
+int_nth([_|Js], I, J?) :- I? > 1 | I1 := I? - 1, int_nth(Js?, I1?, J).
+procedure int_same(Integer?, Integer?, YesNo).
+int_same(I, J, yes) :- I? =:= J? | true.
+int_same(I, J, no) :- I? =\= J? | true.
+procedure const_same(Constant?, Constant?, YesNo).
+const_same(X, Y, yes) :- X? =?= Y? | true.
+const_same(_, _, no) :- otherwise | true.
+%% The images of the voters V1 under each map.
+procedure twin_images(VMaps?, VSet?, VSet).
+twin_images([], _, only([])).
+twin_images([_|_], all, all).
+twin_images([M|Ms], only(Is), only(Js?)) :- ground(Is?) |
+    images_of(Is?, M?, J1),
+    twin_images(Ms?, only(Is?), V),
+    images_app(V?, J1?, Js).
+procedure images_app(VSet?, Ints?, Ints).
+images_app(all, Js, Js?).
+images_app(only(Is), Js, Ks?) :- app(Is?, Js?, Ks).
+procedure images_of(Ints?, Ints?, Ints).
+images_of([], _, []).
+images_of([I|Is], M, [J?|Js?]) :- ground(M?) | int_nth(M?, I?, J), images_of(Is?, M?, Js).
+
+%% --- The check, until every schema passes --------------------------------------
+procedure v_settle(VEntries?, Preds?, Preds?, Preds?, VEntries).
+v_settle(Es, Ba, Bd, Rf, Es3?) :- ground(Es?), ground(Ba?), ground(Bd?), ground(Rf?) |
+    v_adds(Es?, Vs),
+    recipients_pass(Es?, vctx(Vs?, Ba?, Bd?, Rf?), Es1),
+    deliver_pass(Es1?, Es2),
+    settle_again(Es?, Es2?, Ba?, Bd?, Rf?, Es3).
+procedure settle_again(VEntries?, VEntries?, Preds?, Preds?, Preds?, VEntries).
+settle_again(Es, Es2, _, _, _, Es2?) :- Es? =?= Es2? | true.
+settle_again(_, Es2, Ba, Bd, Rf, Es3?) :- otherwise | close_twins(Es2?, Es1), v_settle(Es1?, Ba?, Bd?, Rf?, Es3).
+%% Each entry that fails at a recipient has all its roles as voters.
+procedure recipients_pass(VEntries?, VCtx?, VEntries).
+recipients_pass([], _, []).
+recipients_pass([ve(S, Rs, L, all)|Es], X, [ve(S?, Rs?, L?, all)|Es1?]) :- recipients_pass(Es?, X?, Es1).
+recipients_pass([ve(S, Rs, L, only(Is))|Es], X, [ve(S?, Rs?, L?, V?)|Es1?]) :- ground(Rs?), ground(Is?), ground(X?) |
+    ctx_for(X?, Rs?, X1),
+    roles_pass(Rs?, 1, Is?, Rs?, X1?, Ok),
+    pass_voters(Ok?, Is?, V),
+    recipients_pass(Es?, X?, Es1).
+%% The atoms that the schemas add.
+procedure v_adds(VEntries?, VAdds).
+v_adds([], []).
+v_adds([ve(_, Rs, _, _)|Es], Vs?) :- ground(Rs?) |
+    v_heads(Rs?, add, Hs),
+    v_adds1(Hs?, Rs?, V1),
+    v_adds(Es?, V2),
+    app(V1?, V2?, Vs).
+procedure v_adds1(VHeads?, RoleSpecs?, VAdds).
+v_adds1([], _, []).
+v_adds1([vh(H, I, A)|Hs], Rs, [va(P?, vh(H?, I?, A?), Rs?)|Vs?]) :- ground(A?), ground(Rs?) | v_pred(A?, P), v_adds1(Hs?, Rs?, Vs).
+%% The context of one schema: of the atoms added, those of the predicates of the schema's own atoms, so that each step of the check on it reads a small term.
+procedure ctx_for(VCtx?, RoleSpecs?, VCtx).
+ctx_for(vctx(Vs, Ba, Bd, Rf), Rs, vctx(Vs1?, Ba?, Bd?, Rf?)) :-
+    roles_preds(Rs?, Ps0),
+    v_dedup(Ps0?, Ps),
+    adds_of(Vs?, Ps?, Vs1).
+procedure roles_preds(RoleSpecs?, Preds).
+roles_preds([], []).
+roles_preds([R|Rs], Ps?) :- rs_lists(R?, A, D, K, N), app(A?, D?, X1), app(K?, N?, X2), app(X1?, X2?, X), v_preds(X?, P1), roles_preds(Rs?, P2), app(P1?, P2?, Ps).
+procedure v_dedup(Preds?, Preds).
+v_dedup([], []).
+v_dedup([P|Ps], Qs?) :- ground(P?), ground(Ps?) | mem(P?, Ps?, B), v_dedup(Ps?, Q1), v_new(B?, P?, Q1?, Qs).
+procedure v_new(YesNo?, Constant?, Preds?, Preds).
+v_new(yes, _, Qs, Qs?).
+v_new(no, P, Qs, [P?|Qs?]).
+procedure adds_of(VAdds?, Preds?, VAdds).
+adds_of([], _, []).
+adds_of([va(P, H, Rs)|Vs], Ps, Vs2?) :- ground(P?), ground(Ps?) |
+    mem(P?, Ps?, B),
+    adds_of(Vs?, Ps?, Vs1),
+    adds_keep(B?, va(P?, H?, Rs?), Vs1?, Vs2).
+procedure adds_keep(YesNo?, VAdd?, VAdds?, VAdds).
+adds_keep(yes, V, Vs, [V?|Vs?]).
+adds_keep(no, _, Vs, Vs?).
+procedure pass_voters(YesNo?, Ints?, VSet).
+pass_voters(yes, Is, only(Is?)).
+pass_voters(no, _, all).
+%% Each role J of the schema, but its voters Is, passes: "g removes no atom at m", each atom it requires at J is one on which an atom required at a voter rests, and each atom that it forbids or adds at J is one that rests on an atom forbidden or added at a voter.
+procedure roles_pass(RoleSpecs?, Integer?, Ints?, RoleSpecs?, VCtx?, YesNo).
+roles_pass([], _, _, _, _, yes).
+roles_pass([R|Rs], J, Is, All, X, Ok?) :- integer(J?), ground(Is?), ground(All?), ground(X?) |
+    mem(J?, Is?, Voter),
+    role_passes(Voter?, R?, J?, Is?, All?, X?, B1),
+    J1 := J? + 1,
+    roles_pass(Rs?, J1?, Is?, All?, X?, B2),
+    and(B1?, B2?, Ok).
+procedure role_passes(YesNo?, RoleSpec?, Integer?, Ints?, RoleSpecs?, VCtx?, YesNo).
+role_passes(yes, _, _, _, _, _, yes).
+role_passes(no, R, J, Is, All, X, Ok?) :- integer(J?), ground(Is?), ground(All?), ground(X?) |
+    rs_lists(R?, A, D, K, N),
+    v_none(D?, B1),
+    held_all(K?, J?, Is?, All?, X?, B2),
+    app(A?, N?, F),
+    free_all(F?, J?, Is?, All?, X?, B3),
+    and(B1?, B2?, B12),
+    and(B12?, B3?, Ok).
+procedure v_none(Atoms?, YesNo).
+v_none([], yes).
+v_none([_|_], no).
+procedure held_all(Atoms?, Integer?, Ints?, RoleSpecs?, VCtx?, YesNo).
+held_all([], _, _, _, _, yes).
+held_all([U|Us], J, Is, All, X, Ok?) :- integer(J?), ground(Is?), ground(All?), ground(X?) |
+    held_one(Is?, U?, J?, All?, X?, B1),
+    held_all(Us?, J?, Is?, All?, X?, B2),
+    and(B1?, B2?, Ok).
+%% Whether an atom required at some voter rests on U at J.
+procedure held_one(Ints?, Atom?, Integer?, RoleSpecs?, VCtx?, YesNo).
+held_one([], _, _, _, _, no).
+held_one([I|Is], U, J, All, X, Ok?) :- integer(I?), ground(U?), integer(J?), ground(All?), ground(X?) |
+    v_nth(All?, I?, R),
+    required_of(R?, Vs),
+    some_rests(Vs?, I?, U?, J?, X?, B1),
+    held_one(Is?, U?, J?, All?, X?, B2),
+    or(B1?, B2?, Ok).
+procedure required_of(RoleSpec?, Atoms).
+required_of(R, Vs?) :- rs_lists(R?, _, D, K, _), uncleared(D?, D1), app(K?, D1?, Vs).
+procedure some_rests(Atoms?, Integer?, Atom?, Integer?, VCtx?, YesNo).
+some_rests([], _, _, _, _, no).
+some_rests([V|Vs], I, U, J, X, Ok?) :- integer(I?), ground(U?), integer(J?), ground(X?) |
+    rests(V?, I?, U?, J?, X?, B1),
+    some_rests(Vs?, I?, U?, J?, X?, B2),
+    or(B1?, B2?, Ok).
+procedure free_all(Atoms?, Integer?, Ints?, RoleSpecs?, VCtx?, YesNo).
+free_all([], _, _, _, _, yes).
+free_all([U|Us], J, Is, All, X, Ok?) :- integer(J?), ground(Is?), ground(All?), ground(X?) |
+    free_one(Is?, U?, J?, All?, X?, B1),
+    free_all(Us?, J?, Is?, All?, X?, B2),
+    and(B1?, B2?, Ok).
+%% Whether U at J rests on an atom forbidden or added at some voter.
+procedure free_one(Ints?, Atom?, Integer?, RoleSpecs?, VCtx?, YesNo).
+free_one([], _, _, _, _, no).
+free_one([I|Is], U, J, All, X, Ok?) :- integer(I?), ground(U?), integer(J?), ground(All?), ground(X?) |
+    v_nth(All?, I?, R),
+    rs_lists(R?, A, _, _, N),
+    app(A?, N?, Vs),
+    rests_some(Vs?, I?, U?, J?, X?, B1),
+    free_one(Is?, U?, J?, All?, X?, B2),
+    or(B1?, B2?, Ok).
+procedure rests_some(Atoms?, Integer?, Atom?, Integer?, VCtx?, YesNo).
+rests_some([], _, _, _, _, no).
+rests_some([V|Vs], I, U, J, X, Ok?) :- integer(I?), ground(U?), integer(J?), ground(X?) |
+    rests(U?, J?, V?, I?, X?, B1),
+    rests_some(Vs?, I?, U?, J?, X?, B2),
+    or(B1?, B2?, Ok).
+
+%% V at the role I rests on U at the role J: each schema that adds an atom that V may be requires or adds U at J, and no schema deletes an atom of U's predicate.
+procedure rests(Atom?, Integer?, Atom?, Integer?, VCtx?, YesNo).
+rests(atom(P, As), I, atom(Q, Bs), J, vctx(Vs, Ba, Bd, Rf), Ok?) :- ground(P?), ground(Q?), ground(As?), ground(Bs?), integer(I?) |
+    mem(P?, Ba?, B1),
+    mem(Q?, Bd?, B2),
+    or(B1?, B2?, B12),
+    mem(P?, Rf?, Rx),
+    self_named(Rx?, As?, I?, B3),
+    args_wild(As?, B4),
+    args_wild(Bs?, B5),
+    or(B3?, B4?, B34),
+    or(B34?, B5?, B345),
+    or(B12?, B345?, Bad),
+    rests1(Bad?, Vs?, P?, atom(P?, As?), I?, atom(Q?, Bs?), J?, Ok).
+rests(_, _, _, _, _, no) :- otherwise | true.
+%% Whether an atom of a reflexive predicate may name the person of the role I, and so is true there by no act: any but one that names one other role.
+procedure self_named(YesNo?, Args?, Integer?, YesNo).
+self_named(no, _, _, no).
+self_named(yes, [role(K)], I, B?) :- int_same(K?, I?, B).
+self_named(yes, _, _, yes) :- otherwise | true.
+procedure rests1(YesNo?, VAdds?, Constant?, Atom?, Integer?, Atom?, Integer?, YesNo).
+rests1(yes, _, _, _, _, _, _, no).
+rests1(no, Vs, P, V, I, U, J, Ok?) :- rests_each(Vs?, P?, V?, I?, U?, J?, Ok).
+%% Each atom W that a schema of the roles Rs adds, at the role R: where V, of the predicate P, may be it, U is required or added at J by the same act.  It ends at the first that fails.
+procedure rests_each(VAdds?, Constant?, Atom?, Integer?, Atom?, Integer?, YesNo).
+rests_each([], _, _, _, _, _, yes).
+rests_each([va(Q, vh(_, R, W), Rs)|Vs], P, V, I, U, J, Ok?) :- Q? =?= P?, ground(P?), ground(V?), integer(I?), ground(U?), integer(J?) |
+    atom_fit(W?, V?, [vb(role(R?), role(I?))], F),
+    fit_rest(F?, Rs?, U?, J?, B),
+    rests_next(B?, Vs?, P?, V?, I?, U?, J?, Ok).
+rests_each([_|Vs], P, V, I, U, J, Ok?) :- otherwise | rests_each(Vs?, P?, V?, I?, U?, J?, Ok).
+procedure rests_next(YesNo?, VAdds?, Constant?, Atom?, Integer?, Atom?, Integer?, YesNo).
+rests_next(no, _, _, _, _, _, _, no).
+rests_next(yes, Vs, P, V, I, U, J, Ok?) :- rests_each(Vs?, P?, V?, I?, U?, J?, Ok).
+procedure fit_rest(VFit?, RoleSpecs?, Atom?, Integer?, YesNo).
+fit_rest(vnever, _, _, _, yes).
+fit_rest(vunsure, _, _, _, no).
+fit_rest(vfit(Bn), Rs, U, J, B?) :- has_at(Rs?, 1, Bn?, U?, J?, B).
+%% Whether, at the bindings Bn, some role of Rs that is the role J requires or adds U.
+procedure has_at(RoleSpecs?, Integer?, VBnds?, Atom?, Integer?, YesNo).
+has_at([], _, _, _, _, no).
+has_at([R|Rs], K, Bn, U, J, B?) :- ground(R?), integer(K?), ground(Bn?), ground(U?), integer(J?) |
+    vb_find(Bn?, role(K?), F),
+    arg_is(F?, role(J?), Here),
+    required_of(R?, Q),
+    rs_lists(R?, A, _, _, _),
+    app(Q?, A?, Vs),
+    has_atom(Vs?, Bn?, U?, B1),
+    and(Here?, B1?, B2),
+    K1 := K? + 1,
+    has_at(Rs?, K1?, Bn?, U?, J?, B3),
+    or(B2?, B3?, B).
+procedure has_atom(Atoms?, VBnds?, Atom?, YesNo).
+has_atom([], _, _, no).
+has_atom([W|Ws], Bn, U, B?) :- ground(Bn?), ground(U?) |
+    atom_is(W?, Bn?, U?, B1),
+    has_atom(Ws?, Bn?, U?, B2),
+    or(B1?, B2?, B).
+procedure atom_is(Atom?, VBnds?, Atom?, YesNo).
+atom_is(atom(P, As), Bn, atom(Q, Bs), B?) :- P? =?= Q? | args_are(As?, Bn?, Bs?, B).
+atom_is(_, _, _, no) :- otherwise | true.
+procedure args_are(Args?, VBnds?, Args?, YesNo).
+args_are([], _, [], yes).
+args_are([], _, [_|_], no).
+args_are([_|_], _, [], no).
+args_are([X|Xs], Bn, [Y|Ys], B?) :- ground(Bn?) |
+    image_is(X?, Bn?, Y?, B1),
+    args_are(Xs?, Bn?, Ys?, B2),
+    and(B1?, B2?, B).
+procedure image_is(Arg?, VBnds?, Arg?, YesNo).
+image_is(val(X), _, Y, B?) :- arg_is(varg(val(X?)), Y?, B).
+image_is(X, Bn, Y, B?) :- otherwise | vb_find(Bn?, X?, F), arg_is(F?, Y?, B).
+procedure arg_is(VArgF?, Arg?, YesNo).
+arg_is(varg(X), Y, yes) :- X? =?= Y? | true.
+arg_is(_, _, no) :- otherwise | true.
+procedure vb_find(VBnds?, Arg?, VArgF).
+vb_find([], _, vnoarg).
+vb_find([vb(X, V)|_], Y, varg(V?)) :- X? =?= Y? | true.
+vb_find([_|Bn], Y, F?) :- otherwise | vb_find(Bn?, Y?, F).
+
+%% Matching the atom W of one schema with the atom V of another, whose variables stand for themselves: W's are bound, from Bn on.  Two distinct roles are distinct persons, a schema with two roles that may be one having all its roles as voters, and two distinct constants differ; two other arguments that differ may be one in some act, and then the match is not decided.
+procedure atom_fit(Atom?, Atom?, VBnds?, VFit).
+atom_fit(W, V, Bn, F?) :- ground(W?), ground(V?) |
+    v_pred(W?, P),
+    v_pred(V?, Q),
+    atom_fit1(P?, Q?, W?, V?, Bn?, F).
+procedure atom_fit1(Constant?, Constant?, Atom?, Atom?, VBnds?, VFit).
+atom_fit1(P, Q, W, V, Bn, F?) :- P? =?= Q? | atom_fit2(W?, V?, Bn?, F).
+atom_fit1(_, _, _, _, _, vnever) :- otherwise | true.
+procedure atom_fit2(Atom?, Atom?, VBnds?, VFit).
+atom_fit2(atom(_, As), atom(_, Bs), Bn, F?) :- args_fit(As?, Bs?, Bn?, sure, F).
+atom_fit2(_, _, _, vunsure) :- otherwise | true.
+%% A pair that can never be one decides the match, whatever pair before it is unsure.
+VSure ::= sure ; unsure.
+procedure args_fit(Args?, Args?, VBnds?, VSure?, VFit).
+args_fit([], [], Bn, sure, vfit(Bn?)).
+args_fit([], [], _, unsure, vunsure).
+args_fit([], [_|_], _, _, vnever).
+args_fit([_|_], [], _, _, vnever).
+args_fit([X|Xs], [Y|Ys], Bn, S, F?) :- ground(Bn?) |
+    arg_fit(X?, Y?, Bn?, A),
+    args_fit1(A?, Xs?, Ys?, Bn?, S?, F).
+procedure args_fit1(VFit?, Args?, Args?, VBnds?, VSure?, VFit).
+args_fit1(vnever, _, _, _, _, vnever).
+args_fit1(vunsure, Xs, Ys, Bn, _, F?) :- args_fit(Xs?, Ys?, Bn?, unsure, F).
+args_fit1(vfit(Bn1), Xs, Ys, _, S, F?) :- args_fit(Xs?, Ys?, Bn1?, S?, F).
+procedure arg_fit(Arg?, Arg?, VBnds?, VFit).
+arg_fit(val(X), Y, Bn, F?) :- args_one(val(X?), Y?, Bn?, F).
+arg_fit(X, Y, Bn, F?) :- otherwise, ground(X?), ground(Bn?) |
+    v_variable(X?, Vr),
+    vb_find(Bn?, X?, Fd),
+    arg_fit1(Vr?, Fd?, X?, Y?, Bn?, F).
+procedure arg_fit1(YesNo?, VArgF?, Arg?, Arg?, VBnds?, VFit).
+arg_fit1(no, _, _, _, _, vunsure).
+arg_fit1(yes, vnoarg, X, Y, Bn, vfit([vb(X?, Y?)|Bn?])).
+arg_fit1(yes, varg(V), _, Y, Bn, F?) :- args_one(V?, Y?, Bn?, F).
+%% Whether two arguments of one schema are one: the same, never, or in some act.
+procedure args_one(Arg?, Arg?, VBnds?, VFit).
+args_one(X, Y, Bn, vfit(Bn?)) :- X? =?= Y? | true.
+args_one(X, Y, _, F?) :- otherwise | args_two(X?, Y?, F).
+procedure args_two(Arg?, Arg?, VFit).
+args_two(role(_), role(_), vnever).
+args_two(val(_), val(_), vnever).
+args_two(_, _, vunsure) :- otherwise | true.
+procedure v_variable(Arg?, YesNo).
+v_variable(role(_), yes).
+v_variable(pvar(_), yes).
+v_variable(svar(_), yes).
+v_variable(num(_), yes).
+v_variable(real(_), yes).
+v_variable(const(_), yes).
+v_variable(set(_), yes).
+v_variable(_, no) :- otherwise | true.
+
+%% --- The deliveries at the voters ----------------------------------------------
+%% The predicates of the atoms added at a recipient, and of those that a schema adds, deletes or forbids at a voter; a predicate among both has each schema that adds it at a recipient given all its roles as voters: "If an act fails at one of its voters by a delivery there, then we do the same to each act that adds that delivery at a recipient."
+procedure deliver_pass(VEntries?, VEntries).
+deliver_pass(Es, Es1?) :- ground(Es?) |
+    voter_preds(Es?, Ps),
+    deliver_each(Es?, Ps?, Es1).
+procedure voter_preds(VEntries?, Preds).
+voter_preds([], []).
+voter_preds([ve(_, Rs, _, V)|Es], Ps?) :-
+    at_voters(Rs?, 1, V?, P1),
+    voter_preds(Es?, P2),
+    app(P1?, P2?, Ps).
+procedure at_voters(RoleSpecs?, Integer?, VSet?, Preds).
+at_voters([], _, _, []).
+at_voters([R|Rs], I, V, Ps?) :- integer(I?), ground(V?) |
+    is_voter(V?, I?, Vo),
+    touched(Vo?, R?, P1),
+    I1 := I? + 1,
+    at_voters(Rs?, I1?, V?, P2),
+    app(P1?, P2?, Ps).
+procedure is_voter(VSet?, Integer?, YesNo).
+is_voter(all, _, yes).
+is_voter(only(Is), I, B?) :- mem(I?, Is?, B).
+procedure touched(YesNo?, RoleSpec?, Preds).
+touched(no, _, []).
+touched(yes, R, Ps?) :- rs_lists(R?, A, D, _, N), app(A?, D?, X), app(X?, N?, Y), v_preds(Y?, Ps).
+procedure deliver_each(VEntries?, Preds?, VEntries).
+deliver_each([], _, []).
+deliver_each([ve(S, Rs, L, all)|Es], Ps, [ve(S?, Rs?, L?, all)|Es1?]) :- deliver_each(Es?, Ps?, Es1).
+deliver_each([ve(S, Rs, L, only(Is))|Es], Ps, [ve(S?, Rs?, L?, V?)|Es1?]) :- ground(Rs?), ground(Is?), ground(Ps?) |
+    added_out(Rs?, 1, Is?, Ds),
+    preds_meet(Ds?, Ps?, M),
+    neg(M?, Ok),
+    pass_voters(Ok?, Is?, V),
+    deliver_each(Es?, Ps?, Es1).
+procedure added_out(RoleSpecs?, Integer?, Ints?, Preds).
+added_out([], _, _, []).
+added_out([R|Rs], I, Is, Ps?) :- integer(I?), ground(Is?) |
+    mem(I?, Is?, Vo),
+    added_if(Vo?, R?, P1),
+    I1 := I? + 1,
+    added_out(Rs?, I1?, Is?, P2),
+    app(P1?, P2?, Ps).
+procedure added_if(YesNo?, RoleSpec?, Preds).
+added_if(yes, _, []).
+added_if(no, R, Ps?) :- rs_lists(R?, A, _, _, _), v_preds(A?, Ps).
+procedure preds_meet(Preds?, Preds?, YesNo).
+preds_meet([], _, no).
+preds_meet([P|Ps], Qs, B?) :- ground(Qs?) | mem(P?, Qs?, B1), preds_meet(Ps?, Qs?, B2), or(B1?, B2?, B).

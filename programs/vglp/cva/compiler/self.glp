@@ -398,7 +398,8 @@ PList     ::= list(String, Strings).
 PLists    ::= [] ; [PList | PLists].
 %% An act whose schema types a speech-act variable a field names, typed(T, x) (programs/self.glp, SArg), carries a seventh argument, the types of its fields, ft(K, T) for its K-th field (pragmas.sh; vGLP 37fe038, Section 5.4: "a text by the type its variable carries in the schema where it carries one, as an email address or a person's name, which constrains nothing and which the field's widget is told"); the compiler reads every act as one with that argument, [] for an act with none (cvac.glp, norm_acts).
 %% consents(I): the person in the guarding role I of the act's schema must consent to it and is not asked (vGLP, Section 5.4, "The contract's words"; pragmas.sh).
-FType     ::= ft(Integer, Constant) ; consents(Integer).
+%% names(V): a field of the act names the variable V, of an atom that the schema deletes at a role other than its base, so the request binds it (README.md, 54; pragmas.sh; local.glp, locals_of).
+FType     ::= ft(Integer, Constant) ; consents(Integer) ; names(Constant).
 FTypes    ::= [] ; [FType | FTypes].
 PAct      ::= act(Constant, String, Strings, Said, String, Proposer)
             ; act(Constant, String, Strings, Said, String, Proposer, FTypes).
@@ -686,6 +687,12 @@ Lx        ::= lx(Constant, Integer, Form, HMults, HMults)
             ; cn(Constant, Constant)
             ; st(Constant, Constant).
 Lxs       ::= [] ; [Lx | Lxs].
+%% The voters of each act schema, voters(Name, V), V all its roles or only(Roles), those of its other participants being recipients (voters.glp); and some roles of each schema, sints(Name, Roles).
+VSet      ::= all ; only(Ints).
+VoterRow  ::= voters(Constant, VSet).
+VTable    ::= [] ; [VoterRow | VTable].
+SInts     ::= sints(Constant, Ints).
+SIntsL    ::= [] ; [SInts | SIntsL].
 procedure listed_ixs(RoleSpecs?, Integer?, Ints).
 listed_ixs([], _, []).
 listed_ixs([crs(listed(_, _, _), _, _, _, _, _)|Rs], I, [I?|Is?]) :- integer(I?) | I1 := I? + 1, listed_ixs(Rs?, I1?, Is).

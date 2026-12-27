@@ -147,6 +147,15 @@ schema_base(forward, 2)
 .
 schema_base(_, 1) :- otherwise | true.
 
+VSet      ::= all ; only(Ints).
+procedure schema_voters(Constant?, VSet).
+schema_voters(introduce, only([1, 2]))
+.
+schema_voters(_, all) :- otherwise | true.
+
+procedure schema_loose(Constant?, Preds, Preds).
+schema_loose(_, [], []) :- otherwise | true.
+
 MayOne    ::= may_one(Integer, Integer).
 MayOnes   ::= [] ; [MayOne | MayOnes].
 procedure schema_ones(Constant?, MayOnes).
@@ -439,7 +448,8 @@ YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 %% A vote yes carries the readings of its voter's state, each a binding of the variables read at its roles and of the counts of the condition it takes (vGLP 566c186, Definition "Cargo, App State, Question, Approval, Free, Ready": "a vote yes carrying the readings of its voter's state and a vote no its reason"); a commit the readings the initiator chose, one of each participant's, joined ("a commit carrying the readings its initiator chose").
 %% A vote yes carries the readings of the voter's state, and, for a part whose condition holds a formula across roles, the atoms of its state the formula's atoms at its role match, yes(Readings, Atoms) (vGLP 5f55cf3, Section 5.4).
-Vote      ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).
+%% A vote is yes, no or unwilling (IVMAT aa776dc, Definition "Proposal, Attempt, Vote, Wound, Abort, Transaction"): no(D) of a voter that the act is not ready at, D what its state lacks, and unwilling of a guard whose person does not will the act.
+Vote      ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason) ; unwilling.
 Decision  ::= commit(Binding) ; abort(Peer, Reason) ; yield.
 Rho       ::= one(Class) ; rho(Proposal).
 Names     ::= none ; request(Rho, Integer).
@@ -585,7 +595,11 @@ Mates     ::= [] ; [Mate | Mates].
 Opener    ::= opener(Peer) ; proposed(Peers).
 Part      ::= pt(Class, Peers, Opener).
 Parts     ::= [] ; [Part | Parts].
-Info      ::= ci(Class, Deltas, Peers, Parts, Mates).
+%% The acts of an entry's class, each act(C, T): the term C of an act of the class, and the term T that names its part (acts_of, act_join).  The acts of the class are the acts of one volition (IVMAT, Section 1, Definition "Contracts, Acts, Volitions"): the agent finds them once, when it first meets one of them, and afterwards knows an act by its term.
+Act       ::= act(Class, Class).
+Acts      ::= [] ; [Act | Acts].
+ActPart   ::= part_is(Class) ; no_act.
+Info      ::= ci(Class, Deltas, Peers, Parts, Mates, Acts).
 Infos     ::= [] ; [Info | Infos].
 ClassRes  ::= cls(Info) ; nocls.
 %% An atom of a schema-binding as it is compared, within the schema-binding and with another's: a variable the binding leaves free stands for itself, cmp_free(V), one person or speech act in every atom it occurs in and named by no other variable.
@@ -594,8 +608,11 @@ CVals     ::= [] ; [CVal | CVals].
 CAtom     ::= cmp_atom(Constant, CVals).
 CAtoms    ::= [] ; [CAtom | CAtoms].
 
-%% The app state (s, k, L, R) (vGLP f0acbc1, Definition "Cargo, App State, Question, Approval, Free, Ready"): the machine state; the agent's number, the largest number of an attempt it has proposed or read a start of, or of a request it has made; the lock, unlocked or the attempt it holds prepared; and the record, which holds besides requested(Rho, K), a request it has made, and ended(Rho, K) and ended(At), the end of an approval, a request or an answer yes.  The agent state (Section 5.4, "The compilation"): its identifier, the app state, the count of the own transactions it has taken, the peers hello has been sent to and received from, and ihello, the count at which each class of its own transactions it has met began to wait --- the proposing class op([t]_j) of a part, named by the part's term, the Vote vt(At) and the Commit cm(At) on an attempt, the Wound wd(A, B) of A against B, and the Introduce peers ip(Q, R) of a pair, Q preceding R --- the classes met, the starts it holds waiting, deferred(M), the requests it has made, in the order it last made them, the least recent first, and the requests it holds, held(Q, Rho, K), each a message request(Rho, K) from Q (Definition "Equivalence of the Canonical Platform": "for a part [t]_j and an agent p, p's proposing class on [t]_j").
-Lock      ::= unlocked ; held(Attempt).
+%% The app state (s, k, L, R) (vGLP f0acbc1, Definition "Cargo, App State, Question, Approval, Free, Ready"): the machine state; the agent's number, the largest number of an attempt it has proposed or read a start of, or of a request it has made; the attempts it agreed to and has not closed; and the record, which holds besides requested(Rho, K), a request it has made, and ended(Rho, K) and ended(At), the end of an approval, a request or an answer yes.  The agent state (Section 5.4, "The compilation"): its identifier, the app state, the count of the own transactions it has taken, the peers hello has been sent to and received from, and ihello, the count at which each class of its own transactions it has met began to wait --- the proposing class op([t]_j) of a part, named by the part's term, the Vote vt(At) and the Commit cm(At) on an attempt, the Wound wd(A, B) of A against B, and the Introduce peers ip(Q, R) of a pair, Q preceding R --- the classes met, the starts it holds waiting, deferred(M), the requests it has made, in the order it last made them, the least recent first, and the requests it holds, held(Q, Rho, K), each a message request(Rho, K) from Q (Definition "Equivalence of the Canonical Platform": "for a part [t]_j and an agent p, p's proposing class on [t]_j").
+%% The attempts the agent agreed to and has not closed, its own and those it voted yes on: "An agent that agreed to a request agrees to no rival of it until the attempt is closed" (IVMAT aa776dc, Section 2, "Two-phase commit"), so no two of them are rivals.
+Lock      ::= [] ; [Attempt | Lock].
+%% What an act reads and changes at an agent, foot(Changed, Read, PChanged, PRead): the atoms of its roles there, the changed among the read; and the predicates of the atoms that its conditional literals change, and that its formulas, its counts and its conjuncts read (schema_loose).
+Foot      ::= foot(CAtoms, CAtoms, Preds, Preds).
 %% readied(A): the agent, a participant of A that refused it as unable, has told its initiator ready(A); ready(A, Q): the initiator of A has Q's ready(A) (vGLP 1d84a35, Definition "Cargo, App State, Question, Approval, Free, Ready"); unable(A, Q): Q refused the agent's attempt A as unable, the reason of its got(A, Q, no), which Propose under standing approvals reads, "where another participant q refused p's last attempt beta of [t]_j as unable, p has recorded ready(beta, q)" (Definition "Proposing", Propose), and which the agent's next attempt of the part deletes.
 Rec       ::= asked(Attempt) ; answered(Attempt, YesNo) ; voted(Attempt, YesNo)
             ; got(Attempt, Peer, Vote) ; chose(Attempt, Binding) ; closed(Attempt) ; wounded(Attempt)
@@ -672,7 +689,7 @@ agent(Id, NetIn, Out?, [view(Id?, [], [], [], Ts?)|Thr?]) :- ground(Id?) |
     merge(M1?, Ans?, M2),
     merge(M2?, [own|Ow?], In),
     agent_goal([], In?, yes, Ans, Thr, Out, Ow, [], [],
-        st(Id?, app([], 0, unlocked, []), 0, [], [], [], [], [], [], [], [], [], ix(nil, [], [], ic([], [], [])), [])).
+        st(Id?, app([], 0, [], []), 0, [], [], [], [], [], [], [], [], [], ix(nil, [], [], ic([], [], [])), [])).
 
 %% A request question: its question, of the request type Request?, takes the
 %% person's one request, put up once it is made, of a type with the alternative propose(N) for the request name N of each guarded part (vGLP d433f71, Section 5.4, "The compilation"), so that every agent of a contract with a guarded part asks a request question when it starts and the next when it reads the answer to the last; a refresh is no request but a grant addressed to no construct, on which the dispatcher has every construct draw again what it last drew (Section 6.3), and the agent writes nothing on it.
@@ -1112,7 +1129,7 @@ pending_request1([_|Rs], R, Rc, B?) :- otherwise | pending_request1(Rs?, R?, Rc?
 procedure pending_request2(YesNo?, Recs?, Rho?, Recs?, YesNo).
 pending_request2(yes, _, _, _, yes).
 pending_request2(no, Rs, R, Rc, B?) :- pending_request1(Rs?, R?, Rc?, B).
-%% Free for every class of rho_N: the lock unset and no question pending of a class of rho_N.
+%% Free for every class of rho_N: no attempt of a class of rho_N that the agent agreed to, and no question pending of one.
 procedure free_rho(Proposal?, St?, YesNo).
 free_rho(N, St, B?) :- ground(N?), ground(St?) |
     st_app(St?, Ap),
@@ -1120,10 +1137,18 @@ free_rho(N, St, B?) :- ground(N?), ground(St?) |
     st_id(St?, Id),
     free_rho1(L?, R?, N?, Id?, St?, B).
 procedure free_rho1(Lock?, Recs?, Proposal?, Peer?, St?, YesNo).
-free_rho1(L, R, N, Id, St, B?) :- ground(R?) |
-    unlocked(L?, U),
+free_rho1(L, R, N, Id, St, B?) :- ground(R?), ground(N?), ground(Id?), ground(St?) |
+    no_rho_held(L?, N?, Id?, St?, U),
     no_rho_question(R?, N?, Id?, St?, R?, Q),
     and(U?, Q?, B).
+procedure no_rho_held(Lock?, Proposal?, Peer?, St?, YesNo).
+no_rho_held([], _, _, _, yes).
+no_rho_held([At|L], N, Id, St, B?) :- ground(N?), ground(Id?) |
+    rho_question(yes, At?, N?, Id?, St?, Q, St1),
+    no_rho_held1(Q?, L?, N?, Id?, St1?, B).
+procedure no_rho_held1(YesNo?, Lock?, Proposal?, Peer?, St?, YesNo).
+no_rho_held1(yes, _, _, _, _, no).
+no_rho_held1(no, L, N, Id, St, B?) :- no_rho_held(L?, N?, Id?, St?, B).
 procedure no_rho_question(Recs?, Proposal?, Peer?, St?, Recs?, YesNo).
 no_rho_question([], _, _, _, _, yes).
 no_rho_question([asked(At)|Rs], N, Id, St, R, B?) :- ground(At?), ground(N?), ground(Id?), ground(R?) |
@@ -1146,32 +1171,27 @@ cls_in_rho(nocls, _, _, no).
 cls_in_rho(cls(I), N, Id, B?) :- in_rho(I?, N?, Id?, B).
 %% Whether the class I is a class of rho_N: a guarded part of it with an opener is named N, one of the schema-bindings that determine the part having the request name N (request_name; Definition "Effective Local Specification": "whether a class is in rho_N being decidable from a part of it and N").
 procedure in_rho(Info?, Proposal?, Peer?, YesNo).
-in_rho(ci(_, _, Q, Pts, Ms), N, Id, B?) :- ground(Q?), ground(Ms?), ground(N?) |
-    opener_parts(Pts?, Q?, Ms?, N?, Id?, B).
-procedure opener_parts(Parts?, Peers?, Mates?, Proposal?, Peer?, YesNo).
-opener_parts([], _, _, _, _, no).
-opener_parts([pt(T, G, opener(_))|Ps], Q, Ms, N, Id, B?) :-
-    ground(T?), ground(G?), ground(Q?), ground(Ms?), ground(N?) |
-    part_named(Ms?, T?, G?, Q?, N?, Id?, B1),
-    opener_parts1(B1?, Ps?, Q?, Ms?, N?, Id?, B).
-opener_parts([pt(_, _, proposed(_))|Ps], Q, Ms, N, Id, B?) :- opener_parts(Ps?, Q?, Ms?, N?, Id?, B).
-procedure opener_parts1(YesNo?, Parts?, Peers?, Mates?, Proposal?, Peer?, YesNo).
-opener_parts1(yes, _, _, _, _, _, yes).
-opener_parts1(no, Ps, Q, Ms, N, Id, B?) :- opener_parts(Ps?, Q?, Ms?, N?, Id?, B).
-procedure part_named(Mates?, Class?, Peers?, Peers?, Proposal?, Peer?, YesNo).
-part_named([], _, _, _, _, _, no).
-part_named([mate(Nm, Bn, G1, _)|Ms], T, G, Q, N, Id, B?) :-
-    ground(Nm?), ground(Bn?), ground(G1?), ground(T?), ground(G?), ground(Q?), ground(N?) |
-    binding_of(T?, Nm2, Bn2),
-    same_bpart(Q?, Nm?, Bn?, G1?, Nm2?, Bn2?, G?, Sp),
-    class_of(Nm?, Bn?, Id?, C),
+in_rho(ci(_, _, _, Pts, _, As), N, _, B?) :- ground(As?), ground(N?) |
+    opener_parts(Pts?, As?, N?, B).
+procedure opener_parts(Parts?, Acts?, Proposal?, YesNo).
+opener_parts([], _, _, no).
+opener_parts([pt(T, _, opener(_))|Ps], As, N, B?) :- ground(As?), ground(N?) |
+    part_named(As?, T?, N?, B1),
+    opener_parts1(B1?, Ps?, As?, N?, B).
+opener_parts([pt(_, _, proposed(_))|Ps], As, N, B?) :- opener_parts(Ps?, As?, N?, B).
+procedure opener_parts1(YesNo?, Parts?, Acts?, Proposal?, YesNo).
+opener_parts1(yes, _, _, _, yes).
+opener_parts1(no, Ps, As, N, B?) :- opener_parts(Ps?, As?, N?, B).
+procedure part_named(Acts?, Class?, Proposal?, YesNo).
+part_named([], _, _, no).
+part_named([act(C, P)|As], T, N, B?) :- P? =?= T?, ground(N?) |
     request_name(C?, Pn),
     pname_is(Pn?, N?, Nn),
-    and(Sp?, Nn?, B1),
-    part_named1(B1?, Ms?, T?, G?, Q?, N?, Id?, B).
-procedure part_named1(YesNo?, Mates?, Class?, Peers?, Peers?, Proposal?, Peer?, YesNo).
-part_named1(yes, _, _, _, _, _, _, yes).
-part_named1(no, Ms, T, G, Q, N, Id, B?) :- part_named(Ms?, T?, G?, Q?, N?, Id?, B).
+    part_named1(Nn?, As?, T?, N?, B).
+part_named([_|As], T, N, B?) :- otherwise | part_named(As?, T?, N?, B).
+procedure part_named1(YesNo?, Acts?, Class?, Proposal?, YesNo).
+part_named1(yes, _, _, _, yes).
+part_named1(no, As, T, N, B?) :- part_named(As?, T?, N?, B).
 procedure pname_is(PName?, Proposal?, YesNo).
 pname_is(pname(M), N, B?) :- same(M?, N?, B).
 pname_is(nopname, _, no).
@@ -1573,78 +1593,267 @@ procedure defer_cond1(YesNo?, Info?, MCond).
 defer_cond1(yes, _, mdefer).
 defer_cond1(no, I, mgo(I?)).
 
-%% A start of A, of the class I, waits while a start of an attempt with
-%% priority over A is held, or a question with priority over A and answered
-%% yes is pending, or while the agent is not free for the class.
+%% A start of A, of the class I, waits while a request with priority over A that is a rival of it is at the agent, a start held or a question pending and answered yes; while the agent agreed to a rival of A; and while a question of the class is pending (IVMAT aa776dc, Definition "Two-Phase Commit", Vote: "no rival of e is older than e, m agreed to no rival of e").
 procedure start_waits(Info?, Attempt?, St?, YesNo).
 start_waits(I, A, St, W?) :- st_view(St?, V), start_waits_v(I?, A?, V?, W).
 procedure start_waits_v(Info?, Attempt?, V?, YesNo).
-start_waits_v(I, A, V, W?) :- ground(A?), ground(V?) |
+start_waits_v(I, A, V, W?) :- ground(I?), ground(A?), ground(V?) |
+    v_recs(V?, R1),
+    v_recs(V?, R2),
+    no_question(I?, R1?, R2?, Nq),
+    start_waits_v1(Nq?, I?, A?, V?, W).
+procedure start_waits_v1(YesNo?, Info?, Attempt?, V?, YesNo).
+start_waits_v1(no, _, _, _, yes).
+start_waits_v1(yes, I, A, V, W?) :- ground(A?), ground(V?) |
     v_pends(V?, Pd),
-    held_prior(Pd?, A?, W1),
+    prior_starts(Pd?, A?, L1),
     v_recs(V?, R),
-    question_prior(R?, A?, W2),
-    free_v(I?, V?, Fr),
-    neg(Fr?, W3),
-    or(W1?, W2?, W12),
-    or(W12?, W3?, W).
-procedure held_prior(Pends?, Attempt?, YesNo).
-held_prior([], _, no).
-held_prior([deferred(msg(_, cargo(_, start(B))))|Ps], A, W?) :- ground(A?), ground(B?) |
+    prior_questions(R?, A?, L2),
+    v_lock(V?, L3),
+    app(L1?, L2?, L12),
+    app(L12?, L3?, L),
+    attempt_class(A?, C),
+    v_id(V?, Id),
+    has_rival(L?, I?, C?, Id?, W).
+%% The starts held, other than A's, of the attempts with priority over A.
+procedure prior_starts(Pends?, Attempt?, Lock).
+prior_starts([], _, []).
+prior_starts([deferred(msg(_, cargo(_, start(B))))|Ps], A, L?) :- ground(A?), ground(B?) |
+    prior_other(B?, A?, W),
+    prior_starts(Ps?, A?, L1),
+    keep_attempt(W?, B?, L1?, L).
+prior_starts([_|Ps], A, L?) :- otherwise | prior_starts(Ps?, A?, L).
+procedure prior_other(Attempt?, Attempt?, YesNo).
+prior_other(B, A, W?) :- ground(A?), ground(B?) |
     same(A?, B?, Sm),
     prio(B?, A?, Pr),
     neg(Sm?, NSm),
-    and(NSm?, Pr?, W1),
-    held_prior1(W1?, Ps?, A?, W).
-held_prior([_|Ps], A, W?) :- otherwise | held_prior(Ps?, A?, W).
-procedure held_prior1(YesNo?, Pends?, Attempt?, YesNo).
-held_prior1(yes, _, _, yes).
-held_prior1(no, Ps, A, W?) :- held_prior(Ps?, A?, W).
-%% A question pending, answered yes, other than A and with priority over it.
-procedure question_prior(Recs?, Attempt?, YesNo).
-question_prior(R, A, W?) :- ground(R?) | question_prior1(R?, R?, A?, W).
-procedure question_prior1(Recs?, Recs?, Attempt?, YesNo).
-question_prior1([], _, _, no).
-question_prior1([answered(G, yes)|Rs], R, A, W?) :- ground(G?), ground(R?), ground(A?) |
+    and(NSm?, Pr?, W).
+procedure keep_attempt(YesNo?, Attempt?, Lock?, Lock).
+keep_attempt(yes, B, L, [B?|L?]).
+keep_attempt(no, _, L, L?).
+%% The questions pending and answered yes, other than A's, of the attempts with priority over A.
+procedure prior_questions(Recs?, Attempt?, Lock).
+prior_questions(R, A, L?) :- ground(A?) | open_answered(R?, Q), prior_of(Q?, A?, L).
+procedure prior_of(Lock?, Attempt?, Lock).
+prior_of([], _, []).
+prior_of([B|Bs], A, L?) :- ground(A?), ground(B?) |
+    prior_other(B?, A?, W),
+    prior_of(Bs?, A?, L1),
+    keep_attempt(W?, B?, L1?, L).
+%% The attempts with a question pending and answered yes.
+procedure open_answered(Recs?, Lock).
+open_answered(R, L?) :- ground(R?) | open_answered1(R?, R?, L).
+procedure open_answered1(Recs?, Recs?, Lock).
+open_answered1([], _, []).
+open_answered1([answered(G, yes)|Rs], R, L?) :- ground(G?), ground(R?) |
     pending_rec(G?, R?, P),
-    same(G?, A?, Sm),
-    neg(Sm?, NSm),
-    prio(G?, A?, Pr),
-    and(P?, NSm?, W0),
-    and(W0?, Pr?, W1),
-    question_prior2(W1?, Rs?, R?, A?, W).
-question_prior1([_|Rs], R, A, W?) :- otherwise | question_prior1(Rs?, R?, A?, W).
-procedure question_prior2(YesNo?, Recs?, Recs?, Attempt?, YesNo).
-question_prior2(yes, _, _, _, yes).
-question_prior2(no, Rs, R, A, W?) :- question_prior1(Rs?, R?, A?, W).
-%% A question pending and answered yes waits while one with priority over it
-%% and answered yes is pending, or while the lock is set.
-procedure question_waits(Attempt?, V?, YesNo).
-question_waits(A, v(_, _, L, R, _, _), W?) :-
-    question_prior(R?, A?, W1),
-    unlocked(L?, U),
-    neg(U?, W2),
-    or(W1?, W2?, W).
+    open_answered1(Rs?, R?, L1),
+    keep_attempt(P?, G?, L1?, L).
+open_answered1([_|Rs], R, L?) :- otherwise | open_answered1(Rs?, R?, L).
+%% A question of the attempt A, of the class I, pending and answered yes, waits while one with priority over it that is a rival of it is pending and answered yes, or while the agent agreed to a rival of it.
+procedure question_waits(Info?, Attempt?, V?, YesNo).
+question_waits(I, A, V, W?) :- ground(A?), ground(V?) |
+    v_recs(V?, R),
+    prior_questions(R?, A?, L1),
+    v_lock(V?, L2),
+    app(L1?, L2?, L),
+    attempt_class(A?, C),
+    v_id(V?, Id),
+    has_rival(L?, I?, C?, Id?, W).
 procedure app_lock_recs(App?, Lock, Recs).
 app_lock_recs(app(_, _, L, R), L?, R?).
-%% Free for the class: the lock unset and no question of the class pending.
+%% Free for the class: the agent agreed to no attempt of the class, and no question of it is pending.
 procedure free_i(Info?, St?, YesNo).
-free_i(I, st(_, app(_, _, L, R), _, _, _, _, _, _, _, _, _, _, _, _), B?) :- free_lr(I?, L?, R?, B).
-procedure free_v(Info?, V?, YesNo).
-free_v(I, v(_, _, L, R, _, _), B?) :- free_lr(I?, L?, R?, B).
-procedure free_lr(Info?, Lock?, Recs?, YesNo).
-free_lr(I, L, R, B?) :- ground(R?) |
-    unlocked(L?, B1),
+free_i(I, st(_, app(_, _, L, R), _, _, _, _, _, _, _, _, _, _, _, _), B?) :- ground(I?), ground(R?) |
+    none_of_class(L?, I?, B1),
     no_question(I?, R?, R?, B2),
     and(B1?, B2?, B).
-%% What blocks a waiting start of the class I: the lock where set, and
-%% otherwise the question of I pending; and a question answered yes: the lock.
-procedure start_blocker(YesNo?, Info?, V?, Blocker).
-start_blocker(no, _, _, noblk).
-start_blocker(yes, I, v(_, _, L, R, _, _), Bk?) :- start_blocker1(L?, I?, R?, Bk).
-procedure start_blocker1(Lock?, Info?, Recs?, Blocker).
-start_blocker1(held(B), _, _, blk(B?)).
-start_blocker1(unlocked, I, R, Bk?) :- ground(R?) | class_question(R?, I?, R?, Bk).
+procedure none_of_class(Lock?, Info?, YesNo).
+none_of_class([], _, yes).
+none_of_class([A|As], I, B?) :- ground(I?) |
+    of_class(A?, I?, Cl),
+    none_of_class1(Cl?, As?, I?, B).
+procedure none_of_class1(YesNo?, Lock?, Info?, YesNo).
+none_of_class1(yes, _, _, no).
+none_of_class1(no, As, I, B?) :- none_of_class(As?, I?, B).
+%% Rivals (IVMAT aa776dc, Definition "Ready at an Agent, Reads, Changes, Conflict": "Two acts that m is a participant of conflict at m if an atom that one of them changes at m is read or changed at m by the other, or they have the same volition"; Definition "Request, Older, Rival"): whether an attempt of L is a rival of an attempt of the act C, of the class I, at the agent Id.  The acts of one volition are those of one class.  Two atoms are taken to be one where their arguments may be the same, an argument that the agent of a role finds in its state being any, and an atom that a conditional literal changes, or that a formula, a count or a conjunct reads, is taken by its predicate; so more acts are rivals than conflict, and none fewer.
+procedure has_rival(Lock?, Info?, Class?, Peer?, YesNo).
+has_rival([], _, _, _, no).
+has_rival([B|Bs], I, C, Id, R?) :- ground(Id?) |
+    foot_at(C?, Id?, F),
+    has_rival1([B?|Bs?], I?, F?, Id?, R).
+procedure has_rival1(Lock?, Info?, Foot?, Peer?, YesNo).
+has_rival1([], _, _, _, no).
+has_rival1([B|Bs], I, F, Id, R?) :- ground(I?), ground(F?), ground(Id?) |
+    rival(B?, I?, F?, Id?, R1),
+    has_rival2(R1?, Bs?, I?, F?, Id?, R).
+procedure has_rival2(YesNo?, Lock?, Info?, Foot?, Peer?, YesNo).
+has_rival2(yes, _, _, _, _, yes).
+has_rival2(no, Bs, I, F, Id, R?) :- has_rival1(Bs?, I?, F?, Id?, R).
+%% The first rival of L, or none.
+procedure first_rival(Lock?, Info?, Class?, Peer?, Blocker).
+first_rival([], _, _, _, noblk).
+first_rival([B|Bs], I, C, Id, R?) :- ground(Id?) |
+    foot_at(C?, Id?, F),
+    first_rival1([B?|Bs?], I?, F?, Id?, R).
+procedure first_rival1(Lock?, Info?, Foot?, Peer?, Blocker).
+first_rival1([], _, _, _, noblk).
+first_rival1([B|Bs], I, F, Id, R?) :- ground(B?), ground(I?), ground(F?), ground(Id?) |
+    rival(B?, I?, F?, Id?, R1),
+    first_rival2(R1?, B?, Bs?, I?, F?, Id?, R).
+procedure first_rival2(YesNo?, Attempt?, Lock?, Info?, Foot?, Peer?, Blocker).
+first_rival2(yes, B, _, _, _, _, blk(B?)).
+first_rival2(no, _, Bs, I, F, Id, R?) :- first_rival1(Bs?, I?, F?, Id?, R).
+procedure rival(Attempt?, Info?, Foot?, Peer?, YesNo).
+rival(B, I, F, Id, R?) :- ground(B?) |
+    of_class(B?, I?, Sm),
+    rival1(Sm?, B?, F?, Id?, R).
+procedure rival1(YesNo?, Attempt?, Foot?, Peer?, YesNo).
+rival1(yes, _, _, _, yes).
+rival1(no, B, F, Id, R?) :-
+    attempt_class(B?, D),
+    foot_at(D?, Id?, G),
+    feet_meet(F?, G?, R).
+procedure foot_at(Class?, Peer?, Foot).
+foot_at(C, Id, foot(Ch?, Rd?, Pc?, Pr?)) :-
+    term_spec(C?, Nm, Rs, B0),
+    unlocal(B0?, B),
+    schema_loose(Nm?, Pc, Pr),
+    foot_atoms(Rs?, B?, Id?, Ch, Rd).
+procedure foot_atoms(RoleSpecs?, Binding?, Peer?, CAtoms, CAtoms).
+foot_atoms(Rs, B, Id, Ch?, Rd?) :- ground(B?) |
+    specs_at(Rs?, 1, B?, Id?, RsP),
+    foot_specs(RsP?, As, Bs),
+    bare_atoms(As?, As1),
+    bare_atoms(Bs?, Bs1),
+    cimg_atoms(As1?, B?, Ch0),
+    cimg_atoms(Bs1?, B?, Rd0),
+    foot_join(Ch0?, Rd0?, Ch, Rd).
+procedure foot_join(CAtoms?, CAtoms?, CAtoms, CAtoms).
+foot_join(Ch, Rd0, Ch?, Rd?) :- ground(Ch?) | app(Ch?, Rd0?, Rd).
+%% The atoms that the roles change, and those that they keep or forbid.
+procedure foot_specs(RoleSpecs?, SAtoms, SAtoms).
+foot_specs([], [], []).
+foot_specs([rs(_, A, D, K, N)|Rs], As?, Bs?) :-
+    foot_specs(Rs?, A1, B1),
+    app(D?, A1?, A2),
+    app(A?, A2?, As),
+    app(N?, B1?, B2),
+    app(K?, B2?, Bs).
+%% The atoms with no multiplicity.
+procedure bare_atoms(SAtoms?, SAtoms).
+bare_atoms([], []).
+bare_atoms([A|As], [B?|Bs?]) :- bare_atom(A?, B), bare_atoms(As?, Bs).
+procedure bare_atom(SAtom?, SAtom).
+bare_atom(atom(P, As), atom(P?, As?)).
+bare_atom(times(_, A), B?) :- bare_atom(A?, B).
+bare_atom(rest(_, _, A), B?) :- bare_atom(A?, B).
+bare_atom(opt(A), B?) :- bare_atom(A?, B).
+procedure feet_meet(Foot?, Foot?, YesNo).
+feet_meet(foot(C1, R1, Pc1, Pr1), foot(C2, R2, Pc2, Pr2), M?) :-
+    foot_touches(C1?, Pc1?, R2?, Pr2?, M1),
+    foot_touches(C2?, Pc2?, R1?, Pr1?, M2),
+    or(M1?, M2?, M).
+%% Whether an atom of C, or of a predicate of Pc, may be one of R, or is of a predicate of Pr.
+procedure foot_touches(CAtoms?, Preds?, CAtoms?, Preds?, YesNo).
+foot_touches(C, Pc, R, Pr, M?) :- ground(R?), ground(Pr?) |
+    atoms_touch(C?, R?, Pr?, M1),
+    preds_touch(Pc?, R?, Pr?, M2),
+    or(M1?, M2?, M).
+procedure atoms_touch(CAtoms?, CAtoms?, Preds?, YesNo).
+atoms_touch([], _, _, no).
+atoms_touch([X|Xs], R, Pr, M?) :- ground(X?), ground(R?), ground(Pr?) |
+    catom_pred(X?, P),
+    mem(P?, Pr?, M1),
+    atom_touches(R?, X?, M2),
+    or(M1?, M2?, M12),
+    atoms_touch1(M12?, Xs?, R?, Pr?, M).
+procedure atoms_touch1(YesNo?, CAtoms?, CAtoms?, Preds?, YesNo).
+atoms_touch1(yes, _, _, _, yes).
+atoms_touch1(no, Xs, R, Pr, M?) :- atoms_touch(Xs?, R?, Pr?, M).
+procedure atom_touches(CAtoms?, CAtom?, YesNo).
+atom_touches([], _, no).
+atom_touches([Y|Ys], X, M?) :- ground(X?) |
+    one_atom(X?, Y?, M1),
+    atom_touches1(M1?, Ys?, X?, M).
+procedure atom_touches1(YesNo?, CAtoms?, CAtom?, YesNo).
+atom_touches1(yes, _, _, yes).
+atom_touches1(no, Ys, X, M?) :- atom_touches(Ys?, X?, M).
+procedure preds_touch(Preds?, CAtoms?, Preds?, YesNo).
+preds_touch([], _, _, no).
+preds_touch([P|Ps], R, Pr, M?) :- ground(P?), ground(R?), ground(Pr?) |
+    mem(P?, Pr?, M1),
+    pred_touches(R?, P?, M2),
+    preds_touch(Ps?, R?, Pr?, M3),
+    or(M1?, M2?, M12),
+    or(M12?, M3?, M).
+procedure pred_touches(CAtoms?, Constant?, YesNo).
+pred_touches([], _, no).
+pred_touches([Y|Ys], P, M?) :- ground(P?) |
+    catom_pred(Y?, Q),
+    same(Q?, P?, M1),
+    pred_touches(Ys?, P?, M2),
+    or(M1?, M2?, M).
+procedure catom_pred(CAtom?, Constant).
+catom_pred(cmp_atom(P, _), P?).
+%% Whether two atoms may be one: of one predicate, and each argument may be the same in both.
+procedure one_atom(CAtom?, CAtom?, YesNo).
+one_atom(cmp_atom(P, Xs), cmp_atom(Q, Ys), M?) :- P? =?= Q? | may_vals(Xs?, Ys?, M).
+one_atom(_, _, no) :- otherwise | true.
+procedure may_vals(CVals?, CVals?, YesNo).
+may_vals([], [], yes).
+may_vals([], [_|_], no).
+may_vals([_|_], [], no).
+may_vals([X|Xs], [Y|Ys], M?) :- may_val(X?, Y?, M1), may_vals1(M1?, Xs?, Ys?, M).
+procedure may_vals1(YesNo?, CVals?, CVals?, YesNo).
+may_vals1(no, _, _, no).
+may_vals1(yes, Xs, Ys, M?) :- may_vals(Xs?, Ys?, M).
+%% Two values may be the same where they are, and where one is of a variable not bound, or carries a wildcard, or is a set.
+procedure may_val(CVal?, CVal?, YesNo).
+may_val(cmp_free(_), _, yes).
+may_val(cmp_val(_), cmp_free(_), yes).
+may_val(cmp_val(X), cmp_val(Y), M?) :- ground(X?), ground(Y?) |
+    same(X?, Y?, M1),
+    val_loose(X?, M2),
+    val_loose(Y?, M3),
+    or(M1?, M2?, M12),
+    or(M12?, M3?, M).
+procedure val_loose(Val?, YesNo).
+val_loose(any, yes).
+val_loose(lv(_, _), yes).
+val_loose(c(C), B?) :- cn_wild(C?, B).
+val_loose(X, no) :- otherwise, ground(X?) | true.
+%% What the start of A, of the class I, wounds: of the attempts that the agent agreed to, that A has priority over and that the agent has not told to yield, the first that is a rival of A; and where there is none, the question of the class pending.
+procedure start_blocker(Info?, Attempt?, V?, Blocker).
+start_blocker(I, A, V, Bk?) :- ground(I?), ground(V?) |
+    young_blocker(I?, A?, V?, Bk1),
+    v_recs(V?, R),
+    start_blocker1(Bk1?, I?, R?, Bk).
+procedure start_blocker1(Blocker?, Info?, Recs?, Blocker).
+start_blocker1(blk(B), _, _, blk(B?)).
+start_blocker1(noblk, I, R, Bk?) :- ground(R?) | class_question(R?, I?, R?, Bk).
+procedure young_blocker(Info?, Attempt?, V?, Blocker).
+young_blocker(I, A, V, Bk?) :- ground(A?), ground(V?) |
+    v_young(A?, V?, Ys),
+    attempt_class(A?, C),
+    v_id(V?, Id),
+    first_rival(Ys?, I?, C?, Id?, Bk).
+%% The attempts the agent agreed to that A has priority over, less those it has told to yield.
+procedure v_young(Attempt?, V?, Lock).
+v_young(A, V, Ys?) :- ground(V?) |
+    v_lock(V?, L),
+    v_recs(V?, R),
+    young_of(L?, A?, R?, Ys).
+procedure young_of(Lock?, Attempt?, Recs?, Lock).
+young_of([], _, _, []).
+young_of([B|Bs], A, R, Ys?) :- ground(A?), ground(B?), ground(R?) |
+    prio(A?, B?, Pr),
+    mem(yielded(B?), R?, Yd),
+    neg(Yd?, NYd),
+    and(Pr?, NYd?, Y),
+    young_of(Bs?, A?, R?, Ys1),
+    keep_attempt(Y?, B?, Ys1?, Ys).
 procedure class_question(Recs?, Info?, Recs?, Blocker).
 class_question([], _, _, noblk).
 class_question([asked(G)|Rs], I, R, Bk?) :- ground(G?), ground(I?), ground(R?) |
@@ -1656,12 +1865,6 @@ class_question([_|Rs], I, R, Bk?) :- otherwise | class_question(Rs?, I?, R?, Bk)
 procedure class_question1(YesNo?, Attempt?, Recs?, Info?, Recs?, Blocker).
 class_question1(yes, G, _, _, _, blk(G?)).
 class_question1(no, _, Rs, I, R, Bk?) :- class_question(Rs?, I?, R?, Bk).
-procedure question_blocker(YesNo?, V?, Blocker).
-question_blocker(no, _, noblk).
-question_blocker(yes, v(_, _, L, _, _, _), Bk?) :- lock_blocker(L?, Bk).
-procedure lock_blocker(Lock?, Blocker).
-lock_blocker(held(B), blk(B?)).
-lock_blocker(unlocked, noblk).
 %% Priority: the smaller rank first, ties broken by the order of identifiers.
 procedure prio(Attempt?, Attempt?, YesNo).
 prio(A, B, P?) :- ground(A?), ground(B?) |
@@ -1912,7 +2115,7 @@ op_cands([I|Is], V, Cs?) :- ground(I?), ground(V?) |
 procedure part_cands(Classes?, Info?, V?, Cands).
 part_cands([], _, _, []).
 part_cands([P|Ps], I, V, Cs?) :- ground(P?), ground(I?), ground(V?) |
-    may_propose(I?, V?, B1),
+    may_propose(I?, P?, V?, B1),
     v_id(V?, Id),
     v_ms(V?, S),
     part_dom(P?, Id?, S?, B2),
@@ -1928,15 +2131,26 @@ recs_unready(R, I, P, Id, U?) :- ground(R?) | unready(R?, I?, P?, Id?, R?, U).
 procedure keep_pcand(YesNo?, Info?, Class?, Names?, Cands?, Cands).
 keep_pcand(yes, I, P, Nm, Cs, [cand(op(P?), prop(I?, P?, Nm?))|Cs?]) :- ground(P?) | true.
 keep_pcand(no, _, _, _, Cs, Cs?).
-%% Propose's condition on the agent, the part's domain aside (Definition "Proposing", Propose): free for the class, so unlocked, and clear, and knowing every other participant, to each of whom it tells the start, or the outcome where it refuses at once.
-procedure may_propose(Info?, V?, YesNo).
-may_propose(I, V, B?) :- ground(I?), ground(V?) |
-    free_v(I?, V?, Fr),
-    no_prior_start(V?, Np),
+%% Propose's condition on the agent, the part's domain aside (Definition "Proposing", Propose): no rival of it at the agent, neither a start held, nor a question answered yes, nor an attempt the agent agreed to, and no question of the class pending, and knowing every other participant, to each of whom it tells the start, or the outcome where it refuses at once.
+procedure may_propose(Info?, Class?, V?, YesNo).
+may_propose(I, P, V, B?) :- ground(I?), ground(V?) |
+    v_recs(V?, R1),
+    v_recs(V?, R2),
+    no_question(I?, R1?, R2?, Fr),
+    may_propose1(Fr?, I?, P?, V?, B).
+procedure may_propose1(YesNo?, Info?, Class?, V?, YesNo).
+may_propose1(no, _, _, _, no).
+may_propose1(yes, I, P, V, B?) :- ground(I?), ground(V?) |
     others_known(I?, V?, K),
     known_ok(K?, Kn),
-    and(Fr?, Np?, B1),
-    and(B1?, Kn?, B).
+    may_propose2(Kn?, I?, P?, V?, B).
+procedure may_propose2(YesNo?, Info?, Class?, V?, YesNo).
+may_propose2(no, _, _, _, no).
+may_propose2(yes, I, P, V, B?) :- ground(V?) |
+    requests_at(V?, L),
+    v_id(V?, Id),
+    has_rival(L?, I?, P?, Id?, Rv),
+    neg(Rv?, B).
 
 %% Propose of a guarded part with no opener that the agent guards, of the class of an approval pending at it, a request of the class or an answer yes to an attempt of it, neither ended (Definition "Cargo, App State, Question, Approval, Free, Ready"): of the class of a request, the parts the request names, and of the class of an answer yes, each such part (vGLP, Section 5.4, "The compilation": "On an own trigger it puts up the Propose ... of each guarded part with no opener that it guards of the class of an approval pending at it, named by that approval where the approval is a request"); where Propose's condition holds on the agent, each of those parts whose domain holds its machine state, or, where none does, one of them, the first, which propose_effect refuses at once (Definition "Proposing", Propose: "an approval of [t] is pending at p, and s in dom(f^[t]_j_p) or s not in dom(f^[t]_j'_p) for every guarded part [t]_j' of [t] with no opener that p guards").  A request rho_N is of classes whose guarded parts that the agent guards have an opener, which proposes them (Definition "Local Specification, Part, Guard Set, Opener, Request"), so it is no approval the agent proposes on.  The approvals in their order, the oldest first, each class and its parts once.
 %% An approval's class and the parts of it the agent proposes on it: ap(I, by_name(C)) for a request, the parts named as the part of the class term C is named, and ap(I, any_part) for an answer yes, every part.
@@ -1984,10 +2198,9 @@ guard_cands1([ap(I, F)|Is], All, V, Cs?) :- ground(I?), ground(F?), ground(All?)
     info_parts(I?, Pts),
     guarding_parts(Pts?, Id?, Ps0),
     approval_parts(F?, I?, Ps0?, Ps),
-    may_propose(I?, V?, B),
     only_standing(F?, I?, All?, So),
     v_recs(V?, R),
-    guard_parts_cands(B?, So?, Ps?, I?, Id?, S?, R?, Cs1),
+    guard_cands2(Ps?, So?, I?, Id?, S?, R?, V?, Cs1),
     guard_cands1(Is?, All?, V?, Cs2),
     app(Cs1?, Cs2?, Cs).
 %% Whether every approval of the class I pending at the agent is standing: this one is, and no request or answer yes of the class is among the approvals (vGLP 1d84a35, Definition "Proposing", Propose: "where every approval of [t] pending at p is standing").
@@ -2023,6 +2236,17 @@ parts_named([P|Ps], I, C, R?) :- ground(P?), ground(I?), ground(C?) |
 procedure named_part(YesNo?, Classes?, Info?, Class?, Classes).
 named_part(yes, _, _, C, [C?]).
 named_part(no, Ps, I, C, R?) :- parts_named(Ps?, I?, C?, R).
+procedure guard_cands2(Classes?, YesNo?, Info?, Peer?, GAtoms?, Recs?, V?, Cands).
+guard_cands2(Ps, So, I, Id, S, R, V, Cs?) :- ground(Ps?), ground(I?) |
+    may_each(Ps?, I?, V?, B),
+    guard_parts_cands(B?, So?, Ps?, I?, Id?, S?, R?, Cs).
+%% Whether the agent may propose each of the parts.
+procedure may_each(Classes?, Info?, V?, YesNo).
+may_each([], _, _, yes).
+may_each([P|Ps], I, V, B?) :- ground(I?), ground(V?) |
+    may_propose(I?, P?, V?, B1),
+    may_each(Ps?, I?, V?, B2),
+    and(B1?, B2?, B).
 procedure guard_parts_cands(YesNo?, YesNo?, Classes?, Info?, Peer?, GAtoms?, Recs?, Cands).
 guard_parts_cands(no, _, _, _, _, _, _, []).
 guard_parts_cands(yes, no, Ps, I, Id, S, _, Cs?) :- ground(Ps?), ground(I?), ground(S?) |
@@ -2103,7 +2327,7 @@ held_cand(cls(I), _, C, Nm, V, Cs?) :- ground(I?), ground(C?), ground(V?) |
     term_part_of(I?, C?, Pr),
     v_id(V?, Id),
     opens_for(Pr?, Id?, Op),
-    may_propose(I?, V?, B1),
+    may_propose(I?, C?, V?, B1),
     and(Op?, B1?, B),
     keep_pcand(B?, I?, C?, Nm?, [], Cs).
 %% Whether the part has the agent as its opener.
@@ -2134,19 +2358,20 @@ vote_go(yes, At, Y, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) |
     attempt_id(At?, Q),
     v_kn(V?, Kv),
     known_kn(Q?, Kv?, Kn),
-    question_waits(At?, V?, Wt),
-    vote_free(Y?, Wt?, Fr),
-    and(Kn?, Fr?, B),
-    vote_go1(B?, At?, St?, Acc?, Acc1, St1).
-procedure vote_go1(YesNo?, Attempt?, St?, Cands?, Cands, St).
-vote_go1(no, _, St, Acc, Acc?, St?).
-vote_go1(yes, At, St, Acc, Acc1?, St1?) :- ground(At?) |
+    vote_go1(Kn?, At?, Y?, V?, St?, Acc?, Acc1, St1).
+procedure vote_go1(YesNo?, Attempt?, YesNo?, V?, St?, Cands?, Cands, St).
+vote_go1(no, _, _, _, St, Acc, Acc?, St?).
+vote_go1(yes, At, Y, V, St, Acc, Acc1?, St1?) :- ground(At?) |
     attempt_class(At?, C),
     st_class(C?, St?, Cr, St1),
-    vote_cand(yes, Cr?, vt(At?), Acc?, Acc1).
-procedure vote_free(YesNo?, YesNo?, YesNo).
-vote_free(no, _, yes).
-vote_free(yes, W, F?) :- neg(W?, F).
+    vote_go2(Cr?, At?, Y?, V?, Acc?, Acc1).
+procedure vote_go2(ClassRes?, Attempt?, YesNo?, V?, Cands?, Cands).
+vote_go2(nocls, _, _, _, Acc, Acc?).
+vote_go2(cls(I), At, no, _, Acc, Acc1?) :- vote_cand(yes, cls(I?), vt(At?), Acc?, Acc1).
+vote_go2(cls(I), At, yes, V, Acc, Acc1?) :- ground(I?), ground(At?) |
+    question_waits(I?, At?, V?, Wt),
+    neg(Wt?, Fr),
+    vote_cand(Fr?, cls(I?), vt(At?), Acc?, Acc1).
 procedure vote_cand(YesNo?, ClassRes?, WKey?, Cands?, Cands).
 vote_cand(yes, cls(I), K, Acc, [cand(K?, sub(I?))|Acc?]).
 vote_cand(yes, nocls, _, Acc, Acc?).
@@ -2296,8 +2521,7 @@ wound_open(no, A, V, St, Acc, Cs?, St2?) :- ground(A?) |
 procedure wound_start(ClassRes?, Attempt?, V?, St?, Cands?, Cands, St).
 wound_start(nocls, _, _, St, Acc, Acc?, St?).
 wound_start(cls(I), A, V, St, Acc, Cs?, St1?) :- ground(I?), ground(A?), ground(V?) |
-    start_waits_v(I?, A?, V?, W),
-    start_blocker(W?, I?, V?, Bk),
+    start_blocker(I?, A?, V?, Bk),
     wound_by(Bk?, A?, V?, St?, Acc?, Cs, St1).
 procedure wound_questions0(Recs?, V?, St?, Cands?, Cands, St).
 wound_questions0(R, V, St, Acc, Cs?, St1?) :- ground(R?) |
@@ -2307,11 +2531,26 @@ wound_questions([], _, _, St, Acc, Acc?, St?).
 wound_questions([answered(A, yes)|Rs], R, V, St, Acc, Cs?, St2?) :-
     ground(A?), ground(R?), ground(V?) |
     pending_rec(A?, R?, P),
-    question_blocker(P?, V?, Bk),
-    wound_by(Bk?, A?, V?, St?, Acc?, Acc1, St1),
+    v_young(A?, V?, Ys),
+    wound_question(P?, Ys?, A?, V?, St?, Acc?, Acc1, St1),
     wound_questions(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
 wound_questions([_|Rs], R, V, St, Acc, Cs?, St1?) :- otherwise |
     wound_questions(Rs?, R?, V?, St?, Acc?, Cs, St1).
+%% A question of the attempt A pending, and only where the agent agreed to an attempt that A has priority over, one of Ys, A's class: the first of Ys that is a rival of A.
+procedure wound_question(YesNo?, Lock?, Attempt?, V?, St?, Cands?, Cands, St).
+wound_question(no, _, _, _, St, Acc, Acc?, St?).
+wound_question(yes, [], _, _, St, Acc, Acc?, St?).
+wound_question(yes, [Y|Ys], A, V, St, Acc, Cs?, St2?) :- ground(A?) |
+    attempt_class(A?, C),
+    st_class(C?, St?, Cr, St1),
+    wound_question1(Cr?, [Y?|Ys?], A?, V?, St1?, Acc?, Cs, St2).
+procedure wound_question1(ClassRes?, Lock?, Attempt?, V?, St?, Cands?, Cands, St).
+wound_question1(nocls, _, _, _, St, Acc, Acc?, St?).
+wound_question1(cls(I), Ys, A, V, St, Acc, Cs?, St1?) :- ground(A?), ground(V?) |
+    attempt_class(A?, C),
+    v_id(V?, Id),
+    first_rival(Ys?, I?, C?, Id?, Bk),
+    wound_by(Bk?, A?, V?, St?, Acc?, Cs, St1).
 %% wound_by(Blocker?, A?, V?, St?, Cands?, Cands, St1): the instance wd(A, B) where A
 %% has priority over its blocker B and the rest of Wound's condition holds; the class of B, which the state keeps since the agent voted on B, proposed it or was asked by it, read from the state, which is given back.
 procedure wound_by(Blocker?, Attempt?, V?, St?, Cands?, Cands, St).
@@ -2688,7 +2927,7 @@ wl_take1(no, A, As, I, P, [A?|As1?], L?) :- wl_take(As?, I?, P?, As1, L).
 procedure propose_app(YesNo?, Info?, Attempt?, St?, Sends, Outputs, St).
 propose_app(yes, I, At, St, Ss?, [], St1?) :- ground(I?), ground(At?), ground(St?) |
     st_id(St?, Id),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     only_me(Q?, Id?, One),
     st_app(St?, Ap),
     propose_go(One?, I?, At?, Id?, Ap?, Ss, Ap1),
@@ -2704,8 +2943,10 @@ first_reading([], []).
 first_reading([W|_], W?).
 procedure propose_go(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
 %% An attempt of one participant: its readings chosen at its Propose, the first of the agent's state, recorded chose(At, W), and its effect under them (vGLP 566c186, Definition "Proposing", Propose: "where alpha has no other participant, records chose(alpha, w) for a reading w of s").
-propose_go(yes, I, At, Id, app(S, _, L, R), [], app(S1?, K?, L?, R2?)) :-
+%% An attempt with recipients whose one voter is the agent: they are told its transaction, the commit with those readings (IVMAT a9d6e0b, Section 3, Decide; Section 5).
+propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :-
     ground(I?), ground(At?), ground(R?), ground(S?) |
+    tell_sole(I?, At?, Id?, S?, Ss),
     attempt_k(At?, K),
     attempt_class(At?, P),
     drop_unable(I?, P?, Id?, R?, R0),
@@ -2719,13 +2960,45 @@ propose_go(yes, I, At, Id, app(S, _, L, R), [], app(S1?, K?, L?, R2?)) :-
     apply_part(P4?, Id?, S?, W?, S1),
     bump_commits(R0?, R00),
     end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?)|R00?], R2, _).
-propose_go(no, I, At, Id, app(S, _, _, R), Ss?, app(S?, K?, held(At?), [voted(At?, yes)|R0?])) :-
+propose_go(no, I, At, Id, app(S, _, L, R), Ss?, app(S?, K?, [At?|L?], [voted(At?, yes)|R0?])) :-
     ground(At?), ground(I?) |
     attempt_k(At?, K),
     attempt_class(At?, P),
     drop_unable(I?, P?, Id?, R?, R0),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, start(At?), Ss).
+procedure tell_sole(Info?, Attempt?, Peer?, GAtoms?, Sends).
+tell_sole(I, At, Id, S, Ss?) :- ground(I?), ground(Id?) |
+    info_q(I?, Q),
+    only_me(Q?, Id?, One),
+    tell_sole1(One?, I?, At?, Id?, S?, Ss).
+procedure tell_sole1(YesNo?, Info?, Attempt?, Peer?, GAtoms?, Sends).
+tell_sole1(yes, _, _, _, _, []).
+tell_sole1(no, I, At, Id, S, Ss?) :- ground(At?), ground(Id?) |
+    attempt_class(At?, P),
+    readings_of(P?, Id?, S?, Ws),
+    first_reading(Ws?, W),
+    info_q(I?, Q),
+    tell(Q?, Id?, outcome(At?, commit(W?)), Ss).
+%% The voters of the attempt among its participants, the persons in the roles that vote on an act of its schema (schema_voters; IVMAT a9d6e0b, Definition "Voters, Recipient", and Section 5, "Finding the voters"): they are asked for their votes, and told of an abort.  The others are its recipients, told its transaction.
+procedure voters_at(Info?, Attempt?, Peers).
+voters_at(I, At, Q?) :-
+    attempt_class(At?, C),
+    binding_of(C?, Nm, B),
+    schema_voters(Nm?, V),
+    voters_at1(V?, I?, B?, Q).
+procedure voters_at1(VSet?, Info?, Binding?, Peers).
+voters_at1(all, I, _, Q?) :- info_q(I?, Q).
+voters_at1(only(Is), I, B, Q?) :-
+    info_q(I?, Q0),
+    persons_of(Is?, B?, Ps),
+    peers_among(Q0?, Ps?, Q).
+procedure peers_among(Peers?, Peers?, Peers).
+peers_among([], _, []).
+peers_among([Q|Qs], Ps, Rs?) :- ground(Q?), ground(Ps?) |
+    mem(Q?, Ps?, In),
+    peers_among(Qs?, Ps?, Rs1),
+    keep_peer(In?, Q?, Rs1?, Rs).
 %% The refusals as unable of the agent's earlier attempts of the part P leave the record at a Propose of P, the new attempt being the agent's last of the part (vGLP 1d84a35, Definition "Proposing", Propose: "p's last attempt beta of [t]_j").
 procedure drop_unable(Info?, Class?, Peer?, Recs?, Recs).
 drop_unable(_, _, _, [], []).
@@ -2778,7 +3051,7 @@ same_part_if(yes, I, C, P, Sm?) :- same_part(I?, C?, P?, Sm).
 procedure refuse_at_once(Info?, Attempt?, Reason?, St?, Sends, Outputs, St).
 refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) |
     st_id(St?, Id),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss),
     st_app(St?, Ap),
     attempt_names(At?, Nm1),
@@ -2792,10 +3065,10 @@ refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(
     set_held(St1?, Hd1?, St2).
 %% The record of a refusal at once: voted no and closed, and, the attempt naming none, the agent a guard of its part, every approval of the class pending at it ended.
 procedure refuse_app(Names?, Info?, Attempt?, Peer?, App?, YesNo, App).
-refuse_app(request(_, _), _, At, _, app(S, _, _, R), no, app(S?, K1?, unlocked, [closed(At?), voted(At?, no)|R?])) :-
+refuse_app(request(_, _), _, At, _, app(S, _, L, R), no, app(S?, K1?, L?, [closed(At?), voted(At?, no)|R?])) :-
     ground(At?) |
     attempt_k(At?, K1).
-refuse_app(none, I, At, Id, app(S, _, _, R), En?, app(S?, K1?, unlocked, R1?)) :- ground(At?) |
+refuse_app(none, I, At, Id, app(S, _, L, R), En?, app(S?, K1?, L?, R1?)) :- ground(At?) |
     attempt_k(At?, K1),
     end_approvals(I?, Id?, [closed(At?), voted(At?, no)|R?], R1, En).
 procedure only_me(Peers?, Peer?, YesNo).
@@ -2815,8 +3088,8 @@ tell1(no, Q, X, Ss, [to(Q?, X?)|Ss?]).
 
 %% Vote yes: recorded, sent to the initiator, and the attempt held prepared.
 procedure vote_yes_app(Attempt?, Peer?, App?, Sends, App).
-vote_yes_app(At, Id, app(S, K, _, R), [to(I?, vote(At?, V?))],
-        app(S?, K?, held(At?), [voted(At?, yes)|R?])) :-
+vote_yes_app(At, Id, app(S, K, L, R), [to(I?, vote(At?, V?))],
+        app(S?, K?, [At?|L?], [voted(At?, yes)|R?])) :-
     ground(At?), ground(S?), ground(Id?) |
     attempt_id(At?, I),
     attempt_class(At?, C),
@@ -2828,9 +3101,15 @@ procedure yes_vote(GAtoms?, Bindings?, Vote).
 yes_vote([], Ws, yes(Ws?)).
 yes_vote([G|Gs], Ws, yes(Ws?, [G?|Gs?])).
 %% Vote no, of reason D (Section 3.2, before Definition "Proposing": "vote y records voted(alpha, y), adds message(p, i, vote(alpha, y)) to o_p, ... and, if y = no and p is a guard of [t]_j, ends every approval of [t] pending at p; the reason of a vote no is declined where p has recorded answered(alpha, no) and unable otherwise"): recorded, sent to the initiator with its reason, and, the agent a guard of the attempt's part, every approval of the class pending at it ended, with the notice, the agent its refuser (vGLP f0acbc1, Section 5.4, "The compilation": "or from the vote where the agent's own vote no refused it").
+%% The vote of a refusal, by its reason: unwilling where the person declined, and no otherwise.
+procedure refusal(Reason?, Vote).
+refusal(declined, unwilling).
+refusal(unable, no(unable)).
+refusal(unable(Ls, Hs, Us), no(unable(Ls?, Hs?, Us?))).
 procedure vote_no(Info?, Attempt?, Peer?, Reason?, App?, Sends, Outputs, App).
-vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, no(D?)))], Ns?, app(S?, K?, L?, R2?)) :-
+vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?, L?, R2?)) :-
     ground(At?), ground(D?), ground(R?) |
+    refusal(D?, V),
     attempt_id(At?, P),
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
@@ -2906,10 +3185,13 @@ start_app3(notmine, _, I, At, Id, Ap, Ss?, Cr?, Ns?, Ap1?) :- ground(I?), ground
     attempt_names(At?, Nm),
     named_approval(Nm?, I?, Id?, R?, Apv),
     start_asked(Ak?, Apv?, At?, Id?, Ap?, Ss, Cr, Ns, Ap1).
-%% The approval by which an asked guard votes yes without asking its person (vGLP ec00127, Definition "Starting and Wounding", Start: "where p is asked by alpha and no approval of [t] is pending at p, or, where alpha names a request, none that is an answer yes of p to an attempt naming that request, p records asked(alpha)"; vGLP #25, Code_inbox.md, 2026-11-10 22:08 UTC, item 3): where the attempt names none, an approval of its class pending at the agent; where it names a request, an answer yes of the agent to an attempt naming that request, pending, the agent's own requests not counting.
+%% The approval by which an asked guard votes yes without asking its person (vGLP ec00127, Definition "Starting and Wounding", Start: "where p is asked by alpha and no approval of [t] is pending at p, or, where alpha names a request, none that is an answer yes of p to an attempt naming that request, p records asked(alpha)"; vGLP #25, Code_inbox.md, 2026-11-10 22:08 UTC, item 3): where the attempt names none, an approval of its class pending at the agent; where it names a request, one too, or an answer yes of the agent to an attempt naming that request, pending: an act is willed at an agent if its volition is (IVMAT aa776dc, Section 2, Definition "State"), whoever requested it.
 procedure named_approval(Names?, Info?, Peer?, Recs?, YesNo).
 named_approval(none, I, Id, R, B?) :- approval_of(I?, Id?, R?, B).
-named_approval(request(Rr, K), _, _, R, B?) :- ground(R?) | answer_naming(R?, Rr?, K?, R?, B).
+named_approval(request(Rr, K), I, Id, R, B?) :- ground(R?) |
+    approval_of(I?, Id?, R?, B1),
+    answer_naming(R?, Rr?, K?, R?, B2),
+    or(B1?, B2?, B).
 procedure answer_naming(Recs?, Rho?, Integer?, Recs?, YesNo).
 answer_naming([], _, _, _, no).
 answer_naming([answered(A, yes)|Rs], Rr, K, R, B?) :- ground(A?), ground(Rr?), integer(K?), ground(R?) |
@@ -2977,7 +3259,7 @@ answer_effect(YN, At, St, St1?) :- ground(St?) |
 procedure answer_app(YesNo?, Attempt?, App?, App).
 answer_app(YN, At, app(S, K, L, R), app(S?, K?, L?, [answered(At?, YN?)|R?])).
 
-%% Vote, an own transaction (Definition "Answering and Voting", Vote): yes where the answer is yes and the agent's state is in the domain of its effect in the attempt's part; no otherwise, declined where the person answered no and unable otherwise; a yes is taken only where the question does not wait, so with nothing prepared.
+%% Vote, an own transaction (Definition "Answering and Voting", Vote): yes where the answer is yes and the agent's state is in the domain of its effect in the attempt's part; no otherwise, declined where the person answered no and unable otherwise; a yes is taken only where the question does not wait, so with no rival of the attempt agreed to.
 procedure vote_effect(Info?, Attempt?, St?, Sends, Outputs, St).
 vote_effect(I, At, St, Ss?, Ns?, St1?) :- ground(St?) |
     st_id(St?, Id),
@@ -3001,7 +3283,7 @@ vote_on(yes, no, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
     vote_no(I?, At?, Id?, D?, Ap?, Ss, Ns, Ap1).
 vote_on(no, _, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- vote_no(I?, At?, Id?, declined, Ap?, Ss, Ns, Ap1).
 
-%% Tally (Definition "Deciding", Tally): nothing more where the attempt is closed; otherwise the vote recorded, and on a no the lock released, the attempt closed, the outcome abort told to every other participant with the voter as refuser and its vote's reason, every approval of the class pending at the agent ended where it is a guard of the part, with the notice, and the request the attempt names, if any, deleted from the requests it holds.
+%% Tally (Definition "Deciding", Tally): nothing more where the attempt is closed; otherwise the vote recorded, and on a no the attempt no longer agreed to, the attempt closed, the outcome abort told to every other participant with the voter as refuser and its vote's reason, every approval of the class pending at the agent ended where it is a guard of the part, with the notice, and the request the attempt names, if any, deleted from the requests it holds.
 procedure tally_effect(Info?, Attempt?, Peer?, Vote?, St?, Sends, Outputs, St).
 tally_effect(I, At, F, V, St, Ss?, Ns?, St1?) :- ground(At?), ground(St?) |
     st_closed(At?, St?, Cl),
@@ -3020,6 +3302,7 @@ tally1(no, I, At, F, yes(Ws, Gs), St, Ss?, Ns?, St2?) :- ground(I?), ground(At?)
     set_app(St?, Ap1?, St1),
     tally_last(I?, At?, St1?, Ss, Ns, St2).
 tally1(no, I, At, F, no(D), St, Ss?, Ns?, St3?) :- tally_no(I?, At?, F?, D?, St?, Ss, Ns, St3).
+tally1(no, I, At, F, unwilling, St, Ss?, Ns?, St3?) :- tally_no(I?, At?, F?, declined, St?, Ss, Ns, St3).
 %% On the last yes (vGLP 566c186, Definition "Deciding", Tally: "If y = yes and a yes of every participant other than p is now recorded, p records chose(alpha, w) for some w in W with w_p in g(s) and, for each other participant q', w_q' among the readings recorded with its yes, if there is such a w.  If ... there is none, p refuses alpha ... a refusal on its condition, with itself as refuser, as unable"): the readings chosen, the first in a fixed order --- the participants in the order of the class, the agent's own readings of its state among them, each participant's in the order its vote carried them --- under which the part's condition holds with the schema-binding (choose_readings), recorded chose(At, W), W the readings joined; none, the attempt refused as on a no, the agent its refuser, unable, and unmet(At, N) recorded, N the attempts the agent has committed, which Propose under standing approvals reads.
 procedure tally_last(Info?, Attempt?, St?, Sends, Outputs, St).
 tally_last(I, At, St, Ss?, Ns?, St1?) :- ground(I?), ground(At?), ground(St?) |
@@ -3055,7 +3338,7 @@ tally_chosen(nochoice, I, At, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), gr
 %% The readings chosen for the attempt: of each participant, in the order of the class, its readings, the agent's own of its state and the others' as their votes carried them (readings_in), and the first choice, one of each, under which the condition of the part holds with the schema-binding (first_meeting).
 procedure choose_readings(Info?, Attempt?, Peer?, GAtoms?, Recs?, Chosen).
 choose_readings(I, At, Id, S, R, Ch?) :- ground(I?), ground(At?), ground(Id?), ground(S?), ground(R?) |
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     attempt_class(At?, C),
     readings_of(C?, Id?, S?, Own),
     readings_in(Q?, At?, Id?, Own?, R?, Wss),
@@ -3066,7 +3349,7 @@ choose_readings(I, At, Id, S, R, Ch?) :- ground(I?), ground(At?), ground(Id?), g
     attempt_class(At?, C4),
     term_spec(C4?, Nm4, _, _),
     cond_forms(Nm4?, Fs),
-    info_q(I?, Q2),
+    voters_at(I?, At?, Q2),
     attempt_class(At?, C3),
     held_of_me(C3?, Id?, S?, Own2),
     held_tagged(Q2?, At?, Id?, Own2?, R?, Tg),
@@ -3220,18 +3503,19 @@ held_keep(no, _, R, R?).
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
 tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) |
     st_id(St?, Id),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss),
     st_app(St?, Ap),
     app_recs(Ap?, R),
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
     unable_rec(D?, At?, F?, Id?, R?, R0),
-    guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?))|R0?], R1, En),
+    guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, V?)|R0?], R1, En),
+    refusal(D?, V),
     attempt_class(At?, C2),
     ended_notice(En?, C2?, F?, D?, Ns),
     st_app(St?, Ap2),
-    unlock_recs(Ap2?, R1?, Ap3),
+    unlock_recs(Ap2?, At?, R1?, Ap3),
     set_app(St?, Ap3?, St2),
     st_held(St?, Hd),
     attempt_names(At?, Nm),
@@ -3239,8 +3523,8 @@ tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?)
     set_held(St2?, Hd1?, St3).
 procedure add_rec(Rec?, App?, App).
 add_rec(X, app(S, K, L, R), app(S?, K?, L?, [X?|R?])).
-procedure unlock_recs(App?, Recs?, App).
-unlock_recs(app(S, K, _, _), R, app(S?, K?, unlocked, R?)).
+procedure unlock_recs(App?, Attempt?, Recs?, App).
+unlock_recs(app(S, K, L, _), At, R, app(S?, K?, L1?, R?)) :- release(L?, At?, L1).
 %% The refuser F of the agent's attempt, recorded unable(At, F) where its reason is unable: what Propose under standing approvals reads (vGLP 1d84a35, Definition "Proposing", Propose).
 %% The agent's own refusal on its condition is recorded unmet(At, N) instead (tally_chosen).
 procedure unable_rec(Reason?, Attempt?, Peer?, Peer?, Recs?, Recs).
@@ -3252,7 +3536,7 @@ unable_other(yes, _, _, R, R?).
 unable_other(no, At, F, R, [unable(At?, F?)|R?]).
 
 %% Commit, an own transaction, of an attempt the agent initiated with a yes of every
-%% other participant recorded (vGLP f0acbc1, Definition "Deciding", Commit): the effect applied, the lock released, the
+%% other participant recorded (vGLP f0acbc1, Definition "Deciding", Commit): the effect applied, the attempt no longer agreed to, the
 %% attempt closed and commit told; every approval of the class pending at the agent ended and every request of the class it holds deleted; and the other participants of the attempt introduced to each other, once per pair (vGLP e2bc4f4, Definition "Deciding", Commit: "for every two participants q != r of alpha other than p for which p has not recorded introduced(q, r), p adds message(p, q, intro(r)) and message(p, r, intro(q)) to o_p and records introduced(q, r)"): for each pair {Q, R}, Q preceding R, introduced(Q, R) not recorded, intro(R) sent to Q and intro(Q) to R, each carrying its sender, msg(Q, intro(P, R)), after the outcome, and introduced(Q, R) recorded, the record Introduce peers keeps (commit_pairs, commit_intros).  The participants of a binary transaction other than its initiator are one, so its Commit introduces no one among them.  And the introduction rule's pairs of the part (vGLP 613ee8d, Definition "Introduction Rule, Introduce Peers": "Commit, and Outcome on a commit, of an attempt of [t]_j at p add the same messages and record for every {q, r} in iota_p([t]_j) with q, r in known_p for which p has not recorded introduced(q, r)"), iota_known: for act schemas, "a schema-binding in which p's role requires an atom naming an agent c bound to a variable and the person q in another role gains an atom naming c" gives p the pair {q, c} (Section 5.4, "Act schemas as local specifications"; iota_pairs).
 %% Ready (vGLP 1d84a35, Definition "Proposing", Ready): the agent records readied(At) and tells the initiator ready(At).
 procedure ready_effect(Attempt?, St?, Sends, St).
@@ -3439,8 +3723,9 @@ cname_base(dot(N, _), Q?) :- cname_base(N?, Q).
 cname_base(dot_any(N), Q?) :- cname_base(N?, Q).
 procedure commit_app(Info?, Attempt?, Peer?, App?, Sends, App).
 %% The effect under the readings chosen, which the commit tells (vGLP 566c186, Definition "Deciding", Commit: "s := f(s, w), ... tells outcome(alpha, commit) with w").
-commit_app(I, At, Id, app(S, K, _, R), Ss?, app(S1?, K?, unlocked, R1?)) :-
+commit_app(I, At, Id, app(S, K, L, R), Ss?, app(S1?, K?, L1?, R1?)) :-
     ground(I?), ground(At?), ground(Id?), ground(R?) |
+    release(L?, At?, L1),
     attempt_class(At?, P),
     chose_of(R?, At?, W),
     apply_part(P?, Id?, S?, W?, S1),
@@ -3451,8 +3736,8 @@ commit_app(I, At, Id, app(S, K, _, R), Ss?, app(S1?, K?, unlocked, R1?)) :-
     end_approvals(I?, Id?, [closed(At?)|R0?], R1, _).
 
 %% Yield, at the initiator, on yield(At): nothing more where the attempt is
-%% closed or a yes of every other participant is recorded; otherwise the lock
-%% released, the attempt closed and recorded wounded, and the outcome yield
+%% closed or a yes of every other participant is recorded; otherwise the
+%% attempt no longer agreed to, closed and recorded wounded, and the outcome yield
 %% told (Definition "Deciding", Yield).  An attempt that yields ends no
 %% approval, and its initiator proposes it again, keeping its rank.
 procedure yield_effect(Info?, Attempt?, St?, Sends, St).
@@ -3474,15 +3759,16 @@ closed_or_all(I, At, Id, Cl, R, Done?) :-
 procedure yield_app1(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
 yield_app1(yes, _, _, _, Ap, [], Ap?).
 yield_app1(no, I, At, Id, Ap, Ss?, Ap1?) :- abort_own(I?, At?, Id?, Ap?, Ss, Ap1).
-%% The agent's own attempt aborted, wounded: the lock released, the attempt
+%% The agent's own attempt aborted, wounded: the attempt no longer agreed to, the attempt
 %% closed and recorded wounded, and the outcome yield told to every other
 %% participant (Definition "Starting and Wounding", Wound; Definition
 %% "Deciding", Yield).
 procedure abort_own(Info?, Attempt?, Peer?, App?, Sends, App).
-abort_own(I, At, Id, app(S, K, _, R), Ss?,
-        app(S?, K?, unlocked, [wounded(At?), closed(At?)|R?])) :-
+abort_own(I, At, Id, app(S, K, L, R), Ss?,
+        app(S?, K?, L1?, [wounded(At?), closed(At?)|R?])) :-
     ground(I?), ground(At?), ground(Id?) |
-    info_q(I?, Q),
+    release(L?, At?, L1),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, outcome(At?, yield), Ss).
 
 %% Wound of A against B, an own transaction: where the agent initiated B, B aborted,
@@ -3515,7 +3801,7 @@ introduce_app(Q, R, app(S, K, L, Rc), app(S?, K?, L?, [introduced(Q?, R?)|Rc?]))
 
 procedure all_yes(Info?, Attempt?, Peer?, Recs?, YesNo).
 all_yes(I, At, Id, R, B?) :- ground(At?), ground(Id?), ground(R?) |
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     all_yes1(Q?, At?, Id?, R?, B).
 procedure all_yes1(Peers?, Attempt?, Peer?, Recs?, YesNo).
 all_yes1([], _, _, _, yes).
@@ -3533,7 +3819,7 @@ procedure all_yes2(YesNo?, Peers?, Attempt?, Peer?, Recs?, YesNo).
 all_yes2(no, _, _, _, _, no).
 all_yes2(yes, Ps, At, Id, R, B?) :- all_yes1(Ps?, At?, Id?, R?, B).
 
-%% Outcome (Definition "Deciding", Outcome): the effect applied on commit, the lock released where it holds the attempt, and the attempt closed.  On commit, every approval of the class pending at the agent ended and every request of the class it holds deleted.  On abort, the request the attempt names ended where it is the agent's, and, where the attempt names none, every approval of the class pending at the agent ended where it is a guard of the part that recorded voted yes or answered yes on the attempt; and the notice written where an approval ends, its refuser and reason the outcome's.  On yield, nothing more.
+%% Outcome (Definition "Deciding", Outcome): the effect applied on commit, the attempt no longer agreed to, and the attempt closed.  On commit, every approval of the class pending at the agent ended and every request of the class it holds deleted.  On abort, the request the attempt names ended where it is the agent's, and, where the attempt names none, every approval of the class pending at the agent ended where it is a guard of the part that recorded voted yes or answered yes on the attempt; and the notice written where an approval ends, its refuser and reason the outcome's.  On yield, nothing more.
 procedure outcome_effect(Info?, Attempt?, Decision?, St?, Outputs, Nets, St).
 outcome_effect(I, At, Z, St, Ns?, Ms?, St2?) :- ground(I?), ground(At?), ground(Z?), ground(St?) |
     st_id(St?, Id),
@@ -3692,9 +3978,10 @@ drop_req([held(F, Rr1, K1)|Hs], Rr, K, Hs1?) :- ground(Rr1?), ground(Rr?), integ
     drop_req(Hs?, Rr?, K?, Hs0),
     keep_held(E?, held(F?, Rr1?, K1?), Hs0?, Hs1).
 procedure release(Lock?, Attempt?, Lock).
-release(unlocked, _, unlocked).
-release(held(A), At, unlocked) :- A? =?= At? | true.
-release(held(A), _, held(A?)) :- otherwise | true.
+%% The attempts the agent agreed to, less At.
+release([], _, []).
+release([A|L], At, L?) :- A? =?= At? | true.
+release([A|L], At, [A?|L1?]) :- otherwise | release(L?, At?, L1).
 
 %% The messages a transaction sends, each carrying its sender; an agent sends
 %% a cargo to a recipient at most once, so a message needs no number.
@@ -3933,12 +4220,9 @@ ix_intros(ix(_, _, In, _), In?).
 %% ===========================================================================
 
 %% Ready for a part [t]_j of [t] (Definition "Cargo, App State, Question,
-%% Free, Ready"): free for [t], the lock unlocked and no question of [t]
+%% Free, Ready"): free for [t], no attempt of [t] agreed to and not closed, and no question of [t]
 %% pending (free_i), and the state in the domain of the agent's effect in the
 %% part (ready_parts).
-procedure unlocked(Lock?, YesNo).
-unlocked(unlocked, yes).
-unlocked(held(_), no).
 
 %% No question of the class pending: no attempt of it recorded asked, with no
 %% vote on it and not closed.
@@ -3978,17 +4262,15 @@ answer_of(_, [], no).
 answer_of(At, [answered(A, Y)|_], Y?) :- At? =?= A? | true.
 answer_of(At, [_|Rs], Y?) :- otherwise | answer_of(At?, Rs?, Y).
 
-%% Whether an attempt's class is the class of an entry: the schema-binding of its part has the entry's participants and the same atoms deleted and added at each, and is linked to one of the entry's schema-bindings (in_class).  Its term met st_class when the agent first read it, or is a schema-binding of an entry's class, so the schema-binding determines a transaction.
+%% Whether an attempt's class is the class of an entry: the schema-binding of its part has the entry's participants and the same atoms deleted and added at each, and is linked to one of the entry's schema-bindings.  Its term met st_class when the agent first read it, or is a schema-binding of an entry's class, so it is among the entry's acts (acts_of, act_join).
 procedure of_class(Attempt?, Info?, YesNo).
 of_class(attempt(_, _, _, C, _), I, B?) :- term_of_class(C?, I?, B).
 procedure term_of_class(Class?, Info?, YesNo).
-term_of_class(C, ci(_, Ps, Q, _, Ms), B?) :- ground(C?) |
-    term_spec(C?, _, Rs, Bn),
-    of_class1(Rs?, Bn?, Ps?, Q?, Ms?, B).
-procedure of_class1(RoleSpecs?, Binding?, Deltas?, Peers?, Mates?, YesNo).
-of_class1(Rs, Bn, Ps, Q, Ms, B?) :- ground(Rs?), ground(Bn?) |
-    sig_of(Rs?, Bn?, Ps1),
-    in_class(Rs?, Bn?, Ps1?, Ps?, Q?, Ms?, B).
+term_of_class(C, ci(_, _, _, _, _, As), B?) :- act_in(As?, C?, B).
+procedure act_in(Acts?, Class?, YesNo).
+act_in([], _, no).
+act_in([act(D, _)|_], C, yes) :- C? =?= D? | true.
+act_in([_|As], C, B?) :- otherwise | act_in(As?, C?, B).
 
 %% The participants other than the agent known, or the first that is not.
 procedure others_known(Info?, V?, Known).
@@ -4026,28 +4308,17 @@ procedure go_or_drop(YesNo?, Info?, Cond).
 go_or_drop(yes, I, go(I?)).
 go_or_drop(no, _, drop).
 
-%% Clear: no start held waiting and no question answered yes pending
-%% (Definition "Priority, Waiting, Blocked, Clear").  Propose requires it.
-procedure no_prior_start(V?, YesNo).
-no_prior_start(v(_, _, _, R, Pd, _), B?) :-
-    any_answered_yes(R?, Q),
-    empty_pends(Pd?, E),
-    neg(Q?, NQ),
-    and(E?, NQ?, B).
-procedure empty_pends(Pends?, YesNo).
-empty_pends([], yes).
-empty_pends([_|_], no).
-procedure any_answered_yes(Recs?, YesNo).
-any_answered_yes(R, B?) :- ground(R?) | any_answered_yes1(R?, R?, B).
-procedure any_answered_yes1(Recs?, Recs?, YesNo).
-any_answered_yes1([], _, no).
-any_answered_yes1([answered(G, yes)|Rs], R, B?) :- ground(G?), ground(R?) |
-    pending_rec(G?, R?, P),
-    any_answered_yes2(P?, Rs?, R?, B).
-any_answered_yes1([_|Rs], R, B?) :- otherwise | any_answered_yes1(Rs?, R?, B).
-procedure any_answered_yes2(YesNo?, Recs?, Recs?, YesNo).
-any_answered_yes2(yes, _, _, yes).
-any_answered_yes2(no, Rs, R, B?) :- any_answered_yes1(Rs?, R?, B).
+%% The requests at the agent that are not of its proposals under way: the attempts of the starts held, those of the questions pending and answered yes, and those it agreed to.  A new proposal of the agent is younger than each, so Propose waits for each rival among them.
+procedure requests_at(V?, Lock).
+requests_at(v(_, _, L, R, Pd, _), Rq?) :-
+    held_starts(Pd?, L1),
+    open_answered(R?, L2),
+    app(L1?, L2?, L12),
+    app(L12?, L?, Rq).
+procedure held_starts(Pends?, Lock).
+held_starts([], []).
+held_starts([deferred(msg(_, cargo(_, start(B))))|Ps], [B?|L?]) :- held_starts(Ps?, L).
+held_starts([_|Ps], L?) :- otherwise | held_starts(Ps?, L).
 procedure precedes(Peer?, Peer?, YesNo).
 precedes(P, Q, yes) :- P? @< Q? | true.
 precedes(_, _, no) :- otherwise | true.
@@ -4377,8 +4648,18 @@ keep_class(yes, P, R, [P?|R?]).
 keep_class(no, _, R, R?).
 %% Whether the schema-bindings two terms name, of the class of the entry I, determine one part: the same people marked, and the same atoms required, as multisets, and the same atoms forbidden, at every participant, the deleted and added atoms being the class's (vGLP #15, Code_inbox.md, 2026-10-19 10:50 UTC, item 1).
 procedure same_part(Info?, Class?, Class?, YesNo).
-same_part(I, C1, C2, B?) :- ground(I?), ground(C1?), ground(C2?) |
-    info_q(I?, Q),
+same_part(_, C1, C2, yes) :- C1? =?= C2? | true.
+same_part(ci(_, _, Q, _, _, As), C1, C2, B?) :- otherwise, ground(As?), ground(C1?), ground(C2?) |
+    act_part(As?, C1?, P1),
+    act_part(As?, C2?, P2),
+    same_part0(P1?, P2?, Q?, C1?, C2?, B).
+procedure act_part(Acts?, Class?, ActPart).
+act_part([], _, no_act).
+act_part([act(D, P)|_], C, part_is(P?)) :- C? =?= D? | true.
+act_part([_|As], C, P?) :- otherwise | act_part(As?, C?, P).
+procedure same_part0(ActPart?, ActPart?, Peers?, Class?, Class?, YesNo).
+same_part0(part_is(P1), part_is(P2), _, _, _, B?) :- same(P1?, P2?, B).
+same_part0(_, _, Q, C1, C2, B?) :- otherwise |
     binding_of(C1?, N1, B1),
     binding_of(C2?, N2, B2),
     same_part1(Q?, N1?, B1?, N2?, B2?, B).
@@ -4761,7 +5042,21 @@ st_class(C, st(Id, Ap, D, Se, Rc, ISe, IRc, W, Ca, Pd, Pr, Hd, Ix, Rq), R?,
     ground(Id?) |
     class_info(C?, Id?, Ca?, R, Ca1).
 procedure class_info(Class?, Peer?, Infos?, ClassRes, Infos).
-class_info(C, Id, Ca, R?, Ca1?) :- ground(C?) |
+class_info(C, Id, Ca, R?, Ca1?) :- ground(C?), ground(Ca?) |
+    act_find(Ca?, C?, F),
+    class_info0(F?, C?, Id?, Ca?, R, Ca1).
+%% The entry among whose acts the term C is, or nocls.
+procedure act_find(Infos?, Class?, ClassRes).
+act_find([], _, nocls).
+act_find([I|Is], C, F?) :- ground(I?), ground(C?) |
+    term_of_class(C?, I?, B),
+    act_find1(B?, I?, Is?, C?, F).
+procedure act_find1(YesNo?, Info?, Infos?, Class?, ClassRes).
+act_find1(yes, I, _, _, cls(I?)).
+act_find1(no, _, Is, C, F?) :- act_find(Is?, C?, F).
+procedure class_info0(ClassRes?, Class?, Peer?, Infos?, ClassRes, Infos).
+class_info0(cls(I), _, _, Ca, cls(I?), Ca?).
+class_info0(nocls, C, Id, Ca, R?, Ca1?) :- ground(C?) |
     binding_of(C?, Nm, B),
     class_info1(Nm?, B?, C?, Id?, Ca?, R, Ca1).
 procedure class_info1(Constant?, Binding?, Class?, Peer?, Infos?, ClassRes, Infos).
@@ -4798,20 +5093,41 @@ class_info5(yes, Ps, Rs, B, C, Id, Ca, R?, Ca1?) :- ground(Ps?), ground(Ca?) |
     cache_find(Rs?, B?, Ps?, Ca?, F),
     class_info6(F?, Ps?, C?, Id?, Ca?, R, Ca1).
 procedure class_info6(ClassRes?, Deltas?, Class?, Peer?, Infos?, ClassRes, Infos).
-class_info6(cls(I), _, _, _, Ca, cls(I?), Ca?).
+class_info6(cls(I), _, C, _, Ca, R?, Ca1?) :- ground(I?) |
+    act_join(I?, C?, I1),
+    class_info7(I1?, I?, Ca?, R, Ca1).
 class_info6(nocls, Ps, C, Id, Ca, R?, Ca1?) :-
     new_info(C?, Ps?, Id?, I),
     add_info(I?, Ca?, R, Ca1).
 procedure add_info(Info?, Infos?, ClassRes, Infos).
 add_info(I, Ca, cls(I?), Ca1?) :- ground(I?) | app(Ca?, [I?], Ca1).
+procedure class_info7(Info?, Info?, Infos?, ClassRes, Infos).
+class_info7(I1, I, Ca, cls(I1?), Ca1?) :- ground(I1?) | put_info(Ca?, I?, I1?, Ca1).
+%% The entry I with the act of the term C among its acts, C naming the part of the class that same_part finds for it.
+procedure act_join(Info?, Class?, Info).
+act_join(I, C, I1?) :- ground(I?), ground(C?) |
+    term_of_class(C?, I?, B),
+    act_join1(B?, I?, C?, I1).
+procedure act_join1(YesNo?, Info?, Class?, Info).
+act_join1(yes, I, _, I?).
+act_join1(no, I, C, I1?) :- ground(I?), ground(C?) |
+    term_part_of(I?, C?, Pr),
+    act_join2(Pr?, I?, C?, I1).
+procedure act_join2(PartRes?, Info?, Class?, Info).
+act_join2(part(pt(T, _, _)), ci(D, Ps, Q, Pts, Ms, As), C, ci(D?, Ps?, Q?, Pts?, Ms?, [act(C?, T?)|As?])).
+act_join2(nopart, I, _, I?).
+procedure put_info(Infos?, Info?, Info?, Infos).
+put_info([], _, _, []).
+put_info([J|Is], I, I1, [I1?|Is?]) :- I? =?= J? | true.
+put_info([J|Is], I, I1, [J?|Is1?]) :- otherwise | put_info(Is?, I?, I1?, Is1).
 
 %% The agent's entry for the class of a schema-binding of the participants and atoms Ps: the entry one of whose schema-bindings it is linked to (in_class), and nocls where none is.
 procedure cache_find(RoleSpecs?, Binding?, Deltas?, Infos?, ClassRes).
 cache_find(_, _, _, [], nocls).
-cache_find(Rs, B, Ps, [ci(C, Ps1, Q, Pts, Ms)|Is], R?) :-
+cache_find(Rs, B, Ps, [ci(C, Ps1, Q, Pts, Ms, As)|Is], R?) :-
     ground(Rs?), ground(B?), ground(Ps?), ground(Ps1?), ground(Q?), ground(Ms?) |
     in_class(Rs?, B?, Ps?, Ps1?, Q?, Ms?, E),
-    cache_find1(E?, ci(C?, Ps1?, Q?, Pts?, Ms?), Rs?, B?, Ps?, Is?, R).
+    cache_find1(E?, ci(C?, Ps1?, Q?, Pts?, Ms?, As?), Rs?, B?, Ps?, Is?, R).
 procedure cache_find1(YesNo?, Info?, RoleSpecs?, Binding?, Deltas?, Infos?, ClassRes).
 cache_find1(yes, I, _, _, _, _, cls(I?)).
 cache_find1(no, _, Rs, B, Ps, Is, R?) :- cache_find(Rs?, B?, Ps?, Is?, R).
@@ -4832,15 +5148,50 @@ new_info0(C, Ps, Ms1, Q, Rf, Id, I?) :- ground(C?), ground(Q?), ground(Rf?) |
     class_mates(Nm?, B?, Ms2?, Q?, Rf?, Ms),
     new_info1(C?, Ps?, Ms?, Id?, I).
 procedure new_info1(Class?, Deltas?, Mates?, Peer?, Info).
-new_info1(C, Ps, Ms, Id, ci(C?, Ps?, Q?, Pts?, Ms?)) :- ground(Ps?), ground(Ms?) |
+new_info1(C, Ps, Ms, Id, I?) :- ground(C?), ground(Ps?), ground(Ms?), ground(Id?) |
+    deltas_peers(Ps?, Q),
+    info_parts_of(Ms?, Q?, Id?, Pts),
+    new_info2(C?, Ps?, Ms?, Id?, Pts?, I).
+procedure new_info2(Class?, Deltas?, Mates?, Peer?, Parts?, Info).
+new_info2(C, Ps, Ms, Id, Pts, I?) :- ground(C?), ground(Ps?), ground(Ms?), ground(Pts?) |
     deltas_peers(Ps?, Q),
     deltas_peers(Ps?, Q1),
-    info_parts_of(Ms?, Q1?, Id?, Pts).
+    acts_of(Ms?, Pts?, Q1?, Id?, As),
+    act_join(ci(C?, Ps?, Q?, Pts?, Ms?, As?), C?, I).
+%% The acts of the schema-bindings Ms of a class, each act(C, T): C its term, and T the term of the part among Pts that it determines.
+procedure acts_of(Mates?, Parts?, Peers?, Peer?, Acts).
+acts_of([], _, _, _, []).
+acts_of([mate(N, B, G, _)|Ms], Pts, Q, Id, [A?|As?]) :-
+    ground(N?), ground(B?), ground(Pts?), ground(Q?), ground(Id?) |
+    class_of(N?, B?, Id?, C),
+    act_of(C?, Pts?, N?, B?, G?, Q?, A),
+    acts_of(Ms?, Pts?, Q?, Id?, As).
+procedure act_of(Class?, Parts?, Constant?, Binding?, Peers?, Peers?, Act).
+act_of(C, Pts, N, B, G, Q, act(C?, T?)) :- ground(C?), ground(Pts?) |
+    act_among(Pts?, C?, Am),
+    act_term(Am?, Pts?, C?, N?, B?, G?, Q?, T).
+%% Whether the term C names one of the parts.
+procedure act_among(Parts?, Class?, YesNo).
+act_among([], _, no).
+act_among([pt(T, _, _)|_], C, yes) :- C? =?= T? | true.
+act_among([_|Pts], C, B?) :- otherwise | act_among(Pts?, C?, B).
+procedure act_term(YesNo?, Parts?, Class?, Constant?, Binding?, Peers?, Peers?, Class).
+act_term(yes, _, C, _, _, _, _, C?).
+act_term(no, [pt(T, _, _)], _, _, _, _, _, T?).
+act_term(no, [], C, _, _, _, _, C?).
+act_term(no, [pt(T, G1, _), P|Pts], C, N, B, G, Q, R?) :-
+    ground(T?), ground(N?), ground(B?), ground(G?), ground(Q?) |
+    binding_of(T?, N1, B1),
+    same_bpart(Q?, N?, B?, G?, N1?, B1?, G1?, S),
+    act_term1(S?, T?, [P?|Pts?], C?, N?, B?, G?, Q?, R).
+procedure act_term1(YesNo?, Class?, Parts?, Class?, Constant?, Binding?, Peers?, Peers?, Class).
+act_term1(yes, T, _, _, _, _, _, _, T?).
+act_term1(no, _, Pts, C, N, B, G, Q, R?) :- act_term(no, Pts?, C?, N?, B?, G?, Q?, R).
 
 procedure info_q(Info?, Peers).
-info_q(ci(_, _, Q, _, _), Q?).
+info_q(ci(_, _, Q, _, _, _), Q?).
 procedure info_parts(Info?, Parts).
-info_parts(ci(_, _, _, Pts, _), Pts?).
+info_parts(ci(_, _, _, Pts, _, _), Pts?).
 
 %% The participants of a class and the atoms each deletes and adds: the join
 %% of those of the roles sent to it (GSC, Definition "Compilation").
@@ -7154,6 +7505,8 @@ procedure v_ms(V?, GAtoms).
 v_ms(v(_, S, _, _, _, _), S?).
 procedure v_recs(V?, Recs).
 v_recs(v(_, _, _, R, _, _), R?).
+procedure v_lock(V?, Lock).
+v_lock(v(_, _, L, _, _, _), L?).
 procedure v_pends(V?, Pends).
 v_pends(v(_, _, _, _, Pd, _), Pd?).
 procedure v_kn(V?, Kn).
