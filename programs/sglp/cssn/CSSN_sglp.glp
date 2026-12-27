@@ -41,6 +41,7 @@ source([
    type('CsMk', [step('CsStep', 'Key', 'Key'), bf('Key'), none]),
    type('CsStep', [meet, befriend, guard]),
    type('CsPair', [acq('Key', 'Key')]),
+   type('CsTwo', [knowing('Key', 'Key', 'Key', 'Key'), friends('Key', 'Key', 'Key', 'Key')]),
 
    %% THE CENSUS.  cs_village1 draws one village of ten families, the run's (Udi, 2026-10-24: an hour at most); cs_villages four villages of ten families, cs_villages40 forty, for the cost
    %% run.  A family has two parents 70 times in 100 and one otherwise, and one, two or three children,
@@ -229,6 +230,11 @@ source([
    clause(cs_friends([], []), [], []),
    clause(cs_friends([friend(var('Q')) | var('As')], [var('Q?') | var('Fs?')]), [], [cs_friends(var('As?'), var('Fs'))]),
    clause(cs_friends([var('_') | var('As')], var('Fs?')), [otherwise], [cs_friends(var('As?'), var('Fs'))]),
+   %% cs_acquainted(As?, Ks): the persons and children that the atoms As have the person know by the contract; the agent knows more, as those a view of another names.
+   decl(cs_acquainted(dual('List'('Atom')), 'List'('Key'))),
+   clause(cs_acquainted([], []), [], []),
+   clause(cs_acquainted([knows(var('Q')) | var('As')], [var('Q?') | var('Ks?')]), [], [cs_acquainted(var('As?'), var('Ks'))]),
+   clause(cs_acquainted([var('_') | var('As')], var('Ks?')), [otherwise], [cs_acquainted(var('As?'), var('Ks'))]),
    decl(cs_parenting(dual('List'('Atom')), 'List'('Key'))),
    clause(cs_parenting([], []), [], []),
    clause(cs_parenting([guardian(var('C')) | var('As')], [var('C?') | var('Cs?')]), [], [cs_parenting(var('As?'), var('Cs'))]),
@@ -407,7 +413,7 @@ source([
    clause(cs_child_request1(nothing, var('_'), var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    clause(cs_child_request1(pick(var('_')), nothing, var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    decl(cs_child_request2(dual('CsPick'), dual('Key'), dual('Key'), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
-   clause(cs_child_request2(pick(var('Sc')), var('R'), var('Q'), var('_'), var('Me'), var('_'), var('_'), var('_'), var('_'), slot(propose(children_befriend(var('R?'), var('Sc?'), var('Me?'), var('Q?'))))), [], []),
+   clause(cs_child_request2(pick(var('Sc')), var('R'), var('Q'), var('_'), var('Me'), var('_'), var('_'), var('Atoms'), var('_'), slot(var('W?'))), [ground(var('Sc?'))], [cs_acquainted(var('Atoms?'), var('Kn')), cs_mem(var('Sc?'), var('Kn?'), var('In')), cs_present(var('In?'), friends(var('R?'), var('Sc?'), var('Me?'), var('Q?')), slot(var('W')))]),
    clause(cs_child_request2(nothing, var('_'), var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    decl(cs_cm_request(dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
    clause(cs_cm_request(var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [ground(var('As?')), ground(var('Atoms?'))], [cs_parenting(var('Atoms?'), var('Mine')), cs_friends(var('Atoms?'), var('Fr')), cs_attr_families(var('As?'), var('All')), cs_cm_request0(var('All?'), var('Mine?'), var('Fr?'), var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
@@ -418,8 +424,16 @@ source([
    clause(cs_cm_request1(nothing, var('_'), var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    clause(cs_cm_request1(pick(var('_')), nothing, var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
    decl(cs_cm_request2(dual('CsPick'), dual('Key'), dual('Key'), dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
-   clause(cs_cm_request2(pick(var('Sc')), var('R'), var('Q'), var('_'), var('Me'), var('_'), var('_'), var('_'), var('_'), slot(propose(children_acquaint(var('R?'), var('Sc?'), var('Me?'), var('Q?'))))), [], []),
+   clause(cs_cm_request2(pick(var('Sc')), var('R'), var('Q'), var('_'), var('Me'), var('_'), var('_'), var('Atoms'), var('_'), slot(var('W?'))), [ground(var('Sc?'))], [cs_acquainted(var('Atoms?'), var('Kn')), cs_mem(var('Sc?'), var('Kn?'), var('In')), cs_present(var('In?'), knowing(var('R?'), var('Sc?'), var('Me?'), var('Q?')), slot(var('W')))]),
    clause(cs_cm_request2(nothing, var('_'), var('_'), var('Local'), var('Me'), var('Ks'), var('As'), var('Atoms'), var('S'), slot(var('W?'))), [], [cs_offer(var('Local?'), var('Me?'), var('Ks?'), var('As?'), var('Atoms?'), var('S?'), slot(var('W')))]),
+   %% cs_present(In?, X?, slot(W)): two children, R of Me and Sc of Q, are to come to know each other, X knowing(R, Sc, Me, Q), or to befriend, friends(R, Sc, Me, Q): the act, where Me's agent knows Sc, In yes.
+   %% Where it does not, Me presents R to Q, child_acquaint(R, Q, Me): the two children come to know each other only if each
+   %% parent knows the child of the other (Children:2), knows(Sc) among Me's atoms, and Me comes to know Sc when Q presents Sc to Me.
+   decl(cs_present(dual('YesNo'), dual('CsTwo'), dual('Slot'('Request')))),
+   clause(cs_present(yes, knowing(var('R'), var('Sc'), var('Me'), var('Q')), slot(propose(children_acquaint(var('R?'), var('Sc?'), var('Me?'), var('Q?'))))), [], []),
+   clause(cs_present(yes, friends(var('R'), var('Sc'), var('Me'), var('Q')), slot(propose(children_befriend(var('R?'), var('Sc?'), var('Me?'), var('Q?'))))), [], []),
+   clause(cs_present(no, knowing(var('R'), var('_'), var('Me'), var('Q')), slot(propose(child_acquaint(var('R?'), var('Q?'), var('Me?'))))), [], []),
+   clause(cs_present(no, friends(var('R'), var('_'), var('Me'), var('Q')), slot(propose(child_acquaint(var('R?'), var('Q?'), var('Me?'))))), [], []),
    %% cs_introduce: propose(introduce(Q, Me, C)), Q and C two friends of Me who are parents of the census,
    %% other than Me, drawn uniformly, so that Q comes to know C; an offer of friendship where there are fewer than two.
    decl(cs_introduce(dual('Integer'), dual('Key'), dual('List'('Key')), dual('List'('CsAttr')), dual('List'('Atom')), dual('Integer'), dual('Slot'('Request')))),
