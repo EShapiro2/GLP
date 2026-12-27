@@ -2,7 +2,7 @@
 % Owner: CSSN.
 % Sphere: abstract.
 % Paper: Childhood: A Grassroots Sphere for Children's Digital Life, in preparation; CSSN, Child-Safe Social Networking, has its app.
-% Extends: Children inherits from Warded Groups (Warded-Groups.txt beside this file).
+% Extends: Children inherits from Warded Groups (calculus/abstract/Warded-Groups).
 % Defines: child: a child is a ward that a minor operates, and takes an act by the will of the minor.
 % Schemas: Children.glp beside this file, the full schemas, printed by calculus/tools/adopt.py Children from the Logic pragmas and never written by hand.
 Children
