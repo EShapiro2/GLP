@@ -29,6 +29,8 @@ digital sphere has Digital X for each abstract X that a contract of the digital 
     python3 calculus/tools/spheres.py --check   prints what differs from what is written, and exits 1 if anything does
     python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
                                                 NAMES.txt, tools/), on which tools/gcsas.py is run
+    --ref REF, after any of them                reads the owners' texts of GLP at REF (default: origin/main); the build
+                                                of the site has --ref HEAD, so a change of main waits for the merge
 """
 import json, os, re, shutil, sys
 
@@ -36,6 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import names as NM
 
+REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'origin/main'
 SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
 FILES = ('contract.txt', 'logic-pragmas.txt')
 
@@ -313,6 +316,9 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof.', "AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof and Alice holds a record of Alf's attestation Proof."),
     ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf may send Text to Bob, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text and Alf and Bob are friends.', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired, Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text, Alf and Bob are friends and Alf judges to send Text to Bob.'),
     ('Provenance Groups', 'logic-pragmas.txt', 'Logic pragmas.\n', 'Logic pragmas.\nVocabulary: z judges to send t to y = judges_message(z,t,y); z has sent t to y = sent(z,t,y).\nComputable: z judges to send t to y.\nAfter x sends t to y by judgement, which requires x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.\n'),
+    # Services, the word of its definition (Udi 2026-12-27 18:51 UTC, file 96 item 12; the digital paper at 816fc62)
+    ('Services', 'contract.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
+    ('Services', 'logic-pragmas.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
     ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
@@ -469,6 +475,8 @@ def apply(n, f, text, rules):
         if who == '*':
             text = rename(text, {old: new})
         else:
+            if new and old not in text and new in text:      # the owner's text on main has it already
+                continue
             if old not in text:
                 raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
             text = text.replace(old, new)
@@ -614,7 +622,8 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
                   ('  Wendy: Alice asks to be your guardian.', None),
                   ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
     'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
-    'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>')],     # GSA T13, 16:04 UTC, item 5
+    'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <dora> <mail> <name> [Delist me unshown] <dora> <mail> <name>')],     # GSA T13, 16:04 UTC, item 5; GSA T14, 2026-12-27 20:27 UTC, item 3
+    'AppStore': [('Listing: Carol [List] [Delist]', 'Listing: Carol [List] [Delist] <prog> <bob>')],     # GSA T14, the same
     'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)
     'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
     'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
@@ -641,7 +650,7 @@ def interfaces(abstract, digital, dname):
     X has X's, Digital X has them too, and a contract of the digital sphere alone its own."""
     try:
         import owners
-        files = owners.owner_files('origin/main')
+        files = owners.owner_files(REF)
     except Exception:
         return
     def text_of(n):
@@ -690,6 +699,7 @@ IMP_RULES = {
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
                     "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
                    (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
+                   (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
                     "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
     'Digital Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
@@ -712,7 +722,7 @@ def implementation_of(text):
 def implementations(digital):
     try:
         import owners
-        files = owners.owner_files('origin/main')
+        files = owners.owner_files(REF)
     except Exception:
         return
     for n, rules in IMP_RULES.items():
