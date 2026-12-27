@@ -82,6 +82,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [], [atom(knows, [role(2)])]), rs(guarded, [atom(knows, [role(1)])], [], [], [atom(knows, [role(1)])])]), schema(appoint, [num(r)], [rs(guarded, [], [], [atom(knows, [role(2)])], []), rs(unguarded, [atom(role, [role(1), num(r)])], [], [atom(knows, [role(1)])], [])]), schema(arbitrate, [], [rs(guarded, [atom(done, [])], [], [atom(role, [pvar(o), val(arbiter)])], [atom(done, [])])]), schema(resign, [pvar(o), num(r)], [rs(guarded, [], [atom(role, [pvar(o), num(r)])], [], [])]), schema(concur, [], [rs(guarded, [atom(concurs, [role(2)])], [], [atom(knows, [role(2)]), atom(role, [role(2), num(r)])], [atom(concurs, [role(2)])]), rs(unguarded, [atom(concurred, [role(1)])], [], [atom(knows, [role(1)]), atom(role, [role(1), num(s)])], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(acquaint, schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [], [atom(knows, [role(2)])]), rs(guarded, [atom(knows, [role(1)])], [], [], [atom(knows, [role(1)])])]))
 .
@@ -2681,7 +2685,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

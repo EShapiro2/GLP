@@ -243,6 +243,7 @@ interface([
   compiled(atom_of, 2),
   compiled(env_atom, 2),
   compiled(contract_schemas, 1),
+  compiled(unguarded_schemas, 1),
   compiled(schema_entry, 2),
   compiled(schema_numeric, 2),
   compiled(schema_forms, 2),

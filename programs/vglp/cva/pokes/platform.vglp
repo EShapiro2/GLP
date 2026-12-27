@@ -84,6 +84,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [], [atom(friend, [role(1)])])]), schema(begin, [], [rs(guarded, [atom(counting, []), atom(tick, [num(0)])], [], [], [atom(counting, [])])]), schema(count, [num(t1)], [rs(unguarded, [atom(tick, [num(t1)])], [atom(tick, [num(t)])], [atom(counting, [])], [])]), schema(arm, [], [rs(guarded, [atom(armed, [])], [], [], [atom(armed, [])])]), schema(poke, [], [rs(unguarded, [atom(poked, [role(2)])], [], [atom(armed, []), atom(friend, [role(2)])], [atom(poked, [role(2)])]), rs(unguarded, [atom(poked_by, [role(1)])], [], [atom(friend, [role(1)])], [atom(poked_by, [role(1)])])]), schema(unpoke, [], [rs(unguarded, [], [atom(poked, [role(2)])], [atom(armed, []), atom(friend, [role(2)])], []), rs(unguarded, [], [atom(poked_by, [role(1)])], [atom(friend, [role(1)])], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([schema(count, [num(t1)], [rs(unguarded, [atom(tick, [num(t1)])], [atom(tick, [num(t)])], [atom(counting, [])], [])]), schema(poke, [], [rs(unguarded, [atom(poked, [role(2)])], [], [atom(armed, []), atom(friend, [role(2)])], [atom(poked, [role(2)])]), rs(unguarded, [atom(poked_by, [role(1)])], [], [atom(friend, [role(1)])], [atom(poked_by, [role(1)])])]), schema(unpoke, [], [rs(unguarded, [], [atom(poked, [role(2)])], [atom(armed, []), atom(friend, [role(2)])], []), rs(unguarded, [], [atom(poked_by, [role(1)])], [atom(friend, [role(1)])], [])])])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(befriend, schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [], [atom(friend, [role(1)])])]))
 .
@@ -2690,7 +2694,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

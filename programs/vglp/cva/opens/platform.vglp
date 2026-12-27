@@ -86,6 +86,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [], [atom(friend, [role(1)])])]), schema(mark, [], [rs(guarded, [atom(w, [role(2)])], [], [atom(friend, [role(2)])], [atom(w, [role(2)])]), rs(unguarded, [atom(marked_by, [role(1)])], [], [atom(friend, [role(1)])], [])]), schema(rmark, [], [rs(guarded, [atom(r, [role(2)])], [], [atom(friend, [role(2)])], [atom(r, [role(2)])]), rs(unguarded, [atom(rmarked_by, [role(1)])], [], [atom(friend, [role(1)])], [])]), schema(u1, [], [rs(unguarded, [atom(x, [role(2)])], [], [atom(r, [role(2)])], [atom(x, [role(2)])]), rs(unguarded, [atom(y, [role(1)])], [], [atom(w, [role(1)])], [])]), schema(u2, [], [rs(unguarded, [atom(y, [role(2)])], [], [atom(w, [role(2)])], [atom(y, [role(2)])]), rs(unguarded, [atom(x, [role(1)])], [], [], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([schema(u1, [], [rs(unguarded, [atom(x, [role(2)])], [], [atom(r, [role(2)])], [atom(x, [role(2)])]), rs(unguarded, [atom(y, [role(1)])], [], [atom(w, [role(1)])], [])]), schema(u2, [], [rs(unguarded, [atom(y, [role(2)])], [], [atom(w, [role(2)])], [atom(y, [role(2)])]), rs(unguarded, [atom(x, [role(1)])], [], [], [])])])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(befriend, schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [], [atom(friend, [role(1)])])]))
 .
@@ -2678,7 +2682,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

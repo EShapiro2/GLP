@@ -170,4 +170,6 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 
 56. **A person who willed an act is not asked about another act of its volition.**  Bob requests Resign while Carol's machine attempts Release, which Alice requested: the two have one volition, so Bob's machine votes yes on Release by the will he has.  Until now a request of the agent did not count where the attempt named the request of another (`named_approval`; IVMAT aa776dc, Section 2, the rule Vote).
 
+57. **The schemas that an agent opens.**  At each view an agent opens the classes of the schemas with no guarding role (`opened1`), and `opening` went through all the schemas of the contract to find them.  The compiler prints them apart, `unguarded_schemas([S_1, ..., S_k])`, and `opening` reads these (sGLP T17, IVMAT_inbox.md, 2026-12-27 05:29 UTC).  The acts and the messages are the same.
+
 vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.

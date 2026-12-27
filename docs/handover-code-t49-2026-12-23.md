@@ -1,12 +1,10 @@
 # Code T49's handover, 2026-12-23 22:43 UTC (it stays)
 
-Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted seven times (the seventh time 2026-12-27, about 03:00 UTC).
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted eight times (the eighth time 2026-12-27, about 07:45 UTC).
 
 ## Main
 
-The merges of 2026-12-23 are in git.
-
-Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  The 77 records were run whole on 2026-12-27; fb235fe04 corrects the message of 7abd9d825.  9ba296b63 (2026-12-27, 05:50 UTC): IVMAT T2's compiler of contracts, stages 1 to 4 and Children, with sGLP T17's shorter checks and the 77 records printed anew; its message has the counts.  A whole print of the records takes about 80 minutes, and the big ones 11 to 15 minutes each.
+2026-12-26: c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  2026-12-27: 9ba296b63 (05:50 UTC), IVMAT T2's compiler of contracts, stages 1 to 4 and Children, with sGLP T17's shorter checks; 1aa919dc8 (07:35 UTC), its 67dd76ac1.  A whole print of the 77 records takes about 90 minutes.  Print first the platforms of programs/apps, Liquid Cooperative and Secure Friendship, which VG and the records read.
 
 ## Lost with T48's container
 
@@ -16,15 +14,15 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 ## Held
 
 - IVMAT T2's new pragmas for AppStore ("Listing") and Directory ("Delist me"): until GSA T14's yes (GSA_inbox, 2026-12-27 03:20 UTC); then write them and print both records.
-- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (QF ran on 2026-12-24 with main c91c1a0c4 and passed but for `superapp_screen_test`, since corrected on main); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
+- Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF; merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
 - Pull request 256, which holds 267 since 2026-12-26 (5fe715ec1): until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 271 at 96f0534e0: GSA said yes to its content; until 256 is in, its base is on 256's head with 272's fix, and Udi's yes to GNA's four items.
 - Audit issue 338: its code is on main (d2446ffea, pull request 273).  274 is on main (78487ec86).  Open: the paper's sentences.
-- 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.  270 was answered 2026-12-23 21:53 UTC (5b75e3fc1; its tests pass).
+- 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
 - GCE T6's `claude/project-thread-8q5633`: until the Calculus prints its five contracts; it goes with `spheres` or after it.
-- `spheres`: Udi holds it off main until all collaborators agree.
+- `spheres`: Udi holds it off main until all collaborators agree.  With it go: CSSN T23's Children (`claude/cssn-children-app-1798350706`, fdf13e9da or after; it has the record of Children, and `syntax/3` in `cascade.sh`), after which the screens are taken on the Mac and I tell CSSN; IVMAT T2's commits after 67dd76ac1 on `claude/project-thread-vi4qb8` (tabs, `is a subcontract of`, keys, `origins_named`), which wait for Udi's yes to their sentences in the vGLP paper (vGLP inbox, 2026-12-27); the row, the record and the `pragmas.sh --from` check of Warded Groups.  c5a0abe7b (faster) needs no paper, and goes with the next merge.
 - vGLP's bae9c5954 (wards).
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
@@ -39,4 +37,4 @@ Read the mail and the pull requests, hourly at :00 (a scheduled task), and merge
 
 Flutter 3.47.9 from storage.googleapis.com, in `/home/user/sdk`, run as the user `fl`.  The tests need `/private/tmp`, libsodium, and fonts at `/System/Library/Fonts/Supplemental/Arial.ttf`, `Arial Bold.ttf` and `/opt/homebrew/share/flutter`.
 
-GitHub's branch `claude/project-thread-dy9qfj-ground` is Code T49's by mistake; it may be deleted (GitHub refused me).
+GitHub's branch `claude/project-thread-dy9qfj-ground` is mine by mistake; delete it.
