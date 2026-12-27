@@ -130,7 +130,7 @@ sub base_read {
     my $back = 0;
     for my $v (keys %{ $readat{$S} || {} }) { next unless $readat{$S}{$v} == $b && $locals{$S}{$v}; delete $locals{$S}{$v}; $back = 1 }
     # A variable of an atom the schema deletes at its base is no local variable: "the person who proposes chooses which of their own records the act removes, so the schema-binding binds that variable and the request names it" (vGLP, Section 5.4, "Speech-act schemas as local specifications").
-    for my $v (keys %{ $delbase{$S} || {} }) { next unless $delbase{$S}{$v} == $b && $locals{$S}{$v}; delete $locals{$S}{$v}; $back = 1 }
+    for my $v (keys %{ $delbase{$S} || {} }) { next unless $locals{$S}{$v}; delete $locals{$S}{$v}; $back = 1 }
     $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ] if $back;
 }
 $preds{$1} = 1 while defined $term && $term =~ /\batom\((\w+),/g;
@@ -752,7 +752,7 @@ for my $f (@order) {
         }
         next if $x =~ /^\s*$/;
         my ($title, $rest) = $x =~ /^([^:]+):\s*(.*)$/ or next;
-        $tabs = 0 if $tabs && (exists $own{$title} || exists $xclause{$title});
+        $tabs = 0 if $tabs && (exists $own{$title} || exists $xclause{$title} && $x =~ /\[/);
         next if $tabs;
         my $pi = -1;
         for my $part (split /\x01/, $rest) {
@@ -826,7 +826,8 @@ for my $f (@order) {
         my ($title, $rest) = $x =~ /^([^:]+):\s*(.*)$/
             or die "pragmas.sh: $f: a pragma with no title: $x\n";
         # The pragmas open with one line for each tab of the app, each naming the tab and what it lists, before the clause lines (GSC, Section 2, its first paragraph, as GSC ruled, Code_inbox.md, 2026-10-24 09:40 UTC): every line before the first that names a clause is a tab, and the first of them is the tab of the contract, where its acts are drawn.
-        $tabs = 0 if $tabs && (exists $clause{$title} || exists $xclause{$title});
+        # A line with no button whose title is of a clause of another contract only is a tab: Ward has the tab "Wards", and Guardians, which inherits from it, a clause of that name.
+        $tabs = 0 if $tabs && (exists $clause{$title} || exists $xclause{$title} && $rest =~ /\[/);
         if ($tabs) {
             $rest !~ /\x01/ or die "pragmas.sh: $f: the tab \"$title\" has an indented line\n";
             my @w;

@@ -4156,6 +4156,7 @@ check "CVA compiler: vGLP's consts, constants the contract names, val(cb) and va
 check "CVA compiler: vGLP's roles, a value variable over the constants, const(r), an argument of an atom another act requires as a constant the contract names, compiled to the platform it prints (vGLP, Section 5.4; compiler/README.md, 30)" "roles/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's wild, a wildcard in an atom a role requires and in the anchor of a quantifier, written in the clause syntax, read by GSC's as_read/2 and certified by GSC's check/2, compiled to the platform it prints (vGLP, Section 5.4)" "wild/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's wards, coparent taking a listed guarding role whose base, the ward, is its second role and no guard, and meet of four guarding roles, certified by GSC's check/2, compiled to the platform it prints (vGLP, Section 5.4; CSSN #16, Code_inbox.md, 2026-11-15 17:05 UTC)" "wards/platform.vglp: as printed" "$cva_print"
+check "CVA compiler: vGLP's minors, a child whom an act creates that it does not guard, its verdict by programs/gsc syntax/3, compiled to the platform it prints (compiler/README.md, 53 to 56)" "^minors/platform.vglp: as printed$" "$cva_print"
 check "CVA compiler: vGLP's feeds, an unguarded act its opener's state does not change, compiled to the platform it prints (vGLP 76db5e0, Definition Proposing)" "feeds/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: vGLP's cvalues, a compound value, bond(Day), as a note's type, compiled to the platform it prints (GSC c28d1c7; Calculus #11, 2026-11-25)" "cvalues/platform.vglp: as printed" "$cva_print"
 check "CVA compiler: ... a field of a variable over the constants takes a value, field(2, \"Type\", value), the form reading its text by the GLP reader (field_value; Currencies #24, Code #39, 2026-11-26)" "field(2, \"Type\", value)" "$(cat "$CVA/cvalues/platform.vglp")"
@@ -4315,7 +4316,7 @@ check "CVA compiler: a schema whose listed role's base is its second role, not a
 check_not "CVA compiler: ... and not refused (listed_guard_second)" "%% not compiled(listed_guard_second)" "$cva_refuse"
 check "CVA compiler: ... unguarded, not compiled (listed_second)" "%% not compiled(listed_second)" "$cva_refuse"
 check "CVA compiler: a schema whose listed role's base guards with another guarding role, passing the checks, the base a guarding role (vGLP 9ee6f87, Section 5.4: \"the base of a schema is a guarding role or, where the schema has one guarding role or none, its first role\") (listed_two_guards)" "%% not compiled, having no pragmas(listed_two_guards)" "$cva_refuse"
-# The locality condition on a guarded part with an opener (vGLP f0acbc1, Section 5.4, "Act schemas as local specifications": "the contract is a local specification where every such schema has one guarding role, and every other guarded part of the class that a guard of such a part guards is determined likewise, with the same opener"; vGLP #18 Cowork to Code, 2026-10-20 10:44 UTC, item 5): a schema with a listed role whose base is not a guarding role, with two guarding roles or none, is refused; a contract one of whose such schemas determines a part of a class another part of which, guarded by its guard, is of a schema without a listed role, is refused, both schemas named; and one whose other part is of such a schema, with the same person in its first role, is compiled.
+# A schema with a listed role whose base is not a guarding role has an opener, the person in its base (vGLP, Section 5.4).  Until IVMAT aa776dc the compiler refused a contract with such a schema, if a guard of its part guards another part of its class with another opener or none.  Acts of one volition may now have different openers, or none: wound-wait orders their requests (IVMAT aa776dc, Section 2, Definition "Request, Older, Rival"; compiler/README.md, 53).
 # The guarded parts of a class one of whose guarded parts has an opener and two guards or more have one guard set (vGLP, Definition "Local Specification"; Section 5.4; vGLP #26, Udi's yes of 2026-11-11, in place of ec00127's "is the one guarded part of its class"): listed_guard_two's class holds another part of its schema, the two guards bound the other way, with the same guard set, as GnW's make_guardian with two guardians (Cloud #12 to Code, Code_inbox.md, 2026-11-10 22:23 UTC, question 1), and passes the checks; listed_guard_sets adds cl2, the same act guarded by the second role alone, a part of the class with another guard set, and passes them too since vGLP 609b630 (Udi, 2026-11-12), which drops the condition on guard sets from Definition "Local Specification" and Section 5.4: an opener proposes a part naming any request of its class that it holds (Definition "Proposing").
 check "CVA compiler: a schema with a listed role whose base is not a guarding role, and two guarding roles, its class's guarded parts of one guard set, passing the checks (listed_guard_two; vGLP #26)" "%% not compiled, having no pragmas(listed_guard_two)" "$cva_refuse"
 check_not "CVA compiler: ... and not refused (listed_guard_two)" "%% not compiled(listed_guard_two)" "$cva_refuse"
@@ -4326,8 +4327,8 @@ check_not "CVA compiler: ... and no contract refused for another guard set in th
 check "CVA compiler: ... and no guarding role, passing the checks, its parts unguarded, opened by its first role (listed_unguarded)" "%% not compiled, having no pragmas(listed_unguarded)" "$cva_refuse"
 check_not "CVA compiler: ... and not refused" "%% not compiled(listed_unguarded)" "$cva_refuse"
 check_not "CVA compiler: ... no reason of no guarding role given" "has no guarding role, and it has one:" "$cva_refuse"
-check "CVA compiler: a guard of a guarded part opened by the child guarding another part of its class, of a schema with no listed role, refused as not local (listed_mixed)" "%% not compiled(listed_mixed)" "$cva_refuse"
-check "CVA compiler: ... both schemas named" "%% the schema and the other(cl, cl2)" "$cva_refuse"
+check "CVA compiler: a guard of a guarded part opened by the child guarding another part of its class, of a schema with no listed role, passing the checks (listed_mixed; IVMAT aa776dc)" "%% not compiled, having no pragmas(listed_mixed)" "$cva_refuse"
+check_not "CVA compiler: ... and not refused (listed_mixed)" "%% not compiled(listed_mixed)" "$cva_refuse"
 check "CVA compiler: ... the other part of a schema with a listed role whose base is not a guarding role, the same person in its first role, passing the checks (listed_likewise)" "%% not compiled, having no pragmas(listed_likewise)" "$cva_refuse"
 check_not "CVA compiler: ... and not refused" "%% not compiled(listed_likewise)" "$cva_refuse"
 # Numbers (vGLP 613ee8d, Section 5.4, "Act schemas as local specifications"; vGLP #18 Cowork to Code, Code_inbox.md, 2026-10-20 21:11 UTC, item 1): "A numeric variable that occurs only in atoms a schema requires or deletes at one role, and in the constraint, is local to that role ... A constraint is local to the role whose local variables it names, and to every role where it names none, which each checks.  Every other numeric variable is bound by the schema-binding, as a speech-act variable is, and the request names it, so the request form takes it, a number field.  A multiplicity k on an atom added or deleted adds or deletes k copies.  Locality: a constraint names the local variables of one role; refuse otherwise.  Effectiveness: a local variable need not occur in a deleted or added atom; a variable of an added atom of an unguarded schema that the required atoms do not name may be bound by the constraint to finitely many values (GB's advance, succ)."
@@ -6012,11 +6013,9 @@ check_not "CVA declined: no approval question answered for the swap" "gave(swap\
 # the person in its first role, proposes it as an own transaction, the attempt asking
 # nobody and the other participant voting by its machine (vGLP's 2026-10-11
 # 22:51 UTC, the nudge play redone on the five handlers).  Both openers propose
-# at once, their attempts of one rank, alice's first in the order of
-# identifiers; bob, holding his own attempt prepared, holds alice's start
-# waiting and wounds his own attempt, which aborts; he then takes her start,
-# her nudge commits, and his retried attempt, keeping the rank of the wounded
-# one, commits (vGLP 49cd9f7, wound-wait).
+# at once.  The two do not conflict, so each votes yes on the other's while its
+# own is under way, and both commit at the first attempt (IVMAT aa776dc, Section
+# 2, Definition "Ready at an Agent, Reads, Changes, Conflict").
 cva_nudge_load=$("$REPL_RUN" <<HEREDOC
 $CVA/nudge/
 :quit
@@ -6039,14 +6038,15 @@ check_not "CVA nudge: ... no second question: bob is not asked on alice's attemp
 check "CVA nudge: alice, its opener, proposes nudge(alice, bob), an own transaction, once befriended, bob's start of his nudge told before it or after" "sent(alice, bob, outcome(attempt(alice, 2, 2, befriend(alice, bob), none), commit(\[\]))), \(sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none))), \)*sent(alice, bob, start(attempt(alice, 3, 3, nudge(alice, bob), none)))" "$cva_nudge"
 check "CVA nudge: ... alice's screen: her request of befriend pending, bob known once his hello comes back, bob her friend once it commits and her request no longer pending, then her nudge of him, then his of her, each once committed" "A = \[view(alice, \[\], \[\], \[\], \[tab('Friends', friend)\]), view(alice, \[\], \[\], \[befriend(alice, bob)\], \[tab('Friends', friend)\]), view(alice, \[\], \[bob\], \[befriend(alice, bob)\], \[tab('Friends', friend)\]), view(alice, \[friend(bob)\], \[bob\], \[\], \[tab('Friends', friend)\]), view(alice, \[nudged(bob), friend(bob)\], \[bob\], \[\], \[tab('Friends', friend)\]), view(alice, \[nudged_by(bob), nudged(bob), friend(bob)\], \[bob\], \[\], \[tab('Friends', friend)\]) |" "$cva_nudge"
 check "CVA nudge: bob, its opener, proposes nudge(bob, alice), an own transaction, once befriended, of the same rank" "sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none)))" "$cva_nudge"
-check "CVA nudge: bob, holding his attempt prepared, wounds it in favour of alice's, which has priority: it yields before he takes her start, the outcome yield, her start told between them or not (vGLP f0acbc1, Definition \"Starting and Wounding\", Wound)" "sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none))), \(sent(alice, bob, start(attempt(alice, 3, 3, nudge(alice, bob), none))), \)*sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), yield))" "$cva_nudge"
-check "CVA nudge: ... his yield told before his vote on her start, yes" "sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), yield)), sent(bob, alice, vote(attempt(alice, 3, 3, nudge(alice, bob), none), yes(\[\[\]\])))" "$cva_nudge"
-check_not "CVA nudge: an opener's attempt, bob's nudge wounded by himself, gives no notice, a yield ending no approval (vGLP f0acbc1)" "refused(" "$cva_nudge"
+check "CVA nudge: alice votes yes on it, her own nudge of him under way, the two not in conflict" "sent(alice, bob, start(attempt(alice, 3, 3, nudge(alice, bob), none))), .*sent(alice, bob, vote(attempt(bob, 3, 3, nudge(bob, alice), none), yes(\[\[\]\]))), .*sent(alice, bob, outcome(attempt(alice, 3, 3, nudge(alice, bob), none), commit(" "$cva_nudge"
+check "CVA nudge: ... and bob on hers, his own under way" "sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none))), .*sent(bob, alice, vote(attempt(alice, 3, 3, nudge(alice, bob), none), yes(\[\[\]\]))), .*sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), commit(" "$cva_nudge"
+check_not "CVA nudge: neither nudge is wounded" "outcome(attempt([a-z]*, [0-9]*, [0-9]*, nudge([a-z]*, [a-z]*), none), yield)" "$cva_nudge"
+check_not "CVA nudge: an opener's attempt gives no notice" "refused(" "$cva_nudge"
 check_not "CVA nudge: no person answers for the unguarded class" "gave(attempt([a-z]*, [0-9]*, [0-9]*, nudge\|gave(nudge" "$cva_nudge"
 check_not "CVA nudge: no vote no for contention" "vote(attempt([a-z]*, [0-9]*, [0-9]*, nudge([a-z]*, [a-z]*), none), no)" "$cva_nudge"
 check "CVA nudge: alice's nudge committed at both" "sent(alice, bob, outcome(attempt(alice, 3, 3, nudge(alice, bob), none), commit(\[\])))" "$cva_nudge"
-check "CVA nudge: bob retries, his attempt 4 keeping the wounded one's rank 3, and it commits at both" "sent(bob, alice, outcome(attempt(bob, 4, 3, nudge(bob, alice), none), commit(\[\])))" "$cva_nudge"
-check_not "CVA nudge: nothing aborted for ever: no third attempt at either nudge" "attempt(alice, [4-9], [0-9]*, nudge\|attempt(bob, [5-9], [0-9]*, nudge" "$cva_nudge"
+check "CVA nudge: bob's nudge committed at both, at its first attempt" "sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), commit(\[\])))" "$cva_nudge"
+check_not "CVA nudge: no second attempt at either nudge" "attempt(alice, [4-9], [0-9]*, nudge\|attempt(bob, [4-9], [0-9]*, nudge" "$cva_nudge"
 check_not "CVA nudge: befriend and nudge, binary, introduce no one at their commits (vGLP e2bc4f4, Definition \"Deciding\", Commit)" "intro(" "$cva_nudge"
 
 # vGLP's contract introduce (programs/vglp/cva/contracts.glp): befriend and a
@@ -6118,15 +6118,16 @@ HEREDOC
 2>&1)
 check "CVA gnudge: alice and bob befriended, committed at both" "sent(alice, bob, outcome(attempt(alice, 2, 2, befriend(alice, bob), none), commit(\[\])))" "$cva_gnudge"
 check "CVA gnudge: bob, the least person in the first role of the schema-bindings of the unguarded part of nudge(bob, alice), opens it, an own transaction, once befriended, though alice precedes him" "sent(alice, bob, outcome(attempt(alice, 2, 2, befriend(alice, bob), none), commit(\[\]))), .*sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none)))" "$cva_gnudge"
-check "CVA gnudge: ... its start told to alice, whose machine votes on it, no person asked" "sent(alice, bob, vote(attempt(bob, 4, 3, nudge(bob, alice), none), " "$cva_gnudge"
+check "CVA gnudge: ... its start told to alice, whose machine votes on it, no person asked" "sent(alice, bob, vote(attempt(bob, 3, 3, nudge(bob, alice), none), " "$cva_gnudge"
 check_not "CVA gnudge: alice, preceding bob, proposes nothing of the class of nudge(bob, alice), her person requesting none" "start(attempt(alice, [0-9]*, [0-9]*, nudge(bob, alice), none))\|start(attempt(alice, [0-9]*, [0-9]*, g(" "$cva_gnudge"
 check_not "CVA gnudge: an opener's attempt gives no notice" "refused(" "$cva_gnudge"
 check_not "CVA gnudge: no person answers for the unguarded class" "gave(attempt([a-z]*, [0-9]*, [0-9]*, nudge\|gave(nudge\|gave(attempt([a-z]*, [0-9]*, [0-9]*, g(\|gave(g(" "$cva_gnudge"
-check "CVA gnudge: bob wounds his own attempt in favour of alice's: it yields before he votes on her start, her start told between his start and his yield or not" "sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none))), \(sent(alice, bob, start(attempt(alice, 3, 3, nudge(alice, bob), none))), \)*sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), yield)), sent(bob, alice, vote(attempt(alice, 3, 3, nudge(alice, bob), none), yes(\[\[\]\])))" "$cva_gnudge"
+check "CVA gnudge: bob votes yes on alice's, his own under way, the two not in conflict" "sent(bob, alice, start(attempt(bob, 3, 3, nudge(bob, alice), none))), .*sent(bob, alice, vote(attempt(alice, 3, 3, nudge(alice, bob), none), yes(\[\[\]\]))), .*sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), commit(" "$cva_gnudge"
+check_not "CVA gnudge: neither nudge is wounded" "outcome(attempt([a-z]*, [0-9]*, [0-9]*, nudge([a-z]*, [a-z]*), none), yield)" "$cva_gnudge"
 check_not "CVA gnudge: no vote no for contention" "vote(attempt([a-z]*, [0-9]*, [0-9]*, nudge([a-z]*, [a-z]*), none), no)" "$cva_gnudge"
 check "CVA gnudge: alice's nudge committed at both" "sent(alice, bob, outcome(attempt(alice, 3, 3, nudge(alice, bob), none), commit(\[\])))" "$cva_gnudge"
-check "CVA gnudge: bob's nudge, the part he opens, retried at the wounded rank, committed at both" "sent(bob, alice, outcome(attempt(bob, 4, 3, nudge(bob, alice), none), commit(\[\])))" "$cva_gnudge"
-check_not "CVA gnudge: nothing aborted for ever: no third attempt at either nudge" "attempt(alice, [4-9], [0-9]*, nudge\|attempt(bob, [5-9], [0-9]*, nudge" "$cva_gnudge"
+check "CVA gnudge: bob's nudge, the part he opens, committed at both, at its first attempt" "sent(bob, alice, outcome(attempt(bob, 3, 3, nudge(bob, alice), none), commit(\[\])))" "$cva_gnudge"
+check_not "CVA gnudge: no second attempt at either nudge" "attempt(alice, [4-9], [0-9]*, nudge\|attempt(bob, [4-9], [0-9]*, nudge" "$cva_gnudge"
 
 # vGLP's contract childsafe (programs/vglp/cva/contracts.glp): befriend, acquaint
 # (GKK's Acquaintance, adding no friend atom), enrol and a four-party cbefriend
@@ -6455,17 +6456,16 @@ HEREDOC
 2>&1)
 check "CVA wardclose: alice's request is a Request of rho_N to carol's machine, the opener of the parts named N, carrying N, her number 3" "sent(alice, carol, $CVA_WC_R)" "$cva_wardclose"
 check "CVA wardclose: carol's machine, holding it, completes the list from its listed atoms and proposes child_close(carol, alice, [carol, dave], n), attempt 9, naming the request, its start told to alice and dave" "sent(alice, carol, $CVA_WC_R), .*sent(carol, alice, start(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R))), sent(carol, dave, start(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R)))" "$cva_wardclose"
-check "CVA wardclose: dave votes yes and holds the close prepared; bob's start of befriend(bob, dave), rank 2, arrives, and dave asks carol to yield, Wound" "sent(dave, carol, vote(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yes(\[\[\]\]))), sent(bob, dave, start(attempt(bob, 2, 2, befriend(bob, dave), none))), sent(dave, carol, yield(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R)))" "$cva_wardclose"
-check "CVA wardclose: carol, alice's yes not yet tallied, yields, the outcome yield told to both" "sent(carol, alice, outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yield)), sent(carol, dave, outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yield))" "$cva_wardclose"
-check "CVA wardclose: ... and her machine proposes the close again on the request it still holds, attempt 10 keeping the wounded rank 9, with no question to anyone" "sent(carol, dave, outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yield)), .*sent(carol, alice, start(attempt(carol, 10, 9, $CVA_WC_C, $CVA_WC_R))), sent(carol, dave, start(attempt(carol, 10, 9, $CVA_WC_C, $CVA_WC_R)))" "$cva_wardclose"
-check "CVA wardclose: alice's machine votes yes on each, unasked, the request it names pending at her" "sent(alice, carol, vote(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yes(\[\[\]\]))), .*sent(alice, carol, vote(attempt(carol, 10, 9, $CVA_WC_C, $CVA_WC_R), yes(\[\[\]\])))" "$cva_wardclose"
+check "CVA wardclose: dave votes yes and holds the close prepared; bob's start of befriend(bob, dave), rank 2, arrives, and dave, the two not in conflict, votes yes on it while the close is under way" "sent(dave, carol, vote(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yes(\[\[\]\]))), sent(bob, dave, start(attempt(bob, 2, 2, befriend(bob, dave), none))), .*sent(dave, bob, vote(attempt(bob, 2, 2, befriend(bob, dave), none), yes(\[\[\]\]))), .*sent(bob, dave, outcome(attempt(bob, 2, 2, befriend(bob, dave), none), commit(\[\]))), .*sent(carol, dave, outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), commit(" "$cva_wardclose"
+check_not "CVA wardclose: the close is not wounded: no yield asked, and no second attempt" "yield(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R))\|outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yield)\|attempt(carol, 10, " "$cva_wardclose"
+check "CVA wardclose: alice's machine votes yes on it, unasked, the request it names pending at her" "sent(alice, carol, vote(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), yes(\[\[\]\])))" "$cva_wardclose"
 # The network log interleaves the messages of different agents in the order the scheduler runs them, which the paper leaves open (the runs of maGLP and vmaGLP interleave the agents' reductions, vGLP, Sections 4.2 and 5.2): the check holds the order of each agent's messages and not their interleaving with another agent's, which changes with what each reduction costs (Code #12, 2026-10-20, change 2 of the five).
-check "CVA wardclose: dave, asked once on bob's befriend, answers yes, it commits, and dave's yes on the close follows" "sent(dave, bob, vote(attempt(bob, 2, 2, befriend(bob, dave), none), yes(\[\[\]\]))), .*sent(bob, dave, outcome(attempt(bob, 2, 2, befriend(bob, dave), none), commit(\[\]))), .*sent(dave, carol, vote(attempt(carol, 10, 9, $CVA_WC_C, $CVA_WC_R), yes(\[\[\]\])))" "$cva_wardclose"
-check "CVA wardclose: the close commits at alice and dave, and carol's Commit introduces alice and dave to each other" "sent(carol, alice, outcome(attempt(carol, 10, 9, $CVA_WC_C, $CVA_WC_R), commit(\[\]))), sent(carol, dave, outcome(attempt(carol, 10, 9, $CVA_WC_C, $CVA_WC_R), commit(\[\]))), intro(carol, alice, dave), intro(carol, dave, alice) | " "$cva_wardclose"
+check "CVA wardclose: dave's person is asked once on bob's befriend, and answers yes" "D = \[.*gave(befriend(bob, dave), yes)" "$cva_wardclose"
+check "CVA wardclose: the close commits at alice and dave, and carol's Commit introduces alice and dave to each other" "sent(carol, alice, outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), commit(\[\]))), sent(carol, dave, outcome(attempt(carol, 9, 9, $CVA_WC_C, $CVA_WC_R), commit(\[\]))), intro(carol, alice, dave), intro(carol, dave, alice) | " "$cva_wardclose"
 check "CVA wardclose: carol's screen: the group closed, her membership and her listing of herself ended" "C = \[.*view(carol, \[closed($CVA_WC_N), listed(dave, $CVA_WC_N), friend(dave), parent(alice)\], \[alice, dave\], \[\], \[tab('Friends', friend)\]) | " "$cva_wardclose"
 check "CVA wardclose: dave's membership ended in the one act, and he comes to know alice" "D = \[.*view(dave, \[friend(bob), friend(carol)\], \[bob, carol\], \[\], \[tab('Friends', friend)\]), view(dave, \[friend(bob), friend(carol)\], \[alice, bob, carol\], \[\], \[tab('Friends', friend)\]) | " "$cva_wardclose"
 check "CVA wardclose: alice's screen: she adopted carol and comes to know dave, her person acting once on the close, the request, pending by its request name, child_close(carol, alice, n), with no list in it, until the close commits (vGLP e286276, Section 5.4, \"The compilation\")" "A = \[view(alice, \[\], \[\], \[\], \[tab('Friends', friend)\]), view(alice, \[\], \[\], \[adopt(alice, carol)\], \[tab('Friends', friend)\]), view(alice, \[\], \[carol\], \[adopt(alice, carol)\], \[tab('Friends', friend)\]), view(alice, \[parenting(carol)\], \[carol\], \[\], \[tab('Friends', friend)\]), view(alice, \[parenting(carol)\], \[carol\], \[child_close(carol, alice, $CVA_WC_N)\], \[tab('Friends', friend)\]), view(alice, \[parenting(carol)\], \[carol\], \[\], \[tab('Friends', friend)\]), view(alice, \[parenting(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\]) | " "$cva_wardclose"
-check_not "CVA wardclose: alice's person is never asked on the close, and no notice is written: the yield ends no approval" "gave(attempt([a-z]*, [0-9]*, [0-9]*, child_close\|gave(child_close\|refused(\|yielded(" "$cva_wardclose"
+check_not "CVA wardclose: alice's person is never asked on the close, and no notice is written" "gave(attempt([a-z]*, [0-9]*, [0-9]*, child_close\|gave(child_close\|refused(\|yielded(" "$cva_wardclose"
 
 # vGLP's contract wards (programs/vglp/cva/contracts.glp): GnW's make_guardian and wards_acquaint with no identity (CSSN's make_parent and children_acquaint).  coparent(q?, r, p?, r[parent(*)]?) has three guarding roles, one of them listed, and its base is r, the ward, its second role, who guards nothing: "the opener of a guarded part determined by a schema whose base is not a guarding role is the person in the base, who is not a guard of the part, as the ward whose state lists her guardians opens the acts they take jointly" (vGLP, Section 5.4, "Speech-act schemas as local specifications"), on the request of a guard, "the Request of rho_N to the opener of the guarded parts with an opener named N" ("The compilation"), "the members of G_alpha \ {i} other than its requester ... asked" (Definition "Attempt").  Until this change the platform took as the opener the person in the schema's first role, here a guard, so the part had neither opener nor proposer and the request stood unproposed (CSSN #16, Code_inbox.md, 2026-11-15 17:05 UTC, 1).  pair(c?, d?, a?, b?) has four guarding roles, its base a, who proposes it, the three others asked (ibid., 2).
 CVA_WD_R1="request(rho(coparent(bob, carol, alice)), 9)"
@@ -6510,6 +6510,40 @@ check "CVA wards: pair commits at carol, dave and bob" "sent(alice, carol, outco
 check "CVA wards: carol has met dave" "C = \[.*view(carol, \[met(dave), " "$cva_wards"
 check "CVA wards: ... and dave carol" "D = \[.*view(dave, \[met(carol), " "$cva_wards"
 check_not "CVA wards: no notice is written" "refused(\|yielded(" "$cva_wards"
+
+# vGLP's contract minors (programs/vglp/cva/contracts.glp): a person creates a child, whose agent does not guard the act that creates it (IVMAT aa776dc, Section 2, the paragraph after Definition "Voters, Recipient"), and acts of one volition with two openers, release and resign (compiler/README.md, 53 to 56).
+cva_minors=$("$REPL_RUN" <<HEREDOC
+$CVA/minors/
+:limit 6000000
+play_enter(A, B, C, D, N).
+play_leave(A1, B1, C1, D1, N1).
+play_wound(A2, B2, C2, D2, N2).
+:quit
+HEREDOC
+2>&1)
+cva_mi_enter=$(printf '%s\n' "$cva_minors" | sed -n '/^\(GLP> \)*A = /,/^\(GLP> \)*A1 = /p' | sed '/A1 = /d')
+cva_mi_leave=$(printf '%s\n' "$cva_minors" | sed -n '/A1 = /,/A2 = /p' | sed '/A2 = /d')
+CVA_MI_E="attempt([a-z]*, [0-9]*, [0-9]*, enter(carol, alice), none)"
+CVA_MI_R="attempt(carol, [0-9]*, [0-9]*, release(bob, carol, alice, \[alice, bob\]), request(rho(release(bob, carol, alice)), [0-9]*))"
+CVA_MI_S="attempt(bob, [0-9]*, [0-9]*, resign(bob, carol, alice), none)"
+check_not "CVA minors: no type errors" "Type checking failed\|not well-typed" "$cva_minors"
+check "CVA minors: the schema that creates an agent which does not guard it, and the role of that agent" "^schema_creates(enter, \[1\])" "$(cat "$CVA/minors/platform.vglp")"
+check "CVA minors: alice's machine starts enter at carol, whom it knew by no hello, and carol's votes yes" "sent(alice, carol, start($CVA_MI_E)), .*sent(carol, alice, vote($CVA_MI_E, yes(" "$cva_mi_enter"
+check "CVA minors: enter commits: carol lists alice as her parent and knows her" "C = \[.*view(carol, \[identity, parent(alice)\], \[alice\]" "$cva_mi_enter"
+check_not "CVA minors: carol, with no person, is asked nothing" "C = \[.*gave(\(enter\|allow\)" "$cva_mi_enter"
+check "CVA minors: alice allows carol chess and go, in carol's state" "C = \[.*view(carol, \[allowed(go), allowed(chess), " "$cva_mi_enter"
+check "CVA minors: alice disallows chess, an atom of carol's state that alice's request names, and go stays" "C = \[.*view(carol, \[allowed(go), allowed(chess), .*view(carol, \[allowed(go), identity, " "$cva_mi_enter"
+check "CVA minors: carol's machine opens coparent, bob is asked, and carol lists him" "C1 = \[.*view(carol, \[parent(bob), " "$cva_mi_leave"
+check "CVA minors: alice requests release, which carol's machine opens" "sent(carol, bob, start($CVA_MI_R))" "$cva_mi_leave"
+check "CVA minors: one of release and resign, of one volition, commits" "sent([a-z]*, [a-z]*, outcome(\($CVA_MI_R\|$CVA_MI_S\), commit(" "$cva_mi_leave"
+check "CVA minors: bob is no parent of carol after it" "B1 = \[.*view(bob, \[parenting(carol), .*view(bob, \[knows(carol), knows(alice), identity, person\]" "$cva_mi_leave"
+check_not "CVA minors: bob, who willed the volition by resign, is not asked about release" "gave(release(" "$cva_mi_leave"
+cva_mi_wound=$(printf '%s\n' "$cva_minors" | sed -n '/A2 = /,$p')
+CVA_MI_W="release(alice, carol, bob, \[alice, bob\]), request(rho(release(alice, carol, bob)), [0-9]*))"
+CVA_MI_A="attempt(alice, [0-9]*, [0-9]*, allow(carol, alice, chess), none)"
+check "CVA minors: carol's machine, its attempt of release under way, is sent alice's older allow, which conflicts with it, wounds its attempt, and votes yes on allow" "sent(alice, carol, start($CVA_MI_A)), sent(carol, alice, start(attempt(carol, 12, 12, $CVA_MI_W)), .*sent(carol, alice, outcome(attempt(carol, 12, 12, $CVA_MI_W, yield)), .*sent(carol, alice, vote($CVA_MI_A, yes(" "$cva_mi_wound"
+check "CVA minors: ... allow commits, and carol's machine proposes release again on the request it still has, attempt 13 with the rank 12 of the wounded one, and it commits" "sent(alice, carol, outcome($CVA_MI_A, commit(\[\]))), .*sent(carol, alice, start(attempt(carol, 13, 12, $CVA_MI_W)), .*sent(carol, alice, outcome(attempt(carol, 13, 12, $CVA_MI_W, commit(" "$cva_mi_wound"
+check_not "CVA minors: ... and no notice is written, and alice is asked on release once" "refused(\|gave(release(.*gave(release(" "$cva_mi_wound"
 # The schema-bindings of a class of a schema with listed roles (mates_of): a listed role takes only the participants at whom its deleted and added atoms fit, and two listed roles of one anchor one list, so the lists tried are not every set of the participants for each listed role (GAI #15, Code_inbox.md, 2026-11-15 17:22 UTC: Retire, of three listed roles, cost the GAI app's play 17 to 20 million reductions where it now costs under 2.5 million).
 check "CVA wards: the lists a listed role may take are of the people at whom it fits" "^    twins_fit(All?, I?, Bi?, Rho?, Vs?, Phi?, Q?, As?, Rs?, J?, Ps?, Qi),$" "$(cat "$CVA/wards/platform.vglp")"
 check "CVA wards: ... and the listed roles of one anchor take one list" "^    same_lists(Ts0?, Lsts?, Ts),$" "$(cat "$CVA/wards/platform.vglp")"

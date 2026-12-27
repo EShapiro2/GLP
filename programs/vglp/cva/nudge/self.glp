@@ -14,15 +14,11 @@
 %%   schemas), and its machine proposes it as an own transaction (Section 5.4,
 %%   "Triggers": Propose of an unguarded class, by its opener, one of the agent's
 %%   own transactions), the attempt asking nobody and the other's machine
-%%   voting on its start.  Both propose at once, their attempts of one rank,
-%%   alice's with priority, she preceding bob in the order of identifiers
-%%   (vGLP, Definition "Priority, Waiting, Blocked, Clear"): bob, holding his own
-%%   attempt prepared, holds alice's start waiting and wounds his attempt,
-%%   which yields, the outcome yield (vGLP f0acbc1, Definitions "Starting and
-%%   Wounding" and "Deciding"); alice holds his start waiting, her lock set,
-%%   and takes it, the attempt closed, after its yield.  bob then takes her start and votes
-%%   yes, and her nudge commits at both; bob proposes again, his attempt
-%%   keeping the rank of the wounded one, and it commits at both.
+%%   voting on its start.  Both propose at once.  At each agent the two change
+%%   different atoms, and none that the other reads, so they do not conflict
+%%   (IVMAT aa776dc, Section 2, Definition "Ready at an Agent, Reads, Changes,
+%%   Conflict"): each votes yes on the other's while its own is under way, and
+%%   both commit at the first attempt.
 %%
 %% The types of platform.vglp, written again for the declarations of the
 %% procedures imported from its compiled module.

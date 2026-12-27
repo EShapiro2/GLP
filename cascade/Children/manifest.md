@@ -1,10 +1,10 @@
 # A run of the cascade on Children
 
-- Contract: `Children` (`children` to the checker), its owner's two files `programs/cssn/Children.txt` and `programs/cssn/Children.glp`, copied here as they stood at `e38133ef`.
+- Contract: `Children` (`children` to the checker), its owner's two files `programs/cssn/Children.txt` and `programs/cssn/Children.glp`, copied here as they stood at `0727f2a1`.
 - The paper: `/Users/udi/Grassroots/CSSN (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/cssn/Children.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/cssn/Children.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-27 01:21 UTC by `cascade.sh children`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `e38133ef`; each artefact's source and tool:
+- Run on 2026-12-27 02:08 UTC by `cascade.sh children`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `0727f2a1`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|

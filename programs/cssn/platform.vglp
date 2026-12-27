@@ -4586,10 +4586,13 @@ start_app3(notmine, _, I, At, Id, Ap, Ss?, Cr?, Ns?, Ap1?) :- ground(I?), ground
     attempt_names(At?, Nm),
     named_approval(Nm?, I?, Id?, R?, Apv),
     start_asked(Ak?, Apv?, At?, Id?, Ap?, Ss, Cr, Ns, Ap1).
-%% The approval by which an asked guard votes yes without asking its person (vGLP ec00127, Definition "Starting and Wounding", Start: "where p is asked by alpha and no approval of [t] is pending at p, or, where alpha names a request, none that is an answer yes of p to an attempt naming that request, p records asked(alpha)"; vGLP #25, Code_inbox.md, 2026-11-10 22:08 UTC, item 3): where the attempt names none, an approval of its class pending at the agent; where it names a request, an answer yes of the agent to an attempt naming that request, pending, the agent's own requests not counting.
+%% The approval by which an asked guard votes yes without asking its person (vGLP ec00127, Definition "Starting and Wounding", Start: "where p is asked by alpha and no approval of [t] is pending at p, or, where alpha names a request, none that is an answer yes of p to an attempt naming that request, p records asked(alpha)"; vGLP #25, Code_inbox.md, 2026-11-10 22:08 UTC, item 3): where the attempt names none, an approval of its class pending at the agent; where it names a request, one too, or an answer yes of the agent to an attempt naming that request, pending: an act is willed at an agent if its volition is (IVMAT aa776dc, Section 2, Definition "State"), whoever requested it.
 procedure named_approval(Names?, Info?, Peer?, Recs?, YesNo).
 named_approval(none, I, Id, R, B?) :- approval_of(I?, Id?, R?, B).
-named_approval(request(Rr, K), _, _, R, B?) :- ground(R?) | answer_naming(R?, Rr?, K?, R?, B).
+named_approval(request(Rr, K), I, Id, R, B?) :- ground(R?) |
+    approval_of(I?, Id?, R?, B1),
+    answer_naming(R?, Rr?, K?, R?, B2),
+    or(B1?, B2?, B).
 procedure answer_naming(Recs?, Rho?, Integer?, Recs?, YesNo).
 answer_naming([], _, _, _, no).
 answer_naming([answered(A, yes)|Rs], Rr, K, R, B?) :- ground(A?), ground(Rr?), integer(K?), ground(R?) |

@@ -1783,7 +1783,7 @@ start_app3(notmine, _, I, At, Id, Ap, Ss?, Cr?, Ns?, Ap1?) :- ground(I?), ground
 
 procedure named_approval(Names?, Info?, Peer?, Recs?, YesNo).
 named_approval(none, I, Id, R, B?) :- approval_of(I?, Id?, R?, B).
-named_approval(request(Rr, K), _, _, R, B?) :- ground(R?) | answer_naming(R?, Rr?, K?, R?, B).
+named_approval(request(Rr, K), I, Id, R, B?) :- ground(R?) | approval_of(I?, Id?, R?, B1), answer_naming(R?, Rr?, K?, R?, B2), or(B1?, B2?, B).
 
 procedure answer_naming(Recs?, Rho?, Integer?, Recs?, YesNo).
 answer_naming([], _, _, _, no).

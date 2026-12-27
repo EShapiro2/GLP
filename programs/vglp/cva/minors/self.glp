@@ -1,0 +1,164 @@
+%% ---------------------------------------------------------------------------
+%% The plays of the canonical CVA platform of vGLP's contract minors
+%% (../contracts.glp, contract_named(minors, C)), platform.vglp, which
+%% programs/vglp/cva/compile.sh prints from it: a person creates a child, which
+%% does not guard the act that creates it; the ward, whose state lists its
+%% parents, opens Coparent and Release; Resign has the volition of Release and
+%% another proposer (../compiler/README.md, 53 to 55; IVMAT aa776dc, Section 2,
+%% Definitions "Voters, Recipient", "Request, Older, Rival" and "Wound-Wait").
+%% It runs four agents, their persons scripted and paced on their screens
+%% (../self.glp), and gives each person's log and the network's log of the
+%% cargoes it carries.
+%%
+%% play_enter: alice enters carol, whose agent is started with an empty state
+%% and no person at its screen: alice's machine sends carol the start, carol's
+%% votes yes, and it commits.  alice allows carol chess and go, and disallows
+%% chess, which only carol's state has: go stays.
+%%
+%% play_leave: alice enters carol and has bob, whom she knows, meet carol and made a
+%% parent.
+%% Then alice requests release(bob, carol, alice), which carol's machine opens,
+%% and bob requests resign(bob, carol, alice), which his machine proposes: the
+%% two have one volition, so their attempts are rivals at each agent that has
+%% both, and one of the two is taken, once.  Neither request stays.
+%%
+%% play_wound: alice has bob made a parent of carol, and requests
+%% allow(carol, alice, chess).  bob allows carol go, and then requests
+%% release(alice, carol, bob), so that carol's attempt of release has a larger
+%% rank than alice's of allow.  The two conflict at carol: release removes the
+%% parent(alice) that allow requires.  The network holds alice's start of allow
+%% and carol's start of release to alice until it has both, so that carol's
+%% machine agreed to release when allow arrives: it wounds its attempt, votes
+%% yes on allow, and attempts release again on the request that it still has,
+%% with the rank of the wounded one, and both are taken.
+%%
+%% The types of platform.vglp, written again for the declarations of the
+%% procedures imported from its compiled module.
+%% ---------------------------------------------------------------------------
+
+
+%% The scripted person's steps and log on this platform (../self.glp): the grants of its Drawn, an approval step naming a class, the atoms of its machine state, the approvals pending and the reasons of its views, and its tabs.
+ScriptSteps ::= Steps(Drawn, Class, Atom, Approved, Reason).
+ScriptLog   ::= Logged(Class, Drawn, Atom, Approved, Reason, Tab).
+
+imported procedure platform#agent(Peer?, Stream(Net)?, Stream(Net),
+    Stream(Output), Stream(Ask(Question))).
+imported procedure platform#dispatch(Stream(Ask(Question))?,
+    PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
+
+exported procedure play_enter(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_enter(LA?, LB?, LC?, LD?, N?) :-
+    quartet(open,
+            [own([A0], propose(establish(A0?))),
+             wait(holds(person)),
+             own([A1], propose(enter(carol, A1?))),
+             wait(holds(parenting(carol))),
+             own([A2], propose(allow(carol, A2?, chess))),
+             own([A3], propose(allow(carol, A3?, go))),
+             own([A4], propose(acquaint(A4?, bob))),
+             wait(holds(knows(bob))),
+             own([A5], propose(disallow(carol, A5?, chess)))],
+            [own([B0], propose(establish(B0?))),
+             wait(holds(person)),
+             approval(acquaint(alice, bob), yes)],
+            [],
+            [],
+            LA, LB, LC, LD, N).
+
+exported procedure play_leave(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_leave(LA?, LB?, LC?, LD?, N?) :-
+    quartet(open,
+            [own([A0], propose(establish(A0?))),
+             wait(holds(person)),
+             own([A1], propose(enter(carol, A1?))),
+             wait(holds(parenting(carol))),
+             own([A2], propose(acquaint(A2?, bob))),
+             wait(holds(knows(bob))),
+             own([A5], propose(meet(carol, bob, A5?))),
+             own([A3], propose(coparent(bob, carol, A3?))),
+             own([A4], propose(release(bob, carol, A4?)))],
+            [own([B0], propose(establish(B0?))),
+             wait(holds(person)),
+             approval(acquaint(alice, bob), yes),
+             approval(meet(carol, bob, alice), yes),
+             approval(coparent(bob, carol, alice, [alice]), yes),
+             wait(holds(parenting(carol))),
+             own([B1], propose(resign(B1?, carol, alice)))],
+            [],
+            [],
+            LA, LB, LC, LD, N).
+
+exported procedure play_wound(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_wound(LA?, LB?, LC?, LD?, N?) :-
+    quartet(cross(none, none),
+            [own([A0], propose(establish(A0?))),
+             wait(holds(person)),
+             own([A1], propose(enter(carol, A1?))),
+             wait(holds(parenting(carol))),
+             own([A2], propose(acquaint(A2?, bob))),
+             wait(holds(knows(bob))),
+             own([A5], propose(meet(carol, bob, A5?))),
+             own([A3], propose(coparent(bob, carol, A3?))),
+             own([A4], propose(allow(carol, A4?, chess))),
+             approval(release(alice, carol, bob, [alice, bob]), yes)],
+            [own([B0], propose(establish(B0?))),
+             wait(holds(person)),
+             approval(acquaint(alice, bob), yes),
+             approval(meet(carol, bob, alice), yes),
+             approval(coparent(bob, carol, alice, [alice]), yes),
+             wait(holds(parenting(carol))),
+             own([B1], propose(allow(carol, B1?, go))),
+             own([B2], propose(release(alice, carol, B2?)))],
+            [],
+            [],
+            LA, LB, LC, LD, N).
+
+%% alice, bob, carol and dave, each with its dispatcher and scripted person,
+%% their networks joined.
+procedure quartet(Gate?, ScriptSteps?, ScriptSteps?, ScriptSteps?, ScriptSteps?, Stream(ScriptLog), Stream(ScriptLog),
+    Stream(ScriptLog), Stream(ScriptLog), Stream(Sent(Cargo))).
+quartet(Gt, SA, SB, SC, SD, LA?, LB?, LC?, LD?, N?) :-
+    platform # agent(alice, InA?, OutA, TA, AsA),
+    platform # dispatch(AsA?, ch(GA?, DA), MA),
+    to_person(MA?, TA?),
+    person(DA?, GA, ps(nosess, [], [], SA?), LA),
+    platform # agent(bob, InB?, OutB, TB, AsB),
+    platform # dispatch(AsB?, ch(GB?, DB), MB),
+    to_person(MB?, TB?),
+    person(DB?, GB, ps(nosess, [], [], SB?), LB),
+    platform # agent(carol, InC?, OutC, TC, AsC),
+    platform # dispatch(AsC?, ch(GC?, DC), MC),
+    to_person(MC?, TC?),
+    person(DC?, GC, ps(nosess, [], [], SC?), LC),
+    platform # agent(dave, InD?, OutD, TD, AsD),
+    platform # dispatch(AsD?, ch(GD?, DD), MD),
+    to_person(MD?, TD?),
+    person(DD?, GD, ps(nosess, [], [], SD?), LD),
+    merge(OutA?, OutB?, Net1),
+    merge(OutC?, OutD?, Net2),
+    merge(Net1?, Net2?, Net),
+    gated(Gt?, Net?, Net3),
+    route4(Net3?, alice, InA, bob, InB, carol, InC, dave, InD, N).
+
+%% gated(Gate?, In?, Out): each message passed on; and by cross(A, B) alice's start of allow(carol, alice, chess), A, and carol's start of release to alice, B, each kept until the other has come, and then passed on, alice's first.
+Gate  ::= open ; cross(Kept, Kept).
+Kept  ::= none ; kept(Net).
+procedure gated(Gate?, Stream(Net)?, Stream(Net)).
+gated(open, Ms, Ms?).
+gated(cross(A, B), [M|Ms], Out?) :- ground(M?) |
+    side(M?, S),
+    gated1(S?, A?, B?, M?, Ms?, Out).
+gated(cross(_, _), [], []).
+procedure gated1(Integer?, Kept?, Kept?, Net?, Stream(Net)?, Stream(Net)).
+gated1(1, _, none, M, Ms, Out?) :- gated(cross(kept(M?), none), Ms?, Out).
+gated1(1, _, kept(B), M, Ms, [M?, B?|Ms?]).
+gated1(2, none, _, M, Ms, Out?) :- gated(cross(none, kept(M?)), Ms?, Out).
+gated1(2, kept(A), _, M, Ms, [A?, M?|Ms?]).
+gated1(0, A, B, M, Ms, [M?|Out?]) :- gated(cross(A?, B?), Ms?, Out).
+procedure side(Net?, Integer).
+side(msg(carol, cargo(alice, start(attempt(_, _, _, allow(_, _, chess), _)))), 1).
+side(msg(alice, cargo(carol, start(attempt(_, _, _, release(_, _, _, _), _)))), 2).
+side(_, 0) :- otherwise | true.

@@ -20,10 +20,11 @@ Line  ::= String ; guarded_only(Line) ; unguarded_only(Line) ; standing_only(Lin
         ; cmp_only(Line) ; cmpless_only(Line)
         ; found_only(Line) ; foundless_only(Line)
         ; trust_only(Line) ; trustless_only(Line)
+        ; create_only(Line) ; createless_only(Line)
         ; fn_only(Line).
 Lines ::= [] ; [Line | Lines].
 imported procedure text#fixed_text(Lines).
-imported procedure local#faults(Contract?, Preds?, NumInfos?, Ones?, Strings).
+imported procedure local#faults(Contract?, NumInfos?, Strings).
 imported procedure local#num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, NumInfo).
 imported procedure local#form_cross(Form?, YesNo).
 imported procedure local#tag_form(Form?, Form).
@@ -218,9 +219,8 @@ compile1([L|Ls], _, _, _, _, _, _, _) :-
     lapp(Ls?, ['%% compile end'], Ls1).
 
 procedure compile2(Lines?, Constant?, Contract?, Preds?, Preds?, NumInfos?, Words?, Sames?).
-compile2([], Nm, C, Rf, E, Nt, W, Mk) :- ground(C?), ground(Rf?), ground(Nt?), ground(W?), ground(Mk?) |
-    words_ones(W?, Mk?, Os),
-    local # faults(C?, Rf?, Nt?, Os?, Fs),
+compile2([], Nm, C, Rf, E, Nt, W, Mk) :- ground(C?), ground(Nt?) |
+    local # faults(C?, Nt?, Fs),
     compile3(Fs?, Nm?, C?, Rf?, E?, Nt?, W?, Mk?).
 compile2([L|Ls], _, _, _, _, _, _, _) :-
     send_to_user(['%% compile begin', L?|Ls1?]),
@@ -1040,6 +1040,62 @@ procedure joined(Strings?, String?, String).
 joined([], _, '').
 joined([S], _, S?).
 joined([S, T|Ss], P, J?) :- ground(P?) | joined([T?|Ss?], P?, J1), string_concat([S?, P?, J1?], J).
+%% The shared text's lines, a line create_only(L) printed as L where a schema of the contract creates an agent that does not guard it, and left out where none does, and a line createless_only(L) the other way about.
+procedure create_lines(Lines?, YesNo?, Lines).
+create_lines([], _, []).
+create_lines([create_only(L)|Ls], yes, [L?|Ls1?]) :- create_lines(Ls?, yes, Ls1).
+create_lines([create_only(_)|Ls], no, Ls1?) :- create_lines(Ls?, no, Ls1).
+create_lines([createless_only(_)|Ls], yes, Ls1?) :- create_lines(Ls?, yes, Ls1).
+create_lines([createless_only(L)|Ls], no, [L?|Ls1?]) :- create_lines(Ls?, no, Ls1).
+create_lines([L|Ls], C, [L?|Ls1?]) :- otherwise | create_lines(Ls?, C?, Ls1).
+%% The roles of the agents that each schema creates and that do not guard it: a role that forbids identity and adds it (the Calculus: an act creates an agent if its body has no identity of the agent and its head has one).
+CreateRow   ::= creates(Constant, Ints).
+CreateTable ::= [] ; [CreateRow | CreateTable].
+procedure creates_of(Contract?, CreateTable).
+creates_of([], []).
+creates_of([schema(S, _, Rs)|Ss], T?) :- ground(S?) |
+    created_roles(Rs?, 1, Is),
+    creates_of(Ss?, T1),
+    creates_row(Is?, S?, T1?, T).
+creates_of([cschema(S, _, _, Rs)|Ss], T?) :- ground(S?) |
+    created_roles(Rs?, 1, Is),
+    creates_of(Ss?, T1),
+    creates_row(Is?, S?, T1?, T).
+creates_of([nschema(S, _, _, Rs)|Ss], T?) :- ground(S?) |
+    created_roles(Rs?, 1, Is),
+    creates_of(Ss?, T1),
+    creates_row(Is?, S?, T1?, T).
+procedure creates_row(Ints?, Constant?, CreateTable?, CreateTable).
+creates_row([], _, T, T?).
+creates_row([I|Is], S, T, [creates(S?, [I?|Is?])|T?]).
+procedure created_roles(RoleSpecs?, Integer?, Ints).
+created_roles([], _, []).
+created_roles([R|Rs], I, Is?) :- ground(R?), integer(I?) |
+    rs_guarded(R?, G),
+    rs_lists(R?, P, _, _, N),
+    mem(atom(identity, []), P?, B1),
+    mem(atom(identity, []), N?, B2),
+    neg(G?, B0),
+    and(B0?, B1?, B3),
+    and(B3?, B2?, B),
+    I1 := I? + 1,
+    created_roles(Rs?, I1?, Is1),
+    created_role(B?, I?, Is1?, Is).
+procedure created_role(YesNo?, Integer?, Ints?, Ints).
+created_role(yes, I, Is, [I?|Is?]).
+created_role(no, _, Is, Is?).
+procedure creates_any(CreateTable?, YesNo).
+creates_any([], no).
+creates_any([_|_], yes).
+procedure creates_lines(CreateTable?, Lines).
+creates_lines([], []).
+creates_lines([R|Rs], ['', 'procedure schema_creates(Constant?, Ints).'|L?]) :- creates_lines1([R?|Rs?], L).
+procedure creates_lines1(CreateTable?, Lines).
+creates_lines1([], ['schema_creates(_, []) :- otherwise | true.']).
+creates_lines1([creates(S, Is)|Rs], [T?, '.'|L?]) :- ground(S?), ground(Is?) |
+    T0 =.. [schema_creates, S?, Is?],
+    term_to_string(T0?, T),
+    creates_lines1(Rs?, L).
 procedure set_lines(Lines?, YesNo?, Lines).
 set_lines([], _, []).
 set_lines([set_only(L)|Ls], yes, [L?|Ls1?]) :- set_lines(Ls?, yes, Ls1).
@@ -2287,7 +2343,10 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     ct_name(Kc?, Ct2),
     ct_name(Kc?, Ct3),
     class_lines(Ci?, Ct1?, L1),
-    text # fixed_text(Fx),
+    text # fixed_text(Fxc),
+    creates_of(C?, Ct0),
+    creates_any(Ct0?, Kcr),
+    create_lines(Fxc?, Kcr?, Fx),
     worded_lx(W?, Lx8),
     real_heads(C?, Lx8?, Cr),
     proposal_alts(Cr?, Ps?, Ct2?, Pa),
@@ -2364,7 +2423,10 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     worded_lx(W?, Lx15),
     worded_env(W?, Evv),
     voters # voters_of(C?, Nt?, Wov?, Lx15?, Mr?, Rf?, Evv?, Vt),
-    voter_lines(Vt?, Lvr0),
+    voter_lines(Vt?, Lvr00),
+    creates_of(C?, Ctb),
+    creates_lines(Ctb?, Lcr),
+    lapp(Lvr00?, Lcr?, Lvr0),
     worded_lx(W?, Lx16),
     loose_of(C?, Nt?, Lx16?, Lts),
     loose_lines(Lts?, Llo),

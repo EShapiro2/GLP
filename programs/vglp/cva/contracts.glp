@@ -240,6 +240,30 @@
 %%
 %% coparent's base is r, its second role, the ward, who guards nothing; its guards are the person made a parent, q, the parent who decides, p, and every parent r lists; r is no parent of itself, so r is in no list of a part and guards none.  Its request name is coparent(q, r, p), whose parts, one for each list of r's parents, have the opener r: the Request of rho_N of the parent who decides goes to the ward's machine, which completes the list from its own parent atoms and proposes the part, naming the request, and q and the other parents are asked.  pair's four roles all guard, its base a, the parent its pragma names before its button, who proposes it, the other three asked.  wards/self.glp plays both.
 %%
+%% minors is a child whom a person creates, as Children's Enter, Make guardian, End guardian, Resign, Allow and Disallow (GLP branch spheres d47b6a72d, calculus/abstract/Children):
+%%
+%%   establish(p?)      :  at p  not identity, +identity, +person
+%%   acquaint(p?, q?)   :  at p  person, +knows(q)
+%%                         at q  person, +knows(p)
+%%   enter(r, p?)       :  at r  not identity, +identity, +parent(p)
+%%                         at p  person, +parenting(r)
+%%   meet(r, q?, p?)    :  at r  parent(p), +knows(q)
+%%                         at q  person, +knows(r)
+%%                         at p  knows(q), parenting(r)
+%%   coparent(q?, r, p?, r[parent(*)]?), as in wards, p and r knowing q
+%%   release(q, r, p?, r[parent(*)]?) :  at q  -parenting(r)
+%%                         at r  parent(p), -parent(q)
+%%                         at p and at r[parent(*)]  parenting(r)
+%%   resign(q?, r, p?)  :  at q  -parenting(r)
+%%                         at r  parent(p), -parent(q)
+%%                         at p  parenting(r)
+%%   allow(r, p? ; a)   :  at r  parent(p), not allowed(a), +allowed(a)
+%%                         at p  parenting(r)
+%%   disallow(r, p? ; a):  at r  parent(p), -allowed(a)
+%%                         at p  parenting(r)
+%%
+%% enter creates the agent r, which does not guard it and knows nobody before it; by meet it knows q.  release and resign have one volition: r opens release, whose list of parents it has, and q or p proposes resign.  a of disallow is only in the state of r, and p's request names it (compiler/README.md, 53 to 55).  minors/self.glp plays it.
+%%
 %% days is a contract that requires the day, so that a contract compiled here has an agent that reads the date from its phone whenever it reads a trigger, and holds today(d), d that date, beside its app state, which no schema adds or deletes and which a schema requires and constrains a numeric variable by (vGLP, Section 5.4, "Speech-act schemas as local specifications": "we assume that every phone has the correct date, the date in UTC, and the compiled agent reads it from its phone whenever it computes a condition"; "while the day does not allow it the machine refuses it as unable"):
 %%
 %%   dawn(p?)      :  at p  not dated, +dated, +date(0)
@@ -421,6 +445,7 @@ contract_named(backed, C?) :- backed(C).
 contract_named(wild, C?) :- wild(C).
 contract_named(roles, C?) :- roles(C).
 contract_named(wards, C?) :- wards(C).
+contract_named(minors, C?) :- minors(C).
 contract_named(feeds, C?) :- feeds(C).
 contract_named(cvalues, C?) :- cvalues(C).
 contract_named(holds, C?) :- holds(C).
@@ -464,6 +489,7 @@ introduction_named(backed, no_introduction).
 introduction_named(wild, no_introduction).
 introduction_named(roles, no_introduction).
 introduction_named(wards, no_introduction).
+introduction_named(minors, no_introduction).
 introduction_named(feeds, no_introduction).
 introduction_named(cvalues, no_introduction).
 introduction_named(holds, no_introduction).
@@ -571,6 +597,16 @@ pragmas_named(wards, pragmas([list('"Friends"', [friend])],
      act(adopt, '"Adopt"', [], said([[], [person(1), text('" asks."')]]), '"Friends"', by([1])),
      act(coparent, '"Coparent"', [], said([[person(3), text('" asks."')], [], [person(3), text('" asks."')]]), '"Friends"', by([3])),
      act(pair, '"Pair"', [], said([[person(3), text('" asks."')], [person(3), text('" asks."')], [], [person(3), text('" asks."')]]), '"Friends"', by([3]))])).
+pragmas_named(minors, pragmas([list('"Contacts"', [knows])],
+    [act(establish, '"Establish"', [], none, '"Contacts"', by([1])),
+     act(acquaint, '"Acquaint"', [], said([[], [person(1), text('" asks."')]]), '"Contacts"', by([1])),
+     act(enter, '"Enter"', ['"Name"'], none, '"Contacts"', by([2])),
+     act(meet, '"Meet"', [], said([[person(3), text('" asks."')], []]), '"Contacts"', by([3])),
+     act(coparent, '"Coparent"', [], said([[person(3), text('" asks."')], [], [person(3), text('" asks."')]]), '"Contacts"', by([3])),
+     act(release, '"Release"', [], said([[], [person(3), text('" asks."')]]), '"Contacts"', by([3])),
+     act(resign, '"Resign"', [], said([[], [person(1), text('" resigns."')]]), '"Contacts"', by([1])),
+     act(allow, '"Allow"', ['""', '""', '"Act"'], none, '"Contacts"', by([2])),
+     act(disallow, '"Disallow"', ['""', '""', '"Act"'], none, '"Contacts"', by([2]))])).
 pragmas_named(numbers, pragmas([list('"Friends"', [friend])],
     [act(befriend, '"Befriend"', [], said([[], [person(1), text('" asks."')]]), '"Friends"', by([1])),
      act(start, '"Start"', [], none, '"Friends"', by([1])),
@@ -915,6 +951,40 @@ wards([schema(befriend, [],
           rs(guarded, [atom(met, [role(1)])], [], [atom(parent, [role(4)])], [atom(met, [role(1)])]),
           rs(guarded, [], [], [atom(parenting, [role(1)]), atom(friend, [role(4)])], []),
           rs(guarded, [], [], [atom(parenting, [role(2)]), atom(friend, [role(3)])], [])])]).
+
+procedure minors(Contract).
+minors([schema(establish, [],
+          [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]),
+        schema(acquaint, [],
+          [rs(guarded, [atom(knows, [role(2)])], [], [atom(person, [])], []),
+           rs(guarded, [atom(knows, [role(1)])], [], [atom(person, [])], [])]),
+        schema(enter, [],
+          [rs(unguarded, [atom(identity, []), atom(parent, [role(2)])], [], [], [atom(identity, [])]),
+           rs(guarded, [atom(parenting, [role(1)])], [], [atom(person, [])], [])]),
+        schema(meet, [],
+          [rs(unguarded, [atom(knows, [role(2)])], [], [atom(parent, [role(3)])], []),
+           rs(guarded, [atom(knows, [role(1)])], [], [atom(person, [])], []),
+           rs(guarded, [], [], [atom(knows, [role(2)]), atom(parenting, [role(1)])], [])]),
+        cschema(coparent, [], [],
+          [rs(guarded, [atom(parenting, [role(2)])], [], [atom(person, [])], [atom(parenting, [role(2)])]),
+           rs(unguarded, [atom(parent, [role(1)])], [], [atom(parent, [role(3)]), atom(knows, [role(1)])], [atom(parent, [role(1)]), atom(parenting, [role(2)])]),
+           rs(guarded, [], [], [atom(parenting, [role(2)]), atom(knows, [role(1)])], []),
+           crs(listed(2, parent, []), guarded, [], [], [atom(parenting, [role(2)])], [])]),
+        cschema(release, [], [],
+          [rs(unguarded, [], [atom(parenting, [role(2)])], [], []),
+           rs(unguarded, [], [atom(parent, [role(1)])], [atom(parent, [role(3)])], [atom(parenting, [role(2)])]),
+           rs(guarded, [], [], [atom(parenting, [role(2)])], []),
+           crs(listed(2, parent, []), guarded, [], [], [atom(parenting, [role(2)])], [])]),
+        schema(resign, [],
+          [rs(guarded, [], [atom(parenting, [role(2)])], [], []),
+           rs(unguarded, [], [atom(parent, [role(1)])], [atom(parent, [role(3)])], []),
+           rs(guarded, [], [], [atom(parenting, [role(2)])], [])]),
+        schema(allow, [const(a)],
+          [rs(unguarded, [atom(allowed, [const(a)])], [], [atom(parent, [role(2)])], [atom(allowed, [const(a)])]),
+           rs(guarded, [], [], [atom(parenting, [role(1)])], [])]),
+        schema(disallow, [const(a)],
+          [rs(unguarded, [], [atom(allowed, [const(a)])], [atom(parent, [role(2)])], []),
+           rs(guarded, [], [], [atom(parenting, [role(1)])], [])])]).
 
 procedure numbers(Contract).
 numbers([schema(befriend, [],
