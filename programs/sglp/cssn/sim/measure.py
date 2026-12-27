@@ -203,20 +203,20 @@ def forall_bindings(vs, cond, env, snap):
     bound = {n: None for n in names}
     return list(matches(snap.get(h, Counter()), pred, args, bound))
 
-def guards_of(sch, env, snap):
-    """The agents of the schema's guards, a listed role expanded to every agent a forall of Pre ranges it over."""
+def guards_of(sch, env, snap, refl):
+    """The agents of the schema's guards, each once: a listed role is every agent its forall of Pre ranges it over that
+    meets the forall's condition (end_guardian's every guardian of Wendy but Bob), whatever env has under its name."""
     out = []
     for g in sch["guards"]:
-        if g in env:
-            out.append(env[g]); continue
-        for c in sch["pre"]:
-            if isinstance(c, tuple) and c[0] == "forall" and g in [str(v) for v in elems(c[1][0])]:
-                for b in forall_bindings(c[1][0], c[1][1], env, snap): out.append(b[g])
-                break
-    seen = []
-    for x in out:
-        if x not in seen: seen.append(x)
-    return seen
+        ranges = [c[1] for c in sch["pre"]
+                  if isinstance(c, tuple) and c[0] == "forall" and g in [str(v) for v in elems(c[1][0])]]
+        if not ranges:
+            if g in env: out.append(env[g])
+            continue
+        for vs, cond, cons, _ in ranges:
+            for b in forall_bindings(vs, cond, env, snap):
+                if holds(cons, {**env, **b}, snap, refl): out.append(b[g])
+    return list(dict.fromkeys(out))
 
 def check_pre(sch, env, snap, refl):
     bad = []
@@ -371,7 +371,7 @@ def main():
         env = env_of(sch, r["args"])
         if env is None:
             exceptions.append({"t": t, "class": r["C"], "why": ["the arguments do not fit %s" % r["cls"]]}); return
-        guards = guards_of(sch, env, snap)
+        guards = guards_of(sch, env, snap, REFL)
         why = []
         if r["I"] not in guards: why.append("initiator %s is not a guard" % r["I"])
         # A guard's own request counts if it stood at some time between the request and its commit; a guard's yes counts only
