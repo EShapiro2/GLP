@@ -7,12 +7,12 @@ After x and y start g as black at b on d with l days a move, which requires x ha
 After x moves g against y from b of d to c of e: no longer x and y play g at b since d and x and y play g at c since e.
 After x moves g against y to a draw from b of d to c: no longer x and y play g at b since d, x has drawn g with y at c and y has drawn g with x at c.
 After x claims g against y at b of d: no longer x and y play g at b since d and x has won g against y.
-After x claims g against y on time at b of d: no longer x and y play g at b since d and x has won g against y.
+After x claims g against y on time at b of d with l days a move: no longer x and y play g at b since d and x has won g against y.
 After x resigns g against y at b of d: no longer x and y play g at b since d and y has won g against x.
 After x and y draw g at b of d: no longer x and y play g at b since d, x has drawn g with y at b and y has drawn g with x at b.
 After x claims a draw in g against y at b of d: no longer x and y play g at b since d, x has drawn g with y at b and y has drawn g with x at b.
 Chess:0 - | The *rules of chess* are the Laws of Chess of FIDE, the International Chess Federation. A *position* is the board with the side to move, the rights to castle and to capture en passant, the positions since the last capture or pawn move and the number of moves made, so that it shows a draw by repetition or by the fifty-move or seventy-five-move rule. The *time limit* of a game is the number of days a player has for each move.
-Chess:0 - | Alice and Bob are persons, Game a game, Board and Next positions, Side and Limit numbers, Day, Today and Due dates.
+Chess:0 - | Alice and Bob are parties, Game a game, Board and Next positions, Side and Limit numbers, Day, Today and Due dates.
 Chess:0 - | Functions: b is the first position; v is the legality of c after b; s is the side to move of b; v is the mate of b; v is the draw of b; v is the automatic draw of b; v is the maturity of b.
 Chess:1 ■ | Start.
 Chess:1 ■ Start: started(Alice,Game), started(Bob,Game), at(Alice,Game,Bob,Board,Day), at(Bob,Game,Alice,Board,Day), colour(Alice,Game,1), colour(Bob,Game,2), limit(Alice,Game,Limit), limit(Bob,Game,Limit) <- friend(Alice,Bob), friend(Bob,Alice), first(Board), today(Alice,Day), ~started(Alice,Game), ~started(Bob,Game) guarded by Alice, Bob.
