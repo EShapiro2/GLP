@@ -4713,7 +4713,7 @@ check "CVA pragmas: two relations on one line, extends and amends, the pragmas o
 check "CVA pragmas: ... XC2's [Mint] (two)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pr2_two"
 check "CVA pragmas: ... XR's own [Wave] (two)" "act('wave', '\"Wave\"', \[\], none, '\"Waves\"', by(\[1\]))" "$cva_pr2_two"
 check "CVA pragmas: ... and pragmas.sh exits 0 (two)" "^exit 0$" "$cva_pr2_two"
-check "CVA pragmas: implements read as a relation, XC2's [Mint] read (implements)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pr2_impl"
+check "CVA pragmas: implements read as a relation, XC2's [Mint] read, on XS's tab that lists the same (implements)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Mints\"', by(\[1\]))" "$cva_pr2_impl"
 check "CVA pragmas: ... and pragmas.sh exits 0 (implements)" "^exit 0$" "$cva_pr2_impl"
 check "CVA pragmas: a word that is no relation, refused, the name read named (norel)" 'names no contract at "copies XC2"' "$cva_pr2_norel"
 check_not "CVA pragmas: ... and pragmas.sh does not exit 0 (norel)" "^exit 0$" "$cva_pr2_norel"
@@ -4812,7 +4812,7 @@ check "CVA pragmas: ... and pragmas.sh exits 1 (buttons_order)" "^exit 1$" "$cva
 check "CVA pragmas: one button written by two lines, refused, the button and both lines named (twice)" 'the button \[Mint\] is written by two lines, "XD: Minting: Alice \[Mint\] <amount>" and "XD: Burning: Alice \[Mint\] <amount> \[Burn\]"' "$cva_pb_twice"
 check "CVA pragmas: ... and pragmas.sh exits 1 (twice)" "^exit 1$" "$cva_pb_twice"
 check "CVA pragmas: a contract extending one whose name has a hyphened part, XB-L, reads its lines (hyphen)" "XB-L: Burning: Alice \[Burn\]: fields none" "$cva_pb_hyphen"
-check "CVA pragmas: ... and its tab (hyphen)" "list('\"Coins\"', \['coin'\]), list('\"Minted\"', \['coin'\])" "$cva_pb_hyphen"
+check "CVA pragmas: ... and its tab, which a tab that lists the same replaces (hyphen)" "^XB-L: the tab Coins: replaced by the tab of XH that lists the same$" "$cva_pb_hyphen"
 # A button replaces a button (vGLP 4236349, Section 5.4, "The contract's words", its last sentence: "where the contract writes a button of an inherited button's name, its button, with its fields and its questions, replaces the inherited one, the other buttons of the inherited line standing"): XK extends XG, whose line writes [Create] <name> [Close], and writes only [Close]; XG's [Create], with its field, stands (replace_one).
 cva_pr=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XG' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pr/XG.txt"
@@ -4825,15 +4825,16 @@ check "CVA pragmas: a button of an inherited button's name replaces that button 
 check "CVA pragmas: ... the other button of the inherited line stands, with its field (replace_one)" "XG: Groups: Alice \[Create\] <name>: fields n" "$cva_pr_one"
 check "CVA pragmas: ... both acts read, [Create] on its contract's tab and [Close] on the extending one's (replace_one)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], none, '\"Led\"', by(\[1\])), act('close', '\"Close\"', \[\], none, '\"Closed\"', by(\[1\]))" "$cva_pr_one"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replace_one)" "^exit 0$" "$cva_pr_one"
-# A tab of an inherited tab's name replaces it (vGLP 14d9064, Section 5.4, "The contract's words", its last sentence: "has their tabs with its own, a tab of an inherited tab's name replacing it"): XT, its tabs Led and Closed, and XU and XV, each extending the one before, XU writing Led and XV writing Closed and Led; each tab printed once, in the place of the tab it replaces, the last written, with XU's own tab Kept after them (replace_tab); as GDO-L's Pointing replaces GDO's (replace_tab GDO-L).
+# A tab of an inherited tab's name replaces it (vGLP 14d9064, Section 5.4, "The contract's words", its last sentence: "has their tabs with its own, a tab of an inherited tab's name replacing it"): XT, its tabs Led and Closed, and XU and XV, each extending the one before, XU writing Led and XV writing Closed and Led; each tab printed once, in the place of the tab it replaces, the last written; XU's own tab Kept lists what XV's Led does, which replaces it (replace_tab); as GDO-L's Pointing replaces GDO's (replace_tab GDO-L).
 cva_pt=$(mktemp -d)
 printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Closed: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pt/XT.txt"
 printf '%s\n' 'XU' 'XU extends XT.' 'Alice is a person.' '1. ■ Keeping. Alice may close a group.' 'Pragmas' 'Led: the groups Alice closed.' 'Kept: the groups Alice leads.' > "$cva_pt/XU.txt"
 printf '%s\n' 'XV' 'XV extends XU.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Led: the groups Alice leads.' > "$cva_pt/XV.txt"
 cva_pt_one=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pt/XV.txt" "[$cva_pr_create, $cva_pr_close]" 2>&1; echo "exit $?")
 rm -rf "$cva_pt"
-check "CVA pragmas: a tab of an inherited tab's name replaces it, each tab once, in the place of the tab it replaces, the last written (replace_tab)" "^pragmas(\[list('\"Led\"', \['leads'\]), list('\"Closed\"', \['closed'\]), list('\"Kept\"', \['leads'\])\], " "$cva_pt_one"
+check "CVA pragmas: a tab of an inherited tab's name replaces it, each tab once, in the place of the tab it replaces, the last written (replace_tab)" "^pragmas(\[list('\"Led\"', \['leads'\]), list('\"Closed\"', \['closed'\])\], " "$cva_pt_one"
 check "CVA pragmas: ... the replaced tab named, with the last that replaces it (replace_tab)" "^XT: the tab Closed: replaced by the tab of XV of the same name$" "$cva_pt_one"
+check "CVA pragmas: ... a tab that lists the same as an inherited one replaces it (replace_tab)" "^XU: the tab Kept: replaced by the tab of XV that lists the same$" "$cva_pt_one"
 check "CVA pragmas: ... through a contract between (replace_tab)" "^XT: the tab Led: replaced by the tab of XV of the same name$" "$cva_pt_one"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replace_tab)" "^exit 0$" "$cva_pt_one"
 # An inherited tab stands while the contract has the predicate it lists (vGLP e1d1b8a, Section 5.4, "The contract's words": "an inherited tab standing while the contract has the predicate it lists, as an inherited button stands while the contract has an act it names"), as GSN's Messages and Posts are gone in GSNP: XW amends XT, whose Closed lists closed; compiled with create alone, Closed is gone and Led stands, and with close too, both stand (drop_tab).
@@ -4855,7 +4856,7 @@ for d in old new hy; do printf '%s\n' 'XG' 'Alice is a person.' '1. ■ Groups. 
 printf '%s\n' '% Extends: XG, the base.' 'XK' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Closing: Alice [Close]' > "$cva_prel/old/XK.txt"
 printf '%s\n' '% Extends: nothing.' 'XK' 'XK amends XG (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2601.00001).' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Closing: Alice [Close]' > "$cva_prel/new/XK.txt"
 printf '%s\n' 'XG-L' 'Alice is a person.' '1. ■ Labels. Alice may close a group.' 'Pragmas' 'Labelled: the groups Alice closed.' > "$cva_prel/hy/XG-L.txt"
-printf '%s\n' 'XK: Closing' 'XK extends XG and XG-L.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Closing: Alice [Close]' > "$cva_prel/hy/XK.txt"
+printf '%s\n' 'XK: Closing' 'XK extends XG and XG-L.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice leads.' 'Closing: Alice [Close]' > "$cva_prel/hy/XK.txt"
 printf '%s\n' 'XK' 'XK extends XNONE.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closing: Alice [Close]' > "$cva_prel/hy/XN.txt"
 cva_prel_old=$(bash "$CVA/compiler/pragmas.sh" "$cva_prel/old/XK.txt" "[$cva_pr_create, $cva_pr_close]" 2>&1; echo "exit $?")
 cva_prel_new=$(bash "$CVA/compiler/pragmas.sh" "$cva_prel/new/XK.txt" "[$cva_pr_create, $cva_pr_close]" 2>&1; echo "exit $?")
