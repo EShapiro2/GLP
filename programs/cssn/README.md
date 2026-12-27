@@ -4,7 +4,7 @@ The app of CSSN, the child-safe social network (CSSN, Section 4), as a mini-app 
 
 ## The contract
 
-`Children.txt` and `Warded-Groups.txt` are adopted from the Calculus (`calculus/README.md`, "Adopting a contract"): each holds the contract, its Logic pragmas, both the Calculus's, and CSSN's Interface pragmas, the tab `Children: those Alice is a guardian of.` and, for each clause whose acts the contract names, a line with a button for each act, its fields, and a question for each other person asked (vGLP, Section 5.4); `Children.txt` ends with its Implementation pragma, `Introduction: knows.`  `Children.glp` and `Warded-Groups.glp` are the full schemas as `calculus/tools/adopt.py` prints them from the Logic pragmas, never written by hand; `adopt.py --check` holds them, and `cascade/Children/` and `cascade/Warded-Groups/`, to what the tools print.
+`Children.txt` holds the contract and its Logic pragmas, both of the Childhood sphere (EShapiro2/Children, `contracts/Children`), and CSSN's Interface pragmas, the tab `Children: those Alice is a guardian of.` and, for each clause whose acts the contract names, a line with a button for each act, its fields, and a question for each other person asked (vGLP, Section 5.4); It ends with its Implementation pragma, `Introduction: knows.`  `Children.glp` is the full schemas as `calculus/tools/adopt.py` prints them from the Logic pragmas, never written by hand; `adopt.py --check` holds it, and `cascade/Children/`, to what the tools print.
 
 ## The cascade
 
@@ -19,7 +19,7 @@ The platform carries the two widget declarations the compiler prints, `Approval 
 
 | File | What it holds |
 |---|---|
-| `Children.txt`, `Children.glp`, `Warded-Groups.txt`, `Warded-Groups.glp` | the two contracts, adopted from the Calculus, and their schemas as printed |
+| `Children.txt`, `Children.glp` | the contract, and its schemas as printed |
 | `platform.vglp` | the canonical CVA platform of Children, as printed |
 | `compile.sh` | prints `platform.vglp` from the contract, or checks it |
 | `miniapp.glp` | `miniapp/3`, the apps' `../apps/gsg/miniapp.glp`, giving the platform's agent also the atoms of its environment predicate, `judges_end`, none here |
