@@ -2712,23 +2712,11 @@ echo ""
 
 CSSN_DIR="$GLP_DIR/programs/cssn"
 
-# The contract's act schemas (CSSN Appendix C.2), programs/cssn/Children.glp,
-# in the term form programs/gsc reads, printed by calculus/tools/adopt.py: GSC's verdict on it, by the conditions for a
-# contract with wards (GAI ddf0a33, sections/wards.tex; CSSN, Appendix B.4):
-# "The marks are child, its guardianship (child, identity, parent,
-# parenting), its leaving mark retired, the introductory act acquaint, which
-# adds knows, and the relay acts child_acquaint and child_acquaint_2, by which GSC's
-# checker certifies the contract syntactically grassroots with wards"
-# (CSSN, Appendix B.4), with traceable provenance and volition.  The platform committed
-# in programs/cssn is what the compiler prints from it (compile.sh --check)
-# and the platform of the record of the cascade on Children.
+# The contract's schemas, programs/cssn/Children.glp, in the term form programs/gsc reads, printed by calculus/tools/adopt.py.  The verdict is syntax/3's of programs/gsc, the Calculus's Definition Syntax: a child enters by the consent of the guardian alone.  The platform committed in programs/cssn is what the compiler prints from the contract (compile.sh --check).
 echo "--- Children contract, GSC's verdict, the platform ---"
 k_contract=$(bash "$CSSN_DIR/compile.sh" --check 2>&1; echo "exit $?")
 check "Children contract: GSC gives a verdict" "verdict: " "$k_contract"
-check "Children contract: syntactically grassroots with wards, acquaint the introductory act, child the mark, its guardianship" "verdict: syntactically_grassroots_with_wards(acquaint, \[child\], \[guardianship(child, parent, has_parent)\], " "$k_contract"
-check "Children contract: ... child_acquaint a relay act" "verdict: syntactically_grassroots_with_wards(.*relay(child_acquaint, " "$k_contract"
-check "Children contract: ... children_acquaint a relay act" "verdict: syntactically_grassroots_with_wards(.*relay(children_acquaint, " "$k_contract"
-check "Children contract: ... identity and person the atoms its introductory act requires" "verdict: syntactically_grassroots_with_wards(.*, \[identity, person\])$" "$k_contract"
+check "Children contract: syntactically grassroots" "^verdict: syntactically_grassroots$" "$k_contract"
 check_not "Children contract: its predicates have traceable provenance" "untraceable(" "$k_contract"
 check_not "Children contract: it satisfies volition" "volition(" "$k_contract"
 check_not "Children contract: it is not malformed" "malformed(" "$k_contract"
@@ -2742,10 +2730,11 @@ if cmp -s "$CSSN_DIR/platform.vglp" "$GLP_DIR/cascade/Children/platform.vglp"; t
 else
     _check_fail "CSSN: platform.vglp is the platform of the recorded run of the cascade on Children" "programs/cssn/platform.vglp differs from cascade/Children/platform.vglp"
 fi
-if cmp -s "$GLP_DIR/programs/apps/gsg/miniapp.glp" "$CSSN_DIR/miniapp.glp"; then
-    _check_pass "CSSN: miniapp.glp is the same file as the apps'"
+# The apps' mini-app and CSSN's differ in one thing: the platform of a contract with an environment predicate, judges_end of Children, takes the atoms given at deployment (programs/vglp/cva/compiler/README.md, "Environment predicates"), and nobody judges here, so the list is empty.
+if sed -e 's/Stream(Output), List(Atom)?, /Stream(Output), /' -e 's/Thread, \[\], Asks/Thread, Asks/' "$CSSN_DIR/miniapp.glp" | cmp -s - "$GLP_DIR/programs/apps/gsg/miniapp.glp"; then
+    _check_pass "CSSN: miniapp.glp is the apps' file, with the empty environment"
 else
-    _check_fail "CSSN: miniapp.glp is the same file as the apps'" "programs/cssn/miniapp.glp differs from programs/apps/gsg/miniapp.glp"
+    _check_fail "CSSN: miniapp.glp is the apps' file, with the empty environment" "programs/cssn/miniapp.glp differs from programs/apps/gsg/miniapp.glp in more than the environment"
 fi
 
 # The certified program: the platform, its entry and its plays reach neither the network nor the person.
@@ -2794,24 +2783,26 @@ check_not "CSSN village: ... and is not stopped at the limit" "capped" "$k_v"
 check_not "CSSN village: no attempt refused, refused(P, Q, D) the notice (vGLP f0acbc1)" "refused(" "$k_v"
 # CSSN extends GSN, not GSNP (CSSN.md; Udi, 2026-10-20): a message is content received from a friend, received(x, p), or delivered in a group by its leader, received_in(x, a, n), and nobody signs.
 check_not "CSSN village: nobody signs, and no item or authored atom is written (CSSN extends GSN)" "propose(sign(\|item(\|authored(" "$k_v"
-# Act 1, coming into the contract (GKK:1, GKK:2; GnW:1, CSSN:1): the adults establish their identities and come to know each other, Alice and Bob, Bob and Frank, and Bob and Grace; Bob enters Dave and Eve, each child's phone answering, and makes Grace a parent of each, Grace and the child approving (make_parent(p?, q?, r?)); Alice enters Carol (CSSN, Section 4.6.3, act 1; CSSN #10 Cowork, Code_inbox 2026-10-24 17:29 UTC, item 2).
+# Act 1, coming into the contract: the adults establish their identities and come to know each other, Alice and Bob, Bob and Frank, and Bob and Grace; Bob enters Dave and Eve, and makes Grace a guardian of each, Grace approving; Alice enters Carol.
 k_shows "CSSN village act 1: alice, bob, grace and frank establish their identities" F "did(propose(establish(frank)))"
 k_shows "CSSN village act 1: alice and bob come to know each other (GKK:2), alice requesting" A "did(propose(acquaint(alice, bob)))"
 k_shows "CSSN village act 1: ... and bob approving" B "gave(acquaint(alice, bob), yes)"
 k_shows "CSSN village act 1: bob and frank come to know each other, frank approving" F "gave(acquaint(bob, frank), yes)"
 k_shows "CSSN village act 1: bob and grace come to know each other, grace approving" G "gave(acquaint(bob, grace), yes)"
-k_shows "CSSN village act 1: carol enters with her creator alice, at alice" A "view(alice, [creator(carol), parent(carol), knows(carol), friend(carol), identity, person]"
-k_shows "CSSN village act 1: ... and at carol, her phone answering yes" C "gave(enter(carol, alice), yes)"
-k_shows "CSSN village act 1: ... carol a child, alice her creator and first friend" C "view(carol, [identity, child, has_parent(alice), knows(alice), friend(alice)]"
+k_shows "CSSN village act 1: carol enters with her creator alice, at alice" A "view(alice, [guardian(carol), creator(carol), knows(carol), friend(carol), identity, person]"
+k_never "CSSN village act 1: ... and carol is not asked, alice alone consenting" C "gave(enter("
+k_shows "CSSN village act 1: ... carol a child, alice her guardian and first friend" C "view(carol, [identity, child, has_guardian(alice), knows(alice), friend(alice)]"
 k_shows "CSSN village act 1: bob enters dave" B "did(propose(enter(dave, bob)))"
-k_shows "CSSN village act 1: ... dave's phone answering yes, bob his creator" D "view(dave, [identity, child, has_parent(bob), knows(bob), friend(bob)]"
-k_shows "CSSN village act 1: bob makes grace a parent of dave (CSSN:1)" B "did(propose(make_parent(grace, dave, bob)))"
-k_shows "CSSN village act 1: ... grace approving" G "gave(make_parent(grace, dave, bob, [bob]), yes)"
-k_shows "CSSN village act 1: bob enters eve" E "gave(enter(eve, bob), yes)"
-k_shows "CSSN village act 1: bob makes grace a parent of eve" B "did(propose(make_parent(grace, eve, bob)))"
-k_shows "CSSN village act 1: ... grace approving" G "gave(make_parent(grace, eve, bob, [bob]), yes)"
-k_holds "CSSN village act 2: dave records grace a parent bob made" D "has_parent(grace)"
-k_holds "CSSN village act 1: grace is parenting dave" G "parent(dave)"
+k_shows "CSSN village act 1: ... dave a child, bob his guardian" D "view(dave, [identity, child, has_guardian(bob), knows(bob), friend(bob)]"
+k_shows "CSSN village act 1: dave and grace come to know each other, grace approving" G "gave(child_acquaint(dave, grace, bob), yes)"
+k_shows "CSSN village act 1: ... and befriend, dave approving, as Make guardian requires" D "gave(child_befriend(dave, grace, bob), yes)"
+k_shows "CSSN village act 1: bob makes grace a guardian of dave" B "did(propose(make_guardian(grace, dave, bob)))"
+k_shows "CSSN village act 1: ... grace approving" G "gave(make_guardian(grace, dave, bob, [bob]), yes)"
+k_shows "CSSN village act 1: bob enters eve" B "did(propose(enter(eve, bob)))"
+k_shows "CSSN village act 1: bob makes grace a guardian of eve" B "did(propose(make_guardian(grace, eve, bob)))"
+k_shows "CSSN village act 1: ... grace approving" G "gave(make_guardian(grace, eve, bob, [bob]), yes)"
+k_holds "CSSN village act 1: dave records grace a guardian" D "has_guardian(grace)"
+k_holds "CSSN village act 1: grace is a guardian of dave" G "guardian(dave)"
 k_holds "CSSN village act 1: dave knows grace" D "knows(grace)"
 k_never "CSSN village act 1: dave records only his creator" D "creator(grace)"
 # Act 2, adult friendships (GSG:1), a direct message (GSN:1) and the introductions (GKK:3): Bob introduces Frank to Alice, an act of Bob and Alice, and Alice to Frank, an act of Bob and Frank, and Alice befriends Frank (CSSN, Section 4.6.3, act 2).
@@ -2835,12 +2826,12 @@ k_holds "CSSN village act 3: dave knows carol by their child acquaintance" D "kn
 k_shows "CSSN village act 3: alice then proposes that carol and dave befriend, naming bob" A "did(propose(children_befriend(carol, dave, alice, bob)))"
 k_shows "CSSN village act 3: ... and bob approves" B "gave(children_befriend(carol, dave, alice, bob), yes)"
 k_shows "CSSN village act 3: carol and dave are friends" C "friend(dave)"
-k_shows "CSSN village act 3: the sibling case, bob both parents named, dave and eve coming to know each other" D "gave(children_acquaint(dave, eve, bob, bob), yes)"
-k_shows "CSSN village act 3: ... and then befriending" D "gave(children_of_one_parent_befriend(dave, eve, bob), yes)"
-k_holds "CSSN village act 3: ... dave and eve are friends" E "friend(dave)"
+k_shows "CSSN village act 3: the sibling case, bob both guardians named, dave and eve coming to know each other" D "gave(children_acquaint(dave, eve, bob, bob), yes)"
+k_shows "CSSN village act 3: ... and then befriending" D "gave(children_of_one_guardian_befriend(dave, eve, bob), yes)"
+k_shows "CSSN village act 3: ... dave and eve are friends" E "friend(dave)"
 k_shows "CSSN village act 3: alice requests that carol and eve come to know each other, naming bob" A "did(propose(children_acquaint(carol, eve, alice, bob)))"
 k_shows "CSSN village act 3: ... then that they befriend" A "did(propose(children_befriend(carol, eve, alice, bob)))"
-k_holds "CSSN village act 3: ... and carol and eve are friends" E "friend(carol)"
+k_shows "CSSN village act 3: ... and carol and eve are friends" E "friend(carol)"
 k_shows "CSSN village act 3: alice knows dave by their child acquaintance, and nothing more of him" A "knows(dave)"
 # Act 4, child-adult acquaintances (CSSN:2; child_acquaint(r?, a?, p?)) and friendships (CSSN:3; child_adult_befriend(r?, a?, p?)).
 k_shows "CSSN village act 4: bob requests that dave and frank come to know each other" B "did(propose(child_acquaint(dave, frank, bob)))"
@@ -2859,13 +2850,13 @@ k_shows "CSSN village act 5: carol's own post, delivered to every member" E "gro
 k_shows "CSSN village act 5: dave's post, sent to carol and delivered by her" E "group_message(dave, speech(utterance('Thanks Carol!'), dave), $K_K, carol)"
 k_shows "CSSN village act 5: eve's post, delivered to dave" D "group_message(eve, speech(utterance('Hi all!'), eve), $K_K, carol)"
 k_lacks "CSSN village act 5: eve leaves kids_chat" E "member($K_K, carol)"
-# Act 6, an adult leader's group, each child joining with its parent's approval.
+# Act 6, an adult leader's group, each child joining with its guardian's approval.
 k_shows "CSSN village act 6: frank invites dave, bob approving" B "gave(child_join(dave, frank, bob, $K_S), yes)"
 k_shows "CSSN village act 6: ... and carol, alice approving" A "gave(child_join(carol, frank, alice, $K_S), yes)"
 k_shows "CSSN village act 6: frank's post, delivered to dave" D "group_message(frank, speech(utterance('Welcome to the study group'), frank), $K_S, frank)"
 k_shows "CSSN village act 6: dave's post, delivered to carol by frank" C "group_message(dave, speech(utterance('Hi from Dave!'), dave), $K_S, frank)"
 k_shows "CSSN village act 6: carol's post, delivered to dave by frank" D "group_message(carol, speech(utterance('Hi from Carol!'), carol), $K_S, frank)"
-# Act 7, parents ending (GnW:3).
+# Act 7, guardians ending (GnW:3).
 k_shows "CSSN village act 7: grace ends dave's friendship with carol" G "did(propose(child_unfriend(dave, carol, grace)))"
 k_lacks "CSSN village act 7: ... at dave" D "friend(carol)"
 k_lacks "CSSN village act 7: ... and at carol" C "friend(dave)"
@@ -2873,29 +2864,27 @@ k_lacks "CSSN village act 7: carol's agent drops dave from kids_chat, his leader
 k_shows "CSSN village act 7: bob ends dave's membership of the study group" B "did(propose(child_withdraw(dave, frank, bob, $K_S)))"
 k_lacks "CSSN village act 7: ... at dave" D "member($K_S, frank)"
 k_lacks "CSSN village act 7: ... and at frank" F "listed(dave, $K_S)"
-# Alice closes kids_chat (CSSN, Section 4.6, "Village Demonstration", act 7): child_close(r, p?, r[listed(*, n)] ; n), a guarded part whose opener is the child, r, and its guard the parent, p.  Alice's request is a Request of rho_N to carol's machine, which holds it, completes the list from its listed atoms and proposes the close, naming the request; alice's machine votes yes on it unasked, and her person is never asked (vGLP f0acbc1, Section 3.2, Definitions "Local Specification, Part, Guard Set, Opener, Request" to "Deciding"; Section 5.4, "Triggers" and "The compilation").
-k_shows "CSSN village act 7: alice requests that kids_chat be closed, child_close(carol, alice, n), its parts opened by carol" A "did(propose(parent_close(carol, alice, $K_K)))"
+# Alice closes kids_chat, which carol leads (Guardian close): the request is alice's and carol's machine runs it, so carol's leadership and listing end in the one act.
+k_shows "CSSN village act 7: alice requests that kids_chat be closed" A "did(propose(guardian_close(carol, alice, $K_K)))"
 k_lacks "CSSN village act 7: ... carol's machine proposes it on alice's request, and kids_chat is closed at carol, who leads it no longer" C "leader($K_K)"
 k_lacks "CSSN village act 7: ... carol's membership and her listing of herself ended in the one act" C "listed(carol, $K_K)"
-k_never "CSSN village act 7: ... alice's person is never asked on the close, her request her approval" A "gave(parent_close"
-# Act 8, coming of age (CSSN:4): Eve, an adult, "meets Frank and befriends him, with no parent among the guards" (CSSN, Section 4.6.3, act 8).
-k_shows "CSSN village act 8: bob, eve's creator, declares eve of age" B "did(propose(of_age(eve, bob)))"
+k_never "CSSN village act 7: ... alice's person is never asked on the close, her request her approval" A "gave(guardian_close"
+# Act 8, coming of age (Declare of age): a guardian of eve, no other guardian and not eve being asked, and eve's agent retires.
+k_shows "CSSN village act 8: bob, a guardian of eve, declares eve of age" B "did(propose(of_age(eve, bob)))"
 k_never "CSSN village act 8: ... and nobody is asked, grace not" G "gave(of_age"
-k_lacks "CSSN village act 8: which ends bob's parenting of eve" B "parent(eve)"
-k_holds "CSSN village act 8: ... bob remaining the creator of eve, the record of who declared her of age" B "creator(eve)"
-k_lacks "CSSN village act 8: ... and grace's parenting of eve, the parent bob made" G "parent(eve)"
-k_holds "CSSN village act 8: ... grace's parenting of dave remaining" G "parent(dave)"
-k_lacks "CSSN village act 8: eve is an adult" E "child"
-k_lacks "CSSN village act 8: ... with no parent" E "has_parent(bob)"
-k_shows "CSSN village act 8: eve comes to know frank (GKK:2), with no parent among the guards" E "did(propose(acquaint(eve, frank)))"
-k_shows "CSSN village act 8: ... frank approving" F "gave(acquaint(eve, frank), yes)"
-k_holds "CSSN village act 8: ... after which eve knows frank" E "knows(frank)"
-k_shows "CSSN village act 8: eve befriends frank" E "did(propose(befriend(eve, frank)))"
-k_holds "CSSN village act 8: ... and eve and frank are friends, with no parent among the guards" E "friend(frank)"
-k_holds "CSSN village act 8: eve and bob remain friends" E "friend(bob)"
-k_never "CSSN village: a parent's state does not change by the child's acts" A "friend(dave)"
+k_never "CSSN village act 8: ... and eve not" E "gave(of_age"
+k_lacks "CSSN village act 8: which ends bob's guardianship of eve" B "guardian(eve)"
+k_lacks "CSSN village act 8: ... and grace's" G "guardian(eve)"
+k_holds "CSSN village act 8: ... bob remaining the creator of eve" B "creator(eve)"
+k_holds "CSSN village act 8: ... and grace a guardian of dave" G "guardian(dave)"
+k_holds "CSSN village act 8: eve's agent is retired" E "retired"
+k_lacks "CSSN village act 8: ... with no guardian" E "has_guardian(bob)"
+k_lacks "CSSN village act 8: ... and no friend, bob" E "friend(bob)"
+k_lacks "CSSN village act 8: ... nor carol" E "friend(carol)"
+k_lacks "CSSN village act 8: ... and carol's friendship with her is ended" C "friend(eve)"
+k_never "CSSN village: a guardian's state does not change by the child's acts" A "friend(dave)"
 
-# The scenario of the app (CSSN, Section 4.6, "In the Grassroots App"), all four persons scripted, person.glp's fig_alice to fig_dave (play_figure, plays.glp): each parent comes to know the other's child by a child acquaintance before the children come to know each other (CSSN:2), then the children befriend (GnW:4) and Carol ends the friendship (GnW:3).
+# The scenario of the app (CSSN, Section 4.6, "In the Grassroots App"), all four persons scripted, person.glp's fig_alice to fig_dave (play_figure, plays.glp): each guardian comes to know the other's child by a child acquaintance before the children come to know each other (CSSN:2), then the children befriend (GnW:4) and Carol ends the friendship (GnW:3).
 echo "--- CSSN, the app's scenario of four ---"
 k_f=$("$REPL_RUN" <<HEREDOC 2>&1
 $CSSN_DIR
@@ -2918,8 +2907,8 @@ k_fshows "CSSN figure: ... bob approving" B "gave(children_acquaint(carol, dave,
 k_fshows "CSSN figure: alice requests that carol and dave befriend, dave approving" D "gave(children_befriend(carol, dave, alice, bob), yes)"
 k_fshows "CSSN figure: carol ends the friendship with dave" C "did(propose(child_end(carol, dave)))"
 
-# The creator who resigned declares her child of age (CSSN:4, "The creator of Carol may declare Carol of age"; GnW:2, Resign; the audit's programs/cssn/CSSN.glp.md, Finding 2): play_resigned, plays.glp, person.glp's res_alice, res_bob and res_carol.  Alice creates Carol, makes Bob a parent of Carol, resigns, and declares Carol of age; Bob's guardianship ends and Carol is a person.
-echo "--- CSSN, the creator who resigned declares her child of age ---"
+# A guardian who resigns, and the one who remains declares the child of age: play_resigned, plays.glp, person.glp's res_alice, res_bob and res_carol.  Resign requires that the child has another guardian, who consents.
+echo "--- CSSN, a guardian resigns, and the other declares the child of age ---"
 k_r=$("$REPL_RUN" <<HEREDOC 2>&1
 $CSSN_DIR
 :limit 100000000
@@ -2932,18 +2921,67 @@ k_rlast() { k_rscreen "$1" | sed -e 's/.*view([a-z]*, \[//' -e 's/\], \[.*//'; }
 k_rshows() { if k_rscreen "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen lacks: $3"; fi; }
 k_rholds() { if k_rlast "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's last view lacks: $3"; fi; }
 k_rlacks() { if k_rscreen "$2" | grep -qF -- "$3" && ! k_rlast "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen never showed, or its last view still holds: $3"; fi; }
-check_not "CSSN resigned creator: no failed goal" "→ failed\|ERROR\|Error" "$k_r"
-check_not "CSSN resigned creator: no attempt refused" "refused(" "$k_r"
-k_rshows "CSSN resigned creator: alice makes bob a parent of carol, bob approving" B "gave(make_parent(bob, carol, alice, [alice]), yes)"
-k_rshows "CSSN resigned creator: alice resigns her guardianship of carol (GnW:2)" A "did(propose(resign(alice, carol)))"
-k_rlacks "CSSN resigned creator: ... and is a parent of carol no longer" A "parent(carol)"
-k_rholds "CSSN resigned creator: ... remaining her creator" A "creator(carol)"
-k_rshows "CSSN resigned creator: alice, the creator, declares carol of age (CSSN:4)" A "did(propose(of_age(carol, alice)))"
-k_rholds "CSSN resigned creator: carol is a person, of age" C "of_age, person"
-k_rlacks "CSSN resigned creator: ... a child no longer" C "child"
-k_rlacks "CSSN resigned creator: ... bob's guardianship ended, at carol" C "has_parent(bob)"
-k_rlacks "CSSN resigned creator: ... and at bob" B "parent(carol)"
-k_rholds "CSSN resigned creator: carol's friendships remain" C "friend(bob)"
+check_not "CSSN resigned guardian: no failed goal" "→ failed\|ERROR\|Error" "$k_r"
+check_not "CSSN resigned guardian: no attempt refused" "refused(" "$k_r"
+k_rshows "CSSN resigned guardian: alice makes bob a guardian of carol, bob approving" B "gave(make_guardian(bob, carol, alice, [alice]), yes)"
+k_rshows "CSSN resigned guardian: alice resigns her guardianship of carol" A "did(propose(resign(alice, carol, bob)))"
+k_rshows "CSSN resigned guardian: ... bob, the other guardian, consenting" B "gave(resign(alice, carol, bob), yes)"
+k_rlacks "CSSN resigned guardian: ... and is a guardian of carol no longer" A "guardian(carol)"
+k_rholds "CSSN resigned guardian: ... remaining her creator" A "creator(carol)"
+k_rshows "CSSN resigned guardian: bob declares carol of age" B "did(propose(of_age(carol, bob)))"
+k_rholds "CSSN resigned guardian: carol's agent is retired" C "retired"
+k_rlacks "CSSN resigned guardian: ... bob's guardianship ended, at carol" C "has_guardian(bob)"
+k_rlacks "CSSN resigned guardian: ... and at bob" B "guardian(carol)"
+k_rlacks "CSSN resigned guardian: ... and carol's friendships" C "friend(bob)"
+
+# The first acceptance run (CSSN's review before the implementation, Section 5): four persons, one of whom refuses the friendship of carol and dave or does not answer, and a child who leads two groups declared of age (play_four, plays.glp; the roles in person.glp).  The seven runs are three at a time.
+echo "--- CSSN, four persons: a refusal, no answer, and a child who leads two groups ---"
+K4=$(mktemp -d)
+k_four() {   # k_four <name> <the four roles>; the run's output, prompts stripped, in $K4/<name>
+    printf '%s\n:limit 100000000\nplay_four(%s, A, B, C, D).\n:quit\n' "$CSSN_DIR" "$2" | "$REPL_RUN" 2>&1 | sed -e 's/^\(GLP> \)*//' > "$K4/$1"
+}
+k_four no_bob "alice_after_bob, bob_no, carol_yes, dave_yes" & k_four no_carol "alice_after_carol, bob_yes, carol_no, dave_yes" & k_four no_dave "alice_after_dave, bob_yes, carol_yes, dave_no" & wait
+k_four silent_bob "fig_alice, bob_silent, carol_yes, dave_yes" & k_four silent_carol "fig_alice, bob_yes, carol_silent, dave_yes" & k_four silent_dave "fig_alice, bob_yes, carol_yes, dave_silent" & wait
+k_four lead "lead_alice, lead_bob, lead_carol, lead_dave"
+k4_screen() { grep "^$2 = " "$K4/$1" | head -1; }
+k4_last() { k4_screen "$1" "$2" | sed -e 's/.*view([a-z]*, \[//' -e 's/\], \[.*//'; }
+k4_shows() { if k4_screen "$2" "$3" | grep -qF -- "$4"; then _check_pass "$1"; else _check_fail "$1" "$3's screen lacks: $4"; fi; }
+k4_holds() { if k4_last "$2" "$3" | grep -qF -- "$4"; then _check_pass "$1"; else _check_fail "$1" "$3's last view lacks: $4"; fi; }
+k4_never() { if [ -n "$(k4_screen "$2" "$3")" ] && ! k4_screen "$2" "$3" | grep -qF -- "$4"; then _check_pass "$1"; else _check_fail "$1" "$3's screen shows: $4"; fi; }
+k4_lacks() { if k4_screen "$2" "$3" | grep -qF -- "$4" && ! k4_last "$2" "$3" | grep -qF -- "$4"; then _check_pass "$1"; else _check_fail "$1" "$3's screen never showed, or its last view still holds: $4"; fi; }
+K_CD="children_befriend(carol, dave, alice, bob)"
+for k_w in bob:B carol:C dave:D; do
+    k_n=${k_w%:*}; k_v4=${k_w#*:}
+    k4_shows "CSSN four: $k_n answers no" no_$k_n $k_v4 "gave($K_CD, no)"
+    k4_shows "CSSN four: ... and alice is told" no_$k_n A "refused($K_CD, $k_n, declined)"
+    # Before the refusal no view of carol's or dave's shows the friendship: the first view with it comes after the second request.
+    if k4_screen no_$k_n A | sed -e "s/refused($K_CD, $k_n, declined).*//" | grep -qF "refused("; then _check_fail "CSSN four: ... the first refusal is $k_n's" "another refusal before it"; else _check_pass "CSSN four: ... the first refusal is $k_n's"; fi
+    if [ -n "$(k4_screen no_$k_n $k_v4)" ] && ! k4_screen no_$k_n $k_v4 | sed -e "s/gave($K_CD, yes).*//" | grep -q "friend($([ $k_n = carol ] && echo dave || echo carol))"; then _check_pass "CSSN four: ... no friendship at $k_n before $k_n answers yes"; else _check_fail "CSSN four: ... no friendship at $k_n before $k_n answers yes" "a view holds it"; fi
+    k4_shows "CSSN four: asked again, $k_n answers yes" no_$k_n $k_v4 "gave($K_CD, yes)"
+    k4_holds "CSSN four: ... and carol and dave are friends, at carol" no_$k_n C "friend(dave)"
+    k4_holds "CSSN four: ... and at dave" no_$k_n D "friend(carol)"
+    k4_never "CSSN four: $k_n does not answer" silent_$k_n $k_v4 "gave(children_befriend"
+    k4_shows "CSSN four: ... alice having asked" silent_$k_n A "did(propose($K_CD))"
+    k4_never "CSSN four: ... and carol and dave are not friends, at carol" silent_$k_n C "friend(dave)"
+    k4_never "CSSN four: ... nor at dave" silent_$k_n D "friend(carol)"
+    k4_shows "CSSN four: ... though they know each other" silent_$k_n D "knows(carol)"
+done
+k4_shows "CSSN leader: alice declares carol, who leads chess and drama, of age" lead A "did(propose(of_age(carol, alice)))"
+k4_holds "CSSN leader: carol's agent is retired" lead C "retired"
+for k_g in chess drama; do
+    k4_lacks "CSSN leader: ... carol leads $k_g no longer" lead C "leader($k_g)"
+    k4_lacks "CSSN leader: ... and lists dave in it no longer" lead C "listed(dave, $k_g)"
+    k4_lacks "CSSN leader: ... and dave is a member of it no longer" lead D "member($k_g, carol)"
+done
+k4_lacks "CSSN leader: carol is a member of bob's choir no longer" lead C "member(choir, bob)"
+k4_lacks "CSSN leader: ... and bob lists her no longer" lead B "listed(carol, choir)"
+k4_holds "CSSN leader: ... bob leading it still" lead B "leader(choir)"
+k4_lacks "CSSN leader: carol's friendship with dave is ended, at carol" lead C "friend(dave)"
+k4_lacks "CSSN leader: ... and at dave" lead D "friend(carol)"
+k4_lacks "CSSN leader: ... and with bob, at bob, nothing passing to the adult" lead B "friend(carol)"
+k4_lacks "CSSN leader: alice is a guardian of carol no longer" lead A "guardian(carol)"
+k4_lacks "CSSN leader: ... and carol has no guardian" lead C "has_guardian(alice)"
+rm -rf "$K4"
 
 echo ""
 

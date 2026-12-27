@@ -71,7 +71,7 @@ Word      ::= text(String) ; person(Peer) ; named(String, Peer) ; valued(String,
 %% What the scripted person reports, its screen (person.glp): each view the program writes, once, view(Id, S, K, A, Ts), the agent's own key, the machine state, the persons the agent knows, the approvals its person made that are pending and the tabs (vGLP 12f629d, Section 5.4, "The compilation"), and each notice, refused(N, Q, D), N the request name of the refused attempt's part (vGLP e286276, Section 5.4, "The compilation"); the agent's own key and the persons it knows, as the last view drawn shows them, where the script looks; each request it makes, did(R); and each answer it gives an approval question, of the attempt or of an attempt of the class its script names.
 Asked     ::= Class ; Attempt.
 Seen      ::= Output ; menu(Key, List(Key)) ; gave(Asked, YesNo) ; did(Request).
-%% A line of a child's screen, which a parent's scripted person reads as the parent looking at the child's phone (person.glp, the step at(K, C); plays.glp).
+%% A line of a child's screen, which a guardian's scripted person reads as the guardian looking at the child's phone (person.glp, the step at(K, C); plays.glp).
 Watch     ::= seen(Key, Seen).
 
 %% The network of the platform over the conversations (miniapp.glp), as in programs/apps/gsg/self.glp.
@@ -90,7 +90,7 @@ imported procedure person#miniapp_person(Key?, Constant?, List(Key)?, Channel(Pe
 exported procedure miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Seen)).
 miniapp_person(Id, Role, Ps, PEnd, Screen?) :- person # miniapp_person(Id?, Role?, Ps?, PEnd?, Screen).
 
-%% The scripted person looking also at the phones of the person's children, each line of a child's screen seen(K, S) (person.glp, the step at(K, C)): a parent's state does not change by the child's acts (CSSN, Section 4), so a scripted parent waits on the child's phone, in the village (plays.glp) and in the scenario of the app (glp_multiagent/test/apps_screens_test.dart), where the child's screen is handed to it by the harness.
+%% The scripted person looking also at the phones of the person's children, each line of a child's screen seen(K, S) (person.glp, the step at(K, C)): a guardian's state does not change by the child's acts (CSSN, Section 4), so a scripted guardian waits on the child's phone, in the village (plays.glp) and in the scenario of the app (glp_multiagent/test/apps_screens_test.dart), where the child's screen is handed to it by the harness.
 imported procedure person#village_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Watch)?, Stream(Seen)).
 exported procedure village_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(Watch)?, Stream(Seen)).
 village_person(Id, Role, Ps, PEnd, Ws, Screen?) :- person # village_person(Id?, Role?, Ps?, PEnd?, Ws?, Screen).
@@ -102,6 +102,9 @@ play_village(A?, B?, G?, F?, C?, D?, E?) :- plays # play_village(A, B, G, F, C, 
 imported procedure plays#play_figure(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_figure(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 play_figure(A?, B?, C?, D?) :- plays # play_figure(A, B, C, D).
+imported procedure plays#play_four(Constant?, Constant?, Constant?, Constant?, Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_four(Constant?, Constant?, Constant?, Constant?, Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_four(RA, RB, RC, RD, A?, B?, C?, D?) :- plays # play_four(RA?, RB?, RC?, RD?, A, B, C, D).
 imported procedure plays#play_resigned(Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_resigned(Stream(Seen), Stream(Seen), Stream(Seen)).
 play_resigned(A?, B?, C?) :- plays # play_resigned(A, B, C).
