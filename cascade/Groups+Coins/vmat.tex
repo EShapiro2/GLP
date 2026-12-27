@@ -580,6 +580,13 @@ c_
  \cup 
 \{
 \mathit{\detokenize{
+group_named
+}}
+(
+Grupo
+)
+,
+\mathit{\detokenize{
 leader
 }}
 (
@@ -618,7 +625,7 @@ identity
 &
 \text{provided } 
 \mathit{\detokenize{
-leader
+group_named
 }}
 (
 Grupo
@@ -985,7 +992,7 @@ member
 (
 Grupo
 ,
-\ast
+\Bob
 )
  \notin c_
 {
@@ -1455,6 +1462,23 @@ Grupo
  \notin c_
 {
 \Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+group_message
+}}
+(
+Bob
+,
+Text
+,
+Grupo
+,
+\Alice
+)
+ \notin c_
+{
+\Bob
 }
 ,\\
 &
