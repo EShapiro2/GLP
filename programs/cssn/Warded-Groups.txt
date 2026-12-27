@@ -1,3 +1,7 @@
+% Warded Groups --- the contract, abstract; its text and Logic pragmas are calculus/abstract/Warded-Groups's, GLP branch spheres 563315b7a.
+% Owner: CSSN.
+% Extends: Warded Groups inherits from Groups and Guardians.
+% Parameters: Groups' message; no app runs Warded Groups, and Children inherits from it.
 Warded Groups
 Warded Groups inherits from Groups and Guardians.
 Alice is a person, Wendy a ward.
