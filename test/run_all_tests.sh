@@ -4799,6 +4799,17 @@ check "CVA pragmas: ... the replaced tab named, with the last that replaces it (
 check "CVA pragmas: ... a tab that lists the same as an inherited one replaces it (replace_tab)" "^XU: the tab Kept: replaced by the tab of XV that lists the same$" "$cva_pt_one"
 check "CVA pragmas: ... through a contract between (replace_tab)" "^XT: the tab Led: replaced by the tab of XV of the same name$" "$cva_pt_one"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replace_tab)" "^exit 0$" "$cva_pt_one"
+# Each act with its origin, a contract and a name, origins_named of the NAME.glp beside the contract (compiler/README.md, 61): XU extends XT and each has a Create, create of XT and create_2 of XU, which have a button each; and [Close] of XT is of close_all and close_one, whose names have a suffix after its name, though each has its origin, as [Point] of Overlay is of point_friend and point_transitive (origins; Code T49, IVMAT_inbox.md, 2026-12-27 10:21 UTC).
+cva_por=$(mktemp -d)
+printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_por/XT.txt"
+printf '%s\n' 'XU' 'XU extends XT.' 'Alice is a person.' '1. ■ Wards. Alice may create a ward.' 'Pragmas' 'Closed: the groups Alice closed.' 'Wards: Alice [Create] <ward>' > "$cva_por/XU.txt"
+cva_por_acts="[$cva_pr_create, $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_all,/'), $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_one,/'), $(printf '%s' "$cva_pr_create" | sed 's/^schema(create,/schema(create_2,/')]"
+printf '%s\n' "origins_named(xu, [origin(create, ['XT']), origin(close_all, ['XT']), origin(close_one, ['XT']), origin(create_2, ['XU'])])." > "$cva_por/XU.glp"
+cva_por_two=$(bash "$CVA/compiler/pragmas.sh" "$cva_por/XU.txt" "$cva_por_acts" 2>&1; echo "exit $?")
+rm -rf "$cva_por"
+check "CVA pragmas: a button is of each act whose name has a suffix after the button's, though each act has its origin (origins)" "act('close_all', '\"Close\"', .*act('close_one', '\"Close\"', " "$cva_por_two"
+check "CVA pragmas: ... two acts of one name have a button each, the label of the second with a space after it (origins)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], .*act('create_2', '\"Create\" ', \['\"\"', '\"ward\"'\], " "$cva_por_two"
+check "CVA pragmas: ... and pragmas.sh exits 0 (origins)" "^exit 0$" "$cva_por_two"
 # An inherited tab stands while the contract has the predicate it lists (vGLP e1d1b8a, Section 5.4, "The contract's words": "an inherited tab standing while the contract has the predicate it lists, as an inherited button stands while the contract has an act it names"), as GSN's Messages and Posts are gone in GSNP: XW amends XT, whose Closed lists closed; compiled with create alone, Closed is gone and Led stands, and with close too, both stand (drop_tab).
 cva_pdt=$(mktemp -d)
 printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Closed: the groups Alice closed.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pdt/XT.txt"

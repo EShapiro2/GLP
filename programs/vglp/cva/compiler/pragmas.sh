@@ -371,8 +371,11 @@ sub button_label {
 sub realising {
     my ($act) = @_;
     return ($act) if !@snames;
-    return same_origin($act) if exists $origin{$act};
-    my @r = grep { $_ eq $act || (index($_, "${act}_") == 0 && !$named_by_button{$_} && !exists $origin{$_}) } @snames;
+    # Where the acts have their origins, the acts of the name are those of the origin of $act, and an act whose name has a suffix after it is of the button too; where two origins have an act of the name, each has the ones of its own origin.
+    my %own = map { $_ => 1 } exists $origin{$act} ? same_origin($act) : ($act);
+    my $b = exists $origin{$act} ? base_name($act) : $act;
+    my $two = exists $origin{$act} && grep { exists $origin{$_} && base_name($_) eq $b && !$own{$_} } @snames;
+    my @r = grep { my $s = $_; $own{$s} || (index($s, "${b}_") == 0 && !$named_by_button{$s} && !(exists $origin{$s} && base_name($s) eq $b) && !($two && exists $origin{$s} && $origin{$s}[0] ne $origin{$act}[0])) } @snames;
     return @r ? @r : ($act);
 }
 # The places of a schema’s persons, in the order of its variables, its roles then its head: its roles that are not listed roles, then its agent variables (cvac.glp, person_places).
