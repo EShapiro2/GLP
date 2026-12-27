@@ -130,8 +130,19 @@ sub base_read {
     my $back = 0;
     for my $v (keys %{ $readat{$S} || {} }) { next unless $readat{$S}{$v} == $b && $locals{$S}{$v}; delete $locals{$S}{$v}; $back = 1 }
     # A variable of an atom the schema deletes at its base is no local variable: "the person who proposes chooses which of their own records the act removes, so the schema-binding binds that variable and the request names it" (vGLP, Section 5.4, "Speech-act schemas as local specifications").
-    for my $v (keys %{ $delbase{$S} || {} }) { next unless $locals{$S}{$v}; delete $locals{$S}{$v}; $back = 1 }
+    for my $v (keys %{ $delbase{$S} || {} }) { next unless $delbase{$S}{$v} == $b && $locals{$S}{$v}; delete $locals{$S}{$v}; $back = 1 }
     $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ] if $back;
+}
+# A variable of an atom the schema deletes at a role other than its base is local to that role, and so no field names it, unless a field of the line bears its name, as <act> of "Alice [Disallow] <act>": then the request binds it, and the act carries names(V), V the variable (README.md beside this file, 54).
+my %named_del;
+sub field_named {
+    my ($S, @fs) = @_;
+    my %f = map { lc($_) => 1 } @fs;
+    my @v = grep { $f{lc $_} && $locals{$S}{$_} } sort keys %{ $delbase{$S} || {} };
+    return unless @v;
+    delete $locals{$S}{$_} for @v;
+    $named_del{$S}{$_} = 1 for @v;
+    $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ];
 }
 $preds{$1} = 1 while defined $term && $term =~ /\batom\((\w+),/g;
 if (defined $term && $term ne "") {
@@ -1159,6 +1170,7 @@ for my $i (0 .. $#pending) {
     my $shown = "$name: $title: $pd->{who} " . join("", map { "[$_]" } @{ $pd->{buttons} }) . join("", map { " <$_>" } @fields);
     if ($failed) { push @{ $line_of[$i] }, "$shown: refused, its buttons fitting no act"; next }
     $kept_fit{$_} = 1 for @real;
+    field_named($_, @fields) for @real;
     # The variables the line’s fields must name: those of its button’s acts that the atoms each requires at its proposer’s role do not bind, of the acts together, in the schemas’ order, each schema in the order of its request, a variable merged in after the one before it (GSC, Code_inbox.md, 2026-10-24 08:06 UTC: "the fields the union of their variables in head order").
     my (@u, %uname);
     for my $S (@real) {
@@ -1196,6 +1208,7 @@ for my $i (0 .. $#pending) {
         # The type of each field for a speech-act variable the schema types, typed(T, x), ft(K, T) for its K-th field, as a seventh argument of the act where it has one, the compiler printing T as the field\x27s kind (vGLP 37fe038, Section 5.4: "a text by the type its variable carries in the schema where it carries one").
         my @ft = map { ($mine{ $sl[$_][2] } && $sl[$_][0] eq "svar" && $ftype{$S}{ $sl[$_][2] }) ? "ft(" . $sl[$_][1] . ", " . q_atom($ftype{$S}{ $sl[$_][2] }) . ")" : () } 0 .. $#sl;
         push @ft, map { "consents($_)" } @{ $consent_of{$S} // [] };
+        push @ft, map { "names(" . q_atom($_) . ")" } sort keys %{ $named_del{$S} // {} };
         pop @own while @own && $own[-1] eq "";
         my $button = (grep { grep { $_ eq $S } @{ $pd->{reals}{$_} } } @{ $pd->{buttons} })[0];
         push @acts, "act(" . q_atom($S) . ", " . q_string($button) . ", ["

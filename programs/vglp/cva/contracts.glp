@@ -503,7 +503,7 @@ Strings    ::= [] ; [String | Strings].
 Ints       ::= [] ; [Integer | Ints].
 PList      ::= list(String, Preds).
 PLists     ::= [] ; [PList | PLists].
-FType      ::= ft(Integer, Constant).
+FType      ::= ft(Integer, Constant) ; names(Constant).
 FTypes     ::= [] ; [FType | FTypes].
 PAct       ::= act(Constant, String, Strings, Said, String, Proposer)
              ; act(Constant, String, Strings, Said, String, Proposer, FTypes).
@@ -606,7 +606,7 @@ pragmas_named(minors, pragmas([list('"Contacts"', [knows])],
      act(release, '"Release"', [], said([[], [person(3), text('" asks."')]]), '"Contacts"', by([3])),
      act(resign, '"Resign"', [], said([[], [person(1), text('" resigns."')]]), '"Contacts"', by([1])),
      act(allow, '"Allow"', ['""', '""', '"Act"'], none, '"Contacts"', by([2])),
-     act(disallow, '"Disallow"', ['""', '""', '"Act"'], none, '"Contacts"', by([2]))])).
+     act(disallow, '"Disallow"', ['""', '""', '"Act"'], none, '"Contacts"', by([2]), [names(a)])])).
 pragmas_named(numbers, pragmas([list('"Friends"', [friend])],
     [act(befriend, '"Befriend"', [], said([[], [person(1), text('" asks."')]]), '"Friends"', by([1])),
      act(start, '"Start"', [], none, '"Friends"', by([1])),

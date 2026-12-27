@@ -39,8 +39,8 @@ faults(C, Nt, Ls?) :- ground(Nt?) |
 %% num_info_of(Name, Head, Constraint, Roles, Info): the schema's constraint, its local variables and the role whose local variables the constraint names (self.glp, NumInfo).  "A variable that occurs only in atoms the schema requires or deletes at one role, and in the constraint, is local to that role, as the person d where Bob's role requires that Bob point to someone with a label" (vGLP 8a3ae79, Section 5.4, "Speech-act schemas as local specifications"): a variable of the head, agent, speech-act or numeric, that occurs in an atom some role keeps or deletes, inside a name term or a signed term or as a multiplicity on such an atom included (self.glp, atoms_args; flat_args), at one role, and in no atom added or forbidden, nor among a listed role's arguments; "a constraint is local to the role whose local variables it names, and to every role where it names none" (ibid.), at(I) or every, and two_roles where it names those of two roles or more.
 %% num_info_of(Name, Head, Constraint, Forms, Roles, Info) gives also the safe formulas of the schema's body, each with the role it is local to (form_infos).
 %% Readings (vGLP 566c186 and 6abbed9, Section 5.4, "Speech-act schemas as local specifications"): the conjuncts of the constraint each with its role (conjuncts_of), and what each role reads with its vote yes (reads_of).
-exported procedure num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, NumInfo).
-num_info_of(Nm, Hd, C, Fs, Rs, B, num_info(Nm?, C?, Ls?, Cj?, Fi?, Rd?)) :- ground(Hd?), ground(Rs?), ground(C?), integer(B?) |
+exported procedure num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, Preds?, NumInfo).
+num_info_of(Nm, Hd, C, Fs, Rs, B, Nv, num_info(Nm?, C?, Ls?, Cj?, Fi?, Rd?)) :- ground(Hd?), ground(Rs?), ground(C?), integer(B?), ground(Nv?) |
     unset(Hd?, Hu1),
     unset(Hd?, Hu2),
     unset(Hd?, Hu3),
@@ -53,15 +53,15 @@ num_info_of(Nm, Hd, C, Fs, Rs, B, num_info(Nm?, C?, Ls?, Cj?, Fi?, Rd?)) :- grou
     variables_of(Hu5?, Vs5),
     variables_of(Hu6?, Vs6),
     con_args(C?, Ca1),
-    locals_of(Vs1?, Rs?, Ca1?, B?, Ls00),
+    locals_of(Vs1?, Rs?, Ca1?, B?, Nv?, Ls00),
     con_args(C?, Ca2),
-    locals_of(Vs2?, Rs?, Ca2?, B?, Ls10),
+    locals_of(Vs2?, Rs?, Ca2?, B?, Nv?, Ls10),
     con_args(C?, Ca3),
-    locals_of(Vs3?, Rs?, Ca3?, B?, Ls20),
+    locals_of(Vs3?, Rs?, Ca3?, B?, Nv?, Ls20),
     con_args(C?, Ca5),
-    locals_of(Vs5?, Rs?, Ca5?, B?, Ls30),
+    locals_of(Vs5?, Rs?, Ca5?, B?, Nv?, Ls30),
     con_args(C?, Ca6),
-    locals_of(Vs6?, Rs?, Ca6?, B?, Ls40),
+    locals_of(Vs6?, Rs?, Ca6?, B?, Nv?, Ls40),
     unset(Hd?, Hd1),
     unset(Hd?, Hd2),
     unset(Hd?, Hd3),
@@ -613,34 +613,44 @@ procedure keep_arg_if(YesNo?, Arg?, Args?, Args).
 keep_arg_if(yes, A, R, [A?|R?]).
 keep_arg_if(no, _, R, R?).
 %% "A variable that occurs only in atoms required or deleted at one role, and in the constraint and the safe formulas, is local to it; and a variable is also local to a role, and read there, where atoms the schema requires at that role hold it, no atom it deletes, forbids or adds at that role and no atom it requires, deletes or forbids at another role holds it, and atoms it adds at other roles do; a variable of an atom deleted at one role and added at another is not local, and the request names it" (vGLP 6abbed9, Section 5.4, "Speech-act schemas as local specifications", on Cloud #14's reading, Code_inbox.md, 2026-11-10 11:09 and 11:12 UTC): a variable kept or deleted at one role I and nowhere else, forbidden nowhere and listed by no listed role, is local to I where no atom adds it, or where no atom deletes it and no atom adds it at I.
-procedure locals_of(Args?, RoleSpecs?, Args?, Integer?, Locs).
-locals_of([], _, _, _, []).
-locals_of([V|Vs], Rs, Ca, B, Ls?) :- ground(V?), ground(Rs?), ground(Ca?), integer(B?) |
+procedure locals_of(Args?, RoleSpecs?, Args?, Integer?, Preds?, Locs).
+locals_of([], _, _, _, _, []).
+locals_of([V|Vs], Rs, Ca, B, Nv, Ls?) :- ground(V?), ground(Rs?), ground(Ca?), integer(B?), ground(Nv?) |
     occ_roles(Rs?, 1, V?, Kr0, Ot, Dl, Ad),
     dedup(Kr0?, Kr),
-    role_deletes(Rs?, V?, Bd0),
+    arg_named(V?, Nv?, Nd),
+    base_deletes(Rs?, 1, B?, Nd?, V?, Bd0),
     mem(V?, Ca?, InC),
     neg(InC?, NotC),
     and(Bd0?, NotC?, Bd),
-    locals_of(Vs?, Rs?, Ca?, B?, Ls1),
+    locals_of(Vs?, Rs?, Ca?, B?, Nv?, Ls1),
     local_unless(Bd?, Kr?, Ot?, Dl?, Ad?, B?, V?, Ls1?, Ls).
-%% Since README.md, 54, the rule below is of an atom that the schema deletes at any role.  "... is local to that role, ..., but for a variable of an atom the schema deletes at the base of the schema: the person who proposes chooses which of their own records the act removes, so the schema-binding binds that variable and the request names it, as the person a pointer points to and its label when Alice removes one of her pointers" (vGLP, Section 5.4, "Speech-act schemas as local specifications"): a variable among the arguments of an atom the role B, the base, deletes, a name term's and a signed term's included, is not local.  A cleared atom is cleared, not deleted, and gives none; and the paper does not say it of a variable that is only the multiplicity of a deleted atom, which is as it was.  The rule is of a variable the constraint does not name, Ca the constraint's arguments (vGLP, Section 5.4: "but for a variable of an atom the schema deletes at the base of the schema (below) that the constraint does not name"): one it names is local as before, as i of i_1 = i + k.
+%% "... is local to that role, ..., but for a variable of an atom the schema deletes at the base of the schema: the person who proposes chooses which of their own records the act removes, so the schema-binding binds that variable and the request names it, as the person a pointer points to and its label when Alice removes one of her pointers" (vGLP, Section 5.4, "Speech-act schemas as local specifications"): a variable among the arguments of an atom the role B, the base, deletes, a name term's and a signed term's included, is not local.  A cleared atom is cleared, not deleted, and gives none; and the paper does not say it of a variable that is only the multiplicity of a deleted atom, which is as it was.  The rule is of a variable the constraint does not name, Ca the constraint's arguments (vGLP, Section 5.4: "but for a variable of an atom the schema deletes at the base of the schema (below) that the constraint does not name"): one it names is local as before, as i of i_1 = i + k.  A variable of an atom that the schema deletes at another role is local to that role, unless a field of the act's line names it, Nv its names (README.md, 54): as the act that a guardian disallows, which only the state of the ward has.
 procedure local_unless(YesNo?, Ints?, YesNo?, YesNo?, Ints?, Integer?, Arg?, Locs?, Locs).
 local_unless(yes, _, _, _, _, _, _, Ls, Ls?).
 local_unless(no, Kr, Ot, Dl, Ad, B, V, Ls, R?) :- local_one(Kr?, Ot?, Dl?, Ad?, B?, V?, Ls?, R).
-%% Whether a role deletes an atom, not a cleared one, with V among its arguments.  Any role, and not the base only: the volition of an act has its head, so whoever wills the act names what each atom that it deletes has, as the act that a guardian disallows, which only the state of the ward has (IVMAT aa776dc, Definition "Contracts, Acts, Volitions").
-procedure role_deletes(RoleSpecs?, Arg?, YesNo).
-role_deletes([], _, no).
-role_deletes([R|Rs], V, D?) :- ground(V?) |
+%% Whether the role of index B, or, where a field names V, any role, from I, deletes an atom, not a cleared one, with V among its arguments.
+procedure base_deletes(RoleSpecs?, Integer?, Integer?, YesNo?, Arg?, YesNo).
+base_deletes([], _, _, _, _, no).
+base_deletes([R|Rs], I, B, Nd, V, D?) :- integer(I?), integer(B?), ground(Nd?), ground(V?) |
+    not_base(I?, B?, Nb),
+    neg(Nb?, Ib),
+    or(Ib?, Nd?, Here),
     rs_lists(R?, _, M, _, _),
     uncleared(M?, M1),
     own_args(M1?, A0),
     flat_args(A0?, A),
-    mem(V?, A?, D1),
-    role_deletes1(D1?, Rs?, V?, D).
-procedure role_deletes1(YesNo?, RoleSpecs?, Arg?, YesNo).
-role_deletes1(yes, _, _, yes).
-role_deletes1(no, Rs, V, D?) :- role_deletes(Rs?, V?, D).
+    mem(V?, A?, D0),
+    and(Here?, D0?, D1),
+    I1 := I? + 1,
+    base_deletes(Rs?, I1?, B?, Nd?, V?, D2),
+    or(D1?, D2?, D).
+%% Whether the name of the variable V is among Nv; a variable over the constants is num(X) to the checks (cvac.glp, consts_off).
+procedure arg_named(Arg?, Preds?, YesNo).
+arg_named(pvar(X), Nv, Y?) :- mem(X?, Nv?, Y).
+arg_named(svar(X), Nv, Y?) :- mem(X?, Nv?, Y).
+arg_named(num(X), Nv, Y?) :- mem(X?, Nv?, Y).
+arg_named(_, _, no) :- otherwise | true.
 %% The arguments of the atoms, their multiplicities apart.
 procedure own_args(Atoms?, Args).
 own_args([], []).

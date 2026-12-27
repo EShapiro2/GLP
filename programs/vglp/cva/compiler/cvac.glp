@@ -25,7 +25,7 @@ Line  ::= String ; guarded_only(Line) ; unguarded_only(Line) ; standing_only(Lin
 Lines ::= [] ; [Line | Lines].
 imported procedure text#fixed_text(Lines).
 imported procedure local#faults(Contract?, NumInfos?, Strings).
-imported procedure local#num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, NumInfo).
+imported procedure local#num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, Preds?, NumInfo).
 imported procedure local#form_cross(Form?, YesNo).
 imported procedure local#tag_form(Form?, Form).
 imported procedure local#form_held(Form?, Locs?, HPats).
@@ -2235,6 +2235,7 @@ renum_fts([ft(J, U)|Ft], Gs, [ft(J1?, U?)|Ft1?]) :- integer(J?), ground(Gs?) |
     J1 := J? - D?,
     renum_fts(Ft?, Gs?, Ft1).
 renum_fts([consents(I)|Ft], Gs, [consents(I?)|Ft1?]) :- renum_fts(Ft?, Gs?, Ft1).
+renum_fts([names(V)|Ft], Gs, [names(V?)|Ft1?]) :- renum_fts(Ft?, Gs?, Ft1).
 procedure below_count(Ints?, Integer?, Integer).
 below_count([], _, 0).
 below_count([G|Gs], J, N?) :- G? < J? | below_count(Gs?, J?, M), N := M? + 1.
@@ -2278,22 +2279,35 @@ keep_unless(no, A, R, [A?|R?]).
 procedure num_table(QContract?, TActs?, Lxs?, NumInfos).
 num_table([], _, _, []).
 num_table([schema(S, Hd, Rs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, true, [], Rs?, B?, N),
+    local # num_info_of(S?, Hd?, true, [], Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
 num_table([nschema(S, Hd, C, Rs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, C?, [], Rs?, B?, N),
+    local # num_info_of(S?, Hd?, C?, [], Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
 num_table([cschema(S, Hd, _, Rs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, true, [], Rs?, B?, N),
+    local # num_info_of(S?, Hd?, true, [], Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
 %% A schema with quantifiers whose head has no quantified conjunct and whose roles are agent roles, the only one q_lines lets through: its constraint and the safe formulas of its body, each with the role it is local to (local.glp, form_infos).
 num_table([qschema(S, Hd, _, C, Rs, _, Fs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, C?, Fs?, Rs?, B?, N),
+    local # num_info_of(S?, Hd?, C?, Fs?, Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
+%% The variables of the schema S that a field names (self.glp, FType, names).
+procedure act_named_vars(TActs?, Constant?, Preds).
+act_named_vars([], _, []).
+act_named_vars([act(S1, _, _, _, _, _, Ft)|_], S, Nv?) :- S1? =?= S? | ft_names(Ft?, Nv).
+act_named_vars([_|As], S, Nv?) :- otherwise | act_named_vars(As?, S?, Nv).
+procedure ft_names(FTypes?, Preds).
+ft_names([], []).
+ft_names([names(V)|Fs], [V?|Vs?]) :- ft_names(Fs?, Vs).
+ft_names([_|Fs], Vs?) :- otherwise | ft_names(Fs?, Vs).
 %% The base of a schema, as schema_base prints it (base_lines1): the base of its listed roles and of its conjuncts whose instances the attempt names, or the guarding role its pragma names before its button, or its first guarding role, or its first role; a variable is read only at a role other than the base (vGLP 7892aeb, Section 5.4: "A variable is also local to a role other than the base of the schema ... and read there").
 procedure base_one(Constant?, RoleSpecs?, TActs?, Lxs?, Integer).
 base_one(S, Rs, As, Lx, B?) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
@@ -3643,6 +3657,7 @@ procedure consent_roles(FTypes?, Ints).
 consent_roles([], []).
 consent_roles([consents(I)|Fs], [I?|Is?]) :- consent_roles(Fs?, Is).
 consent_roles([ft(_, _)|Fs], Is?) :- consent_roles(Fs?, Is).
+consent_roles([names(_)|Fs], Is?) :- consent_roles(Fs?, Is).
 procedure consent_line(Ints?, Constant?, Lines).
 consent_line([], _, []).
 consent_line([I|Is], S, [T?, '.']) :- ground(I?), ground(Is?), ground(S?) |
@@ -5301,7 +5316,9 @@ procedure export_lines(WDeclared?, RPragmas?, String?, PVersion?, Lines).
 export_lines(Dn, Pr, Tx, Vn, L?) :- ground(Pr?) |
     export_head(Hd),
     acts_typed(Pr?, Y),
-    act_type_lines(Y?, Ma),
+    act_type_lines(Y?, Ma0),
+    acts_naming(Pr?, Yn),
+    naming_lines(Yn?, Ma0?, Ma),
     export_tail(Dn?, Pr?, Tx?, Vn?, Tl),
     lapp(Hd?, Ma?, L1),
     lapp(L1?, Tl?, L).
@@ -5384,6 +5401,21 @@ act_type_lines(no, ['PAct      ::= act(Constant, String, PStrings, PSaid, String
 act_type_lines(yes, ['PFType    ::= ft(Integer, Constant) ; consents(Integer).',
         'PFTypes   ::= [] ; [PFType | PFTypes].',
         'PAct      ::= act(Constant, String, PStrings, PSaid, String, PProposer) ; act(Constant, String, PStrings, PSaid, String, PProposer, PFTypes).']).
+%% The type has names(V) only where an act of the pragmas has it, so that a platform with none prints as before.
+procedure naming_lines(YesNo?, Lines?, Lines).
+naming_lines(no, Ls, Ls?).
+naming_lines(yes, Ls, R?) :- line_sub(Ls?, 'PFType    ::= ft(Integer, Constant) ; consents(Integer).', 'PFType    ::= ft(Integer, Constant) ; consents(Integer) ; names(Constant).', R).
+procedure acts_naming(RPragmas?, YesNo).
+acts_naming(pragmas(_, As, _, _, _), Y?) :- acts_naming1(As?, Y).
+procedure acts_naming1(TActs?, YesNo).
+acts_naming1([], no).
+acts_naming1([act(_, _, _, _, _, _, Ft)|As], Y?) :-
+    ft_names(Ft?, Nv),
+    acts_naming1(As?, Y1),
+    some_named(Nv?, Y1?, Y).
+procedure some_named(Preds?, YesNo?, YesNo).
+some_named([], Y, Y?).
+some_named([_|_], _, yes).
 %% Whether an act of the pragmas carries the types of its fields.
 procedure acts_typed(RPragmas?, YesNo).
 acts_typed(pragmas(_, As, _, _, _), Y?) :- acts_typed1(As?, Y).
