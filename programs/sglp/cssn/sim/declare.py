@@ -4,7 +4,7 @@
   python3 declare.py <census> <policy> <response> [<source>]
 
 <census> is a census of the source: cs_village1, a village of ten families; cs_village1_25, _50 or _75, the village with
-each family in the app 25, 50 or 75 times in 100; cs_villages, four villages.  <policy> is the policy of every parent and
+each family in the app 25, 50 or 75 times in 100; cs_villages2, two villages; cs_villages, four villages.  <policy> is the policy of every parent and
 <response> the response of every child, a profile of the source; a parent's approach stays half and half.  It prints the
 source to its standard output, for the <sglp> of ../../cva/record.sh, which takes the seeds and the horizon.
 Standard library only.
