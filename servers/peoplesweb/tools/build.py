@@ -312,6 +312,18 @@ if VILLAGERS:
         if os.path.exists(os.path.join(VILLAGERS, f, 'contract.txt')):
             texts[f] = os.path.join(VILLAGERS, f, 'contract.txt')
             VILL.add(f)
+# Where the repository's contracts/MASTER.txt says that its contracts are
+# printed on calculus/abstract, as the Children repository's does, the
+# contracts they inherit from are those of the abstract sphere, Identity,
+# Acquaintance and Ward among them, and not those of programs/ (ChatGPT's
+# review of 2026-12-27 of the Children contracts, through Code T49).
+BASES = set()
+_abs, _master = os.path.join(GLP, 'calculus', 'abstract'), os.path.join(VILLAGERS or '', 'MASTER.txt')
+if VILLAGERS and not ALONE and os.path.isdir(_abs) and os.path.exists(_master) and 'calculus/abstract' in read(_master):
+    for f in sorted(os.listdir(_abs)):
+        if f not in VILL and os.path.exists(os.path.join(_abs, f, 'contract.txt')):
+            texts[f] = os.path.join(_abs, f, 'contract.txt')
+            BASES.add(f)
 
 # The owners, as cascade.sh's table names them; else the first word of the % Owner line.
 owners = {}
@@ -442,9 +454,12 @@ def extends_of(c, lines):
 cat = {n: contract_text(p) for n, p in texts.items()}
 # A sphere's contract has its Logic pragmas in a file of their own beside it,
 # its title line first (calculus/tools/spheres.py).
-if ALONE:
-    for n in cat:
-        lp = os.path.join(VILLAGERS, n, 'logic-pragmas.txt')
+for n in BASES:
+    # Its owner and its paper are those of the contract of its name on main.
+    cat[n]['meta'] = contract_text(MAIN_TEXTS[n])['meta'] if n in MAIN_TEXTS else []
+if ALONE or BASES:
+    for n in cat if ALONE else BASES:
+        lp = os.path.join(os.path.dirname(texts[n]), 'logic-pragmas.txt')
         if os.path.exists(lp):
             ls = [l for l in read(lp).split('\n') if l.strip() and not l.startswith('%')]
             cat[n]['logic'] = ['Logic pragmas'] + ls[1:]
@@ -452,7 +467,7 @@ if ALONE:
         # each with its title line and its heading line first (audit 334).
         cat[n]['pragmas'] = []
         for f, h in (('interface-pragmas.txt', 'Interface pragmas'), ('implementation-pragmas.txt', 'Implementation pragmas')):
-            fp = os.path.join(VILLAGERS, n, f)
+            fp = os.path.join(os.path.dirname(texts[n]), f)
             if os.path.exists(fp):
                 ls = [l for l in read(fp).split('\n') if l.strip() and not l.startswith('%')]
                 cat[n]['pragmas'] += [h] + [l for l in ls[1:] if l.strip().rstrip('.') != h]
@@ -605,7 +620,7 @@ def calculus_of(n):
 # (Udi, 2026-12-21 14:04 UTC, in the project chat, through the coordinator:
 # "yes", the Terse/Full button on both spheres).
 FULLS, FULL_FAILS = '', set()
-if ALONE:
+if ALONE or BASES:
     import tempfile
     import atexit
     _tree = tempfile.mkdtemp()
@@ -614,7 +629,7 @@ if ALONE:
     # on main reaches the spheres when main is merged here, and not before.
     subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', _tree, '--ref', 'HEAD'], check=True, stdout=subprocess.DEVNULL,
                    env={**os.environ, 'GLP_DIR': GLP})
-    _s = os.path.join(_tree, SUBSITES[SUB]['path'])
+    _s = os.path.join(_tree, SUBSITES[SUB]['path'] if ALONE else 'abstract')
     os.makedirs(os.path.join(_s, 'sections'), exist_ok=True)
     # A contract expand.py names in a FAIL line has no full contract shown.
     _e = subprocess.run([sys.executable, '-I', os.path.join('tools', 'expand.py')], cwd=_s, capture_output=True, text=True)
@@ -628,12 +643,12 @@ def villagers_of(n):
     """A contract of the Villagers repository: its full contract, as its
     owner prints it, contracts/n/full-contract.txt, where there is one; a
     contract of a sphere, the one the Calculus's expand.py prints."""
-    fc = os.path.join(FULLS, n + '.txt') if FULLS else os.path.join(VILLAGERS, n, 'full-contract.txt')
-    if FULLS and cat.get(n, {}).get('name') in FULL_FAILS:
+    fc = os.path.join(FULLS, n + '.txt') if ALONE or n in BASES else os.path.join(VILLAGERS, n, 'full-contract.txt')
+    if (ALONE or n in BASES) and cat.get(n, {}).get('name') in FULL_FAILS:
         return None
     if not os.path.exists(fc):
         return None
-    return full_of({'owner': SUB, 'certified': False, 'compiled': False, 'adopted': True}, n, fc)
+    return full_of({'owner': cat[n]['owner'] if n in BASES else SUB, 'certified': False, 'compiled': False, 'adopted': True}, n, fc)
 
 
 def full_of(v, n, fc):
@@ -724,7 +739,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
             t = re.sub(re.escape(cat[p]['title']), cat[p]['name'], t, flags=re.I)
     c['label'] = f"{c['name']}: {t}" if t != c['name'] else c['name'] 
     c['cascade'] = n in compiled
-    c['dir'] = os.path.relpath(os.path.dirname(texts[n]), GLP) if n in texts and n not in VILL else ''
+    c['dir'] = os.path.relpath(os.path.dirname(MAIN_TEXTS.get(n, texts[n])), GLP) if n in texts and n not in VILL else ''
     c['paper'] = cite_of(SUBSITES[SUB].get('paper', SUB), served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
     c['paperKey'] = key_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''))
     c['schemaHeader'], c['schemas'] = parse_schemas(os.path.join(d, 'schemas.txt'))
@@ -757,7 +772,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     # verbatim: "i want the web to include for each contract a button you
     # press 'full contract' that show the full contract"), and the Calculus's
     # proposed text and state.
-    c['calculus'] = villagers_of(n) if n in VILL else calculus_of(n)
+    c['calculus'] = villagers_of(n) if n in VILL or n in BASES else calculus_of(n)
     # A contract that builds on one with no platform is drawn building on the nearest shown ones.
     ps = nearest(n)
     c['extends'] = [p for p in ps if not any(p in set(ancestors(q)) for q in ps if q != p)]
