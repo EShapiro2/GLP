@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-16, to Calculus #7, reported by Calculus #7; named Shares by Udi, 2026-11-16, to Calculus #8, reported by Calculus #8).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.3, Shareholding corporation, and cites a clause as Shares:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Organisation and Notes, restricting them.
-% Last changed: 2026-11-16, by GO #8.
+% Last changed: 2026-12-27, by GO T19: the Interface lines of an act of two organisations have no field for the officer of the other party, whom the proposer knows.
 % Schemas: Shares.glp beside this file.
 Shares
 Shares inherits from Organisation and Notes.
@@ -29,7 +29,7 @@ Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>
   BobOfficer: Alice asks to swap shares with your organisation Bob.
   Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>
   Voter [Vote of Bob for Swap]
-  AliceOfficer [Swap for Alice and Bob] <officer of the other party>
+  AliceOfficer [Swap for Alice and Bob]
   BobOfficer: AliceOfficer asks to swap shares of the organisation Alice with your organisation Bob.
 Pay: Alice [Pay] <amount>
   Bob: Alice asks to pay shares to you.
@@ -41,7 +41,7 @@ Pay: Alice [Pay] <amount>
   BobOfficer: Alice asks to pay shares to your organisation Bob.
   Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>
   Voter [Vote of Bob for Pay]
-  AliceOfficer [Pay for Alice and Bob] <officer of the other party>
+  AliceOfficer [Pay for Alice and Bob]
   BobOfficer: AliceOfficer asks to pay shares of the organisation Alice to your organisation Bob.
 Escrow: Alice [Deposit] <amount> <condition>
   Carol: Alice asks to deposit shares with you.
@@ -53,7 +53,7 @@ Escrow: Alice [Deposit] <amount> <condition>
   CarolOfficer: Alice asks to deposit shares with your organisation Carol.
   Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>
   Voter [Vote of Carol for Deposit]
-  AliceOfficer [Deposit for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit shares of the organisation Alice with your organisation Carol.
   Carol [Release] <amount>
   Bob: Carol asks to release shares to you.
@@ -65,7 +65,7 @@ Escrow: Alice [Deposit] <amount> <condition>
   BobOfficer: Carol asks to release shares to your organisation Bob.
   Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>
   Voter [Vote of Bob for Release]
-  CarolOfficer [Release for Carol and Bob] <officer of the other party>
+  CarolOfficer [Release for Carol and Bob]
   BobOfficer: CarolOfficer asks to release shares held by the organisation Carol to your organisation Bob.
   Carol [Return] <amount>
   Alice: Carol asks to return shares to you.
@@ -77,5 +77,5 @@ Escrow: Alice [Deposit] <amount> <condition>
   AliceOfficer: Carol asks to return shares to your organisation Alice.
   Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>
   Voter [Vote of Alice for Return]
-  CarolOfficer [Return for Carol and Alice] <officer of the other party>
+  CarolOfficer [Return for Carol and Alice]
   AliceOfficer: CarolOfficer asks to return shares held by the organisation Carol to your organisation Alice.

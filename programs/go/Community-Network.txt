@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 5, Grassroots Network Organisations and cites a clause as Community Network:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Organisation and Denominated Currencies, restricting and strengthening Organisation (Udi, 2026-11-20, to GO #14).
-% Last changed: 2026-11-25, by GO #15: Interface lines on the compound bond(Day) terms (Calculus c679a4a): the deposits for Carol without <votes of the other party>, Accept by bond for Alice without <maturity>, as pragmas.sh gives them.
+% Last changed: 2026-12-27, by GO T19: the Interface lines of an act of two organisations have no field for the officer of the other party, whom the proposer knows.
 % Schemas: Community-Network.glp beside this file.
 Community Network
 Community Network inherits from Backed Community Bank (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
@@ -62,7 +62,7 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   BobOfficer: Alice asks to swap coins with your organisation Bob.
   Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>
   Voter [Vote of Bob for Swap]
-  AliceOfficer [Swap for Alice and Bob] <officer of the other party> <denomination>
+  AliceOfficer [Swap for Alice and Bob] <denomination>
   BobOfficer: AliceOfficer asks to swap coins of the organisation Alice with your organisation Bob.
   AliceOfficer [Deposit for Alice] <denomination>
   Carol: AliceOfficer asks to deposit coins of the organisation Alice with you.
@@ -72,7 +72,7 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   CarolOfficer: Alice asks to deposit coins with your organisation Carol.
   Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>
   Voter [Vote of Carol for Deposit]
-  AliceOfficer [Deposit for Alice and Carol] <officer of the other party> <denomination>
+  AliceOfficer [Deposit for Alice and Carol] <denomination>
   CarolOfficer: AliceOfficer asks to deposit coins of the organisation Alice with your organisation Carol.
   AliceOfficer [Redeem for Alice] <denomination>
   Proposer [Proposal of Alice for Redeem] <issuer> <issuer wanted>
@@ -92,19 +92,19 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   Proposer [Proposal of Carol for Deposit own coins] <depositor> <amount> <denomination> <beneficiary> <condition>
   Alice [Deposit own coins for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit her own coins with your organisation Carol.
-  AliceOfficer [Deposit own coins for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit own coins for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit the organisation Alice's own coins with your organisation Carol.
   AliceOfficer [Deposit with the issuer for Alice]
   Carol: AliceOfficer asks to deposit your coins, held by the organisation Alice, with you.
   Alice [Deposit with the issuer for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit your organisation Carol's coins with it.
-  AliceOfficer [Deposit with the issuer for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit with the issuer for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit your organisation Carol's coins, held by the organisation Alice, with it.
   AliceOfficer [Deposit more for Alice]
   Carol: AliceOfficer asks to deposit more coins of the organisation Alice with you.
   Alice [Deposit more for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit more coins with your organisation Carol.
-  AliceOfficer [Deposit more for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit more for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit more coins of the organisation Alice with your organisation Carol.
   Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <escrow> <beneficiary> <condition>
   AliceOfficer [Deposit own bonds for Alice]
@@ -112,19 +112,19 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   Proposer [Proposal of Carol for Deposit own bonds] <depositor> <amount> <denomination> <maturity> <beneficiary> <condition>
   Alice [Deposit own bonds for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit her own bonds with your organisation Carol.
-  AliceOfficer [Deposit own bonds for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit own bonds for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit the organisation Alice's own bonds with your organisation Carol.
   AliceOfficer [Deposit bond with the issuer for Alice]
   Carol: AliceOfficer asks to deposit your bonds, held by the organisation Alice, with you.
   Alice [Deposit bond with the issuer for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit your organisation Carol's bonds with it.
-  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit bond with the issuer for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit your organisation Carol's bonds, held by the organisation Alice, with it.
   AliceOfficer [Deposit bond more for Alice]
   Carol: AliceOfficer asks to deposit more bonds of the organisation Alice with you.
   Alice [Deposit bond more for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit more bonds with your organisation Carol.
-  AliceOfficer [Deposit bond more for Alice and Carol] <officer of the other party>
+  AliceOfficer [Deposit bond more for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit more bonds of the organisation Alice with your organisation Carol.
 Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>
   Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>
@@ -137,7 +137,7 @@ Pay: AliceOfficer [Pay for Alice] <denomination>
   BobOfficer: Alice asks to pay coins to your organisation Bob.
   Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>
   Voter [Vote of Bob for Pay]
-  AliceOfficer [Pay for Alice and Bob] <officer of the other party> <denomination>
+  AliceOfficer [Pay for Alice and Bob] <denomination>
   BobOfficer: AliceOfficer asks to pay coins of the organisation Alice to your organisation Bob.
 Escrow: CarolOfficer [Release for Carol] <denomination>
   Bob: CarolOfficer asks to release coins held by the organisation Carol to you.
@@ -147,7 +147,7 @@ Escrow: CarolOfficer [Release for Carol] <denomination>
   BobOfficer: Carol asks to release coins to your organisation Bob.
   Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>
   Voter [Vote of Bob for Release]
-  CarolOfficer [Release for Carol and Bob] <officer of the other party> <denomination>
+  CarolOfficer [Release for Carol and Bob] <denomination>
   BobOfficer: CarolOfficer asks to release coins held by the organisation Carol to your organisation Bob.
   CarolOfficer [Return for Carol] <denomination>
   Alice: CarolOfficer asks to return coins held by the organisation Carol to you.
@@ -157,7 +157,7 @@ Escrow: CarolOfficer [Release for Carol] <denomination>
   AliceOfficer: Carol asks to return coins to your organisation Alice.
   Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>
   Voter [Vote of Alice for Return]
-  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>
+  CarolOfficer [Return for Carol and Alice] <denomination>
   AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.
 Issue denominated bond: AliceOfficer [Issue denominated bond for Alice]
   Proposer [Proposal of Alice for Issue denominated bond] <amount> <denomination> <maturity>
