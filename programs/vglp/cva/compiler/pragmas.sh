@@ -722,7 +722,7 @@ visit($top);
         my $t = do { local $/; <$h> };
         close $h;
         $t =~ s/^\s*%.*$//mg;
-        while ($t =~ /\borigin\(\s*(?:\x27)?([\w-]+)(?:\x27)?\s*,\s*\[([^\]]*)\]\s*\)/g) { my ($n, $cs) = ($1, $2); $origin{$n} = [ $cs =~ /\x27([^\x27]*)\x27/g ] }
+        while ($t =~ /\borigin\(\s*(?:\x27)?([\w-]+)(?:\x27)?\s*,\s*\[([^\]]*)\]\s*\)/g) { my ($n, $cs) = ($1, $2); $origin{$n} = [ map { s/\x27\x27/\x27/gr } $cs =~ /\x27((?:[^\x27]|\x27\x27)*)\x27/g ] }   # an apostrophe in a name is written twice
     }
 }
 my (@tabs, @lists, @acts);
