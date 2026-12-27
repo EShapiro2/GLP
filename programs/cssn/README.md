@@ -4,7 +4,7 @@ The app of CSSN, the child-safe social network (CSSN, Section 4), as a mini-app 
 
 ## The contract
 
-`Children.txt` holds the contract and its Logic pragmas, both of the Childhood sphere (EShapiro2/Children, `contracts/Children`), and CSSN's Interface pragmas, the tab `Children: those Alice is a guardian of.` and, for each clause whose acts the contract names, a line with a button for each act, its fields, and a question for each other person asked (vGLP, Section 5.4); It ends with its Implementation pragma, `Introduction: knows.`  `Children.glp` is the full schemas as `calculus/tools/adopt.py` prints them from the Logic pragmas, never written by hand; `adopt.py --check` holds it, and `cascade/Children/`, to what the tools print.
+`Children.txt` holds the contract and its Logic pragmas, both of the Childhood sphere (EShapiro2/Children, `contracts/Children`), and CSSN's Interface pragmas, the tab `Children: those Alice is a guardian of.` and, for each clause whose acts the contract names, a line with a button for each act, its fields, and a question for each other person asked (vGLP, Section 5.4); it ends with its Implementation pragma, `Introduction: knows.`  `Children.glp` is the full schemas as `calculus/tools/adopt.py` prints them from the Logic pragmas, never written by hand; `adopt.py --check` holds it, and `cascade/Children/`, to what the tools print.
 
 ## The cascade
 
