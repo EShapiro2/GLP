@@ -610,7 +610,10 @@ if ALONE:
     import atexit
     _tree = tempfile.mkdtemp()
     atexit.register(shutil.rmtree, _tree, True)
-    subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', _tree], check=True, stdout=subprocess.DEVNULL)
+    # The owners' texts are read from this repository at its commit, so a change
+    # on main reaches the spheres when main is merged here, and not before.
+    subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', _tree, '--ref', 'HEAD'], check=True, stdout=subprocess.DEVNULL,
+                   env={**os.environ, 'GLP_DIR': GLP})
     _s = os.path.join(_tree, SUBSITES[SUB]['path'])
     os.makedirs(os.path.join(_s, 'sections'), exist_ok=True)
     # A contract expand.py names in a FAIL line has no full contract shown.
