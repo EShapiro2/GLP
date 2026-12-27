@@ -8,7 +8,7 @@ awk 'function k(i) { return sprintf("p%02d", i) }
 function line(p, w, a) { print k(p), w, a }
 function pair(x, y) { line(x, 2, "befriend(" k(x) ", " k(y) ")"); line(y, 2, "befriend(" k(y) ", " k(x) ")") }
 function meet(x, y) { line(x, 3, "acquaint(" k(x) ", " k(y) ")"); line(y, 3, "acquaint(" k(y) ", " k(x) ")") }
-function intro(a, b, c) { line(a, 1, "introduce(" k(a) ", " k(b) ", " k(c) ")"); line(a, 1, "introduce(" k(a) ", " k(c) ", " k(b) ")") }
+function intro(a, b, c) { line(a, 1, "introduce(" k(b) ", " k(a) ", " k(c) ")"); line(a, 1, "introduce(" k(c) ", " k(a) ", " k(b) ")") }
 BEGIN {
   for (i = 1; i <= 12; i++) line(i, 3, "establish(" k(i) ")")
   for (c = 0; c < 2; c++) for (j = 1; j <= 6; j++) { i = 6 * c + j; r = 6 * c + j % 6 + 1; l = 6 * c + (j + 4) % 6 + 1
