@@ -107,7 +107,6 @@ reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), at
  sas(retire, ['Wendy', 'Alice'], [], [atom(retired, ['Wendy']), not(atom(has_guardian, ['Wendy', 'Alice'])), not(atom(guardian, ['Alice', 'Wendy']))], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), not(atom(retired, ['Wendy'])), atom(person, ['Alice'])], true, ['Alice']),
  sas(undertake, ['Wendy', 'Alice'], ['Con'], [atom(undertake, ['Wendy', const('Con')])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(ward, ['Wendy']), atom(person, ['Alice'])], true, ['Alice']),
  sas(acquaint_2, ['Wendy', 'Alice', 'Bob'], ['Bob'], [atom(knows, ['Wendy', 'Bob'])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(knows, ['Alice', 'Bob']), atom(person, ['Alice'])], true, ['Alice'])])
-origin acquaint: Acquaintance
 origin acquaint_2: Probe Person
 --- term Probe-Ward
 reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),

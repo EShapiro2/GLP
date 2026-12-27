@@ -788,7 +788,7 @@ def contract_term(n):
             roles += 1
         else:
             out.append(t)
-            ORIGINS[n].append((re.match(r"\w+\('?(\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
+            ORIGINS[n].append((re.match(r"\w+\(('[^']*'|\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
     # The environment predicates: today, and those the Logic pragmas declare, 'Environment: x is nearby y.' (GSC's
@@ -840,15 +840,13 @@ ORIGINS = {}     # {contract: [(the name of a schema of its term, its act's name
 
 
 def origins(n):
-    """The schemas of the term of n whose act has the name of an act of another origin, each (name, contracts), the
-    contract of the origin first and then each that cites the act: in Warded Groups, create of Groups and Warded Groups,
+    """The schemas of the term of n, each (name, contracts), the contract of the origin of its act first and then each
+    that cites the act: in Warded Groups, create of Groups and Warded Groups,
     and create_2 of Ward and Guardians.  An act is known by its origin, a contract and a name (the Calculus,
     Section "Grassroots Contracts", the names of implications), and the term has its name only; a line of the Interface
-    pragmas of Groups is of the first (IVMAT T2, 2026-12-27 06:12 UTC)."""
-    of = {}
-    for _, act, o in ORIGINS[n]:
-        of.setdefault(act, set()).add(o[0])
-    return [(s, o) for s, act, o in ORIGINS[n] if len(of[act]) > 1]
+    pragmas of Groups is of the first (IVMAT T2, 2026-12-27 06:12 and 06:39 UTC).  Every schema is there: Children has
+    Enter in place of Ward's Create, and so one create, of Groups, and the line of Guardians for Create is not of it."""
+    return [(s, o) for s, act, o in ORIGINS[n]]
 
 
 def main():
@@ -874,7 +872,7 @@ def main():
         else:
             open(p, 'w', encoding='utf-8').write(t + '\n')
             v = 'translated: %d schemas' % acts
-        po = os.path.join(ROOT, 'glp', NM.file_of(n) + '.origins.txt')      # the acts of one name, for adopt.py
+        po = os.path.join(ROOT, 'glp', NM.file_of(n) + '.origins.txt')      # the contracts of each schema, for adopt.py
         if origins(n):
             open(po, 'w', encoding='utf-8').write(''.join('%s %s\n' % (s, '+'.join(o)) for s, o in origins(n)))
         elif os.path.exists(po):
