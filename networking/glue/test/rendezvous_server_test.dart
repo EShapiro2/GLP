@@ -752,7 +752,9 @@ friend_version(2).
     final alice =
         await osPhone(0x34, 'alice', outboundQueueStore: aliceQueue);
     final bob = await osPhone(0x45, 'bob');
-    final serverLines = await launch(srv);
+    // The server in this process: the executable verifies a phone's
+    // attestation for real, and refuses the stub platform's.
+    final serverLines = await serverHere(srv);
     expect(await alice.layer.start(), isTrue);
     expect(await bob.layer.start(), isTrue);
 
