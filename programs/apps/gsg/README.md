@@ -69,9 +69,9 @@ Two isolates, each the super-app of `programs/social/graph/core` with its own ke
 
 ### In the Flutter super-app
 
-The app's agent runtime (`glp_multiagent/lib/ui_runtime`) reduces each event until quiescent with a cap, as the boot harness does, and the platform's agent reaches quiescence after each event, as the boot shows.  The asset step, `glp_multiagent/tool/sync_glp_assets.sh`, builds `gsg.glpw` and `gsn.glpw` into the bundle's `social/graph/core` with the other mini-apps' artefacts.  What is not there: the app's play, `superapp_ui/3` in `programs/social/graph/core/home_ui.glp`, scripts Bob to accept an invitation to `ping`, and Bob's acts for GSG's app, installing `gsg.glpw` and accepting the invitation to it, are not in it.
+The app's agent runtime (`glp_multiagent/lib/ui_runtime`) reduces each event until quiescent with a cap, as the boot harness does, and the platform's agent reaches quiescence after each event, as the boot shows.  The asset step, `glp_multiagent/tool/sync_glp_assets.sh`, builds `gsg.glpw` and `gsn.glpw` into the bundle's `social/graph/core` with the other mini-apps' artefacts.
 
-Once Bob's acts are there, Alice installs the app as she installs any: on the Apps panel she trusts the compiler's key, installs the mini-app by its name, `gsg`, and its program, `gsg.glpw`, connects to Bob, and, once he is her friend, invites him to `gsg`.
+Alice installs the app as she installs any: on the Apps panel she trusts the compiler's key, installs the mini-app by its name, `gsg`, and its program, `gsg.glpw`, befriends Bob by picking him in Nearby, and, once he is her friend, invites him to `gsg`; Bob, on his phone, installs `gsg.glpw` and accepts the invitation.
 
 ## The screens
 

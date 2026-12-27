@@ -184,6 +184,44 @@ void main() {
     expect(b.store.state.knownPeers.known[aHex], observed);
   }, timeout: Timeout.none);
 
+  test(
+      'a first message replayed from another address leaves the recorded '
+      'address', () async {
+    skipWithoutSodium();
+    if (sodiumUnavailable != null) return;
+    final a = await node(0xab);
+    final b = await node(0xac);
+    final aHex = hexOf(a.getIdentity());
+    b.putKnownPeer(a.getIdentity());
+    b.wan.putPeerAddress(a.getIdentity(), '203.0.113.9:4500');
+
+    // A dials the recorder, which sends its first message to B as its own.
+    final recorder =
+        await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(recorder.close);
+    final recorded = Completer<Uint8List>();
+    final inSession = Completer<void>();
+    recorder.listen((event) {
+      if (event != RawSocketEvent.read) return;
+      for (var d = recorder.receive(); d != null; d = recorder.receive()) {
+        if (d.port != b.boundPort) {
+          if (!recorded.isCompleted) recorded.complete(d.data);
+        } else if (d.data.first != PacketType.noiseHandshake.value &&
+            !inSession.isCompleted) {
+          inSession.complete();
+        }
+      }
+    });
+    a.wan.putPeerAddress(b.getIdentity(), '127.0.0.1:${recorder.port}');
+    unawaited(a.send(b.getIdentity(), Uint8List.fromList([1])));
+    recorder.send(
+        await recorded.future, InternetAddress.loopbackIPv4, b.boundPort!);
+
+    // B holds a session by it, and sends into it.
+    await inSession.future;
+    expect(b.store.state.knownPeers.known[aHex], '203.0.113.9:4500');
+  }, timeout: Timeout.none);
+
   test('punchUdp sends punch datagrams toward the address', () async {
     skipWithoutSodium();
     if (sodiumUnavailable != null) return;

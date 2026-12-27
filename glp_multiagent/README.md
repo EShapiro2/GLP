@@ -10,7 +10,6 @@ own GLP program and uses its own execution backend and agent topology.
 | Entry point | App | Agents | Backend | Status |
 |---|---|---|---|---|
 | `lib/main.dart` | The Grassroots App (`programs/social/graph/core` at `superapp/4`), the phone app's default; it runs `lib/main_superapp.dart` | the person, over the real network, Bluetooth and the local network | `SuperAppHost` (`lib/superapp_host.dart`) over GNA's layer (`lib/phone_network.dart`) | Working in one process (`test/superapp_nearby_test.dart`); not yet run on two phones |
-| `lib/main_superapp_ui.dart` | The demonstration (`programs/social/graph/core` at `superapp_ui/4`) | alice, with a scripted bob in one heap | `runVglpApp` (`lib/vglp_app.dart`) | Working |
 
 `main_sg_mad.dart`, `main_cssg_mad.dart` and `main_cssg_mad_modules.dart` were
 retired on 2026-08-01: each named a program directory that no longer exists
@@ -53,7 +52,7 @@ sends network messages, so no message can be dropped due to a missing target.
 
 ## GLP source files
 
-Each app names its own.  `main.dart` and the `vglp_app.dart` entries take theirs from
+Each app names its own.  `main.dart` takes its own from
 `lib/glp_sources.dart`.  The apps that ran plays by spawning a `glp_repl`
 subprocess --- `main_cssg.dart`, retired on 2026-08-02, and
 `main_cssn_village.dart`, deleted on 2026-10-02 with the `ReplPlayRunner` it

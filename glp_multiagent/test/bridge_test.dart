@@ -1422,7 +1422,10 @@ sent([]).
     // removed after, as glp_runtime's initial_goal_test's is.
     late String name;
     late Directory fixture;
-    void write(String answers) {
+    // [answers] is what the call holds at its output position, and [reader]
+    // a goal more of the clause: a question whose answer no goal reads is
+    // closed (vGLP 0f8d032, the paragraph "The compilation is defined").
+    void write(String answers, {String reader = ''}) {
       name = 'initgoal_bridge_${pid}_${DateTime.now().microsecondsSinceEpoch}';
       fixture = Directory('${programsDir()}/tests/vglp/$name')..createSync();
       File('${fixture.path}/asker.vglp').writeAsStringSync('''
@@ -1449,7 +1452,7 @@ exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(_)?).
 ask_init(_, Gs, _) :-
     asker # ask(bob, $answers, Asks),
     asker # dispatch(Asks?, ch(Gs?, Ds), _),
-    send_to_user(Ds?).
+    send_to_user(Ds?)$reader.
 
 Selected ::= [Constant | PersonIn(Drawn)].
 
@@ -1458,6 +1461,9 @@ agent(ch([E | Gs], []), ch(N, [])) :- start(E?, Gs?, N?).
 
 procedure start(Constant?, PersonIn(Drawn)?, Stream(NetMsg(Constant))?).
 start(ask_init, Gs, N) :- ask_init(bob, Gs?, N?).
+
+procedure read(Stream(YesNo)?).
+read(As) :- ground(As?) | true.
 ''');
     }
 
@@ -1488,7 +1494,7 @@ start(ask_init, Gs, N) :- ask_init(bob, Gs?, N?).
 
     testWidgets('a writer at the output position: admitted, and the card '
         'drawn', (tester) async {
-      write('_');
+      write('As', reader: ', read(As?)');
       final p = await _Person.boot(tester, 'ask_init', dir: name);
       expect(p.questions, hasLength(1));
       expect(formatTerm(p.questions.single.view),

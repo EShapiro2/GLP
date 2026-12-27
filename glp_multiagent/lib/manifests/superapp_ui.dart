@@ -2,12 +2,12 @@
 /// constructs of `programs/social/graph/core/home.vglp` in, the output thread
 /// among them.
 ///
-/// The program runs by its bridge entry, `superapp_ui(alice, Grants, _)`
-/// (`programs/social/graph/core/home_ui.glp`, `(Id, UserIn, NetIn)`), which
+/// The program runs by its entry superapp/5
+/// (`programs/social/graph/core/self.glp`), which
 /// gives the super-app's person interface the person channel `ch(Grants?,
 /// Draws)` of vGLP's Definition "Person Channel, Person Writer, GLP with
-/// Persons, Grant" and sends the draws to the person by `send_to_user/1`, as
-/// `superapp/3` does (GSG Section 5.1).  Its constructs are therefore the
+/// Persons, Grant" and sends the draws to the person by `send_to_user/1`
+/// (GSG Section 5.1).  Its constructs are therefore the
 /// bridge's (vGLP, sections/elicitation.tex, the paragraph "The
 /// implementation"): the dispatcher draws `draw(Id, W, V)` and withdraws
 /// `withdraw(Id)`, and the person grants `input(Id, P, R)`.  The source

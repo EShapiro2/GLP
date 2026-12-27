@@ -801,7 +801,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
     final entryByte = symbol.codeOffset;
 
     // Format the requeued goal for the reduction trace, where the run keeps
-    // one; the reduction is recorded either way.
+    // one; the reduction is counted either way.
     final tracing = cx.tracing;
     String? newHeadGoalStr;
     if (tracing) {
@@ -814,7 +814,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
       final body = cx.spawnedGoals.join(', ');
       cx.onReduction!(cx.goalId, cx.reformatHead(), body);
     }
-    cx.reduced = true;
+    cx.reductions++;
 
     cx.env.update(cx.argSlots.toList());
     cx.argSlots.clear();

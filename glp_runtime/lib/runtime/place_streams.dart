@@ -51,6 +51,22 @@ class PlaceStreams {
   /// identify a declaration, this does.
   final Map<String, int> _declarations = {};
 
+  /// The agents each standing stream was given, by `seen(K)` or
+  /// `connected(K)`, and that were not taken off it since, by `gone(K)` or
+  /// `lost(K)`, each K as the stream names it, in order: what the program was
+  /// told, which is not what the layer has reported while an event waits.
+  /// Kept with the state, so that a restart can take them off
+  /// ([MadContext.takeOffPresent]; audit issue 339).
+  final Map<String, Set<String>> _present = {};
+
+  /// The agents [place]'s standing stream was given and that were not taken
+  /// off it since.
+  List<String> present(String place) => [...?_present[place]];
+
+  /// Whether [place]'s standing stream was given [agent], not since taken off.
+  bool isPresent(String place, String agent) =>
+      _present[place]?.contains(agent) ?? false;
+
   /// Whether [place]'s declaration stands.
   bool isDeclared(String place) => _tails.containsKey(place);
 
@@ -89,7 +105,20 @@ class PlaceStreams {
     _tails[place] = freshWriter;
     _wake(_rt.heap.bindVariable(
         current, StructTerm('.', [event, VarRef(freshReader)])));
+    _notePresent(place, event);
     return true;
+  }
+
+  void _notePresent(String place, Term event) {
+    if (event is! StructTerm || event.args.length != 1) return;
+    final agent = event.args.single;
+    if (agent is! ConstTerm) return;
+    switch (event.functor) {
+      case 'seen' || 'connected':
+        (_present[place] ??= {}).add('${agent.value}');
+      case 'gone' || 'lost':
+        _present[place]?.remove('${agent.value}');
+    }
   }
 
   /// Close [place]'s stream, its tail assigned `[]`, and end its declaration.
@@ -97,13 +126,15 @@ class PlaceStreams {
   bool close(String place) {
     final writer = _tails.remove(place);
     if (writer == null) return false;
+    _present.remove(place);
     _wake(_rt.heap.bindVariable(writer, ConstTerm(nil)));
     return true;
   }
 
-  /// Write the places declared, each with its stream's tail writer, and the
+  /// Write the places declared, each with its stream's tail writer, the
   /// number of each place's standing declaration (IGLP, Implementation Notes,
-  /// "Persistence": "the places ... declared").
+  /// "Persistence": "the places ... declared"), and the agents each stream was
+  /// given and that were not taken off it.
   void saveState(StateWriter w) {
     w.uint(_tails.length);
     for (final MapEntry(key: place, value: tail) in _tails.entries) {
@@ -114,6 +145,14 @@ class PlaceStreams {
     for (final MapEntry(key: place, value: n) in _declarations.entries) {
       w.str(place);
       w.uint(n);
+    }
+    w.uint(_present.length);
+    for (final MapEntry(key: place, value: agents) in _present.entries) {
+      w.str(place);
+      w.uint(agents.length);
+      for (final agent in agents) {
+        w.str(agent);
+      }
     }
   }
 
@@ -128,6 +167,12 @@ class PlaceStreams {
     for (var i = r.uint(); i > 0; i--) {
       final place = r.str();
       _declarations[place] = r.uint();
+    }
+    _present.clear();
+    if (r.version < 9) return;
+    for (var i = r.uint(); i > 0; i--) {
+      final place = r.str();
+      _present[place] = {for (var j = r.uint(); j > 0; j--) r.str()};
     }
   }
 

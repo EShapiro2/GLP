@@ -214,12 +214,16 @@ class AppAttestFixture {
     this.appId = 'ABCDE12345.com.eshapiro.grassapp',
     String seed = 'app-attest',
     this.aaguid = 'appattest',
+    this.intermediateNotAfter,
   })  : rootKey = TestEcKey('$seed root'),
         intermediateKey = TestEcKey('$seed intermediate'),
         credentialKey = TestEcKey('$seed credential');
 
   final String appId;
   final String aaguid;
+
+  /// The end of the intermediate's validity; the fixtures' own where null.
+  final DateTime? intermediateNotAfter;
   final TestEcKey rootKey;
   final TestEcKey intermediateKey;
   final TestEcKey credentialKey;
@@ -233,6 +237,7 @@ class AppAttestFixture {
     issuer: 'Test App Attest Root',
     issuerKey: rootKey,
     serial: 2,
+    notAfter: intermediateNotAfter,
     extensions: [caExtension()],
   );
 

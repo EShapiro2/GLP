@@ -128,6 +128,10 @@ watch([R | S]) :- ground(R?) | send_to_user([R?]), watch(S?).
 watch([]) :- send_to_user([closed]).
 ''';
 
+/// The lines of [out] an agent told its person.
+List<String> shown(_Lines out) =>
+    [for (final l in out) if (l.startsWith('< ')) l];
+
 typedef _KeyPair = ({PubKey pub, Uint8List priv});
 
 // =============================================================================
@@ -662,8 +666,84 @@ void main() {
       expect(again.runtime!.nearbyStreams.isDeclared('pan'), isTrue);
       final other = generateKeyPair().pub;
       second.onPeerDiscovered!(other, ProximityUnderlay.pan);
-      expect(await out2.lineWhere((l) => l.startsWith('< ')),
-          '< seen(${other.hex})');
+      expect(await out2.lineWhere((l) => l == '< seen(${other.hex})'),
+          isNotNull);
+      // The peer seen before the termination is taken off first: its presence
+      // was no longer observed once the application ended.
+      expect(shown(out2), ['< gone(${peer.hex})', '< seen(${other.hex})']);
+
+      // A second restart takes off only what the stream was given since.
+      expect(await again.save(), isTrue);
+      final third = _WireNetwork(kp, _Wire());
+      final last = AgentRuntime(
+        agentId: 'watcher',
+        program: watcher,
+        rootSelfGlpPath: root,
+        keyPair: kp,
+        network: third,
+        stateStore: store,
+      );
+      final out3 = _Lines();
+      last.onOutput = out3.add;
+      await last.initialize();
+      // Present before the termination and after the restart: gone, then seen.
+      third.onPeerDiscovered!(other, ProximityUnderlay.pan);
+      expect(await out3.lineWhere((l) => l == '< seen(${other.hex})'),
+          isNotNull);
+      expect(shown(out3), ['< gone(${other.hex})', '< seen(${other.hex})']);
+    });
+
+    test('an agent the layer reports lost while the save waits is taken off '
+        'the nearby and the reachable stream once, and not again at the '
+        'restart', () async {
+      for (final (id, program, given, taken) in [
+        ('watcher', watcher, 'seen', 'gone'),
+        ('reacher', reacher, 'connected', 'lost'),
+      ]) {
+        final kp = generateKeyPair();
+        final store = MemoryAgentStateStore();
+        AgentRuntime launch(_WireNetwork network, _Lines out) => AgentRuntime(
+              agentId: id,
+              program: program,
+              rootSelfGlpPath: root,
+              keyPair: kp,
+              network: network,
+              stateStore: store,
+            )..onOutput = out.add;
+        final first = _WireNetwork(kp, _Wire());
+        final out = _Lines();
+        final agent = launch(first, out);
+        await agent.initialize();
+        if (id == 'reacher') await agent.injectUserInput(ConstTerm('watch'));
+        final peer = generateKeyPair().pub;
+        final stays = generateKeyPair().pub;
+        void report(PubKey pk, {required bool there}) {
+          if (id == 'watcher') {
+            (there ? first.onPeerDiscovered! : first.onPeerLost!)(
+                pk, ProximityUnderlay.pan);
+          } else if (there) {
+            first.onPeerConnected!(pk, Underlay.wan, null);
+          } else {
+            first.onPeerDisconnected!(pk, Underlay.wan);
+          }
+        }
+
+        report(peer, there: true);
+        report(stays, there: true);
+        await out.lineWhere((l) => l == '< $given(${stays.hex})');
+        // The loss is reported and waits as an event when the save is asked.
+        report(peer, there: false);
+        expect(await agent.save(), isTrue);
+        expect(shown(out), isNot(contains('< $taken(${peer.hex})')),
+            reason: 'bound before the save, and reduced after it');
+
+        final out2 = _Lines();
+        final again = launch(_WireNetwork(kp, _Wire()), out2);
+        await again.initialize();
+        await out2.lineWhere((l) => l == '< $taken(${stays.hex})');
+        expect(shown(out2),
+            ['< $taken(${peer.hex})', '< $taken(${stays.hex})']);
+      }
     });
 
     test('at a restart from the saved state every standing declaration is '
@@ -892,6 +972,23 @@ void main() {
       second.onPeerConnected!(peer, Underlay.wan, null);
       expect(await out.lineWhere((l) => l.startsWith('< ')),
           '< connected(${peer.hex})');
+
+      // The session ended with the application, and none is made after the
+      // next restart.
+      expect(await again.save(), isTrue);
+      final last = AgentRuntime(
+        agentId: 'reacher',
+        program: reacher,
+        rootSelfGlpPath: root,
+        keyPair: kp,
+        network: _WireNetwork(kp, _Wire()),
+        stateStore: store,
+      );
+      final out3 = _Lines();
+      last.onOutput = out3.add;
+      await last.initialize();
+      expect(await out3.lineWhere((l) => l.startsWith('< ')),
+          '< lost(${peer.hex})');
     });
 
     test("the layer's onPeerConnected and onPeerDisconnected are recorded for "

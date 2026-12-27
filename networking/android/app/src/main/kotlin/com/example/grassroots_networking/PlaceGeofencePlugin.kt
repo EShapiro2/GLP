@@ -65,8 +65,22 @@ class PlaceGeofencePlugin(
     private var crossingSink: EventChannel.EventSink? = null
     private var observabilitySink: EventChannel.EventSink? = null
 
-    /** The registrations standing, so disposal can release every one. */
-    private val standing = mutableSetOf<String>()
+    /**
+     * The geofences of the registrations standing.  They are with the platform
+     * only while the application holds the foreground: Play Services keeps a
+     * geofence across the background, and as it resumes watching it reports a
+     * device that is inside as having entered, though it crossed nothing.  So
+     * they are taken off when the application leaves the foreground and
+     * registered afresh, with no initial trigger, when it returns.
+     */
+    private val standing = mutableMapOf<String, Geofence>()
+
+    /** Whether the platform watches the geofences standing. */
+    private var isWatching = true
+
+    /** Counts the changes of the foreground, so that the answer to a
+     * registration made in an earlier one is told from the present one's. */
+    private var foregroundEpoch = 0
 
     /** Whether the application currently holds the foreground. */
     private var isActive = true
@@ -260,20 +274,13 @@ class PlaceGeofencePlugin(
             )
             .build()
 
-        val request = GeofencingRequest.Builder()
-            // No initial trigger: being already inside at registration is not
-            // a crossing, whether the geofence is centred where the device is
-            // or about the centre the runtime kept; a crossing that occurred
-            // while the application was not running was unobservable, and is
-            // lost (spec §Geofencing).
-            .setInitialTrigger(0)
-            .addGeofence(geofence)
-            .build()
-
         try {
-            geofencing.addGeofences(request, geofencePendingIntent)
+            geofencing.addGeofences(requestFor(listOf(geofence)), geofencePendingIntent)
                 .addOnSuccessListener {
-                    standing.add(registrationId)
+                    standing[registrationId] = geofence
+                    // Registered as the application left the foreground: it
+                    // waits, as the others do, for the return.
+                    if (!isActive) geofencing.removeGeofences(listOf(registrationId))
                     result.success(mapOf("latitude" to latitude, "longitude" to longitude))
                 }
                 .addOnFailureListener { error ->
@@ -286,8 +293,19 @@ class PlaceGeofencePlugin(
         }
     }
 
+    private fun requestFor(geofences: List<Geofence>): GeofencingRequest =
+        GeofencingRequest.Builder()
+            // No initial trigger: being already inside at registration is not
+            // a crossing, whether the geofence is centred where the device is
+            // or about the centre the runtime kept; a crossing that occurred
+            // while the application was not running was unobservable, and is
+            // lost (spec §Geofencing).
+            .setInitialTrigger(0)
+            .addGeofences(geofences)
+            .build()
+
     private fun unregister(registrationId: String) {
-        if (!standing.remove(registrationId)) return
+        if (standing.remove(registrationId) == null) return
         geofencing.removeGeofences(listOf(registrationId))
     }
 
@@ -298,7 +316,7 @@ class PlaceGeofencePlugin(
      */
     fun releaseEverything() {
         if (standing.isNotEmpty()) {
-            geofencing.removeGeofences(standing.toList())
+            geofencing.removeGeofences(standing.keys.toList())
             standing.clear()
         }
         // Anything registered under this process's PendingIntent that we have
@@ -368,22 +386,22 @@ class PlaceGeofencePlugin(
         )
     }
 
+    /** The platform takes a geofence only from an application that may read
+     * the precise location; the approximate one does not suffice. */
     private fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(
-                context, Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+        ) == PackageManager.PERMISSION_GRANTED
 
     // ===== Observability =====
 
     /**
      * Whether the platform is reporting crossings at all: it needs both the
      * permission and the foreground, since the layer asks for no background
-     * location.
+     * location, and the geofences standing registered with it.
      */
-    private fun isObservable(): Boolean = hasLocationPermission() && isActive
+    private fun isObservable(): Boolean =
+        hasLocationPermission() && isActive && isWatching
 
     private fun emitObservability() {
         observabilitySink?.success(isObservable())
@@ -393,17 +411,57 @@ class PlaceGeofencePlugin(
     fun onActivityForeground(active: Boolean) {
         if (isActive == active) return
         isActive = active
-        emitObservability()
+        foregroundEpoch++
+        if (active) {
+            resumeWatching()
+        } else {
+            isWatching = false
+            emitObservability()
+            if (standing.isNotEmpty()) {
+                geofencing.removeGeofences(standing.keys.toList())
+            }
+        }
+    }
+
+    /**
+     * Register the geofences standing with the platform again, about their own
+     * centres, and tell that crossings are observable once it has them.  Where
+     * it refuses, nothing is watched and nothing is told until the next return
+     * to the foreground.
+     */
+    private fun resumeWatching() {
+        val epoch = foregroundEpoch
+        fun watching() {
+            if (epoch != foregroundEpoch) return
+            isWatching = true
+            emitObservability()
+        }
+        if (standing.isEmpty()) {
+            watching()
+            return
+        }
+        try {
+            geofencing
+                .addGeofences(requestFor(standing.values.toList()), geofencePendingIntent)
+                .addOnSuccessListener { watching() }
+                .addOnFailureListener { error ->
+                    Log.w(TAG, "Platform refused the geofences on return: ${error.message}")
+                }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Location permission withdrawn: ${e.message}")
+        }
     }
 
     /**
      * A runtime permission result arrived. Registrations held for it are
      * answered — carried through where the permission was granted, refused
-     * where it was not.
+     * where it was not.  The result of a request that was not this plugin's,
+     * the Bluetooth permissions' at the first start, answers none of them.
      */
     fun onPermissionsChanged() {
-        awaitingPermission = false
         emitObservability()
+        if (!awaitingPermission) return
+        awaitingPermission = false
 
         val waiting = pending.toList()
         pending.clear()
@@ -432,7 +490,7 @@ class PlaceGeofencePlugin(
             // A crossing of a registration this plugin no longer holds is
             // dropped here as well as above: the platform's report can race
             // the removal.
-            if (!standing.contains(registrationId)) continue
+            if (registrationId !in standing) continue
             crossingSink?.success(
                 mapOf(
                     "registrationId" to registrationId,

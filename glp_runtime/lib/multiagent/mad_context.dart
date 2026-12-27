@@ -13,6 +13,7 @@ import 'package:glp_runtime/runtime/body_kernels.dart'
     show deepDeref, networkKey, publicAddressKey, reachableKey;
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
+import 'package:glp_runtime/runtime/place_streams.dart' show PlaceStreams;
 import 'package:glp_runtime/runtime/saved_state.dart';
 import 'package:glp_runtime/runtime/seam_declarations.dart';
 import 'package:glp_runtime/multiagent/message_queue.dart';
@@ -999,6 +1000,37 @@ class MadContext {
     return made;
   }
 
+  /// Take off each standing nearby and reachable stream, at a restart and
+  /// before any goal of the agent is reduced, every agent the stream still
+  /// has: `gone(K)` or `lost(K)`, since the presences and the sessions the
+  /// program was told of ended with the application (the GLP paper,
+  /// appendix-guards.tex, "Networking seam"; GLP T23 and GSA T14, 2026-12-26,
+  /// on audit issue 339).  An agent the new layer has already reported is then
+  /// given to the stream again, as at a declaration; the others are when it
+  /// reports them.
+  void takeOffPresent() {
+    for (final underlay in ProximityUnderlay.values) {
+      final streams = runtime.nearbyStreams;
+      if (!streams.isDeclared(underlay.name)) continue;
+      for (final agent in streams.present(underlay.name)) {
+        streams.deliver(underlay.name, StructTerm('gone', [ConstTerm(agent)]));
+        _trace('[MAD $agentId] restart: gone($agent) over ${underlay.name}');
+      }
+      for (final pk in _nearby[underlay]!.values) {
+        streams.deliver(underlay.name, _presenceTerm('seen', pk));
+      }
+    }
+    final reachable = runtime.reachableStreams;
+    if (!reachable.isDeclared(reachableKey)) return;
+    for (final agent in reachable.present(reachableKey)) {
+      reachable.deliver(reachableKey, StructTerm('lost', [ConstTerm(agent)]));
+      _trace('[MAD $agentId] restart: lost($agent)');
+    }
+    for (final pk in _wanSessions.values) {
+      reachable.deliver(reachableKey, _presenceTerm('connected', pk));
+    }
+  }
+
   /// Route the layer's place events onto the streams of the places a
   /// restarted agent declared, as [declarePlace] routes them.
   void resumePlaceEvents() {
@@ -1158,10 +1190,19 @@ class MadContext {
           'nearby declaration that no longer stands --- dropped');
       return;
     }
+    if (_repeats(runtime.nearbyStreams, underlay.name, presence)) return;
     runtime.nearbyStreams.deliver(underlay.name, presence);
     presencesDelivered++;
     _trace('[MAD $agentId] nearby over ${underlay.name}: $presence');
   }
+
+  /// Whether [report], a `seen(K)` or a `connected(K)`, gives [stream] an
+  /// agent it already has: one the layer reported before the stream was given
+  /// those present ([takeOffPresent]), its report still waiting then.
+  bool _repeats(PlaceStreams streams, String stream, Term report) =>
+      report is StructTerm &&
+      (report.functor == 'seen' || report.functor == 'connected') &&
+      streams.isPresent(stream, '${(report.args.single as ConstTerm).value}');
 
   // ===========================================================================
   // AGENTS REACHABLE (Definition Seam Predicates: reachable(S))
@@ -1228,6 +1269,7 @@ class MadContext {
           'no longer stands --- dropped');
       return;
     }
+    if (_repeats(runtime.reachableStreams, reachableKey, reach)) return;
     runtime.reachableStreams.deliver(reachableKey, reach);
     reachesDelivered++;
     _trace('[MAD $agentId] reachable: $reach');

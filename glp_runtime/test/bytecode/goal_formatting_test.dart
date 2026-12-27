@@ -77,6 +77,7 @@ w(a, _).
     expect(result.status, ExecutionStatus.succeeded);
     expect(result.goalsRun, 2,
         reason: 'p, its tail call r run in its turn, and the q it spawned');
+    expect(result.reductions, 3, reason: 'p and r in one try, and q');
     expect(trace, isEmpty);
   });
 

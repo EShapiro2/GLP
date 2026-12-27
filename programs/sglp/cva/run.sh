@@ -60,7 +60,10 @@
 # clock alone.
 #
 # Prints the goal, the draw's counts, the wall-clock time, the REPL's status
-# lines and the log's size.  Exits 0 if the draw listed agents 1..N in order,
+# lines, with them "messages <n>", the number of the messages the network
+# delivered to the agents (harness.glp.in, leaf/6), and "reductions <n> tries
+# <m>", the run's reductions and the goals it tried (the REPL's :reductions),
+# and the log's size.  Exits 0 if the draw listed agents 1..N in order,
 # or with a census agents 1.. in order, at least one, and the run loaded, ran
 # with no error, was not refused and its monitor stopped; 1 otherwise; 2 on a
 # bad argument.
@@ -175,7 +178,7 @@ DRAW=$( (cd "$RT" && bin/glpc < "$WORK/draw" 2>&1) | awk -v n="$N" -v drawf="$DR
     }')
 
 GOAL="run($KEYS, $COUNT, $UNIT, $SEED)"
-printf ':limit 1000000000000000\n%s\n%s.\n:quit\n' "$RUNDIR" "$GOAL" > "$WORK/input"
+printf ':limit 1000000000000000\n%s\n:reductions\n%s.\n:quit\n' "$RUNDIR" "$GOAL" > "$WORK/input"
 : > "$LOG" || exit 2
 START=$(date +%s)
 (cd "$RT" && bin/glpc < "$WORK/input" 2>&1) | awk -v logf="$LOG" -v status="$WORK/status" '
@@ -194,7 +197,11 @@ START=$(date +%s)
         clocked = 1
         next
     }
-    /^(✓ Loaded|Error|→ |\[CERTIFICATE|refused)/ { print > status }
+    /^messages\([0-9]+\)/ {
+        print "messages " substr($0, 10, length($0) - 10) > status
+        next
+    }
+    /^(✓ Loaded|Error|→ |\[CERTIFICATE|refused|reductions [0-9]+ tries [0-9]+$)/ { print > status }
     END { if (!clocked) print "no clock: the monitor did not stop" > status }
 '
 END=$(date +%s)
