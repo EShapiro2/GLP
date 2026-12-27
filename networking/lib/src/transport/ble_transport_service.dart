@@ -1425,6 +1425,12 @@ class BleTransportService extends TransportService {
         if (path.state == ble.BlePathState.failed &&
             path.role == ble.BleRole.central) {
           store.dispatch(BleDeviceConnectionFailedAction(path.pathId));
+          // On Apple devices the plugin reports a link as failed (the peer's
+          // app closed, so its service is gone) and leaves the radio link up.
+          // The peer then advertises under a new address, and every dial to it
+          // times out, a second link to one device being refused. Android's
+          // plugin ends the link itself.
+          if (_isApple) unawaited(disconnectDevice(path.pathId));
         }
         // Mirror the connect emit at the `ready` case: surface a disconnect
         // to the upper layer only on a true transition out of `ready`.

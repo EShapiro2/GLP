@@ -283,6 +283,44 @@ void main() {
     });
 
     test(
+        'a link that fails while it is up is ended: iOS keeps it otherwise, '
+        'and the peer cannot be reached again', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const pathId = 'central:DEADBEEF';
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'DEADBEEF',
+        serviceUuids: ['84c40316-0871-e5ad-3333-000000000000'],
+        rssi: -55,
+        connectable: true,
+      ));
+      callbacks.pushPath(BlePath(
+        pathId: pathId,
+        role: BleRole.central,
+        state: BlePathState.ready,
+        rssi: -55,
+        mtu: 247,
+        canSend: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      expect(hostApi.calls, isNot(contains('disconnect:$pathId')));
+
+      // The peer's app was closed: its service is gone, the radio link is not.
+      callbacks.pushPath(BlePath(
+        pathId: pathId,
+        role: BleRole.central,
+        state: BlePathState.failed,
+        rssi: -55,
+        mtu: 23,
+        canSend: false,
+        error: 'Requested service not found.',
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hostApi.calls.where((c) => c == 'disconnect:$pathId'), hasLength(1));
+    });
+
+    test(
         'connectionStream fires disconnect once per ready→dead transition, '
         'regardless of failed/disconnected duplicates or scan re-discovery '
         're-emits',
