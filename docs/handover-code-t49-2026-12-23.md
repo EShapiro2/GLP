@@ -13,7 +13,6 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 
 ## Held
 
-- GSA T14's mend of Rendezvous:4: /mnt/project-files/code/rendezvous-withdraw-2026-12-27/rendezvous-main.patch; until Calculus T31 gives the verdicts of its five contracts off main; then adopt, print, test, push.
 - Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF; merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
 - Pull request 256, which holds 267 since 2026-12-26 (5fe715ec1): until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 271 at 96f0534e0: GSA said yes to its content; until 256 is in, its base is on 256's head with 272's fix, and Udi's yes to GNA's four items.
@@ -21,7 +20,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 - 269, then 270: until GFF's check of Yuval's revision 7acddb76d and Udi's yes to Sections 4 and 5.
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
-- `spheres`: it waits until the four papers (Calculus, digital, IVMAT, CSSN) are done, and nobody asks Udi for it before (Udi, 2026-12-27 17:46 UTC: "we said we do nothing till four papers are done, no?").  It needs his yes to IVMAT T2's six edits of the vGLP paper (vGLP inbox, 2026-12-27).  Its whole merge is tried 2026-12-27 and passes: /mnt/project-files/code/spheres-join-2026-12-27/join.bundle, branch `code-spheres-join`, of spheres 377982dbf, GO's f09cef279, CSSN's ab4cd978e, IVMAT T2's 813765376, GCE T6's 28b0f7a69 and main 07cee0da7.  At his word join what changed since, print again only that, test and push.  Then tell the five threads; the screens of CSSN are taken on the Mac.
+- `spheres`: it waits until the four papers (Calculus, digital, IVMAT, CSSN) are done, and nobody asks Udi for it before (Udi, 2026-12-27 17:46 UTC: "we said we do nothing till four papers are done, no?").  It needs his yes to IVMAT T2's six edits of the vGLP paper (vGLP inbox, 2026-12-27).  Its whole merge is tried 2026-12-27 and passes: /mnt/project-files/code/spheres-join-2026-12-27/join.bundle, branch `code-spheres-join`, of spheres 377982dbf, GO's f09cef279, CSSN's ab4cd978e (take 7f06d259a in its place, CSSN T23, 21:36 UTC), IVMAT T2's 813765376, GCE T6's 28b0f7a69 and main 07cee0da7.  Tell Website T10 the commit first: its cbf3260b4 on Website-site goes with it.  At his word join what changed since, print again only that, test and push.  Then tell the five threads; the screens of CSSN are taken on the Mac.
 - vGLP's bae9c5954 (wards).
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
@@ -30,7 +29,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 
 ## Next step
 
-Read the mail and the pull requests, hourly at :00 (a scheduled task), and merge what is released.  Print the records at 21:47 UTC (a scheduled task) if a source of a record changed.  Rebase nothing on `main`.
+Read the mail and the pull requests, hourly at :00 (a scheduled task), and merge what is released.  After a change of App's or Directory's pragmas run programs/gce/ui/tools/reprint.sh.  Print the records at 21:47 UTC (a scheduled task) if a source of a record changed.  Rebase nothing on `main`.
 
 ## Flutter on this machine
 
