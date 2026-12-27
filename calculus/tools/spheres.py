@@ -313,6 +313,9 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof.', "AI agent befriend: Guardians:3 Ward befriend, only if Alf holds the attestation Proof and Alice holds a record of Alf's attestation Proof."),
     ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf may send Text to Bob, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text and Alf and Bob are friends.', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired, Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Text, Alf and Bob are friends and Alf judges to send Text to Bob.'),
     ('Provenance Groups', 'logic-pragmas.txt', 'Logic pragmas.\n', 'Logic pragmas.\nVocabulary: z judges to send t to y = judges_message(z,t,y); z has sent t to y = sent(z,t,y).\nComputable: z judges to send t to y.\nAfter x sends t to y by judgement, which requires x has not sent t to y: y has the message t from x, y holds the item t and x has sent t to y.\n'),
+    # Services, the word of its definition (Udi 2026-12-27 18:51 UTC, file 96 item 12; the digital paper at 816fc62)
+    ('Services', 'contract.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
+    ('Services', 'logic-pragmas.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
     ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
@@ -469,6 +472,8 @@ def apply(n, f, text, rules):
         if who == '*':
             text = rename(text, {old: new})
         else:
+            if new and old not in text and new in text:      # the owner's text on main has it already
+                continue
             if old not in text:
                 raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
             text = text.replace(old, new)
