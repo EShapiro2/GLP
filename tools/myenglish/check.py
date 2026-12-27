@@ -856,8 +856,15 @@ def project_files():
     return _PF[0]
 
 
+# The files of /mnt/project-files that a right text of tests.tsv names, which --test takes as there: each project has
+# project files of its own, and the test is of the rules, the same in every project and on every machine.
+TEST_FILES = set()
+
+
 def path_exists(p, cs, commits):
     q = os.path.expanduser(p)
+    if q in TEST_FILES:
+        return True
     if q.startswith('/'):
         return os.path.exists(q) or os.path.exists(q.rstrip('/'))
     parts = q.split('/')
@@ -1036,6 +1043,9 @@ def run_tests():
         want, _, tmode = want.partition(':')
         tmode = tmode or 'paper'
         text = text.replace('\\n', '\n')
+        TEST_FILES.clear()
+        if want == 'right':
+            TEST_FILES.update(re.findall(r'/mnt/project-files/[\w./-]*\w', text))
         of, _ = check(text, tmode, fails, checks)
         # A wrong text that is itself a Wrong text of section 41 must fail by a rule or by another entry,
         # never by its own entry alone, or the test tests nothing (Code #43, 2026-11-27).

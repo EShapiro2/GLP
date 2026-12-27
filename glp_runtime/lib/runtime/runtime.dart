@@ -364,6 +364,12 @@ class GlpRuntime {
   final Map<int, ({HeapCell writer, HeapCell reader, HeapCell watched})>
       _widowWaits = {};
 
+  // The cell that [wakeWidowed] found to occur nowhere, by the goal it put
+  // back in the queue for it, until the goal has passed the guard or ended.
+  // What occurs nowhere never occurs again, the guard being monotonic.  It is
+  // no part of the saved state: a goal restored is tried by a scan.
+  final Map<int, HeapCell> _widowed = {};
+
   /// Whether [cell], a writer or a reader, occurs in the agent's state: in a
   /// goal of the resolvent, queued or suspended, other than [exceptGoal], the
   /// goal being reduced, or in a link end the agent holds --- the roots the
@@ -371,12 +377,21 @@ class GlpRuntime {
   /// and every cell they reach by an occurrence, a pairing being none
   /// ([StateWriter.scan]).  A variable sent to another agent occurs in the
   /// global_send goal, the record or the table entry of its link, until the
-  /// end is retired.
+  /// end is retired.  A reader some goal is suspended on occurs, every key of
+  /// [suspended] being a root of the scan, so the state is scanned only for a
+  /// cell no goal is suspended on: as a rule a question's reader has the goal
+  /// that waits for the answer.
+  /// A cell the scan at quiescence found to occur nowhere, for which goal
+  /// [exceptGoal] is re-tried, occurs nowhere still, and is not scanned for
+  /// again ([_widowed]).
   bool cellOccurs(HeapCell cell, {int? exceptGoal}) =>
-      _occurrences(exceptGoal: exceptGoal).contains(cell);
+      suspended.containsKey(cell) ||
+      (!identical(_widowed[exceptGoal], cell) &&
+          _occurrences({cell}, exceptGoal: exceptGoal).isNotEmpty);
 
-  Set<HeapCell> _occurrences({int? exceptGoal}) {
-    final w = StateWriter.scan(exceptGoal: exceptGoal);
+  /// The cells of [sought] that occur in the agent's state.
+  Set<HeapCell> _occurrences(Set<HeapCell> sought, {int? exceptGoal}) {
+    final w = StateWriter.scan(sought, exceptGoal: exceptGoal);
     saveState(w);
     final ctx = madContext;
     if (ctx is MadContext) ctx.saveState(w, scanning: true);
@@ -395,7 +410,10 @@ class GlpRuntime {
   }
 
   /// Goal [goalId] has passed widowed_writer/1 and widowed_reader/1: it no longer waits on it.
-  void clearWidowWait(int goalId) => _widowWaits.remove(goalId);
+  void clearWidowWait(int goalId) {
+    _widowWaits.remove(goalId);
+    _widowed.remove(goalId);
+  }
 
   /// Some goal may be waiting on widowed_writer/1 and widowed_reader/1.
   bool get hasWidowWaits => _widowWaits.isNotEmpty;
@@ -403,16 +421,23 @@ class GlpRuntime {
   /// At quiescence, re-try every goal waiting on widowed_writer/1 and widowed_reader/1 whose watched cell
   /// now occurs nowhere in the agent's state: bind the writer of the reader
   /// it suspended on, which puts it back in the queue.  One scan of the state
-  /// serves every wait.  True if a goal was re-tried.  An entry whose goal
-  /// was re-tried by another of its readers wakes nothing and is dropped.
+  /// serves every wait, and none is made while a goal is suspended on each
+  /// watched cell ([cellOccurs]).  True if a goal was re-tried.  An entry whose
+  /// goal went on by another of its readers has no goal suspended on its
+  /// reader, and is dropped first.
   bool wakeWidowed() {
-    if (_widowWaits.isEmpty) return false;
-    final occurring = _occurrences();
+    _widowWaits.removeWhere((_, w) => !suspended.containsKey(w.reader));
+    if (_widowWaits.values.every((w) => suspended.containsKey(w.watched))) {
+      return false;
+    }
+    final occurring =
+        _occurrences({for (final w in _widowWaits.values) w.watched});
     var woke = false;
     for (final goalId in _widowWaits.keys.toList()) {
       final w = _widowWaits[goalId]!;
       if (occurring.contains(w.watched)) continue;
       _widowWaits.remove(goalId);
+      _widowed[goalId] = w.watched;
       final reactivated = heap.bindVariableConst(w.writer, 0);
       for (final goalRef in reactivated) {
         enqueueReactivatedGoal(goalRef);
@@ -523,6 +548,7 @@ class GlpRuntime {
   /// of the 5 GB live at the end of a year of sGLP's 100-agent social graph.
   void goalEnded(GoalId g) {
     releaseWait(g);
+    if (_widowed.isNotEmpty) _widowed.remove(g);
     _goals.remove(g);
   }
 
@@ -674,13 +700,14 @@ class GlpRuntime {
       w.cell(pair.reader);
     }
     // The goals waiting on widowed_writer/1 and widowed_reader/1, each with the cell it watches, which
-    // is written as a pairing: the wait is no occurrence of it.
+    // is written as a pairing: the wait is no occurrence of it, nor of what
+    // it was bound to since.
     w.uint(_widowWaits.length);
     for (final MapEntry(key: id, value: wait) in _widowWaits.entries) {
       w.uint(id);
       w.cell(wait.writer);
       w.cell(wait.reader);
-      w.pairedCell(wait.watched);
+      w.watchedCell(wait.watched);
     }
     placeStreams.saveState(w);
     nearbyStreams.saveState(w);

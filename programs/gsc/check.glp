@@ -1169,6 +1169,36 @@ check_ndecl(NC, Rf, Ev, Pm, V?) :- ground(NC?), ground(Rf?), ground(Ev?), ground
     faults_app(MH?, MNI?, MHN),
     check_decl(C?, NC?, Rf?, Ev?, Pm?, MHN?, V).
 
+% The faults of the form of a contract, for syntax.glp: those check_decl gives, but unsupplied.
+exported procedure form_faults(NDeclared?, Faults).
+form_faults(D, M?) :- ground(D?) |
+    ndecl_schemas(D?, NC),
+    ndecl_reflexive(D?, Rf),
+    form_faults1(NC?, Rf?, M).
+
+procedure form_faults1(NContract?, Preds?, Faults).
+form_faults1(NC, Rf, M?) :- ground(NC?), ground(Rf?) |
+    plain_contract(NC?, C),
+    head_schemas(NC?, MH),
+    num_schemas(NC?, MN),
+    item_schemas(NC?, MI),
+    faults_app(MN?, MI?, MNI),
+    faults_app(MH?, MNI?, MHN),
+    form_faults2(C?, Rf?, MHN?, M).
+
+procedure form_faults2(Contract?, Preds?, Faults?, Faults).
+form_faults2(C, Rf, MHN, M?) :- ground(C?), ground(Rf?), ground(MHN?) |
+    form_schemas(C?, M0),
+    refl_schemas(C?, Rf?, M1),
+    sgn_schemas(C?, M2),
+    nt_schemas(C?, MT),
+    listed_schemas(C?, ML),
+    faults_app(M1?, M2?, M12),
+    faults_app(ML?, M0?, ML0),
+    faults_app(MT?, ML0?, MT0),
+    faults_app(MHN?, MT0?, MH0),
+    faults_app(MH0?, M12?, M).
+
 exported procedure check(NDeclared?, Verdict).
 check(D, V?) :- ground(D?) |
     ndecl_schemas(D?, NC),

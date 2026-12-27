@@ -212,8 +212,10 @@ form_yesNo(no, formed(no)).
 form_yesNo(_, refused) :- otherwise | true.
 
 procedure answer_yesNo(Path?, YesNo, Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_yesNo(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_yesNo(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_yesNo(R?, F), take_yesNo(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_yesNo(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_yesNo(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_yesNo(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_yesNo(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_yesNo(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_yesNo(P?, X, Gs?, Gs1, Done).
 
 procedure take_yesNo(Formed(YesNo)?, Path?, YesNo, Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_yesNo(formed(V), _, V?, _, Gs, Gs?, done).
@@ -273,8 +275,10 @@ form_request(redeem(R1, R2), F?) :- form_string(R1?, F1), form_string(R2?, F2), 
 form_request(_, refused) :- otherwise | true.
 
 procedure answer_stream_request(Path?, Stream(Request), Inputs(Drawn)?, Inputs(Drawn), Done).
+answer_stream_request(_, W?, Gs, Gs?, done) :- widowed_writer(W) | true.
 answer_stream_request(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?= P?, ground(R?) | form_request(R?, F), take_stream_request(F?, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
-answer_stream_request(P, X?, [G | Gs], Gs1?, Done?) :- otherwise | take_stream_request(refused, P?, X, G?, Gs?, Gs1, Done).
+answer_stream_request(P, X?, [input(Id, P1, R) | Gs], Gs1?, Done?) :- P1? =?\= P? | take_stream_request(refused, P?, X, input(Id?, P1?, R?), Gs?, Gs1, Done).
+answer_stream_request(P, X?, [refresh | Gs], [refresh | Gs1?], Done?) :- answer_stream_request(P?, X, Gs?, Gs1, Done).
 
 procedure take_stream_request(Formed(Request)?, Path?, Stream(Request), Input(Drawn)?, Inputs(Drawn)?, Inputs(Drawn), Done).
 take_stream_request(formed(V), P, [V? | X1?], _, Gs, Gs1?, Done?) :- answer_stream_request(P?, X1, Gs?, Gs1, Done).

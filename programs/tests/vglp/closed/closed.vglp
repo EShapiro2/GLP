@@ -1,0 +1,66 @@
+%% closed.vglp --- questions whose reader the program drops, for the construct
+%% processes (glp_runtime/test/vglp/elicitation_test.dart): "The construct
+%% process withdraws when every question it holds is answered or closed", and
+%% "A question whose reader the program drops is closed, and the construct
+%% process takes it off the screen" (vGLP 0f8d032, the paragraph "The
+%% compilation is defined"; GSA T14 and GLP T23, 2026-12-26 21:12 and 21:15
+%% UTC).  self.glp runs each entry against a scripted person.
+%%
+%%   first   a pair of questions; the program takes the answer that comes
+%%           first and drops the reader of the other
+%%   both    a pair of questions; the program takes both answers
+%%   ended   a pair of questions; the program drops both at the word stop
+%%   line    a stream the person writes; the program reads one element and
+%%           drops the tail
+%%   late    a card whose Peer the program writes at the word stop, the
+%%           question's reader dropped before that
+
+YesNo ::= yes ; no.
+Pair  ::= pair(YesNo?, YesNo?).
+Peer  ::= Constant.
+Card  ::= card(Peer, YesNo?).
+Word  ::= stop.
+
+exported procedure first(Stream(YesNo)).
+first(Out?) :- pair_first(Out).
+
+procedure (Pair)*pair_first(Stream(YesNo)).
+(pair(A, B))*pair_first(Out?) :- either(A?, B?, Out).
+
+procedure either(YesNo?, YesNo?, Stream(YesNo)).
+either(A, _, [A?]) :- ground(A?) | true.
+either(_, B, [B?]) :- ground(B?) | true.
+
+exported procedure both(Stream(YesNo)).
+both(Out?) :- pair_both(Out).
+
+procedure (Pair)*pair_both(Stream(YesNo)).
+(pair(A, B))*pair_both([A?, B?]).
+
+exported procedure ended(Word?).
+ended(In) :- pair_ended(In?).
+
+procedure (Pair)*pair_ended(Word?).
+(pair(A, B))*pair_ended(In) :- until(In?, A?, B?).
+
+procedure until(Word?, YesNo?, YesNo?).
+until(stop, _, _).
+
+exported procedure line(Stream(YesNo)).
+line(Out?) :- line_one(Out).
+
+procedure (Stream(YesNo)?)*line_one(Stream(YesNo)).
+([A | _])*line_one([A?]) :- ground(A?) | true.
+([])*line_one([]).
+
+exported procedure late(Word?).
+late(In) :- peer_at(In?, P), card_dropped(P?).
+
+procedure peer_at(Word?, Peer).
+peer_at(stop, bob).
+
+procedure (Card)*card_dropped(Peer?).
+(card(P?, A))*card_dropped(P) :- dropped(A?).
+
+procedure dropped(YesNo?).
+dropped(_).

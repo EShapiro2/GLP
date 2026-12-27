@@ -288,6 +288,12 @@
 #       return it.  The run's first simulated day is day 0: a loan until day 1
 #       commits on day 0 and never on day 1, where it is refused with the book
 #       on the shelf, and a loan until day 3 commits on day 1.
+# (xxiv) a program that withdraws a question (tests/withdrawn; sGLP's paper,
+#       Section 3, Definition "Relay"; Section 4, the first clause of an answer
+#       procedure, guarded by widowed_writer/1): two polls asked together, the
+#       program taking the first answer and dropping the reader of the other;
+#       the printed clause, one answer in the log and read by the program, and
+#       the clock later than it, at the person's second answer, discarded.
 # And, unnumbered: the printer (each line one string, by GLP's string_concat/2
 # and term_to_string/2) and the seeds (tests/seeds, Appendix B, "Seeds").
 #
@@ -788,7 +794,7 @@ tr '\n' ' ' < "$WORK/txmoded.2" > "$WORK/txmoded.2.flat"
     [ "$(grep -c '^relay_1(A, Type, ' "$WORK/txmoded.2")" -eq 1 ] && ! grep -q '^relay_1(_, ' "$WORK/txmoded.2" &&
     grep -q "present_1(_, _, panel(\[\]), panel(\[\]), panel(\[\]), C0, C0?, Fs0?, Fs0, _, _) \. " "$WORK/txmoded.2.flat" &&
     grep -q "present_1(A, Type, panel(\[card(Z1, Z2?) | Z4\]), panel(\[card(Z1?, Z3) | Z5?\]), panel(\[card(Z1?, '[$]h'(C0?, 0)) | S1?\]), C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
-    grep -q "answer_1(Integer?, Constant?, Integer?, Integer?, Term?, YesNo?, YesNo, MutualRef?, MutualRef?)\. answer_1(A, Type, C, J, F, Y, Y?, Mon, Log) :- ground(Y?) , ground(F?) | stream_append(time(Time), Mon?, _) , whole_frame(F?, C?, J?, Y?, E) , stream_append(entry(Time?, A?, Type?, E?), Log?, _) \. " "$WORK/txmoded.2.flat" &&
+    grep -q "answer_1(Integer?, Constant?, Integer?, Integer?, Term?, YesNo?, YesNo, MutualRef?, MutualRef?)\. answer_1(_, _, _, _, _, _, W?, _, _) :- widowed_writer(W) | true \. answer_1(A, Type, C, J, F, Y, Y?, Mon, Log) :- ground(Y?) , ground(F?) | stream_append(time(Time), Mon?, _) , whole_frame(F?, C?, J?, Y?, E) , stream_append(entry(Time?, A?, Type?, E?), Log?, _) \. " "$WORK/txmoded.2.flat" &&
     grep -q "present_2(Integer?, Constant?, List(Card)?, List(Card), Term, Integer?, Integer, Stream(Slot(Term)), Stream(Slot(Term))?, MutualRef?, MutualRef?)\. present_2(_, _, \[\], \[\], \[\], C0, C0?, Fs0?, Fs0, _, _) \. present_2(A, Type, \[card(Z1, Z2?) | Z4\], \[card(Z1?, Z3) | Z5?\], \[card(Z1?, '[$]h'(C0?, 0)) | S1?\], C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
     ! grep -q '^present_3\|^answer_2' "$WORK/txmoded.2"
 check "a writer-mode type with positions the person writes inside an argument the program writes is translated: shown whole once the term the program writes has no reader, the panel and its list of cards built and shown once complete, each card's answer a question of its own, logged in the panel as shown whole" $?
@@ -1247,6 +1253,23 @@ st=$?
 [ "$st" -ne 0 ] && grep -q '^1.log: first day NOT as recorded$' "$WORK/cva_bad.out" &&
     grep -q '^population.glp: NOT as printed$' "$WORK/cva_bad.out" && grep -q '^20260927.log: first day as recorded' "$WORK/cva_bad.out"
 check "the check fails on a record whose log or printed population was changed, naming each" $?
+# A record whose manifest names the hours that its check runs in place of the
+# first day: only these are run and held to the record, and a check that is no
+# part of the first day is refused.
+cp -R "$REC" "$WORK/sim_part"
+sed 's/^- seeds: .*/- seeds: 1/; s/^- until: 1 day$/&\
+- check: 12 hours/' "$REC/manifest.md" > "$WORK/sim_part/manifest.md"
+bash "$HERE/cva/record.sh" --check "$WORK/sim_part" > "$WORK/cva_part.out" 2>&1
+st=$?
+part_n=$(awk -F'\t' 'NF == 4 && $1 + 0 <= 43200' "$REC/1.log" | wc -l | tr -d ' ')
+day_n=$(awk -F'\t' 'NF == 4 && $1 + 0 <= 86400' "$REC/1.log" | wc -l | tr -d ' ')
+[ "$st" -eq 0 ] && [ "$part_n" -gt 0 ] && [ "$part_n" -lt "$day_n" ] &&
+    grep -q "^1.log: first 12 hours as recorded, $part_n entries$" "$WORK/cva_part.out"
+check "the check of a record that names its hours runs these hours alone" $?
+sed 's/^- check: .*/- check: 2 days/' "$WORK/sim_part/manifest.md" > "$WORK/sim_part/m" && mv "$WORK/sim_part/m" "$WORK/sim_part/manifest.md"
+bash "$HERE/cva/record.sh" --check "$WORK/sim_part" > "$WORK/cva_part.out" 2>&1
+[ $? -ne 0 ] && grep -q '^record.sh: the check 2 days is no part of the first day$' "$WORK/cva_part.out"
+check "a check longer than the first day is refused" $?
 # A census on the canonical platform (tests/cva/census_sglp.glp; sGLP's task
 # of 2026-10-20 08:00 UTC, items 1, 2 and 7): the census pair draws p1, a
 # host, and p2, a guest, keyed by the platform's keys; a host has two
@@ -1462,6 +1485,24 @@ st=$?
     }' "$WORK/date.log"
 check "two persons of Library for two simulated days (cva/run.sh): a loan until day 1 commits on day 0 and never on day 1, where it is refused with the book on the shelf, and a loan until day 3 commits on day 1" $?
 [ "$st" -eq 0 ] || sed 's/^/        /' "$WORK/date_run.out"
+
+echo "--- (xxiv) a program that withdraws a question"
+W="$HERE/tests/withdrawn"
+bash "$HERE/transform.sh" --source "$W" --check > "$WORK/withdrawn_tx.out" 2>&1
+st=$?
+tr '\n' ' ' < "$W/population.glp" > "$WORK/withdrawn.flat"
+[ "$st" -eq 0 ] &&
+    grep -q "answer_1(_, _, _, _, W?, _, _) :- widowed_writer(W) | true \. answer_1(A, Type, X1, Y2, Y2?, Mon, Log) :- " "$WORK/withdrawn.flat"
+check "the printed modules of tests/withdrawn as printed, the answer procedure's first clause guarded by widowed_writer/1" $?
+repl "$WORK/withdrawn.out" ':limit 1000000000000' "$W" 'either_run(R).'
+sed 's/^\(GLP> \)*//' "$WORK/withdrawn.out" > "$WORK/withdrawn.lines"
+awk '
+    /^entry\(/ { n++; t = substr($0, 7, index($0, ",") - 7) + 0; a = $0; sub(/^.*poll\([12], /, "", a); sub(/\)\)$/, "", a) }
+    /^R = /    { r = substr($0, 5) }
+    /^clock\(/ { c = substr($0, 7, length($0) - 7) + 0 }
+    END { exit !(n == 1 && (a == "yes" || a == "no") && r == a && c > t) }' "$WORK/withdrawn.lines"
+check "two polls asked together, the reader of the second dropped at the first answer: one answer in the log, which the program reads, and the clock later than it, at the answer that is discarded" $?
+grep '^entry(\|^clock(\|^R = ' "$WORK/withdrawn.lines" | sed 's/^/        /'
 
 echo ""
 echo "=== $PASS passed, $FAIL failed ==="

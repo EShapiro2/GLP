@@ -33,7 +33,7 @@ Look: 📇, network
 Open directory: Carol [Open directory]
 Listing: Alice [List me] <mail> <name> [List me unshown] <mail> <name>
   Dora: Alice asks to be listed.
-  Alice [Delist me] <dora> [Delist me unshown] <dora>
+  Alice [Delist me] <dora> <mail> <name> [Delist me unshown] <dora> <mail> <name>
 Lookup: Bob [Lookup] [Lookup by address]
 Implementation pragmas
 Listing: the directory verifies an email address by sending it a message with a link, which Alice opens.
