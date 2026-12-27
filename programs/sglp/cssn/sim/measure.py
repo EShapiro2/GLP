@@ -204,15 +204,18 @@ def forall_bindings(vs, cond, env, snap):
     return list(matches(snap.get(h, Counter()), pred, args, bound))
 
 def guards_of(sch, env, snap):
-    """The agents of the schema's guards, a listed role expanded to every agent a forall of Pre ranges it over."""
+    """The agents of the schema's guards, a listed role expanded to every agent that a forall of Pre ranges it over
+    and that meets the forall's condition, whether or not env binds the role."""
     out = []
     for g in sch["guards"]:
-        if g in env:
-            out.append(env[g]); continue
-        for c in sch["pre"]:
-            if isinstance(c, tuple) and c[0] == "forall" and g in [str(v) for v in elems(c[1][0])]:
-                for b in forall_bindings(c[1][0], c[1][1], env, snap): out.append(b[g])
-                break
+        listed = [c for c in sch["pre"] if isinstance(c, tuple) and c[0] == "forall" and g in [str(v) for v in elems(c[1][0])]]
+        if not listed:
+            if g in env: out.append(env[g])
+            continue
+        vs, cond, cons, _ = listed[0][1]
+        for b in forall_bindings(vs, cond, env, snap):
+            e2 = dict(env); e2.update(b)
+            if holds(cons, e2, snap, set()): out.append(b[g])
     seen = []
     for x in out:
         if x not in seen: seen.append(x)
