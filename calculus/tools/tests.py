@@ -95,6 +95,7 @@ def run_case(case):
             for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
                 try:
                     out += ['--- term ' + f[:-4]] + toglp.contract_term(NM.name_of(f[:-4]))[0].split('\n')
+                    out += ['origin %s: %s' % (s, ', '.join(cs)) for s, cs in toglp.origins(NM.name_of(f[:-4]))]      # the acts of one name
                 except Exception as ex:
                     out += ['--- term ' + f[:-4], 'EXCEPTION %s: %s' % (type(ex).__name__, ex)]
         finally:
