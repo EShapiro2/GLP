@@ -14,12 +14,12 @@ GLP branch `claude/project-thread-8q5633`, off main bc5a2e192.  It is not to be 
 
 The Calculus has all of this on GLP branch spheres, 8a179a9c1 and eb37ee9b4.
 - 14a957621: Chess, Disputes, Joint Accounts, Recommendations and Warnings printed by adopt.py from spheres ece506db9.  cascade.sh passes the five there.
-- 1df64b426: App.ui, App.style and App.ui.json with Permit, Reach and Withdraw in place of Present, at Code T49's request.  GUI T3 owns it and took it, with two words changed, in 6409d492e of claude/project-thread-uox32m, which Code merges in its place.  Where this branch and main differ in programs/gce/ui, main holds.
+- 1df64b426: App.ui, App.style and App.ui.json with Permit, Reach and Withdraw in place of Present, at Code T49's request.  GUI T3 owns it and took it, with two words changed, in 6409d492e of claude/project-thread-uox32m, which Code merges in its place.
 - 4e729ab8b and f2a091d7b: Chess and Library name parties (Udi, 2026-12-26 23:01 UTC, in Childhood #2), printed from spheres c7c650cff.  cascade.sh passes Library there, and Chess with main's pragmas.sh, 4f69ac1d9.
 
 ## Next step
 
-1. When Calculus T31 mails that spheres is on main, run `adopt.py --check` on the thirteen contracts of this branch and ask Code to merge it.  Udi, 2026-12-19 19:02 UTC, by Calculus T31's mail: not before all collaborators agree.
+1. When Calculus T31 mails that spheres is on main, run `adopt.py --check` on the twelve contracts of this branch and ask Code to merge it and to record the cascade of the twelve again.  Udi, 2026-12-19 19:02 UTC, by Calculus T31's mail: not before all collaborators agree.
 2. The names Guild, Association, Names DAO and Grocery Cooperative (#61 at e8a96f611) are approved, and their texts are not.  The Calculus drafts their Logic pragmas first.
 
 ## Waiting on others
