@@ -46,6 +46,7 @@ Guardians:5 ■ | Wendy can then take no act.
 Services:0 - | A *service* is a ward operated by a machine at an address every person can reach.
 Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
 Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
+Rendezvous:0 - | Environment: d holds n expired; z reads n as a permission of y at d; x is the recipient of n.
 Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
@@ -54,9 +55,9 @@ Rendezvous:2 ■ | Link has a new serial.
 Rendezvous:3 ■ Use link: ~registered(Dave,Link,Alice), spent(Dave,Link,Alice), address(Alice,Bob), address(Bob,Alice) <- knows(Bob,Dave), ~expired(Dave,Link), registered(Dave,Link,Alice) guarded by Bob.
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
-Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- knows(Alice,Bob), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
+Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- permission_of(Alice,Perm,Bob,Dave), recipient(Alice,Perm), knows(Alice,Bob), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
 Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice), address(Alice,Bob), address(Bob,Alice) <- knows(Alice,Dave), rendezvous_server(Dave), ~permission_withdrawn(Dave,Perm), permission(Alice,Bob,Perm,Dave) guarded by Alice.
-Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
+Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
 Anonymous Rendezvous:0 - | A *one-time key* is a key pair its maker uses for one meeting.
 Anonymous Rendezvous:0 - | Environment: x holds the one-time key k; x knows the public key of k.
 Anonymous Rendezvous:1 ■ | Meet.
