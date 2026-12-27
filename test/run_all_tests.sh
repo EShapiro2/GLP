@@ -11412,6 +11412,8 @@ check "sglp outside: the program reads the five answers" "As = \[yes, yes, yes, 
 # the transformation on the record's sGLP source, holding its printed modules
 # to the record's, and each run's first simulated day with its seed, holding
 # its log to the record's up to that time.  With no record, nothing is run.
+# A record whose manifest has the line "- check: <hours>" runs these first hours
+# in place of the day, for no simulation runs longer than ten minutes.
 # A record with several configurations holds one record a configuration, a
 # level deeper, simulation/<NAME>/<date>/<config>/, so both depths are taken
 # (sGLP #12, 2026-11-11 20:14 UTC, item 4: the loop reached none of them).
@@ -11421,8 +11423,9 @@ for sim_m in "$GLP_DIR"/simulation/*/*/manifest.md "$GLP_DIR"/simulation/*/*/*/m
     sim_out=$(bash "$GLP_DIR/programs/sglp/cva/record.sh" --check "$sim_r" 2>&1; echo "exit $?")
     check "$sim_n: profiles.glp as printed" "^profiles.glp: as printed$" "$sim_out"
     check "$sim_n: population.glp as printed" "^population.glp: as printed$" "$sim_out"
+    sim_h=$(sed -n 's/^- check: //p' "$sim_m" | head -1); sim_h=${sim_h:-day}
     for sim_s in $(sed -n 's/^- seeds: //p' "$sim_m" | tr ',' ' '); do
-        check "$sim_n: seed $sim_s's first day as recorded" "^$sim_s.log: first day as recorded" "$sim_out"
+        check "$sim_n: seed $sim_s's first $sim_h as recorded" "^$sim_s.log: first $sim_h as recorded" "$sim_out"
     done
     check "$sim_n: record.sh --check exits 0" "^exit 0$" "$sim_out"
 done
