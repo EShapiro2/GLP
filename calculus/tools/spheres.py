@@ -660,6 +660,8 @@ def interfaces(abstract, digital, dname):
             if not skip:
                 keep.append(l)
         for old, new in IFP_RULES.get(n, []):
+            if new and all(x in keep for x in new.split('\n')):      # the owner's text on main has the line already (GO T19, 2026-12-27 11:05 UTC)
+                continue
             if old not in keep:
                 raise SystemExit("spheres.py: the Interface rule of %s does not apply: %r" % (n, old))
             if new is None:
