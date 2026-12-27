@@ -176,4 +176,6 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 
 59. **is a subcontract of.**  The second line of a contract may have `is a subcontract of`, as "Friendship is a subcontract of Acquaintance."; `pragmas.sh` reads it as `inherits from`.  A second line that names two contracts and no relation that `pragmas.sh` knows is an error (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).
 
+60. **A field for the agent that an act creates takes a key.**  Children's `Alice [Enter] <name>` creates the child, whom nobody knows, so the field is of type `key` and not `person`, which the app offers among the persons that the viewer knows (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:21 UTC).
+
 vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
