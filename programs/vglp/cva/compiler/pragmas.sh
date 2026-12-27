@@ -567,8 +567,8 @@ sub relation_names {
     # relaxes, the sixth relation of the Calculus (calculus/PARTS.txt, 2: "a relaxing citation ... adds the relaxed act and keeps the act cited"), as "GC relaxes and extends GN." (Code #33, vGLP_inbox.md, 2026-11-16 16:50 UTC).
     # weakens, a relation of the Calculus (calculus/tools/adopt.py, written_from), as "Feeds extends Labelled Overlay, and weakens it." (Code #37, 2026-11-24).
     # renames, lifts and unites, relations of the Calculus, read as instantiates, extends and extends (calculus/tools/relations.py, new_verbs: "weakens as restricts, amends as restricts and strengthens, unites and lifts as extends, and renames as instantiates with the words of gr/n\x27s pragma \x27Renaming of B: an organisation for a ward.\x27"), as "Children renames Warded Groups, and extends and weakens it." and "App unites Encounters, AppStore and Directory."; "the union" what the line has named before; and a contract named as "a weakening of", "a strengthening of", "an amendment of", "a renaming of" or "a lift of" it, the contract itself, as "Provenance Groups unites Groups and a strengthening of AI Agents" (calculus/tools/relations.py: "\x27a weakening of a lift of Bonds\x27: Bonds"; Code #37, 2026-11-24).  augments, read as restricts and strengthens (relations.py, new_verbs: "augments as restricts and strengthens"), and a contract named as "an augmentation of" it, as "Rides unites Community Network and Second-Score Auction, and extends and augments the union" (Calculus 1724963; CSSN #19 and Code #37, 2026-11-24).
-    # inherits from, the Calculus\x27s one first line, "NAME inherits from A, B and C.", the contracts after it read as those of extends, the words of a renaming from its pragma "Renaming of B: ..." (Calculus calc11-no-parameters fe486d2, record item 71; Code #38, 2026-11-25).
-    my $rel = qr/(?:amends|extends|instantiates|implements|restricts|strengthens|relaxes|weakens|composes|renames|lifts|unites|augments|inherits\s+from)\b/;
+    # inherits from, the Calculus\x27s one first line, "NAME inherits from A, B and C.", the contracts after it read as those of extends, the words of a renaming from its pragma "Renaming of B: ..." (Calculus calc11-no-parameters fe486d2, record item 71; Code #38, 2026-11-25).  is a subcontract of, read as inherits from, as "Friendship is a subcontract of Acquaintance." (calculus/abstract; CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).
+    my $rel = qr/(?:amends|extends|instantiates|implements|restricts|strengthens|relaxes|weakens|composes|renames|lifts|unites|augments|inherits\s+from|is\s+a\s+subcontract\s+of)\b/;
     my $back = qr/(?:it|them|the instance|the composition|the union)/;
     my $of = qr/(?:an?\s+(?:weakening|strengthening|amendment|renaming|lift|augmentation)\s+of\s+)*/;
     # The words of a renaming, the contract\x27s pragma "Renaming of B: a child for a ward and a parent for a guardian.", as an instantiation\x27s.
@@ -576,6 +576,9 @@ sub relation_names {
     if ($body[1] !~ /^$nm\s+$rel/ && $body[1] =~ /^((?:[A-Z][^\s,]*\s+){1,2}?)$rel/) {
         (my $w = $1) =~ s/\s+$//;
         die "pragmas.sh: $f: the line saying what the contract is written from, \"$body[1]\", names no contract at \"$w\", no name of calculus/NAMES.txt\n";
+    }
+    if ($body[1] !~ /^$nm\s+$rel/ && $body[1] =~ /^$nm\s.*?$known/) {
+        die "pragmas.sh: $f: the line \"$body[1]\" names two contracts, and no relation between them that is known\n";
     }
     return () unless $body[1] =~ /^$nm\s+($rel.*?)\.\s*$/;
     my $line = $body[1];

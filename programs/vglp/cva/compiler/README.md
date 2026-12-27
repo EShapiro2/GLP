@@ -174,4 +174,6 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 
 58. **One list has one tab.**  A tab replaces an inherited tab of its name (vGLP, Section 5.4, "The contract's words"), and one that lists the same predicates; an act on the replaced tab goes to the tab in its place.  Children's "Children" replaces "Wards" and "Guardianships", and Shareholding Corporation's "Shareholdings" replaces "Notes" (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:14 UTC).
 
+59. **is a subcontract of.**  The second line of a contract may have `is a subcontract of`, as "Friendship is a subcontract of Acquaintance."; `pragmas.sh` reads it as `inherits from`.  A second line that names two contracts and no relation that `pragmas.sh` knows is an error (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).
+
 vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
