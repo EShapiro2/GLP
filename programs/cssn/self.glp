@@ -9,37 +9,39 @@
 Peer      ::= Key.
 Speech    ::= speech(Utterance, Peer).
 Utterance ::= utterance(String) ; Speech.
-Class     ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer)
-            ; befriend(Peer, Peer) ; unfriend(Peer, Peer)
-            ; message(Peer, Peer, Speech)
-            ; create(Peer, Constant) ; join(Peer, Peer, Constant)
-            ; leave(Peer, Peer, Constant) ; remove(Peer, Peer, Constant) ; close(Peer, List(Peer), Constant)
-            ; post_own(Peer, Speech, Constant) ; post(Peer, Peer, Speech, Constant)
-            ; deliver(Peer, Peer, Speech, Constant)
-            ; enter(Peer, Peer) ; make_parent(Peer, Peer, Peer) ; end_parent(Peer, Peer, Peer)
-            ; resign(Peer, Peer) ; parent_unfriend(Peer, Peer)
-            ; of_age(Peer, Peer, List(Peer)) ; retire(Peer, Peer, List(Peer), List(Peer))
-            ; child_acquaint(Peer, Peer, Peer) ; child_acquaint_2(Peer, Peer, Peer, Peer)
-            ; child_befriend(Peer, Peer, Peer, Peer) ; child_adult_befriend(Peer, Peer, Peer)
-            ; child_unfriend(Peer, Peer, Peer)
-            ; child_join(Peer, Peer, Peer, Constant) ; child_join_2(Peer, Peer, Peer, Peer, Constant)
-            ; child_leave(Peer, Peer, Peer, Constant) ; child_close(Peer, Peer, List(Peer), Constant)
-            ; child_create(Peer, Peer, Constant).
-Proposal  ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer)
-            ; befriend(Peer, Peer) ; unfriend(Peer, Peer)
-            ; message(Peer, Peer, Speech)
-            ; create(Peer, Constant) ; join(Peer, Peer, Constant)
-            ; leave(Peer, Peer, Constant) ; remove(Peer, Peer, Constant) ; close(Peer, Constant)
-            ; post_own(Peer, Speech, Constant) ; post(Peer, Peer, Speech, Constant)
-            ; enter(Peer, Peer) ; make_parent(Peer, Peer, Peer) ; end_parent(Peer, Peer, Peer)
-            ; resign(Peer, Peer) ; parent_unfriend(Peer, Peer)
-            ; of_age(Peer, Peer) ; retire(Peer, Peer)
-            ; child_acquaint(Peer, Peer, Peer) ; child_acquaint_2(Peer, Peer, Peer, Peer)
-            ; child_befriend(Peer, Peer, Peer, Peer) ; child_adult_befriend(Peer, Peer, Peer)
-            ; child_unfriend(Peer, Peer, Peer)
-            ; child_join(Peer, Peer, Peer, Constant) ; child_join_2(Peer, Peer, Peer, Peer, Constant)
-            ; child_leave(Peer, Peer, Peer, Constant) ; child_close(Peer, Peer, Constant)
-            ; child_create(Peer, Peer, Constant).
+Class     ::= establish(Peer) ; befriend(Peer, Peer) ; person_unfriend(Peer, Peer) ; message(Peer, Peer, Speech)
+            ; create(Peer, Constant) ; close(Peer, List(Peer), Constant) ; join(Peer, Peer, Constant)
+            ; remove(Peer, Peer, Constant) ; leave(Peer, Peer, Constant) ; post(Peer, Peer, Speech, Constant)
+            ; post_own(Peer, Speech, Constant) ; deliver(Peer, Peer, Peer, Speech, Constant)
+            ; deliver_leader(Peer, Peer, Speech, Constant) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer)
+            ; enter(Peer, Peer) ; of_age(Peer, Peer, List(Peer), List(Peer), List(Peer), List(Peer))
+            ; undertake(Peer, Peer, Constant) ; make_guardian(Peer, Peer, Peer, List(Peer)) ; resign(Peer, Peer, Peer)
+            ; end_guardian(Peer, Peer, Peer, List(Peer)) ; guardian_unfriend(Peer, Peer, Peer) ; allow(Peer, Peer, Constant)
+            ; disallow(Peer, Peer, Constant) ; child_acquaint(Peer, Peer, Peer) ; child_befriend(Peer, Peer, Peer)
+            ; judged_end(Peer, Peer) ; unfriend(Peer, Peer) ; child_unfriend(Peer, Peer, Peer)
+            ; children_acquaint(Peer, Peer, Peer, Peer) ; children_befriend(Peer, Peer, Peer, Peer)
+            ; children_of_one_guardian_befriend(Peer, Peer, Peer) ; child_message(Peer, Peer, Speech)
+            ; child_post(Peer, Peer, Speech, Constant) ; child_post_own(Peer, Speech, Constant)
+            ; child_create(Peer, Peer, Constant) ; child_close(Peer, List(Peer), Constant)
+            ; guardian_close(Peer, Peer, List(Peer), Constant) ; child_join(Peer, Peer, Peer, Constant)
+            ; children_join(Peer, Peer, Peer, Peer, Constant) ; children_of_one_guardian_join(Peer, Peer, Peer, Constant)
+            ; child_withdraw(Peer, Peer, Peer, Constant) ; child_add(Peer, Peer, Peer, Peer, Constant)
+            ; child_leave(Peer, Peer, Constant) ; child_remove(Peer, Peer, Constant) ; child_end(Peer, Peer).
+Proposal  ::= establish(Peer) ; befriend(Peer, Peer) ; person_unfriend(Peer, Peer) ; message(Peer, Peer, Speech)
+            ; create(Peer, Constant) ; close(Peer, Constant) ; join(Peer, Peer, Constant) ; remove(Peer, Peer, Constant)
+            ; leave(Peer, Peer, Constant) ; post(Peer, Peer, Speech, Constant) ; post_own(Peer, Speech, Constant)
+            ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; enter(Peer, Peer) ; of_age(Peer, Peer)
+            ; undertake(Peer, Peer, Constant) ; make_guardian(Peer, Peer, Peer) ; resign(Peer, Peer, Peer)
+            ; end_guardian(Peer, Peer, Peer) ; guardian_unfriend(Peer, Peer, Peer) ; allow(Peer, Peer, Constant)
+            ; disallow(Peer, Peer, Constant) ; child_acquaint(Peer, Peer, Peer) ; child_befriend(Peer, Peer, Peer)
+            ; unfriend(Peer, Peer) ; child_unfriend(Peer, Peer, Peer) ; children_acquaint(Peer, Peer, Peer, Peer)
+            ; children_befriend(Peer, Peer, Peer, Peer) ; children_of_one_guardian_befriend(Peer, Peer, Peer)
+            ; child_message(Peer, Peer, Speech) ; child_post(Peer, Peer, Speech, Constant)
+            ; child_post_own(Peer, Speech, Constant) ; child_create(Peer, Peer, Constant) ; child_close(Peer, Constant)
+            ; guardian_close(Peer, Peer, Constant) ; child_join(Peer, Peer, Peer, Constant)
+            ; children_join(Peer, Peer, Peer, Peer, Constant) ; children_of_one_guardian_join(Peer, Peer, Peer, Constant)
+            ; child_withdraw(Peer, Peer, Peer, Constant) ; child_add(Peer, Peer, Peer, Peer, Constant)
+            ; child_leave(Peer, Peer, Constant) ; child_remove(Peer, Peer, Constant) ; child_end(Peer, Peer).
 Request   ::= propose(Proposal).
 YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
@@ -52,19 +54,20 @@ Cargo     ::= start(Attempt) ; vote(Attempt, Vote) ; outcome(Attempt, Decision)
             ; yield(Attempt) ; ready(Attempt) ; request(Rho, Integer).
 Content   ::= hello(Peer, Proposal) ; ihello(Peer) ; intro(Peer, Peer) ; cargo(Peer, Cargo).
 Net       ::= msg(Peer, Content).
-Atom      ::= identity ; retired ; knows(Peer) ; child ; friend(Peer) ; creator(Peer) ; parenting(Peer)
-            ; received(Speech, Peer) ; member(CName) ; listed(Peer, Constant)
-            ; closed(Constant) ; posted(Speech, Constant) ; delivered(Speech, Peer, Constant)
-            ; received_in(Speech, Peer, Constant) ; created(Peer) ; guarded_by(Peer).
+Atom      ::= identity ; person ; friend(Peer) ; knows(Peer) ; message(Peer, Speech) ; group_named(Constant)
+            ; leader(Constant) ; member(Constant, Peer) ; listed(Peer, Constant) ; posted(Speech, Peer, Constant)
+            ; group_delivered(Peer, Speech, Constant, Peer) ; group_message(Peer, Speech, Constant, Peer) ; child
+            ; has_guardian(Peer) ; guardian(Peer) ; creator(Peer) ; retired ; undertake(Constant) ; allowed(Constant)
+            ; judges_end(Peer).
 %% A community name, the value of a name term <u>.y_1...y_n: community(P) of the person P, dot(N, S), N followed by the speech act S, as dot(community(a), n) names the group n led by a, and dot_any(N), N followed by the wildcard of a cleared atom, the image of N.* under a binding (vGLP, Section 5.4, "Act schemas as local specifications"; GSC, Definition "Binding").
-CName     ::= community(Peer) ; dot(CName, Constant) ; dot_any(CName).
+CName     ::= community(Peer) ; dot(CName, Speech) ; dot_any(CName).
 Output    ::= view(Key, List(Atom), List(Key), List(Approved), List(Tab)) ; refused(Approved, Key, Reason).
 Tab       ::= tab(String, Constant) ; tab(String, Constant, Constant).
 Asking    ::= Attempt ; hello(Peer, Proposal).
 Approved  ::= Proposal.
 Approval  ::= approval(Asking, List(Word), YesNo?).
-Word      ::= text(String) ; person(Peer) ; named(String, Peer) ; valued(String, Number) ; held(Atom, Integer).
-
+Word      ::= text(String) ; person(Peer) ; named(String, Peer) ; valued(String, Number) ; held(Atom, Integer)
+            ; shown(String, Val).
 %% What the scripted person reports, its screen (person.glp): each view the program writes, once, view(Id, S, K, A, Ts), the agent's own key, the machine state, the persons the agent knows, the approvals its person made that are pending and the tabs (vGLP 12f629d, Section 5.4, "The compilation"), and each notice, refused(N, Q, D), N the request name of the refused attempt's part (vGLP e286276, Section 5.4, "The compilation"); the agent's own key and the persons it knows, as the last view drawn shows them, where the script looks; each request it makes, did(R); and each answer it gives an approval question, of the attempt or of an attempt of the class its script names.
 Asked     ::= Class ; Attempt.
 Seen      ::= Output ; menu(Key, List(Key)) ; gave(Asked, YesNo) ; did(Request).

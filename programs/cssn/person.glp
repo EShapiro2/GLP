@@ -61,7 +61,7 @@ looks(Ds, [], Es?) :- draws(Ds?, Es).
 %% script(Role, Me, Ps, Ss): the script Ss of the role, Me the person's own key and Ps the keys the person knows, each peer named by its key in Ps, by its position there.
 procedure script(Constant?, Key?, List(Key)?, Steps).
 script(alice, Me, [Bob, _, Frank, Carol, Dave, Eve], [own([A1], propose(establish(A1?))), wait(holds(identity)),
-                                                      own([A2], propose(enter(Carol?, A2?))), wait(holds(parent(Carol?))),
+                                                      own([A2], propose(enter(Carol?, A2?))), wait(holds(guardian(Carol?))),
                                                       own([A3], propose(acquaint(A3?, Bob?))), wait(holds(knows(Bob?))),
                                                       own([A4], propose(befriend(A4?, Bob?))), wait(holds(friend(Bob?))),
                                                       own([A5, A6], propose(message(Bob?, A5?, speech(utterance('Hello Bob'), A6?)))),
@@ -82,16 +82,20 @@ script(alice, Me, [Bob, _, Frank, Carol, Dave, Eve], [own([A1], propose(establis
                                                       approval(children_join(Eve?, Carol?, Me?, Bob?, kids_chat), yes),
                                                       approval(child_join(Carol?, Frank?, Me?, study), yes),
                                                       at(Carol?, lacks(listed(Dave?, kids_chat))),
-                                                      own([A14], propose(parent_close(Carol?, A14?, kids_chat))),
+                                                      own([A14], propose(guardian_close(Carol?, A14?, kids_chat))),
                                                       at(Carol?, lacks(leader(kids_chat)))]) :-
     ground(Me?), ground(Bob?), ground(Frank?), ground(Carol?), ground(Dave?), ground(Eve?) | true.
 script(bob, Me, [Alice, Grace, Frank, Carol, Dave, Eve], [own([B1], propose(establish(B1?))), wait(holds(identity)),
                                                           own([B2], propose(acquaint(B2?, Grace?))), wait(holds(knows(Grace?))),
                                                           own([B2b], propose(befriend(B2b?, Grace?))), wait(holds(friend(Grace?))),
-                                                          own([B3], propose(enter(Dave?, B3?))), wait(holds(parent(Dave?))),
-                                                          own([B3a], propose(make_parent(Grace?, Dave?, B3a?))), at(Dave?, holds(has_parent(Grace?))),
-                                                          own([B4], propose(enter(Eve?, B4?))), wait(holds(parent(Eve?))),
-                                                          own([B4a], propose(make_parent(Grace?, Eve?, B4a?))), at(Eve?, holds(has_parent(Grace?))),
+                                                          own([B3], propose(enter(Dave?, B3?))), wait(holds(guardian(Dave?))),
+                                                          own([B3b], propose(child_acquaint(Dave?, Grace?, B3b?))), at(Dave?, holds(knows(Grace?))),
+                                                          own([B3c], propose(child_befriend(Dave?, Grace?, B3c?))), at(Dave?, holds(friend(Grace?))),
+                                                          own([B3a], propose(make_guardian(Grace?, Dave?, B3a?))), at(Dave?, holds(has_guardian(Grace?))),
+                                                          own([B4], propose(enter(Eve?, B4?))), wait(holds(guardian(Eve?))),
+                                                          own([B4b], propose(child_acquaint(Eve?, Grace?, B4b?))), at(Eve?, holds(knows(Grace?))),
+                                                          own([B4c], propose(child_befriend(Eve?, Grace?, B4c?))), at(Eve?, holds(friend(Grace?))),
+                                                          own([B4a], propose(make_guardian(Grace?, Eve?, B4a?))), at(Eve?, holds(has_guardian(Grace?))),
                                                           approval(acquaint(Alice?, Me?), yes), wait(holds(knows(Alice?))),
                                                           own([B5], propose(acquaint(B5?, Frank?))), wait(holds(knows(Frank?))),
                                                           approval(befriend(Alice?, Me?), yes), wait(holds(friend(Alice?))),
@@ -106,7 +110,7 @@ script(bob, Me, [Alice, Grace, Frank, Carol, Dave, Eve], [own([B1], propose(esta
                                                           approval(children_befriend(Carol?, Dave?, Alice?, Me?), yes),
                                                           at(Dave?, holds(friend(Carol?))),
                                                           own([B9, B10], propose(children_acquaint(Dave?, Eve?, B9?, B10?))), at(Dave?, holds(knows(Eve?))),
-                                                          own([B11], propose(children_of_one_parent_befriend(Dave?, Eve?, B11?))), at(Dave?, holds(friend(Eve?))),
+                                                          own([B11], propose(children_of_one_guardian_befriend(Dave?, Eve?, B11?))), at(Dave?, holds(friend(Eve?))),
                                                           approval(children_acquaint(Carol?, Eve?, Alice?, Me?), yes),
                                                           approval(children_befriend(Carol?, Eve?, Alice?, Me?), yes),
                                                           at(Dave?, holds(friend(Eve?))), at(Eve?, holds(friend(Carol?))),
@@ -121,18 +125,22 @@ script(bob, Me, [Alice, Grace, Frank, Carol, Dave, Eve], [own([B1], propose(esta
                                                           at(Dave?, lacks(friend(Carol?))),
                                                           at(Dave?, lacks(member(kids_chat, Carol?))),
                                                           own([B15], propose(child_withdraw(Dave?, Frank?, B15?, study))), at(Dave?, lacks(member(study, Frank?))),
-                                                          own([B16], propose(of_age(Eve?, B16?))), wait(lacks(parent(Eve?)))]) :-
+                                                          own([B16], propose(of_age(Eve?, B16?))), wait(lacks(guardian(Eve?)))]) :-
     ground(Me?), ground(Alice?), ground(Grace?), ground(Frank?), ground(Carol?), ground(Dave?), ground(Eve?) | true.
 script(grace, Me, [_, Bob, Frank, Carol, Dave, Eve], [own([G1], propose(establish(G1?))), wait(holds(identity)),
                                                       approval(acquaint(Bob?, Me?), yes),
                                                       approval(befriend(Bob?, Me?), yes),
-                                                      approval(make_parent(Me?, Dave?, Bob?, [Bob?]), yes),
-                                                      approval(make_parent(Me?, Eve?, Bob?, [Bob?]), yes),
+                                                      approval(child_acquaint(Dave?, Me?, Bob?), yes),
+                                                      approval(child_befriend(Dave?, Me?, Bob?), yes),
+                                                      approval(make_guardian(Me?, Dave?, Bob?, [Bob?]), yes),
+                                                      approval(child_acquaint(Eve?, Me?, Bob?), yes),
+                                                      approval(child_befriend(Eve?, Me?, Bob?), yes),
+                                                      approval(make_guardian(Me?, Eve?, Bob?, [Bob?]), yes),
                                                       at(Dave?, holds(group_message(Carol?, speech(utterance('Hi from Carol!'), Carol?), study, Frank?))),
                                                       own([G2], propose(child_unfriend(Dave?, Carol?, G2?))), at(Dave?, lacks(friend(Carol?))),
-                                                      wait(lacks(parent(Eve?)))]) :-
+                                                      wait(lacks(guardian(Eve?)))]) :-
     ground(Me?), ground(Bob?), ground(Frank?), ground(Carol?), ground(Dave?), ground(Eve?) | true.
-script(frank, Me, [Alice, Bob, _, Carol, Dave, Eve], [own([F1], propose(establish(F1?))), wait(holds(identity)),
+script(frank, Me, [Alice, Bob, _, Carol, Dave, _], [own([F1], propose(establish(F1?))), wait(holds(identity)),
                                                       approval(acquaint(Bob?, Me?), yes),
                                                       approval(befriend(Bob?, Me?), yes),
                                                       approval(introduce(Me?, Bob?, Alice?), yes),
@@ -146,12 +154,9 @@ script(frank, Me, [Alice, Bob, _, Carol, Dave, Eve], [own([F1], propose(establis
                                                       wait(holds(leader(study))),
                                                       own([F4], propose(child_join(Dave?, F4?, Bob?, study))), wait(holds(listed(Dave?, study))),
                                                       own([F6], propose(child_join(Carol?, F6?, Alice?, study))), wait(holds(listed(Carol?, study))),
-                                                      own([F8, F9], propose(post_own(F8?, speech(utterance('Welcome to the study group'), F9?), study))),
-                                                      approval(acquaint(Eve?, Me?), yes),
-                                                      approval(befriend(Eve?, Me?), yes)]) :-
-    ground(Me?), ground(Alice?), ground(Bob?), ground(Carol?), ground(Dave?), ground(Eve?) | true.
-script(carol, Me, [Alice, Bob, _, Frank, Dave, Eve], [approval(enter(Me?, Alice?), yes),
-                                                      approval(child_acquaint(Me?, Bob?, Alice?), yes),
+                                                      own([F8, F9], propose(post_own(F8?, speech(utterance('Welcome to the study group'), F9?), study)))]) :-
+    ground(Me?), ground(Alice?), ground(Bob?), ground(Carol?), ground(Dave?) | true.
+script(carol, Me, [Alice, Bob, _, Frank, Dave, Eve], [approval(child_acquaint(Me?, Bob?, Alice?), yes),
                                                       approval(children_acquaint(Me?, Dave?, Alice?, Bob?), yes),
                                                       approval(children_befriend(Me?, Dave?, Alice?, Bob?), yes),
                                                       approval(children_acquaint(Me?, Eve?, Alice?, Bob?), yes),
@@ -173,12 +178,13 @@ script(carol, Me, [Alice, Bob, _, Frank, Dave, Eve], [approval(enter(Me?, Alice?
                                                       wait(lacks(listed(Eve?, kids_chat))),
                                                       own([C10, C11], propose(child_post(Frank?, C10?, speech(utterance('Hi from Carol!'), C11?), study))), wait(holds(group_message(Me?, speech(utterance('Hi from Carol!'), Me?), study, Frank?)))]) :-
     ground(Me?), ground(Alice?), ground(Bob?), ground(Frank?), ground(Dave?), ground(Eve?) | true.
-script(dave, Me, [Alice, Bob, _, Frank, Carol, Eve], [approval(enter(Me?, Bob?), yes),
+script(dave, Me, [Alice, Bob, Grace, Frank, Carol, Eve], [approval(child_acquaint(Me?, Grace?, Bob?), yes),
+                                                      approval(child_befriend(Me?, Grace?, Bob?), yes),
                                                       approval(child_acquaint(Me?, Alice?, Bob?), yes),
                                                       approval(children_acquaint(Carol?, Me?, Alice?, Bob?), yes),
                                                       approval(children_befriend(Carol?, Me?, Alice?, Bob?), yes),
                                                       approval(children_acquaint(Me?, Eve?, Bob?, Bob?), yes),
-                                                      approval(children_of_one_parent_befriend(Me?, Eve?, Bob?), yes),
+                                                      approval(children_of_one_guardian_befriend(Me?, Eve?, Bob?), yes),
                                                       approval(child_acquaint(Me?, Frank?, Bob?), yes),
                                                       approval(child_befriend(Me?, Frank?, Bob?), yes),
                                                       approval(children_join(Me?, Carol?, Alice?, Bob?, kids_chat), yes),
@@ -188,24 +194,23 @@ script(dave, Me, [Alice, Bob, _, Frank, Carol, Eve], [approval(enter(Me?, Bob?),
                                                       wait(holds(group_message(Frank?, speech(utterance('Welcome to the study group'), Frank?), study, Frank?))),
                                                       wait(holds(group_message(Eve?, speech(utterance('Hi all!'), Eve?), kids_chat, Carol?))),
                                                       own([D3, D4], propose(child_post(Frank?, D3?, speech(utterance('Hi from Dave!'), D4?), study))), wait(holds(group_message(Me?, speech(utterance('Hi from Dave!'), Me?), study, Frank?)))]) :-
-    ground(Me?), ground(Alice?), ground(Bob?), ground(Frank?), ground(Carol?), ground(Eve?) | true.
-script(eve, Me, [Alice, Bob, _, Frank, Carol, Dave], [approval(enter(Me?, Bob?), yes),
+    ground(Me?), ground(Alice?), ground(Bob?), ground(Grace?), ground(Frank?), ground(Carol?), ground(Eve?) | true.
+script(eve, Me, [Alice, Bob, Grace, Frank, Carol, Dave], [approval(child_acquaint(Me?, Grace?, Bob?), yes),
+                                                      approval(child_befriend(Me?, Grace?, Bob?), yes),
                                                       approval(child_acquaint(Me?, Alice?, Bob?), yes),
                                                       approval(children_acquaint(Dave?, Me?, Bob?, Bob?), yes),
-                                                      approval(children_of_one_parent_befriend(Dave?, Me?, Bob?), yes), wait(holds(friend(Dave?))),
+                                                      approval(children_of_one_guardian_befriend(Dave?, Me?, Bob?), yes), wait(holds(friend(Dave?))),
                                                       approval(children_acquaint(Carol?, Me?, Alice?, Bob?), yes),
                                                       approval(children_befriend(Carol?, Me?, Alice?, Bob?), yes),
                                                       approval(children_join(Me?, Carol?, Alice?, Bob?, kids_chat), yes),
                                                       wait(holds(group_message(Dave?, speech(utterance('Thanks Carol!'), Dave?), kids_chat, Carol?))),
                                                       own([E1, E2], propose(child_post(Carol?, E1?, speech(utterance('Hi all!'), E2?), kids_chat))), wait(holds(group_message(Me?, speech(utterance('Hi all!'), Me?), kids_chat, Carol?))),
                                                       own([E3], propose(child_leave(E3?, Carol?, kids_chat))), wait(lacks(member(kids_chat, Carol?))),
-                                                      wait(lacks(child)),
-                                                      own([E4], propose(acquaint(E4?, Frank?))), wait(holds(knows(Frank?))),
-                                                      own([E5], propose(befriend(E5?, Frank?))), wait(holds(friend(Frank?)))]) :-
-    ground(Me?), ground(Alice?), ground(Bob?), ground(Frank?), ground(Carol?), ground(Dave?) | true.
+                                                      wait(holds(retired))]) :-
+    ground(Me?), ground(Alice?), ground(Bob?), ground(Grace?), ground(Frank?), ground(Carol?), ground(Dave?) | true.
 %% The scenario of the app, CSSN, Section 4.6, "In the Grassroots App", Figure "The child-safe mini-app in the grassroots app", in which each run has one live person and the other three are scripted (glp_multiagent/test/apps_screens_test.dart): the roles fig_alice, fig_bob, fig_carol and fig_dave, each the script of that person in every run in which they are scripted.  Carol enters with Alice (enter(p?, r?)), and Dave with Bob; Alice and Bob come to know each other (GKK:2; acquaint(p?, q?)) and befriend (GSG:1), Alice proposing; Alice requests that Carol and Dave come to know each other, naming Bob, and Bob, Carol and Dave approve (CSSN:2; child_acquaint_2(r?, s?, p?, q?)); Alice, looking at Carol's phone until it shows that Carol knows Dave, requests that they befriend, naming Bob, and Bob, Carol and Dave approve (GnW:4; child_befriend(r?, s?, p?, q?)); Carol ends the friendship with Dave (GSG:2; unfriend(p?, q)); and Bob declares Dave of age (CSSN:4; of_age(p?, r)), which is Bob's at his phone only, since Bob's state does not change when Carol ends the friendship and a scripted Bob does not look at Dave's phone.  The scenario of CSSN #9 Cowork, Code_inbox.md, 2026-10-20 19:44 UTC, item 3.  A scripted Alice is the village's person, village_person/6, looking at Carol's phone, which the harness hands her (self.glp).
 script(fig_alice, Me, [Bob, Carol, Dave], [own([A1], propose(establish(A1?))), wait(holds(identity)),
-                                          own([A2], propose(enter(Carol?, A2?))), wait(holds(parent(Carol?))),
+                                          own([A2], propose(enter(Carol?, A2?))), wait(holds(guardian(Carol?))),
                                           own([A3], propose(acquaint(A3?, Bob?))), wait(holds(knows(Bob?))),
                                           own([A4], propose(befriend(A4?, Bob?))), wait(holds(friend(Bob?))),
                                           own([A4a], propose(child_acquaint(Carol?, Bob?, A4a?))), at(Carol?, holds(knows(Bob?))),
@@ -214,7 +219,7 @@ script(fig_alice, Me, [Bob, Carol, Dave], [own([A1], propose(establish(A1?))), w
                                           own([A6], propose(children_befriend(Carol?, Dave?, A6?, Bob?)))]) :-
     ground(Me?), ground(Bob?), ground(Carol?), ground(Dave?) | true.
 script(fig_bob, Me, [Alice, Carol, Dave], [own([B1], propose(establish(B1?))), wait(holds(identity)),
-                                           own([B2], propose(enter(Dave?, B2?))), wait(holds(parent(Dave?))),
+                                           own([B2], propose(enter(Dave?, B2?))), wait(holds(guardian(Dave?))),
                                            approval(acquaint(Alice?, Me?), yes),
                                            approval(befriend(Alice?, Me?), yes),
                                            approval(child_acquaint(Carol?, Me?, Alice?), yes), wait(holds(knows(Carol?))),
@@ -222,34 +227,38 @@ script(fig_bob, Me, [Alice, Carol, Dave], [own([B1], propose(establish(B1?))), w
                                            approval(children_acquaint(Carol?, Dave?, Alice?, Me?), yes),
                                            approval(children_befriend(Carol?, Dave?, Alice?, Me?), yes)]) :-
     ground(Me?), ground(Alice?), ground(Carol?), ground(Dave?) | true.
-script(fig_carol, Me, [Alice, Bob, Dave], [approval(enter(Me?, Alice?), yes),
-                                           approval(child_acquaint(Me?, Bob?, Alice?), yes),
+script(fig_carol, Me, [Alice, Bob, Dave], [approval(child_acquaint(Me?, Bob?, Alice?), yes),
                                            approval(children_acquaint(Me?, Dave?, Alice?, Bob?), yes),
                                            approval(children_befriend(Me?, Dave?, Alice?, Bob?), yes),
                                            wait(holds(friend(Dave?))), wait(known(Dave?)),
                                            own([C1], propose(child_end(C1?, Dave?)))]) :-
     ground(Me?), ground(Alice?), ground(Bob?), ground(Dave?) | true.
-script(fig_dave, Me, [Alice, Bob, Carol], [approval(enter(Me?, Bob?), yes),
-                                           approval(child_acquaint(Me?, Alice?, Bob?), yes),
+script(fig_dave, Me, [Alice, Bob, Carol], [approval(child_acquaint(Me?, Alice?, Bob?), yes),
                                            approval(children_acquaint(Carol?, Me?, Alice?, Bob?), yes),
                                            approval(children_befriend(Carol?, Me?, Alice?, Bob?), yes)]) :-
     ground(Me?), ground(Alice?), ground(Bob?), ground(Carol?) | true.
 %% The creator who resigned declares her child of age (CSSN:4: "The creator of Carol may declare Carol of age", with no condition on her guardianship; GnW:2, Resign): the roles res_alice, res_bob and res_carol of play_resigned (plays.glp).  Alice enters Carol, comes to know and befriends Bob, and makes him a parent of Carol, Bob approving; she resigns her guardianship, Bob remaining Carol's parent; and, the creator still, she declares Carol of age, which ends Bob's guardianship, and Carol is a person.
 script(res_alice, _, [Bob, Carol], [own([A1], propose(establish(A1?))), wait(holds(identity)),
-                                    own([A2], propose(enter(Carol?, A2?))), wait(holds(parent(Carol?))),
+                                    own([A2], propose(enter(Carol?, A2?))), wait(holds(guardian(Carol?))),
                                     own([A3], propose(acquaint(A3?, Bob?))), wait(holds(knows(Bob?))),
                                     own([A4], propose(befriend(A4?, Bob?))), wait(holds(friend(Bob?))),
-                                    own([A5], propose(make_parent(Bob?, Carol?, A5?))), at(Carol?, holds(has_parent(Bob?))),
-                                    own([A6], propose(resign(A6?, Carol?))), wait(lacks(parent(Carol?))),
-                                    own([A7], propose(of_age(Carol?, A7?))), at(Carol?, holds(person))]) :-
+                                    own([A4a], propose(child_acquaint(Carol?, Bob?, A4a?))), at(Carol?, holds(knows(Bob?))),
+                                    own([A4b], propose(child_befriend(Carol?, Bob?, A4b?))), at(Carol?, holds(friend(Bob?))),
+                                    own([A5], propose(make_guardian(Bob?, Carol?, A5?))), at(Carol?, holds(has_guardian(Bob?))),
+                                    own([A6], propose(resign(A6?, Carol?, Bob?))), wait(lacks(guardian(Carol?)))]) :-
     ground(Bob?), ground(Carol?) | true.
 script(res_bob, Me, [Alice, Carol], [own([B1], propose(establish(B1?))), wait(holds(identity)),
                                      approval(acquaint(Alice?, Me?), yes),
                                      approval(befriend(Alice?, Me?), yes),
-                                     approval(make_parent(Me?, Carol?, Alice?, [Alice?]), yes)]) :-
+                                     approval(child_acquaint(Carol?, Me?, Alice?), yes),
+                                     approval(child_befriend(Carol?, Me?, Alice?), yes),
+                                     approval(make_guardian(Me?, Carol?, Alice?, [Alice?]), yes),
+                                     approval(resign(Alice?, Carol?, Me?), yes), at(Carol?, lacks(has_guardian(Alice?))),
+                                     own([B2], propose(of_age(Carol?, B2?))), at(Carol?, holds(retired))]) :-
     ground(Me?), ground(Alice?), ground(Carol?) | true.
-script(res_carol, Me, [Alice, _], [approval(enter(Me?, Alice?), yes)]) :-
-    ground(Me?), ground(Alice?) | true.
+script(res_carol, Me, [Alice, Bob], [approval(child_acquaint(Me?, Bob?, Alice?), yes),
+                                      approval(child_befriend(Me?, Bob?, Alice?), yes)]) :-
+    ground(Me?), ground(Alice?), ground(Bob?) | true.
 script(_, _, _, []) :- otherwise | true.
 
 %% The person.
