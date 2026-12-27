@@ -837,6 +837,22 @@
     "x"
    ]
   },
+  "permission_of": {
+   "phrase": "z reads n as a permission of y at d",
+   "vars": [
+    "z",
+    "n",
+    "y",
+    "d"
+   ]
+  },
+  "recipient": {
+   "phrase": "x is the recipient of n",
+   "vars": [
+    "x",
+    "n"
+   ]
+  },
   "directory": {
    "phrase": "d is a directory",
    "vars": [
@@ -1381,21 +1397,6 @@
      "opens": null,
      "starts": null,
      "empty": "No invitation links yet.",
-     "look": null,
-     "order": null,
-     "told": false
-    },
-    {
-     "kind": "list",
-     "title": "Expired",
-     "items": {
-      "facts": "expired",
-      "keep": null
-     },
-     "with": [],
-     "opens": null,
-     "starts": null,
-     "empty": "None.",
      "look": null,
      "order": null,
      "told": false
