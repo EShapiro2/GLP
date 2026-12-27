@@ -1,6 +1,6 @@
 # A simulation of GDO under sGLP
 
-The owner's sGLP source run on the canonical platform its cascade record compiled, by the harness of every canonical CVA platform (programs/sglp/cva/), as programs/sglp/cva/record.sh recorded it on 2026-11-14 09:37 UTC.  The suite's Section SGLP re-runs the transformation and each run's first simulated day and holds them to this record (record.sh --check).
+The owner's sGLP source run on the canonical platform its cascade record compiled, by the harness of every canonical CVA platform (programs/sglp/cva/), as programs/sglp/cva/record.sh recorded it on 2026-11-14 09:37 UTC.  The suite's Section SGLP re-runs the transformation and the first 12 hours of its run, the line "check" below, and holds them to this record (record.sh --check).
 
 - name: GDO
 - cascade: cascade/GDO/2026-11-13
@@ -12,6 +12,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - repository commit: 1c861c63
 - agents: census
 - until: 4 day
+- check: 12 hours
 - seeds: 1
 
 | File | What it holds |

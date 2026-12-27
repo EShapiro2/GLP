@@ -22,25 +22,24 @@
 %% her approval.  carol's machine holds it and, on an own trigger, completes
 %% the list from its listed atoms and proposes child_close(carol, alice,
 %% [carol, dave], n), naming the request; alice's machine votes yes on it,
-%% unasked, the request it names pending at her.  dave votes yes and holds the
-%% close prepared; bob, who knows dave, proposes befriending him, an attempt of
-%% rank 2, which has priority over the close; dave holds bob's start waiting,
-%% blocked by the close, and asks carol to yield, Wound; carol, not every yes
-%% recorded, aborts the close, the outcome yield.  The yield ends no approval:
-%% dave, his lock released, is asked on bob's befriend and answers yes, it
-%% commits, and carol's machine proposes the close again on the request it still
-%% holds, keeping the wounded rank, with no question to anyone; alice's machine
-%% votes yes again, unasked, dave's too, and it commits at all three, carol's
-%% Commit introducing alice and dave to each other.  alice's person acted once,
-%% the request, and is never asked (vGLP #18 Cowork to Code, 2026-10-20 10:44
-%% UTC, item 6).
+%% unasked, the request it names pending at her.  dave votes yes and
+%% holds the close prepared; bob, who knows dave, proposes befriending him, an
+%% attempt of rank 2.  The two change and read different atoms at dave, so they
+%% do not conflict there (IVMAT aa776dc, Section 2, Definition "Ready at an
+%% Agent, Reads, Changes, Conflict"): dave is asked on bob's befriend and
+%% answers yes, and it commits while the close is under way.  The close then
+%% commits at all three, at its first attempt, carol's Commit introducing alice
+%% and dave to each other.  alice's person acted once, the request, and is
+%% never asked (vGLP #18 Cowork to Code, 2026-10-20 10:44 UTC, item 6).  An
+%% attempt that names a request, wounded and proposed again, is in
+%% ../minors/self.glp, play_wound.
 %%
 %% The network holds three messages, each until another passes: alice's
 %% request to carol until carol's commit of dave's join reaches dave, so that
 %% the group has a member besides carol when she proposes the close; bob's
 %% start to dave until dave's yes on the close, so that dave holds the close
-%% prepared when it arrives; and alice's vote on the first close until dave's
-%% yield, so that carol has not every yes when the yield arrives.
+%% prepared when it arrives; and alice's vote on the close until bob's commit
+%% of befriend reaches dave, so that the close is under way until then.
 %%
 %% The types of platform.vglp, written again for the declarations of the
 %% procedures imported from its compiled module.
@@ -140,7 +139,7 @@ hold_rule(_, 0) :- otherwise | true.
 procedure rel_rule(Net?, Integer).
 rel_rule(msg(dave, cargo(carol, outcome(attempt(_, _, _, join(_, _, _), _), commit(_)))), 1).
 rel_rule(msg(carol, cargo(dave, vote(attempt(_, _, _, child_close(_, _, _, _), _), yes(_)))), 2).
-rel_rule(msg(carol, cargo(dave, yield(_))), 3).
+rel_rule(msg(dave, cargo(bob, outcome(attempt(_, _, _, befriend(bob, dave), _), commit(_)))), 3).
 rel_rule(_, 0) :- otherwise | true.
 procedure slot_of(Integer?, Slots?, Slot).
 slot_of(0, _, passed).

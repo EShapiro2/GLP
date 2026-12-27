@@ -1253,6 +1253,23 @@ st=$?
 [ "$st" -ne 0 ] && grep -q '^1.log: first day NOT as recorded$' "$WORK/cva_bad.out" &&
     grep -q '^population.glp: NOT as printed$' "$WORK/cva_bad.out" && grep -q '^20260927.log: first day as recorded' "$WORK/cva_bad.out"
 check "the check fails on a record whose log or printed population was changed, naming each" $?
+# A record whose manifest names the hours that its check runs in place of the
+# first day: only these are run and held to the record, and a check that is no
+# part of the first day is refused.
+cp -R "$REC" "$WORK/sim_part"
+sed 's/^- seeds: .*/- seeds: 1/; s/^- until: 1 day$/&\
+- check: 12 hours/' "$REC/manifest.md" > "$WORK/sim_part/manifest.md"
+bash "$HERE/cva/record.sh" --check "$WORK/sim_part" > "$WORK/cva_part.out" 2>&1
+st=$?
+part_n=$(awk -F'\t' 'NF == 4 && $1 + 0 <= 43200' "$REC/1.log" | wc -l | tr -d ' ')
+day_n=$(awk -F'\t' 'NF == 4 && $1 + 0 <= 86400' "$REC/1.log" | wc -l | tr -d ' ')
+[ "$st" -eq 0 ] && [ "$part_n" -gt 0 ] && [ "$part_n" -lt "$day_n" ] &&
+    grep -q "^1.log: first 12 hours as recorded, $part_n entries$" "$WORK/cva_part.out"
+check "the check of a record that names its hours runs these hours alone" $?
+sed 's/^- check: .*/- check: 2 days/' "$WORK/sim_part/manifest.md" > "$WORK/sim_part/m" && mv "$WORK/sim_part/m" "$WORK/sim_part/manifest.md"
+bash "$HERE/cva/record.sh" --check "$WORK/sim_part" > "$WORK/cva_part.out" 2>&1
+[ $? -ne 0 ] && grep -q '^record.sh: the check 2 days is no part of the first day$' "$WORK/cva_part.out"
+check "a check longer than the first day is refused" $?
 # A census on the canonical platform (tests/cva/census_sglp.glp; sGLP's task
 # of 2026-10-20 08:00 UTC, items 1, 2 and 7): the census pair draws p1, a
 # host, and p2, a guest, keyed by the platform's keys; a host has two

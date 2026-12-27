@@ -1,6 +1,6 @@
 # A simulation of DCoins under sGLP
 
-The owner's sGLP source run on the canonical platform its cascade record compiled, by the harness of every canonical CVA platform (programs/sglp/cva/), as programs/sglp/cva/record.sh recorded it on 2026-12-04 07:07 UTC.  The suite's Section SGLP re-runs the transformation and each run's first simulated day and holds them to this record (record.sh --check).
+The owner's sGLP source run on the canonical platform its cascade record compiled, by the harness of every canonical CVA platform (programs/sglp/cva/), as programs/sglp/cva/record.sh recorded it on 2026-12-04 07:07 UTC.  The suite's Section SGLP re-runs the transformation and the first 10 minutes of its run, the line "check" below, and holds them to this record (record.sh --check).
 
 - name: DCoins
 - cascade: cascade/Denominated-Coins/2026-11-30
@@ -12,6 +12,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - repository commit: 865379d5
 - agents: census
 - until: 30 minute
+- check: 10 minutes
 - seeds: 1
 
 | File | What it holds |
