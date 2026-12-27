@@ -14,6 +14,7 @@ MenuField ::= field(Integer, String, MenuFieldType).
 MenuFieldType ::= person ; key ; agent ; text ; number ; set.
 MenuWord ::= say(String) ; at(Integer).
 Atom ::= identity ; person ; knows(Peer) ; note(Peer, Constant, Constant, Constant) ; issued_in(Constant) ; escrow_note(Peer, Constant, Constant, Peer, Peer, Speech, Constant).
+VSet ::= all ; only(Ints).
 MayOne ::= may_one(Integer, Integer).
 MayOnes ::= [] ; [MayOne | MayOnes].
 VOne ::= vone(Var, Var) ; vone_any(Var) ; vone_all.
@@ -297,6 +298,9 @@ schema_base(return, 1).
 schema_base(redeem, 1).
 schema_base(first_issue, 1).
 schema_base(_, 1) :- otherwise | true.
+
+procedure schema_voters(Constant?, VSet).
+schema_voters(_, all) :- otherwise | true.
 
 procedure schema_ones(Constant?, MayOnes).
 schema_ones(establish, []).
@@ -1547,7 +1551,7 @@ wl_take1(yes, A, As, _, _, As?, last(A?)).
 wl_take1(no, A, As, I, P, [A? | As1?], L?) :- wl_take(As?, I?, P?, As1, L).
 
 procedure propose_app(YesNo?, Info?, Attempt?, St?, Sends, Outputs, St).
-propose_app(yes, I, At, St, Ss?, [], St1?) :- ground(I?), ground(At?), ground(St?) | st_id(St?, Id), info_q(I?, Q), only_me(Q?, Id?, One), st_app(St?, Ap), propose_go(One?, I?, At?, Id?, Ap?, Ss, Ap1), set_app(St?, Ap1?, St1).
+propose_app(yes, I, At, St, Ss?, [], St1?) :- ground(I?), ground(At?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), only_me(Q?, Id?, One), st_app(St?, Ap), propose_go(One?, I?, At?, Id?, Ap?, Ss, Ap1), set_app(St?, Ap1?, St1).
 propose_app(no, I, At, St, Ss?, Ns?, St1?) :- ground(At?), ground(St?) | st_id(St?, Id), st_ms(St?, S), attempt_class(At?, P), unable_reason(P?, Id?, S?, D), refuse_at_once(I?, At?, D?, St?, Ss, Ns, St1).
 
 procedure first_reading(Bindings?, Binding).
@@ -1555,8 +1559,26 @@ first_reading([], []).
 first_reading([W | _], W?).
 
 procedure propose_go(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
-propose_go(yes, I, At, Id, app(S, _, L, R), [], app(S1?, K?, L?, R2?)) :- ground(I?), ground(At?), ground(R?), ground(S?) | attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), attempt_class(At?, P2), readings_of(P2?, Id?, S?, Ws), first_reading(Ws?, W), attempt_class(At?, P3), readings_of(P3?, Id?, S?, Ws2), first_reading(Ws2?, W2), attempt_class(At?, P4), apply_part(P4?, Id?, S?, W?, S1), bump_commits(R0?, R00), end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?) | R00?], R2, _).
-propose_go(no, I, At, Id, app(S, _, _, R), Ss?, app(S?, K?, held(At?), [voted(At?, yes) | R0?])) :- ground(At?), ground(I?) | attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), info_q(I?, Q), tell(Q?, Id?, start(At?), Ss).
+propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :- ground(I?), ground(At?), ground(R?), ground(S?) | tell_sole(I?, At?, Id?, S?, Ss), attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), attempt_class(At?, P2), readings_of(P2?, Id?, S?, Ws), first_reading(Ws?, W), attempt_class(At?, P3), readings_of(P3?, Id?, S?, Ws2), first_reading(Ws2?, W2), attempt_class(At?, P4), apply_part(P4?, Id?, S?, W?, S1), bump_commits(R0?, R00), end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?) | R00?], R2, _).
+propose_go(no, I, At, Id, app(S, _, _, R), Ss?, app(S?, K?, held(At?), [voted(At?, yes) | R0?])) :- ground(At?), ground(I?) | attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), voters_at(I?, At?, Q), tell(Q?, Id?, start(At?), Ss).
+
+procedure tell_sole(Info?, Attempt?, Peer?, GAtoms?, Sends).
+tell_sole(I, At, Id, S, Ss?) :- ground(I?), ground(Id?) | info_q(I?, Q), only_me(Q?, Id?, One), tell_sole1(One?, I?, At?, Id?, S?, Ss).
+
+procedure tell_sole1(YesNo?, Info?, Attempt?, Peer?, GAtoms?, Sends).
+tell_sole1(yes, _, _, _, _, []).
+tell_sole1(no, I, At, Id, S, Ss?) :- ground(At?), ground(Id?) | attempt_class(At?, P), readings_of(P?, Id?, S?, Ws), first_reading(Ws?, W), info_q(I?, Q), tell(Q?, Id?, outcome(At?, commit(W?)), Ss).
+
+procedure voters_at(Info?, Attempt?, Peers).
+voters_at(I, At, Q?) :- attempt_class(At?, C), binding_of(C?, Nm, B), schema_voters(Nm?, V), voters_at1(V?, I?, B?, Q).
+
+procedure voters_at1(VSet?, Info?, Binding?, Peers).
+voters_at1(all, I, _, Q?) :- info_q(I?, Q).
+voters_at1(only(Is), I, B, Q?) :- info_q(I?, Q0), persons_of(Is?, B?, Ps), peers_among(Q0?, Ps?, Q).
+
+procedure peers_among(Peers?, Peers?, Peers).
+peers_among([], _, []).
+peers_among([Q | Qs], Ps, Rs?) :- ground(Q?), ground(Ps?) | mem(Q?, Ps?, In), peers_among(Qs?, Ps?, Rs1), keep_peer(In?, Q?, Rs1?, Rs).
 
 procedure drop_unable(Info?, Class?, Peer?, Recs?, Recs).
 drop_unable(_, _, _, [], []).
@@ -1600,7 +1622,7 @@ same_part_if(no, _, _, _, no).
 same_part_if(yes, I, C, P, Sm?) :- same_part(I?, C?, P?, Sm).
 
 procedure refuse_at_once(Info?, Attempt?, Reason?, St?, Sends, Outputs, St).
-refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), info_q(I?, Q), tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss), st_app(St?, Ap), attempt_names(At?, Nm1), refuse_app(Nm1?, I?, At?, Id?, Ap?, En, Ap1), attempt_class(At?, P), ended_notice(En?, P?, Id?, D?, Ns), set_app(St?, Ap1?, St1), st_held(St?, Hd), attempt_names(At?, Nm2), drop_named(Nm2?, Hd?, Hd1), set_held(St1?, Hd1?, St2).
+refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss), st_app(St?, Ap), attempt_names(At?, Nm1), refuse_app(Nm1?, I?, At?, Id?, Ap?, En, Ap1), attempt_class(At?, P), ended_notice(En?, P?, Id?, D?, Ns), set_app(St?, Ap1?, St1), st_held(St?, Hd), attempt_names(At?, Nm2), drop_named(Nm2?, Hd?, Hd1), set_held(St1?, Hd1?, St2).
 
 procedure refuse_app(Names?, Info?, Attempt?, Peer?, App?, YesNo, App).
 refuse_app(request(_, _), _, At, _, app(S, _, _, R), no, app(S?, K1?, unlocked, [closed(At?), voted(At?, no) | R?])) :- ground(At?) | attempt_k(At?, K1).
@@ -1746,7 +1768,7 @@ tally_chosen(chosen(W), _, At, St, [], [], St1?) :- ground(At?), ground(St?) | s
 tally_chosen(nochoice, I, At, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), app_recs(Ap?, R), commits_of(R?, N), st_app(St?, Ap2), add_rec(unmet(At?, N?), Ap2?, Ap1), set_app(St?, Ap1?, St1), tally_no(I?, At?, Id?, unable, St1?, Ss, Ns, St2).
 
 procedure choose_readings(Info?, Attempt?, Peer?, GAtoms?, Recs?, Chosen).
-choose_readings(I, At, Id, S, R, Ch?) :- ground(I?), ground(At?), ground(Id?), ground(S?), ground(R?) | info_q(I?, Q), attempt_class(At?, C), readings_of(C?, Id?, S?, Own), readings_in(Q?, At?, Id?, Own?, R?, Wss), attempt_class(At?, C2), term_spec(C2?, Nm, _, Bn), unlocal(Bn?, B0), cond_of(Nm?, Cd), attempt_class(At?, C4), term_spec(C4?, Nm4, _, _), cond_forms(Nm4?, Fs), info_q(I?, Q2), attempt_class(At?, C3), held_of_me(C3?, Id?, S?, Own2), held_tagged(Q2?, At?, Id?, Own2?, R?, Tg), attempt_class(At?, C5), term_spec(C5?, Nm5, _, _), schema_listed(Nm5?, Ks), first_meeting(Wss?, cx(Cd?, Fs?, Tg?, Ks?), B0?, [], Ch).
+choose_readings(I, At, Id, S, R, Ch?) :- ground(I?), ground(At?), ground(Id?), ground(S?), ground(R?) | voters_at(I?, At?, Q), attempt_class(At?, C), readings_of(C?, Id?, S?, Own), readings_in(Q?, At?, Id?, Own?, R?, Wss), attempt_class(At?, C2), term_spec(C2?, Nm, _, Bn), unlocal(Bn?, B0), cond_of(Nm?, Cd), attempt_class(At?, C4), term_spec(C4?, Nm4, _, _), cond_forms(Nm4?, Fs), voters_at(I?, At?, Q2), attempt_class(At?, C3), held_of_me(C3?, Id?, S?, Own2), held_tagged(Q2?, At?, Id?, Own2?, R?, Tg), attempt_class(At?, C5), term_spec(C5?, Nm5, _, _), schema_listed(Nm5?, Ks), first_meeting(Wss?, cx(Cd?, Fs?, Tg?, Ks?), B0?, [], Ch).
 
 procedure readings_in(Peers?, Attempt?, Peer?, Bindings?, Recs?, BindingsList).
 readings_in([], _, _, _, _, []).
@@ -1867,7 +1889,7 @@ held_keep(yes, G, R, [G? | R?]).
 held_keep(no, _, R, R?).
 
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
-tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), info_q(I?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?)) | R0?], R1, En), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
+tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?)) | R0?], R1, En), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
 
 procedure add_rec(Rec?, App?, App).
 add_rec(X, app(S, K, L, R), app(S?, K?, L?, [X? | R?])).
@@ -2018,7 +2040,7 @@ yield_app1(yes, _, _, _, Ap, [], Ap?).
 yield_app1(no, I, At, Id, Ap, Ss?, Ap1?) :- abort_own(I?, At?, Id?, Ap?, Ss, Ap1).
 
 procedure abort_own(Info?, Attempt?, Peer?, App?, Sends, App).
-abort_own(I, At, Id, app(S, K, _, R), Ss?, app(S?, K?, unlocked, [wounded(At?), closed(At?) | R?])) :- ground(I?), ground(At?), ground(Id?) | info_q(I?, Q), tell(Q?, Id?, outcome(At?, yield), Ss).
+abort_own(I, At, Id, app(S, K, _, R), Ss?, app(S?, K?, unlocked, [wounded(At?), closed(At?) | R?])) :- ground(I?), ground(At?), ground(Id?) | voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, yield), Ss).
 
 procedure wound_effect(Info?, Attempt?, St?, Sends, St).
 wound_effect(I, B, St, Ss?, St1?) :- ground(I?), ground(B?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), attempt_id(B?, P), same(P?, Id?, Own), wound_app(Own?, I?, B?, Id?, Ap?, Ss, Ap1), set_app(St?, Ap1?, St1).
@@ -2034,7 +2056,7 @@ procedure introduce_app(Peer?, Peer?, App?, App).
 introduce_app(Q, R, app(S, K, L, Rc), app(S?, K?, L?, [introduced(Q?, R?) | Rc?])).
 
 procedure all_yes(Info?, Attempt?, Peer?, Recs?, YesNo).
-all_yes(I, At, Id, R, B?) :- ground(At?), ground(Id?), ground(R?) | info_q(I?, Q), all_yes1(Q?, At?, Id?, R?, B).
+all_yes(I, At, Id, R, B?) :- ground(At?), ground(Id?), ground(R?) | voters_at(I?, At?, Q), all_yes1(Q?, At?, Id?, R?, B).
 
 procedure all_yes1(Peers?, Attempt?, Peer?, Recs?, YesNo).
 all_yes1([], _, _, _, yes).

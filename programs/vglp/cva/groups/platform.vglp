@@ -113,6 +113,10 @@ schema_base(close, 1)
 .
 schema_base(_, 1) :- otherwise | true.
 
+VSet      ::= all ; only(Ints).
+procedure schema_voters(Constant?, VSet).
+schema_voters(_, all) :- otherwise | true.
+
 MayOne    ::= may_one(Integer, Integer).
 MayOnes   ::= [] ; [MayOne | MayOnes].
 procedure schema_ones(Constant?, MayOnes).
@@ -2601,7 +2605,7 @@ wl_take1(no, A, As, I, P, [A?|As1?], L?) :- wl_take(As?, I?, P?, As1, L).
 procedure propose_app(YesNo?, Info?, Attempt?, St?, Sends, Outputs, St).
 propose_app(yes, I, At, St, Ss?, [], St1?) :- ground(I?), ground(At?), ground(St?) |
     st_id(St?, Id),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     only_me(Q?, Id?, One),
     st_app(St?, Ap),
     propose_go(One?, I?, At?, Id?, Ap?, Ss, Ap1),
@@ -2617,8 +2621,10 @@ first_reading([], []).
 first_reading([W|_], W?).
 procedure propose_go(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
 %% An attempt of one participant: its readings chosen at its Propose, the first of the agent's state, recorded chose(At, W), and its effect under them (vGLP 566c186, Definition "Proposing", Propose: "where alpha has no other participant, records chose(alpha, w) for a reading w of s").
-propose_go(yes, I, At, Id, app(S, _, L, R), [], app(S1?, K?, L?, R2?)) :-
+%% An attempt with recipients whose one voter is the agent: they are told its transaction, the commit with those readings (IVMAT a9d6e0b, Section 3, Decide; Section 5).
+propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :-
     ground(I?), ground(At?), ground(R?), ground(S?) |
+    tell_sole(I?, At?, Id?, S?, Ss),
     attempt_k(At?, K),
     attempt_class(At?, P),
     drop_unable(I?, P?, Id?, R?, R0),
@@ -2637,8 +2643,40 @@ propose_go(no, I, At, Id, app(S, _, _, R), Ss?, app(S?, K?, held(At?), [voted(At
     attempt_k(At?, K),
     attempt_class(At?, P),
     drop_unable(I?, P?, Id?, R?, R0),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, start(At?), Ss).
+procedure tell_sole(Info?, Attempt?, Peer?, GAtoms?, Sends).
+tell_sole(I, At, Id, S, Ss?) :- ground(I?), ground(Id?) |
+    info_q(I?, Q),
+    only_me(Q?, Id?, One),
+    tell_sole1(One?, I?, At?, Id?, S?, Ss).
+procedure tell_sole1(YesNo?, Info?, Attempt?, Peer?, GAtoms?, Sends).
+tell_sole1(yes, _, _, _, _, []).
+tell_sole1(no, I, At, Id, S, Ss?) :- ground(At?), ground(Id?) |
+    attempt_class(At?, P),
+    readings_of(P?, Id?, S?, Ws),
+    first_reading(Ws?, W),
+    info_q(I?, Q),
+    tell(Q?, Id?, outcome(At?, commit(W?)), Ss).
+%% The voters of the attempt among its participants, the persons in the roles that vote on an act of its schema (schema_voters; IVMAT a9d6e0b, Definition "Voters, Recipient", and Section 5, "Finding the voters"): they are asked for their votes, and told of an abort.  The others are its recipients, told its transaction.
+procedure voters_at(Info?, Attempt?, Peers).
+voters_at(I, At, Q?) :-
+    attempt_class(At?, C),
+    binding_of(C?, Nm, B),
+    schema_voters(Nm?, V),
+    voters_at1(V?, I?, B?, Q).
+procedure voters_at1(VSet?, Info?, Binding?, Peers).
+voters_at1(all, I, _, Q?) :- info_q(I?, Q).
+voters_at1(only(Is), I, B, Q?) :-
+    info_q(I?, Q0),
+    persons_of(Is?, B?, Ps),
+    peers_among(Q0?, Ps?, Q).
+procedure peers_among(Peers?, Peers?, Peers).
+peers_among([], _, []).
+peers_among([Q|Qs], Ps, Rs?) :- ground(Q?), ground(Ps?) |
+    mem(Q?, Ps?, In),
+    peers_among(Qs?, Ps?, Rs1),
+    keep_peer(In?, Q?, Rs1?, Rs).
 %% The refusals as unable of the agent's earlier attempts of the part P leave the record at a Propose of P, the new attempt being the agent's last of the part (vGLP 1d84a35, Definition "Proposing", Propose: "p's last attempt beta of [t]_j").
 procedure drop_unable(Info?, Class?, Peer?, Recs?, Recs).
 drop_unable(_, _, _, [], []).
@@ -2691,7 +2729,7 @@ same_part_if(yes, I, C, P, Sm?) :- same_part(I?, C?, P?, Sm).
 procedure refuse_at_once(Info?, Attempt?, Reason?, St?, Sends, Outputs, St).
 refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) |
     st_id(St?, Id),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss),
     st_app(St?, Ap),
     attempt_names(At?, Nm1),
@@ -2968,7 +3006,7 @@ tally_chosen(nochoice, I, At, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), gr
 %% The readings chosen for the attempt: of each participant, in the order of the class, its readings, the agent's own of its state and the others' as their votes carried them (readings_in), and the first choice, one of each, under which the condition of the part holds with the schema-binding (first_meeting).
 procedure choose_readings(Info?, Attempt?, Peer?, GAtoms?, Recs?, Chosen).
 choose_readings(I, At, Id, S, R, Ch?) :- ground(I?), ground(At?), ground(Id?), ground(S?), ground(R?) |
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     attempt_class(At?, C),
     readings_of(C?, Id?, S?, Own),
     readings_in(Q?, At?, Id?, Own?, R?, Wss),
@@ -2979,7 +3017,7 @@ choose_readings(I, At, Id, S, R, Ch?) :- ground(I?), ground(At?), ground(Id?), g
     attempt_class(At?, C4),
     term_spec(C4?, Nm4, _, _),
     cond_forms(Nm4?, Fs),
-    info_q(I?, Q2),
+    voters_at(I?, At?, Q2),
     attempt_class(At?, C3),
     held_of_me(C3?, Id?, S?, Own2),
     held_tagged(Q2?, At?, Id?, Own2?, R?, Tg),
@@ -3133,7 +3171,7 @@ held_keep(no, _, R, R?).
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
 tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) |
     st_id(St?, Id),
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss),
     st_app(St?, Ap),
     app_recs(Ap?, R),
@@ -3395,7 +3433,7 @@ procedure abort_own(Info?, Attempt?, Peer?, App?, Sends, App).
 abort_own(I, At, Id, app(S, K, _, R), Ss?,
         app(S?, K?, unlocked, [wounded(At?), closed(At?)|R?])) :-
     ground(I?), ground(At?), ground(Id?) |
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     tell(Q?, Id?, outcome(At?, yield), Ss).
 
 %% Wound of A against B, an own transaction: where the agent initiated B, B aborted,
@@ -3428,7 +3466,7 @@ introduce_app(Q, R, app(S, K, L, Rc), app(S?, K?, L?, [introduced(Q?, R?)|Rc?]))
 
 procedure all_yes(Info?, Attempt?, Peer?, Recs?, YesNo).
 all_yes(I, At, Id, R, B?) :- ground(At?), ground(Id?), ground(R?) |
-    info_q(I?, Q),
+    voters_at(I?, At?, Q),
     all_yes1(Q?, At?, Id?, R?, B).
 procedure all_yes1(Peers?, Attempt?, Peer?, Recs?, YesNo).
 all_yes1([], _, _, _, yes).

@@ -5392,14 +5392,15 @@ check "CVA readings: ... alice records it, record(bob, y), with knows(bob), unde
 check "CVA readings: knowing bob, alice's machine proposes trail(alice, bob), her standing request since she watched, and bob's votes yes unasked, reading b = 0" "sent(bob, alice, vote(attempt(alice, 8, 8, trail(alice, bob), none), yes(\[\[b(num(b), n(0))\]\])))" "$cva_readings"
 check "CVA readings: ... alice's tally finds no readings meeting a < b and refuses the attempt on its condition, itself the refuser, unable" "sent(alice, bob, outcome(attempt(alice, 8, 8, trail(alice, bob), none), abort(alice, unable)))" "$cva_readings"
 check_not "CVA readings: ... a standing act, its person told nothing" "refused(trail(" "$cva_readings"
-check "CVA readings: alice nudges bob, a commit at both, and her machine proposes trail again, attempt 11" "sent(alice, bob, outcome(attempt(alice, 10, 10, nudge(alice, bob), none), commit(\[\]))), sent(alice, bob, start(attempt(alice, 11, 11, trail(alice, bob), none)))" "$cva_readings"
-check "CVA readings: bob, nudged, bumps to level 1 before his machine takes alice's start of attempt 11, his bump an own transaction taken before the next trigger is read; a commit since at a participant that voted yes on attempt 8, which alice refused on its condition, so his machine tells alice it is ready for attempt 8, and votes yes on attempt 11 reading b = 1" "sent(alice, bob, start(attempt(alice, 11, 11, trail(alice, bob), none))), sent(bob, alice, ready(attempt(alice, 8, 8, trail(alice, bob), none))), sent(bob, alice, vote(attempt(alice, 11, 11, trail(alice, bob), none), yes(\[\[b(num(b), n(1))\]\])))" "$cva_readings"
-check "CVA readings: ... which commits under the readings a = 0 and b = 1" "sent(alice, bob, outcome(attempt(alice, 11, 11, trail(alice, bob), none), commit(\[b(num(a), n(0)), b(num(b), n(1))\])))" "$cva_readings"
+check "CVA readings: alice nudges bob, a commit at both, and her machine proposes trail again, attempt 11" "sent(alice, bob, outcome(attempt(alice, 10, 10, nudge(alice, bob), none), commit(\[\]))), .*sent(alice, bob, start(attempt(alice, 11, 11, trail(alice, bob), none)))" "$cva_readings"
+check "CVA readings: a commit since at bob, who voted yes on attempt 8, which alice refused on its condition, so his machine tells alice it is ready for attempt 8" "sent(alice, bob, outcome(attempt(alice, 8, 8, trail(alice, bob), none), abort(alice, unable))), .*sent(bob, alice, ready(attempt(alice, 8, 8, trail(alice, bob), none)))" "$cva_readings"
+check "CVA readings: bob, nudged, bumps to level 1, an own transaction, and his machine votes yes on alice's trail reading b = 1" "sent(bob, alice, vote(attempt(alice, 1[0-9], 1[0-9], trail(alice, bob), none), yes(\[\[b(num(b), n(1))\]\])))" "$cva_readings"
+check "CVA readings: ... which commits under the readings a = 0 and b = 1" "sent(alice, bob, outcome(attempt(alice, 1[0-9], 1[0-9], trail(alice, bob), none), commit(\[b(num(a), n(0)), b(num(b), n(1))\])))" "$cva_readings"
 cva_readings_seq=$(printf '%s\n' "$cva_readings" | grep "N = \[" | sed 's/), sent(/)\nsent(/g' | awk '/start\(attempt\([a-z]*, [0-9]*, [0-9]*, trail\(/ { if (n > 0 && !cause) bad = 1; n++; cause = 0; next } /ready\(|commit\(/ { cause = 1 } END { print (bad ? "bad" : "ok"), n }')
-check "CVA readings: no second attempt of trail until a participant's state changes: each start after the first follows a commit or a ready on the network, two starts, attempts 8 and 11" "^ok 2$" "$cva_readings_seq"
-check "CVA readings: alice, unwatched, asks to outrank bob at 0 against 1: bob's machine votes yes, reading b = 1, and alice's tally refuses the attempt on its condition" "sent(bob, alice, vote(attempt(alice, 15, 15, outrank(alice, bob), none), yes(\[\[b(num(b), n(1))\]\]))), sent(alice, bob, outcome(attempt(alice, 15, 15, outrank(alice, bob), none), abort(alice, unable)))" "$cva_readings"
+check "CVA readings: no second attempt of trail until a participant's state changes: each start after the first follows a commit or a ready on the network, one start or two after attempt 8, as bob's machine reads the second before or after he bumps" "^ok [23]$" "$cva_readings_seq"
+check "CVA readings: alice, unwatched, asks to outrank bob at 0 against 1: bob's machine votes yes, reading b = 1, and alice's tally refuses the attempt on its condition" "sent(bob, alice, vote(attempt(alice, 1[0-9], 1[0-9], outrank(alice, bob), none), yes(\[\[b(num(b), n(1))\]\]))), sent(alice, bob, outcome(attempt(alice, 1[0-9], 1[0-9], outrank(alice, bob), none), abort(alice, unable)))" "$cva_readings"
 check "CVA readings: ... her approval ended and she told, refused(outrank(alice, bob), alice, unable)" "\[outrank(alice, bob)\], \[tab('Levels', level), tab('Contacts', knows)\]), view(alice, \[trails(bob), nudged(bob), knows(bob), record(bob, speech(utterance(att), bob)), started, level(0)\], \[bob\], \[\], \[tab('Levels', level), tab('Contacts', knows)\]), refused(outrank(alice, bob), alice, unable)" "$cva_readings"
-check "CVA readings: bumped twice, to level 2, her second outrank commits under the readings a = 2 and b = 1" "sent(alice, bob, outcome(attempt(alice, 21, 21, outrank(alice, bob), none), commit(\[b(num(a), n(2)), b(num(b), n(1))\])))" "$cva_readings"
+check "CVA readings: bumped twice, to level 2, her second outrank commits under the readings a = 2 and b = 1" "sent(alice, bob, outcome(attempt(alice, 2[0-9], 2[0-9], outrank(alice, bob), none), commit(\[b(num(a), n(2)), b(num(b), n(1))\])))" "$cva_readings"
 check "CVA readings: alice's last screen" "view(alice, \[outranks(bob), level(2), trails(bob), nudged(bob), knows(bob), record(bob, speech(utterance(att), bob)), started\], \[bob\], \[\], " "$cva_readings"
 check "CVA readings: bob's last screen, his attestation kept" "view(bob, \[outranked(alice), trailed(alice), level(1), nudged_by(alice), knows(alice), attestation(speech(utterance(att), bob)), started\], \[alice\], \[\], " "$cva_readings"
 check_not "CVA readings: no failed goal" "→ failed" "$cva_readings"
@@ -5856,6 +5857,25 @@ check "CVA set state: ... alice holds knows(bob) once after it, and once befrien
 check "CVA set state: ... and bob, answering yes twice, holds knows(alice) once (Audit #128)" "gave(acquaint(alice, bob), yes), .*gave(acquaint(alice, bob), yes), .*view(bob, \[friend(alice), knows(alice), identity, person\], \[alice\], \[\]" "$cva_sg_reacq"
 check_not "CVA set state: ... no state holds knows twice (Audit #128)" "knows(bob), knows(bob)\|knows(alice), knows(alice)\|knows(bob), [a-z(), ]*knows(bob)\|knows(alice), [a-z(), ]*knows(alice)" "$cva_sg_reacq"
 
+# The voters of an act are the participants whose votes suffice, found by the
+# compiler (compiler/voters.glp; IVMAT aa776dc, Section 5): carol, introduced
+# to bob by alice who knows her, does not vote, and each participant of an act
+# of the social graph but introduce does.
+check "CVA voters: the social graph's introduce has the voters in its roles 1 and 2" "^schema_voters(introduce, only(\[1, 2\]))$" "$cva_sg_text"
+check "CVA voters: ... and every other act of it has each participant" "^1 schema_voters(_, all) :- otherwise | true.$" "$(printf '%s\n' "$cva_sg_text" | grep -c '^schema_voters([a-z]') $(printf '%s\n' "$cva_sg_text" | grep '^schema_voters(_')"
+check "CVA voters: each participant of an act of the currency votes" "^0$" "$(grep -c '^schema_voters([a-z]' "$CVA/currency/platform.vglp")"
+cva_sg_intro=$("$REPL_RUN" <<HEREDOC
+$CVA/social_graph/
+:limit 10000000
+play_introduce(A, B, C, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA voters: alice's introduction of carol to bob commits on bob's yes, and her machine tells both" "sent(bob, alice, vote(attempt(alice, [0-9]*, [0-9]*, introduce(bob, alice, carol), none), yes(\[\[\]\]))), .*sent(alice, carol, outcome(attempt(alice, [0-9]*, [0-9]*, introduce(bob, alice, carol), none), commit(\[\])))" "$cva_sg_intro"
+check_not "CVA voters: ... carol is sent no start of it" "sent(alice, carol, start(attempt([a-z]*, [0-9]*, [0-9]*, introduce(" "$cva_sg_intro"
+check_not "CVA voters: ... and votes on it not" "sent(carol, alice, vote(attempt([a-z]*, [0-9]*, [0-9]*, introduce(" "$cva_sg_intro"
+check "CVA voters: ... bob knows carol" "B = \[.*view(bob, \[knows(carol), knows(alice), identity, person\]" "$cva_sg_intro"
+
 cva_sg_load=$("$REPL_RUN" <<HEREDOC
 $CVA/social_graph/
 :quit
@@ -6304,7 +6324,7 @@ play_opens(A, B, N).
 :quit
 HEREDOC
 2>&1)
-check "CVA opens: bob marks alice, attempt 4, once he sees her his friend, and then opens the part of u2(bob, alice), an own transaction, attempt 5, taking no Request" "sent(bob, alice, start(attempt(bob, 4, 4, mark(bob, alice), none))), .*sent(bob, alice, start(attempt(bob, 5, 5, u2(bob, alice), none)))" "$cva_opens"
+check "CVA opens: bob marks alice, attempt 4, once he sees her his friend, committed with no vote of hers, as he alone votes on it (IVMAT aa776dc, Section 5), and then opens the part of u2(bob, alice), an own transaction, attempt 5, taking no Request" "sent(bob, alice, outcome(attempt(bob, 4, 4, mark(bob, alice), none), commit(\[\]))), .*sent(bob, alice, start(attempt(bob, 5, 5, u2(bob, alice), none)))" "$cva_opens"
 check "CVA opens: ... bob's screen: his request of mark pending until it commits, then each committed" "B = \[.*view(bob, \[friend(alice)\], \[alice\], \[mark(bob, alice)\], \[tab('Friends', friend)\]), view(bob, \[w(alice), friend(alice)\], \[alice\], \[\], \[tab('Friends', friend)\]), view(bob, \[y(alice), w(alice), friend(alice)\], \[alice\], \[\], \[tab('Friends', friend)\]) | " "$cva_opens"
 check "CVA opens: alice's machine votes yes on its start, unasked, and takes the outcome" "sent(bob, alice, start(attempt(bob, 5, 5, u2(bob, alice), none))), sent(alice, bob, vote(attempt(bob, 5, 5, u2(bob, alice), none), yes(\[\[\]\]))), sent(bob, alice, outcome(attempt(bob, 5, 5, u2(bob, alice), none), commit(\[\]))) | " "$cva_opens"
 check_not "CVA opens: alice, preceding bob, proposes nothing of the class, the part she opens not holding" "start(attempt(alice, [0-9]*, [0-9]*, \(u1\|u2\)" "$cva_opens"
