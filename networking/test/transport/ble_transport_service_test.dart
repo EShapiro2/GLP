@@ -22,6 +22,7 @@ import 'package:grassroots_networking_core/src/transport/transport_service.dart'
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:redux/redux.dart';
 
@@ -1157,9 +1158,13 @@ void main() {
       GrassrootsIdentity identity, {
       TargetPlatform platform = TargetPlatform.android,
       Duration firstMoverFallback = const Duration(hours: 1),
+      AppLifecycleState? appState,
     }) async {
       debugDefaultTargetPlatformOverride = platform;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final binding = TestWidgetsFlutterBinding.instance;
+      if (appState != null) binding.handleAppLifecycleStateChanged(appState);
+      addTearDown(binding.resetInternalState);
       final hostApi = _RecordingHostApi();
       final callbacks = FakeGrassrootsBluetoothCallbacks();
       final ble =
@@ -1177,11 +1182,9 @@ void main() {
       return (hostApi, callbacks, store, transport);
     }
 
-    test(
-        'Android yields the first dial to an iOS-marked advertisement even '
-        'as the deterministic initiator', () async {
-      final (hostApi, callbacks, store, _) =
-          await build(await _makeLowIdentity());
+    test('Android with the smaller key dials an iOS-marked peer on sight',
+        () async {
+      final (hostApi, callbacks, _, _) = await build(await _makeLowIdentity());
 
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
@@ -1192,14 +1195,31 @@ void main() {
       ));
       await Future<void>.delayed(Duration.zero);
 
-      expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty,
-          reason: 'An iOS central can only open the FIRST link of a pair, so '
-              'a non-iOS peer must yield the first dial to it — even when the '
-              'service-UUID tiebreaker says we are the initiator.');
+      expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), hasLength(1),
+          reason: 'Any device may open a pair\'s first link; between an '
+              'Android and an iPhone the smaller key dials at once, as '
+              'between two Androids.');
+    });
+
+    test('Android with the larger key gives an iOS-marked peer the first dial',
+        () async {
+      final (hostApi, callbacks, store, _) =
+          await build(await _makeHighIdentity());
+
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'IPHONE',
+        advertisedName: grassrootsIosLocalName,
+        serviceUuids: [lowPeerUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty);
       expect(
           store.state.peers.discoveredBlePeers.containsKey('central:IPHONE'),
           true,
-          reason: 'Discovery is still recorded while yielding, so the reverse '
+          reason: 'Discovery is still recorded while waiting, so the reverse '
               'leg has a dial candidate later.');
     });
 
@@ -1253,15 +1273,15 @@ void main() {
         'Android falls back to dialing an iOS-marked peer that never '
         'connects', () async {
       final (hostApi, callbacks, _, _) = await build(
-        await _makeLowIdentity(),
+        await _makeHighIdentity(),
         firstMoverFallback: Duration.zero,
       );
 
-      // First sighting: yield to iOS.
+      // First sighting: the peer has the smaller key and the first dial.
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
         advertisedName: grassrootsIosLocalName,
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -55,
         connectable: true,
       ));
@@ -1273,7 +1293,7 @@ void main() {
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
         advertisedName: grassrootsIosLocalName,
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -54,
         connectable: true,
       ));
@@ -1284,11 +1304,12 @@ void main() {
     });
 
     test(
-        'iOS dials a non-marked (non-iOS) peer on sight, even as the '
-        'tiebreaker non-initiator', () async {
+        'iOS in the background dials a non-marked (non-iOS) peer on sight, '
+        'even with the larger key', () async {
       final (hostApi, callbacks, _, _) = await build(
         await _makeHighIdentity(),
         platform: TargetPlatform.iOS,
+        appState: AppLifecycleState.paused,
       );
 
       callbacks.pushAdvertisement(BleAdvertisement(
@@ -1300,9 +1321,85 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), hasLength(1),
-          reason: 'iOS must own the FIRST link of every mixed pair — it dials '
-              'immediately regardless of the service-UUID tiebreaker.');
+          reason: 'Android scanners do not see a backgrounded iOS peer, so '
+              'the peer with the smaller key would never dial: the iOS side '
+              'is the only one that can open the link.');
     });
+
+    test(
+        'iOS in the foreground with the larger key gives a non-marked peer '
+        'the first dial, then dials itself', () async {
+      final (hostApi, callbacks, _, _) = await build(
+        await _makeHighIdentity(),
+        platform: TargetPlatform.iOS,
+        firstMoverFallback: Duration.zero,
+        appState: AppLifecycleState.resumed,
+      );
+      void sighting() => callbacks.pushAdvertisement(BleAdvertisement(
+            remoteId: 'ANDROID',
+            serviceUuids: [lowPeerUuid],
+            rssi: -55,
+            connectable: true,
+          ));
+
+      sighting();
+      await Future<void>.delayed(Duration.zero);
+      expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), isEmpty,
+          reason: 'The Android sees a foregrounded iOS peer and has the '
+              'smaller key: it dials.');
+
+      sighting();
+      await Future<void>.delayed(Duration.zero);
+      expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), hasLength(1),
+          reason: 'An Android that never dials must not deadlock the pair.');
+    });
+
+    for (final androidHasSmallerKey in [true, false]) {
+      test(
+          'exactly one side of a mixed pair dials on sight: the '
+          '${androidHasSmallerKey ? 'Android' : 'iOS side'}, whose key is '
+          'smaller', () async {
+        final low = await _makeLowIdentity();
+        final high = await _makeHighIdentity();
+        final android = androidHasSmallerKey ? low : high;
+        final ios = androidHasSmallerKey ? high : low;
+
+        final (androidApi, androidCallbacks, _, _) = await build(
+          android,
+          appState: AppLifecycleState.resumed,
+        );
+        androidCallbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'PEER',
+          advertisedName: grassrootsIosLocalName,
+          serviceUuids: [ios.bleServiceUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+
+        final (iosApi, iosCallbacks, _, _) = await build(
+          ios,
+          platform: TargetPlatform.iOS,
+          appState: AppLifecycleState.resumed,
+        );
+        iosCallbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'PEER',
+          serviceUuids: [android.bleServiceUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(
+            (
+              android: androidApi.calls.contains('connect:PEER'),
+              ios: iosApi.calls.contains('connect:PEER'),
+            ),
+            (android: androidHasSmallerKey, ios: !androidHasSmallerKey),
+            reason: 'Both sides compare the same two keys, so they never dial '
+                'each other at once and never both wait.');
+      });
+    }
 
     test(
         'iOS never dials an identity it holds an inbound peripheral leg '
@@ -1536,15 +1633,17 @@ void main() {
 
     test(
         'the iOS marker is sticky: a later unmarked advertisement (background '
-        'dropout) still yields', () async {
-      final (hostApi, callbacks, _, _) =
-          await build(await _makeLowIdentity());
+        'dropout) does not make the peer an Android', () async {
+      final (hostApi, callbacks, _, _) = await build(
+        await _makeHighIdentity(),
+        platform: TargetPlatform.iOS,
+      );
 
-      // Foregrounded iPhone: marker present → yield.
+      // Foregrounded iPhone with the smaller key: we wait for its dial.
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
         advertisedName: grassrootsIosLocalName,
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -55,
         connectable: true,
       ));
@@ -1552,19 +1651,19 @@ void main() {
       expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty);
 
       // Same identity later without the marker (e.g. name dropped from the
-      // scan response). Platform doesn't change — keep yielding rather than
-      // dialing into the measured-broken wrong order.
+      // scan response). Platform doesn't change — keep waiting rather than
+      // dialing on sight, as we do toward an Android.
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -54,
         connectable: true,
       ));
       await Future<void>.delayed(Duration.zero);
       expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty,
           reason: 'Marker sightings are remembered per identity for the '
-              'session; a dropout must not flip arbitration to the '
-              'platform-neutral tiebreaker.');
+              'session; a dropout must not turn an iOS peer into a non-iOS '
+              'one.');
     });
 
     test(

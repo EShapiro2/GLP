@@ -16,8 +16,8 @@ import 'package:grassroots_networking_core/src/transport/transport_service.dart'
 // of truth (the plugin owns this constant as of grassroots_bluetooth_layer
 // 0.2.0). iOS devices advertise this fixed local name; the iOS-central →
 // non-iOS second link is measurably broken (see GNA, Appendix, Rules of the
-// Code, "Dual-role BLE"), so peers that see the marker yield the pair's first dial to the
-// iOS device and open the reverse leg themselves.
+// Code, "Dual-role BLE"), so an iOS device that already holds a link from a
+// peer without the marker leaves the second link to that peer.
 export 'package:grassroots_bluetooth_layer/grassroots_bluetooth_layer.dart'
     show grassrootsIosLocalName;
 
@@ -64,7 +64,7 @@ class BleTransportService extends TransportService {
   final Store<AppState> store;
 
   /// Cold-start grace period a non-initiator waits for the deterministic
-  /// initiator (the peer with the lower service UUID) to open the first leg
+  /// initiator (the peer with the smaller public key) to open the first leg
   /// before it dials anyway. Injectable so tests can exercise the fallback
   /// without a real delay.
   final Duration firstMoverFallback;
@@ -995,15 +995,19 @@ class BleTransportService extends TransportService {
   ///  2. A **non-iOS central opens a second (reverse) link just fine** — to
   ///     iOS and Android peripherals alike.
   ///
-  /// So for mixed pairs iOS must own the first link and the non-iOS side the
-  /// reverse leg. iOS peers are recognized by the fixed `grs-ios` local name
-  /// their advertisements carry (see [grassrootsIosLocalName]); among
-  /// same-platform peers the deterministic smaller-pubkey tiebreaker (same
-  /// rule as over IP; see [_isBleDialInitiator]) avoids the mutual-dial
-  /// collision. Every waiting branch is backstopped by [firstMoverFallback]
-  /// so a peer whose expected initiator never shows (backgrounded iOS,
-  /// peripheral-only device, marker lost from the scan response) still gets a
-  /// first link — and the pair keeps upgrading toward dual-role from there.
+  /// Any device may open a pair's first link. Which of the two dials on sight
+  /// is decided by the smaller public key, for mixed pairs as for same-platform
+  /// ones (same rule as over IP; see [_isBleDialInitiator]), so that they do
+  /// not dial each other at once. A mixed pair whose first link the non-iOS
+  /// side opened keeps that one link (constraint 1); messages go both ways on
+  /// it, and nobody drops a working link to change the order.
+  ///
+  /// The exception is an iOS device whose app is not in the foreground:
+  /// Android scanners do not see its advertisement, so it is the only one
+  /// that can open the link, and it dials a non-iOS peer on sight whichever
+  /// key is smaller. Every waiting branch is backstopped by
+  /// [firstMoverFallback], so a peer whose expected initiator never dials
+  /// still gets a first link.
   ///
   /// Auto-only: a central-only device never advertises, so it can never be
   /// dialed and must always first-move.
@@ -1019,9 +1023,11 @@ class BleTransportService extends TransportService {
         // peripheral leg from, our dial is the measured-broken second link.
         // The reverse leg of this pair is the peer's to open (fact 2).
         if (_hasLivePeripheralPathForServiceUuid(serviceUuid)) return false;
-        // Mixed pair, no link yet: iOS must own the first link — dial on
-        // sight.
-        return true;
+        // No link yet. In the foreground the peer sees us as we see it, and
+        // the smaller key dials; otherwise only we can.
+        return !_isAppInForeground ||
+            _isBleDialInitiator(serviceUuid) ||
+            _firstMoverFallbackElapsed(existing);
       }
       // iOS↔iOS: same dual-role protocol as any same-platform pair — the
       // tiebreaker picks who opens the first leg, and a live inbound
@@ -1033,17 +1039,8 @@ class BleTransportService extends TransportService {
           _firstMoverFallbackElapsed(existing);
     }
 
-    // Non-iOS facing an iOS peer: yield the first dial (constraint 1 — only
-    // iOS can open it). Once its inbound leg lands, the dial below IS our
-    // reverse leg (fact 2); the fallback covers an iOS peer that never
-    // dials, where a single us-central first link still beats no link.
-    if (peerIsIos) {
-      return _hasLivePeripheralPathForServiceUuid(serviceUuid) ||
-          _firstMoverFallbackElapsed(existing);
-    }
-
-    // Same-platform (non-iOS) pair: deterministic first-mover; the
-    // non-initiator dials only as reverse leg or fallback.
+    // Non-iOS, toward any peer: deterministic first-mover; the non-initiator
+    // dials only as reverse leg or fallback.
     return _isBleDialInitiator(serviceUuid) ||
         _hasLivePeripheralPathForServiceUuid(serviceUuid) ||
         _firstMoverFallbackElapsed(existing);
@@ -1117,6 +1114,15 @@ class BleTransportService extends TransportService {
       defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.macOS;
 
+  /// Whether our app is known to be on the screen. An iOS device's
+  /// advertisement reaches Android scanners only then. False when the
+  /// platform has not said (iOS can start the app in the background).
+  static bool get _isAppInForeground {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive;
+  }
+
   bool _isIosPeerServiceUuid(String serviceUuid) {
     if (_iosMarkedServiceUuids.containsKey(serviceUuid.toLowerCase())) {
       return true;
@@ -1136,7 +1142,7 @@ class BleTransportService extends TransportService {
         adv.platformName == ble.grassrootsIosLocalName;
   }
 
-  /// Cold-start tie-breaker between same-platform peers: the endpoint with
+  /// Cold-start tie-breaker between two peers: the endpoint with
   /// the lexicographically smaller PUBLIC KEY is the initiator and opens the
   /// first (central) leg; the other waits for that inbound leg and then opens
   /// its reverse central leg via [_maybeDialReverseCentralForPubkey]. Same
