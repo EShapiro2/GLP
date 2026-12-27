@@ -6,7 +6,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 
 The merges of 2026-12-23 are in git.
 
-Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  The 77 records were run whole on 2026-12-27; fb235fe04 corrects the message of 7abd9d825.
+Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  The 77 records were run whole on 2026-12-27; fb235fe04 corrects the message of 7abd9d825.  9ba296b63 (2026-12-27, 05:50 UTC): IVMAT T2's compiler of contracts, stages 1 to 4 and Children, with sGLP T17's shorter checks and the 77 records printed anew; its message has the counts.  A whole print of the records takes about 80 minutes, and the big ones 11 to 15 minutes each.
 
 ## Lost with T48's container
 
@@ -15,6 +15,7 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 
 ## Held
 
+- IVMAT T2's new pragmas for AppStore ("Listing") and Directory ("Delist me"): until GSA T14's yes (GSA_inbox, 2026-12-27 03:20 UTC); then write them and print both records.
 - Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF (QF ran on 2026-12-24 with main c91c1a0c4 and passed but for `superapp_screen_test`, since corrected on main); merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
 - Pull request 256, which holds 267 since 2026-12-26 (5fe715ec1): until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 271 at 96f0534e0: GSA said yes to its content; until 256 is in, its base is on 256's head with 272's fix, and Udi's yes to GNA's four items.
@@ -28,8 +29,6 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
 
-- sGLP T17 is asked for a check of the record GSG village3 under ten minutes (Udi, 2026-11-04), since its replay takes 13.
-- IVMAT T2's compiler of contracts, stages 1 to 4 and Children, `claude/project-thread-vi4qb8`: 66e669272 stopped at AppStore (`pragmas.sh`); IVMAT T2 mends it and mails the commit.  Then print the 77 records (`cascade.sh`, about 80 minutes) and `programs/apps/compile.sh`, run TY, VG, APPS, GSC, SGLP, SG and the app's tests, and merge.  Its `programs/gsc` files are those of `spheres`; Calculus T31 says yes (2026-12-27 03:01 UTC).
 - 271 comes without the code of GNA's decision 52 (GLP d29695676, 845b53adc), unless Udi approves its text (GSA T14, 22:06 UTC).
 
 ## Next step

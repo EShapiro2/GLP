@@ -58,6 +58,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(mint, [], [rs(guarded, [atom(coin, [role(1)])], [], [], [])]), schema(swap, [pvar(v), pvar(u)], [rs(guarded, [atom(coin, [pvar(v)])], [atom(coin, [pvar(u)])], [], []), rs(guarded, [atom(coin, [pvar(u)])], [atom(coin, [pvar(v)])], [], [])]), schema(pay, [], [rs(guarded, [], [atom(coin, [role(2)])], [], []), rs(unguarded, [atom(coin, [role(2)])], [], [], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(mint, schema(mint, [], [rs(guarded, [atom(coin, [role(1)])], [], [], [])]))
 .
@@ -2608,7 +2612,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

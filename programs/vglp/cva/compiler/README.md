@@ -170,4 +170,10 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 
 56. **A person who willed an act is not asked about another act of its volition.**  Bob requests Resign while Carol's machine attempts Release, which Alice requested: the two have one volition, so Bob's machine votes yes on Release by the will he has.  Until now a request of the agent did not count where the attempt named the request of another (`named_approval`; IVMAT aa776dc, Section 2, the rule Vote).
 
+57. **The schemas that an agent opens.**  At each view an agent opens the classes of the schemas with no guarding role (`opened1`), and `opening` went through all the schemas of the contract to find them.  The compiler prints them apart, `unguarded_schemas([S_1, ..., S_k])`, and `opening` reads these (sGLP T17, IVMAT_inbox.md, 2026-12-27 05:29 UTC).  The acts and the messages are the same.
+
+58. **One list has one tab.**  A tab replaces an inherited tab of its name (vGLP, Section 5.4, "The contract's words"), and one that lists the same predicates; an act on the replaced tab goes to the tab in its place.  Children's "Children" replaces "Wards" and "Guardianships", and Shareholding Corporation's "Shareholdings" replaces "Notes" (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:14 UTC).
+
+59. **is a subcontract of.**  The second line of a contract may have `is a subcontract of`, as "Friendship is a subcontract of Acquaintance."; `pragmas.sh` reads it as `inherits from`.  A second line that names two contracts and no relation that `pragmas.sh` knows is an error (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).
+
 vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
