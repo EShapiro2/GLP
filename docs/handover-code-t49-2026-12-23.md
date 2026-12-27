@@ -1,12 +1,12 @@
 # Code T49's handover, 2026-12-23 22:43 UTC (it stays)
 
-Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted six times (the sixth time 2026-12-26, 21:22 UTC).
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted seven times (the seventh time 2026-12-27, about 03:00 UTC).
 
 ## Main
 
 The merges of 2026-12-23 are in git.
 
-Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  The 77 records of the cascade were run whole again on 2026-12-27, at e546a6510: 76 as on main; Groups+Coins was of an older text of both contracts and is printed anew (the message of 7abd9d825 says wrongly that none changed).
+Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (sGLP T17's scripts), c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  The 77 records were run whole on 2026-12-27; fb235fe04 corrects the message of 7abd9d825.
 
 ## Lost with T48's container
 
@@ -26,10 +26,10 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - `spheres`: Udi holds it off main until all collaborators agree.
 - vGLP's bae9c5954 (wards).
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
-- Calculus T31's `syntax/3` (`programs/gsc/syntax.glp`, 5178d1cbd) comes to main with `spheres`; `check/2` and the compiler do not change.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
 
-- sGLP T17 is asked for a check of the record GSG village3 under ten minutes (Udi, 2026-11-04), since its replay takes 13.  IVMAT T2 writes the stages of the compiler of contracts on `claude/project-thread-vi4qb8`: stages 1 and 2 are at de35c77d1; it proposes to merge them with stage 3 (00:56 UTC), and then every record and the platforms of programs/apps are printed again; run VG, APPS and CAS whole.
+- sGLP T17 is asked for a check of the record GSG village3 under ten minutes (Udi, 2026-11-04), since its replay takes 13.
+- IVMAT T2's compiler of contracts, stages 1 to 4 and Children, `claude/project-thread-vi4qb8`: 66e669272 stopped at AppStore (`pragmas.sh`); IVMAT T2 mends it and mails the commit.  Then print the 77 records (`cascade.sh`, about 80 minutes) and `programs/apps/compile.sh`, run TY, VG, APPS, GSC, SGLP, SG and the app's tests, and merge.  Its `programs/gsc` files are those of `spheres`; Calculus T31 says yes (2026-12-27 03:01 UTC).
 - 271 comes without the code of GNA's decision 52 (GLP d29695676, 845b53adc), unless Udi approves its text (GSA T14, 22:06 UTC).
 
 ## Next step
