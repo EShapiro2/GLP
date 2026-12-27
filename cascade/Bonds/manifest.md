@@ -1,10 +1,10 @@
 # A run of the cascade on Bonds
 
-- Contract: `Bonds` (`bonds` to the checker), its owner's two files `programs/currencies/bonds/Bonds.txt` and `programs/currencies/bonds/Bonds.glp`, copied here as they stood at `20735a3b`.
+- Contract: `Bonds` (`bonds` to the checker), its owner's two files `programs/currencies/bonds/Bonds.txt` and `programs/currencies/bonds/Bonds.glp`, copied here as they stood at `c2ebcdd7`.
 - The paper: `/Users/udi/Grassroots/GB (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/currencies/bonds/Bonds.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/currencies/bonds/Bonds.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-27 03:19 UTC by `cascade.sh bonds`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `20735a3b`; each artefact's source and tool:
+- Run on 2026-12-27 05:20 UTC by `cascade.sh bonds`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `c2ebcdd7`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|
