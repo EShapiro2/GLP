@@ -366,14 +366,6 @@ programs/tests/vglp/bridge/self.glp	open-decl	widgets#inputs/2
 programs/tests/vglp/bridge/widgets.vglp	open-decl	cards/1
 programs/tests/vglp/bridge/widgets.vglp	open-decl	forms/1
 programs/tests/vglp/bridge/widgets.vglp	open-decl	inputs/1
-simulation/CSSN/2026-10-24/permissive_choosy/population.glp	open-decl	cva_draw/3
-simulation/CSSN/2026-10-24/permissive_choosy/population.glp	open-decl	drawn/4
-simulation/CSSN/2026-10-24/permissive_keen/population.glp	open-decl	cva_draw/3
-simulation/CSSN/2026-10-24/permissive_keen/population.glp	open-decl	drawn/4
-simulation/CSSN/2026-10-24/strict_choosy/population.glp	open-decl	cva_draw/3
-simulation/CSSN/2026-10-24/strict_choosy/population.glp	open-decl	drawn/4
-simulation/CSSN/2026-10-24/strict_keen/population.glp	open-decl	cva_draw/3
-simulation/CSSN/2026-10-24/strict_keen/population.glp	open-decl	drawn/4
 simulation/CSSN/2026-10-25/permissive_choosy/population.glp	open-decl	cva_draw/3
 simulation/CSSN/2026-10-25/permissive_choosy/population.glp	open-decl	drawn/4
 simulation/CSSN/2026-10-25/permissive_keen/population.glp	open-decl	cva_draw/3

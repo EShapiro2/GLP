@@ -1419,7 +1419,9 @@
       },
       "3": {
        "typed": true,
-       "look": null,
+       "look": {
+        "label": "Permission"
+       },
        "name": "Perm"
       },
       "4": {
@@ -1449,7 +1451,9 @@
       },
       "3": {
        "typed": true,
-       "look": null,
+       "look": {
+        "label": "Permission"
+       },
        "name": "Perm"
       }
      },
@@ -2262,7 +2266,9 @@
       },
       "3": {
        "typed": true,
-       "look": null,
+       "look": {
+        "label": "Permission"
+       },
        "name": "Perm"
       },
       "4": {
@@ -2272,7 +2278,7 @@
      },
      "covers": false,
      "where": null,
-     "label": "Let someone find my new address",
+     "label": "Let them find my new address",
      "under": "More",
      "important": false
     },

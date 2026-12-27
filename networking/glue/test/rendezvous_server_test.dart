@@ -49,6 +49,13 @@ import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 /// the glue package, whose Flutter dependencies carry a build hook
 /// (`objective_c`).
 ///
+/// The two tests with phones that run the operating system have the server in
+/// this process (`serverHere`, below), the same layer, adapter and agent: the
+/// operating system opens a channel only to an attested peer (GSA, Appendix
+/// "The Operating System", "The channel to a person one knows"), the phones
+/// here attest with a stub, and the executable verifies against Apple's and
+/// Google's roots alone, so it refuses them.
+///
 /// Needs a native libsodium, as `headless_e2e_test.dart` does; self-skips
 /// when absent.
 void main() {
@@ -180,7 +187,8 @@ on_reply(F, rejected) :- send_to_user([rejected(F?)]).
   // list(A, Signed, Supply, Reply), where signature/2 reports Signed signed by
   // A over listing(A, Email, Name, Visibility), it answers verify, sends no
   // mail, asks on Supply for two links, more(2), and no more, and reports listed(A, Email,
-  // Name, Visibility); a listing not so signed it answers rejected, closing
+  // Name, Visibility), Name name(S) and Visibility listed, the one listing the
+  // test makes; any other, or one not so signed, it answers rejected, closing
   // Supply, and reports unsigned; on supply(A, Links) it reports supplied(A,
   // Links); unlist it answers unlisted.
   const directoryProgram = r'''
@@ -210,10 +218,14 @@ dir([msg(_, unlist(_, _, R?)) | Ms]) :- answered(R), dir(Ms?).
 dir([]).
 
 procedure on_listing(Key?, Signature?, Stream(SupplyAsk), ListReply).
-on_listing(A, signed(K, _, listing(A1, E, N, V)), [more(2)], verify) :-
-    ground(A?), K? =?= A?, A1? =?= A?, ground(E?), ground(N?), ground(V?) |
-    report(listed(A?, E?, N?, V?)).
+on_listing(A, signed(K, _, listing(A1, E, name(N), listed)), [more(2)], verify) :-
+    ground(A?), K? =?= A?, A1? =?= A?, string(E?), string(N?) |
+    report_listed(A?, E?, N?).
 on_listing(_, _, [], rejected) :- otherwise | report(unsigned).
+
+procedure report_listed(Key?, String?, String?).
+report_listed(A, E, N) :- ground(A?), ground(E?), ground(N?) |
+    report(listed(A?, E?, name(N?), listed)).
 
 procedure answered(UnlistReply).
 answered(unlisted).
@@ -276,13 +288,15 @@ friend_version(2).
 
   /// A phone running the Grassroots App's operating system,
   /// programs/social/graph/core, each a madGLP agent over its own headless
-  /// layer, not yet started and given no first act.
+  /// layer, not yet started and given no first act.  Its platform attests
+  /// [_phoneApp], which is also the app installed on it.
   Future<_Friend> osPhone(int fill, String id) async {
     final identity = await identityFromSeed(fill);
     final layer = HeadlessGrassrootsNetwork(
       outboundQueueStore: MemoryOutboundQueueStore(),
       identity: identity,
       sodium: sodium!,
+      attestation: const _StubPlatform(attests: true),
     );
     addTearDown(layer.dispose);
     final key = glp.PubKey.fromList(identity.publicKey);
@@ -291,6 +305,11 @@ friend_version(2).
       program: coreDir,
       rootSelfGlpPath: rootSelfGlpPath,
       network: HeadlessGlpNetwork(layer),
+      installedApp: glp.Application(
+        developer: _phoneApp.developer,
+        name: _phoneApp.name,
+        version: _phoneApp.version,
+      ),
     );
     addTearDown(agent.dispose);
     final f = _Friend(key, layer, agent);
@@ -373,6 +392,36 @@ friend_version(2).
   /// line by line.
   Future<List<String>> launch(_Server srv) async =>
       (await startServer(srv)).lines;
+
+  /// The server in this process, started and listening: the layer, the
+  /// adapter and the agent of `bin/rendezvous_server.dart`, its platform
+  /// offering no attestation and verifying the phones'.  Answers the peers
+  /// connected to it, each `CONNECTED <key>`, as the executable says them.
+  Future<List<String>> serverHere(_Server srv) async {
+    final layer = HeadlessGrassrootsNetwork(
+      identity: await identityFromSeed(srv.rvFill),
+      serverAddress: ServerAddress(
+          listenPort: srv.rvPort, publicAddress: '127.0.0.1:${srv.rvPort}'),
+      rendezvousServer: true,
+      sodium: sodium!,
+      outboundQueueStore: MemoryOutboundQueueStore(),
+      attestation: const _StubPlatform(attests: false),
+    );
+    addTearDown(layer.dispose);
+    final agent = AgentRuntime(
+      agentId: 'rendezvous',
+      program: rvAgentPath,
+      rootSelfGlpPath: rootSelfGlpPath,
+      network: HeadlessGlpNetwork(layer),
+    );
+    addTearDown(agent.dispose);
+    final lines = <String>[];
+    agent.onPeerConnected =
+        (pk, underlay, _) => lines.add('CONNECTED ${pk.hex}');
+    await agent.initialize();
+    expect(await layer.start(), isTrue);
+    return lines;
+  }
 
   /// The server, a process of its own, and two friends, each a madGLP agent
   /// over its own headless layer, which is declared the server, holding each
@@ -612,12 +661,16 @@ friend_version(2).
   // signature and the expiry, declares Alice a peer and the server the link
   // names, and redeems it, signed by him; the server answers each with the
   // other's key and address, each declares the other at it and punches, and
-  // Bob's cold call is a request to connect, which Alice's person answers
-  // yes, so the two are friends: each is told connected(other).
+  // Bob's cold call asks that the two know each other, Knowledge:2, which
+  // Alice's person answers yes: the operating system with the smaller key
+  // makes the channel, each adopts its end once the layer reports the other
+  // attested, and each person is told known(other).  The befriending is a
+  // further act of the two persons, which the App offers of a person nearby
+  // only (audit issue 273).
   test(
       'a link made by invite_link on one phone running the operating system '
       'and opened on another is redeemed at the server, both punch, and the '
-      'two befriend', () async {
+      'two come to know each other', () async {
     if (sodiumUnavailable != null) {
       markTestSkipped(sodiumUnavailable!);
       return;
@@ -627,7 +680,7 @@ friend_version(2).
 
     final alice = await osPhone(0x3d, 'alice');
     final bob = await osPhone(0x4e, 'bob');
-    final serverLines = await launch(srv);
+    final serverLines = await serverHere(srv);
     expect(await alice.layer.start(), isTrue);
     expect(await bob.layer.start(), isTrue);
 
@@ -656,10 +709,10 @@ friend_version(2).
     final link = _const(address.substring(address.indexOf('#') + 1));
     await bob.agent.injectUserInput(_grant(_struct('open_link', [link])));
 
-    // Each is told the other a friend: the link redeemed, the two punched,
-    // Bob's cold call a request to connect, and Alice's person's yes.
-    final toAlice = await alice.toldOne('connected');
-    final toBob = await bob.toldOne('connected');
+    // Each is told that they know the other: the link redeemed, the two
+    // punched, Bob's cold call, Alice's person's yes, and the channel open.
+    final toAlice = await alice.toldOne('known');
+    final toBob = await bob.toldOne('known');
     expect(_value(toAlice.args[0]), bob.key.hex);
     expect(_value(toBob.args[0]), alice.key.hex);
 
@@ -741,11 +794,11 @@ friend_version(2).
   // and asks for two links, more(2); her operating system makes two links,
   // registers each with the server and supplies them, supply(A, [L1, L2]).
   // Bob, who looked her up, opens a link the directory holds of hers: it is
-  // redeemed at the server, and the two befriend.
+  // redeemed at the server, and the two come to know each other.
   test(
       'a person lists herself with a scripted directory, is told verify, '
       'supplies the two links it asks for, and one of them, opened on another '
-      'phone, is redeemed and the two befriend', () async {
+      'phone, is redeemed and the two come to know each other', () async {
     if (sodiumUnavailable != null) {
       markTestSkipped(sodiumUnavailable!);
       return;
@@ -767,6 +820,7 @@ friend_version(2).
       rendezvousServer: true,
       sodium: sodium!,
       outboundQueueStore: MemoryOutboundQueueStore(),
+      attestation: const _StubPlatform(attests: false),
     );
     addTearDown(dirLayer.dispose);
     final dirKey = glp.PubKey.fromList(dirIdentity.publicKey);
@@ -784,7 +838,7 @@ friend_version(2).
 
     final alice = await osPhone(0x3f, 'alice');
     final bob = await osPhone(0x4f, 'bob');
-    await launch(srv);
+    await serverHere(srv);
     expect(await dirLayer.start(), isTrue);
     expect(await alice.layer.start(), isTrue);
     expect(await bob.layer.start(), isTrue);
@@ -822,10 +876,10 @@ friend_version(2).
     expect(links, hasLength(2));
 
     // Bob, who looked her up, opens one of them: it is redeemed, and the two
-    // befriend.
+    // come to know each other.
     await bob.agent.injectUserInput(_grant(_struct('open_link', [links[0]])));
-    final toAlice = await alice.toldOne('connected');
-    final toBob = await bob.toldOne('connected');
+    final toAlice = await alice.toldOne('known');
+    final toBob = await bob.toldOne('known');
     expect(_value(toAlice.args[0]), bob.key.hex);
     expect(_value(toBob.args[0]), alice.key.hex);
     for (final p in [alice, bob]) {
@@ -893,6 +947,47 @@ typedef _World = ({
   rt.Term sigB,
   List<String> serverLines,
 });
+
+/// The app the phones that run the operating system attest: version 1, the
+/// earliest version the Grassroots App is compatible with
+/// (programs/social/graph/core/place.glp, earliest/1).
+const _phoneApp =
+    Application(developer: 'TEAM', name: 'app.grassroots', version: 1);
+
+/// The platform of a phone or a server of these tests: it attests [_phoneApp]
+/// or offers no attestation, and takes any attestation it is offered as
+/// [_phoneApp]'s.  What a true verifier refuses is tested in the core
+/// (`headless_attestation_test.dart`).
+class _StubPlatform implements PlatformAttestation {
+  const _StubPlatform({required this.attests});
+
+  final bool attests;
+
+  @override
+  Future<Uint8List?> attestationFor(Uint8List identityPublicKey) async =>
+      attests ? identityPublicKey : null;
+
+  @override
+  Future<int?> applicationVersion() async =>
+      attests ? _phoneApp.version : null;
+
+  @override
+  Future<Uint8List?> signSessionDigest({
+    required Uint8List identityPublicKey,
+    required Uint8List digest,
+  }) async =>
+      attests ? digest : null;
+
+  @override
+  Future<AttestationVerdict> verify({
+    required AttestationEvidence? evidence,
+    required Uint8List handshakeHash,
+    required Uint8List peerIdentityKey,
+  }) async =>
+      evidence == null
+          ? const UnattestedPlatform("the peer's platform offers none")
+          : const AttestedApplication(_phoneApp);
+}
 
 /// One friend: its key, its layer, its agent, and what the agent said to its
 /// person.

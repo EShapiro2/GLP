@@ -5,6 +5,7 @@ A session reads this file before it proposes, shows or makes a change to a paper
 ## Consent
 
 - **NO CONTRACT IS REVISED, NO PAPER IS REVISED, AND NO DEPENDENCY AMONG CONTRACTS IS CHANGED WITHOUT UDI'S EXPRESS CONSENT.**  A change to a contract's schemas or pragmas needs no approval: "no need to show them to me for approval".
+- "i approve edits to papers only via the co-work sessions responsible for them".
 - Edit a paper only when Udi asks; when he points out a fault, propose.
 - **NEVER INVENT CONTENT WITHOUT UDI'S EXPRESS REQUEST OR APPROVAL.**  Text he gives goes in as he gave it.  When he says "use my text", paste it verbatim and flag any typographic normalisation.
 - Never change, undo, reword or "harmonise" text that Udi wrote, edited or cut: his wording, spelling, capitalisation, punctuation and table cells are the text.  "harmonise the rest with my edit" changes the rest, never his text.

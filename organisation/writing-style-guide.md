@@ -428,3 +428,8 @@ Wrong: Join: Alice and Bob may jointly Bob is a member of the group Grupo of Ali
 Right: Join: Alice may add Bob to Grupo, with the consent of Bob, provided Alice is the leader of Grupo, Alice and Bob are friends, and Bob is not a member of Grupo.
 Why: "expansion is terrible english"; a schema shown to a reader keeps its defined phrases and its act phrases.
 Source: Udi, 2026-11-29 15:29 and 15:30 UTC, to vGLP #33: "New English is fine, record it and make sure it is used and not the previous bad English."
+
+Wrong: A name in an act or in a citation of T has the type that the names line of T declares for the name. A name that the names line of T does not declare has the type that the name has in the first of T_1, ..., T_k that has the name. A name in an act of the full text of T_i has the same type in the full text of T.
+Right: A name w in T has the type that the names line of T declares for w, or else the type of w in the first of T_1, ..., T_k that has w. A name in an act of T_i keeps its type in the full text of T.
+Why: a thing named again and again in a sentence has a variable.
+Source: Udi, 2026-12-26 15:52 UTC, to Maths #46: "this does not fit human consumption, maybe use variables names for the names, rather than saying name 20 times in a sentence"; reported by Maths #46, mail of 2026-12-26 15:57 UTC.

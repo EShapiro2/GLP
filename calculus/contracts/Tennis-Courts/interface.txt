@@ -52,13 +52,14 @@ Tennis Courts
 51. ■ Sign link.  Alice may register with Dave an invitation link of hers that names Dave, with a new serial.
 52. ■ Invite by link.  Alice may register with Dave an invitation link of hers that names Dave, with a new serial.
 53. ■ Use link.  Bob may present to Dave an invitation link of Alice's registered with Dave that has not expired; Dave then gives Alice Bob's address and Bob Alice's, and the link is spent.
-54. ■ Present.  Alice and Bob, who are friends, may each present to Dave the other's signature over their friendship.
-55. ■ Match.  Dave then gives each the address of the other.
-56. ■ Present 2.  Alice and Bob, each holding a one-time key and knowing the public key of the other's, may each present to Dave the two public keys, signed with their own.
-57. ■ Match 2.  Dave then gives each the address of the other.
-58. ■ Organisation ward acquaint.  Club, an organisation, and Wendy, a ward, may jointly come to know each other.
-59. ■ Withdraw.  Carol may withdraw as the partner of a booking, which stays the booking of the one who booked.
-60. ■ Partner.  Alice and Carol may jointly make Carol the partner of a booking of Alice that has no partner, Carol a participant of the Club with fewer outstanding bookings than the bound; so a partner is replaced, the old one withdrawing, while the slot stays booked.
+54. ■ Permit.  Bob may give Alice, who knows him, a permission of his that names her and Dave.
+55. ■ Reach.  Alice may present the permission to Dave; Dave then gives Alice Bob's address and Bob Alice's.
+56. ■ Withdraw.  Bob may withdraw the permission with Dave.
+57. ■ Present.  Alice and Bob, each holding a one-time key and knowing the public key of the other's, may each present to Dave the two public keys, signed with their own.
+58. ■ Match.  Dave then gives each the address of the other.
+59. ■ Organisation ward acquaint.  Club, an organisation, and Wendy, a ward, may jointly come to know each other.
+60. ■ Withdraw 2.  Carol may withdraw as the partner of a booking, which stays the booking of the one who booked.
+61. ■ Partner.  Alice and Carol may jointly make Carol the partner of a booking of Alice that has no partner, Carol a participant of the Club with fewer outstanding bookings than the bound; so a partner is replaced, the old one withdrawing, while the slot stays booked.
 Pragmas
 Establish: Alice [Establish]
 Acquaint: Alice [Acquaint] <bob>
@@ -148,10 +149,12 @@ Open server: Carol [Open server]
 Sign link: Alice [Sign link] <link>
 Invite by link: Alice [Invite by link]
 Use link: Bob [Use link] <alice> <link>
+Permit: Bob [Permit] <alice> <perm>
+Reach: Alice [Reach]
+Withdraw: Bob [Withdraw] <perm>
 Present: Alice [Present]
-Present 2: Alice [Present 2]
 Organisation ward acquaint: Club [Organisation ward acquaint] <wendy>
   Wendy: Club asks for your consent to organisation ward acquaint.
-Withdraw: Carol [Withdraw] <club>
+Withdraw 2: Carol [Withdraw 2] <club>
 Partner: Alice [Partner] <club> <carol> <court> <slot>
   Carol: Alice asks for your consent to partner.

@@ -34,7 +34,7 @@ void main() async {
   print('Working directory: ${Directory.current.path}');
   print('');
   print('Input: filename.glp to load, or goal to execute');
-  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :boot, :deliveries');
+  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :boot, :deliveries, :reductions');
   print('');
 
   // Resolve programs/self.glp relative to this script's location.
@@ -62,6 +62,10 @@ void main() async {
   // Whether a boot prints the messages delivered between its agents
   // (:deliveries).
   var showDeliveries = false;
+
+  // Whether a goal prints the numbers of its run's reductions and tries
+  // (:reductions).
+  var showReductions = false;
 
   // The app the harness names for a boot (:app): the router reports every
   // peer connected attested with it, so peer_app/2 assigns app(D, N, V) (IGLP
@@ -314,6 +318,17 @@ void main() async {
       continue;
     }
 
+    if (trimmed == ':reductions') {
+      // After each goal, print how many reductions its run made, and how many
+      // goals it took from the queue and tried, the count :limit bounds: a try
+      // may reduce several times, by tail calls, and one that suspends or
+      // fails not at all.  What the measurements of the compiler from
+      // contracts to vGLP read (IVMAT T2, 2026-12-26).
+      showReductions = !showReductions;
+      print('Reductions ${showReductions ? "shown" : "not shown"} after a goal');
+      continue;
+    }
+
     if (trimmed == ':trace' || trimmed == ':t') {
       engine.debugTrace = !engine.debugTrace;
       print('Trace ${engine.debugTrace ? "enabled" : "disabled"}');
@@ -435,6 +450,9 @@ void main() async {
 
       // Print status
       _printStatus(result.status);
+      if (showReductions) {
+        print('reductions ${result.reductions} tries ${result.goalsRun}');
+      }
 
       if (result.error != null) {
         print('Error: ${result.error}');
@@ -479,6 +497,7 @@ void _printHelp() {
   print('  :boot <f>_boot.glp     Run a multi-agent boot program (one isolate per agent)');
   print('  :app <d> <n> <v>       Name the app a :boot reports every peer attested with (:app none: unattested)');
   print('  :deliveries            Toggle printing, after a boot, the messages delivered between each pair of agents');
+  print('  :reductions            Toggle printing, after each goal, the numbers of its reductions and of the goals it tried');
   print('  :artefact <dir> [<to>] Write a program directory\'s certified artefact (<to>/<name>.glpw)');
   print('');
   print('Type Checking:');

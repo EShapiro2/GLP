@@ -505,8 +505,12 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
                 phi = count_phi(set(locs), cb) if locs else 'true'
                 cons.append('%s(cardinality([%s], %s, %s), %s)' % (cmp(CMP[m.group(1)]), xs, at, phi, arg(m.group(2))))
                 return None, cons
-        if exact is not None:
-            return None, ['%s(cardinality([], %s, true), %s)' % (cmp('eq'), at, arg(exact))]
+        if exact is not None:       # the number of notes: the instances of the atom with the place of the set, one atom for
+            # each note (below), which the cardinality binds, so that #n and *n are of one predicate (Code T49, 2026-12-26 12:51 UTC)
+            x = 'X%d' % (len(bound) + 1)
+            bound.append(x)
+            at = 'atom(%s, [%s])' % (l[1], ', '.join([o for o, _ in out] + ['const(%s)' % q(x)]))
+            return None, ['%s(cardinality([%s], %s, true), %s)' % (cmp('eq'), q(x), at, arg(exact))]
         if mult is not None:        # a set of notes, one atom for each (Udi, 2026-11-24, design decisions 49 to 51; GSC's
             # set('N') and size('N'), GLP claude/project-thread-pgtsao 0daa1b8): the amount n is the size of the set
             sv = '%sSet' % mult

@@ -16,13 +16,24 @@
 ///    tentatively (σ̂) is not marked: the clause fails, its binding is
 ///    abandoned, and the next clause's ground guard on the same structure
 ///    waits on its unassigned variable.
+/// 4. A ground term in which a variable occurs twice is marked, and so is
+///    what holds it: a second ground test of a list of 1,000 elements
+///    pr(X?, X?), and of one such element, examines one structure (audit
+///    issue 339).
 library;
 
 import 'dart:io';
 
-import 'package:glp_runtime/bytecode/runner.dart' show groundTestObserver;
+import 'package:glp_runtime/bytecode/runner.dart'
+    show CallEnv, groundTestObserver;
+import 'package:glp_runtime/compiler/compiler.dart';
 import 'package:glp_runtime/engine/glp_engine.dart';
-import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
+import 'package:glp_runtime/engine_v2/code_image.dart';
+import 'package:glp_runtime/engine_v2/interp.dart';
+import 'package:glp_runtime/runtime/machine_state.dart';
+import 'package:glp_runtime/runtime/runtime.dart';
+import 'package:glp_runtime/runtime/scheduler.dart';
+import 'package:glp_runtime/runtime/terms.dart';
 import 'package:test/test.dart';
 
 const String _source = r'''
@@ -107,5 +118,46 @@ void main() {
     final (r, counts) = await _run('tq(R)');
     expect(r.status, ExecutionStatus.suspended);
     expect(counts, [1, 1]);
+  });
+
+  test('a ground term in which a variable occurs twice is marked, and so is '
+      'the list that holds it', () {
+    // Two ground tests of one list of [n] elements pr(X?, X?), X bound to 1,
+    // made on the heap: the compiler gives each occurrence of a variable in a
+    // body a variable of its own.
+    for (final n in [1, 1000]) {
+      final rt = GlpRuntime();
+      final image = codeImageFromProgram(
+          GlpCompiler().compile('g(T) :- ground(T?) | true.\n'));
+      final sched = Scheduler(rt: rt, runner: ByteRunner(image));
+      VarRef bound(Term value) {
+        final (writer, reader) = rt.heap.allocateVariable();
+        rt.heap.bindWriter(writer, value);
+        return VarRef(reader);
+      }
+
+      Term list = ConstTerm(nil);
+      for (var i = 0; i < n; i++) {
+        final x = bound(ConstTerm(1));
+        list = StructTerm('.', [
+          StructTerm('pr', [x, VarRef(x.addr)]),
+          list,
+        ]);
+      }
+      final term = bound(list);
+      final counts = <int>[];
+      groundTestObserver = counts.add;
+      try {
+        for (var i = 0; i < 2; i++) {
+          final id = rt.nextGoalId++;
+          rt.setGoalEnv(id, CallEnv(args: {0: term}));
+          rt.gq.enqueue(GoalRef(id, image.entryOffsetOf('g/1')!));
+        }
+        expect(sched.drainWithStatus().status, ExecutionStatus.succeeded);
+      } finally {
+        groundTestObserver = null;
+      }
+      expect(counts, [2 * n, 1], reason: 'the list cells and their elements');
+    }
   });
 }

@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Bluetooth permissions (Android 12+, API 31+).
@@ -28,7 +29,11 @@
          place stream's `unobservable`/`observable` messages report — crossings
          are seen while the application holds the foreground and not otherwise.
          Do not add it to "make geofences work in the background". -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- `tools:remove`: the manifest of grassroots_bluetooth_layer caps this
+         permission at API 30, for its scanning, and the merger would carry the
+         cap here, where the geofence needs the permission on every version. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+        tools:remove="android:maxSdkVersion" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Notifications (Android 13+) -->
