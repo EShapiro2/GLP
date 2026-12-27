@@ -65,6 +65,12 @@ show_whole(B?, S?, Fs?, Y)
 
 %% The answer, handed over and logged (Section 4, "The person process" and "The log").
 procedure answer_1(Integer?, Constant?, YesNo?, YesNo, MutualRef?, MutualRef?).
+answer_1(_, _, _, W?, _, _)
+:-
+widowed_writer(W)
+|
+true
+.
 answer_1(A, Type, Y1, Y1?, Mon, Log)
 :-
 ground(Y1?)
@@ -93,6 +99,12 @@ present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?)
 
 %% The answer to a question shown whole, handed over and logged in it (Section 4, "The person process" and "The log").
 procedure answer_2(Integer?, Constant?, Integer?, Integer?, Term?, YesNo?, YesNo, MutualRef?, MutualRef?).
+answer_2(_, _, _, _, _, _, W?, _, _)
+:-
+widowed_writer(W)
+|
+true
+.
 answer_2(A, Type, C, J, F, Y, Y?, Mon, Log)
 :-
 ground(Y?)

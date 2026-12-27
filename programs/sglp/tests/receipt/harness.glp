@@ -27,7 +27,8 @@ imported procedure population#person(Integer?, Profiles?, Person?, MutualRef?,
 exported procedure run(Stream(Receipt)).
 run(Rs?) :-
     population # declaration(N, C, U, Seed),
-    run(N?, C?, U?, Seed?, Rs).
+    run(N?, C?, U?, Seed?, Rs1),
+    whole(Rs1?, Rs).
 
 %% run(N?, C?, U?, Seed?, Rs): the run of one agent until C Us from Seed.
 procedure run(Integer?, Number?, Span?, Integer?, Stream(Receipt)).

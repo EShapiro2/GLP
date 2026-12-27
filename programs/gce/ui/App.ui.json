@@ -837,6 +837,22 @@
     "x"
    ]
   },
+  "permission_of": {
+   "phrase": "z reads n as a permission of y at d",
+   "vars": [
+    "z",
+    "n",
+    "y",
+    "d"
+   ]
+  },
+  "recipient": {
+   "phrase": "x is the recipient of n",
+   "vars": [
+    "x",
+    "n"
+   ]
+  },
   "directory": {
    "phrase": "d is a directory",
    "vars": [
@@ -1386,21 +1402,6 @@
      "told": false
     },
     {
-     "kind": "list",
-     "title": "Expired",
-     "items": {
-      "facts": "expired",
-      "keep": null
-     },
-     "with": [],
-     "opens": null,
-     "starts": null,
-     "empty": "None.",
-     "look": null,
-     "order": null,
-     "told": false
-    },
-    {
      "kind": "action",
      "schema": "permit",
      "button": "Permit",
@@ -1590,12 +1591,22 @@
      "then": null,
      "thenIt": null,
      "me": 2,
-     "arity": 2,
+     "arity": 4,
      "places": {
       "1": {
        "typed": true,
        "look": null,
        "name": "Dora"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Mail"
+      },
+      "4": {
+       "typed": true,
+       "look": null,
+       "name": "Name"
       }
      },
      "covers": true,
@@ -1612,12 +1623,22 @@
      "then": null,
      "thenIt": null,
      "me": 2,
-     "arity": 2,
+     "arity": 4,
      "places": {
       "1": {
        "typed": true,
        "look": null,
        "name": "Dora"
+      },
+      "3": {
+       "typed": true,
+       "look": null,
+       "name": "Mail"
+      },
+      "4": {
+       "typed": true,
+       "look": null,
+       "name": "Name"
       }
      },
      "covers": true,
@@ -2737,10 +2758,6 @@
   "lookup_by_address: Alice is no place of the request",
   "lookup_by_address: Mail is no place of the request",
   "lookup_by_address: Name is no place of the request",
-  "delist_me: Mail is no place of the request",
-  "delist_me: Name is no place of the request",
-  "delist_me_unshown: Mail is no place of the request",
-  "delist_me_unshown: Name is no place of the request",
   "make_guardian: Codecider is no place of the request",
   "end_guardian: Codecider is no place of the request",
   "ward_acquaint: Alice is no place of the request",

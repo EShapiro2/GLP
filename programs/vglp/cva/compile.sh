@@ -44,8 +44,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 GLP_DIR="$(cd "$HERE/../../.." && pwd)"
 RT="$GLP_DIR/glp_runtime"
 THEIRS="social_graph social_network currency organisation single_person_company"
-OURS="nudge introduce gnudge childsafe link friends waves parts opens groups counter pokes merges coins wardclose numbers bonds intros days linear forms counts shares roots distances nearer published leaves readings backed consts roles wild wards feeds cvalues holds"
+OURS="nudge introduce gnudge childsafe link friends waves parts opens groups counter pokes merges coins wardclose numbers bonds intros days linear forms counts shares roots distances nearer published leaves readings backed consts roles wild wards feeds cvalues holds minors"
 CONTRACTS="$THEIRS $OURS"
+BYSYNTAX="minors"
 
 # The contract of each of GSC's and Currencies' rows, by its name in the table
 # of the contracts' names, calculus/NAMES.txt ("name on main | name | file name
@@ -174,7 +175,9 @@ for c in $CONTRACTS; do
         # than 10000000, so the limit is cascade.sh's.  A verdict left unbound,
         # the run stopped by the limit, is no verdict (GO #17, vGLP_inbox.md,
         # 2026-11-29 20:11 UTC).
-        printf '%s\n:limit 1000000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$ct" > "$WORK/v.in"
+        # A contract of BYSYNTAX has the verdict of syntax/3, the Calculus's Definition Syntax, by which an act may create an agent that does not guard it; check/2 refuses such an act.
+        case " $BYSYNTAX " in *" $c "*) goal="syntax($ct, [], V)" ;; *) goal="check($ct, V)" ;; esac
+        printf '%s\n:limit 1000000000\n%s.\n:quit\n' "$GLP_DIR/programs/gsc/" "$goal" > "$WORK/v.in"
         repl "$WORK/v.in" "$WORK/$c.v.out"
         vt=$(grep -E '^V = ' "$WORK/$c.v.out" | head -1 | sed -e 's/^V = //' | grep -v '^<unbound>$')
     fi

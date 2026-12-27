@@ -20,16 +20,18 @@ Line  ::= String ; guarded_only(Line) ; unguarded_only(Line) ; standing_only(Lin
         ; cmp_only(Line) ; cmpless_only(Line)
         ; found_only(Line) ; foundless_only(Line)
         ; trust_only(Line) ; trustless_only(Line)
+        ; create_only(Line) ; createless_only(Line)
         ; fn_only(Line).
 Lines ::= [] ; [Line | Lines].
 imported procedure text#fixed_text(Lines).
-imported procedure local#faults(Contract?, Preds?, NumInfos?, Ones?, Strings).
-imported procedure local#num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, NumInfo).
+imported procedure local#faults(Contract?, NumInfos?, Strings).
+imported procedure local#num_info_of(Constant?, Args?, Constraint?, Forms?, RoleSpecs?, Integer?, Preds?, NumInfo).
 imported procedure local#form_cross(Form?, YesNo).
 imported procedure local#tag_form(Form?, Form).
 imported procedure local#form_held(Form?, Locs?, HPats).
 imported procedure local#proposable(Contract?, Preds?, Ones?, Preds).
 imported procedure local#listed_ok(Integer?, Ints?, YesNo).
+imported procedure voters#voters_of(Contract?, NumInfos?, Ones?, Lxs?, SIntsL?, Preds?, Preds?, VTable).
 
 Found ::= named(String, String) ; unnamed.
 
@@ -217,9 +219,8 @@ compile1([L|Ls], _, _, _, _, _, _, _) :-
     lapp(Ls?, ['%% compile end'], Ls1).
 
 procedure compile2(Lines?, Constant?, Contract?, Preds?, Preds?, NumInfos?, Words?, Sames?).
-compile2([], Nm, C, Rf, E, Nt, W, Mk) :- ground(C?), ground(Rf?), ground(Nt?), ground(W?), ground(Mk?) |
-    words_ones(W?, Mk?, Os),
-    local # faults(C?, Rf?, Nt?, Os?, Fs),
+compile2([], Nm, C, Rf, E, Nt, W, Mk) :- ground(C?), ground(Nt?) |
+    local # faults(C?, Nt?, Fs),
     compile3(Fs?, Nm?, C?, Rf?, E?, Nt?, W?, Mk?).
 compile2([L|Ls], _, _, _, _, _, _, _) :-
     send_to_user(['%% compile begin', L?|Ls1?]),
@@ -1039,6 +1040,70 @@ procedure joined(Strings?, String?, String).
 joined([], _, '').
 joined([S], _, S?).
 joined([S, T|Ss], P, J?) :- ground(P?) | joined([T?|Ss?], P?, J1), string_concat([S?, P?, J1?], J).
+%% The shared text's lines, a line create_only(L) printed as L where a schema of the contract creates an agent (creates_of), and left out where none does, and a line createless_only(L) the other way about.
+procedure create_lines(Lines?, YesNo?, Lines).
+create_lines([], _, []).
+create_lines([create_only(L)|Ls], yes, [L?|Ls1?]) :- create_lines(Ls?, yes, Ls1).
+create_lines([create_only(_)|Ls], no, Ls1?) :- create_lines(Ls?, no, Ls1).
+create_lines([createless_only(_)|Ls], yes, Ls1?) :- create_lines(Ls?, yes, Ls1).
+create_lines([createless_only(L)|Ls], no, [L?|Ls1?]) :- create_lines(Ls?, no, Ls1).
+create_lines([L|Ls], C, [L?|Ls1?]) :- otherwise | create_lines(Ls?, C?, Ls1).
+%% The roles of the agents that each schema creates: a role that forbids identity and adds it (the Calculus: an act creates an agent if its body has no identity of the agent and its head has one), but for a role that guards the schema with one other guard or none.
+CreateRow   ::= creates(Constant, Ints).
+CreateTable ::= [] ; [CreateRow | CreateTable].
+procedure creates_of(Contract?, CreateTable).
+creates_of([], []).
+creates_of([schema(S, _, Rs)|Ss], T?) :- ground(S?), ground(Rs?) |
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Is),
+    creates_of(Ss?, T1),
+    creates_row(Is?, S?, T1?, T).
+creates_of([cschema(S, _, _, Rs)|Ss], T?) :- ground(S?), ground(Rs?) |
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Is),
+    creates_of(Ss?, T1),
+    creates_row(Is?, S?, T1?, T).
+creates_of([nschema(S, _, _, Rs)|Ss], T?) :- ground(S?), ground(Rs?) |
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Is),
+    creates_of(Ss?, T1),
+    creates_row(Is?, S?, T1?, T).
+procedure creates_row(Ints?, Constant?, CreateTable?, CreateTable).
+creates_row([], _, T, T?).
+creates_row([I|Is], S, T, [creates(S?, [I?|Is?])|T?]).
+procedure created_roles(RoleSpecs?, Integer?, Integer?, Ints).
+created_roles([], _, _, []).
+created_roles([R|Rs], Gn, I, Is?) :- ground(R?), integer(I?), integer(Gn?) |
+    rs_guarded(R?, G),
+    rs_lists(R?, P, _, _, N),
+    mem(atom(identity, []), P?, B1),
+    mem(atom(identity, []), N?, B2),
+    made_of(G?, Gn?, B0),
+    and(B0?, B1?, B3),
+    and(B3?, B2?, B),
+    I1 := I? + 1,
+    created_roles(Rs?, Gn?, I1?, Is1),
+    created_role(B?, I?, Is1?, Is).
+%% Whether a role with identity new is of an agent that others make: one that does not guard, or one of three guards or more.  A schema of two guards is a meeting, whose agents greet each other.
+procedure made_of(YesNo?, Integer?, YesNo).
+made_of(no, _, yes).
+made_of(yes, Gn, yes) :- Gn? > 2 | true.
+made_of(yes, Gn, no) :- Gn? =< 2 | true.
+procedure created_role(YesNo?, Integer?, Ints?, Ints).
+created_role(yes, I, Is, [I?|Is?]).
+created_role(no, _, Is, Is?).
+procedure creates_any(CreateTable?, YesNo).
+creates_any([], no).
+creates_any([_|_], yes).
+procedure creates_lines(CreateTable?, Lines).
+creates_lines([], []).
+creates_lines([R|Rs], ['', 'procedure schema_creates(Constant?, Ints).'|L?]) :- creates_lines1([R?|Rs?], L).
+procedure creates_lines1(CreateTable?, Lines).
+creates_lines1([], ['schema_creates(_, []) :- otherwise | true.']).
+creates_lines1([creates(S, Is)|Rs], [T?, '.'|L?]) :- ground(S?), ground(Is?) |
+    T0 =.. [schema_creates, S?, Is?],
+    term_to_string(T0?, T),
+    creates_lines1(Rs?, L).
 procedure set_lines(Lines?, YesNo?, Lines).
 set_lines([], _, []).
 set_lines([set_only(L)|Ls], yes, [L?|Ls1?]) :- set_lines(Ls?, yes, Ls1).
@@ -2170,6 +2235,7 @@ renum_fts([ft(J, U)|Ft], Gs, [ft(J1?, U?)|Ft1?]) :- integer(J?), ground(Gs?) |
     J1 := J? - D?,
     renum_fts(Ft?, Gs?, Ft1).
 renum_fts([consents(I)|Ft], Gs, [consents(I?)|Ft1?]) :- renum_fts(Ft?, Gs?, Ft1).
+renum_fts([names(V)|Ft], Gs, [names(V?)|Ft1?]) :- renum_fts(Ft?, Gs?, Ft1).
 procedure below_count(Ints?, Integer?, Integer).
 below_count([], _, 0).
 below_count([G|Gs], J, N?) :- G? < J? | below_count(Gs?, J?, M), N := M? + 1.
@@ -2213,22 +2279,35 @@ keep_unless(no, A, R, [A?|R?]).
 procedure num_table(QContract?, TActs?, Lxs?, NumInfos).
 num_table([], _, _, []).
 num_table([schema(S, Hd, Rs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, true, [], Rs?, B?, N),
+    local # num_info_of(S?, Hd?, true, [], Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
 num_table([nschema(S, Hd, C, Rs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, C?, [], Rs?, B?, N),
+    local # num_info_of(S?, Hd?, C?, [], Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
 num_table([cschema(S, Hd, _, Rs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, true, [], Rs?, B?, N),
+    local # num_info_of(S?, Hd?, true, [], Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
 %% A schema with quantifiers whose head has no quantified conjunct and whose roles are agent roles, the only one q_lines lets through: its constraint and the safe formulas of its body, each with the role it is local to (local.glp, form_infos).
 num_table([qschema(S, Hd, _, C, Rs, _, Fs)|Ss], As, Lx, [N?|Ns?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    act_named_vars(As?, S?, Nv),
     base_one(S?, Rs?, As?, Lx?, B),
-    local # num_info_of(S?, Hd?, C?, Fs?, Rs?, B?, N),
+    local # num_info_of(S?, Hd?, C?, Fs?, Rs?, B?, Nv?, N),
     num_table(Ss?, As?, Lx?, Ns).
+%% The variables of the schema S that a field names (self.glp, FType, names).
+procedure act_named_vars(TActs?, Constant?, Preds).
+act_named_vars([], _, []).
+act_named_vars([act(S1, _, _, _, _, _, Ft)|_], S, Nv?) :- S1? =?= S? | ft_names(Ft?, Nv).
+act_named_vars([_|As], S, Nv?) :- otherwise | act_named_vars(As?, S?, Nv).
+procedure ft_names(FTypes?, Preds).
+ft_names([], []).
+ft_names([names(V)|Fs], [V?|Vs?]) :- ft_names(Fs?, Vs).
+ft_names([_|Fs], Vs?) :- otherwise | ft_names(Fs?, Vs).
 %% The base of a schema, as schema_base prints it (base_lines1): the base of its listed roles and of its conjuncts whose instances the attempt names, or the guarding role its pragma names before its button, or its first guarding role, or its first role; a variable is read only at a role other than the base (vGLP 7892aeb, Section 5.4: "A variable is also local to a role other than the base of the schema ... and read there").
 procedure base_one(Constant?, RoleSpecs?, TActs?, Lxs?, Integer).
 base_one(S, Rs, As, Lx, B?) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
@@ -2286,7 +2365,10 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     ct_name(Kc?, Ct2),
     ct_name(Kc?, Ct3),
     class_lines(Ci?, Ct1?, L1),
-    text # fixed_text(Fx),
+    text # fixed_text(Fxc),
+    creates_of(C?, Ct0),
+    creates_any(Ct0?, Kcr),
+    create_lines(Fxc?, Kcr?, Fx),
     worded_lx(W?, Lx8),
     real_heads(C?, Lx8?, Cr),
     proposal_alts(Cr?, Ps?, Ct2?, Pa),
@@ -2355,7 +2437,23 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     lapp(Lm00?, Lls?, Lm0),
     worded_acts(W?, Was),
     worded_lx(W?, Lx2),
-    base_lines(C?, Was?, Lx2?, Lb00),
+    base_lines(C?, Was?, Lx2?, Lbs),
+    worded_acts(W?, Wav),
+    worded_lx(W?, Lx14),
+    must_roles(C?, Wav?, Lx14?, Mr),
+    worded_ones(W?, Wov),
+    worded_lx(W?, Lx15),
+    worded_env(W?, Evv),
+    voters # voters_of(C?, Nt?, Wov?, Lx15?, Mr?, Rf?, Evv?, Vt),
+    voter_lines(Vt?, Lvr00),
+    creates_of(C?, Ctb),
+    creates_lines(Ctb?, Lcr),
+    lapp(Lvr00?, Lcr?, Lvr0),
+    worded_lx(W?, Lx16),
+    loose_of(C?, Nt?, Lx16?, Lts),
+    loose_lines(Lts?, Llo),
+    lapp(Lvr0?, Llo?, Lvr),
+    lapp(Lbs?, Lvr?, Lb00),
     worded_ones(W?, Wos),
     ones_lines(Wos?, Lon0),
     worded_vones(W?, Wvs),
@@ -3486,10 +3584,26 @@ conj_binds([_|Cs], I, B?) :- otherwise | conj_binds(Cs?, I?, B).
 
 %% The contract, contract_schemas([S_1, ..., S_n]), and each schema under its name, schema_entry(Name, S_i), the schema of a name being found by its clause and not by building the whole contract at every look-up (Code #12's change 1 of 2026-10-20 11:55 UTC, approved by vGLP #18 Cowork as implementation, Code_inbox.md 12:03 UTC); a name of no schema has the schema of no roles, schema(Name, [], []).
 procedure schema_lines(TSchemas?, String, Lines).
-schema_lines(Ct, T1?, ['', 'procedure schema_entry(Constant?, Schema).'|Le?]) :- ground(Ct?) |
+schema_lines(Ct, T1?, ['', 'procedure unguarded_schemas(Schemas).', Tu?, '.', '', 'procedure schema_entry(Constant?, Schema).'|Le?]) :- ground(Ct?) |
+    unguarded_of(Ct?, Us),
+    U0 =.. [unguarded_schemas, Us?],
+    term_to_string(U0?, Tu),
     T0 =.. [contract_schemas, Ct?],
     term_to_string(T0?, T1),
     entry_lines(Ct?, Le).
+%% The schemas with no guarding role, unguarded_schemas([S_1, ..., S_k]): opening/3 reads these at each view, and an agent opens the classes of no other (opened1), so it does not go through the whole contract (sGLP T17, IVMAT_inbox.md, 2026-12-27 05:29 UTC).
+procedure unguarded_of(TSchemas?, TSchemas).
+unguarded_of([], []).
+unguarded_of([X|Xs], Us?) :- ground(X?) |
+    schema_guards(X?, Gs),
+    unguarded_of(Xs?, Us1),
+    unguarded_keep(Gs?, X?, Us1?, Us).
+procedure schema_guards(TSchema?, Ints).
+schema_guards(schema(_, _, Rs), Gs?) :- guard_indices1(Rs?, 1, Gs).
+schema_guards(lschema(_, _, Rs, _), Gs?) :- guard_indices1(Rs?, 1, Gs).
+procedure unguarded_keep(Ints?, TSchema?, TSchemas?, TSchemas).
+unguarded_keep([], X, Us, [X?|Us?]).
+unguarded_keep([_|_], _, Us, Us?).
 procedure entry_lines(TSchemas?, Lines).
 entry_lines([], ['schema_entry(Nm, schema(Nm?, [], [])) :- otherwise | true.']).
 entry_lines([X|Xs], [E?, '.'|L?]) :- ground(X?) |
@@ -3559,6 +3673,7 @@ procedure consent_roles(FTypes?, Ints).
 consent_roles([], []).
 consent_roles([consents(I)|Fs], [I?|Is?]) :- consent_roles(Fs?, Is).
 consent_roles([ft(_, _)|Fs], Is?) :- consent_roles(Fs?, Is).
+consent_roles([names(_)|Fs], Is?) :- consent_roles(Fs?, Is).
 procedure consent_line(Ints?, Constant?, Lines).
 consent_line([], _, []).
 consent_line([I|Is], S, [T?, '.']) :- ground(I?), ground(Is?), ground(S?) |
@@ -3638,18 +3753,100 @@ vones_lines1([vones(N, [V|Vs])|Os], [T?, '.'|L?]) :- ground(N?), ground(V?), gro
     T0 =.. [schema_vones, N?, [V?|Vs?]],
     term_to_string(T0?, T),
     vones_lines1(Os?, L).
+%% The voters of each schema, schema_voters(Name, V), all its roles or only(Roles) (voters.glp; IVMAT a9d6e0b, Section 5): the machine asks them for their votes, and tells them of an abort (text.glp, voters_at).
+procedure voter_lines(VTable?, Lines).
+voter_lines(T, ['', 'VSet      ::= all ; only(Ints).', 'procedure schema_voters(Constant?, VSet).'|L?]) :- voter_lines1(T?, L).
+procedure voter_lines1(VTable?, Lines).
+voter_lines1([], ['schema_voters(_, all) :- otherwise | true.']).
+voter_lines1([voters(_, all)|Vs], L?) :- voter_lines1(Vs?, L).
+voter_lines1([voters(S, only(Is))|Vs], [T?, '.'|L?]) :- ground(S?), ground(Is?) |
+    T0 =.. [schema_voters, S?, only(Is?)],
+    term_to_string(T0?, T),
+    voter_lines1(Vs?, L).
+%% The predicates of the atoms of each schema that no role of it names: those that its conditional literals change, and those that its conjuncts, its formulas and its counts read, the changed among them, schema_loose(Name, Changed, Read).  The machine takes an atom of such a predicate to be one that the act changes, or reads, at each of its roles (text.glp, rival; IVMAT aa776dc, Section 2, Definition "Ready at an Agent, Reads, Changes, Conflict").
+LooseRow  ::= loose(Constant, Preds, Preds).
+LooseTable ::= [] ; [LooseRow | LooseTable].
+procedure loose_of(Contract?, NumInfos?, Lxs?, LooseTable).
+loose_of([], _, _, []).
+loose_of([schema(S, _, Rs)|Ss], Nt, Lx, [loose(S?, Pc?, Pr?)|Ts?]) :- ground(S?), ground(Nt?), ground(Lx?) |
+    loose_changed(Lx?, S?, As),
+    atom_names(As?, N1),
+    dedup(N1?, Pc),
+    num_lookup(S?, Nt?, Ni),
+    nt_atoms([Ni?], A1),
+    lx_named(Lx?, S?, Lx1),
+    lx_atoms(Lx1?, A2),
+    app(A1?, A2?, A12),
+    atom_names(A12?, N2),
+    listed_all(Rs?, 1, Ls),
+    listed_rhos(Ls?, N3),
+    lx_conds(Lx?, S?, A4),
+    atom_names(A4?, N4),
+    app(N3?, N4?, N34),
+    app(N2?, N34?, N234),
+    dedup(N234?, Pr),
+    loose_of(Ss?, Nt?, Lx?, Ts).
+loose_of([cschema(_, _, _, _)|Ss], Nt, Lx, Ts?) :- loose_of(Ss?, Nt?, Lx?, Ts).
+loose_of([nschema(_, _, _, _)|Ss], Nt, Lx, Ts?) :- loose_of(Ss?, Nt?, Lx?, Ts).
+procedure listed_rhos(Listings?, Preds).
+listed_rhos([], []).
+listed_rhos([listing(_, _, Rho, _)|Ls], [Rho?|Ps?]) :- listed_rhos(Ls?, Ps).
+%% The conditional literals of the conjuncts of the schema S.
+procedure loose_changed(Lxs?, Constant?, Atoms).
+loose_changed([], _, []).
+loose_changed([lx(S1, _, _, CA, CD)|Lx], S, As?) :- S1? =?= S? | hm_atoms(CA?, A1), hm_atoms(CD?, A2), loose_changed(Lx?, S?, A3), app(A2?, A3?, A23), app(A1?, A23?, As).
+loose_changed([ix(S1, _, _, _, _, _, CA, CD)|Lx], S, As?) :- S1? =?= S? | hm_atoms(CA?, A1), hm_atoms(CD?, A2), loose_changed(Lx?, S?, A3), app(A2?, A3?, A23), app(A1?, A23?, As).
+loose_changed([lc(S1, _, _, _, _, CA, CD)|Lx], S, As?) :- S1? =?= S? | hm_atoms(CA?, A1), hm_atoms(CD?, A2), loose_changed(Lx?, S?, A3), app(A2?, A3?, A23), app(A1?, A23?, As).
+loose_changed([_|Lx], S, As?) :- otherwise | loose_changed(Lx?, S?, As).
+%% The conjuncts of the schema S.
+procedure lx_named(Lxs?, Constant?, Lxs).
+lx_named([], _, []).
+lx_named([lx(S1, I, F, CA, CD)|Lx], S, [lx(S1?, I?, F?, CA?, CD?)|Ls?]) :- S1? =?= S? | lx_named(Lx?, S?, Ls).
+lx_named([ix(S1, K, B, Xs, A, F, CA, CD)|Lx], S, [ix(S1?, K?, B?, Xs?, A?, F?, CA?, CD?)|Ls?]) :- S1? =?= S? | lx_named(Lx?, S?, Ls).
+lx_named([lc(S1, B, Xs, A, F, CA, CD)|Lx], S, [lc(S1?, B?, Xs?, A?, F?, CA?, CD?)|Ls?]) :- S1? =?= S? | lx_named(Lx?, S?, Ls).
+lx_named([_|Lx], S, Ls?) :- otherwise | lx_named(Lx?, S?, Ls).
+%% The atoms of the conditions of the listed roles of the schema S.
+procedure lx_conds(Lxs?, Constant?, Atoms).
+lx_conds([], _, []).
+lx_conds([lx(S1, _, F, _, _)|Lx], S, As?) :- S1? =?= S? | f_atoms(F?, A1), lx_conds(Lx?, S?, A2), app(A1?, A2?, As).
+lx_conds([_|Lx], S, As?) :- otherwise | lx_conds(Lx?, S?, As).
+procedure loose_lines(LooseTable?, Lines).
+loose_lines(T, ['', 'procedure schema_loose(Constant?, Preds, Preds).'|L?]) :- loose_lines1(T?, L).
+procedure loose_lines1(LooseTable?, Lines).
+loose_lines1([], ['schema_loose(_, [], []) :- otherwise | true.']).
+loose_lines1([loose(_, [], [])|Ts], L?) :- loose_lines1(Ts?, L).
+loose_lines1([loose(S, Pc, Pr)|Ts], [T?, '.'|L?]) :- otherwise, ground(S?), ground(Pc?), ground(Pr?) |
+    T0 =.. [schema_loose, S?, Pc?, Pr?],
+    term_to_string(T0?, T),
+    loose_lines1(Ts?, L).
+%% The roles of each schema that vote whatever its atoms are: its base, whose person finds its instances and proposes, and those that must consent.
+procedure must_roles(Contract?, TActs?, Lxs?, SIntsL).
+must_roles([], _, _, []).
+must_roles([schema(S, _, Rs)|Ss], As, Lx, [sints(S?, [B?|Is?])|Ms?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
+    base_role(Rs?, S?, As?, Lx?, B),
+    act_consents(As?, S?, Is),
+    must_roles(Ss?, As?, Lx?, Ms).
+must_roles([cschema(_, _, _, _)|Ss], As, Lx, Ms?) :- must_roles(Ss?, As?, Lx?, Ms).
+must_roles([nschema(_, _, _, _)|Ss], As, Lx, Ms?) :- must_roles(Ss?, As?, Lx?, Ms).
+procedure act_consents(TActs?, Constant?, Ints).
+act_consents([], _, []).
+act_consents([act(S1, _, _, _, _, _, Ft)|_], S, Is?) :- S1? =?= S? | consent_roles(Ft?, Is).
+act_consents([_|As], S, Is?) :- otherwise | act_consents(As?, S?, Is).
+procedure base_role(RoleSpecs?, Constant?, TActs?, Lxs?, Integer).
+base_role(Rs, S, As, Lx, B?) :- ground(S?), ground(Rs?) |
+    listed_bases(Rs?, Bs0),
+    ix_bases(Lx?, S?, Bs1),
+    app(Bs0?, Bs1?, Bs),
+    guard_indices1(Rs?, 1, Gs),
+    named_role(As?, S?, Gs?, Ns),
+    base_of(Bs?, Ns?, B).
 procedure base_lines(Contract?, TActs?, Lxs?, Lines).
 base_lines(C, As, Lx, ['', 'procedure schema_base(Constant?, Integer).'|L?]) :- ground(C?), ground(As?), ground(Lx?) | base_lines1(C?, As?, Lx?, L).
 %% The base of the conjuncts of a schema local to their base, its listed roles' and those of its conjuncts whose instances the attempt names, which have one (q_lines, local.glp).
 procedure base_lines1(Contract?, TActs?, Lxs?, Lines).
 base_lines1([], _, _, ['schema_base(_, 1) :- otherwise | true.']).
 base_lines1([schema(S, _, Rs)|Ss], As, Lx, [T?, '.'|L?]) :- ground(S?), ground(Rs?), ground(As?), ground(Lx?) |
-    listed_bases(Rs?, Bs0),
-    ix_bases(Lx?, S?, Bs1),
-    app(Bs0?, Bs1?, Bs),
-    guard_indices1(Rs?, 1, Gs),
-    named_role(As?, S?, Gs?, Ns),
-    base_of(Bs?, Ns?, B),
+    base_role(Rs?, S?, As?, Lx?, B),
     T0 =.. [schema_base, S?, B?],
     term_to_string(T0?, T),
     base_lines1(Ss?, As?, Lx?, L).
@@ -5135,7 +5332,9 @@ procedure export_lines(WDeclared?, RPragmas?, String?, PVersion?, Lines).
 export_lines(Dn, Pr, Tx, Vn, L?) :- ground(Pr?) |
     export_head(Hd),
     acts_typed(Pr?, Y),
-    act_type_lines(Y?, Ma),
+    act_type_lines(Y?, Ma0),
+    acts_naming(Pr?, Yn),
+    naming_lines(Yn?, Ma0?, Ma),
     export_tail(Dn?, Pr?, Tx?, Vn?, Tl),
     lapp(Hd?, Ma?, L1),
     lapp(L1?, Tl?, L).
@@ -5218,6 +5417,21 @@ act_type_lines(no, ['PAct      ::= act(Constant, String, PStrings, PSaid, String
 act_type_lines(yes, ['PFType    ::= ft(Integer, Constant) ; consents(Integer).',
         'PFTypes   ::= [] ; [PFType | PFTypes].',
         'PAct      ::= act(Constant, String, PStrings, PSaid, String, PProposer) ; act(Constant, String, PStrings, PSaid, String, PProposer, PFTypes).']).
+%% The type has names(V) only where an act of the pragmas has it, so that a platform with none prints as before.
+procedure naming_lines(YesNo?, Lines?, Lines).
+naming_lines(no, Ls, Ls?).
+naming_lines(yes, Ls, R?) :- line_sub(Ls?, 'PFType    ::= ft(Integer, Constant) ; consents(Integer).', 'PFType    ::= ft(Integer, Constant) ; consents(Integer) ; names(Constant).', R).
+procedure acts_naming(RPragmas?, YesNo).
+acts_naming(pragmas(_, As, _, _, _), Y?) :- acts_naming1(As?, Y).
+procedure acts_naming1(TActs?, YesNo).
+acts_naming1([], no).
+acts_naming1([act(_, _, _, _, _, _, Ft)|As], Y?) :-
+    ft_names(Ft?, Nv),
+    acts_naming1(As?, Y1),
+    some_named(Nv?, Y1?, Y).
+procedure some_named(Preds?, YesNo?, YesNo).
+some_named([], Y, Y?).
+some_named([_|_], _, yes).
 %% Whether an act of the pragmas carries the types of its fields.
 procedure acts_typed(RPragmas?, YesNo).
 acts_typed(pragmas(_, As, _, _, _), Y?) :- acts_typed1(As?, Y).

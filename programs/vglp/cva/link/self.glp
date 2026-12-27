@@ -14,20 +14,24 @@
 %% their attempts' participants.  carol and dave each befriend alice and then
 %% bob, befriend a meeting schema, by which they come to know each other: the
 %% request is the cold call, the hello, and the called person's yes their
-%% request of it (vGLP, Section 5.4, "The compilation").  alice proposes link(alice, carol, dave) and bob link(bob, carol,
-%% dave); the network delivers alice's start to carol first and bob's to dave
+%% request of it (vGLP, Section 5.4, "The compilation").  alice proposes pass(alice, carol, dave) and bob pass(bob, carol,
+%% dave), which change the same atom, last, at carol and at dave; the network delivers alice's start to carol first and bob's to dave
 %% first, so carol holds alice's attempt prepared and dave bob's, and each
 %% holds the other's start waiting: without wound-wait, neither ever votes.
 %% alice's attempt has priority, its rank the smaller, so dave's machine
 %% wounds bob's: it sends bob yield, and bob, not every yes recorded, aborts
-%% his attempt, wounded.  dave's lock released, alice's start is taken, and
-%% her attempt commits.  bob's attempt, yielding, ends no approval, so his machine proposes his link again, on his request still standing, with no question to his person: his retried attempt keeps the rank of the wounded one, and it commits once alice's has (vGLP f0acbc1, Section 3.2, "The protocol": "an attempt that yields ends none, and its initiator proposes it again").
+%% his attempt, wounded.  Then alice's start is taken, and
+%% her attempt commits.  bob's attempt, yielding, ends no approval, so his machine proposes his pass again, on his request still standing, with no question to his person: his retried attempt keeps the rank of the wounded one, and it commits once alice's has (vGLP f0acbc1, Section 3.2, "The protocol": "an attempt that yields ends none, and its initiator proposes it again").
 %%
 %% The network holds three starts, each until a message is delivered: alice's
 %% start to carol until the befriending of carol and bob commits, whichever of
 %% the two proposed the attempt that commits, so that carol is
 %% free when it arrives; alice's start to dave until bob's start to dave; and
 %% bob's start to carol until alice's start to carol.
+%%
+%% play_together: the same with link in place of pass.  The two links change no
+%% atom in common, so carol and dave agree to both at once, and none is wounded
+%% (IVMAT aa776dc, Definition "Ready at an Agent, Reads, Changes, Conflict").
 %%
 %% The types of platform.vglp, written again for the declarations of the
 %% procedures imported from its compiled module.
@@ -46,6 +50,31 @@ imported procedure platform#dispatch(Stream(Ask(Question))?,
 exported procedure play_deadlock(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
     Stream(Sent(Cargo))).
 play_deadlock(LA?, LB?, LC?, LD?, N?) :-
+    quartet([approval(befriend(carol, alice), yes),
+             approval(befriend(dave, alice), yes),
+             wait(holds(friend(carol))),
+             wait(holds(friend(dave))),
+             own([A1], propose(pass(A1?, carol, dave)))],
+            [approval(befriend(carol, bob), yes),
+             approval(befriend(dave, bob), yes),
+             wait(holds(friend(carol))),
+             wait(holds(friend(dave))),
+             own([B1], propose(pass(B1?, carol, dave)))],
+            [own([C0], propose(begin(C0?))),
+             wait(holds(last(carol))),
+             own([C1], propose(befriend(C1?, alice))),
+             wait(holds(friend(alice))),
+             own([C2], propose(befriend(C2?, bob)))],
+            [own([D0], propose(begin(D0?))),
+             wait(holds(last(dave))),
+             own([D1], propose(befriend(D1?, alice))),
+             wait(holds(friend(alice))),
+             own([D2], propose(befriend(D2?, bob)))],
+            LA, LB, LC, LD, N).
+
+exported procedure play_together(Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog), Stream(ScriptLog),
+    Stream(Sent(Cargo))).
+play_together(LA?, LB?, LC?, LD?, N?) :-
     quartet([approval(befriend(carol, alice), yes),
              approval(befriend(dave, alice), yes),
              wait(holds(friend(carol))),
@@ -124,12 +153,17 @@ procedure hold_rule(Net?, Integer).
 hold_rule(msg(carol, cargo(alice, start(attempt(_, _, _, link(_, _, _), _)))), 1).
 hold_rule(msg(dave, cargo(alice, start(attempt(_, _, _, link(_, _, _), _)))), 2).
 hold_rule(msg(carol, cargo(bob, start(attempt(_, _, _, link(_, _, _), _)))), 3).
+hold_rule(msg(carol, cargo(alice, start(attempt(_, _, _, pass(_, _, _), _)))), 1).
+hold_rule(msg(dave, cargo(alice, start(attempt(_, _, _, pass(_, _, _), _)))), 2).
+hold_rule(msg(carol, cargo(bob, start(attempt(_, _, _, pass(_, _, _), _)))), 3).
 hold_rule(_, 0) :- otherwise | true.
 procedure rel_rule(Net?, Integer).
 rel_rule(msg(bob, cargo(carol, outcome(attempt(_, _, _, befriend(carol, bob), _), commit(_)))), 1).
 rel_rule(msg(carol, cargo(bob, outcome(attempt(_, _, _, befriend(carol, bob), _), commit(_)))), 1).
 rel_rule(msg(dave, cargo(bob, start(attempt(_, _, _, link(_, _, _), _)))), 2).
 rel_rule(msg(carol, cargo(alice, start(attempt(_, _, _, link(_, _, _), _)))), 3).
+rel_rule(msg(dave, cargo(bob, start(attempt(_, _, _, pass(_, _, _), _)))), 2).
+rel_rule(msg(carol, cargo(alice, start(attempt(_, _, _, pass(_, _, _), _)))), 3).
 rel_rule(_, 0) :- otherwise | true.
 procedure slot_of(Integer?, Slots?, Slot).
 slot_of(0, _, passed).

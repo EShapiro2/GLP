@@ -1,10 +1,10 @@
 # A run of the cascade on Anonymous-Matching
 
-- Contract: `Anonymous-Matching` (`anonymous_matching` to the checker), its owner's two files `programs/gm/Anonymous-Matching.txt` and `programs/gm/Anonymous-Matching.glp`, copied here as they stood at `d7d75830`.
+- Contract: `Anonymous-Matching` (`anonymous_matching` to the checker), its owner's two files `programs/gm/Anonymous-Matching.txt` and `programs/gm/Anonymous-Matching.glp`, copied here as they stood at `bb27b26c`.
 - The paper: ` (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/gm/Anonymous-Matching.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/gm/Anonymous-Matching.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-05 22:31 UTC by `cascade.sh anonymous_matching`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `d7d75830`; each artefact's source and tool:
+- Run on 2026-12-27 21:18 UTC by `cascade.sh anonymous_matching`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `bb27b26c`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|
