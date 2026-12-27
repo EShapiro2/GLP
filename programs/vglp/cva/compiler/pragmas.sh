@@ -1100,8 +1100,13 @@ for my $f (@order) {
         die "pragmas.sh: $f: the pragma \"$title\" names no person before its button, and a button is offered only to the person named before it\n";
     }
 }
-# A tab of an inherited tab’s name replaces it: a contract "has their tabs with its own, a tab of an inherited tab’s name replacing it" (vGLP 14d9064, Section 5.4, "The contract’s words", its last sentence), as GDO-L’s Pointing replaces GDO’s and DGC’s Coins those of GB and GC.  A tab that lists the same predicates replaces it too, as Children’s "Children" replaces Guardians’ "Guardianships" and Ward’s "Wards", all three of guardian (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:14 UTC).  The tabs replacing a tab are those of its name or its predicates in the contracts extending its contract, directly or through another; the last of them, those no other replaces, stand in its place.
-sub replacing_tabs { my ($t) = @_; return grep { ($_->{title} eq $t->{title} || $_->{words} eq $t->{words}) && $_->{f} ne $t->{f} && $anc{ $_->{f} }{ $t->{f} } } @tabs }
+# A tab of an inherited tab’s name replaces it: a contract "has their tabs with its own, a tab of an inherited tab’s name replacing it" (vGLP 14d9064, Section 5.4, "The contract’s words", its last sentence), as GDO-L’s Pointing replaces GDO’s and DGC’s Coins those of GB and GC.  A tab that lists the same predicates replaces it too, as Children’s "Children" replaces Guardians’ "Guardianships" and Ward’s "Wards", all three of guardian (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:14 UTC).  The tabs replacing a tab are those of its name, or where there is none those of its predicates, in the contracts extending its contract, directly or through another; the last of them, those no other replaces, stand in its place.
+sub replacing_tabs {
+    my ($t) = @_;
+    my @over = grep { $_->{f} ne $t->{f} && $anc{ $_->{f} }{ $t->{f} } } @tabs;
+    my @named = grep { $_->{title} eq $t->{title} } @over;
+    return @named ? @named : grep { $_->{words} eq $t->{words} } @over;
+}
 my %tab_placed;
 for my $t (@tabs) {
     my @by = replacing_tabs($t);
