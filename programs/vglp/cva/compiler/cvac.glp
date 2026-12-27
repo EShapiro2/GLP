@@ -1040,7 +1040,7 @@ procedure joined(Strings?, String?, String).
 joined([], _, '').
 joined([S], _, S?).
 joined([S, T|Ss], P, J?) :- ground(P?) | joined([T?|Ss?], P?, J1), string_concat([S?, P?, J1?], J).
-%% The shared text's lines, a line create_only(L) printed as L where a schema of the contract creates an agent that does not guard it, and left out where none does, and a line createless_only(L) the other way about.
+%% The shared text's lines, a line create_only(L) printed as L where a schema of the contract creates an agent (creates_of), and left out where none does, and a line createless_only(L) the other way about.
 procedure create_lines(Lines?, YesNo?, Lines).
 create_lines([], _, []).
 create_lines([create_only(L)|Ls], yes, [L?|Ls1?]) :- create_lines(Ls?, yes, Ls1).
@@ -1048,39 +1048,47 @@ create_lines([create_only(_)|Ls], no, Ls1?) :- create_lines(Ls?, no, Ls1).
 create_lines([createless_only(_)|Ls], yes, Ls1?) :- create_lines(Ls?, yes, Ls1).
 create_lines([createless_only(L)|Ls], no, [L?|Ls1?]) :- create_lines(Ls?, no, Ls1).
 create_lines([L|Ls], C, [L?|Ls1?]) :- otherwise | create_lines(Ls?, C?, Ls1).
-%% The roles of the agents that each schema creates and that do not guard it: a role that forbids identity and adds it (the Calculus: an act creates an agent if its body has no identity of the agent and its head has one).
+%% The roles of the agents that each schema creates: a role that forbids identity and adds it (the Calculus: an act creates an agent if its body has no identity of the agent and its head has one), but for a role that guards the schema with one other guard or none.
 CreateRow   ::= creates(Constant, Ints).
 CreateTable ::= [] ; [CreateRow | CreateTable].
 procedure creates_of(Contract?, CreateTable).
 creates_of([], []).
-creates_of([schema(S, _, Rs)|Ss], T?) :- ground(S?) |
-    created_roles(Rs?, 1, Is),
+creates_of([schema(S, _, Rs)|Ss], T?) :- ground(S?), ground(Rs?) |
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Is),
     creates_of(Ss?, T1),
     creates_row(Is?, S?, T1?, T).
-creates_of([cschema(S, _, _, Rs)|Ss], T?) :- ground(S?) |
-    created_roles(Rs?, 1, Is),
+creates_of([cschema(S, _, _, Rs)|Ss], T?) :- ground(S?), ground(Rs?) |
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Is),
     creates_of(Ss?, T1),
     creates_row(Is?, S?, T1?, T).
-creates_of([nschema(S, _, _, Rs)|Ss], T?) :- ground(S?) |
-    created_roles(Rs?, 1, Is),
+creates_of([nschema(S, _, _, Rs)|Ss], T?) :- ground(S?), ground(Rs?) |
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Is),
     creates_of(Ss?, T1),
     creates_row(Is?, S?, T1?, T).
 procedure creates_row(Ints?, Constant?, CreateTable?, CreateTable).
 creates_row([], _, T, T?).
 creates_row([I|Is], S, T, [creates(S?, [I?|Is?])|T?]).
-procedure created_roles(RoleSpecs?, Integer?, Ints).
-created_roles([], _, []).
-created_roles([R|Rs], I, Is?) :- ground(R?), integer(I?) |
+procedure created_roles(RoleSpecs?, Integer?, Integer?, Ints).
+created_roles([], _, _, []).
+created_roles([R|Rs], Gn, I, Is?) :- ground(R?), integer(I?), integer(Gn?) |
     rs_guarded(R?, G),
     rs_lists(R?, P, _, _, N),
     mem(atom(identity, []), P?, B1),
     mem(atom(identity, []), N?, B2),
-    neg(G?, B0),
+    made_of(G?, Gn?, B0),
     and(B0?, B1?, B3),
     and(B3?, B2?, B),
     I1 := I? + 1,
-    created_roles(Rs?, I1?, Is1),
+    created_roles(Rs?, Gn?, I1?, Is1),
     created_role(B?, I?, Is1?, Is).
+%% Whether a role with identity new is of an agent that others make: one that does not guard, or one of three guards or more.  A schema of two guards is a meeting, whose agents greet each other.
+procedure made_of(YesNo?, Integer?, YesNo).
+made_of(no, _, yes).
+made_of(yes, Gn, yes) :- Gn? > 2 | true.
+made_of(yes, Gn, no) :- Gn? =< 2 | true.
 procedure created_role(YesNo?, Integer?, Ints?, Ints).
 created_role(yes, I, Is, [I?|Is?]).
 created_role(no, _, Is, Is?).

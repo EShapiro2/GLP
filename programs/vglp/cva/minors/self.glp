@@ -15,8 +15,8 @@
 %% votes yes, and it commits.  alice allows carol chess and go, and disallows
 %% chess, which only carol's state has: go stays.
 %%
-%% play_leave: alice enters carol and has bob, whom she knows, meet carol and made a
-%% parent.
+%% play_leave: alice enters carol, presents to her bob, whom she knows, and has
+%% him made a parent.
 %% Then alice requests release(bob, carol, alice), which carol's machine opens,
 %% and bob requests resign(bob, carol, alice), which his machine proposes: the
 %% two have one volition, so their attempts are rivals at each agent that has
@@ -76,13 +76,13 @@ play_leave(LA?, LB?, LC?, LD?, N?) :-
              wait(holds(parenting(carol))),
              own([A2], propose(acquaint(A2?, bob))),
              wait(holds(knows(bob))),
-             own([A5], propose(meet(carol, bob, A5?))),
+             own([A5], propose(present(carol, bob, A5?))),
              own([A3], propose(coparent(bob, carol, A3?))),
              own([A4], propose(release(bob, carol, A4?)))],
             [own([B0], propose(establish(B0?))),
              wait(holds(person)),
              approval(acquaint(alice, bob), yes),
-             approval(meet(carol, bob, alice), yes),
+             approval(present(carol, bob, alice), yes),
              approval(coparent(bob, carol, alice, [alice]), yes),
              wait(holds(parenting(carol))),
              own([B1], propose(resign(B1?, carol, alice)))],
@@ -100,14 +100,14 @@ play_wound(LA?, LB?, LC?, LD?, N?) :-
              wait(holds(parenting(carol))),
              own([A2], propose(acquaint(A2?, bob))),
              wait(holds(knows(bob))),
-             own([A5], propose(meet(carol, bob, A5?))),
+             own([A5], propose(present(carol, bob, A5?))),
              own([A3], propose(coparent(bob, carol, A3?))),
              own([A4], propose(allow(carol, A4?, chess))),
              approval(release(alice, carol, bob, [alice, bob]), yes)],
             [own([B0], propose(establish(B0?))),
              wait(holds(person)),
              approval(acquaint(alice, bob), yes),
-             approval(meet(carol, bob, alice), yes),
+             approval(present(carol, bob, alice), yes),
              approval(coparent(bob, carol, alice, [alice]), yes),
              wait(holds(parenting(carol))),
              own([B1], propose(allow(carol, B1?, go))),

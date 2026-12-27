@@ -247,7 +247,7 @@
 %%                         at q  person, +knows(p)
 %%   enter(r, p?)       :  at r  not identity, +identity, +parent(p)
 %%                         at p  person, +parenting(r)
-%%   meet(r, q?, p?)    :  at r  parent(p), +knows(q)
+%%   present(r, q?, p?) :  at r  parent(p), +knows(q)
 %%                         at q  person, +knows(r)
 %%                         at p  knows(q), parenting(r)
 %%   coparent(q?, r, p?, r[parent(*)]?), as in wards, p and r knowing q
@@ -262,7 +262,7 @@
 %%   disallow(r, p? ; a):  at r  parent(p), -allowed(a)
 %%                         at p  parenting(r)
 %%
-%% enter creates the agent r, which does not guard it and knows nobody before it; by meet it knows q.  release and resign have one volition: r opens release, whose list of parents it has, and q or p proposes resign.  a of disallow is only in the state of r, and p's request names it (compiler/README.md, 53 to 55).  minors/self.glp plays it.
+%% enter creates the agent r, which does not guard it and knows nobody before it; by present it knows q.  release and resign have one volition: r opens release, whose list of parents it has, and q or p proposes resign.  a of disallow is only in the state of r, and p's request names it (compiler/README.md, 53 to 55).  minors/self.glp plays it.
 %%
 %% days is a contract that requires the day, so that a contract compiled here has an agent that reads the date from its phone whenever it reads a trigger, and holds today(d), d that date, beside its app state, which no schema adds or deletes and which a schema requires and constrains a numeric variable by (vGLP, Section 5.4, "Speech-act schemas as local specifications": "we assume that every phone has the correct date, the date in UTC, and the compiled agent reads it from its phone whenever it computes a condition"; "while the day does not allow it the machine refuses it as unable"):
 %%
@@ -601,7 +601,7 @@ pragmas_named(minors, pragmas([list('"Contacts"', [knows])],
     [act(establish, '"Establish"', [], none, '"Contacts"', by([1])),
      act(acquaint, '"Acquaint"', [], said([[], [person(1), text('" asks."')]]), '"Contacts"', by([1])),
      act(enter, '"Enter"', ['"Name"'], none, '"Contacts"', by([2])),
-     act(meet, '"Meet"', [], said([[person(3), text('" asks."')], []]), '"Contacts"', by([3])),
+     act(present, '"Present"', [], said([[person(3), text('" asks."')], []]), '"Contacts"', by([3])),
      act(coparent, '"Coparent"', [], said([[person(3), text('" asks."')], [], [person(3), text('" asks."')]]), '"Contacts"', by([3])),
      act(release, '"Release"', [], said([[], [person(3), text('" asks."')]]), '"Contacts"', by([3])),
      act(resign, '"Resign"', [], said([[], [person(1), text('" resigns."')]]), '"Contacts"', by([1])),
@@ -961,7 +961,7 @@ minors([schema(establish, [],
         schema(enter, [],
           [rs(unguarded, [atom(identity, []), atom(parent, [role(2)])], [], [], [atom(identity, [])]),
            rs(guarded, [atom(parenting, [role(1)])], [], [atom(person, [])], [])]),
-        schema(meet, [],
+        schema(present, [],
           [rs(unguarded, [atom(knows, [role(2)])], [], [atom(parent, [role(3)])], []),
            rs(guarded, [atom(knows, [role(1)])], [], [atom(person, [])], []),
            rs(guarded, [], [], [atom(knows, [role(2)]), atom(parenting, [role(1)])], [])]),

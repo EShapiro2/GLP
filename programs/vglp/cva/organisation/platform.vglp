@@ -471,6 +471,11 @@ VSet      ::= all ; only(Ints).
 procedure schema_voters(Constant?, VSet).
 schema_voters(_, all) :- otherwise | true.
 
+procedure schema_creates(Constant?, Ints).
+schema_creates(found_by_an_organisation, [1])
+.
+schema_creates(_, []) :- otherwise | true.
+
 procedure schema_loose(Constant?, Preds, Preds).
 schema_loose(appoint, [], [has_officer])
 .
@@ -1820,7 +1825,8 @@ step(req(propose(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     st_id(St?, Id),
     meeting_peer(N?, Id?, Mp),
     meet_hello(Mp?, N?, St?, Out, Out1?, Thr, Thr1?, St0),
-    request_cond(N?, St0?, Cd, St1),
+    know_named(N?, St0?, St0k),
+    request_cond(N?, St0k?, Cd, St1),
     dispatch_request(Cd?, Th?, Ap0?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?).
 %% The person's yes to the question an arriving hello asks, their will for the acquaintance, held as their request propose(N), read as any request: the approval by which the agent answers yes, without asking again, the approval question the start of the proposer's attempt raises, and the Discover it holds, the hello sent back, the second of the two (vGLP 0b51a60, Section 5.4, "The compilation": "the person's yes is their will for the acquaintance with Q, which the agent goal holds, and by which it answers yes, without asking again, the approval question that the start of the proposer's attempt raises; on their no it does nothing"; "Discover is the sending of the second of the two hellos"); no next request question is asked on it, being no answer to one (the agent goal asks a request question "when it starts and the next when it reads the answer to the last").
 step(greeted(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
@@ -1855,7 +1861,8 @@ step(net(msg(_, intro(_, Q))), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, 
 step(net(msg(To, cargo(F, X))), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(To?), ground(F?), ground(X?), ground(St?) |
     st_app(St?, Ap0),
-    message_cond(X?, St?, Cd, St1),
+    know_start(X?, St?, Stk),
+    message_cond(X?, Stk?, Cd, St1),
     dispatch_message(Cd?, msg(To?, cargo(F?, X?)), F?, X?, Th?, Ap0?, Ls?,
         In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?).
 step(answered(At, YN), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
@@ -5311,6 +5318,45 @@ known_peer(P, Se, Rc, B?) :- ground(P?) |
     mem(P?, Se?, B1),
     mem(P?, Rc?, B2),
     and(B1?, B2?, B).
+%% An act that creates an agent which does not guard it (schema_creates, the roles of the agents that a schema creates so): a guard makes the key pair of the agent and starts its digital agent before the act is attempted, so whoever requests the act, or reads a start of it, knows the agent, and the agent knows each other participant once it reads the start (IVMAT aa776dc, Section 2, the paragraph after Definition "Voters, Recipient").  No hello passes, for the agent has no person who could answer one.
+procedure know_named(Proposal?, St?, St).
+know_named(N, St, St1?) :- ground(St?) |
+    st_ms(St?, S),
+    name_class(N?, S?, C),
+    know_class(C?, St?, St1).
+procedure know_start(Cargo?, St?, St).
+know_start(start(At), St, St1?) :- attempt_class(At?, C), know_class(C?, St?, St1).
+know_start(_, St, St?) :- otherwise | true.
+procedure know_class(Class?, St?, St).
+know_class(C, St, St1?) :- ground(St?) |
+    term_spec(C?, Nm, Rs, B),
+    schema_creates(Nm?, Is),
+    know_made(Is?, Rs?, B?, St?, St1).
+procedure know_made(Ints?, RoleSpecs?, Binding?, St?, St).
+know_made([], _, _, St, St?).
+know_made([I|Is], Rs, B, St, St1?) :- ground(Rs?), ground(B?), ground(St?) |
+    persons_of([I?|Is?], B?, Ms),
+    role_persons(Rs?, 1, B?, Ps),
+    st_id(St?, Id),
+    know_made1(Ms?, Ps?, Id?, St?, St1).
+procedure know_made1(Peers?, Peers?, Peer?, St?, St).
+know_made1(Ms, Ps, Id, St, St1?) :- ground(Ms?), ground(Id?) |
+    mem(Id?, Ms?, Made),
+    know_made2(Made?, Ms?, Ps?, Id?, St?, St1).
+procedure know_made2(YesNo?, Peers?, Peers?, Peer?, St?, St).
+know_made2(yes, _, Ps, Id, St, St1?) :- know_peers(Ps?, Id?, St?, St1).
+know_made2(no, Ms, _, Id, St, St1?) :- know_peers(Ms?, Id?, St?, St1).
+procedure know_peers(Peers?, Peer?, St?, St).
+know_peers([], _, St, St?).
+know_peers([P|Ps], Id, St, St2?) :- ground(P?), ground(Id?), ground(St?) |
+    same(P?, Id?, Me),
+    known_st(P?, St?, K),
+    or(Me?, K?, No),
+    know_peer(No?, P?, St?, St1),
+    know_peers(Ps?, Id?, St1?, St2).
+procedure know_peer(YesNo?, Peer?, St?, St).
+know_peer(yes, _, St, St?).
+know_peer(no, P, St, St2?) :- ground(P?) | add_sent(P?, St?, St1), add_recd(P?, St1?, St2).
 procedure known_ok(Known?, YesNo).
 known_ok(allknown, yes).
 known_ok(unknown(_), no).
