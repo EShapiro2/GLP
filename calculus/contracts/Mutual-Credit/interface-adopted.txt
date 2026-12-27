@@ -1,5 +1,5 @@
 Interface pragmas
-Leave: Bob [Leave] <dollar> [Leave owed nothing] <dollar> [Officer leave] <dollar> [Officer leave owed nothing] <dollar>
+Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]
 Redeem member's coin: Bob [Redeem member's coin]
 Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Bob: Alice asks for your consent to swap.
