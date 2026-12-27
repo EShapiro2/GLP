@@ -38,6 +38,13 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
   /// When non-null, each scan request waits on this before completing.
   Completer<void>? startScanGate;
 
+  /// The paths the plugin holds, as [paths] returns them.
+  final List<BlePath> heldPaths = [];
+
+  /// Invoked for every disconnect request, so a test can play the plugin's
+  /// answer to it.
+  void Function(BleDisconnectRequest request)? onDisconnect;
+
   @override
   Future<void> initialize(BleInitializeOptions options) async {
     calls.add('initialize');
@@ -89,6 +96,7 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
   @override
   Future<void> disconnect(BleDisconnectRequest request) async {
     calls.add('disconnect:${request.pathId}');
+    onDisconnect?.call(request);
   }
 
   @override
@@ -97,7 +105,7 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
   }
 
   @override
-  Future<List<BlePath?>> paths() async => [];
+  Future<List<BlePath?>> paths() async => List.of(heldPaths);
 
   @override
   Future<void> dispose() async {
@@ -1478,6 +1486,99 @@ void main() {
       expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty,
           reason: 'An iOS central can never open a second link to a pair it '
               'is already peripherally attached to.');
+    });
+
+    BlePath heldPath(String pathId, BleRole role, BlePathState state) => BlePath(
+          pathId: pathId,
+          role: role,
+          state: state,
+          rssi: -55,
+          mtu: 23,
+          canSend: state == BlePathState.ready,
+        );
+
+    /// Plays iOS at the start of an app whose former process was killed: the
+    /// central paths that process left are handed back before Bluetooth is on.
+    void handBack(
+      _RecordingHostApi hostApi,
+      FakeGrassrootsBluetoothCallbacks callbacks,
+      List<BlePath> paths,
+    ) {
+      hostApi.heldPaths.addAll(paths);
+      paths.forEach(callbacks.pushPath);
+      hostApi.onDisconnect = (request) {
+        final path =
+            hostApi.heldPaths.firstWhere((p) => p.pathId == request.pathId);
+        hostApi.heldPaths.remove(path);
+        callbacks.pushPath(
+            heldPath(path.pathId, path.role, BlePathState.disconnected));
+      };
+    }
+
+    for (final left in [BlePathState.connecting, BlePathState.connected]) {
+      test(
+          'iOS dials on sight though its former process left two central paths '
+          'in state ${left.name}', () async {
+        final (hostApi, callbacks, _, _) = await build(
+          await _makeLowIdentity(),
+          platform: TargetPlatform.iOS,
+          appState: AppLifecycleState.resumed,
+        );
+        handBack(hostApi, callbacks, [
+          heldPath('central:OLD_1', BleRole.central, left),
+          heldPath('central:OLD_2', BleRole.central, left),
+          heldPath('peripheral:IN', BleRole.peripheral, BlePathState.ready),
+        ]);
+        await pumpEventQueue();
+
+        callbacks.pushAdapterState(BleAdapterState.poweredOn);
+        await pumpEventQueue();
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'ANDROID',
+          serviceUuids: [highPeerUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await pumpEventQueue();
+
+        expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), hasLength(1),
+            reason: 'The two paths have no time limit and never end by '
+                'themselves; held, they take both dial slots for good.');
+        expect(hostApi.calls.where((c) => c.startsWith('disconnect:')),
+            ['disconnect:central:OLD_1', 'disconnect:central:OLD_2'],
+            reason: 'They are cancelled at iOS too, which would otherwise '
+                'hand them back at every start. The inbound link stays.');
+      });
+    }
+
+    test('iOS keeps its own dial when Bluetooth is reported on again',
+        () async {
+      final (hostApi, callbacks, _, _) = await build(
+        await _makeLowIdentity(),
+        platform: TargetPlatform.iOS,
+        appState: AppLifecycleState.resumed,
+      );
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'ANDROID',
+        serviceUuids: [highPeerUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await pumpEventQueue();
+      expect(hostApi.calls, contains('connect:ANDROID'));
+      handBack(hostApi, callbacks, [
+        heldPath('central:ANDROID', BleRole.central, BlePathState.connecting),
+      ]);
+      await pumpEventQueue();
+
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+
+      expect(hostApi.calls.where((c) => c.startsWith('disconnect:')), isEmpty,
+          reason: 'Only what stands when Bluetooth is first on is left over '
+              'from the former process.');
     });
 
     test('iOS↔iOS pairs use the deterministic tiebreaker', () async {

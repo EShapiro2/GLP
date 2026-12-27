@@ -805,6 +805,8 @@ class BleTransportService extends TransportService {
       return;
     }
 
+    if (!_leftoverCentralPathsEnded) unawaited(_endLeftoverCentralPaths());
+
     // Adapter came back on. iOS resumes deferred scan/advertise itself, but
     // Android throws on a powered-off call so the prior start was dropped.
     // We re-issue both unconditionally when the transport is in `ready`;
@@ -812,6 +814,40 @@ class BleTransportService extends TransportService {
     // first via the plugin's idempotent path.
     if (state == TransportState.ready && !_stopped) {
       unawaited(start());
+    }
+  }
+
+  /// End the central paths that a former process of this app left behind.
+  ///
+  /// iOS keeps the connection attempts and the links of an app it kills, and
+  /// hands them back at the next start (`willRestoreState`). An attempt handed
+  /// back has no time limit, and a link handed back is never made ready. Each
+  /// would hold a dial slot (see [_inFlightCentralDials]) for good, and iOS
+  /// would hand it back at every later start too. The next sighting of the
+  /// peer dials anew.
+  ///
+  /// Runs once, when the adapter is first on: iOS hands the paths back before
+  /// that and takes a cancellation only from then on, and this process can
+  /// have dialled nobody yet.
+  Future<void> _endLeftoverCentralPaths() async {
+    _leftoverCentralPathsEnded = true;
+    final List<ble.BlePath> held;
+    try {
+      held = await _ble.paths();
+    } catch (e) {
+      debugPrint('[ble] could not read the paths left by a former process: $e');
+      _leftoverCentralPathsEnded = false;
+      return;
+    }
+    for (final path in held) {
+      if (path.role != ble.BleRole.central) continue;
+      if (path.state != ble.BlePathState.connecting &&
+          path.state != ble.BlePathState.connected) {
+        continue;
+      }
+      debugPrint('[ble] ending ${path.pathId}, left ${path.state.name} by a '
+          'former process of this app');
+      unawaited(disconnectDevice(path.pathId));
     }
   }
 
@@ -965,6 +1001,9 @@ class BleTransportService extends TransportService {
   /// Each `connectGatt` consumes a controller slot for ~5s on Android; too
   /// many parallel dials starve real connections.
   static const int _maxInFlightCentralDials = 2;
+
+  /// Whether [_endLeftoverCentralPaths] has run in this process.
+  bool _leftoverCentralPathsEnded = false;
 
   int _inFlightCentralDials() {
     var count = 0;
