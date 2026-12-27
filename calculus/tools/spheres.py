@@ -606,6 +606,8 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Warded Groups': [('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None)],     # a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
     # Establish, the act by which GLP gives a person identity, which toglp.py adds to the term: no clause of the spheres has it, so its button is in the first line of a clause (CSSN T23 and IVMAT T2, 2026-12-27)
     'Acquaintance': [('Acquaint: Alice [Acquaint] <person>', 'Acquaint: Alice [Establish]\n  Alice [Acquaint] <person>')],
+    # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
+    'Mutual Credit': [('Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>', 'Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]')],
     'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
     'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>')],     # GCE T6, 2026-12-23
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
@@ -658,6 +660,8 @@ def interfaces(abstract, digital, dname):
             if not skip:
                 keep.append(l)
         for old, new in IFP_RULES.get(n, []):
+            if new and all(x in keep for x in new.split('\n')):      # the owner's text on main has the line already (GO T19, 2026-12-27 11:05 UTC)
+                continue
             if old not in keep:
                 raise SystemExit("spheres.py: the Interface rule of %s does not apply: %r" % (n, old))
             if new is None:

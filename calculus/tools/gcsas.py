@@ -2695,14 +2695,16 @@ def refine_map(w, n, lex):
 
 def refine_lit(l, rmap, name=None):
     """A literal of a kind with its denomination: coin(Alice,Carol) is coin(Alice,Carol,Dollar); with name, that name
-    for the denomination (a place of a phrase)."""
+    for the denomination (a place of a phrase).  'Bob holds exactly 0 Orga-coins' says none of any denomination, so the
+    count of none has the wildcard there (GO T19, 2026-12-27 10:34 UTC, Mutual Credit's Leave)."""
     neg, p, a = l[0], l[1], tuple(l[2])
     k = (p, len(a), (a[-1][:1] if a and a[-1][:1] in MARK else ""))
     if k not in rmap:
         return l
     pb, spec = rmap[k]
     vals = [x.lstrip(MARK) for x in a]
-    return (neg, pb, tuple(m + (vals[i] if t_ == "v" else (name or i)) for t_, i, m in spec))
+    none = name is None and a[-1:] == ("#0",)
+    return (neg, pb, tuple(m + (vals[i] if t_ == "v" else "_" if none else (name or i)) for t_, i, m in spec))
 
 
 def refine_entries(w, n, entries, text=False):
@@ -3593,8 +3595,9 @@ def gen_votes_text(lex, o, org, name, label, mark, takers=None, agents=None):
 
 # ---- the two maps between a flat text and schemas ---------------------------------------
 
-def phi(lines, lex):
-    """The schemas of the lines of a flat text."""
+def phi(lines, lex, rmap=None):
+    """The schemas of the lines of a flat text; rmap is refine_map's, for a count of none, whose words name no
+    denomination (refine_lit)."""
     out = []
     for l in lines:
         m = ENTRY.match(l)
@@ -3621,6 +3624,7 @@ def phi(lines, lex):
         eff, cnd = lits_of(mm.group(2) if mm else low(body), lex), lits_of(conds, lex)
         rp = lex.refl_preds()
         cnd = [x for x in cnd if x[0] or not self_atom(x[1], x[2], rp)]
+        cnd = [refine_lit(x, rmap) if rmap and x[2][-1:] == ("#0",) else x for x in cnd]
         out.append(dict(kind="act", label=label, mark=mark, name=name, head=eff, same=same, must=must,
                         body=cnd + [d for d in ((False, p, a) for x, p, a in eff if x and WILD not in a) if d not in cnd], guards=[g for _, g in persons]))
     return out
@@ -3682,7 +3686,7 @@ def arg_bind(a, v, b):
 
 def phrase_of(l, ib):
     t, b = tb_of(l, ib)
-    return wild(fill(t, b), l[0])
+    return wild(fill(t, b).replace("_-denominated ", ""), l[0])       # of any denomination: the words name none (refine_lit)
 
 
 def guard_text(g, ir):
@@ -4312,7 +4316,7 @@ def main():
             put("gx", n, expanded(w, n))
             w.sasx[n] = sx0
             lex = w.lexicon(n)
-            res.append("commute " + ("yes" if norm(phi(get("flat", n), lex)) == norm(sx) else "NO"))
+            res.append("commute " + ("yes" if norm(phi(get("flat", n), lex, refine_map(w, n, lex))) == norm(sx) else "NO"))
             f2 = [w.contract(n).title + " (flat text)"] + psi(sx, lex)
             res.append("return " + ("yes" if f2 == get("flat", n) else "equivalent" if norm(phi(f2, lex)) == norm(phi(get("flat", n), lex)) else "NO"))
             back = decompile(w, n)

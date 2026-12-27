@@ -522,8 +522,16 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             # each note (below), which the cardinality binds, so that #n and *n are of one predicate (Code T49, 2026-12-26 12:51 UTC)
             x = 'X%d' % (len(bound) + 1)
             bound.append(x)
-            at = 'atom(%s, [%s])' % (l[1], ', '.join([o for o, _ in out] + ['const(%s)' % q(x)]))
-            return None, ['%s(cardinality([%s], %s, true), %s)' % (cmp('eq'), q(x), at, arg(exact))]
+            xs, os_ = [x], [o for o, _ in out]
+            for i, a in enumerate(args):        # a wildcard in a count is any value, a variable the count binds too
+                if a == '_':
+                    y = 'X%d' % (len(bound) + 1)
+                    bound.append(y)
+                    xs.append(y)
+                    val = (l[1], len(l[2]), i) in cplaces or any(k[1] == l[1] and len(k[2]) == len(l[2]) and k[2][i] in cvals for f in acts for k in f['head'] + f['body'])
+                    os_[i] = 'const(%s)' % q(y) if val else q(y)
+            at = 'atom(%s, [%s])' % (l[1], ', '.join(os_ + ['const(%s)' % q(x)]))
+            return None, ['%s(cardinality([%s], %s, true), %s)' % (cmp('eq'), ', '.join(q(x) for x in xs), at, arg(exact))]
         if mult is not None:        # a set of notes, one atom for each (Udi, 2026-11-24, design decisions 49 to 51; GSC's
             # set('N') and size('N'), GLP claude/project-thread-pgtsao 0daa1b8): the amount n is the size of the set
             sv = '%sSet' % mult
