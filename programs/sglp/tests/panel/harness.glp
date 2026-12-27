@@ -30,7 +30,8 @@ imported procedure population#person(Integer?, Profiles?, Person?, MutualRef?,
 exported procedure run(Integer?, Stream(YesNo)).
 run(K, As?) :-
     population # declaration(N, C, U, Seed),
-    run(N?, C?, U?, Seed?, K?, As).
+    run(N?, C?, U?, Seed?, K?, As1),
+    whole(As1?, As).
 
 %% run(N?, C?, U?, Seed?, K?, As): the run of one agent until C Us from Seed.
 procedure run(Integer?, Number?, Span?, Integer?, Integer?, Stream(YesNo)).
