@@ -780,6 +780,7 @@ def contract_term(n):
             for x, ks in kmemo[o].items():
                 out[x] = set(out.get(x, set())) | set(ks)
         return out
+    ORIGINS[n] = []
     for e in acts:
         e = dict(e, _kinds=kinds_of(e))
         t = term(e, agents, used, values, rlist_for(e, rlist), marks, consts, places, cplaces, persons_of(e), acts, anyof(e), cvals, nvals, prefs.get((e['label'], e['name'])), orders, operated, parties_of(e))
@@ -787,6 +788,7 @@ def contract_term(n):
             roles += 1
         else:
             out.append(t)
+            ORIGINS[n].append((re.match(r"\w+\('?(\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
     # The environment predicates: today, and those the Logic pragmas declare, 'Environment: x is nearby y.' (GSC's
@@ -834,6 +836,21 @@ def supers_of(n):
     return [contract_term(s)[0] for s in sorted(syntax.supercontracts(gcsas.World(NM.names_in('gr')), n))]
 
 
+ORIGINS = {}     # {contract: [(the name of a schema of its term, its act's name, the contracts of its act: that of its origin, then each that cites it)]}, filled by contract_term
+
+
+def origins(n):
+    """The schemas of the term of n whose act has the name of an act of another origin, each (name, contracts), the
+    contract of the origin first and then each that cites the act: in Warded Groups, create of Groups and Warded Groups,
+    and create_2 of Ward and Guardians.  An act is known by its origin, a contract and a name (the Calculus,
+    Section "Grassroots Contracts", the names of implications), and the term has its name only; a line of the Interface
+    pragmas of Groups is of the first (IVMAT T2, 2026-12-27 06:12 UTC)."""
+    of = {}
+    for _, act, o in ORIGINS[n]:
+        of.setdefault(act, set()).add(o[0])
+    return [(s, o) for s, act, o in ORIGINS[n] if len(of[act]) > 1]
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('-')]
     allnames = NM.names_in(os.path.join(ROOT, 'sasx'))
@@ -857,6 +874,11 @@ def main():
         else:
             open(p, 'w', encoding='utf-8').write(t + '\n')
             v = 'translated: %d schemas' % acts
+        po = os.path.join(ROOT, 'glp', NM.file_of(n) + '.origins.txt')      # the acts of one name, for adopt.py
+        if origins(n):
+            open(po, 'w', encoding='utf-8').write(''.join('%s %s\n' % (s, '+'.join(o)) for s, o in origins(n)))
+        elif os.path.exists(po):
+            os.remove(po)
         lines.append('%-10s %s' % (NM.file_of(n), v))      # a line by the file name, one word
         print(lines[-1], flush=True)
     if '--check' in sys.argv and not args:
