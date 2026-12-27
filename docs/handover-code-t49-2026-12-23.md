@@ -21,8 +21,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 - 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
-- GCE T6's `claude/project-thread-8q5633`: until the Calculus prints its five contracts; it goes with `spheres` or after it.
-- `spheres`: Udi holds it off main until all collaborators agree.  With it go: CSSN T23's Children (`claude/cssn-children-app-1798350706`, ab4cd978e or after; it has the record of Children), after which the screens are taken on the Mac and I tell CSSN; IVMAT T2's commits after 67dd76ac1 on `claude/project-thread-vi4qb8` (26bfffbed or after; tried with main 2026-12-27, all tests pass), which wait for Udi's yes to six edits in the vGLP paper (vGLP inbox, 2026-12-27); the row, the record and the `pragmas.sh --from` check of Warded Groups.  The Calculus is asked to run its checker on 50 contracts on spheres.
+- `spheres`: Udi holds it off main until all collaborators agree, and it needs his yes to IVMAT T2's six edits of the vGLP paper (vGLP inbox, 2026-12-27).  Its whole merge is tried 2026-12-27 and passes: /mnt/project-files/code/spheres-join-2026-12-27/join.bundle, branch `code-spheres-join`, of spheres 377982dbf, GO's f09cef279, CSSN's ab4cd978e, IVMAT T2's 813765376, GCE T6's 28b0f7a69 and main 07cee0da7.  At his word join what changed since, print again only that, test and push.  Then tell the five threads; the screens of CSSN are taken on the Mac.
 - vGLP's bae9c5954 (wards).
 - IVMAT's baseline is on main (766a24e42).  A change of the engine, `programs/vglp/cva/compiler` or `programs/sglp/cva` is told to IVMAT T2 and sGLP T17 first.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
