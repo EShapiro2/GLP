@@ -133,13 +133,6 @@ class BleTransportService extends TransportService {
   /// time in [_isIosPeerPubkey]).
   final Set<String> _iosMarkedPubkeyHexes = {};
 
-  /// Central pathIds we are tearing down for a wrong-order mixed-pair reform
-  /// (see `_onAdvertisement`). Advertisements arrive far faster than the
-  /// plugin's disconnect round-trip, so without this an ad burst would issue
-  /// duplicate disconnects. Entries clear when the path reaches a terminal
-  /// state in [_onPathChanged].
-  final Set<String> _reformingCentralPathIds = {};
-
   /// True while a `start()` call is in flight. Prevents re-entrant `start()`
   /// from `_onAdapterStateChanged` running concurrently with the original.
   bool _starting = false;
@@ -857,31 +850,6 @@ class BleTransportService extends TransportService {
       if (resolvedPubkey != null) {
         _iosMarkedPubkeyHexes.add(_pubkeyHexOf(resolvedPubkey));
       }
-
-      // Wrong-order mixed-pair reform (dual-role mandate, GNA, Appendix, "Dual-role BLE"). We are
-      // non-iOS, hold ONLY a central leg to this iOS identity, and its
-      // missing leg — an iOS-central second link toward us — is
-      // hardware-broken: the pair can never upgrade in place. The marker in
-      // THIS advertisement (not the sticky set) proves the iOS app is
-      // foregrounded right now, i.e. it can redial within seconds. So drop
-      // our wrong-order central leg and yield: the iPhone opens the first
-      // leg, and our reverse dial completes the dual-role pair. Backgrounded
-      // iPhones advertise no marker, so this self-damps — we never trade a
-      // working link away unless the peer is provably there to rebuild it.
-      if (!_isApple &&
-          !_hasLivePeripheralPathForServiceUuid(serviceUuid)) {
-        final centralId = _liveCentralPathIdForServiceUuid(serviceUuid);
-        if (centralId != null && !_reformingCentralPathIds.contains(centralId)) {
-          _reformingCentralPathIds.add(centralId);
-          debugPrint(
-            '[ble] reforming wrong-order pair: dropping our central leg '
-            '$centralId so the (foregrounded) iOS peer can open the first '
-            'leg; we reopen ours as the reverse leg.',
-          );
-          unawaited(disconnectDevice(centralId, forget: true));
-          return;
-        }
-      }
     }
 
     // Drop advertisements from a rotated radio MAC when we already have a
@@ -1409,9 +1377,6 @@ class BleTransportService extends TransportService {
       case ble.BlePathState.failed:
       case ble.BlePathState.disconnected:
       case ble.BlePathState.stale:
-        // A reform teardown (wrong-order mixed pair) has completed its
-        // disconnect round-trip; allow future reforms for this pathId.
-        _reformingCentralPathIds.remove(path.pathId);
         if (path.state == ble.BlePathState.failed &&
             path.role == ble.BleRole.central) {
           store.dispatch(BleDeviceConnectionFailedAction(path.pathId));

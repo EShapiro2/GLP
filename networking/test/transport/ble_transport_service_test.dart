@@ -1568,78 +1568,69 @@ void main() {
     });
 
     test(
-        'wrong-order mixed pair reforms: a fresh iOS marker drops our '
-        'central-only leg so the pair can rebuild in the right order',
-        () async {
-      final iosPeer = await _makeIdentity();
-      final (hostApi, callbacks, store, _) =
-          await build(await _makeIdentity());
+        'an Android that opened a mixed pair\'s first link keeps it, however '
+        'often the iOS peer is seen', () async {
+      // The iPad test of 2026-12-27: the Android held the only link, dropped
+      // it at each advertisement of the iPad in the foreground, and dialled
+      // again at the next one, since it had first seen the iPad longer ago
+      // than the fallback. One hundred drops in eight minutes.
+      final iosPeer = await _makeLowIdentity();
+      final (hostApi, callbacks, store, _) = await build(
+        await _makeHighIdentity(),
+        firstMoverFallback: Duration.zero,
+      );
+      void path(BlePathState state) => callbacks.pushPath(BlePath(
+            pathId: 'central:IPAD',
+            role: BleRole.central,
+            state: state,
+            rssi: -55,
+            mtu: 247,
+            canSend: state == BlePathState.ready,
+          ));
+      var dials = 0;
+      var drops = 0;
+      // Sees the iPad once, and does with the radio what the layer asks.
+      Future<void> sighting() async {
+        hostApi.calls.clear();
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'IPAD',
+          advertisedName: grassrootsIosLocalName,
+          serviceUuids: [iosPeer.bleServiceUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+        if (hostApi.calls.contains('disconnect:central:IPAD')) {
+          drops++;
+          path(BlePathState.disconnected);
+        }
+        if (hostApi.calls.contains('connect:IPAD')) {
+          dials++;
+          path(BlePathState.connecting);
+          path(BlePathState.ready);
+          await Future<void>.delayed(Duration.zero);
+          store.dispatch(PeerAnnounceReceivedAction(
+            underSession: true,
+            publicKey: iosPeer.publicKey,
+            protocolVersion: 1,
+            transport: PeerTransport.bleDirect,
+            bleCentralDeviceId: 'central:IPAD',
+          ));
+        }
+        await Future<void>.delayed(Duration.zero);
+      }
 
-      // Wrong-order formation: WE dialed the iPhone first (marker was
-      // invisible — backgrounded iOS). Central leg live, no inbound leg.
-      callbacks.pushAdvertisement(BleAdvertisement(
-        remoteId: 'IPHONE_ADV',
-        serviceUuids: [iosPeer.bleServiceUuid],
-        rssi: -55,
-        connectable: true,
-      ));
-      callbacks.pushPath(BlePath(
-        pathId: 'central:IPHONE_ADV',
-        role: BleRole.central,
-        state: BlePathState.ready,
-        rssi: -55,
-        mtu: 247,
-        canSend: true,
-      ));
-      await Future<void>.delayed(Duration.zero);
-      store.dispatch(PeerAnnounceReceivedAction(
-        underSession: true,
-        publicKey: iosPeer.publicKey,
-        protocolVersion: 1,
-        transport: PeerTransport.bleDirect,
-        bleCentralDeviceId: 'central:IPHONE_ADV',
-      ));
-      await Future<void>.delayed(Duration.zero);
-      hostApi.calls.clear();
+      for (var i = 0; i < 20; i++) {
+        await sighting();
+      }
 
-      // The iPhone foregrounds: its advertisement carries the marker again.
-      // The pair's missing leg (iOS-central second link toward us) is
-      // hardware-broken, so the only path to dual-role is reform.
-      callbacks.pushAdvertisement(BleAdvertisement(
-        remoteId: 'IPHONE_ADV',
-        advertisedName: grassrootsIosLocalName,
-        serviceUuids: [iosPeer.bleServiceUuid],
-        rssi: -54,
-        connectable: true,
-      ));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(hostApi.calls.where((c) => c == 'disconnect:central:IPHONE_ADV'),
-          hasLength(1),
-          reason: 'A fresh marker proves the iPhone is foregrounded and can '
-              'redial; dropping our wrong-order central leg is the only way '
-              'this pair reaches dual-role.');
-      expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty,
-          reason: 'We yield after the reform teardown — the iPhone opens the '
-              'first leg.');
-
-      // Ad bursts must not issue duplicate teardowns while the disconnect
-      // round-trip is in flight.
-      callbacks.pushAdvertisement(BleAdvertisement(
-        remoteId: 'IPHONE_ADV',
-        advertisedName: grassrootsIosLocalName,
-        serviceUuids: [iosPeer.bleServiceUuid],
-        rssi: -54,
-        connectable: true,
-      ));
-      await Future<void>.delayed(Duration.zero);
-      expect(hostApi.calls.where((c) => c == 'disconnect:central:IPHONE_ADV'),
-          hasLength(1),
-          reason: 'Reform is idempotent per teardown round-trip.');
+      expect((dials: dials, drops: drops), (dials: 1, drops: 0),
+          reason: 'A working link is never dropped for a better one: the pair '
+              'has one link, and messages go both ways on it.');
     });
 
     test(
-        'a dual-role mixed pair does NOT reform on marker sightings',
+        'a dual-role mixed pair keeps both legs on marker sightings',
         () async {
       final iosPeer = await _makeIdentity();
       final (hostApi, callbacks, store, _) =
@@ -1684,8 +1675,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(hostApi.calls.where((c) => c.startsWith('disconnect:')), isEmpty,
-          reason: 'Both legs are live — dual-role is achieved; reform must '
-              'never touch a healthy pair.');
+          reason: 'Both legs are live — dual-role is achieved, and no '
+              'sighting may touch a healthy pair.');
     });
   });
 
