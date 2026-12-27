@@ -24,6 +24,8 @@ bash tool/sim_screens.sh
 
 The script plays on the simulator the scenario of `glp_multiagent/test/apps_screens_test.dart` (`integration_test/apps_screens_test.dart`), the screens of the apps and these six, taking each person's acts by tapping on their phone's controls; at each screen the host takes the simulator's screenshot and `tool/sim_shot.py` frames it and writes it here.  The same scenario runs headless in the suite, `flutter test test/apps_screens_test.dart`: it takes every act and checks every screen, and writes nothing.
 
+The six files here, and `cssn-village.png`, are of the contract before 2026-12-27, and the table says what they show.  They are to be retaken on the contract of this directory: `sim_screens.sh` for the six, `village.py` for the village.  In the new screens the tab of a guardian is Children for (1) and for (6), which has Of age in Dave's row; (1) has Child acquaint in Carol's row; Carol is not asked when Alice enters her; and Children of one guardian befriend, Child unfriend and the rest are by the names of `../Children.txt`.  The table is written again with the files.
+
 | File | What it shows |
 |---|---|
 | `cssn-app-1.png` | (1) Alice's Children tab, after she and Bob come to know each other and befriend: Carol, her child, and in her row the acts of a parent of Carol, Resign, End parent, Parent unfriend, Child acquaint, Retire, Parent close and Child withdraw.  Retaken on the iOS Simulator at GLP main 8f1f1f57, 2026-11-16, as are the other five. |
