@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 4.4 and cites a clause as Commercial Bank:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Bank, instantiating its bylaws and restricting it.
-% Last changed: 2026-11-24, by GO #15: Interface fields of Lend and Loan as pragmas.sh at vGLP dd9806dd gives them on the Calculus's set terms.
+% Last changed: 2026-12-27, by GO T19: the Interface line Officer expel names no decider beside Bob, who is an officer and so one of those who decide.
 % Schemas: Commercial-Bank.glp beside this file.
 Commercial Bank
 Commercial Bank inherits from Bank.
@@ -45,8 +45,7 @@ Leave, Expel: Bob [Leave] <director>
   DeciderB: Bob consents to end his participation in Orga.
   Codecider: Bob consents to end his participation in Orga.
   CodeciderB: Bob consents to end his participation in Orga.
-  Bob [Officer expel] <officer> <director>
-  Decider: Bob consents to end his participation and his office in Orga.
+  Bob [Officer expel] <director>
   DeciderB: Bob consents to end his participation and his office in Orga.
   Codecider: Bob consents to end his participation and his office in Orga.
   CodeciderB: Bob consents to end his participation and his office in Orga.

@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 4.5 and cites a clause as Central Bank:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Bank, instantiating its bylaws and restricting it.
-% Last changed: 2026-11-25, by GO #15: Lend with <term>, as pragmas.sh gives it on the compound bond(Day) terms (Calculus c679a4a).
+% Last changed: 2026-12-27, by GO T19: the Interface line Officer expel names no decider beside Bob, who is an officer and so one of those who decide.
 % Schemas: Central-Bank.glp beside this file.
 Central Bank
 Central Bank inherits from Bank.
@@ -46,8 +46,7 @@ Leave, Expel: Bob [Leave] <governor>
   DeciderB: Bob consents to end his participation in Orga.
   Codecider: Bob consents to end his participation in Orga.
   CodeciderB: Bob consents to end his participation in Orga.
-  Bob [Officer expel] <officer> <governor>
-  Decider: Bob consents to end his participation and his office in Orga.
+  Bob [Officer expel] <governor>
   DeciderB: Bob consents to end his participation and his office in Orga.
   Codecider: Bob consents to end his participation and his office in Orga.
   CodeciderB: Bob consents to end his participation and his office in Orga.
