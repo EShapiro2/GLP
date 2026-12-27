@@ -29,7 +29,7 @@ Also on 2026-12-26: da6dd3815 (`:reductions`, Udi's yes 16:55 UTC), 0e994a627 (s
 - Calculus T31's `syntax/3` (`programs/gsc/syntax.glp`, 5178d1cbd) comes to main with `spheres`; `check/2` and the compiler do not change.
 - Audit issue 339, item 5: written, /mnt/project-files/code/issue-339-2026-12-26/ground-resume.patch; waits for Udi's yes to IGLP's paragraph (GLP #21).
 
-- sGLP T17 sends sGLP's change with widowed_writer in each answer procedure; Code merges it.  IVMAT T2 writes the stages of the compiler of contracts on `claude/project-thread-vi4qb8`: stages 1 and 2 are at de35c77d1; it proposes to merge them with stage 3 (00:56 UTC), and then every record and the platforms of programs/apps are printed again; run VG, APPS and CAS whole.
+- sGLP T17 is asked for a check of the record GSG village3 under ten minutes (Udi, 2026-11-04), since its replay takes 13.  IVMAT T2 writes the stages of the compiler of contracts on `claude/project-thread-vi4qb8`: stages 1 and 2 are at de35c77d1; it proposes to merge them with stage 3 (00:56 UTC), and then every record and the platforms of programs/apps are printed again; run VG, APPS and CAS whole.
 - 271 comes without the code of GNA's decision 52 (GLP d29695676, 845b53adc), unless Udi approves its text (GSA T14, 22:06 UTC).
 
 ## Next step

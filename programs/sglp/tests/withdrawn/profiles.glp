@@ -1,0 +1,33 @@
+%% Printed by programs/sglp/transform/transform.glp from the sGLP source in the term form
+%% (README.md, "The term form"); edit the source and run transform.sh, not this file.
+%% transform(given, profiles)
+
+%% A person, its key, its role and its attributes (Section 3, Definition "Person, Census"): the source defines no Person, so it is that of the persons run n agents draws, person(K, agent, []).
+Person ::= person(Constant, Constant, List(Constant)).
+
+%% person(agreeable)
+%% binds(Poll, agreeable_poll)
+exported procedure agreeable_poll(Poll?, Person?, Integer?, MutualRef?).
+agreeable_poll(P, _, S, _)
+:-
+random(S?, 100, K, _)
+,
+rated(0.000011574074074074073, Tok)
+,
+agreeable_answer(Tok?, K?, P?)
+.
+procedure agreeable_answer(Token?, Integer?, Poll?).
+agreeable_answer(stop, _, _)
+.
+agreeable_answer(go(_), K, poll(_, yes))
+:-
+'=<'(K?, 80)
+|
+true
+.
+agreeable_answer(go(_), K, poll(_, no))
+:-
+'>'(K?, 80)
+|
+true
+.
