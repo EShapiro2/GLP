@@ -4429,7 +4429,7 @@ known_peer(P, Se, Rc, B?) :- ground(P?) |
     mem(P?, Se?, B1),
     mem(P?, Rc?, B2),
     and(B1?, B2?, B).
-%% An act that creates an agent which does not guard it (schema_creates, the roles of the agents that a schema creates so): a guard makes the key pair of the agent and starts its digital agent before the act is attempted, so whoever requests the act, or reads a start of it, knows the agent, and the agent knows each other participant once it reads the start (IVMAT aa776dc, Section 2, the paragraph after Definition "Voters, Recipient").  No hello passes, for the agent has no person who could answer one.
+%% An act that creates an agent (schema_creates, the roles of the agents that a schema creates): a guard makes the key pair of the agent and starts its digital agent before the act is attempted, so whoever requests the act, or reads a start of it, knows the agent, and the agent knows each other participant once it reads the start (IVMAT aa776dc, Section 2, the paragraph after Definition "Voters, Recipient").  No hello passes, for the agent has no person who could answer one.
 procedure know_named(Proposal?, St?, St).
 know_named(N, St, St1?) :- ground(St?) |
     st_ms(St?, S),
