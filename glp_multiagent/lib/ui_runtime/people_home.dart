@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'bridge.dart';
 import 'construct_family.dart';
 import 'named_widgets.dart' show personName;
+import 'nicknames.dart';
 import 'peer_sessions.dart';
 import 'term.dart';
 
@@ -126,17 +127,72 @@ Widget peopleHome(
   );
 }
 
+/// The key of the button that names a person on their row, and of its dialog's field.
+ValueKey<String> nicknameButtonKey(int id, String k) => ValueKey('$id:nickname:$k');
+const ValueKey<String> nicknameFieldKey = ValueKey('nickname:field');
+
+/// The key shown short beside a nickname: its first eight characters.
+String shortKey(String k) => k.length > 12 ? '${k.substring(0, 8)}…' : k;
+
+/// Since 2026-12-27: the row names the person by their nickname where the device's person gave one, the key beside
+/// it, and has a button to give, change or take away the nickname (nicknames.dart).
 Widget _personRow(int id, PersonStatusView p, bool session) {
   final link = linkStatusWords(
       linkStatus(session: session, glpLinkOpen: p.linked));
+  final k = displayText(p.key);
+  final nick = nicknames.of(k);
   return Padding(
-    key: personRowKey(id, displayText(p.key)),
+    key: personRowKey(id, k),
     padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Text([
-      personName(p.key),
-      p.relationWords,
-      link,
-      if (p.vouchEnded) 'Vouch ended',
-    ].join(' · ')),
+    child: Row(children: [
+      Expanded(
+        child: Text([
+          if (nick != null) '$nick (${shortKey(k)})' else personName(p.key),
+          p.relationWords,
+          link,
+          if (p.vouchEnded) 'Vouch ended',
+        ].join(' · ')),
+      ),
+      Builder(
+        builder: (context) => IconButton(
+          key: nicknameButtonKey(id, k),
+          tooltip: nick == null ? 'Give a nickname' : 'Change the nickname',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          onPressed: () => editNickname(context, k),
+        ),
+      ),
+    ]),
   );
+}
+
+/// Ask the person for the nickname of [key], and keep it: Save keeps what she typed, an empty name taking the
+/// nickname away, and Remove takes it away.
+Future<void> editNickname(BuildContext context, String key) async {
+  final had = nicknames.of(key);
+  final field = TextEditingController(text: had ?? '');
+  final name = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(had == null ? 'Give a nickname' : 'Change the nickname'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Only you see it, on this device. Their key: ${shortKey(key)}',
+            style: Theme.of(context).textTheme.bodySmall),
+        TextField(
+          key: nicknameFieldKey,
+          controller: field,
+          autofocus: true,
+          maxLength: Nicknames.maxLength,
+          decoration: const InputDecoration(labelText: 'Nickname'),
+          onSubmitted: (v) => Navigator.of(context).pop(v),
+        ),
+      ]),
+      actions: [
+        if (had != null) TextButton(onPressed: () => Navigator.of(context).pop(''), child: const Text('Remove')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(field.text), child: const Text('Save')),
+      ],
+    ),
+  );
+  if (name != null) nicknames.set(key, name);
 }

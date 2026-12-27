@@ -16,13 +16,16 @@
 /// person (invitation_code.dart).
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'invitation_code.dart';
 import 'pairing.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
 import 'ui_runtime/home_actions.dart' show HomeActionsScope;
+import 'ui_runtime/nicknames.dart';
 import 'ui_runtime/qr_code.dart' as face_to_face;
 
 /// The mini-apps the app carries, by the name the person installs them under (home.vglp,
@@ -92,6 +95,13 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
       prior?.call();
       if (mounted) setState(() {});
     };
+    // Since 2026-12-27: on a phone, the nicknames the person gives are kept in a file of the app's own directory,
+    // apart for each person (nicknames.dart); a browser keeps them in its storage (main_web.dart).
+    if (!kIsWeb && !nicknames.attached) {
+      getApplicationSupportDirectory().then((d) {
+        if (!nicknames.attached) nicknames.attach(FileNicknameKeeper('${d.path}/agents/${host.agentId}.nicknames.json'));
+      }).catchError((_) {});
+    }
   }
 
   String _title(String app) => carriedTitles[app] ?? app;
@@ -220,7 +230,11 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // Since 2026-12-27: a nickname given or changed is shown at once wherever the person is named (nicknames.dart).
+      ListenableBuilder(listenable: nicknames, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     if (widget.desktop) {
       return LayoutBuilder(

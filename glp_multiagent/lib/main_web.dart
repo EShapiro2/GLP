@@ -36,6 +36,7 @@ import 'superapp_apps.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/agent_surface.dart';
 import 'ui_runtime/look.dart';
+import 'ui_runtime/nicknames.dart';
 import 'ui_runtime/plain_look.dart';
 import 'web/web_files.dart';
 import 'web/web_layout.dart';
@@ -54,6 +55,7 @@ void main() {
     _fresh = true;
   }
   useMemoryFiles();
+  nicknames.attach(_WebNicknameKeeper());
   runApp(const WebApp());
   // The page's own line, which said the app was opening, goes.
   web.document.getElementById('loading')?.remove();
@@ -81,6 +83,15 @@ class _Frame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(body: SafeArea(child: child));
+}
+
+/// The nicknames the person gives, kept in the browser's storage with her other things (nicknames.dart).
+class _WebNicknameKeeper implements NicknameKeeper {
+  @override
+  String? read() => WebKept.get('nicknames');
+
+  @override
+  bool write(String json) => WebKept.set('nicknames', json);
 }
 
 /// The browser's guardian, kept in the browser's storage with its other things, the person's under `?as=`, and

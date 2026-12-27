@@ -13,6 +13,7 @@ import 'package:glp_runtime/vglp/canonical.dart'
 
 import 'bridge.dart';
 import 'construct_family.dart';
+import 'nicknames.dart';
 import 'tab_screen.dart';
 import 'term.dart';
 import 'typed_before.dart';
@@ -38,7 +39,11 @@ ValueKey<String> answerKey(int id, String c, List<int> at) =>
 ValueKey<String> sentenceKey(int id) => ValueKey('$id:sentence');
 
 /// A person shown by name: their key, its underscores as spaces and each word capitalised, `alice` as Alice and `acme_ltd` as Acme Ltd (GAI #5 Cowork, Code_inbox.md, 2026-10-19 21:09 UTC, item 1).
-String personName(GTerm p) => [
+///
+/// Since 2026-12-27: a person the device's person gave a nickname is shown by it (nicknames.dart).
+String personName(GTerm p) =>
+    nicknames.of(displayText(p)) ??
+    [
       for (final w in displayText(p).split('_'))
         if (w.isNotEmpty) '${w[0].toUpperCase()}${w.substring(1)}'
     ].join(' ');
