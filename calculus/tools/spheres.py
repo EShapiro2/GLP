@@ -29,6 +29,8 @@ digital sphere has Digital X for each abstract X that a contract of the digital 
     python3 calculus/tools/spheres.py --check   prints what differs from what is written, and exits 1 if anything does
     python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
                                                 NAMES.txt, tools/), on which tools/gcsas.py is run
+    --ref REF, after any of them                reads the owners' texts of GLP at REF (default: origin/main); the build
+                                                of the site has --ref HEAD, so a change of main waits for the merge
 """
 import json, os, re, shutil, sys
 
@@ -36,6 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import names as NM
 
+REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'origin/main'
 SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
 FILES = ('contract.txt', 'logic-pragmas.txt')
 
@@ -619,7 +622,8 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
                   ('  Wendy: Alice asks to be your guardian.', None),
                   ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
     'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
-    'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>')],     # GSA T13, 16:04 UTC, item 5
+    'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <dora> <mail> <name> [Delist me unshown] <dora> <mail> <name>')],     # GSA T13, 16:04 UTC, item 5; GSA T14, 2026-12-27 20:27 UTC, item 3
+    'AppStore': [('Listing: Carol [List] [Delist]', 'Listing: Carol [List] [Delist] <prog> <bob>')],     # GSA T14, the same
     'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)
     'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
     'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
@@ -646,7 +650,7 @@ def interfaces(abstract, digital, dname):
     X has X's, Digital X has them too, and a contract of the digital sphere alone its own."""
     try:
         import owners
-        files = owners.owner_files('origin/main')
+        files = owners.owner_files(REF)
     except Exception:
         return
     def text_of(n):
@@ -695,6 +699,7 @@ IMP_RULES = {
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
                     "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
                    (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
+                   (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
                     "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
     'Digital Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
@@ -717,7 +722,7 @@ def implementation_of(text):
 def implementations(digital):
     try:
         import owners
-        files = owners.owner_files('origin/main')
+        files = owners.owner_files(REF)
     except Exception:
         return
     for n, rules in IMP_RULES.items():

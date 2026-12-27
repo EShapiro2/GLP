@@ -4,6 +4,6 @@ Look: 🏪, os
 Stores: Alice trusts stores of her choice.
 Listings: Carol's store lists programs.
 Open store: Carol [Open store]
-Listing: Carol [List] [Delist]
+Listing: Carol [List] [Delist] <prog> <bob>
 Store trust: Alice [Trust store] [Untrust store]
 Install from store: Alice [Install from store] <prog> <bob>
