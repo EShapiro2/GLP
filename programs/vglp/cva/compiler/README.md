@@ -182,4 +182,6 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 
 62. **A contract over the abstract sphere.**  Where a `NAME.txt` has the line `% Sphere: abstract.`, `pragmas.sh` reads each contract that it is written from in its directory of `calculus/abstract` (`contract.txt`, `logic-pragmas.txt` and `interface-pragmas.txt`, the last absent where the contract has none), and in no other place (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:27 UTC).
 
+63. **A class met is put first.**  The machine's list of the classes it met had each new class last, and `act_find` reads the list from its first entry.  In a long run the list grows, and the acts under way are of the classes met last (sGLP T17, IVMAT_inbox.md, 2026-12-27 06:41 UTC).  A new class is now first (`add_info`).  The acts and the messages are the same (`tools/cloud/bench/compiler/cycle.py`).
+
 vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
