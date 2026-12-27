@@ -1,10 +1,10 @@
 # Code T49's handover, 2026-12-23 22:43 UTC (it stays)
 
-Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted eight times (the eighth time 2026-12-27, about 07:45 UTC).
+Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Opus 5.6.  It compacted nine times (the ninth time 2026-12-27, about 20:50 UTC).
 
 ## Main
 
-2026-12-26: c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  2026-12-27: 9ba296b63 (05:50 UTC), IVMAT T2's compiler of contracts, stages 1 to 4 and Children, with sGLP T17's shorter checks; 1aa919dc8 (07:35 UTC), its 67dd76ac1.  A whole print of the 77 records takes about 90 minutes.  Print first the platforms of programs/apps, Liquid Cooperative and Secure Friendship, which VG and the records read.
+2026-12-26: c14303d99 (issue 339, items 1 to 4), d2b7fd80e (339, the card of a person who left: a question whose reader the program drops is closed; GLP T23's yes), 4ebc41340 (sGLP T17's test cycle).  571830a45 (2026-12-27): sGLP's relay, with the mend of the engine's scan.  2026-12-27: 9ba296b63 (05:50 UTC), IVMAT T2's compiler of contracts, stages 1 to 4 and Children, with sGLP T17's shorter checks; 1aa919dc8 (07:35 UTC), its 67dd76ac1.  Print first the platforms of programs/apps, Liquid Cooperative and Secure Friendship, which VG and the records read.
 
 ## Lost with T48's container
 
@@ -13,12 +13,12 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 
 ## Held
 
-- IVMAT T2's new pragmas for AppStore ("Listing") and Directory ("Delist me"): until GSA T14's yes (GSA_inbox, 2026-12-27 03:20 UTC); then write them and print both records.
+- GSA T14's mend of Rendezvous:4: /mnt/project-files/code/rendezvous-withdraw-2026-12-27/rendezvous-main.patch; until Calculus T31 gives the verdicts of its five contracts off main; then adopt, print, test, push.
 - Audit issue 322's branch: until GLP's 13 Persistence items are in IGLP (Cowork session GLP #21; GLP T23 mails the commit).  Then code items 3, 4, 5 and 9; run QD and QF; merge; mail GLP T23 and Audit T12 the commit.  Then, with Phones: the host asks the platform for time to finish the save.
 - Pull request 256, which holds 267 since 2026-12-26 (5fe715ec1): until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 271 at 96f0534e0: GSA said yes to its content; until 256 is in, its base is on 256's head with 272's fix, and Udi's yes to GNA's four items.
 - Audit issue 338: its code is on main (d2446ffea, pull request 273).  274 is on main (78487ec86).  Open: the paper's sentences.
-- 269, then 270: until GFF's check of the clauses, Yuval's revision and Udi's yes to Sections 4 and 5.
+- 269, then 270: until GFF's check of Yuval's revision 7acddb76d and Udi's yes to Sections 4 and 5.
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
 - `spheres`: it waits until the four papers (Calculus, digital, IVMAT, CSSN) are done, and nobody asks Udi for it before (Udi, 2026-12-27 17:46 UTC: "we said we do nothing till four papers are done, no?").  It needs his yes to IVMAT T2's six edits of the vGLP paper (vGLP inbox, 2026-12-27).  Its whole merge is tried 2026-12-27 and passes: /mnt/project-files/code/spheres-join-2026-12-27/join.bundle, branch `code-spheres-join`, of spheres 377982dbf, GO's f09cef279, CSSN's ab4cd978e, IVMAT T2's 813765376, GCE T6's 28b0f7a69 and main 07cee0da7.  At his word join what changed since, print again only that, test and push.  Then tell the five threads; the screens of CSSN are taken on the Mac.
