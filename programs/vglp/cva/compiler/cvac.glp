@@ -3584,10 +3584,26 @@ conj_binds([_|Cs], I, B?) :- otherwise | conj_binds(Cs?, I?, B).
 
 %% The contract, contract_schemas([S_1, ..., S_n]), and each schema under its name, schema_entry(Name, S_i), the schema of a name being found by its clause and not by building the whole contract at every look-up (Code #12's change 1 of 2026-10-20 11:55 UTC, approved by vGLP #18 Cowork as implementation, Code_inbox.md 12:03 UTC); a name of no schema has the schema of no roles, schema(Name, [], []).
 procedure schema_lines(TSchemas?, String, Lines).
-schema_lines(Ct, T1?, ['', 'procedure schema_entry(Constant?, Schema).'|Le?]) :- ground(Ct?) |
+schema_lines(Ct, T1?, ['', 'procedure unguarded_schemas(Schemas).', Tu?, '.', '', 'procedure schema_entry(Constant?, Schema).'|Le?]) :- ground(Ct?) |
+    unguarded_of(Ct?, Us),
+    U0 =.. [unguarded_schemas, Us?],
+    term_to_string(U0?, Tu),
     T0 =.. [contract_schemas, Ct?],
     term_to_string(T0?, T1),
     entry_lines(Ct?, Le).
+%% The schemas with no guarding role, unguarded_schemas([S_1, ..., S_k]): opening/3 reads these at each view, and an agent opens the classes of no other (opened1), so it does not go through the whole contract (sGLP T17, IVMAT_inbox.md, 2026-12-27 05:29 UTC).
+procedure unguarded_of(TSchemas?, TSchemas).
+unguarded_of([], []).
+unguarded_of([X|Xs], Us?) :- ground(X?) |
+    schema_guards(X?, Gs),
+    unguarded_of(Xs?, Us1),
+    unguarded_keep(Gs?, X?, Us1?, Us).
+procedure schema_guards(TSchema?, Ints).
+schema_guards(schema(_, _, Rs), Gs?) :- guard_indices1(Rs?, 1, Gs).
+schema_guards(lschema(_, _, Rs, _), Gs?) :- guard_indices1(Rs?, 1, Gs).
+procedure unguarded_keep(Ints?, TSchema?, TSchemas?, TSchemas).
+unguarded_keep([], X, Us, [X?|Us?]).
+unguarded_keep([_|_], _, Us, Us?).
 procedure entry_lines(TSchemas?, Lines).
 entry_lines([], ['schema_entry(Nm, schema(Nm?, [], [])) :- otherwise | true.']).
 entry_lines([X|Xs], [E?, '.'|L?]) :- ground(X?) |

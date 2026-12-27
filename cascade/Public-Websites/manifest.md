@@ -1,10 +1,10 @@
 # A run of the cascade on Public-Websites
 
-- Contract: `Public-Websites` (`public_websites` to the checker), its owner's two files `programs/gw/Public-Websites.txt` and `programs/gw/Public-Websites.glp`, copied here as they stood at `c2ebcdd7`.
+- Contract: `Public-Websites` (`public_websites` to the checker), its owner's two files `programs/gw/Public-Websites.txt` and `programs/gw/Public-Websites.glp`, copied here as they stood at `67dd76ac`.
 - The paper: ` (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/gw/Public-Websites.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/gw/Public-Websites.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-27 05:21 UTC by `cascade.sh public_websites`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `c2ebcdd7`; each artefact's source and tool:
+- Run on 2026-12-27 07:27 UTC by `cascade.sh public_websites`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `67dd76ac`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|

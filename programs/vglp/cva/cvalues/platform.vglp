@@ -93,6 +93,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(establish, [], [rs(guarded, [atom(identity, [])], [], [], [])]), schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, [])], [])]), schema(issue, [num(t), num(n)], [rs(guarded, [atom(note, [num(t), num(n)])], [], [atom(identity, [])], [atom(note, [num(t), num(n)])])]), schema(pay, [num(t), num(n)], [rs(guarded, [], [atom(note, [num(t), num(n)])], [atom(knows, [role(2)])], []), rs(guarded, [atom(note, [num(t), num(n)])], [], [atom(knows, [role(1)])], [])]), schema(redeem, [num(d), num(n)], [rs(guarded, [], [atom(note, [cmp(bond, [num(d)]), num(n)])], [atom(knows, [role(2)])], []), rs(guarded, [atom(note, [cmp(bond, [num(d)]), num(n)])], [], [atom(knows, [role(1)])], [])]), schema(bonded, [], [rs(guarded, [atom(bonded, [])], [], [atom(note, [cmp(bond, [num('_1')]), num('_2')])], [atom(bonded, [])])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(establish, schema(establish, [], [rs(guarded, [atom(identity, [])], [], [], [])]))
 .
@@ -2755,7 +2759,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

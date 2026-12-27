@@ -62,6 +62,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(adopt, [], [rs(guarded, [atom(bylaws, [val(cb)])], [], [], [atom(bylaws, [val(cb)])])]), schema(adopt_cc, [], [rs(guarded, [atom(bylaws, [val(cc)])], [], [], [atom(bylaws, [val(cc)])])]), schema(amend, [], [rs(guarded, [atom(amended, [val(cb)])], [], [atom(bylaws, [val(cb)])], [atom(amended, [val(cb)])])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(adopt, schema(adopt, [], [rs(guarded, [atom(bylaws, [val(cb)])], [], [], [atom(bylaws, [val(cb)])])]))
 .
@@ -2580,7 +2584,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

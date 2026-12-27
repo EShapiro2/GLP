@@ -62,6 +62,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(install, [svar(x)], [rs(guarded, [atom(installed, [svar(x)])], [], [], [atom(installed, [svar(x)])])]), schema(invite, [svar(x)], [rs(guarded, [atom(participant, [svar(x), role(2)])], [], [atom(installed, [svar(x)])], [atom(participant, [svar(x), role(2)])]), rs(guarded, [atom(installed, [svar(x)]), atom(participant, [svar(x), role(1)])], [], [], [atom(installed, [svar(x)])])]), lschema(leave, [svar(x)], [rs(guarded, [], [atom(installed, [svar(x)]), atom(participant, [svar(x), any])], [], []), rs(unguarded, [], [atom(participant, [svar(x), role(1)])], [], [])], [listing(2, 1, participant, [svar(x), role(2)], fcons(true), [], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(install, schema(install, [svar(x)], [rs(guarded, [atom(installed, [svar(x)])], [], [], [atom(installed, [svar(x)])])]))
 .
@@ -2616,7 +2620,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).
