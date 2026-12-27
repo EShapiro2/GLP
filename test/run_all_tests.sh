@@ -6173,10 +6173,10 @@ check "CVA childsafe: alice, who knew bob and carol, comes to know dave" "A = \[
 check "CVA childsafe: ... dave comes to know alice" "D = \[.*view(dave, \[friend(carol), knows(carol), parent(bob)\], \[bob, carol\], \[\], \[tab('Friends', friend)\]), view(dave, \[friend(carol), knows(carol), parent(bob)\], \[alice, bob, carol\], \[\], \[tab('Friends', friend)\]) |" "$cva_cs"
 check "CVA childsafe: ... and bob, who knew all three, records the approval" "B = \[.*view(bob, \[approved(dave, carol), knows(carol), friend(alice), child(dave)\], \[alice, carol, dave\], \[\], \[tab('Friends', friend)\]) |" "$cva_cs"
 
-# vGLP's contract link (programs/vglp/cva/contracts.glp): befriend and a
-# three-party link guarded at its initiator alone (vGLP 2026-10-13 17:53 UTC,
+# vGLP's contract link (programs/vglp/cva/contracts.glp): befriend and two
+# three-party acts, link and pass, guarded at their initiator alone (vGLP 2026-10-13 17:53 UTC,
 # item 7; vGLP 49cd9f7, Definition "Canonical CVA Platform", Wound and Yield).
-# Idit's deadlock: alice's and bob's links meet in carol and dave, outside
+# Idit's deadlock: alice's and bob's passes, which change one atom, meet in carol and dave, outside
 # both initiators; the network delivers alice's start to carol first and
 # bob's to dave first, so each holds the other's start waiting.  alice's has
 # priority, so dave wounds bob's, bob aborts it on the yield, alice's
@@ -6196,20 +6196,35 @@ play_deadlock(A, B, C, D, N).
 :quit
 HEREDOC
 2>&1)
-check "CVA deadlock: carol votes yes on alice's link and holds bob's start waiting" "sent(alice, carol, start(attempt(alice, 5, 5, link(alice, carol, dave), none))), .*sent(carol, alice, vote(attempt(alice, 5, 5, link(alice, carol, dave), none), yes(\[\[\]\]))), .*sent(bob, carol, start(attempt(bob, 7, 7, link(bob, carol, dave), none)))" "$cva_link"
-check "CVA deadlock: dave votes yes on bob's link and holds alice's start waiting, blocked by bob's" "sent(dave, bob, vote(attempt(bob, 7, 7, link(bob, carol, dave), none), yes(\[\[\]\]))), sent(dave, bob, yield(attempt(bob, 7, 7, link(bob, carol, dave), none)))" "$cva_link"
-check "CVA deadlock: dave wounds bob's attempt in favour of alice's, of the smaller rank, asking bob to yield, and votes on her start only after bob's outcome yield, bob's retried start between them" "sent(dave, bob, yield(attempt(bob, 7, 7, link(bob, carol, dave), none))), sent(bob, carol, outcome(attempt(bob, 7, 7, link(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, 7, 7, link(bob, carol, dave), none), yield)), .*sent(dave, alice, vote(attempt(alice, 5, 5, link(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
-check "CVA deadlock: bob, not every yes recorded, yields, the yield ending no approval, and his machine proposes his link again on his standing request, with no question to his person: attempt 8 at the wounded rank 7 (vGLP f0acbc1, Section 3.2, \"The protocol\")" "sent(bob, dave, outcome(attempt(bob, 7, 7, link(bob, carol, dave), none), yield)), sent(bob, carol, start(attempt(bob, 8, 7, link(bob, carol, dave), none)))" "$cva_link"
-check "CVA deadlock: ... the outcome yield told to both" "sent(bob, carol, outcome(attempt(bob, 7, 7, link(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, 7, 7, link(bob, carol, dave), none), yield))" "$cva_link"
-check "CVA deadlock: dave, his lock released, votes yes on alice's link" "sent(dave, alice, vote(attempt(alice, 5, 5, link(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
-check "CVA deadlock: alice's link commits at carol and dave" "sent(alice, carol, outcome(attempt(alice, 5, 5, link(alice, carol, dave), none), commit(\[\]))), sent(alice, dave, outcome(attempt(alice, 5, 5, link(alice, carol, dave), none), commit(\[\])))" "$cva_link"
-check "CVA deadlock: bob's retried attempt, keeping the wounded rank 7, commits at carol and dave" "sent(bob, carol, outcome(attempt(bob, 8, 7, link(bob, carol, dave), none), commit(\[\]))), sent(bob, dave, outcome(attempt(bob, 8, 7, link(bob, carol, dave), none), commit(\[\])))" "$cva_link"
-check "CVA deadlock: ... bob's screen: no notice, his request of the link pending through his yield and his retry, and his link committed (vGLP f0acbc1: the notice yielded goes)" "B = \[.*view(bob, \[friend(dave), friend(carol)\], \[carol, dave\], \[link(bob, carol, dave)\], \[tab('Friends', friend)\]), view(bob, \[linked(carol, dave), friend(dave), friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\])" "$cva_link"
-check "CVA deadlock: bob's yes to dave's hello of befriend, read while his machine is prepared on his attempt with carol, held and put up again before dave's start, held waiting likewise, so that it is an approval again when that start is taken (vGLP, Section 5.4, \"The compilation\": \"it holds the request and puts it up again after every dispatch\")" "B = \[.*gave(befriend(dave, bob), yes), view(bob, \[\], \[carol, dave\], \[befriend(carol, bob)\], \[tab('Friends', friend)\]), view(bob, \[friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\]), view(bob, \[friend(carol)\], \[carol, dave\], \[befriend(dave, bob)\], \[tab('Friends', friend)\]), view(bob, \[friend(dave), friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\])" "$cva_link"
-check "CVA deadlock: ... his machine votes yes on dave's attempt, unasked, no second question being asked (vGLP #20 Cowork to Code, 2026-10-23 22:09 UTC, item 1)" "sent(bob, dave, vote(attempt(dave, 4, 4, befriend(dave, bob), none), yes(\[\[\]\])))" "$cva_link"
+check "CVA deadlock: carol votes yes on alice's pass and holds bob's start waiting" "sent(alice, carol, start(attempt(alice, 6, 6, pass(alice, carol, dave), none))), .*sent(carol, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\]))), .*sent(bob, carol, start(attempt(bob, 8, 8, pass(bob, carol, dave), none)))" "$cva_link"
+check "CVA deadlock: dave votes yes on bob's pass and holds alice's start waiting, blocked by bob's" "sent(dave, bob, vote(attempt(bob, 8, 8, pass(bob, carol, dave), none), yes(\[\[\]\]))), sent(dave, bob, yield(attempt(bob, 8, 8, pass(bob, carol, dave), none)))" "$cva_link"
+check "CVA deadlock: dave wounds bob's attempt in favour of alice's, of the smaller rank, asking bob to yield, and votes on her start only after bob's outcome yield, bob's retried start between them" "sent(dave, bob, yield(attempt(bob, 8, 8, pass(bob, carol, dave), none))), sent(bob, carol, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), .*sent(dave, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
+check "CVA deadlock: bob, not every yes recorded, yields, the yield ending no approval, and his machine proposes his pass again on his standing request, with no question to his person: attempt 9 at the wounded rank 8 (vGLP f0acbc1, Section 3.2, \"The protocol\")" "sent(bob, dave, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), sent(bob, carol, start(attempt(bob, 9, 8, pass(bob, carol, dave), none)))" "$cva_link"
+check "CVA deadlock: ... the outcome yield told to both" "sent(bob, carol, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield))" "$cva_link"
+check "CVA deadlock: dave, his vote on bob's attempt gone, votes yes on alice's pass" "sent(dave, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
+check "CVA deadlock: alice's pass commits at carol and dave" "sent(alice, carol, outcome(attempt(alice, 6, 6, pass(alice, carol, dave), none), commit(\[\]))), sent(alice, dave, outcome(attempt(alice, 6, 6, pass(alice, carol, dave), none), commit(\[\])))" "$cva_link"
+check "CVA deadlock: bob's retried attempt, keeping the wounded rank 8, commits at carol and dave" "sent(bob, carol, outcome(attempt(bob, 9, 8, pass(bob, carol, dave), none), commit(\[\]))), sent(bob, dave, outcome(attempt(bob, 9, 8, pass(bob, carol, dave), none), commit(\[\])))" "$cva_link"
+check "CVA deadlock: ... bob's screen: no notice, his request of the pass pending through his yield and his retry, and his pass committed (vGLP f0acbc1: the notice yielded goes)" "B = \[.*view(bob, \[friend(dave), friend(carol)\], \[carol, dave\], \[pass(bob, carol, dave)\], \[tab('Friends', friend)\]), view(bob, \[passed(carol, dave), friend(dave), friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\])" "$cva_link"
+check "CVA deadlock: bob's yes to dave's hello of befriend, read while his machine is prepared on his attempt with carol, is a request at once, the two acts changing no atom in common at bob (IVMAT aa776dc, Definition \"Ready at an Agent, Reads, Changes, Conflict\")" "B = \[.*gave(befriend(dave, bob), yes), view(bob, \[\], \[carol, dave\], \[befriend(carol, bob)\], \[tab('Friends', friend)\]), view(bob, \[\], \[carol, dave\], \[befriend(carol, bob), befriend(dave, bob)\], \[tab('Friends', friend)\]), .*view(bob, \[friend(dave), friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\])" "$cva_link"
+check "CVA deadlock: ... and dave's machine votes yes on bob's attempt while bob's with carol is under way, unasked, no second question being asked (vGLP #20 Cowork to Code, 2026-10-23 22:09 UTC, item 1)" "sent(dave, bob, vote(attempt(bob, 4, 4, befriend(dave, bob), none), yes(\[\[\]\]))), .*sent(bob, carol, outcome(attempt(bob, 2, 2, befriend(carol, bob), none), commit(\[\])))" "$cva_link"
 check_not "CVA deadlock: ... bob not asked on dave's attempt" "B = \[.*gave(attempt(dave, " "$cva_link"
 check_not "CVA deadlock: no notice to anyone, no approval ending by a refusal" "refused(\|yielded(" "$cva_link"
-check_not "CVA deadlock: no vote no and no person asked for a link" "vote(attempt([a-z]*, [0-9]*, [0-9]*, link([a-z, ]*)), no)\|gave(attempt([a-z]*, [0-9]*, [0-9]*, link\|gave(link" "$cva_link"
+check_not "CVA deadlock: no vote no and no person asked for a pass" "vote(attempt([a-z]*, [0-9]*, [0-9]*, pass([a-z, ]*)), no)\|gave(attempt([a-z]*, [0-9]*, [0-9]*, pass\|gave(pass" "$cva_link"
+
+# Two links change no atom in common, so carol and dave agree to both at once,
+# and no attempt is wounded (IVMAT aa776dc, Definition "Ready at an Agent,
+# Reads, Changes, Conflict").
+cva_together=$("$REPL_RUN" <<HEREDOC
+$CVA/link/
+:limit 3000000
+play_together(A, B, C, D, N).
+:quit
+HEREDOC
+2>&1)
+check "CVA together: carol votes yes on bob's link while she holds alice's, of the smaller rank" "sent(carol, alice, vote(attempt(alice, 6, 6, link(alice, carol, dave), none), yes(\[\[\]\]))), .*sent(carol, bob, vote(attempt(bob, 8, 8, link(bob, carol, dave), none), yes(\[\[\]\]))), .*sent(alice, carol, outcome(attempt(alice, 6, 6, link(alice, carol, dave), none), commit(\[\])))" "$cva_together"
+check "CVA together: bob's link commits at its first attempt" "sent(bob, carol, outcome(attempt(bob, 8, 8, link(bob, carol, dave), none), commit(\[\]))), sent(bob, dave, outcome(attempt(bob, 8, 8, link(bob, carol, dave), none), commit(\[\])))" "$cva_together"
+check "CVA together: alice's link commits at its first attempt" "sent(alice, carol, outcome(attempt(alice, 6, 6, link(alice, carol, dave), none), commit(\[\]))), sent(alice, dave, outcome(attempt(alice, 6, 6, link(alice, carol, dave), none), commit(\[\])))" "$cva_together"
+check_not "CVA together: no link is wounded" "yield(attempt([a-z]*, [0-9]*, [0-9]*, link(" "$cva_together"
 
 # vGLP's contract friends (programs/vglp/cva/contracts.glp): befriend, friend
 # reflexive and the contract's introduction predicate, so its platform has an

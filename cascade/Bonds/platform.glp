@@ -166,7 +166,8 @@ CmpParts ::= cparts(Vals) ; nocparts.
 CVals ::= [] ; [CVal | CVals].
 CAtom ::= cmp_atom(Constant, CVals).
 CAtoms ::= [] ; [CAtom | CAtoms].
-Lock ::= unlocked ; held(Attempt).
+Lock ::= [] ; [Attempt | Lock].
+Foot ::= foot(CAtoms, CAtoms, Preds, Preds).
 Rec ::= asked(Attempt) ; answered(Attempt, YesNo) ; voted(Attempt, YesNo) ; got(Attempt, Peer, Vote) ; chose(Attempt, Binding) ; closed(Attempt) ; wounded(Attempt) ; yielded(Attempt) ; requested(Rho, Integer) ; ended(Rho, Integer) ; readied(Attempt) ; ready(Attempt, Peer) ; unable(Attempt, Peer) ; unmet(Attempt, Integer) ; commits(Integer) ; ended(Attempt) ; introduced(Peer, Peer).
 Recs ::= [] ; [Rec | Recs].
 App ::= app(GAtoms, Integer, Lock, Recs).
@@ -320,6 +321,9 @@ schema_base(_, 1) :- otherwise | true.
 procedure schema_voters(Constant?, VSet).
 schema_voters(_, all) :- otherwise | true.
 
+procedure schema_loose(Constant?, Preds, Preds).
+schema_loose(_, [], []) :- otherwise | true.
+
 procedure schema_ones(Constant?, MayOnes).
 schema_ones(establish, []).
 schema_ones(acquaint, []).
@@ -450,7 +454,7 @@ meeting_peer(acquaint(V1, V2), Me, P?) :- ground(V1?), ground(V2?), ground(Me?) 
 meeting_peer(_, _, nopeer) :- otherwise | true.
 
 exported procedure agent(Peer?, Stream(Net)?, Stream(Net), Stream(Output), Stream(Ask(Question))).
-agent(Id, NetIn, Out?, [view(Id?, [], [], [], Ts?) | Thr?], D?) :- ground(Id?) | tabs(Ts), request(Rq, D1), tag_net(NetIn?, Nt), merge(Rq?, Nt?, M1), merge(M1?, Ans?, M2), merge(M2?, [own | Ow?], In), agent_goal([], In?, yes, Ans, Thr, Out, Ow, [], [], st(Id?, app([], 0, unlocked, []), 0, [], [], [], [], [], [], [], [], [], ix(nil, [], [], ic([], [], [])), []), D2), merge(D1?, D2?, D).
+agent(Id, NetIn, Out?, [view(Id?, [], [], [], Ts?) | Thr?], D?) :- ground(Id?) | tabs(Ts), request(Rq, D1), tag_net(NetIn?, Nt), merge(Rq?, Nt?, M1), merge(M1?, Ans?, M2), merge(M2?, [own | Ow?], In), agent_goal([], In?, yes, Ans, Thr, Out, Ow, [], [], st(Id?, app([], 0, [], []), 0, [], [], [], [], [], [], [], [], [], ix(nil, [], [], ic([], [], [])), []), D2), merge(D1?, D2?, D).
 
 procedure request(Stream(Trigger), Stream(Ask(Question))).
 request(S1?, [ask('Request?', request_r(X)) | D?]) :- request1(S1, X?, D).
@@ -712,7 +716,15 @@ procedure free_rho(Proposal?, St?, YesNo).
 free_rho(N, St, B?) :- ground(N?), ground(St?) | st_app(St?, Ap), app_lock_recs(Ap?, L, R), st_id(St?, Id), free_rho1(L?, R?, N?, Id?, St?, B).
 
 procedure free_rho1(Lock?, Recs?, Proposal?, Peer?, St?, YesNo).
-free_rho1(L, R, N, Id, St, B?) :- ground(R?) | unlocked(L?, U), no_rho_question(R?, N?, Id?, St?, R?, Q), and(U?, Q?, B).
+free_rho1(L, R, N, Id, St, B?) :- ground(R?), ground(N?), ground(Id?), ground(St?) | no_rho_held(L?, N?, Id?, St?, U), no_rho_question(R?, N?, Id?, St?, R?, Q), and(U?, Q?, B).
+
+procedure no_rho_held(Lock?, Proposal?, Peer?, St?, YesNo).
+no_rho_held([], _, _, _, yes).
+no_rho_held([At | L], N, Id, St, B?) :- ground(N?), ground(Id?) | rho_question(yes, At?, N?, Id?, St?, Q, St1), no_rho_held1(Q?, L?, N?, Id?, St1?, B).
+
+procedure no_rho_held1(YesNo?, Lock?, Proposal?, Peer?, St?, YesNo).
+no_rho_held1(yes, _, _, _, _, no).
+no_rho_held1(no, L, N, Id, St, B?) :- no_rho_held(L?, N?, Id?, St?, B).
 
 procedure no_rho_question(Recs?, Proposal?, Peer?, St?, Recs?, YesNo).
 no_rho_question([], _, _, _, _, yes).
@@ -983,51 +995,185 @@ procedure start_waits(Info?, Attempt?, St?, YesNo).
 start_waits(I, A, St, W?) :- st_view(St?, V), start_waits_v(I?, A?, V?, W).
 
 procedure start_waits_v(Info?, Attempt?, V?, YesNo).
-start_waits_v(I, A, V, W?) :- ground(A?), ground(V?) | v_pends(V?, Pd), held_prior(Pd?, A?, W1), v_recs(V?, R), question_prior(R?, A?, W2), free_v(I?, V?, Fr), neg(Fr?, W3), or(W1?, W2?, W12), or(W12?, W3?, W).
+start_waits_v(I, A, V, W?) :- ground(I?), ground(A?), ground(V?) | v_recs(V?, R1), v_recs(V?, R2), no_question(I?, R1?, R2?, Nq), start_waits_v1(Nq?, I?, A?, V?, W).
 
-procedure held_prior(Pends?, Attempt?, YesNo).
-held_prior([], _, no).
-held_prior([deferred(msg(_, cargo(_, start(B)))) | Ps], A, W?) :- ground(A?), ground(B?) | same(A?, B?, Sm), prio(B?, A?, Pr), neg(Sm?, NSm), and(NSm?, Pr?, W1), held_prior1(W1?, Ps?, A?, W).
-held_prior([_ | Ps], A, W?) :- otherwise | held_prior(Ps?, A?, W).
+procedure start_waits_v1(YesNo?, Info?, Attempt?, V?, YesNo).
+start_waits_v1(no, _, _, _, yes).
+start_waits_v1(yes, I, A, V, W?) :- ground(A?), ground(V?) | v_pends(V?, Pd), prior_starts(Pd?, A?, L1), v_recs(V?, R), prior_questions(R?, A?, L2), v_lock(V?, L3), app(L1?, L2?, L12), app(L12?, L3?, L), attempt_class(A?, C), v_id(V?, Id), has_rival(L?, I?, C?, Id?, W).
 
-procedure held_prior1(YesNo?, Pends?, Attempt?, YesNo).
-held_prior1(yes, _, _, yes).
-held_prior1(no, Ps, A, W?) :- held_prior(Ps?, A?, W).
+procedure prior_starts(Pends?, Attempt?, Lock).
+prior_starts([], _, []).
+prior_starts([deferred(msg(_, cargo(_, start(B)))) | Ps], A, L?) :- ground(A?), ground(B?) | prior_other(B?, A?, W), prior_starts(Ps?, A?, L1), keep_attempt(W?, B?, L1?, L).
+prior_starts([_ | Ps], A, L?) :- otherwise | prior_starts(Ps?, A?, L).
 
-procedure question_prior(Recs?, Attempt?, YesNo).
-question_prior(R, A, W?) :- ground(R?) | question_prior1(R?, R?, A?, W).
+procedure prior_other(Attempt?, Attempt?, YesNo).
+prior_other(B, A, W?) :- ground(A?), ground(B?) | same(A?, B?, Sm), prio(B?, A?, Pr), neg(Sm?, NSm), and(NSm?, Pr?, W).
 
-procedure question_prior1(Recs?, Recs?, Attempt?, YesNo).
-question_prior1([], _, _, no).
-question_prior1([answered(G, yes) | Rs], R, A, W?) :- ground(G?), ground(R?), ground(A?) | pending_rec(G?, R?, P), same(G?, A?, Sm), neg(Sm?, NSm), prio(G?, A?, Pr), and(P?, NSm?, W0), and(W0?, Pr?, W1), question_prior2(W1?, Rs?, R?, A?, W).
-question_prior1([_ | Rs], R, A, W?) :- otherwise | question_prior1(Rs?, R?, A?, W).
+procedure keep_attempt(YesNo?, Attempt?, Lock?, Lock).
+keep_attempt(yes, B, L, [B? | L?]).
+keep_attempt(no, _, L, L?).
 
-procedure question_prior2(YesNo?, Recs?, Recs?, Attempt?, YesNo).
-question_prior2(yes, _, _, _, yes).
-question_prior2(no, Rs, R, A, W?) :- question_prior1(Rs?, R?, A?, W).
+procedure prior_questions(Recs?, Attempt?, Lock).
+prior_questions(R, A, L?) :- ground(A?) | open_answered(R?, Q), prior_of(Q?, A?, L).
 
-procedure question_waits(Attempt?, V?, YesNo).
-question_waits(A, v(_, _, L, R, _, _), W?) :- question_prior(R?, A?, W1), unlocked(L?, U), neg(U?, W2), or(W1?, W2?, W).
+procedure prior_of(Lock?, Attempt?, Lock).
+prior_of([], _, []).
+prior_of([B | Bs], A, L?) :- ground(A?), ground(B?) | prior_other(B?, A?, W), prior_of(Bs?, A?, L1), keep_attempt(W?, B?, L1?, L).
+
+procedure open_answered(Recs?, Lock).
+open_answered(R, L?) :- ground(R?) | open_answered1(R?, R?, L).
+
+procedure open_answered1(Recs?, Recs?, Lock).
+open_answered1([], _, []).
+open_answered1([answered(G, yes) | Rs], R, L?) :- ground(G?), ground(R?) | pending_rec(G?, R?, P), open_answered1(Rs?, R?, L1), keep_attempt(P?, G?, L1?, L).
+open_answered1([_ | Rs], R, L?) :- otherwise | open_answered1(Rs?, R?, L).
+
+procedure question_waits(Info?, Attempt?, V?, YesNo).
+question_waits(I, A, V, W?) :- ground(A?), ground(V?) | v_recs(V?, R), prior_questions(R?, A?, L1), v_lock(V?, L2), app(L1?, L2?, L), attempt_class(A?, C), v_id(V?, Id), has_rival(L?, I?, C?, Id?, W).
 
 procedure app_lock_recs(App?, Lock, Recs).
 app_lock_recs(app(_, _, L, R), L?, R?).
 
 procedure free_i(Info?, St?, YesNo).
-free_i(I, st(_, app(_, _, L, R), _, _, _, _, _, _, _, _, _, _, _, _), B?) :- free_lr(I?, L?, R?, B).
+free_i(I, st(_, app(_, _, L, R), _, _, _, _, _, _, _, _, _, _, _, _), B?) :- ground(I?), ground(R?) | none_of_class(L?, I?, B1), no_question(I?, R?, R?, B2), and(B1?, B2?, B).
 
-procedure free_v(Info?, V?, YesNo).
-free_v(I, v(_, _, L, R, _, _), B?) :- free_lr(I?, L?, R?, B).
+procedure none_of_class(Lock?, Info?, YesNo).
+none_of_class([], _, yes).
+none_of_class([A | As], I, B?) :- ground(I?) | of_class(A?, I?, Cl), none_of_class1(Cl?, As?, I?, B).
 
-procedure free_lr(Info?, Lock?, Recs?, YesNo).
-free_lr(I, L, R, B?) :- ground(R?) | unlocked(L?, B1), no_question(I?, R?, R?, B2), and(B1?, B2?, B).
+procedure none_of_class1(YesNo?, Lock?, Info?, YesNo).
+none_of_class1(yes, _, _, no).
+none_of_class1(no, As, I, B?) :- none_of_class(As?, I?, B).
 
-procedure start_blocker(YesNo?, Info?, V?, Blocker).
-start_blocker(no, _, _, noblk).
-start_blocker(yes, I, v(_, _, L, R, _, _), Bk?) :- start_blocker1(L?, I?, R?, Bk).
+procedure has_rival(Lock?, Info?, Class?, Peer?, YesNo).
+has_rival([], _, _, _, no).
+has_rival([B | Bs], I, C, Id, R?) :- ground(Id?) | foot_at(C?, Id?, F), has_rival1([B? | Bs?], I?, F?, Id?, R).
 
-procedure start_blocker1(Lock?, Info?, Recs?, Blocker).
-start_blocker1(held(B), _, _, blk(B?)).
-start_blocker1(unlocked, I, R, Bk?) :- ground(R?) | class_question(R?, I?, R?, Bk).
+procedure has_rival1(Lock?, Info?, Foot?, Peer?, YesNo).
+has_rival1([], _, _, _, no).
+has_rival1([B | Bs], I, F, Id, R?) :- ground(I?), ground(F?), ground(Id?) | rival(B?, I?, F?, Id?, R1), has_rival2(R1?, Bs?, I?, F?, Id?, R).
+
+procedure has_rival2(YesNo?, Lock?, Info?, Foot?, Peer?, YesNo).
+has_rival2(yes, _, _, _, _, yes).
+has_rival2(no, Bs, I, F, Id, R?) :- has_rival1(Bs?, I?, F?, Id?, R).
+
+procedure first_rival(Lock?, Info?, Class?, Peer?, Blocker).
+first_rival([], _, _, _, noblk).
+first_rival([B | Bs], I, C, Id, R?) :- ground(Id?) | foot_at(C?, Id?, F), first_rival1([B? | Bs?], I?, F?, Id?, R).
+
+procedure first_rival1(Lock?, Info?, Foot?, Peer?, Blocker).
+first_rival1([], _, _, _, noblk).
+first_rival1([B | Bs], I, F, Id, R?) :- ground(B?), ground(I?), ground(F?), ground(Id?) | rival(B?, I?, F?, Id?, R1), first_rival2(R1?, B?, Bs?, I?, F?, Id?, R).
+
+procedure first_rival2(YesNo?, Attempt?, Lock?, Info?, Foot?, Peer?, Blocker).
+first_rival2(yes, B, _, _, _, _, blk(B?)).
+first_rival2(no, _, Bs, I, F, Id, R?) :- first_rival1(Bs?, I?, F?, Id?, R).
+
+procedure rival(Attempt?, Info?, Foot?, Peer?, YesNo).
+rival(B, I, F, Id, R?) :- ground(B?) | of_class(B?, I?, Sm), rival1(Sm?, B?, F?, Id?, R).
+
+procedure rival1(YesNo?, Attempt?, Foot?, Peer?, YesNo).
+rival1(yes, _, _, _, yes).
+rival1(no, B, F, Id, R?) :- attempt_class(B?, D), foot_at(D?, Id?, G), feet_meet(F?, G?, R).
+
+procedure foot_at(Class?, Peer?, Foot).
+foot_at(C, Id, foot(Ch?, Rd?, Pc?, Pr?)) :- term_spec(C?, Nm, Rs, B0), unlocal(B0?, B), schema_loose(Nm?, Pc, Pr), foot_atoms(Rs?, B?, Id?, Ch, Rd).
+
+procedure foot_atoms(RoleSpecs?, Binding?, Peer?, CAtoms, CAtoms).
+foot_atoms(Rs, B, Id, Ch?, Rd?) :- ground(B?) | specs_at(Rs?, 1, B?, Id?, RsP), foot_specs(RsP?, As, Bs), bare_atoms(As?, As1), bare_atoms(Bs?, Bs1), cimg_atoms(As1?, B?, Ch0), cimg_atoms(Bs1?, B?, Rd0), foot_join(Ch0?, Rd0?, Ch, Rd).
+
+procedure foot_join(CAtoms?, CAtoms?, CAtoms, CAtoms).
+foot_join(Ch, Rd0, Ch?, Rd?) :- ground(Ch?) | app(Ch?, Rd0?, Rd).
+
+procedure foot_specs(RoleSpecs?, SAtoms, SAtoms).
+foot_specs([], [], []).
+foot_specs([rs(_, A, D, K, N) | Rs], As?, Bs?) :- foot_specs(Rs?, A1, B1), app(D?, A1?, A2), app(A?, A2?, As), app(N?, B1?, B2), app(K?, B2?, Bs).
+
+procedure bare_atoms(SAtoms?, SAtoms).
+bare_atoms([], []).
+bare_atoms([A | As], [B? | Bs?]) :- bare_atom(A?, B), bare_atoms(As?, Bs).
+
+procedure bare_atom(SAtom?, SAtom).
+bare_atom(atom(P, As), atom(P?, As?)).
+bare_atom(times(_, A), B?) :- bare_atom(A?, B).
+bare_atom(rest(_, _, A), B?) :- bare_atom(A?, B).
+bare_atom(opt(A), B?) :- bare_atom(A?, B).
+
+procedure feet_meet(Foot?, Foot?, YesNo).
+feet_meet(foot(C1, R1, Pc1, Pr1), foot(C2, R2, Pc2, Pr2), M?) :- foot_touches(C1?, Pc1?, R2?, Pr2?, M1), foot_touches(C2?, Pc2?, R1?, Pr1?, M2), or(M1?, M2?, M).
+
+procedure foot_touches(CAtoms?, Preds?, CAtoms?, Preds?, YesNo).
+foot_touches(C, Pc, R, Pr, M?) :- ground(R?), ground(Pr?) | atoms_touch(C?, R?, Pr?, M1), preds_touch(Pc?, R?, Pr?, M2), or(M1?, M2?, M).
+
+procedure atoms_touch(CAtoms?, CAtoms?, Preds?, YesNo).
+atoms_touch([], _, _, no).
+atoms_touch([X | Xs], R, Pr, M?) :- ground(X?), ground(R?), ground(Pr?) | catom_pred(X?, P), mem(P?, Pr?, M1), atom_touches(R?, X?, M2), or(M1?, M2?, M12), atoms_touch1(M12?, Xs?, R?, Pr?, M).
+
+procedure atoms_touch1(YesNo?, CAtoms?, CAtoms?, Preds?, YesNo).
+atoms_touch1(yes, _, _, _, yes).
+atoms_touch1(no, Xs, R, Pr, M?) :- atoms_touch(Xs?, R?, Pr?, M).
+
+procedure atom_touches(CAtoms?, CAtom?, YesNo).
+atom_touches([], _, no).
+atom_touches([Y | Ys], X, M?) :- ground(X?) | one_atom(X?, Y?, M1), atom_touches1(M1?, Ys?, X?, M).
+
+procedure atom_touches1(YesNo?, CAtoms?, CAtom?, YesNo).
+atom_touches1(yes, _, _, yes).
+atom_touches1(no, Ys, X, M?) :- atom_touches(Ys?, X?, M).
+
+procedure preds_touch(Preds?, CAtoms?, Preds?, YesNo).
+preds_touch([], _, _, no).
+preds_touch([P | Ps], R, Pr, M?) :- ground(P?), ground(R?), ground(Pr?) | mem(P?, Pr?, M1), pred_touches(R?, P?, M2), preds_touch(Ps?, R?, Pr?, M3), or(M1?, M2?, M12), or(M12?, M3?, M).
+
+procedure pred_touches(CAtoms?, Constant?, YesNo).
+pred_touches([], _, no).
+pred_touches([Y | Ys], P, M?) :- ground(P?) | catom_pred(Y?, Q), same(Q?, P?, M1), pred_touches(Ys?, P?, M2), or(M1?, M2?, M).
+
+procedure catom_pred(CAtom?, Constant).
+catom_pred(cmp_atom(P, _), P?).
+
+procedure one_atom(CAtom?, CAtom?, YesNo).
+one_atom(cmp_atom(P, Xs), cmp_atom(Q, Ys), M?) :- (P? =?= Q?) | may_vals(Xs?, Ys?, M).
+one_atom(_, _, no) :- otherwise | true.
+
+procedure may_vals(CVals?, CVals?, YesNo).
+may_vals([], [], yes).
+may_vals([], [_ | _], no).
+may_vals([_ | _], [], no).
+may_vals([X | Xs], [Y | Ys], M?) :- may_val(X?, Y?, M1), may_vals1(M1?, Xs?, Ys?, M).
+
+procedure may_vals1(YesNo?, CVals?, CVals?, YesNo).
+may_vals1(no, _, _, no).
+may_vals1(yes, Xs, Ys, M?) :- may_vals(Xs?, Ys?, M).
+
+procedure may_val(CVal?, CVal?, YesNo).
+may_val(cmp_free(_), _, yes).
+may_val(cmp_val(_), cmp_free(_), yes).
+may_val(cmp_val(X), cmp_val(Y), M?) :- ground(X?), ground(Y?) | same(X?, Y?, M1), val_loose(X?, M2), val_loose(Y?, M3), or(M1?, M2?, M12), or(M12?, M3?, M).
+
+procedure val_loose(Val?, YesNo).
+val_loose(any, yes).
+val_loose(lv(_, _), yes).
+val_loose(c(C), B?) :- cn_wild(C?, B).
+val_loose(st(_), yes).
+val_loose(X, no) :- otherwise, ground(X?) | true.
+
+procedure start_blocker(Info?, Attempt?, V?, Blocker).
+start_blocker(I, A, V, Bk?) :- ground(I?), ground(V?) | young_blocker(I?, A?, V?, Bk1), v_recs(V?, R), start_blocker1(Bk1?, I?, R?, Bk).
+
+procedure start_blocker1(Blocker?, Info?, Recs?, Blocker).
+start_blocker1(blk(B), _, _, blk(B?)).
+start_blocker1(noblk, I, R, Bk?) :- ground(R?) | class_question(R?, I?, R?, Bk).
+
+procedure young_blocker(Info?, Attempt?, V?, Blocker).
+young_blocker(I, A, V, Bk?) :- ground(A?), ground(V?) | v_young(A?, V?, Ys), attempt_class(A?, C), v_id(V?, Id), first_rival(Ys?, I?, C?, Id?, Bk).
+
+procedure v_young(Attempt?, V?, Lock).
+v_young(A, V, Ys?) :- ground(V?) | v_lock(V?, L), v_recs(V?, R), young_of(L?, A?, R?, Ys).
+
+procedure young_of(Lock?, Attempt?, Recs?, Lock).
+young_of([], _, _, []).
+young_of([B | Bs], A, R, Ys?) :- ground(A?), ground(B?), ground(R?) | prio(A?, B?, Pr), mem(yielded(B?), R?, Yd), neg(Yd?, NYd), and(Pr?, NYd?, Y), young_of(Bs?, A?, R?, Ys1), keep_attempt(Y?, B?, Ys1?, Ys).
 
 procedure class_question(Recs?, Info?, Recs?, Blocker).
 class_question([], _, _, noblk).
@@ -1037,14 +1183,6 @@ class_question([_ | Rs], I, R, Bk?) :- otherwise | class_question(Rs?, I?, R?, B
 procedure class_question1(YesNo?, Attempt?, Recs?, Info?, Recs?, Blocker).
 class_question1(yes, G, _, _, _, blk(G?)).
 class_question1(no, _, Rs, I, R, Bk?) :- class_question(Rs?, I?, R?, Bk).
-
-procedure question_blocker(YesNo?, V?, Blocker).
-question_blocker(no, _, noblk).
-question_blocker(yes, v(_, _, L, _, _, _), Bk?) :- lock_blocker(L?, Bk).
-
-procedure lock_blocker(Lock?, Blocker).
-lock_blocker(held(B), blk(B?)).
-lock_blocker(unlocked, noblk).
 
 procedure prio(Attempt?, Attempt?, YesNo).
 prio(A, B, P?) :- ground(A?), ground(B?) | attempt_rank(A?, RA), attempt_rank(B?, RB), attempt_id(A?, IA), attempt_id(B?, IB), prio1(RA?, RB?, IA?, IB?, P).
@@ -1155,7 +1293,7 @@ op_cands([I | Is], V, Cs?) :- ground(I?), ground(V?) | v_id(V?, Id), info_parts(
 
 procedure part_cands(Classes?, Info?, V?, Cands).
 part_cands([], _, _, []).
-part_cands([P | Ps], I, V, Cs?) :- ground(P?), ground(I?), ground(V?) | may_propose(I?, V?, B1), v_id(V?, Id), v_ms(V?, S), part_dom(P?, Id?, S?, B2), and(B1?, B2?, B12), v_recs(V?, R), recs_unready(R?, I?, P?, Id?, U), neg(U?, Nu), and(B12?, Nu?, B), part_cands(Ps?, I?, V?, Cs1), keep_pcand(B?, I?, P?, none, Cs1?, Cs).
+part_cands([P | Ps], I, V, Cs?) :- ground(P?), ground(I?), ground(V?) | may_propose(I?, P?, V?, B1), v_id(V?, Id), v_ms(V?, S), part_dom(P?, Id?, S?, B2), and(B1?, B2?, B12), v_recs(V?, R), recs_unready(R?, I?, P?, Id?, U), neg(U?, Nu), and(B12?, Nu?, B), part_cands(Ps?, I?, V?, Cs1), keep_pcand(B?, I?, P?, none, Cs1?, Cs).
 
 procedure recs_unready(Recs?, Info?, Class?, Peer?, YesNo).
 recs_unready(R, I, P, Id, U?) :- ground(R?) | unready(R?, I?, P?, Id?, R?, U).
@@ -1164,8 +1302,16 @@ procedure keep_pcand(YesNo?, Info?, Class?, Names?, Cands?, Cands).
 keep_pcand(yes, I, P, Nm, Cs, [cand(op(P?), prop(I?, P?, Nm?)) | Cs?]) :- ground(P?) | true.
 keep_pcand(no, _, _, _, Cs, Cs?).
 
-procedure may_propose(Info?, V?, YesNo).
-may_propose(I, V, B?) :- ground(I?), ground(V?) | free_v(I?, V?, Fr), no_prior_start(V?, Np), others_known(I?, V?, K), known_ok(K?, Kn), and(Fr?, Np?, B1), and(B1?, Kn?, B).
+procedure may_propose(Info?, Class?, V?, YesNo).
+may_propose(I, P, V, B?) :- ground(I?), ground(V?) | v_recs(V?, R1), v_recs(V?, R2), no_question(I?, R1?, R2?, Fr), may_propose1(Fr?, I?, P?, V?, B).
+
+procedure may_propose1(YesNo?, Info?, Class?, V?, YesNo).
+may_propose1(no, _, _, _, no).
+may_propose1(yes, I, P, V, B?) :- ground(I?), ground(V?) | others_known(I?, V?, K), known_ok(K?, Kn), may_propose2(Kn?, I?, P?, V?, B).
+
+procedure may_propose2(YesNo?, Info?, Class?, V?, YesNo).
+may_propose2(no, _, _, _, no).
+may_propose2(yes, I, P, V, B?) :- ground(V?) | requests_at(V?, L), v_id(V?, Id), has_rival(L?, I?, P?, Id?, Rv), neg(Rv?, B).
 
 procedure guard_cands(St?, Cands, St).
 guard_cands(St, Cs?, St1?) :- ground(St?) | st_app(St?, Ap), app_recs(Ap?, R), st_view(St?, V), approval_classes(R?, St?, Is, St1), guard_cands0(Is?, V?, Cs).
@@ -1193,7 +1339,7 @@ guard_cands0(Is, V, Cs?) :- ground(Is?) | guard_cands1(Is?, Is?, V?, Cs).
 
 procedure guard_cands1(Apprs?, Apprs?, V?, Cands).
 guard_cands1([], _, _, []).
-guard_cands1([ap(I, F) | Is], All, V, Cs?) :- ground(I?), ground(F?), ground(All?), ground(V?) | v_id(V?, Id), v_ms(V?, S), info_parts(I?, Pts), guarding_parts(Pts?, Id?, Ps0), approval_parts(F?, I?, Ps0?, Ps), may_propose(I?, V?, B), only_standing(F?, I?, All?, So), v_recs(V?, R), guard_parts_cands(B?, So?, Ps?, I?, Id?, S?, R?, Cs1), guard_cands1(Is?, All?, V?, Cs2), app(Cs1?, Cs2?, Cs).
+guard_cands1([ap(I, F) | Is], All, V, Cs?) :- ground(I?), ground(F?), ground(All?), ground(V?) | v_id(V?, Id), v_ms(V?, S), info_parts(I?, Pts), guarding_parts(Pts?, Id?, Ps0), approval_parts(F?, I?, Ps0?, Ps), only_standing(F?, I?, All?, So), v_recs(V?, R), guard_cands2(Ps?, So?, I?, Id?, S?, R?, V?, Cs1), guard_cands1(Is?, All?, V?, Cs2), app(Cs1?, Cs2?, Cs).
 
 procedure only_standing(PartsOf?, Info?, Apprs?, YesNo).
 only_standing(by_name(_), _, _, no).
@@ -1225,6 +1371,13 @@ parts_named([P | Ps], I, C, R?) :- ground(P?), ground(I?), ground(C?) | same_par
 procedure named_part(YesNo?, Classes?, Info?, Class?, Classes).
 named_part(yes, _, _, C, [C?]).
 named_part(no, Ps, I, C, R?) :- parts_named(Ps?, I?, C?, R).
+
+procedure guard_cands2(Classes?, YesNo?, Info?, Peer?, GAtoms?, Recs?, V?, Cands).
+guard_cands2(Ps, So, I, Id, S, R, V, Cs?) :- ground(Ps?), ground(I?) | may_each(Ps?, I?, V?, B), guard_parts_cands(B?, So?, Ps?, I?, Id?, S?, R?, Cs).
+
+procedure may_each(Classes?, Info?, V?, YesNo).
+may_each([], _, _, yes).
+may_each([P | Ps], I, V, B?) :- ground(I?), ground(V?) | may_propose(I?, P?, V?, B1), may_each(Ps?, I?, V?, B2), and(B1?, B2?, B).
 
 procedure guard_parts_cands(YesNo?, YesNo?, Classes?, Info?, Peer?, GAtoms?, Recs?, Cands).
 guard_parts_cands(no, _, _, _, _, _, _, []).
@@ -1271,7 +1424,7 @@ held_cand0(C, F, N, K, V, St, Cs?, St1?) :- ground(C?), ground(N?) | st_class(C?
 
 procedure held_cand(ClassRes?, Peer?, Class?, Names?, V?, Cands).
 held_cand(nocls, _, _, _, _, []).
-held_cand(cls(I), _, C, Nm, V, Cs?) :- ground(I?), ground(C?), ground(V?) | term_part_of(I?, C?, Pr), v_id(V?, Id), opens_for(Pr?, Id?, Op), may_propose(I?, V?, B1), and(Op?, B1?, B), keep_pcand(B?, I?, C?, Nm?, [], Cs).
+held_cand(cls(I), _, C, Nm, V, Cs?) :- ground(I?), ground(C?), ground(V?) | term_part_of(I?, C?, Pr), v_id(V?, Id), opens_for(Pr?, Id?, Op), may_propose(I?, C?, V?, B1), and(Op?, B1?, B), keep_pcand(B?, I?, C?, Nm?, [], Cs).
 
 procedure opens_for(PartRes?, Peer?, YesNo).
 opens_for(part(pt(_, _, opener(O))), Id, B?) :- same(O?, Id?, B).
@@ -1288,15 +1441,16 @@ vote_cands([_ | Rs], R, V, St, Acc, Cs?, St1?) :- otherwise | vote_cands(Rs?, R?
 
 procedure vote_go(YesNo?, Attempt?, YesNo?, V?, St?, Cands?, Cands, St).
 vote_go(no, _, _, _, St, Acc, Acc?, St?).
-vote_go(yes, At, Y, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) | attempt_id(At?, Q), v_kn(V?, Kv), known_kn(Q?, Kv?, Kn), question_waits(At?, V?, Wt), vote_free(Y?, Wt?, Fr), and(Kn?, Fr?, B), vote_go1(B?, At?, St?, Acc?, Acc1, St1).
+vote_go(yes, At, Y, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) | attempt_id(At?, Q), v_kn(V?, Kv), known_kn(Q?, Kv?, Kn), vote_go1(Kn?, At?, Y?, V?, St?, Acc?, Acc1, St1).
 
-procedure vote_go1(YesNo?, Attempt?, St?, Cands?, Cands, St).
-vote_go1(no, _, St, Acc, Acc?, St?).
-vote_go1(yes, At, St, Acc, Acc1?, St1?) :- ground(At?) | attempt_class(At?, C), st_class(C?, St?, Cr, St1), vote_cand(yes, Cr?, vt(At?), Acc?, Acc1).
+procedure vote_go1(YesNo?, Attempt?, YesNo?, V?, St?, Cands?, Cands, St).
+vote_go1(no, _, _, _, St, Acc, Acc?, St?).
+vote_go1(yes, At, Y, V, St, Acc, Acc1?, St1?) :- ground(At?) | attempt_class(At?, C), st_class(C?, St?, Cr, St1), vote_go2(Cr?, At?, Y?, V?, Acc?, Acc1).
 
-procedure vote_free(YesNo?, YesNo?, YesNo).
-vote_free(no, _, yes).
-vote_free(yes, W, F?) :- neg(W?, F).
+procedure vote_go2(ClassRes?, Attempt?, YesNo?, V?, Cands?, Cands).
+vote_go2(nocls, _, _, _, Acc, Acc?).
+vote_go2(cls(I), At, no, _, Acc, Acc1?) :- vote_cand(yes, cls(I?), vt(At?), Acc?, Acc1).
+vote_go2(cls(I), At, yes, V, Acc, Acc1?) :- ground(I?), ground(At?) | question_waits(I?, At?, V?, Wt), neg(Wt?, Fr), vote_cand(Fr?, cls(I?), vt(At?), Acc?, Acc1).
 
 procedure vote_cand(YesNo?, ClassRes?, WKey?, Cands?, Cands).
 vote_cand(yes, cls(I), K, Acc, [cand(K?, sub(I?)) | Acc?]).
@@ -1368,15 +1522,24 @@ wound_open(no, A, V, St, Acc, Cs?, St2?) :- ground(A?) | attempt_class(A?, C), s
 
 procedure wound_start(ClassRes?, Attempt?, V?, St?, Cands?, Cands, St).
 wound_start(nocls, _, _, St, Acc, Acc?, St?).
-wound_start(cls(I), A, V, St, Acc, Cs?, St1?) :- ground(I?), ground(A?), ground(V?) | start_waits_v(I?, A?, V?, W), start_blocker(W?, I?, V?, Bk), wound_by(Bk?, A?, V?, St?, Acc?, Cs, St1).
+wound_start(cls(I), A, V, St, Acc, Cs?, St1?) :- ground(I?), ground(A?), ground(V?) | start_blocker(I?, A?, V?, Bk), wound_by(Bk?, A?, V?, St?, Acc?, Cs, St1).
 
 procedure wound_questions0(Recs?, V?, St?, Cands?, Cands, St).
 wound_questions0(R, V, St, Acc, Cs?, St1?) :- ground(R?) | wound_questions(R?, R?, V?, St?, Acc?, Cs, St1).
 
 procedure wound_questions(Recs?, Recs?, V?, St?, Cands?, Cands, St).
 wound_questions([], _, _, St, Acc, Acc?, St?).
-wound_questions([answered(A, yes) | Rs], R, V, St, Acc, Cs?, St2?) :- ground(A?), ground(R?), ground(V?) | pending_rec(A?, R?, P), question_blocker(P?, V?, Bk), wound_by(Bk?, A?, V?, St?, Acc?, Acc1, St1), wound_questions(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
+wound_questions([answered(A, yes) | Rs], R, V, St, Acc, Cs?, St2?) :- ground(A?), ground(R?), ground(V?) | pending_rec(A?, R?, P), v_young(A?, V?, Ys), wound_question(P?, Ys?, A?, V?, St?, Acc?, Acc1, St1), wound_questions(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
 wound_questions([_ | Rs], R, V, St, Acc, Cs?, St1?) :- otherwise | wound_questions(Rs?, R?, V?, St?, Acc?, Cs, St1).
+
+procedure wound_question(YesNo?, Lock?, Attempt?, V?, St?, Cands?, Cands, St).
+wound_question(no, _, _, _, St, Acc, Acc?, St?).
+wound_question(yes, [], _, _, St, Acc, Acc?, St?).
+wound_question(yes, [Y | Ys], A, V, St, Acc, Cs?, St2?) :- ground(A?) | attempt_class(A?, C), st_class(C?, St?, Cr, St1), wound_question1(Cr?, [Y? | Ys?], A?, V?, St1?, Acc?, Cs, St2).
+
+procedure wound_question1(ClassRes?, Lock?, Attempt?, V?, St?, Cands?, Cands, St).
+wound_question1(nocls, _, _, _, St, Acc, Acc?, St?).
+wound_question1(cls(I), Ys, A, V, St, Acc, Cs?, St1?) :- ground(A?), ground(V?) | attempt_class(A?, C), v_id(V?, Id), first_rival(Ys?, I?, C?, Id?, Bk), wound_by(Bk?, A?, V?, St?, Acc?, Cs, St1).
 
 procedure wound_by(Blocker?, Attempt?, V?, St?, Cands?, Cands, St).
 wound_by(noblk, _, _, St, Acc, Acc?, St?).
@@ -1597,7 +1760,7 @@ first_reading([W | _], W?).
 
 procedure propose_go(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
 propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :- ground(I?), ground(At?), ground(R?), ground(S?) | tell_sole(I?, At?, Id?, S?, Ss), attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), attempt_class(At?, P2), readings_of(P2?, Id?, S?, Ws), first_reading(Ws?, W), attempt_class(At?, P3), readings_of(P3?, Id?, S?, Ws2), first_reading(Ws2?, W2), attempt_class(At?, P4), apply_part(P4?, Id?, S?, W?, S1), bump_commits(R0?, R00), end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?) | R00?], R2, _).
-propose_go(no, I, At, Id, app(S, _, _, R), Ss?, app(S?, K?, held(At?), [voted(At?, yes) | R0?])) :- ground(At?), ground(I?) | attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), voters_at(I?, At?, Q), tell(Q?, Id?, start(At?), Ss).
+propose_go(no, I, At, Id, app(S, _, L, R), Ss?, app(S?, K?, [At? | L?], [voted(At?, yes) | R0?])) :- ground(At?), ground(I?) | attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), voters_at(I?, At?, Q), tell(Q?, Id?, start(At?), Ss).
 
 procedure tell_sole(Info?, Attempt?, Peer?, GAtoms?, Sends).
 tell_sole(I, At, Id, S, Ss?) :- ground(I?), ground(Id?) | info_q(I?, Q), only_me(Q?, Id?, One), tell_sole1(One?, I?, At?, Id?, S?, Ss).
@@ -1662,8 +1825,8 @@ procedure refuse_at_once(Info?, Attempt?, Reason?, St?, Sends, Outputs, St).
 refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss), st_app(St?, Ap), attempt_names(At?, Nm1), refuse_app(Nm1?, I?, At?, Id?, Ap?, En, Ap1), attempt_class(At?, P), ended_notice(En?, P?, Id?, D?, Ns), set_app(St?, Ap1?, St1), st_held(St?, Hd), attempt_names(At?, Nm2), drop_named(Nm2?, Hd?, Hd1), set_held(St1?, Hd1?, St2).
 
 procedure refuse_app(Names?, Info?, Attempt?, Peer?, App?, YesNo, App).
-refuse_app(request(_, _), _, At, _, app(S, _, _, R), no, app(S?, K1?, unlocked, [closed(At?), voted(At?, no) | R?])) :- ground(At?) | attempt_k(At?, K1).
-refuse_app(none, I, At, Id, app(S, _, _, R), En?, app(S?, K1?, unlocked, R1?)) :- ground(At?) | attempt_k(At?, K1), end_approvals(I?, Id?, [closed(At?), voted(At?, no) | R?], R1, En).
+refuse_app(request(_, _), _, At, _, app(S, _, L, R), no, app(S?, K1?, L?, [closed(At?), voted(At?, no) | R?])) :- ground(At?) | attempt_k(At?, K1).
+refuse_app(none, I, At, Id, app(S, _, L, R), En?, app(S?, K1?, L?, R1?)) :- ground(At?) | attempt_k(At?, K1), end_approvals(I?, Id?, [closed(At?), voted(At?, no) | R?], R1, En).
 
 procedure only_me(Peers?, Peer?, YesNo).
 only_me([P], Id, yes) :- (P? =?= Id?) | true.
@@ -1678,7 +1841,7 @@ tell1(yes, _, _, Ss, Ss?).
 tell1(no, Q, X, Ss, [to(Q?, X?) | Ss?]).
 
 procedure vote_yes_app(Attempt?, Peer?, App?, Sends, App).
-vote_yes_app(At, Id, app(S, K, _, R), [to(I?, vote(At?, V?))], app(S?, K?, held(At?), [voted(At?, yes) | R?])) :- ground(At?), ground(S?), ground(Id?) | attempt_id(At?, I), attempt_class(At?, C), readings_of(C?, Id?, S?, Ws), attempt_class(At?, C2), held_of_me(C2?, Id?, S?, Gs), yes_vote(Gs?, Ws?, V).
+vote_yes_app(At, Id, app(S, K, L, R), [to(I?, vote(At?, V?))], app(S?, K?, [At? | L?], [voted(At?, yes) | R?])) :- ground(At?), ground(S?), ground(Id?) | attempt_id(At?, I), attempt_class(At?, C), readings_of(C?, Id?, S?, Ws), attempt_class(At?, C2), held_of_me(C2?, Id?, S?, Gs), yes_vote(Gs?, Ws?, V).
 
 procedure yes_vote(GAtoms?, Bindings?, Vote).
 yes_vote([], Ws, yes(Ws?)).
@@ -1926,13 +2089,13 @@ held_keep(yes, G, R, [G? | R?]).
 held_keep(no, _, R, R?).
 
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
-tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?)) | R0?], R1, En), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
+tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, no(D?)) | R0?], R1, En), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, At?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
 
 procedure add_rec(Rec?, App?, App).
 add_rec(X, app(S, K, L, R), app(S?, K?, L?, [X? | R?])).
 
-procedure unlock_recs(App?, Recs?, App).
-unlock_recs(app(S, K, _, _), R, app(S?, K?, unlocked, R?)).
+procedure unlock_recs(App?, Attempt?, Recs?, App).
+unlock_recs(app(S, K, L, _), At, R, app(S?, K?, L1?, R?)) :- release(L?, At?, L1).
 
 procedure unable_rec(Reason?, Attempt?, Peer?, Peer?, Recs?, Recs).
 unable_rec(declined, _, _, _, R, R?).
@@ -2061,7 +2224,7 @@ cname_base(dot(N, _), Q?) :- cname_base(N?, Q).
 cname_base(dot_any(N), Q?) :- cname_base(N?, Q).
 
 procedure commit_app(Info?, Attempt?, Peer?, App?, Sends, App).
-commit_app(I, At, Id, app(S, K, _, R), Ss?, app(S1?, K?, unlocked, R1?)) :- ground(I?), ground(At?), ground(Id?), ground(R?) | attempt_class(At?, P), chose_of(R?, At?, W), apply_part(P?, Id?, S?, W?, S1), chose_of(R?, At?, W2), info_q(I?, Q), tell(Q?, Id?, outcome(At?, commit(W2?)), Ss), bump_commits(R?, R0), end_approvals(I?, Id?, [closed(At?) | R0?], R1, _).
+commit_app(I, At, Id, app(S, K, L, R), Ss?, app(S1?, K?, L1?, R1?)) :- ground(I?), ground(At?), ground(Id?), ground(R?) | release(L?, At?, L1), attempt_class(At?, P), chose_of(R?, At?, W), apply_part(P?, Id?, S?, W?, S1), chose_of(R?, At?, W2), info_q(I?, Q), tell(Q?, Id?, outcome(At?, commit(W2?)), Ss), bump_commits(R?, R0), end_approvals(I?, Id?, [closed(At?) | R0?], R1, _).
 
 procedure yield_effect(Info?, Attempt?, St?, Sends, St).
 yield_effect(I, At, St, Ss?, St1?) :- ground(I?), ground(At?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), st_closed(At?, St?, Cl), yield_app(I?, At?, Id?, Cl?, Ap?, Ss, Ap1), set_app(St?, Ap1?, St1).
@@ -2077,7 +2240,7 @@ yield_app1(yes, _, _, _, Ap, [], Ap?).
 yield_app1(no, I, At, Id, Ap, Ss?, Ap1?) :- abort_own(I?, At?, Id?, Ap?, Ss, Ap1).
 
 procedure abort_own(Info?, Attempt?, Peer?, App?, Sends, App).
-abort_own(I, At, Id, app(S, K, _, R), Ss?, app(S?, K?, unlocked, [wounded(At?), closed(At?) | R?])) :- ground(I?), ground(At?), ground(Id?) | voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, yield), Ss).
+abort_own(I, At, Id, app(S, K, L, R), Ss?, app(S?, K?, L1?, [wounded(At?), closed(At?) | R?])) :- ground(I?), ground(At?), ground(Id?) | release(L?, At?, L1), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, yield), Ss).
 
 procedure wound_effect(Info?, Attempt?, St?, Sends, St).
 wound_effect(I, B, St, Ss?, St1?) :- ground(I?), ground(B?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), attempt_id(B?, P), same(P?, Id?, Own), wound_app(Own?, I?, B?, Id?, Ap?, Ss, Ap1), set_app(St?, Ap1?, St1).
@@ -2197,9 +2360,9 @@ drop_req([], _, _, []).
 drop_req([held(F, Rr1, K1) | Hs], Rr, K, Hs1?) :- ground(Rr1?), ground(Rr?), integer(K1?), integer(K?) | same(Rr1?, Rr?, E1), same_int(K1?, K?, E2), and(E1?, E2?, E), drop_req(Hs?, Rr?, K?, Hs0), keep_held(E?, held(F?, Rr1?, K1?), Hs0?, Hs1).
 
 procedure release(Lock?, Attempt?, Lock).
-release(unlocked, _, unlocked).
-release(held(A), At, unlocked) :- (A? =?= At?) | true.
-release(held(A), _, held(A?)) :- otherwise | true.
+release([], _, []).
+release([A | L], At, L?) :- (A? =?= At?) | true.
+release([A | L], At, [A? | L1?]) :- otherwise | release(L?, At?, L1).
 
 procedure send_all(Sends?, St?, Nets, St).
 send_all(Ss, St, Ms?, St?) :- ground(St?) | st_id(St?, Id), cargo_msgs(Ss?, Id?, Ms).
@@ -2349,10 +2512,6 @@ st_introduced(Q, R, st(_, app(_, _, _, Rc), _, _, _, _, _, _, _, _, _, _, ix(_, 
 procedure ix_intros(Ix?, Recs).
 ix_intros(ix(_, _, In, _), In?).
 
-procedure unlocked(Lock?, YesNo).
-unlocked(unlocked, yes).
-unlocked(held(_), no).
-
 procedure no_question(Info?, Recs?, Recs?, YesNo).
 no_question(_, [], _, yes).
 no_question(I, [asked(At) | Rs], R, B?) :- ground(I?), ground(At?), ground(R?) | pending_rec(At?, R?, P), of_class(At?, I?, Cl), and(P?, Cl?, Q), no_question1(Q?, I?, Rs?, R?, B).
@@ -2419,24 +2578,13 @@ procedure go_or_drop(YesNo?, Info?, Cond).
 go_or_drop(yes, I, go(I?)).
 go_or_drop(no, _, drop).
 
-procedure no_prior_start(V?, YesNo).
-no_prior_start(v(_, _, _, R, Pd, _), B?) :- any_answered_yes(R?, Q), empty_pends(Pd?, E), neg(Q?, NQ), and(E?, NQ?, B).
+procedure requests_at(V?, Lock).
+requests_at(v(_, _, L, R, Pd, _), Rq?) :- held_starts(Pd?, L1), open_answered(R?, L2), app(L1?, L2?, L12), app(L12?, L?, Rq).
 
-procedure empty_pends(Pends?, YesNo).
-empty_pends([], yes).
-empty_pends([_ | _], no).
-
-procedure any_answered_yes(Recs?, YesNo).
-any_answered_yes(R, B?) :- ground(R?) | any_answered_yes1(R?, R?, B).
-
-procedure any_answered_yes1(Recs?, Recs?, YesNo).
-any_answered_yes1([], _, no).
-any_answered_yes1([answered(G, yes) | Rs], R, B?) :- ground(G?), ground(R?) | pending_rec(G?, R?, P), any_answered_yes2(P?, Rs?, R?, B).
-any_answered_yes1([_ | Rs], R, B?) :- otherwise | any_answered_yes1(Rs?, R?, B).
-
-procedure any_answered_yes2(YesNo?, Recs?, Recs?, YesNo).
-any_answered_yes2(yes, _, _, yes).
-any_answered_yes2(no, Rs, R, B?) :- any_answered_yes1(Rs?, R?, B).
+procedure held_starts(Pends?, Lock).
+held_starts([], []).
+held_starts([deferred(msg(_, cargo(_, start(B)))) | Ps], [B? | L?]) :- held_starts(Ps?, L).
+held_starts([_ | Ps], L?) :- otherwise | held_starts(Ps?, L).
 
 procedure precedes(Peer?, Peer?, YesNo).
 precedes(P, Q, yes) :- '@<'(P?, Q?) | true.
@@ -5098,6 +5246,9 @@ v_ms(v(_, S, _, _, _, _), S?).
 
 procedure v_recs(V?, Recs).
 v_recs(v(_, _, _, R, _, _), R?).
+
+procedure v_lock(V?, Lock).
+v_lock(v(_, _, L, _, _, _), L?).
 
 procedure v_pends(V?, Pends).
 v_pends(v(_, _, _, _, Pd, _), Pd?).

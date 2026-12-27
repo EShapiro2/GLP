@@ -60,17 +60,24 @@
 %%
 %% acquaint is GKK's Acquaintance (programs/gsc/Knowledge.glp) without its identity atoms, which childsafe has not, adding no friend atom, so that the proposer of cbefriend, the child in its first role, which its pragma names before its button and so its base (vGLP 0b51a60, Section 5.4), comes to know the other child and the other parent before it proposes: "Propose ... is taken only where p knows every agent it sends a message to" (vGLP, Definition "Proposing"), and befriending them would add the friend atom cbefriend forbids (vGLP #24, Code_inbox.md, 2026-11-07 18:52 UTC, Red 1).  childsafe/self.glp plays it.
 %%
-%% link is a three-party act guarded at its initiator alone, so that two
-%% initiators can propose attempts whose participants meet in two agents
-%% outside both initiators, each prepared on another's attempt: the deadlock
-%% that wound-wait resolves (vGLP 2026-10-13 17:53 UTC, item 7; vGLP 49cd9f7,
-%% Definition "Canonical CVA Platform", Wound and Yield):
+%% link and pass are three-party acts guarded at their initiator alone, so that
+%% two initiators can propose attempts whose participants meet in two agents
+%% outside both initiators.  Two links change no atom in common, and so go on
+%% together (IVMAT aa776dc, Definition "Ready at an Agent, Reads, Changes,
+%% Conflict").  Two passes change one atom, last, at q and at r: each is
+%% prepared on another's attempt, the deadlock that wound-wait resolves (vGLP
+%% 2026-10-13 17:53 UTC, item 7; vGLP 49cd9f7, Definition "Canonical CVA
+%% Platform", Wound and Yield):
 %%
 %%   befriend(p?, q?) :  at p  not friend(q), +friend(q)
 %%                       at q  not friend(p), +friend(p)
 %%   link(p?, q, r)   :  at p  friend(q), friend(r), +linked(q, r)
 %%                       at q  friend(p), +via(p, r)
 %%                       at r  friend(p), +via(p, q)
+%%   begin(p?)        :  at p  not last(_), +last(p)
+%%   pass(p?, q, r)   :  at p  friend(q), friend(r), +passed(q, r)
+%%                       at q  friend(p), -last(_), +last(p)
+%%                       at r  friend(p), -last(_), +last(p)
 %%
 %% The persons in q and r are not asked: their machines vote, the friendship
 %% each required of p its consent.  link/self.glp
@@ -497,7 +504,9 @@ pragmas_named(childsafe, pragmas([list('"Friends"', [friend])],
      act(cbefriend, '"Cbefriend"', ['""', '""', '"Parent"', '"Their parent"'], said([[], [person(1), text('" asks."')], [person(1), text('" asks."')], [person(1), text('" asks."')]]), '"Friends"', by([1]))])).
 pragmas_named(link, pragmas([list('"Friends"', [friend])],
     [act(befriend, '"Befriend"', [], said([[], [person(1), text('" asks."')]]), '"Friends"', by([1])),
-     act(link, '"Link"', ['""', '""', '"Person"'], none, '"Friends"', by([1]))])).
+     act(link, '"Link"', ['""', '""', '"Person"'], none, '"Friends"', by([1])),
+     act(begin, '"Begin"', [], none, '"Friends"', by([1])),
+     act(pass, '"Pass"', ['""', '""', '"Person"'], none, '"Friends"', by([1]))])).
 pragmas_named(friends, pragmas([list('"Friends"', [friend])],
     [act(befriend, '"Befriend"', [], said([[], [person(1), text('" asks."')]]), '"Friends"', by([1])),
      act(greet, '"Greet"', [], none, '"Friends"', by([1])),
@@ -735,7 +744,14 @@ link([schema(befriend, [],
         [rs(guarded, [atom(linked, [role(2), role(3)])], [],
                      [atom(friend, [role(2)]), atom(friend, [role(3)])], []),
          rs(unguarded, [atom(via, [role(1), role(3)])], [], [atom(friend, [role(1)])], []),
-         rs(unguarded, [atom(via, [role(1), role(2)])], [], [atom(friend, [role(1)])], [])])]).
+         rs(unguarded, [atom(via, [role(1), role(2)])], [], [atom(friend, [role(1)])], [])]),
+      schema(begin, [],
+        [rs(guarded, [atom(last, [role(1)])], [], [], [atom(last, [any])])]),
+      schema(pass, [],
+        [rs(guarded, [atom(passed, [role(2), role(3)])], [],
+                     [atom(friend, [role(2)]), atom(friend, [role(3)])], []),
+         rs(unguarded, [atom(last, [role(1)])], [atom(last, [any])], [atom(friend, [role(1)])], []),
+         rs(unguarded, [atom(last, [role(1)])], [atom(last, [any])], [atom(friend, [role(1)])], [])])]).
 
 procedure friends(Contract).
 friends([schema(befriend, [],

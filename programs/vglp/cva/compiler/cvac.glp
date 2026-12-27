@@ -2364,7 +2364,11 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     worded_lx(W?, Lx15),
     worded_env(W?, Evv),
     voters # voters_of(C?, Nt?, Wov?, Lx15?, Mr?, Rf?, Evv?, Vt),
-    voter_lines(Vt?, Lvr),
+    voter_lines(Vt?, Lvr0),
+    worded_lx(W?, Lx16),
+    loose_of(C?, Nt?, Lx16?, Lts),
+    loose_lines(Lts?, Llo),
+    lapp(Lvr0?, Llo?, Lvr),
     lapp(Lbs?, Lvr?, Lb00),
     worded_ones(W?, Wos),
     ones_lines(Wos?, Lon0),
@@ -3658,6 +3662,62 @@ voter_lines1([voters(S, only(Is))|Vs], [T?, '.'|L?]) :- ground(S?), ground(Is?) 
     T0 =.. [schema_voters, S?, only(Is?)],
     term_to_string(T0?, T),
     voter_lines1(Vs?, L).
+%% The predicates of the atoms of each schema that no role of it names: those that its conditional literals change, and those that its conjuncts, its formulas and its counts read, the changed among them, schema_loose(Name, Changed, Read).  The machine takes an atom of such a predicate to be one that the act changes, or reads, at each of its roles (text.glp, rival; IVMAT aa776dc, Section 2, Definition "Ready at an Agent, Reads, Changes, Conflict").
+LooseRow  ::= loose(Constant, Preds, Preds).
+LooseTable ::= [] ; [LooseRow | LooseTable].
+procedure loose_of(Contract?, NumInfos?, Lxs?, LooseTable).
+loose_of([], _, _, []).
+loose_of([schema(S, _, Rs)|Ss], Nt, Lx, [loose(S?, Pc?, Pr?)|Ts?]) :- ground(S?), ground(Nt?), ground(Lx?) |
+    loose_changed(Lx?, S?, As),
+    atom_names(As?, N1),
+    dedup(N1?, Pc),
+    num_lookup(S?, Nt?, Ni),
+    nt_atoms([Ni?], A1),
+    lx_named(Lx?, S?, Lx1),
+    lx_atoms(Lx1?, A2),
+    app(A1?, A2?, A12),
+    atom_names(A12?, N2),
+    listed_all(Rs?, 1, Ls),
+    listed_rhos(Ls?, N3),
+    lx_conds(Lx?, S?, A4),
+    atom_names(A4?, N4),
+    app(N3?, N4?, N34),
+    app(N2?, N34?, N234),
+    dedup(N234?, Pr),
+    loose_of(Ss?, Nt?, Lx?, Ts).
+loose_of([cschema(_, _, _, _)|Ss], Nt, Lx, Ts?) :- loose_of(Ss?, Nt?, Lx?, Ts).
+loose_of([nschema(_, _, _, _)|Ss], Nt, Lx, Ts?) :- loose_of(Ss?, Nt?, Lx?, Ts).
+procedure listed_rhos(Listings?, Preds).
+listed_rhos([], []).
+listed_rhos([listing(_, _, Rho, _)|Ls], [Rho?|Ps?]) :- listed_rhos(Ls?, Ps).
+%% The conditional literals of the conjuncts of the schema S.
+procedure loose_changed(Lxs?, Constant?, Atoms).
+loose_changed([], _, []).
+loose_changed([lx(S1, _, _, CA, CD)|Lx], S, As?) :- S1? =?= S? | hm_atoms(CA?, A1), hm_atoms(CD?, A2), loose_changed(Lx?, S?, A3), app(A2?, A3?, A23), app(A1?, A23?, As).
+loose_changed([ix(S1, _, _, _, _, _, CA, CD)|Lx], S, As?) :- S1? =?= S? | hm_atoms(CA?, A1), hm_atoms(CD?, A2), loose_changed(Lx?, S?, A3), app(A2?, A3?, A23), app(A1?, A23?, As).
+loose_changed([lc(S1, _, _, _, _, CA, CD)|Lx], S, As?) :- S1? =?= S? | hm_atoms(CA?, A1), hm_atoms(CD?, A2), loose_changed(Lx?, S?, A3), app(A2?, A3?, A23), app(A1?, A23?, As).
+loose_changed([_|Lx], S, As?) :- otherwise | loose_changed(Lx?, S?, As).
+%% The conjuncts of the schema S.
+procedure lx_named(Lxs?, Constant?, Lxs).
+lx_named([], _, []).
+lx_named([lx(S1, I, F, CA, CD)|Lx], S, [lx(S1?, I?, F?, CA?, CD?)|Ls?]) :- S1? =?= S? | lx_named(Lx?, S?, Ls).
+lx_named([ix(S1, K, B, Xs, A, F, CA, CD)|Lx], S, [ix(S1?, K?, B?, Xs?, A?, F?, CA?, CD?)|Ls?]) :- S1? =?= S? | lx_named(Lx?, S?, Ls).
+lx_named([lc(S1, B, Xs, A, F, CA, CD)|Lx], S, [lc(S1?, B?, Xs?, A?, F?, CA?, CD?)|Ls?]) :- S1? =?= S? | lx_named(Lx?, S?, Ls).
+lx_named([_|Lx], S, Ls?) :- otherwise | lx_named(Lx?, S?, Ls).
+%% The atoms of the conditions of the listed roles of the schema S.
+procedure lx_conds(Lxs?, Constant?, Atoms).
+lx_conds([], _, []).
+lx_conds([lx(S1, _, F, _, _)|Lx], S, As?) :- S1? =?= S? | f_atoms(F?, A1), lx_conds(Lx?, S?, A2), app(A1?, A2?, As).
+lx_conds([_|Lx], S, As?) :- otherwise | lx_conds(Lx?, S?, As).
+procedure loose_lines(LooseTable?, Lines).
+loose_lines(T, ['', 'procedure schema_loose(Constant?, Preds, Preds).'|L?]) :- loose_lines1(T?, L).
+procedure loose_lines1(LooseTable?, Lines).
+loose_lines1([], ['schema_loose(_, [], []) :- otherwise | true.']).
+loose_lines1([loose(_, [], [])|Ts], L?) :- loose_lines1(Ts?, L).
+loose_lines1([loose(S, Pc, Pr)|Ts], [T?, '.'|L?]) :- otherwise, ground(S?), ground(Pc?), ground(Pr?) |
+    T0 =.. [schema_loose, S?, Pc?, Pr?],
+    term_to_string(T0?, T),
+    loose_lines1(Ts?, L).
 %% The roles of each schema that vote whatever its atoms are: its base, whose person finds its instances and proposes, and those that must consent.
 procedure must_roles(Contract?, TActs?, Lxs?, SIntsL).
 must_roles([], _, _, []).
