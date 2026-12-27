@@ -3,9 +3,11 @@ Acquaintance commute yes; return yes; recover same
 Ward       commute yes; return equivalent; recover equivalent
 Probe Child commute yes; return equivalent; recover equivalent
 Probe Party commute yes; return equivalent; recover equivalent
+Probe Person untakable Ward:3+Probe Person:1 Undertake for a person: it requires person(Wendy) and ward(Wendy), and no agent is both
+Probe Person commute yes; return equivalent; recover equivalent
 Probe Ward commute yes; return equivalent; recover same
 names: 0 names of two kinds neither of which is under the other
-6 contracts, 0 with a fault
+7 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -43,6 +45,16 @@ Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,W
 Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
 Probe Party:0 - | Operated: z is a ward.
 Probe Party:1 ■ Wave: waved(Alice) <- guarded by Alice.
+--- sasx/Probe-Person.txt
+Probe Person (expanded schemas)
+Probe Person:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3+Probe Person:2 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Wendy) guarded by Alice.
 --- sasx/Probe-Ward.txt
 Probe Ward (expanded schemas)
 Probe Ward:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
@@ -86,6 +98,13 @@ reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), at
  sas(retire, ['Wendy', 'Alice'], [], [atom(retired, ['Wendy']), not(atom(has_guardian, ['Wendy', 'Alice'])), not(atom(guardian, ['Alice', 'Wendy']))], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), not(atom(retired, ['Wendy'])), atom(person, ['Alice'])], true, ['Alice']),
  sas(undertake, ['Wendy', 'Alice'], ['Con'], [atom(undertake, ['Wendy', const('Con')])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(person, ['Alice'])], true, ['Alice']),
  sas(wave, ['Alice'], [], [atom(waved, ['Alice'])], [atom(identity, ['Alice']), or(atom(person, ['Alice']), atom(ward, ['Alice']))], true, ['Alice'])])
+--- term Probe-Person
+reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(create, ['Wendy', 'Alice'], [], [atom(identity, ['Wendy']), atom(ward, ['Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(guardian, ['Alice', 'Wendy'])], [atom(identity, ['Alice']), atom(person, ['Alice']), not(atom(identity, ['Wendy']))], true, ['Alice']),
+ sas(retire, ['Wendy', 'Alice'], [], [atom(retired, ['Wendy']), not(atom(has_guardian, ['Wendy', 'Alice'])), not(atom(guardian, ['Alice', 'Wendy']))], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), not(atom(retired, ['Wendy'])), atom(person, ['Alice'])], true, ['Alice']),
+ sas(undertake, ['Wendy', 'Alice'], ['Con'], [atom(undertake, ['Wendy', const('Con')])], [atom(identity, ['Wendy']), atom(identity, ['Alice']), atom(guardian, ['Alice', 'Wendy']), atom(has_guardian, ['Wendy', 'Alice']), atom(ward, ['Wendy']), atom(person, ['Alice'])], true, ['Alice'])])
 --- term Probe-Ward
 reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
  sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),

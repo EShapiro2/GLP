@@ -4223,13 +4223,39 @@ def marks_of(acts):
     return out
 
 
+def marks_given(acts):
+    """The marks of a contract whose persons are given, as those of the spheres (Identity declares person, and no act
+    gives it): the unary predicates that only acts that create their bearer give.  An act creates x if x is in its head,
+    does not guard it and is in no literal of its body.  A bearer of a mark was no agent before its creation, and no act
+    makes it a person, so no agent is both."""
+    if any(l[1] == 'person' and not l[0] for e in acts for l in e['head']):
+        return set()
+    given, else_ = set(), set()
+    for e in acts:
+        guards = {re.sub(r'^\w+\((\w+).*', r'\1', g) for g in e['guards']}
+        for neg, p, args in (l[:3] for l in e['head']):
+            if not neg and len(args) == 1:
+                x = args[0]
+                (else_ if not guards or x in guards or any(x in l[2] for l in e['body']) else given).add(p)
+    return given - else_
+
+
 def untakable(w, n, acts):
     """{(label, act): why} of the acts of n, entries as read_schema_line reads them, that require of one name both
     that it is a person and that it bears a mark of a ward of the contract (child, ward, organisation, ai_agent:
     marks_of), which no agent is at once (GnW: a person or a ward).  A name is required a person where the act
     requires person(X), or where X decides it and the act's own contract declares X a person.  Such an act no agent
-    can take: it is in none of sasx/, flat/, gx/ (main), and toglp.py has none to leave out of the term."""
+    can take: it is in none of sasx/, flat/, gx/ (main), and toglp.py has none to leave out of the term.  Where no act
+    gives a person (marks_given), a name is required a person only where the act requires person(X)."""
     out = {}
+    given = marks_given(acts)
+    for e in acts if given else []:
+        req = {(l[1], l[2][0]) for l in e['body'] if not l[0] and len(l[2]) == 1}
+        both = sorted((x, m) for m, x in req if m in given and ('person', x) in req)
+        if both:
+            out[(e['label'], e['name'])] = 'it requires person(%s) and %s(%s), and no agent is both' % (both[0][0], both[0][1], both[0][0])
+    if given:
+        return out
     marks = marks_of(acts) if any(l[1] == 'person' for e in acts for l in e['head']) else {}
     if not marks:
         return out
