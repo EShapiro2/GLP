@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 4.1 and cites a clause as Mutual Credit:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Bank, instantiating its bylaws and restricting it.
-% Last changed: 2026-12-27, by GO T19: the Interface lines Leave and Officer leave name the denomination.
+% Last changed: 2026-12-27, by GO T19: the Interface line Leave names no denomination, since the count is over every one.
 % Schemas: Mutual-Credit.glp beside this file.
 Mutual Credit
 Mutual Credit inherits from Bank.
@@ -25,6 +25,5 @@ After y redeems with z an x-coin against a z-coin: no longer y holds an x-coin, 
 Environment: every member of z is then in the red by at most 1000 coins, for x.
 Interface pragmas
 Look: 🤝, money
-Leave: Bob [Leave] <denomination> [Leave owed nothing] <denomination>
-  Bob [Officer leave] <denomination> [Officer leave owed nothing] <denomination>
+Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]
 Redeem member's coin: Bob [Redeem member's coin]
