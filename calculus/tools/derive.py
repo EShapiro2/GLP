@@ -17,6 +17,7 @@ line names, in this order:
 3. where two contracts of the first line have one clause differently, the weakening or strengthening of the one, so
    that the two are one; the program prints the step;
 4. the union;
+   A contract "N is a subcontract of P." has none of P's clauses but those it cites;
 5. N's own clauses: a clause of N is added, or weakens or strengthens an inherited clause that it cites (its label
    has N's clause after the clause it cites).
 
@@ -285,6 +286,21 @@ class Deriver:
                 out.append(nm)
         return out
 
+    def is_sub(self, n):
+        """n's first line is 'N is a subcontract of A.': n has none of A's acts but those it cites (the Calculus, Definition Syntax)."""
+        return self.first_line(n).startswith(n + " is a subcontract of ")
+
+    def supers(self, n, seen=None):
+        """The supercontracts of n: those its first line names, theirs, and those of each contract it inherits from
+        (as all_supers of gcsas.py)."""
+        seen = [] if seen is None else seen
+        out = []
+        if n not in seen:
+            seen.append(n)
+            for p in self.parents(n):
+                out += ([p] if self.is_sub(n) else []) + self.supers(p, seen)
+        return list(dict.fromkeys(out))
+
     def learn(self, n, p):
         """The renaming and the lifting of p into n: a predicate of p that n does not have is renamed; one that n has
         with one more argument and never with its own number is lifted."""
@@ -348,7 +364,7 @@ class Deriver:
         """(steps, differences): the steps printed and, for each clause that differs, (what, the source clause or
         None, the clause of n or None)."""
         steps, diffs = [], []
-        ps = self.parents(n)
+        ps = [] if self.is_sub(n) else self.parents(n)
         self.rel = dict(pre={p: set() for p in ps}, own=set(), ps=ps, pairs=None)
         kinds = lambda x: ({"w"} if x["B"] or x["G"] else set()) | ({"s"} if x["H"] else set())
         pairs = {p: self.learn(n, p) for p in ps}
@@ -382,6 +398,19 @@ class Deriver:
                     continue
                 d, x = min(more, key=lambda dx: (dx[0]["name"] != c["name"], sum(len(v) for v in dx[1].values())))
                 hit[id(d)].append((p, c, x))
+        # an act of n that cites an act which a clause before it cites, or an act of a supercontract
+        for d in mine:
+            if id(d) in hit or compiled(d) or d["first"].split(":")[0] == n:
+                continue
+            more = [(p, c, embed(c, d, pairs.get(p, Pair()))) for p in ps + self.supers(n) for c in self.F(p) if c["first"] == d["first"]]
+            more = [m for m in more if m[2] is not None]
+            if more:
+                p, c, x = min(more, key=lambda m: sum(len(v) for v in m[2].values()))
+                hit[id(d)].append((p, c, x if any(x[k] for k in "HBG") else None))
+            elif not any(c["name"] == d["name"] and " relaxed" in c["raw"] for c in self.own_sas(n)):
+                # a relaxed act has fewer conditions or guards than the act it cites (Pay issuer of Coins); relations.py checks it
+                diffs.append(("a clause of %s that cites an act of no contract it is of" % n, None, d))
+                hit[id(d)] = []
         for d in mine:
             srcs = hit.get(id(d), [])
             if not srcs:
@@ -462,6 +491,8 @@ class Deriver:
         own = (["extends"] if "e" in r["own"] else []) + ([ws(r["own"] - {"e"})] if ws(r["own"] - {"e"}) else [])
         andl = lambda xs: xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
         ps = r["ps"]
+        if self.is_sub(n):
+            return "%s is a subcontract of %s." % (n, andl(self.parents(n)))
         if not ps:
             return "%s." % n
         if len(ps) == 1:
@@ -544,8 +575,11 @@ class Deriver:
                     return c
             return None
         bn = re.sub(r" for [A-Z][A-Za-z]*(?: and [A-Z][A-Za-z]*)*$", "", d["name"])
+        # the taker of an act taken for a party reads the clock of its own agent (gcsas.py): in the act it is compiled from, the party does
+        party = {y: x for x, y in re.findall(r"([A-Z][A-Za-z0-9]*) by ([A-Z][A-Za-z0-9]*)", d["taken"])}
+        d = dict(d, B=[(l[0], l[1], (party.get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] else l for l in d["B"]])
         for c in mine:
-            if c is d or c["name"] != bn or c["first"] != d["first"]:
+            if c["raw"] == d["raw"] or c["name"] != bn or c["first"] != d["first"]:
                 continue
             if embed(c, dict(d, G=[]), Pair(), False) is not None or embed(dict(c, G=[]), dict(d, G=[]), Pair()) is not None:
                 return c

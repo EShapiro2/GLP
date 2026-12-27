@@ -340,6 +340,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
     if record is not None:
         record[e['name']] = list(roles)
     others, bound, listed, lists, deciders, onecons = [], [], [], [], [], []
+    group = 0
     wrap = lambda x: 'const(%s)' % q(x) if x in cvars else 'num(%s)' % q(x) if x in nums else q(x)
     onecons.extend('eq(%s, %s)' % (wrap(v), wrap(w)) for v, w in spliteq)
     for g in e['guards']:           # those who decide: one of them, named, and every other the first agent of the role lists for it
@@ -349,7 +350,8 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             a = [x for x in a if not x.startswith('-')]
             if a[0] not in roles:
                 roles.append(a[0])
-            k = len(deciders) + 1
+            group += 1          # each group of deciders has its names, whether or not a guard of the act is its decider, as in the first loop above
+            k = group
             d, x = 'Decider' + ('' if k == 1 else 'ABCDEFG'[k - 1]), 'Codecider' + ('' if k == 1 else 'ABCDEFG'[k - 1])
             if p not in ONE:
                 listed.append(x)

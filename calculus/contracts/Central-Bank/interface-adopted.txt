@@ -10,8 +10,7 @@ Leave, Expel: Bob [Leave] <decider>
   DeciderB: Bob asks for your consent to expel.
   Codecider: Bob asks for your consent to expel.
   CodeciderB: Bob asks for your consent to expel.
-  Bob [Officer expel] <decider> <deciderb>
-  Decider: Bob asks for your consent to officer expel.
+  Bob [Officer expel] <deciderb>
   DeciderB: Bob asks for your consent to officer expel.
   Codecider: Bob asks for your consent to officer expel.
   CodeciderB: Bob asks for your consent to officer expel.
