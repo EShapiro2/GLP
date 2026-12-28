@@ -278,6 +278,50 @@ RULES = [
     # Shareholding Corporation: the director at first (Udi 2026-12-21 15:18 UTC; GO T18, GLP 6b9e8780f, docs/spheres-review-2026-12-21/GO/marked-Shareholding-Corporation-director.md)
     ('Shareholding Corporation', 'contract.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
+    # W7 of the Calculus, record item 331 (Udi, 2026-12-28 18:24 UTC): a guard that is an initiator has each other agent that
+    # the implication names in a primitive atom of its body; the condition of each act that had none (Calculus T32)
+    ('Community Network', 'logic-pragmas.txt', 'her dispute with the provider Bob over Deal in Orga, provided Sum',
+     'her dispute with the provider Bob over Deal in Orga, provided Alice knows Carol, Sum'),
+    ('Community Network', 'logic-pragmas.txt', 'his dispute with the customer Alice over Deal in Orga, provided Sum',
+     'his dispute with the customer Alice over Deal in Orga, provided Bob knows Carol, Sum'),
+    ('Gigs', 'logic-pragmas.txt', 'raising to Carol the dispute in Orga, provided Bob has attested',
+     'raising to Carol the dispute in Orga, provided Alice knows Carol, Bob has attested'),
+    ('Disputes', 'logic-pragmas.txt', 'Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice is a participant of Orga,',
+     'Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice knows Bob, Alice knows Carol, Alice is a participant of Orga,'),
+    ('Warded Groups', 'logic-pragmas.txt', "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Wendy has Alice as a guardian",
+     "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Alice knows Bob, Wendy has Alice as a guardian"),
+    ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a loan officer of Orga,',
+     'with the consent of Bob, provided Alice knows Bob, Alice is a loan officer of Orga,'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'provided Erin is a director of Orga and Orga has Bob as a participant.',
+     'provided Erin is a director of Orga, Erin knows Bob and Orga has Bob as a participant.'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'provided Erin is a director of Orga and Orga has Carol in the role Lender.',
+     'provided Erin is a director of Orga, Erin knows Carol and Orga has Carol in the role Lender.'),
+    ('Central Bank', 'logic-pragmas.txt', 'provided Carol is a governor of Orga and Orga has Bob as a participant.',
+     'provided Carol is a governor of Orga, Carol knows Bob and Orga has Bob as a participant.'),
+    ('Auction', 'logic-pragmas.txt', 'Award: Alice may award the ride of her call Trip to Bob, provided the bidding period',
+     'Award: Alice may award the ride of her call Trip to Bob, provided Alice knows Bob, the bidding period'),
+    ('Bonds', 'logic-pragmas.txt', 'provided Alice knows Bob and Day has come for Bob.',
+     'provided Alice knows Bob, Alice knows Carol and Day has come for Bob.'),
+    ('Bonds', 'logic-pragmas.txt', 'against a Carol-bond due Day, provided Alice knows Bob.',
+     'against a Carol-bond due Day, provided Alice knows Bob and Alice knows Carol.'),
+    ('Coins', 'logic-pragmas.txt', 'Redeem: Alice may redeem a Bob-coin against a Carol-coin, provided Alice knows Bob.',
+     'Redeem: Alice may redeem a Bob-coin against a Carol-coin, provided Alice knows Bob and Alice knows Carol.'),
+    ('Funded DAO', 'logic-pragmas.txt', 'for Prop, provided Alice is the steward of Delos,',
+     'for Prop, provided Alice knows Carol, Alice is the steward of Delos,'),
+    ('Liquid DAO', 'logic-pragmas.txt', "Revoke: Carol may revoke her delegation to Dave in Alice's Delos.",
+     "Revoke: Carol may revoke her delegation to Dave in Alice's Delos, provided Carol knows Alice and Carol knows Dave."),
+    ('Notes', 'logic-pragmas.txt', 'for Total Dave-notes of type Other, provided Alice and Bob know each other.',
+     'for Total Dave-notes of type Other, provided Alice and Bob know each other and Alice knows Dave.'),
+    ('Warnings', 'logic-pragmas.txt', 'provided Alice is an officer of Orga, Orga has Bob as a participant and the current date is Day.',
+     'provided Alice is an officer of Orga, Alice knows Bob, Orga has Bob as a participant and the current date is Day.'),
+    ('Warnings', 'logic-pragmas.txt', 'with Text, provided Bob is a person.',
+     'with Text, provided Bob is a person, Bob knows Alice and Bob knows Orga.'),
+    ('Warnings', 'logic-pragmas.txt', 'of Case on Day, provided Alice is a person.',
+     'of Case on Day, provided Alice is a person, Alice knows Bob and Alice knows Orga.'),
+    ("Workers' Cooperative", 'logic-pragmas.txt', "for Bob's work, provided Carol is a member of Orga and Orga has Bob",
+     "for Bob's work, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob"),
+    ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Carol is a member of Orga and Orga has Bob',
+     'to Bob, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -407,6 +451,18 @@ RULES_DIG = [
     # Provenance Groups: Agent message without the attestation, AI agents being as any digital agent (Udi 2026-12-21 15:18 UTC; GAI T18, GLP f9a975a, docs/gai-ai-agents-2026-12-21/)
     ('Provenance Groups', 'logic-pragmas.txt', 'Text a message, Item an item, Proof an attestation.', 'Text a message, Item an item.'),
     ('Provenance Groups', 'logic-pragmas.txt', 'Alf is allowed the act AgentMessage, Alf holds the attestation Proof, Alf has Alice as a guardian,', 'Alf is allowed the act AgentMessage, Alf has Alice as a guardian,'),
+    # W7 of the Calculus, record item 331 (Udi, 2026-12-28 18:24 UTC): a guard that is an initiator has each other agent that
+    # the implication names in a primitive atom of its body; the condition of each act that had none (Calculus T32)
+    ('Tennis Courts', 'logic-pragmas.txt', 'only if Carol is a participant of Club,',
+     'only if Alice knows Carol, Carol is a participant of Club,'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one, Carol is a participant of Club,',
+     'Club has Slot of Court partnered by no one, Alice knows Carol, Carol is a participant of Club,'),
+    ('AppStore', 'logic-pragmas.txt', 'Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave.',
+     'Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave and Carol knows Bob.'),
+    ('Public Websites', 'logic-pragmas.txt', 'Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person.',
+     'Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person and Alice knows Mira.'),
+    ('Public Websites', 'logic-pragmas.txt', 'Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person.',
+     'Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person and Alice knows Mira.'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
