@@ -145,6 +145,9 @@ const _pubkeyHexThreshold =
 String _pubkeyHex(GrassrootsIdentity id) =>
     id.publicKey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
+String _pubkeyHexOfBytes(Uint8List key) =>
+    key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
 /// An identity that sorts LOW in both tie-break spaces — deterministic
 /// initiator whether the peer is identified (pubkey rule) or unknown
 /// (current-slot-UUID fallback against the fixed literal peer UUIDs).
@@ -1142,40 +1145,190 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     }
 
-    test('iOS: the peer that dialed is heard again on it, as iOS cannot end '
-        'the link', () async {
-      await start(TargetPlatform.iOS);
-      // The iOS plugin's answer to a disconnect of an inbound link: it forgets
-      // the peer's subscription, and the radio link stands.
-      var subscribed = true;
-      hostApi.onDisconnect = (_) {
-        subscribed = false;
-        callbacks.pushPath(path(BlePathState.disconnected));
-      };
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      test('${platform.name}: the peer that dialed is heard again on it, as '
+          'only the dialer can end the link', () async {
+        await start(platform);
 
-      await transport.dropRefusedLink(pathId);
+        await transport.dropRefusedLink(pathId,
+            from: Uint8List(32), inSession: (_) => false);
+        await Future<void>.delayed(Duration.zero);
+        expect(hostApi.calls, isNot(contains('disconnect:$pathId')));
+
+        // The peer's next ANNOUNCE, a heartbeat later, on the link it holds.
+        callbacks.pushPayload(BlePayload(
+          pathId: pathId,
+          role: BleRole.peripheral,
+          value: Uint8List.fromList([1, 2, 3]),
+          rssi: null,
+        ));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(received, hasLength(1),
+            reason: 'the trust may be open by now, and the peer has no other '
+                'link to come on');
+      });
+    }
+  });
+
+  group('BleTransportService — the dialer ends a link that is not accepted',
+      () {
+    const legId = 'central:stranger';
+    const patience = Duration(seconds: 10);
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late Store<AppState> store;
+    final later = DateTime.now().add(const Duration(hours: 1));
+
+    Future<void> start(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeHighIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+        firstMoverFallback: Duration.zero,
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+    }
+
+    Future<void> legUp({BleRole role = BleRole.central, String? id}) async {
+      callbacks.pushPath(BlePath(
+        pathId: id ?? legId,
+        role: role,
+        state: BlePathState.ready,
+        rssi: -50,
+        mtu: 515,
+        canSend: true,
+      ));
       await Future<void>.delayed(Duration.zero);
+    }
 
-      // The peer's next ANNOUNCE, a heartbeat later, on the link it holds.
-      callbacks.pushPath(
-          path(subscribed ? BlePathState.ready : BlePathState.connected));
+    void sweep({bool Function(Uint8List)? inSession, DateTime? now}) =>
+        transport.endUnansweredLegs(patience,
+            inSession: inSession ?? (_) => false, now: now ?? later);
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      test('${platform.name}: a link on which nothing came is ended', () async {
+        await start(platform);
+        await legUp();
+        sweep();
+        expect(hostApi.calls, contains('disconnect:$legId'));
+      });
+
+      test('${platform.name}: a stranger refused on a link this side dialed '
+          'has it ended', () async {
+        await start(platform);
+        await legUp();
+        await transport.dropRefusedLink(legId,
+            from: Uint8List(32), inSession: (_) => false);
+        expect(hostApi.calls, contains('disconnect:$legId'));
+      });
+    }
+
+    test('a link the peer answered on stands', () async {
+      await start(TargetPlatform.iOS);
+      await legUp();
       callbacks.pushPayload(BlePayload(
-        pathId: pathId,
-        role: BleRole.peripheral,
+        pathId: legId,
+        role: BleRole.central,
         value: Uint8List.fromList([1, 2, 3]),
         rssi: null,
       ));
       await Future<void>.delayed(Duration.zero);
-
-      expect(received, hasLength(1),
-          reason: 'the trust may be open by now, and the peer has no other '
-              'link to come on');
+      sweep();
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')));
     });
 
-    test('Android: the link is ended', () async {
+    test('a link younger than the patience stands', () async {
+      await start(TargetPlatform.iOS);
+      await legUp();
+      sweep(now: DateTime.now());
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')));
+    });
+
+    test('a link the peer dialed is not this side\'s to end', () async {
       await start(TargetPlatform.android);
-      await transport.dropRefusedLink(pathId);
-      expect(hostApi.calls, contains('disconnect:$pathId'));
+      await legUp(role: BleRole.peripheral, id: 'peripheral:stranger');
+      sweep();
+      expect(hostApi.calls, isNot(contains('disconnect:peripheral:stranger')));
+    });
+
+    test('a second link to a peer in session stands, though nothing came on '
+        'it', () async {
+      await start(TargetPlatform.android);
+      final friend = await _makeLowIdentity();
+      store.dispatch(KnownPeerPutAction(_pubkeyHex(friend)));
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'stranger',
+        serviceUuids: [friend.bleServiceUuid],
+        rssi: -60,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await legUp();
+      // Its sighting is forgotten while the link stands.
+      store.dispatch(BleDeviceRemovedAction(legId));
+      bool inSession(Uint8List key) =>
+          _pubkeyHexOfBytes(key) == _pubkeyHex(friend);
+      sweep(inSession: inSession);
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')));
+
+      await transport.dropRefusedLink(legId,
+          from: friend.publicKey, inSession: inSession);
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')),
+          reason: 'its clear ANNOUNCE is ignored; the friend is not refused');
+
+      sweep();
+      expect(hostApi.calls, contains('disconnect:$legId'),
+          reason: 'with the session gone the link is a silent one');
+    });
+
+    test('a stranger that answered nothing is not dialed again, until it is '
+        'known', () async {
+      await start(TargetPlatform.android);
+      store.dispatch(SetColdCallTrustLevelAction(
+          ProximityUnderlay.pan, ColdCallTrustLevel.open));
+      // This side opens the link, whichever of the two keys is smaller.
+      final stranger = await _makeIdentity();
+      Future<void> sight(String remoteId) async {
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: remoteId,
+          serviceUuids: [stranger.bleServiceUuid],
+          rssi: -60,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      await sight('stranger');
+      await legUp();
+      sweep();
+      expect(hostApi.calls, contains('disconnect:$legId'));
+      callbacks.pushPath(BlePath(
+        pathId: legId,
+        role: BleRole.central,
+        state: BlePathState.disconnected,
+        rssi: null,
+        mtu: 515,
+        canSend: false,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      hostApi.calls.clear();
+
+      await sight('rotated');
+      await sight('rotated');
+      expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty);
+
+      store.dispatch(KnownPeerPutAction(_pubkeyHex(stranger)));
+      await sight('rotated');
+      expect(hostApi.calls, contains('connect:rotated'));
     });
   });
 

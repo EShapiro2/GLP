@@ -4678,7 +4678,11 @@ class GrassrootsNetwork {
           _noiseSessions.hasSession(PeerTransport.bleDirect, carrier)) {
         return;
       }
-      unawaited(_bleService?.dropRefusedLink(bleDeviceId));
+      unawaited(_bleService?.dropRefusedLink(
+        bleDeviceId,
+        from: senderPubkey,
+        inSession: _inPanSession,
+      ));
     };
 
     // BLE-level disconnect cleans up the per-transport Noise session.
@@ -5083,6 +5087,10 @@ class GrassrootsNetwork {
     await Future.wait(dials);
   }
 
+  /// Whether this side holds a PAN session with [pubkey].
+  bool _inPanSession(Uint8List pubkey) =>
+      _noiseSessions.hasSession(PeerTransport.bleDirect, pubkey);
+
   /// Start the periodic ANNOUNCE timer
   void _startAnnounceTimer() {
     _announceTimer?.cancel();
@@ -5091,6 +5099,8 @@ class GrassrootsNetwork {
       _broadcastAnnounceViaUdp();
       _holdRendezvousSessions();
       unawaited(_sweepKnownPeers());
+      _bleService?.endUnansweredLegs(config.announceInterval,
+          inSession: _inPanSession);
       _removeStalePeers();
       _drainQueuedMessagesForLivePeers();
       unawaited(_refreshLocalNetwork());

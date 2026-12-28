@@ -758,17 +758,59 @@ class BleTransportService extends TransportService {
     }
   }
 
-  /// Drop the link [pathId], on which a first contact was refused.
+  /// A first contact from [from] was refused on the link [pathId].
   ///
-  /// iOS gives no way to end a link that the peer dialed. Its plugin only
-  /// forgets the peer's subscription, after which nothing that comes on the
-  /// link is received, though the peer still holds it and can open no other.
-  /// So there the link is left alone: what came on it is ignored, and the
-  /// peer is heard again once the trust is Open.
-  Future<void> dropRefusedLink(String pathId) async {
-    if (_isApple && _roleFromPathId(pathId) == BleRole.peripheral) return;
+  /// The dialer of a link ends it, on every platform: the other end has no
+  /// reliable way to (iOS has no call for it, and Android's left the link up
+  /// in the field). So a link the peer dialed is left alone: what came on it
+  /// is ignored, and the peer is heard on it once it is accepted. A link this
+  /// side dialed is ended, unless [from] is a peer it is [inSession] with.
+  Future<void> dropRefusedLink(
+    String pathId, {
+    required Uint8List from,
+    required bool Function(Uint8List pubkey) inSession,
+  }) async {
+    if (_roleFromPathId(pathId) != BleRole.central || inSession(from)) return;
     await disconnectDevice(pathId);
   }
+
+  /// End every link this side dialed on which nothing has come for [patience]
+  /// since it came up: a peer that does not accept a first contact answers
+  /// nothing, and only the dialer can end the link ([dropRefusedLink]). A
+  /// further link to a peer this side is [inSession] with stands.
+  ///
+  /// The stranger is not dialed again under the same beacon: either side's
+  /// knowing the other, or the peer's own dial, opens the next link.
+  void endUnansweredLegs(
+    Duration patience, {
+    required bool Function(Uint8List pubkey) inSession,
+    DateTime? now,
+  }) {
+    final at = now ?? DateTime.now();
+    for (final MapEntry(key: pathId, value: leg)
+        in _unansweredLegs.entries.toList(growable: false)) {
+      if (at.difference(leg.since) < patience) continue;
+      final beacon = leg.beacon;
+      final pubkey = getPubkeyForPeerId(pathId) ??
+          (beacon == null
+              ? null
+              : _pubkeyForAdvertisedUuid(beacon) ??
+                  _knownPeerPubkeyForDerivedServiceUuid(beacon));
+      if (pubkey != null && inSession(pubkey)) continue;
+      debugPrint('[ble] ending $pathId: nothing came on it');
+      _unansweredLegs.remove(pathId);
+      if (beacon != null) _unansweredBeacons.add(beacon);
+      unawaited(disconnectDevice(pathId));
+    }
+  }
+
+  /// The links this side dialed on which nothing has come yet: when each came
+  /// up, and the beacon it was dialed on.
+  final Map<String, ({DateTime since, String? beacon})> _unansweredLegs = {};
+
+  /// Beacons of peers that answered nothing on a link. A beacon rotates with
+  /// its slot, so an entry is of no use, and does no harm, after that.
+  final Set<String> _unansweredBeacons = {};
 
   /// Process an incoming raw BLE packet. Deserializes and forwards to the
   /// MessageRouter via [onBlePacketReceived]. `rssi` is nullable because
@@ -967,6 +1009,12 @@ class BleTransportService extends TransportService {
       return;
     }
     if (!store.state.settings.isOpenOn(ProximityUnderlay.pan) &&
+        _knownPeerPubkeyForDerivedServiceUuid(serviceUuid) == null) {
+      return;
+    }
+    // A stranger that did not accept this side's contact is left alone until
+    // it is known here; it dials when it wants the contact itself.
+    if (_unansweredBeacons.contains(serviceUuid.toLowerCase()) &&
         _knownPeerPubkeyForDerivedServiceUuid(serviceUuid) == null) {
       return;
     }
@@ -1421,6 +1469,15 @@ class BleTransportService extends TransportService {
       case ble.BlePathState.ready:
         if (previous?.state != ble.BlePathState.ready) {
           store.dispatch(BleDeviceConnectedAction(path.pathId));
+          if (path.role == ble.BleRole.central) {
+            _unansweredLegs[path.pathId] = (
+              since: DateTime.now(),
+              beacon: _peersState
+                  .getDiscoveredBlePeer(path.pathId)
+                  ?.serviceUuid
+                  ?.toLowerCase(),
+            );
+          }
           _addConnectionEvent(TransportConnectionEvent(
             peerId: path.pathId,
             transport: TransportType.ble,
@@ -1454,6 +1511,7 @@ class BleTransportService extends TransportService {
           _emitDisconnect(path, role);
         }
         _paths.remove(path.pathId);
+        _unansweredLegs.remove(path.pathId);
         break;
     }
   }
@@ -1486,6 +1544,7 @@ class BleTransportService extends TransportService {
     // not-sendable paths from populating PeerState BLE role fields.
     final path = _paths[payload.pathId];
     if (path == null || !_isReady(path)) return;
+    _unansweredLegs.remove(payload.pathId);
 
     final role = payload.role == ble.BleRole.central
         ? BleRole.central
