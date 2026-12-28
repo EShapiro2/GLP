@@ -1,0 +1,748 @@
+{
+ "Bank": [
+  [
+   "  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  AliceOfficer [Swap for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Swap for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit for Alice and Carol] <officer of the other party> <denomination>",
+   "  AliceOfficer [Deposit for Alice and Carol] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem] <issuer> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <issuer> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond] <issuer> <maturity> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond] <maturity>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <issuer> <maturity> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <maturity> <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own coins] <depositor> <amount> <denomination> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own coins for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own coins for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own bonds] <depositor> <amount> <denomination> <maturity> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own bonds for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own bonds for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
+   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Alice for Pay] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Bob for Pay] <amount> <type>"
+  ],
+  [
+   "  AliceOfficer [Pay for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Pay for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Carol for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Bob for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Release for Carol and Bob] <officer of the other party> <denomination>",
+   "  CarolOfficer [Release for Carol and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>",
+   "  CarolOfficer [Return for Carol and Alice] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination> <issuer>",
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
+   "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Central Bank": [
+  [
+   "  Bob [Officer expel] <officer> <governor>",
+   "  Bob [Officer expel] <governor>"
+  ],
+  [
+   "Lend: Alice [Lend] <counterparty> <denomination> <amount> <term> <votes>",
+   "Lend: Alice [Lend] <denomination> <amount> <term> <votes>"
+  ],
+  [
+   "  Carol [Vote to lend] <counterparty> <amount> <term>",
+   "  Carol [Vote to lend] <amount> <term>"
+  ]
+ ],
+ "Commercial Bank": [
+  [
+   "  Bob [Officer expel] <officer> <director>",
+   "  Bob [Officer expel] <director>"
+  ],
+  [
+   "Loan: Alice [Loan] <customer> <denomination> <amount> <maturity> <total>",
+   "Loan: Alice [Loan] <denomination> <amount> <maturity> <total>"
+  ],
+  [
+   "  Alice [Loan by the directors] <customer> <denomination> <amount> <maturity> <total> <votes>",
+   "  Alice [Loan by the directors] <denomination> <amount> <maturity> <total> <votes>"
+  ],
+  [
+   "  Erin [Vote to lend] <customer> <amount> <maturity>",
+   "  Erin [Vote to lend] <amount> <maturity>"
+  ],
+  [
+   "Set lending limit: Alice [Set lending limit] <loan officer> <limit> <votes>",
+   "Set lending limit: Alice [Set lending limit] <limit> <votes>"
+  ],
+  [
+   "  Erin [Vote on lending limit] <loan officer> <limit>",
+   "  Erin [Vote on lending limit] <limit>"
+  ]
+ ],
+ "Community Network": [
+  [
+   "Arbitration: Alice [Raise] <arbiter>",
+   "Arbitration: Alice [Raise]"
+  ],
+  [
+   "  Bob [Provider raise] <arbiter>",
+   "  Bob [Provider raise]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  AliceOfficer [Swap for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Swap for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit for Alice and Carol] <officer of the other party> <denomination>",
+   "  AliceOfficer [Deposit for Alice and Carol] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem] <issuer> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <issuer> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond] <issuer> <maturity> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond] <maturity>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <issuer> <maturity> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <maturity> <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own coins] <depositor> <amount> <denomination> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own coins for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own coins for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own bonds] <depositor> <amount> <denomination> <maturity> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own bonds for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own bonds for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
+   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Alice for Pay] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Bob for Pay] <amount> <type>"
+  ],
+  [
+   "  AliceOfficer [Pay for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Pay for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Carol for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Bob for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Release for Carol and Bob] <officer of the other party> <denomination>",
+   "  CarolOfficer [Release for Carol and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>",
+   "  CarolOfficer [Return for Carol and Alice] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination> <issuer>",
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
+   "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Cooperative": [
+  [
+   "  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  AliceOfficer [Swap for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Swap for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit for Alice and Carol] <officer of the other party> <denomination>",
+   "  AliceOfficer [Deposit for Alice and Carol] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem] <issuer> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <issuer> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond] <issuer> <maturity> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond] <maturity>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <issuer> <maturity> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <maturity> <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own coins] <depositor> <amount> <denomination> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own coins for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own coins for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own bonds] <depositor> <amount> <denomination> <maturity> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own bonds for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own bonds for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
+   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Alice for Pay] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Bob for Pay] <amount> <type>"
+  ],
+  [
+   "  AliceOfficer [Pay for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Pay for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Carol for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Bob for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Release for Carol and Bob] <officer of the other party> <denomination>",
+   "  CarolOfficer [Release for Carol and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>",
+   "  CarolOfficer [Return for Carol and Alice] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination> <issuer>",
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
+   "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Corporation": [
+  [
+   "  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  AliceOfficer [Swap for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Swap for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit for Alice and Carol] <officer of the other party> <denomination>",
+   "  AliceOfficer [Deposit for Alice and Carol] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem] <issuer> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <issuer> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem coin against bond] <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond] <issuer> <maturity> <issuer wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond] <maturity>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <issuer> <maturity> <issuer wanted> <maturity wanted>",
+   "  Proposer [Proposal of Alice for Redeem bond against bond] <maturity> <maturity wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own coins] <depositor> <amount> <denomination> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own coins] <amount> <denomination> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own coins for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own coins for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit own bonds] <depositor> <amount> <denomination> <maturity> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit own bonds] <amount> <denomination> <maturity> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit own bonds for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit own bonds for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond with the issuer for Alice and Carol]"
+  ],
+  [
+   "  AliceOfficer [Deposit bond more for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit bond more for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
+   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Alice for Pay] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Bob for Pay] <amount> <type>"
+  ],
+  [
+   "  AliceOfficer [Pay for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Pay for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Carol for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Bob for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Release for Carol and Bob] <officer of the other party> <denomination>",
+   "  CarolOfficer [Release for Carol and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>",
+   "  CarolOfficer [Return for Carol and Alice] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination> <issuer>",
+   "  Proposer [Proposal of Alice for Accept] <limit> <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
+   "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Gigs": [
+  [
+   "Acceptance: Alice [Accept work] [Reject] <arbiter>",
+   "Acceptance: Alice [Accept work] [Reject]"
+  ]
+ ],
+ "Lodging": [
+  [
+   "Raise: Alice [Raise] <arbiter>",
+   "Raise: Alice [Raise]"
+  ],
+  [
+   "  Bob [Provider raise] <arbiter>",
+   "  Bob [Provider raise]"
+  ]
+ ],
+ "Shareholding Corporation": [
+  [
+   "  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  AliceOfficer [Swap for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Swap for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit for Alice and Carol] <officer of the other party> <denomination>",
+   "  AliceOfficer [Deposit for Alice and Carol] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Alice for Pay] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Bob for Pay] <amount> <type>"
+  ],
+  [
+   "  AliceOfficer [Pay for Alice and Bob] <officer of the other party> <denomination>",
+   "  AliceOfficer [Pay for Alice and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Carol for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Bob for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Release for Carol and Bob] <officer of the other party> <denomination>",
+   "  CarolOfficer [Release for Carol and Bob] <denomination>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>",
+   "  CarolOfficer [Return for Carol and Alice] <denomination>"
+  ],
+  [
+   "Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>",
+   "Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Shares": [
+  [
+   "  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>",
+   "  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>"
+  ],
+  [
+   "  AliceOfficer [Swap for Alice and Bob] <officer of the other party>",
+   "  AliceOfficer [Swap for Alice and Bob]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Alice for Pay] <amount> <type>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>",
+   "  Proposer [Proposal of Bob for Pay] <amount> <type>"
+  ],
+  [
+   "  AliceOfficer [Pay for Alice and Bob] <officer of the other party>",
+   "  AliceOfficer [Pay for Alice and Bob]"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>"
+  ],
+  [
+   "  AliceOfficer [Deposit for Alice and Carol] <officer of the other party>",
+   "  AliceOfficer [Deposit for Alice and Carol]"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Carol for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>",
+   "  Proposer [Proposal of Bob for Release] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Release for Carol and Bob] <officer of the other party>",
+   "  CarolOfficer [Release for Carol and Bob]"
+  ],
+  [
+   "  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Carol for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>",
+   "  Proposer [Proposal of Alice for Return] <amount> <type> <condition>"
+  ],
+  [
+   "  CarolOfficer [Return for Carol and Alice] <officer of the other party>",
+   "  CarolOfficer [Return for Carol and Alice]"
+  ],
+  [
+   "Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>",
+   "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <issuer wanted> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Consumers' Cooperative": [
+  [
+   "Sell: Carol [Sell] <issuer> <denomination> <good>",
+   "Sell: Carol [Sell] <denomination> <good>"
+  ]
+ ]
+}

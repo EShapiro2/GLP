@@ -45,7 +45,8 @@ type) holds of every contract here, whose types have no recursion and no paramet
 are those of numbers and constraints and those the 'Environment:' pragma names; of them today, sum, product and
 difference and those the 'Functions:' pragma names are functional, the value first as the tools write the atom (the paper's last argument), and last in today(x,t), the paper having no declaration of a functional
 computable predicate yet (record item 278 (e)).  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
-implication are its agents and the names that are the agent of a literal of some implication of the contract.
+implication are its agents, the names that are the agent of a literal of some implication of the contract, and the
+names of a kind of agent in the names line.
 """
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -106,7 +107,9 @@ def check(n, w):
     star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
     for e in acts:
         e['head'], e['body'] = star(e['head']), star(e['body'])
-    agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and l[1] not in comp and is_var(l[2][0])}
+    # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
+    # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
+    agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and l[1] not in comp and is_var(l[2][0])} | {x for x in ag if is_var(x)}
     faults = []
     intro = []
     for e in acts:

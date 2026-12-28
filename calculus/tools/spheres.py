@@ -344,6 +344,15 @@ RULES = [
      "for Bob's work, provided Alice knows Bob, Alice is a member of Orga,"),
     ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Alice is a member of Orga,',
      'to Bob, provided Alice knows Bob, Alice is a member of Orga,'),
+    # The same, GO T20: the issuer of the coins that an act names is an agent of the act, and the agent of no literal there
+    ("Workers' Cooperative", 'logic-pragmas.txt', "for Bob's work, provided Alice knows Bob, Alice is", "for Bob's work, provided Alice knows Bob, Alice knows Iris, Alice is"),
+    ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Alice knows Bob, Alice is', 'to Bob, provided Alice knows Bob, Alice knows Iris, Alice is'),
+    ("Workers' Cooperative", 'logic-pragmas.txt', 'provided Carol is a member of Orga, Carol knows Bob and Orga', 'provided Carol is a member of Orga, Carol knows Bob, Carol knows Iris and Orga'),
+    ('Trading Company', 'logic-pragmas.txt', 'provided Alice is a buyer of Orga and Alice and Dave know each other', 'provided Alice is a buyer of Orga, Alice knows Frank and Alice and Dave know each other'),
+    ('Trading Company', 'logic-pragmas.txt', 'provided Carol is a seller of Orga and Carol and Erin know each other', 'provided Carol is a seller of Orga, Carol knows Frank and Carol and Erin know each other'),
+    # The same, IVMAT T3: the label of a pointer is a person, and the agent of no literal of Labelled Overlay
+    ('Labelled Overlay', 'logic-pragmas.txt', 'provided Alice and Bob are friends and Bob has a Dave-pointer to someone', 'provided Alice knows Dave, Alice and Bob are friends and Bob has a Dave-pointer to someone'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'provided Alice knows Carol, Alice and Bob are friends and Bob has a Dave-pointer to Carol', 'provided Alice knows Carol, Alice knows Dave, Alice and Bob are friends and Bob has a Dave-pointer to Carol'),
     # Distrust has no Propagate, and Alice takes sides once she knows Carol (Udi, 2026-12-28 19:13 UTC, record item 334)
     ('Distrust', '*', '\nAlice, Bob and Carol are persons.\n', '\nAlice and Carol are persons.\n'),
     ('Distrust', 'contract.txt', '2. ■ Propagate: Alice, who does not know Carol, may declare distrust of Carol provided her friend Bob has declared it.\n3. ■ Cease', '2. ■ Cease'),
@@ -700,7 +709,8 @@ IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
-    'Warded Groups': [('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None)],     # a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
+    'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
+                      ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None)],     # a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
     # Establish, the act by which GLP gives a person identity, which toglp.py adds to the term: no clause of the spheres has it, so its button is in the first line of a clause (CSSN T23 and IVMAT T2, 2026-12-27)
     'Acquaintance': [('Acquaint: Alice [Acquaint] <person>', 'Acquaint: Alice [Establish]\n  Alice [Acquaint] <person>')],
     # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
@@ -718,6 +728,14 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Public Websites': [('Mirroring: Alice [Adopt] <mira> <addr> <pages>', 'Mirroring: Alice [Adopt] <addr> <pages>'), ('  Alice [Push] <mira> <pages> [Abandon] <mira>', '  Alice [Push] <pages> [Abandon]'),     # GW T7, 2026-12-28 19:03 UTC
                         ('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
     'Constitution': [('Join: Bob [Join] <organisation> <officer> <votes>', 'Join: Bob [Join] <votes>'), ('  Proposer [Proposal of Orga for Join] <person>', '  Proposer [Proposal of Orga for Join]'), ('Leave, Expel: Decider [Expel] <person> <votes>', 'Leave, Expel: Decider [Expel] <votes>'), ('  Proposer [Proposal of Orga for Expel] <person>', '  Proposer [Proposal of Orga for Expel]'), ('  Decider [Officer expel] <person> <votes>', '  Decider [Officer expel] <votes>'), ('  Proposer [Proposal of Orga for Officer expel] <person>', '  Proposer [Proposal of Orga for Officer expel]'), ('  Proposer [Proposal of Orga for Amend] <amender> <amendment>', '  Proposer [Proposal of Orga for Amend] <amendment>')],
+    # a name that a condition binds has no field (GO T20's branch at de967a3e5, 2026-12-28 19:45 UTC; IVMAT T3, 19:48 UTC)
+    'Trading Company': [('Buy: Alice [Buy] <issuer> <denomination> <amount> <good>', 'Buy: Alice [Buy] <denomination> <amount> <good>'), ('Sell: Carol [Sell] <issuer> <denomination> <amount> <good>', 'Sell: Carol [Sell] <denomination> <amount> <good>')],
+    "Workers' Cooperative": [('Pay for work: Alice [Pay for work] <member> <issuer> <denomination> <amount> <votes>', 'Pay for work: Alice [Pay for work] <denomination> <amount> <votes>'), ('  Carol [Vote to pay] <member> <issuer> <amount>', '  Carol [Vote to pay] <amount>'),
+                             ('Distribute: Alice [Distribute] <member> <issuer> <denomination> <votes>', 'Distribute: Alice [Distribute] <denomination> <votes>'), ('  Carol [Vote to distribute] <member> <issuer>', '  Carol [Vote to distribute]')],
+    'Labelled Overlay': [('Labeled point friend: Alice [Labeled point] <label>', 'Labeled point friend: Alice [Labeled point]')],
+    'Coins': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem] <issuer wanted>', 'Redeem: Alice [Redeem]')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
+    'Bonds': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', 'Redeem: Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
+    'Denominated Currencies': [('Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>', 'Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('  Alice [Redeem] <issuer wanted>', '  Alice [Redeem]'), ('  Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', '  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Notes': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>')],
     'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <dora> <mail> <name> [Delist me unshown] <dora> <mail> <name>')],     # GSA T13, 16:04 UTC, item 5; GSA T14, 2026-12-27 20:27 UTC, item 3
     'AppStore': [('Listing: Carol [List] [Delist] <prog> <bob>', 'Listing: Carol [List] [Delist] <prog>'), ('Install from store: Alice [Install from store] <prog> <bob>', 'Install from store: Alice [Install from store] <prog>')],     # GSA T14, the same; GSA T15, 2026-12-28 19:12 UTC
@@ -725,6 +743,8 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
     'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
 }
+for _n, _rs in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-go.json'), encoding='utf-8')).items():     # the buttons of GO's contracts without a field for a name that a condition binds: GO T20's GLP branch claude/project-thread-1qhwaq at 07d348204 (2026-12-28 20:14 UTC)
+    IFP_RULES[_n] = IFP_RULES.get(_n, []) + [tuple(r) for r in _rs]
 NO_ACT = {'Identity': ['Establish'], 'Acquaintance': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
 
