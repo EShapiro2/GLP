@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 4000531, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 2ea352c, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for the contract NAME with its supercontracts.
 
@@ -472,7 +472,9 @@ class Mapping:
                     e('Decide', '%s, the abort for a vote unwilling of %s' % (by, x), [L(False, 'declined', p, i, N, T, r, x), L(True, 'rec', p, un)] + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + aborts, open_ + [L(False, 'rec', p, un)])
             for x in V:
                 wd = 'wound(%s,%s)' % (r, x)
-                e('Decide', '%s, the abort for a wound of %s' % (by, x), [L(True, 'rec', p, wd)] + shut + aborts, open_[:2] + [L(False, 'rec', p, wd)])
+                for z in others:             # a wounded attempt with every vote yes commits, and one with another vote is aborted for the vote
+                    e('Decide', '%s, the abort for a wound of %s, with no vote yes of %s' % (by, x, z), [L(True, 'rec', p, wd)] + shut + aborts,
+                      open_[:2] + [L(False, 'rec', p, wd), L(True, 'rec', p, 'yes(%s,%s)' % (r, z)), L(True, 'rec', p, 'no(%s,%s,%s,_)' % (r, N, T)), L(True, 'rec', p, 'unwilling(%s,_)' % r)])
             # Close
             for x in others:
                 yes, wd = 'yes(%s,%s)' % (r, x), L(False, 'rec', x, 'wound(%s,%s)' % (r, x))

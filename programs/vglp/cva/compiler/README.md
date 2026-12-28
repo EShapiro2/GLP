@@ -176,7 +176,7 @@ vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
 
 ## The mapping to communicating implications
 
-`cvgi.py`, `cvgi_check.py` and `cvgi_run.py` are of the mapping of IVMAT 4000531, Section 2, from volition-guarded implications to communicating ones.  The compiler above does not use them: the paper has no mapping yet from communicating implications to vGLP.
+`cvgi.py`, `cvgi_check.py` and `cvgi_run.py` are of the mapping of IVMAT 2ea352c, Section 2, from volition-guarded implications to communicating ones.  The compiler above does not use them: the paper has no mapping yet from communicating implications to vGLP.
 
 - **`cvgi.py TREE NAME`** prints the contract of the protocol for the contract NAME with its supercontracts, one implication a line.  TREE is `digital` of the directory that `calculus/tools/spheres.py --tree` writes, on the branch `spheres`, after `tools/gcsas.py` ran in it.  Every agent of an implication is a voter, but one that `--recipient 'introduce:Carol'` names.  `--report` lists the implications that it does not map and those with no first proposer.
 - **`cvgi_check.py FILE`** tests each printed implication: Definition "Syntax" of the Calculus but for W6, and that it is local, a communication or a meeting.
