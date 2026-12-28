@@ -53,7 +53,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Meta_Coop | Meta Coop | Meta_Coop | main_meta_coop.tex | caselli2025metacoop | docs/decisions.md |
 | EIC | EIC proposal, Grassroots Cooperatives | EIC-Proposal--Grassroots-Cooperatives | main.tex | | docs/decisions.md |
 | EIC | LSE EIC Pathfinder Open | LSE-EIC-Pathfinder-Open | main.tex | | docs/decisions.md |
-| Audit | the audit | udi-shapiro/Grassroots-Audit, branch Claude | | | CLAUDE.md; docs/handover-2026-11-20.md |
+| Audit | the audit | udi-shapiro/Grassroots-Audit, branch Claude | | | CLAUDE.md; the latest docs/handover-<date>.md |
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
