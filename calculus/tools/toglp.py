@@ -808,6 +808,10 @@ def contract_term(n):
             ORIGINS[n].append((re.match(r"\w+\(('[^']*'|\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
+    # A derived predicate (the Calculus, Definition Syntax) has no form in the term, whose language is GSC's.
+    der = {p for p in w.lexicon(n).der_clauses() if any(l[1] == p for e in acts for l in e['head'] + e['body'])}
+    if der:
+        raise gcsas.Err('%s: the term has no form for the derived predicate %s' % (n, ', '.join(sorted(der))))
     # The environment predicates: today, and those the Logic pragmas declare, 'Environment: x is nearby y.' (GSC's
     # appendix "Values in Speech-Act Schemas"; vGLP compiler README, 6 and 10), where an act of the contract has them.
     env = [p for p in ENV + sorted(envd - set(ENV)) if any(l[1] == p for e in acts for l in e['head'] + e['body'])]
