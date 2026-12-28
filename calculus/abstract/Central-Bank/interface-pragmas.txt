@@ -12,13 +12,13 @@ Leave, Expel: Bob [Leave] <governor>
   DeciderB: Bob consents to end his participation in Orga.
   Codecider: Bob consents to end his participation in Orga.
   CodeciderB: Bob consents to end his participation in Orga.
-  Bob [Officer expel] <officer> <governor>
+  Bob [Officer expel] <governor>
   Decider: Bob consents to end his participation and his office in Orga.
   DeciderB: Bob consents to end his participation and his office in Orga.
   Codecider: Bob consents to end his participation and his office in Orga.
   CodeciderB: Bob consents to end his participation and his office in Orga.
 Set policy rate: Alice [Set policy rate] <term> <rate> <votes>
   Carol [Vote on policy rate] <term> <rate>
-Lend: Alice [Lend] <counterparty> <denomination> <amount> <term> <votes>
+Lend: Alice [Lend] <denomination> <amount> <term> <votes>
   Bob: Alice asks to swap your bonds for coins of Orga at the policy rate.
-  Carol [Vote to lend] <counterparty> <amount> <term>
+  Carol [Vote to lend] <amount> <term>
