@@ -4507,11 +4507,16 @@ printf '%s\n' 'XK: Test' 'XK instantiates XJ with bylaws, an organisation for a 
 printf '%s\n' 'XL: Test' 'XL instantiates XJ and XK with bylaws that delegate no act and restricts them.' 'Alice is a person.' > "$cva_pa/XL.txt"
 printf '%s\n' 'XM: Test' 'XM extends, restricts and strengthens XJ and XK.' 'Alice is a person.' > "$cva_pa/XM.txt"
 printf '%s\n' 'XR: Test' 'XR relaxes and extends XJ.' 'Alice is a person.' > "$cva_pa/XR.txt"
+# The first line of a digital contract (Digital Grassroots Contracts, Section 2): "Digital Identity inherits Identity.", "Digital Community Bank inherits Community Bank, and inherits from Digital Bank." and "Digital Friendship inherits Friendship, and is a subcontract of Digital Acquaintance." (Currencies T29, IVMAT_inbox.md, 2026-12-28 20:09 UTC).
+printf '%s\n' 'XO: Test' 'XO inherits XJ.' 'Alice is a person.' > "$cva_pa/XO.txt"
+printf '%s\n' 'XP: Test' 'XP inherits XJ, and inherits from XR.' 'Alice is a person.' > "$cva_pa/XP.txt"
+printf '%s\n' 'XQ: Test' 'XQ inherits XR, and is a subcontract of XO.' 'Alice is a person.' > "$cva_pa/XQ.txt"
 cva_pa_out=$(bash "$CVA/compiler/pragmas.sh" "$cva_pa/XJ.txt" "[schema(mint, ['Alice'], [num(k)], [rs(guarded, [times(num(k), atom(coin, [role(1)]))], [], [], [])])]" 2>&1; echo "exit $?")
 cva_pa_k=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XK.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_l=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XL.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_m=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XM.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_r=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XR.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
+cva_pa_i=$(for n in XO XP XQ; do bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/$n.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; done; echo)
 rm -rf "$cva_pa"
 check "CVA pragmas: a clause titled by its act, its title ending in a colon, is named by a pragma line (adopted)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pa_out"
 check "CVA pragmas: ... the contract's text ends at the line Logic pragmas (adopted)" "Mint: Alice may mint coins.\"')" "$cva_pa_out"
@@ -4521,6 +4526,7 @@ check "CVA pragmas: a first line with an instantiation's words after with, and r
 check "CVA pragmas: ... two contracts instantiated, and them (firstline)" "^XJ.txt XK.txt XL.txt $" "$cva_pa_l"
 check "CVA pragmas: ... extends, restricts and strengthens two contracts (firstline)" "^XJ.txt XK.txt XM.txt $" "$cva_pa_m"
 check "CVA pragmas: ... relaxes, the Calculus's sixth relation, as GC's 'GC relaxes and extends GN.' (firstline; Code #33, 2026-11-16 16:50 UTC)" "^XJ.txt XR.txt $" "$cva_pa_r"
+check "CVA pragmas: ... inherits with no from, a digital contract's relation to its abstract one, by itself, with inherits from and with is a subcontract of (firstline)" "^XJ.txt XO.txt XJ.txt XR.txt XP.txt XJ.txt XR.txt XO.txt XQ.txt $" "$cva_pa_i"
 # The names of the contracts (calculus/NAMES.txt: "How a reader knows a name: a name is one of the names of this table and nothing else.  Match the known names longest first, so that \"Community Bank restricts Bank and extends Coins.\" names Community Bank, Bank and Coins, and \"Trading Company and Bank\" two contracts"; "The file name is the name with a hyphen for each space and no apostrophe"): a first line naming a contract of two words and the two of one word in it, each found by its file name (names2); a contract of two words and one of one word joined by and, the name with an apostrophe read and its file found without it (names2_and); a first line in the names of the first column, as on main (names2_main); a word in neither column, after a relation and first in the line, refused (names2_none, names2_lead); and a citation of a clause of a contract of two words, Community Bank:1, naming no person in a contract with no declaration of names, so that a question naming the Bank is text (names2_cite).
 cva_nm=$(mktemp -d)
 printf '%s\n' 'Bank' 'Alice is a person.' '1. ■ Open: Alice may open an account.' > "$cva_nm/Bank.txt"

@@ -174,7 +174,7 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 
 58. **One list has one tab.**  A tab replaces an inherited tab of its name (vGLP, Section 5.4, "The contract's words"), and one that lists the same predicates; an act on the replaced tab goes to the tab in its place.  Children's "Children" replaces "Wards" and "Guardianships", and Shareholding Corporation's "Shareholdings" replaces "Notes" (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:14 UTC).
 
-59. **is a subcontract of.**  The second line of a contract may have `is a subcontract of`, as "Friendship is a subcontract of Acquaintance."; `pragmas.sh` reads it as `inherits from`.  A second line that names two contracts and no relation that `pragmas.sh` knows is an error (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).
+59. **is a subcontract of.**  The second line of a contract may have `is a subcontract of`, as "Friendship is a subcontract of Acquaintance."; `pragmas.sh` reads it as `inherits from`.  A second line that names two contracts and no relation that `pragmas.sh` knows is an error (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).  The second line of a digital contract has `inherits` with no `from` for its abstract contract, as "Digital Coins inherits Coins, and inherits from Digital Notes." (Digital Grassroots Contracts, Section 2); `pragmas.sh` reads it as `inherits from` (Currencies T29, IVMAT_inbox.md, 2026-12-28 20:09 UTC).
 
 60. **A field for the agent that an act creates takes a key.**  Children's `Alice [Enter] <name>` creates the child, whom nobody knows, so the field is of type `key` and not `person`, which the app offers among the persons that the viewer knows (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:21 UTC).
 
