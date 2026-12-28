@@ -2154,8 +2154,9 @@ pp_proc(wp(_, A, K, Nm), All, Tys, Tl, Ls?) :- ground(A?) |
 pp_proc(hp(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
     decl('procedure ', Nm?, [dual('Integer'), dual('Constant'), dual(T?), T?,
                               dual('MutualRef'), dual('MutualRef')], Ls1?, Ls),
+    discard_clause(Nm?, 6, Ls2?, Ls1),
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
-    h_answer_clauses(Vs?, Nm?, All?, Tl?, Ls1).
+    h_answer_clauses(Vs?, Nm?, All?, Tl?, Ls2).
 pp_proc(fa(f(L, Key, T), Nm), All, Tys, Tl, Ls?) :- ground(L?), ground(Key?) |
     frame_entries(L?, Key?, Es), pp_fa(Es?, L?, Key?, T?, Nm?, All?, Tys?, Tl?, Ls).
 pp_proc(pp(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
@@ -2173,8 +2174,9 @@ pp_proc(rw(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), 
 pp_proc(fw(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
     decl('procedure ', Nm?, [dual('Integer'), dual('Constant'), dual('Integer'), dual('Integer'), dual('Term'),
                               dual(T?), T?, dual('MutualRef'), dual('MutualRef')], Ls1?, Ls),
+    discard_clause(Nm?, 9, Ls2?, Ls1),
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
-    fw_clauses(Vs?, Nm?, All?, Tl?, Ls1).
+    fw_clauses(Vs?, Nm?, All?, Tl?, Ls2).
 %% pp_body(Vs?, T?, Nm?, All?, Tail?, Ls): the clauses of the present Nm of T,
 %% of the forms Vs: a clause per form where no form leaves a position open;
 %% and where one does, one clause, which shows the term the program writes
@@ -2189,9 +2191,26 @@ pp_wp(F, As, K, Nm, All, Tys, Tl, Ls?) :- ground(As?), ground(Nm?), integer(K?) 
     length(As?, NA), x_names(Xs0), y_names(Ys0), take(NA?, Xs0?, Xs), take(NA?, Ys0?, Ys),
     answer_types(As?, K?, 1, ATs), nth_or_none(K?, As?, DK), undual(DK?, WT),
     append(ATs?, [WT?, dual('MutualRef'), dual('MutualRef')], Ts2),
-    decl('procedure ', Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls1?, Ls),
+    answer_decl(Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls2?, Ls),
     z_names(Zs), wvariants(As?, Xs?, Ys?, K?, 1, Tys?, Zs?, WVs),
-    w_answer_clauses(WVs?, F?, Nm?, All?, Tl?, Ls1).
+    w_answer_clauses(WVs?, F?, Nm?, All?, Tl?, Ls2).
+%% discard_clause(Nm?, N?, Tail?, Ls): the first clause of the answer procedure
+%% Nm of N arguments, the program's writer its third from last: where the
+%% reader of that writer occurs nowhere, the program having withdrawn the
+%% question, the answer procedure ends, handing the program no answer and
+%% logging none (Section 3, Definition "Relay"; the GLP paper,
+%% appendix-guards.tex, the guard widowed_writer/1).
+%% answer_decl(Nm?, Ts?, Tail?, Ls): the declaration of the answer procedure Nm
+%% of the argument types Ts, and its first clause, discard_clause/4.
+procedure answer_decl(Term?, Terms?, Terms?, Terms).
+answer_decl(Nm, Ts, Tl, Ls?) :- ground(Nm?), ground(Ts?) |
+    decl('procedure ', Nm?, Ts?, Ls1?, Ls), length(Ts?, N), discard_clause(Nm?, N?, Tl?, Ls1).
+procedure discard_clause(Term?, Integer?, Terms?, Terms).
+discard_clause(Nm, N, Tl, Ls?) :- integer(N?) |
+    discard_args(N?, As), compose(Nm?, As?, H), clause(H?, [widowed_writer(var('W'))], [], Tl?, Ls).
+procedure discard_args(Integer?, Terms).
+discard_args(N, [var('W?'), var('_'), var('_')]) :- N? =< 3 | true.
+discard_args(N, [var('_')|As?]) :- N? > 3 | N1 := N? - 1, discard_args(N1?, As).
 procedure h_answer_clauses(List(Form)?, Term?, List(Proc)?, Terms?, Terms).
 h_answer_clauses([], _, _, Tl, Tl?).
 h_answer_clauses([v(C, X, Gs, L, Ks, _)|Vs], Nm, All, Tl, Ls?) :- ground(Nm?), ground(All?) |
@@ -2208,10 +2227,10 @@ procedure pp_fa(List(Shown)?, Term?, Term?, Term?, Term?, List(Proc)?, List(Type
 pp_fa(Es, L, Key, T, Nm, All, Tys, Tl, Ls?) :-
     ground(Es?), ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
     entry_types(Es?, T?, Ts), append(Ts?, [T?, dual('MutualRef'), dual('MutualRef')], Ts2),
-    decl('procedure ', Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls1?, Ls),
+    answer_decl(Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls2?, Ls),
     v_names(Vn), entry_heads(Es?, Vn?, Hs, Map),
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
-    f_answer_clauses(Vs?, Nm?, L?, Key?, Hs?, Map?, All?, Tl?, Ls1).
+    f_answer_clauses(Vs?, Nm?, L?, Key?, Hs?, Map?, All?, Tl?, Ls2).
 %% entry_types(Es?, T?, Ts): the types of the arguments Es: each position
 %% shown of its type T1, T1?, and the copy's position of T, T?.
 procedure entry_types(List(Shown)?, Term?, Terms).

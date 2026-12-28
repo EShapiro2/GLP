@@ -3354,6 +3354,10 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
     # 'z knows y'; Calculus #6, the client's decision, 2026-11-15)
     kn = [p for t, p, a in lex.basic if t == KNOWS]
     knows = [(False, kn[0], (org, a)) for a in dict.fromkeys(at("vote", VOTER)) if agents and kn and a in agents and a != org]
+    # and so does the one who votes or proposes, a guard of the vote or of the proposal: W7 of the Calculus (record item
+    # 331; Udi, 2026-12-28 18:24 UTC), by which a guard has each other agent that the implication names in a primitive
+    # atom of its body
+    knows_by = lambda x, k: [(False, kn[0], (x, a)) for a in dict.fromkeys(at(k, x)) if agents and kn and a in agents and a not in (org, x)]
     # where GO's entitlements are its bylaws' (Environment), the one entitled is also named by GO's participation, and
     # the motion is proposed, as GO:2 has them: an environment atom names no agent and traces no value (GSC #21, 2026-11-25)
     def go_atoms(T, x):
@@ -3368,7 +3372,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
     part = lambda k, x: go_atoms(GO_PART[k], x) if k == "proposer" or f["st"].get(k, {}).get("bylaws") else []
     prop = [(False, pr("proposed"), at("proposed", None))] if "proposed" in f["st"] else []
     vote = dict(kind="act", label=label, mark=mark, name=f["vname"], head=[(False, pr("vote"), at("vote", VOTER))],
-                body=[(False, pr("voter"), at("voter", VOTER))] + part("voter", VOTER) + prop + knows + [(True, pr("vote"), at("vote", VOTER))], guards=[VOTER], must=[],
+                body=[(False, pr("voter"), at("voter", VOTER))] + part("voter", VOTER) + prop + knows + knows_by(VOTER, "vote") + [(True, pr("vote"), at("vote", VOTER))], guards=[VOTER], must=[],
                 same=[p for p in o.get("same", []) if set(p.split("=")) <= set(at("vote", VOTER))],      # the names of the act possibly one are so in its motion
                 names={label: f["vname"]}, voteact=True)
     votes = [vote]
@@ -3377,7 +3381,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
             raise Err("%s %s: the act names %s, the name of the one who proposes" % (label, name, PROPOSER))
         bylaws = go_atoms(GO_PROPOSER, PROPOSER)
         votes.insert(0, dict(kind="act", label=label, mark=mark, name=f["pname"], head=list(prop),
-                             body=part("proposer", PROPOSER) + bylaws + [(True,) + prop[0][1:]] + [(False, kn[0], (org, a)) for a in dict.fromkeys(at("proposed", None)) if agents and kn and a in agents and a != org],
+                             body=part("proposer", PROPOSER) + bylaws + [(True,) + prop[0][1:]] + [(False, kn[0], (org, a)) for a in dict.fromkeys(at("proposed", None)) if agents and kn and a in agents and a != org] + knows_by(PROPOSER, "proposed"),
                              guards=[PROPOSER], must=[], same=[p for p in o.get("same", []) if set(p.split("=")) <= set(at("proposed", None))],
                              names={label: f["pname"]}, voteact=True))
     if taker and "taker" not in f["st"]:
@@ -3765,14 +3769,17 @@ def match_lits(pats, lits, b=None):
     return out
 
 
-def pattern(text, lex):
-    """A phrase with places as literals with places."""
+NOBODY = 'Nobody'     # who holds a state of a definition that names no holder, where nobody acts: no literal has this name
+
+
+def pattern(text, lex, actor=None):
+    """A phrase with places as literals with places; a state whose holder it does not name is held by actor."""
     vs = sorted(set(re.findall(r"(?<![A-Za-z'-])([b-z])(?='s|-[A-Za-z]|[ ,.]|$)", text)))
     up = {v: "Zz" + v.upper() + "zz" for v in vs}
     filled = " ".join(fill(tok, up) for tok in toks(text))
     back = {v: k for k, v in up.items()}
     bk = lambda a: "@".join(back.get(x, x) if "(" not in x else re.sub(r"Zz[A-Z]zz", lambda m: back.get(m.group(0), m.group(0)), x) for x in a.split("@"))
-    return [(n, p, tuple(a[0] + bk(a[1:]) if a[:1] in MARK else bk(a) for a in args)) for n, p, args in lits_of(filled, lex)]
+    return [(n, p, tuple(a[0] + bk(a[1:]) if a[:1] in MARK else bk(a) for a in args)) for n, p, args in lits_of(filled, lex, actor=actor)]
 
 
 def fold_states(lits, lex, actor=None):
@@ -3792,7 +3799,7 @@ def fold_states(lits, lex, actor=None):
     for t, r, isact in lex.defs:
         if isact:
             continue
-        pat = pattern(r, lex)
+        pat = pattern(r, lex, actor or NOBODY)
         if pat and not any(x[0] for x in pat) and set(tvars(t)) <= set(tvars(r)):   # a place the right side does not name cannot be folded back
             defs.append((t, pat))
     defs.sort(key=lambda d: -len(d[1]))

@@ -155,6 +155,23 @@ class _Out {
   Uint8List take() => _b.takeBytes();
 }
 
+/// Takes what is written and keeps none of it: the output of a scan, which
+/// reads which cells the state reaches and saves nothing ([StateWriter.scan]).
+class _NoOut extends _Out {
+  @override
+  void u8(int v) {}
+  @override
+  void uint(int v) {}
+  @override
+  void sint(int v) {}
+  @override
+  void f64(double v) {}
+  @override
+  void bytes(List<int> raw) {}
+  @override
+  void str(String s) {}
+}
+
 /// Bytes read in sequence.
 class _In {
   final Uint8List _d;
@@ -216,8 +233,8 @@ class _In {
 /// writes every cell, record, module constant and mutual reference those parts
 /// reached, and returns the bytes.
 class StateWriter {
-  final _Out _roots = _Out();
-  final _Out _cells = _Out();
+  final _Out _roots;
+  final _Out _cells;
 
   final Uint8List programIdentity;
   final String agentName;
@@ -241,33 +258,42 @@ class StateWriter {
     required this.agentName,
     required this.agentKey,
     this.appModule,
-  })  : _occurred = null,
+  })  : _roots = _Out(),
+        _cells = _Out(),
+        _sought = null,
+        _occurred = null,
         exceptGoal = null;
 
-  /// A writer that saves nothing and records which cells the state reaches by
-  /// an occurrence ([occurrences]): every cell a root or a term names, a cell
-  /// a bound writer's chain or value reaches, and none reached by pairing
-  /// alone --- a writer's paired reader, an unbound writer's pointer to it,
-  /// and an unbound reader's pointer to its writer.  `widowed_writer/1 and widowed_reader/1` asks it
-  /// whether a variable's pair occurs in the agent's state
-  /// ([GlpRuntime.cellOccurs]); [exceptGoal], the goal being reduced, is left
-  /// out of the scan ("the goal being reduced not counted", the GLP paper
-  /// f577e20, appendix-guards.tex, the guard table).
-  StateWriter.scan({this.exceptGoal})
-      : programIdentity = Uint8List(0),
+  /// A writer that saves nothing and records which cells of [sought] the
+  /// state reaches by an occurrence ([occurrences]): every cell a root or a
+  /// term names, a cell a bound writer's chain or value reaches, and none
+  /// reached by pairing alone --- a writer's paired reader, an unbound
+  /// writer's pointer to it, and an unbound reader's pointer to its writer.
+  /// `widowed_writer/1 and widowed_reader/1` asks it whether a variable's pair
+  /// occurs in the agent's state ([GlpRuntime.cellOccurs]); [exceptGoal], the
+  /// goal being reduced, is left out of the scan ("the goal being reduced not
+  /// counted", the GLP paper f577e20, appendix-guards.tex, the guard table).
+  StateWriter.scan(Set<HeapCell> sought, {this.exceptGoal})
+      : _roots = _NoOut(),
+        _cells = _NoOut(),
+        programIdentity = Uint8List(0),
         agentName = '',
         agentKey = Uint8List(0),
         appModule = null,
+        _sought = sought,
         _occurred = <HeapCell>{};
+
+  /// The cells a scan looks for, or null in a writer that saves a state.
+  final Set<HeapCell>? _sought;
 
   final Set<HeapCell>? _occurred;
 
   /// The goal a scan leaves out, or null.
   final int? exceptGoal;
 
-  /// The cells the roots written reach by an occurrence, in a writer made by
-  /// [StateWriter.scan]: every cell they reach is visited, as [finish] visits
-  /// it, and nothing is saved.
+  /// The cells looked for that the roots written reach by an occurrence, in a
+  /// writer made by [StateWriter.scan]: every cell they reach is visited, as
+  /// [finish] visits it, and nothing is saved.
   Set<HeapCell> occurrences() {
     final occurred = _occurred;
     if (occurred == null) {
@@ -321,7 +347,7 @@ class StateWriter {
 
   void _cellRef(_Out o, HeapCell c, {bool pairing = false}) {
     o.uint(c.id);
-    if (!pairing) _occurred?.add(c);
+    if (!pairing && _sought != null && _sought.contains(c)) _occurred!.add(c);
     if (_reached.add(c)) _pending.add(c);
   }
 
