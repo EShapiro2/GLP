@@ -14,7 +14,9 @@ origin, the label before its name.  The checks, by the names of the paper:
     W2 Deletion    the body has x:s for each literal ~x:s of the head
     W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
                    the head, and ~x:phi(t..., _) in the body if the implication does not create x
-    W4 Computable  no computable atom has an anonymous variable
+    W4 Computable  no computable atom has an anonymous variable, and a derived atom, 'x points beyond y if x points to z
+                   and x is further from z than from y' of the Logic pragmas, has one only in a place that a primitive
+                   atom of its clause has (the Calculus at 75ecfe1; Udi, 2026-12-28 20:28 UTC)
     W5 No guard    with no guard, each agent has a literal in the head
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
                    x, given defined inductively: a variable of a primitive body atom of x; x in Q, a variable of the head
@@ -92,6 +94,7 @@ def check(n, w):
     lex = w.lexicon(n)
     comp = lex.env_preds() | lex.env_preds('fn') | NUM
     refl = lex.refl_preds()
+    der = lex.der_clauses()
     func, pers = pragma_preds(w, n, 'Functional'), pragma_preds(w, n, 'Persistent')
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
     acts = [e for e in toglp.schemas(n) if e['kind'] == 'act']
@@ -110,7 +113,7 @@ def check(n, w):
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
     agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and l[1] not in comp and is_var(l[2][0])} | {x for x in ag if is_var(x)}
-    faults = []
+    faults = clause_faults(der, comp)
     intro = []
     for e in acts:
         lab = '%s %s' % (e['label'], e['name'])
@@ -119,7 +122,7 @@ def check(n, w):
         for g in e['guards']:
             m = re.match(r'^\w+\((\w+)[,)]', g)          # a role in place of a guard, 'deciders(Wendy)' or 'deciders(Wendy,-Bob)', guards for the agent it names
             Q.append(m.group(1) if m else g)
-        prim = lambda l: l[1] not in comp
+        prim = lambda l: l[1] not in comp and l[1] not in der
         agents = {l[2][0] for l in H + B if l[2] and is_var(l[2][0]) and (prim(l) or l[1] not in NUM and l[2][0] in agentnames)} | set(Q)     # x of each literal x:s, s primitive or computable (Definition Syntax); a computable atom whose first argument is no agent, as one of numbers or of a deal, is of the initiator (given_by)
         created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
@@ -131,6 +134,8 @@ def check(n, w):
         for l in H:
             if l[1] in comp:
                 faults.append('%s: W1, %s is computable' % (lab, l[1]))
+            if l[1] in der:
+                faults.append('%s: W1, %s is derived' % (lab, l[1]))
             if l[1] in refl and len(l[2]) == 2 and l[2][0] == l[2][1]:
                 faults.append('%s: W1, %s(%s) of a reflexive predicate' % (lab, l[1], ','.join(l[2])))
             if l[0] and l[1] in pers:
@@ -151,8 +156,13 @@ def check(n, w):
         for l in H + B:
             if l[1] in comp and any(a in WILDS for a in l[2]):
                 faults.append('%s: W4, %s(%s) is computable and has an anonymous variable' % (lab, l[1], ','.join(l[2])))
+            if l[1] in der:
+                cp = {x for b in der[l[1]][1] if b[1] not in comp for x in cvars(b)}
+                for a, x in zip(l[2], der[l[1]][0]):
+                    if a in WILDS and x not in cp:
+                        faults.append('%s: W4, %s(%s) has an anonymous variable for %s, which is in no primitive atom of its clause' % (lab, l[1], ','.join(l[2]), x))
         # Q: each guard is an agent of the implication (Definition Syntax: 'its guards are the set Q of agents of C')
-        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or l[1] in fcomp) and is_var(l[2][0])}
+        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or l[1] in fcomp or l[1] in der) and is_var(l[2][0])}
         for g in Q:
             if g not in subj:
                 faults.append('%s: Q, the guard %s is the agent of no literal' % (lab, g))
@@ -285,11 +295,44 @@ def introduced(Q, H, B):
     return out
 
 
+def cvars(l):
+    """The variables of a literal of a clause: the places of a phrase, lower-case letters, those of a term among them."""
+    return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z](?![A-Za-z0-9_'(])", a)}
+
+
+def clause_faults(der, comp):
+    """The faults of the clauses x:p(x1, ..., xk) <- x:s1, ..., x:sn of the derived predicates (the Calculus at 75ecfe1,
+    Definition Syntax, 'Predicates and types'; Udi, 2026-12-28 20:28 UTC): x, x1, ..., xk are different variables; the
+    body has atoms only, of primitive and computable predicates, each of the agent x; no computable one has an anonymous
+    variable; and each variable that is not x or one of x1, ..., xk is in a primitive atom.  A fact of numbers has no
+    agent in its atom as the tools write it, and is of x."""
+    out = []
+    for p, (args, body) in sorted(der.items()):
+        lab = 'the clause of %s' % p
+        if len(set(args)) < len(args):
+            out.append('%s: a variable is twice in its head' % lab)
+        inprim = {x for l in body if l[1] not in comp and l[1] not in der for x in cvars(l)}
+        for l in body:
+            at = '%s(%s)' % (l[1], ','.join(l[2]))
+            if l[0]:
+                out.append('%s: a negative literal, %s' % (lab, at))
+            if l[1] in der:
+                out.append('%s: %s is derived' % (lab, at))
+            if l[1] in comp and any(a in WILDS for a in l[2]):
+                out.append('%s: %s is computable and has an anonymous variable' % (lab, at))
+            if l[1] not in NUM and l[2][:1] != args[:1]:
+                out.append('%s: %s is not of the agent %s' % (lab, at, args[0]))
+        for x in sorted({x for l in body for x in cvars(l)} - set(args) - inprim):
+            out.append('%s: %s is in no primitive atom' % (lab, x))
+    return out
+
+
 def given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agentvars, created):
     """The variables given by x (W7 of the Calculus, record item 331, file 99 item 1; Udi, 2026-12-28 18:24 UTC), the
     least set with those of a primitive body atom of x; with those of the head, x in Q, that are not agent variables
     (agentvars), or that the implication creates (created), or that are agents of an introductory implication that it
-    is or augments; and with the last argument of a functional computable body atom of x whose other variables it has.
+    is or augments; and with the last argument of a functional computable body atom of x that has no agent variable and
+    whose other variables it has.
     A computable atom whose first argument is no agent, as one of numbers (sum, product, difference) or
     of a 'Functions:' phrase written value first, is of the initiator, where the tools are to place it (Maths #37,
     2026-12-19 09:39 UTC: "A computation is of the agent x: the tools are to place a fact of numbers at the initiator")."""
@@ -303,7 +346,7 @@ def given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agentvars, created):
         for l in B:
             if l[1] in fnc and not l[0] and l[2] and (l[2][0] == x or l[2][0] not in agents):
                 val, rest = value(l)
-                if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out:
+                if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out and not vs((l[0], l[1], val)) & agentvars:     # no computed value is an agent (record item 338; Udi, 2026-12-28 20:26 UTC)
                     out |= vs((l[0], l[1], val))
                     grew = True
     return out
@@ -325,6 +368,7 @@ def selftest():
         ('two-step chain', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'B'), F('g', 'X', 'B', 'C')], {'C'}, True),
         ('unseeded cycle', 'X', [], [], [F('f', 'X', 'N', 'M'), F('g', 'X', 'M', 'N')], {'N', 'M'}, False),
         ('another agent computes', 'X', [], [], [P('X', 'A'), F('f', 'Y', 'A', 'B')], {'B'}, False),
+        ('computed agent', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'Z')], {'Z'}, False),
         ('head agent', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, False),
         ('head agent in the body', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'Y')], {'Y'}, True),
         ('head agent, another has it', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'Z'), P('Z', 'Y')], {'Y'}, False),

@@ -79,6 +79,7 @@ REN = re.compile(r"^Renaming of (.+?): (.*)\.$")      # 'Renaming of Guardians: 
 PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # a citation that puts one of its names for a name of the act cited: 'Child add: Warded Groups:3 Ward add, Will in place of Bob' (Calculus #8, third task, 2026-11-24)
 OPL = "Operated: "   # 'Operated: z is a child.': an agent of which the state holds is operated by a person, and an act that it guards is taken by its own will (Calculus 319a897, Definition Operational semantics, rule Will)
 CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
+DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is derived, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
 KNDL = "Kind of note: "   # 'Kind of note: bond, y-bonds due Day for y-notes.': a kind of Notes's notes (Udi, 2026-11-16: special cases, not instances); see kind_forms
 KINDL = re.compile(r"^Kind of note: ([a-z]+), (.+?) for ([b-z])-notes(; its acts keep their names)?\.$")
@@ -321,6 +322,7 @@ class Lex:
         self.op = []      # basic states declared operated: 'Operated: z is a child.'
         self.fn = []      # basic states declared functions: 'Functions: n is the root of m.', the first place the value
         self.env = []     # basic states declared environment predicates: 'Environment: x is nearby y.', given by the platform
+        self.der = {}     # basic state declared derived -> the facts of its clause: 'x points beyond y if x points to z and ...'
         self.par = []     # basic states declared parameters: 'Parameters: x is entitled to propose m in z.'
         self.one = set()  # role predicates any one of whom decides: 'any guardian of z = any_guardian(z), any one listed by z has y as a guardian ...'
         self.dflt = {}    # a parameter -> the state it takes where no first line binds it: 'Default: x is an officer of z for x is entitled to vote on m in z.'
@@ -335,6 +337,7 @@ class Lex:
         l.env = list(self.env)
         l.fn = list(self.fn)
         l.op = list(self.op)
+        l.der = dict(self.der)
         l.par = list(self.par)
         l.dflt = dict(self.dflt)
         l.one = set(self.one)
@@ -365,6 +368,17 @@ class Lex:
             out.add(b[0])
         return out
 
+    def der_clauses(self):
+        """{predicate: (args, literals)}, the clause of each derived predicate, x:p(args) <- literals, by its phrase."""
+        out = {}
+        norm = lambda t: t.replace(",", "")
+        for t, r in self.der.items():
+            b = [(p, a) for tt, p, a in self.basic if norm(tt) == norm(t)]
+            if not b:
+                raise Err("'%s if %s.' names no phrase of the vocabulary" % (t, r))
+            out[b[0][0]] = (tuple(b[0][1]), pattern(r, self))
+        return out
+
     def add(self, other):
         for attr in ("basic", "roles", "defs"):
             mine = getattr(self, attr)
@@ -385,6 +399,8 @@ class Lex:
         self.env.extend(t for t in other.env if t not in self.env)
         self.fn.extend(t for t in other.fn if t not in self.fn)
         self.op.extend(t for t in other.op if t not in self.op)
+        for k, v in other.der.items():
+            self.der.setdefault(k, v)
         self.par.extend(t for t in other.par if t not in self.par)
         for k, v in other.dflt.items():
             self.dflt.setdefault(k, v)
@@ -635,6 +651,10 @@ def read_gr(name, d="gr"):
         elif l.startswith(REFL):
             c.own.refl.extend(t for t in l[len(REFL):].rstrip(".").split("; ") if t not in c.own.refl)
             c.header.append(("prose", l))      # a kept declaration: once in the schemas, in the flat text and in every expansion
+        elif DERL.match(l):
+            m = DERL.match(params_in(l, c.params))
+            c.own.der[m.group(1)] = m.group(2)
+            c.header.append(("prose", l))      # a kept declaration, as 'Computable:'
         elif l.startswith(OPL):
             c.own.op.extend(t for t in l[len(OPL):].rstrip(".").split("; ") if t not in c.own.op)
             c.header.append(("prose", l))      # a kept declaration, as 'Reflexive:'
@@ -982,6 +1002,7 @@ class World:
                     pl.env = [ft(t) for t in pl.env]
                     pl.fn = [ft(t) for t in pl.fn]
                     pl.op = [ft(t) for t in pl.op]
+                    pl.der = {ft(k): ft(v) for k, v in pl.der.items()}
                     pl.par = [ft(t) for t in pl.par]
                     pl.dflt = {ft(k): ft(v) for k, v in pl.dflt.items()}
                     pl.one = {fp(r) for r in pl.one}
@@ -4126,7 +4147,7 @@ def decompile(w, n):
     body, by = [], {}
     for e in entries:
         if e["label"].endswith(":0"):
-            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or e["text"].startswith(CMPL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
+            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or DERL.match(e["text"]) or e["text"].startswith(CMPL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
                 head_lines.append(e["text"])      # a declaration of the Logic pragmas, after the lexicon lines
             else:
                 head_lines.append(("prose", e["text"]))
