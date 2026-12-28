@@ -1,6 +1,6 @@
 # Website: record
 
-The record of the project Website, named in GLP `organisation/projects.md` (Coordination #17, 2026-11-20).  A thread reads, at its start and after a compaction, the three rules files of `organisation/`, this file, `README.md` here and the latest `docs/handover-<date>.md`.
+The branch Website-site has the latest of this record, the handovers and the checks, in this directory.  The record of the project Website, named in GLP `organisation/projects.md` (Coordination #17, 2026-11-20).  A thread reads, at its start and after a compaction, the three rules files of `organisation/`, this file, `README.md` here and the latest `docs/handover-<date>.md`.
 
 ## Identity
 
