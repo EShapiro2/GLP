@@ -126,6 +126,10 @@ procedure contract_schemas(Schemas).
 contract_schemas([schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, [], [rs(guarded, [atom(knows, [role(3)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], []), rs(guarded, [], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)]), atom(knows, [role(3)])], []), rs(unguarded, [], [], [atom(identity, []), atom(person, [])], [])]), schema(befriend, [], [rs(guarded, [atom(friend, [role(2)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], [atom(friend, [role(2)])]), rs(guarded, [atom(friend, [role(1)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)])], [atom(friend, [role(1)])])]), schema(unfriend, [], [rs(guarded, [], [atom(friend, [role(2)])], [atom(identity, []), atom(person, [])], []), rs(unguarded, [], [atom(friend, [role(1)])], [atom(identity, []), atom(person, [])], [])]), schema(open, [num('Page')], [rs(guarded, [atom(website, []), atom(homepage, [num('Page')])], [], [atom(identity, []), atom(person, [])], [atom(website, [])])]), schema(publish, [num('Path'), num('Page'), num('Vis')], [rs(guarded, [atom(page, [num('Path'), num('Page'), num('Vis')])], [], [atom(identity, []), atom(person, []), atom(website, [])], [atom(page, [num('Path'), any, any])])]), schema(supersede, [num('Path'), num('Old'), num('Vis'), num('Page')], [rs(guarded, [atom(page, [num('Path'), num('Page'), num('Vis')])], [atom(page, [num('Path'), num('Old'), num('Vis')])], [atom(identity, []), atom(person, [])], [])]), schema(supersede_homepage, [num('Old'), num('Page')], [rs(guarded, [atom(homepage, [num('Page')])], [atom(homepage, [num('Old')])], [atom(identity, []), atom(person, [])], [])]), schema(retract, [num('Path'), num('Page'), num('Vis')], [rs(guarded, [], [atom(page, [num('Path'), num('Page'), num('Vis')])], [atom(identity, []), atom(person, [])], [])]), schema(read, [num('Path'), num('Page')], [rs(guarded, [atom(read_page, [role(2), num('Path'), num('Page')])], [], [atom(identity, []), atom(person, []), atom(friend, [role(2)])], [atom(read_page, [role(2), num('Path'), num('Page')])]), rs(unguarded, [], [], [atom(identity, []), atom(friend, [role(1)]), atom(page, [num('Path'), num('Page'), num('Vis')])], [])]), schema(read_homepage, [num('Page')], [rs(guarded, [atom(read_homepage, [role(2), num('Page')])], [], [atom(identity, []), atom(person, []), atom(friend, [role(2)])], [atom(read_homepage, [role(2), num('Page')])]), rs(unguarded, [], [], [atom(identity, []), atom(friend, [role(1)]), atom(homepage, [num('Page')])], [])])])
 .
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([])
+.
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(establish, schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]))
 .
@@ -2927,7 +2931,7 @@ opening(St, Is?, St1?) :- ground(St?) |
     st_id(St?, Id),
     st_app(St?, Ap),
     app_state(Ap?, S),
-    contract_schemas(Ss),
+    unguarded_schemas(Ss),
     reflexive_preds(Rf),
     opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).

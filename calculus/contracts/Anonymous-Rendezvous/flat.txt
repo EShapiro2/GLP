@@ -38,6 +38,7 @@ Guardians:5 ■ | Wendy can then take no act.
 Services:0 - | A *service* is a ward operated by a machine at an address every person can reach.
 Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
 Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
+Rendezvous:0 - | Environment: d holds n expired; z reads n as a permission of y at d; x is the recipient of n.
 Rendezvous:1 ■ Open server: Carol may Dave is a rendezvous server, provided Carol is a guardian of Dave and not Dave is a rendezvous server.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: Alice may Alice has signed Link as an invitation link that names Dave, provided Alice knows Dave and not Alice has signed Link as an invitation link that names Dave.
@@ -46,9 +47,9 @@ Rendezvous:2 ■ | Link has a new serial.
 Rendezvous:3 ■ Use link: Bob may no longer Dave has Link registered for Alice, Dave holds Link spent for Alice, Alice has the address of Bob and Bob has the address of Alice, provided Bob knows Dave and not Dave holds Link expired.
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
-Rendezvous:4 ■ Permit: Bob may Alice holds Perm of Bob that names Dave, provided Alice knows Bob, Bob knows Dave and not Alice holds Perm of Bob that names Dave.
+Rendezvous:4 ■ Permit: Bob may Alice holds Perm of Bob that names Dave, provided Alice reads Perm as a permission of Bob at Dave, Alice is the recipient of Perm, Alice knows Bob, Bob knows Dave and not Alice holds Perm of Bob that names Dave.
 Rendezvous:4 ■ Reach: Alice may Dave has received the permission Perm from Alice, Alice has the address of Bob and Bob has the address of Alice, provided Alice knows Dave, Dave is a rendezvous server, not Dave holds the permission Perm withdrawn and Alice holds Perm of Bob that names Dave.
-Rendezvous:4 ■ Withdraw: Bob may Dave holds the permission Perm withdrawn, provided Bob knows Dave and not Dave holds the permission Perm withdrawn.
+Rendezvous:4 ■ Withdraw: Bob may Dave holds the permission Perm withdrawn, provided Dave reads Perm as a permission of Bob at Dave, Bob knows Dave and not Dave holds the permission Perm withdrawn.
 Anonymous Rendezvous:0 - | A *one-time key* is a key pair its maker uses for one meeting.
 Anonymous Rendezvous:0 - | Environment: x holds the one-time key k; x knows the public key of k.
 Anonymous Rendezvous:1 ■ | Meet.

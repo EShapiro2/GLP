@@ -1,10 +1,10 @@
 # A run of the cascade on Tennis-Courts
 
-- Contract: `Tennis-Courts` (`tennis_courts` to the checker), its owner's two files `programs/gm/Tennis-Courts.txt` and `programs/gm/Tennis-Courts.glp`, copied here as they stood at `509970c6`.
+- Contract: `Tennis-Courts` (`tennis_courts` to the checker), its owner's two files `programs/gm/Tennis-Courts.txt` and `programs/gm/Tennis-Courts.glp`, copied here as they stood at `bb27b26c`.
 - The paper: ` (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/gm/Tennis-Courts.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/gm/Tennis-Courts.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-26 15:51 UTC by `cascade.sh tennis_courts`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `509970c6`; each artefact's source and tool:
+- Run on 2026-12-27 21:20 UTC by `cascade.sh tennis_courts`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `bb27b26c`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|

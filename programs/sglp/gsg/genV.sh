@@ -2,17 +2,12 @@
 # genV.sh <villages> <days> <seed> [local share] [keen share]: prints the sGLP source of GSG's
 # village simulation, CSSN's simulation of the social graph (programs/sglp/cssn/CSSN_sglp.glp)
 # without the children: its census, its parents' profiles and its offers, introductions and
-# endings of friendship, over GSG's acts alone.  The helpers are copied from CSSN's source as
-# they stand, renamed cs_ to gs_; the census's households, the menu and the policies are new.
+# endings of friendship, over GSG's acts alone.  The helpers are village_helpers.txt,
+# copied from CSSN's source of 2026-11 and renamed cs_ to gs_, so that a change of that source changes no village here;
+# the census's households, the menu and the policies are new.
 V=$1; DAYS=$2; SEED=$3; LOC=${4:-0.5}; KEEN=${5:-0.5}
-G=$(cd "$(dirname "$0")/../../.." && pwd); CS=$G/programs/sglp/cssn/CSSN_sglp.glp
-KEEP=" cs_census cs_persons_all cs_persons_pairs cs_acq cs_acq_parents cs_pairs_of cs_app_pairs cs_acq_of cs_parents cs_next cs_app_persons cs_village_parents cs_other_parents cs_app cs_two cs_two1 cs_two2 cs_pick cs_length cs_nth cs_without cs_minus cs_inter cs_inter1 cs_mem cs_attr_knows cs_attr_village cs_attr_families cs_friends cs_all_parents cs_first_missing cs_first_missing1 cs_pick_or_nothing cs_has_identity cs_knows_atoms cs_request cs_offer cs_cands cs_offer_from cs_offer_to cs_introduce cs_introduce1 cs_end_friendship1 cs_say cs_yes_if "
-# The offer with no one to offer to: CSSN proposes meeting the first person known again, which adds a
-# copy of knows each time; here it proposes establish, which the platform refuses and which changes nothing.
-FB=$(cat <<'X'
-s/clause(gs_offer_to(\[\], \[\], var('Me'), \[var('Q0') | var('_')\], var('_'), slot(propose(acquaint(var('Me?'), var('Q0?'))))), \[\], \[\]),/clause(gs_offer_to([], [], var('Me'), var('_'), var('_'), slot(propose(establish(var('Me?'))))), [], []),/
-X
-)
+HELPERS=$(cd "$(dirname "$0")" && pwd)/village_helpers.txt
+# The offer with no one to offer to: it proposes establish, which the platform refuses and which changes nothing.
 cat <<H
 %% ---------------------------------------------------------------------------
 %% The sGLP source of GSG's village simulation (programs/sglp/gsg), printed by
@@ -76,7 +71,7 @@ source([
 
    %% CSSN's helpers, as they stand.
 H
-awk -v keep="$KEEP" '{ if (match($0, /^   (decl|clause)\(cs_[a-z0-9_]+\(/)) { n = substr($0, RSTART, RLENGTH); sub(/^   (decl|clause)\(/, "", n); sub(/\($/, "", n); if (index(keep, " " n " ")) print } }' $CS | sed "s/cs_/gs_/g; s/'Cs\([A-Z]\)/'Gs\1/g" | sed -e "$FB"
+cat "$HELPERS"
 cat <<'M'
 
    %% THE MENU.  The approach: local or open, the share of offers made in the own village.

@@ -143,7 +143,7 @@ def parse_rules(text):
             if not body:
                 body, g = cur['body'].strip(), ''
             cur['needs'] = split_top(body)
-            cur['guarded'] = [x.strip() for x in g.split(',') if x.strip()]
+            cur['guarded'] = split_top(g)
             cur['guard'] = g.strip()
         else:
             header.append(line.strip())
@@ -189,7 +189,7 @@ def parse_calculus(text):
                     'adds': [h for h in heads if not h.startswith('~')],
                     'removes': [h[1:] for h in heads if h.startswith('~')],
                     'body': body.strip(), 'needs': ['not ' + n[1:] if n.startswith('~') else n for n in needs],
-                    'guarded': [x.strip() for x in g.split(',') if x.strip()], 'guard': g.strip()})
+                    'guarded': split_top(g), 'guard': g.strip()})
     return header, out
 
 
