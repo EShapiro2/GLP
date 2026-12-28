@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:grassroots_bluetooth_layer/grassroots_bluetooth_layer_testing.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/protocol/message_transport.dart'
+    show MessageTransportSender;
 import 'package:grassroots_networking_core/src/store/app_state.dart';
 import 'package:grassroots_networking_core/src/store/peers_actions.dart'
     show BleDeviceRemovedAction, PeerAnnounceReceivedAction;
@@ -44,6 +46,9 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
   /// Invoked for every disconnect request, so a test can play the plugin's
   /// answer to it.
   void Function(BleDisconnectRequest request)? onDisconnect;
+
+  /// Invoked for every send request, so a test can play the plugin's queue.
+  void Function(BleSendRequest request)? onSend;
 
   @override
   Future<void> initialize(BleInitializeOptions options) async {
@@ -102,6 +107,7 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
   @override
   Future<void> send(BleSendRequest request) async {
     calls.add('send:${request.pathId}:${request.value.length}');
+    onSend?.call(request);
   }
 
   @override
@@ -993,6 +999,110 @@ void main() {
 
       expect(hostApi.calls.where((c) => c == 'connect:$friendRemoteId'),
           hasLength(1));
+    });
+  });
+
+  // The iOS plugin reports a ready path as canSend=false while a notification
+  // or write waits in its queue. It accepts and queues further ones meanwhile.
+  group('BleTransportService — a ready path with a waiting send', () {
+    const pathId = 'peripheral:PIXEL_CONN';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late Store<AppState> store;
+    late BleTransportService transport;
+    late GrassrootsIdentity peer;
+
+    BlePath path({required bool canSend}) => BlePath(
+          pathId: pathId,
+          role: BleRole.peripheral,
+          state: BlePathState.ready,
+          rssi: null,
+          mtu: 515,
+          canSend: canSend,
+        );
+
+    Future<void> start(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      peer = await _makeIdentity();
+      callbacks.pushPath(path(canSend: true));
+      await Future<void>.delayed(Duration.zero);
+      store.dispatch(PeerAnnounceReceivedAction(
+        underSession: true,
+        publicKey: peer.publicKey,
+        protocolVersion: 1,
+        transport: PeerTransport.bleDirect,
+        blePeripheralDeviceId: pathId,
+      ));
+    }
+
+    test('iOS: a message of many fragments is sent whole, though the first '
+        'fragments wait in the queue when the next ones come', () async {
+      await start(TargetPlatform.iOS);
+      hostApi.onSend = (_) => callbacks.pushPath(path(canSend: false));
+
+      const messageId = '584c4107-7fd7-4167-a0cf-c2fb218b63b7';
+      late final MessageTransportSender sender;
+      var sent = 0;
+      sender = MessageTransportSender.gatt(sendPacket: (peerHex, packet) async {
+        final id = transport.getPeerIdForPubkey(peer.publicKey);
+        if (id == null) return false;
+        final ok = await transport.sendToPeer(id, packet.serialize());
+        if (ok) {
+          // The peer acknowledges once the queue's state has been reported.
+          final index = sent++;
+          Timer.run(() => sender.handleFragmentAck(peerHex, messageId, index));
+        }
+        return ok;
+      });
+      addTearDown(sender.dispose);
+
+      // As large as an iPad's attestation: more fragments than the window.
+      final delivered = await sender.sendMessage(
+          _pubkeyHex(peer), messageId, Uint8List(6000));
+
+      expect(delivered, isTrue,
+          reason: 'a waiting send is no refusal: the plugin queues the next');
+      expect(sent, greaterThan(4));
+    });
+
+    test('iOS: a packet that arrives while a send waits is received', () async {
+      await start(TargetPlatform.iOS);
+      final received = <Uint8List>[];
+      final sub = transport.dataStream.listen((e) => received.add(e.data));
+      addTearDown(sub.cancel);
+      callbacks.pushPath(path(canSend: false));
+      callbacks.pushPayload(BlePayload(
+        pathId: pathId,
+        role: BleRole.peripheral,
+        value: Uint8List.fromList([1, 2, 3]),
+        rssi: -50,
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, hasLength(1),
+          reason: 'it may be the acknowledgment the sender waits for');
+    });
+
+    test('Android: a path that cannot send is no link, as its plugin refuses '
+        'the send', () async {
+      await start(TargetPlatform.android);
+      callbacks.pushPath(path(canSend: false));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(transport.getPeerIdForPubkey(peer.publicKey), isNull);
+      expect(await transport.sendToPeer(pathId, Uint8List(3)), isFalse);
     });
   });
 

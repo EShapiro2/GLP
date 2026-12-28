@@ -1500,8 +1500,15 @@ class BleTransportService extends TransportService {
     }
   }
 
+  /// Whether [path] is a link that carries packets both ways.
+  ///
+  /// The iOS plugin clears `canSend` on a ready path while a send waits in its
+  /// queue, and queues further ones meanwhile: the link stands. Taken for a
+  /// lost link, it had the next fragment of a message refused, which failed the
+  /// message, and the packets that arrived meanwhile dropped. The Android
+  /// plugin refuses a send on a path whose `canSend` is cleared.
   bool _isReady(ble.BlePath path) =>
-      path.state == ble.BlePathState.ready && path.canSend;
+      path.state == ble.BlePathState.ready && (_isApple || path.canSend);
 
   Iterable<ble.BlePath> get _readyPaths => _paths.values.where(_isReady);
 
