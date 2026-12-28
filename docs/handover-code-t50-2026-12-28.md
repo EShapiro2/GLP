@@ -20,7 +20,7 @@ The servers run 59d4747ba (Udi's run, 17:26 UTC).
 1. **Pull request 275** (Dan, networking), 96eb909a8.  GNA says yes to all of it but decision 52 (GSA T15, 19:51 UTC).  Dan takes decision 52 out by one commit and restores three files.  GSA T15 reads that commit and mails Code.  Then test the join with `main` (networking, core, glue, `servers/directory`, the app), merge, and answer on GitHub.  It conflicts with 256 and with 271.
 2. **The servers.**  The unit `directory` was "failed" before Udi's run; the cause is not known.  My recommendation, a separate clone and a page of the units, waits on the coordinator's list until the four papers are done.  Sources: project files, `code/servers-2026-12-28/`.
 3. Every held item of Code T49's handover is still held.  GCE's branch for the spheres is now `claude/project-thread-1gjma6`, 44daf70db, in place of `claude/project-thread-8q5633`; print Disputes, Funded DAO, Liquid DAO and Warnings at the merge.  Disputes:1 and Warnings:1 may change at Udi's yes.
-4. **W7 of the Calculus**, a guard knows each other agent of its act.  Calculus T32 (19:25 UTC): the branches of the new W7 go to `main` with `spheres`, not before.  They are GW T7's `claude/gw-t7-w7-conditions` 9151d5d45, GM T4's `claude/project-thread-qlnybi` 04613da3c (its `.glp` is to be printed), GCE T7's, and GO T20's `claude/project-thread-1qhwaq` 07d348204 (it needs Currencies' branch too).  GO's needs `docs/w7-2026-12-28/contracts.patch` of its paper repo at 8588c10 in `calculus/contracts`, and its `.glp` files are to be printed.
+4. **W7 of the Calculus**, a guard knows each other agent of its act.  Calculus T32 (19:25 UTC): the branches of the new W7 go to `main` with `spheres`, not before.  They are GW T7's `claude/gw-t7-w7-conditions` 9151d5d45, GM T4's `claude/project-thread-qlnybi` 04613da3c (its `.glp` is to be printed), GCE T7's, and GO T20's `claude/project-thread-1qhwaq` 07d348204, and Currencies T29's `claude/project-thread-bus81m` a9ac260db.  `spheres` is at 533f37c71 (20:19 UTC).  GO's needs `docs/w7-2026-12-28/contracts.patch` of its paper repo at 8588c10 in `calculus/contracts`, and its `.glp` files are to be printed.
 5. **Relay** has no text of the Calculus until Udi approves GNA's Section 6, so `adopt.py --adopted-check` stops at it.  The other 94 adopted files are equal to the Calculus's.
 6. **Pull request 269** (Yuval) needs GFF T11's corrections for W7 and W5: Yuval is asked for them.  Then test with `main`; the text goes to Udi after.
 
@@ -33,7 +33,7 @@ The servers run 59d4747ba (Udi's run, 17:26 UTC).
 
 ## The two scheduled tasks
 
-They are made again, in Code T50's account: the hourly sweep at minute 3, and the daily print at 21:47 UTC.  The first daily print is tonight.  Of today's commits only ea7115f4d changed sources of programs: `programs/social/graph/core`, `programs/examples/rendezvous` and `test/run_all_tests.sh`.  Find the rows that rest on them before the print.
+They are made: the hourly sweep at minute 3, the daily print at 21:47 UTC, tonight first.  Today only ea7115f4d changed programs: `programs/social/graph/core` and `programs/examples/rendezvous`.  Find the rows that rest on them before the print.
 
 ## This machine
 
