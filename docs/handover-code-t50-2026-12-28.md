@@ -17,11 +17,11 @@ Udi ran `update_servers.sh` at 17:26 UTC, and the servers run 59d4747ba.
 
 ## Open
 
-1. **Pull request 275** (Dan, networking), 96eb909a8.  GSA T15 says yes to 26 of its 37 commits, no to the three of GNA's decision 52, and eight wait.  The 26 do not apply on `main` without the others, so Dan writes the split and restores three files.  When Dan pushes: test the join with `main` (networking, core, glue, `servers/directory`, the app), ask GSA's yes, merge, and answer on GitHub.  It conflicts with 256 and with 271.
+1. **Pull request 275** (Dan, networking), 96eb909a8.  GSA T15 says yes to 27 of its 37 commits (f7d584651 since 19:18 UTC), no to the three of GNA's decision 52, and Udi goes through the rest in GLP #21; GSA then tells Dan.  The approved ones do not apply on `main` without the others, so Dan writes the split.  When Dan pushes: test the join with `main` (networking, core, glue, `servers/directory`, the app), ask GSA's yes, merge, and answer on GitHub.  It conflicts with 256 and with 271.
 2. **The servers.**  The unit `directory` was "failed" before Udi's run; the cause is not known.  My recommendation, a separate clone for the servers and a page that shows whether the units run, is on the coordinator's reminder list until the four papers are done.  Nothing is merged for it before.  Its sources are in the project files, `code/servers-2026-12-28/`.
 3. Every held item of Code T49's handover is still held.  `claude/project-thread-8q5633` is b7951efd1 now.
-4. **W7 of the Calculus**, a guard knows each other agent of its act (item 331 of the Calculus's record).  These branches merge with Calculus T32's publication of the same Logic pragmas, and then their records are printed again: GW T7's `claude/gw-t7-w7-conditions`, 9151d5d45 (Public Websites); GM T4's `claude/project-thread-qlnybi`, 04613da3c (Tennis Courts, its `.glp` too).
-5. **Relay** has no text on the branch Calculus, so `adopt.py --adopted-check` stops at it.  Calculus T32 is asked for it (mail of 19:04 UTC).
+4. **W7 of the Calculus**, a guard knows each other agent of its act.  Calculus T32 (19:25 UTC): the branches of the new W7 go to `main` with `spheres`, not before.  They are GW T7's `claude/gw-t7-w7-conditions` 9151d5d45, GM T4's `claude/project-thread-qlnybi` 04613da3c (its `.glp` is to be printed), GCE T7's `claude/project-thread-1gjma6` and GO T20's `claude/project-thread-1qhwaq`.
+5. **Relay** has no text of the Calculus until Udi approves GNA's Section 6, so `adopt.py --adopted-check` stops at it.  The other 94 adopted files are equal to the Calculus's.
 
 ## Rules that came today
 
@@ -38,7 +38,7 @@ They are made again, in Code T50's account: the hourly sweep at minute 3, and th
 
 - Clones: `/home/user/glp` (main), `/home/user/grassroots-mail`, `/home/user/integration`, `/home/user/gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
 - Flutter 3.47.9 is at `/home/user/sdk/flutter`.  The tests run as the user `fl`: `su fl -c 'bash <script>'`, with `/tmp/fl.env` for the PATH.
-- This machine has no IPv6: four tests of networking fail here, on `main` too.
+- No IPv6 here: four tests of networking fail, on `main` too.
 - The worktree `/home/user/wt-275` has the join of 275 with `main` b9bccb772.
 
 ## The next step
