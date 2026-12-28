@@ -73,7 +73,7 @@ SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
 %%   response: punch(B, AddrB) means B has presented too and A should
 %%   hole-punch to AddrB; rejected means the request was refused: the
 %%   signature unsigned, or not B's over the pair, no address observed for
-%%   A, or A's present for B held already.
+%%   A, or a later present of A's for B having replaced this one.
 
 exported procedure make_present(Key?, Key?, SignedTerm?,
                                 SignalMsg, SignalReply).

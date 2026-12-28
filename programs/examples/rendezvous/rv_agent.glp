@@ -28,11 +28,19 @@
 %%   the other's, present(B_pk, A_pk, SigA, ReplyB), arrives; the agent then
 %%   tells each the key and the address of the other via its Reply: A gets
 %%   punch(B_pk, AddrB), B punch(A_pk, AddrA).  A second present of A's for
-%%   B while A's first is held is refused, the first standing (Rendezvous's
-%%   Logic pragma: Present "requires d does not have the signature of y over
-%%   the friendship of x and y presented").  Each then punches towards the
-%%   other by punch_udp/1, and the smaller key initiates (Rendezvous's
-%%   implementation pragma, Reconnection).
+%%   B while A's first is held replaces it, with the address at which the
+%%   layer observes A now, and the first is answered rejected: an agent
+%%   presents at each change of its address (GSA, Section 4.2,
+%%   "Reconnection"), and the present held has the address it had before
+%%   (audit issue 341).  Until 2026-12-28 the second was refused, by a Logic
+%%   pragma of the earlier clause 4, which the contract no longer has.  Each
+%%   then punches towards the other by punch_udp/1, and the smaller key
+%%   initiates (Rendezvous's implementation pragma, Reconnection).
+%%
+%%   This program is of the earlier clause 4 of Rendezvous, Present and
+%%   Match.  The contract has permissions since 2026-12-05 (Rendezvous:4,
+%%   Permit, Reach and Withdraw), under which the agent holds no request;
+%%   the program by permissions is on the branch code/gsa-channels.
 %%
 %% Admission by key (GSA, Section 4.2, "Reconnection": "the rendezvous
 %% agent checks that each request is signed by the key it names and that the
@@ -473,12 +481,13 @@ find_presented(A, B, AddrA, ReplyA?, [presented(B2, A2, AddrB, ReplyB?)|Ps], Ps?
     A? =?= A2?, B? =?= B2? |
     complete_rendezvous(A?, AddrA?, B?, AddrB?, ReplyA, ReplyB).
 
-%% A's present for B is held already: refused, the first standing
-%% (Rendezvous's Logic pragma, Present "requires d does not have the
-%% signature of y over the friendship of x and y presented").
-find_presented(A, B, _, rejected, [presented(A2, B2, Addr2, Reply2?)|Ps],
-               [presented(A2?, B2?, Addr2?, Reply2)|Ps?]) :-
-    A? =?= A2?, B? =?= B2? | true.
+%% A's present for B is held already: the later replaces it, held with the
+%% address at which the layer observes A now, and the earlier is answered
+%% rejected (audit issue 341).
+find_presented(A, B, AddrA, ReplyA?, [presented(A2, B2, _, Reply2?)|Ps],
+               [presented(A?, B?, AddrA?, ReplyA)|Ps?]) :-
+    A? =?= A2?, B? =?= B2? |
+    replaced(Reply2).
 
 %% No match at this entry, keep searching
 find_presented(A, B, AddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
@@ -487,6 +496,11 @@ find_presented(A, B, AddrA, ReplyA?, [P|Ps], [P?|Ps1?]) :-
 
 %% End of list, no match: A's present is held until B's arrives
 find_presented(A, B, AddrA, ReplyA?, [], [presented(A?, B?, AddrA?, ReplyA)]).
+
+%% replaced(Reply): the answer to a present that a later one of the same
+%% agent for the same friend replaced.
+procedure replaced(SignalReply).
+replaced(rejected).
 
 %% =============================================================================
 %% complete_rendezvous: Both sides matched — relay to each the key of the
