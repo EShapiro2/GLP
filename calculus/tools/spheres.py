@@ -278,6 +278,11 @@ RULES = [
     # Shareholding Corporation: the director at first (Udi 2026-12-21 15:18 UTC; GO T18, GLP 6b9e8780f, docs/spheres-review-2026-12-21/GO/marked-Shareholding-Corporation-director.md)
     ('Shareholding Corporation', 'contract.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'and *director*, held by its first officer.', 'and *director*, held at first by its first officer.'),
+    # the same words in four more definitions (Udi, 2026-12-28 18:52 UTC, reported by Maths #50; Calculus record item 333; proposed by GO T19)
+    ('Central Bank', '*', '*governor*, held by its first officer', '*governor*, held at first by its first officer'),
+    ('Commercial Bank', '*', '*director*, held by its first officer', '*director*, held at first by its first officer'),
+    ('Cooperative DAO', '*', '*steward*, held by its first officer', '*steward*, held at first by its first officer'),
+    ('Trading Company', '*', '*seller*, each held by its first officer', '*seller*, each held at first by its first officer'),
     # W7 of the Calculus, record item 331 (Udi, 2026-12-28 18:24 UTC): a guard that is an initiator has each other agent that
     # the implication names in a primitive atom of its body; the condition of each act that had none (Calculus T32)
     ('Community Network', 'logic-pragmas.txt', 'her dispute with the provider Bob over Deal in Orga, provided Sum',
