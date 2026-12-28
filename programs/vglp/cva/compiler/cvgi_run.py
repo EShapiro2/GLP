@@ -18,7 +18,7 @@ will and withdraw at random.  An act is named as the contract names it, with '@'
 have an act of that name.  The scenarios are in SCENARIOS, below.  The program prints the count of each rule's
 acts over the runs, and each failure with its run and its seed.
 """
-import itertools, random, re, sys
+import itertools, os, random, re, sys
 from cvgi_check import read, split, term, literal, Types, show
 
 SCENARIOS = {
@@ -153,13 +153,13 @@ class Contract:
                 self.source[name] = dict(head=[literal(x) for x in split(head)], body=[literal(x) for x in split(body)], guards=guards)
                 self.contract_of[name] = con
         for imp in self.imps:
-            every = imp['head'] + [l for l in imp['body'] if l[0] == 'l'] + [l[2] for l in imp['body'] if l[0] == 'no']
-            imp['needs'] = [(show(l), l) for l in imp['body'] if l[0] == 'l' and not l[1] and self.prim(l)]
+            every = imp['head'] + imp['body']
+            imp['needs'] = [(show(l), l) for l in imp['body'] if not l[1] and self.prim(l)]
             imp['agents'] = sorted({l[3][0][1] for l in every if self.has_agent(l)})
             imp['over'] = sorted(self.types.agents(imp))
             inbody = {v for l in imp['body'] for v in self.names(l)}
             imp['created'] = [x for x in imp['agents'] if imp['guards'] and x not in imp['guards'] and x not in inbody]
-            imp['order'] = sorted(imp['body'], key=lambda l: 0 if l[0] == 'l' and not l[1] and self.prim(l) else 1 if l[0] == 'l' and not l[1] else 2)
+            imp['order'] = sorted(imp['body'], key=lambda l: 0 if not l[1] and self.prim(l) else 1 if not l[1] else 2)
         for s in self.source.values():
             every = s['head'] + s['body']
             s['agents'] = sorted({l[3][0][1] for l in every if self.has_agent(l)} | set(s['guards']))
@@ -220,16 +220,17 @@ class World:
 
     def holds(self, l, env, one=None):
         """The extensions of env by which the body literal l holds."""
-        if l[0] == 'no':
-            s = l[2]
-            a = env[s[3][0][1]][1]
-            for g in self.model(a, s[2]):
-                for e in matches(s[3][1:], g, env):
-                    if all(any(True for _ in self.holds(c, e, a)) for c in l[3]):
-                        return
-            yield env
-            return
         _, neg, pred, ts = l
+        d = self.con.decl.get(pred)
+        if d and d['kind'] == 'derived':
+            # true if some values of the other variables of the clause make its head an instance of the atom and its body true
+            assert neg, 'the printed contract has no derived atom but in a negative literal'
+            envs = [{x[1]: ground(a, env) for x, a in zip(d['head'][3], ts) if a != ('_',)}]
+            for b in sorted(d['body'], key=lambda b: not self.con.prim(b)):
+                envs = [e2 for e in envs for e2 in self.holds(b, e)]
+            if not envs:
+                yield env
+            return
         if not self.con.prim(l):
             if pred == 'older':
                 if (key(ground(ts[0], env)) < key(ground(ts[1], env))) != neg:
@@ -291,7 +292,7 @@ class World:
         guards = imp['guards']
         for agents in itertools.permutations(self.P, len(imp['agents'])):
             env0 = {x: ('c', a) for x, a in zip(imp['agents'], agents)}
-            if any(l[0] == 'l' and not l[1] and self.con.prim(l) and not self.model(env0[l[3][0][1]][1], l[2]) for l in imp['body'] if l[0] == 'l' and l[3][0][1] in env0 and self.con.has_agent(l)):
+            if any(not l[1] and self.con.prim(l) and not self.model(env0[l[3][0][1]][1], l[2]) for l in imp['body'] if self.con.has_agent(l)):
                 continue
             starts = [env0]
             if guards:
@@ -569,6 +570,8 @@ def main():
             a = a[1:]
     if len(args) != 2 or args[1] not in SCENARIOS:
         sys.exit(__doc__ + '\nThe scenarios: ' + ', '.join(SCENARIOS))
+    if os.environ.get('PYTHONHASHSEED') != '0':         # the order of a set depends on it, so with it a seed repeats its run
+        os.execve(sys.executable, [sys.executable] + sys.argv, dict(os.environ, PYTHONHASHSEED='0'))
     con = Contract(args[0])
     text = [l for l in con.imps if l['rule'] == 'Undertake'][0]['head'][0][3][1][1]
     sc = SCENARIOS[args[1]]

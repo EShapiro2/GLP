@@ -3,14 +3,12 @@
 
 The paper: EShapiro2/IVMAT, Section 2, Definition "Communicating Volition-Guarded Implications": a well-formed
 implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Syntax" of the
-Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus, sections/01b-contract-object.tex), W1 to W9, with W7 as
-docs/marked-changes-99-2026-12-28.md there has it, and with the repair on which the paper rests: a functional computable
-atom gives no agent.
+Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 47a772b, sections/01b-contract-object.tex), W1 to W9, with W7 as
+item 1 of docs/marked-changes-99-2026-12-28.md there has it, which Udi approved and that section is yet to have.
 
 The program reads FILE as cvgi.py prints it, and tests of each implication: that each of its predicates is declared,
-with its number of arguments; that the anonymous variable is in the body only; W1 to W5 and W7 to W9; C1 and C4; the
-negative literal with a computable condition, as Section 2 of the paper has it; and that the implication is local, a
-communication or a meeting.  W6 is of the types of the variables, which FILE does not have: it holds of a printed
+with its number of arguments; that the anonymous variable is in the body only; W1 to W5 and W7 to W9; C1 and C4; and
+that the implication is local, a communication or a meeting.  It tests also the clause of each derived predicate.  W6 is of the types of the variables, which FILE does not have: it holds of a printed
 implication with a guard if it holds of the implication that was mapped.  The program prints each fault, and the counts.
 
 It also has the reader of FILE, which cvgi_run.py takes from here.
@@ -59,10 +57,6 @@ def term(s):
 
 def literal(s):
     s = s.strip()
-    if s.startswith('no ') and ': ' in s and ' with ' in s:
-        names, rest = s[3:].split(': ', 1)
-        atom, conds = rest.split(' with ', 1)
-        return ('no', [x.strip() for x in names.split(',')], literal(atom), [literal(c) for c in conds.split(' and ')])
     neg = s.startswith('~')
     t = term(s[1:] if neg else s)
     assert t[0] == 'f', 'not a literal: ' + s
@@ -75,6 +69,11 @@ def read(path):
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         line = line.rstrip('\n')
         if not line or line.startswith('Contract ') or line.startswith('Source '):
+            continue
+        if line.startswith('Declaration: derived '):
+            m = re.fullmatch(r"Declaration: derived predicate (\w+)\((.*?)\) with (.*?) <- (.*)\.", line)
+            assert m, 'line %d: %s' % (n, line)
+            decl[m.group(1)] = dict(kind='derived', mods=set(), types=m.group(2).split(','), agent=True, first=False, head=literal(m.group(3)), body=[literal(x) for x in split(m.group(4))])
             continue
         if line.startswith('Declaration: '):
             m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)(, with no agent)?(, its value first)?\.", line)
@@ -107,9 +106,7 @@ def show(t):
         return t[1]
     if t[0] == 'f':
         return '%s(%s)' % (t[1], ','.join(show(a) for a in t[2]))
-    if t[0] == 'l':
-        return ('~' if t[1] else '') + '%s(%s)' % (t[2], ','.join(show(a) for a in t[3]))
-    return 'no %s: %s with %s' % (','.join(t[1]), show(t[2]), ' and '.join(show(c) for c in t[3]))
+    return ('~' if t[1] else '') + '%s(%s)' % (t[2], ','.join(show(a) for a in t[3]))
 
 
 def variables(t, out=None):
@@ -124,9 +121,6 @@ def variables(t, out=None):
     elif t[0] == 'f':
         variables(t[2], out)
     elif t[0] == 'l':
-        variables(t[3], out)
-    elif t[0] == 'no':
-        variables(t[2], out)
         variables(t[3], out)
     return out
 
@@ -185,8 +179,7 @@ class Types:
         """The variables over agents of an implication."""
         out = set(imp['guards'])
         for l in imp['head'] + imp['body']:
-            for m in ([l[2]] + l[3] if l[0] == 'no' else [l]):
-                self.atom(m[2], m[3], out)
+            self.atom(l[2], l[3], out)
         return out
 
 
@@ -196,12 +189,7 @@ def check(decl, acts, imp, types):
     faults = []
     f = lambda s: faults.append(s)
     H, B, Q = imp['head'], imp['body'], imp['guards']
-    plain = [l for l in B if l[0] == 'l']
-    nos = [l for l in B if l[0] == 'no']
-    if any(l[0] != 'l' for l in H):
-        f('the head has a literal with a condition')
-        return faults, None
-    every = H + plain + [l[2] for l in nos] + [c for l in nos for c in l[3]]
+    every = H + B
     for l in every:
         d = decl.get(l[2])
         if d is None:
@@ -224,58 +212,49 @@ def check(decl, acts, imp, types):
     at = lambda l: l[3][0][1] if has_agent(l) else one              # a computation with no agent is of the one agent of a local implication
     if any(not set(Q) <= agents for _ in [0]):
         f('a guard is no agent of the implication')
-    inbody = set(variables(plain)) | set(variables(nos))
+    inbody = set(variables(B))
     created = {x for x in agents if Q and x not in Q and x not in inbody}
     if wild(H):
         f('the head has the anonymous variable')
     # W1
     for l in H:
         if not prim(l):
-            f('W1: %s in the head is computable' % show(l))
+            f('W1: %s in the head is not of a primitive predicate' % show(l))
         if 'reflexive' in mods(l) and len(l[3]) == 2 and l[3][0] == l[3][1]:
             f('W1: %s of a reflexive predicate' % show(l))
         if l[1] and 'persistent' in mods(l):
             f('W1: the head removes %s, which is persistent' % show(l))
     # W2
     for l in H:
-        if l[1] and ('l', False, l[2], l[3]) not in plain:
+        if l[1] and ('l', False, l[2], l[3]) not in B:
             f('W2: the head removes %s, which the body does not require' % show(l))
     # W3
     for l in H:
         if not l[1] and 'functional' in mods(l) and prim(l):
             if any(m is not l and not m[1] and m[2] == l[2] and m[3][0] == l[3][0] for m in H):
                 f('W3: two head atoms of %s at %s' % (l[2], show(l[3][0])))
-            if l[3][0][1] not in created and not any(b[1] and b[2] == l[2] and b[3][:-1] == l[3][:-1] and b[3][-1] == ('_',) for b in plain):
+            if l[3][0][1] not in created and not any(b[1] and b[2] == l[2] and b[3][:-1] == l[3][:-1] and b[3][-1] == ('_',) for b in B):
                 f('W3: the body does not require that no %s holds' % show(('l', False, l[2], l[3][:-1] + [('_',)])))
     # W4
     for l in every:
-        if not prim(l) and wild(l):
+        if l[2] in decl and decl[l[2]]['kind'] == 'computable' and wild(l):
             f('W4: %s is computable and has the anonymous variable' % show(l))
+        if l[2] in decl and decl[l[2]]['kind'] == 'derived':
+            d = decl[l[2]]
+            given = set(variables([b for b in d['body'] if prim(b)]))
+            if any(a == ('_',) and v[1] not in given for a, v in zip(l[3], d['head'][3])):
+                f('W4: %s is derived and has the anonymous variable for an argument that is in no primitive atom of the clause' % show(l))
     # W5
     if not Q:
         for x in sorted(agents - {l[3][0][1] for l in H}):
             f('W5: no guard, and %s has no literal in the head' % x)
-    # the negative literal with a computable condition
-    named = set()
-    for l in nos:
-        if not prim(l[2]) or l[2][1]:
-            f('%s: its atom is not a primitive atom' % show(l))
-        for c in l[3]:
-            if prim(c) or c[1]:
-                f('%s: its condition is not a computable atom' % show(l))
-        for v in l[1]:
-            if v not in variables(l[2]):
-                f('%s: %s does not occur in its atom' % (show(l), v))
-            if v in variables(H) or v in variables(plain) or any(v in variables(m) for m in nos if m is not l):
-                f('%s: %s occurs in another literal' % (show(l), v))
-            named.add(v)
     # W7
-    universal = (set(variables(H)) | inbody | set(Q)) - named
+    universal = set(variables(H)) | inbody | set(Q)
     over, intro = types.agents(imp), imp['rule'] == 'Meet'          # Meet is the one introductory implication of the printed contract
 
     def given(x):
         g = set()
-        for l in plain:
+        for l in B:
             if not l[1] and prim(l) and at(l) == x:
                 g |= set(variables(l))
         if x in Q:
@@ -283,7 +262,7 @@ def check(decl, acts, imp, types):
         grew = True
         while grew:
             grew = False
-            for l in plain:
+            for l in B:
                 if not l[1] and not prim(l) and 'functional' in mods(l) and (at(l) == x or not has_agent(l)):
                     ts = l[3][1:] if has_agent(l) else l[3]
                     val, rest = (ts[0], ts[1:]) if decl[l[2]]['first'] else (ts[-1], ts[:-1])
@@ -298,14 +277,14 @@ def check(decl, acts, imp, types):
     elif Q and not set(inits) & set(Q):
         f('W7: no initiator is a guard')
     # W8
-    primbody = set(variables([l for l in plain if not l[1] and prim(l)]))
+    primbody = set(variables([l for l in B if not l[1] and prim(l)]))
     for l in H:
         for v in variables(l):
             if v in over and v not in agents and v not in primbody:
                 f('W8: %s in %s is no agent of the implication and occurs in no primitive body atom' % (v, show(l)))
     # W9
     edges = {x: set() for x in agents}
-    for l in plain:
+    for l in B:
         if not l[1] and prim(l):
             for v in variables(l[3][1:]):
                 if v in agents and v != at(l):
@@ -334,15 +313,42 @@ def check(decl, acts, imp, types):
     kind = None
     if len(agents - created) == 1:
         kind = 'local'
-    elif len(agents) == 2 and not Q and len(H) == 2 and len(B) == 1 and B[0][0] == 'l' and not B[0][1] and B[0][2] == 'send' \
+    elif len(agents) == 2 and not Q and len(H) == 2 and len(B) == 1 and not B[0][1] and B[0][2] == 'send' \
             and ('l', True, 'send', B[0][3]) in H and ('l', False, 'rec', [B[0][3][2], B[0][3][1]]) in H:
         kind = 'communication'
-    elif len(agents) == 2 and set(Q) == agents and len(B) == 2 and all(l[0] == 'l' and not l[1] and l[2] == 'person' for l in B) \
+    elif len(agents) == 2 and set(Q) == agents and len(B) == 2 and all(not l[1] and l[2] == 'person' for l in B) \
             and {l[3][0][1] for l in B} == agents and all(not l[1] and (agents - {l[3][0][1]}) <= set(variables(l[3][1:])) for l in H):
         kind = 'meeting'
     else:
         f('not local, no communication and no meeting: its agents are %s' % ', '.join(sorted(agents)))
     return faults, kind
+
+
+def clause(decl, name):
+    """The faults of the clause of a derived predicate, by "Predicates and types" of Definition "Syntax"."""
+    faults, d = [], decl[name]
+    f = lambda s: faults.append('the clause of %s: %s' % (name, s))
+    args = d['head'][3]
+    if d['head'][1] or d['head'][2] != name or len(args) != len(d['types']) + 1 or any(a[0] != 'v' for a in args) or len({a[1] for a in args}) != len(args):
+        f('its head is not an atom of the predicate with different variables')
+        return faults
+    prims = []
+    for l in d['body']:
+        b = decl.get(l[2])
+        if b is None or b['kind'] == 'derived' or l[1]:
+            f('%s is not an atom of a primitive or computable predicate' % show(l))
+        elif len(l[3]) != len(b['types']) + b['agent']:
+            f('%s has %d arguments, and its declaration %d' % (show(l), len(l[3]), len(b['types']) + b['agent']))
+        elif b['agent'] and l[3][0] != args[0]:
+            f('%s is not at the agent of the clause' % show(l))
+        elif b['kind'] == 'primitive':
+            prims.append(l)
+        elif wild(l):
+            f('%s is computable and has the anonymous variable' % show(l))
+    for v in variables(d['body']):
+        if ('v', v) not in args and v not in variables(prims):
+            f('%s is in no primitive atom of it' % v)
+    return faults
 
 
 def main():
@@ -351,6 +357,10 @@ def main():
     decl, acts, imps = read(sys.argv[1])
     types = Types(decl, acts)
     kinds, bad, guarded = {}, 0, 0
+    for name in decl:
+        for x in clause(decl, name) if decl[name]['kind'] == 'derived' else []:
+            print(x)
+            bad += 1
     for imp in imps:
         faults, kind = check(decl, acts, imp, types)
         kinds[kind] = kinds.get(kind, 0) + 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 2a27e7a, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at d97bbbb, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -23,8 +23,8 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
   - vol(set(agents), set(head literals)), the volition of an act: the pair of its participants and its head (Definition
     "Contracts, Acts, Volitions"), each a set, so that the two orders of two friends are one volition; a negative
     literal of the head is not(s);
-  - 'no V: s with c', the negative literal with a computable condition, which the Calculus is yet to have: no value of
-    V makes s and c true ("The language", its last paragraph);
+  - waiting(r',r) and pending(k,r), the two derived predicates by which r is first at x ("Notation", item 8), each declared
+    with its clause;
   - older(r,r'), a computable atom: r is older than r' (the same Definition), and sum(n,m,k), n is m plus k.
 
 Before the implications it prints the declarations of the printed contract, and for each implication that it maps a line
@@ -40,12 +40,12 @@ set as the value of that variable ("Notation", item 2).
 The voters of an implication are its agents, unless --recipient names an agent of an act as a recipient of it; the check
 of Section 5 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
 the mapping does not reach, and those with a guard and no first proposer (Section 3, "The first proposer"), each with
-its guards that are initiators, by W7 of the Calculus with the repair that a functional computable atom gives no agent.
+its guards that are initiators, by W7 of the Calculus (item 1 of docs/marked-changes-99-2026-12-28.md of its repo).
 """
 import itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
-         'log', 'older')                                                             # the predicates of the protocol
+         'log', 'older', 'waiting', 'pending')                                                        # the predicates of the protocol
 VARS = ('Kn', 'Kp', 'An', 'Ap', 'Rq', 'Ro', 'Pq', 'Kq', 'Aq', 'Mu', 'Na', 'Ta')     # the variables of the protocol
 TP = 'vgtpc'                                                                        # the canonical text of the printed contract, as a constant
 
@@ -61,8 +61,7 @@ def load(tree):
     data = []
 
     def given(L, x):
-        """The variables given by x, by W7 of the Calculus with the repair on which the paper rests (Section 3, "The first
-        proposer"): the last argument of a functional computable atom is given only if it has no agent variable."""
+        """The variables given by x, by W7 of the Calculus."""
         vs, Q, H, agentvars = L['vs'], L['Q'], L['H'], set(L['agents']) | set(L['agentnames'])
         out = {x} | {y for l in L['bpos'] if l[2] and l[2][0] == x for y in vs(l)}
         if x in Q:
@@ -117,8 +116,6 @@ def L(neg, pred, *args):
 
 
 def show(l):
-    if l[0] == 'NO':
-        return 'no %s: %s with %s' % (l[1], show(l[2]), ' and '.join(show(c) for c in l[3]))
     return ('~' if l[0] else '') + '%s(%s)' % (l[1], ','.join(l[2]))
 
 
@@ -382,8 +379,8 @@ class Mapping:
         return L(True, 'busy', x, '_')
 
     def first(self, x, r):
-        return [('NO', 'Rq', L(False, 'rec', x, 'att(Rq,_,_)'), (L(False, 'older', 'Rq', r),)),
-                ('NO', 'Kq', L(False, 'prop', x, 'Kq', '_', '_', '_'), (L(False, 'older', 'r(%s,Kq,1)' % x, r),))]
+        """r is first at x: two literals of the derived predicates that the printed contract declares."""
+        return [L(True, 'waiting', x, '_', r), L(True, 'pending', x, '_', r)]
 
     def compl(self, l):
         return (not l[0], l[1], l[2])
@@ -562,6 +559,8 @@ class Mapping:
                                                                  name, ','.join('Agent' if a else 'Any' for a in places), ', with no agent' if agentless else '',
                                                                  ', its value first' if first else ''))
         out.append('Declaration: computable predicate older(Attempt,Attempt), with no agent.')
+        out.append('Declaration: derived predicate waiting(Attempt,Attempt) with waiting(Alice,Rq,Ro) <- rec(Alice,att(Rq,_,_)), older(Rq,Ro).')
+        out.append('Declaration: derived predicate pending(Number,Attempt) with pending(Alice,Kq,Ro) <- prop(Alice,Kq,_,_,_), older(r(Alice,Kq,1),Ro).')
         if 'sum' not in preds:
             out.append('Declaration: functional computable predicate sum(Number,Number,Number), with no agent, its value first.')
         for c in self.contracts:
