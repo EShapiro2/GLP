@@ -6,7 +6,8 @@ and applies them as the Calculus defines (GCC, Definitions Ground instance, part
 a ground instance whose body holds in the participants' local states adds and deletes the atoms of its head.  A run is
 a sequence of such transactions; two acts that are both enabled in one configuration are two concurrent cases, and a
 run takes one of them first.  The controls take every such pair, in both orders, and then every run over a small
-village: one organisation, persons Alice, Bob, Carol and Dave, Carol and Dave arbiters, one dispute, two rulings.
+village: one organisation, persons Alice, Bob, Carol and Dave, who know each other, Carol and Dave arbiters, one
+dispute, two rulings.
 Prints one line per control, "<name> ok" or "<name> WRONG", and exits 1 if any is wrong.  Standard library only.
 """
 import itertools, os, re, sys
@@ -90,7 +91,8 @@ ARBITERS = ["Carol", "Dave"]
 
 
 def village(orgs=("Orga",)):
-    c = {x: {("identity", x), ("person", x)} | {("participant", x, o) for o in orgs} for x in PERSONS}
+    c = {x: {("identity", x), ("person", x)} | {("knows", x, y) for y in PERSONS if y != x}
+            | {("participant", x, o) for o in orgs} for x in PERSONS}
     for o in orgs:
         c[o] = {("identity", o)} | {("has_participant", o, x) for x in PERSONS} \
             | {("has_role", o, x, "Arbiter") for x in ARBITERS}
@@ -147,6 +149,10 @@ control("no case after the ruling", all(run(D, [raise_(a, b, c, "fence")]) is No
 control("both parties hold the one ruling",
         ("ruling", "Alice", "Orga", "fence", "Alice repairs") in D["Alice"]
         and ("ruling", "Bob", "Orga", "fence", "Alice repairs") in D["Bob"])
+# Who raises a dispute knows the other party and the arbiter (W7 of the Calculus, its record, item 331).
+for who in ("Bob", "Carol"):
+    U = dict(V, Alice=V["Alice"] - {("knows", "Alice", who)})
+    control("Alice, who does not know %s, cannot raise" % who, run(U, [raise_("Alice", "Bob", "Carol", "fence")]) is None)
 # Different cases do not block each other.
 control("two disputes at once, two cases", run(V, [raise_("Alice", "Bob", "Carol", "fence"),
                                                    raise_("Alice", "Bob", "Dave", "well")]) is not None)
