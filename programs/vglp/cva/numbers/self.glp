@@ -37,7 +37,7 @@
 %% bob, claim(alice, bob, 3): bob's machine votes no, his level 2 short of 3,
 %% unable, and alice's screen shows refused(claim(alice, bob, 3), bob,
 %% unable([], [], ["le(num(d), num(t))"])), bob's state holding every atom the schema requires there
-%% and none it forbids, the constraint failing.  Alice claims 2, bob's machine
+%% and none it forbids, the constraint failing; the request stands.  Alice claims 2, bob's machine
 %% votes yes, and it commits: alice holds claimed(bob, 2) and bob
 %% honoured(alice, 2).
 %%

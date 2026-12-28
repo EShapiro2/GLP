@@ -25,13 +25,10 @@
 %% too, once bob is known; bob's attempt of the swap, of the smaller rank, has
 %% priority, and her machine wounds her attempt of the payment, which yields,
 %% and votes yes on his: the swap commits, spending the coin, "the one decided
-%% first spending the coin".  Her approval of the payment stands, and her state
-%% is in the domain of no part of its class that she guards, so her machine
-%% proposes it again and refuses it at once, the refuser alice, reason unable,
-%% the Bob-coin the payment requires at her and her state lacks; her approval
-%% ends, and her screen shows the notice refused(pay(alice, bob), alice,
-%% unable([coin(bob)], [], [])), naming her machine (vGLP #18
-%% Cowork to Code, 2026-10-20 10:44 UTC, item 6).  alice mints again and
+%% first spending the coin".  Her approval of the payment stands, and her
+%% machine, whose state lacks the Bob-coin that the payment requires, does not
+%% propose it, until she unwills it (IVMAT dacd379, Definition "The Core",
+%% Unwill): her request leaves her screen.  alice mints again and
 %% requests a swap of her coin for bob's, swap(alice, bob, bob, alice); bob,
 %% asked by the question Start raises, answers no, his vote no declined, and
 %% alice's machine tallies it: the outcome abort, bob its refuser, declined,
@@ -58,7 +55,8 @@ play_coins(LA?, LB?, LC?, N?) :-
           wait(holds(coin(bob))),
           own([A2], propose(pay(A2?, bob))),
           own([A3], propose(swap(A3?, bob, carol, bob))),
-          wait(refused(pay(alice, bob), alice, unable([coin(bob)], [], []))),
+          wait(holds(coin(carol))),
+          own([A6], unwill(pay(A6?, bob))),
           own([A4], propose(mint(A4?))),
           wait(holds(coin(alice))),
           own([A5], propose(swap(A5?, bob, bob, alice))),

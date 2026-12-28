@@ -71,7 +71,7 @@ redeem_bond(Peer, Peer, Integer, List(Constant), Peer)
 redeem_bond_against_bond(Peer, Peer, Integer, List(Constant), Peer, Integer)
 .
 
-Request ::= propose(Proposal).
+Request ::= propose(Proposal) ; unwill(Proposal).
 
 %% The widget declarations of the platform (vGLP, Section 6.2, Definition "Widget Declaration"; "The words a platform shows"): its approval question drawn by the construct family's approval_sentence, and its request question, of the moded type Request?, by its social_menu, which reads the agent's own key and the persons it knows from the last view drawn on construct 0 (Section 6.2), with a button for each button of the contract's pragmas, button(B, Acts), B its label and Acts the acts it names, each act(F, M, Roles, Pre, Binds, Fields, Same, Text), F the schema, M the place of the proposer, Roles the places of its roles, Pre the atoms the schema requires, req(P, As), and forbids, forb(P, As), at the proposer's role and what the schemas prove, unless(P, As) and proved(Q, Ws, P, As), As each argument's place, at(K), a group's, grp(J, K), or any, Binds the places those atoms bind, Fields its fields, field(I, S, T), its place I, its label S and its type T, person, key, text or number, Same its places possibly one person, same(K, J), and Text the text of its request form, each word say(S) or at(I) (README.md beside this file, 6).
 Approval =::= approval_sentence.
@@ -1011,7 +1011,10 @@ Foot      ::= foot(CAtoms, CAtoms, Preds, Preds).
 Rec       ::= asked(Attempt) ; answered(Attempt, YesNo) ; voted(Attempt, YesNo)
             ; got(Attempt, Peer, Vote) ; chose(Attempt, Binding) ; closed(Attempt) ; wounded(Attempt)
             ; yielded(Attempt) ; requested(Rho, Integer) ; ended(Rho, Integer)
+%% unwilling(A): a voter voted unwilling on the agent's attempt A; it stays until the agent's person wills the act again (IVMAT dacd379, Definition "The Core", Will), and until then the agent does not propose the act (Definition "Two-Phase Commit", Propose).  moved(A): the agent voted no on A, and has logged since a transaction of an act that conflicts with the act of A (Definition "Refusals", Retract).
             ; readied(Attempt) ; ready(Attempt, Peer) ; unable(Attempt, Peer)
+%% told(A, D): the person of the agent, who wills the act of A, was told that A was refused, for the reason D; the refusal of a later attempt of its class for the same reason tells nothing new, and no notice is given of it.
+            ; unwilling(Attempt) ; moved(Attempt) ; told(Attempt, Reason)
 %% unmet(A, N): the attempt A refused on its condition by its initiator, at the initiator and at each participant that voted yes on it, N the number of attempts the agent had committed then; commits(N), that number, raised at each commit, by Propose of one participant, Commit and Outcome on a commit (vGLP 566c186, Definition "Proposing", Propose: under standing approvals alone, "where p refused beta on its condition, p has recorded ready(beta, q) of some participant q or has committed an attempt since"; Ready: "or i refused alpha on its condition and p has committed an attempt since").
             ; unmet(Attempt, Integer) ; commits(Integer)
             ; ended(Attempt) ; introduced(Peer, Peer).
@@ -1092,6 +1095,7 @@ procedure (Request?)*request(Stream(Trigger)).
     await_request(R?, Out).
 procedure await_request(Request?, Stream(Trigger)).
 await_request(propose(C), [req(propose(C?))]).
+await_request(unwill(C), [req(unwill(C?))]).
 
 %% The next request question, asked on reading the answer to the last, its
 %% answers joining the agent goal's input.
@@ -1222,6 +1226,15 @@ step(req(propose(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     meet_hello(Mp?, N?, St?, Out, Out1?, Thr, Thr1?, St0),
     request_cond(N?, St0?, Cd, St1),
     dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?).
+%% Unwill (IVMAT dacd379, Definition "The Core"): the person unwills the act that N names.  Each request and each answer yes of it that is pending ends, and a request of it that the agent holds is dropped.  An attempt under way goes on, the agent being bound to it.
+step(req(unwill(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
+    ground(N?), ground(Ls?), ground(St?) |
+    held_now(St?, Ls?, Hb),
+    st_app(St?, Ap0),
+    ask_next(Ans, Ans1?),
+    drop_again(Ls?, N?, Ls1),
+    unwill_effect(N?, St?, St1),
+    next_r(Th?, no, Ap0?, Hb?, [], Ls1?, In?, Ans1, Thr, Out, Ow, Approvals?, H?, St1?).
 %% The person's yes to the question an arriving hello asks, their will for the acquaintance, held as their request propose(N), read as any request: the approval by which the agent answers yes, without asking again, the approval question the start of the proposer's attempt raises, and the Discover it holds, the hello sent back, the second of the two (vGLP 0b51a60, Section 5.4, "The compilation": "the person's yes is their will for the acquaintance with Q, which the agent goal holds, and by which it answers yes, without asking again, the approval question that the start of the proposer's attempt raises; on their no it does nothing"; "Discover is the sending of the second of the two hellos"); no next request question is asked on it, being no answer to one (the agent goal asks a request question "when it starts and the next when it reads the answer to the last").
 step(greeted(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(N?), ground(Ls?), ground(St?) |
@@ -1478,6 +1491,72 @@ procedure pend_triggers(Pends?, Stream(Trigger)).
 pend_triggers([], []).
 pend_triggers([_|_], [recheck]).
 
+%% --- Unwill, on the request unwill(N) -----------------------------------------
+procedure drop_again(Stream(Trigger)?, Proposal?, Stream(Trigger)).
+drop_again([], _, []).
+drop_again([again(M)|Ts], N, Rs?) :- M? =?= N? | drop_again(Ts?, N?, Rs).
+drop_again([T|Ts], N, [T?|Rs?]) :- otherwise | drop_again(Ts?, N?, Rs).
+procedure unwill_effect(Proposal?, St?, St).
+unwill_effect(N, St, St3?) :- ground(N?), ground(St?) |
+    st_reqs(St?, Rq),
+    remove_all(N?, Rq?, Rq1),
+    set_reqs(St?, Rq1?, St1),
+    st_app(St?, Ap),
+    unwill_app(N?, Ap?, Ap1),
+    set_app(St1?, Ap1?, St2),
+    st_ix(St?, Ix),
+    unwill_ix(N?, Ix?, Ix1),
+    set_ix(St2?, Ix1?, St3).
+procedure unwill_app(Proposal?, App?, App).
+unwill_app(N, app(S, K, L, R), app(S?, K?, L?, R1?)) :- ground(R?) | unwill_recs(R?, N?, R?, R1).
+procedure unwill_recs(Recs?, Proposal?, Recs?, Recs).
+unwill_recs([], _, _, []).
+unwill_recs([requested(Rr, K)|Rs], N, R, R1?) :- ground(Rr?), integer(K?), ground(N?), ground(R?) |
+    mem(ended(Rr?, K?), R?, Done),
+    rho_name(Rr?, Pn),
+    pname_is(Pn?, N?, Of),
+    neg(Done?, Open),
+    and(Open?, Of?, B),
+    unwill_recs(Rs?, N?, R?, R2),
+    keep_rec(B?, ended(Rr?, K?), [requested(Rr?, K?)|R2?], R1).
+unwill_recs([answered(At, yes)|Rs], N, R, R1?) :- ground(At?), ground(N?), ground(R?) |
+    mem(ended(At?), R?, Done),
+    attempt_class(At?, C),
+    request_name(C?, Pn),
+    pname_is(Pn?, N?, Of),
+    neg(Done?, Open),
+    and(Open?, Of?, B),
+    pending_rec(At?, R?, P),
+    unwill_recs(Rs?, N?, R?, R2),
+    unwill_answer(B?, P?, At?, R2?, R1).
+unwill_recs([told(At, D)|Rs], N, R, R1?) :- ground(At?), ground(N?) |
+    attempt_class(At?, C),
+    request_name(C?, Pn),
+    pname_is(Pn?, N?, Of),
+    neg(Of?, Other),
+    unwill_recs(Rs?, N?, R?, R2),
+    keep_rec(Other?, told(At?, D?), R2?, R1).
+unwill_recs([X|Rs], N, R, [X?|R1?]) :- otherwise | unwill_recs(Rs?, N?, R?, R1).
+%% An answer yes that the agent has not voted on becomes an answer no, so its vote is unwilling; another ends.
+procedure unwill_answer(YesNo?, YesNo?, Attempt?, Recs?, Recs).
+unwill_answer(no, _, At, R, [answered(At?, yes)|R?]).
+unwill_answer(yes, yes, At, R, [answered(At?, no)|R?]).
+unwill_answer(yes, no, At, R, [ended(At?), answered(At?, yes)|R?]) :- ground(At?) | true.
+%% The proposal of an act that is willed no more is dropped, so its next proposal has a number of its own (Definition "Refusals", Drop): the agent's wounded attempts of it leave the index.
+procedure unwill_ix(Proposal?, Ix?, Ix).
+unwill_ix(N, ix(Tr, Wl, In, Ic), ix(Tr?, Wl1?, In?, Ic?)) :- unwill_ranks(Wl?, N?, Wl1).
+procedure unwill_ranks(Attempts?, Proposal?, Attempts).
+unwill_ranks([], _, []).
+unwill_ranks([A|As], N, Bs?) :- ground(A?), ground(N?) |
+    attempt_class(A?, C),
+    request_name(C?, Pn),
+    pname_is(Pn?, N?, B),
+    unwill_ranks(As?, N?, Bs1),
+    unwill_rank(B?, A?, Bs1?, Bs).
+procedure unwill_rank(YesNo?, Attempt?, Attempts?, Attempts).
+unwill_rank(yes, _, As, As?).
+unwill_rank(no, A, As, [A?|As?]).
+
 %% --- Request, on the request propose(N) ------------------------------------
 %% On the answer propose(N) to a request question, N the request name of a guarded part, the dispatch takes, among the Request of {[t]} to the agent itself for each class [t] of a guarded part with no opener named N that it guards and is ready for, where it is free for [t] and no such request is pending at it, and the Request of rho_N to the opener of the guarded parts with an opener named N, where the agent is free for every class of rho_N, guards one of those parts it is ready for, and rho_N is not pending at it, the one it has taken least recently, where there is one, and drops the request otherwise; the message of the Request carries N for rho_N (vGLP f0acbc1, Section 5.4, "Triggers" and "The compilation"; Definition "Proposing", Request).  The part named N at the agent is the part of the class term that N names at its state (name_class: for a schema with listed roles, with the people its state lists at the place of each), and its class is the class [t] of the Request; for rho_N, the agent's precondition is the same in every part named N, the agent not being the base of its listed roles, whose opener lists their people.  A Request to another agent sends request(rho(N), K), so that agent is known.  The Request is the agent's person's approval of each class of the request, pending until ended (Definition "Cargo, App State, Question, Approval, Free, Ready").
 procedure request_cond(Proposal?, St?, RCond, St).
@@ -1511,8 +1590,10 @@ request_cands(part(pt(_, G, proposed(_))), I, _, C, St, rq(Cs?, Bz?, RdN?)) :- g
     and(B1?, Dm?, B2),
     and(B2?, NPd?, B),
     self_cand(B?, C?, Id?, Cs),
+%% A request of a class that its person wills already adds no will (IVMAT dacd379, Definition "The Core", Will), so it is not held while an attempt of the class is open.
     neg(Fr?, NFr),
-    and(Gd?, NFr?, Bz),
+    and(Gd?, NFr?, Bz0),
+    and(Bz0?, NPd?, Bz),
     and(Gd?, Dm?, RdN).
 request_cands(part(pt(_, G, opener(O))), _, N, C, St, rq(Cs?, Bz?, RdN?)) :-
     ground(G?), ground(N?), ground(C?), ground(St?) |
@@ -1548,8 +1629,31 @@ procedure self_request(Info?, St?, YesNo).
 self_request(I, St, NPd?) :- ground(I?), ground(St?) |
     st_app(St?, Ap),
     app_recs(Ap?, Rc),
+    st_app(St?, Ap2),
+    app_recs(Ap2?, Rc2),
+    unwilling_of(Rc2?, I?, Uw),
     class_request0(Rc?, I?, Pd),
-    neg(Pd?, NPd).
+    neg(Pd?, NPd0),
+    or(NPd0?, Uw?, NPd).
+%% Whether a voter voted unwilling on an attempt of the class I by the agent, and its person has not willed the act since.
+procedure unwilling_of(Recs?, Info?, YesNo).
+unwilling_of([], _, no).
+unwilling_of([unwilling(A)|Rs], I, B?) :- ground(I?) |
+    of_class(A?, I?, B1),
+    unwilling_of1(B1?, Rs?, I?, B).
+unwilling_of([_|Rs], I, B?) :- otherwise | unwilling_of(Rs?, I?, B).
+procedure unwilling_of1(YesNo?, Recs?, Info?, YesNo).
+unwilling_of1(yes, _, _, yes).
+unwilling_of1(no, Rs, I, B?) :- unwilling_of(Rs?, I?, B).
+%% Will of an act of the class I by the agent's person: each vote unwilling on an attempt of it by the agent leaves the record (IVMAT dacd379, Definition "The Core", Will).
+procedure will_class(Info?, Recs?, Recs).
+will_class(_, [], []).
+will_class(I, [unwilling(A)|Rs], R?) :- ground(I?), ground(A?) |
+    of_class(A?, I?, B),
+    will_class(I?, Rs?, R1),
+    keep_rec(No?, unwilling(A?), R1?, R),
+    neg(B?, No).
+will_class(I, [X|Rs], [X?|R?]) :- otherwise | will_class(I?, Rs?, R).
 procedure class_request0(Recs?, Info?, YesNo).
 class_request0(R, I, B?) :- ground(R?) | class_request(R?, I?, R?, B).
 procedure class_request(Recs?, Info?, Recs?, YesNo).
@@ -1723,11 +1827,36 @@ dispatch_request(rrefuse(N), Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approva
 procedure request_effect(Rho?, Peer?, St?, Sends, St).
 request_effect(R, O, St, Ss?, St2?) :- ground(R?), ground(St?) |
     st_id(St?, Id),
-    st_app(St?, Ap),
+    will_again(R?, Id?, St?, St0),
+    request_effect1(R?, O?, St0?, Ss, St2).
+procedure request_effect1(Rho?, Peer?, St?, Sends, St).
+request_effect1(R, O, St0, Ss?, St2?) :- ground(R?), ground(St0?) |
+    st_id(St0?, Id),
+    st_app(St0?, Ap),
     request_app(R?, Ap?, K, Ap1),
     request_sends(O?, Id?, R?, K?, Ss),
-    set_app(St?, Ap1?, St1),
+    set_app(St0?, Ap1?, St1),
     note_made(R?, St1?, St2).
+%% A request of an act that its person willed before, and that a voter was unwilling to take, is Unwill and then Will: each approval of the class pending at the agent ended, and the votes unwilling out of the record (IVMAT dacd379, Definition "The Core").
+procedure will_again(Rho?, Peer?, St?, St).
+will_again(one(C), Id, St, St2?) :-
+    st_class(C?, St?, Cr, St1),
+    will_again1(Cr?, Id?, St1?, St2).
+will_again(rho(_), _, St, St?).
+procedure will_again1(ClassRes?, Peer?, St?, St).
+will_again1(nocls, _, St, St?).
+will_again1(cls(I), Id, St, St1?) :- ground(I?), ground(St?) |
+    st_app(St?, Ap),
+    app_recs(Ap?, R),
+    unwilling_of(R?, I?, Uw),
+    st_app(St?, Ap2),
+    will_again2(Uw?, I?, Id?, Ap2?, Ap1),
+    set_app(St?, Ap1?, St1).
+procedure will_again2(YesNo?, Info?, Peer?, App?, App).
+will_again2(no, _, _, Ap, Ap?).
+will_again2(yes, I, Id, app(S, K, L, R), app(S?, K?, L?, R2?)) :- ground(I?) |
+    will_class(I?, R?, R1),
+    end_approvals(I?, Id?, R1?, R2, _).
 procedure request_app(Rho?, App?, Integer, App).
 request_app(R, app(S, K, L, Rc), K1?, app(S?, K2?, L?, [requested(R?, K3?)|Rc?])) :- integer(K?) |
     K1 := K? + 1,
@@ -2644,39 +2773,16 @@ open_class(no, cls(I), F, Acc, [ap(I?, F?)|Acc?]).
 open_class(no, nocls, _, Acc, Acc?).
 open_class(yes, _, _, Acc, Acc?).
 procedure guard_cands0(Apprs?, V?, Cands).
-guard_cands0(Is, V, Cs?) :- ground(Is?) | guard_cands1(Is?, Is?, V?, Cs).
-procedure guard_cands1(Apprs?, Apprs?, V?, Cands).
-guard_cands1([], _, _, []).
-guard_cands1([ap(I, F)|Is], All, V, Cs?) :- ground(I?), ground(F?), ground(All?), ground(V?) |
+guard_cands0(Is, V, Cs?) :- guard_cands1(Is?, V?, Cs).
+procedure guard_cands1(Apprs?, V?, Cands).
+guard_cands1([], _, []).
+guard_cands1([ap(I, F)|Is], V, Cs?) :- ground(I?), ground(F?), ground(V?) |
     v_id(V?, Id),
-    v_ms(V?, S),
     info_parts(I?, Pts),
     guarding_parts(Pts?, Id?, Ps0),
-    approval_parts(F?, I?, Ps0?, Ps),
-    only_standing(F?, I?, All?, So),
-    v_recs(V?, R),
-    guard_cands2(Ps?, So?, I?, Id?, S?, R?, V?, Cs1),
-    guard_cands1(Is?, All?, V?, Cs2),
+    guard_cands1a(Ps0?, F?, I?, V?, Cs1),
+    guard_cands1(Is?, V?, Cs2),
     app(Cs1?, Cs2?, Cs).
-%% Whether every approval of the class I pending at the agent is standing: this one is, and no request or answer yes of the class is among the approvals (vGLP 1d84a35, Definition "Proposing", Propose: "where every approval of [t] pending at p is standing").
-procedure only_standing(PartsOf?, Info?, Apprs?, YesNo).
-only_standing(by_name(_), _, _, no).
-only_standing(any_part, _, _, no).
-only_standing(standing_part, I, All, So?) :- ground(I?), ground(All?) | only_standing1(All?, I?, So).
-procedure only_standing1(Apprs?, Info?, YesNo).
-only_standing1([], _, yes).
-only_standing1([ap(J, F)|As], I, So?) :- ground(J?), ground(I?), ground(F?) |
-    same(J?, I?, E),
-    not_standing(F?, Ns),
-    and(E?, Ns?, Other),
-    only_standing2(Other?, As?, I?, So).
-procedure only_standing2(YesNo?, Apprs?, Info?, YesNo).
-only_standing2(yes, _, _, no).
-only_standing2(no, As, I, So?) :- only_standing1(As?, I?, So).
-procedure not_standing(PartsOf?, YesNo).
-not_standing(by_name(_), yes).
-not_standing(any_part, yes).
-not_standing(standing_part, no).
 %% The parts an approval proposes: of a request, the part its schema-binding C determines, proposed by that schema-binding, where it is a part the agent guards; of an answer yes, all.  "A request names a schema-binding, and the part is the one that schema-binding determines, so where two schema-bindings determine one part a request of either proposes it, and where their guard sets differ they are two parts" (vGLP #20, Code_inbox.md, 2026-10-24 10:45 UTC; vGLP 110caf4, Section 5.4): the part is found by same_part, and not by the name of the first schema-binding that determines it, so that GB's release_c, one schema with deposit_c, is proposed as release_c.
 procedure approval_parts(PartsOf?, Info?, Classes?, Classes).
 approval_parts(any_part, _, Ps, Ps?).
@@ -2691,10 +2797,31 @@ parts_named([P|Ps], I, C, R?) :- ground(P?), ground(I?), ground(C?) |
 procedure named_part(YesNo?, Classes?, Info?, Class?, Classes).
 named_part(yes, _, _, C, [C?]).
 named_part(no, Ps, I, C, R?) :- parts_named(Ps?, I?, C?, R).
-procedure guard_cands2(Classes?, YesNo?, Info?, Peer?, GAtoms?, Recs?, V?, Cands).
-guard_cands2(Ps, So, I, Id, S, R, V, Cs?) :- ground(Ps?), ground(I?) |
+procedure guard_cands1a(Classes?, PartsOf?, Info?, V?, Cands).
+guard_cands1a(Ps0, F, I, V, Cs?) :- ground(Ps0?), ground(F?), ground(I?), ground(V?) |
+    v_id(V?, Id),
+    approval_parts(F?, I?, Ps0?, Ps),
+    other_parts(F?, Ps0?, Os),
+    v_ms(V?, S),
+    v_recs(V?, R),
+    guard_cands2(Ps?, I?, Id?, S?, R?, V?, Cs0),
+    guard_others(Cs0?, Os?, I?, V?, Cs).
+%% A will is of a volition, and so of each act that has it: where the part that a request names may not be proposed, the agent proposes on the request the other parts of the class (IVMAT dacd379, Definition "State of the Protocol, Bound, Willed At", and "Two-Phase Commit", Propose).
+procedure other_parts(PartsOf?, Classes?, Classes).
+other_parts(by_name(_), [P, Q|Ps], [P?, Q?|Ps?]).
+other_parts(_, _, []) :- otherwise | true.
+procedure guard_others(Cands?, Classes?, Info?, V?, Cands).
+guard_others([C|Cs], _, _, _, [C?|Cs?]).
+guard_others([], [], _, _, []).
+guard_others([], [P|Ps], I, V, Cs?) :- ground(V?) |
+    v_id(V?, Id),
+    v_ms(V?, S),
+    v_recs(V?, R),
+    guard_cands2([P?|Ps?], I?, Id?, S?, R?, V?, Cs).
+procedure guard_cands2(Classes?, Info?, Peer?, GAtoms?, Recs?, V?, Cands).
+guard_cands2(Ps, I, Id, S, R, V, Cs?) :- ground(Ps?), ground(I?) |
     may_each(Ps?, I?, V?, B),
-    guard_parts_cands(B?, So?, Ps?, I?, Id?, S?, R?, Cs).
+    guard_parts_cands(B?, Ps?, I?, Id?, S?, R?, Cs).
 %% Whether the agent may propose each of the parts.
 procedure may_each(Classes?, Info?, V?, YesNo).
 may_each([], _, _, yes).
@@ -2702,13 +2829,10 @@ may_each([P|Ps], I, V, B?) :- ground(I?), ground(V?) |
     may_propose(I?, P?, V?, B1),
     may_each(Ps?, I?, V?, B2),
     and(B1?, B2?, B).
-procedure guard_parts_cands(YesNo?, YesNo?, Classes?, Info?, Peer?, GAtoms?, Recs?, Cands).
-guard_parts_cands(no, _, _, _, _, _, _, []).
-guard_parts_cands(yes, no, Ps, I, Id, S, _, Cs?) :- ground(Ps?), ground(I?), ground(S?) |
-    ready_parts(Ps?, Id?, S?, Rs),
-    guard_ready(Rs?, Ps?, I?, Cs).
-%% Under standing approvals alone, a part is proposed only where the agent is ready for it and, where another participant refused the agent's last attempt of it as unable, that participant's ready has come (vGLP 1d84a35, Definition "Proposing", Propose: "where every approval of [t] pending at p is standing, moreover s in dom(f), and, where another participant q refused p's last attempt beta of [t]_j as unable, p has recorded ready(beta, q)"); none is refused at once.
-guard_parts_cands(yes, yes, Ps, I, Id, S, R, Cs?) :- ground(Ps?), ground(I?), ground(S?), ground(R?), ground(Id?) |
+procedure guard_parts_cands(YesNo?, Classes?, Info?, Peer?, GAtoms?, Recs?, Cands).
+guard_parts_cands(no, _, _, _, _, _, []).
+%% A part is proposed only where the agent is ready for it and has no refusal on its last attempt of it, a vote no that its voter has not retracted or a vote unwilling (IVMAT dacd379, Definition "Two-Phase Commit", Propose, and Definition "Refusals", Drop); the approval stands until then.
+guard_parts_cands(yes, Ps, I, Id, S, R, Cs?) :- ground(Ps?), ground(I?), ground(S?), ground(R?), ground(Id?) |
     ready_parts(Ps?, Id?, S?, Rs),
     readied_parts(Rs?, I?, Id?, R?, Rs1),
     part_pcands(Rs1?, I?, Cs).
@@ -2745,14 +2869,14 @@ unready([unmet(B, N)|Rs], I, P, Id, R, U?) :- ground(B?), integer(N?), ground(I?
     and(Sm?, Own?, So),
     and(So?, Nk?, U1),
     unready1(U1?, Rs?, I?, P?, Id?, R?, U).
+unready([unwilling(B)|Rs], I, P, Id, R, U?) :- ground(B?), ground(I?), ground(P?) |
+    attempt_class(B?, C),
+    part_of_same(I?, C?, P?, U1),
+    unready1(U1?, Rs?, I?, P?, Id?, R?, U).
 unready([_|Rs], I, P, Id, R, U?) :- otherwise | unready(Rs?, I?, P?, Id?, R?, U).
 procedure unready1(YesNo?, Recs?, Info?, Class?, Peer?, Recs?, YesNo).
 unready1(yes, _, _, _, _, _, yes).
 unready1(no, Rs, I, P, Id, R, U?) :- unready(Rs?, I?, P?, Id?, R?, U).
-procedure guard_ready(Classes?, Classes?, Info?, Cands).
-guard_ready([], [], _, []).
-guard_ready([], [P|_], I, [cand(op(P?), prop(I?, P?, none))]) :- ground(P?) | true.
-guard_ready([R|Rs], _, I, Cs?) :- part_pcands([R?|Rs?], I?, Cs).
 procedure part_pcands(Classes?, Info?, Cands).
 part_pcands([], _, []).
 part_pcands([P|Ps], I, [cand(op(P?), prop(I?, P?, none))|Cs?]) :- ground(P?), ground(I?) | part_pcands(Ps?, I?, Cs).
@@ -2899,7 +3023,8 @@ ready_cands1([voted(At, no)|Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), groun
     or(X1?, Rd?, X2),
     neg(X2?, Y1),
     and(Y1?, Kn?, Go),
-    ready_go(Go?, At?, Id?, V?, St?, Acc?, Acc1, St1),
+    mem(moved(At?), R?, Mv),
+    ready_go(Go?, Mv?, At?, Id?, V?, St?, Acc?, Acc1, St1),
     ready_cands1(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
 %% And of each attempt of another's the agent voted yes on that its initiator refused on its condition, unmet(At, N), once the agent has committed an attempt since, commits above N (vGLP 566c186, Definition "Proposing", Ready: "or i refused alpha on its condition and p has committed an attempt since").
 ready_cands1([unmet(At, N)|Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), ground(R?), ground(V?), integer(N?) |
@@ -2926,15 +3051,22 @@ ready_go2(yes, At, St, Acc, Acc1?, St1?) :- ground(At?) |
     attempt_class(At?, C),
     st_class(C?, St?, Cr, St1),
     ready_cand(yes, Cr?, rd(At?), Acc?, Acc1).
-procedure ready_go(YesNo?, Attempt?, Peer?, V?, St?, Cands?, Cands, St).
-ready_go(no, _, _, _, St, Acc, Acc?, St?).
-ready_go(yes, At, Id, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) |
+%% Retract (IVMAT dacd379, Definition "Refusals"): of a vote no on an attempt closed at the agent, whose act is ready at it, or conflicts with an act logged since, moved(At).
+procedure ready_go(YesNo?, YesNo?, Attempt?, Peer?, V?, St?, Cands?, Cands, St).
+ready_go(no, _, _, _, _, St, Acc, Acc?, St?).
+ready_go(yes, yes, At, _, _, St, Acc, Acc1?, St1?) :- ready_closed(yes, At?, St?, Acc?, Acc1, St1).
+ready_go(yes, no, At, Id, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) |
     attempt_class(At?, C),
     v_ms(V?, S),
     part_dom(C?, Id?, S?, Dm),
-    attempt_class(At?, C2),
-    st_class(C2?, St?, Cr, St1),
-    ready_cand(Dm?, Cr?, rd(At?), Acc?, Acc1).
+    ready_closed(Dm?, At?, St?, Acc?, Acc1, St1).
+procedure ready_closed(YesNo?, Attempt?, St?, Cands?, Cands, St).
+ready_closed(no, _, St, Acc, Acc?, St?).
+ready_closed(yes, At, St, Acc, Acc1?, St1?) :- ground(At?), ground(St?) |
+    st_closed(At?, St?, Cl),
+    attempt_class(At?, C),
+    st_class(C?, St?, Cr, St1),
+    ready_cand(Cl?, Cr?, rd(At?), Acc?, Acc1).
 procedure ready_cand(YesNo?, ClassRes?, WKey?, Cands?, Cands).
 ready_cand(yes, Cr, K, Acc, Cs?) :- vote_cand(yes, Cr?, K?, Acc?, Cs).
 ready_cand(no, _, _, Acc, Acc?).
@@ -3413,7 +3545,9 @@ propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :-
     first_reading(Ws2?, W2),
     attempt_class(At?, P4),
     apply_part(P4?, Id?, S?, W?, S1),
-    bump_commits(R0?, R00),
+    bump_commits(R0?, R01),
+    attempt_class(At?, P5),
+    log_marks(I?, P5?, Id?, R01?, R00),
     end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?)|R00?], R2, _).
 propose_go(no, I, At, Id, app(S, _, L, R), Ss?, app(S?, K?, [At?|L?], [voted(At?, yes)|R0?])) :-
     ground(At?), ground(I?) |
@@ -3455,6 +3589,34 @@ peers_among([Q|Qs], Ps, Rs?) :- ground(Q?), ground(Ps?) |
     peers_among(Qs?, Ps?, Rs1),
     keep_peer(In?, Q?, Rs1?, Rs).
 %% The refusals as unable of the agent's earlier attempts of the part P leave the record at a Propose of P, the new attempt being the agent's last of the part (vGLP 1d84a35, Definition "Proposing", Propose: "p's last attempt beta of [t]_j").
+%% log_marks(I, C, Id, R, R1): at a transaction logged, of the act C of the class I: each vote no of the agent on another's attempt of an act that conflicts with C at it is marked moved, and so may be retracted (IVMAT dacd379, Definition "Refusals", Retract); and the votes unwilling on the agent's attempts of the class leave the record, the act being willed no more and each later Will removing them.
+procedure log_marks(Info?, Class?, Peer?, Recs?, Recs).
+log_marks(I, C, Id, R, R2?) :- ground(I?), ground(R?) |
+    will_class(I?, R?, R1),
+    refused_open(R?, Id?, R?, L),
+    mark_moved(L?, I?, C?, Id?, R1?, R2).
+%% The attempts of others that the agent voted no on as unable, and has neither retracted nor marked.
+procedure refused_open(Recs?, Peer?, Recs?, Lock).
+refused_open([], _, _, []).
+refused_open([voted(A, no)|Rs], Id, R, L?) :- ground(A?), ground(Id?), ground(R?) |
+    attempt_id(A?, P),
+    same(P?, Id?, Own),
+    mem(answered(A?, no), R?, Dc),
+    mem(readied(A?), R?, Rd),
+    mem(moved(A?), R?, Mv),
+    or(Own?, Dc?, X1),
+    or(Rd?, Mv?, X2),
+    or(X1?, X2?, X),
+    neg(X?, B),
+    refused_open(Rs?, Id?, R?, L1),
+    keep_attempt(B?, A?, L1?, L).
+refused_open([_|Rs], Id, R, L?) :- otherwise | refused_open(Rs?, Id?, R?, L).
+procedure mark_moved(Lock?, Info?, Class?, Peer?, Recs?, Recs).
+mark_moved([], _, _, _, R, R?).
+mark_moved([A|As], I, C, Id, R, R2?) :- ground(A?), ground(I?), ground(C?), ground(Id?) |
+    has_rival([A?], I?, C?, Id?, B),
+    keep_rec(B?, moved(A?), R?, R1),
+    mark_moved(As?, I?, C?, Id?, R1?, R2).
 procedure drop_unable(Info?, Class?, Peer?, Recs?, Recs).
 drop_unable(_, _, _, [], []).
 drop_unable(I, P, Id, [unable(B, Q)|Rs], R?) :- ground(I?), ground(P?), ground(B?), ground(Q?) |
@@ -3499,7 +3661,12 @@ part_of_same(I, C, P, Sm?) :- ground(I?), ground(C?), ground(P?) |
     binding_of(C?, N1, _),
     binding_of(P?, N2, _),
     same(N1?, N2?, Sn),
-    same_part_if(Sn?, I?, C?, P?, Sm).
+    of_class_if(Sn?, C?, I?, Oc),
+    same_part_if(Oc?, I?, C?, P?, Sm).
+%% Two acts of one schema may be of two classes, as those of two numbers.
+procedure of_class_if(YesNo?, Class?, Info?, YesNo).
+of_class_if(no, _, _, no).
+of_class_if(yes, C, I, B?) :- term_of_class(C?, I?, B).
 procedure same_part_if(YesNo?, Info?, Class?, Class?, YesNo).
 same_part_if(no, _, _, _, no).
 same_part_if(yes, I, C, P, Sm?) :- same_part(I?, C?, P?, Sm).
@@ -3510,7 +3677,7 @@ refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(
     tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss),
     st_app(St?, Ap),
     attempt_names(At?, Nm1),
-    refuse_app(Nm1?, I?, At?, Id?, Ap?, En, Ap1),
+    refuse_app(Nm1?, I?, At?, Id?, D?, Ap?, En, Ap1),
     attempt_class(At?, P),
     ended_notice(En?, P?, Id?, D?, Ns),
     set_app(St?, Ap1?, St1),
@@ -3519,13 +3686,13 @@ refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(
     drop_named(Nm2?, Hd?, Hd1),
     set_held(St1?, Hd1?, St2).
 %% The record of a refusal at once: voted no and closed, and, the attempt naming none, the agent a guard of its part, every approval of the class pending at it ended.
-procedure refuse_app(Names?, Info?, Attempt?, Peer?, App?, YesNo, App).
-refuse_app(request(_, _), _, At, _, app(S, _, L, R), no, app(S?, K1?, L?, [closed(At?), voted(At?, no)|R?])) :-
+procedure refuse_app(Names?, Info?, Attempt?, Peer?, Reason?, App?, YesNo, App).
+refuse_app(request(_, _), _, At, _, _, app(S, _, L, R), no, app(S?, K1?, L?, [closed(At?), voted(At?, no)|R?])) :-
     ground(At?) |
     attempt_k(At?, K1).
-refuse_app(none, I, At, Id, app(S, _, L, R), En?, app(S?, K1?, L?, R1?)) :- ground(At?) |
+refuse_app(none, I, At, Id, D, app(S, _, L, R), En?, app(S?, K1?, L?, R1?)) :- ground(At?) |
     attempt_k(At?, K1),
-    end_approvals(I?, Id?, [closed(At?), voted(At?, no)|R?], R1, En).
+    kept_approvals(yes, I?, At?, Id?, D?, [closed(At?), voted(At?, no)|R?], R1, En).
 procedure only_me(Peers?, Peer?, YesNo).
 only_me([P], Id, yes) :- P? =?= Id? | true.
 only_me(_, _, no) :- otherwise | true.
@@ -3569,15 +3736,16 @@ vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?,
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
     attempt_names(At?, Nm),
-    vote_ends(Gd?, Nm?, I?, Id?, [voted(At?, no)|R?], R2, En),
+    vote_ends(Gd?, Nm?, I?, At?, Id?, D?, [voted(At?, no)|R?], R2, En),
     attempt_class(At?, C2),
     ended_notice(En?, C2?, Id?, D?, Ns).
 %% vote_ends(Guard?, Names?, I?, Id?, R?, R1, En): where the agent is a guard of the part, every approval of the class I pending at it ended, but a request it made to another agent, rho(N), that the attempt does not name (vGLP ec00127, before Definition "Proposing": "if y = no and p is a guard of [t]_j, ends every approval of [t] pending at p, a standing one excepted, as everywhere below, and here also a request to another agent that alpha does not name"; vGLP #25, Code_inbox.md, 2026-11-10 22:08 UTC, item 4).
-procedure vote_ends(YesNo?, Names?, Info?, Peer?, Recs?, Recs, YesNo).
-vote_ends(no, _, _, _, R, R?, no).
-vote_ends(yes, Nm, I, Id, R, R1?, En?) :- ground(R?) |
+procedure vote_ends(YesNo?, Names?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+vote_ends(no, _, _, _, _, _, R, R?, no).
+vote_ends(yes, none, I, At, Id, D, R, R1?, En?) :- kept_approvals(yes, I?, At?, Id?, D?, R?, R1, En).
+vote_ends(yes, request(Rr, K), I, _, Id, _, R, R1?, En?) :- ground(R?) |
     pending_approvals(R?, I?, Id?, R?, Es0),
-    vote_kept(Es0?, Nm?, Es),
+    vote_kept(Es0?, request(Rr?, K?), Es),
     end_all(Es?, R?, R1, En).
 procedure vote_kept(Recs?, Names?, Recs).
 vote_kept([], _, []).
@@ -3590,6 +3758,41 @@ vote_kept([E|Es], Nm, [E?|Es1?]) :- otherwise | vote_kept(Es?, Nm?, Es1).
 procedure guard_ends(YesNo?, Info?, Peer?, Recs?, Recs, YesNo).
 guard_ends(no, _, _, R, R?, no).
 guard_ends(yes, I, Id, R, R1?, En?) :- end_approvals(I?, Id?, R?, R1, En).
+%% kept_approvals(Guard?, I?, At?, Id?, D?, R?, R1, Tell): the attempt At of the class I refused for the reason D.  A refusal ends no approval, the will of a person standing until its act is taken or the person unwills it (IVMAT dacd379, Definition "The Core", and "Two-Phase Commit", Decide).  Tell says whether the person is told of the refusal: the agent is a guard with an approval of the class pending, and its person was not told of this reason since the approval; told(At, D) is recorded.
+procedure kept_approvals(YesNo?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+kept_approvals(no, _, _, _, _, R, R?, no).
+kept_approvals(yes, I, At, Id, D, R, R1?, Tell?) :- ground(R?), ground(I?) |
+    pending_approvals(R?, I?, Id?, R?, Es),
+    some_rec(Es?, Ap),
+    kept_tell(Ap?, I?, At?, D?, R?, R1, Tell).
+procedure kept_tell(YesNo?, Info?, Attempt?, Reason?, Recs?, Recs, YesNo).
+kept_tell(no, _, _, _, R, R?, no).
+kept_tell(yes, I, At, D, R, R1?, Tell?) :- ground(R?), ground(I?), ground(D?) |
+    told_of(R?, I?, D?, Old),
+    kept_tell1(Old?, At?, D?, R?, R1, Tell).
+procedure kept_tell1(YesNo?, Attempt?, Reason?, Recs?, Recs, YesNo).
+kept_tell1(yes, _, _, R, R?, no).
+kept_tell1(no, At, D, R, [told(At?, D?)|R?], yes).
+%% Whether the person was told that an attempt of the class I was refused for the reason D.
+procedure told_of(Recs?, Info?, Reason?, YesNo).
+told_of([], _, _, no).
+told_of([told(A, D)|Rs], I, D1, B?) :- D? =?= D1?, ground(I?) | of_class(A?, I?, B1), told_of1(B1?, Rs?, I?, D?, B).
+told_of([_|Rs], I, D, B?) :- otherwise | told_of(Rs?, I?, D?, B).
+procedure told_of1(YesNo?, Recs?, Info?, Reason?, YesNo).
+told_of1(yes, _, _, _, yes).
+told_of1(no, Rs, I, D, B?) :- told_of(Rs?, I?, D?, B).
+%% The records told of the class I taken out, at the end of its approvals.
+procedure untell(Recs?, Info?, Recs).
+untell([], _, []).
+untell([told(A, D)|Rs], I, R?) :- ground(A?), ground(I?) |
+    of_class(A?, I?, B),
+    neg(B?, No),
+    untell(Rs?, I?, R1),
+    keep_rec(No?, told(A?, D?), R1?, R).
+untell([X|Rs], I, [X?|R?]) :- otherwise | untell(Rs?, I?, R).
+procedure refusal_ends(Names?, YesNo?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+refusal_ends(none, G, I, At, Id, D, R, R1?, En?) :- kept_approvals(G?, I?, At?, Id?, D?, R?, R1, En).
+refusal_ends(request(_, _), G, I, _, Id, _, R, R1?, En?) :- guard_ends(G?, I?, Id?, R?, R1, En).
 %% Whether the agent is a guard of the part the term names, a person in the marked roles of its schema-binding.
 procedure guards_part(Class?, Peer?, YesNo).
 guards_part(C, Id, B?) :- ground(C?) |
@@ -3730,7 +3933,9 @@ vote_app0(I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
     part_dom(C?, Id?, S?, Dm),
     vote_on(YN?, Dm?, I?, At?, Id?, Ap?, Ss, Ns, Ap1).
 procedure vote_on(YesNo?, YesNo?, Info?, Attempt?, Peer?, App?, Sends, Outputs, App).
-vote_on(yes, yes, _, At, Id, Ap, Ss?, [], Ap1?) :- vote_yes_app(At?, Id?, Ap?, Ss, Ap1).
+vote_on(yes, yes, I, At, Id, app(S, K, L, R), Ss?, [], Ap1?) :-
+    will_class(I?, R?, R1),
+    vote_yes_app(At?, Id?, app(S?, K?, L?, R1?), Ss, Ap1).
 vote_on(yes, no, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
     app_state(Ap?, S),
     attempt_class(At?, C),
@@ -3965,7 +4170,9 @@ tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?)
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
     unable_rec(D?, At?, F?, Id?, R?, R0),
-    guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, V?)|R0?], R1, En),
+    attempt_names(At?, Nm0),
+    unwilling_rec(D?, At?, R0?, R01),
+    refusal_ends(Nm0?, Gd?, I?, At?, Id?, D?, [closed(At?), got(At?, F?, V?)|R01?], R1, En),
     refusal(D?, V),
     attempt_class(At?, C2),
     ended_notice(En?, C2?, F?, D?, Ns),
@@ -3976,6 +4183,11 @@ tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?)
     attempt_names(At?, Nm),
     drop_named(Nm?, Hd?, Hd1),
     set_held(St2?, Hd1?, St3).
+%% The vote unwilling on the agent's attempt, recorded unwilling(At), which Propose reads until the person wills the act again.
+procedure unwilling_rec(Reason?, Attempt?, Recs?, Recs).
+unwilling_rec(declined, At, R, [unwilling(At?)|R?]).
+unwilling_rec(unable, _, R, R?).
+unwilling_rec(unable(_, _, _), _, R, R?).
 procedure add_rec(Rec?, App?, App).
 add_rec(X, app(S, K, L, R), app(S?, K?, L?, [X?|R?])).
 procedure unlock_recs(App?, Attempt?, Recs?, App).
@@ -4188,7 +4400,9 @@ commit_app(I, At, Id, app(S, K, L, R), Ss?, app(S1?, K?, L1?, R1?)) :-
     chose_of(R?, At?, W2),
     info_q(I?, Q),
     tell(Q?, Id?, outcome(At?, commit(W2?)), Ss),
-    bump_commits(R?, R0),
+    bump_commits(R?, R01),
+    attempt_class(At?, P5),
+    log_marks(I?, P5?, Id?, R01?, R0),
     end_approvals(I?, Id?, [closed(At?)|R0?], R1, _).
 
 %% Yield, at the initiator, on yield(At): nothing more where the attempt is
@@ -4304,7 +4518,9 @@ outcome_app(I, At, commit(W), Id, _, _, app(S, K, L, R), [], app(S1?, K?, L1?, R
     attempt_class(At?, P),
     apply_part(P?, Id?, S?, W?, S1),
     release(L?, At?, L1),
-    bump_commits(R?, R0),
+    bump_commits(R?, R01),
+    attempt_class(At?, P5),
+    log_marks(I?, P5?, Id?, R01?, R0),
     end_approvals(I?, Id?, [closed(At?)|R0?], R1, _).
 %% On an abort by the initiator on its condition, abort(I, unable) from I, of an attempt the agent voted yes on, unmet(At, N) recorded, N the attempts the agent has committed, which Ready reads (Definition "Proposing", Ready: "or i refused alpha on its condition and p has committed an attempt since").
 outcome_app(I, At, abort(Q, D), Id, Mi, Ed, app(S, K, L, R), Ns?, app(S?, K?, L1?, R1?)) :-
@@ -4312,7 +4528,7 @@ outcome_app(I, At, abort(Q, D), Id, Mi, Ed, app(S, K, L, R), Ns?, app(S?, K?, L1
     release(L?, At?, L1),
     unmet_rec(Q?, D?, At?, R?, R0),
     attempt_names(At?, Nm),
-    abort_ends(Nm?, Mi?, Ed?, I?, At?, Id?, [closed(At?)|R0?], R1, En),
+    abort_ends(Nm?, Mi?, Ed?, I?, At?, Id?, D?, [closed(At?)|R0?], R1, En),
     attempt_class(At?, C),
     ended_notice(En?, C?, Q?, D?, Ns).
 outcome_app(_, At, yield, _, _, _, app(S, K, L, R), [], app(S?, K?, L1?, [closed(At?)|R?])) :-
@@ -4336,13 +4552,13 @@ outcome_held(commit(_), I, Id, Hd, Hd1?) :- drop_held_class(Hd?, I?, Id?, Hd1).
 outcome_held(abort(_, _), _, _, Hd, Hd?).
 outcome_held(yield, _, _, Hd, Hd?).
 %% The approvals an abort ends at a participant: the request the attempt names, where the agent made it; and, where it names none, every approval of the class pending at the agent, where it is a guard of the part that voted yes on the attempt, or answered yes and has not voted on it (vGLP 80d3268, Definition "Deciding", Outcome: "p ends every approval of [t] pending at it if p is a guard of [t]_j that has recorded voted(alpha, yes), or answered(alpha, yes) and no vote on alpha"; vGLP #25, Code_inbox.md, 2026-11-10 22:25 UTC).  Until 80d3268 an answer yes ended them whatever the vote, so a guard that answered yes and then voted no, its approvals ended by the vote, had them ended again by the abort.
-procedure abort_ends(Names?, YesNo?, YesNo?, Info?, Attempt?, Peer?, Recs?, Recs, YesNo).
-abort_ends(request(Rr, K), Mi, Ed, _, _, _, R, R2?, En?) :- ground(Rr?), integer(K?), ground(R?) |
+procedure abort_ends(Names?, YesNo?, YesNo?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+abort_ends(request(Rr, K), Mi, Ed, _, _, _, _, R, R2?, En?) :- ground(Rr?), integer(K?), ground(R?) |
     end_request(Rr?, K?, Mi?, Ed?, R?, R1, En1),
     answers_named(R?, Rr?, K?, R?, Es),
     end_all(Es?, R1?, R2, En2),
     or(En1?, En2?, En).
-abort_ends(none, _, _, I, At, Id, R, R1?, En?) :- ground(At?), ground(R?) |
+abort_ends(none, _, _, I, At, Id, D, R, R1?, En?) :- ground(At?), ground(R?) |
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
     mem(voted(At?, yes), R?, Vy),
@@ -4352,7 +4568,7 @@ abort_ends(none, _, _, I, At, Id, R, R1?, En?) :- ground(At?), ground(R?) |
     and(Ay?, Unvoted?, Ay1),
     or(Vy?, Ay1?, Said),
     and(Gd?, Said?, B),
-    guard_ends(B?, I?, Id?, R?, R1, En).
+    kept_approvals(B?, I?, At?, Id?, D?, R?, R1, En).
 %% The agent's answers yes to attempts naming the request (Rr, K) and not ended, each ended(A): "If z = abort and alpha names a request, p ends that request if it is p's, and its answers yes to attempts naming it" (vGLP ec00127, Definition "Deciding", Outcome; vGLP #25, Code_inbox.md, 2026-11-10 22:08 UTC, item 5).
 procedure answers_named(Recs?, Rho?, Integer?, Recs?, Recs).
 answers_named([], _, _, _, []).
@@ -4374,9 +4590,10 @@ end_request1(no, _, _, R, R?, no).
 %% --- Approvals ------------------------------------------------------------------
 %% The approvals of the agent (vGLP f0acbc1, Definition "Cargo, App State, Question, Approval, Free, Ready"): "the requests requested(rho, k) it has recorded, approvals of each class of rho, and its answers answered(alpha, yes), approvals of the class of alpha; an approval is pending at p until p ends it, recording ended(rho, k) or ended(alpha)".  end_approvals ends every approval of the class I pending at the agent, En yes where it ended any; approval_of says whether one is pending.
 procedure end_approvals(Info?, Peer?, Recs?, Recs, YesNo).
-end_approvals(I, Id, R, R1?, En?) :- ground(R?) |
+end_approvals(I, Id, R, R1?, En?) :- ground(R?), ground(I?) |
     pending_approvals(R?, I?, Id?, R?, Es),
-    end_all(Es?, R?, R1, En).
+    untell(R?, I?, R0),
+    end_all(Es?, R0?, R1, En).
 procedure approval_of(Info?, Peer?, Recs?, YesNo).
 approval_of(I, Id, R, B?) :- ground(R?) |
     pending_approvals(R?, I?, Id?, R?, Es),
@@ -4541,16 +4758,25 @@ spent_rec(answered(A, yes), _, Ea, _, _, Tr, F?, Tr1?) :- ground(A?) |
     fate_of(B?, F).
 spent_rec(voted(A, yes), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
 %% A vote no on an attempt closed leaves with the attempt where it is the initiator's own or answered no, and otherwise once the agent has readied it, so that Ready reads it until then (vGLP 1d84a35, Definition "Proposing", Ready); readied(A) leaves with the attempt, in the same pass.
-spent_rec(voted(A, no), Cl, _, R, Id, Tr, F?, Tr?) :- ground(A?), ground(R?), ground(Id?) |
-    in_closed(A?, Cl?, F0),
+spent_rec(voted(A, no), _, _, R, Id, Tr, F?, Tr1?) :- ground(A?), ground(R?), ground(Id?) |
+    trie_at(A?, Tr?, Cd, Tr1),
     attempt_id(A?, P),
     same(P?, Id?, Own),
     mem(answered(A?, no), R?, Dc),
     mem(readied(A?), R?, Rd),
     or(Own?, Dc?, X1),
     or(X1?, Rd?, Done),
-    fate_if(Done?, F0?, F).
-spent_rec(readied(A), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
+    and(Done?, Cd?, B),
+    fate_of(B?, F).
+spent_rec(readied(A), _, _, _, _, Tr, F?, Tr1?) :- trie_at(A?, Tr?, B, Tr1), fate_of(B?, F).
+%% moved(A) leaves with the vote no that it marks; unwilling(A) is taken out by a Will.
+spent_rec(moved(A), _, _, R, _, Tr, F?, Tr1?) :- ground(A?) |
+    mem(readied(A?), R?, Rd),
+    trie_at(A?, Tr?, Cd, Tr1),
+    and(Rd?, Cd?, B),
+    fate_of(B?, F).
+spent_rec(unwilling(_), _, _, _, _, Tr, keep, Tr?).
+spent_rec(told(_, _), _, _, _, _, Tr, keep, Tr?).
 %% unable(A, Q) leaves once ready(A, Q) is recorded, and ready(A, Q) once unable(A, Q) has left or was deleted by a later attempt of the part.
 spent_rec(unable(A, Q), _, _, R, _, Tr, F?, Tr?) :- ground(A?), ground(Q?), ground(R?) | mem(ready(A?, Q?), R?, B), fate_of(B?, F).
 spent_rec(ready(A, Q), _, _, R, _, Tr, F?, Tr?) :- ground(A?), ground(Q?), ground(R?) | mem(unable(A?, Q?), R?, B), neg(B?, Nb), fate_of(Nb?, F).
@@ -4582,14 +4808,17 @@ spent_rec(introduced(_, _), _, _, _, _, Tr, intro, Tr?).
 procedure unmet_gone(YesNo?, YesNo?, YesNo?, YesNo).
 unmet_gone(yes, X, _, X?).
 unmet_gone(no, _, D, D?).
+%% Whether the attempt is closed, by the trie, which has each attempt closed by the pass's first step (spend_ix).
+procedure trie_at(Attempt?, Trie?, YesNo, Trie).
+trie_at(A, Tr, B?, Tr1?) :- ground(A?) |
+    attempt_id(A?, I),
+    attempt_k(A?, K),
+    trie_look(K?, a(I?), Tr?, B, Tr1).
 procedure in_closed(Attempt?, Attempts?, Fate).
 in_closed(A, Cl, F?) :- mem(A?, Cl?, B), fate_of(B?, F).
 procedure fate_of(YesNo?, Fate).
 fate_of(yes, move).
 fate_of(no, keep).
-procedure fate_if(YesNo?, Fate?, Fate).
-fate_if(yes, F, F?).
-fate_if(no, _, keep).
 
 %% The trie of the attempts closed and the requests ended, keyed by a number K >= 1: at the root for K = 1, and otherwise under the root's first subtrie for K even and its second for K odd, at K // 2.
 procedure trie_put(Integer?, Tag?, Trie?, Trie).

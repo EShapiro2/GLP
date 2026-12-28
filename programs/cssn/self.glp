@@ -40,7 +40,7 @@ Proposal  ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Pee
             ; child_join(Peer, Peer, Peer, Constant) ; child_join_2(Peer, Peer, Peer, Peer, Constant)
             ; child_leave(Peer, Peer, Peer, Constant) ; child_close(Peer, Peer, Constant)
             ; child_create(Peer, Peer, Constant).
-Request   ::= propose(Proposal).
+Request   ::= propose(Proposal) ; unwill(Proposal).
 YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 Vote      ::= yes ; no(Reason).

@@ -101,7 +101,7 @@ agent_sign(Peer, Speech)
 ;
 agent_forward(Peer, Peer, Speech)
 .
-Request ::= propose(Proposal).
+Request ::= propose(Proposal) ; unwill(Proposal).
 YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 Vote      ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).

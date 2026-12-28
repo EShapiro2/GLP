@@ -19,7 +19,7 @@ Proposal  ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Pee
             ; labeled_point_friend(Peer, Peer, Peer) ; labeled_point_transitive(Peer, Peer, Peer, Peer)
             ; labeled_point_transitive_friend(Peer, Peer, Peer, Peer) ; labeled_unpoint(Peer, Peer, Peer) ; labeled_unpoint_self(Peer, Peer)
             ; post(Peer, Speech).
-Request   ::= propose(Proposal).
+Request   ::= propose(Proposal) ; unwill(Proposal).
 YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 Vote      ::= yes ; no(Reason).

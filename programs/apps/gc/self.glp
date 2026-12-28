@@ -53,7 +53,7 @@ return(Peer, Peer, Peer, Constant, Peer, Speech, List(Constant), Integer)
 ;
 redeem(Peer, Peer, List(Constant), Peer)
 .
-Request  ::= propose(Proposal).
+Request  ::= propose(Proposal) ; unwill(Proposal).
 YesNo    ::= yes ; no.
 Reason   ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 Vote     ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).

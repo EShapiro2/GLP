@@ -2636,7 +2636,7 @@ keep_alt(no, _, As, As?).
 procedure request_lines(Lines?, Lines).
 request_lines([], []).
 request_lines([A|As], ['', 'Proposal ::=', A?|L?]) :-
-    alts_rest(As?, ['', 'Request ::= propose(Proposal).'], L).
+    alts_rest(As?, ['', 'Request ::= propose(Proposal) ; unwill(Proposal).'], L).
 procedure alts_rest(Lines?, Lines?, Lines).
 alts_rest([], Tl, ['.'|Tl?]).
 alts_rest([A|As], Tl, [';', A?|L?]) :- alts_rest(As?, Tl?, L).

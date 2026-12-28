@@ -7,7 +7,7 @@
 Peer      ::= Key.
 Class     ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; open_place(Peer) ; close_place(Peer) ; encounter(Peer, Peer).
 Proposal  ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; open_place(Peer) ; close_place(Peer) ; encounter(Peer, Peer).
-Request   ::= propose(Proposal).
+Request   ::= propose(Proposal) ; unwill(Proposal).
 Atom      ::= identity ; person ; knows(Peer) ; open_place ; nearby(Peer).
 Speech    ::= speech(Utterance, Peer).
 Utterance ::= utterance(String) ; program(Module) ; Speech.

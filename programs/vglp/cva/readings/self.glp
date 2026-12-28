@@ -65,8 +65,8 @@
 %% trail after the first follows a commit or a ready on the network.  Alice unwatches and
 %% asks to outrank bob, at 0 against 1: bob's machine votes yes, reading
 %% b = 1, alice's tally refuses the attempt on its condition, and alice sees
-%% refused(outrank(alice, bob), alice, unable), her approval ended.  She
-%% bumps twice, to level 2, and asks again: at 2 > 1 it commits, alice
+%% refused(outrank(alice, bob), alice, unable), and her request stands.  She
+%% bumps twice, to level 2, and at 2 > 1 her request commits, alice
 %% holding outranks(bob) and bob outranked(alice).
 %%
 %% The types of platform.vglp, written again for the declarations of the
@@ -96,7 +96,7 @@ play_readings(LA?, LB?, N?) :-
           wait(refused(outrank(alice, bob), alice, unable)),
           own([A5], propose(bump(A5?))), wait(holds(level(1))),
           own([A6], propose(bump(A6?))), wait(holds(level(2))),
-          own([A7], propose(outrank(A7?, bob))), wait(holds(outranks(bob)))],
+          wait(holds(outranks(bob)))],
          [own([B1], propose(start(B1?))), wait(holds(started)),
           own([B2, B3], propose(vouch(B2?, speech(utterance(att), B3?)))),
           wait(holds(attestation(speech(utterance(att), bob)))),

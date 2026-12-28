@@ -69,7 +69,7 @@ redeem_bond(Peer, Peer, Integer, List(Constant), Peer)
 ;
 redeem_bond_against_bond(Peer, Peer, Integer, List(Constant), Peer, Integer)
 .
-Request  ::= propose(Proposal).
+Request  ::= propose(Proposal) ; unwill(Proposal).
 YesNo    ::= yes ; no.
 Reason   ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 Vote     ::= yes(Bindings) ; yes(Bindings, GAtoms) ; no(Reason).

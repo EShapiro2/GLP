@@ -1155,8 +1155,12 @@ class RequestOffers {
   /// The kind of the field of each place of each alternative of Proposal, by its functor and arity, in order, read off its widget: `peer`, `number`, `text`, `speech`, `set` or `other`.
   final Map<String, List<String>> kinds;
 
+  /// Whether the request type has the alternative `unwill(N)`, by which the person takes back a request that waits (IVMAT, Definition "The Core", Unwill).
+  final bool unwills;
+
   const RequestOffers(this.proposals,
-      {this.labels = const {},
+      {this.unwills = false,
+      this.labels = const {},
       this.fields = const {},
       this.buttons = const [],
       this.kinds = const {}});
@@ -1203,6 +1207,7 @@ class RequestOffers {
     final labels = <String, String>{};
     final fields = <String, List<String>>{};
     final kinds = <String, List<String>>{};
+    var unwills = false;
     List<String> names(GList es) => [
           for (final e in es.items)
             if (ctorArgs(e).$2.isNotEmpty) displayText(ctorArgs(e).$2[0])
@@ -1212,6 +1217,7 @@ class RequestOffers {
       if (ak != 'form' || aws.length != 2 || aws[1] is! GList) continue;
       final f = ctorArgs(aws[0]).$1;
       final afs = aws[1] as GList;
+      if (f == 'unwill' && afs.items.length == 1) unwills = true;
       if (f == 'propose' && afs.items.length == 1) {
         for (final praw in _items(_fieldWidget(afs.items[0]))) {
           final pl = labelledWidget(praw)?.$1;
@@ -1230,6 +1236,7 @@ class RequestOffers {
       }
     }
     return RequestOffers(proposals,
+        unwills: unwills,
         labels: labels,
         fields: fields,
         buttons: buttons,
@@ -1304,9 +1311,17 @@ class SocialAsk {
   bool can(String f, int n) => at != null && offers.has(f, n);
 
   /// Answer the question with the request `propose(P)`, as the default widget of the request type grants it: the form `propose` holding the form of `P`; and then each set `P` names, an element at a time and `[end]` after the last, on the K-th argument of the proposal, the path of the question followed by 1 and K: "an open request asks a list one element at a time, end ending it" (vGLP, Section 6.3, the paragraph after the construct process; programs/vglp/cva/self.glp, grant_elems).
-  void propose(GTerm p) {
+  void propose(GTerm p) => _answer('propose', p);
+
+  /// Whether the question is open and its type offers to take back a request that waits.
+  bool get canUnwill => at != null && offers.unwills;
+
+  /// Answer the question with `unwill(P)`: the request `P` that waits is the person's no more.
+  void unwill(GTerm p) => _answer('unwill', p);
+
+  void _answer(String f, GTerm p) {
     final q = at!;
-    grant(q, GStruct('propose', [p]));
+    grant(q, GStruct(f, [p]));
     if (p is! GStruct) return;
     for (var k = 1; k <= p.args.length; k++) {
       final x = p.args[k - 1];
@@ -1598,7 +1613,7 @@ class _SocialTabState extends State<SocialTab> {
     );
   }
 
-  /// An approval pending, one line: its act's button and the persons and the speech acts it names but the person (vGLP, Section 5.4, "Triggers": "the person sees their pending approvals in the view").
+  /// An approval pending, one line: its act's button and the persons and the speech acts it names but the person (vGLP, Section 5.4, "Triggers": "the person sees their pending approvals in the view"), and Cancel, which takes it back: it stands, a refusal included, until its act is taken or the person cancels it (IVMAT, Definition "The Core").
   Widget _wordedPending(GTerm a, RequestOffers? o) {
     final (f, xs) = ctorArgs(a);
     final me = _me;
@@ -1617,6 +1632,12 @@ class _SocialTabState extends State<SocialTab> {
           child: Text([o?.labelOf(f) ?? f, ...named].join(' '),
               style: TextStyle(color: Colors.grey.shade700)),
         ),
+        if (_ask?.canUnwill ?? false)
+          TextButton(
+            key: socialKey(_id, 'cancel:${formatTerm(a)}'),
+            onPressed: () => _ask?.unwill(a),
+            child: const Text('Cancel'),
+          ),
       ]),
     );
   }

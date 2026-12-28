@@ -43,10 +43,10 @@
 %% machine votes yes unasked, its vote carrying her two reserve atoms, and
 %% alice's tally finds the formula failing, carol's 3 owed above her
 %% reserve, and refuses the attempt on its condition, alice the refuser,
-%% unable; alice is told refused(join(alice, bob), alice, unable), her
-%% request ended.  alice records the repayment of debt 1, carol owing 2, at most her
-%% reserve, and asks again; bob answers yes again, the formula holds, and it
-%% commits: alice holds officer(bob), bob officer_of(alice), and carol
+%% unable; alice is told refused(join(alice, bob), alice, unable), and her
+%% request stands.  alice records the repayment of debt 1, carol owing 2, at
+%% most her reserve, and her machine proposes join again; bob's answer stands,
+%% the formula holds, and it commits: alice holds officer(bob), bob officer_of(alice), and carol
 %% cotreasurer(bob).
 %%
 %% The types of platform.vglp, written again for the declarations of the
@@ -73,9 +73,8 @@ play_backed(LA?, LB?, LC?, N?) :-
           own([A3], propose(join(A3?, bob))),
           wait(refused(join(alice, bob), alice, unable)),
           own([A4], propose(repay(A4?, carol, 1))), wait(holds(repaid(carol, 1))),
-          own([A6], propose(join(A6?, bob))), wait(holds(officer(bob)))],
+          wait(holds(officer(bob)))],
          [approval(acquaint(alice, bob), yes),
-          approval(join(alice, bob, [carol]), yes),
           approval(join(alice, bob, [carol]), yes),
           wait(holds(officer_of(alice)))],
          [own([C1], propose(deposit(C1?, 1))), wait(holds(reserve(1))),

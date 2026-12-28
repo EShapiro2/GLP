@@ -1025,6 +1025,9 @@ class _Asked {
   /// The label a routing rule offered after it takes: a chain's, for its last step (Make friends, not Befriend).
   final String ruleLabel;
   bool pending = false;
+
+  /// Whether it was refused and waits still: once it is done the person is told so, and stays where they are.
+  bool refused = false;
   _Asked(this.req, this.label, this.then, this.rest, this.named, this.subject, this.atoms, this.thenIt, this.onStart,
       {this.quiet = false, String? ruleLabel})
       : ruleLabel = ruleLabel ?? label;
@@ -1227,7 +1230,11 @@ class _DescribedScreenState extends State<DescribedScreen> {
     final c = c0;
     for (final n in s.notices) {
       if (!_toldRefusals.add('${formatTerm(n.part)}|${formatTerm(n.by)}')) continue;
-      _asked.removeWhere((q) => c.namesRequest(n.part, q.req));
+      // A request refused waits on, until its act is taken or the person cancels it; one that the agent dropped does not.
+      _asked.removeWhere((q) => c.namesRequest(n.part, q.req) && !s.pending.any((p) => c.namesRequest(p, q.req)));
+      for (final q in _asked) {
+        if (c.namesRequest(n.part, q.req)) q.refused = true;
+      }
       _note(n.sentence(s.me), bad: true);
     }
     final now = {for (final a in s.atoms) c.key(a)};
@@ -1277,7 +1284,8 @@ class _DescribedScreenState extends State<DescribedScreen> {
   /// An act asked for is done: the person is told so, the next step of its chain is asked, or, the last done, she
   /// is taken to the screen its action names.
   void _done(_Asked q) {
-    if (!q.quiet) _note('${q.label}: done');
+    if (!q.quiet || q.refused) _note('${q.label}: done');
+    if (q.refused) return;
     // The routing rule, offered once, after the last step of what she asked, on the start screen: an act of one
     // place, herself, that every other act needs.
     final c = c0, schema = c.pred(q.req);
@@ -1346,6 +1354,32 @@ class _DescribedScreenState extends State<DescribedScreen> {
     final onStart = _stack.isEmpty || (_stack.last.$1 == widget.ui.start && _stack.last.$2 == null);
     _asked.add(_Asked(r, label, then, rest, named, subject, {for (final a in s.atoms) c0.key(a)}, thenIt, onStart,
         quiet: quiet, ruleLabel: ruleLabel));
+  }
+
+  /// A request of the person that waits, on the start screen: its act's button, those it names, and Cancel, which takes
+  /// it back.
+  Widget _waiting(GTerm p) {
+    final c = c0, ask = widget.ask;
+    final named = [for (final x in c.args(p)) if (x is! GList && !c.same(x, s.me)) c.show(x)];
+    return Padding(
+      key: describedKey('waiting:${formatTerm(p)}'),
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      child: Row(children: [
+        Icon(Icons.hourglass_empty, size: 16, color: Colors.grey.shade600),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Text([ask?.offers.labelOf(c.pred(p)) ?? c.pred(p), ...named].join(' '),
+                style: TextStyle(color: Colors.grey.shade700))),
+        if (ask?.canUnwill ?? false)
+          TextButton(
+              key: describedKey('cancel:${formatTerm(p)}'),
+              onPressed: () => setState(() {
+                    _asked.removeWhere((q) => c.namesRequest(p, q.req));
+                    ask!.unwill(p);
+                  }),
+              child: const Text('Cancel')),
+      ]),
+    );
   }
 
   /// The values of a way by the names the action's sentence gives its places.
@@ -2158,6 +2192,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
       ),
     );
     void land(String l) => _land(l);
+    if (isStart && !sheet) body.insertAll(0, [for (final p in s.pending) _waiting(p)]);
     final content = <Widget>[
       if (sheet) Center(child: Container(margin: const EdgeInsets.only(top: 8), width: 36, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)))),
       header,

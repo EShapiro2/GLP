@@ -178,12 +178,14 @@ void main() {
       await settle();
     }
 
-    Future<void> yes(_Person p) async {
+    Future<void> answer(_Person p, String said) async {
       expect(p.approvals, hasLength(1), reason: '${p.name}: one question');
       await tap(p, on(p, find.descendant(
           of: find.byKey(constructKey(p.approvals.single.id)),
-          matching: find.byWidgetPredicate((w) => w is ElevatedButton && w.child is Text && (w.child! as Text).data == 'yes'))));
+          matching: find.byWidgetPredicate((w) => w is ElevatedButton && w.child is Text && (w.child! as Text).data == said))));
     }
+
+    Future<void> yes(_Person p) => answer(p, 'yes');
 
     // Each establishes an identity, from the start screen.
     await tap(alice, on(alice, find.byKey(describedKey('act:establish'))));
@@ -218,6 +220,18 @@ void main() {
     expect(on(alice, find.byKey(describedKey('act:unfriend:bob'))), findsNothing);
     await tap(alice, on(alice, find.byKey(describedKey('act:befriend:bob'))));
     await snap('befriend-asked');
+    // Bob declines: Alice's request waits still, on her start screen, until she cancels it (IVMAT, Definition "The Core").
+    await answer(bob, 'no');
+    expect([for (final p in alice.state.pending) formatTerm(p)], ['befriend(alice, bob)']);
+    await tap(alice, on(alice, find.byKey(describedKey('back'))));
+    await snap('befriend-waits');
+    expect(on(alice, find.byKey(describedKey('waiting:befriend(alice, bob)'))), findsOneWidget);
+    await tap(alice, on(alice, find.byKey(describedKey('cancel:befriend(alice, bob)'))));
+    expect(alice.state.pending, isEmpty);
+    expect(on(alice, find.byKey(describedKey('waiting:befriend(alice, bob)'))), findsNothing);
+    // She asks again, and he agrees.
+    await tap(alice, on(alice, find.byKey(describedKey('row:bob'))));
+    await tap(alice, on(alice, find.byKey(describedKey('act:befriend:bob'))));
     await yes(bob);
     expect(alice.atoms, contains('friend(bob)'));
     expect(bob.atoms, contains('friend(alice)'));

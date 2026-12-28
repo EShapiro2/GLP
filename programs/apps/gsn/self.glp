@@ -61,7 +61,7 @@ leave(Peer, Peer, Speech)
 ;
 post(Peer, Peer, Speech, Speech)
 .
-Request   ::= propose(Proposal).
+Request   ::= propose(Proposal) ; unwill(Proposal).
 YesNo     ::= yes ; no.
 Reason    ::= declined ; unable ; unable(List(Atom), List(Atom), List(String)).
 Vote      ::= yes ; no(Reason).

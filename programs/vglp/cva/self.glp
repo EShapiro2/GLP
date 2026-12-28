@@ -49,11 +49,11 @@ Sess       ::= nosess ; sess(Integer, Path).
 %% What the person reads: the program's output, the views and the notices; an attempt or a hello asked; the views of the request, propose(R), and of the answer yes or no, each as the compilation forms Questioned(S), S ; input(Path) (vGLP, Section 6.3, "The construct process"); an approval question, of a platform compiled with or without its contract's words; and what the dispatcher draws.
 HView(S, P, D, B) ::= view(Peer, List(S), List(Peer), List(P), List(B)) ; refused(P, Peer, D).
 HAsking(C, N, M) ::= attempt(Peer, Integer, Integer, C, N) ; hello(Peer, M).
-HRequest(R) ::= propose(R) ; input(Path).
+HRequest(R) ::= propose(R) ; unwill(R) ; input(Path).
 HAnswer    ::= yes ; no ; input(Path).
 HApproval(K, W) ::= approval(K, HAnswer) ; approval(K, W, HAnswer).
 %% And the widget terms the platform's declarations name, each an alternative of the union the person channel carries: last_state, approval_sentence and the request widget's term social_menu(E), E the list of its entries, of the types the platform prints with it (vGLP 668df7d, Section 6.3, the paragraph after the construct process; vGLP 0eeea71, Section 5.4).
-HDrawn(R, K, W, S, P, D, B, E) ::= request_r(HRequest(R)) ; approval_w(HApproval(K, W)) ; output(List(HView(S, P, D, B))) ; propose(R) ; yes ; no ; last_state ; approval_sentence ; social_menu(E) ; Constant ; [HEnd | HNil].
+HDrawn(R, K, W, S, P, D, B, E) ::= request_r(HRequest(R)) ; approval_w(HApproval(K, W)) ; output(List(HView(S, P, D, B))) ; propose(R) ; unwill(R) ; yes ; no ; last_state ; approval_sentence ; social_menu(E) ; Constant ; [HEnd | HNil].
 %% A request naming a set asks its elements by an open request, each element a constant and the list ended by end (vGLP, Section 6.3, the paragraph after the construct process): the platform's Drawn has Constant and [DrawnEnd | DrawnNil], which the person reads as these alternatives.
 HEnd       ::= end.
 HNil       ::= [].

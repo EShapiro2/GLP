@@ -4,7 +4,7 @@
 
 Class ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; issue(Peer, Constant, Constant, List(Constant), Integer) ; swap(Peer, Peer, Peer, Constant, Constant, List(Constant), Integer, Peer, Constant, Integer) ; pay(Peer, Peer, Peer, Constant, Constant, List(Constant), Integer) ; pay_issuer(Peer, Peer, Constant, Constant, List(Constant), Integer) ; deposit(Peer, Peer, Peer, Constant, Constant, List(Constant), Integer, Peer, Speech) ; release(Peer, Peer, Peer, Constant, Constant, Peer, Speech, List(Constant), Integer) ; return(Peer, Peer, Peer, Constant, Constant, Peer, Speech, List(Constant), Integer) ; redeem(Peer, Peer, Constant, List(Constant), Peer) ; first_issue(Peer, Constant, List(Constant), Integer).
 Proposal ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; issue(Peer, Constant, Constant, List(Constant), Integer) ; swap(Peer, Peer, Peer, Constant, Constant, List(Constant), Integer, Peer, Constant, Integer) ; pay(Peer, Peer, Peer, Constant, Constant, List(Constant), Integer) ; pay_issuer(Peer, Peer, Constant, Constant, List(Constant), Integer) ; deposit(Peer, Peer, Peer, Constant, Constant, List(Constant), Integer, Peer, Speech) ; release(Peer, Peer, Peer, Constant, Constant, Peer, Speech, List(Constant), Integer) ; return(Peer, Peer, Peer, Constant, Constant, Peer, Speech, List(Constant), Integer) ; redeem(Peer, Peer, Constant, List(Constant), Peer) ; first_issue(Peer, Constant, List(Constant), Integer).
-Request ::= propose(Proposal).
+Request ::= propose(Proposal) ; unwill(Proposal).
 RequestMenu ::= social_menu(List(MenuEntry)).
 MenuEntry ::= button(String, List(MenuAct)) ; label(Constant, String) ; label(Constant, Integer, String).
 MenuAct ::= act(Constant, Integer, List(Integer), List(MenuCond), List(Integer), List(MenuField), List(MenuCond), List(MenuWord)).
@@ -166,7 +166,7 @@ CAtom ::= cmp_atom(Constant, CVals).
 CAtoms ::= [] ; [CAtom | CAtoms].
 Lock ::= [] ; [Attempt | Lock].
 Foot ::= foot(CAtoms, CAtoms, Preds, Preds).
-Rec ::= asked(Attempt) ; answered(Attempt, YesNo) ; voted(Attempt, YesNo) ; got(Attempt, Peer, Vote) ; chose(Attempt, Binding) ; closed(Attempt) ; wounded(Attempt) ; yielded(Attempt) ; requested(Rho, Integer) ; ended(Rho, Integer) ; readied(Attempt) ; ready(Attempt, Peer) ; unable(Attempt, Peer) ; unmet(Attempt, Integer) ; commits(Integer) ; ended(Attempt) ; introduced(Peer, Peer).
+Rec ::= asked(Attempt) ; answered(Attempt, YesNo) ; voted(Attempt, YesNo) ; got(Attempt, Peer, Vote) ; chose(Attempt, Binding) ; closed(Attempt) ; wounded(Attempt) ; yielded(Attempt) ; requested(Rho, Integer) ; ended(Rho, Integer) ; readied(Attempt) ; ready(Attempt, Peer) ; unable(Attempt, Peer) ; unwilling(Attempt) ; moved(Attempt) ; told(Attempt, Reason) ; unmet(Attempt, Integer) ; commits(Integer) ; ended(Attempt) ; introduced(Peer, Peer).
 Recs ::= [] ; [Rec | Recs].
 App ::= app(GAtoms, Integer, Lock, Recs).
 Pend ::= deferred(Net).
@@ -436,6 +436,7 @@ request1(Out?, R, []) :- await_request(R?, Out).
 
 procedure await_request(Request?, Stream(Trigger)).
 await_request(propose(C), [req(propose(C?))]).
+await_request(unwill(C), [req(unwill(C?))]).
 
 procedure ask_next(Stream(Trigger), Stream(Trigger)?, Stream(Ask(Question))).
 ask_next(Ans?, Ans1, D?) :- request(R, D), merge(R?, Ans1?, Ans).
@@ -516,6 +517,7 @@ then_read(no, write_own).
 
 procedure step(Trigger?, Then?, Stream(Trigger)?, Stream(Trigger)?, Stream(Trigger), Stream(Output), Stream(Net), Stream(Trigger), OpenApprovals?, Recs?, St?, Stream(Ask(Question))).
 step(req(propose(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- ground(N?), ground(Ls?), ground(St?) | held_now(St?, Ls?, Hb), st_app(St?, Ap0), ask_next(Ans, Ans1?, D1), st_id(St?, Id), meeting_peer(N?, Id?, Mp), meet_hello(Mp?, N?, St?, Out, Out1?, Thr, Thr1?, St0), request_cond(N?, St0?, Cd, St1), dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?, D2), merge(D1?, D2?, D).
+step(req(unwill(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- ground(N?), ground(Ls?), ground(St?) | held_now(St?, Ls?, Hb), st_app(St?, Ap0), ask_next(Ans, Ans1?, D1), drop_again(Ls?, N?, Ls1), unwill_effect(N?, St?, St1), next_r(Th?, no, Ap0?, Hb?, [], Ls1?, In?, Ans1, Thr, Out, Ow, Approvals?, H?, St1?, D2), merge(D1?, D2?, D).
 step(greeted(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- ground(N?), ground(Ls?), ground(St?) | held_now(St?, Ls?, Hb), st_app(St?, Ap0), st_id(St?, Id), meeting_peer(N?, Id?, Mp), meet_hello(Mp?, N?, St?, Out, Out1?, Thr, Thr1?, St0), request_cond(N?, St0?, Cd, St1), dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans, Thr1, Out1, Ow, Approvals?, H?, St1?, D).
 step(again(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- ground(N?), ground(Ls?), ground(St?) | held_now(St?, [again(N?) | Ls?], Hb), st_app(St?, Ap0), request_cond(N?, St?, Cd, St1), dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?, D).
 step(net(msg(_, hello(P, N))), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- ground(P?), ground(N?), ground(St?) | st_app(St?, Ap0), hello_cond(P?, St?, Cd), dispatch_hello(Cd?, P?, N?, Th?, Ap0?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?, D).
@@ -653,6 +655,40 @@ procedure pend_triggers(Pends?, Stream(Trigger)).
 pend_triggers([], []).
 pend_triggers([_ | _], [recheck]).
 
+procedure drop_again(Stream(Trigger)?, Proposal?, Stream(Trigger)).
+drop_again([], _, []).
+drop_again([again(M) | Ts], N, Rs?) :- (M? =?= N?) | drop_again(Ts?, N?, Rs).
+drop_again([T | Ts], N, [T? | Rs?]) :- otherwise | drop_again(Ts?, N?, Rs).
+
+procedure unwill_effect(Proposal?, St?, St).
+unwill_effect(N, St, St3?) :- ground(N?), ground(St?) | st_reqs(St?, Rq), remove_all(N?, Rq?, Rq1), set_reqs(St?, Rq1?, St1), st_app(St?, Ap), unwill_app(N?, Ap?, Ap1), set_app(St1?, Ap1?, St2), st_ix(St?, Ix), unwill_ix(N?, Ix?, Ix1), set_ix(St2?, Ix1?, St3).
+
+procedure unwill_app(Proposal?, App?, App).
+unwill_app(N, app(S, K, L, R), app(S?, K?, L?, R1?)) :- ground(R?) | unwill_recs(R?, N?, R?, R1).
+
+procedure unwill_recs(Recs?, Proposal?, Recs?, Recs).
+unwill_recs([], _, _, []).
+unwill_recs([requested(Rr, K) | Rs], N, R, R1?) :- ground(Rr?), integer(K?), ground(N?), ground(R?) | mem(ended(Rr?, K?), R?, Done), rho_name(Rr?, Pn), pname_is(Pn?, N?, Of), neg(Done?, Open), and(Open?, Of?, B), unwill_recs(Rs?, N?, R?, R2), keep_rec(B?, ended(Rr?, K?), [requested(Rr?, K?) | R2?], R1).
+unwill_recs([answered(At, yes) | Rs], N, R, R1?) :- ground(At?), ground(N?), ground(R?) | mem(ended(At?), R?, Done), attempt_class(At?, C), request_name(C?, Pn), pname_is(Pn?, N?, Of), neg(Done?, Open), and(Open?, Of?, B), pending_rec(At?, R?, P), unwill_recs(Rs?, N?, R?, R2), unwill_answer(B?, P?, At?, R2?, R1).
+unwill_recs([told(At, D) | Rs], N, R, R1?) :- ground(At?), ground(N?) | attempt_class(At?, C), request_name(C?, Pn), pname_is(Pn?, N?, Of), neg(Of?, Other), unwill_recs(Rs?, N?, R?, R2), keep_rec(Other?, told(At?, D?), R2?, R1).
+unwill_recs([X | Rs], N, R, [X? | R1?]) :- otherwise | unwill_recs(Rs?, N?, R?, R1).
+
+procedure unwill_answer(YesNo?, YesNo?, Attempt?, Recs?, Recs).
+unwill_answer(no, _, At, R, [answered(At?, yes) | R?]).
+unwill_answer(yes, yes, At, R, [answered(At?, no) | R?]).
+unwill_answer(yes, no, At, R, [ended(At?), answered(At?, yes) | R?]) :- ground(At?) | true.
+
+procedure unwill_ix(Proposal?, Ix?, Ix).
+unwill_ix(N, ix(Tr, Wl, In, Ic), ix(Tr?, Wl1?, In?, Ic?)) :- unwill_ranks(Wl?, N?, Wl1).
+
+procedure unwill_ranks(Attempts?, Proposal?, Attempts).
+unwill_ranks([], _, []).
+unwill_ranks([A | As], N, Bs?) :- ground(A?), ground(N?) | attempt_class(A?, C), request_name(C?, Pn), pname_is(Pn?, N?, B), unwill_ranks(As?, N?, Bs1), unwill_rank(B?, A?, Bs1?, Bs).
+
+procedure unwill_rank(YesNo?, Attempt?, Attempts?, Attempts).
+unwill_rank(yes, _, As, As?).
+unwill_rank(no, A, As, [A? | As?]).
+
 procedure request_cond(Proposal?, St?, RCond, St).
 request_cond(N, St, Cd?, St2?) :- ground(N?), ground(St?) | st_ms(St?, S), name_class(N?, S?, C), request_cond0(C?, N?, St?, Cd, St2).
 
@@ -665,7 +701,7 @@ request_cond1(cls(I), N, C, St, Cd?, St?) :- ground(I?), ground(N?), ground(C?),
 
 procedure request_cands(PartRes?, Info?, Proposal?, Class?, St?, RQ).
 request_cands(nopart, _, _, _, _, rq([], no, no)).
-request_cands(part(pt(_, G, proposed(_))), I, _, C, St, rq(Cs?, Bz?, RdN?)) :- ground(G?), ground(I?), ground(C?), ground(St?) | st_id(St?, Id), mem(Id?, G?, Gd), free_i(I?, St?, Fr), st_ms(St?, S), part_dom(C?, Id?, S?, Dm), self_request(I?, St?, NPd), and(Gd?, Fr?, B1), and(B1?, Dm?, B2), and(B2?, NPd?, B), self_cand(B?, C?, Id?, Cs), neg(Fr?, NFr), and(Gd?, NFr?, Bz), and(Gd?, Dm?, RdN).
+request_cands(part(pt(_, G, proposed(_))), I, _, C, St, rq(Cs?, Bz?, RdN?)) :- ground(G?), ground(I?), ground(C?), ground(St?) | st_id(St?, Id), mem(Id?, G?, Gd), free_i(I?, St?, Fr), st_ms(St?, S), part_dom(C?, Id?, S?, Dm), self_request(I?, St?, NPd), and(Gd?, Fr?, B1), and(B1?, Dm?, B2), and(B2?, NPd?, B), self_cand(B?, C?, Id?, Cs), neg(Fr?, NFr), and(Gd?, NFr?, Bz0), and(Bz0?, NPd?, Bz), and(Gd?, Dm?, RdN).
 request_cands(part(pt(_, G, opener(O))), _, N, C, St, rq(Cs?, Bz?, RdN?)) :- ground(G?), ground(N?), ground(C?), ground(St?) | st_id(St?, Id), mem(Id?, G?, Gd), same(O?, Id?, Me), neg(Me?, NMe), free_rho(N?, St?, Fr), st_ms(St?, S), part_dom(C?, Id?, S?, Rd), st_app(St?, Ap), app_recs(Ap?, Rc), pending_request(rho(N?), Rc?, Pd), neg(Pd?, NPd), known_st(O?, St?, Kn), and(Gd?, NMe?, B1), and(B1?, Fr?, B2), and(B2?, Rd?, B3), and(B3?, NPd?, B4), and(B4?, Kn?, B), rho_cand(B?, N?, O?, Cs), neg(Fr?, NFr), and(B1?, NFr?, Bz), or(Gd?, Me?, GO), st_ms(St?, S2), part_dom(C?, Id?, S2?, Dm), and(GO?, Dm?, RdN).
 
 procedure rho_cand(YesNo?, Proposal?, Peer?, RCands).
@@ -673,7 +709,21 @@ rho_cand(yes, N, O, [rc(rho(N?), O?)]).
 rho_cand(no, _, _, []).
 
 procedure self_request(Info?, St?, YesNo).
-self_request(I, St, NPd?) :- ground(I?), ground(St?) | st_app(St?, Ap), app_recs(Ap?, Rc), class_request0(Rc?, I?, Pd), neg(Pd?, NPd).
+self_request(I, St, NPd?) :- ground(I?), ground(St?) | st_app(St?, Ap), app_recs(Ap?, Rc), st_app(St?, Ap2), app_recs(Ap2?, Rc2), unwilling_of(Rc2?, I?, Uw), class_request0(Rc?, I?, Pd), neg(Pd?, NPd0), or(NPd0?, Uw?, NPd).
+
+procedure unwilling_of(Recs?, Info?, YesNo).
+unwilling_of([], _, no).
+unwilling_of([unwilling(A) | Rs], I, B?) :- ground(I?) | of_class(A?, I?, B1), unwilling_of1(B1?, Rs?, I?, B).
+unwilling_of([_ | Rs], I, B?) :- otherwise | unwilling_of(Rs?, I?, B).
+
+procedure unwilling_of1(YesNo?, Recs?, Info?, YesNo).
+unwilling_of1(yes, _, _, yes).
+unwilling_of1(no, Rs, I, B?) :- unwilling_of(Rs?, I?, B).
+
+procedure will_class(Info?, Recs?, Recs).
+will_class(_, [], []).
+will_class(I, [unwilling(A) | Rs], R?) :- ground(I?), ground(A?) | of_class(A?, I?, B), will_class(I?, Rs?, R1), keep_rec(No?, unwilling(A?), R1?, R), neg(B?, No).
+will_class(I, [X | Rs], [X? | R?]) :- otherwise | will_class(I?, Rs?, R).
 
 procedure class_request0(Recs?, Info?, YesNo).
 class_request0(R, I, B?) :- ground(R?) | class_request(R?, I?, R?, B).
@@ -809,7 +859,22 @@ dispatch_request(rhold(N), Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals
 dispatch_request(rrefuse(N), Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- ground(N?), ground(St?) | st_id(St?, Id), next_r(Th?, no, Ap0?, Hb?, [refused(N?, Id?, unable)], Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?, D).
 
 procedure request_effect(Rho?, Peer?, St?, Sends, St).
-request_effect(R, O, St, Ss?, St2?) :- ground(R?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), request_app(R?, Ap?, K, Ap1), request_sends(O?, Id?, R?, K?, Ss), set_app(St?, Ap1?, St1), note_made(R?, St1?, St2).
+request_effect(R, O, St, Ss?, St2?) :- ground(R?), ground(St?) | st_id(St?, Id), will_again(R?, Id?, St?, St0), request_effect1(R?, O?, St0?, Ss, St2).
+
+procedure request_effect1(Rho?, Peer?, St?, Sends, St).
+request_effect1(R, O, St0, Ss?, St2?) :- ground(R?), ground(St0?) | st_id(St0?, Id), st_app(St0?, Ap), request_app(R?, Ap?, K, Ap1), request_sends(O?, Id?, R?, K?, Ss), set_app(St0?, Ap1?, St1), note_made(R?, St1?, St2).
+
+procedure will_again(Rho?, Peer?, St?, St).
+will_again(one(C), Id, St, St2?) :- st_class(C?, St?, Cr, St1), will_again1(Cr?, Id?, St1?, St2).
+will_again(rho(_), _, St, St?).
+
+procedure will_again1(ClassRes?, Peer?, St?, St).
+will_again1(nocls, _, St, St?).
+will_again1(cls(I), Id, St, St1?) :- ground(I?), ground(St?) | st_app(St?, Ap), app_recs(Ap?, R), unwilling_of(R?, I?, Uw), st_app(St?, Ap2), will_again2(Uw?, I?, Id?, Ap2?, Ap1), set_app(St?, Ap1?, St1).
+
+procedure will_again2(YesNo?, Info?, Peer?, App?, App).
+will_again2(no, _, _, Ap, Ap?).
+will_again2(yes, I, Id, app(S, K, L, R), app(S?, K?, L?, R2?)) :- ground(I?) | will_class(I?, R?, R1), end_approvals(I?, Id?, R1?, R2, _).
 
 procedure request_app(Rho?, App?, Integer, App).
 request_app(R, app(S, K, L, Rc), K1?, app(S?, K2?, L?, [requested(R?, K3?) | Rc?])) :- integer(K?) | K1 := (K? + 1), K2 := (K? + 1), K3 := (K? + 1).
@@ -1326,29 +1391,11 @@ open_class(no, nocls, _, Acc, Acc?).
 open_class(yes, _, _, Acc, Acc?).
 
 procedure guard_cands0(Apprs?, V?, Cands).
-guard_cands0(Is, V, Cs?) :- ground(Is?) | guard_cands1(Is?, Is?, V?, Cs).
+guard_cands0(Is, V, Cs?) :- guard_cands1(Is?, V?, Cs).
 
-procedure guard_cands1(Apprs?, Apprs?, V?, Cands).
-guard_cands1([], _, _, []).
-guard_cands1([ap(I, F) | Is], All, V, Cs?) :- ground(I?), ground(F?), ground(All?), ground(V?) | v_id(V?, Id), v_ms(V?, S), info_parts(I?, Pts), guarding_parts(Pts?, Id?, Ps0), approval_parts(F?, I?, Ps0?, Ps), only_standing(F?, I?, All?, So), v_recs(V?, R), guard_cands2(Ps?, So?, I?, Id?, S?, R?, V?, Cs1), guard_cands1(Is?, All?, V?, Cs2), app(Cs1?, Cs2?, Cs).
-
-procedure only_standing(PartsOf?, Info?, Apprs?, YesNo).
-only_standing(by_name(_), _, _, no).
-only_standing(any_part, _, _, no).
-only_standing(standing_part, I, All, So?) :- ground(I?), ground(All?) | only_standing1(All?, I?, So).
-
-procedure only_standing1(Apprs?, Info?, YesNo).
-only_standing1([], _, yes).
-only_standing1([ap(J, F) | As], I, So?) :- ground(J?), ground(I?), ground(F?) | same(J?, I?, E), not_standing(F?, Ns), and(E?, Ns?, Other), only_standing2(Other?, As?, I?, So).
-
-procedure only_standing2(YesNo?, Apprs?, Info?, YesNo).
-only_standing2(yes, _, _, no).
-only_standing2(no, As, I, So?) :- only_standing1(As?, I?, So).
-
-procedure not_standing(PartsOf?, YesNo).
-not_standing(by_name(_), yes).
-not_standing(any_part, yes).
-not_standing(standing_part, no).
+procedure guard_cands1(Apprs?, V?, Cands).
+guard_cands1([], _, []).
+guard_cands1([ap(I, F) | Is], V, Cs?) :- ground(I?), ground(F?), ground(V?) | v_id(V?, Id), info_parts(I?, Pts), guarding_parts(Pts?, Id?, Ps0), guard_cands1a(Ps0?, F?, I?, V?, Cs1), guard_cands1(Is?, V?, Cs2), app(Cs1?, Cs2?, Cs).
 
 procedure approval_parts(PartsOf?, Info?, Classes?, Classes).
 approval_parts(any_part, _, Ps, Ps?).
@@ -1363,17 +1410,28 @@ procedure named_part(YesNo?, Classes?, Info?, Class?, Classes).
 named_part(yes, _, _, C, [C?]).
 named_part(no, Ps, I, C, R?) :- parts_named(Ps?, I?, C?, R).
 
-procedure guard_cands2(Classes?, YesNo?, Info?, Peer?, GAtoms?, Recs?, V?, Cands).
-guard_cands2(Ps, So, I, Id, S, R, V, Cs?) :- ground(Ps?), ground(I?) | may_each(Ps?, I?, V?, B), guard_parts_cands(B?, So?, Ps?, I?, Id?, S?, R?, Cs).
+procedure guard_cands1a(Classes?, PartsOf?, Info?, V?, Cands).
+guard_cands1a(Ps0, F, I, V, Cs?) :- ground(Ps0?), ground(F?), ground(I?), ground(V?) | v_id(V?, Id), approval_parts(F?, I?, Ps0?, Ps), other_parts(F?, Ps0?, Os), v_ms(V?, S), v_recs(V?, R), guard_cands2(Ps?, I?, Id?, S?, R?, V?, Cs0), guard_others(Cs0?, Os?, I?, V?, Cs).
+
+procedure other_parts(PartsOf?, Classes?, Classes).
+other_parts(by_name(_), [P, Q | Ps], [P?, Q? | Ps?]).
+other_parts(_, _, []) :- otherwise | true.
+
+procedure guard_others(Cands?, Classes?, Info?, V?, Cands).
+guard_others([C | Cs], _, _, _, [C? | Cs?]).
+guard_others([], [], _, _, []).
+guard_others([], [P | Ps], I, V, Cs?) :- ground(V?) | v_id(V?, Id), v_ms(V?, S), v_recs(V?, R), guard_cands2([P? | Ps?], I?, Id?, S?, R?, V?, Cs).
+
+procedure guard_cands2(Classes?, Info?, Peer?, GAtoms?, Recs?, V?, Cands).
+guard_cands2(Ps, I, Id, S, R, V, Cs?) :- ground(Ps?), ground(I?) | may_each(Ps?, I?, V?, B), guard_parts_cands(B?, Ps?, I?, Id?, S?, R?, Cs).
 
 procedure may_each(Classes?, Info?, V?, YesNo).
 may_each([], _, _, yes).
 may_each([P | Ps], I, V, B?) :- ground(I?), ground(V?) | may_propose(I?, P?, V?, B1), may_each(Ps?, I?, V?, B2), and(B1?, B2?, B).
 
-procedure guard_parts_cands(YesNo?, YesNo?, Classes?, Info?, Peer?, GAtoms?, Recs?, Cands).
-guard_parts_cands(no, _, _, _, _, _, _, []).
-guard_parts_cands(yes, no, Ps, I, Id, S, _, Cs?) :- ground(Ps?), ground(I?), ground(S?) | ready_parts(Ps?, Id?, S?, Rs), guard_ready(Rs?, Ps?, I?, Cs).
-guard_parts_cands(yes, yes, Ps, I, Id, S, R, Cs?) :- ground(Ps?), ground(I?), ground(S?), ground(R?), ground(Id?) | ready_parts(Ps?, Id?, S?, Rs), readied_parts(Rs?, I?, Id?, R?, Rs1), part_pcands(Rs1?, I?, Cs).
+procedure guard_parts_cands(YesNo?, Classes?, Info?, Peer?, GAtoms?, Recs?, Cands).
+guard_parts_cands(no, _, _, _, _, _, []).
+guard_parts_cands(yes, Ps, I, Id, S, R, Cs?) :- ground(Ps?), ground(I?), ground(S?), ground(R?), ground(Id?) | ready_parts(Ps?, Id?, S?, Rs), readied_parts(Rs?, I?, Id?, R?, Rs1), part_pcands(Rs1?, I?, Cs).
 
 procedure readied_parts(Classes?, Info?, Peer?, Recs?, Classes).
 readied_parts([], _, _, _, []).
@@ -1387,16 +1445,12 @@ procedure unready(Recs?, Info?, Class?, Peer?, Recs?, YesNo).
 unready([], _, _, _, _, no).
 unready([unable(B, Q) | Rs], I, P, Id, R, U?) :- ground(B?), ground(Q?), ground(I?), ground(P?), ground(R?) | attempt_class(B?, C), part_of_same(I?, C?, P?, Sm), mem(ready(B?, Q?), R?, Rd), neg(Rd?, Nr), and(Sm?, Nr?, U1), unready1(U1?, Rs?, I?, P?, Id?, R?, U).
 unready([unmet(B, N) | Rs], I, P, Id, R, U?) :- ground(B?), integer(N?), ground(I?), ground(P?), ground(R?), ground(Id?) | attempt_class(B?, C), part_of_same(I?, C?, P?, Sm), attempt_id(B?, J), same(J?, Id?, Own), any_ready(R?, B?, Rd), commits_of(R?, M), since(M?, N?, Sn), or(Rd?, Sn?, Ok), neg(Ok?, Nk), and(Sm?, Own?, So), and(So?, Nk?, U1), unready1(U1?, Rs?, I?, P?, Id?, R?, U).
+unready([unwilling(B) | Rs], I, P, Id, R, U?) :- ground(B?), ground(I?), ground(P?) | attempt_class(B?, C), part_of_same(I?, C?, P?, U1), unready1(U1?, Rs?, I?, P?, Id?, R?, U).
 unready([_ | Rs], I, P, Id, R, U?) :- otherwise | unready(Rs?, I?, P?, Id?, R?, U).
 
 procedure unready1(YesNo?, Recs?, Info?, Class?, Peer?, Recs?, YesNo).
 unready1(yes, _, _, _, _, _, yes).
 unready1(no, Rs, I, P, Id, R, U?) :- unready(Rs?, I?, P?, Id?, R?, U).
-
-procedure guard_ready(Classes?, Classes?, Info?, Cands).
-guard_ready([], [], _, []).
-guard_ready([], [P | _], I, [cand(op(P?), prop(I?, P?, none))]) :- ground(P?) | true.
-guard_ready([R | Rs], _, I, Cs?) :- part_pcands([R? | Rs?], I?, Cs).
 
 procedure part_pcands(Classes?, Info?, Cands).
 part_pcands([], _, []).
@@ -1480,7 +1534,7 @@ ready_cands0(R, V, St, Cs?, St1?) :- ground(R?) | ready_cands1(R?, R?, V?, St?, 
 
 procedure ready_cands1(Recs?, Recs?, V?, St?, Cands?, Cands, St).
 ready_cands1([], _, _, St, Cs, Cs?, St?).
-ready_cands1([voted(At, no) | Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), ground(R?), ground(V?) | v_id(V?, Id), attempt_id(At?, P), same(P?, Id?, Own), mem(answered(At?, no), R?, Dc), mem(readied(At?), R?, Rd), v_kn(V?, Kv), known_kn(P?, Kv?, Kn), or(Own?, Dc?, X1), or(X1?, Rd?, X2), neg(X2?, Y1), and(Y1?, Kn?, Go), ready_go(Go?, At?, Id?, V?, St?, Acc?, Acc1, St1), ready_cands1(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
+ready_cands1([voted(At, no) | Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), ground(R?), ground(V?) | v_id(V?, Id), attempt_id(At?, P), same(P?, Id?, Own), mem(answered(At?, no), R?, Dc), mem(readied(At?), R?, Rd), v_kn(V?, Kv), known_kn(P?, Kv?, Kn), or(Own?, Dc?, X1), or(X1?, Rd?, X2), neg(X2?, Y1), and(Y1?, Kn?, Go), mem(moved(At?), R?, Mv), ready_go(Go?, Mv?, At?, Id?, V?, St?, Acc?, Acc1, St1), ready_cands1(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
 ready_cands1([unmet(At, N) | Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), ground(R?), ground(V?), integer(N?) | v_id(V?, Id), attempt_id(At?, P), same(P?, Id?, Own), neg(Own?, Other), mem(readied(At?), R?, Rd), neg(Rd?, Nr), commits_of(R?, M), since(M?, N?, Sn), v_kn(V?, Kv), known_kn(P?, Kv?, Kn), and(Other?, Nr?, X1), and(X1?, Sn?, X2), and(X2?, Kn?, Go), ready_go2(Go?, At?, St?, Acc?, Acc1, St1), ready_cands1(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
 ready_cands1([_ | Rs], R, V, St, Acc, Cs?, St1?) :- otherwise | ready_cands1(Rs?, R?, V?, St?, Acc?, Cs, St1).
 
@@ -1488,9 +1542,14 @@ procedure ready_go2(YesNo?, Attempt?, St?, Cands?, Cands, St).
 ready_go2(no, _, St, Acc, Acc?, St?).
 ready_go2(yes, At, St, Acc, Acc1?, St1?) :- ground(At?) | attempt_class(At?, C), st_class(C?, St?, Cr, St1), ready_cand(yes, Cr?, rd(At?), Acc?, Acc1).
 
-procedure ready_go(YesNo?, Attempt?, Peer?, V?, St?, Cands?, Cands, St).
-ready_go(no, _, _, _, St, Acc, Acc?, St?).
-ready_go(yes, At, Id, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) | attempt_class(At?, C), v_ms(V?, S), part_dom(C?, Id?, S?, Dm), attempt_class(At?, C2), st_class(C2?, St?, Cr, St1), ready_cand(Dm?, Cr?, rd(At?), Acc?, Acc1).
+procedure ready_go(YesNo?, YesNo?, Attempt?, Peer?, V?, St?, Cands?, Cands, St).
+ready_go(no, _, _, _, _, St, Acc, Acc?, St?).
+ready_go(yes, yes, At, _, _, St, Acc, Acc1?, St1?) :- ready_closed(yes, At?, St?, Acc?, Acc1, St1).
+ready_go(yes, no, At, Id, V, St, Acc, Acc1?, St1?) :- ground(At?), ground(V?) | attempt_class(At?, C), v_ms(V?, S), part_dom(C?, Id?, S?, Dm), ready_closed(Dm?, At?, St?, Acc?, Acc1, St1).
+
+procedure ready_closed(YesNo?, Attempt?, St?, Cands?, Cands, St).
+ready_closed(no, _, St, Acc, Acc?, St?).
+ready_closed(yes, At, St, Acc, Acc1?, St1?) :- ground(At?), ground(St?) | st_closed(At?, St?, Cl), attempt_class(At?, C), st_class(C?, St?, Cr, St1), ready_cand(Cl?, Cr?, rd(At?), Acc?, Acc1).
 
 procedure ready_cand(YesNo?, ClassRes?, WKey?, Cands?, Cands).
 ready_cand(yes, Cr, K, Acc, Cs?) :- vote_cand(yes, Cr?, K?, Acc?, Cs).
@@ -1750,7 +1809,7 @@ first_reading([], []).
 first_reading([W | _], W?).
 
 procedure propose_go(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
-propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :- ground(I?), ground(At?), ground(R?), ground(S?) | tell_sole(I?, At?, Id?, S?, Ss), attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), attempt_class(At?, P2), readings_of(P2?, Id?, S?, Ws), first_reading(Ws?, W), attempt_class(At?, P3), readings_of(P3?, Id?, S?, Ws2), first_reading(Ws2?, W2), attempt_class(At?, P4), apply_part(P4?, Id?, S?, W?, S1), bump_commits(R0?, R00), end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?) | R00?], R2, _).
+propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :- ground(I?), ground(At?), ground(R?), ground(S?) | tell_sole(I?, At?, Id?, S?, Ss), attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), attempt_class(At?, P2), readings_of(P2?, Id?, S?, Ws), first_reading(Ws?, W), attempt_class(At?, P3), readings_of(P3?, Id?, S?, Ws2), first_reading(Ws2?, W2), attempt_class(At?, P4), apply_part(P4?, Id?, S?, W?, S1), bump_commits(R0?, R01), attempt_class(At?, P5), log_marks(I?, P5?, Id?, R01?, R00), end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?) | R00?], R2, _).
 propose_go(no, I, At, Id, app(S, _, L, R), Ss?, app(S?, K?, [At? | L?], [voted(At?, yes) | R0?])) :- ground(At?), ground(I?) | attempt_k(At?, K), attempt_class(At?, P), drop_unable(I?, P?, Id?, R?, R0), voters_at(I?, At?, Q), tell(Q?, Id?, start(At?), Ss).
 
 procedure tell_sole(Info?, Attempt?, Peer?, GAtoms?, Sends).
@@ -1770,6 +1829,18 @@ voters_at1(only(Is), I, B, Q?) :- info_q(I?, Q0), persons_of(Is?, B?, Ps), peers
 procedure peers_among(Peers?, Peers?, Peers).
 peers_among([], _, []).
 peers_among([Q | Qs], Ps, Rs?) :- ground(Q?), ground(Ps?) | mem(Q?, Ps?, In), peers_among(Qs?, Ps?, Rs1), keep_peer(In?, Q?, Rs1?, Rs).
+
+procedure log_marks(Info?, Class?, Peer?, Recs?, Recs).
+log_marks(I, C, Id, R, R2?) :- ground(I?), ground(R?) | will_class(I?, R?, R1), refused_open(R?, Id?, R?, L), mark_moved(L?, I?, C?, Id?, R1?, R2).
+
+procedure refused_open(Recs?, Peer?, Recs?, Lock).
+refused_open([], _, _, []).
+refused_open([voted(A, no) | Rs], Id, R, L?) :- ground(A?), ground(Id?), ground(R?) | attempt_id(A?, P), same(P?, Id?, Own), mem(answered(A?, no), R?, Dc), mem(readied(A?), R?, Rd), mem(moved(A?), R?, Mv), or(Own?, Dc?, X1), or(Rd?, Mv?, X2), or(X1?, X2?, X), neg(X?, B), refused_open(Rs?, Id?, R?, L1), keep_attempt(B?, A?, L1?, L).
+refused_open([_ | Rs], Id, R, L?) :- otherwise | refused_open(Rs?, Id?, R?, L).
+
+procedure mark_moved(Lock?, Info?, Class?, Peer?, Recs?, Recs).
+mark_moved([], _, _, _, R, R?).
+mark_moved([A | As], I, C, Id, R, R2?) :- ground(A?), ground(I?), ground(C?), ground(Id?) | has_rival([A?], I?, C?, Id?, B), keep_rec(B?, moved(A?), R?, R1), mark_moved(As?, I?, C?, Id?, R1?, R2).
 
 procedure drop_unable(Info?, Class?, Peer?, Recs?, Recs).
 drop_unable(_, _, _, [], []).
@@ -1806,18 +1877,22 @@ any_ready([ready(A, _) | _], B, yes) :- (A? =?= B?) | true.
 any_ready([_ | R], B, X?) :- otherwise | any_ready(R?, B?, X).
 
 procedure part_of_same(Info?, Class?, Class?, YesNo).
-part_of_same(I, C, P, Sm?) :- ground(I?), ground(C?), ground(P?) | binding_of(C?, N1, _), binding_of(P?, N2, _), same(N1?, N2?, Sn), same_part_if(Sn?, I?, C?, P?, Sm).
+part_of_same(I, C, P, Sm?) :- ground(I?), ground(C?), ground(P?) | binding_of(C?, N1, _), binding_of(P?, N2, _), same(N1?, N2?, Sn), of_class_if(Sn?, C?, I?, Oc), same_part_if(Oc?, I?, C?, P?, Sm).
+
+procedure of_class_if(YesNo?, Class?, Info?, YesNo).
+of_class_if(no, _, _, no).
+of_class_if(yes, C, I, B?) :- term_of_class(C?, I?, B).
 
 procedure same_part_if(YesNo?, Info?, Class?, Class?, YesNo).
 same_part_if(no, _, _, _, no).
 same_part_if(yes, I, C, P, Sm?) :- same_part(I?, C?, P?, Sm).
 
 procedure refuse_at_once(Info?, Attempt?, Reason?, St?, Sends, Outputs, St).
-refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss), st_app(St?, Ap), attempt_names(At?, Nm1), refuse_app(Nm1?, I?, At?, Id?, Ap?, En, Ap1), attempt_class(At?, P), ended_notice(En?, P?, Id?, D?, Ns), set_app(St?, Ap1?, St1), st_held(St?, Hd), attempt_names(At?, Nm2), drop_named(Nm2?, Hd?, Hd1), set_held(St1?, Hd1?, St2).
+refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss), st_app(St?, Ap), attempt_names(At?, Nm1), refuse_app(Nm1?, I?, At?, Id?, D?, Ap?, En, Ap1), attempt_class(At?, P), ended_notice(En?, P?, Id?, D?, Ns), set_app(St?, Ap1?, St1), st_held(St?, Hd), attempt_names(At?, Nm2), drop_named(Nm2?, Hd?, Hd1), set_held(St1?, Hd1?, St2).
 
-procedure refuse_app(Names?, Info?, Attempt?, Peer?, App?, YesNo, App).
-refuse_app(request(_, _), _, At, _, app(S, _, L, R), no, app(S?, K1?, L?, [closed(At?), voted(At?, no) | R?])) :- ground(At?) | attempt_k(At?, K1).
-refuse_app(none, I, At, Id, app(S, _, L, R), En?, app(S?, K1?, L?, R1?)) :- ground(At?) | attempt_k(At?, K1), end_approvals(I?, Id?, [closed(At?), voted(At?, no) | R?], R1, En).
+procedure refuse_app(Names?, Info?, Attempt?, Peer?, Reason?, App?, YesNo, App).
+refuse_app(request(_, _), _, At, _, _, app(S, _, L, R), no, app(S?, K1?, L?, [closed(At?), voted(At?, no) | R?])) :- ground(At?) | attempt_k(At?, K1).
+refuse_app(none, I, At, Id, D, app(S, _, L, R), En?, app(S?, K1?, L?, R1?)) :- ground(At?) | attempt_k(At?, K1), kept_approvals(yes, I?, At?, Id?, D?, [closed(At?), voted(At?, no) | R?], R1, En).
 
 procedure only_me(Peers?, Peer?, YesNo).
 only_me([P], Id, yes) :- (P? =?= Id?) | true.
@@ -1844,11 +1919,12 @@ refusal(unable, no(unable)).
 refusal(unable(Ls, Hs, Us), no(unable(Ls?, Hs?, Us?))).
 
 procedure vote_no(Info?, Attempt?, Peer?, Reason?, App?, Sends, Outputs, App).
-vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?, L?, R2?)) :- ground(At?), ground(D?), ground(R?) | refusal(D?, V), attempt_id(At?, P), attempt_class(At?, C), guards_part(C?, Id?, Gd), attempt_names(At?, Nm), vote_ends(Gd?, Nm?, I?, Id?, [voted(At?, no) | R?], R2, En), attempt_class(At?, C2), ended_notice(En?, C2?, Id?, D?, Ns).
+vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?, L?, R2?)) :- ground(At?), ground(D?), ground(R?) | refusal(D?, V), attempt_id(At?, P), attempt_class(At?, C), guards_part(C?, Id?, Gd), attempt_names(At?, Nm), vote_ends(Gd?, Nm?, I?, At?, Id?, D?, [voted(At?, no) | R?], R2, En), attempt_class(At?, C2), ended_notice(En?, C2?, Id?, D?, Ns).
 
-procedure vote_ends(YesNo?, Names?, Info?, Peer?, Recs?, Recs, YesNo).
-vote_ends(no, _, _, _, R, R?, no).
-vote_ends(yes, Nm, I, Id, R, R1?, En?) :- ground(R?) | pending_approvals(R?, I?, Id?, R?, Es0), vote_kept(Es0?, Nm?, Es), end_all(Es?, R?, R1, En).
+procedure vote_ends(YesNo?, Names?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+vote_ends(no, _, _, _, _, _, R, R?, no).
+vote_ends(yes, none, I, At, Id, D, R, R1?, En?) :- kept_approvals(yes, I?, At?, Id?, D?, R?, R1, En).
+vote_ends(yes, request(Rr, K), I, _, Id, _, R, R1?, En?) :- ground(R?) | pending_approvals(R?, I?, Id?, R?, Es0), vote_kept(Es0?, request(Rr?, K?), Es), end_all(Es?, R?, R1, En).
 
 procedure vote_kept(Recs?, Names?, Recs).
 vote_kept([], _, []).
@@ -1858,6 +1934,36 @@ vote_kept([E | Es], Nm, [E? | Es1?]) :- otherwise | vote_kept(Es?, Nm?, Es1).
 procedure guard_ends(YesNo?, Info?, Peer?, Recs?, Recs, YesNo).
 guard_ends(no, _, _, R, R?, no).
 guard_ends(yes, I, Id, R, R1?, En?) :- end_approvals(I?, Id?, R?, R1, En).
+
+procedure kept_approvals(YesNo?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+kept_approvals(no, _, _, _, _, R, R?, no).
+kept_approvals(yes, I, At, Id, D, R, R1?, Tell?) :- ground(R?), ground(I?) | pending_approvals(R?, I?, Id?, R?, Es), some_rec(Es?, Ap), kept_tell(Ap?, I?, At?, D?, R?, R1, Tell).
+
+procedure kept_tell(YesNo?, Info?, Attempt?, Reason?, Recs?, Recs, YesNo).
+kept_tell(no, _, _, _, R, R?, no).
+kept_tell(yes, I, At, D, R, R1?, Tell?) :- ground(R?), ground(I?), ground(D?) | told_of(R?, I?, D?, Old), kept_tell1(Old?, At?, D?, R?, R1, Tell).
+
+procedure kept_tell1(YesNo?, Attempt?, Reason?, Recs?, Recs, YesNo).
+kept_tell1(yes, _, _, R, R?, no).
+kept_tell1(no, At, D, R, [told(At?, D?) | R?], yes).
+
+procedure told_of(Recs?, Info?, Reason?, YesNo).
+told_of([], _, _, no).
+told_of([told(A, D) | Rs], I, D1, B?) :- (D? =?= D1?), ground(I?) | of_class(A?, I?, B1), told_of1(B1?, Rs?, I?, D?, B).
+told_of([_ | Rs], I, D, B?) :- otherwise | told_of(Rs?, I?, D?, B).
+
+procedure told_of1(YesNo?, Recs?, Info?, Reason?, YesNo).
+told_of1(yes, _, _, _, yes).
+told_of1(no, Rs, I, D, B?) :- told_of(Rs?, I?, D?, B).
+
+procedure untell(Recs?, Info?, Recs).
+untell([], _, []).
+untell([told(A, D) | Rs], I, R?) :- ground(A?), ground(I?) | of_class(A?, I?, B), neg(B?, No), untell(Rs?, I?, R1), keep_rec(No?, told(A?, D?), R1?, R).
+untell([X | Rs], I, [X? | R?]) :- otherwise | untell(Rs?, I?, R).
+
+procedure refusal_ends(Names?, YesNo?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+refusal_ends(none, G, I, At, Id, D, R, R1?, En?) :- kept_approvals(G?, I?, At?, Id?, D?, R?, R1, En).
+refusal_ends(request(_, _), G, I, _, Id, _, R, R1?, En?) :- guard_ends(G?, I?, Id?, R?, R1, En).
 
 procedure guards_part(Class?, Peer?, YesNo).
 guards_part(C, Id, B?) :- ground(C?) | binding_of(C?, Nm, Bn), marked_people(Nm?, Bn?, G), mem(Id?, G?, B).
@@ -1939,7 +2045,7 @@ procedure vote_app0(Info?, Attempt?, Peer?, App?, Sends, Outputs, App).
 vote_app0(I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) | app_recs(Ap?, R), answer_of(At?, R?, YN), app_state(Ap?, S), attempt_class(At?, C), part_dom(C?, Id?, S?, Dm), vote_on(YN?, Dm?, I?, At?, Id?, Ap?, Ss, Ns, Ap1).
 
 procedure vote_on(YesNo?, YesNo?, Info?, Attempt?, Peer?, App?, Sends, Outputs, App).
-vote_on(yes, yes, _, At, Id, Ap, Ss?, [], Ap1?) :- vote_yes_app(At?, Id?, Ap?, Ss, Ap1).
+vote_on(yes, yes, I, At, Id, app(S, K, L, R), Ss?, [], Ap1?) :- will_class(I?, R?, R1), vote_yes_app(At?, Id?, app(S?, K?, L?, R1?), Ss, Ap1).
 vote_on(yes, no, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) | app_state(Ap?, S), attempt_class(At?, C), unable_reason(C?, Id?, S?, D), vote_no(I?, At?, Id?, D?, Ap?, Ss, Ns, Ap1).
 vote_on(no, _, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- vote_no(I?, At?, Id?, declined, Ap?, Ss, Ns, Ap1).
 
@@ -2086,7 +2192,12 @@ held_keep(yes, G, R, [G? | R?]).
 held_keep(no, _, R, R?).
 
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
-tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, V?) | R0?], R1, En), refusal(D?, V), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, At?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
+tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) | st_id(St?, Id), voters_at(I?, At?, Q), tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss), st_app(St?, Ap), app_recs(Ap?, R), attempt_class(At?, C), guards_part(C?, Id?, Gd), unable_rec(D?, At?, F?, Id?, R?, R0), attempt_names(At?, Nm0), unwilling_rec(D?, At?, R0?, R01), refusal_ends(Nm0?, Gd?, I?, At?, Id?, D?, [closed(At?), got(At?, F?, V?) | R01?], R1, En), refusal(D?, V), attempt_class(At?, C2), ended_notice(En?, C2?, F?, D?, Ns), st_app(St?, Ap2), unlock_recs(Ap2?, At?, R1?, Ap3), set_app(St?, Ap3?, St2), st_held(St?, Hd), attempt_names(At?, Nm), drop_named(Nm?, Hd?, Hd1), set_held(St2?, Hd1?, St3).
+
+procedure unwilling_rec(Reason?, Attempt?, Recs?, Recs).
+unwilling_rec(declined, At, R, [unwilling(At?) | R?]).
+unwilling_rec(unable, _, R, R?).
+unwilling_rec(unable(_, _, _), _, R, R?).
 
 procedure add_rec(Rec?, App?, App).
 add_rec(X, app(S, K, L, R), app(S?, K?, L?, [X? | R?])).
@@ -2221,7 +2332,7 @@ cname_base(dot(N, _), Q?) :- cname_base(N?, Q).
 cname_base(dot_any(N), Q?) :- cname_base(N?, Q).
 
 procedure commit_app(Info?, Attempt?, Peer?, App?, Sends, App).
-commit_app(I, At, Id, app(S, K, L, R), Ss?, app(S1?, K?, L1?, R1?)) :- ground(I?), ground(At?), ground(Id?), ground(R?) | release(L?, At?, L1), attempt_class(At?, P), chose_of(R?, At?, W), apply_part(P?, Id?, S?, W?, S1), chose_of(R?, At?, W2), info_q(I?, Q), tell(Q?, Id?, outcome(At?, commit(W2?)), Ss), bump_commits(R?, R0), end_approvals(I?, Id?, [closed(At?) | R0?], R1, _).
+commit_app(I, At, Id, app(S, K, L, R), Ss?, app(S1?, K?, L1?, R1?)) :- ground(I?), ground(At?), ground(Id?), ground(R?) | release(L?, At?, L1), attempt_class(At?, P), chose_of(R?, At?, W), apply_part(P?, Id?, S?, W?, S1), chose_of(R?, At?, W2), info_q(I?, Q), tell(Q?, Id?, outcome(At?, commit(W2?)), Ss), bump_commits(R?, R01), attempt_class(At?, P5), log_marks(I?, P5?, Id?, R01?, R0), end_approvals(I?, Id?, [closed(At?) | R0?], R1, _).
 
 procedure yield_effect(Info?, Attempt?, St?, Sends, St).
 yield_effect(I, At, St, Ss?, St1?) :- ground(I?), ground(At?), ground(St?) | st_id(St?, Id), st_app(St?, Ap), st_closed(At?, St?, Cl), yield_app(I?, At?, Id?, Cl?, Ap?, Ss, Ap1), set_app(St?, Ap1?, St1).
@@ -2278,8 +2389,8 @@ outcome_intros(abort(_, _), _, _, _, Ap, [], Ap?).
 outcome_intros(yield, _, _, _, Ap, [], Ap?).
 
 procedure outcome_app(Info?, Attempt?, Decision?, Peer?, YesNo?, YesNo?, App?, Outputs, App).
-outcome_app(I, At, commit(W), Id, _, _, app(S, K, L, R), [], app(S1?, K?, L1?, R1?)) :- ground(I?), ground(At?), ground(R?) | attempt_class(At?, P), apply_part(P?, Id?, S?, W?, S1), release(L?, At?, L1), bump_commits(R?, R0), end_approvals(I?, Id?, [closed(At?) | R0?], R1, _).
-outcome_app(I, At, abort(Q, D), Id, Mi, Ed, app(S, K, L, R), Ns?, app(S?, K?, L1?, R1?)) :- ground(At?), ground(D?), ground(Q?), ground(R?) | release(L?, At?, L1), unmet_rec(Q?, D?, At?, R?, R0), attempt_names(At?, Nm), abort_ends(Nm?, Mi?, Ed?, I?, At?, Id?, [closed(At?) | R0?], R1, En), attempt_class(At?, C), ended_notice(En?, C?, Q?, D?, Ns).
+outcome_app(I, At, commit(W), Id, _, _, app(S, K, L, R), [], app(S1?, K?, L1?, R1?)) :- ground(I?), ground(At?), ground(R?) | attempt_class(At?, P), apply_part(P?, Id?, S?, W?, S1), release(L?, At?, L1), bump_commits(R?, R01), attempt_class(At?, P5), log_marks(I?, P5?, Id?, R01?, R0), end_approvals(I?, Id?, [closed(At?) | R0?], R1, _).
+outcome_app(I, At, abort(Q, D), Id, Mi, Ed, app(S, K, L, R), Ns?, app(S?, K?, L1?, R1?)) :- ground(At?), ground(D?), ground(Q?), ground(R?) | release(L?, At?, L1), unmet_rec(Q?, D?, At?, R?, R0), attempt_names(At?, Nm), abort_ends(Nm?, Mi?, Ed?, I?, At?, Id?, D?, [closed(At?) | R0?], R1, En), attempt_class(At?, C), ended_notice(En?, C?, Q?, D?, Ns).
 outcome_app(_, At, yield, _, _, _, app(S, K, L, R), [], app(S?, K?, L1?, [closed(At?) | R?])) :- ground(At?) | release(L?, At?, L1).
 
 procedure unmet_rec(Peer?, Reason?, Attempt?, Recs?, Recs).
@@ -2296,9 +2407,9 @@ outcome_held(commit(_), I, Id, Hd, Hd1?) :- drop_held_class(Hd?, I?, Id?, Hd1).
 outcome_held(abort(_, _), _, _, Hd, Hd?).
 outcome_held(yield, _, _, Hd, Hd?).
 
-procedure abort_ends(Names?, YesNo?, YesNo?, Info?, Attempt?, Peer?, Recs?, Recs, YesNo).
-abort_ends(request(Rr, K), Mi, Ed, _, _, _, R, R2?, En?) :- ground(Rr?), integer(K?), ground(R?) | end_request(Rr?, K?, Mi?, Ed?, R?, R1, En1), answers_named(R?, Rr?, K?, R?, Es), end_all(Es?, R1?, R2, En2), or(En1?, En2?, En).
-abort_ends(none, _, _, I, At, Id, R, R1?, En?) :- ground(At?), ground(R?) | attempt_class(At?, C), guards_part(C?, Id?, Gd), mem(voted(At?, yes), R?, Vy), mem(answered(At?, yes), R?, Ay), mem(voted(At?, no), R?, Vn), neg(Vn?, Unvoted), and(Ay?, Unvoted?, Ay1), or(Vy?, Ay1?, Said), and(Gd?, Said?, B), guard_ends(B?, I?, Id?, R?, R1, En).
+procedure abort_ends(Names?, YesNo?, YesNo?, Info?, Attempt?, Peer?, Reason?, Recs?, Recs, YesNo).
+abort_ends(request(Rr, K), Mi, Ed, _, _, _, _, R, R2?, En?) :- ground(Rr?), integer(K?), ground(R?) | end_request(Rr?, K?, Mi?, Ed?, R?, R1, En1), answers_named(R?, Rr?, K?, R?, Es), end_all(Es?, R1?, R2, En2), or(En1?, En2?, En).
+abort_ends(none, _, _, I, At, Id, D, R, R1?, En?) :- ground(At?), ground(R?) | attempt_class(At?, C), guards_part(C?, Id?, Gd), mem(voted(At?, yes), R?, Vy), mem(answered(At?, yes), R?, Ay), mem(voted(At?, no), R?, Vn), neg(Vn?, Unvoted), and(Ay?, Unvoted?, Ay1), or(Vy?, Ay1?, Said), and(Gd?, Said?, B), kept_approvals(B?, I?, At?, Id?, D?, R?, R1, En).
 
 procedure answers_named(Recs?, Rho?, Integer?, Recs?, Recs).
 answers_named([], _, _, _, []).
@@ -2313,7 +2424,7 @@ end_request1(yes, Rr, K, R, [ended(Rr?, K?) | R?], yes).
 end_request1(no, _, _, R, R?, no).
 
 procedure end_approvals(Info?, Peer?, Recs?, Recs, YesNo).
-end_approvals(I, Id, R, R1?, En?) :- ground(R?) | pending_approvals(R?, I?, Id?, R?, Es), end_all(Es?, R?, R1, En).
+end_approvals(I, Id, R, R1?, En?) :- ground(R?), ground(I?) | pending_approvals(R?, I?, Id?, R?, Es), untell(R?, I?, R0), end_all(Es?, R0?, R1, En).
 
 procedure approval_of(Info?, Peer?, Recs?, YesNo).
 approval_of(I, Id, R, B?) :- ground(R?) | pending_approvals(R?, I?, Id?, R?, Es), some_rec(Es?, B).
@@ -2422,8 +2533,11 @@ spent_rec(asked(A), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
 spent_rec(answered(A, no), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
 spent_rec(answered(A, yes), _, Ea, _, _, Tr, F?, Tr1?) :- ground(A?) | mem(ended(A?), Ea?, En), attempt_id(A?, I), attempt_k(A?, K), trie_look(K?, a(I?), Tr?, Cd, Tr1), and(En?, Cd?, B), fate_of(B?, F).
 spent_rec(voted(A, yes), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
-spent_rec(voted(A, no), Cl, _, R, Id, Tr, F?, Tr?) :- ground(A?), ground(R?), ground(Id?) | in_closed(A?, Cl?, F0), attempt_id(A?, P), same(P?, Id?, Own), mem(answered(A?, no), R?, Dc), mem(readied(A?), R?, Rd), or(Own?, Dc?, X1), or(X1?, Rd?, Done), fate_if(Done?, F0?, F).
-spent_rec(readied(A), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
+spent_rec(voted(A, no), _, _, R, Id, Tr, F?, Tr1?) :- ground(A?), ground(R?), ground(Id?) | trie_at(A?, Tr?, Cd, Tr1), attempt_id(A?, P), same(P?, Id?, Own), mem(answered(A?, no), R?, Dc), mem(readied(A?), R?, Rd), or(Own?, Dc?, X1), or(X1?, Rd?, Done), and(Done?, Cd?, B), fate_of(B?, F).
+spent_rec(readied(A), _, _, _, _, Tr, F?, Tr1?) :- trie_at(A?, Tr?, B, Tr1), fate_of(B?, F).
+spent_rec(moved(A), _, _, R, _, Tr, F?, Tr1?) :- ground(A?) | mem(readied(A?), R?, Rd), trie_at(A?, Tr?, Cd, Tr1), and(Rd?, Cd?, B), fate_of(B?, F).
+spent_rec(unwilling(_), _, _, _, _, Tr, keep, Tr?).
+spent_rec(told(_, _), _, _, _, _, Tr, keep, Tr?).
 spent_rec(unable(A, Q), _, _, R, _, Tr, F?, Tr?) :- ground(A?), ground(Q?), ground(R?) | mem(ready(A?, Q?), R?, B), fate_of(B?, F).
 spent_rec(ready(A, Q), _, _, R, _, Tr, F?, Tr?) :- ground(A?), ground(Q?), ground(R?) | mem(unable(A?, Q?), R?, B), neg(B?, Nb), fate_of(Nb?, F).
 spent_rec(got(A, _, _), Cl, _, _, _, Tr, F?, Tr?) :- in_closed(A?, Cl?, F).
@@ -2442,16 +2556,15 @@ procedure unmet_gone(YesNo?, YesNo?, YesNo?, YesNo).
 unmet_gone(yes, X, _, X?).
 unmet_gone(no, _, D, D?).
 
+procedure trie_at(Attempt?, Trie?, YesNo, Trie).
+trie_at(A, Tr, B?, Tr1?) :- ground(A?) | attempt_id(A?, I), attempt_k(A?, K), trie_look(K?, a(I?), Tr?, B, Tr1).
+
 procedure in_closed(Attempt?, Attempts?, Fate).
 in_closed(A, Cl, F?) :- mem(A?, Cl?, B), fate_of(B?, F).
 
 procedure fate_of(YesNo?, Fate).
 fate_of(yes, move).
 fate_of(no, keep).
-
-procedure fate_if(YesNo?, Fate?, Fate).
-fate_if(yes, F, F?).
-fate_if(no, _, keep).
 
 procedure trie_put(Integer?, Tag?, Trie?, Trie).
 trie_put(K, G, nil, T?) :- trie_put(K?, G?, t([], nil, nil), T).
@@ -5472,7 +5585,7 @@ constructs([spawn(Id, Q, Gs, Ds?) | Ss]) :- construct(Id?, Q?, Gs?, Ds), constru
 constructs([]).
 
 procedure construct(Integer?, Question?, Inputs(Drawn)?, Stream(Draw(Drawn))).
-construct(Id, request_r(X?), Gs, Ds?) :- answer_request([], X, Gs1?, _, Vs, Done), run_request_r(Id?, named(social_menu([button('Establish', [act(establish, 1, [1], [forb(identity, [])], [], [], [], [])]), button('Acquaint', [act(acquaint, 1, [1, 2], [req(identity, []), req(person, [])], [], [field(2, person, key)], [], [])]), button('Introduce', [act(introduce, 2, [1, 2, 3], [req(identity, []), req(person, []), req(knows, [at(1)]), req(knows, [at(3)])], [1, 3], [], [], [])]), button('Swap', [act(swap, 1, [1, 2, 3, 8], [req(identity, []), req(knows, [at(2)]), req(note, [at(3), at(4), at(5), at(6)])], [2, 3, 4, 5, 6], [field(7, 'amount given', number), field(8, 'issuer wanted', agent), field(9, 'type wanted', text), field(10, 'amount wanted', number)], [same(3, 1), same(3, 2), same(8, 1), same(8, 2), same(8, 3), size(6, 7)], [])]), button('Pay', [act(pay, 1, [1, 2, 3], [req(identity, []), req(knows, [at(2)]), req(note, [at(3), at(4), at(5), at(6)])], [2, 3, 4, 5, 6], [field(7, amount, number)], [same(3, 1), same(3, 2), size(6, 7)], [])]), button('Deposit', [act(deposit, 1, [1, 2, 3, 8], [req(identity, []), req(knows, [at(2)]), req(knows, [at(8)]), req(note, [at(3), at(4), at(5), at(6)])], [2, 8, 3, 4, 5, 6], [field(7, amount, number), field(9, condition, text)], [same(3, 1), same(3, 2), same(8, 3), size(6, 7)], [])]), button('Release', [act(release, 1, [1, 2, 3, 6], [req(identity, []), req(knows, [at(2)]), req(escrow_note, [at(3), at(4), at(5), at(6), at(2), at(7), at(8)])], [2, 3, 4, 5, 6, 7, 8], [field(9, amount, number)], [same(3, 1), same(3, 2), same(6, 3), size(8, 9)], [])]), button('Return', [act(return, 1, [1, 2, 3, 6], [req(identity, []), req(knows, [at(2)]), req(escrow_note, [at(3), at(4), at(5), at(2), at(6), at(7), at(8)])], [2, 3, 4, 5, 6, 7, 8], [field(9, amount, number)], [same(3, 1), same(3, 2), same(6, 3), size(8, 9)], [])]), button('Pay issuer', [act(pay_issuer, 1, [1, 2], [req(identity, []), req(knows, [at(2)]), req(note, [at(2), at(3), at(4), at(5)])], [2, 3, 4, 5], [field(6, amount, number)], [size(5, 6)], [])]), button('Redeem', [act(redeem, 1, [1, 2, 5], [req(identity, []), req(knows, [at(2)]), req(note, [at(2), any, at(3), at(4)])], [2, 3, 4], [field(5, 'issuer wanted', agent)], [same(5, 1), same(5, 2)], [])]), button('First issue', [act(first_issue, 1, [1], [req(identity, []), forb(issued_in, [any])], [], [field(2, denomination, text), field(4, amount, number)], [size(3, 4)], [])]), button('Issue', [act(issue, 1, [1], [req(identity, []), req(issued_in, [at(3)])], [3], [field(2, type, text), field(5, amount, number)], [size(4, 5)], [])])]), form(propose, [field('Proposal', menu([label('Establish', form(establish, [field('Peer', peer)])), label('Acquaint', form(acquaint, [field('Peer', peer), field(person, peer)])), label('Introduce', form(introduce, [field('Peer', peer), field('Peer', peer), field('Peer', peer)])), label('Issue', form(issue, [field('Peer', peer), field(type, text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Swap', form(swap, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field('amount given', number), field('issuer wanted', peer), field('type wanted', text), field('amount wanted', number)])), label('Pay', form(pay, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Pay issuer', form(pay_issuer, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Deposit', form(deposit, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number), field('Peer', peer), field(condition, rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)])))])), label('Release', form(release, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Peer', peer), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)]))), question('List(Constant)', input_list(text)), field(amount, number)])), label('Return', form(return, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Peer', peer), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)]))), question('List(Constant)', input_list(text)), field(amount, number)])), label('Redeem', form(redeem, [field('Peer', peer), field('Peer', peer), field('Constant', text), question('List(Constant)', input_list(text)), field('issuer wanted', peer)])), label('First issue', form(first_issue, [field('Peer', peer), field(denomination, text), question('List(Constant)', input_list(text)), field(amount, number)]))]))])), [input([]) | Vs?], Done?, Gs?, Gs1, Ds).
+construct(Id, request_r(X?), Gs, Ds?) :- answer_request([], X, Gs1?, _, Vs, Done), run_request_r(Id?, named(social_menu([button('Establish', [act(establish, 1, [1], [forb(identity, [])], [], [], [], [])]), button('Acquaint', [act(acquaint, 1, [1, 2], [req(identity, []), req(person, [])], [], [field(2, person, key)], [], [])]), button('Introduce', [act(introduce, 2, [1, 2, 3], [req(identity, []), req(person, []), req(knows, [at(1)]), req(knows, [at(3)])], [1, 3], [], [], [])]), button('Swap', [act(swap, 1, [1, 2, 3, 8], [req(identity, []), req(knows, [at(2)]), req(note, [at(3), at(4), at(5), at(6)])], [2, 3, 4, 5, 6], [field(7, 'amount given', number), field(8, 'issuer wanted', agent), field(9, 'type wanted', text), field(10, 'amount wanted', number)], [same(3, 1), same(3, 2), same(8, 1), same(8, 2), same(8, 3), size(6, 7)], [])]), button('Pay', [act(pay, 1, [1, 2, 3], [req(identity, []), req(knows, [at(2)]), req(note, [at(3), at(4), at(5), at(6)])], [2, 3, 4, 5, 6], [field(7, amount, number)], [same(3, 1), same(3, 2), size(6, 7)], [])]), button('Deposit', [act(deposit, 1, [1, 2, 3, 8], [req(identity, []), req(knows, [at(2)]), req(knows, [at(8)]), req(note, [at(3), at(4), at(5), at(6)])], [2, 8, 3, 4, 5, 6], [field(7, amount, number), field(9, condition, text)], [same(3, 1), same(3, 2), same(8, 3), size(6, 7)], [])]), button('Release', [act(release, 1, [1, 2, 3, 6], [req(identity, []), req(knows, [at(2)]), req(escrow_note, [at(3), at(4), at(5), at(6), at(2), at(7), at(8)])], [2, 3, 4, 5, 6, 7, 8], [field(9, amount, number)], [same(3, 1), same(3, 2), same(6, 3), size(8, 9)], [])]), button('Return', [act(return, 1, [1, 2, 3, 6], [req(identity, []), req(knows, [at(2)]), req(escrow_note, [at(3), at(4), at(5), at(2), at(6), at(7), at(8)])], [2, 3, 4, 5, 6, 7, 8], [field(9, amount, number)], [same(3, 1), same(3, 2), same(6, 3), size(8, 9)], [])]), button('Pay issuer', [act(pay_issuer, 1, [1, 2], [req(identity, []), req(knows, [at(2)]), req(note, [at(2), at(3), at(4), at(5)])], [2, 3, 4, 5], [field(6, amount, number)], [size(5, 6)], [])]), button('Redeem', [act(redeem, 1, [1, 2, 5], [req(identity, []), req(knows, [at(2)]), req(note, [at(2), any, at(3), at(4)])], [2, 3, 4], [field(5, 'issuer wanted', agent)], [same(5, 1), same(5, 2)], [])]), button('First issue', [act(first_issue, 1, [1], [req(identity, []), forb(issued_in, [any])], [], [field(2, denomination, text), field(4, amount, number)], [size(3, 4)], [])]), button('Issue', [act(issue, 1, [1], [req(identity, []), req(issued_in, [at(3)])], [3], [field(2, type, text), field(5, amount, number)], [size(4, 5)], [])])]), menu([form(propose, [field('Proposal', menu([label('Establish', form(establish, [field('Peer', peer)])), label('Acquaint', form(acquaint, [field('Peer', peer), field(person, peer)])), label('Introduce', form(introduce, [field('Peer', peer), field('Peer', peer), field('Peer', peer)])), label('Issue', form(issue, [field('Peer', peer), field(type, text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Swap', form(swap, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field('amount given', number), field('issuer wanted', peer), field('type wanted', text), field('amount wanted', number)])), label('Pay', form(pay, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Pay issuer', form(pay_issuer, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Deposit', form(deposit, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number), field('Peer', peer), field(condition, rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)])))])), label('Release', form(release, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Peer', peer), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)]))), question('List(Constant)', input_list(text)), field(amount, number)])), label('Return', form(return, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Peer', peer), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)]))), question('List(Constant)', input_list(text)), field(amount, number)])), label('Redeem', form(redeem, [field('Peer', peer), field('Peer', peer), field('Constant', text), question('List(Constant)', input_list(text)), field('issuer wanted', peer)])), label('First issue', form(first_issue, [field('Peer', peer), field(denomination, text), question('List(Constant)', input_list(text)), field(amount, number)]))]))]), form(unwill, [field('Proposal', menu([label('Establish', form(establish, [field('Peer', peer)])), label('Acquaint', form(acquaint, [field('Peer', peer), field(person, peer)])), label('Introduce', form(introduce, [field('Peer', peer), field('Peer', peer), field('Peer', peer)])), label('Issue', form(issue, [field('Peer', peer), field(type, text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Swap', form(swap, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field('amount given', number), field('issuer wanted', peer), field('type wanted', text), field('amount wanted', number)])), label('Pay', form(pay, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Pay issuer', form(pay_issuer, [field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number)])), label('Deposit', form(deposit, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), question('List(Constant)', input_list(text)), field(amount, number), field('Peer', peer), field(condition, rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)])))])), label('Release', form(release, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Peer', peer), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)]))), question('List(Constant)', input_list(text)), field(amount, number)])), label('Return', form(return, [field('Peer', peer), field('Peer', peer), field('Peer', peer), field('Constant', text), field('Constant', text), field('Peer', peer), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', text)]), form(program, [field('Module', text)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', peer)])]))), field('Peer', peer)]))), question('List(Constant)', input_list(text)), field(amount, number)])), label('Redeem', form(redeem, [field('Peer', peer), field('Peer', peer), field('Constant', text), question('List(Constant)', input_list(text)), field('issuer wanted', peer)])), label('First issue', form(first_issue, [field('Peer', peer), field(denomination, text), question('List(Constant)', input_list(text)), field(amount, number)]))]))])])), [input([]) | Vs?], Done?, Gs?, Gs1, Ds).
 construct(Id, approval_w(X), Gs, Ds?) :- present_approval([], X?, Gs1?, _, Vs, Done), run_approval_w(Id?, named(approval_sentence, form(approval, [field('Asking', menu([form(attempt, [field('Peer', shown), field('Integer', shown), field('Integer', shown), field('Class', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(issue, [field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(swap, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(pay, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(pay_issuer, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(deposit, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(release, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(return, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(redeem, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Peer', shown)]), form(first_issue, [field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)])])), field('Names', menu([shown, form(request, [field('Rho', menu([form(one, [field('Class', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(issue, [field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(swap, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(pay, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(pay_issuer, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(deposit, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(release, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(return, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(redeem, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Peer', shown)]), form(first_issue, [field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)])]))]), form(rho, [field('Proposal', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(issue, [field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(swap, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(pay, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(pay_issuer, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(deposit, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(release, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(return, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(redeem, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Peer', shown)]), form(first_issue, [field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)])]))])])), field('Integer', shown)])]))]), form(hello, [field('Peer', shown), field('Proposal', menu([form(establish, [field('Peer', shown)]), form(acquaint, [field('Peer', shown), field('Peer', shown)]), form(introduce, [field('Peer', shown), field('Peer', shown), field('Peer', shown)]), form(issue, [field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(swap, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Constant', shown), field('Integer', shown)]), form(pay, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(pay_issuer, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)]), form(deposit, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(release, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(return, [field('Peer', shown), field('Peer', shown), field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('List(Constant)', thread), field('Integer', shown)]), form(redeem, [field('Peer', shown), field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Peer', shown)]), form(first_issue, [field('Peer', shown), field('Constant', shown), field('List(Constant)', thread), field('Integer', shown)])]))])])), field('List(Word)', thread(menu([form(text, [field('String', shown)]), form(person, [field('Peer', shown)]), form(named, [field('String', shown), field('Peer', shown)]), form(valued, [field('String', shown), field('Number', shown)]), form(held, [field('Atom', menu([shown, shown, form(knows, [field('Peer', shown)]), form(note, [field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Constant', shown)]), form(issued_in, [field('Constant', shown)]), form(escrow_note, [field('Peer', shown), field('Constant', shown), field('Constant', shown), field('Peer', shown), field('Peer', shown), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)]))), field('Constant', shown)])])), field('Integer', shown)]), form(shown, [field('String', shown), field('Val', menu([form(p, [field('Peer', shown)]), form(s, [field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(c, [field('CName', rec('CName', menu([form(community, [field('Peer', shown)]), form(dot, [field('CName', ref('CName')), field('Speech', rec('Speech', form(speech, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])]))), field('Peer', shown)])))]), form(dot_any, [field('CName', ref('CName'))])])))]), form(n, [field('Integer', shown)]), form(r, [field('Real', shown)]), form(i, [field('Utterance', rec('Utterance', menu([form(utterance, [field('String', shown)]), form(program, [field('Module', shown)]), form(speech, [field('Utterance', ref('Utterance')), field('Peer', shown)])])))]), form(lv, [field('Constant', shown), field('Constant', shown)]), shown, form(v, [field('Constant', shown)]), form(st, [field('List(Constant)', thread)])]))])]))), field('YesNo', buttons([yes, no]))])), Vs?, Done?, Gs?, Gs1, Ds).
 
 procedure output(Widget(Drawn)?, Stream(Output)?, Inputs(Drawn)?, Stream(Draw(Drawn))).
@@ -5496,7 +5609,7 @@ output_add([E | Es], M, [E? | Es1?]) :- output_add(Es?, M?, Es1).
 output_add([], M, [M?]).
 
 View_open_proposal ::= establish(Peer) ; acquaint(Peer, Peer) ; introduce(Peer, Peer, Peer) ; issue(Peer, Constant, Constant, Questioned(List(Constant)), Integer) ; swap(Peer, Peer, Peer, Constant, Constant, Questioned(List(Constant)), Integer, Peer, Constant, Integer) ; pay(Peer, Peer, Peer, Constant, Constant, Questioned(List(Constant)), Integer) ; pay_issuer(Peer, Peer, Constant, Constant, Questioned(List(Constant)), Integer) ; deposit(Peer, Peer, Peer, Constant, Constant, Questioned(List(Constant)), Integer, Peer, Speech) ; release(Peer, Peer, Peer, Constant, Constant, Peer, Speech, Questioned(List(Constant)), Integer) ; return(Peer, Peer, Peer, Constant, Constant, Peer, Speech, Questioned(List(Constant)), Integer) ; redeem(Peer, Peer, Constant, Questioned(List(Constant)), Peer) ; first_issue(Peer, Constant, Questioned(List(Constant)), Integer).
-View_open_request ::= propose(View_open_proposal).
+View_open_request ::= propose(View_open_proposal) ; unwill(View_open_proposal).
 procedure join_proposal_establish_1(Formed(Peer)?, Formed(Proposal)).
 join_proposal_establish_1(formed(X1), formed(establish(X1?))).
 join_proposal_establish_1(refused, refused).
@@ -5641,8 +5754,13 @@ procedure join_request_propose_1(Formed(Proposal)?, Formed(Request)).
 join_request_propose_1(formed(X1), formed(propose(X1?))).
 join_request_propose_1(refused, refused).
 
+procedure join_request_unwill_1(Formed(Proposal)?, Formed(Request)).
+join_request_unwill_1(formed(X1), formed(unwill(X1?))).
+join_request_unwill_1(refused, refused).
+
 procedure form_request(Drawn?, Formed(Request)).
 form_request(propose(R1), F?) :- form_proposal(R1?, F1), join_request_propose_1(F1?, F).
+form_request(unwill(R1), F?) :- form_proposal(R1?, F1), join_request_unwill_1(F1?, F).
 form_request(_, refused) :- otherwise | true.
 
 procedure answer_list_constant(Path?, List(Constant), Inputs(Drawn)?, Inputs(Drawn), Done).
@@ -5670,6 +5788,7 @@ open_proposal(V, _, X?, Gs, Gs?, W?, done) :- ground(V?) | X = V?, W = V?.
 
 procedure open_request(Request?, Path?, Request, Inputs(Drawn)?, Inputs(Drawn), View_open_request, Done).
 open_request(propose(H1), P, propose(X1?), Gs, Gs1?, propose(V1?), D1?) :- path(P?, 1, Q1), open_proposal(H1?, Q1?, X1, Gs?, Gs1, V1, D1).
+open_request(unwill(H1), P, unwill(X1?), Gs, Gs1?, unwill(V1?), D1?) :- path(P?, 1, Q1), open_proposal(H1?, Q1?, X1, Gs?, Gs1, V1, D1).
 open_request(V, _, X?, Gs, Gs?, W?, done) :- ground(V?) | X = V?, W = V?.
 
 procedure answer_request(Path?, Request, Inputs(Drawn)?, Inputs(Drawn), Stream(Questioned(View_open_request)), Done).
