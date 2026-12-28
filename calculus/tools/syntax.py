@@ -17,8 +17,10 @@ origin, the label before its name.  The checks, by the names of the paper:
     W4 Computable  no computable atom has an anonymous variable
     W5 No guard    with no guard, each agent has a literal in the head
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
-                   x, given defined inductively: a variable of a primitive body atom of x or, x in Q, of the head; and the
-                   last argument of a functional computable body atom of x whose other variables are given by x
+                   x, given defined inductively: a variable of a primitive body atom of x; x in Q, a variable of the head
+                   that is not an agent variable, or that the implication creates, or that is an agent of an introductory
+                   implication that the implication is or augments; and the last argument of a functional computable body
+                   atom of x whose other variables are given by x
     Q              each guard is an agent of the implication, the agent of one of its literals
     W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
@@ -158,7 +160,7 @@ def check(n, w):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
         # W7
         def given(x):
-            return given_by(x, Q, H, B, bpos, fnc, value, vs, agents)
+            return given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agents | agentnames, created)
 
         def missing(x):
             return sorted(y for y in allvars if y != x and y not in given(x))
@@ -266,13 +268,32 @@ def grassroots(w, n):
     return 'not syntactically grassroots: no introductory implication in it or in a supercontract'
 
 
-def given_by(x, Q, H, B, bpos, fnc, value, vs, agents):
-    """The variables given by x (W7 of the Calculus at 23b9990), the least set with those of a primitive body atom of x
-    and, x in Q, those of the head, and with the last argument of a functional computable body atom of x whose other
-    variables it has.  A computable atom whose first argument is no agent, as one of numbers (sum, product, difference) or
+def introduced(Q, H, B):
+    """The agents of the introductory implications that the implication (Q, H, B) is or augments (Definition Syntax,
+    'Introduction'): each two guards x and y with x:person and y:person in the body and, in the head, an atom of x that
+    has y or an atom of y that has x.  The introductory implication has those head atoms, the two body atoms and the two
+    guards, so the head, the body and the guards of (Q, H, B) include its own, and neither creates x or y."""
+    out = set()
+    for x in Q:
+        for y in Q:
+            if x != y and (False, 'person', (x,)) in B and (False, 'person', (y,)) in B \
+                    and any(not l[0] and l[2] and l[2][0] == x and y in l[2][1:] for l in H):
+                out |= {x, y}
+    return out
+
+
+def given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agentvars, created):
+    """The variables given by x (W7 of the Calculus, record item 331, file 99 item 1; Udi, 2026-12-28 18:24 UTC), the
+    least set with those of a primitive body atom of x; with those of the head, x in Q, that are not agent variables
+    (agentvars), or that the implication creates (created), or that are agents of an introductory implication that it
+    is or augments; and with the last argument of a functional computable body atom of x whose other variables it has.
+    A computable atom whose first argument is no agent, as one of numbers (sum, product, difference) or
     of a 'Functions:' phrase written value first, is of the initiator, where the tools are to place it (Maths #37,
     2026-12-19 09:39 UTC: "A computation is of the agent x: the tools are to place a fact of numbers at the initiator")."""
-    out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)} | ({y for l in H for y in vs(l)} if x in Q else set())
+    out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
+    if x in Q:
+        intro = introduced(Q, H, B)
+        out |= {y for l in H for y in vs(l) if y not in agentvars or y in created or y in intro}
     grew = True
     while grew:
         grew = False
@@ -288,7 +309,9 @@ def given_by(x, Q, H, B, bpos, fnc, value, vs, agents):
 def selftest():
     """The cases of Audit 293 (2026-12-19 09:50 UTC): a computation fed by the head, a chain of two steps, a cycle with no
     seed, and a computable atom with an anonymous variable.  A literal is (negated, predicate, arguments), the agent
-    first; f and g are functional computable predicates of x, their value last."""
+    first; f and g are functional computable predicates of x, their value last.  The cases of an agent variable of the
+    head (record item 331): the guard X is not given the agent Y of the head, unless a body atom of X has Y, or the
+    implication creates Y, or it is or augments an introductory implication of X and Y."""
     vs = lambda l: {a for a in l[2] if a[:1].isupper()}
     value = lambda l: (l[2][-1:], l[2][:-1])
     fnc = {'f', 'g'}
@@ -299,11 +322,19 @@ def selftest():
         ('two-step chain', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'B'), F('g', 'X', 'B', 'C')], {'C'}, True),
         ('unseeded cycle', 'X', [], [], [F('f', 'X', 'N', 'M'), F('g', 'X', 'M', 'N')], {'N', 'M'}, False),
         ('another agent computes', 'X', [], [], [P('X', 'A'), F('f', 'Y', 'A', 'B')], {'B'}, False),
+        ('head agent', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, False),
+        ('head agent in the body', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'Y')], {'Y'}, True),
+        ('head agent, another has it', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'Z'), P('Z', 'Y')], {'Y'}, False),
+        ('head agent created', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, True),
+        ('introduction', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [F('person', 'X'), F('person', 'Y')], {'Y'}, True),
+        ('introduction augmented', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('r', 'Y', 'A')], [F('person', 'X'), F('person', 'Y'), P('Y', 'A')], {'Y'}, True),
+        ('two guards, no person', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [P('X', 'A'), P('Y', 'A')], {'Y'}, False),
     ]
     bad = 0
     for name, x, Q, H, B, want, holds in cases:
         bpos = [l for l in B if l[1] not in fnc]
-        got = want <= given_by(x, Q, H, B, bpos, fnc, value, vs, {'X', 'Y'})
+        created = {'Y'} if name == 'head agent created' else set()
+        got = want <= given_by(x, Q, H, B, bpos, fnc, value, vs, {'X', 'Y'}, {'X', 'Y', 'Z'}, created)
         print('%-24s %s' % (name, 'given' if got else 'not given'))
         bad += got != holds
     w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
