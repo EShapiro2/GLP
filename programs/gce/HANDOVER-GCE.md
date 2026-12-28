@@ -1,4 +1,4 @@
-# GCE handover (GCE T7, 2026-12-28 19:36 UTC)
+# GCE handover (GCE T7, 2026-12-28 19:33 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of EShapiro2/GLP.  It has no paper repo and no Cowork session.  Its record is this file, and its mail is `mail/GCE_inbox.md` of EShapiro2/Grassroots-Mail.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
@@ -31,8 +31,8 @@ The Calculus has all twelve on `spheres`.  Code T49 joined spheres 377982dbf, th
 
 - A contract's text changes only with Udi's yes to marked text, which Udi gives in a Cowork session.  The last went through Childhood #2.  Logic and Interface pragmas need no yes.
 - The owner edits `programs/gce/<dir>/NAME.txt`.  The Calculus prints `calculus/contracts/NAME`, and then `adopt.py NAME` prints `NAME.glp`: never write them by hand.  Code prints `cascade/`.
-- To check pragmas: in a worktree of `spheres` put them in `calculus/contracts/NAME/logic-pragmas.txt`, run `calculus/tools/spheres.py --tree DIR`, then in DIR/abstract `tools/gcsas.py NAME` and `tools/syntax.py NAME`.  Name the contracts: the run on all is slow.
+- To check pragmas: in a worktree of `spheres` put them in `calculus/contracts/NAME/logic-pragmas.txt`, run `calculus/tools/spheres.py --tree DIR`, then in DIR/abstract `tools/gcsas.py NAME` and `tools/syntax.py NAME`.
 - `deadline_control.py` and `concurrency_control.py` read the printed `.glp`.
-- `programs/gce/ui` is GUI's.
+- `ui` is GUI's.
 - Nimrod's pull requests: review GCE's part, and send Code the verdict.
 - Dart 3.13.7 is at storage.googleapis.com/dart-archive.  With it, and `dart pub get` in glp_runtime, `cascade.sh name` and `toglp.py --check NAME` run in the container.
