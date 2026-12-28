@@ -17,7 +17,7 @@ Code T49 started 2026-12-23 21:36 UTC in the project Grassroots Oversight, on Op
 - Pull request 256, which holds 267 since 2026-12-26 (5fe715ec1): until Udi's yes to the three items of GNA's pull request 2; then run NET.
 - 271 at 96f0534e0: GSA said yes to its content; until 256 is in, its base is on 256's head with 272's fix, and Udi's yes to GNA's four items.
 - Audit issue 338: its code is on main (d2446ffea, pull request 273).  274 is on main (78487ec86).  Open: the paper's sentences.
-- 269, then 270: until GFF's check of Yuval's revision 7acddb76d and Udi's yes to Sections 4 and 5.
+- 269, then 270: until GFF's check of Yuval's d6e2fb34b against the paper (its tests pass with main 64d076e4f) and Udi's yes to Sections 4 and 5.
 - 245, 246, 266, 237: as written on GitHub.
 - GSA's c49124c5b (task 3): until Udi's yes and the receiver's side.
 - `spheres`: it waits until the four papers (Calculus, digital, IVMAT, CSSN) are done, and nobody asks Udi for it before (Udi, 2026-12-27 17:46 UTC: "we said we do nothing till four papers are done, no?").  It needs his yes to IVMAT T2's six edits of the vGLP paper (vGLP inbox, 2026-12-27).  Its whole merge is tried 2026-12-27 and passes: /mnt/project-files/code/spheres-join-2026-12-27/join.bundle, branch `code-spheres-join`, of spheres 377982dbf, GO's f09cef279, CSSN's ab4cd978e (take 7f06d259a in its place, CSSN T23, 21:36 UTC), IVMAT T2's 813765376, GCE T6's 28b0f7a69 and main 07cee0da7.  Tell Website T10 the commit first: its cbf3260b4 on Website-site goes with it.  At his word join what changed since, print again only that, test and push.  Then tell the five threads; the screens of CSSN are taken on the Mac.
