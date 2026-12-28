@@ -173,3 +173,13 @@ vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contr
 57. **The schemas that an agent opens.**  At each view an agent opens the classes of the schemas with no guarding role (`opened1`), and `opening` went through all the schemas of the contract to find them.  The compiler prints them apart, `unguarded_schemas([S_1, ..., S_k])`, and `opening` reads these (sGLP T17, IVMAT_inbox.md, 2026-12-27 05:29 UTC).  The acts and the messages are the same.
 
 vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
+
+## The mapping to communicating implications
+
+`cvgi.py`, `cvgi_check.py` and `cvgi_run.py` are of the mapping of IVMAT 4000531, Section 2, from volition-guarded implications to communicating ones.  The compiler above does not use them: the paper has no mapping yet from communicating implications to vGLP.
+
+- **`cvgi.py TREE NAME`** prints the contract of the protocol for the contract NAME with its supercontracts, one implication a line.  TREE is `digital` of the directory that `calculus/tools/spheres.py --tree` writes, on the branch `spheres`, after `tools/gcsas.py` ran in it.  Every agent of an implication is a voter, but one that `--recipient 'introduce:Carol'` names.  `--report` lists the implications that it does not map and those with no first proposer.
+- **`cvgi_check.py FILE`** tests each printed implication: Definition "Syntax" of the Calculus but for W6, and that it is local, a communication or a meeting.
+- **`cvgi_run.py FILE SCENARIO`** takes random runs of the printed contract, and tests Safety, Termination and Liveness of Section 3 with the function σ.  The scenarios are `friends`, `three`, `ward` and `guardians`.  A run that never takes an act is no failure, so read the counts of the acts.
+
+A volition is printed as `vol(set(agents), set(literals))`.  An implication is not mapped if it has a construct that the Calculus lists in Section 5.3 as not yet in the logic: 'no one' in a place of an effect, or a count.  Nor is one that undertakes a contract given by a variable, as Undertake of Digital Ward:3: the paper has no literals of R4 for it.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at a54de07, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 4000531, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for the contract NAME with its supercontracts.
 
@@ -179,6 +179,10 @@ class Mapping:
         if any(a == '_' for l in H for a in l[2]):
             self.unmapped.append((d, 'not mapped: the head has the anonymous variable, which Definition "Syntax" of the Calculus has in the body only'))
             d['skip'] = True
+        for l in H:
+            if l[1] == 'undertake' and not l[0] and l[2][1] not in self.text.values():
+                self.unmapped.append((d, 'not mapped: %s undertakes %s, a variable, and Section 2 of the paper has no literals of R4 for it' % (l[2][0], l[2][1])))
+                d['skip'] = True
         if any(re.match(r'[<>]', a) for l in H + d['B'] for a in l[2]):
             self.unmapped.append((d, 'not mapped: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus'))
             d['skip'] = True
@@ -213,8 +217,6 @@ class Mapping:
                 out.append(L(False, 'undertook', x, self.text[c]))                       # R2
             for t in und:                                                                # R4
                 g = [k for k in self.contracts if self.text[k] == t]
-                if not g:
-                    self.unmapped.append((d, 'R4: %s undertakes %s, a variable, whose supercontracts the mapping does not have' % (x, t)))
                 for s in (self.supers[g[0]] if g else []):
                     if self.text[s] not in und:
                         out.append(L(False, 'undertook', x, self.text[s]))
@@ -276,41 +278,54 @@ class Mapping:
         """The substitutions of the variables of e by terms of d under which the two acts have one volition."""
         if len(e['ags']) != len(d['ags']) or len(e['H']) != len(d['H']):
             return []
+        name = r"(?<![A-Za-z0-9_'])%s(?![A-Za-z0-9_(])"
+
+        def terms(a, b, th):
+            """The term a of e is the term b of d: th with the variables of a, or None."""
+            vs, parts, seen = vars_of(a, e['consts']), [], []
+            for k in re.split('(' + '|'.join(name % v for v in vs) + ')', a) if vs else [a]:
+                if k in vs:
+                    parts.append('(?P=v%d)' % seen.index(k) if k in seen else r"(?P<v%d>[A-Za-z0-9_']+)" % len(seen))
+                    if k not in seen:
+                        seen.append(k)
+                else:
+                    parts.append(re.escape(k))
+            m = re.fullmatch(''.join(parts), b)
+            if not m:
+                return None
+            th = dict(th)
+            for n, v in enumerate(seen):
+                if th.setdefault(v, m.group('v%d' % n)) != m.group('v%d' % n):
+                    return None
+            return th
+
+        def heads(ls, ms, th):
+            if not ls:
+                yield th
+                return
+            for n, m in enumerate(ms):
+                if m[:2] == ls[0][:2] and len(m[2]) == len(ls[0][2]):
+                    t2 = th
+                    for a, b in zip(ls[0][2], m[2]):
+                        t2 = terms(a, b, t2) if t2 is not None else None
+                    if t2 is not None:
+                        yield from heads(ls[1:], ms[:n] + ms[n + 1:], t2)
+
+        def rest(vs, th):
+            """The other variables of e.  One over agents is an agent of d or another agent, one case for each, since
+            distinct variables over agents have distinct values in an act."""
+            if not vs:
+                yield th
+                return
+            v = vs[0]
+            for u in ([x for x in d['tvars'] if x in d['agentnames'] and x not in th.values()] if v in e['agentnames'] else []) + [v + 'x']:
+                yield from rest(vs[1:], dict(th, **{v: u}))
         out = []
         for perm in itertools.permutations(d['ags']):
-            th = dict(zip(e['ags'], perm))
-
-            def match(ls, th):
-                if not ls:
-                    return th
-                l = ls[0]
-                for m in d['H']:
-                    if m[0] == l[0] and m[1] == l[1] and len(m[2]) == len(l[2]):
-                        t2, ok = dict(th), True
-                        for a, b in zip(l[2], m[2]):
-                            vs = vars_of(a, e['consts'])
-                            pat = re.escape(a)
-                            for n, v in enumerate(vs):
-                                pat = re.sub(r"(?<![A-Za-z0-9_'])%s(?![A-Za-z0-9_(])" % v, lambda _m, n=n: '(?P<v%d>%s)' % (n, r"[A-Za-z0-9_']+"), pat, count=1)
-                                pat = re.sub(r"(?<![A-Za-z0-9_'<])%s(?![A-Za-z0-9_(>])" % v, lambda _m, n=n: '(?P=v%d)' % n, pat)
-                            mm = re.fullmatch(pat, b)
-                            if not mm:
-                                ok = False
-                                continue
-                            for n, v in enumerate(vs):
-                                if t2.setdefault(v, mm.group('v%d' % n)) != mm.group('v%d' % n):
-                                    ok = False
-                        if ok:
-                            r = match(ls[1:], t2)
-                            if r is not None:
-                                return r
-                return None
-            th = match(e['H'], th)
-            if th is not None and sorted(atom(self.own((l[0], l[1], tuple(subst(a, th) for a in l[2])))) for l in e['H']) == sorted(atom(self.own(l)) for l in d['H']):
-                for x in e['tvars']:
-                    th.setdefault(x, x + 'x')
-                if th not in out:
-                    out.append(th)
+            for th in heads(e['H'], d['H'], dict(zip(e['ags'], perm))):
+                for t2 in rest([x for x in e['tvars'] if x not in th], th):
+                    if t2 not in out:
+                        out.append(t2)
         return out
 
     # ---- the rules of Figure 1
@@ -331,7 +346,8 @@ class Mapping:
             head = [L(False, 'rec', 'Alice', 'wound(%s,Alice)' % r)] + ([] if own else [L(False, 'send', 'Alice', 'wound(%s,Alice)' % r, 'Pq')])
             who = 'an attempt by the agent, with no message' if own else 'an attempt by another agent'
             e('Wound', who + ', and an older attempt in the record', head, [L(False, 'busy', 'Alice', r), L(False, 'rec', 'Alice', 'att(Ro,_,_)'), L(False, 'older', 'Ro', r)])
-            e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'r(Alice,Kn,1)', r)])
+            if not own:              # a proposal of an agent is never older than an attempt by that agent that it agreed to
+                e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'r(Alice,Kn,1)', r)])
         e('Close', 'the abort, of an attempt that the agent voted no or unwilling on', [L(True, 'voted', 'Alice', rb), L(True, 'rec', 'Alice', 'abort(%s)' % rb)],
           [L(False, 'rec', 'Alice', 'abort(%s)' % rb), L(False, 'voted', 'Alice', rb)])
         for m, what in (('yes(%s,Bob)', 'a vote yes'), ('no(%s,Na,Ta,Bob)', 'a vote no'), ('unwilling(%s,Bob)', 'a vote unwilling'), ('wound(%s,Bob)', 'a wound'), ('wound(%s,Alice)', 'a wound of the agent')):

@@ -10,7 +10,8 @@ R1 to R4), over the agents of SCENARIO.  After each transition it computes the f
     "Implementation, Correct, Complete";
   - Lemma "Invariants", items 1 and 6: one atom of busy and one of count for an agent, one proposal of an act;
   - Lemma "Termination": the wills then stay as they are, each transition that may be taken is taken, and at the end no
-    agent has a proposal, an attempt that it agreed to, or a message to send.
+    agent has a proposal, an attempt that it agreed to, or a message to send;
+  - Proposition "Liveness": at the end no act of the scenario may be taken in the value of sigma.
 
 A scenario names the persons, the other agents, the pairs of persons who are together, and the acts that the persons
 will and withdraw at random.  The scenarios are in SCENARIOS, below.  The program prints the count of each rule's
@@ -36,6 +37,17 @@ SCENARIOS = {
         ('introduce', ('bob', 'carol', 'alice')), ('introduce', ('carol', 'bob', 'alice')),
         ('befriend', ('alice', 'bob')), ('befriend', ('bob', 'carol')), ('befriend', ('carol', 'alice')), ('befriend', ('carol', 'bob')),
         ('unfriend', ('alice', 'bob')), ('unfriend', ('carol', 'bob'))]),
+    # Digital Ward: a person creates a ward and retires it
+    'ward': dict(persons=['alice', 'bob'], others=['wendy'], meets=[('alice', 'bob')], acts=[
+        ('undertake_digital_identity', ('alice',)), ('undertake_digital_identity', ('bob',)),
+        ('undertake_digital_ward', ('alice',)), ('undertake_digital_ward', ('bob',)),
+        ('acquaint', ('alice', 'bob')), ('create', ('wendy', 'alice')), ('create', ('wendy', 'bob')), ('retire', ('wendy', 'alice'))]),
+    # Digital Guardians: the example of the paper, Ward acquaint, in which no atom of the body at the guardian names the ward or the person
+    'guardians': dict(persons=['alice', 'bob'], others=['wendy'], meets=[('alice', 'bob')], acts=[
+        ('undertake_digital_identity', ('alice',)), ('undertake_digital_identity', ('bob',)),
+        ('undertake_digital_acquaintance', ('alice',)), ('undertake_digital_acquaintance', ('bob',)),
+        ('undertake_digital_guardians', ('alice',)), ('undertake_digital_guardians', ('bob',)),
+        ('create', ('wendy', 'alice')), ('ward_acquaint', ('wendy', 'bob', 'alice'))]),
 }
 
 
@@ -69,10 +81,30 @@ def match(p, g, env):
             yield env
     elif g[0] == 'f' and g[1] == p[1] and len(g[2]) == len(p[2]):
         if p[1] == 'set':
-            for perm in itertools.permutations(g[2]):
-                yield from matches(p[2], perm, env)
+            if any(e == g for e in [close(p, env)]):
+                yield env                       # the pattern has no variable that is not in env
+            else:
+                yield from members(p[2], g[2], env)
         else:
             yield from matches(p[2], g[2], env)
+
+
+def close(p, env):
+    """The ground term of p by env, or None if p has a variable that is not in env."""
+    try:
+        return ground(p, env)
+    except KeyError:
+        return None
+
+
+def members(ps, gs, env):
+    """The extensions of env by which the terms ps are the members gs of a set, in some order."""
+    if not ps:
+        yield env
+    for n, g in enumerate(gs):
+        if ps:
+            for e in match(ps[0], g, env):
+                yield from members(ps[1:], gs[:n] + gs[n + 1:], e)
 
 
 def matches(ps, gs, env):
@@ -115,6 +147,7 @@ class Contract:
                 self.contract_of[name] = con
         for imp in self.imps:
             every = imp['head'] + [l for l in imp['body'] if l[0] == 'l'] + [l[2] for l in imp['body'] if l[0] == 'no']
+            imp['needs'] = [(show(l), l) for l in imp['body'] if l[0] == 'l' and not l[1] and self.prim(l)]
             imp['agents'] = sorted({l[3][0][1] for l in every if self.has_agent(l)})
             imp['over'] = sorted(self.types.agents(imp))
             inbody = {v for l in imp['body'] for v in self.names(l)}
@@ -217,6 +250,18 @@ class World:
             if x in imp['created'] and (a in self.persons or not self.empty(a)):
                 return None                              # R3
         return head
+
+    def possible(self, imp, seen):
+        """Each primitive atom of the body is true at some agent, each apart from the others: a quick test, whose answers
+        for one state are kept in seen.  If it fails, no act of the implication may be taken."""
+        if imp['guards'] and not self.W:
+            return False
+        for k, l in imp['needs']:
+            if k not in seen:
+                seen[k] = any(True for a in self.P for g in self.model(a, l[2]) for _ in matches(l[3], (('c', a),) + tuple(g), {}))
+            if not seen[k]:
+                return False
+        return True
 
     def instances(self, imp, text):
         """The acts of a printed implication that may be taken: (the ground head, the participants, the volition, env)."""
@@ -430,7 +475,8 @@ def run(con, sc, seed, steps, text, show_run=False):
     n = 0
     while True:
         n += 1
-        acts = [(imp, x) for imp in con.imps for x in world.instances(imp, text)]
+        seen = {}
+        acts = [(imp, x) for imp in con.imps if world.possible(imp, seen) for x in world.instances(imp, text)]
         settle = n > steps
         if settle and not acts:
             break
@@ -462,7 +508,8 @@ def run(con, sc, seed, steps, text, show_run=False):
         if why:
             fails.append('step %d, %s: %s' % (n, imp['name'], why))
         if new[0] != value[0]:
-            counts['acts of the contracts'] = counts.get('acts of the contracts', 0) + 1
+            name = [l for l in imp['head'] if l[2] == 'log'][0][3][1][2][1][1]
+            counts['act ' + name] = counts.get('act ' + name, 0) + 1
         value = new
         for x in world.P:
             if len(world.c[x].get('busy', ())) > 1:
@@ -472,6 +519,12 @@ def run(con, sc, seed, steps, text, show_run=False):
             props = [a[2:] for a in world.c[x].get('prop', ())]
             if len(set(props)) != len(props):
                 fails.append('step %d: %s has two proposals of one act' % (n, x))
+    # Proposition "Liveness": the run ended, so no act of the scenario may be taken in the value of sigma
+    for name, t in sc['acts']:
+        t = ('f', 't', tuple(('c', a) for a in t))
+        head, parts, vol, env, s = sigma.act(name, t)
+        if all((env[g][1], vol) in value[1] for g in s['guards']) and not sigma.ready(value[0], name, t):
+            fails.append('at the end the act of %s with %s may be taken' % (name, show(t)))
     for x in world.P:
         for pred in ('prop', 'busy', 'send'):
             for a in world.c[x].get(pred, ()):
