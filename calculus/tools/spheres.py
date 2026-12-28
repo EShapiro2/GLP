@@ -317,19 +317,38 @@ RULES = [
     ('Funded DAO', 'logic-pragmas.txt', 'for Prop, provided Alice is the steward of Delos,',
      'for Prop, provided Alice knows Carol, Alice is the steward of Delos,'),
     ('Liquid DAO', 'logic-pragmas.txt', "Revoke: Carol may revoke her delegation to Dave in Alice's Delos.",
-     "Revoke: Carol may revoke her delegation to Dave in Alice's Delos, provided Carol knows Alice and Carol knows Dave."),
+     "Revoke: Carol may revoke her delegation to Dave in Alice's Delos, provided Carol is a member of Alice's Delos and Carol knows Dave."),
     ('Notes', 'logic-pragmas.txt', 'for Total Dave-notes of type Other, provided Alice and Bob know each other.',
      'for Total Dave-notes of type Other, provided Alice and Bob know each other and Alice knows Dave.'),
     ('Warnings', 'logic-pragmas.txt', 'provided Alice is an officer of Orga, Orga has Bob as a participant and the current date is Day.',
      'provided Alice is an officer of Orga, Alice knows Bob, Orga has Bob as a participant and the current date is Day.'),
     ('Warnings', 'logic-pragmas.txt', 'with Text, provided Bob is a person.',
-     'with Text, provided Bob is a person, Bob knows Alice and Bob knows Orga.'),
+     "with Text, provided Bob is a person and Bob has Alice's warning in Orga of Case."),     # GCE T7, 2026-12-28 19:08 UTC
+    ('Warnings', 'logic-pragmas.txt', "Vocabulary: z holds x's warning to y = warning(z,x,y);", "Vocabulary: y has x's warning in z of k = warned(y,x,z,k); z holds x's warning to y = warning(z,x,y);"),
+    ('Warnings', 'logic-pragmas.txt', "z holds x's warning to y of k and z holds x's warning to y on d.\nAfter y answers", "z holds x's warning to y of k, z holds x's warning to y on d and y has x's warning in z of k.\nAfter y answers"),
+    ('Warnings', 'logic-pragmas.txt', "no longer z holds x's warning to y of k and no longer z holds x's warning to y on d.", "no longer z holds x's warning to y of k, no longer z holds x's warning to y on d and no longer y has x's warning in z of k."),
     ('Warnings', 'logic-pragmas.txt', 'of Case on Day, provided Alice is a person.',
      'of Case on Day, provided Alice is a person, Alice knows Bob and Alice knows Orga.'),
     ("Workers' Cooperative", 'logic-pragmas.txt', "for Bob's work, provided Carol is a member of Orga and Orga has Bob",
      "for Bob's work, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob"),
     ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Carol is a member of Orga and Orga has Bob',
      'to Bob, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob'),
+    # The same, GO T20: the act that takes a decision of Orga by the count of votes; W7 fails it for Double and Votes too (record item 314)
+    ('Central Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a governor of Orga,',
+     'with the consent of Bob, provided Alice knows Bob, Alice is a governor of Orga,'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a director of Orga,',
+     'with the consent of Bob, provided Alice knows Bob, Alice is a director of Orga,'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'at Limit, provided Alice is a director of Orga,',
+     'at Limit, provided Alice knows Carol, Alice is a director of Orga,'),
+    ("Workers' Cooperative", 'logic-pragmas.txt', "for Bob's work, provided Alice is a member of Orga,",
+     "for Bob's work, provided Alice knows Bob, Alice is a member of Orga,"),
+    ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Alice is a member of Orga,',
+     'to Bob, provided Alice knows Bob, Alice is a member of Orga,'),
+    # Distrust has no Propagate, and Alice takes sides once she knows Carol (Udi, 2026-12-28 19:13 UTC, record item 334)
+    ('Distrust', '*', '\nAlice, Bob and Carol are persons.\n', '\nAlice and Carol are persons.\n'),
+    ('Distrust', 'contract.txt', '2. ■ Propagate: Alice, who does not know Carol, may declare distrust of Carol provided her friend Bob has declared it.\n3. ■ Cease', '2. ■ Cease'),
+    ('Distrust', 'logic-pragmas.txt', '2. ■ Propagate: Alice may declare distrust of Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice does not know Carol, Alice and Bob are friends and Bob has declared distrust of Carol.\n3. ■ Cease', '2. ■ Cease'),
+    ('Separating Distrust', '*', '2. ○ Taking sides. Alice, whose friend Bob', '2. ○ Taking sides. Alice, who knows Carol and whose friend Bob'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -482,7 +501,10 @@ DIG_OF = [
 SENT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sent')
 SENT_DIG = {('AI Agents', 'logic-pragmas.txt'): ('AI-Agents-logic-pragmas.base.txt', 'AI-Agents-logic-pragmas.txt'),
             ('AI Agents', 'contract.txt'): ('AI-Agents-contract.base.txt', 'AI-Agents-contract.txt'),     # AI agents as any digital agent (Udi 2026-12-21 15:18 UTC, GAI T18 f9a975a)
-            ('Rendezvous', 'logic-pragmas.txt'): ('Rendezvous-logic-pragmas.base.txt', 'Rendezvous-logic-pragmas.txt')}     # GSA T13, audit 301, GLP ab55d03bc: the serial reserved per issuer
+            ('Rendezvous', 'logic-pragmas.txt'): ('Rendezvous-logic-pragmas.base.txt', 'Rendezvous-logic-pragmas.txt'),     # GSA T13, audit 301, GLP ab55d03bc: the serial reserved per issuer
+            # the person asks and the service gives, by the new W7 (GSA T15, 2026-12-28 19:12 UTC, docs/pending-2026-12-28/w7/ of GSG-Grassroots-Social-Graph at 468d9ef)
+            ('AppStore', 'logic-pragmas.txt'): ('AppStore-logic-pragmas.base.txt', 'AppStore-logic-pragmas.txt'),
+            ('Directory', 'logic-pragmas.txt'): ('Directory-logic-pragmas.base.txt', 'Directory-logic-pragmas.txt')}
 # AI Agents: GAI T18, 2026-12-21 08:44 UTC (spheres/review-2026-12-21/GAI/evidence/): each act with Wendy requires her attestation (audit 301, 326)
 
 
@@ -668,7 +690,7 @@ IFP_SENT = {
     'AI Agents': ['Known AI agents: the attestation records Alice holds.', 'Guardian decisions: Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Retire: Alice [Retire]', 'AI acts: Alice [Create] <name>', '  Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the AI agent Wendy.', '  Bob [AI agent acquaint] <AI agent>', '  Alice: Bob wishes that he and your AI agent Wendy know each other.', '  Alice [AI agent befriend] <AI agent>', '  Bob: Alice asks that you and her AI agent Wendy befriend.', '  Alice [AI agent unfriend] <AI agent> <person>', '  Alice [AI agents acquaint] <AI agent>', '  Bob: Alice wishes that her AI agent Wendy and your AI agent Will know each other.', '  Alice [AI agents befriend] <AI agent>', '  Bob: Alice asks that Wendy and your AI agent Will befriend.', '  Alice [AI agents of one guardian befriend] <AI agent> <other AI agent>', '  Alice [Sign] <text> [Forward]', '  Alice [Forward to an AI agent] <item> <AI agent>'],     # GAI T18, 19:28 UTC (spheres/review-2026-12-20/GAI/wards-ce1fa6e33/): only a guard proposes or is asked, and a ward is no guard
     'Provenance Groups': ['Agent message: Alice [Message]', '  Bob [Post]', '  Alice [Post own]', 'Post forward: Bob [Post forward]'],
     # Calculus T30, 2026-12-19, for Spheres T1's request of 10:39 UTC (record of Digital Grassroots Contracts, item 26, open 21): the acts of the clauses, in the form of Guardians'; an act by judgement has no button
-    'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian]', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian] <person>', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <ward> <guardian>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend] <person>', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint] <ward> <other ward>', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend] <ward>', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend] <other ward>', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it     # the fields of five lines: the tab shows the guardianship (IVMAT T2, 2026-12-27 06:39 UTC)
+    'Guardians': ['Guardianships: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Guardian decisions: Carol [Make guardian] <person>', '  Bob: Carol asks you to be a guardian of the ward Wendy.', '  Alice [Make ward guardian]', '  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.', '  Carol [End guardian]', '  Bob [Resign] [Guardian unfriend]', '  Alice [Allow] <act> [Disallow] <act>', 'Ward and person: Bob [Ward acquaint] <ward> <guardian>', '  Alice: Bob wishes that he and your ward Wendy know each other.', '  Alice [Ward befriend] <ward>', '  Bob: Alice asks that you and her ward Wendy befriend.', '  Alice [Ward unfriend]', '  Bob [Unfriend]', '  Alice [Person unfriend]', 'Wards: Alice [Wards acquaint]', '  Bob: Alice wishes that her ward Wendy and your ward Will know each other.', '  Alice [Wards befriend]', '  Bob: Alice asks that Wendy and your ward Will befriend.', '  Alice [Wards of one guardian befriend]', 'Retire: Alice [Retire]'],     # GAI T18, 19:28 UTC: the same for Guardians, with Make ward guardian; Digital Guardians takes it     # the fields of five lines: the tab shows the guardianship (IVMAT T2, 2026-12-27 06:39 UTC)
     'Ward': ['Wards: those Alice is a guardian of.', 'Create: Alice [Create] <name>', 'Retire: Alice [Retire]', 'Undertake: Alice [Undertake] <contract>'],     # the tab Wards shows the ward (IVMAT T2, 2026-12-27 02:59 UTC)
     'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
 }
@@ -684,13 +706,21 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
     'Mutual Credit': [('Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>', 'Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]')],
     'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
-    'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>')],     # GCE T6, 2026-12-23
+    'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>'),     # GCE T6, 2026-12-23
+                 ('Warn: Alice [Warn] <bob> <case>', 'Warn: Alice [Warn] <case>'), ('Answer: Bob [Answer] <orga> <alice> <case> <text>', 'Answer: Bob [Answer] <text>'), ('Withdrawal: Alice [Withdraw] <orga>', 'Withdrawal: Alice [Withdraw]')],     # GCE T7, 2026-12-28 19:08 UTC
+    'Distrust': [('Propagate: Alice [Propagate] <person>', None)],     # record item 334
+    'Disputes': [('Raise: Alice [Raise] <organisation> <arbiter> <issue> <with>', 'Raise: Alice [Raise] <issue>')],
+    'Funded DAO': [('Grant: Alice [Grant] <carol> <sum>', 'Grant: Alice [Grant] <sum>')],
+    'Liquid DAO': [('Revoke: Carol [Revoke] <alice>', 'Revoke: Carol [Revoke]')],
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),
                   ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
-    'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
+    'Public Websites': [('Mirroring: Alice [Adopt] <mira> <addr> <pages>', 'Mirroring: Alice [Adopt] <addr> <pages>'), ('  Alice [Push] <mira> <pages> [Abandon] <mira>', '  Alice [Push] <pages> [Abandon]'),     # GW T7, 2026-12-28 19:03 UTC
+                        ('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
+    'Constitution': [('Join: Bob [Join] <organisation> <officer> <votes>', 'Join: Bob [Join] <votes>'), ('  Proposer [Proposal of Orga for Join] <person>', '  Proposer [Proposal of Orga for Join]'), ('Leave, Expel: Decider [Expel] <person> <votes>', 'Leave, Expel: Decider [Expel] <votes>'), ('  Proposer [Proposal of Orga for Expel] <person>', '  Proposer [Proposal of Orga for Expel]'), ('  Decider [Officer expel] <person> <votes>', '  Decider [Officer expel] <votes>'), ('  Proposer [Proposal of Orga for Officer expel] <person>', '  Proposer [Proposal of Orga for Officer expel]'), ('  Proposer [Proposal of Orga for Amend] <amender> <amendment>', '  Proposer [Proposal of Orga for Amend] <amendment>')],
+    'Notes': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>')],
     'Directory': [('  Alice [Delist me] <dora> [Delist me unshown] <dora>', '  Alice [Delist me] <dora> <mail> <name> [Delist me unshown] <dora> <mail> <name>')],     # GSA T13, 16:04 UTC, item 5; GSA T14, 2026-12-27 20:27 UTC, item 3
-    'AppStore': [('Listing: Carol [List] [Delist]', 'Listing: Carol [List] [Delist] <prog> <bob>')],     # GSA T14, the same
+    'AppStore': [('Listing: Carol [List] [Delist] <prog> <bob>', 'Listing: Carol [List] [Delist] <prog>'), ('Install from store: Alice [Install from store] <prog> <bob>', 'Install from store: Alice [Install from store] <prog>')],     # GSA T14, the same; GSA T15, 2026-12-28 19:12 UTC
     'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)
     'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
     'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
@@ -715,11 +745,10 @@ def interfaces(abstract, digital, dname):
     """interface-pragmas.txt of each contract of the two spheres whose owner's text on GLP main has Interface pragmas
     (Spheres T1 for vGLP T40, 2026-12-19: 'carry the owners' Interface pragmas into each sphere contract'): the abstract
     X has X's, Digital X has them too, and a contract of the digital sphere alone its own."""
-    try:
-        import owners
-        files = owners.owner_files(REF)
-    except Exception:
-        return
+    import owners
+    if not owners.GLP:
+        raise SystemExit("spheres.py: no clone of GLP for the owners' Interface pragmas: set GLP_DIR")
+    files = owners.owner_files(REF)
     def text_of(n):
         if n in IFP_NONE or n[len('Digital '):] in IFP_NONE:
             return None
@@ -787,11 +816,10 @@ def implementation_of(text):
 
 
 def implementations(digital):
-    try:
-        import owners
-        files = owners.owner_files(REF)
-    except Exception:
-        return
+    import owners
+    if not owners.GLP:
+        raise SystemExit("spheres.py: no clone of GLP for the owners' Interface pragmas: set GLP_DIR")
+    files = owners.owner_files(REF)
     for n, rules in IMP_RULES.items():
         x = n[len('Digital '):] if n.startswith('Digital ') else n
         f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)

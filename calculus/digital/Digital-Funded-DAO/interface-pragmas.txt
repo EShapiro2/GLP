@@ -3,4 +3,4 @@ Interface pragmas.
 Treasury: the dao coins Alice keeps.
 Grants: the granted ones Alice paid.
 Fund: Carol [Fund] <sum>
-Grant: Alice [Grant] <carol> <sum>
+Grant: Alice [Grant] <sum>

@@ -1,8 +1,8 @@
 Warnings
 Interface pragmas.
-Warn: Alice [Warn] <bob> <case>
-Answer: Bob [Answer] <orga> <alice> <case> <text>
-Withdrawal: Alice [Withdraw] <orga>
+Warn: Alice [Warn] <case>
+Answer: Bob [Answer] <text>
+Withdrawal: Alice [Withdraw]
   Decider [Annul] <alice> <bob> <case> <day>
   Codecider: Decider asks for your consent to annul.
 Expel: Decider [Expel] <bob>
