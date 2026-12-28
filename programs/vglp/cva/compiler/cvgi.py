@@ -26,7 +26,11 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
   - older(r,r'), a computable atom: r is older than r' (the same Definition), and sum(n,m,k), n is m plus k.
 
 Before the implications it prints the declarations of the printed contract, and for each implication that it maps a line
-with its name N, its tuple t, in which ':Agent' marks a variable over agents, its voters and its recipients.
+with its name N, its tuple t, in which ':Agent' marks a variable over agents, its voters and its recipients.  The value
+of a functional computable predicate is its last argument, or its first where the declaration has 'its value first',
+as the Calculus's tools write sum(n,m,k).  A line 'Source contract' has the canonical text of a contract, as a
+constant, and those of its supercontracts; a line 'Source N' has the implication N of that contract in the set, as it is
+before the mapping.
 
 The voters of an implication are its agents, unless --recipient names an agent of an act as a recipient of it; the check
 of Section 5 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
@@ -34,6 +38,8 @@ the mapping does not reach, and those with a guard and no first proposer (Sectio
 """
 import itertools, os, re, sys
 
+PREDS = ('undertook', 'willing', 'met', 'greeted', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
+         'log', 'older')                                                             # the predicates of the protocol
 VARS = ('Kn', 'Kp', 'An', 'Ap', 'Rq', 'Ro', 'Pq', 'Kq', 'Aq', 'Mu', 'Na', 'Ta')     # the variables of the protocol
 TP = 'vgtpc'                                                                        # the canonical text of the printed contract, as a constant
 
@@ -53,8 +59,8 @@ def load(tree):
         agents, Q = L['agents'], L['Q']
         return dict(contract=L['n'], label=L['e']['label'], name=L['e']['name'], H=list(L['H']), B=list(L['B']), Q=list(Q),
                     roles=[g for g in L['e']['guards'] if '(' in g], agents=set(agents), created=set(L['created']),
-                    comp=set(L['comp']), func=set(L['func']) - set(L['comp']), pers=set(L['pers']), fnc=set(L['fnc']), refl=set(L['refl']),
-                    consts=set(L['consts']), kinds=dict(L['kinds']), agentnames=set(L['agentnames']),
+                    comp=set(L['comp']), func=set(L['func']) - set(L['comp']), pers=set(L['pers']), fcomp=set(L['fcomp']), fnc=set(L['fnc']), refl=set(L['refl']),
+                    consts=set(L['consts']), kinds=dict(L['kinds']), agentnames=set(L['agentnames']) | set(L['ag']), own=set(L['own']),
                     inits=[x for x in (Q or sorted(agents)) if not missing(x)], given={x: set(given(x)) for x in agents},
                     value=L['value'])
 
@@ -121,8 +127,8 @@ class Mapping:
             H = [L(False, 'undertake', 'Alice', self.text[c])]
             B = [L(False, 'person', 'Alice')] + [L(False, 'undertake', 'Alice', self.text[s]) for s in self.supers[c]]
             self.acts.append(dict(contract=c, label=c, name='Undertake ' + c, N='undertake_' + self.text[c], H=H, B=B, Q=['Alice'], roles=[],
-                                  agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fnc=set(), refl=set(), consts=set(),
-                                  kinds={'Alice': {'person'}}, agentnames={'Alice'}, inits=['Alice'], given={'Alice': {'Alice'}}, value=None))
+                                  agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fcomp=set(), fnc=set(), refl=set(), consts=set(),
+                                  kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], given={'Alice': {'Alice'}}, value=None))
         self.recipients = {}
         for r in recipients:
             a, x = r.rsplit(':', 1)
@@ -142,6 +148,11 @@ class Mapping:
         # a constant that the contract names, as the role Arbiter, is printed in quotes, so that it is no variable
         quote = lambda ls: [(l[0], l[1], tuple(VAR.sub(lambda m: "'%s'" % m.group(0) if m.group(0) in consts else m.group(0), a) for a in l[2])) for l in ls]
         d['H'], d['B'] = quote(d['H']), quote(d['B'])
+        # a predicate of a contract with the name of a predicate of the protocol is printed with 'of_contracts_' before it
+        apart = lambda ls: [(l[0], 'of_contracts_' + l[1] if l[1] in PREDS else l[1], l[2]) for l in ls]
+        d['H'], d['B'] = apart(d['H']), apart(d['B'])
+        for k in ('comp', 'func', 'pers', 'fnc', 'refl'):
+            d[k] = d[k] | {'of_contracts_' + x for x in d[k] if x in PREDS}
         # the head of the implication of G in the set: an agent that it creates undertakes G and its supercontracts
         H = list(d['H'])
         for z in sorted(d['created']):
@@ -162,10 +173,15 @@ class Mapping:
         d['recs'] = [x for x in ags if x in rec]
         for x in rec - set(ags):
             self.unmapped.append((d, '--recipient names %s, which is no agent of the act' % x))
+        d['skip'] = False
         if d['roles']:
             self.unmapped.append((d, 'a role in place of a guard, %s: read as the guard that it names' % ', '.join(d['roles'])))
         if any(a == '_' for l in H for a in l[2]):
-            self.unmapped.append((d, "'no one' in a place of an effect: the head is printed as it is"))
+            self.unmapped.append((d, 'not mapped: the head has the anonymous variable, which Definition "Syntax" of the Calculus has in the body only'))
+            d['skip'] = True
+        if any(re.match(r'[<>]', a) for l in H + d['B'] for a in l[2]):
+            self.unmapped.append((d, 'not mapped: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus'))
+            d['skip'] = True
 
     def own(self, l):
         """A literal of a contract as the printed contract has it: undertook for undertake."""
@@ -273,11 +289,17 @@ class Mapping:
                         t2, ok = dict(th), True
                         for a, b in zip(l[2], m[2]):
                             vs = vars_of(a, e['consts'])
-                            if vs == [a]:
-                                if t2.setdefault(a, b) != b:
-                                    ok = False
-                            elif subst(a, t2) != b:
+                            pat = re.escape(a)
+                            for n, v in enumerate(vs):
+                                pat = re.sub(r"(?<![A-Za-z0-9_'])%s(?![A-Za-z0-9_(])" % v, lambda _m, n=n: '(?P<v%d>%s)' % (n, r"[A-Za-z0-9_']+"), pat, count=1)
+                                pat = re.sub(r"(?<![A-Za-z0-9_'<])%s(?![A-Za-z0-9_(>])" % v, lambda _m, n=n: '(?P=v%d)' % n, pat)
+                            mm = re.fullmatch(pat, b)
+                            if not mm:
                                 ok = False
+                                continue
+                            for n, v in enumerate(vs):
+                                if t2.setdefault(v, mm.group('v%d' % n)) != mm.group('v%d' % n):
+                                    ok = False
                         if ok:
                             r = match(ls[1:], t2)
                             if r is not None:
@@ -331,7 +353,9 @@ class Mapping:
     def map(self, d):
         e, N, T, i, Q, V = self.emit, d['N'], d['T'], d['i'], d['Q'], d['voters']
         of = '%s %s' % (d['label'], d['name'])
-        props = self.proposers(d)
+        props = [] if d['skip'] else self.proposers(d)
+        if d['skip']:
+            return
         if not props:
             self.unmapped.append((d, 'no guard, and no initiator such that each other agent occurs in a primitive atom of its B'))
             return
@@ -487,7 +511,8 @@ class Mapping:
                     continue
                 agentless = l[1] in d['comp'] and not (l[2] and l[2][0] in d['agents'])
                 args = l[2] if agentless else l[2][1:]
-                kind = ('computable' if l[1] in d['comp'] else 'primitive', l[1] in d['fnc'] if l[1] in d['comp'] else l[1] in d['func'], l[1] in d['refl'], l[1] in d['pers'], agentless)
+                first = l[1] in d['comp'] and l[1] in d['fnc'] and not (l[1] == 'today' or l[1] in d['fcomp'])
+                kind = ('computable' if l[1] in d['comp'] else 'primitive', l[1] in d['fnc'] if l[1] in d['comp'] else l[1] in d['func'], l[1] in d['refl'], l[1] in d['pers'], agentless, first)
                 e = preds.setdefault(l[1], [kind, [False] * len(args)])
                 if e[0] != kind or len(e[1]) != len(args):
                     self.unmapped.append((d, 'the predicate %s has two declarations among the contracts' % l[1]))
@@ -495,14 +520,19 @@ class Mapping:
                 for j, a in enumerate(args):
                     e[1][j] = e[1][j] or a in d['agentnames']
         for name in sorted(preds):
-            (kind, fun, refl, pers, agentless), places = preds[name]
-            out.append('Declaration: %s%s predicate %s(%s)%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on), kind,
-                                                               name, ','.join('Agent' if a else 'Any' for a in places), ', with no agent' if agentless else ''))
+            (kind, fun, refl, pers, agentless, first), places = preds[name]
+            out.append('Declaration: %s%s predicate %s(%s)%s%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on), kind,
+                                                                 name, ','.join('Agent' if a else 'Any' for a in places), ', with no agent' if agentless else '',
+                                                                 ', its value first' if first else ''))
         out.append('Declaration: computable predicate older(Attempt,Attempt), with no agent.')
         if 'sum' not in preds:
-            out.append('Declaration: functional computable predicate sum(Number,Number,Number), with no agent.')
+            out.append('Declaration: functional computable predicate sum(Number,Number,Number), with no agent, its value first.')
+        for c in self.contracts:
+            out.append('Source contract %s: %s; supercontracts %s.' % (self.text[c], c, ', '.join(self.text[x] for x in self.supers[c]) or 'none'))
         for d in self.acts:
-            if self.proposers(d):
+            if self.proposers(d) and not d['skip']:
+                out.append('Source %s: %s; %s <- %s%s.' % (d['N'], self.text[d['contract']], ', '.join(show(l) for l in d['H']), ', '.join(show(l) for l in d['B']),
+                                                           ' guarded by ' + ', '.join(d['Q']) if d['Q'] else ''))
                 out.append('Implication %s: %s %s of %s; t(%s); voters %s; recipients %s.' % (
                     d['N'], d['label'], d['name'], d['contract'], ','.join(x + (':Agent' if x in d['agentnames'] else '') for x in d['tvars']),
                     ', '.join(d['voters']), ', '.join(d['recs']) or 'none'))

@@ -15,9 +15,6 @@ It also has the reader of FILE, which cvgi_run.py takes from here.
 """
 import re, sys
 
-VALUE_FIRST = {'sum', 'product', 'difference'}      # the tools write the value of these first: sum(n,m,k), n is m plus k
-
-
 # ---- the reader
 
 def split(s, sep=','):
@@ -51,6 +48,10 @@ def term(s):
         return ('f', m.group(1), [term(a) for a in split(m.group(2))])
     if re.fullmatch(r"[A-Z][A-Za-z0-9]*", s):
         return ('v', s)
+    if '@' in s and "'" not in s:                    # Item@Alice, as the Calculus's tools write an item that Alice signed
+        return ('f', '@', [term(a) for a in s.split('@', 1)])
+    if s.startswith('#'):
+        return ('f', '#', [term(s[1:])])
     return ('c', s)
 
 
@@ -71,12 +72,12 @@ def read(path):
     decl, acts, imps = {}, {}, []
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         line = line.rstrip('\n')
-        if not line or line.startswith('Contract '):
+        if not line or line.startswith('Contract ') or line.startswith('Source '):
             continue
         if line.startswith('Declaration: '):
-            m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)(, with no agent)?\.", line)
+            m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)(, with no agent)?(, its value first)?\.", line)
             assert m, 'line %d: %s' % (n, line)
-            decl[m.group(3)] = dict(kind=m.group(2), mods=set(m.group(1).split()), types=[x for x in m.group(4).split(',') if x], agent=not m.group(5))
+            decl[m.group(3)] = dict(kind=m.group(2), mods=set(m.group(1).split()), types=[x for x in m.group(4).split(',') if x], agent=not m.group(5), first=bool(m.group(6)))
             continue
         if line.startswith('Implication '):
             m = re.fullmatch(r"Implication (\w+): (.*); t\((.*?)\); voters (.*?); recipients (.*?)\.", line)
@@ -282,7 +283,7 @@ def check(decl, acts, imp, types):
             for l in plain:
                 if not l[1] and not prim(l) and 'functional' in mods(l) and (at(l) == x or not has_agent(l)):
                     ts = l[3][1:] if has_agent(l) else l[3]
-                    val, rest = (ts[0], ts[1:]) if l[2] in VALUE_FIRST else (ts[-1], ts[:-1])
+                    val, rest = (ts[0], ts[1:]) if decl[l[2]]['first'] else (ts[-1], ts[:-1])
                     if set(variables(rest)) <= g and not set(variables(val)) <= g:
                         g |= set(variables(val))
                         grew = True
