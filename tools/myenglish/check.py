@@ -506,7 +506,9 @@ SYNTAX = [
     ('a question listing the mechanics after a colon', r"Q:[^?\n]*\w:\s[^?\n]*\?", 'one short question (Udi, 2026-11-26 22:06 UTC)'),
     # Udi, 2026-11-28 14:53 to 15:19 UTC, to vGLP #30, style guide 12: "Something of a certain class ... is x if
     # [certain conditions hold of x]"; never "an x is so and so".
-    ('a definition that starts with the defined term', r"(?:^|[.;:]\s+)An? [a-z]+(?: [a-z]+)?(?: [a-z])?(?: of [A-Z]\w*)? is an? [a-z]+(?: [^\s.;]+){3,}",
+    # A relative clause defines no term: "A guardian that is a ward takes its acts by its guardians in turn"
+    # (reported by Maths #50, 2026-12-28 14:58 UTC; Code T50).
+    ('a definition that starts with the defined term', r"(?:^|[.;:]\s+)An? [a-z]+(?: (?!(?:that|which|who|whose)\b)[a-z]+)?(?: [a-z])?(?: of [A-Z]\w*)? is an? [a-z]+(?: [^\s.;]+){3,}",
      'name the larger class first: "A proper ground instance a of an implication of G is an act of G" (Udi, 2026-11-28 15:18 UTC, style guide 12)'),
     ('a defined kind left as a condition', r"\bis an? [^.;]{1,60}?\bif (?:it|they) (?:is|are) (?!not\b)[a-z]+\s*(?:[.;]|$)",
      'put the kind in: "A proper ground instance a of an implication of G is an act of G" (Udi, 2026-11-28 15:06 UTC)'),
