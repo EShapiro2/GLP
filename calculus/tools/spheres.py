@@ -700,7 +700,8 @@ IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
-    'Warded Groups': [('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None)],     # a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
+    'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
+                      ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None)],     # a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
     # Establish, the act by which GLP gives a person identity, which toglp.py adds to the term: no clause of the spheres has it, so its button is in the first line of a clause (CSSN T23 and IVMAT T2, 2026-12-27)
     'Acquaintance': [('Acquaint: Alice [Acquaint] <person>', 'Acquaint: Alice [Establish]\n  Alice [Acquaint] <person>')],
     # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
