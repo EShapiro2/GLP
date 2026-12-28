@@ -6,18 +6,23 @@
 # refuses protocol 8 at the handshake, so the servers and the phones move
 # together).  Run from the Mac by Udi; it changes the VPS.
 #
-#   bash tools/live/update_servers.sh <commit of main>          show what it would do
-#   bash tools/live/update_servers.sh <commit of main> --go     do it
+#   bash tools/live/update_servers.sh <commit of main>                       show what it would do
+#   bash tools/live/update_servers.sh <commit of main> --go                  do it, the queues kept
+#   bash tools/live/update_servers.sh <commit of main> --go --move-queues    do it, the queues moved aside
 #
 # What it does on the VPS, as root:
 #   1. shows what runs now: the clone's commit, the two units, the two queues;
 #   2. fetches the clone at /srv/glp, fast-forwards it to the commit given (not to
 #      main's tip, which may have moved on), and checks it is there;
 #   3. stops the two units;
-#   4. moves each layer's queue file aside, into /var/lib/glp/queues-before-<commit>/:
-#      a kept message saved by protocol 8 has no senderMessageId, and a queue
-#      holding one is refused when read, so the server would not start (GNA's
-#      appendix, The queue).  The keys, the agents' state and the listings stay.
+#   4. with --move-queues, moves each layer's queue file aside, into
+#      /var/lib/glp/queues-before-<commit>/: a kept message saved by protocol 8
+#      has no senderMessageId, and a queue holding one is refused when read, so
+#      the server would not start (GNA's appendix, The queue).  Without it the
+#      queues stay, as an update that keeps the protocol needs (Code T50,
+#      2026-12-28: until then every update moved them aside, and the messages
+#      kept for delivery were lost).  The keys, the agents' state and the
+#      listings stay.
 #   5. installs the rendezvous unit from the clone (it carries --state-file) and
 #      the directory's, builds the directory's executable into /srv/directory;
 #   6. starts the two units and shows their state and last log lines.
@@ -25,8 +30,9 @@
 set -euo pipefail
 COMMIT="${1:?the commit of main the servers are to run}"
 GO="${2:-}"
+QUEUES="${3:-}"
 VPS="${VPS:-root@162.35.126.126}"
-ssh -o ConnectTimeout=10 "$VPS" COMMIT="$COMMIT" GO="$GO" bash -s <<'REMOTE'
+ssh -o ConnectTimeout=10 "$VPS" COMMIT="$COMMIT" GO="$GO" QUEUES="$QUEUES" bash -s <<'REMOTE'
 set -euo pipefail
 export PATH=/opt/flutter/bin:$PATH
 say() { printf '\n== %s\n' "$*"; }
@@ -47,11 +53,15 @@ HEAD=$(git -C /srv/glp rev-parse HEAD)
 case "$HEAD" in "$COMMIT"*) echo "clone at $HEAD" ;; *) echo "the clone is at $HEAD, not $COMMIT: stopping, nothing restarted"; exit 1 ;; esac
 say "stop the two units"
 systemctl stop rendezvous directory
-say "move the queues aside"
-B=/var/lib/glp/queues-before-${COMMIT:0:8}
-mkdir -p "$B"
-for q in rv-queue.json gds-queue.json; do [ -f /var/lib/glp/$q ] && mv /var/lib/glp/$q "$B/" && echo "moved $q to $B"; done
-chown -R glp:glp "$B"
+if [ "$QUEUES" = "--move-queues" ]; then
+  say "move the queues aside"
+  B=/var/lib/glp/queues-before-${COMMIT:0:8}
+  mkdir -p "$B"
+  for q in rv-queue.json gds-queue.json; do [ -f /var/lib/glp/$q ] && mv /var/lib/glp/$q "$B/" && echo "moved $q to $B"; done
+  chown -R glp:glp "$B"
+else
+  say "the queues stay"
+fi
 say "install the units and build the directory"
 cp /srv/glp/networking/glue/deploy/rendezvous.service /etc/systemd/system/rendezvous.service
 cp /srv/glp/servers/directory/deploy/directory.service /etc/systemd/system/directory.service
