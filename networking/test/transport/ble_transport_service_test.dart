@@ -1106,6 +1106,79 @@ void main() {
     });
   });
 
+  group('BleTransportService — a link whose first contact is refused', () {
+    const pathId = 'peripheral:stranger';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late List<Uint8List> received;
+
+    BlePath path(BlePathState state) => BlePath(
+          pathId: pathId,
+          role: BleRole.peripheral,
+          state: state,
+          rssi: null,
+          mtu: 515,
+          canSend: state == BlePathState.ready,
+        );
+
+    Future<void> start(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      transport = BleTransportService(
+        identity: await _makeIdentity(),
+        store: Store<AppState>(appReducer, initialState: AppState.initial),
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      received = [];
+      final sub = transport.dataStream.listen((e) => received.add(e.data));
+      addTearDown(sub.cancel);
+      callbacks.pushPath(path(BlePathState.ready));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('iOS: the peer that dialed is heard again on it, as iOS cannot end '
+        'the link', () async {
+      await start(TargetPlatform.iOS);
+      // The iOS plugin's answer to a disconnect of an inbound link: it forgets
+      // the peer's subscription, and the radio link stands.
+      var subscribed = true;
+      hostApi.onDisconnect = (_) {
+        subscribed = false;
+        callbacks.pushPath(path(BlePathState.disconnected));
+      };
+
+      await transport.dropRefusedLink(pathId);
+      await Future<void>.delayed(Duration.zero);
+
+      // The peer's next ANNOUNCE, a heartbeat later, on the link it holds.
+      callbacks.pushPath(
+          path(subscribed ? BlePathState.ready : BlePathState.connected));
+      callbacks.pushPayload(BlePayload(
+        pathId: pathId,
+        role: BleRole.peripheral,
+        value: Uint8List.fromList([1, 2, 3]),
+        rssi: null,
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, hasLength(1),
+          reason: 'the trust may be open by now, and the peer has no other '
+              'link to come on');
+    });
+
+    test('Android: the link is ended', () async {
+      await start(TargetPlatform.android);
+      await transport.dropRefusedLink(pathId);
+      expect(hostApi.calls, contains('disconnect:$pathId'));
+    });
+  });
+
   group('BleTransportService — symmetric connection invariants', () {
     test(
         'a path that is `subscribed` but not yet `ready` does NOT count as '

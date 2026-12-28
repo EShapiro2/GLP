@@ -4676,7 +4676,7 @@ class GrassrootsNetwork {
           _noiseSessions.hasSession(PeerTransport.bleDirect, carrier)) {
         return;
       }
-      unawaited(_bleService?.disconnectDevice(bleDeviceId));
+      unawaited(_bleService?.dropRefusedLink(bleDeviceId));
     };
 
     // BLE-level disconnect cleans up the per-transport Noise session.

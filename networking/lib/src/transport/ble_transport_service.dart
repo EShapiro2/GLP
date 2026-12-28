@@ -758,6 +758,18 @@ class BleTransportService extends TransportService {
     }
   }
 
+  /// Drop the link [pathId], on which a first contact was refused.
+  ///
+  /// iOS gives no way to end a link that the peer dialed. Its plugin only
+  /// forgets the peer's subscription, after which nothing that comes on the
+  /// link is received, though the peer still holds it and can open no other.
+  /// So there the link is left alone: what came on it is ignored, and the
+  /// peer is heard again once the trust is Open.
+  Future<void> dropRefusedLink(String pathId) async {
+    if (_isApple && _roleFromPathId(pathId) == BleRole.peripheral) return;
+    await disconnectDevice(pathId);
+  }
+
   /// Process an incoming raw BLE packet. Deserializes and forwards to the
   /// MessageRouter via [onBlePacketReceived]. `rssi` is nullable because
   /// peripheral-role payloads carry no remote-RSSI measurement on either
