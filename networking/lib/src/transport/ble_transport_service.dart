@@ -303,17 +303,7 @@ class BleTransportService extends TransportService {
     try {
       try {
         final slot = GrassrootsIdentity.currentBleSlot();
-        await _ble.startAdvertising(
-          // The rotating current-slot beacon — a discovery/recognition hint.
-          serviceUuid:
-              GrassrootsIdentity.deriveServiceUuidForSlot(
-                  identity.publicKey, slot),
-          characteristicUuid: _grassrootsCharacteristicUuid,
-          // The stable data plane: beacon rotation never rebuilds the GATT
-          // service or drops live peripheral links.
-          gattServiceUuid: _grassrootsGattServiceUuid,
-          bondless: true,
-        );
+        await _advertise(slot);
         _advertisedSlot = slot;
         anyStarted = true;
         _armSlotRotation();
@@ -387,17 +377,10 @@ class BleTransportService extends TransportService {
       // are not advertising.
       if (_advertisedSlot != null &&
           slot != _advertisedSlot) {
-        final beacon =
-            GrassrootsIdentity.deriveServiceUuidForSlot(identity.publicKey, slot);
         try {
-          await _ble.startAdvertising(
-            serviceUuid: beacon,
-            characteristicUuid: _grassrootsCharacteristicUuid,
-            gattServiceUuid: _grassrootsGattServiceUuid,
-            bondless: true,
-          );
+          await _advertise(slot);
           _advertisedSlot = slot;
-          debugPrint('[ble] slot rotated to $slot — advertising $beacon');
+          debugPrint('[ble] slot rotated to $slot — advertising its beacon');
         } catch (e) {
           // Leave _advertisedSlot unchanged so the next tick retries.
           debugPrint('[ble] slot re-advertise failed (will retry): $e');
@@ -860,6 +843,10 @@ class BleTransportService extends TransportService {
     }
 
     if (!_leftoverCentralPathsEnded) unawaited(_endLeftoverCentralPaths());
+    if (!_beaconRestated) {
+      _beaconRestated = true;
+      if (_advertisedSlot != null) unawaited(_restateBeacon());
+    }
 
     // Adapter came back on. iOS resumes deferred scan/advertise itself, but
     // Android throws on a powered-off call so the prior start was dropped.
@@ -870,6 +857,38 @@ class BleTransportService extends TransportService {
       unawaited(start());
     }
   }
+
+  /// Whether [_restateBeacon] had its turn, when the adapter was first on.
+  bool _beaconRestated = false;
+
+  /// Advertise the beacon once more, after a [start] made before the adapter
+  /// was first on.
+  ///
+  /// iOS hands a restarted app the GATT service of its former process
+  /// (`willRestoreState`) after [start] and before the adapter is on. The
+  /// plugin then advertises that service's fixed UUID in place of the beacon,
+  /// and friends would not recognize this device until the next slot.
+  Future<void> _restateBeacon() async {
+    final slot = GrassrootsIdentity.currentBleSlot();
+    try {
+      await _advertise(slot);
+      _advertisedSlot = slot;
+    } catch (e) {
+      debugPrint('[ble] advertising again failed: $e');
+    }
+  }
+
+  /// Advertise the beacon of [slot].
+  Future<void> _advertise(int slot) => _ble.startAdvertising(
+        // The rotating beacon — a discovery/recognition hint.
+        serviceUuid: GrassrootsIdentity.deriveServiceUuidForSlot(
+            identity.publicKey, slot),
+        characteristicUuid: _grassrootsCharacteristicUuid,
+        // The stable data plane: beacon rotation never rebuilds the GATT
+        // service or drops live peripheral links.
+        gattServiceUuid: _grassrootsGattServiceUuid,
+        bondless: true,
+      );
 
   /// End the central paths that a former process of this app left behind.
   ///

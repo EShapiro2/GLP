@@ -1925,6 +1925,34 @@ void main() {
       });
     }
 
+    test(
+        'iOS advertises again when Bluetooth is first on, and only then',
+        () async {
+      final identity = await _makeIdentity();
+      final (hostApi, callbacks, _, transport) =
+          await build(identity, platform: TargetPlatform.iOS);
+      List<String> advertised() => hostApi.calls
+          .where((c) => c.startsWith('startAdvertising:'))
+          .toList();
+
+      await transport.start();
+      expect(advertised(), hasLength(1));
+      // Here iOS hands the plugin the former process's service, and the
+      // plugin takes its fixed UUID for the one to advertise.
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+      expect(advertised(), hasLength(2),
+          reason: 'Else friends see the fixed UUID, which does not carry the '
+              'token, until the next slot.');
+      final uuid = advertised().last.substring('startAdvertising:'.length);
+      expect(GrassrootsIdentity.candidateServiceUuids(identity.publicKey),
+          contains(uuid));
+
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+      expect(advertised(), hasLength(2));
+    });
+
     test('iOS keeps its own dial when Bluetooth is reported on again',
         () async {
       final (hostApi, callbacks, _, _) = await build(
