@@ -42,11 +42,12 @@ SCENARIOS = {
         ('undertake_digital_identity', ('alice',)), ('undertake_digital_identity', ('bob',)),
         ('undertake_digital_ward', ('alice',)), ('undertake_digital_ward', ('bob',)),
         ('acquaint', ('alice', 'bob')), ('create', ('wendy', 'alice')), ('create', ('wendy', 'bob')), ('retire', ('wendy', 'alice'))]),
-    # Digital Guardians: the example of the paper, Ward acquaint, in which no atom of the body at the guardian names the ward or the person
+    # Digital Guardians: the example of the paper, Ward acquaint
     'guardians': dict(persons=['alice', 'bob'], others=['wendy'], meets=[('alice', 'bob')], acts=[
         ('undertake_digital_identity', ('alice',)), ('undertake_digital_identity', ('bob',)),
         ('undertake_digital_acquaintance', ('alice',)), ('undertake_digital_acquaintance', ('bob',)),
         ('undertake_digital_guardians', ('alice',)), ('undertake_digital_guardians', ('bob',)),
+        ('acquaint_of_digital_acquaintance_1_in_digital_guardians', ('alice', 'bob')),
         ('create', ('wendy', 'alice')), ('ward_acquaint', ('wendy', 'bob', 'alice'))]),
 }
 
