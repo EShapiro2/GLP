@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.3 and cites a clause as Shareholding Corporation:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Corporation, instantiating its bylaws and restricting it.
-% Last changed: 2026-12-27, by GO T19: the Interface lines of an act of two organisations have no field for the officer of the other party, whom the proposer knows.
+% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
 % Schemas: Shareholding-Corporation.glp beside this file.
 Shareholding Corporation
 Shareholding Corporation inherits from Corporation and Shares.
@@ -39,11 +39,11 @@ Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> 
   Bob: Alice asks to swap coins with you.
   AliceOfficer [Swap for Alice] <denomination>
   Bob: AliceOfficer asks to swap coins of the organisation Alice with you.
-  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>
+  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Alice for Swap]
   Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>
   BobOfficer: Alice asks to swap coins with your organisation Bob.
-  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>
+  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Bob for Swap]
   AliceOfficer [Swap for Alice and Bob] <denomination>
   BobOfficer: AliceOfficer asks to swap coins of the organisation Alice with your organisation Bob.
@@ -51,11 +51,11 @@ Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> 
   Carol: Alice asks to deposit coins with you.
   AliceOfficer [Deposit for Alice] <denomination>
   Carol: AliceOfficer asks to deposit coins of the organisation Alice with you.
-  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>
+  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>
   Voter [Vote of Alice for Deposit]
   Alice [Deposit for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit coins with your organisation Carol.
-  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>
+  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>
   Voter [Vote of Carol for Deposit]
   AliceOfficer [Deposit for Alice and Carol] <denomination>
   CarolOfficer: AliceOfficer asks to deposit coins of the organisation Alice with your organisation Carol.
@@ -63,11 +63,11 @@ Pay: Alice [Pay] <amount>
   Bob: Alice asks to pay you coins or bonds.
   AliceOfficer [Pay for Alice] <denomination>
   Bob: AliceOfficer asks to pay coins of the organisation Alice to you.
-  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>
+  Proposer [Proposal of Alice for Pay] <amount> <type>
   Voter [Vote of Alice for Pay]
   Alice [Pay for Bob] <officer of the other party> <amount>
   BobOfficer: Alice asks to pay coins to your organisation Bob.
-  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>
+  Proposer [Proposal of Bob for Pay] <amount> <type>
   Voter [Vote of Bob for Pay]
   AliceOfficer [Pay for Alice and Bob] <denomination>
   BobOfficer: AliceOfficer asks to pay coins of the organisation Alice to your organisation Bob.
@@ -75,11 +75,11 @@ Escrow: Carol [Release] <amount>
   Bob: Carol asks to release coins or bonds to you.
   CarolOfficer [Release for Carol] <denomination>
   Bob: CarolOfficer asks to release coins held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>
+  Proposer [Proposal of Carol for Release] <amount> <type> <condition>
   Voter [Vote of Carol for Release]
   Carol [Release for Bob] <officer of the other party> <amount>
   BobOfficer: Carol asks to release coins to your organisation Bob.
-  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>
+  Proposer [Proposal of Bob for Release] <amount> <type> <condition>
   Voter [Vote of Bob for Release]
   CarolOfficer [Release for Carol and Bob] <denomination>
   BobOfficer: CarolOfficer asks to release coins held by the organisation Carol to your organisation Bob.
@@ -87,11 +87,11 @@ Escrow: Carol [Release] <amount>
   Alice: Carol asks to return coins or bonds to you.
   CarolOfficer [Return for Carol] <denomination>
   Alice: CarolOfficer asks to return coins held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>
+  Proposer [Proposal of Carol for Return] <amount> <type> <condition>
   Voter [Vote of Carol for Return]
   Carol [Return for Alice] <officer of the other party> <amount>
   AliceOfficer: Carol asks to return coins to your organisation Alice.
-  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>
+  Proposer [Proposal of Alice for Return] <amount> <type> <condition>
   Voter [Vote of Alice for Return]
   CarolOfficer [Return for Carol and Alice] <denomination>
   AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.

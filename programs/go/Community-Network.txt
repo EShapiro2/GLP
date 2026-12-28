@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 5, Grassroots Network Organisations and cites a clause as Community Network:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Organisation and Denominated Currencies, restricting and strengthening Organisation (Udi, 2026-11-20, to GO #14).
-% Last changed: 2026-12-27, by GO T19: the Interface lines of an act of two organisations have no field for the officer of the other party, whom the proposer knows.
+% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
 % Schemas: Community-Network.glp beside this file.
 Community Network
 Community Network inherits from Backed Community Bank (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
@@ -17,7 +17,7 @@ Community Network extends Backed Community Bank, and augments it (SGC, Sovereign
 A *community network* is created by a backed community, and uses its community coins. Its bylaws name the role *arbiter*. A *provider* is a member of the community whose *stake*, the community coins they hold, is at least *S*, a number of community coins, and a *customer* is a member of the community who accepts community coins. A *dispute* is over community coins locked between a provider and a customer, on *terms* that set the arbiter's fee.
 Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Deal an agreement, S, Held, Sum, Total, Pot, Back, Rest, Part and Fee numbers; in clause 2 Alice is the customer and Bob the provider.
 1. ■ Set stake: Those who decide for Orga may set the stake of Orga at S, provided Orga is an organisation.
-2. ■ Arbitration. Raise: Alice may raise to Carol her dispute with the provider Bob over Deal in Orga, provided Sum and Total Gov-coins are locked in Orga on Deal between the provider Bob and the customer Alice and Carol is an arbiter of Orga. Provider raise: Bob may raise to Carol his dispute with the customer Alice over Deal in Orga, provided Sum and Total Gov-coins are locked in Orga on Deal between the provider Bob and the customer Alice and Carol is an arbiter of Orga. Arbitrate: Carol may decide the release of Back Gov-coins to Alice and Rest Gov-coins to Bob of the Sum and Total locked between them on Deal in Orga less her fee Fee, provided the terms of Deal set the arbiter's fee at Fee, Pot is Sum plus Total, Part is Back plus Rest and Pot is Part plus Fee. Arbitrate for the customer: Carol may decide the release of Back Gov-coins to the customer Alice of the Sum and Total locked with the provider Bob on Deal in Orga less her fee Fee, provided the terms of Deal set the arbiter's fee at Fee, Pot is Sum plus Total and Pot is Back plus Fee. Arbitrate for the provider: Carol may decide the release of Rest Gov-coins to the provider Bob of the Sum and Total locked with the customer Alice on Deal in Orga less her fee Fee, provided the terms of Deal set the arbiter's fee at Fee, Pot is Sum plus Total and Pot is Rest plus Fee. Arbitrate without fee: Carol may decide the release without fee of Back Gov-coins to Alice and Rest Gov-coins to Bob of the Sum and Total locked between them on Deal in Orga, provided the terms of Deal set the arbiter's fee at Fee, Fee is less than 1, Pot is Sum plus Total and Pot is Back plus Rest. Arbitrate for the customer without fee: Carol may decide the release without fee to the customer Alice of the Sum and Total Gov-coins locked with the provider Bob on Deal in Orga, provided the terms of Deal set the arbiter's fee at Fee and Fee is less than 1. Arbitrate for the provider without fee: Carol may decide the release without fee to the provider Bob of the Sum and Total Gov-coins locked with the customer Alice on Deal in Orga, provided the terms of Deal set the arbiter's fee at Fee and Fee is less than 1. Arbitrate for the fee: Carol may decide the release as her fee of the Sum and Total Gov-coins locked between the provider Bob and the customer Alice on Deal in Orga, provided the terms of Deal set the arbiter's fee at Pot and Pot is Sum plus Total. The coins are released less the fee the terms set, which is released to Carol.
+2. ■ Arbitration. Raise: Alice may raise to Carol her dispute with the provider Bob over Deal in Orga, provided Alice knows Carol, Sum and Total Gov-coins are locked in Orga on Deal between the provider Bob and the customer Alice and Carol is an arbiter of Orga. Provider raise: Bob may raise to Carol his dispute with the customer Alice over Deal in Orga, provided Bob knows Carol, Sum and Total Gov-coins are locked in Orga on Deal between the provider Bob and the customer Alice and Carol is an arbiter of Orga. Arbitrate: Carol may decide the release of Back Gov-coins to Alice and Rest Gov-coins to Bob of the Sum and Total locked between them on Deal in Orga less her fee Fee, provided the terms of Deal set the arbiter's fee at Fee, Pot is Sum plus Total, Part is Back plus Rest and Pot is Part plus Fee. Arbitrate for the customer: Carol may decide the release of Back Gov-coins to the customer Alice of the Sum and Total locked with the provider Bob on Deal in Orga less her fee Fee, provided the terms of Deal set the arbiter's fee at Fee, Pot is Sum plus Total and Pot is Back plus Fee. Arbitrate for the provider: Carol may decide the release of Rest Gov-coins to the provider Bob of the Sum and Total locked with the customer Alice on Deal in Orga less her fee Fee, provided the terms of Deal set the arbiter's fee at Fee, Pot is Sum plus Total and Pot is Rest plus Fee. Arbitrate without fee: Carol may decide the release without fee of Back Gov-coins to Alice and Rest Gov-coins to Bob of the Sum and Total locked between them on Deal in Orga, provided the terms of Deal set the arbiter's fee at Fee, Fee is less than 1, Pot is Sum plus Total and Pot is Back plus Rest. Arbitrate for the customer without fee: Carol may decide the release without fee to the customer Alice of the Sum and Total Gov-coins locked with the provider Bob on Deal in Orga, provided the terms of Deal set the arbiter's fee at Fee and Fee is less than 1. Arbitrate for the provider without fee: Carol may decide the release without fee to the provider Bob of the Sum and Total Gov-coins locked with the customer Alice on Deal in Orga, provided the terms of Deal set the arbiter's fee at Fee and Fee is less than 1. Arbitrate for the fee: Carol may decide the release as her fee of the Sum and Total Gov-coins locked between the provider Bob and the customer Alice on Deal in Orga, provided the terms of Deal set the arbiter's fee at Pot and Pot is Sum plus Total. The coins are released less the fee the terms set, which is released to Carol.
 3. ■ Members. Found: Organisation:1 Found, only if Alice is a participant of Gov, and then Orga has Gov as its community. Join: Organisation:3 Join, only if Orga has Gov as its community and Bob is a participant of Gov.
 4. ○ Loss of membership. Those who decide for Orga will end Bob's participation in Orga if he ceases to be a member of the community.
 Logic pragmas.
@@ -45,8 +45,8 @@ Found: Alice [Found] <organisation> <role>
   Orga: Alice asks to found you.
 Set stake: Decider [Set stake] <stake>
   Codecider: Decider asks to set the stake of Orga.
-Arbitration: Alice [Raise] <arbiter>
-  Bob [Provider raise] <arbiter>
+Arbitration: Alice [Raise]
+  Bob [Provider raise]
   Carol [Arbitrate] <community> <denomination> <to customer> <to provider> [Arbitrate for the customer] <community> <denomination> <to customer> [Arbitrate for the provider] <community> <denomination> <to provider> [Arbitrate without fee] <community> <denomination> <to customer> <to provider> [Arbitrate for the customer without fee] <community> <denomination> [Arbitrate for the provider without fee] <community> <denomination> [Arbitrate for the fee] <community> <denomination>
 Issue: AliceOfficer [Issue for Alice] <denomination>
   Proposer [Proposal of Alice for Issue] <amount> <type>
@@ -56,40 +56,40 @@ Issue: AliceOfficer [Issue for Alice] <denomination>
   Voter [Vote of Alice for First issue]
 Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   Bob: AliceOfficer asks to swap coins of the organisation Alice with you.
-  Proposer [Proposal of Alice for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>
+  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Alice for Swap]
   Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>
   BobOfficer: Alice asks to swap coins with your organisation Bob.
-  Proposer [Proposal of Bob for Swap] <other party> <amount given> <issuer given> <type given> <amount wanted> <issuer wanted> <type wanted>
+  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Bob for Swap]
   AliceOfficer [Swap for Alice and Bob] <denomination>
   BobOfficer: AliceOfficer asks to swap coins of the organisation Alice with your organisation Bob.
   AliceOfficer [Deposit for Alice] <denomination>
   Carol: AliceOfficer asks to deposit coins of the organisation Alice with you.
-  Proposer [Proposal of Alice for Deposit] <amount> <issuer> <type> <escrow> <beneficiary> <condition>
+  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>
   Voter [Vote of Alice for Deposit]
   Alice [Deposit for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit coins with your organisation Carol.
-  Proposer [Proposal of Carol for Deposit] <depositor> <amount> <issuer> <type> <beneficiary> <condition>
+  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>
   Voter [Vote of Carol for Deposit]
   AliceOfficer [Deposit for Alice and Carol] <denomination>
   CarolOfficer: AliceOfficer asks to deposit coins of the organisation Alice with your organisation Carol.
   AliceOfficer [Redeem for Alice] <denomination>
-  Proposer [Proposal of Alice for Redeem] <issuer> <issuer wanted>
+  Proposer [Proposal of Alice for Redeem]
   Voter [Vote of Alice for Redeem]
   AliceOfficer [Redeem coin against bond for Alice] <denomination>
-  Proposer [Proposal of Alice for Redeem coin against bond] <issuer> <issuer wanted> <maturity wanted>
+  Proposer [Proposal of Alice for Redeem coin against bond] <maturity wanted>
   Voter [Vote of Alice for Redeem coin against bond]
   AliceOfficer [Redeem bond for Alice] <denomination>
-  Proposer [Proposal of Alice for Redeem bond] <issuer> <maturity> <issuer wanted>
+  Proposer [Proposal of Alice for Redeem bond] <maturity>
   Voter [Vote of Alice for Redeem bond]
   AliceOfficer [Redeem bond against bond for Alice] <denomination>
-  Proposer [Proposal of Alice for Redeem bond against bond] <issuer> <maturity> <issuer wanted> <maturity wanted>
+  Proposer [Proposal of Alice for Redeem bond against bond] <maturity> <maturity wanted>
   Voter [Vote of Alice for Redeem bond against bond]
-  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <escrow> <beneficiary> <condition>
+  Proposer [Proposal of Alice for Deposit own coins] <amount> <denomination> <condition>
   AliceOfficer [Deposit own coins for Alice]
   Carol: AliceOfficer asks to deposit the organisation Alice's own coins with you.
-  Proposer [Proposal of Carol for Deposit own coins] <depositor> <amount> <denomination> <beneficiary> <condition>
+  Proposer [Proposal of Carol for Deposit own coins] <amount> <denomination> <condition>
   Alice [Deposit own coins for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit her own coins with your organisation Carol.
   AliceOfficer [Deposit own coins for Alice and Carol]
@@ -106,10 +106,10 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   CarolOfficer: Alice asks to deposit more coins with your organisation Carol.
   AliceOfficer [Deposit more for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit more coins of the organisation Alice with your organisation Carol.
-  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <escrow> <beneficiary> <condition>
+  Proposer [Proposal of Alice for Deposit own bonds] <amount> <denomination> <maturity> <condition>
   AliceOfficer [Deposit own bonds for Alice]
   Carol: AliceOfficer asks to deposit the organisation Alice's own bonds with you.
-  Proposer [Proposal of Carol for Deposit own bonds] <depositor> <amount> <denomination> <maturity> <beneficiary> <condition>
+  Proposer [Proposal of Carol for Deposit own bonds] <amount> <denomination> <maturity> <condition>
   Alice [Deposit own bonds for Carol] <officer of the other party> <amount> <condition>
   CarolOfficer: Alice asks to deposit her own bonds with your organisation Carol.
   AliceOfficer [Deposit own bonds for Alice and Carol]
@@ -127,35 +127,35 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   AliceOfficer [Deposit bond more for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit more bonds of the organisation Alice with your organisation Carol.
 Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>
-  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>
+  Proposer [Proposal of Alice for Pay issuer] <amount> <type>
   Voter [Vote of Alice for Pay issuer]
 Pay: AliceOfficer [Pay for Alice] <denomination>
   Bob: AliceOfficer asks to pay coins of the organisation Alice to you.
-  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>
+  Proposer [Proposal of Alice for Pay] <amount> <type>
   Voter [Vote of Alice for Pay]
   Alice [Pay for Bob] <officer of the other party> <amount>
   BobOfficer: Alice asks to pay coins to your organisation Bob.
-  Proposer [Proposal of Bob for Pay] <other party> <amount> <issuer> <type>
+  Proposer [Proposal of Bob for Pay] <amount> <type>
   Voter [Vote of Bob for Pay]
   AliceOfficer [Pay for Alice and Bob] <denomination>
   BobOfficer: AliceOfficer asks to pay coins of the organisation Alice to your organisation Bob.
 Escrow: CarolOfficer [Release for Carol] <denomination>
   Bob: CarolOfficer asks to release coins held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Release] <beneficiary> <amount> <issuer> <type> <depositor> <condition>
+  Proposer [Proposal of Carol for Release] <amount> <type> <condition>
   Voter [Vote of Carol for Release]
   Carol [Release for Bob] <officer of the other party> <amount>
   BobOfficer: Carol asks to release coins to your organisation Bob.
-  Proposer [Proposal of Bob for Release] <escrow> <amount> <issuer> <type> <depositor> <condition>
+  Proposer [Proposal of Bob for Release] <amount> <type> <condition>
   Voter [Vote of Bob for Release]
   CarolOfficer [Release for Carol and Bob] <denomination>
   BobOfficer: CarolOfficer asks to release coins held by the organisation Carol to your organisation Bob.
   CarolOfficer [Return for Carol] <denomination>
   Alice: CarolOfficer asks to return coins held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Return] <depositor> <amount> <issuer> <type> <beneficiary> <condition>
+  Proposer [Proposal of Carol for Return] <amount> <type> <condition>
   Voter [Vote of Carol for Return]
   Carol [Return for Alice] <officer of the other party> <amount>
   AliceOfficer: Carol asks to return coins to your organisation Alice.
-  Proposer [Proposal of Alice for Return] <escrow> <amount> <issuer> <type> <beneficiary> <condition>
+  Proposer [Proposal of Alice for Return] <amount> <type> <condition>
   Voter [Vote of Alice for Return]
   CarolOfficer [Return for Carol and Alice] <denomination>
   AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.
@@ -163,10 +163,10 @@ Issue denominated bond: AliceOfficer [Issue denominated bond for Alice]
   Proposer [Proposal of Alice for Issue denominated bond] <amount> <denomination> <maturity>
   Voter [Vote of Alice for Issue denominated bond]
 Accept: AliceOfficer [Accept for Alice]
-  Proposer [Proposal of Alice for Accept] <limit> <denomination> <issuer>
+  Proposer [Proposal of Alice for Accept] <limit> <denomination>
   Voter [Vote of Alice for Accept]
   AliceOfficer [Accept by bond for Alice]
 Pay accepted coins: AliceOfficer [Pay accepted coins for Alice]
-  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>
+  Proposer [Proposal of Alice for Pay accepted coins] <denomination>
   Voter [Vote of Alice for Pay accepted coins]
   AliceOfficer [Pay own accepted coins for Alice] [Pay accepted coins to the issuer for Alice]

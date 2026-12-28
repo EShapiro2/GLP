@@ -2,11 +2,11 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 4.4 and cites a clause as Commercial Bank:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Bank, instantiating its bylaws and restricting it.
-% Last changed: 2026-12-27, by GO T19: the Interface line Officer expel names no decider beside Bob, who is an officer and so one of those who decide.
+% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
 % Schemas: Commercial-Bank.glp beside this file.
 Commercial Bank
 Commercial Bank inherits from Bank.
-A *commercial bank* is a bank that may issue Dollar-denominated coins and bonds, whose bylaws name two roles, *director*, held by its first officer, and *loan officer*; a loan officer decides a loan within their *lending limit*, a number of Dollars. A participant who holds no role is a *customer*.
+A *commercial bank* is a bank that may issue Dollar-denominated coins and bonds, whose bylaws name two roles, *director*, held at first by its first officer, and *loan officer*; a loan officer decides a loan within their *lending limit*, a number of Dollars. A participant who holds no role is a *customer*.
 Bob and Carol are persons, Orga a commercial bank.
 1. ■ Leave, Expel: Organisation:3, only with the consent of both Bob and the directors.
 2. ■ Bank deposit: Bob, a customer, may swap Dollar-denominated coins he holds for Orga-coins.
@@ -14,12 +14,12 @@ Bob and Carol are persons, Orga a commercial bank.
 4. ■ Set lending limit: The directors may set the lending limit of Carol, a loan officer.
 Logic pragmas
 Commercial Bank extends Bank, and weakens it.
-A *commercial bank* is a bank that may issue Dollar-denominated coins and bonds, whose bylaws name two roles, *director*, held by its first officer, and *loan officer*; a loan officer decides a loan within their *lending limit*, a number of Dollars. A participant who holds no role is a *customer*.
+A *commercial bank* is a bank that may issue Dollar-denominated coins and bonds, whose bylaws name two roles, *director*, held at first by its first officer, and *loan officer*; a loan officer decides a loan within their *lending limit*, a number of Dollars. A participant who holds no role is a *customer*.
 Alice, Bob, Carol, Dave and Erin are persons, Dave possibly Bob, Orga a commercial bank, Dollar a fiat currency, Day a maturity date, Sum, Total, Limit, Votes and Double numbers.
 1. ■ Leave: Organisation:3 Leave, only if Orga is an organisation, with the consent of the directors of Orga. Officer leave: Organisation:3 Officer leave, only if Orga is an organisation, with the consent of the directors of Orga. Expel: Organisation:3 Expel, only if Orga is an organisation, with the consent of Bob and the directors of Orga. Officer expel: Organisation:3 Officer expel, only if Orga is an organisation, with the consent of Bob and the directors of Orga.
 2. ■ Bank deposit: Bob may swap Sum Dave-coins for Sum Orga-coins, provided Bob is a customer of Orga and Dave has issued coins of the denomination Dollar. Bank deposit own coins: Bob may swap Sum Bob-coins for Sum Orga-coins, provided Bob is a customer of Orga and Bob has issued coins of the denomination Dollar.
-3. ■ Loan: Alice may swap Sum Orga-coins of Orga with Bob for Total Bob-bonds due Day, with the consent of Bob, provided Alice is a loan officer of Orga, Orga has the lending limit of Alice at the number Limit, Sum is at most Limit and Bob is a customer of Orga. Loan by the directors: Alice may swap Sum Orga-coins of Orga with Bob for Total Bob-bonds due Day, with the consent of Bob, provided Alice is a director of Orga, Orga holds the votes of at least Votes persons to lend Bob Sum Orga-coins due Day, Double is Votes times 2, Orga has fewer than Double persons in the role Director and Bob is a customer of Orga. Vote to lend: Erin may vote to lend Bob Sum Orga-coins of Orga due Day, provided Erin is a director of Orga and Orga has Bob as a participant.
-4. ■ Set lending limit: Alice may set the lending limit of Carol in Orga at Limit, provided Alice is a director of Orga, Orga holds the votes of at least Votes persons to set the lending limit of Carol at Limit, Double is Votes times 2, Orga has fewer than Double persons in the role Director and Orga has Carol in the role Lender. Vote on lending limit: Erin may vote to set the lending limit of Carol in Orga at Limit, provided Erin is a director of Orga and Orga has Carol in the role Lender.
+3. ■ Loan: Alice may swap Sum Orga-coins of Orga with Bob for Total Bob-bonds due Day, with the consent of Bob, provided Alice knows Bob, Alice is a loan officer of Orga, Orga has the lending limit of Alice at the number Limit, Sum is at most Limit and Bob is a customer of Orga. Loan by the directors: Alice may swap Sum Orga-coins of Orga with Bob for Total Bob-bonds due Day, with the consent of Bob, provided Alice knows Bob, Alice is a director of Orga, Orga holds the votes of at least Votes persons to lend Bob Sum Orga-coins due Day, Double is Votes times 2, Orga has fewer than Double persons in the role Director and Bob is a customer of Orga. Vote to lend: Erin may vote to lend Bob Sum Orga-coins of Orga due Day, provided Erin is a director of Orga, Erin knows Bob and Orga has Bob as a participant.
+4. ■ Set lending limit: Alice may set the lending limit of Carol in Orga at Limit, provided Alice knows Carol, Alice is a director of Orga, Orga holds the votes of at least Votes persons to set the lending limit of Carol at Limit, Double is Votes times 2, Orga has fewer than Double persons in the role Director and Orga has Carol in the role Lender. Vote on lending limit: Erin may vote to set the lending limit of Carol in Orga at Limit, provided Erin is a director of Orga, Erin knows Carol and Orga has Carol in the role Lender.
 Logic pragmas.
 Vocabulary: z has the lending limit of x at the number n = lending_limit(z,x,n); z holds v's vote to set the lending limit of x at n = vote_limit(z,v,x,n); z holds v's vote to lend y n z-coins due e = vote_lend(z,v,y,n,e).
 y is a customer of z: y is a participant of z and y is not an officer of z.
@@ -50,10 +50,10 @@ Leave, Expel: Bob [Leave] <director>
   Codecider: Bob consents to end his participation and his office in Orga.
   CodeciderB: Bob consents to end his participation and his office in Orga.
 Bank deposit: Bob [Bank deposit] <amount>
-Loan: Alice [Loan] <customer> <denomination> <amount> <maturity> <total>
+Loan: Alice [Loan] <denomination> <amount> <maturity> <total>
   Bob: Alice offers you coins of Orga for your bonds.
-  Alice [Loan by the directors] <customer> <denomination> <amount> <maturity> <total> <votes>
+  Alice [Loan by the directors] <denomination> <amount> <maturity> <total> <votes>
   Bob: Alice offers you coins of Orga for your bonds.
-  Erin [Vote to lend] <customer> <amount> <maturity>
-Set lending limit: Alice [Set lending limit] <loan officer> <limit> <votes>
-  Erin [Vote on lending limit] <loan officer> <limit>
+  Erin [Vote to lend] <amount> <maturity>
+Set lending limit: Alice [Set lending limit] <limit> <votes>
+  Erin [Vote on lending limit] <limit>
