@@ -682,7 +682,7 @@ pragmas_named(readings, pragmas([list('"Levels"', [level]), list('"Contacts"', [
      act(unwatch, '"Unwatch"', [], none, '"Levels"', by([1])),
      act(nudge, '"Nudge"', [], none, '"Contacts"', by([1])),
      act(vouch, '"Vouch"', ['""', '"Text"'], none, '"Contacts"', by([1])),
-     act(present, '"Present"', ['"Person"', '""'], said([[person(2), text('" asks to meet you."')], []]), '"Contacts"', by([2]))],
+     act(present, '"Present"', ['"Person"', '""', '"Text"'], said([[person(2), text('" asks to meet you."')], []]), '"Contacts"', by([2]))],
     [standing(trail, watch, unwatch)])).
 pragmas_named(backed, pragmas([list('"Treasurers"', [officer]), list('"Reserve"', [reserve])],
     [act(acquaint, '"Acquaint"', ['""', '"Person"'], said([[], [person(1), text('" asks."')]]), '"Treasurers"', by([1])),

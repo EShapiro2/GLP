@@ -77,50 +77,17 @@ num_info_of(Nm, Hd, C, Fs, Rs, B, Nv, num_info(Nm?, C?, Ls?, Cj?, Fi?, Rd?)) :- 
     app(Ls20?, Sr2?, Ls20r),
     app(Ls30?, Sr3?, Ls30r),
     app(Ls40?, Sr4?, Ls40r),
-    det_locals(C?, Hd1?, Rs?, Ls00r?, Ls01),
-    det_locals(C?, Hd2?, Rs?, Ls10r?, Ls11),
-    det_locals(C?, Hd3?, Rs?, Ls20r?, Ls21),
-    det_locals(C?, Hd4?, Rs?, Ls30r?, Ls31),
-    det_locals(C?, Hd5?, Rs?, Ls40r?, Ls41),
-    set_locals(Hd?, Rs?, B?, Sl0),
-    set_locals(Hd?, Rs?, B?, Sl1),
-    set_locals(Hd?, Rs?, B?, Sl2),
-    set_locals(Hd?, Rs?, B?, Sl3),
-    set_locals(Hd?, Rs?, B?, Sl4),
-    app(Ls01?, Sl0?, Ls),
-    app(Ls11?, Sl1?, Ls1),
-    app(Ls21?, Sl2?, Ls2),
-    app(Ls31?, Sl3?, Ls3),
-    app(Ls41?, Sl4?, Ls4),
+    det_locals(C?, Hd1?, Rs?, Ls00r?, Ls),
+    det_locals(C?, Hd2?, Rs?, Ls10r?, Ls1),
+    det_locals(C?, Hd3?, Rs?, Ls20r?, Ls2),
+    det_locals(C?, Hd4?, Rs?, Ls30r?, Ls3),
+    det_locals(C?, Hd5?, Rs?, Ls40r?, Ls4),
     conjuncts_of(C?, Ls1?, Cj, _),
     conjuncts_of(C?, Ls3?, Cj2, Crs),
     reads_of(Rs?, Ls2?, Cj2?, Crs?, Rd),
     form_infos(Fs?, Vs4?, Ls4?, Fi).
 
-%% "A set variable of atoms the schema deletes at a role other than the base is local to that role, as the notes Bob gives in a swap, which his machine picks from his own" (OSPM, act-schemas-local, VEUI vglp32-sets-2026-11-24): loc(J, num(X)) for each set variable X of the head that the role J, not the base B, deletes, the first such role; taken after det_locals, so that a variable the constraint names with it, its size, stays bound by the schema-binding.
-procedure set_locals(Args?, RoleSpecs?, Integer?, Locs).
-set_locals([], _, _, []).
-set_locals([set(X)|As], Rs, B, Ls?) :- ground(X?), ground(Rs?), integer(B?) |
-    set_deleter(Rs?, 1, B?, num(X?), Js),
-    set_locs(Js?, num(X?), L1),
-    set_locals(As?, Rs?, B?, L2),
-    app(L1?, L2?, Ls).
-set_locals([_|As], Rs, B, Ls?) :- otherwise | set_locals(As?, Rs?, B?, Ls).
-%% The first role, from I, other than B, that deletes an atom, not a cleared one, naming V: [J], or [] where none does.
-procedure set_deleter(RoleSpecs?, Integer?, Integer?, Arg?, Ints).
-set_deleter([], _, _, _, []).
-set_deleter([_|Rs], I, B, V, Js?) :- I? =:= B?, ground(V?) | I1 := I? + 1, set_deleter(Rs?, I1?, B?, V?, Js).
-set_deleter([R|Rs], I, B, V, Js?) :- I? =\= B?, ground(R?), ground(V?) |
-    rs_lists(R?, _, M, _, _),
-    uncleared(M?, M1),
-    own_args(M1?, A0),
-    flat_args(A0?, A),
-    mem(V?, A?, D),
-    I1 := I? + 1,
-    set_deleter1(D?, I?, Rs?, I1?, B?, V?, Js).
-procedure set_deleter1(YesNo?, Integer?, RoleSpecs?, Integer?, Integer?, Arg?, Ints).
-set_deleter1(yes, I, _, _, _, _, [I?]).
-set_deleter1(no, _, Rs, I1, B, V, Js?) :- set_deleter(Rs?, I1?, B?, V?, Js).
+%% A set variable of atoms the schema deletes, at any role, or adds is of the schema-binding, and the request names it (README.md, 71).
 %% "... and so is a set variable of atoms the schema requires at one role and neither deletes nor adds, read there, as the coins a provider holds, whose number a constraint on its size compares with a stake" (OSPM, act-schemas-local, VEUI vglp32-sets-2026-11-24; GO #15, vGLP_inbox.md, 2026-11-25 17:08 UTC, Community Market's post): loc(J, num(X)) for each set variable X of the head that the role J alone keeps, no role deleting, adding or forbidding an atom naming it nor listing it; taken before det_locals, so that its size, which the constraint gives, is local to J too, the role's machine reading every atom of its state that the atom matches.
 procedure set_reads(Args?, RoleSpecs?, Locs).
 set_reads([], _, []).
@@ -138,7 +105,7 @@ procedure set_locs(Ints?, Arg?, Locs).
 set_locs([], _, []).
 set_locs([J|_], V, [loc(J?, V?)]).
 
-%% The head with its set variables left out: a set variable is local to no role, the schema-binding binding it and the request naming it, as the notes a payer pays, but for one set_locals makes local (GSC, the set variable, def:numbers; OSPM, act-schemas-local).
+%% The head with its set variables left out: a set variable is local to no role, the schema-binding binding it and the request naming it, as the notes a payer pays, but for one that set_reads makes local (GSC, the set variable, def:numbers; OSPM, act-schemas-local).
 procedure unset(Args?, Args).
 unset([], []).
 unset([set(_)|As], Bs?) :- unset(As?, Bs).
@@ -697,15 +664,11 @@ local_one([I], no, Dl, Ad, B, V, Ls, R?) :- integer(I?), ground(Ad?) |
 local_one([_], yes, _, _, _, _, Ls, Ls?).
 local_one([], _, _, _, _, _, Ls, Ls?).
 local_one([_, _|_], _, _, _, _, _, Ls, Ls?).
-%% Local where no atom adds it; or, no atom deleting it, where none adds it at its own role and its role is not the base of the schema, B (vGLP 7892aeb, Section 5.4: "A variable is also local to a role other than the base of the schema ... and read there"; "the request names it, as it names a variable that only the base's atoms hold and other roles record, the person who proposes choosing it, as Alice chooses whom she introduces").
+%% Local where no atom adds it and, at a role other than the base, no atom deletes it (README.md, 71): an attempt has the whole act (IVMAT dacd379, Section 2, Definition "Proposal, Attempt, Vote, Wound, Abort, Transaction"), so the request names each value that the act changes, and only a value that a role requires and that no atom adds or deletes is read there.
 procedure local_ok(YesNo?, Ints?, Integer?, Integer?, YesNo).
-local_ok(_, [], _, _, yes).
-local_ok(yes, [_|_], _, _, no).
-local_ok(no, [J|Js], I, B, Ok?) :- integer(I?), integer(B?) |
-    mem(I?, [J?|Js?], In),
-    neg(In?, Ni),
-    not_base(I?, B?, Nb),
-    and(Ni?, Nb?, Ok).
+local_ok(_, [_|_], _, _, no).
+local_ok(no, [], _, _, yes).
+local_ok(yes, [], I, B, Ok?) :- not_base(I?, B?, Nb), neg(Nb?, Ok).
 procedure not_base(Integer?, Integer?, YesNo).
 not_base(I, B, no) :- I? =:= B? | true.
 not_base(_, _, yes) :- otherwise | true.

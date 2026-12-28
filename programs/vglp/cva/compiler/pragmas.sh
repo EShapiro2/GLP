@@ -84,7 +84,7 @@ sub var_tokens {
 sub local_vars {
     my ($roles) = @_;
     $roles =~ s/^\[//; $roles =~ s/\]$//;
-    my (%at, %elsewhere, %del, %add, %delat, $lb);
+    my (%at, %elsewhere, %del, %add, %delat, %body_only, $lb);
     my $r = 0;
     for my $spec (top_args($roles)) {
         $r++;
@@ -118,14 +118,18 @@ sub local_vars {
     for my $x (keys %at) {
         next if $elsewhere{$x} || keys %{ $at{$x} } != 1;
         my ($r0) = keys %{ $at{$x} };
+        # The variable is read by its role and by nobody else: no atom adds it or deletes it (README.md, 71).
+        $body_only{$x} = 1 if !$add{$x} && !$del{$x};
         if (!$add{$x}) { push @out, [$x, 0, $delat{$x}{$r0} ? $r0 : 0] }
         elsif (!$del{$x} && !$add{$x}{$r0}) { push @out, [$x, $r0, 0] }
     }
-    return (\@out, $lb);
+    return (\@out, $lb, \%body_only, \%delat);
 }
 my (@snames, %svars, %preds, %locals);
 # A variable read at a role is local only where that role is not the base of the schema (vGLP 7892aeb, Section 5.4: "A variable is also local to a role other than the base of the schema ... and read there"; "the request names it, as it names a variable that only the base\x27s atoms hold and other roles record, the person who proposes choosing it, as Alice chooses whom she introduces"): the base the base of its listed roles or the role its line names before its button, the variable read at the base put back among the request\x27s variables once that line is read.
 my (%readat, %lbase, %hvars, %based, %delbase);
+# The act names each value that it changes (README.md, 71; IVMAT dacd379, Section 2: an attempt has the whole act).  %body_only: the variables of a schema that one role requires and no atom adds or deletes, which that role reads; %deleted_at: the roles that delete an atom with the variable.
+my (%body_only, %deleted_at);
 sub base_read {
     my ($S, $pl) = @_;
     return if $based{$S}++;
@@ -163,7 +167,9 @@ if (defined $term && $term ne "") {
         next if !defined $a || exists $svars{$n};
         push @snames, $n;
         my $rarg = $kw eq "qschema" ? $args[$named ? 5 : 4] : $args[-1];
-        my ($lv, $lb) = local_vars($rarg);
+        my ($lv, $lb, $bo, $da) = local_vars($rarg);
+        $body_only{$n} = $bo;
+        $deleted_at{$n} = $da;
         my %local = map { $_->[0] => 1 } @$lv;
         $readat{$n} = { map { $_->[0] => $_->[1] } grep { $_->[1] } @$lv };
         # A variable of an atom deleted at the base that the constraint also names is as it was, local (local.glp, locals_of).
@@ -288,8 +294,10 @@ sub find_schemas {
 if (defined $term && $term ne "") { $tsrc = $term; find_schemas(tparse()) }
 # A variable the constraint determines from the variables local to one role and those the schema-binding binds, that only that role’s atoms name, is local to that role, and is no place of the request: "so is a variable the constraint determines from the variables local to that role and the variables the schema-binding binds, as the count i_1 a treasurer’s state holds after minting k coins with i held before, i_1 = i + k" (vGLP 9ee6f87, Section 5.4, "Speech-act schemas as local specifications"), as local.glp’s det_locals decides it: an equality conjunct of the constraint whose one variable not local, of a coefficient not 0, is of the head.
 sub con_conjs { my ($c) = @_; return () if !ref $c || @$c == 1; return (con_conjs($c->[1][0]), con_conjs($c->[1][1])) if $c->[0] eq "and"; return ($c) }
-for my $n (keys %cons) {
-    next unless $roles{$n};
+# det_local(S, L): to L, variables of the schema S that are local to a role, are added those that the constraint determines from them.
+sub det_local {
+    my ($n, $lc) = @_;
+    return unless $cons{$n} && $roles{$n};
     my (%role_of, %named_at);
     my $r = 0;
     for my $rs (@{ $roles{$n} }) {
@@ -298,7 +306,7 @@ for my $n (keys %cons) {
         # The variable of a multiplicity is named at its role, as k of cmint (local.glp, det_pick).
         for my $m (@{ $rs->{mults} || [] }) { $named_at{$_}{$r} = 1 for atom_keys($m) }
     }
-    for my $x (keys %{ $locals{$n} || {} }) { my @rr = keys %{ $named_at{"v$x"} || {} }; $role_of{"v$x"} = $rr[0] if @rr == 1 }
+    for my $x (keys %$lc) { my @rr = keys %{ $named_at{"v$x"} || {} }; $role_of{"v$x"} = $rr[0] if @rr == 1 }
     # The variables of the atoms the schema deletes, at any role, which the constraint never determines (local.glp, dels_name; Grassroots-Audit, cvac.glp.md, Finding 2).
     my %deleted;
     for my $rs (@{ $roles{$n} }) { for my $a (@{ $rs->{atoms}[1] }) { next if cleared($a); $deleted{$_} = 1 for atom_keys($a) } }
@@ -323,14 +331,28 @@ for my $n (keys %cons) {
         my @at = keys %{ $named_at{$v} || {} };
         next unless @at == 0 || (@at == 1 && $at[0] == $i);
         (my $vn = $v) =~ s/^v//;
-        next unless grep { $_ eq $vn } @{ $svars{$n} || [] };
-        next if $locals{$n}{$vn};
-        $locals{$n}{$vn} = 1;
+        next unless grep { $_ eq $vn } @{ $hvars{$n} || [] };
+        next if $lc->{$vn};
+        $lc->{$vn} = 1;
         $role_of{$v} = $i;
-        $svars{$n} = [ grep { $_ ne $vn } @{ $svars{$n} } ];
         $more = 1;
     }
     }
+}
+for my $n (keys %cons) {
+    next unless $roles{$n} && $svars{$n};
+    det_local($n, $locals{$n});
+    $svars{$n} = [ grep { !$locals{$n}{$_} } @{ $svars{$n} } ];
+}
+# The variables of the schema S, proposed at its role pl, that a role reads and no request names: those that one role requires and no atom adds or deletes, those that pl deletes and the constraint names, which are of its own state, and those that the constraint determines from these (README.md, 71; local.glp, locals_of).
+my %stay;
+sub stay_of {
+    my ($S, $pl) = @_;
+    return $stay{$S} if $stay{$S};
+    my $b = $lbase{$S} // $pl;
+    my %l = map { $_ => 1 } grep { $body_only{$S}{$_} || ($locals{$S}{$_} && $deleted_at{$S}{$_}{$b}) } keys %{ $locals{$S} || {} };
+    det_local($S, \%l);
+    return $stay{$S} = \%l;
 }
 # The schemas a button realises: those bearing its name, the button in lower case, or its name with a suffix after an underscore (GSC #7, GSC docs/design-decisions.md, 2026-10-24: "the schemas realising it are those bearing its name or its name with a suffix after an underscore"), as [Enter] realises enter and enter_2 and [Swap] swap_cc, but for a schema another button of the contract names by its own name, as [Post own] names post_own and [Post] does not; the button alone where the term is not given or none is found.
 my %seen; my @order; my %extends;
@@ -1123,7 +1145,7 @@ for my $t (@tabs) {
 }
 # The places of a request name a field may name, as cvac.glp field_places counts them: its roles but its listed roles, then the variables of its head that a person or the state fills; each slot [kind, place in the request, key], the key of a role its name, "@Name", and of a variable its name.
 sub field_slots {
-    my ($S) = @_;
+    my ($S, $pl) = @_;
     my (@sl, $i);
     $i = 0;
     my $j = 0;
@@ -1136,9 +1158,9 @@ sub field_slots {
     # A variable local to a role is no place of the request (vGLP 8a3ae79, Section 5.4, "Speech-act schemas as local specifications": "Every other variable is bound by the schema-binding, and a request names it"), as cvac.glp takes the head less its local variables.
     for my $v (@{ $head{$S} }) {
         (my $vn = $v->[1][0][0] // "") =~ s/^\x27|\x27$//g;
-        next if $locals{$S} && $locals{$S}{$vn};
+        next if stay_of($S, $pl)->{$vn};
         $i++;
-        next unless $v->[0] =~ /^(pvar|svar|num|real|const)$/;
+        next unless $v->[0] =~ /^(pvar|svar|num|real|const|set)$/;
         push @sl, [$v->[0], $i, $vn];
     }
     return @sl;
@@ -1171,8 +1193,9 @@ sub field_keys3 {
     my %b = bound_keys($S, $pl);
     my %fills = map { $_ => 1 } @{ $svars{$S} };
     my @out;
-    for (field_slots($S)) {
+    for (field_slots($S, $pl)) {
         my $k = $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]";
+        next if $_->[0] eq "set";
         next unless !$b{$k} && ($_->[0] eq "role" || $_->[0] eq "pvar" || $fills{ $_->[2] });
         # A constant the constraint determines by a function of values known, Next = after(Cell, Board), is no field either: the platform computes it (GPM, the tech report "GLP Package Manager": the contract takes the move, and its logic package gives the board after it).
         if (($_->[0] eq "num" || $_->[0] eq "const") && $cons{$S}) {
@@ -1185,6 +1208,29 @@ sub field_keys3 {
         push @out, $_;
     }
     return @out;
+}
+# The values of the act S that a role other than its proposer pl holds, that no field of the line names and that the constraint does not determine, each with the text of its field (README.md, 71): a set by its predicate, "note numbers", and any other by its variable, "issue date" of IssueDate.
+sub act_fields_more {
+    my ($S, $pl, $mine) = @_;
+    my %b = bound_keys($S, $pl);
+    my @sl = field_slots($S, $pl);
+    my %known = (%b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") => 1 } grep { $mine->{ $_->[2] } } @sl);
+    my %out;
+    for my $sl (@sl) {
+        my $k = $sl->[0] eq "role" ? "r$sl->[3]" : "v$sl->[2]";
+        next if $sl->[0] eq "role" || $known{$k};
+        if ($sl->[0] eq "set") { next unless %{ $deleted_at{$S}{ $sl->[2] } || {} } }
+        else { next unless $locals{$S}{ $sl->[2] } }
+        if ($cons{$S} && $sl->[0] ne "set") { my %d = map { $_ => 1 } det_closure($cons{$S}, \%known); next if $d{$k} }
+        my $t;
+        if ($sl->[0] eq "set") {
+            my ($p) = map { $_->[1][0][0] } grep { my $a = $_; grep { $_ eq $k } atom_keys($a) } map { @{ $_->{atoms}[1] } } @{ $roles{$S} };
+            ($t = $p // "set") =~ s/^\x27|\x27$//g; $t =~ s/_/ /g; $t .= " numbers";
+        } else { ($t = $sl->[2]) =~ s/(?<=[a-z0-9])(?=[A-Z])/ /g; $t =~ s/_/ /g; $t = lc $t }
+        $out{ $sl->[2] } = $t;
+        $known{$k} = 1;
+    }
+    return %out;
 }
 # The numeric variables a constraint gives finitely many values once those of %$known are bound, taken again with each it gives, as local.glp’s con_det and determined decide it: succ(X, Y) gives Y once X is bound and X once Y is; eq(X, Y) its one numeric variable not bound, where its coefficient in X - Y is not 0; and(C1, C2) what either gives; or(C1, C2) what both give; the rest give none.
 sub nvar_key { my ($e) = @_; return undef unless @$e == 2 && $e->[0] eq "num"; my $x = $e->[1][0][0]; return undef if $x =~ /^-?\d+$/; $x =~ s/^\x27|\x27$//g; return "v$x" }
@@ -1273,7 +1319,7 @@ for my $i (0 .. $#pending) {
     }
     if (@fields > @u) {
         my @all = map { [ $_, $pd->{pl}{$_} ] } @real;
-        my %bn; for my $x (@all) { my %b = bound_keys(@$x); for my $sl (field_slots($x->[0])) { my $k = $sl->[0] eq "role" ? "r$sl->[3]" : "v$sl->[2]"; $bn{ var_name($sl) } = 1 if $b{$k} && !($sl->[0] eq "role" && $sl->[3] == $x->[1]) } }
+        my %bn; for my $x (@all) { my %b = bound_keys(@$x); for my $sl (field_slots(@$x)) { my $k = $sl->[0] eq "role" ? "r$sl->[3]" : "v$sl->[2]"; $bn{ var_name($sl) } = 1 if $b{$k} && !($sl->[0] eq "role" && $sl->[3] == $x->[1]) } }
         my $bound = join(", ", sort keys %bn);
         push @{ $line_of[$i] }, "$shown: refused; the fields the rule gives name " . ($rule eq "" ? "nothing" : $rule) . ", and " . join(", ", map { "<$_>" } @fields[scalar(@u) .. $#fields]) . (@fields - @u == 1 ? " names a variable" : " name variables") . " the proposer’s state binds" . ($bound eq "" ? "" : " ($bound)");
         push @faults, "pragmas.sh: $f: the pragma \"$title\" has the field " . join(", ", map { "<$_>" } @fields[scalar(@u) .. $#fields]) . " beyond the variables of " . join(", ", @real) . " that the atoms its proposer’s role requires do not bind" . ($rule eq "" ? ", which are none" : ", $rule") . ($bound eq "" ? "" : "; those atoms bind $bound") . " (vGLP, Section 5.4, \"The contract’s words\": \"A field is for a variable of the schema that those atoms do not bind\")\n";
@@ -1283,9 +1329,11 @@ for my $i (0 .. $#pending) {
     my %fname; @fname{@u} = @fields;
     for my $S (@real) {
         my %mine = map { $_->[2] => 1 } field_keys3($S, $pd->{pl}{$S});
-        my @sl = field_slots($S);
+        my @sl = field_slots($S, $pd->{pl}{$S});
+        # A value of the act that the line does not name and that the state of the proposer does not give has a field of its own, named by its predicate and its variable (README.md, 71).
+        my %auto = act_fields_more($S, $pd->{pl}{$S}, \%mine);
         # Each field at its place in the request, a set variable, which is no field, keeping its place (vGLP #32, 2026-11-24: the swap of Coins, its sets before its amounts).
-        my @own; for my $sl (@sl) { $own[$sl->[1] - 1] = $mine{ $sl->[2] } ? $fname{ $sl->[2] } : "" } @own = map { $_ // "" } @own;
+        my @own; for my $sl (@sl) { $own[$sl->[1] - 1] = $mine{ $sl->[2] } ? $fname{ $sl->[2] } : $auto{ $sl->[2] } // "" } @own = map { $_ // "" } @own;
         # The type of each field for a speech-act variable the schema types, typed(T, x), ft(K, T) for its K-th field, as a seventh argument of the act where it has one, the compiler printing T as the field\x27s kind (vGLP 37fe038, Section 5.4: "a text by the type its variable carries in the schema where it carries one").
         my @ft = map { ($mine{ $sl[$_][2] } && $sl[$_][0] eq "svar" && $ftype{$S}{ $sl[$_][2] }) ? "ft(" . $sl[$_][1] . ", " . q_atom($ftype{$S}{ $sl[$_][2] }) . ")" : () } 0 .. $#sl;
         push @ft, map { "consents($_)" } @{ $consent_of{$S} // [] };

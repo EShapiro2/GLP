@@ -87,7 +87,7 @@ exported procedure play_readings(Stream(ScriptLog), Stream(ScriptLog), Stream(Se
 play_readings(LA?, LB?, N?) :-
     pair([own([A1], propose(start(A1?))), wait(holds(started)),
           own([A2], propose(watch(A2?))), wait(holds(watching)),
-          own([A9], propose(present(bob, A9?))),
+          own([A9], propose(present(bob, A9?, speech(utterance(att), bob)))),
           wait(holds(record(bob, speech(utterance(att), bob)))),
           own([A8], propose(nudge(A8?, bob))), wait(holds(nudged(bob))),
           wait(holds(trails(bob))),
@@ -100,7 +100,7 @@ play_readings(LA?, LB?, N?) :-
          [own([B1], propose(start(B1?))), wait(holds(started)),
           own([B2, B3], propose(vouch(B2?, speech(utterance(att), B3?)))),
           wait(holds(attestation(speech(utterance(att), bob)))),
-          approval(present(bob, alice), yes), wait(holds(knows(alice))),
+          approval(present(bob, alice, speech(utterance(att), bob)), yes), wait(holds(knows(alice))),
           wait(holds(nudged_by(alice))),
           own([B5], propose(bump(B5?))), wait(holds(level(1))),
           wait(holds(trailed(alice))),
