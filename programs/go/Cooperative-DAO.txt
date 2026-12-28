@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7.3 and cites a clause as Cooperative DAO:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Cooperative, instantiating its bylaws and restricting it.
-% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
+% Last changed: 2026-12-28, by GO T20: the steward is "held at first by its first officer" (Udi, 2026-12-28 18:52 UTC; Calculus record item 333).
 % Schemas: Cooperative-DAO.glp beside this file.
 Cooperative DAO
 Cooperative DAO inherits from Cooperative.
