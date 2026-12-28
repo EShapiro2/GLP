@@ -3,7 +3,9 @@
 
 The paper: EShapiro2/IVMAT, Section 2, Definition "Communicating Volition-Guarded Implications": a well-formed
 implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Syntax" of the
-Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus, sections/01b-contract-object.tex), W1 to W9.
+Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus, sections/01b-contract-object.tex), W1 to W9, with W7 as
+docs/marked-changes-99-2026-12-28.md there has it, and with the repair on which the paper rests: a functional computable
+atom gives no agent.
 
 The program reads FILE as cvgi.py prints it, and tests of each implication: that each of its predicates is declared,
 with its number of arguments; that the anonymous variable is in the body only; W1 to W5 and W7 to W9; C1 and C4; the
@@ -138,8 +140,8 @@ def wild(t):
 # ---- which variables are over agents
 
 class Types:
-    MESSAGE = {'att': ('Attempt', 'Name', 'Tuple'), 'yes': ('Attempt', 'Agent'), 'no': ('Attempt', 'Name', 'Tuple', 'Agent'), 'unwilling': ('Attempt', 'Agent'),
-               'wound': ('Attempt', 'Agent'), 'retract': ('Attempt', 'Agent'), 'abort': ('Attempt',), 'commit': ('Attempt', 'Name', 'Tuple'), 'greet': ('Agent',)}
+    MESSAGE = {'att': ('Attempt', 'Name', 'Tuple'), 'yes': ('Attempt', 'Name', 'Tuple', 'Agent'), 'no': ('Attempt', 'Name', 'Tuple', 'Agent'), 'unwilling': ('Attempt', 'Agent'),
+               'wound': ('Attempt', 'Agent'), 'retract': ('Attempt', 'Agent'), 'abort': ('Attempt',), 'commit': ('Attempt', 'Name', 'Tuple')}
 
     def __init__(self, decl, acts):
         self.decl, self.acts = decl, acts
@@ -269,6 +271,7 @@ def check(decl, acts, imp, types):
             named.add(v)
     # W7
     universal = (set(variables(H)) | inbody | set(Q)) - named
+    over, intro = types.agents(imp), imp['rule'] == 'Meet'          # Meet is the one introductory implication of the printed contract
 
     def given(x):
         g = set()
@@ -276,7 +279,7 @@ def check(decl, acts, imp, types):
             if not l[1] and prim(l) and at(l) == x:
                 g |= set(variables(l))
         if x in Q:
-            g |= set(variables(H))
+            g |= {v for v in variables(H) if v not in over or v in created or intro and v in agents}
         grew = True
         while grew:
             grew = False
@@ -284,7 +287,7 @@ def check(decl, acts, imp, types):
                 if not l[1] and not prim(l) and 'functional' in mods(l) and (at(l) == x or not has_agent(l)):
                     ts = l[3][1:] if has_agent(l) else l[3]
                     val, rest = (ts[0], ts[1:]) if decl[l[2]]['first'] else (ts[-1], ts[:-1])
-                    if set(variables(rest)) <= g and not set(variables(val)) <= g:
+                    if set(variables(rest)) <= g and not set(variables(val)) <= g and not set(variables(val)) & over:
                         g |= set(variables(val))
                         grew = True
         return g
@@ -295,7 +298,6 @@ def check(decl, acts, imp, types):
     elif Q and not set(inits) & set(Q):
         f('W7: no initiator is a guard')
     # W8
-    over = types.agents(imp)
     primbody = set(variables([l for l in plain if not l[1] and prim(l)]))
     for l in H:
         for v in variables(l):

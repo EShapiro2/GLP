@@ -14,10 +14,11 @@ R1 to R4), over the agents of SCENARIO.  After each transition it computes the f
   - Proposition "Liveness": at the end no act of the scenario may be taken in the value of sigma.
 
 A scenario names the persons, the other agents, the pairs of persons who are together, and the acts that the persons
-will and withdraw at random.  The scenarios are in SCENARIOS, below.  The program prints the count of each rule's
+will and withdraw at random.  An act is named as the contract names it, with '@' and its contract if two contracts of FILE
+have an act of that name.  The scenarios are in SCENARIOS, below.  The program prints the count of each rule's
 acts over the runs, and each failure with its run and its seed.
 """
-import itertools, random, sys
+import itertools, random, re, sys
 from cvgi_check import read, split, term, literal, Types, show
 
 SCENARIOS = {
@@ -42,13 +43,18 @@ SCENARIOS = {
         ('undertake_digital_identity', ('alice',)), ('undertake_digital_identity', ('bob',)),
         ('undertake_digital_ward', ('alice',)), ('undertake_digital_ward', ('bob',)),
         ('acquaint', ('alice', 'bob')), ('create', ('wendy', 'alice')), ('create', ('wendy', 'bob')), ('retire', ('wendy', 'alice'))]),
-    # Digital Guardians: the example of the paper, Ward acquaint
+    # Digital Guardians, with Ward acquaint: a ward, her guardian and a person whom the guardian knows
     'guardians': dict(persons=['alice', 'bob'], others=['wendy'], meets=[('alice', 'bob')], acts=[
         ('undertake_digital_identity', ('alice',)), ('undertake_digital_identity', ('bob',)),
         ('undertake_digital_acquaintance', ('alice',)), ('undertake_digital_acquaintance', ('bob',)),
         ('undertake_digital_guardians', ('alice',)), ('undertake_digital_guardians', ('bob',)),
-        ('acquaint_of_digital_acquaintance_1_in_digital_guardians', ('alice', 'bob')),
+        ('acquaint@digital_guardians', ('alice', 'bob')),
         ('create', ('wendy', 'alice')), ('ward_acquaint', ('wendy', 'bob', 'alice'))]),
+    # Digital Ward with Digital Friendship: a person has their ward undertake two contracts, each the value of a variable
+    'undertake': dict(persons=['alice'], others=['wendy'], meets=[], acts=[
+        ('undertake_digital_identity', ('alice',)), ('undertake_digital_ward', ('alice',)), ('create', ('wendy', 'alice')),
+        ('undertake', ('wendy', 'alice', 'digital_acquaintance')), ('undertake', ('wendy', 'alice', 'digital_friendship')),
+        ('undertake', ('wendy', 'alice', 'digital_ward'))]),
 }
 
 
@@ -159,6 +165,22 @@ class Contract:
             s['agents'] = sorted({l[3][0][1] for l in every if self.has_agent(l)} | set(s['guards']))
             inbody = {v for l in s['body'] for v in self.names(l)}
             s['created'] = [x for x in s['agents'] if s['guards'] and x not in s['guards'] and x not in inbody]
+
+    def named(self, act):
+        """The name N of the implication that a scenario names by its act, or by its act and its contract."""
+        name, _, contract = act.partition('@')
+        out = []
+        for N, a in self.acts.items():
+            c = self.contract_of[N]
+            text = re.sub(r'[^a-z0-9]+', '_', a['name'].lower())[:-len('_of_' + c)]
+            if N == c + '_0':
+                same = name == 'undertake_' + c
+            else:
+                same = re.fullmatch(r'.*_\d+_' + re.escape(name), text)
+            if same and contract in ('', c):
+                out.append(N)
+        assert len(out) == 1, 'the act %s of the scenario is %s' % (act, ', '.join(out) or 'no act of the contract')
+        return out[0]
 
     def names(self, t, out=None):
         from cvgi_check import variables
@@ -510,6 +532,7 @@ def run(con, sc, seed, steps, text, show_run=False):
             fails.append('step %d, %s: %s' % (n, imp['name'], why))
         if new[0] != value[0]:
             name = [l for l in imp['head'] if l[2] == 'log'][0][3][1][2][1][1]
+            name = con.acts[name]['name']
             counts['act ' + name] = counts.get('act ' + name, 0) + 1
         value = new
         for x in world.P:
@@ -548,9 +571,11 @@ def main():
         sys.exit(__doc__ + '\nThe scenarios: ' + ', '.join(SCENARIOS))
     con = Contract(args[0])
     text = [l for l in con.imps if l['rule'] == 'Undertake'][0]['head'][0][3][1][1]
+    sc = SCENARIOS[args[1]]
+    sc = dict(sc, acts=[(con.named(a), t) for a, t in sc['acts']])
     total, bad = {}, 0
     for k in range(opts['--runs']):
-        counts, fails, value = run(con, SCENARIOS[args[1]], opts['--seed'] + k, opts['--steps'], text, show_run)
+        counts, fails, value = run(con, sc, opts['--seed'] + k, opts['--steps'], text, show_run)
         for r, c in counts.items():
             total[r] = total.get(r, 0) + c
         bad += bool(fails)

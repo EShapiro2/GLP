@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""cvgi.py TREE NAME [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
+"""cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 2ea352c, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 2a27e7a, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
-prints that contract for the contract NAME with its supercontracts.
+prints that contract for each contract NAME with its supercontracts.
 
 TREE is TREE/digital or TREE/abstract as calculus/tools/spheres.py --tree writes it (GLP, branch spheres), after
 tools/gcsas.py ran in it.  The program reads each implication as tools/syntax.py of the tree reads it, by a copy of that
@@ -16,8 +16,10 @@ It prints one implication a line, in the form in which the Calculus's tools writ
 An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program adds to that form, each from the paper:
 
   - a term of the protocol: r(p,k,a), the name of attempt a of proposal k by p; t(...), the tuple of the universally
-    quantified variables of an implication; att(r,N,t), yes(r,x), no(r,N,t,x), unwilling(r,x), wound(r,x), retract(r,x),
-    abort(r), commit(r,N,t) and greet(x), the messages (Definition "Attempt, Messages, Atoms of the Protocol");
+    quantified variables of an implication; att(r,N,t), yes(r,N,t,x), no(r,N,t,x), unwilling(r,x), wound(r,x),
+    retract(r,x), abort(r) and commit(r,N,t), the messages (Definition "Attempt, Messages");
+  - N, the name of an implication (the same Definition), as the constant TEXT_K: TEXT is the canonical text of its
+    contract, as a constant, and K its place among the implications of that text, 0 for the implied undertaking;
   - vol(set(agents), set(head literals)), the volition of an act: the pair of its participants and its head (Definition
     "Contracts, Acts, Volitions"), each a set, so that the two orders of two friends are one volition; a negative
     literal of the head is not(s);
@@ -32,13 +34,17 @@ as the Calculus's tools write sum(n,m,k).  A line 'Source contract' has the cano
 constant, and those of its supercontracts; a line 'Source N' has the implication N of that contract in the set, as it is
 before the mapping.
 
+An implication whose head has an undertaking of a contract given by a variable is mapped once for each contract of the
+set as the value of that variable ("Notation", item 2).
+
 The voters of an implication are its agents, unless --recipient names an agent of an act as a recipient of it; the check
 of Section 5 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
-the mapping does not reach, and those with a guard and no first proposer (Section 3, "The first proposer").
+the mapping does not reach, and those with a guard and no first proposer (Section 3, "The first proposer"), each with
+its guards that are initiators, by W7 of the Calculus with the repair that a functional computable atom gives no agent.
 """
 import itertools, os, re, sys
 
-PREDS = ('undertook', 'willing', 'met', 'greeted', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
+PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
          'log', 'older')                                                             # the predicates of the protocol
 VARS = ('Kn', 'Kp', 'An', 'Ap', 'Rq', 'Ro', 'Pq', 'Kq', 'Aq', 'Mu', 'Na', 'Ta')     # the variables of the protocol
 TP = 'vgtpc'                                                                        # the canonical text of the printed contract, as a constant
@@ -54,15 +60,34 @@ def load(tree):
     src = src.split("if __name__ == '__main__':")[0]
     data = []
 
+    def given(L, x):
+        """The variables given by x, by W7 of the Calculus with the repair on which the paper rests (Section 3, "The first
+        proposer"): the last argument of a functional computable atom is given only if it has no agent variable."""
+        vs, Q, H, agentvars = L['vs'], L['Q'], L['H'], set(L['agents']) | set(L['agentnames'])
+        out = {x} | {y for l in L['bpos'] if l[2] and l[2][0] == x for y in vs(l)}
+        if x in Q:
+            intro = space['introduced'](Q, H, L['B'])
+            out |= {y for l in H for y in vs(l) if y not in agentvars or y in L['created'] or y in intro}
+        grew = True
+        while grew:
+            grew = False
+            for l in L['B']:
+                if l[1] in L['fnc'] and not l[0] and l[2] and (l[2][0] == x or l[2][0] not in L['agents']):
+                    val, rest = L['value'](l)
+                    new = vs((l[0], l[1], val))
+                    if vs((l[0], l[1], rest)) <= out and not new <= out and not new & agentvars:
+                        out |= new
+                        grew = True
+        return out
+
     def record(L):
-        vs, missing, given = L['vs'], L['missing'], L['given']
         agents, Q = L['agents'], L['Q']
         return dict(contract=L['n'], label=L['e']['label'], name=L['e']['name'], H=list(L['H']), B=list(L['B']), Q=list(Q),
                     roles=[g for g in L['e']['guards'] if '(' in g], agents=set(agents), created=set(L['created']),
                     comp=set(L['comp']), func=set(L['func']) - set(L['comp']), pers=set(L['pers']), fcomp=set(L['fcomp']), fnc=set(L['fnc']), refl=set(L['refl']),
                     consts=set(L['consts']), kinds=dict(L['kinds']), agentnames=set(L['agentnames']) | set(L['ag']), own=set(L['own']),
-                    inits=[x for x in (Q or sorted(agents)) if not missing(x)], given={x: set(given(x)) for x in agents},
-                    value=L['value'])
+                    inits=[x for x in (Q or sorted(agents)) if set(L['allvars']) - {x} <= given(L, x)],
+                    value=L['value'], fixed={})
 
     space = {'__name__': 'syntax_copy', '__file__': os.path.abspath('tools/syntax.py'), 'DATA': data, 'record': record}
     sys.path.insert(0, 'tools')
@@ -108,34 +133,46 @@ def const(s):
 
 
 class Mapping:
-    def __init__(self, space, data, name, recipients=()):
+    def __init__(self, space, data, names, recipients=()):
         self.syntax = space
         w = space['gcsas'].World(space['NM'].names_in('gr'))
-        name = space['NM'].name_of(name)
-        self.contracts = [name] + sorted(space['supercontracts'](w, name))
+        names = [space['NM'].name_of(n) for n in names]
+        self.contracts = names + sorted({s for n in names for s in space['supercontracts'](w, n)} - set(names))
         self.supers = {c: sorted(space['supercontracts'](w, c)) for c in self.contracts}
         for c in self.contracts:
             if not any(d['contract'] == c for d in data):
                 space['check'](c, w)
         self.acts = [dict(d) for d in data if d['contract'] in self.contracts]
         self.text = {c: const(c) for c in self.contracts}
-        names = [const(d['name']) for d in self.acts]
-        for d in self.acts:
-            d['N'] = const(d['name']) if names.count(const(d['name'])) == 1 else const(d['name'] + ' of ' + d['label'] + ' in ' + d['contract'])
+        for c in self.contracts:
+            for k, d in enumerate([d for d in self.acts if d['contract'] == c], 1):
+                d['N'] = '%s_%d' % (self.text[c], k)
         # the implied undertaking of each contract (the Calculus, Definition "Syntax", "Sets of contracts")
         for c in self.contracts:
             H = [L(False, 'undertake', 'Alice', self.text[c])]
             B = [L(False, 'person', 'Alice')] + [L(False, 'undertake', 'Alice', self.text[s]) for s in self.supers[c]]
-            self.acts.append(dict(contract=c, label=c, name='Undertake ' + c, N='undertake_' + self.text[c], H=H, B=B, Q=['Alice'], roles=[],
+            self.acts.append(dict(contract=c, label=c, name='Undertake ' + c, N='%s_0' % self.text[c], H=H, B=B, Q=['Alice'], roles=[],
                                   agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fcomp=set(), fnc=set(), refl=set(), consts=set(),
-                                  kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], given={'Alice': {'Alice'}}, value=None))
+                                  kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, fixed={}))
         self.recipients = {}
         for r in recipients:
             a, x = r.rsplit(':', 1)
             self.recipients.setdefault(const(a), set()).add(x)
         self.unmapped = []
+        # an implication whose head has an undertaking of a contract given by a variable has a case for each contract of
+        # the set as the value of the variable; each other implication is its own one case
+        self.cases = []
         for d in self.acts:
+            var = {l[2][1] for l in d['H'] if l[1] == 'undertake' and not l[0] and l[2][1] not in self.text.values()}
+            cases = [dict(d, H=[(l[0], l[1], tuple(subst(a, th) for a in l[2])) for l in d['H']], B=[(l[0], l[1], tuple(subst(a, th) for a in l[2])) for l in d['B']], fixed=th)
+                     for c in self.contracts for th in [{x: self.text[c] for x in var}]] if var else [d]
             self.prepare(d)
+            for k in cases:
+                if k is not d:
+                    self.prepare(k)
+                    k['tvars'] = d['tvars']
+                    k['T'] = 't(%s)' % ','.join(k['fixed'].get(x, x) for x in d['tvars'])
+            self.cases += cases
         self.out = []
 
     # ---- what the mapping reads of an implication
@@ -168,7 +205,7 @@ class Mapping:
         d['headagents'] = [x for x in vars_of([a for l in H for a in l[2][1:]], consts) if x in d['agentnames'] and x not in d['agents']]
         d['i'] = 'vol(set(%s),set(%s))' % (','.join(sorted(ags)), ','.join(sorted(atom(self.own(l)) for l in H)))
         d['ivars'] = set(vars_of(d['i'], consts))
-        rec = self.recipients.get(d['N'], set())
+        rec = self.recipients.get(const(d['name']), set()) | self.recipients.get(const('%s %s' % (d['label'], d['name'])), set())
         d['voters'] = [x for x in ags if x not in rec]
         d['recs'] = [x for x in ags if x in rec]
         for x in rec - set(ags):
@@ -179,10 +216,6 @@ class Mapping:
         if any(a == '_' for l in H for a in l[2]):
             self.unmapped.append((d, 'not mapped: the head has the anonymous variable, which Definition "Syntax" of the Calculus has in the body only'))
             d['skip'] = True
-        for l in H:
-            if l[1] == 'undertake' and not l[0] and l[2][1] not in self.text.values():
-                self.unmapped.append((d, 'not mapped: %s undertakes %s, a variable, and Section 2 of the paper has no literals of R4 for it' % (l[2][0], l[2][1])))
-                d['skip'] = True
         if any(re.match(r'[<>]', a) for l in H + d['B'] for a in l[2]):
             self.unmapped.append((d, 'not mapped: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus'))
             d['skip'] = True
@@ -213,8 +246,8 @@ class Mapping:
         if x in d['created']:
             out += [L(True, 'person', x), L(True, 'undertook', x, '_')]                # R3
         else:
-            if self.text[c] not in und:
-                out.append(L(False, 'undertook', x, self.text[c]))                       # R2
+            if self.text[c] not in und or x not in d['Q']:
+                out.append(L(False, 'undertook', x, self.text[c]))                       # R2, and R4 of an agent that does not guard the act
             for t in und:                                                                # R4
                 g = [k for k in self.contracts if self.text[k] == t]
                 for s in (self.supers[g[0]] if g else []):
@@ -243,15 +276,17 @@ class Mapping:
         return out
 
     def proposers(self, d):
-        """The proposers of the implication: each guard; with no guard, an initiator such that each other agent occurs in
-        a primitive atom of its B."""
+        """The proposers of the implication: each guard; with no guard, an initiator, whose conditions name each other agent."""
         if d['Q']:
             return list(d['Q'])
         for p in d['inits']:
-            named = {x for l in self.Bx(d, p, p) if not l[0] and self.prim(d, l) for x in vars_of(l[2][1:], d['consts'])}
-            if all(z in named for z in d['ags'] if z != p):
+            if set(d['ags']) - {p} <= self.named(d, p, p):
                 return [p]
         return []
+
+    def named(self, d, x, p):
+        """The names in the primitive atoms of B_x: the agents among them are those that the conditions on x name."""
+        return {y for l in self.Bx(d, x, p) if not l[0] and self.prim(d, l) for y in vars_of(l[2][1:], d['consts'])}
 
     def first_proposers(self, d):
         """Section 3, "The first proposer"."""
@@ -261,16 +296,8 @@ class Mapping:
         for y in d['Q']:
             if y not in d['inits'] or (creators is not None and y not in creators):
                 continue
-            named = {x for l in self.Bx(d, y, y) if not l[0] and self.prim(d, l) for x in vars_of(l[2][1:], d['consts'])}
-
-            def has(z):
-                if z in named:
-                    return True
-                if z in d['ags'] and y in {x for l in self.Bx(d, z, y) if not l[0] and self.prim(d, l) for x in vars_of(l[2][1:], d['consts'])}:
-                    return True
-                return z in d['Q'] and y in person and z in person
-            body = {x for l in d['B'] for x in vars_of(l[2][1:], d['consts']) if x in d['agentnames']}
-            if all(has(z) for z in d['ags'] + d['headagents'] if z != y and z not in d['created']) and all(z in d['agents'] or z in named for z in body):
+            named = self.named(d, y, y)
+            if all(z in named or z in d['Q'] and y in person and z in person for z in d['ags'] + d['headagents'] if z != y and z not in d['created']):
                 out.append(y)
         return out
 
@@ -318,12 +345,12 @@ class Mapping:
                 yield th
                 return
             v = vs[0]
-            for u in ([x for x in d['tvars'] if x in d['agentnames'] and x not in th.values()] if v in e['agentnames'] else []) + [v + 'x']:
+            for u in ([x for x in d['tvars'] if x in d['agentnames'] and x not in d['fixed'] and x not in th.values()] if v in e['agentnames'] else []) + [v + 'x']:
                 yield from rest(vs[1:], dict(th, **{v: u}))
         out = []
         for perm in itertools.permutations(d['ags']):
             for th in heads(e['H'], d['H'], dict(zip(e['ags'], perm))):
-                for t2 in rest([x for x in e['tvars'] if x not in th], th):
+                for t2 in rest([x for x in e['tvars'] if x not in th and x not in e['fixed']], th):
                     if t2 not in out:
                         out.append(t2)
         return out
@@ -339,8 +366,6 @@ class Mapping:
         e('Undertake', 'the implied undertaking of the printed contract', [L(False, 'undertake', 'Alice', TP)], [L(False, 'person', 'Alice')], ['Alice'])
         e('Meet', '', [L(False, 'met', 'Alice', 'Bob')], [L(False, 'person', 'Alice'), L(False, 'person', 'Bob')], ['Alice', 'Bob'])
         e('Communicate', '', [L(True, 'send', 'Alice', 'Mu', 'Bob'), L(False, 'rec', 'Bob', 'Mu')], [L(False, 'send', 'Alice', 'Mu', 'Bob')])
-        e('Greet', 'the greeting arrives', [L(False, 'met', 'Bob', 'Alice'), L(True, 'rec', 'Bob', 'greet(Alice)')], [L(False, 'rec', 'Bob', 'greet(Alice)')])
-        e('Greet', 'a greeting of an agent that the receiver has met', [L(True, 'rec', 'Bob', 'greet(Alice)')], [L(False, 'rec', 'Bob', 'greet(Alice)'), L(False, 'met', 'Bob', 'Alice')])
         rb, rx = 'r(Pq,Kq,Aq)', 'r(Alice,Kq,Aq)'
         for own, r in ((False, rb), (True, rx)):
             head = [L(False, 'rec', 'Alice', 'wound(%s,Alice)' % r)] + ([] if own else [L(False, 'send', 'Alice', 'wound(%s,Alice)' % r, 'Pq')])
@@ -350,7 +375,7 @@ class Mapping:
                 e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'r(Alice,Kn,1)', r)])
         e('Close', 'the abort, of an attempt that the agent voted no or unwilling on', [L(True, 'voted', 'Alice', rb), L(True, 'rec', 'Alice', 'abort(%s)' % rb)],
           [L(False, 'rec', 'Alice', 'abort(%s)' % rb), L(False, 'voted', 'Alice', rb)])
-        for m, what in (('yes(%s,Bob)', 'a vote yes'), ('no(%s,Na,Ta,Bob)', 'a vote no'), ('unwilling(%s,Bob)', 'a vote unwilling'), ('wound(%s,Bob)', 'a wound'), ('wound(%s,Alice)', 'a wound of the agent')):
+        for m, what in (('yes(%s,Na,Ta,Bob)', 'a vote yes'), ('no(%s,Na,Ta,Bob)', 'a vote no'), ('unwilling(%s,Bob)', 'a vote unwilling'), ('wound(%s,Bob)', 'a wound'), ('wound(%s,Alice)', 'a wound of the agent')):
             e('Decide', '%s on an attempt by the agent, with no such attempt in its record' % what, [L(True, 'rec', 'Alice', m % rx)], [L(False, 'rec', 'Alice', m % rx), L(True, 'rec', 'Alice', 'att(%s,_,_)' % rx)])
 
     def free(self, x):
@@ -368,12 +393,12 @@ class Mapping:
 
     def map(self, d):
         e, N, T, i, Q, V = self.emit, d['N'], d['T'], d['i'], d['Q'], d['voters']
-        of = '%s %s' % (d['label'], d['name'])
+        of = '%s %s' % (d['label'], d['name']) + ''.join(', with %s %s' % x for x in d['fixed'].items())
         props = [] if d['skip'] else self.proposers(d)
         if d['skip']:
             return
         if not props:
-            self.unmapped.append((d, 'no guard, and no initiator such that each other agent occurs in a primitive atom of its B'))
+            self.unmapped.append((d, 'no guard, and no initiator whose conditions name each other agent (W7 of the Calculus)'))
             return
         will = lambda x: L(False, 'willing', x, i)
         declined = lambda x: L(True, 'declined', x, i, '_', '_', '_', '_')
@@ -388,21 +413,15 @@ class Mapping:
                       self.Bo(d, y, y) + [L(False, 'started', y, z) for z in sorted(d['created'])] + [declined(y), pres], [y])
                 elif not d['created']:
                     e('Willing', '%s, of %s, %s' % (of, y, who), [will(y)], self.Bo(d, y, y) + [declined(y), pres], [y])
-                if not (d['created'] and y == creator):
-                    for p in props:
-                        if p != y:
-                            e('Willing', '%s, of %s, %s, with the attempt by %s in its record' % (of, y, who, p), [will(y)],
-                              [L(False, 'rec', y, 'att(r(%s,Kn,An),%s,%s)' % (p, N, T)), declined(y), pres], [y])
+                for p in props:
+                    if p != y:
+                        r = 'r(%s,Kn,An)' % p
+                        e('Willing', '%s, of %s, %s, with the attempt by %s in its record' % (of, y, who, p), [will(y)],
+                          [L(False, 'rec', y, 'att(%s,%s,%s)' % (r, N, T)), declined(y), pres], [y])
+                        e('Willing', '%s, of %s, %s, which voted unwilling on an attempt by %s' % (of, y, who, p), [will(y)],
+                          [L(False, 'heard', y, r, N, T), declined(y), pres], [y])
             e('Withdraw', '%s, of %s' % (of, y), [(True, 'willing', (y, i))], [will(y)], [y])
-        # Greet: an agent that records a guard sends it a greeting
-        for y in Q:
-            named = {x for l in self.Bx(d, y, y) if not l[0] and self.prim(d, l) for x in vars_of(l[2][1:], d['consts'])}
-            for z in d['ags']:
-                if z != y and z not in named:
-                    for s in self.Bx(d, z, y):
-                        if not s[0] and self.prim(d, s) and y in vars_of(s[2][1:], d['consts']):
-                            e('Greet', '%s, %s greets %s' % (of, z, y), [L(False, 'greeted', z, y), L(False, 'send', z, 'greet(%s)' % z, y)], [s])
-        same = [(o, th) for o in self.acts for th in self.same_volition(d, o)] if Q else []
+        same = [(o, th) for o in self.cases for th in self.same_volition(d, o)] if Q else []
         for p in props:
             by = '%s, by %s' % (of, p)
             r, ra = 'r(%s,Kn,An)' % p, 'r(%s,Kn,Ap)' % p
@@ -418,7 +437,7 @@ class Mapping:
                 common += Bp
             else:
                 if p in d['inits']:
-                    need, grew = set(d['tvars']) - d['ivars'] - {p}, True
+                    need, grew = set(d['tvars']) - set(d['fixed']) - d['ivars'] - {p}, True
                     while grew:
                         grew = False
                         for l in Bp:
@@ -435,7 +454,7 @@ class Mapping:
             wills = [('', [])] if not Q else [('willing', [will(p)])]
             for o, th in same:
                 if p in [th.get(g, g) for g in o['Q']]:
-                    To = 't(%s)' % ','.join(th.get(x, x) for x in o['tvars'])
+                    To = 't(%s)' % ','.join(o['fixed'].get(x) or th.get(x, x) for x in o['tvars'])
                     wills.append(('agreed to an attempt of %s' % o['name'], [L(False, 'busy', p, 'Rq'), L(False, 'rec', p, 'att(Rq,%s,%s)' % (o['N'], To))]))
             for cn, ch, cb in counts:
                 for wn, wb in wills:
@@ -446,7 +465,7 @@ class Mapping:
             # Vote
             for x in others:
                 Bx = self.Bx(d, x, p)
-                yes, no = 'yes(%s,%s)' % (r, x), 'no(%s,%s,%s,%s)' % (r, N, T, x)
+                yes, no = 'yes(%s,%s,%s,%s)' % (r, N, T, x), 'no(%s,%s,%s,%s)' % (r, N, T, x)
                 e('Vote', '%s, yes, of %s' % (by, x), [L(False, 'rec', x, yes), L(False, 'busy', x, r), L(False, 'send', x, yes, p)],
                   [L(False, 'rec', x, att)] + wl(x) + Bx + [self.free(x)] + self.first(x, r))
                 for l in Bx:
@@ -461,8 +480,8 @@ class Mapping:
             states = (('willing', [will(p)], [(True, 'willing', (p, i))]), ('not willing', [(True, 'willing', (p, i))], [])) if Q else (('with no guard', [], []),)
             for wn, wb, wh in states:
                 e('Decide', '%s, the commit, %s' % (by, wn),
-                  self.Hx(d, p) + [L(False, 'log', p, com)] + wh + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + [L(True, 'rec', p, 'yes(%s,%s)' % (r, x)) for x in others] + [L(False, 'send', p, com, x) for x in d['ags'] if x != p],
-                  open_ + wb + [L(False, 'rec', p, 'yes(%s,%s)' % (r, x)) for x in others] + self.w23(d, p, p))
+                  self.Hx(d, p) + [L(False, 'log', p, com)] + wh + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + [L(True, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + [L(False, 'send', p, com, x) for x in d['ags'] if x != p],
+                  open_ + wb + [L(False, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + self.w23(d, p, p))
             aborts = [L(False, 'send', p, 'abort(%s)' % r, y) for y in others]
             for x in others:
                 no = 'no(%s,%s,%s,%s)' % (r, N, T, x)
@@ -474,10 +493,10 @@ class Mapping:
                 wd = 'wound(%s,%s)' % (r, x)
                 for z in others:             # a wounded attempt with every vote yes commits, and one with another vote is aborted for the vote
                     e('Decide', '%s, the abort for a wound of %s, with no vote yes of %s' % (by, x, z), [L(True, 'rec', p, wd)] + shut + aborts,
-                      open_[:2] + [L(False, 'rec', p, wd), L(True, 'rec', p, 'yes(%s,%s)' % (r, z)), L(True, 'rec', p, 'no(%s,%s,%s,_)' % (r, N, T)), L(True, 'rec', p, 'unwilling(%s,_)' % r)])
+                      open_[:2] + [L(False, 'rec', p, wd), L(True, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, z)), L(True, 'rec', p, 'no(%s,%s,%s,_)' % (r, N, T)), L(True, 'rec', p, 'unwilling(%s,_)' % r)])
             # Close
             for x in others:
-                yes, wd = 'yes(%s,%s)' % (r, x), L(False, 'rec', x, 'wound(%s,%s)' % (r, x))
+                yes, wd = 'yes(%s,%s,%s,%s)' % (r, N, T, x), L(False, 'rec', x, 'wound(%s,%s)' % (r, x))
                 had = [L(False, 'rec', x, att), L(False, 'rec', x, yes), L(False, 'busy', x, r)]
                 gone = [L(True, 'rec', x, att), L(True, 'rec', x, yes), L(True, 'busy', x, r)]
                 for un, ub, uh in (('', [self.compl(wd)], []), (', which it wounded', [wd], [self.compl(wd)])):
@@ -511,7 +530,7 @@ class Mapping:
                     e('Retract', '%s, at the proposer, of the vote unwilling of %s' % (by, x), [L(True, 'declined', p, i, N, T, r, x)], [L(False, 'declined', p, i, N, T, r, x), (True, 'willing', (p, i))])
             e('Retract', '%s, at the proposer, of its refusal' % by, [L(True, 'refused', p, N, T, r, p)], [L(False, 'refused', p, N, T, r, p)] + Bp)
 
-    PROTOCOL = ('person()', 'persistent undertook(Contract)', 'willing(Volition)', 'met(Agent)', 'greeted(Agent)', 'started(Agent)', 'maker(Agent)',
+    PROTOCOL = ('person()', 'persistent undertook(Contract)', 'willing(Volition)', 'met(Agent)', 'started(Agent)', 'maker(Agent)',
                 'count(Number)', 'prop(Number,Number,Name,Tuple)', 'rec(Message)', 'send(Message,Agent)', 'busy(Attempt)', 'voted(Attempt)',
                 'heard(Attempt,Name,Tuple)', 'refused(Name,Tuple,Attempt,Agent)', 'declined(Volition,Name,Tuple,Attempt,Agent)', 'log(Message)')
 
@@ -558,7 +577,7 @@ class Mapping:
 
     def run(self):
         self.generic()
-        for d in self.acts:
+        for d in self.cases:
             self.map(d)
         return self.out
 
@@ -583,11 +602,11 @@ def main():
             a = a[1:]
     report = None in args
     args = [x for x in args if x is not None]
-    if len(args) != 2:
+    if len(args) < 2:
         sys.exit(__doc__)
     here = os.getcwd()
     space, data = load(args[0])
-    m = Mapping(space, data, args[1], recs)
+    m = Mapping(space, data, args[1:], recs)
     out = m.run()
     os.chdir(here)
     if report:
@@ -599,7 +618,7 @@ def main():
                 print(s)
         for d in m.acts:
             if d['Q'] and not m.first_proposers(d):
-                print('%s %s: no first proposer' % (d['label'], d['name']))
+                print('%s %s: no first proposer; %s' % (d['label'], d['name'], 'initiators: ' + ', '.join(d['inits']) if d['inits'] else 'no guard is an initiator'))
         print('%d contracts, %d implications, %d printed implications' % (len(m.contracts), len(m.acts), len(out)))
     else:
         print('\n'.join(m.header()))
