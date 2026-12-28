@@ -224,6 +224,19 @@ class LanDiscoveryService {
     _browsingAfresh = restart;
   }
 
+  /// A dial to a resolved instance's address went unanswered: browse afresh
+  /// on an Apple device, whose browser never tells that a resolved instance
+  /// has moved to another port.  A new browser is told of every instance
+  /// where it is now.  On Android the browser that stands follows them.
+  void lookAgain() {
+    if (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.macOS) {
+      return;
+    }
+    if (!_running || _discovery == null || _browsingAfresh != null) return;
+    _restartBrowsing();
+  }
+
   /// End the running browser and start a new one, unless the service has
   /// stopped or started another meanwhile.
   Future<void> _browseAfresh() async {

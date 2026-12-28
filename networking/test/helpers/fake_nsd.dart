@@ -167,11 +167,17 @@ class FakeNsd {
     serve(name, host, port);
   }
 
+  /// Whether a resolved instance is followed.  On iOS none is: bonsoir_darwin
+  /// 7.1.2 ends a resolution with its first answer (`resolveCallback`), and
+  /// its browser tells a change of name or attributes only.
+  bool followsResolved = true;
+
   /// The instance [name] keeps its name and moves to [port]: every browser
-  /// that resolved it is told the update.
+  /// that resolved it is told the update, where it is followed.
   void move(String name, int port) {
     final at = _instances[name]!;
     _instances[name] = (host: at.host, port: port);
+    if (!followsResolved) return;
     for (final id in _followed.keys.toList()) {
       if (!_followed[id]!.contains(name)) continue;
       _browsers[id]?.success({

@@ -2374,6 +2374,8 @@ class GrassrootsNetwork {
     if (!identical(_lanRounds[pubkeyHex], round)) return;
     _lanRounds.remove(pubkeyHex);
     _countLanRound(pubkeyHex, round, sessionMade: sessionMade);
+    // Answered nowhere, the peer may be at a port this side was not told of.
+    if (!sessionMade && round.answered.isEmpty) _lanDiscovery?.lookAgain();
     debugOnLanRoundClosed?.call(pubkeyHex);
   }
 

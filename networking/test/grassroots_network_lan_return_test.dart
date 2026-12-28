@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show InternetAddress, RawDatagramSocket, RawSocketEvent;
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -691,5 +692,53 @@ void main() {
     // One that stands is left alone.
     await dialer.debugSweepKnownPeers();
     expect(nsd.registrations, hasLength(2));
+  });
+
+  /// A peer back on the LAN under the same name at another port (device run,
+  /// 2026-12-28, p2-lan-loss: Bob's instance moved from 37377 to 40106 as his
+  /// Wi-Fi came back, and the iPad, the initiator, told of nothing, dialed
+  /// 37377 for as long as the token stood).
+  group('a known peer whose instance has moved', () {
+    Future<(FakeNsd, Future<void>, Future<void>)> moved(
+        TargetPlatform platform, int a, int b) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final nsd = FakeNsd.install()
+        ..followsResolved = platform == TargetPlatform.android;
+      final (dialerId, peerId) = await pair(a, b);
+      final dialer = await startDialer(dialerId, peerId);
+      await nsd.browsing;
+      final closed = Completer<void>();
+      dialer.debugOnLanRoundClosed = (_) {
+        if (!closed.isCompleted) closed.complete();
+      };
+      final (left, leftReached) = await port();
+      final (held, heldReached) = await port();
+      int portOf(String address) => int.parse(address.split(':').last);
+      nsd.serve(peerId.lanToken, '127.0.0.1', portOf(left));
+      await leftReached;
+      nsd.move(peerId.lanToken, portOf(held));
+      return (nsd, closed.future, heldReached);
+    }
+
+    test('is found at its new port on iOS once a dial goes unanswered',
+        timeout: Timeout.none, () async {
+      final (nsd, closed, held) = await moved(TargetPlatform.iOS, 0x91, 0x92);
+      await closed;
+      await pumpEventQueue();
+      expect(nsd.browsersStarted, 2,
+          reason: 'only a new browser is told where the instance is now');
+      await held;
+    });
+
+    test('is followed there on Android, whose browser stands',
+        timeout: Timeout.none, () async {
+      final (nsd, closed, held) =
+          await moved(TargetPlatform.android, 0x93, 0x94);
+      await held;
+      await closed;
+      await pumpEventQueue();
+      expect(nsd.browsersStarted, 1);
+    });
   });
 }
