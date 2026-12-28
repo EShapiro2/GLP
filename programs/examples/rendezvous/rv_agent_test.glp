@@ -982,19 +982,39 @@ test43_redeemer_refused(R1?, R2?, R3?, R4?, R5?, ReplyI?, P5?) :-
 %%           P5 = [invited(alice, 7, ReplyI)]; no peer_address/2 call
 
 %% =============================================================================
-%% Test 44: a second present of A's for B while A's first is held is refused
+%% Test 44: a second present of A's for B while A's first is held replaces it
 %% =============================================================================
 %%
-%% Rendezvous's Logic pragma: Present "requires d does not have the
-%% signature of y over the friendship of x and y presented".  alice's
-%% present for bob is held; find_presented/6, given her second, binds its
-%% reply to rejected and leaves the first standing, its reply unbound.
+%% An agent presents at each change of its address (GSA, Section 4.2,
+%% "Reconnection"; audit issue 341).  alice's present for bob is held, with
+%% the address she had; find_presented/6, given her second, holds it in
+%% place of the first, with the address the layer observes now, and binds
+%% the reply of the first to rejected.  Until 2026-12-28 the second was
+%% refused and the first stood, by a Logic pragma of the earlier clause 4.
 
-exported procedure test44_present_twice_refused(SignalReply, SignalReply,
-                                                PendingList).
-test44_present_twice_refused(R2?, R1?, Pending1?) :-
+exported procedure test44_present_twice_replaces(SignalReply, SignalReply,
+                                                 PendingList).
+test44_present_twice_replaces(R2?, R1?, Pending1?) :-
     rv_agent # find_presented(alice, bob, addr_a2, R2,
                                [presented(alice, bob, addr_a, R1)], Pending1).
 
-%% Expected: R2 = rejected, R1 unbound,
-%%           Pending1 = [presented(alice, bob, addr_a, R1)]
+%% Expected: R1 = rejected, R2 unbound,
+%%           Pending1 = [presented(alice, bob, addr_a2, R2)]
+
+%% =============================================================================
+%% Test 45: after A's second present, B's is matched with it
+%% =============================================================================
+%%
+%% alice's second present for bob replaced her first; bob's present for
+%% alice is then matched with the second: bob is given the address the
+%% layer observed for alice at her second present.
+
+exported procedure test45_replaced_then_matched(SignalReply, SignalReply,
+                                                SignalReply, PendingList).
+test45_replaced_then_matched(R1?, R2?, RB?, Pending2?) :-
+    rv_agent # find_presented(alice, bob, addr_a2, R2,
+                               [presented(alice, bob, addr_a, R1)], Pending1),
+    rv_agent # find_presented(bob, alice, addr_b, RB, Pending1?, Pending2).
+
+%% Expected: R1 = rejected, R2 = punch(bob, addr_b),
+%%           RB = punch(alice, addr_a2), Pending2 = []

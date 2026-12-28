@@ -7,7 +7,7 @@
 %%   known(Q): where no link to Q is held and this key is the smaller, a channel is made, one end sent to Q as a cold call, channel(Me, End), and the other adopted (below).  via(Q, V): the same, the end sent over the link to the introducer V, relay(Q, End), which V's operating system passes on, relayed(Me, End).
 %%   An end that arrives --- by cold call, relayed, or one this side made --- is adopted only where peer_app/2 reports the peer attested, app(D, N, V): the link is held in state wait(V), and the first message on it is version(E), E this program's earliest compatible version (Section 6, "Mechanisms": "an earliest version it is compatible with, a constant of its program").  An end whose peer is unattested, or to a person a link to whom is held already, is closed.
 %%   version(E2) from K, the link in state wait(V): the link opens where E =< V, this side's earliest version at or below K's version, and the agent is told known(K); otherwise it is closed.  Each side checks both halves: E2, K's earliest from its version message, at or below this side's version, which self_app/2 gives (GSA, Code_inbox.md 2026-12-01 08:13 UTC, item 1).
-%%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend; from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
+%%   friend(Q), Friendship:1: attest(PkA, PkB) signed with sign/3, PkA the smaller of the two keys, sent over the link, attest(S); the friend's, from(Q, attest(S)), passed to the reconnection, sig(Q, S).  pub(address(A)), the person's public address changed: address(A) sent to every friend, and passed to the reconnection, address(A); from(K, address(A)), a friend's: declare(address(K, A)) to the layer.
 %%   closed(K), the channel's end, while its link is held: the channel is widowed; the link is dropped, and where this key is the smaller a new channel is made to K, as to any person known, nothing asked of the person.  A link is closed only by the agent's end or the channel's.
 
 %% A link to a person known: the key, this side's writer of the channel, and its state.
@@ -25,7 +25,7 @@ ChanEv ::= os(OsMsg) ; net(NetInMsg) ; pub(PeerAddress)
          ; from(Key, KnownMsg) ; closed(Key)
          ; adopt(Key, PeerApp, KnownChannel) ; ended.
 
-%% channels(Me, E, Known, Os, NetIn, Pub, ToAgent, Net, Sigs): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and the friends' signatures to the reconnection on Sigs.
+%% channels(Me, E, Known, Os, NetIn, Pub, ToAgent, Net, Sigs): the operating system of the person of key Me, whose program's earliest compatible version is E, who knows the persons Known at the start; what the agent and the place write to it on Os, the cold calls from the network on NetIn, the person's public address on Pub; the agent's input on ToAgent, the cold calls to the network on Net, and the friends' signatures and the person's new addresses to the reconnection on Sigs.
 exported procedure channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
 channels(Me, E, Known, Os, NetIn, Pub, A?, N?, S?) :-
     ground(Me?), ground(Known?) |
@@ -116,8 +116,8 @@ chans(Me, E, Ls, Fs, [net(M) | Evs], [M? | A?], N?, S?) :-
     otherwise |
     chans(Me?, E?, Ls?, Fs?, Evs?, A, N, S).
 
-%% The person's public address changed: told to every friend.
-chans(Me, E, Ls, Fs, [pub(address(Ad)) | Evs], A?, N?, S?) :-
+%% The person's public address changed: told to every friend, and to the reconnection, which presents for each friend the layer has not connected (Section 4.2, "Reconnection": "for a friend it cannot reach it presents").
+chans(Me, E, Ls, Fs, [pub(address(Ad)) | Evs], A?, N?, [address(Ad?) | S?]) :-
     ground(Ad?), ground(Fs?) |
     tell_all(Fs?, address(Ad?), Ls?, Ls1),
     chans(Me?, E?, Ls1?, Fs?, Evs?, A, N, S).

@@ -2,29 +2,72 @@
 %%
 %% The specification.  GSA, Section 4.2: "When two agents become friends, each signs with sign/3 the pair attest(PkA, PkB), PkA the lexicographically smaller key, and gives the signature to the other.  When an agent's address changes, its social graph distributes the new address to its friends; for a friend it cannot reach it presents the friend's signature to a rendezvous agent, the friend does likewise, the rendezvous agent checks that each request is signed by the key it names and that the two signatures are the two friends' over their pair, and relays to each the address of the other; each punches, and the friend channel resumes on the path, with no volition elicited."  The contract is Rendezvous:4 (programs/examples/rendezvous/Rendezvous.txt): "Present: Alice and Bob, who are friends, may each present to Dave the other's signature over their friendship.  Match: Dave then gives each the address of the other"; its implementation pragma: "a person given an address punches towards it by punch_udp/1, and the smaller key initiates".  The server's side is rv_agent.glp's present/4.  GNA Section 6, "Reconnection": "An agent learns that a friend is out of reach from its layer, which reports each peer connected and lost over the WAN on a stream the agent declares ...; each declares the peer's address to its layer and calls punch_udp/1 towards it, and the deterministic initiator connects."
 %%
-%% The process.  reconnect/5 keeps each friend's signature as it is given, sig(F, Sig), and reads the layer's reaches, the root's Reach, from declare(reachable(Events)) (Appendix, "Nearby": "reachable(Events), the peers connected and lost over the WAN").  On lost(K), K a friend whose signature it holds, it presents that signature to the first rendezvous server the person's first act names (Appendix, "Boot"), present(Me, K, Sig, Reply), as a cold call to the server's key; the friend's operating system does likewise with Me's.  On the server's answer punch(K, AddrK) it declares K's address to the layer, declare(address(K, AddrK)), and punches towards it, punch_udp(AddrK), and the layer's deterministic initiator connects; the friend channel, which outlives the path beneath it (Section 4.2: "a message to a friend with no path waits until there is one"), resumes on the path.  No volition is elicited and the person is told nothing.  A lost peer that is no friend, a loss with no rendezvous server named, and the server's rejected, do nothing; connected(K) does nothing.
+%% This program is of the earlier clause 4 of Rendezvous, Present and Match, and of the paper's earlier sentences, quoted above.  The paper and the contract have permissions since 2026-12-05 (GSA, Section 4.2, "Reconnection": "for a friend it cannot reach it presents the friend's permission to the rendezvous agent the permission names"; Rendezvous:4, Permit, Reach and Withdraw); the program by permissions is on the branch code/gsa-channels.  When the agent presents is the same in both: when its address changes, for each friend it cannot reach (audit issue 341).
+%%
+%% The process.  reconnect/5 keeps each friend's signature as it is given, sig(F, Sig), and reads the layer's reaches, the root's Reach, from declare(reachable(Events)) (Appendix, "Nearby": "reachable(Events), the peers connected and lost over the WAN"), keeping the peers the layer has connected.  On lost(K), K a friend whose signature it holds, it presents that signature to the first rendezvous server the person's first act names (Appendix, "Boot"), present(Me, K, Sig, Reply), as a cold call to the server's key; the friend's operating system does likewise with Me's.  On address(A), the person's new public address as the channels pass it (channels.glp), the first after a start among them, it presents likewise the signature of each friend that the layer has not connected: such a friend does not get the new address over the friend channel (Section 4.2: "When an agent's address changes, its social graph distributes the new address to its friends; for a friend it cannot reach it presents").  On the server's answer punch(K, AddrK) it declares K's address to the layer, declare(address(K, AddrK)), and punches towards it, punch_udp(AddrK), and the layer's deterministic initiator connects; the friend channel, which outlives the path beneath it (Section 4.2: "a message to a friend with no path waits until there is one"), resumes on the path.  No volition is elicited and the person is told nothing.  A lost peer that is no friend, a loss or a new address with no rendezvous server named, and the server's rejected, do nothing; on connected(K) the peer is kept as connected, until lost(K).
 
-%% reconnect(Me, Servers, Sigs, Events, Net): the person of key Me, with the rendezvous servers Servers the first act named, the friends' signatures held, Sigs; each friend's signature as it is given and the layer's reaches, Events; the cold calls to the server, Net.
+%% reconnect(Me, Servers, Sigs, Events, Net): the person of key Me, with the rendezvous servers Servers the first act named, the friends' signatures held, Sigs; each friend's signature as it is given, the person's new addresses and the layer's reaches, Events; the cold calls to the server, Net.  No peer is connected at the start.
 exported procedure reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
+reconnect(Me, Ss, Fs, Es, Net?) :-
+    reconnecting(Me?, Ss?, Fs?, [], Es?, Net).
+
+%% reconnecting(Me, Servers, Sigs, Connected, Events, Net): reconnect/5 with the peers the layer has connected, Connected.
+procedure reconnecting(Key?, List(RvServer)?, List(FriendSig)?, List(Key)?, Stream(RcEvent)?, NetOutStream).
 
 %% A friend's signature given: held, in place of any held for that friend.
-reconnect(Me, Ss, Fs, [sig(F, S) | Es], Net?) :-
+reconnecting(Me, Ss, Fs, Cs, [sig(F, S) | Es], Net?) :-
     ground(F?), ground(S?), ground(Fs?) |
     drop_sig(F?, Fs?, Fs1),
-    reconnect(Me?, Ss?, [sig(F?, S?) | Fs1?], Es?, Net).
+    reconnecting(Me?, Ss?, [sig(F?, S?) | Fs1?], Cs?, Es?, Net).
 
-%% The layer lost K over the WAN: the signature held for K presented to the first server.
-reconnect(Me, Ss, Fs, [lost(K) | Es], Net?) :-
+%% The layer lost K: K no longer connected, and the signature held for K presented to the first server.
+reconnecting(Me, Ss, Fs, Cs, [lost(K) | Es], Net?) :-
     ground(Me?), ground(Ss?), ground(Fs?), ground(K?) |
+    drop_key(K?, Cs?, Cs1),
     find_sig(K?, Fs?, L),
     lost_step(L?, Me?, K?, Ss?, Net, Net1?),
-    reconnect(Me?, Ss?, Fs?, Es?, Net1).
+    reconnecting(Me?, Ss?, Fs?, Cs1?, Es?, Net1).
 
-%% The layer connected K over the WAN: nothing to do.
-reconnect(Me, Ss, Fs, [connected(_) | Es], Net?) :-
-    reconnect(Me?, Ss?, Fs?, Es?, Net).
+%% The layer connected K: kept as connected.
+reconnecting(Me, Ss, Fs, Cs, [connected(K) | Es], Net?) :-
+    ground(K?) |
+    drop_key(K?, Cs?, Cs1),
+    reconnecting(Me?, Ss?, Fs?, [K? | Cs1?], Es?, Net).
 
-reconnect(_, _, _, [], []).
+%% The person's address changed: the signature of each friend that the layer has not connected presented to the first server (Section 4.2: "for a friend it cannot reach it presents").
+reconnecting(Me, Ss, Fs, Cs, [address(_) | Es], Net?) :-
+    ground(Me?), ground(Ss?), ground(Fs?), ground(Cs?) |
+    present_unreached(Fs?, Cs?, Me?, Ss?, Net, Net1?),
+    reconnecting(Me?, Ss?, Fs?, Cs?, Es?, Net1).
+
+reconnecting(_, _, _, _, [], []).
+
+%% present_unreached(Sigs, Connected, Me, Servers, Net, Net0): for each friend whose signature is held and whom the layer has not connected, Present, as on a loss; on Net and then Net0.
+procedure present_unreached(List(FriendSig)?, List(Key)?, Key?, List(RvServer)?, NetOutStream, NetOutStream?).
+present_unreached([sig(F, S) | Fs], Cs, Me, Ss, Net?, Net0) :-
+    ground(F?), ground(S?), ground(Cs?), ground(Me?), ground(Ss?) |
+    connected_key(F?, Cs?, D),
+    unreached_step(D?, Me?, F?, S?, Ss?, Net, Net1?),
+    present_unreached(Fs?, Cs?, Me?, Ss?, Net1, Net0?).
+present_unreached([], _, _, _, Net0?, Net0).
+
+%% unreached_step(D, Me, F, Sig, Servers, Net, Net0): the friend F, connected or not, D.  Not connected: Sig presented, as on a loss.  Connected: nothing.
+procedure unreached_step(Decision?, Key?, Key?, SignedTerm?, List(RvServer)?, NetOutStream, NetOutStream?).
+unreached_step(no, Me, F, S, Ss, Net?, Net0) :-
+    lost_step(found(S?), Me?, F?, Ss?, Net, Net0?).
+unreached_step(yes, _, _, _, _, Net0?, Net0).
+
+%% connected_key(K, Connected, D): whether the layer has K connected.
+procedure connected_key(Key?, List(Key)?, Decision).
+connected_key(K, [C | _], yes) :- K? =?= C? | true.
+connected_key(K, [_ | Cs], D?) :- otherwise | connected_key(K?, Cs?, D).
+connected_key(_, [], no).
+
+%% drop_key(K, Keys, Keys1): Keys without K.
+procedure drop_key(Key?, List(Key)?, List(Key)).
+drop_key(K, [C | Cs], Cs1?) :- K? =?= C? | drop_key(K?, Cs?, Cs1).
+drop_key(K, [C | Cs], [C? | Cs1?]) :- otherwise | drop_key(K?, Cs?, Cs1).
+drop_key(_, [], []).
 
 %% find_sig(K, Sigs, L): the signature held for K, found(Sig), or none.
 procedure find_sig(Key?, List(FriendSig)?, SigLookup).
