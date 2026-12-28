@@ -5025,9 +5025,14 @@ class GrassrootsNetwork {
     }
     dials.add(_redialLanMatches());
     // LAN browsing the platform failed to start, or to start again, is
-    // started again on the tick, as a failed dial is.
+    // started again on the tick, as a failed dial is; and an advertisement
+    // the platform ended is made again.
     final lan = _lanDiscovery;
-    if (lan != null) dials.add(lan.ensureBrowsing());
+    if (lan != null) {
+      dials
+        ..add(lan.ensureBrowsing())
+        ..add(lan.ensureAdvertising());
+    }
     await Future.wait(dials);
   }
 

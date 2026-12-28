@@ -413,6 +413,21 @@ class FakeRegistration {
     _sink?.success({'id': 'broadcastStarted', 'service': _service});
   }
 
+  /// The platform ends a registration it had completed, as iOS does while the
+  /// app is suspended: it tells the error, disposes of the registration, and
+  /// tells it stopped (bonsoir_darwin 7.1.2, `BonsoirServiceBroadcast.swift`,
+  /// `registerCallback` and `dispose`).
+  void fail() {
+    registered = false;
+    unregistered = true;
+    _sink?.error(
+      code: 'broadcastError',
+      message: 'Bonsoir service failed to broadcast : $name (error : -65569).',
+      details: -65569,
+    );
+    _sink?.success({'id': 'broadcastStopped', 'service': _service});
+  }
+
   void _stop() {
     // Withdrawn already: bonsoir_android has disposed of the registration,
     // and a further stop finds nothing to stop.

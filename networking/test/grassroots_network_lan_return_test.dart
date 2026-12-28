@@ -669,4 +669,27 @@ void main() {
     await reached;
     expect(nsd.browsersStarted, 2);
   });
+
+  /// iOS ends the registration of an app it suspends (device run, 2026-12-28,
+  /// p1-two-phones-lan with a minute in the background: DNS-SD error -65569),
+  /// and nobody new found the agent on the local network until its token
+  /// turned.
+  test('a LAN advertisement the platform ends is made again on the heartbeat',
+      timeout: Timeout.none, () async {
+    final nsd = FakeNsd.install();
+    final (dialerId, peerId) = await pair(0x8f, 0x90);
+    final dialer = await startDialer(dialerId, peerId);
+    await nsd.browsing;
+    final ended = nsd.registrations.single..complete();
+    ended.fail();
+    await pumpEventQueue();
+    expect(nsd.served, isEmpty);
+
+    await dialer.debugSweepKnownPeers();
+    expect(nsd.served.map((r) => (r.name, r.port)), [(ended.name, ended.port)]);
+
+    // One that stands is left alone.
+    await dialer.debugSweepKnownPeers();
+    expect(nsd.registrations, hasLength(2));
+  });
 }

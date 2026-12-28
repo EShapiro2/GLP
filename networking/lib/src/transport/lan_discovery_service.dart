@@ -75,12 +75,29 @@ class LanDiscoveryService {
       name: token,
       type: serviceType,
       port: _port!,
-    ));
+    ), onFailed: _advertisementFailed);
     _advertisement = advertisement;
     _advertisedSlot = slot;
     await previous?.withdraw();
     await advertisement.publish();
     debugPrint('[lan] advertising $token.$serviceType on port $_port');
+  }
+
+  /// The platform failed [advertisement], or ended it, as iOS does while the
+  /// app is suspended: none stands until [ensureAdvertising].
+  void _advertisementFailed(_Advertisement advertisement) {
+    if (identical(_advertisement, advertisement)) _advertisement = null;
+  }
+
+  /// Advertise again if the platform has ended the advertisement while the
+  /// service runs.  Called on the heartbeat, as [ensureBrowsing] is.
+  Future<void> ensureAdvertising() async {
+    if (!_running || _advertisement != null) return;
+    try {
+      await _advertiseForCurrentSlot();
+    } catch (e) {
+      debugPrint('[lan] advertising again failed: $e');
+    }
   }
 
   /// Browse for instances, each found one resolved to its SRV address and
@@ -357,9 +374,13 @@ class LanDiscoveryService {
 /// watched from the start, and a registration that completes after its
 /// withdrawal is stopped again then.
 class _Advertisement {
-  _Advertisement(this.service);
+  _Advertisement(this.service, {required this.onFailed});
 
   final BonsoirService service;
+
+  /// Told when the platform fails or ends the registration, which it then
+  /// disposes of, before its withdrawal.
+  final void Function(_Advertisement) onFailed;
   late final BonsoirBroadcast _broadcast = BonsoirBroadcast(service: service);
   StreamSubscription<BonsoirBroadcastEvent>? _events;
   bool _withdrawn = false;
@@ -370,6 +391,7 @@ class _Advertisement {
     _events = _broadcast.eventStream?.listen(_onEvent, onError: (Object e) {
       debugPrint('[lan] advertisement of ${service.name} on port '
           '${service.port} failed: $e');
+      if (!_withdrawn) onFailed(this);
     });
     if (_withdrawn) {
       await _end();
