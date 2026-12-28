@@ -27,10 +27,10 @@ After x deposits n more f-denominated w-coins with z for y on k: no longer x hol
 After x deposits n more f-denominated w-bonds due e with z for y on k: no longer x holds n f-denominated w-bonds due e, z holds n f-denominated w-bonds due e in escrow from x for y on k and z holds the escrow from x for y on k in the denomination f.
 Interface pragmas
 Issue denominated bond: Alice [Issue denominated bond] <maturity> <denomination> <amount>
-Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>
+Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>
   Bob: Alice asks to swap coins with you.
-  Alice [Redeem] <issuer wanted>
-  Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>
+  Alice [Redeem]
+  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>
   Alice [Deposit] <amount> <condition>
   Carol: Alice asks to deposit coins with you.
   Alice [Deposit own coins] <amount> <condition>
