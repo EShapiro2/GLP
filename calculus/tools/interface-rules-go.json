@@ -127,6 +127,10 @@
   [
    "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
    "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
   ]
  ],
  "Central Bank": [
@@ -305,6 +309,10 @@
   [
    "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
    "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
   ]
  ],
  "Cooperative": [
@@ -435,6 +443,10 @@
   [
    "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
    "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
   ]
  ],
  "Corporation": [
@@ -565,6 +577,10 @@
   [
    "  Proposer [Proposal of Alice for Pay accepted coins] <payee> <issuer> <denomination>",
    "  Proposer [Proposal of Alice for Pay accepted coins] <denomination>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
   ]
  ],
  "Gigs": [
@@ -643,6 +659,14 @@
   [
    "  CarolOfficer [Return for Carol and Alice] <officer of the other party> <denomination>",
    "  CarolOfficer [Return for Carol and Alice] <denomination>"
+  ],
+  [
+   "Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>",
+   "Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
   ]
  ],
  "Shares": [
@@ -705,6 +729,20 @@
   [
    "  CarolOfficer [Return for Carol and Alice] <officer of the other party>",
    "  CarolOfficer [Return for Carol and Alice]"
+  ],
+  [
+   "Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>",
+   "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>"
+  ],
+  [
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <issuer wanted> <amount wanted> <votes of the other party>",
+   "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ]
+ ],
+ "Consumers' Cooperative": [
+  [
+   "Sell: Carol [Sell] <issuer> <denomination> <good>",
+   "Sell: Carol [Sell] <denomination> <good>"
   ]
  ]
 }

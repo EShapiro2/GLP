@@ -743,7 +743,7 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
     'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
 }
-for _n, _rs in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-go.json'), encoding='utf-8')).items():     # the buttons of GO's contracts without a field for a name that a condition binds: GO T20's GLP branch claude/project-thread-1qhwaq at de967a3e5 (2026-12-28 19:45 UTC)
+for _n, _rs in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-go.json'), encoding='utf-8')).items():     # the buttons of GO's contracts without a field for a name that a condition binds: GO T20's GLP branch claude/project-thread-1qhwaq at 07d348204 (2026-12-28 20:14 UTC)
     IFP_RULES[_n] = IFP_RULES.get(_n, []) + [tuple(r) for r in _rs]
 NO_ACT = {'Identity': ['Establish'], 'Acquaintance': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
