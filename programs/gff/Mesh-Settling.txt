@@ -2,18 +2,18 @@
 % Owner: none yet; proposed for GFF.
 % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
 % Extends: Mesh Links (Mesh-Links.txt beside this file).
-% Last changed: 2026-12-27: Decline tests that the Dave-link its clause names is one, a Dave-pointer from each to the other, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Last changed: 2026-12-28: Withdraw at 5 Dave-pointers or more, where it was 6, so that Alice takes her request back once she would no longer make it (Mesh Links:1), the second correction of GFF's check of the revision of GLP pull request 269 (2026-12-27); before that, 2026-12-27: Decline tests that the Dave-link its clause names is one, a Dave-pointer from each to the other, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
 % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
 % Schemas: Mesh-Settling.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Mesh Settling
 Mesh Settling inherits from Mesh Links.
 Alice, Bob, Carol and Dave are persons.
-1. ■ Withdraw: Alice, who has a request out that Bob holds and Dave-pointers to 6 persons or more, takes it back.
+1. ■ Withdraw: Alice, who has a request out that Bob holds and Dave-pointers to 5 persons or more, takes it back.
 2. ■ Decline: Bob, who holds Alice's request as she made it and has a Dave-link to her, gives it back if he has a Dave-pointer to no one else, or, being a friend of Dave's, to no one else but Dave; he then owes her an introduction, and once he has a Dave-link to Carol, who has no Dave-pointer to her, and Alice follows Dave's feed, has Dave-pointers to fewer than 5 persons and no request out, he passes Carol a request of hers, and Alice and Carol come to know each other.
 Logic pragmas
 Mesh Settling extends Mesh Links.
 Alice, Bob, Carol and Dave are persons.
-1. ■ Withdraw: Alice takes back from Bob a request for a Dave-link at the number 0, provided Alice has a Dave-pointer to at least 6 persons. Withdraw when passed: Alice takes back from Bob a request for a Dave-link at the number 1, provided Alice has a Dave-pointer to at least 6 persons.
+1. ■ Withdraw: Alice takes back from Bob a request for a Dave-link at the number 0, provided Alice has a Dave-pointer to at least 5 persons. Withdraw when passed: Alice takes back from Bob a request for a Dave-link at the number 1, provided Alice has a Dave-pointer to at least 5 persons.
 2. ■ Decline: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob and Bob has a Dave-pointer to fewer than 2 persons. Decline as a friend of the author: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob, Bob counts Dave as a friend and Bob has a Dave-pointer to fewer than 3 persons. Pass later: Bob passes Alice on to Carol later in Dave's feed, provided Bob has a Dave-pointer to Carol, Carol has a Dave-pointer to Bob, Carol does not have a Dave-pointer to Alice, Alice follows Dave's feed and Alice has a Dave-pointer to fewer than 5 persons.
 Logic pragmas.
 Vocabulary: x owes y an introduction in w's feed = owes(x,y,w).
