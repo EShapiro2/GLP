@@ -571,12 +571,6 @@ class GrassrootsNetwork {
   @visibleForTesting
   int debugUdpRestartsScheduled = 0;
 
-  /// Our public IP of each address family, IPv4 and IPv6, as a rendezvous
-  /// server last reflected one of that family: what decision 52 compares a
-  /// dialled address with.  [_publicAddress] holds the last reflection of
-  /// either family, so a reflection of the other would hide this one.
-  final Map<InternetAddressType, InternetAddress> _reflectedPublicIps = {};
-
   /// Our public address (ip:port), as a rendezvous server observed it.
   ///
   /// Null until the first rendezvous connection reflects one (spec
@@ -1605,23 +1599,6 @@ class GrassrootsNetwork {
     }
   }
 
-  /// Whether a dial of the known peer [pubkeyHex] to [address] would go over
-  /// the WAN to the agent's own public IP of [address]'s family, as a
-  /// rendezvous server last reflected one of that family, while the layer
-  /// runs the LAN: the peer is behind the same router,
-  /// which need not deliver a datagram sent to its own public address, and
-  /// the LAN covers it, so no dial is made (GNA decision 52; Section 2.5,
-  /// "Heartbeat"; Section 4.3, "Address-change recovery").  False while the
-  /// public IP of that family is not known, and for a declared rendezvous
-  /// server.
-  bool _behindOwnPublicIp(String pubkeyHex, InternetAddress address) {
-    if (!_runsLan) return false;
-    if (_rendezvousServerFor(pubkeyHex) != null) return false;
-    final ownIp = _reflectedPublicIps[address.type];
-    if (ownIp == null || ownIp != address) return false;
-    return _ipSessionFor(address) == PeerTransport.wan;
-  }
-
   /// Whether [server] is still declared, at its address: what a dial begun
   /// before a removal or a replacement checks once its session stands.
   bool _isDeclared(RendezvousServer server) =>
@@ -2038,7 +2015,6 @@ class GrassrootsNetwork {
     _localHostAddressGeneration++;
     final lost = _publicAddress;
     _publicAddress = null;
-    _reflectedPublicIps.clear();
     _localHostAddresses = const [];
     _localHostAddressFuture = null;
     store.dispatch(ClearPublicConnectivityAction());
@@ -3343,11 +3319,6 @@ class GrassrootsNetwork {
           address.toAddressString(),
       ];
 
-  /// Open paths to [pubkey] as a send does when the peer is not reachable,
-  /// completing when that opening has: the one in flight, if any.
-  @visibleForTesting
-  Future<void> debugOpenPathsTo(Uint8List pubkey) => _openPathsTo(pubkey);
-
   /// Run one heartbeat known-peer sweep and complete when its dials have.
   @visibleForTesting
   Future<void> debugSweepKnownPeers() => _sweepKnownPeers();
@@ -4151,13 +4122,6 @@ class GrassrootsNetwork {
     }
     final addr = pair.remote;
     final selectedAddress = addr.toAddressString();
-    if (_behindOwnPublicIp(pubkeyHex, addr.ip)) {
-      debugPrint(
-        '[udp-send] $selectedAddress for $peerShort is behind our own public '
-        'IP; the LAN covers it, not dialing over the WAN (decision 52)',
-      );
-      return null;
-    }
     final session = _ipSessionFor(addr.ip);
     if (session == null) {
       // No session over an underlay this layer does not run (GNA, 2026-10-11,
@@ -4611,7 +4575,6 @@ class GrassrootsNetwork {
       return;
     }
 
-    _reflectedPublicIps[reflectedIp.type] = reflectedIp;
     final reflected = AddressInfo(reflectedIp, port).toAddressString();
     final previous = _publicAddress;
     if (reflected == previous) return; // No change
@@ -4999,10 +4962,8 @@ class GrassrootsNetwork {
   /// over the session that address falls under (decision 8) — the WAN's, for
   /// a WAN address — whatever its other sessions: a live LAN session does not
   /// stand in for the WAN one.  A recorded address under no underlay this
-  /// layer runs is not dialed, nor, where the layer runs the LAN, a WAN
-  /// address behind the agent's own public IP (decision 52).  A dial in flight
-  /// is not repeated, and one that failed waits out its backoff
-  /// ([_connectToPeerViaUdp]).  The session's
+  /// layer runs is not dialed.  A dial in flight is not repeated, and one that
+  /// failed waits out its backoff ([_connectToPeerViaUdp]).  The session's
   /// attestation exchange makes the peer reachable, and that drains its
   /// queue.
   ///
@@ -5024,9 +4985,6 @@ class GrassrootsNetwork {
       if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {
         continue;
       }
-      // Behind the agent's own public IP: the LAN covers the peer, not the
-      // WAN (decision 52).
-      if (_behindOwnPublicIp(entry.key, parsed!.ip)) continue;
       dials.add(_connectToPeerViaUdp(entry.key, address));
     }
     dials.add(_redialLanMatches());

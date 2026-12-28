@@ -35,7 +35,7 @@ class _DualLoopbackHostReader {
   Future<void> get read => _read.future;
 }
 
-/// The dials of a known peer over the WAN (GNA decision 52, device run 8 of
+/// The dials of a known peer over the WAN (device run 8 of
 /// 2026-12-19: Bob dialled Alice's public address over the WAN every
 /// heartbeat for the whole run, both phones behind one router that delivered
 /// none of it).
@@ -129,19 +129,16 @@ void main() {
     return null;
   }
 
-  /// A rendezvous server on the loopback of one family, IPv6 at `[::1]` or
-  /// IPv4 at `127.0.0.1`, declared to [node]; completes once it has
-  /// reflected [node]'s address of that family, which it returns.
-  Future<String> reflectPublicAddress(GrassrootsNetwork node,
-      {required bool ipv6, required int seed}) async {
-    final probe = await RawDatagramSocket.bind(
-        ipv6 ? InternetAddress.anyIPv6 : InternetAddress.anyIPv4, 0);
+  /// A rendezvous server on IPv6 loopback, declared to [node]; completes once
+  /// it has reflected [node]'s public address, which is then `[::1]:port`.
+  Future<void> reflectPublicAddressOverIpv6(GrassrootsNetwork node) async {
+    final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv6, 0);
     final port = probe.port;
     probe.close();
-    final serverAddress = ipv6 ? '[::1]:$port' : '127.0.0.1:$port';
+    final serverAddress = '[::1]:$port';
     final server = HeadlessGrassrootsNetwork(
       outboundQueueStore: MemoryOutboundQueueStore(),
-      identity: await identityFromSeed(seed),
+      identity: await identityFromSeed(0x5e),
       serverAddress:
           ServerAddress(listenPort: port, publicAddress: serverAddress),
       rendezvousServer: true,
@@ -149,11 +146,10 @@ void main() {
     );
     addTearDown(server.dispose);
     expect(await server.start(), isTrue);
-    final expectedIp = ipv6 ? '::1' : '127.0.0.1';
     final reflected = Completer<String>();
     node.wan!.onConnectivityStatusChanged = (oldAddress, newAddress) {
       if (newAddress != null &&
-          parseAddressString(newAddress)?.ip.address == expectedIp &&
+          parseAddressString(newAddress)?.ip.address == '::1' &&
           !reflected.isCompleted) {
         reflected.complete(newAddress);
       }
@@ -161,13 +157,7 @@ void main() {
     node.wan!.putRendezvousServer(server.getIdentity(), serverAddress);
     final address = await reflected.future;
     expect(node.wan!.getPublicAddress(), address);
-    return address;
   }
-
-  /// A rendezvous server on IPv6 loopback, declared to [node]; completes once
-  /// it has reflected [node]'s public address, which is then `[::1]:port`.
-  Future<String> reflectPublicAddressOverIpv6(GrassrootsNetwork node) =>
-      reflectPublicAddress(node, ipv6: true, seed: 0x5e);
 
   /// The dialer, the deterministic initiator (the smaller key), and the
   /// callee, each known to the other; the callee recorded at its IPv6 (WAN)
@@ -180,16 +170,12 @@ void main() {
         GrassrootsIdentity calleeId,
         String calleeLan,
         String calleeWan,
-      })?> pair(int seedA, int seedB,
-      {Set<Underlay> dialerUnderlays = const {
-        Underlay.lan,
-        Underlay.wan
-      }}) async {
+      })?> pair(int seedA, int seedB) async {
     final ids = [await identityFromSeed(seedA), await identityFromSeed(seedB)]
       ..sort((x, y) => hex(x.publicKey).compareTo(hex(y.publicKey)));
     final dialerId = ids.first;
     final calleeId = ids.last;
-    final dialer = await startNode(dialerId, underlays: dialerUnderlays);
+    final dialer = await startNode(dialerId);
     final callee = await startNode(calleeId);
     final calleeLan = await listening(callee, InternetAddressType.IPv4);
     final calleeWan = await listening(callee, InternetAddressType.IPv6);
@@ -212,9 +198,9 @@ void main() {
 
   test(
       'where the layer runs the LAN, a known peer recorded at the agent\'s own '
-      'public IP, as the rendezvous server reflected it, is not dialled over '
-      'the WAN, by the heartbeat sweep or by a reconnection sweep; the LAN '
-      'covers it (decision 52)', () async {
+      'public IP, as the rendezvous server reflected it, is dialled over the '
+      'WAN by the heartbeat sweep, though a LAN session with it stands',
+      () async {
     final linked = await pair(0xd1, 0xd2);
     if (linked == null) return;
     final dialer = linked.dialer;
@@ -228,21 +214,11 @@ void main() {
     await stateWhere(dialer.store,
         (_) => dialer.peerUnderlays(calleePk).contains(Underlay.lan));
 
-    // The heartbeat sweep, run to the end of its dials: the peer has no WAN
-    // session, and its recorded address is under the WAN, yet it is behind
-    // the dialer's own public IP.
     await dialer.debugSweepKnownPeers();
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull,
-        reason: 'no WAN path is associated to an address behind the '
-            'agent\'s own public IP');
+    await stateWhere(dialer.store,
+        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), 'wan/$calleeHex');
     expect(dialer.debugUdpPeerIdForAddress(linked.calleeLan), 'lan/$calleeHex');
-    expect(dialer.peerUnderlays(calleePk), [Underlay.lan]);
-
-    // A reconnection sweep (a connectivity change, [_connectToPeerViaUdp]'s
-    // `[auto-udp]` dial) neither.
-    await dialer.reconnectKnownPeers(reason: 'test');
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull);
-    expect(dialer.peerUnderlays(calleePk), [Underlay.lan]);
   }, timeout: Timeout.none);
 
   test(
@@ -409,95 +385,5 @@ void main() {
     await stateWhere(dialer.store,
         (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
     expect(dialer.peerUnderlays(calleePk), [Underlay.wan]);
-  }, timeout: Timeout.none);
-
-  test(
-      'the agent\'s public IP is kept per address family: after an IPv6 and '
-      'then an IPv4 reflection, a known peer recorded at the IPv6 public IP is '
-      'still not dialled over the WAN (decision 52)', () async {
-    final linked = await pair(0xe1, 0xe2);
-    if (linked == null) return;
-    final dialer = linked.dialer;
-    final calleePk = linked.calleeId.publicKey;
-
-    await reflectPublicAddress(dialer, ipv6: true, seed: 0x5e);
-    // The IPv4 reflection comes last: the public address is now IPv4.
-    final v4 = await reflectPublicAddress(dialer, ipv6: false, seed: 0x5f);
-    expect(dialer.wan!.getPublicAddress(), v4);
-
-    await dialer.debugSweepKnownPeers();
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull,
-        reason: 'the callee is behind the agent\'s IPv6 public IP');
-    await dialer.reconnectKnownPeers(reason: 'test');
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull);
-    expect(dialer.peerUnderlays(calleePk), isEmpty);
-  }, timeout: Timeout.none);
-
-  test(
-      'a send to a known peer recorded at the agent\'s own public IP dials it '
-      'not over the WAN: the message waits for the LAN and is delivered over '
-      'it (decision 52)', () async {
-    final linked = await pair(0xe3, 0xe4);
-    if (linked == null) return;
-    final dialer = linked.dialer;
-    final calleePk = linked.calleeId.publicKey;
-    await reflectPublicAddressOverIpv6(dialer);
-
-    final arrived = Completer<Underlay>();
-    linked.callee.onMessageReceived =
-        (sender, payload, messageId, senderMessageId, underlay) {
-      if (payload.length == 1 && payload[0] == 9 && !arrived.isCompleted) {
-        arrived.complete(underlay);
-      }
-    };
-    await dialer.send(calleePk, Uint8List.fromList([9]));
-    // The send's own path opening, run to its end.
-    await dialer.debugOpenPathsTo(calleePk);
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull,
-        reason: 'the send\'s dial makes no WAN path to an address behind '
-            'the agent\'s own public IP');
-    expect(dialer.peerUnderlays(calleePk), isEmpty);
-    await stateWhere(
-        dialer.store, (_) => dialer.queuedMessageCountForPeer(calleePk) == 1);
-
-    // The LAN covers the peer: once its instance resolves, the message is
-    // delivered over the LAN.
-    dialer.debugResolveLanInstance(linked.calleeId.lanToken, linked.calleeLan);
-    expect(await arrived.future, Underlay.lan);
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), isNull);
-  }, timeout: Timeout.none);
-
-  test(
-      'while the agent\'s public IP is not known, a known peer recorded at a '
-      'WAN address is dialled over the WAN as before (decision 52)', () async {
-    final linked = await pair(0xe5, 0xe6);
-    if (linked == null) return;
-    final dialer = linked.dialer;
-    final calleePk = linked.calleeId.publicKey;
-    expect(dialer.wan!.getPublicAddress(), isNull);
-
-    await dialer.debugSweepKnownPeers();
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan),
-        'wan/${hex(calleePk)}');
-    await stateWhere(dialer.store,
-        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
-    expect(dialer.peerUnderlays(calleePk), [Underlay.wan]);
-  }, timeout: Timeout.none);
-
-  test(
-      'where the layer runs no LAN, a known peer recorded at the agent\'s own '
-      'public IP is dialled over the WAN as before (decision 52)', () async {
-    final linked = await pair(0xd3, 0xd4, dialerUnderlays: const {Underlay.wan});
-    if (linked == null) return;
-    final dialer = linked.dialer;
-    final calleePk = linked.calleeId.publicKey;
-
-    await reflectPublicAddressOverIpv6(dialer);
-
-    await dialer.debugSweepKnownPeers();
-    await stateWhere(dialer.store,
-        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
-    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan),
-        'wan/${hex(calleePk)}');
   }, timeout: Timeout.none);
 }
