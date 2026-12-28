@@ -44,7 +44,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Monotonic | Monotonic Grassroots Contracts (Monotonic #N) | MonotonicGC | main.tex | | docs/decisions.md |
 | CCDG | Constitutional Consensus, OPODIS version | Constitutional-Consensus | mainConstitutionalConsensus_OPODIS.tex | | docs/decisions.md |
 | Secure-GLP | Secure GLP | Secure-GLP | main_SGLP.tex | keidar2026secure | docs/decisions.md |
-| GW | GW, the grassroots web (GPW, Grassroots Personal Websites, until 2026-12-07) | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
+| GW | GW, Grassroots and the Web (Udi, 2026-12-27 20:54 UTC: "I renamed GPW to Grassroots and the Web"; the grassroots web until then, and GPW, Grassroots Personal Websites, until 2026-12-07); its Cowork sessions are Grassroots+Web #n | GPW-Grassroots-Personal-Websites | main_GPW.tex | shapiro2026gpw | docs/decisions.md |
 | Legal | DSA | DSA | main.tex | golike2026digital | docs/decisions.md |
 | Legal | KYC, Making Digital Speech Accountable | KYC-Making-Digital-Speech-Accountable | main.tex | golike2026kyc | docs/decisions.md |
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |
@@ -53,7 +53,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Meta_Coop | Meta Coop | Meta_Coop | main_meta_coop.tex | caselli2025metacoop | docs/decisions.md |
 | EIC | EIC proposal, Grassroots Cooperatives | EIC-Proposal--Grassroots-Cooperatives | main.tex | | docs/decisions.md |
 | EIC | LSE EIC Pathfinder Open | LSE-EIC-Pathfinder-Open | main.tex | | docs/decisions.md |
-| Audit | the audit | udi-shapiro/Grassroots-Audit, branch Claude | | | CLAUDE.md; docs/handover-2026-11-20.md |
+| Audit | the audit | udi-shapiro/Grassroots-Audit, branch Claude | | | CLAUDE.md; the latest docs/handover-<date>.md |
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |

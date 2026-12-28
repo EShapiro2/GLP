@@ -9171,7 +9171,8 @@ test40_prune_used(RI40, P401, P402).
 test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
-test44_present_twice_refused(R442, R441, P44).
+test44_present_twice_replaces(R442, R441, P44).
+test45_replaced_then_matched(R451, R452, RB45, P45).
 :quit
 HEREDOC
 2>&1)
@@ -9470,9 +9471,16 @@ check "RV agent test43: the serial is left unused" "^P43 = \[invited(alice, 7, X
 
 rv_44=$(_rv_answer 59)
 check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
-check "RV agent test44: a second present of A's for B while the first is held is refused (Rendezvous's Logic pragma, Present)" "^R442 = rejected$" "$rv_44"
-check "RV agent test44: the first present stands, its reply unbound" "^R441 = <unbound>$" "$rv_44"
-check "RV agent test44: the first present is left held" "^P44 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$rv_44"
+check "RV agent test44: a second present of A's for B while the first is held is held in its place, its reply unbound (GSA, Section 4.2, Reconnection; audit issue 341)" "^R442 = <unbound>$" "$rv_44"
+check "RV agent test44: the first present is answered rejected" "^R441 = rejected$" "$rv_44"
+check "RV agent test44: the second present is held with the address the layer observes now" "^P44 = \[presented(alice, bob, addr_a2, X[0-9]*)\]$" "$rv_44"
+
+rv_45=$(_rv_answer 60)
+check "RV agent test45 succeeds" "^→ succeeds$" "$rv_45"
+check "RV agent test45: A's first present, replaced, is answered rejected" "^R451 = rejected$" "$rv_45"
+check "RV agent test45: A's second present is matched with B's, A punches to B's key and address" "^R452 = punch(bob, addr_b)$" "$rv_45"
+check "RV agent test45: B is given the address the layer observed for A at A's second present" "^RB45 = punch(alice, addr_a2)$" "$rv_45"
+check "RV agent test45: nothing left pending" "^P45 = \[\]$" "$rv_45"
 
 # rv_server/2, the entry the rendezvous server boots the agent on
 # (networking/glue/bin/rendezvous_server.dart): the module loaded as the
@@ -9774,7 +9782,12 @@ check_not "SG links: no failed goal" "→ failed" "$sg_links"
 # first act names, present(Me, K, Sig, Reply), the reply awaiting the
 # friend's present; a peer lost whose signature is not held, and a peer
 # connected, do nothing; with no server named nothing is sent; a friend's
-# later signature replaces the earlier.  On the server's answer, punch(K,
+# later signature replaces the earlier.  At a new public address of the
+# person, address(A), which the channels pass to the reconnection, the
+# signature of each friend that the layer has not connected is presented
+# likewise (GSA, Section 4.2, "Reconnection": "When an agent's address
+# changes ... for a friend it cannot reach it presents"; audit issue 341).
+# On the server's answer, punch(K,
 # Addr), the address is declared to the layer and punched towards, no
 # volition elicited.  The two friends' presents matched by the server are
 # Section RV's (programs/examples/rendezvous, tests 3, 4, 16 and 21); the
@@ -9784,6 +9797,10 @@ $SG_CORE
 play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sig_b"), connected(bob), lost(carol), lost(bob)], N1).
 play_reconnect([], [sig(bob, "sig_b"), lost(bob)], N2).
 play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "s1"), sig(bob, "s2"), lost(bob)], N3).
+play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sb"), sig(carol, "sc"), connected(bob), address("1.1.1.1:1")], N4).
+play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sb"), connected(bob), lost(bob), address("1.1.1.1:1"), address("2.2.2.2:2")], N5).
+play_reconnect([], [sig(bob, "sb"), address("1.1.1.1:1")], N6).
+play_address_passed(E1).
 :trace
 play_reconnect_answered.
 :quit
@@ -9792,6 +9809,10 @@ HEREDOC
 check "SG reconnect: a friend lost over the WAN, its signature is presented to the first server named, the reply awaited, and nothing for a peer connected or a peer whose signature is not held" "^GLP> N1 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sig_b, X[0-9]*))\]$" "$sg_rc"
 check "SG reconnect: with no rendezvous server named, nothing is sent" "^GLP> N2 = \[\]$" "$sg_rc"
 check "SG reconnect: a friend's later signature replaces the earlier" "^GLP> N3 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, s2, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: at a new address of the person, the signature of a friend that the layer has not connected is presented, and nothing for a friend connected (GSA, Section 4.2, Reconnection; audit issue 341)" "^GLP> N4 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, carol, sc, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: a friend lost is presented for on the loss, and again at each new address while the layer has not connected it" "^GLP> N5 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sb, X[0-9]*)), msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sb, X[0-9]*)), msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sb, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: at a new address with no rendezvous server named, nothing is sent" "^GLP> N6 = \[\]$" "$sg_rc"
+check "SG channels: each new public address of the person is passed to the reconnection, and none is not" "^GLP> E1 = \[address('1.1.1.1:1'), address('2.2.2.2:2')\]$" "$sg_rc"
 check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address(bob, 1.2.3.4:5)) :- true$" "$sg_rc"
 check "SG reconnect: and punched towards (Rendezvous's implementation pragma, Reconnection)" "^:punch_udp(1.2.3.4:5) :- true$" "$sg_rc"
 check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
