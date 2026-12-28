@@ -22,7 +22,7 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   Bob: AliceOfficer asks to swap coins of the organisation Alice with you.
   Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Alice for Swap]
-  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>
+  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>
   BobOfficer: Alice asks to swap coins with your organisation Bob.
   Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Bob for Swap]
