@@ -5,5 +5,5 @@ Delegations: the delegations Alice records.
 Delegate: Carol [Delegate]
   Alice [Delegate own]
   Carol [Delegate to the steward]
-Revoke: Carol [Revoke] <alice>
+Revoke: Carol [Revoke]
   Alice [Revoke own]

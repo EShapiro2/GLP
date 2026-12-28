@@ -2,7 +2,7 @@ Notes
 Interface pragmas.
 Notes: the notes Alice holds.
 Issue: Alice [Issue] <type> <amount>
-Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>
+Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>
   Bob: Alice asks to swap notes with you.
 Pay: Alice [Pay] <amount>
   Bob: Alice asks to pay you notes.
