@@ -22,7 +22,7 @@ The servers run 59d4747ba (Udi's run, 17:26 UTC).
 3. Every held item of Code T49's handover is still held.  GCE's branch for the spheres is now `claude/project-thread-1gjma6`, 44daf70db, in place of `claude/project-thread-8q5633`; print Disputes, Funded DAO, Liquid DAO and Warnings at the merge.  Disputes:1 and Warnings:1 may change at Udi's yes.
 4. **W7 of the Calculus**, a guard knows each other agent of its act.  Calculus T32 (19:25 UTC): the branches of the new W7 go to `main` with `spheres`, not before.  They are GW T7's `claude/gw-t7-w7-conditions` 9151d5d45, GM T4's `claude/project-thread-qlnybi` 04613da3c (its `.glp` is to be printed), GCE T7's, and GO T20's `claude/project-thread-1qhwaq` 07d348204 (it needs Currencies' branch too).  GO's needs `docs/w7-2026-12-28/contracts.patch` of its paper repo at 8588c10 in `calculus/contracts`, and its `.glp` files are to be printed.
 5. **Relay** has no text of the Calculus until Udi approves GNA's Section 6, so `adopt.py --adopted-check` stops at it.  The other 94 adopted files are equal to the Calculus's.
-6. **Pull request 269** (Yuval) needs GFF T11's corrections for W7 and W5: Yuval is asked to take the patch (comment of 20:20 UTC).  Then test with `main`; its text goes to Udi after.
+6. **Pull request 269** (Yuval) needs GFF T11's corrections for W7 and W5: Yuval is asked for them.  Then test with `main`; the text goes to Udi after.
 
 ## Rules that came today
 
