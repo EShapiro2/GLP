@@ -20,6 +20,8 @@ Udi ran `update_servers.sh` at 17:26 UTC, and the servers run 59d4747ba.
 1. **Pull request 275** (Dan, networking), 96eb909a8.  GSA T15 says yes to 26 of its 37 commits, no to the three of GNA's decision 52, and eight wait.  The 26 do not apply on `main` without the others, so Dan writes the split and restores three files.  When Dan pushes: test the join with `main` (networking, core, glue, `servers/directory`, the app), ask GSA's yes, merge, and answer on GitHub.  It conflicts with 256 and with 271.
 2. **The servers.**  The unit `directory` was "failed" before Udi's run; the cause is not known.  My recommendation, a separate clone for the servers and a page that shows whether the units run, is on the coordinator's reminder list until the four papers are done.  Nothing is merged for it before.  Its sources are in the project files, `code/servers-2026-12-28/`.
 3. Every held item of Code T49's handover is still held.  `claude/project-thread-8q5633` is b7951efd1 now.
+4. **W7 of the Calculus**, a guard knows each other agent of its act (item 331 of the Calculus's record).  GW T7's `claude/gw-t7-w7-conditions`, 9151d5d45, merges with Calculus T32's publication of the same Logic pragmas; then print `cascade/Public-Websites` again.
+5. **Relay** has no text on the branch Calculus, so `adopt.py --adopted-check` stops at it.  Calculus T32 is asked for it (mail of 19:04 UTC).
 
 ## Rules that came today
 
