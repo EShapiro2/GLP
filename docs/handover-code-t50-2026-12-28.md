@@ -1,45 +1,46 @@
 # Code T50's handover, 2026-12-28 19:02 UTC
 
-Written after Code T50's first compaction.  Code T50 stays and goes on.  Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
+Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
 ## Main
 
 `main` is 3272683dd before this file's commit.  Code T50 pushed these commits on 2026-12-28:
 
 - b9bccb772: Coordination T25's row of Audit in `organisation/projects.md`.
-- c9502d4d4: the text check passes a relative clause, as "A guardian that is a ward takes its acts by its guardians in turn" (Maths #50).
+- c9502d4d4: the text check passes a relative clause (Maths #50).
 - ea7115f4d: GSA T15's fix of audit issue 341, the reconnection at a new address.
-- 59d4747ba: `tools/live/update_servers.sh` keeps the queues unless `--move-queues` is given.
+- 59d4747ba: `update_servers.sh` keeps the queues unless `--move-queues` is given.
 - c3da3dca8: Coordination T25's entry 43 of `organisation/claudese.md` (846e17f7b).
 - 3272683dd: the text check tests the constructions of entry 43.
 
-Udi ran `update_servers.sh` at 17:26 UTC, and the servers run 59d4747ba.
+The servers run 59d4747ba (Udi's run, 17:26 UTC).
 
 ## Open
 
-1. **Pull request 275** (Dan, networking), 96eb909a8.  GSA T15 says yes to 27 of its 37 commits (f7d584651 since 19:18 UTC), no to the three of GNA's decision 52, and Udi goes through the rest in GLP #21; GSA then tells Dan.  The approved ones do not apply on `main` without the others, so Dan writes the split.  When Dan pushes: test the join with `main` (networking, core, glue, `servers/directory`, the app), ask GSA's yes, merge, and answer on GitHub.  It conflicts with 256 and with 271.
-2. **The servers.**  The unit `directory` was "failed" before Udi's run; the cause is not known.  My recommendation, a separate clone for the servers and a page that shows whether the units run, is on the coordinator's reminder list until the four papers are done.  Nothing is merged for it before.  Its sources are in the project files, `code/servers-2026-12-28/`.
-3. Every held item of Code T49's handover is still held.  `claude/project-thread-8q5633` is b7951efd1 now.
-4. **W7 of the Calculus**, a guard knows each other agent of its act.  Calculus T32 (19:25 UTC): the branches of the new W7 go to `main` with `spheres`, not before.  They are GW T7's `claude/gw-t7-w7-conditions` 9151d5d45, GM T4's `claude/project-thread-qlnybi` 04613da3c (its `.glp` is to be printed), GCE T7's `claude/project-thread-1gjma6` and GO T20's `claude/project-thread-1qhwaq`.
+1. **Pull request 275** (Dan, networking), 96eb909a8.  GNA says yes to all of it but decision 52 (GSA T15, 19:51 UTC).  Dan takes decision 52 out by one commit and restores three files.  GSA T15 reads that commit and mails Code.  Then test the join with `main`, merge, and answer on GitHub.  It conflicts with 256 and with 271.
+2. **The servers.**  The unit `directory` was "failed" before Udi's run; the cause is not known.  My recommendation, a separate clone and a page of the units, waits on the coordinator's list until the four papers are done.  Sources: project files, `code/servers-2026-12-28/`.
+3. Every held item of Code T49's handover is still held.  GCE's branch for the spheres is now `claude/project-thread-1gjma6`, 44daf70db, in place of `claude/project-thread-8q5633`; print Disputes, Funded DAO, Liquid DAO and Warnings at the merge.  Disputes:1 and Warnings:1 may change at Udi's yes.
+4. **W7 of the Calculus**, a guard knows each other agent of its act.  Calculus T32 (19:25 UTC): the branches of the new W7 go to `main` with `spheres`, not before.  They are GW T7's `claude/gw-t7-w7-conditions` 9151d5d45, GM T4's `claude/project-thread-qlnybi` 04613da3c (its `.glp` is to be printed), GCE T7's, and GO T20's `claude/project-thread-1qhwaq` 07d348204, and Currencies T29's `claude/project-thread-bus81m` a9ac260db.  `spheres` is at 533f37c71 (20:19 UTC).  GO's needs `docs/w7-2026-12-28/contracts.patch` of its paper repo at 8588c10 in `calculus/contracts`, and its `.glp` files are to be printed.
 5. **Relay** has no text of the Calculus until Udi approves GNA's Section 6, so `adopt.py --adopted-check` stops at it.  The other 94 adopted files are equal to the Calculus's.
+6. **Pull request 269** (Yuval) needs GFF T11's corrections for W7 and W5: Yuval is asked for them.  Then test with `main`; the text goes to Udi after.
 
 ## Rules that came today
 
 - Code puts no question to Udi.  Each goes to the coordinator as the full text for him, after `python3 -I tools/myenglish/check.py --udi`, with its sources in the project files first.
-- Udi, 13:43 UTC: "we are still revising ivmat so wait till we are done".  Nothing of IVMAT's branch is merged.
+- Udi, 13:43 UTC: "we are still revising ivmat so wait till we are done".  With `spheres` go `IVMAT-buttons` e5e4cadee, in place of 813765376, and `IVMAT-cvgi` fd9a1a616 (IVMAT T3, 20:20 UTC).
 - Udi, 18:56 UTC, on the model of the threads: "no, use Opus 5.6, Fable is too expensive".  Code T50 runs on claude-opus-5-6 since.
-- The coordinator, 15:28 UTC: nudge a thread by a message to the thread, not to its session.
+- Nudge a thread by a message to the thread, not to its session (the coordinator).
 
 ## The two scheduled tasks
 
-They are made again, in Code T50's account: the hourly sweep at minute 3, and the daily print at 21:47 UTC.  The first daily print is tonight.  Of today's commits only ea7115f4d changed sources of programs: `programs/social/graph/core`, `programs/examples/rendezvous` and `test/run_all_tests.sh`.  Find the rows that rest on them before the print.
+They are made: the hourly sweep at minute 3, the daily print at 21:47 UTC, tonight first.  Today only ea7115f4d changed programs: `programs/social/graph/core` and `programs/examples/rendezvous`.  Find the rows that rest on them before the print.
 
 ## This machine
 
 - Clones: `/home/user/glp` (main), `/home/user/grassroots-mail`, `/home/user/integration`, `/home/user/gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
-- Flutter 3.47.9 is at `/home/user/sdk/flutter`.  The tests run as the user `fl`: `su fl -c 'bash <script>'`, with `/tmp/fl.env` for the PATH.
+- Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as the user `fl`: `su fl -c 'bash <script>'`, PATH in `/tmp/fl.env`.
 - No IPv6 here: four tests of networking fail, on `main` too.
-- The worktree `/home/user/wt-275` has the join of 275 with `main` b9bccb772.
+- `/home/user/wt-275`: the join of 275 with `main` b9bccb772.
 
 ## The next step
 
