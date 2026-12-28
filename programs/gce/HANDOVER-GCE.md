@@ -36,4 +36,3 @@ The Calculus has all twelve on `spheres`.  Code T49 joined spheres 377982dbf, th
 - `programs/gce/ui` is GUI's.
 - Nimrod's pull requests: review GCE's part, and send Code the verdict.
 - Dart 3.13.7 is at storage.googleapis.com/dart-archive.  With it, and `dart pub get` in glp_runtime, `cascade.sh name` and `toglp.py --check NAME` run in the container.
-- GCE has no scheduled task.
