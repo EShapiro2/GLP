@@ -12,6 +12,7 @@ import 'package:test/test.dart';
 import 'package:glp_runtime/compiler/lexer.dart';
 import 'package:glp_runtime/compiler/parser.dart';
 import 'package:glp_runtime/compiler/program_linker.dart' show emitVglpSources;
+import 'package:glp_runtime/engine/glp_engine.dart' show GlpEngine;
 import 'package:glp_runtime/vglp/canonical.dart' show extractWidgetDeclarations;
 
 const _programs = '../programs';
@@ -130,6 +131,30 @@ void main() {
           if (c.body != null) for (final g in c.body!) g.functor
       };
       expect(calls, containsAll(['approve', 'approve_join', 'join_group']));
+    });
+
+    // Git for Windows checks a text file out with Windows' line ends: until
+    // 2026-12-29 the compiler's header was not found in such a module, and a
+    // program with one was refused, 'undefined type "Drawn"' (GLP issue 182).
+    test('a program with compiled modules loads with the line ends of Windows '
+        'as with those of Unix', () {
+      final copy = Directory('$_programs/tests/compiled_crlf_${pid}_'
+          '${DateTime.now().microsecondsSinceEpoch}');
+      addTearDown(() {
+        if (copy.existsSync()) copy.deleteSync(recursive: true);
+      });
+      const coins = '$_programs/currencies/coins';
+      for (final (end, dir) in [('\n', 'unix'), ('\r\n', 'windows')]) {
+        for (final f
+            in Directory(coins).listSync(recursive: true).whereType<File>()) {
+          File('${copy.path}/$dir/${f.path.substring(coins.length + 1)}')
+            ..createSync(recursive: true)
+            ..writeAsStringSync(f.readAsStringSync().replaceAll('\n', end));
+        }
+        final engine = GlpEngine(rootSelfGlpPath: rootSelfGlp.absolute.path);
+        expect(engine.loadProgram('${copy.path}/$dir/currency'), isTrue,
+            reason: dir);
+      }
     });
 
     // A compiled module committed beside its source is the compiler's own
