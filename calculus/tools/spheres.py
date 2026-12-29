@@ -831,6 +831,10 @@ IFP_SENT = {
 }
 for _f in ('interface-sent-gm.json', 'interface-sent-go.json'):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts; GO T19, 2026-12-26 22:30 UTC (GO repo 9e4342d, docs/organisation-friends-2026-12-26/): Organisation
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
+# The icon and the family (programs/apps/look.json) of a contract that has no file of an owner (Website T11, 2026-12-29 16:59 UTC)
+LOOK = {'Identity': '\U0001faaa, identity', 'Acquaintance': '\U0001f44b, social', 'Ward': '\U0001f9f8, care', 'Signing': '\u270d\ufe0f, identity',
+        'Warded Signing': '\U0001f58b\ufe0f, care', 'Chat': '\U0001f4ac, social', 'Charter': '\U0001f4dc, governance',
+        'Basic Democratic Organ': '\U0001f5f3\ufe0f, governance', 'Consensus DAO': '\U0001f91d, governance'}
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
@@ -935,6 +939,11 @@ def interfaces(abstract, digital, dname):
             ls = text_of(n)
             if ls is not None:
                 digital[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+    for n, look in LOOK.items():
+        for fs, t in [(abstract.get(n), n), (digital.get(dname.get(n)), dname.get(n))]:
+            if fs is not None and '\nLook: ' not in fs.get(IFP, ''):
+                ls = (fs.get(IFP) or '%s\nInterface pragmas.\n' % t).split('\n')
+                fs[IFP] = '\n'.join(ls[:2] + ['Look: ' + look] + ls[2:])
 
 
 IMP = 'implementation-pragmas.txt'
