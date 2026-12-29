@@ -1,0 +1,14 @@
+%% The algorithms of the computable phrases of the contracts (IVMAT, Appendix B, "Computable phrases"): a module for each contract that declares such a phrase, written by the owner of the contract.  The form is in ../compiler/README.md, "The algorithms of the computable phrases".
+%% The types here are those of a compiled program.  The compiler copies the modules that a program needs beside it, and their types are then those of the program, whose Value has the terms of its contracts.
+%% A value: a constant, or a term of the contracts.  A signed term is a constant, the string of type SignedTerm that sign/3 gives, and so are a key and a hash.
+Value  ::= Constant ; bond(Value).
+Values ::= [] ; [Value | Values].
+%% An agent is its public key, a constant.
+Agent  ::= Constant.
+YesNo  ::= yes ; no.
+%% The atoms of the local state of an agent: for each predicate its rows, one for each atom, of the arguments of the atom without its agent.
+Rows   ::= [] ; [Values | Rows].
+Rel    ::= rel(Constant, Rows).
+Store  ::= [] ; [Rel | Store].
+%% The answer of a functional phrase: its last argument, or none.
+Bound  ::= unbound ; bound(Value).

@@ -88,7 +88,7 @@ act_names([], []).
 act_names([pact(F, Xs, _)|As], [clause(named_act, [in(fn(F0?, Xs?)), out(con(F1?))], [], [])|Is?]) :- string_two(F?, F0, F1), act_names(As?, Is).
 
 exported procedure offers(XSet?, XRecs?, XSays?).
-offers(set(Ds, Cs), Rc, _) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D1), sups(Cs?, Us), offers_1(D1?, Cs?, Us?, Rc?, Is), p_items(Is?, Ss), send_to_user(Ss?).
+offers(set(Ds, Cs), Rc, _) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D0), alone(D0?, D1), sups(Cs?, Us), offers_1(D1?, Cs?, Us?, Rc?, Is), p_items(Is?, Ss), send_to_user(Ss?).
 procedure offers_1(XDecls?, XContracts?, XSups?, XRecs?, PItems).
 offers_1(Ds, Cs, Us, Rc, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, Rc?, Ds?, As, _), offers_2(As?, Us?, Ds?, Is).
 procedure offers_2(XActs?, XSups?, XDecls?, PItems).

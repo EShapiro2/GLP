@@ -7601,6 +7601,8 @@ cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard -
 check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
 check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
+algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
+check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
 echo ""
 
 fi  # Section VG

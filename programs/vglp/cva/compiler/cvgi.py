@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at aaf20a3, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 1b3d719, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -727,12 +727,13 @@ class Mapping:
 
     def depends(self, p):
         """The predicates on which the computable predicate p of a contract may depend.  A phrase of numbers depends on none.
-        Each other depends, by the Calculus, only on the predicates of the contract that declares it, its supercontracts' among
-        them; the types of its algorithm, once it is written, give fewer."""
+        Each other depends, by the Calculus, only on the predicates of the contract that declares it, of itself or by
+        inheritance, its supercontracts' among them; the types of its algorithm, once it is written, give fewer.  The current
+        date is no phrase of numbers: it depends on the time that its agent keeps."""
         out = set()
-        for c in self.contracts if p not in self.syntax['NUM'] else ():
-            own = self.w.contract(c).own
-            if p in own.env_preds() | own.env_preds('fn'):
+        declares = lambda c: p in self.w.lexicon(c).env_preds() | self.w.lexicon(c).env_preds('fn')
+        for c in self.contracts if p not in self.syntax['NUM'] - {'today'} else ():
+            if declares(c) and not any(declares(s) for s in self.supers[c]):
                 for s in [c] + self.supers[c]:
                     lex = self.w.lexicon(s)
                     out |= {q for t, q, a in lex.basic + lex.roles} - lex.env_preds() - lex.env_preds('fn') - set(lex.der_clauses())

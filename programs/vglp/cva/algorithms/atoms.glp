@@ -1,0 +1,37 @@
+%% What the algorithms of several contracts need, of the atoms of a local state and of lists.  The procedures are of GCE T7, 2026-12-29.
+
+%% The rows of the atoms of a predicate.
+exported procedure rows(Constant?, Store?, Rows).
+rows(_, [], []).
+rows(P, [rel(Q, Rs)|_], Rs?) :- P? =?= Q? | true.
+rows(P, [_|St], Rs?) :- otherwise | rows(P?, St?, Rs).
+
+%% The first values of the rows whose other values are those given: the persons of the votes on a motion, or of the members of a DAO.
+exported procedure firsts(Rows?, Values?, Values).
+firsts([], _, []).
+firsts([[X|Vs]|Rs], Ws, [X?|Ys?]) :- ground(Ws?), Vs? =?= Ws? | firsts(Rs?, Ws?, Ys).
+firsts([_|Rs], Ws, Ys?) :- otherwise | firsts(Rs?, Ws?, Ys).
+
+exported procedure among(Value?, Values?, YesNo).
+among(_, [], no).
+among(X, [Y|_], yes) :- X? =?= Y? | true.
+among(X, [_|Ys], B?) :- otherwise | among(X?, Ys?, B).
+
+%% Each value of the first list is in the second.
+exported procedure each_among(Values?, Values?, YesNo).
+each_among([], _, yes).
+each_among([X|Xs], Ys, B?) :- ground(Ys?) | among(X?, Ys?, A), each_next(A?, Xs?, Ys?, B).
+procedure each_next(YesNo?, Values?, Values?, YesNo).
+each_next(no, _, _, no).
+each_next(yes, Xs, Ys, B?) :- each_among(Xs?, Ys?, B).
+
+%% How many values of the first list are in the second.
+exported procedure count_among(Values?, Values?, Integer).
+count_among([], _, 0).
+count_among([X|Xs], Ys, N?) :- ground(Ys?) | among(X?, Ys?, A), count_among(Xs?, Ys?, M), count_next(A?, M?, N).
+procedure count_next(YesNo?, Integer?, Integer).
+count_next(yes, M, N?) :- integer(M?) | N := M? + 1.
+count_next(no, M, M?).
+exported procedure count(Values?, Integer).
+count([], 0).
+count([_|Xs], N?) :- count(Xs?, M), count_next(yes, M?, N).
