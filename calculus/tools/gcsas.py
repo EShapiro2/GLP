@@ -78,6 +78,7 @@ FUNL = "Functions: "   # 'Functions: n is the root of m.': a state that is a fun
 REN = re.compile(r"^Renaming of (.+?): (.*)\.$")      # 'Renaming of Guardians: an organisation for a ward.': the words for words of a renaming
 PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # a citation that puts one of its names for a name of the act cited: 'Child add: Warded Groups:3 Ward add, Will in place of Bob' (Calculus #8, third task, 2026-11-24)
 OPL = "Operated: "   # 'Operated: z is a child.': an agent of which the state holds is operated by a person, and an act that it guards is taken by its own will (Calculus 319a897, Definition Operational semantics, rule Will)
+OPD = re.compile(r"An? \*([a-z]+)\* is a ward that an? [^.;]*?\boperates\b")   # 'A *child* is a ward that a minor operates, ...': the definition says it, with no line 'Operated' (Calculus T32, 2026-12-29 17:40 UTC; CSSN T24)
 CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
 DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is derived, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
@@ -654,6 +655,9 @@ def read_gr(name, d="gr"):
     dfl = []           # the 'Default: ' lines, read once every 'Parameters: ' line is
     for i, l in enumerate(lines[1:]):
         m = CLAUSE.match(l)
+        for w in OPD.findall(l) if not m else []:
+            if "z is a " + w not in c.own.op:
+                c.own.op.append("z is a " + w)
         if m:
             c.clauses.append((int(m.group(1)), m.group(2), params_in(m.group(3), c.params)))
         elif l == PRAGMAS:
@@ -1160,6 +1164,10 @@ class World:
             out.append((sp["vkey"], fams))
         return out
 
+    def is_of(self, n, base):
+        """n is base, or inherits from it."""
+        return n == base or n in self.known and any(self.is_of(p, base) for p in first_line(self.contract(n), self.known)[0])
+
     def party_specs(self, n, lex, parents, subs):
         """The ward's forms of the acts of parties, which a contract with wards (its lexicon has GnW's role 'those who
         decide for z') derives of the acts it has whose guards include names that the act's own contract declares
@@ -1194,6 +1202,10 @@ class World:
             kinds = kinds_line(self.contract(origin)) if origin in self.known else {}
             rs = [g for g in e["guards"] if "(" not in g and "party" in kinds.get(g, ())]
             if not rs:
+                continue
+            # an officer takes for an organisation the acts of notes, which Financial Organisation is to write; another act
+            # taken for an organisation or for a ward is written in the contract that has it (Calculus T32, 2026-12-29)
+            if not any(self.is_of(origin, b) for b in NOTES):
                 continue
             agents = {x for x, ks in kinds.items() if ks & {"person", "party", "organisation", "ward"}}
             kn = [p for t, p, a in lex.basic if t == KNOWS]
@@ -1772,7 +1784,7 @@ def kinds_line(c):
             if k.startswith("possibly"):
                 continue
             if len(names) > 1:
-                k = "child" if k == "children" else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
+                k = "child" if k == "children" else "list" + k[5:] if k.startswith("lists of ") else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
             for x in names:
                 out.setdefault(x, set()).add(k)
     return out
@@ -2540,6 +2552,7 @@ def refl_phrase(lex):
 
 
 WRITTEN = "Acts of the organisation."
+NOTES = ("Notes",)      # the contracts whose acts, with those of each contract that inherits from one, have derived acts, taken for an organisation or a ward
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 

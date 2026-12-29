@@ -1,7 +1,3 @@
 Partnership
 Interface pragmas.
 Look: 🖇️, money
-Join: Bob [Join] <partner>
-  Alice: Bob asks to become a participant of Orga.
-  Decider: Bob asks to become a partner of Orga.
-  Codecider: Bob asks to become a partner of Orga.
