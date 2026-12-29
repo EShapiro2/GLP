@@ -10745,6 +10745,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+knows
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
 person
 }}
 ,
@@ -11078,6 +11085,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+knows
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 guardian
 }}
 (
@@ -11308,6 +11322,13 @@ listed
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\mathit{Carol}
+)
 ,
 \mathit{\detokenize{
 person
@@ -12353,6 +12374,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 guardian
 }}
 (
@@ -12698,6 +12726,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 knows
 }}
 (
@@ -12883,6 +12918,13 @@ guardian
 }}
 (
 \Alice
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Bob
 )
 ,
 \mathit{\detokenize{
@@ -14592,6 +14634,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
 guardian
 }}
 (
@@ -15214,4 +15263,204 @@ guardian
 \text{guarded by } \{
 \Alice
 \}
+\end{align*}
+\iffalse
+introduce_friend
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
+\Bob
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \emptyset
+\end{align*}
+\iffalse
+introduce_leader
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+member
+}}
+(
+Grupo
+,
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
+\Bob
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \emptyset
 \end{align*}
