@@ -4871,10 +4871,17 @@ printf '%s\n' "Workers' Cooperative" "Workers' Cooperative extends XT." 'Alice i
 cva_por_acts="[$cva_pr_create, $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_all,/'), $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_one,/'), $(printf '%s' "$cva_pr_create" | sed 's/^schema(create,/schema(create_2,/')]"
 printf '%s\n' "origins_named(workers_cooperative, [origin(create, ['XT']), origin(close_all, ['XT']), origin(close_one, ['XT']), origin(create_2, ['Workers'' Cooperative'])])." > "$cva_por/Workers-Cooperative.glp"
 cva_por_two=$(bash "$CVA/compiler/pragmas.sh" "$cva_por/Workers-Cooperative.txt" "$cva_por_acts" 2>&1; echo "exit $?")
+# An inherited button names acts of the contract that writes it: where the two acts whose names have a suffix after its name have their origin in the contract that extends XT, [Close] of XT is gone, as [Point] of Overlay is in Labelled Overlay, whose Point friend has no guard (replaced_act).
+printf '%s\n' "origins_named(workers_cooperative, [origin(create, ['XT']), origin(close_all, ['Workers'' Cooperative']), origin(close_one, ['Workers'' Cooperative']), origin(create_2, ['Workers'' Cooperative'])])." > "$cva_por/Workers-Cooperative.glp"
+cva_por_rep=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_por/Workers-Cooperative.txt" "$cva_por_acts" 2>&1; echo "exit $?")
 rm -rf "$cva_por"
 check "CVA pragmas: a button is of each act whose name has a suffix after the button's, though each act has its origin (origins)" "act('close_all', '\"Close\"', .*act('close_one', '\"Close\"', " "$cva_por_two"
 check "CVA pragmas: ... two acts of one name have a button each, the label of the second with a space after it (origins)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], .*act('create_2', '\"Create\" ', \['\"\"', '\"ward\"'\], " "$cva_por_two"
 check "CVA pragmas: ... and pragmas.sh exits 0 (origins)" "^exit 0$" "$cva_por_two"
+check "CVA pragmas: an inherited button is gone where the acts whose names have a suffix after its name are of another contract (replaced_act)" "^XT: Groups: Alice \[Close\]: gone, the contract having no act it names$" "$cva_por_rep"
+check "CVA pragmas: ... the other button of the line stands (replaced_act)" "act('create', '\"Create\"', " "$cva_por_rep"
+check_not "CVA pragmas: ... and neither act has the button (replaced_act)" "act('close_" "$cva_por_rep"
+check "CVA pragmas: ... and pragmas.sh exits 0 (replaced_act)" "^exit 0$" "$cva_por_rep"
 # A contract given by a path from the directory one is in is the same contract as the one found by its name: Democratic Community, whose amendment Constitution amends Organisation, reads Organisation once (GO T19, IVMAT_inbox.md, 2026-12-27 10:34 UTC).
 cva_prp=$(cd "$GLP_DIR" && bash programs/vglp/cva/compiler/pragmas.sh --from programs/go/Democratic-Community.txt 2>&1 | sort | uniq -d; echo "end")
 check "CVA pragmas: a contract given by a relative path is read once (one path)" "^end$" "$(printf '%s' "$cva_prp" | head -1)"
