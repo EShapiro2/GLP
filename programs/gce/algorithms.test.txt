@@ -1,0 +1,19 @@
+load ../programs/gce/algorithms.glp
+all_voted(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[c,m],[b,n]])], R1). %% yes
+all_voted(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[b,n]])], R2). %% no
+all_trustees(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[c,m],[b,n]])], R3). %% no
+all_partners(m, o, [rel(vote,[[a,m],[b,m]]), rel(has_officer,[[a],[b]])], R4). %% yes
+dao_majority_for(p, d, x, [rel(listed,[[x,d],[y,d],[z,d],[w,e]]), rel(vote_for,[[x,p,d,x],[y,p,d,x],[w,p,d,x]])], R5). %% yes
+dao_majority_for(p, d, x, [rel(listed,[[x,d],[y,d],[z,d],[v,d]]), rel(vote_for,[[x,p,d,x],[y,p,d,x],[w,p,d,x]])], R6). %% no
+dao_majority_against(p, d, x, [rel(listed,[[x,d]]), rel(vote_for,[[x,p,d,x]])], R7). %% no
+dao_all_for(p, d, x, [rel(listed,[[x,d],[y,d]]), rel(vote_for,[[x,p,d,x],[y,p,d,x]])], R8). %% yes
+dao_all_for(p, d, x, [rel(listed,[[x,d],[y,d]]), rel(vote_for,[[x,p,d,x],[w,p,d,x]])], R9). %% no
+asks_consensus("Decide by consensus", d, A1). %% yes
+asks_consensus("Decide by consensus, from May", d, A2). %% yes
+asks_consensus("Decide by consensus never", d, A3). %% no
+asks_consensus("Decide by a majority", d, A4). %% no
+asks_majority("Decide by a majority, again", d, A5). %% yes
+asks_majority("Buy a boat", d, A6). %% no
+asks_consensus("Zoo", d, A7). %% no
+asks_majority("Decide by a majority", d, A8). %% yes
+:quit
