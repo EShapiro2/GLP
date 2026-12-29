@@ -250,6 +250,16 @@ script(res_bob, Me, [Alice, Carol], [own([B1], propose(establish(B1?))), wait(ho
     ground(Me?), ground(Alice?), ground(Carol?) | true.
 script(res_carol, Me, [Alice, _], [approval(enter(Me?, Alice?), yes)]) :-
     ground(Me?), ground(Alice?) | true.
+%% Two adults who come to know each other, befriend and send one message (CSSN's contract holds GKK:1, GKK:2, GSG:1 and GSN:1): the roles greeter and onlooker of the super-app's plays of this mini-app, by itself and beside another (programs/social/graph/core/superapp_plays.glp, play_cssn and play_both; GSA paper, Section 2).
+script(greeter, _, [Bob], [own([A1], propose(establish(A1?))), wait(holds(identity)),
+                           own([A2], propose(acquaint(A2?, Bob?))), wait(holds(knows(Bob?))),
+                           own([A3], propose(befriend(A3?, Bob?))), wait(holds(friend(Bob?))),
+                           own([A4, A5], propose(message(Bob?, A4?, speech(utterance(hello), A5?))))]) :-
+    ground(Bob?) | true.
+script(onlooker, Me, [Alice], [own([B1], propose(establish(B1?))), wait(holds(identity)),
+                               approval(acquaint(Alice?, Me?), yes),
+                               approval(befriend(Alice?, Me?), yes)]) :-
+    ground(Me?), ground(Alice?) | true.
 script(_, _, _, []) :- otherwise | true.
 
 %% The person.

@@ -738,14 +738,6 @@ imported procedure superapp_plays#play_activate(Key?, Key?, Stream(Opaque), Stre
 exported procedure play_activate(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_activate(P, Q, A?, B?) :- superapp_plays # play_activate(P?, Q?, A, B).
 
-imported procedure superapp_plays#play_cssn(Key?, Key?, Stream(Opaque), Stream(Opaque)).
-exported procedure play_cssn(Key?, Key?, Stream(Opaque), Stream(Opaque)).
-play_cssn(P, Q, A?, B?) :- superapp_plays # play_cssn(P?, Q?, A, B).
-
-imported procedure superapp_plays#play_both(Key?, Key?, Stream(Opaque), Stream(Opaque), Stream(Opaque), Stream(Opaque)).
-exported procedure play_both(Key?, Key?, Stream(Opaque), Stream(Opaque), Stream(Opaque), Stream(Opaque)).
-play_both(P, Q, A?, B?, C?, D?) :- superapp_plays # play_both(P?, Q?, A, B, C, D).
-
 imported procedure superapp_plays#play_reinvite(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 exported procedure play_reinvite(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_reinvite(P, Q, A?, B?) :- superapp_plays # play_reinvite(P?, Q?, A, B).

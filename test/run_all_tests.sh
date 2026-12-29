@@ -146,37 +146,6 @@ KNOWN_RED_CHECKS=(
 # UTC); each entry comes off with that rewrite.  GAI on GnW, GLP 6154e1e6,
 # certifies (Section GSC's line, off at GSC-instnames); the cascade's wait on
 # GAI.txt's [Agent end] field and on the records (Cloud #15, 2026-11-10).
-# The super-app's hosting of CSSN's ported mini-app (CSSN's port of
-# 2026-10-09): GSG's to port, as it hosts the currency's mini-app at its
-# person channel; each entry comes off with that port.
-    "SG two mini-apps at once: bob connected and greeted under it"
-    "SG two mini-apps on two smartphones: and its message arrives"
-    "SG super-app hosts the child-safe platform: alice connected to bob"
-    "SG super-app hosts the child-safe platform: bob connected and greeted"
-    "SG super-app hosts the child-safe platform: no failed play"
-    "SG two mini-apps at once: alice connected under the child-safe platform"
-    "SG two mini-apps on two smartphones: the child-safe friendship holds"
-    "SG child-safe platform on two smartphones: alice is connected to bob"
-    "SG child-safe platform on two smartphones: bob is connected to alice"
-    "SG child-safe platform on two smartphones: alice's message reaches bob"
-    "SG two mini-apps at once: no failed play"
-# The super-app's checks of CSSN's hand-written program, programs/cssn as it
-# stood (its artefact refused a certificate, given as text) and its childsafe/
-# (its artefact certified; the two mini-apps at once and on two smartphones),
-# which CSSN's compiled platform replaced and deleted (CSSN #5, Code_inbox
-# 2026-10-18 21:52 UTC).  GSG's to port; GSG is dormant (Udi, 2026-10-19:
-# "mark GSG's checks of CSSN's deleted hand-written program known red, owner
-# GSG, as for the dormant Currencies and GFWC").  Each entry comes off with
-# GSG's port.
-    "SG super-app: cssn's artefact is refused a certificate"
-    "SG super-app: load_file gives cssn's artefact as text"
-    "SG super-app: the super-app installs no text"
-    "SG super-app: the child-safe platform's artefact is certified"
-    "SG two mini-apps at once: alice's swap settles"
-    "SG two mini-apps at once: bob's swap settles"
-    "SG two mini-apps on two smartphones: the currency's conversation opens"
-    "SG two mini-apps on two smartphones: alice's swap settles"
-    "SG two mini-apps on two smartphones: bob's swap settles"
 )
 KR_CHECKS=0
 
@@ -232,6 +201,9 @@ boot_person() { # boot_person <person> <output>
 }
 boot_person_sorted() { # boot_person_sorted <person> <output>
     echo "$2" | sed -e 's/^\(GLP> \)*//' | awk -v p="[$1] " 'index($0, p) == 1 && index(substr($0, length(p) + 1), "sg(") != 1 { print substr($0, length(p) + 1) }' | sort | awk '{ s = s (n++ ? ", " : "") $0 } END { print "[" s "]" }'
+}
+boot_person_but() { # boot_person_but <ERE> <person> <output>: the person's lines but those that match
+    echo "$3" | sed -e 's/^\(GLP> \)*//' | awk -v p="[$2] " 'index($0, p) == 1 { print substr($0, length(p) + 1) }' | grep -Ev "$1" | awk '{ s = s (n++ ? ", " : "") $0 } END { print "[" s "]" }'
 }
 boot_same() { # boot_same <name> <expected> <actual>
     if [ "$3" = "$2" ]; then _check_pass "$1"; else _check_fail "$1" "expected: $2; got: $3"; fi
@@ -9486,8 +9458,9 @@ check_not "SG spm no failed play" "→ failed" "$sg_spm"
 # programs/social/graph/core is the agent and the plays; the certified
 # mini-apps are programs of their own --- graph/pingapp, coins/currency ---
 # whose artefacts :artefact writes into core, where the agent's load_file/2
-# reads them; cssn's artefact carries no certificate (its boot glue reaches the
-# person) and loads as text, which the super-app does not install.  Each
+# reads them; the artefact of programs/tests/cert_refused, which reaches the
+# network and the person, carries no certificate and loads as text, which the
+# super-app does not install.  Each
 # mini-app is the instance of the root's entry template miniapp/3 at its own
 # type, activated at the template's opaque instance, and each person of a
 # mini-app is its own scripted person, the second template miniapp_person/5's
@@ -9502,14 +9475,13 @@ SG_CORE="$GLP_DIR/programs/social/graph/core"
 rm -f "$SG_CORE"/*.glpw
 sg_core=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
-:artefact $GLP_DIR/programs/cssn $SG_CORE
+:artefact $GLP_DIR/programs/tests/cert_refused $SG_CORE
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
 $SG_CORE
 :limit 5000000
-play_load("cssn.glpw", K1, Key1).
+play_load("cert_refused.glpw", K1, Key1).
 play_load("currency.glpw", K2, Key2).
-play_install(alice, "cssn.glpw", cssn, I1).
+play_install(alice, "cert_refused.glpw", refused, I1).
 play_install(alice, "currency.glpw", currency, I2).
 play_install(alice, "pingapp.glpw", ping, I3).
 play_forged_cert(alice, I4).
@@ -9534,10 +9506,10 @@ play_handshake(alice, bob, version(1, 1), other, H5).
 HEREDOC
 2>&1)
 check "SG super-app: pingapp's artefact is certified" "pingapp.glpw --- certified under" "$sg_core"
-check "SG super-app: cssn's artefact is refused a certificate" "cssn.glpw --- no certificate: refused" "$sg_core"
+check "SG super-app: a program that reaches the network and the person is refused a certificate" "cert_refused.glpw --- no certificate: refused" "$sg_core"
 check "SG super-app: currency's artefact is certified" "currency.glpw --- certified under" "$sg_core"
 check "SG super-app core loads" "Loaded program" "$sg_core"
-check "SG super-app: load_file gives cssn's artefact as text" "K1 = text" "$sg_core"
+check "SG super-app: load_file gives the refused program's artefact as text" "K1 = text" "$sg_core"
 check "SG super-app: load_file gives currency's artefact as a Module" "K2 = module" "$sg_core"
 check "SG super-app: the super-app installs no text" "I1 = \[\]" "$sg_core"
 check "SG super-app: the super-app installs the certified currency" "I2 = \[currency\]" "$sg_core"
@@ -9824,58 +9796,37 @@ check "SG directory: Unlist sends the signed unlisting to the directory" "^N4 = 
 check "SG directory: Unlist with no directory is refused and told the reason" "O5 = \[msg(agent, person, rejected(no_directory))\]$" "$sg_dir"
 check_not "SG directory: no failed goal" "→ failed" "$sg_dir"
 
-# The child-safe platform hosted, in its own session: a play that has run the
-# currency's mini-app leaves the session such that the next play's invitation
-# opens nothing --- play_invite after play_coins returns [] as well --- so the
-# plays are not run one after another in one REPL (SGSG Code, 2026-09-08).
-sg_cs=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
-$SG_CORE
-:limit 5000000
-play_cssn(alice, bob, N1, N2).
-:quit
-HEREDOC
-2>&1)
-check "SG super-app: the child-safe platform's artefact is certified" "childsafe.glpw --- certified under" "$sg_cs"
-check "SG super-app hosts the child-safe platform: alice connected to bob" "N1 = \[connected(bob) | " "$sg_cs"
-check "SG super-app hosts the child-safe platform: bob connected and greeted" "N2 = \[connected(alice), received(alice, hello) | " "$sg_cs"
-check_not "SG super-app hosts the child-safe platform: no failed play" "→ failed" "$sg_cs"
-
-# BOTH mini-apps under one super-app, in one heap (paper Section 7, Theorem
-# 6.5): each person installs the currency and the child-safe platform, each
-# with its own user-interface grant; the friend is invited to both, both
-# handshakes open, both entries are activated by run/3 with their own
-# conversations, and the two protocols proceed over the one friendship.
-sg_two=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
-$SG_CORE
-:limit 5000000
-play_both(alice, bob, A, B, C, D).
-:quit
-HEREDOC
-2>&1)
-check "SG two mini-apps at once: alice's swap settles" "A = \[opened(bob), minted(2), holdings(\[lot(alice, 2)\]), holdings(\[\]), swap_done(bob), holdings(\[lot(bob, 2)\]) | " "$sg_two"
-check "SG two mini-apps at once: bob's swap settles" "B = \[opened(alice), minted(2), holdings(\[lot(bob, 2)\]), swap_done(alice), holdings(\[lot(alice, 2)\]) | " "$sg_two"
-check "SG two mini-apps at once: alice connected under the child-safe platform" "C = \[connected(bob) | " "$sg_two"
-check "SG two mini-apps at once: bob connected and greeted under it" "D = \[connected(alice), received(alice, hello) | " "$sg_two"
-check_not "SG two mini-apps at once: no failed play" "→ failed" "$sg_two"
-
-# The same on two smartphones: one isolate per person, both mini-apps hosted by
-# each super-app, both protocols over the one friendship.
+# BOTH mini-apps under one super-app, on two smartphones (GSA paper, Section 7;
+# both_boot.glp): each person installs the currency and the
+# child-safe platform, CSSN's program compiled from its contract
+# (programs/cssn), each with its own person channel; the friend is invited to
+# both, both handshakes open, both entries are activated by run/3 with their
+# own conversations, and the two protocols proceed over the one friendship.
+# The two mini-apps' lines of one person interleave, so each mini-app's are
+# held by themselves, in order.
 sg_two_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
+:artefact $GLP_DIR/programs/cssn $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/both_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
+SG_CSSN_LINES="^(sg|view|did|gave)\\("
+SG_COINS_LINES="^(sg|view|opened|minted|holdings|swap_done)\\("
+SG_CSSN_ALICE="[did(propose(establish(alice))), did(propose(acquaint(alice, bob))), did(propose(befriend(alice, bob))), did(propose(message(bob, alice, speech(utterance(hello), alice))))]"
+SG_CSSN_BOB="[did(propose(establish(bob))), gave(acquaint(alice, bob), yes), gave(befriend(alice, bob), yes)]"
 check "SG two mini-apps on two smartphones: the boot settles" "Boot settled: 2 agents" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: the currency's conversation opens" "\[alice\] opened(bob)" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: alice's swap settles" "\[alice\] swap_done(bob)" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: bob's swap settles" "\[bob\] swap_done(alice)" "$sg_two_boot"
-check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[alice\] connected(bob)" "$sg_two_boot"
-check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] received(alice, hello)" "$sg_two_boot"
+check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[alice\] view(alice, \[friend(bob), knows(bob), identity, person\], \[bob\]" "$sg_two_boot"
+check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] view(bob, \[message(alice, speech(utterance(hello), alice)), friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_two_boot"
+boot_same "SG two mini-apps at once: alice's swap settles" "[opened(bob), minted(2), holdings([lot(alice, 2)]), holdings([]), swap_done(bob), holdings([lot(bob, 2)])]" "$(boot_person_but "$SG_CSSN_LINES" alice "$sg_two_boot")"
+boot_same "SG two mini-apps at once: bob's swap settles" "[opened(alice), minted(2), holdings([lot(bob, 2)]), swap_done(alice), holdings([lot(alice, 2)])]" "$(boot_person_but "$SG_CSSN_LINES" bob "$sg_two_boot")"
+boot_same "SG two mini-apps at once: alice's acts under the child-safe platform" "$SG_CSSN_ALICE" "$(boot_person_but "$SG_COINS_LINES" alice "$sg_two_boot")"
+boot_same "SG two mini-apps at once: bob's answers under it" "$SG_CSSN_BOB" "$(boot_person_but "$SG_COINS_LINES" bob "$sg_two_boot")"
+check_not "SG two mini-apps at once: no failed play" "→ failed" "$sg_two_boot"
 
 # Under the boot harness: two isolates, each its own person with its own key,
 # running the super-app of core/ with its operating system around it
@@ -10048,20 +9999,26 @@ HEREDOC
     boot_same "SG activation alone on a smartphone, $sg_mint_name play_mint: alice's lines are play_mint's screen" "$sg_mint_lines" "$(boot_person alice "$sg_mint_out")"
 done
 
-# The child-safe platform on two smartphones (paper Section 7): the same
-# super-app hosting CSSN's mini-app from its certified artefact; adopting the
-# conversation the handshake opens is the friendship under that platform's
-# contract, and one message of it crosses between the isolates.
+# The child-safe platform on two smartphones (paper Section 7; cssn_boot.glp):
+# the same super-app hosting CSSN's mini-app, compiled from its contract, from
+# its certified artefact.  Over the conversation that the handshake opens,
+# alice comes to know bob, befriends him and sends him one message, all under
+# CSSN's contract, and bob's person says yes to the two requests.
 sg_cssn=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
+:artefact $GLP_DIR/programs/cssn $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/cssn_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
+check "SG super-app: the child-safe platform's artefact is certified" "cssn.glpw --- certified under" "$sg_cssn"
 check "SG child-safe platform on two smartphones: the boot settles" "Boot settled: 2 agents" "$sg_cssn"
-check "SG child-safe platform on two smartphones: alice is connected to bob" "\[alice\] connected(bob)" "$sg_cssn"
-check "SG child-safe platform on two smartphones: bob is connected to alice" "\[bob\] connected(alice)" "$sg_cssn"
-check "SG child-safe platform on two smartphones: alice's message reaches bob" "\[bob\] received(alice, hello)" "$sg_cssn"
+check "SG child-safe platform on two smartphones: alice is connected to bob" "\[alice\] view(alice, \[friend(bob), knows(bob), identity, person\], \[bob\]" "$sg_cssn"
+check "SG child-safe platform on two smartphones: bob is connected to alice" "\[bob\] view(bob, \[friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_cssn"
+check "SG child-safe platform on two smartphones: alice's message reaches bob" "\[bob\] view(bob, \[message(alice, speech(utterance(hello), alice)), friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_cssn"
+boot_same "SG super-app hosts the child-safe platform: alice's acts, in order" "$SG_CSSN_ALICE" "$(boot_person_but "^(sg|view)\\(" alice "$sg_cssn")"
+boot_same "SG super-app hosts the child-safe platform: bob's answers, in order" "$SG_CSSN_BOB" "$(boot_person_but "^(sg|view)\\(" bob "$sg_cssn")"
+check_not "SG super-app hosts the child-safe platform: no failed play" "→ failed" "$sg_cssn"
 rm -f "$SG_CORE"/*.glpw
 
 # Physical encounters (GSA paper, Section 4, the box GPE; Appendix "The
