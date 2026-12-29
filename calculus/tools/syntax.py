@@ -357,7 +357,7 @@ def match(ts, us, isvar, both):
             return True
         (f, k), (g, l) = parts(x[1]), parts(y[1])
         return f == g and (k is None) == (l is None) and (k is None or len(k) == len(l) and all(go(p, x[2], q, y[2]) for p, q in zip(k, l)))
-    return len(ts) == len(us) and all(go(t, 't', u, 'u') for t, u in zip(ts, us))
+    return len(ts) == len(us) and all(go(t, 'l', u, 'u') for t, u in zip(ts, us))     # 't' marks a term that is no variable (Code T50, 2026-12-29 20:13 UTC)
 
 
 def changes(H, B, prim, isvar):
@@ -474,16 +474,28 @@ def selftest():
         ('removed, replaced', [no('X', 'A'), P('X', 'B')], [P('X', 'A')], False),
         ('removed, a constant', [no('X', 'a'), P('X', 'b')], [P('X', 'a')], True),
         ('removed, in a term', [no('X', 'f(A)'), P('X', 'g(A)')], [P('X', 'f(A)')], True),
+        ('removed, a constant added', [no('X', 'A'), P('X', 'b')], [P('X', 'A')], False),
         ('removed, any', [no('X', '_'), P('X', 'b')], [P('X', '_')], False),
     ]
     for name, H, B, holds in w5:
         got = changes(H, B, prim, lambda x: x[:1].isupper())
         print('%-24s %s' % (name, 'changes a state' if got else 'may change none'))
         bad += got != holds
+    w3 = [      # W3 of a counted predicate: the counts of two head atoms at one agent, without their numbers
+        ('counts, coin and Type', ['Bob', 'coin'], ['Bob', 'Type'], True),
+        ('counts, Type and coin', ['Bob', 'Type'], ['Bob', 'coin'], True),
+        ('counts, two variables', ['Bob', 'Type'], ['Bob', 'Other'], True),
+        ('counts, coin and bond', ['Bob', 'coin'], ['Bob', 'bond(E)'], False),
+        ('counts, one variable twice', ['A', 'A'], ['coin', 'share'], False),
+    ]
+    for name, a, b, holds in w3:
+        got = match(a, b, lambda x: x[:1].isupper(), True)
+        print('%-24s %s' % (name, 'may be one count' if got else 'are two counts'))
+        bad += got != holds
     w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
     print('%-24s %s' % ('computable wildcard', 'W4 fault' if w4 else 'no fault'))
     bad += not w4
-    print('%d cases, %d that differ' % (len(cases) + len(w5) + 1, bad))
+    print('%d cases, %d that differ' % (len(cases) + len(w5) + len(w3) + 1, bad))
     return bad
 
 
