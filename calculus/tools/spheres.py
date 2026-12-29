@@ -52,15 +52,14 @@ SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvo
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
 #      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
+#      # Ads to Trading Company: each predicate with a name of its own, GO T20, docs/names-2026-12-29/ of its repo (Currencies T29, 2026-12-29 21:48 UTC)
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
-# What the contract.txt of a Digital X has after its first line.  Digital Encounters: Digital Grassroots Contracts 8fcd0eb, Section 4.
-DIG_TEXT = {'Encounters': 'A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.'}
 HELD_DIG = ['Digital Identity']     # no Digital Proxy: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
 # Digital X for these also, which Digital Grassroots Contracts presents.
 ALSO = ['Identity', 'Acquaintance', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
@@ -243,7 +242,8 @@ RULES = [
     # Groups: Bob and Carol possibly Alice (file 77); Groups inherits from Friendship and its Unfriend ends the memberships (file 82, item 15, Udi 2026-12-21 14:05 UTC)
     ('Groups', 'logic-pragmas.txt', 'Alice, Bob and Carol are persons, Grupo a group, Text a message, Bob and Carol possibly Alice or one person.', 'Alice, Bob and Carol are persons, Grupo a group, Text a message; in clauses 1 and 4 Bob and Carol are possibly Alice or one person.'),
     # Post and Deliver of Groups:4 have the friendship as a condition (record 215, Udi 2026-12-13 22:29 UTC; audit 332)
-    ('Groups', 'logic-pragmas.txt', 'provided Bob is a member of the group Grupo of Alice. Post own:', 'provided Bob is a member of the group Grupo of Alice and Alice and Bob are friends. Post own:'),
+    # Post is to a group that its leader has not closed (CSSN T24, 2026-12-29 22:58 UTC, item 7; Grassroots-Audit 230)
+    ('Groups', 'logic-pragmas.txt', 'provided Bob is a member of the group Grupo of Alice. Post own:', 'provided Bob is a member of the group Grupo of Alice, Alice is the leader of Grupo and Alice and Bob are friends. Post own:'),
     ('Groups', 'logic-pragmas.txt', 'Alice has the post Text of Bob in Grupo and Alice has Carol as a member of the group Grupo. Deliver leader:', 'Alice has the post Text of Bob in Grupo, Alice has Carol as a member of the group Grupo and Alice and Carol are friends. Deliver leader:'),
     # Labelled Overlay: the pointers of friends by two acts with no guard, in place of Befriend and Unfriend of Friendship (file 77, What follows from it, item 2)
     ('Labelled Overlay', 'logic-pragmas.txt', '4. ■ Friend pointers. Befriend: Friendship:1, and then Alice has a Bob-pointer to Bob and Bob has an Alice-pointer to Alice. Unfriend: Friendship:2, and then no longer Alice has a Bob-pointer to Bob and no longer Bob has an Alice-pointer to Alice.', '4. ■ Friend pointers. Point friend: Alice adds a Bob-pointer to Bob, provided Alice counts Bob as a friend. Unpoint friend: Alice unpoints Bob, provided Alice has a Bob-pointer to Bob and Alice does not count Bob as a friend.'),
@@ -304,7 +304,8 @@ RULES = [
     ('Warded Groups', 'logic-pragmas.txt', "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Wendy has Alice as a guardian",
      "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Alice knows Bob, Wendy has Alice as a guardian"),
     # Guardian close and Retire change the state of their participants only; the rest ends by acts with no guard (fixes, 14b; CSSN T24, 2026-12-29)
-    ('Warded Groups', 'logic-pragmas.txt', 'Text a message; in clause 1 Wendy is possibly Alice.', 'Text a message, Dave a party; in clause 1 Wendy is possibly Alice.'),
+    # A guardian who leads a group ends the membership of their ward in it, also once it is closed (Childhood #4, 2026-12-29 22:33 UTC; Grassroots-Audit 348)
+    ('Warded Groups', 'logic-pragmas.txt', 'Text a message; in clause 1 Wendy is possibly Alice.', 'Text a message, Dave a party; in clause 1 Wendy is possibly Alice, and in clause 3 Bob is possibly Alice.'),
     ('Warded Groups', 'logic-pragmas.txt', 'Retire: Guardians:5 Retire, and then Wendy is a member of no group of anyone, no one has Wendy as a member of any group, Wendy is the leader of no one, Wendy has no one as a member of any group and no one is a member of any group of Wendy.', 'Retire: Guardians:5 Retire. Retired member: Wendy leaves the group Grupo of Dave at retirement, provided Wendy is retired. Retired leader: Wendy closes Grupo at retirement, provided Wendy is retired.'),
     ('Warded Groups', 'logic-pragmas.txt', 'After y closes the group g of z: no longer z is the leader of g, z has no one as a member of the group g and no one is a member of the group g of z.', 'After y closes the group g of z: no longer z is the leader of g, no longer z is a member of the group g of z and no longer z has z as a member of the group g.\nAfter z leaves the group g of y at retirement: no longer z is a member of the group g of y and no longer y has z as a member of the group g.\nAfter z closes g at retirement: no longer z is the leader of g, no longer z is a member of the group g of z and no longer z has z as a member of the group g.'),
     # no one adds a retired ward to a group, before its memberships and its friendships end (CSSN T24, 2026-12-29)
@@ -312,6 +313,13 @@ RULES = [
     ('Warded Groups', 'logic-pragmas.txt', 'Alice and Wendy are friends, Wendy is not a person, Wendy has', 'Alice and Wendy are friends, Wendy is not a person, Wendy is not retired, Wendy has'),
     ('Warded Groups', 'logic-pragmas.txt', 'with the consent of Will, Alice and Bob, provided Wendy is the leader of Grupo, Wendy is a ward, Wendy has Alice as a guardian, Alice is a guardian of Wendy, Wendy and Will are friends, Will is a ward, Will has', 'with the consent of Will, Alice and Bob, provided Wendy is the leader of Grupo, Wendy is a ward, Wendy is not retired, Wendy has Alice as a guardian, Alice is a guardian of Wendy, Wendy and Will are friends, Will is a ward, Will is not retired, Will has'),
     ('Warded Groups', 'logic-pragmas.txt', 'with the consent of Will and Alice, provided Wendy is the leader of Grupo, Wendy is a ward, Wendy has Alice as a guardian, Alice is a guardian of Wendy, Wendy and Will are friends, Will is a ward, Will has', 'with the consent of Will and Alice, provided Wendy is the leader of Grupo, Wendy is a ward, Wendy is not retired, Wendy has Alice as a guardian, Alice is a guardian of Wendy, Wendy and Will are friends, Will is a ward, Will is not retired, Will has'),
+    # No message reaches a retired ward, and no post a closed group: CSSN T24, 2026-12-29 (ChatGPT's review of CSSN, issue 230 of Grassroots-Audit)
+    ('Warded Groups', 'logic-pragmas.txt', 'Text a message, Dave a party; in clause 1', 'Text a message, Carol and Dave parties; in clause 1'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Message: Groups:1, only if Alice is a person.', 'Message: Groups:1, only if Alice is a person and Bob is not retired.'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Post: Groups:4 Post, only if Bob is a person.', 'Post: Groups:4 Post, only if Bob is a person and Alice is not retired.'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy and Bob are friends. Ward post:', 'Wendy is not retired, Bob is not retired and Wendy and Bob are friends. Ward post:'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy is a member of the group Grupo of Alice. Ward post own:', 'Wendy is not retired, Alice is the leader of Grupo, Alice is not retired and Wendy is a member of the group Grupo of Alice. Ward post own:'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy is a member of the group Grupo of Wendy.', 'Wendy is not retired and Wendy is a member of the group Grupo of Wendy. Deliver: Groups:4 Deliver, only if Alice is not retired and Carol is not retired. Deliver leader: Groups:4 Deliver leader, only if Alice is not retired.'),
     ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a loan officer of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a loan officer of Orga,'),
     ('Commercial Bank', 'logic-pragmas.txt', 'provided Erin is a director of Orga and Orga has Bob as a participant.',
@@ -352,6 +360,33 @@ RULES = [
      "for Bob's work, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob"),
     ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Carol is a member of Orga and Orga has Bob',
      'to Bob, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob'),
+    # Names of predicates of their own, so that a union with Organisation, Groups or Feeds is defined (GCE T7, 2026-12-29 22:24 UTC, GLP fae50d975)
+    # listed and delivered of DAO stay, since the Calculus prints them in Deliver proposal of DAO:3 (sections/01b2-realising.tex)
+    ('DAO', 'logic-pragmas.txt', '= member(x,d,y)', '= dao_member(x,d,y)'),
+    ('DAO', 'logic-pragmas.txt', '= proposed(x,p,d,y)', '= made_proposal(x,p,d,y)'),
+    ('DAO', 'logic-pragmas.txt', '= decided(x,p,d)', '= decided_proposal(x,p,d)'),
+    # The Calculus prints Deliver proposal of DAO:3, 'Alice has Bob as a member of Delos', so Agora has the words 'the market' (Calculus T32, 2026-12-29)
+    ('Agora', 'logic-pragmas.txt', 'as a member of Mart', 'as a member of the market Mart'),
+    ('Agora', 'logic-pragmas.txt', 'x has y as a member of m', 'x has y as a member of the market m'),
+    ('Agora', 'logic-pragmas.txt', 'x has x as a member of m', 'x has x as a member of the market m'),
+    # A majority of the members is one computable predicate, as in Basic Democratic Organ, and DAO needs no product (Calculus T32, 2026-12-29)
+    ('DAO', 'logic-pragmas.txt', 'Prop a proposal, Votes and Double numbers, Carol', 'Prop a proposal, Carol'),
+    ('DAO', 'logic-pragmas.txt', "Alice holds the votes of at least Votes persons for Prop of Alice's Delos, Double is Votes times 2 and Alice has fewer than Double persons as a member of Delos.", 'and Alice sees that more than half of the members of the DAO Delos voted for Prop.'),
+    ('DAO', 'logic-pragmas.txt', "Alice holds the votes of at least Votes persons against Prop of Alice's Delos, Double is Votes times 2 and Alice has fewer than Double persons as a member of Delos.", 'and Alice sees that more than half of the members of the DAO Delos voted against Prop.'),
+    ('DAO', 'logic-pragmas.txt', "Alice holds Prop of Alice's Delos, and Alice sees", "Alice holds Prop of Alice's Delos and Alice sees"),
+    ('DAO', 'logic-pragmas.txt', '= delivered_decision(x,p,d,y).', '= delivered_decision(x,p,d,y); x sees that more than half of the members of the DAO d voted for p = dao_majority_for(x,p,d); x sees that more than half of the members of the DAO d voted against p = dao_majority_against(x,p,d).'),
+    ('DAO', 'logic-pragmas.txt', " decision on p of d to y and y holds p of x's d as rejected.", " decision on p of d to y and y holds p of x's d as rejected.\nComputable: x sees that more than half of the members of the DAO d voted for p; x sees that more than half of the members of the DAO d voted against p."),
+    # Consensus DAO has no number of votes either (GCE T7, 2026-12-29 22:48 UTC, GLP 777de8b2a)
+    ('Consensus DAO', 'logic-pragmas.txt', 'Prop a proposal, Votes a number.', 'Prop a proposal.'),
+    ('Consensus DAO', 'logic-pragmas.txt', "Alice holds Delos as deciding by consensus, Alice holds the votes of at least Votes persons for Prop of Alice's Delos and Alice has at most Votes persons as a member of Delos.", 'Alice holds Delos as deciding by consensus and Alice sees that every member of the DAO Delos voted for Prop.'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'x holds d as deciding by consensus = consensus(x,d);', 'x holds d as deciding by consensus = consensus(x,d); x sees that every member of the DAO d voted for p = dao_all_for(x,p,d);'),
+    ('Consensus DAO', 'logic-pragmas.txt', "p asks x's d to decide by consensus; p asks x's d to decide by a majority.", "x sees that every member of the DAO d voted for p; p asks x's d to decide by consensus; p asks x's d to decide by a majority."),
+    # A passed proposal changes the decision rule of a DAO once (GCE T7, 2026-12-29 23:05 UTC, GLP e2e34ac47)
+    ('Consensus DAO', 'logic-pragmas.txt', 'Alice may make Delos decide by consensus,', 'Alice may make Delos decide by consensus by Prop,'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'Alice may make Delos decide by a majority,', 'Alice may make Delos decide by a majority by Prop,'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'x holds d as deciding by consensus = consensus(x,d);', 'x holds d as deciding by consensus = consensus(x,d); x has applied p to d = applied(x,p,d);'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'After x makes d decide by consensus, which requires x does not hold d as deciding by consensus: x holds d as deciding by consensus.', 'After x makes d decide by consensus by p, which requires x does not hold d as deciding by consensus and x has not applied p to d: x holds d as deciding by consensus and x has applied p to d.'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'After x makes d decide by a majority, which requires x holds d as deciding by consensus: no longer x holds d as deciding by consensus.', 'After x makes d decide by a majority by p, which requires x holds d as deciding by consensus and x has not applied p to d: no longer x holds d as deciding by consensus and x has applied p to d.'),
     # The same, GO T20: the act that takes a decision of Orga by the count of votes; W7 fails it for Double and Votes too (record item 314)
     ('Central Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a governor of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a governor of Orga,'),
@@ -467,6 +502,7 @@ RULES = [
     ('Booking', 'logic-pragmas.txt', 'Alice has fewer outstanding bookings in Orga than the bound', 'Orga sees that Alice has fewer outstanding bookings than the bound'),
     ('Booking', 'logic-pragmas.txt', 'x has fewer outstanding bookings in z than the bound = under_bound(x,z)', 'z sees that x has fewer outstanding bookings than the bound = under_bound(z,x)'),
     ('Booking', 'logic-pragmas.txt', 'x has fewer outstanding bookings in z than the bound.', 'z sees that x has fewer outstanding bookings than the bound.'),
+    ('Websites', 'logic-pragmas.txt', '= page(x,p,t,v)', '= page(x,t,p,v)'),     # the order of the phrase (GW T7, 2026-12-29 22:40 UTC)
     ('Websites', 'logic-pragmas.txt', 'p is unused by x: x has the page no one under p as anyone.', 'p is unused by x: x does not have the page any under p as any.'),
     # The Calculus, Section 2: a citation names one act; each act of a clause of several is cited by its name (Calculus T32, 2026-12-29)
     ('Bonds', 'logic-pragmas.txt', 'Ask: Coins:4. ', 'Ask: Coins:4 Ask. Name issuer: Coins:4 Name issuer. '),
@@ -500,6 +536,7 @@ RULES = [
     ('Shares', 'logic-pragmas.txt', 'x holds a share of z = note(x,z,share,*1); x holds n shares of z = note(x,z,share,*n); x holds exactly n shares of z = note(x,z,share,#n); z holds n shares of w in escrow from x for y on k = escrow_note(z,w,share,x,y,k,*n).', 'x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n); z holds n f-denominated shares of w in escrow from x for y on k = escrow_note(z,w,share,f,x,y,k,*n).'),
     ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga'),
+    ('Programs', 'logic-pragmas.txt', '= participant(x,p,z,y)', '= program_participant(x,p,z,y)'),     # Organisation has participant (GCE T7, 2026-12-29 22:24 UTC; GSA T15)
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -543,6 +580,7 @@ RULES_DIG = [
     ('Services', 'logic-pragmas.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
     ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
+    ('Rendezvous', 'contract.txt', 'Rendezvous inherits from Services.', 'Rendezvous inherits from Services and Digital Time.'),     # a link expires by the current time of the server (Udi, 2026-12-29 21:55 UTC, file 112, item 16)
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m off its page: no longer', 'After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer'),
@@ -833,13 +871,9 @@ def plan():
                     if old not in t:
                         raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
                     t = t.replace(old, new)
-            if n in DIG_TEXT:       # after the definitions of X
-                ls = t.split('\n')
-                ls.insert(next(i for i, l in enumerate(ls) if l.startswith('Alice and Bob are persons')), DIG_TEXT[n])
-                t = '\n'.join(ls)
             fs[f] = t      # Digital Notes has the definition of Notes (Maths #38, 2026-12-19 18:24 UTC, item 2 (d))
             if f == 'contract.txt':
-                fs[SHORT] = '\n'.join(ls[:2] + [DIG_TEXT[x] for x in [n] if x in DIG_TEXT]) + '\n'      # the first line only, written in the sphere; the tree has the text
+                fs[SHORT] = '\n'.join(ls[:2]) + '\n'      # the first line only, written in the sphere; the tree has the text
         digital[d] = fs
         how.append((d, 'digital', 'digital of ' + n))
     for n in sorted(only):
@@ -894,7 +928,7 @@ IFP_SENT = {
     # GSA T15, 2026-12-29, from IVMAT T3's mail of 18:39 UTC: a field is for a variable that the person's facts do not give, a question is put to a guard, and a line begins with the title of its clause (vGLP, Section 5.4, "The contract's words")
     'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <pair>'],
     'Services': ['Look: \U0001f5a5\ufe0f, network'],     # the acts of a service are those of Digital Guardians, with its lines
-    'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] <link> [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Bob [Permit] <perm>', '  Alice [Reach] <request>', '  Bob [Withdraw] <perm>'],
+    'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Bob [Permit]', '  Alice [Reach]', '  Bob [Withdraw] <perm>'],
     'Directory': ['Look: \U0001f4c7, network', 'Open directory: Carol [Open directory]', 'Listing: Alice [List me] <mail> <name> [List me unshown] <mail> <name>', '  Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>', 'Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>'],
     # GAI T18, 18:55 UTC (/mnt/project-files/spheres/review-2026-12-19/GAI/confirm-4cc849173/): Create in place of Enter, no line for acts by judgement
     'Provenance Groups': ['Agent message: Alice [Message]', '  Bob [Post]', '  Alice [Post own]', 'Post forward: Bob [Post forward]'],
@@ -1015,6 +1049,19 @@ def interfaces(abstract, digital, dname):
             ls = text_of(n)
             if ls is not None:
                 digital[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+    # The lines of the buttons by Appendix B of the IVMAT paper, "The vGLP App of a Contract" (Udi, 2026-12-29 22:17 UTC: "yes"), after every other rule: vGLP T42, c46d48f of its repo, and the owners' answers
+    rules = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-appendix-b.json'), encoding='utf-8'))
+    for n, rs in rules.items():
+        for fs in (abstract.get(n), digital.get(dname.get(n, n))):
+            if fs is None:
+                continue
+            for old, new in rs:
+                t = '\n' + fs[IFP]
+                if '\n' + new + '\n' in t and '\n' + old + '\n' not in t.replace('\n' + new + '\n', '\n\n'):      # the owner's text has the line already
+                    continue
+                if t.count('\n' + old + '\n') != 1:
+                    raise SystemExit("spheres.py: the rule of Appendix B of %s does not apply once: %r" % (n, old))
+                fs[IFP] = t.replace('\n' + old + '\n', '\n' + new + '\n')[1:]
     for n, look in LOOK.items():
         for fs, t in [(abstract.get(n), n), (digital.get(dname.get(n, n)), dname.get(n, n))]:
             if fs is not None and '\nLook: ' not in fs.get(IFP, ''):
@@ -1027,18 +1074,29 @@ IMP = 'implementation-pragmas.txt'
 # GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
 IMP_RULES = {
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
-                    "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
-                   (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
+                    "Use link: Dave holds Link expired if his current time is after the expiry that Link names."),
+                   # Appendix B of the IVMAT paper, "Requests", item 2 (GSA T15, 2026-12-29, answering vGLP T42 of 22:35 UTC): the app gives the link, the permission and the request
+                   (None, "Given by the app: Link of Sign link, by new_link."),
+                   (None, "Given by the app: Perm of Permit, by new_permission."),
+                   (None, "Given by the app: Req of Reach, a new serial."),
                    (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
-                    "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
+                    "Invite by link: Alice's app makes the link with its serial and its expiry, and signs it.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
     # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
-    'Digital Encounters': [("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
+    'Digital Encounters': [("Encounter: Alice stands on [Open place] until [Close place]; the two phones exchange keys (GNA, open trust).",
+                            "Encounter: Alice stands on [Open place] until [Close place].\nEncounter: the two phones exchange keys (GNA, open trust)."),     # a standing act has a line of its own (IVMAT, Appendix B; vGLP T42, 22:36 UTC)
+                           ("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
                            ("Found by the phone: x is nearby y.", None),
                            (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
-                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.')],
-    # how a phone finds a place: vGLP T42, 2026-12-29 21:02 and 21:05 UTC, with GSA T15, GRH T5 and GO T20
-    'Digital Place': [(None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
+                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.'),
+                           (None, "Encounter: Alice's phone takes the place of another such person only while it reaches the phone of each such person at that place."),
+                           (None, "Encounter: if Alice's phone reaches several such persons with smaller keys, it takes the places of those she has not met, one after the other, and stays at each until the two have met or their phones no longer reach each other.  It then stays where it is."),
+                           (None, 'Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.')],
+    # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
+    # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
+    'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
+    'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
+                      (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
                       (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
                       (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
 }

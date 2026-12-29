@@ -1,6 +1,10 @@
 Digital Encounters
 Implementation pragmas.
 Open place: while the place is open Alice's app sets the trust of Bluetooth and of the local network open, and closed otherwise (GNA).
-Encounter: Alice stands on [Open place] until [Close place]; the two phones exchange keys (GNA, open trust).
+Encounter: Alice stands on [Open place] until [Close place].
+Encounter: the two phones exchange keys (GNA, open trust).
 Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.
 Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.
+Encounter: Alice's phone takes the place of another such person only while it reaches the phone of each such person at that place.
+Encounter: if Alice's phone reaches several such persons with smaller keys, it takes the places of those she has not met, one after the other, and stays at each until the two have met or their phones no longer reach each other.  It then stays where it is.
+Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.

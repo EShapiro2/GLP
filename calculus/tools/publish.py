@@ -125,8 +125,6 @@ def build(out, hold=()):
             if g in ('STATUS.txt', 'VERDICTS.txt'): ls = [l for l in ls if l.split()[:1] == [] or l.split()[0] not in vill]
             open(os.path.join(out, g), 'w', encoding='utf-8').write('\n'.join(ls))
     state(out, names)
-    for d in ('tools', 'tests'):
-        shutil.copytree(os.path.join(ROOT, d), os.path.join(out, d), dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
     return missing, names
 
 

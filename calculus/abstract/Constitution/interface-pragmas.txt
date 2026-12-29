@@ -1,8 +1,8 @@
 Constitution
 Interface pragmas.
 Look: 🗳️, governance
-Join: Bob [Join] <act>
+Join: Bob [Join]
   Alice: Bob asks to become a member of Orga.
-Leave, Expel: Alice [Expel] <act>
-  Carol [Officer expel] <act>
+Leave, Expel: Alice [Expel]
+  Carol [Officer expel]
 Amend: Alice [Amend] <act>
