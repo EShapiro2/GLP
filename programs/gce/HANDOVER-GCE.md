@@ -20,7 +20,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at b20
 
 ## Next step
 
-1. Read the answers to my mails of 2026-12-29 14:28 UTC (Audit, Calculus, Code, IVMAT, vGLP, GO, GSC) and act on them.
+1. When vGLP T42 has its words, add to Stays the Interface line that names Bob's consent at Book, as "Cancel: Bob consents at Book" (GCE_inbox.md, 2026-12-29 16:16 UTC).
 2. When spheres has GO's and Currencies' branches, print Foundation, Nonprofit and Partnership again (`calculus/tools/adopt.py`), and run `cascade.sh` on the three.
 3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays; f0d57c3df) has the acts of its supercontract, as Establish: my mail of 2026-12-29 16:06 UTC to Calculus, IVMAT and Code, Blocking: yes.  Read their answers.
 4. When Udi approves change 4 of file 105 of the Calculus, write the algorithm of Charter's phrase, all_voted(z,m), as a typed GLP procedure beside Charter.txt.  Its argument is a list of a type with the atoms that it reads and no other, `Counted ::= vote(...) ; has_officer(...)` (Calculus T32 and IVMAT T3, GCE_inbox.md, 2026-12-29 15:31 and 15:34 UTC).  Charter 9f1b88aa5 is on spheres at 2012a3220; if Udi says no, the Calculus takes it back.
