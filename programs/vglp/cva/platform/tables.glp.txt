@@ -11,10 +11,10 @@ PArg    ::= in(XTerm) ; out(XTerm).
 PArgs   ::= [] ; [PArg | PArgs].
 PGuard  ::= same(XTerm, XTerm) ; before(XTerm, XTerm) ; other.
 PGuards ::= [] ; [PGuard | PGuards].
-PGoal   ::= goal(Constant, PArgs).
+PGoal   ::= goal(Constant, PArgs) ; call(Constant, Constant, PArgs).
 PGoals  ::= [] ; [PGoal | PGoals].
-%% heading(Text), type(Name, Alternatives), declared(Procedure, Arguments), and a clause.
-PItem   ::= heading(String) ; type(Constant, XTerms) ; declared(Constant, PArgs) ; clause(Constant, PArgs, PGuards, PGoals).
+%% heading(Text), type(Name, Alternatives), declared(Procedure, Arguments), imported(Module, Procedure, Arguments), and a clause.  A goal call(Module, Procedure, Arguments) is of a procedure of another module.
+PItem   ::= heading(String) ; type(Constant, XTerms) ; declared(Constant, PArgs) ; imported(Constant, Constant, PArgs) ; clause(Constant, PArgs, PGuards, PGoals).
 PItems  ::= [] ; [PItem | PItems].
 
 %% The strings of a term before those of a list; the variables of a term that is read are readers.
@@ -60,8 +60,11 @@ p_guard(same(T, U), S, [' '|S1?]) :- p_term(U?, yes, S?, S2), p_term(T?, yes, ['
 p_guard(before(T, U), S, [' '|S1?]) :- p_term(U?, yes, S?, S2), p_term(T?, yes, [' @< '|S2?], S1).
 procedure p_goals(PGoals?, PStrs?, PStrs).
 p_goals([], S, [' true'|S?]).
-p_goals([goal(P, As)], S, [' '|S1?]) :- p_call(P?, As?, yes, S?, S1).
-p_goals([goal(P, As), G|Gs], S, [' '|S1?]) :- p_goals([G?|Gs?], S?, S2), p_call(P?, As?, yes, [','|S2?], S1).
+p_goals([G], S, [' '|S1?]) :- p_goal(G?, S?, S1).
+p_goals([G, H|Gs], S, [' '|S1?]) :- p_goals([H?|Gs?], S?, S2), p_goal(G?, [','|S2?], S1).
+procedure p_goal(PGoal?, PStrs?, PStrs).
+p_goal(goal(P, As), S, S1?) :- p_call(P?, As?, yes, S?, S1).
+p_goal(call(M, P, As), S, [N?, ' # '|S1?]) :- term_to_string(M?, N), p_call(P?, As?, yes, S?, S1).
 
 %% The variables of what a clause reads, in its goals and in what its head gives, each as often as it occurs; and those of its guards.
 procedure t_all(XTerm?, XNames?, XNames).
@@ -80,6 +83,7 @@ as_all([_|As], M, Vs, Ws?) :- otherwise | as_all(As?, M?, Vs?, Ws).
 procedure goals_all(PGoals?, XNames?, XNames).
 goals_all([], Vs, Vs?).
 goals_all([goal(_, As)|Gs], Vs, Ws?) :- goals_all(Gs?, Vs?, V1), as_all(As?, yes, V1?, Ws).
+goals_all([call(_, _, As)|Gs], Vs, Ws?) :- goals_all(Gs?, Vs?, V1), as_all(As?, yes, V1?, Ws).
 procedure gs_all(PGuards?, XNames?, XNames).
 gs_all([], Vs, Vs?).
 gs_all([same(T, U)|Gs], Vs, Ws?) :- gs_all(Gs?, Vs?, V1), ts_all([T?, U?], V1?, Ws).
@@ -108,6 +112,7 @@ ts_used([T|Ts], Vs, [U?|Us?]) :- ground(Vs?) | t_used(T?, Vs?, U), ts_used(Ts?, 
 procedure goals_used(PGoals?, XNames?, PGoals).
 goals_used([], _, []).
 goals_used([goal(P, As)|Gs], Vs, [goal(P?, Bs?)|Hs?]) :- ground(Vs?) | as_used(As?, yes, Vs?, Bs), goals_used(Gs?, Vs?, Hs).
+goals_used([call(M, P, As)|Gs], Vs, [call(M?, P?, Bs?)|Hs?]) :- ground(Vs?) | as_used(As?, yes, Vs?, Bs), goals_used(Gs?, Vs?, Hs).
 
 procedure p_item(PItem?, String).
 p_item(I, S?) :- p_item1(I?, Ss), string_concat(Ss?, S).
@@ -116,6 +121,7 @@ p_item1(heading(T), ['%% ', T?]).
 p_item1(type(N, Ts), [N?, ' ::= '|S?]) :- string(N?) | p_alts(Ts?, S).
 p_item1(type(_, _), []) :- otherwise | true.
 p_item1(declared(P, As), ['procedure '|S?]) :- p_call(P?, As?, yes, ['.'], S).
+p_item1(imported(M, P, As), ['imported procedure ', N?, '#'|S?]) :- term_to_string(M?, N), p_call(P?, As?, yes, ['.'], S).
 p_item1(clause(P, As, Gs, Bs), S?) :- ground(As?), ground(Gs?), ground(Bs?) |
     as_all(As?, no, [], V1), goals_all(Bs?, V1?, V2), names_two(V2?, V3, V4), gs_all(Gs?, V3?, V5), names_two(V5?, V6, V7), twice_in(V4?, Gr),
     as_used(As?, no, V6?, A1), goals_used(Bs?, V7?, B1), p_body(Gr?, Gs?, B1?, S1), p_call(P?, A1?, no, S1?, S).
@@ -522,7 +528,7 @@ tables_2(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suit
 procedure tables_3(PActs?, XSups?, XDecls?, XSays?, PItems).
 tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?) | vols(As?, [], Vs), tables_4(As?, Vs?, Us?, Ds?, Sy?, Is).
 procedure tables_4(PActs?, PVols?, XSups?, XDecls?, XSays?, PItems).
-tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant')|Ft?]), type('Act', At?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
+tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant'), fn(parts, [var('Parts')])|Ft?]), type('Act', At?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
     ground(As?), ground(Vs?), ground(Us?), ground(Ds?), ground(Ms?) |
     motion_forms(Ms?, Ds?, Fm), forms(As?, Fm?, Fo), forms_two(Fo?, Fo1, Fo2), forms_two(Fo2?, Fo3, Fo4), form_types(Fo1?, Ft), parts_items(Fo3?, Pi), made_items(Fo4?, Mi),
     items_app(Pi?, [declared(made, [in(var('Constant')), in(var('Values')), out(var('Value'))])|I01?], I0), items_app(Mi?, [declared(filled, [in(var('Shape')), in(var('Env')), out(var('Act'))])|I1?], I01),

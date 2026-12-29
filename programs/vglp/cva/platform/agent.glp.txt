@@ -6,6 +6,9 @@
 %% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, a variable whose value is found in the agent state, or a compound term of patterns.
 Agent  ::= Constant.
 Values ::= [] ; [Value | Values].
+%% A value with parts, as the bylaws of an organisation: each part has its name and its value.
+Part   ::= part(Constant, Value).
+Parts  ::= [] ; [Part | Parts].
 Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats).
 Pats   ::= [] ; [Pat | Pats].
 YesNo  ::= yes ; no.

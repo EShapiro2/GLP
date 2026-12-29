@@ -3,22 +3,37 @@
 # TERM has two or three lines: the set of the contracts, their recipients, as cvgi.glp reads them, and what the pragmas say,
 # says(MOTIONS, FACTS, CONSENTS), which is says([],[],[]) where TERM has no third line.  MOTIONS are the computable predicates that
 # make a motion, FACTS the predicates that a machine finds, and CONSENTS the acts to which a person consented at an earlier act.
-# The program is the tables that tables.glp.txt prints from the acts of the mapping, the agent goal of agent.glp.txt, and the files
-# that are named, as test.glp.txt and algorithms.test.txt.  With OFFERS=1 it has also the table of offers of offers.glp.txt, which
-# the test persons of persons.glp.txt need.  It is written to OUT.
+# The program is the directory OUT, which is made.  Its self.glp has decides/5 and finds/5, which algorithms.glp.txt prints, the
+# tables that tables.glp.txt prints from the acts of the mapping, the agent goal of agent.glp.txt, and the files that are named, as
+# test.glp.txt and minutes.test.txt.  Beside it are the modules of ../algorithms that it calls, and those that these call.
+# With OFFERS=1 it has also the table of offers of offers.glp.txt, which the test persons of persons.glp.txt need.
+# A computable phrase with no algorithm is named, and there is no program.  With ANY=1, for a test, such a phrase is true, and a
+# functional one has the value 1.  With DAY=4, for a test, a day has 4 minutes.
 set -e
-D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); T=$1; O=$2; shift 2
+D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); A="$D/../algorithms"; T=$1; O=$2; shift 2
 W=$(mktemp -d "$D/tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
-cat "$D/../compiler/cvgi.glp" "$D/tables.glp.txt" "$D/offers.glp.txt" > "$W/tables.glp"
+cat "$D/../compiler/cvgi.glp" "$D/tables.glp.txt" "$D/offers.glp.txt" "$D/algorithms.glp.txt" > "$W/tables.glp"
 SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
-# print GOAL FROM LAST: the table that GOAL prints, from the line FROM; LAST starts a line that it must have
+# print GOAL ARGUMENTS FROM LAST: what GOAL prints for the set of the contracts and ARGUMENTS, from the line FROM; LAST starts a line that it must have
 print() {
   { echo "load ../${W#"$R/"}/tables.glp"; echo ":limit 2000000000"
-    printf '%s(%s,%s,%s).\n' "$1" "$(sed -n 1p "$T")" "$(sed -n 2p "$T")" "$SAYS"; echo ":quit"; } |
-    (cd "$R/glp_runtime" && bin/glpc) > "$W/out"
-  sed 's/^GLP> //' "$W/out" | sed -n "/^%% $2/,\$p" | grep -v '^→\|^GLP\|^$\|^red\|Goodbye' > "$W/$1"
-  if ! grep -q "^$3(" "$W/$1"; then cat "$W/out" >&2; exit 1; fi
+    printf '%s(%s,%s).\n' "$1" "$(sed -n 1p "$T")" "$2"; echo ":quit"; } |
+    (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$1.out"
+  sed 's/^GLP> //' "$W/$1.out" | sed -n "/^%% $3/,\$p" | { grep -v '^→\|^GLP\|^$\|^red\|Goodbye' || true; } > "$W/$1"
+  if ! grep -q "^$4(" "$W/$1"; then cat "$W/$1.out" >&2; exit 1; fi
 }
-print tables 'The values' consent_of
-if [ -n "$OFFERS" ]; then print offers 'What a person' offers; else : > "$W/offers"; fi
-cat "$W/tables" "$W/offers" "$D/agent.glp.txt" "$@" > "$O"
+# The procedures that each module exports, each with the number of its arguments.
+EXPORTS=$(for f in "$A"/*.glp; do m=$(basename "$f" .glp)
+  sed -n 's/^exported procedure \([a-z][A-Za-z0-9_]*\)(\(.*\))\..*/\1 \2/p' "$f" | awk -v m="$m" '{ p = $1; print "export(\047" m "\047,\047" p "\047," gsub(/,/, "") + 1 ")" }'; done | paste -sd, -)
+print algorithms "$SAYS,[$EXPORTS],$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
+if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
+print tables "$(sed -n 2p "$T"),$SAYS" 'The values' consent_of &
+P=$!
+if [ -n "$OFFERS" ]; then print offers "$(sed -n 2p "$T"),$SAYS" 'What a person' offers; else : > "$W/offers"; fi
+wait $P
+mkdir "$O"
+cat "$W/algorithms" "$W/tables" "$W/offers" "$D/agent.glp.txt" "$@" > "$O/self.glp"
+# The modules that the files of OUT import, until each is there.
+while M=$(sed -n 's/^imported procedure \([a-z_0-9]*\)#.*/\1/p' "$O"/*.glp | sort -u | while read -r m; do [ -f "$O/$m.glp" ] || echo "$m"; done); [ -n "$M" ]; do
+  for m in $M; do sed "s|// 1440|// ${DAY:-1440}|" "$A/$m.glp" > "$O/$m.glp"; done
+done

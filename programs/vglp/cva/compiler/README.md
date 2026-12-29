@@ -195,8 +195,13 @@ The tests are in `programs/tests/vglp/cvgi`, and Section VG of the suite runs th
 
 `../platform` compiles a set of contracts into a program, by Section 8 and Appendix B of IVMAT 1b3d719.  It is not finished: the reader of the pragmas by Appendix B, the buttons and the volitional procedures in vGLP syntax are not written, and test persons (`persons.glp.txt`) answer the questions.
 
-- **`compile.sh TERM OUT [FILE ...]`** writes the program of the contracts of TERM, which `cvgi.py TREE NAME --term` prints.  The program is the tables that `tables.glp.txt` prints for the contracts, the agent goal of `agent.glp.txt`, which is the same for all contracts, and the files that are named.
-- **`test.glp.txt`** has a network for a test and the check of a run by the function σ of Section 4, **`persons.glp.txt`** persons who act at random, by the table of `offers.glp.txt`, and **`script.glp.txt`** a test in which persons act by a script.
+- **`compile.sh TERM OUT [FILE ...]`** writes the program of the contracts of TERM as the directory OUT.  `cvgi.py TREE NAME --term` prints the first two lines of TERM, and a third line `says(MOTIONS, FACTS, CONSENTS)` has what the pragmas say.
+  - `self.glp` of OUT has the calls of the algorithms, which `algorithms.glp.txt` prints; the tables of the contracts, which `tables.glp.txt` prints; the agent goal of `agent.glp.txt`, which is the same for all contracts; and the files that are named.
+  - Beside it are the modules of `../algorithms` that the program calls, and those that these call.
+  - The program calls an algorithm by the name of its predicate.  The modules together have one procedure of each name and number of arguments, other than those of a test.
+  - A computable phrase with no algorithm is named, and there is then no program.  With `ANY=1`, for a test, such a phrase is true.
+- **`test.glp.txt`** has a network for a test and the check of a run by the function σ of Section 4, **`persons.glp.txt`** persons who act at random, by the table of `offers.glp.txt`, and **`script.glp.txt`** a test in which persons act by a script.  **`minutes.test.txt`** has the clock of a test.
+- **`test.sh`** compiles four sets of contracts of `programs/tests/vglp/cvgi` and runs their programs, with the check of each run.
 
 ## The algorithms of the computable phrases
 
@@ -204,7 +209,8 @@ By Appendix B of IVMAT, "Computable phrases", each computable phrase that is not
 
 - **The place.**  `../algorithms/NAME.glp`, one module for each contract that declares such a phrase.  NAME is the name of the abstract contract in small letters, with `_` for a blank or a hyphen, as `time`, `bonds` and `backed_community_bank`; the digital contract has the same module.  A digital contract with no abstract one has its own name, as `rendezvous`.
 - **The types** are in `../algorithms/self.glp`, and a module has no copy of them.
-  - `Value ::= Constant ; bond(Value).`  A contract that has another term in an atom, as `bond(e)`, needs a line there.
+  - `Value` is a constant, a term of a contract, as `bond(e)` or the motion `to_admit(x)`, or a value with parts.  A contract that has another term in an atom needs a line there.
+  - A value with parts, as the bylaws of an organisation, is `parts(Ps)`.  Each part `part(Name, Value)` has its name and its value, and is found by its name: `atoms # part(price, V?, P)`.
   - `Agent ::= Constant`: an agent is its public key.
   - `Store ::= [] ; [rel(Predicate, Rows) | Store]`: the atoms of a local state.  Each row has the arguments of one atom without its agent, and the last value of a row of a counted predicate is the number.
   - `YesNo ::= yes ; no` and `Bound ::= unbound ; bound(Value)`: the answers.
@@ -216,6 +222,6 @@ By Appendix B of IVMAT, "Computable phrases", each computable phrase that is not
 
   A functional phrase has the answer `Bound` in place of t_k and `YesNo`, as `today(Agent?, Store?, Bound)` and `sum(Value?, Value?, Bound)`.  The compiler sees by the number of arguments which of 1 and 2 it is.
 - **Given by the app.**  The procedure f of `Given by the app: v of N, by f.` is exported by the same module: `f(Agent?, Value?, ..., Value?, Value?, Integer?, Value)`, with Alice, the other values of the request in the order of their first occurrence in the text of the act, a new serial and the minute of the clock, and last the value of v.
-- **Procedures of others.**  An algorithm may call a procedure of a supercontract's module, as `time # date_of(T?, D)`, with the line `imported procedure time#date_of(Integer?, Integer).` at its head, and it has no copy of it.  `atoms.glp` has what several owners need: `rows`, `firsts`, `among`, `each_among`, `count_among` and `count`.  Each module has its own names, so two modules may have procedures of one name.
+- **Procedures of others.**  An algorithm may call a procedure of a supercontract's module, as `time # date_of(T?, D)`, with the line `imported procedure time#date_of(Integer?, Integer).` at its head, and it has no copy of it.  `atoms.glp` has what several owners need: `rows`, `firsts`, `among`, `each_among`, `count_among`, `count`, `more_than_half` and `part`.  Each module has its own names, so two modules may have procedures of one name.
 - **A constant** is written as in the contract: the role Treasurer is `'Treasurer'`.  A parameter of the contract, as the fraction of Backed Community Bank, is a procedure of its module, whose value the developer writes.  A value that differs from one community to another is an atom in the state, and no parameter.
 - **The tests.**  `NAME.test.txt` has a goal a line, with its value: `date_of(1440, D3). %% 1`.  `../algorithms/test.sh NAME ...` tests the modules that are named, or all.  Every module is typed, with no `_` or `_?` in a declaration.
