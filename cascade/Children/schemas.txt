@@ -1,11 +1,15 @@
 Children
 Children inherits from Warded Groups.
-Vocabulary: z is a child = child(z); z has made y known to x = made_known(z,y,x).
+Vocabulary: z is a child = child(z); z has made y known to x = made_known(z,y,x); z has the agreement of x that y becomes a guardian of z = agreed_guardian(z,x,y); z has the agreement of x that y's guardianship of z ends = agreed_end(z,x,y); z sees that every guardian of z other than x agreed that y becomes a guardian of z = all_agreed_guardian(z,x,y); z sees that every guardian of z other than x and y agreed that y's guardianship of z ends = all_agreed_end(z,x,y).
 After z makes y known to x, which requires that z has not made y known to x: x knows y and z has made y known to x.
 After x leaves x's friend y, which requires that x and y are friends: x and y are no longer friends, x is a member of no group of y, y is a member of no group of x, x has y as a member of no group and y has x as a member of no group.
+After x agrees that y becomes a guardian of z, which requires that z does not have the agreement of x that y becomes a guardian of z: z has the agreement of x that y becomes a guardian of z.
+After x withdraws x's agreement that y becomes a guardian of z: no longer z has the agreement of x that y becomes a guardian of z.
+After x agrees that y's guardianship of z ends, which requires that z does not have the agreement of x that y's guardianship of z ends: z has the agreement of x that y's guardianship of z ends.
+After x withdraws x's agreement that y's guardianship of z ends: no longer z has the agreement of x that y's guardianship of z ends.
 Children:0 - | A *child* is a ward that a minor operates, and takes an act by the will of the minor.
 Children:0 - | Alice, Bob and Carol are persons, Wendy and Will children, Dave a party, Grupo a group; in clause 2 Alice and Bob are possibly one person.
-Children:0 - | Operated: z is a child.
+Children:0 - | Computable: z sees that every guardian of z other than x agreed that y becomes a guardian of z; z sees that every guardian of z other than x and y agreed that y's guardianship of z ends.
 Children:1 ◆ Enter: Guardians:1 Create + child(Wendy) <-.
 Children:1 ◆ | Alice is a legal parent of the minor who operates Wendy.
 Children:2 ■ | A child's acquaintances and friends.
@@ -21,8 +25,8 @@ Children:2 ■ Child end: ~friend(Wendy,Dave), ~friend(Dave,Wendy), ~member(Wend
 Children:2 ■ Introduce friend: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), friend(Wendy,Dave), ~made_known(Wendy,Dave,Alice).
 Children:3 ■ | A child's groups.
 Children:3 ■ Child create: Warded Groups:2 Ward create <- child(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Alice.
-Children:3 ■ Child join: Warded Groups:3 Ward join <- guarded by Wendy.
-Children:3 ■ Guardian join: Warded Groups:3 Guardian join <- guarded by Wendy.
+Children:3 ■ Child join: Warded Groups:3 Ward join <- child(Wendy) guarded by Wendy.
+Children:3 ■ Guardian join: Warded Groups:3 Guardian join <- child(Wendy) guarded by Wendy.
 Children:3 ■ Join: Groups:3 Join <- person(Alice).
 Children:3 ■ Child add: Warded Groups:3 Ward add, Will in place of Bob <- child(Wendy), child(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
 Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
@@ -40,8 +44,12 @@ Children:4 ○ | A guardian of Wendy will do so if the minor who operates Wendy 
 Children:5 ○ | A minor who is not a ward.
 Children:5 ○ | Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
 Children:6 ■ | A child's guardians.
-Children:6 ■ Make guardian: Guardians:2 Make guardian <- child(Wendy) guarded by deciders(Wendy).
-Children:6 ■ End guardian: Guardians:2 End guardian <- guarded by deciders(Wendy,-Bob).
+Children:6 ■ Agree to guardian: agreed_guardian(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), ~has_guardian(Wendy,Bob), ~agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ Withdraw agreement to guardian: ~agreed_guardian(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ Make guardian: Guardians:2 Make guardian + ~agreed_guardian(Wendy,_,Bob) <- child(Wendy), all_agreed_guardian(Wendy,Carol,Bob).
+Children:6 ■ Agree to end: agreed_end(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), has_guardian(Wendy,Bob), ~agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ Withdraw agreement to end: ~agreed_end(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ End guardian: Guardians:2 End guardian + ~agreed_end(Wendy,_,Bob) <- all_agreed_end(Wendy,Carol,Bob).
 Children:6 ■ Resign: Guardians:2 Resign <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
 Children:6 ■ Guardian unfriend: Guardians:2 Guardian unfriend <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
 Children:6 ■ Make child guardian: Guardians:2 Make ward guardian <- child(Wendy), child(Will), person(Will).

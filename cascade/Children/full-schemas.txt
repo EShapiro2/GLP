@@ -33,9 +33,9 @@ Guardians:0 - | Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. A war
 Guardians:0 - | In clause 2 Carol is possibly Alice, and in clause 4 Alice and Bob are possibly one person.
 Guardians:0 - | Computable: z judges to end the friendship with y.
 Guardians:2 ■ | Guardian decisions.
-Guardians:2+Children:6 ■ Make guardian: guardian(Bob,Wendy), has_guardian(Wendy,Bob) <- ward(Wendy), ~retired(Wendy), person(Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), friend(Bob,Carol), friend(Bob,Wendy), friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), child(Wendy) guarded by Carol, Bob, deciders(Wendy).
+Guardians:2+Children:6 ■ Make guardian: guardian(Bob,Wendy), has_guardian(Wendy,Bob), ~agreed_guardian(Wendy,_,Bob) <- ward(Wendy), ~retired(Wendy), person(Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), friend(Bob,Carol), friend(Bob,Wendy), friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), child(Wendy), all_agreed_guardian(Wendy,Carol,Bob) guarded by Carol, Bob.
 Guardians:2+Children:6 ■ Resign: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- guardian(Bob,Wendy), has_guardian(Wendy,Bob), knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Bob, Carol.
-Guardians:2+Children:6 ■ End guardian: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- knows(Carol,Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Carol, deciders(Wendy,-Bob).
+Guardians:2+Children:6 ■ End guardian: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), ~agreed_end(Wendy,_,Bob) <- knows(Carol,Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), guardian(Bob,Wendy), has_guardian(Wendy,Bob), all_agreed_end(Wendy,Carol,Bob) guarded by Carol.
 Guardians:2+Warded Groups:3+Children:6 ■ Guardian unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), ~member(Bob,_,Wendy), ~member(Wendy,_,Bob), ~listed(Bob,Wendy,_), ~listed(Wendy,Bob,_) <- friend(Bob,Wendy), friend(Wendy,Bob), guardian(Bob,Wendy), has_guardian(Wendy,Bob), knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Bob, Carol.
 Guardians:2 ■ | Wendy may not end a friendship with her guardian.
 Guardians:2+Children:6 ■ Allow: allowed(Wendy,Act) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~allowed(Wendy,Act), child(Wendy) guarded by Alice.
@@ -62,8 +62,8 @@ Warded Groups:2+Children:3 ■ Child create: group_named(Wendy,Grupo), leader(We
 Warded Groups:2+Children:3 ■ Child close: ~leader(Wendy,Grupo), ~member(Wendy,Grupo,Wendy), ~listed(Wendy,Wendy,Grupo) <- ward(Wendy), ~retired(Wendy), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo), child(Wendy) guarded by Wendy.
 Warded Groups:2 ■ Guardian close: ~leader(Wendy,Grupo), ~member(Wendy,Grupo,Wendy), ~listed(Wendy,Wendy,Grupo) <- guardian(Alice,Wendy), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo) guarded by Alice.
 Warded Groups:3 ■ | A ward's memberships.
-Warded Groups:3+Children:3 ■ Child join: member(Wendy,Grupo,Bob), listed(Bob,Wendy,Grupo) <- leader(Bob,Grupo), person(Bob), friend(Bob,Wendy), friend(Wendy,Bob), ~person(Wendy), ~retired(Wendy), person(Alice), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Alice,Bob), friend(Bob,Alice), ~member(Wendy,Grupo,Bob) guarded by Bob, Alice, Wendy.
-Warded Groups:3+Children:3 ■ Guardian join: member(Wendy,Grupo,Alice), listed(Alice,Wendy,Grupo) <- leader(Alice,Grupo), person(Alice), friend(Alice,Wendy), friend(Wendy,Alice), ~person(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), ~member(Wendy,Grupo,Alice) guarded by Alice, Wendy.
+Warded Groups:3+Children:3 ■ Child join: member(Wendy,Grupo,Bob), listed(Bob,Wendy,Grupo) <- leader(Bob,Grupo), person(Bob), friend(Bob,Wendy), friend(Wendy,Bob), ~person(Wendy), ~retired(Wendy), person(Alice), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Alice,Bob), friend(Bob,Alice), ~member(Wendy,Grupo,Bob), child(Wendy) guarded by Bob, Alice, Wendy.
+Warded Groups:3+Children:3 ■ Guardian join: member(Wendy,Grupo,Alice), listed(Alice,Wendy,Grupo) <- leader(Alice,Grupo), person(Alice), friend(Alice,Wendy), friend(Wendy,Alice), ~person(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), ~member(Wendy,Grupo,Alice), child(Wendy) guarded by Alice, Wendy.
 Warded Groups:3+Children:3 ■ Children join: member(Will,Grupo,Wendy), listed(Wendy,Will,Grupo) <- leader(Wendy,Grupo), ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Wendy,Will), friend(Will,Wendy), ward(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will), knows(Alice,Will), friend(Alice,Bob), friend(Bob,Alice), ~member(Will,Grupo,Wendy), child(Wendy), child(Will) guarded by Wendy, Will, Alice, Bob.
 Warded Groups:3+Children:3 ■ Children of one guardian join: member(Will,Grupo,Wendy), listed(Wendy,Will,Grupo) <- leader(Wendy,Grupo), ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Wendy,Will), friend(Will,Wendy), ward(Will), ~retired(Will), has_guardian(Will,Alice), guardian(Alice,Will), ~member(Will,Grupo,Wendy), child(Wendy), child(Will) guarded by Wendy, Will, Alice.
 Warded Groups:3+Children:3 ■ Child withdraw: ~member(Wendy,Grupo,Bob), ~listed(Bob,Wendy,Grupo) <- knows(Alice,Bob), has_guardian(Wendy,Alice), guardian(Alice,Wendy), member(Wendy,Grupo,Bob), listed(Bob,Wendy,Grupo) guarded by Alice.
@@ -74,7 +74,7 @@ Warded Groups:3 ■ Retired member: ~member(Wendy,Grupo,Dave), ~listed(Dave,Wend
 Warded Groups:3 ■ Retired leader: ~leader(Wendy,Grupo), ~member(Wendy,Grupo,Wendy), ~listed(Wendy,Wendy,Grupo) <- retired(Wendy), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo).
 Children:0 - | A *child* is a ward that a minor operates, and takes an act by the will of the minor.
 Children:0 - | In clause 2 Alice and Bob are possibly one person.
-Children:0 - | Operated: z is a child.
+Children:0 - | Computable: z sees that every guardian of z other than x agreed that y becomes a guardian of z; z sees that every guardian of z other than x and y agreed that y's guardianship of z ends.
 Children:1 ◆ | Alice is a legal parent of the minor who operates Wendy.
 Children:2 ■ | A child's acquaintances and friends.
 Children:2 ■ Child end: ~friend(Wendy,Dave), ~friend(Dave,Wendy), ~member(Wendy,_,Dave), ~member(Dave,_,Wendy), ~listed(Wendy,Dave,_), ~listed(Dave,Wendy,_) <- child(Wendy), ~retired(Wendy), ~has_guardian(Wendy,Dave), ~guardian(Dave,Wendy), friend(Wendy,Dave), friend(Dave,Wendy) guarded by Wendy.
@@ -86,4 +86,8 @@ Children:4 ○ | A guardian of Wendy will do so if the minor who operates Wendy 
 Children:5 ○ | A minor who is not a ward.
 Children:5 ○ | Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
 Children:6 ■ | A child's guardians.
+Children:6 ■ Agree to guardian: agreed_guardian(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), ~has_guardian(Wendy,Bob), ~agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ Withdraw agreement to guardian: ~agreed_guardian(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ Agree to end: agreed_end(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), has_guardian(Wendy,Bob), ~agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Children:6 ■ Withdraw agreement to end: ~agreed_end(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_end(Wendy,Carol,Bob) guarded by Carol.
 Children:6 ■ | Only a person may be a guardian of a child.
