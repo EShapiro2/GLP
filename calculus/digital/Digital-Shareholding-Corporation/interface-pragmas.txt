@@ -12,4 +12,4 @@ Officers and organs: Carol [Appoint] <person> <role> <act>
   Bob [Resign] [Officer unfriend]
 Dividend: Alice [Set dividend] <dividend>
   Erin [Vote on dividend] <dividend>
-  Bob [Claim] <total> <dividend> [Claim own coins] <total> <dividend> [Claim coins of the corporation] <total> <dividend>
+  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>
