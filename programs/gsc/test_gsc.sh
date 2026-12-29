@@ -2916,9 +2916,10 @@ SYI="sas(impose, ['Alice', 'Bob'], [], [atom(friend, ['Alice', 'Bob']), atom(fri
 SYR="sas(read, ['Alice', 'Bob'], [], [atom(seen, ['Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob'])], true, G)"
 SYX="sas(ask, ['Alice', 'Bob'], [], [atom(asked, ['Alice']), atom(asked, ['Bob'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(near, ['Alice', 'Bob'])], true, ['Alice'])"
 SYL="sas(alone, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(seen, ['Bob'])], [$SYP], true, ['Alice', 'Bob'])"
+SYA1="['Alice']"      # a variable, and no quote in the replacement: the bash of macOS, 3.2, keeps a backslash there (Code T50, 2026-12-29)
 out=$(run "syntax([$SYE, $SYA], [], V1)." "syntax([$SYF], [], V2)." "syntax([$SYF], [[$SYE, $SYA]], V3)." \
           "syntax([$SYE, $SYA, $SYC], [], V4)." "syntax([$SYE, $SYA, $SYI], [], V5)." \
-          "syntax([$SYE, $SYA, ${SYR/true, G/true, [\'Alice\']}], [], V6)." "syntax([$SYE, $SYA, ${SYR/true, G/true, []}], [], V7)." \
+          "syntax([$SYE, $SYA, ${SYR/true, G/true, $SYA1}], [], V6)." "syntax([$SYE, $SYA, ${SYR/true, G/true, []}], [], V7)." \
           "syntax([$SYE, $SYA, $SYX], [], V8)." "syntax(environment([near], [$SYE, $SYA, $SYX]), [], V9)." "syntax([$SYE, $SYL], [], V10).")
 check "syntax: Acquaint is introductory" "V1 = syntactically_grassroots" "$out"
 check "syntax: Befriend, which requires knows, is not" "V2 = not_grassroots([no_introductory_act])" "$out"
