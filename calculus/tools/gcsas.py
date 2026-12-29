@@ -2708,12 +2708,12 @@ def lift_names(w, n, c, parents):
     """The lift that the vocabulary of n says (the Calculus, Definition Full text, item 1): n has, for a phrase of a contract
     it inherits from, the phrase with one more place, 'x holds n f-denominated y-notes of type t' = note(x,y,t,f,*n) for 'x holds n
     y-notes of type t' = note(x,y,t,*n).  [(the predicate, the name in the new place)], the name being the first of the names
-    line of a type that no name of those contracts has."""
+    line of a type that no name of those contracts has.  A phrase that one of them has with the place already is no lift of n."""
     old = [b for p in parents for b in w.lexicon(p).basic]
     words = []
     for t2, p2, a2 in c.own.basic:
         for t, p, a in old:
-            if p != p2 or len(a2) != len(a) + 1 or p2.startswith("escrow_") or p2 in words:
+            if p != p2 or len(a2) != len(a) + 1 or p2.startswith("escrow_") or p2 in words or any(p2 in refines_of(w, q) for q in parents):
                 continue
             if any(same_phrase(t, re.sub(r"\b%s-[a-z]+ " % f, "", t2)) is not None for f in tvars(t2)):
                 words.append(p2)
