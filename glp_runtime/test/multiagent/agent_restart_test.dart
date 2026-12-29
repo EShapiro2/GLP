@@ -148,6 +148,36 @@ send_each([A | In]) :- ground(A?) | send_to_net([msg(t, A?)]), send_each(In?).
 send_each([]).
 ''';
 
+/// `l` opens a stream to `r` by a cold call, and puts on it each act of its
+/// person's; `r` tells its person each element of it.
+const String _writer = r'''
+LiMsg ::= link(Stream(Constant)).
+
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(LiMsg)), Stream(NetMsg(LiMsg)))?).
+agent(ch(In, []), ch(_, [])) :- send_to_net([msg(r, link(Xs?))]), write_each(In?, Xs).
+
+procedure write_each(Stream(Constant)?, Stream(Constant)).
+write_each([refresh | In], Xs?) :- write_each(In?, Xs).
+write_each([A | In], [A? | Xs?]) :- ground(A?), A? =?\= refresh | write_each(In?, Xs).
+write_each([], []).
+''';
+
+const String _reader = r'''
+LiMsg ::= link(Stream(Constant)).
+LiOut ::= read(Constant).
+
+exported procedure agent(Channel(Stream(Constant), Stream(LiOut))?, Channel(Stream(NetMsg(LiMsg)), Stream(NetMsg(LiMsg)))?).
+agent(ch(_, []), ch(N, [])) :- r_in(N?).
+
+procedure r_in(Stream(NetMsg(LiMsg))?).
+r_in([msg(_, link(Xs)) | _]) :- read_each(Xs?).
+r_in([]).
+
+procedure read_each(Stream(Constant)?).
+read_each([X | Xs]) :- ground(X?) | send_to_user([read(X?)]), read_each(Xs?).
+read_each([]).
+''';
+
 /// A message the layer holds: its sender, its recipient, its payload and the
 /// id the layer gave it.
 typedef _Held = ({String from, String to, Uint8List payload, String id});
@@ -162,6 +192,8 @@ void main() {
   late String big;
   late String teller;
   late String sender;
+  late String writer;
+  late String reader;
 
   setUpAll(() {
     // Under the root, so the program's scope holds the root self.glp
@@ -181,6 +213,10 @@ void main() {
     File(teller).writeAsStringSync(_teller);
     sender = '${dir.path}/sender.glp';
     File(sender).writeAsStringSync(_sender);
+    writer = '${dir.path}/writer.glp';
+    File(writer).writeAsStringSync(_writer);
+    reader = '${dir.path}/reader.glp';
+    File(reader).writeAsStringSync(_reader);
     root = File('../programs/self.glp').absolute.path;
   });
   tearDownAll(() => dir.deleteSync(recursive: true));
@@ -304,6 +340,48 @@ void main() {
     await deliverTo('a', a2);
     expect(a2.ctx!.hasPendingReaderValue('a', 1), isFalse,
         reason: 'the pending value is acknowledged');
+  });
+
+  // "A madGLP run therefore continues across a restart" (IGLP,
+  // Implementation Notes, "Persistence"): GLP issue 206 has a phone, restarted
+  // twice, from which nothing written on a channel opened before left.
+  test('a stream opened before a restart carries what is written on it after '
+      'one restart and after two, of either of its ends', () async {
+    final kpL = generateKeyPair();
+    final kpR = generateKeyPair();
+    final storeL = MemoryAgentStateStore();
+    final storeR = MemoryAgentStateStore();
+    var l = host('l', writer, storeL, kpL);
+    var r = host('r', reader, storeR, kpR);
+    await l.initialize();
+    await r.initialize();
+
+    Future<void> carries(String word) async {
+      await l.injectUserInput(ConstTerm(word));
+      while (queue.isNotEmpty) {
+        await deliverTo('r', r);
+        await deliverTo('l', l);
+      }
+      expect(out['r'], contains('< read($word)'));
+    }
+
+    await carries('one');
+    for (final word in ['two', 'three']) {
+      expect(await l.save(), isTrue);
+      l.dispose();
+      l = host('l', writer, storeL, kpL);
+      await l.initialize();
+      await carries(word);
+    }
+    expect(await r.save(), isTrue);
+    r.dispose();
+    r = host('r', reader, storeR, kpR);
+    await r.initialize();
+    await carries('four');
+    expect(out['r']!.where((x) => x.startsWith('< ')),
+        [for (final w in ['one', 'two', 'three', 'four']) '< read($w)']);
+    l.dispose();
+    r.dispose();
   });
 
   test('a saved state holds an integer of any magnitude: the agent restarted '

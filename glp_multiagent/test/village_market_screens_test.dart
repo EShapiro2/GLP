@@ -50,7 +50,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/isolate_protocol.dart' show screenTermOf;
 import 'package:glp_multiagent/manifests/coins_ui.dart';
@@ -61,6 +60,7 @@ import 'package:glp_multiagent/ui_runtime/runtime.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/engine/glp_engine.dart';
 import 'programs_dir.dart';
+import 'sdk_fonts.dart';
 
 /// One villager: its name, and the friends it holds a conversation with in
 /// `village.glp`'s `market/1`.
@@ -90,19 +90,6 @@ const _expected = <String, Map<String, String>>{
   'eve': {'charlie': '4', 'frank': '1', 'alice': '2', 'bob': '10'},
   'frank': {'diana': '7', 'eve': '10', 'frank': '5'},
 };
-
-Future<void> _loadFonts() async {
-  Future<void> add(FontLoader l, String p) async =>
-      l.addFont(Future.value(ByteData.view(File(p).readAsBytesSync().buffer)));
-  final f = FontLoader('AppFont');
-  await add(f, '/System/Library/Fonts/Supplemental/Arial.ttf');
-  await add(f, '/System/Library/Fonts/Supplemental/Arial Bold.ttf');
-  await f.load();
-  final mi = FontLoader('MaterialIcons');
-  await add(mi,
-      '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-  await mi.load();
-}
 
 /// The phone shell of `coins_screen_test.dart`, which took the Swap form and
 /// the proposal card already in the paper: the same width, bezel, corner
@@ -154,7 +141,7 @@ Widget _cell(_Villager v, UiRuntime r, double height, {double? screen}) =>
 void main() {
   testWidgets('the village market on the six villagers\' screens',
       (tester) async {
-    await _loadFonts();
+    await loadSdkFonts();
     tester.view.physicalSize = const Size(1160, 1640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -317,7 +304,7 @@ void main() {
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
       return data!.buffer.asUint8List();
     });
-    File('/private/tmp/village-market-coins.png').writeAsBytesSync(bytes!);
+    File('$shotsDir/village-market-coins.png').writeAsBytesSync(bytes!);
 
     // The stale-card census: a card the dispatcher did not withdraw would
     // stand above the thread, so the figure requires none on any phone ---

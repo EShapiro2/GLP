@@ -962,6 +962,7 @@ class World:
     def __init__(self, names):
         self.known = set(names)
         self.c, self.lex, self.flat, self.sas, self.sasx = {}, {}, {}, {}, {}
+        self.written = {}  # n -> n or a contract it inherits from writes the acts taken for an organisation (party_specs)
         self.party = {}    # n -> the ward's forms n derives of the acts of parties it has (party_specs)
 
     def contract(self, n):
@@ -1146,7 +1147,10 @@ class World:
         else by those who decide for R (GnW).  An act that names a ward as such, not as a party, has no such form.
         An operated agent acts by its own will, so the form by those who decide for R is only of an R that is not one
         (Childhood #2, 2026-12-26 23:03 UTC: Free join, where a child leads the group)."""
-        if not any(r[0] == WARD_ROLE for r in lex.roles):
+        # a contract that writes the acts taken for an organisation, in a clause "Acts of the organisation", has no act
+        # derived for a ward, and so each contract that inherits from it (fixes, 11 and 12; Calculus T32, 2026-12-29)
+        self.written[n] = any(self.written.get(p) for p in parents) or n != "Organisation" and any(x.startswith(WRITTEN) for _, _, x in self.contract(n).clauses)
+        if self.written[n] or not any(r[0] == WARD_ROLE for r in lex.roles):
             return []
         entries = []
         for p in parents:
@@ -1379,6 +1383,12 @@ def read_act(body, lex):
             mm = re.fullmatch(tpl_rx(t), phrase)
             if mm:
                 return [], t, mm.groupdict(), r, consent, conds, must
+    if m and re.search(r"^no longer | (?:%s)" % NAME, phrase):      # a list of effects in place of an act phrase (the Calculus, Definition Acts and citations of a contract, item 1)
+        try:
+            unfold(phrase, lex, actor=persons[0][1])
+            return persons, "", {}, phrase, consent, conds, must
+        except Err:
+            pass
     raise Err("no definition of the act phrase: " + phrase)
 
 
@@ -2506,6 +2516,7 @@ def refl_phrase(lex):
     return test
 
 
+WRITTEN = "Acts of the organisation."
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 
@@ -3998,6 +4009,17 @@ def taken_text(taken):
     return ", taken " + " and ".join("for %s by %s" % kv for kv in taken.items()) if taken else ""
 
 
+def effects_sentence(e, lex, ir):
+    """The sentence of an act schema with the list of its effects in place of an act phrase (the Calculus, Definition
+    Acts and citations of a contract, item 1)."""
+    gts = [guard_text(g, ir) for g in e["guards"]]
+    if not gts:
+        raise Err("%s %s: no act phrase has these effects" % (e["label"], e["name"]))
+    body = [b for b in e["body"] if not (b[0] is False and (True,) + tuple(b[1:]) in [tuple(h) for h in e["head"]])]
+    conds = fold_states(body, lex, gts[0])
+    return "%s: %s may %s%s%s." % (e["name"], join(gts), "jointly " if len(gts) > 1 else "", effects_text(e["head"], lex), ", provided " + conds if conds else "")
+
+
 def act_sentence(e, lex, acts, ir, prefer=None):
     """The sentence of an act schema: the act phrase whose effects are its head, its conditions folded.  An act a
     citation takes for a party is written with its own persons, 'taken for' the party 'by' the one who takes it."""
@@ -4150,7 +4172,7 @@ def expanded(w, n):
             if alt and alt != txt and alt.split(", provided")[0] in own_text(w, e) and txt.split(", provided")[0] not in own_text(w, e):
                 txt = alt      # the act phrase its own clause writes, of two with its effects (Directory:3 Lookup by address)
         if txt is None:
-            raise Err("%s %s: no act phrase has these effects" % (e["label"], e["name"]))
+            txt = effects_sentence(e, lex, ir)
         if clauses and clauses[-1][0] == e["label"].split("+")[0] and e["kind"] == "kept":
             clauses[-1][3].append(txt)
         elif clauses and clauses[-1][1] == e["label"] and clauses[-1][2] == e["mark"]:
@@ -4226,7 +4248,7 @@ def decompile(w, n):
             s += "."
         else:
             s = act_sentence(e, lex, acts, ir)
-            if s is None:
+            if s is None or ", and then " in s:      # an act that is no citation has no "and then"
                 raise Err("%s %s: no act phrase has these effects" % (e["label"], e["name"]))
             if e.get("votes"):
                 s = s[:-1] + ", on the votes of %s for it." % votes_text(e["votes"])
@@ -4399,7 +4421,7 @@ def main():
                 res.append("recover same")
             else:
                 w2 = World(allnames)
-                w2.c, w2.lex, w2.party = dict(w.c), dict(w.lex), dict(w.party)
+                w2.c, w2.lex, w2.party, w2.written = dict(w.c), dict(w.lex), dict(w.party), dict(w.written)
                 w2.sasx = {k: v for k, v in w.sasx.items() if k != n}
                 put("back-tmp", n, back)
                 c2 = read_gr(n, "back-tmp")
