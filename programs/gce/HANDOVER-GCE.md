@@ -21,7 +21,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a17
 
 ## Next step
 
-1. When the compiler reads the line, add "Bob consented at [Book]" to Stays, under Cancel (item 5 of vGLP T42).
+1. After Udi's yes to item 5 of vGLP T42: add "Bob consented at [Book]" to Stays, under Cancel, and take <act> out of Join in Foundation and Partnership.
 2. When spheres has GO's and Currencies' branches, print and run `cascade.sh` on Foundation, Nonprofit and Partnership.
 3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays) is printed at the merge until the compiler takes the supercontracts too, as Establish of Acquaintance (Calculus T32, 2026-12-29 16:10 UTC).
 4. When Udi approves item 6 of vGLP T42 (`docs/for-cowork/code-alignment-2026-12-29/marked-items.md` of the vGLP repo) and IVMAT T3 sends the types of the arguments, write the algorithms of all_voted (Charter), all_trustees, to_admit and keeps_purpose (Foundation), and all_partners and to_admit (Partnership), as typed GLP procedures in NAME-functions.glp beside each contract (GCE_inbox.md, 2026-12-29 15:34 UTC).  Then write the majorities of DAO and Consensus DAO as such phrases, so Pass and Reject lose the field <votes>.
