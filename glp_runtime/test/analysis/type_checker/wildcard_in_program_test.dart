@@ -64,6 +64,14 @@ void main() {
           _refusesAt('definition of type T'));
       expect(_errors('T ::= none ; _.\nprocedure p(T?).\np(_).\n'), isNotEmpty);
     });
+
+    test('in a parameterised declaration and a parameterised type', () {
+      expect(_errors('procedure(X) p(X?, _?).\np(_, _).\n'),
+          _refusesAt('declaration of p/2'));
+      expect(
+          _errors('T(X) ::= f(X, _).\nprocedure(X) p(T(X)?).\np(_).\n'),
+          _refusesAt('definition of type T'));
+    });
   });
 
   group('accepted', () {
@@ -111,6 +119,53 @@ void main() {
           () => GlpEngine(rootSelfGlpPath: _root).loadProgram(d.absolute.path),
           throwsA(predicate((e) =>
               '$e'.contains('m.glp:3: Wildcard in the declaration of r/1'))));
+    });
+
+    // The compilation of asker.vglp writes the types it forms, Question among
+    // them, into the module that imports the compiled procedures, in the place
+    // of the module's own definitions of those names.
+    void asker(Directory d) {
+      File('${d.path}/asker.vglp').writeAsStringSync('''
+Peer  ::= Constant.
+YesNo ::= yes ; no.
+Card  ::= card(Peer, YesNo?).
+
+exported procedure (Card)*ask(Peer?, Stream(YesNo)).
+(card(P?, A))*ask(P, [A?]) :- ground(P?) | true.
+''');
+      File('${d.path}/self.glp').writeAsStringSync('''
+Peer     ::= Constant.
+YesNo    ::= yes ; no.
+Card     ::= card(Peer, YesNo?).
+Question ::= card_w(Card).
+Ask(Q)   ::= ask(Constant, Q).
+
+imported procedure asker#ask(Peer?, Stream(YesNo), Stream(Ask(Question))).
+
+exported procedure p(Stream(Ask(Question))).
+p(Asks?) :- asker # ask(bob, As, Asks), read(As?).
+
+procedure read(Stream(YesNo)?).
+read(As) :- ground(As?) | true.
+''');
+    }
+
+    test('a definition that gives way to the compiled one is refused too', () {
+      final d = Directory('../programs/tests/wildcard_fixture_$pid')
+        ..createSync();
+      addTearDown(() => d.deleteSync(recursive: true));
+      final e = GlpEngine(rootSelfGlpPath: _root);
+      asker(d);
+      expect(e.loadProgram(d.absolute.path), isTrue);
+      final self = File('${d.path}/self.glp');
+      self.writeAsStringSync(self
+          .readAsStringSync()
+          .replaceFirst('card_w(Card)', 'card_w(_)'));
+      expect(
+          () => GlpEngine(rootSelfGlpPath: _root).loadProgram(d.absolute.path),
+          throwsA(predicate((e) => '$e'
+              .contains('self.glp:4: Wildcard in the definition of type '
+                  'Question'))));
     });
   });
 

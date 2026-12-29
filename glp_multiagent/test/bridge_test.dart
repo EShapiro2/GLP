@@ -1448,7 +1448,7 @@ imported procedure asker#ask(Peer?, Stream(YesNo), Stream(Ask(Question))).
 imported procedure asker#dispatch(Stream(Ask(Question))?,
     PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Draw(Drawn)))).
 
-exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(Term)?).
+exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(NetMsg(Constant))?).
 ask_init(_, Gs, _) :-
     asker # ask(bob, $answers, Asks),
     asker # dispatch(Asks?, ch(Gs?, Ds), _),

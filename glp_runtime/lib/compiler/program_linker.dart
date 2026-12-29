@@ -107,6 +107,12 @@ class DiscoveredModule {
   /// module.  Set by [_attachVolitionalRecords].
   String? silentDispatch;
 
+  /// The wildcards in the type definitions of the module's source that gave
+  /// way to the compilation's ([_writeCompiledTypes]), each an error: the
+  /// module's source writes them, and its tree no longer has them
+  /// ([wildcardsInTypes]).
+  final List<TypeError> replacedWildcards = [];
+
   DiscoveredModule({
     required this.filePath,
     required this.moduleName,
@@ -1167,6 +1173,19 @@ Set<String> _writeCompiledTypes(List<DiscoveredModule> modules) {
     final m = e.key;
     if (isCompiled.contains(m) || e.value.isEmpty) continue;
     final defs = [for (final w in e.value.values) w.def];
+    m.replacedWildcards.addAll(wildcardsInTypes(
+        Module(
+            typeDefs: [
+              for (final td in m.ast.typeDefs)
+                if (e.value.containsKey(td.name) &&
+                    !identical(e.value[td.name]!.def, td))
+                  td
+            ],
+            procDeclarations: const [],
+            procedures: const [],
+            line: 0,
+            column: 0),
+        CheckedUnit.module));
     m.ast.typeDefs
       ..removeWhere((td) => e.value.containsKey(td.name))
       ..addAll(defs);
@@ -2169,9 +2188,9 @@ void checkModulesIndependently(List<DiscoveredModule> modules,
       failures.add('  ${mod.filePath}:${e.line}: ${e.message}');
       continue;
     }
-    if (result.isWellTyped) continue;
+    if (result.isWellTyped && mod.replacedWildcards.isEmpty) continue;
 
-    for (final e in result.errors) {
+    for (final e in [...mod.replacedWildcards, ...result.errors]) {
       failures.add('  ${mod.filePath}:${e.line}: ${e.message}');
     }
   }
