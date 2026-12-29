@@ -14,14 +14,6 @@
 #   open-decl   `_` or `_?` in a procedure declaration (name/arity; M#p/n imported)
 #   open-type   `_` or `_?` in a type definition (the type's name)
 # Lines beginning with # and empty lines are not entries.
-programs/apps/gai/miniapp.glp	open-decl	to_person/2
-programs/apps/gb/miniapp.glp	open-decl	to_person/2
-programs/apps/gc/miniapp.glp	open-decl	to_person/2
-programs/apps/gff/miniapp.glp	open-decl	to_person/2
-programs/apps/gkk/miniapp.glp	open-decl	to_person/2
-programs/apps/gsg/miniapp.glp	open-decl	to_person/2
-programs/apps/gsn/miniapp.glp	open-decl	to_person/2
-programs/apps/gsnp/miniapp.glp	open-decl	to_person/2
 programs/book/meta/debugging/runtime_control_meta.glp	open-decl	reduce/2
 programs/book/meta/debugging/runtime_control_meta.glp	open-decl	run/4
 programs/book/meta/debugging/runtime_control_meta.glp	open-decl	suspended_run/4
@@ -87,7 +79,6 @@ programs/book/streams/producers_consumers/mwm.glp	open-decl	mwm_main/2
 programs/book/streams/producers_consumers/mwm.glp	open-type	StreamCmd
 programs/book/streams/producers_consumers/parallel_table.glp	open-decl	read/3
 programs/book/streams/producers_consumers/parallel_table.glp	open-decl	table/4
-programs/cssn/miniapp.glp	open-decl	to_person/2
 programs/lib/lookup/lookup.glp	open-decl	lookup/3
 programs/lib/streams/tag_stream.glp	open-decl	tag_stream/3
 programs/self.glp	open-decl	..=/2

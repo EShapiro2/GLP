@@ -24,7 +24,7 @@
 #   APPS - The apps of the contracts (programs/apps), mini-apps compiled down the cascade: GKK's, GSG's, GSN's, GSNP's, GAI's, GC's and GB's
 #   TY - The tight typing discipline: no untyped procedure and no open type off test/OPEN_TYPES
 #   NET - networking's own tests (GNA): flutter test in networking/ and networking/glue, dart test in networking/core, flutter test in servers/directory
-#   DL - the debugging log service of the phones (servers/debuglog): dart test there
+#   DL - two servers, the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service): dart test in each
 #   OR - Udi's rules kept (tools/myenglish/rules_guard.py) and check.py --test
 #
 # Every section runs unless GLP_SECTIONS names a subset ("Section selection"
@@ -146,37 +146,6 @@ KNOWN_RED_CHECKS=(
 # UTC); each entry comes off with that rewrite.  GAI on GnW, GLP 6154e1e6,
 # certifies (Section GSC's line, off at GSC-instnames); the cascade's wait on
 # GAI.txt's [Agent end] field and on the records (Cloud #15, 2026-11-10).
-# The super-app's hosting of CSSN's ported mini-app (CSSN's port of
-# 2026-10-09): GSG's to port, as it hosts the currency's mini-app at its
-# person channel; each entry comes off with that port.
-    "SG two mini-apps at once: bob connected and greeted under it"
-    "SG two mini-apps on two smartphones: and its message arrives"
-    "SG super-app hosts the child-safe platform: alice connected to bob"
-    "SG super-app hosts the child-safe platform: bob connected and greeted"
-    "SG super-app hosts the child-safe platform: no failed play"
-    "SG two mini-apps at once: alice connected under the child-safe platform"
-    "SG two mini-apps on two smartphones: the child-safe friendship holds"
-    "SG child-safe platform on two smartphones: alice is connected to bob"
-    "SG child-safe platform on two smartphones: bob is connected to alice"
-    "SG child-safe platform on two smartphones: alice's message reaches bob"
-    "SG two mini-apps at once: no failed play"
-# The super-app's checks of CSSN's hand-written program, programs/cssn as it
-# stood (its artefact refused a certificate, given as text) and its childsafe/
-# (its artefact certified; the two mini-apps at once and on two smartphones),
-# which CSSN's compiled platform replaced and deleted (CSSN #5, Code_inbox
-# 2026-10-18 21:52 UTC).  GSG's to port; GSG is dormant (Udi, 2026-10-19:
-# "mark GSG's checks of CSSN's deleted hand-written program known red, owner
-# GSG, as for the dormant Currencies and GFWC").  Each entry comes off with
-# GSG's port.
-    "SG super-app: cssn's artefact is refused a certificate"
-    "SG super-app: load_file gives cssn's artefact as text"
-    "SG super-app: the super-app installs no text"
-    "SG super-app: the child-safe platform's artefact is certified"
-    "SG two mini-apps at once: alice's swap settles"
-    "SG two mini-apps at once: bob's swap settles"
-    "SG two mini-apps on two smartphones: the currency's conversation opens"
-    "SG two mini-apps on two smartphones: alice's swap settles"
-    "SG two mini-apps on two smartphones: bob's swap settles"
 )
 KR_CHECKS=0
 
@@ -232,6 +201,9 @@ boot_person() { # boot_person <person> <output>
 }
 boot_person_sorted() { # boot_person_sorted <person> <output>
     echo "$2" | sed -e 's/^\(GLP> \)*//' | awk -v p="[$1] " 'index($0, p) == 1 && index(substr($0, length(p) + 1), "sg(") != 1 { print substr($0, length(p) + 1) }' | sort | awk '{ s = s (n++ ? ", " : "") $0 } END { print "[" s "]" }'
+}
+boot_person_but() { # boot_person_but <ERE> <person> <output>: the person's lines but those that match
+    echo "$3" | sed -e 's/^\(GLP> \)*//' | awk -v p="[$2] " 'index($0, p) == 1 { print substr($0, length(p) + 1) }' | grep -Ev "$1" | awk '{ s = s (n++ ? ", " : "") $0 } END { print "[" s "]" }'
 }
 boot_same() { # boot_same <name> <expected> <actual>
     if [ "$3" = "$2" ]; then _check_pass "$1"; else _check_fail "$1" "expected: $2; got: $3"; fi
@@ -8958,6 +8930,18 @@ check "MB8 nearby: remove(nearby(pan)) closes the stream" "\[alice\] closed$" "$
 check_not "MB8 nearby: nothing is gone while the adjacency stands" "\[alice\] gone(" "$mb8"
 check_not "MB8 no failed goal" "→ failed" "$mb8"
 
+# MB9: a fired timer wakes its agent (GLP Task 5a, 2026-12-17; IGLP, Implementation Notes, "Event-driven execution", which lists the start, a delivered message, the person's act and a place event as an agent's events: a fired timer is one more, a point for the paper's owner).  alice alone, with no peer, no person's act and no message, arms wait_until(T + 500) at her start and tells her person armed(T); when the timer fires her waiter runs and tells her person fired(T2) (timer_wake_boot.glp).  The play's horizon is :timers 2000: the boot settles once every timer due within 2000 ms of its call to settle, made as soon as the agents are started, has fired and its work is done, and the play's one timer, 500 ms, falls well inside it.  Until 2026-12-17 the firing woke the waiter and nothing ran it, and the boot settled at once with armed(T) alone.
+mb9=$("$REPL_RUN" <<HEREDOC
+:timers 2000
+:boot $GLP_DIR/programs/tests/multiagent/timer_wake_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "MB9 timer wake: the boot settles with one agent" "Boot settled: 1 agents" "$mb9"
+check "MB9 timer wake: alice arms the timer at her start" "\[alice\] armed([0-9]*)$" "$mb9"
+check "MB9 timer wake: the fired timer runs alice's waiter with no other event, the boot settling only after it" "\[alice\] fired([0-9]*)$" "$mb9"
+check_not "MB9 no failed goal" "→ failed" "$mb9"
+
 echo ""
 fi  # Section MB
 
@@ -9486,8 +9470,9 @@ check_not "SG spm no failed play" "→ failed" "$sg_spm"
 # programs/social/graph/core is the agent and the plays; the certified
 # mini-apps are programs of their own --- graph/pingapp, coins/currency ---
 # whose artefacts :artefact writes into core, where the agent's load_file/2
-# reads them; cssn's artefact carries no certificate (its boot glue reaches the
-# person) and loads as text, which the super-app does not install.  Each
+# reads them; the artefact of programs/tests/cert_refused, which reaches the
+# network and the person, carries no certificate and loads as text, which the
+# super-app does not install.  Each
 # mini-app is the instance of the root's entry template miniapp/3 at its own
 # type, activated at the template's opaque instance, and each person of a
 # mini-app is its own scripted person, the second template miniapp_person/5's
@@ -9502,14 +9487,13 @@ SG_CORE="$GLP_DIR/programs/social/graph/core"
 rm -f "$SG_CORE"/*.glpw
 sg_core=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
-:artefact $GLP_DIR/programs/cssn $SG_CORE
+:artefact $GLP_DIR/programs/tests/cert_refused $SG_CORE
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
 $SG_CORE
 :limit 5000000
-play_load("cssn.glpw", K1, Key1).
+play_load("cert_refused.glpw", K1, Key1).
 play_load("currency.glpw", K2, Key2).
-play_install(alice, "cssn.glpw", cssn, I1).
+play_install(alice, "cert_refused.glpw", refused, I1).
 play_install(alice, "currency.glpw", currency, I2).
 play_install(alice, "pingapp.glpw", ping, I3).
 play_forged_cert(alice, I4).
@@ -9534,10 +9518,10 @@ play_handshake(alice, bob, version(1, 1), other, H5).
 HEREDOC
 2>&1)
 check "SG super-app: pingapp's artefact is certified" "pingapp.glpw --- certified under" "$sg_core"
-check "SG super-app: cssn's artefact is refused a certificate" "cssn.glpw --- no certificate: refused" "$sg_core"
+check "SG super-app: a program that reaches the network and the person is refused a certificate" "cert_refused.glpw --- no certificate: refused" "$sg_core"
 check "SG super-app: currency's artefact is certified" "currency.glpw --- certified under" "$sg_core"
 check "SG super-app core loads" "Loaded program" "$sg_core"
-check "SG super-app: load_file gives cssn's artefact as text" "K1 = text" "$sg_core"
+check "SG super-app: load_file gives the refused program's artefact as text" "K1 = text" "$sg_core"
 check "SG super-app: load_file gives currency's artefact as a Module" "K2 = module" "$sg_core"
 check "SG super-app: the super-app installs no text" "I1 = \[\]" "$sg_core"
 check "SG super-app: the super-app installs the certified currency" "I2 = \[currency\]" "$sg_core"
@@ -9618,20 +9602,6 @@ HEREDOC
 2>&1)
 boot_same "SG super-app: a send to someone not a friend is not sent, and the person is told not_a_friend" "[not_a_friend(bob), connected(bob), received(bob, hello)]" "$(boot_person alice "$sg_naf")"
 boot_same "SG super-app: a send before the other's answer to befriend is told not_a_friend" "[not_a_friend(alice), connected(alice)]" "$(boot_person bob "$sg_naf")"
-
-# Any agent may send a smartphone a cold call, before any handshake, so the
-# operating system takes each only once it is whole and one of its own
-# (graph/core/place.glp, cold_calls/2), on two smartphones (odd_boot.glp):
-# alice first sends bob three cold calls that are not whole, and all of
-# naf_boot.glp then goes as there.
-sg_odd=$("$REPL_RUN" <<HEREDOC
-:app TEAM app.grassroots 7
-:boot $GLP_DIR/programs/social/odd_boot.glp $SG_CORE
-:quit
-HEREDOC
-2>&1)
-boot_same "SG super-app: after cold calls that are not whole, alice is told all that she is told without them" "[not_a_friend(bob), connected(bob), received(bob, hello)]" "$(boot_person alice "$sg_odd")"
-boot_same "SG super-app: and bob, who was sent them, all that he is told without them" "[not_a_friend(alice), connected(alice)]" "$(boot_person bob "$sg_odd")"
 
 # The super-app's own person interface on the dispatcher (GSG paper, Section
 # 3; vGLP, Definitions "Volitional Procedure, ..." and "Canonical
@@ -9824,58 +9794,37 @@ check "SG directory: Unlist sends the signed unlisting to the directory" "^N4 = 
 check "SG directory: Unlist with no directory is refused and told the reason" "O5 = \[msg(agent, person, rejected(no_directory))\]$" "$sg_dir"
 check_not "SG directory: no failed goal" "→ failed" "$sg_dir"
 
-# The child-safe platform hosted, in its own session: a play that has run the
-# currency's mini-app leaves the session such that the next play's invitation
-# opens nothing --- play_invite after play_coins returns [] as well --- so the
-# plays are not run one after another in one REPL (SGSG Code, 2026-09-08).
-sg_cs=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
-$SG_CORE
-:limit 5000000
-play_cssn(alice, bob, N1, N2).
-:quit
-HEREDOC
-2>&1)
-check "SG super-app: the child-safe platform's artefact is certified" "childsafe.glpw --- certified under" "$sg_cs"
-check "SG super-app hosts the child-safe platform: alice connected to bob" "N1 = \[connected(bob) | " "$sg_cs"
-check "SG super-app hosts the child-safe platform: bob connected and greeted" "N2 = \[connected(alice), received(alice, hello) | " "$sg_cs"
-check_not "SG super-app hosts the child-safe platform: no failed play" "→ failed" "$sg_cs"
-
-# BOTH mini-apps under one super-app, in one heap (paper Section 7, Theorem
-# 6.5): each person installs the currency and the child-safe platform, each
-# with its own user-interface grant; the friend is invited to both, both
-# handshakes open, both entries are activated by run/3 with their own
-# conversations, and the two protocols proceed over the one friendship.
-sg_two=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
-$SG_CORE
-:limit 5000000
-play_both(alice, bob, A, B, C, D).
-:quit
-HEREDOC
-2>&1)
-check "SG two mini-apps at once: alice's swap settles" "A = \[opened(bob), minted(2), holdings(\[lot(alice, 2)\]), holdings(\[\]), swap_done(bob), holdings(\[lot(bob, 2)\]) | " "$sg_two"
-check "SG two mini-apps at once: bob's swap settles" "B = \[opened(alice), minted(2), holdings(\[lot(bob, 2)\]), swap_done(alice), holdings(\[lot(alice, 2)\]) | " "$sg_two"
-check "SG two mini-apps at once: alice connected under the child-safe platform" "C = \[connected(bob) | " "$sg_two"
-check "SG two mini-apps at once: bob connected and greeted under it" "D = \[connected(alice), received(alice, hello) | " "$sg_two"
-check_not "SG two mini-apps at once: no failed play" "→ failed" "$sg_two"
-
-# The same on two smartphones: one isolate per person, both mini-apps hosted by
-# each super-app, both protocols over the one friendship.
+# BOTH mini-apps under one super-app, on two smartphones (GSA paper, Section 7;
+# both_boot.glp): each person installs the currency and the
+# child-safe platform, CSSN's program compiled from its contract
+# (programs/cssn), each with its own person channel; the friend is invited to
+# both, both handshakes open, both entries are activated by run/3 with their
+# own conversations, and the two protocols proceed over the one friendship.
+# The two mini-apps' lines of one person interleave, so each mini-app's are
+# held by themselves, in order.
 sg_two_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
+:artefact $GLP_DIR/programs/cssn $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/both_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
+SG_CSSN_LINES="^(sg|view|did|gave)\\("
+SG_COINS_LINES="^(sg|view|opened|minted|holdings|swap_done)\\("
+SG_CSSN_ALICE="[did(propose(establish(alice))), did(propose(acquaint(alice, bob))), did(propose(befriend(alice, bob))), did(propose(message(bob, alice, speech(utterance(hello), alice))))]"
+SG_CSSN_BOB="[did(propose(establish(bob))), gave(acquaint(alice, bob), yes), gave(befriend(alice, bob), yes)]"
 check "SG two mini-apps on two smartphones: the boot settles" "Boot settled: 2 agents" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: the currency's conversation opens" "\[alice\] opened(bob)" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: alice's swap settles" "\[alice\] swap_done(bob)" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: bob's swap settles" "\[bob\] swap_done(alice)" "$sg_two_boot"
-check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[alice\] connected(bob)" "$sg_two_boot"
-check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] received(alice, hello)" "$sg_two_boot"
+check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[alice\] view(alice, \[friend(bob), knows(bob), identity, person\], \[bob\]" "$sg_two_boot"
+check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] view(bob, \[message(alice, speech(utterance(hello), alice)), friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_two_boot"
+boot_same "SG two mini-apps at once: alice's swap settles" "[opened(bob), minted(2), holdings([lot(alice, 2)]), holdings([]), swap_done(bob), holdings([lot(bob, 2)])]" "$(boot_person_but "$SG_CSSN_LINES" alice "$sg_two_boot")"
+boot_same "SG two mini-apps at once: bob's swap settles" "[opened(alice), minted(2), holdings([lot(bob, 2)]), swap_done(alice), holdings([lot(alice, 2)])]" "$(boot_person_but "$SG_CSSN_LINES" bob "$sg_two_boot")"
+boot_same "SG two mini-apps at once: alice's acts under the child-safe platform" "$SG_CSSN_ALICE" "$(boot_person_but "$SG_COINS_LINES" alice "$sg_two_boot")"
+boot_same "SG two mini-apps at once: bob's answers under it" "$SG_CSSN_BOB" "$(boot_person_but "$SG_COINS_LINES" bob "$sg_two_boot")"
+check_not "SG two mini-apps at once: no failed play" "→ failed" "$sg_two_boot"
 
 # Under the boot harness: two isolates, each its own person with its own key,
 # running the super-app of core/ with its operating system around it
@@ -10048,20 +9997,26 @@ HEREDOC
     boot_same "SG activation alone on a smartphone, $sg_mint_name play_mint: alice's lines are play_mint's screen" "$sg_mint_lines" "$(boot_person alice "$sg_mint_out")"
 done
 
-# The child-safe platform on two smartphones (paper Section 7): the same
-# super-app hosting CSSN's mini-app from its certified artefact; adopting the
-# conversation the handshake opens is the friendship under that platform's
-# contract, and one message of it crosses between the isolates.
+# The child-safe platform on two smartphones (paper Section 7; cssn_boot.glp):
+# the same super-app hosting CSSN's mini-app, compiled from its contract, from
+# its certified artefact.  Over the conversation that the handshake opens,
+# alice comes to know bob, befriends him and sends him one message, all under
+# CSSN's contract, and bob's person says yes to the two requests.
 sg_cssn=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
+:artefact $GLP_DIR/programs/cssn $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/cssn_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
+check "SG super-app: the child-safe platform's artefact is certified" "cssn.glpw --- certified under" "$sg_cssn"
 check "SG child-safe platform on two smartphones: the boot settles" "Boot settled: 2 agents" "$sg_cssn"
-check "SG child-safe platform on two smartphones: alice is connected to bob" "\[alice\] connected(bob)" "$sg_cssn"
-check "SG child-safe platform on two smartphones: bob is connected to alice" "\[bob\] connected(alice)" "$sg_cssn"
-check "SG child-safe platform on two smartphones: alice's message reaches bob" "\[bob\] received(alice, hello)" "$sg_cssn"
+check "SG child-safe platform on two smartphones: alice is connected to bob" "\[alice\] view(alice, \[friend(bob), knows(bob), identity, person\], \[bob\]" "$sg_cssn"
+check "SG child-safe platform on two smartphones: bob is connected to alice" "\[bob\] view(bob, \[friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_cssn"
+check "SG child-safe platform on two smartphones: alice's message reaches bob" "\[bob\] view(bob, \[message(alice, speech(utterance(hello), alice)), friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_cssn"
+boot_same "SG super-app hosts the child-safe platform: alice's acts, in order" "$SG_CSSN_ALICE" "$(boot_person_but "^(sg|view)\\(" alice "$sg_cssn")"
+boot_same "SG super-app hosts the child-safe platform: bob's answers, in order" "$SG_CSSN_BOB" "$(boot_person_but "^(sg|view)\\(" bob "$sg_cssn")"
+check_not "SG super-app hosts the child-safe platform: no failed play" "→ failed" "$sg_cssn"
 rm -f "$SG_CORE"/*.glpw
 
 # Physical encounters (GSA paper, Section 4, the box GPE; Appendix "The
@@ -10503,6 +10458,40 @@ check "APPS gb bonds: alice redeems the Bob-bond bb1 due day 5 once the current 
 check "APPS gb bonds: ... and bob holds the bond presented, bb1, and the Alice-coin a2" "view(bob, \[note(bob, bond(5), bb1), note(alice, coin, a2), knows(alice), note(bob, bond(5), bb4), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 check "APPS gb bonds: carol answers yes to alice's deposit of the Alice-coins a3 and a4 for bob on the condition day 10, and holds them in escrow from alice for bob, each an escrow note (Coins, Deposit: escrow_note(Carol,Dave,Type,Alice,Bob,Cond,*SumSet))" "gave(deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice)), yes), view(carol, \[knows(alice), identity, person\], \[alice\], \[deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice))\]), view(carol, \[escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a3), escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a4), knows(alice), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 
+# The app of Denominated Currencies, programs/apps/dgc: the same host on the platform of Currencies' contract programs/currencies/sovereign/Denominated-Currencies.txt, its wrapper the same file as GSG's, the agent reading the current date from the machine's clock by now/1, each person setting the clock to day 1; two executions over one conversation (play_denominated), in the denomination usd: each establishes their identity, alice meets bob, each issues two coins of their own, their first issue, and alice three bonds due day 10; alice swaps her coins for bob's; bob accepts one more Alice-coin in payment and pays alice her coin a1; and alice pays it back to him, nobody asked, which uses up his acceptance (Denominated Currencies:1 to :4) (Currencies T29).
+check "APPS dgc: platform.vglp is what vGLP's compiler prints from Denominated-Currencies.glp and .txt" "^dgc/platform.vglp: as printed$" "$apps_print"
+check "APPS dgc: the types written again hold the atoms of the platform, a note with its denomination, note(Peer, CValue, CValue, CValue), and the acceptances, accepts(Peer, CValue, CValue) (Denominated-Currencies.txt, Vocabulary)" "^Atom     ::= identity ; person ; knows(Peer) ; note(Peer, CValue, CValue, CValue) ; issued_in(CValue) ; escrow_note(Peer, CValue, CValue, Peer, Peer, Speech, CValue) ; escrow_denomination(Peer, Peer, Speech, CValue) ; issued_bond_in(CValue, Integer) ; accepts(Peer, CValue, CValue)\.$" "$(cat "$GLP_DIR/programs/apps/dgc/self.glp")"
+if cmp -s "$GLP_DIR/programs/apps/gsg/miniapp.glp" "$GLP_DIR/programs/apps/dgc/miniapp.glp"; then
+    _check_pass "APPS dgc: miniapp.glp is the same file as GSG's app's"
+else
+    _check_fail "APPS dgc: miniapp.glp is the same file as GSG's app's" "programs/apps/dgc/miniapp.glp differs from programs/apps/gsg/miniapp.glp"
+fi
+APPS_ART=$(mktemp -d)
+apps_dgc=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_ART
+$GLP_DIR/programs/apps/dgc
+:limit 60000000
+play_denominated(A, B).
+:quit
+HEREDOC
+2>&1)
+rm -rf "$APPS_ART"
+apps_dgc_flat=$(echo "$apps_dgc" | sed -e "s/, \[tab('Contacts', knows), tab('Notes', note)\])/)/g")
+check "APPS dgc: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc"
+check "APPS dgc loads" "Loaded program: .*programs/apps/dgc$" "$apps_dgc"
+check_not "APPS dgc: no failed play" "→ failed" "$apps_dgc"
+check_not "APPS dgc: no error" "Error" "$apps_dgc"
+check "APPS dgc: the run suspends, no agent left with an own transaction or a trigger" "→ suspended" "$apps_dgc"
+check_not "APPS dgc: ... and is not stopped at the limit" "capped" "$apps_dgc"
+check_not "APPS dgc: no attempt refused" "refused(" "$apps_dgc"
+check "APPS dgc: alice's first issue, two usd-denominated Alice-coins, records the denomination, issued_in(usd) (Denominated Coins, First issue)" "\[first_issue(alice, usd, \[a1, a2\], 2)\]), view(alice, \[note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), knows(bob), identity, person\], \[bob\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice issues three usd-denominated Alice-bonds due day 10, on record, later than day 1, the current date (Denominated Currencies:1)" "\[issue_denominated_bond(alice, 10, usd, \[ab1, ab2, ab3\], 3)\]), view(alice, \[note(alice, bond(10), usd, ab1), note(alice, bond(10), usd, ab2), note(alice, bond(10), usd, ab3), issued_bond_in(usd, 10)," "$apps_dgc_flat"
+check "APPS dgc: bob answers yes to the swap of two Alice-coins for two Bob-coins, of the one denomination usd (Denominated Currencies:2, Swap)" "gave(swap(alice, bob, alice, bob, coin, usd, \[a1, a2\], 2, coin, 2), yes)" "$apps_dgc_flat"
+check "APPS dgc: bob, who holds an Alice-coin, accepts one more in payment, the acceptance l1 (Denominated Currencies:3, Accept)" "\[accept(bob, alice, usd, \[l1\], 1)\]), view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice pays bob the Alice-coin a1, which he accepts (Denominated Currencies:4, Pay own accepted coins)" "\[pay_own_accepted_coins(alice, bob, usd, \[a1\])\]), view(alice, \[knows(bob), note(bob, coin, usd, b1), note(bob, coin, usd, b2), note(alice, bond(10), usd, ab1)" "$apps_dgc_flat"
+check "APPS dgc: ... and bob holds it, his acceptance l1 used up" "view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\]), view(bob, \[note(alice, coin, usd, a1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check_not "APPS dgc: ... and nobody asks bob of the payment" "gave(pay_own_accepted_coins" "$apps_dgc_flat"
+
 # Each app on two smartphones: the super-app of programs/social/graph/core on two isolates, each person with its own key pair, hosting the app from its certified artefact, gsg.glpw or gsn.glpw, which :artefact writes beside the super-app and load_file/2 reads there (programs/apps/gsg_boot.glp, gsn_boot.glp).  The two persons' lines interleave as the isolates run; each person's lines, their prefix stripped, are held exactly, in order: what the super-app told the person, sg(...), and the mini-app's screen, the steps of play_friends and play_network.
 # A boot prints each line an agent sends its person in GLP syntax, as the REPL prints a binding, a quoted constant quoted, so that the line reads back as the term: utterance('Flood on Main Street') (GLP #9 Cowork, Code_inbox 2026-10-20 09:22 UTC, item 4.2).
 apps_person() { # apps_person <person> <output>: the person's lines in order, as a list
@@ -10689,6 +10678,40 @@ apps_same "APPS gc village on six smartphones: frank's answers and looks, in ord
 apps_same "APPS gc village on six smartphones: frank's screen has play_village's 36 lines" "36" "$(apps_person_screen frank "$apps_gc_village_boot" | apps_count)"
 apps_same "APPS gc village on six smartphones: frank's last view is play_village's" "$(printf '%s\n' "view(frank, [identity, knows(alice), knows(diana), knows(eve), knows(frank), note(diana, coin, d29), note(diana, coin, d30), note(diana, coin, d31), note(diana, coin, d32), note(diana, coin, d33), note(diana, coin, d34), note(diana, coin, d35), note(eve, coin, e11), note(eve, coin, e12), note(eve, coin, e13), note(eve, coin, e14), note(eve, coin, e15), note(eve, coin, e16), note(eve, coin, e17), note(eve, coin, e18), note(eve, coin, e19), note(eve, coin, e20), note(frank, coin, f1), note(frank, coin, f2), note(frank, coin, f3), note(frank, coin, f4), note(frank, coin, f5), person], [alice, diana, eve], [], [tab('Contacts', knows), tab('Notes', note)])" | apps_view_sorted)" "$(apps_person_last_view frank "$apps_gc_village_boot" | apps_view_sorted)"
 
+# The app of Bonds on three smartphones (programs/apps/gb_boot.glp) and the app of Denominated Currencies on two (programs/apps/dgc_boot.glp): the super-app of programs/social/graph/core on an isolate per person, each with its own key pair and its own phone's clock, hosting the app from its certified artefact.  Each person's screen is held to be their screen in the play with no super-app, play_bonds or play_denominated, line for line, and the super-app's lines to be the connections (Currencies T29).
+apps_play_screen() { # apps_play_screen <variable> <output>: the screen a play bound to the variable, as a list, its open end left out
+    echo "$2" | sed -e 's/^\(GLP> \)*//' | grep "^$1 = " | sed -e "s/^$1 = //" -e 's/ | X[0-9]*\]$/]/'
+}
+apps_gb_boot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/gb $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/gb_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/gb.glpw"
+check "APPS gb on three smartphones: the mini-app's artefact is certified" "gb.glpw --- certified under" "$apps_gb_boot"
+check "APPS gb on three smartphones: the boot settles" "Boot settled: 3 agents (alice, bob, carol)" "$apps_gb_boot"
+check_not "APPS gb on three smartphones: no event stopped at the cap" "did not quiesce" "$apps_gb_boot"
+apps_same "APPS gb on three smartphones: alice's super-app lines, one connection each" "[sg(connected(bob)), sg(connected(carol))]" "$(apps_person_sg_sorted alice "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: alice's screen is play_bonds's" "$(apps_play_screen A "$apps_gb")" "$(apps_person_screen alice "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: bob's screen is play_bonds's" "$(apps_play_screen B "$apps_gb")" "$(apps_person_screen bob "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: carol's screen is play_bonds's" "$(apps_play_screen C "$apps_gb")" "$(apps_person_screen carol "$apps_gb_boot")"
+apps_dgc_boot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/dgc_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/dgc.glpw"
+check "APPS dgc on two smartphones: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc_boot"
+check "APPS dgc on two smartphones: the boot settles" "Boot settled: 2 agents (alice, bob)" "$apps_dgc_boot"
+check_not "APPS dgc on two smartphones: no event stopped at the cap" "did not quiesce" "$apps_dgc_boot"
+apps_same "APPS dgc on two smartphones: alice's super-app lines" "[sg(connected(bob))]" "$(apps_person_sg_sorted alice "$apps_dgc_boot")"
+apps_same "APPS dgc on two smartphones: alice's screen is play_denominated's" "$(apps_play_screen A "$apps_dgc")" "$(apps_person_screen alice "$apps_dgc_boot")"
+apps_same "APPS dgc on two smartphones: bob's screen is play_denominated's" "$(apps_play_screen B "$apps_dgc")" "$(apps_person_screen bob "$apps_dgc_boot")"
+
 # The village market of GB's paper, Section 7.1, on GB's app (play_village): six villagers and the escrow agent, ten conversations, alice's with frank among them (GKK:2), the seven operations at the paper's amounts; diana's premature presentation of a frank-bond, against a diana-coin frank holds, is refused by frank's machine, the issuer's, the bond not mature by the current date at frank (Bonds:1, Redeem bond); frank redeems five diana-coins against frank-bonds diana holds (Bonds:1, Redeem coin against bond), the escrow agent and frank release charlie's deposit to him (Coins, Release), and once frank has set the clock to day 28 she redeems a mature frank-bond against a frank-coin he holds (Bonds:1, Redeem bond).  Each note is named by its identifier, alice's coins a1 to a30, bob's b1 to b15 and his bonds bb1 to bb24, charlie's c1 to c25, diana's d1 to d35, eve's e1 to e20, frank's coins f1 to f10 and his bonds fb1 to fb18 (person.glp).  Each villager's last view held: Frank 7 diana-coins, 10 eve-coins, 6 frank-bonds due day 28 and 4 frank-coins.
 apps_gbv=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/apps/gb
@@ -10708,6 +10731,22 @@ check "APPS gb village: the escrow agent releases the deposit, the frank-coins f
 apps_same "APPS gb village: frank's holdings, the 7 diana-coins d29 to d35, the 10 eve-coins e11 to e20, the 6 frank-bonds due day 28 fb1 to fb5 and fb18, and the 4 frank-coins f2 to f5; knows of the issuer added at the role that receives notes in each swap, redemption and release (GC:2, Bonds:1, Coins: knows(Alice,Dave), knows(Alice,Carol), knows(Bob,Dave)): alice by meeting, whom she comes to know before she asks eve for frank-coins (GKK:2), diana and eve by meeting and by a swap, and himself by five redemptions against frank-bonds and by the release of charlie's deposit of frank-coins, each held once, a state being a set (Audit #128)" " 1 identity; 1 knows(alice); 1 knows(diana); 1 knows(escrow); 1 knows(eve); 1 knows(frank); 1 note(diana,coin,d29); 1 note(diana,coin,d30); 1 note(diana,coin,d31); 1 note(diana,coin,d32); 1 note(diana,coin,d33); 1 note(diana,coin,d34); 1 note(diana,coin,d35); 1 note(eve,coin,e11); 1 note(eve,coin,e12); 1 note(eve,coin,e13); 1 note(eve,coin,e14); 1 note(eve,coin,e15); 1 note(eve,coin,e16); 1 note(eve,coin,e17); 1 note(eve,coin,e18); 1 note(eve,coin,e19); 1 note(eve,coin,e20); 1 note(frank,bond(28),fb1); 1 note(frank,bond(28),fb18); 1 note(frank,bond(28),fb2); 1 note(frank,bond(28),fb3); 1 note(frank,bond(28),fb4); 1 note(frank,bond(28),fb5); 1 note(frank,coin,f2); 1 note(frank,coin,f3); 1 note(frank,coin,f4); 1 note(frank,coin,f5); 1 person;" "$(apps_gbv_last F)"
 apps_same "APPS gb village: the escrow agent holds nothing in escrow once it has released, knowing charlie and frank by meeting, a deposit adding at it the escrow atom alone (GB:4, Deposit and Release)" " 1 identity; 1 knows(charlie); 1 knows(frank); 1 person;" "$(apps_gbv_last G)"
 apps_same "APPS gb village: diana's holdings, the 24 bob-bonds bb1 to bb24, the 12 frank-bonds fb6 to fb17, the 8 diana-coins d21 to d28 and the frank-coin f1, knowing bob and frank each once, a state being a set (Audit #128), though meeting, the bonds of her swap and the frank-coin her redemption takes each add it (GC:2, Bonds:1)" " 1 identity; 1 knows(bob); 1 knows(frank); 1 note(bob,bond(25),bb1); 1 note(bob,bond(25),bb10); 1 note(bob,bond(25),bb11); 1 note(bob,bond(25),bb12); 1 note(bob,bond(25),bb13); 1 note(bob,bond(25),bb14); 1 note(bob,bond(25),bb15); 1 note(bob,bond(25),bb16); 1 note(bob,bond(25),bb17); 1 note(bob,bond(25),bb18); 1 note(bob,bond(25),bb19); 1 note(bob,bond(25),bb2); 1 note(bob,bond(25),bb20); 1 note(bob,bond(25),bb21); 1 note(bob,bond(25),bb22); 1 note(bob,bond(25),bb23); 1 note(bob,bond(25),bb24); 1 note(bob,bond(25),bb3); 1 note(bob,bond(25),bb4); 1 note(bob,bond(25),bb5); 1 note(bob,bond(25),bb6); 1 note(bob,bond(25),bb7); 1 note(bob,bond(25),bb8); 1 note(bob,bond(25),bb9); 1 note(diana,coin,d21); 1 note(diana,coin,d22); 1 note(diana,coin,d23); 1 note(diana,coin,d24); 1 note(diana,coin,d25); 1 note(diana,coin,d26); 1 note(diana,coin,d27); 1 note(diana,coin,d28); 1 note(frank,bond(28),fb10); 1 note(frank,bond(28),fb11); 1 note(frank,bond(28),fb12); 1 note(frank,bond(28),fb13); 1 note(frank,bond(28),fb14); 1 note(frank,bond(28),fb15); 1 note(frank,bond(28),fb16); 1 note(frank,bond(28),fb17); 1 note(frank,bond(28),fb6); 1 note(frank,bond(28),fb7); 1 note(frank,bond(28),fb8); 1 note(frank,bond(28),fb9); 1 note(frank,coin,f1); 1 person;" "$(apps_gbv_last D)"
+
+# The village market of GB on seven smartphones (programs/apps/gb_village_boot.glp): each person's last holdings are play_village's; the isolates' order is not held (Currencies T29).
+apps_gb_vboot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/gb $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/gb_village_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/gb.glpw"
+check "APPS gb village on seven smartphones: the boot settles" "Boot settled: 7 agents (alice, bob, charlie, diana, eve, frank, escrow)" "$apps_gb_vboot"
+check_not "APPS gb village on seven smartphones: no event stopped at the cap" "did not quiesce" "$apps_gb_vboot"
+for apps_gbv_who in alice:A bob:B charlie:C diana:D eve:E frank:F escrow:G; do
+    apps_gbv_p=${apps_gbv_who%:*}; apps_gbv_v=${apps_gbv_who#*:}
+    apps_same "APPS gb village on seven smartphones: $apps_gbv_p's last holdings are play_village's" "$(apps_gbv_last "$apps_gbv_v")" "$(apps_gbv=$(echo "$apps_gb_vboot" | sed -e 's/^\(GLP> \)*//' -e "s/^\[$apps_gbv_p\] /$apps_gbv_v = /"); apps_gbv_last "$apps_gbv_v")"
+done
 
 # The village market of GC's paper, Appendix "Village Market Demonstration", on GC's app (play_village): the six villagers, eight conversations, alice's with frank among them (GKK:2), the six operations at the paper's amounts, each villager's coins issued once; each villager's last view holds the holdings of the paper's Table 1 (Currencies #11 Cowork, Code_inbox.md, 2026-10-21 07:25 UTC, item 6).
 apps_gcv=$("$REPL_RUN" <<HEREDOC
@@ -11497,7 +11536,11 @@ fi  # Section SGLP
 # each section's head.  Until 2026-11-03 every run wrote the same files in
 # tmp/, so two runs at once in two worktrees each wrote the other's lines into
 # its file, and the json reader of one could count the other's tests.
-SUITE_RUN_DIR="/Users/udi/Grassroots/tmp/suite-$(git -C "$GLP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')-$$"
+# On Udi's Mac the directory is Grassroots/tmp, beside the clone; elsewhere tmp/ of
+# the checkout, which git ignores (Code T50, 2026-12-29: in a container the Mac's
+# path cannot be made, and Section NET ran no test there).
+SUITE_TMP=/Users/udi/Grassroots/tmp; [ -d "$SUITE_TMP" ] && [ -w "$SUITE_TMP" ] || SUITE_TMP="$GLP_DIR/tmp"
+SUITE_RUN_DIR="$SUITE_TMP/suite-$(git -C "$GLP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')-$$"
 
 # The watchdog (Code #22's authorisation, 2026-11-03; IGLP-coop), Section Q's
 # and Section NET's.  A test's verdict does not depend on how loaded the
@@ -12236,23 +12279,23 @@ fi  # Section NET
 
 if _section DL; then
 # =============================================================================
-# Section DL: the debugging log service of the phones (servers/debuglog)
+# Section DL: the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service)
 # =============================================================================
 #
 # GLP/phones/docs/debugging.md, "The log service": `dart test` in
-# servers/debuglog, as Section NET runs networking/core: under the watchdog,
-# the raw output and json report in the run's directory (dl.txt and dl.json),
-# each failing test a FAIL line "servers/debuglog/test/<file>: <test name>",
+# servers/debuglog, and in servers/gpw/name_service (GW T7, 2026-12-29 14:26 UTC), as Section NET runs networking/core: under the watchdog,
+# the raw output and json report in the run's directory (dl-<server>.txt and .json),
+# each failing test a FAIL line "<server>/test/<file>: <test name>",
 # a missing dart or a run that exits non-zero naming no failing test a hard
 # failure.  No known-red list: a red test fails it.
-echo "=== Section DL: the debugging log service (servers/debuglog) ==="
+echo "=== Section DL: the debugging log service and the name service ==="
 echo ""
 DL_RAW_DIR="$SUITE_RUN_DIR"
 mkdir -p "$DL_RAW_DIR" 2>/dev/null || true
-DL_REL="servers/debuglog"
-DL_RAW="$DL_RAW_DIR/dl.txt"
-DL_JSON="$DL_RAW_DIR/dl.json"
-echo "  (raw output and json report in $DL_RAW_DIR: dl.txt and dl.json)"
+for DL_REL in servers/debuglog servers/gpw/name_service; do
+DL_RAW="$DL_RAW_DIR/dl-$(basename "$DL_REL").txt"
+DL_JSON="$DL_RAW_DIR/dl-$(basename "$DL_REL").json"
+echo "  $DL_REL (raw output and json report: $DL_RAW and .json)"
 DL_PASSED=0
 DL_FAILED=0
 if ! command -v dart >/dev/null 2>&1; then
@@ -12294,8 +12337,9 @@ fi
 PASS=$((PASS + DL_PASSED))
 FAIL=$((FAIL + DL_FAILED))
 if [ $DL_FAILED -eq 0 ]; then
-    echo "  PASS: All $DL_PASSED debugging log service tests passed"
+    echo "  PASS: all $DL_PASSED tests of $DL_REL passed"
 fi
+done
 
 echo ""
 

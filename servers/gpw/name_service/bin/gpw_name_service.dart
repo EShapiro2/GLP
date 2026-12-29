@@ -8,8 +8,8 @@
 /// `<state-dir>/server_key.json` (created on first run, mode 0600).
 ///
 /// With --push-port and --public-address, the push channel starts: the
-/// mirroring agent's identity at `<state-dir>/push-identity.json`, Closed
-/// trust, known peers driven by the bindings (registration rule), verified
+/// mirroring agent's identity at `<state-dir>/push-identity.json`,
+/// known peers driven by the bindings (registration rule), verified
 /// pushes written into --mirrors-dir.
 library;
 

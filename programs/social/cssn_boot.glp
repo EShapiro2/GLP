@@ -1,21 +1,22 @@
 %% cssn_boot.glp --- the child-safe social networking platform on two
-%% smartphones (SGSG paper, Section 7): under the boot harness, one isolate per
+%% smartphones (GSA paper, Section 7): under the boot harness, one isolate per
 %% person, each with its own key pair, running the social graph of graph/core as
-%% its super-app and hosting CSSN's mini-app (programs/cssn/childsafe).  Each
+%% its super-app and hosting CSSN's mini-app (programs/cssn).  Each
 %% person trusts the bundled compiler's key, reads the certified artefact
-%% childsafe.glpw from graph/core with load_file/2 and installs it, giving the
+%% cssn.glpw from graph/core with load_file/2 and installs it, giving the
 %% super-app one end of a channel of the platform's commands and notifications;
 %% alice cold-calls bob, they befriend across the isolates, alice invites him to
 %% the platform, bob consents, and the handshake opens a root channel of the
 %% platform's own protocol between their two executions, each activated by
-%% run/3.  Adopting that conversation IS befriending under the platform's
-%% contract, so each execution tells its person it is connected; alice's person
-%% then sends bob one message of the platform.  The program is graph/core, named
+%% run/3.  Under the platform's contract alice's person then comes to know bob,
+%% befriends him and sends him one message, bob's saying yes to the two
+%% requests.  The program is graph/core, named
 %% as :boot's second argument:
-%%   :artefact programs/cssn/childsafe programs/social/graph/core
+%%   :artefact programs/cssn programs/social/graph/core
+%%   :app TEAM app.grassroots 7
 %%   :boot programs/social/cssn_boot.glp programs/social/graph/core
-%% Expected on the persons' screens: [alice] connected(bob),
-%% [bob] connected(alice), [bob] received(alice, hello).
+%% Expected on the persons' screens: a view of alice's and one of bob's with
+%% friend of the other, and a view of bob's with alice's message hello.
 
 procedure boot.
 boot :-

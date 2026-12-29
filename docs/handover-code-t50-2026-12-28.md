@@ -1,14 +1,14 @@
-# Code T50's handover, 2026-12-29 15:56 UTC
+# Code T50's handover, 2026-12-29 17:18 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
 ## Now
 
-1. **The checker** has the Calculus's new W5 and W7 since `main` 8c7f28e81.  Udi's yes to W5's new words is asked by Maths #51; when Calculus T32 tells it, compare `programs/gsc/syntax.glp` with them at once.
-2. **`code/join-32`**, e6f3ec510, `/home/user/wt-32`, not pushed: all that owners released on 29 December.  The Dart and app tests pass.  Sections run in `/home/user/tmp/j33/{a,b,c}.txt` (copies `wt-32b`, `wt-32c`).  It waits on Currencies T29: an open type, `programs/apps/dgc/miniapp.glp` line 23.  Then merge, mail each owner its commit (the merge commits name them), close pull request 271 with a word to Dan.
-3. **The two servers** run a4f690de8, protocol version 9; the join has version 10.  Both take their saved state under the join (tested).  After the merge the text for Udi goes to the coordinator, without `--new-state` and without `--move-queues` (GSA T15).
-4. After the merges: the whole suite on one commit of `main`; the daily print.
-5. The marked change of `CLAUDE.md` here and in Integration that removes helpers, nightly runs and Clouds that no longer exist: to Coordination T25, for Udi's yes.
+1. **`main`** has everything that owners released on 29 December until 17:07 UTC.  Tests: glp_runtime 3036, glp_multiagent 337, and the suite's sections, all passed but four networking tests that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
+2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, its sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`.  It prints the servers' IPv6 addresses too (GLP issue 227): propose them for `services.json` to GSA T15.
+3. **The checker** has the Calculus's new W5 and W7.  When Calculus T32 tells Udi's yes to W5's new words, compare `programs/gsc/syntax.glp` with them at once.
+4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  The coordinator asks Udi.  At his yes, merge both.
+5. The daily print, 21:47 UTC.
 
 ## Open
 
@@ -21,15 +21,15 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres`, at its head, go then:
 
-- `code/cascade-syntax` 4854083ca: the records' verdict by the Calculus's definition.
+- `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the first line and the other changes of the Logic pragmas from `spheres` (Calculus T32, 17:10 UTC).
 - GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m` 942db9cfd; then print Foundation, Nonprofit and Partnership.
-- GCE `claude/project-thread-1gjma6` ffa7d8139; print no app of Charter.
+- GCE `claude/project-thread-1gjma6` 36e6ebbdd; GUI `claude/project-thread-m9hj8o` 1973d307b, the four cards.
 - GW `claude/gw-t7-w7-conditions` 422e3b819; print Websites and Public Websites.
-- GM `claude/project-thread-qlnybi` 05d1e03c7; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GM `claude/project-thread-qlnybi` f1b9e9b69; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
 - GGGA `claude/ggga-t6-distrust` 97ae6d2fd; print; the rule of Distrust in `IFP_RULES` goes.
-- `IVMAT-buttons` e5e4cadee, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`, Relay.
+- `IVMAT-buttons` 9d68a650c, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`.
 
-Print no platform of a contract that counts votes until the compiler counts them.
+Print no platform of a contract that counts votes, and none of a subcontract, until the new compiler takes them; `main` keeps the apps that it has.
 
 ## Rules that came
 

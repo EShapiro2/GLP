@@ -125,9 +125,12 @@ shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn) :-
 
 %% An installed mini-app's screen, and the person's grants on it: the mini-app
 %% opened, with the person's end of its person channel, and a grant of the
-%% person's on one of its constructs, under its name.
+%% person's on one of its constructs, under its name; and refresh, which the
+%% runtime grants in the person's place at a restart (IGLP, after Definition
+%% "Restart"), an event of every mini-app's screen.
 AppEvent ::= opened(Constant, Channel(PersonOut(Opaque), PersonIn(Opaque)))
-           ; app(Constant, Input(Opaque)).
+           ; app(Constant, Input(Opaque))
+           ; refresh.
 %% What the person is shown of her mini-apps: one installed, opened(App), and
 %% each of its draws under its name.
 AppDraw  ::= opened(Constant) ; app(Constant, Draw(Opaque)).
@@ -149,7 +152,9 @@ hold_opened([]).
 %% under its name, and the grants after it under that name taken off the
 %% events by a filter of its own, which writes them to the mini-app
 %% (app_filter/4); a grant under a name no mini-app was opened with is
-%% dropped.
+%% dropped.  A refresh goes to each mini-app opened before it, of which the
+%% person is told again, opened(App), and on which every construct of the
+%% mini-app draws again what it last drew.
 procedure app_screens(Stream(AppEvent)?).
 app_screens([opened(App, ch(Ds, Gs?)) | Es]) :-
     ground(App?) |
@@ -158,6 +163,7 @@ app_screens([opened(App, ch(Ds, Gs?)) | Es]) :-
     app_filter(App?, Es?, Gs, Es1),
     app_screens(Es1?).
 app_screens([app(_, _) | Es]) :- app_screens(Es?).
+app_screens([refresh | Es]) :- app_screens(Es?).
 app_screens([]).
 
 procedure app_draws(Constant?, PersonOut(Opaque)?, Stream(AppDraw)).
@@ -165,6 +171,7 @@ app_draws(App, [D | Ds], [app(App?, D?) | Out?]) :- ground(App?) | app_draws(App
 
 procedure app_filter(Constant?, Stream(AppEvent)?, PersonIn(Opaque), Stream(AppEvent)).
 app_filter(App, [app(B, G) | Es], [G? | Gs?], Es1?) :- App? =?= B? | app_filter(App?, Es?, Gs, Es1).
+app_filter(App, [refresh | Es], [refresh | Gs?], [refresh | Es1?]) :- ground(App?) | send_to_user([opened(App?)]), app_filter(App?, Es?, Gs, Es1).
 app_filter(App, [E | Es], Gs?, [E? | Es1?]) :- otherwise | app_filter(App?, Es?, Gs, Es1).
 app_filter(_, [], Gs?, []) :- new_channel(A, B), hold_app_grants(A?, B?, Gs).
 
@@ -731,14 +738,6 @@ imported procedure superapp_plays#play_activate(Key?, Key?, Stream(Opaque), Stre
 exported procedure play_activate(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_activate(P, Q, A?, B?) :- superapp_plays # play_activate(P?, Q?, A, B).
 
-imported procedure superapp_plays#play_cssn(Key?, Key?, Stream(Opaque), Stream(Opaque)).
-exported procedure play_cssn(Key?, Key?, Stream(Opaque), Stream(Opaque)).
-play_cssn(P, Q, A?, B?) :- superapp_plays # play_cssn(P?, Q?, A, B).
-
-imported procedure superapp_plays#play_both(Key?, Key?, Stream(Opaque), Stream(Opaque), Stream(Opaque), Stream(Opaque)).
-exported procedure play_both(Key?, Key?, Stream(Opaque), Stream(Opaque), Stream(Opaque), Stream(Opaque)).
-play_both(P, Q, A?, B?, C?, D?) :- superapp_plays # play_both(P?, Q?, A, B, C, D).
-
 imported procedure superapp_plays#play_reinvite(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 exported procedure play_reinvite(Key?, Key?, Stream(Opaque), Stream(Opaque)).
 play_reinvite(P, Q, A?, B?) :- superapp_plays # play_reinvite(P?, Q?, A, B).
@@ -781,6 +780,7 @@ CoreAct ::= superapp(Key, List(Key), List(Service))
           ; gai_phone(Constant, Key, List(Key))
           ; gc_phone(Constant, Key, List(Key))
           ; gb_phone(Constant, Key, List(Key))
+          ; dgc_phone(Constant, Key, List(Key))
           ; coins_phone(Constant, Key, List(Key))
           ; dated_phone(Constant, Key, List(Key))
           ; sovereign_phone(Constant, Key, List(Key)).
@@ -806,6 +806,7 @@ imported procedure gsnp_phone#gsnp_phone(Constant?, Key?, List(Key)?, NetInStrea
 imported procedure gai_phone#gai_phone(Constant?, Key?, List(Key)?, NetInStream?).
 imported procedure gc_phone#gc_phone(Constant?, Key?, List(Key)?, NetInStream?).
 imported procedure gb_phone#gb_phone(Constant?, Key?, List(Key)?, NetInStream?).
+imported procedure dgc_phone#dgc_phone(Constant?, Key?, List(Key)?, NetInStream?).
 imported procedure coins_phone#coins_phone(Constant?, Key?, List(Key)?, NetInStream?).
 imported procedure dated_phone#dated_phone(Constant?, Key?, List(Key)?, NetInStream?).
 imported procedure sovereign_phone#sovereign_phone(Constant?, Key?, List(Key)?, NetInStream?).
@@ -835,6 +836,8 @@ core_start([gc_phone(R, P, Qs) | _], N) :-
     ground(Qs?) | known_peers(Qs?), gc_phone # gc_phone(R?, P?, Qs?, N?).
 core_start([gb_phone(R, P, Qs) | _], N) :-
     ground(Qs?) | known_peers(Qs?), gb_phone # gb_phone(R?, P?, Qs?, N?).
+core_start([dgc_phone(R, P, Qs) | _], N) :-
+    ground(Qs?) | known_peers(Qs?), dgc_phone # dgc_phone(R?, P?, Qs?, N?).
 core_start([coins_phone(R, P, Qs) | _], N) :-
     ground(Qs?) | known_peers(Qs?), coins_phone # coins_phone(R?, P?, Qs?, N?).
 core_start([dated_phone(R, P, Qs) | _], N) :-
@@ -864,10 +867,10 @@ known_peers([]).
 %%
 %% split_grants(Grants, Ps, As, Xs): the person's grants on home's constructs, onto
 %% the super-app's person channel, and those on a mini-app's, under its name, onto
-%% As, and the person's acts on her mini-apps onto Xs.
+%% As, a refresh onto both, and the person's acts on her mini-apps onto Xs.
 procedure split_grants(Grants?, PersonIn(Drawn), Stream(AppEvent), Stream(AppAct)).
 split_grants([input(I, P, R) | Gs], [input(I?, P?, R?) | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
-split_grants([refresh | Gs], [refresh | Ps?], As?, Xs?) :- split_grants(Gs?, Ps, As, Xs).
+split_grants([refresh | Gs], [refresh | Ps?], [refresh | As?], Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([app(App, G) | Gs], Ps?, [app(App?, G?) | As?], Xs?) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([activate(App) | Gs], Ps?, As?, [activate(App?) | Xs?]) :- split_grants(Gs?, Ps, As, Xs).
 split_grants([], Ps?, [], []) :- new_channel(A, B), hold_grants(A?, B?, Ps).

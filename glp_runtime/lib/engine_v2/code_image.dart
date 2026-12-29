@@ -22,7 +22,7 @@ import 'dart:typed_data';
 import 'package:glp_runtime/wire/artefact.dart'
     show
         artefactMagic,
-        wireFormatVersion,
+        readableWireFormatVersions,
         runtimeIsaVersions,
         ArtefactExport,
         Certificate;
@@ -140,7 +140,7 @@ class CodeImage {
       if (r.u8() != b) throw WireFormatException('bad magic (not GLPW)');
     }
     final ver = r.u8();
-    if (ver != wireFormatVersion) {
+    if (!readableWireFormatVersions.contains(ver)) {
       throw WireFormatException('unsupported code-format version: $ver');
     }
     final isaVersion = r.string();

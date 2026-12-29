@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// The name is the app's, outside the layer: the layer's identity is the key
 /// pair and nothing else (GNA §2.1), and nothing of the name travels on the
-/// wire --- ANNOUNCE carries the key, the protocol version and the signature
+/// wire --- ANNOUNCE carries the key, the version declaration and the signature
 /// (§2.4), and the advertisement the recognition token (§3.1).
 class DisplayNameStore {
   static const String _key = 'grassroots_demo_display_name_v1';

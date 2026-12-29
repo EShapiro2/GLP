@@ -93,7 +93,7 @@ void main() {
       final payload = PayloadCodec.createSerializerPayload(
           GlobalName.writer('queen', 0), ConstTerm('hi'),
           serial: 17, senderIncarnation: 1);
-      final (:name, :value, :serial, senderIncarnation: _) =
+      final (:name, :value, :serial, senderIncarnation: _, receiverIncarnation: _) =
           PayloadCodec.deserializeValuePayload(payload);
       expect('$name', '_w(queen, 0, 0)');
       expect(serial, 17);
@@ -114,7 +114,7 @@ void main() {
   // Remark "Serializer vs Regular Global Links": '_send' on index 0 sends
   // "under a fresh serial".
   group("'_send' on index 0 takes a serial from the global-name counter", () {
-    List<({GlobalName name, Term value, int? serial, int senderIncarnation})> sendAll(
+    List<({GlobalName name, Term value, int? serial, int senderIncarnation, int receiverIncarnation})> sendAll(
         void Function(MadContext ctx, GlpRuntime rt) sends) {
       final rt = GlpRuntime();
       final ctx = MadContext(agentId: 'alice', runtime: rt);
