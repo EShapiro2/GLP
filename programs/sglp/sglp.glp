@@ -50,8 +50,8 @@ fill(slot(X?), X).
 
 %% whole(X?, Y): Y is X once X is ground.  The harness of a run whose program's
 %% answers only the REPL's query reads holds them so: the query is no goal, and
-%% a question whose reader occurs in no goal is discarded (sGLP's paper,
-%% Section 3, Definition "Relay").
+%% a question whose reader is reachable from no goal is discarded (sGLP's
+%% paper, Section 3, Definition "Relay").
 exported procedure(X) whole(X?, X).
 whole(X, X?) :- ground(X?) | true.
 
