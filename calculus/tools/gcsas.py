@@ -95,6 +95,11 @@ VOTES = r", on the votes of %s(?: and of %s)* for it" % (NAME, NAME)
 # CONDITIONS." adds the act N, the act A of C:n without the consents of P and the conditions named, with those after
 # "if"; the act A stays.  At least one "without"; each part optional, in that order.
 RELAX = r"(%s)(?: ([A-Z][A-Za-z' -]*?))?((?:, without the consent of .*?)?)((?:, without (?!the consent of ).*?)?)((?:, if .*?)?)\.$" % REF   # an act or a citation decided by the votes of organisations, GO's
+def bare(t):
+    """A phrase without 'x sees that', which a phrase has whose first place was not its agent (agentfirst.py)."""
+    return re.sub(r"^[a-z] sees that ", "", t)
+
+
 GO_VOTES = {"vote": "z holds x's vote on m", "voter": "x is entitled to vote on m in z", "decided": "the votes decide m according to the bylaws of z"}   # GO's states of a motion m
 VOTER = "Voter"   # the name of the one who votes, in the vote act generated
 GO_ALT = {"x is entitled to vote on m in z": "the bylaws of z entitle x to vote on m", "x is entitled to take m for z": "the bylaws of z entitle x to take m"}   # GO's state of a voter, where GO defines the entitlement by its bylaws and the voter's participation (Calculus #11, 2026-11-24)
@@ -534,6 +539,23 @@ def parse_list(text, tpls, what="states"):
 
 
 NUMBER_PREDS = {'le', 'ge', 'gt', 'lt', 'sum', 'product', 'difference'}     # the states of numbers, ARITH's
+
+
+def number_of_agent(l):
+    """A literal of numbers that has its agent first, gt(Alice,Today,Due) and sum(Alice,Sum,Total,Pot), as a contract
+    declares it (agentfirst.py), and not gt(Today,Due), ARITH's."""
+    return l[1] in NUMBER_PREDS and len(l[2]) == (4 if l[1] in ('sum', 'product', 'difference') else 3)
+
+
+def bare_number(l):
+    """The literal of numbers of an agent as ARITH has it, with no agent and the value first."""
+    if not number_of_agent(l):
+        return l
+    a = tuple(l[2][1:])
+    return (l[0], l[1], (a[-1],) + a[:-1] if len(a) == 3 else a) + tuple(l[3:])
+
+
+CLOCK = r"^(%s)(?= sees that (?:the current date is |\S+ is (?:more|less) than |\S+ is at (?:most|least) |\S+ (?:plus|times) \S+ is ))"      # a date or a fact of numbers, as a sentence
 
 
 def unfold(text, lex, neg=False, actor=None):
@@ -1158,7 +1180,7 @@ class World:
             entries += instantiate_schemas(expand_schemas(self, p), words)
         entries = kind_forms(self, n, entries, lex=lex)          # the forms of the kinds n adds, which no contract it is written from has
         done = {e["party"] for e in entries if e.get("party")}
-        go = any(e[0] in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic)
+        go = any(bare(e[0]) in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic)
         role = [r for r in lex.roles if r[0] == WARD_ROLE][0]
         out, seen = [], set()
         for e in entries:
@@ -1219,13 +1241,13 @@ def vote_family(lex, name, t, zp, org):
     P = rename(t, ren)
     places = [ren[v] for v in tv if v != zp]
     st, fid = {}, ident(name + " " + org)
-    for k, T in list(GO_VOTES.items()) + ([("taker", GO_TAKE)] if any(e[0] in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic) else []) + \
-            ([("proposed", GO_PROPOSED)] if any(e[0] == GO_PROPOSED for e in lex.basic) and any(e[0] == GO_ALT[GO_VOTES["voter"]] for e in lex.basic) else []):
-        go = [e for e in lex.basic if e[0] in (T, GO_ALT.get(T))]
+    for k, T in list(GO_VOTES.items()) + ([("taker", GO_TAKE)] if any(bare(e[0]) in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic) else []) + \
+            ([("proposed", GO_PROPOSED)] if any(e[0] == GO_PROPOSED for e in lex.basic) and any(bare(e[0]) == GO_ALT[GO_VOTES["voter"]] for e in lex.basic) else []):
+        go = [e for e in lex.basic if bare(e[0]) in (T, GO_ALT.get(T))]
         if not go:
             raise Err("on the votes of: no state '%s' of GO, unbound, in this contract" % T)
         _, gp, ga = go[0]
-        st[k] = dict(go=gp, goargs=ga, go_t=T, bylaws=go[0][0] == GO_ALT.get(T), pred=gp + "_" + fid, tpl=" ".join("whether " + P if tok == "m" else tok for tok in toks(T)),
+        st[k] = dict(go=gp, goargs=ga, go_t=T, bylaws=bare(go[0][0]) == GO_ALT.get(T), pred=gp + "_" + fid, tpl=" ".join("whether " + P if tok == "m" else tok for tok in toks(T)),
                      args=tuple(a2 for a in ga for a2 in (places if a == "m" else [a])))
     return dict(name=name, vname="Vote of %s for %s" % (org, name), pname="Proposal of %s for %s" % (org, name), id=fid, org=org, t=t, zp=zp, ren=ren, P=P, places=places, st=st)
 
@@ -2339,6 +2361,7 @@ def derive_party(w, n, lex, entries, text=False):
             o["taken"] = dict(sp["ttext"])
             o["persons"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["persons"]))
             if sp["takers"]:     # the date at the officer, as in the schema below
+                o["conds"] = [(c[0], re.sub(CLOCK % NAME, lambda m: sp["ttext"].get(m.group(1), m.group(1)), c[1])) if isinstance(c[1], str) else c for c in o["conds"]]
                 o["conds"] = [(c[0], re.sub(r"^(the current date is \S+,? for )(%s)$" % NAME, lambda m: m.group(1) + sp["ttext"].get(m.group(2), m.group(2)), c[1])) if isinstance(c[1], str) else c for c in o["conds"]]
             if gen:
                 o["conds"], o["effects"] = o["conds"] + gen[0], o["effects"] + gen[1]
@@ -2348,7 +2371,7 @@ def derive_party(w, n, lex, entries, text=False):
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
             if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
-                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] else l for l in o["body"]]
+                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] or number_of_agent(l) else l for l in o["body"]]
             if gen:
                 o["body"], o["head"] = o["body"] + gen[0], o["head"] + gen[1]
         o.update(name=sp["name"], oname=sp["name"], names={}, party=sp["pid"], sfx=sp["sfx"])
@@ -3464,7 +3487,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
         """The atoms of the contract's state that is GO's state T up to the names of its places, x at GO's x and org at z."""
         out = []
         for t, q, args in lex.basic:
-            mp = same_phrase(t, T)
+            mp = same_phrase(bare(t), T)
             if mp is not None:
                 inv = {v: k2 for k2, v in mp.items()}
                 out.append((False, q, tuple(x if inv.get(a) == "x" else org for a in args)))

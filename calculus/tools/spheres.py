@@ -37,6 +37,7 @@ import json, os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import names as NM
+import agentfirst
 
 REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'origin/main'
 SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
@@ -423,6 +424,7 @@ RULES = [
     ('Bonds', 'logic-pragmas.txt', 'Ask: Coins:4. ', 'Ask: Coins:4 Ask. Name issuer: Coins:4 Name issuer. '),
     ('Denominated Currencies', 'logic-pragmas.txt', 'Redeem: Bonds:1. ', 'Redeem: Bonds:1 Redeem. Redeem coin against bond: Bonds:1 Redeem coin against bond. Redeem bond: Bonds:1 Redeem bond. Redeem bond against bond: Bonds:1 Redeem bond against bond. '),
     ('Feeds', 'logic-pragmas.txt', '3. ■ Labeled point transitive: Labelled Overlay:2, only if Carol knows Alice.', '3. ■ Labeled point transitive: Labelled Overlay:2 Labeled point transitive, only if Carol knows Alice. Labeled point transitive friend: Labelled Overlay:2 Labeled point transitive friend, only if Carol knows Alice.'),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'Escrow: Notes:4, only if every treasurer stays backed.', 'Deposit: Notes:4 Deposit, only if every treasurer stays backed. Release: Notes:4 Release, only if every treasurer stays backed. Return: Notes:4 Return, only if every treasurer stays backed.'),
     ('Mutual Credit', 'logic-pragmas.txt', 'Swap: Denominated Currencies:2, only if every member is then in the red by at most 1000 coins.', 'Swap: Denominated Currencies:2 Swap, only if every member is then in the red by at most 1000 coins. Redeem: Denominated Currencies:2 Redeem, only if every member is then in the red by at most 1000 coins. Redeem coin against bond: Denominated Currencies:2 Redeem coin against bond, only if every member is then in the red by at most 1000 coins. Redeem bond: Denominated Currencies:2 Redeem bond, only if every member is then in the red by at most 1000 coins. Redeem bond against bond: Denominated Currencies:2 Redeem bond against bond, only if every member is then in the red by at most 1000 coins. Deposit: Denominated Currencies:2 Deposit, only if every member is then in the red by at most 1000 coins. Deposit own coins: Denominated Currencies:2 Deposit own coins, only if every member is then in the red by at most 1000 coins. Deposit with the issuer: Denominated Currencies:2 Deposit with the issuer, only if every member is then in the red by at most 1000 coins. Deposit more: Denominated Currencies:2 Deposit more, only if every member is then in the red by at most 1000 coins. Deposit own bonds: Denominated Currencies:2 Deposit own bonds, only if every member is then in the red by at most 1000 coins. Deposit bond with the issuer: Denominated Currencies:2 Deposit bond with the issuer, only if every member is then in the red by at most 1000 coins. Deposit bond more: Denominated Currencies:2 Deposit bond more, only if every member is then in the red by at most 1000 coins.'),
     ('Mutual Credit', 'logic-pragmas.txt', 'Pay: Denominated Currencies:4, only if every member is then in the red by at most 1000 coins.', 'Pay accepted coins: Denominated Currencies:4 Pay accepted coins, only if every member is then in the red by at most 1000 coins. Pay own accepted coins: Denominated Currencies:4 Pay own accepted coins, only if every member is then in the red by at most 1000 coins. Pay accepted coins to the issuer: Denominated Currencies:4 Pay accepted coins to the issuer, only if every member is then in the red by at most 1000 coins.'),
     # The Calculus, Definition Full text, item 1: the vocabulary says the lift, so the line `Kind of note' goes (Calculus T32, 2026-12-29)
@@ -801,6 +803,10 @@ def plan():
                 m = re.match(r'(.*?)(?: inherits (?!from ).*?)?,? ?(?:and )?(inherits from|is a subcontract of) (.*)$', c[len(n):])
                 ls[1] = '%s %s %s' % (n, m.group(2), m.group(3))
                 fs['logic-pragmas.txt'] = '\n'.join(ls)
+    for sph in (abstract, digital):      # each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29)
+        for n, t in agentfirst.sphere({n: fs['logic-pragmas.txt'] for n, fs in sph.items() if fs.get('logic-pragmas.txt')},
+                                      {n: parents(fs['contract.txt'] or '') for n, fs in sph.items()}).items():
+            sph[n]['logic-pragmas.txt'] = t
     return abstract, digital, how
 
 
