@@ -7,7 +7,7 @@
 Both work in a copy of the tree with probe.patch applied, made beside the clone at ../glp-probe:
   git worktree add --detach ../glp-probe HEAD && git -C ../glp-probe apply tools/cloud/bench/probe.patch
 counts prints the counters of each case.  twice runs each case with one kind of work done twice (<what>:
-index, index1, clauses, constants, goals, suspensions) or another tail budget (budget=<n>), in turn with the
+index, index1, clauses, constants, goals, suspensions, records for both of these) or another tail budget (budget=<n>), in turn with the
 unchanged engine, and prints the time it adds."""
 import json, os, statistics as st, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

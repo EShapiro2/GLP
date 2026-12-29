@@ -387,10 +387,10 @@ index 0228ed4..ea5dd34 100644
  class GoalQueue {
 diff --git a/glp_runtime/lib/runtime/probe.dart b/glp_runtime/lib/runtime/probe.dart
 new file mode 100644
-index 0000000..bdb2c0f
+index 0000000..a7da1fa
 --- /dev/null
 +++ b/glp_runtime/lib/runtime/probe.dart
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,41 @@
 +/// The probe of the engine's benchmarks (tools/cloud/bench/README.md): counters, and work done twice.
 +/// Applied to a copy of the tree as tools/cloud/bench/probe.patch; it is no part of the engine.
 +///
@@ -412,9 +412,10 @@ index 0000000..bdb2c0f
 +/// The constant arguments of body goals, made again ('constants').
 +const bool twiceConstants = twice == 'constants';
 +
-+/// The records of a spawned goal ('goals') and of a suspension ('suspensions'), made again and dropped.
-+const bool twiceGoals = twice == 'goals';
-+const bool twiceSuspensions = twice == 'suspensions';
++/// The records of a spawned goal ('goals') and of a suspension ('suspensions'), or both ('records'), made again
++/// and dropped.
++const bool twiceGoals = twice == 'goals' || twice == 'records';
++const bool twiceSuspensions = twice == 'suspensions' || twice == 'records';
 +
 +/// The tail budget, where a run asks for another than the engine's.
 +const int budget = int.fromEnvironment('BUDGET', defaultValue: 26);

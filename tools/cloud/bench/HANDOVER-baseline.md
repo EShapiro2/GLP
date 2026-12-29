@@ -8,21 +8,18 @@ Stage 1 of the plan Udi approved (2026-12-29 22:29 UTC): benchmarks, a measureme
 
 ## What is here
 
-- `cases.json`, `run_cases.py`, `engine_bench.dart`: the 20 cases and the timed run.
+- `cases.json`, `run_cases.py`, `engine_bench.dart`: the 19 cases and the timed run.
 - `platforms.py`: writes the four programs of sGLP T18 on shorter courses.
 - `count_cases.py`, `probe.patch`: counters inside the engine, and runs that do one kind of work twice.
 - `profile_cases.py`: samples of the compiled engine, and the collector's log.
-- `baseline-2026-12-29-2172ffc/`: the results.
+- `alloc_cases.py`, `alloc_bench.dart`: the bytes made, by kind of record.
+- `README.md`: how to run, and how to add a program.
+- `baseline-2026-12-29-2172ffc/REPORT.md`: the report; the other files there are its data.
 
-## Found so far
+## Where it stands
 
-- Compiled programs make no tail call, so the reduction budget is never used.
-- Ground structures are almost never built in bodies.
-- Real programs fail 0.24 to 1.07 clause tries per reduction on a first test that an index would skip.
-- `programs/p99/misc` does not load on `2172ffc`: `p99/misc/p91:kt/6`, line 17, variable N has no reader.
+The stage is done and reported in the thread.  The report has the table, the profile and the verdicts: the budget, ground terms and free lists no, indexing weak.  It recommends taking the hash maps out of the scheduler, the commit and the suspension.
 
 ## Next
 
-1. The profile of all 20 cases.
-2. The runs that do work twice: `count_cases.py twice`.
-3. The report in the thread.  Then the thread waits for Udi.
+The thread waits for Udi.  He may name more programs: add each to `cases.json`.  When the GLP predicates for processor time and memory of the thread "Add GLP time and memory predicates" work, what can be in GLP moves there.

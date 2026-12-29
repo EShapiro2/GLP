@@ -1,0 +1,2695 @@
+{
+ "nrev": {
+  "window_reductions": 6000,
+  "bytes": 4736.648,
+  "objects": 84.233,
+  "kinds": {
+   "heap: cells, terms, variables": 591.904,
+   "goal records": 159.824,
+   "suspension records": 0.0,
+   "hash maps and sets, but for their lists": 1162.808,
+   "lists: arguments, and the entries of the maps": 2215.392,
+   "other": 606.7200000000003
+  },
+  "classes": {
+   "_List": [
+    19.243,
+    1796.9
+   ],
+   "_Uint32List": [
+    4.362,
+    371.3
+   ],
+   "_Uint16List": [
+    2.135,
+    341.6
+   ],
+   "HeapCell": [
+    6.004,
+    288.2
+   ],
+   "_GrowableList": [
+    8.583,
+    274.7
+   ],
+   "_CompactEntriesIterator": [
+    4.0,
+    256.0
+   ],
+   "MapEntry": [
+    7.956,
+    254.6
+   ],
+   "_Map": [
+    3.369,
+    215.6
+   ],
+   "StringBuffer": [
+    2.135,
+    136.7
+   ],
+   "GoalRecord": [
+    0.999,
+    111.9
+   ],
+   "VarRef": [
+    6.992,
+    111.9
+   ],
+   "Pointer": [
+    6.004,
+    96.1
+   ],
+   "StructTerm": [
+    1.995,
+    95.8
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "Context": [
+    1.064,
+    51.0
+   ],
+   "ListIterator": [
+    1.002,
+    48.1
+   ],
+   "SubListIterable": [
+    0.999,
+    47.9
+   ],
+   "_ArrayIterator": [
+    0.996,
+    47.8
+   ],
+   "_Record": [
+    1.296,
+    41.5
+   ],
+   "GoalRef": [
+    0.999,
+    32.0
+   ],
+   "_TentativeStruct": [
+    0.994,
+    31.8
+   ],
+   "CallEnv": [
+    0.999,
+    16.0
+   ],
+   "_Closure": [
+    0.067,
+    3.2
+   ],
+   "_Set": [
+    0.021,
+    1.4
+   ],
+   "_Future": [
+    0.011,
+    0.6
+   ],
+   "_FutureListener": [
+    0.008,
+    0.5
+   ]
+  }
+ },
+ "qsort": {
+  "window_reductions": 1648,
+  "bytes": 19271.174757281555,
+  "objects": 309.66626213592235,
+  "kinds": {
+   "heap: cells, terms, variables": 1875.514563106796,
+   "goal records": 222.0,
+   "suspension records": 53.66990291262136,
+   "hash maps and sets, but for their lists": 5148.776699029127,
+   "lists: arguments, and the entries of the maps": 8467.0,
+   "other": 3504.213592233011
+  },
+  "classes": {
+   "_List": [
+    73.251,
+    7362.6
+   ],
+   "_Uint32List": [
+    23.907,
+    2165.6
+   ],
+   "_Uint16List": [
+    7.772,
+    1243.6
+   ],
+   "_Set": [
+    18.274,
+    1169.5
+   ],
+   "HeapCell": [
+    21.176,
+    1016.4
+   ],
+   "_GrowableList": [
+    28.089,
+    898.9
+   ],
+   "_Map": [
+    11.081,
+    709.2
+   ],
+   "_Closure": [
+    14.71,
+    706.1
+   ],
+   "Context": [
+    13.876,
+    628.5
+   ],
+   "StringBuffer": [
+    7.774,
+    497.5
+   ],
+   "_CompactIterator": [
+    5.979,
+    478.3
+   ],
+   "_CompactEntriesIterator": [
+    5.458,
+    349.3
+   ],
+   "Pointer": [
+    21.176,
+    338.8
+   ],
+   "VarRef": [
+    19.186,
+    307.0
+   ],
+   "_GuardOperands": [
+    3.606,
+    173.1
+   ],
+   "MapEntry": [
+    5.197,
+    166.3
+   ],
+   "ListIterator": [
+    2.535,
+    121.7
+   ],
+   "GoalRecord": [
+    1.075,
+    120.4
+   ],
+   "ConstTerm": [
+    6.847,
+    109.6
+   ],
+   "GoalRef": [
+    2.639,
+    84.4
+   ],
+   "_Record": [
+    2.53,
+    81.0
+   ],
+   "StructTerm": [
+    1.638,
+    78.6
+   ],
+   "_SuspendState": [
+    0.511,
+    73.6
+   ],
+   "_TentativeStruct": [
+    2.132,
+    68.2
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "SubListIterable": [
+    1.075,
+    51.6
+   ],
+   "_CompactValuesIterable": [
+    1.458,
+    46.6
+   ],
+   "_ArrayIterator": [
+    0.673,
+    32.3
+   ],
+   "SuspensionListNode": [
+    0.857,
+    27.4
+   ],
+   "SuspensionRecord": [
+    0.82,
+    26.3
+   ],
+   "WriterContent": [
+    0.784,
+    25.1
+   ],
+   "CallEnv": [
+    1.075,
+    17.2
+   ],
+   "_SyncStarIterator": [
+    0.255,
+    16.3
+   ],
+   "CompactLinkedIdentityHashSet": [
+    0.255,
+    16.3
+   ]
+  }
+ },
+ "primes": {
+  "window_reductions": 3078,
+  "bytes": 21998.716049382718,
+  "objects": 444.95061728395063,
+  "kinds": {
+   "heap: cells, terms, variables": 3733.2657569850553,
+   "goal records": 220.93307342430148,
+   "suspension records": 60.75633528265107,
+   "hash maps and sets, but for their lists": 6844.995451591943,
+   "lists: arguments, and the entries of the maps": 6569.5490578297595,
+   "other": 4569.216374269006
+  },
+  "classes": {
+   "_List": [
+    67.434,
+    5280.7
+   ],
+   "_Set": [
+    46.205,
+    2957.1
+   ],
+   "HeapCell": [
+    42.608,
+    2045.2
+   ],
+   "_Uint32List": [
+    22.953,
+    1677.4
+   ],
+   "_Closure": [
+    32.803,
+    1574.5
+   ],
+   "Context": [
+    31.899,
+    1455.2
+   ],
+   "_GrowableList": [
+    31.149,
+    996.8
+   ],
+   "Pointer": [
+    42.608,
+    681.7
+   ],
+   "_Uint16List": [
+    4.161,
+    665.8
+   ],
+   "_CompactIterator": [
+    8.138,
+    651.0
+   ],
+   "_Map": [
+    9.411,
+    602.3
+   ],
+   "_CompactEntriesIterator": [
+    7.794,
+    498.8
+   ],
+   "VarRef": [
+    30.952,
+    495.2
+   ],
+   "_GuardOperands": [
+    9.692,
+    465.2
+   ],
+   "StringBuffer": [
+    4.162,
+    266.4
+   ],
+   "ConstTerm": [
+    15.555,
+    248.9
+   ],
+   "MapEntry": [
+    7.743,
+    247.8
+   ],
+   "StructTerm": [
+    4.83,
+    231.9
+   ],
+   "ListIterator": [
+    4.442,
+    213.2
+   ],
+   "_CompactValuesIterable": [
+    3.794,
+    121.4
+   ],
+   "GoalRecord": [
+    1.001,
+    112.1
+   ],
+   "GoalRef": [
+    2.9,
+    92.8
+   ],
+   "_CompactEntriesIterable": [
+    2.783,
+    89.1
+   ],
+   "_Record": [
+    2.523,
+    80.7
+   ],
+   "_TentativeStruct": [
+    1.917,
+    61.3
+   ],
+   "SubListIterable": [
+    1.001,
+    48.0
+   ],
+   "_ArrayIterator": [
+    0.64,
+    30.7
+   ],
+   "WriterContent": [
+    0.949,
+    30.4
+   ],
+   "SuspensionRecord": [
+    0.949,
+    30.4
+   ],
+   "SuspensionListNode": [
+    0.949,
+    30.4
+   ],
+   "CallEnv": [
+    1.001,
+    16.0
+   ]
+  }
+ },
+ "queens": {
+  "window_reductions": 2634,
+  "bytes": 10410.271829916477,
+  "objects": 180.26879271070615,
+  "kinds": {
+   "heap: cells, terms, variables": 1426.132118451025,
+   "goal records": 168.41913439635536,
+   "suspension records": 8.892938496583144,
+   "hash maps and sets, but for their lists": 2236.9384965831437,
+   "lists: arguments, and the entries of the maps": 4363.261958997722,
+   "other": 2206.6271829916477
+  },
+  "classes": {
+   "_List": [
+    37.767,
+    3698.6
+   ],
+   "HeapCell": [
+    16.298,
+    782.3
+   ],
+   "_Uint16List": [
+    4.863,
+    778.1
+   ],
+   "_Uint32List": [
+    7.648,
+    714.6
+   ],
+   "_Set": [
+    10.919,
+    698.8
+   ],
+   "_GrowableList": [
+    17.682,
+    565.8
+   ],
+   "Context": [
+    8.999,
+    434.4
+   ],
+   "_Map": [
+    6.638,
+    424.8
+   ],
+   "_Closure": [
+    8.282,
+    397.5
+   ],
+   "StringBuffer": [
+    4.864,
+    311.3
+   ],
+   "_CompactEntriesIterator": [
+    4.035,
+    258.3
+   ],
+   "Pointer": [
+    16.107,
+    257.7
+   ],
+   "VarRef": [
+    11.106,
+    177.7
+   ],
+   "_GuardOperands": [
+    3.022,
+    145.0
+   ],
+   "GoalRecord": [
+    0.997,
+    111.7
+   ],
+   "ConstTerm": [
+    6.917,
+    110.7
+   ],
+   "StructTerm": [
+    2.036,
+    97.7
+   ],
+   "_Record": [
+    2.158,
+    69.0
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "ListIterator": [
+    1.062,
+    51.0
+   ],
+   "SubListIterable": [
+    0.997,
+    47.9
+   ],
+   "GoalRef": [
+    1.274,
+    40.8
+   ],
+   "_CompactIterator": [
+    0.488,
+    39.0
+   ],
+   "MapEntry": [
+    1.168,
+    37.4
+   ],
+   "_StructureState": [
+    0.606,
+    19.4
+   ],
+   "_TentativeStruct": [
+    0.574,
+    18.4
+   ],
+   "CallEnv": [
+    0.997,
+    16.0
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.207,
+    13.3
+   ],
+   "_SuspendState": [
+    0.071,
+    10.3
+   ],
+   "_TermVariables": [
+    0.207,
+    9.9
+   ],
+   "SuspensionListNode": [
+    0.139,
+    4.4
+   ],
+   "SuspensionRecord": [
+    0.139,
+    4.4
+   ]
+  }
+ },
+ "fib": {
+  "window_reductions": 5230,
+  "bytes": 6528.9239005736135,
+  "objects": 119.27418738049712,
+  "kinds": {
+   "heap: cells, terms, variables": 896.6026768642447,
+   "goal records": 138.51778202676863,
+   "suspension records": 6.191969407265774,
+   "hash maps and sets, but for their lists": 1626.1353728489485,
+   "lists: arguments, and the entries of the maps": 2562.5330783938816,
+   "other": 1298.9430210325045
+  },
+  "classes": {
+   "_List": [
+    22.763,
+    2037.7
+   ],
+   "_Set": [
+    7.757,
+    496.4
+   ],
+   "HeapCell": [
+    9.683,
+    464.8
+   ],
+   "_Uint32List": [
+    5.167,
+    426.8
+   ],
+   "_Uint16List": [
+    2.449,
+    391.9
+   ],
+   "_GrowableList": [
+    11.719,
+    375.0
+   ],
+   "Context": [
+    5.748,
+    275.8
+   ],
+   "_CompactEntriesIterator": [
+    4.193,
+    268.4
+   ],
+   "_Map": [
+    3.911,
+    250.3
+   ],
+   "_Closure": [
+    5.091,
+    244.4
+   ],
+   "StringBuffer": [
+    2.45,
+    156.8
+   ],
+   "Pointer": [
+    9.683,
+    154.9
+   ],
+   "VarRef": [
+    7.935,
+    127.0
+   ],
+   "_GuardOperands": [
+    2.095,
+    100.6
+   ],
+   "GoalRecord": [
+    0.812,
+    90.9
+   ],
+   "ListIterator": [
+    1.709,
+    82.0
+   ],
+   "StructTerm": [
+    1.683,
+    80.8
+   ],
+   "_CompactIterator": [
+    0.906,
+    72.5
+   ],
+   "ConstTerm": [
+    4.321,
+    69.1
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "_SuspendState": [
+    0.387,
+    55.8
+   ],
+   "MapEntry": [
+    1.298,
+    41.5
+   ],
+   "SubListIterable": [
+    0.812,
+    39.0
+   ],
+   "GoalRef": [
+    1.082,
+    34.6
+   ],
+   "_Record": [
+    1.046,
+    33.5
+   ],
+   "_ArrayIterator": [
+    0.601,
+    28.8
+   ],
+   "CallEnv": [
+    0.812,
+    13.0
+   ],
+   "_SyncStarIterator": [
+    0.193,
+    12.4
+   ],
+   "CompactLinkedIdentityHashSet": [
+    0.193,
+    12.4
+   ],
+   "ListQueue": [
+    0.194,
+    9.3
+   ],
+   "_SyncStarIterable": [
+    0.193,
+    6.2
+   ],
+   "SuspensionListNode": [
+    0.193,
+    6.2
+   ],
+   "_CompactValuesIterable": [
+    0.193,
+    6.2
+   ]
+  }
+ },
+ "hanoi": {
+  "window_reductions": 6000,
+  "bytes": 3909.312,
+  "objects": 60.57983333333333,
+  "kinds": {
+   "heap: cells, terms, variables": 202.66666666666666,
+   "goal records": 58.666666666666664,
+   "suspension records": 0.0,
+   "hash maps and sets, but for their lists": 1052.632,
+   "lists: arguments, and the entries of the maps": 2044.1973333333333,
+   "other": 551.1493333333333
+  },
+  "classes": {
+   "_List": [
+    17.65,
+    1702.5
+   ],
+   "_Uint32List": [
+    4.372,
+    360.9
+   ],
+   "_Uint16List": [
+    2.135,
+    341.6
+   ],
+   "_GrowableList": [
+    8.082,
+    258.6
+   ],
+   "_CompactEntriesIterator": [
+    4.0,
+    256.0
+   ],
+   "_Map": [
+    3.369,
+    215.6
+   ],
+   "MapEntry": [
+    5.333,
+    170.7
+   ],
+   "StringBuffer": [
+    2.135,
+    136.7
+   ],
+   "HeapCell": [
+    2.0,
+    96.0
+   ],
+   "ListIterator": [
+    1.14,
+    54.7
+   ],
+   "Context": [
+    1.041,
+    49.9
+   ],
+   "_CompactEntriesIterable": [
+    1.545,
+    49.5
+   ],
+   "VarRef": [
+    2.667,
+    42.7
+   ],
+   "GoalRecord": [
+    0.333,
+    37.3
+   ],
+   "Pointer": [
+    2.0,
+    32.0
+   ],
+   "StructTerm": [
+    0.667,
+    32.0
+   ],
+   "GoalRef": [
+    0.5,
+    16.0
+   ],
+   "SubListIterable": [
+    0.333,
+    16.0
+   ],
+   "_ArrayIterator": [
+    0.258,
+    12.4
+   ],
+   "_TentativeStruct": [
+    0.333,
+    10.7
+   ],
+   "_Record": [
+    0.294,
+    9.4
+   ],
+   "CallEnv": [
+    0.333,
+    5.3
+   ],
+   "_Closure": [
+    0.043,
+    2.1
+   ],
+   "_Future": [
+    0.009,
+    0.5
+   ],
+   "_FutureListener": [
+    0.006,
+    0.4
+   ]
+  }
+ },
+ "merge_tree": {
+  "window_reductions": 3000,
+  "bytes": 7239.2,
+  "objects": 114.53133333333334,
+  "kinds": {
+   "heap: cells, terms, variables": 769.7546666666667,
+   "goal records": 159.09333333333333,
+   "suspension records": 0.0,
+   "hash maps and sets, but for their lists": 1536.3733333333332,
+   "lists: arguments, and the entries of the maps": 3682.1813333333334,
+   "other": 1091.797333333333
+  },
+  "classes": {
+   "_List": [
+    31.281,
+    3118.9
+   ],
+   "_Uint16List": [
+    4.27,
+    683.1
+   ],
+   "_Uint32List": [
+    6.571,
+    590.9
+   ],
+   "_GrowableList": [
+    13.242,
+    423.8
+   ],
+   "HeapCell": [
+    8.045,
+    386.1
+   ],
+   "_Map": [
+    5.737,
+    367.2
+   ],
+   "StringBuffer": [
+    4.27,
+    273.3
+   ],
+   "_CompactEntriesIterator": [
+    4.0,
+    256.0
+   ],
+   "MapEntry": [
+    7.283,
+    233.0
+   ],
+   "StructTerm": [
+    2.881,
+    138.3
+   ],
+   "Pointer": [
+    8.045,
+    128.7
+   ],
+   "VarRef": [
+    6.968,
+    111.5
+   ],
+   "GoalRecord": [
+    0.994,
+    111.4
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "Context": [
+    1.329,
+    63.7
+   ],
+   "ListIterator": [
+    1.004,
+    48.2
+   ],
+   "SubListIterable": [
+    0.994,
+    47.7
+   ],
+   "_ArrayIterator": [
+    0.908,
+    43.6
+   ],
+   "GoalRef": [
+    0.994,
+    31.8
+   ],
+   "_TentativeStruct": [
+    0.908,
+    29.0
+   ],
+   "_Set": [
+    0.394,
+    25.2
+   ],
+   "_Record": [
+    0.632,
+    20.2
+   ],
+   "_Closure": [
+    0.336,
+    16.1
+   ],
+   "CallEnv": [
+    0.994,
+    15.9
+   ],
+   "_GuardOperands": [
+    0.131,
+    6.3
+   ],
+   "ConstTerm": [
+    0.321,
+    5.1
+   ]
+  }
+ },
+ "chain": {
+  "window_reductions": 6000,
+  "bytes": 3799.9146666666666,
+  "objects": 72.41083333333333,
+  "kinds": {
+   "heap: cells, terms, variables": 584.464,
+   "goal records": 160.0,
+   "suspension records": 0.0,
+   "hash maps and sets, but for their lists": 1171.3146666666667,
+   "lists: arguments, and the entries of the maps": 1599.8373333333334,
+   "other": 284.2986666666666
+  },
+  "classes": {
+   "_List": [
+    13.356,
+    1222.5
+   ],
+   "_Uint32List": [
+    4.356,
+    375.5
+   ],
+   "HeapCell": [
+    6.1,
+    292.8
+   ],
+   "_CompactEntriesIterator": [
+    4.0,
+    256.0
+   ],
+   "MapEntry": [
+    7.908,
+    253.1
+   ],
+   "_Map": [
+    3.369,
+    215.6
+   ],
+   "_GrowableList": [
+    5.797,
+    185.5
+   ],
+   "_Uint16List": [
+    0.815,
+    130.3
+   ],
+   "GoalRecord": [
+    1.0,
+    112.0
+   ],
+   "Pointer": [
+    6.1,
+    97.6
+   ],
+   "VarRef": [
+    6.05,
+    96.8
+   ],
+   "ListIterator": [
+    2.001,
+    96.0
+   ],
+   "StructTerm": [
+    2.0,
+    96.0
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "Context": [
+    1.106,
+    53.1
+   ],
+   "StringBuffer": [
+    0.815,
+    52.1
+   ],
+   "SubListIterable": [
+    1.0,
+    48.0
+   ],
+   "_ArrayIterator": [
+    0.996,
+    47.8
+   ],
+   "GoalRef": [
+    1.0,
+    32.0
+   ],
+   "_TentativeStruct": [
+    0.989,
+    31.6
+   ],
+   "CallEnv": [
+    1.0,
+    16.0
+   ],
+   "_Record": [
+    0.317,
+    10.2
+   ],
+   "_Set": [
+    0.112,
+    7.1
+   ],
+   "_Closure": [
+    0.111,
+    5.3
+   ],
+   "_GuardOperands": [
+    0.035,
+    1.7
+   ],
+   "ConstTerm": [
+    0.081,
+    1.3
+   ]
+  }
+ },
+ "token": {
+  "window_reductions": 3015,
+  "bytes": 7275.457379767828,
+  "objects": 130.98971807628524,
+  "kinds": {
+   "heap: cells, terms, variables": 770.5048092868989,
+   "goal records": 223.37379767827528,
+   "suspension records": 63.36318407960199,
+   "hash maps and sets, but for their lists": 2819.3592039800997,
+   "lists: arguments, and the entries of the maps": 2826.900165837479,
+   "other": 571.9562189054732
+  },
+  "classes": {
+   "_List": [
+    28.024,
+    2420.0
+   ],
+   "_Uint32List": [
+    14.992,
+    1173.1
+   ],
+   "_CompactIterator": [
+    7.008,
+    560.6
+   ],
+   "HeapCell": [
+    8.21,
+    394.1
+   ],
+   "_Map": [
+    5.733,
+    366.9
+   ],
+   "_GrowableList": [
+    8.185,
+    261.9
+   ],
+   "_CompactEntriesIterator": [
+    4.019,
+    257.2
+   ],
+   "MapEntry": [
+    7.846,
+    251.1
+   ],
+   "_Closure": [
+    4.221,
+    202.6
+   ],
+   "VarRef": [
+    9.143,
+    146.3
+   ],
+   "_Set": [
+    2.279,
+    145.9
+   ],
+   "Context": [
+    3.232,
+    139.0
+   ],
+   "Pointer": [
+    8.21,
+    131.4
+   ],
+   "GoalRecord": [
+    1.0,
+    112.0
+   ],
+   "GoalRef": [
+    2.98,
+    95.4
+   ],
+   "_Uint16List": [
+    0.483,
+    77.3
+   ],
+   "_CompactEntriesIterable": [
+    2.019,
+    64.6
+   ],
+   "_TentativeStruct": [
+    1.98,
+    63.4
+   ],
+   "_Record": [
+    1.72,
+    55.0
+   ],
+   "ListIterator": [
+    1.021,
+    49.0
+   ],
+   "StructTerm": [
+    1.019,
+    48.9
+   ],
+   "_ArrayIterator": [
+    1.0,
+    48.0
+   ],
+   "SubListIterable": [
+    1.0,
+    48.0
+   ],
+   "WriterContent": [
+    0.99,
+    31.7
+   ],
+   "SuspensionRecord": [
+    0.99,
+    31.7
+   ],
+   "SuspensionListNode": [
+    0.99,
+    31.7
+   ],
+   "StringBuffer": [
+    0.484,
+    30.9
+   ],
+   "ConstTerm": [
+    1.134,
+    18.1
+   ],
+   "CallEnv": [
+    1.0,
+    16.0
+   ],
+   "_GuardOperands": [
+    0.077,
+    3.7
+   ]
+  }
+ },
+ "check": {
+  "window_reductions": 4901,
+  "bytes": 6398.511324219547,
+  "objects": 108.36972046521119,
+  "kinds": {
+   "heap: cells, terms, variables": 609.5670271373189,
+   "goal records": 167.06468067741278,
+   "suspension records": 15.239338910426444,
+   "hash maps and sets, but for their lists": 1587.8228932870843,
+   "lists: arguments, and the entries of the maps": 2683.1977147520915,
+   "other": 1335.6196694552127
+  },
+  "classes": {
+   "_List": [
+    22.331,
+    2154.4
+   ],
+   "_Uint32List": [
+    5.918,
+    500.7
+   ],
+   "_Uint16List": [
+    2.614,
+    418.2
+   ],
+   "_Map": [
+    5.929,
+    379.5
+   ],
+   "_GrowableList": [
+    11.665,
+    373.3
+   ],
+   "HeapCell": [
+    6.76,
+    324.5
+   ],
+   "Context": [
+    5.129,
+    274.5
+   ],
+   "_CompactEntriesIterator": [
+    4.07,
+    260.5
+   ],
+   "_Closure": [
+    5.313,
+    255.0
+   ],
+   "_Set": [
+    3.623,
+    231.9
+   ],
+   "StringBuffer": [
+    2.614,
+    167.3
+   ],
+   "ListIterator": [
+    2.29,
+    109.9
+   ],
+   "Pointer": [
+    6.843,
+    109.5
+   ],
+   "GoalRecord": [
+    0.95,
+    106.4
+   ],
+   "CompactLinkedIdentityHashMap": [
+    1.461,
+    93.5
+   ],
+   "VarRef": [
+    5.554,
+    88.9
+   ],
+   "MapEntry": [
+    2.407,
+    77.0
+   ],
+   "_CompactIterator": [
+    0.963,
+    77.0
+   ],
+   "_TermVariables": [
+    1.461,
+    70.1
+   ],
+   "_CompactEntriesIterable": [
+    1.917,
+    61.3
+   ],
+   "SubListIterable": [
+    0.95,
+    45.6
+   ],
+   "GoalRef": [
+    1.422,
+    45.5
+   ],
+   "StructTerm": [
+    0.843,
+    40.4
+   ],
+   "ConstTerm": [
+    2.388,
+    38.2
+   ],
+   "_Record": [
+    0.713,
+    22.8
+   ],
+   "_GuardOperands": [
+    0.333,
+    16.0
+   ],
+   "CallEnv": [
+    0.95,
+    15.2
+   ],
+   "_SuspendState": [
+    0.097,
+    13.9
+   ],
+   "SuspensionListNode": [
+    0.252,
+    8.1
+   ],
+   "WriterContent": [
+    0.252,
+    8.1
+   ],
+   "SuspensionRecord": [
+    0.224,
+    7.2
+   ],
+   "_StructureState": [
+    0.135,
+    4.3
+   ]
+  }
+ },
+ "compile": {
+  "window_reductions": 5481,
+  "bytes": 5320.126984126984,
+  "objects": 84.31508848750228,
+  "kinds": {
+   "heap: cells, terms, variables": 402.60390439700785,
+   "goal records": 136.10363072432037,
+   "suspension records": 5.032658274037584,
+   "hash maps and sets, but for their lists": 1386.544061302682,
+   "lists: arguments, and the entries of the maps": 2614.9914249224594,
+   "other": 774.8513045064774
+  },
+  "classes": {
+   "_List": [
+    21.032,
+    2137.0
+   ],
+   "_Uint32List": [
+    5.546,
+    549.0
+   ],
+   "_Uint16List": [
+    2.337,
+    373.9
+   ],
+   "_GrowableList": [
+    9.397,
+    300.7
+   ],
+   "_Map": [
+    4.083,
+    261.3
+   ],
+   "_CompactEntriesIterator": [
+    4.035,
+    258.2
+   ],
+   "HeapCell": [
+    4.164,
+    199.9
+   ],
+   "MapEntry": [
+    5.204,
+    166.5
+   ],
+   "StringBuffer": [
+    2.337,
+    149.6
+   ],
+   "ListIterator": [
+    2.462,
+    118.2
+   ],
+   "GoalRecord": [
+    0.799,
+    89.5
+   ],
+   "Context": [
+    1.745,
+    88.0
+   ],
+   "VarRef": [
+    4.807,
+    76.9
+   ],
+   "_Closure": [
+    1.564,
+    75.1
+   ],
+   "Pointer": [
+    4.208,
+    67.3
+   ],
+   "_Set": [
+    0.999,
+    64.0
+   ],
+   "_CompactEntriesIterable": [
+    1.874,
+    60.0
+   ],
+   "StructTerm": [
+    0.894,
+    42.9
+   ],
+   "SubListIterable": [
+    0.799,
+    38.4
+   ],
+   "GoalRef": [
+    1.057,
+    33.8
+   ],
+   "_Record": [
+    0.874,
+    28.0
+   ],
+   "_CompactIterator": [
+    0.344,
+    27.5
+   ],
+   "_StructureState": [
+    0.654,
+    20.9
+   ],
+   "_ArrayIterator": [
+    0.433,
+    20.8
+   ],
+   "_TentativeStruct": [
+    0.552,
+    17.7
+   ],
+   "CallEnv": [
+    0.799,
+    12.8
+   ],
+   "ConstTerm": [
+    0.746,
+    11.9
+   ],
+   "_SuspendState": [
+    0.057,
+    8.2
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.121,
+    7.7
+   ],
+   "_TermVariables": [
+    0.121,
+    5.8
+   ],
+   "SuspensionListNode": [
+    0.157,
+    5.0
+   ],
+   "WriterContent": [
+    0.114,
+    3.6
+   ]
+  }
+ },
+ "compile_big": {
+  "window_reductions": 5290,
+  "bytes": 5598.188279773157,
+  "objects": 95.32816635160681,
+  "kinds": {
+   "heap: cells, terms, variables": 595.2604914933837,
+   "goal records": 175.44952741020793,
+   "suspension records": 5.051039697542533,
+   "hash maps and sets, but for their lists": 1365.8374291115313,
+   "lists: arguments, and the entries of the maps": 2468.3432892249525,
+   "other": 988.2465028355391
+  },
+  "classes": {
+   "_List": [
+    20.847,
+    1983.9
+   ],
+   "_Uint32List": [
+    5.129,
+    444.8
+   ],
+   "_Uint16List": [
+    2.421,
+    387.4
+   ],
+   "_GrowableList": [
+    10.129,
+    324.1
+   ],
+   "HeapCell": [
+    6.606,
+    317.1
+   ],
+   "_Map": [
+    4.898,
+    313.5
+   ],
+   "_CompactEntriesIterator": [
+    4.069,
+    260.4
+   ],
+   "_Closure": [
+    3.525,
+    169.2
+   ],
+   "_Set": [
+    2.541,
+    162.6
+   ],
+   "StringBuffer": [
+    2.422,
+    155.0
+   ],
+   "Context": [
+    2.812,
+    150.8
+   ],
+   "GoalRecord": [
+    1.048,
+    117.4
+   ],
+   "Pointer": [
+    6.65,
+    106.4
+   ],
+   "ListIterator": [
+    2.084,
+    100.0
+   ],
+   "VarRef": [
+    5.775,
+    92.4
+   ],
+   "MapEntry": [
+    2.659,
+    85.1
+   ],
+   "_CompactEntriesIterable": [
+    1.885,
+    60.3
+   ],
+   "StructTerm": [
+    1.168,
+    56.0
+   ],
+   "SubListIterable": [
+    1.048,
+    50.3
+   ],
+   "GoalRef": [
+    1.291,
+    41.3
+   ],
+   "_CompactIterator": [
+    0.489,
+    39.1
+   ],
+   "_Record": [
+    1.102,
+    35.3
+   ],
+   "ConstTerm": [
+    1.458,
+    23.3
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.286,
+    18.3
+   ],
+   "CallEnv": [
+    1.048,
+    16.8
+   ],
+   "_SuspendState": [
+    0.116,
+    16.7
+   ],
+   "_TentativeStruct": [
+    0.481,
+    15.4
+   ],
+   "_TermVariables": [
+    0.286,
+    13.7
+   ],
+   "_StructureState": [
+    0.415,
+    13.3
+   ],
+   "_GuardOperands": [
+    0.275,
+    13.2
+   ],
+   "_ArrayIterator": [
+    0.208,
+    10.0
+   ],
+   "SuspensionListNode": [
+    0.158,
+    5.1
+   ]
+  }
+ },
+ "transform": {
+  "window_reductions": 5306,
+  "bytes": 6658.716924236714,
+  "objects": 114.09460987561252,
+  "kinds": {
+   "heap: cells, terms, variables": 591.4481718808895,
+   "goal records": 168.34677723332078,
+   "suspension records": 8.364869958537504,
+   "hash maps and sets, but for their lists": 1789.195627591406,
+   "lists: arguments, and the entries of the maps": 2651.3109687146625,
+   "other": 1450.0505088578975
+  },
+  "classes": {
+   "_List": [
+    22.808,
+    2131.5
+   ],
+   "_Uint32List": [
+    6.582,
+    527.9
+   ],
+   "_Map": [
+    6.153,
+    393.8
+   ],
+   "_Uint16List": [
+    2.414,
+    386.2
+   ],
+   "_Set": [
+    5.778,
+    369.8
+   ],
+   "_GrowableList": [
+    11.35,
+    363.2
+   ],
+   "HeapCell": [
+    6.429,
+    308.6
+   ],
+   "_Closure": [
+    6.31,
+    302.9
+   ],
+   "_CompactEntriesIterator": [
+    4.261,
+    272.7
+   ],
+   "Context": [
+    4.747,
+    259.0
+   ],
+   "StringBuffer": [
+    2.414,
+    154.5
+   ],
+   "GoalRecord": [
+    1.0,
+    112.0
+   ],
+   "ListIterator": [
+    2.263,
+    108.6
+   ],
+   "Pointer": [
+    6.429,
+    102.9
+   ],
+   "_Record": [
+    3.154,
+    100.9
+   ],
+   "VarRef": [
+    5.91,
+    94.6
+   ],
+   "_SuspendState": [
+    0.523,
+    75.3
+   ],
+   "MapEntry": [
+    2.352,
+    75.3
+   ],
+   "_CompactIterator": [
+    0.915,
+    73.2
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.782,
+    50.0
+   ],
+   "SubListIterable": [
+    1.0,
+    48.0
+   ],
+   "StructTerm": [
+    0.954,
+    45.8
+   ],
+   "GoalRef": [
+    1.262,
+    40.4
+   ],
+   "_TermVariables": [
+    0.782,
+    37.5
+   ],
+   "ConstTerm": [
+    1.956,
+    31.3
+   ],
+   "_GuardOperands": [
+    0.609,
+    29.2
+   ],
+   "_SyncStarIterator": [
+    0.261,
+    16.7
+   ],
+   "CompactLinkedIdentityHashSet": [
+    0.261,
+    16.7
+   ],
+   "CallEnv": [
+    1.0,
+    16.0
+   ],
+   "ListQueue": [
+    0.262,
+    12.6
+   ],
+   "_CompactValuesIterable": [
+    0.392,
+    12.5
+   ],
+   "SuspensionListNode": [
+    0.261,
+    8.4
+   ],
+   "WriterContent": [
+    0.261,
+    8.4
+   ],
+   "_SyncStarIterable": [
+    0.261,
+    8.4
+   ]
+  }
+ },
+ "play": {
+  "window_reductions": 4495,
+  "bytes": 7477.766407119021,
+  "objects": 128.72436040044494,
+  "kinds": {
+   "heap: cells, terms, variables": 868.4493882091213,
+   "goal records": 194.44182424916573,
+   "suspension records": 23.42157953281424,
+   "hash maps and sets, but for their lists": 1790.405339265851,
+   "lists: arguments, and the entries of the maps": 3182.8573971078977,
+   "other": 1418.1908787541715
+  },
+  "classes": {
+   "_List": [
+    27.341,
+    2567.6
+   ],
+   "_Uint32List": [
+    7.733,
+    648.6
+   ],
+   "_Uint16List": [
+    2.85,
+    455.9
+   ],
+   "HeapCell": [
+    8.991,
+    431.6
+   ],
+   "_GrowableList": [
+    12.274,
+    392.8
+   ],
+   "_Map": [
+    5.459,
+    349.4
+   ],
+   "_Closure": [
+    5.851,
+    280.8
+   ],
+   "_CompactEntriesIterator": [
+    4.166,
+    266.6
+   ],
+   "Context": [
+    5.506,
+    260.6
+   ],
+   "_Set": [
+    3.987,
+    255.2
+   ],
+   "StringBuffer": [
+    2.85,
+    182.4
+   ],
+   "Pointer": [
+    9.022,
+    144.4
+   ],
+   "ListIterator": [
+    2.995,
+    143.8
+   ],
+   "VarRef": [
+    7.894,
+    126.3
+   ],
+   "GoalRecord": [
+    1.093,
+    122.4
+   ],
+   "StructTerm": [
+    2.411,
+    115.7
+   ],
+   "_CompactIterator": [
+    1.425,
+    114.0
+   ],
+   "MapEntry": [
+    3.09,
+    98.9
+   ],
+   "_CompactEntriesIterable": [
+    1.805,
+    57.8
+   ],
+   "GoalRef": [
+    1.703,
+    54.5
+   ],
+   "SubListIterable": [
+    1.093,
+    52.5
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.753,
+    48.2
+   ],
+   "_SuspendState": [
+    0.319,
+    45.9
+   ],
+   "_WalkFrame": [
+    0.643,
+    41.2
+   ],
+   "ConstTerm": [
+    2.42,
+    38.7
+   ],
+   "_TermVariables": [
+    0.753,
+    36.2
+   ],
+   "_ArrayIterator": [
+    0.546,
+    26.2
+   ],
+   "_GuardOperands": [
+    0.489,
+    23.5
+   ],
+   "_Record": [
+    0.644,
+    20.6
+   ],
+   "CallEnv": [
+    1.093,
+    17.5
+   ],
+   "_ParentContext": [
+    0.265,
+    12.7
+   ],
+   "SuspensionListNode": [
+    0.397,
+    12.7
+   ],
+   "WriterContent": [
+    0.368,
+    11.8
+   ],
+   "SuspensionRecord": [
+    0.335,
+    10.7
+   ],
+   "_SyncStarIterator": [
+    0.159,
+    10.2
+   ]
+  }
+ },
+ "simulate": {
+  "window_reductions": 2216,
+  "bytes": 16857.978339350182,
+  "objects": 283.94449458483757,
+  "kinds": {
+   "heap: cells, terms, variables": 1982.1371841155235,
+   "goal records": 167.1407942238267,
+   "suspension records": 24.20216606498195,
+   "hash maps and sets, but for their lists": 4138.678700361011,
+   "lists: arguments, and the entries of the maps": 6962.332129963899,
+   "other": 3583.48736462094
+  },
+  "classes": {
+   "_List": [
+    61.343,
+    5893.5
+   ],
+   "_Uint32List": [
+    19.53,
+    1892.2
+   ],
+   "HeapCell": [
+    23.627,
+    1134.1
+   ],
+   "_Uint16List": [
+    5.78,
+    924.8
+   ],
+   "_Set": [
+    13.551,
+    867.3
+   ],
+   "_GrowableList": [
+    24.347,
+    779.1
+   ],
+   "_Closure": [
+    14.445,
+    693.4
+   ],
+   "Context": [
+    14.332,
+    686.0
+   ],
+   "_Map": [
+    10.254,
+    656.3
+   ],
+   "Pointer": [
+    23.394,
+    374.3
+   ],
+   "StringBuffer": [
+    5.823,
+    372.6
+   ],
+   "_CompactEntriesIterator": [
+    4.647,
+    297.4
+   ],
+   "VarRef": [
+    17.118,
+    273.9
+   ],
+   "ListIterator": [
+    4.361,
+    209.4
+   ],
+   "_CompactIterator": [
+    2.385,
+    190.8
+   ],
+   "MapEntry": [
+    4.664,
+    149.3
+   ],
+   "CompactLinkedIdentityHashMap": [
+    2.194,
+    140.4
+   ],
+   "_SuspendState": [
+    0.954,
+    137.4
+   ],
+   "GoalRecord": [
+    1.005,
+    112.6
+   ],
+   "StructTerm": [
+    2.34,
+    112.3
+   ],
+   "_GuardOperands": [
+    2.3,
+    110.4
+   ],
+   "_TentativeStruct": [
+    3.292,
+    105.3
+   ],
+   "_TermVariables": [
+    2.194,
+    105.3
+   ],
+   "_StructureState": [
+    3.284,
+    105.1
+   ],
+   "ConstTerm": [
+    5.471,
+    87.5
+   ],
+   "_Record": [
+    2.437,
+    78.2
+   ],
+   "_CompactEntriesIterable": [
+    2.0,
+    64.0
+   ],
+   "GoalRef": [
+    1.706,
+    54.6
+   ],
+   "SubListIterable": [
+    1.005,
+    48.2
+   ],
+   "_WalkFrame": [
+    0.635,
+    40.6
+   ],
+   "_ArrayIterator": [
+    0.67,
+    32.1
+   ],
+   "_SyncStarIterator": [
+    0.477,
+    30.5
+   ],
+   "CompactLinkedIdentityHashSet": [
+    0.477,
+    30.5
+   ],
+   "SuspensionListNode": [
+    0.756,
+    24.2
+   ],
+   "ListQueue": [
+    0.477,
+    22.9
+   ],
+   "_CompactValuesIterable": [
+    0.671,
+    21.5
+   ]
+  }
+ },
+ "friendship": {
+  "window_reductions": 4945,
+  "bytes": 6168.260465116279,
+  "objects": 104.01011122345804,
+  "kinds": {
+   "heap: cells, terms, variables": 587.7549039433771,
+   "goal records": 171.48634984833166,
+   "suspension records": 8.127805864509606,
+   "hash maps and sets, but for their lists": 1538.4849342770476,
+   "lists: arguments, and the entries of the maps": 2792.8849342770477,
+   "other": 1069.5215369059651
+  },
+  "classes": {
+   "_List": [
+    24.146,
+    2255.2
+   ],
+   "_Uint32List": [
+    6.705,
+    551.9
+   ],
+   "_Uint16List": [
+    2.59,
+    414.4
+   ],
+   "_GrowableList": [
+    10.985,
+    351.5
+   ],
+   "_Map": [
+    4.963,
+    317.6
+   ],
+   "HeapCell": [
+    6.135,
+    294.5
+   ],
+   "_CompactEntriesIterator": [
+    4.086,
+    261.5
+   ],
+   "_Closure": [
+    3.488,
+    167.4
+   ],
+   "StringBuffer": [
+    2.592,
+    165.9
+   ],
+   "_Set": [
+    2.568,
+    164.4
+   ],
+   "Context": [
+    3.227,
+    163.6
+   ],
+   "ListIterator": [
+    2.668,
+    128.0
+   ],
+   "MapEntry": [
+    3.782,
+    121.0
+   ],
+   "GoalRecord": [
+    0.984,
+    110.3
+   ],
+   "Pointer": [
+    6.152,
+    98.4
+   ],
+   "VarRef": [
+    5.724,
+    91.6
+   ],
+   "StructTerm": [
+    1.434,
+    68.8
+   ],
+   "_CompactIterator": [
+    0.784,
+    62.8
+   ],
+   "_CompactEntriesIterable": [
+    1.852,
+    59.3
+   ],
+   "SubListIterable": [
+    0.984,
+    47.3
+   ],
+   "GoalRef": [
+    1.421,
+    45.5
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.49,
+    31.4
+   ],
+   "_Record": [
+    0.973,
+    31.1
+   ],
+   "ConstTerm": [
+    1.679,
+    26.9
+   ],
+   "_SuspendState": [
+    0.171,
+    24.6
+   ],
+   "_TermVariables": [
+    0.49,
+    23.5
+   ],
+   "CallEnv": [
+    0.984,
+    15.8
+   ],
+   "_StructureState": [
+    0.448,
+    14.3
+   ],
+   "_TentativeStruct": [
+    0.442,
+    14.1
+   ],
+   "_ArrayIterator": [
+    0.227,
+    10.9
+   ],
+   "_WalkFrame": [
+    0.154,
+    9.8
+   ],
+   "_GuardOperands": [
+    0.19,
+    9.1
+   ],
+   "SuspensionListNode": [
+    0.254,
+    8.1
+   ],
+   "WriterContent": [
+    0.236,
+    7.5
+   ]
+  }
+ },
+ "coins": {
+  "window_reductions": 4923,
+  "bytes": 6598.769855778996,
+  "objects": 111.84115376802762,
+  "kinds": {
+   "heap: cells, terms, variables": 625.2252691448303,
+   "goal records": 173.94271785496647,
+   "suspension records": 16.113751777371522,
+   "hash maps and sets, but for their lists": 1665.5957749339834,
+   "lists: arguments, and the entries of the maps": 2887.484866951046,
+   "other": 1230.4074751167982
+  },
+  "classes": {
+   "_List": [
+    25.821,
+    2350.5
+   ],
+   "_Uint32List": [
+    7.367,
+    603.7
+   ],
+   "_Uint16List": [
+    2.602,
+    416.3
+   ],
+   "_GrowableList": [
+    11.717,
+    374.9
+   ],
+   "_Map": [
+    5.553,
+    355.4
+   ],
+   "HeapCell": [
+    6.407,
+    307.5
+   ],
+   "_CompactEntriesIterator": [
+    4.108,
+    262.9
+   ],
+   "_Set": [
+    3.727,
+    238.6
+   ],
+   "_Closure": [
+    4.903,
+    235.4
+   ],
+   "Context": [
+    3.642,
+    188.3
+   ],
+   "StringBuffer": [
+    2.602,
+    166.5
+   ],
+   "GoalRecord": [
+    1.0,
+    112.0
+   ],
+   "ListIterator": [
+    2.208,
+    106.0
+   ],
+   "Pointer": [
+    6.45,
+    103.2
+   ],
+   "MapEntry": [
+    3.02,
+    96.6
+   ],
+   "StructTerm": [
+    1.955,
+    93.8
+   ],
+   "VarRef": [
+    5.681,
+    90.9
+   ],
+   "_CompactIterator": [
+    0.842,
+    67.3
+   ],
+   "_Record": [
+    1.706,
+    54.6
+   ],
+   "SubListIterable": [
+    1.0,
+    48.0
+   ],
+   "GoalRef": [
+    1.437,
+    46.0
+   ],
+   "_CompactEntriesIterable": [
+    1.285,
+    41.1
+   ],
+   "_StructureState": [
+    1.008,
+    32.2
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.469,
+    30.0
+   ],
+   "_TentativeStruct": [
+    0.893,
+    28.6
+   ],
+   "_SuspendState": [
+    0.187,
+    26.9
+   ],
+   "_TermVariables": [
+    0.469,
+    22.5
+   ],
+   "ConstTerm": [
+    1.361,
+    21.8
+   ],
+   "_WalkFrame": [
+    0.312,
+    19.9
+   ],
+   "CallEnv": [
+    1.0,
+    16.0
+   ],
+   "SuspensionListNode": [
+    0.285,
+    9.1
+   ],
+   "_GuardOperands": [
+    0.189,
+    9.1
+   ],
+   "_ArrayIterator": [
+    0.169,
+    8.1
+   ],
+   "WriterContent": [
+    0.249,
+    8.0
+   ],
+   "SuspensionRecord": [
+    0.219,
+    7.0
+   ]
+  }
+ },
+ "dcoins": {
+  "window_reductions": 4937,
+  "bytes": 6611.0852744581725,
+  "objects": 112.5766659914928,
+  "kinds": {
+   "heap: cells, terms, variables": 665.9363986226454,
+   "goal records": 171.6151509013571,
+   "suspension records": 9.275268381608264,
+   "hash maps and sets, but for their lists": 1636.7413408952805,
+   "lists: arguments, and the entries of the maps": 2910.4119910877052,
+   "other": 1217.1051245695762
+  },
+  "classes": {
+   "_List": [
+    25.745,
+    2363.0
+   ],
+   "_Uint32List": [
+    7.133,
+    598.5
+   ],
+   "_Uint16List": [
+    2.594,
+    415.1
+   ],
+   "_GrowableList": [
+    11.857,
+    379.4
+   ],
+   "_Map": [
+    5.365,
+    343.4
+   ],
+   "HeapCell": [
+    6.767,
+    324.8
+   ],
+   "_CompactEntriesIterator": [
+    4.12,
+    263.7
+   ],
+   "_Closure": [
+    4.551,
+    218.4
+   ],
+   "_Set": [
+    3.16,
+    202.2
+   ],
+   "Context": [
+    3.817,
+    191.9
+   ],
+   "StringBuffer": [
+    2.595,
+    166.1
+   ],
+   "ListIterator": [
+    2.296,
+    110.2
+   ],
+   "GoalRecord": [
+    0.984,
+    110.2
+   ],
+   "MapEntry": [
+    3.418,
+    109.4
+   ],
+   "Pointer": [
+    6.787,
+    108.6
+   ],
+   "StructTerm": [
+    2.165,
+    103.9
+   ],
+   "VarRef": [
+    6.014,
+    96.2
+   ],
+   "_CompactIterator": [
+    0.855,
+    68.4
+   ],
+   "_CompactEntriesIterable": [
+    1.6,
+    51.2
+   ],
+   "SubListIterable": [
+    0.984,
+    47.2
+   ],
+   "GoalRef": [
+    1.428,
+    45.7
+   ],
+   "_Record": [
+    1.415,
+    45.3
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.589,
+    37.7
+   ],
+   "_StructureState": [
+    1.016,
+    32.5
+   ],
+   "_TermVariables": [
+    0.589,
+    28.3
+   ],
+   "_SuspendState": [
+    0.184,
+    26.5
+   ],
+   "_TentativeStruct": [
+    0.794,
+    25.4
+   ],
+   "ConstTerm": [
+    1.491,
+    23.9
+   ],
+   "_WalkFrame": [
+    0.351,
+    22.5
+   ],
+   "CallEnv": [
+    0.984,
+    15.7
+   ],
+   "_ArrayIterator": [
+    0.219,
+    10.5
+   ],
+   "SuspensionListNode": [
+    0.29,
+    9.3
+   ],
+   "WriterContent": [
+    0.267,
+    8.5
+   ],
+   "_GuardOperands": [
+    0.156,
+    7.5
+   ]
+  }
+ },
+ "bonds": {
+  "window_reductions": 4880,
+  "bytes": 6853.3442622950815,
+  "objects": 114.45040983606557,
+  "kinds": {
+   "heap: cells, terms, variables": 628.2065573770492,
+   "goal records": 174.93770491803278,
+   "suspension records": 16.386885245901638,
+   "hash maps and sets, but for their lists": 1794.8426229508198,
+   "lists: arguments, and the entries of the maps": 3006.783606557377,
+   "other": 1232.186885245901
+  },
+  "classes": {
+   "_List": [
+    26.69,
+    2466.8
+   ],
+   "_Uint32List": [
+    8.145,
+    697.1
+   ],
+   "_Uint16List": [
+    2.625,
+    420.0
+   ],
+   "_GrowableList": [
+    11.787,
+    377.2
+   ],
+   "_Map": [
+    5.552,
+    355.3
+   ],
+   "HeapCell": [
+    6.385,
+    306.5
+   ],
+   "_CompactEntriesIterator": [
+    4.116,
+    263.4
+   ],
+   "_Set": [
+    3.901,
+    249.7
+   ],
+   "_Closure": [
+    4.679,
+    224.6
+   ],
+   "Context": [
+    3.622,
+    185.9
+   ],
+   "StringBuffer": [
+    2.634,
+    168.6
+   ],
+   "GoalRecord": [
+    1.002,
+    112.2
+   ],
+   "MapEntry": [
+    3.494,
+    111.8
+   ],
+   "ListIterator": [
+    2.201,
+    105.6
+   ],
+   "Pointer": [
+    6.418,
+    102.7
+   ],
+   "StructTerm": [
+    2.087,
+    100.2
+   ],
+   "VarRef": [
+    5.752,
+    92.0
+   ],
+   "_CompactIterator": [
+    0.901,
+    72.1
+   ],
+   "_Record": [
+    2.136,
+    68.3
+   ],
+   "SubListIterable": [
+    1.002,
+    48.1
+   ],
+   "GoalRef": [
+    1.459,
+    46.7
+   ],
+   "_CompactEntriesIterable": [
+    1.417,
+    45.3
+   ],
+   "CompactLinkedIdentityHashMap": [
+    0.561,
+    35.9
+   ],
+   "_StructureState": [
+    0.943,
+    30.2
+   ],
+   "_SuspendState": [
+    0.19,
+    27.4
+   ],
+   "_TermVariables": [
+    0.561,
+    26.9
+   ],
+   "_TentativeStruct": [
+    0.743,
+    23.8
+   ],
+   "_WalkFrame": [
+    0.323,
+    20.7
+   ],
+   "ConstTerm": [
+    1.165,
+    18.6
+   ],
+   "CallEnv": [
+    1.002,
+    16.0
+   ],
+   "_ArrayIterator": [
+    0.189,
+    9.1
+   ],
+   "SuspensionListNode": [
+    0.283,
+    9.0
+   ],
+   "WriterContent": [
+    0.255,
+    8.2
+   ],
+   "SuspensionRecord": [
+    0.23,
+    7.3
+   ]
+  }
+ }
+}

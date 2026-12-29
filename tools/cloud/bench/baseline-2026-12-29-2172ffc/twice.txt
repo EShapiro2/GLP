@@ -1,0 +1,9 @@
+case          plain s          index        records
+nrev            0.598          +8.2%          +6.6%
+primes          2.805          +5.0%          +1.6%
+hanoi           1.742         +16.4%         +13.1%
+token           1.040          +8.0%          +5.0%
+compile         2.005          +9.4%          +3.8%
+transform       4.946          +3.4%          +7.4%
+simulate        3.348          +3.9%          +2.9%
+friendship      6.055          +8.1%          +6.9%
