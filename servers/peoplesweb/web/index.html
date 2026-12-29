@@ -17,8 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>The Grassroots Sphere</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="inter/inter.css" rel="stylesheet">
 <style>
 :root{
   --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --mute:#6e6e73; --faint:#a1a1a6; --line:#e5e5ea;
@@ -388,6 +387,7 @@ function layout(){
   layoutWith(b[0] < a[0] - 1e-6 || (Math.abs(b[0] - a[0]) <= 1e-6 && b[1] < a[1]) ? 1 : 0);
 }
 function layoutWith(rule, probe){
+  ELL = null;
   D.contracts.forEach(c => depthOf(c.id));
   // The rings' colatitudes: equally spaced from the pole down to near the
   // globe's bottom edge as the first view shows it, tilted by V.tilt (Udi,
@@ -562,6 +562,7 @@ function layoutWith(rule, probe){
     if (n > most){ most = n; off = a * Math.PI/180; }
   }
   REAL.forEach(id => { if (id !== ROOT) PHI[id] = X[id] - off; });
+  ELL = null;
   // Each long arrow's waypoints, one on each ring it passes, which it is drawn
   // through (drawGlobe): on each ring a place clear of the names there, half
   // a name's width and the width of an arrow from each, and of the arrows
@@ -673,14 +674,20 @@ const WRAP = (f, ref) => ref + ((((f - ref) % (2*Math.PI)) + 3*Math.PI) % (2*Mat
 const ER = id => [(0.31*FS0()*WID(id) + 0.5*FS0() + 3) / 265, ((LINES(id).length > 1 ? 1.6 : 0.85) * FS0() + 3) / 265];
 // The ellipses, other than its own two, that the course pts of the arrow from
 // p to q passes through, each with the colatitude where it enters.
+// The router asks this for tens of thousands of courses, so each contract's
+// ellipse and place are read once for a layout (ELL), not at each point of
+// each course: before, a globe of 104 contracts stopped the page for the best
+// part of a minute (Website T11, 2026-12-29).
+let ELL = null, STAMP = 0;
+const ells = () => ELL || (ELL = D.contracts.filter(c => DEPTH[c.id] !== 0).map(c => {
+  const id = c.id, [a, b] = ER(id), th = th0(id); return {id, a, b, th, ph: PHI[id], sn: Math.sin(th), seen: 0}; }));
 function hitsOf(p, q, pts){
-  const out = [], seen = new Set();
-  for (const [t, f] of pts) for (const c of D.contracts){ const id = c.id;
-    if (id === p || id === q || DEPTH[id] === 0 || seen.has(id)) continue;
-    const [a, b] = ER(id), dt = t - th0(id);
-    if (Math.abs(dt) > b) continue;
-    let df = (f - PHI[id]) % (2*Math.PI); if (df > Math.PI) df -= 2*Math.PI; if (df < -Math.PI) df += 2*Math.PI;
-    if ((df * Math.sin(th0(id)) / a) ** 2 + (dt / b) ** 2 < 1){ seen.add(id); out.push([id, t]); } }
+  const out = [], E = ells(), st = ++STAMP;
+  for (const [t, f] of pts) for (const e of E){
+    const dt = t - e.th;
+    if (dt > e.b || dt < -e.b || e.seen === st || e.id === p || e.id === q) continue;
+    let df = (f - e.ph) % (2*Math.PI); if (df > Math.PI) df -= 2*Math.PI; if (df < -Math.PI) df += 2*Math.PI;
+    if ((df * e.sn / e.a) ** 2 + (dt / e.b) ** 2 < 1){ e.seen = st; out.push([e.id, t]); } }
   return out;
 }
 // How far, in radians along the sphere, the course swings beyond the
