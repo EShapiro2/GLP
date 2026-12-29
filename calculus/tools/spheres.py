@@ -796,6 +796,49 @@ def apply(n, f, text, rules):
     return text
 
 
+def identity_text(di, it):
+    """The contract of Digital Identity in full, from its text in the sphere, DI, and the contract of Identity, IT."""
+    di, it = di.split('\n'), it.rstrip('\n').split('\n')
+    if di[1] != 'Digital Identity inherits Identity.':
+        raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
+    # Identity's definitions, then the digital identity and Adopt of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2; Udi 2026-12-20 20:20 UTC)
+    return '\n'.join(di[:2] + it[1:3] + di[2:4] + it[4:] + di[4:])
+
+
+def digital_text(n, f, t, par, dname):
+    """The file F of Digital N, in full, from T, that of N in the abstract sphere; PAR the contracts N inherits from,
+    DNAME the name in the digital sphere of each contract of the abstract one."""
+    ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
+    ls[0] = d = dname[n]
+    if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
+        ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
+    ps = [dname[p] for p in par]
+    lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
+    if f == 'contract.txt':
+        rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
+        ls[1] = '%s inherits %s%s.' % (d, n, rel + lst if ps else '')
+    t = '\n'.join(ls)
+    for x, fl, old, new in DIG_OF:
+        if x == n and fl in ('*', f):
+            if old not in t:
+                raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
+            t = t.replace(old, new)
+    return t
+
+
+def digital_contract(n):
+    """The contract of the digital sphere named N, in full, from the files of the two spheres as they are written: that
+    of Digital X is there its first line only.  None where the sphere has no N (adopt.py)."""
+    t = read(DIG, n, 'contract.txt')
+    x = n[len('Digital '):] if n.startswith('Digital ') else None
+    a = read(ABS, x, 'contract.txt') if x else None
+    if t is None or a is None:
+        return t
+    if n in HELD_DIG:
+        return identity_text(t, a)
+    return digital_text(x, 'contract.txt', a, parents(a), {m: 'Digital ' + m for m in (NM.name_of(d) for d in os.listdir(ABS))})
+
+
 def plan():
     """(abstract, digital, how): the files of each sphere, name -> {file: text}, and a line a contract."""
     main = {r[1] for r in NM.TABLE if read(SRC, r[1], 'contract.txt') is not None}
@@ -840,13 +883,8 @@ def plan():
         if digital[n]['contract.txt'] is None:
             raise SystemExit("spheres.py: %s is held, and calculus/digital/%s/contract.txt is not written" % (n, NM.file_of(n)))
         how.append((n, 'digital', 'held'))
-    di = digital['Digital Identity']['contract.txt'].split('\n')
-    it = abstract['Identity']['contract.txt'].rstrip('\n').split('\n')
-    if di[1] != 'Digital Identity inherits Identity.':
-        raise SystemExit("spheres.py: Digital Identity's first line is not 'Digital Identity inherits Identity.'")
-    # Identity's definitions, then the digital identity and Adopt of Digital Identity (Digital Grassroots Contracts ea4cd5d, Section 2; Udi 2026-12-20 20:20 UTC)
-    full = di[:2] + it[1:3] + di[2:4] + it[4:] + di[4:]
-    digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: digital['Digital Identity']['contract.txt'], 'contract.txt': '\n'.join(full)})
+    di = digital['Digital Identity']['contract.txt']
+    digital['Digital Identity'] = dict(digital['Digital Identity'], **{SHORT: di, 'contract.txt': identity_text(di, abstract['Identity']['contract.txt'])})
     for n in sorted(need):
         d = dname[n]
         if d in HELD_DIG:
@@ -856,24 +894,10 @@ def plan():
             t = abstract[n].get(f)
             if t is None:
                 continue
-            ls = rename(t, dname).split('\n')       # in the Logic pragmas the first line keeps its relations, of the Digital contracts
-            ls[0] = d
-            if f == 'logic-pragmas.txt' and len(ls) > 1:      # and no paper of the abstract contract (GO T18 items 2 to 5, GSA T13, 2026-12-19)
-                ls[1] = re.sub(r' \([^()]*\)\.$', '.', ls[1])
-            ps = [dname[p] for p in apar[n]]
-            lst = ps[0] if len(ps) == 1 else ', '.join(ps[:-1]) + ' and ' + ps[-1] if ps else ''
-            if f == 'contract.txt':
-                rel = ', and is a subcontract of ' if ' is a subcontract of ' in t.split('\n')[1] else ', and inherits from '     # GRH item 3 (Udi 2026-12-19 09:37 UTC)
-                ls[1] = '%s inherits %s%s.' % (d, n, rel + lst if ps else '')
-            t = '\n'.join(ls)
-            for x, fl, old, new in DIG_OF:
-                if x == n and fl in ('*', f):
-                    if old not in t:
-                        raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
-                    t = t.replace(old, new)
+            t = digital_text(n, f, t, apar[n], dname)
             fs[f] = t      # Digital Notes has the definition of Notes (Maths #38, 2026-12-19 18:24 UTC, item 2 (d))
             if f == 'contract.txt':
-                fs[SHORT] = '\n'.join(ls[:2]) + '\n'      # the first line only, written in the sphere; the tree has the text
+                fs[SHORT] = '\n'.join(t.split('\n')[:2]) + '\n'      # the first line only, written in the sphere; the tree has the text
         digital[d] = fs
         how.append((d, 'digital', 'digital of ' + n))
     for n in sorted(only):
