@@ -78,6 +78,7 @@ FUNL = "Functions: "   # 'Functions: n is the root of m.': a state that is a fun
 REN = re.compile(r"^Renaming of (.+?): (.*)\.$")      # 'Renaming of Guardians: an organisation for a ward.': the words for words of a renaming
 PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # a citation that puts one of its names for a name of the act cited: 'Child add: Warded Groups:3 Ward add, Will in place of Bob' (Calculus #8, third task, 2026-11-24)
 OPL = "Operated: "   # 'Operated: z is a child.': an agent of which the state holds is operated by a person, and an act that it guards is taken by its own will (Calculus 319a897, Definition Operational semantics, rule Will)
+OPD = re.compile(r"An? \*([a-z]+)\* is a ward that an? [^.;]*?\boperates\b")   # 'A *child* is a ward that a minor operates, ...': the definition says it, with no line 'Operated' (Calculus T32, 2026-12-29 17:40 UTC; CSSN T24)
 CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
 DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is derived, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
@@ -173,9 +174,9 @@ def tok_rx(tok, seen, fixed=None, subj=None, poss=False, article=False):
 
 
 def wild(s, neg):
-    """A phrase with the wildcard, in words: someone, or anyone where the state must not hold or ends."""
+    """A phrase with the anonymous variable, which is written 'any'."""
     s = re.sub(r"(?<![A-Za-z_<>=])(<=|>=|<|>)(\w+)", lambda m: "%s %s persons" % (SIGNS[m.group(1)], m.group(2)), s)
-    return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", "anyone" if neg else "someone", s)
+    return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", "any", s)
 
 
 def tpl_rx(t, fixed=None, subj=None, first_any_case=True):
@@ -492,7 +493,8 @@ def none_text(s):
 
 
 def nouns_out(s):
-    return re.sub(r"\bthe (%s) (no one|someone|anyone)\b" % "|".join(sorted(NOUNS)), lambda m: {"no one": "no ", "someone": "some ", "anyone": "any "}[m.group(2)] + m.group(1), s) if NOUNS else s
+    """'any role' for 'the role any', and 'no role' for 'the role no one'."""
+    return re.sub(r"\bthe (%s) (no one|anyone|any)\b" % "|".join(sorted(NOUNS)), lambda m: ("no " if m.group(2) == "no one" else "any ") + m.group(1), s) if NOUNS else s
 
 
 def parse_list(text, tpls, what="states"):
@@ -654,6 +656,9 @@ def read_gr(name, d="gr"):
     dfl = []           # the 'Default: ' lines, read once every 'Parameters: ' line is
     for i, l in enumerate(lines[1:]):
         m = CLAUSE.match(l)
+        for w in OPD.findall(l) if not m else []:
+            if "z is a " + w not in c.own.op:
+                c.own.op.append("z is a " + w)
         if m:
             c.clauses.append((int(m.group(1)), m.group(2), params_in(m.group(3), c.params)))
         elif l == PRAGMAS:
@@ -887,7 +892,7 @@ def extras(new):
 
 def say(neg, phrase, effect):
     if re.search(r"(?<![A-Za-z_])_(?![A-Za-z_])", phrase):
-        return unwild(phrase, "no one" if neg else "someone")
+        return unwild(phrase, "no one") if neg and effect else ("not " if neg else "") + unwild(phrase, "any")
     return (("no longer " if effect else "not ") if neg else "") + phrase
 
 
@@ -1160,6 +1165,10 @@ class World:
             out.append((sp["vkey"], fams))
         return out
 
+    def is_of(self, n, base):
+        """n is base, or inherits from it."""
+        return n == base or n in self.known and any(self.is_of(p, base) for p in first_line(self.contract(n), self.known)[0])
+
     def party_specs(self, n, lex, parents, subs):
         """The ward's forms of the acts of parties, which a contract with wards (its lexicon has GnW's role 'those who
         decide for z') derives of the acts it has whose guards include names that the act's own contract declares
@@ -1171,7 +1180,7 @@ class World:
         (Childhood #2, 2026-12-26 23:03 UTC: Free join, where a child leads the group)."""
         # a contract that writes the acts taken for an organisation, in a clause "Acts of the organisation", has no act
         # derived for a ward, and so each contract that inherits from it (fixes, 11 and 12; Calculus T32, 2026-12-29)
-        self.written[n] = any(self.written.get(p) for p in parents) or n != "Organisation" and any(x.startswith(WRITTEN) for _, _, x in self.contract(n).clauses)
+        self.written[n] = any(self.written.get(p) for p in parents) or n not in ("Organisation", "Digital Organisation") and any(x.startswith(WRITTEN) for _, _, x in self.contract(n).clauses)
         if self.written[n] or not any(r[0] == WARD_ROLE for r in lex.roles):
             return []
         entries = []
@@ -1194,6 +1203,10 @@ class World:
             kinds = kinds_line(self.contract(origin)) if origin in self.known else {}
             rs = [g for g in e["guards"] if "(" not in g and "party" in kinds.get(g, ())]
             if not rs:
+                continue
+            # an officer takes for an organisation the acts of notes, which Financial Organisation is to write; another act
+            # taken for an organisation or for a ward is written in the contract that has it (Calculus T32, 2026-12-29)
+            if not any(self.is_of(origin, b) for b in NOTES):
                 continue
             agents = {x for x, ks in kinds.items() if ks & {"person", "party", "organisation", "ward"}}
             kn = [p for t, p, a in lex.basic if t == KNOWS]
@@ -1772,7 +1785,7 @@ def kinds_line(c):
             if k.startswith("possibly"):
                 continue
             if len(names) > 1:
-                k = "child" if k == "children" else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
+                k = "child" if k == "children" else "list" + k[5:] if k.startswith("lists of ") else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
             for x in names:
                 out.setdefault(x, set()).add(k)
     return out
@@ -2371,7 +2384,7 @@ def derive_party(w, n, lex, entries, text=False):
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
             if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
-                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] or number_of_agent(l) else l for l in o["body"]]
+                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] in ("today", "date") and l[2] or number_of_agent(l) else l for l in o["body"]]
             if gen:
                 o["body"], o["head"] = o["body"] + gen[0], o["head"] + gen[1]
         o.update(name=sp["name"], oname=sp["name"], names={}, party=sp["pid"], sfx=sp["sfx"])
@@ -2540,6 +2553,7 @@ def refl_phrase(lex):
 
 
 WRITTEN = "Acts of the organisation."
+NOTES = ("Notes", "Digital Notes")      # the contracts whose acts, with those of each contract that inherits from one, have derived acts, taken for an organisation or a ward
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 
@@ -3538,11 +3552,11 @@ def sub_phrases(items, rules, lex, head=False):
                 ph = fill(new, m.groupdict())
                 if n and (not head or any(v in WILDW for v in m.groupdict().values())):
                     for x in extras(new):
-                        ph = re.sub(r"(?<![A-Za-z])%s(?![A-Za-z])" % x, "anyone", ph)
+                        ph = re.sub(r"(?<![A-Za-z])%s(?![A-Za-z])" % x, "any", ph)
                 for nn, np in phrases_of(ph, lex):
                     if n and nn:
                         raise Err("a negated state instantiated by a negated state")
-                    r = (n or nn, np.replace("someone", "anyone") if n else np)
+                    r = (n or nn, np)
                     if not head and (r in items or r in made):
                         continue        # as sub_atoms: a condition the act already has, once
                     made.append(r)
@@ -3571,7 +3585,7 @@ def instantiate_text(w, entries, items, p, n):
                                 continue
                             xr = r"(?<![A-Za-z])%s(?![A-Za-z])" % x
                             if not any(re.search(xr, ph) for _, ph in e["effects"]):
-                                e["conds"] = [(c, re.sub(xr, "anyone" if c else "someone", ph)) for c, ph in e["conds"]]
+                                e["conds"] = [(c, re.sub(xr, "any", ph)) for c, ph in e["conds"]]
                     elif role_cases(new):          # a role put by cases: one act for each case, the case's states its conditions
                         split = lambda x: re.fullmatch(r"(.*?)((?:, other than %s,)*)" % NAME, x)      # a role and those other than whom
                         hit = [rx.fullmatch(split(x).group(1)) for x in e["persons"] + e.get("must", [])]
@@ -3814,7 +3828,10 @@ def arg_bind(a, v, b):
 
 def phrase_of(l, ib):
     t, b = tb_of(l, ib)
-    return wild(fill(t, b).replace("_-denominated ", ""), l[0])       # of any denomination: the words name none (refine_lit)
+    p = fill(t, b)
+    if l[2][-1:] == ("#0",):       # none of any denomination: the words name none (refine_lit)
+        p = p.replace("_-denominated ", "")
+    return wild(p, l[0])
 
 
 def guard_text(g, ir):
@@ -3915,8 +3932,9 @@ def fold_states(lits, lex, actor=None):
         t, b = tb_of(l, ib)
         if actor and t in lex.short and b.get(lex.short[t][1]) == actor:
             t = lex.short[t][0]
-        if WILD in l[2]:
-            return nouns_out(unwild(fill(t, b), "no one" if l[0] else "someone"))
+        if WILD in l[2]:       # a condition with 'any' (the Calculus, Section 2.1)
+            b = {k: "any" if v == WILD else v for k, v in b.items()}
+            return nouns_out(not_text(t, b) if l[0] else fill(t, b))
         return not_text(t, b) if l[0] else wild(fill(t, b), False)
     items = [[l, None] for l in lits]
     defs = []
@@ -3963,7 +3981,7 @@ def effects_text(lits, lex):
     for l in lits:
         t, b = tb_of(l, ib)
         if WILD in l[2]:
-            out.append(nouns_out(none_text(fill(t, b)) if l[0] else unwild(fill(t, b), "someone")))
+            out.append(nouns_out(none_text(fill(t, b)) if l[0] else unwild(fill(t, b), "any")))
         else:
             out.append(("no longer " if l[0] else "") + fill(t, b))
     return join(out)

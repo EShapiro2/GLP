@@ -71,6 +71,8 @@ def run_case(case):
         finally:
             os.chdir(cwd)
     gcsas.ROOT = d
+    f = os.path.join(d, 'notes')       # the contracts of notes of the case, whose acts an officer takes for an organisation (gcsas.NOTES)
+    gcsas.NOTES = ('Notes',) + tuple(open(f).read().split() if os.path.exists(f) else ())
     for x in WRITTEN:     # what an earlier run wrote
         shutil.rmtree(os.path.join(d, x), ignore_errors=True)
     gcsas.NOUNS.clear()

@@ -1,5 +1,5 @@
 Knowledge  commute yes; return yes; recover same
-FGT        commute yes; return yes; recover same
+FGT        commute yes; return yes; recover equivalent
 names: 0 names of two kinds neither of which is under the other
 2 contracts, 0 with a fault
 --- sasx/FGT.txt

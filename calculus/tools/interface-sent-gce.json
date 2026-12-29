@@ -22,10 +22,8 @@
  ],
  "Foundation": [
   "Look: 🎗️, care",
-  "Join: Bob [Join] <trustee>",
-  "  Alice: Bob asks to become a participant of Orga.",
-  "  Decider: Bob asks to become a trustee of Orga.",
-  "  Codecider: Bob asks to become a trustee of Orga."
+  "Join: Bob [Join] <act>",
+  "  Alice: Bob asks to become a participant of Orga."
  ],
  "Funded DAO": [
   "Look: 💰, governance",
@@ -59,10 +57,8 @@
  ],
  "Partnership": [
   "Look: 🖇️, money",
-  "Join: Bob [Join] <partner>",
-  "  Alice: Bob asks to become a participant of Orga.",
-  "  Decider: Bob asks to become a partner of Orga.",
-  "  Codecider: Bob asks to become a partner of Orga."
+  "Join: Bob [Join] <act>",
+  "  Alice: Bob asks to become a participant of Orga."
  ],
  "Recommendations": [
   "Look: ⭐, social",

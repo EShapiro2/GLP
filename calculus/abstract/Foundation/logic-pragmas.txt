@@ -2,11 +2,9 @@ Foundation
 Foundation inherits from Nonprofit.
 A *foundation* is a nonprofit whose bylaws name one role, *trustee*, held by every officer, and state a *purpose*; a person joins only with the consent of every trustee.
 Bob is a person, Orga a foundation, Motion an act.
-1. ■ Join: Organisation:3 Join, with the consent of the trustees of Orga.
+1. ■ Join: Organisation:3 Join, only if Orga does not have Motion taken, Orga sees that every trustee of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga has Motion taken.
 2. ■ Amend: Organisation:5 Amend, only if Orga sees that Motion keeps the purpose of Orga.
 3. ○ Purpose. The trustees will use the coins of Orga only for its purpose.
 Logic pragmas.
-x is a trustee of z: x is an officer of z.
-Vocabulary: z sees that m keeps the purpose of z = keeps_purpose(z,m).
-Roles: the trustees of z = trustees(z), listed by z has y as an officer and y is an officer of z.
-Computable: z sees that m keeps the purpose of z.
+Vocabulary: z sees that m keeps the purpose of z = keeps_purpose(z,m); z sees that every trustee of z voted for m = all_trustees(z,m); z is to admit y by m = to_admit(z,m,y).
+Computable: z sees that m keeps the purpose of z; z sees that every trustee of z voted for m; z is to admit y by m.

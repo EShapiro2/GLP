@@ -1,9 +1,9 @@
 Digital Partnership
 Digital Partnership inherits from Digital Corporation.
 A *partnership* is a corporation whose bylaws name one role, *partner*, held by every officer; a person joins only with the consent of every partner.
-Bob is a person, Orga a partnership.
-1. ■ Join: Digital Organisation:3 Join, with the consent of the partners of Orga.
+Bob is a person, Orga a partnership, Motion an act.
+1. ■ Join: Digital Organisation:3 Join, only if Orga does not have Motion taken, Orga sees that every partner of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga has Motion taken.
 2. ○ Partners' liability. Every partner will be accountable at law for the undertakings of Orga, with Orga.
 Logic pragmas.
-x is a partner of z: x is an officer of z.
-Roles: the partners of z = partners(z), listed by z has y as an officer and y is an officer of z.
+Vocabulary: z sees that every partner of z voted for m = all_partners(z,m); z is to admit y by m = to_admit(z,m,y).
+Computable: z sees that every partner of z voted for m; z is to admit y by m.
