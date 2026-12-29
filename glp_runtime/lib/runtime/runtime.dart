@@ -1,5 +1,6 @@
 import 'dart:async' show Timer;
 
+import 'cells.dart';
 import 'goal_record.dart';
 import 'machine_state.dart';
 import 'heap_fcp.dart';
@@ -312,6 +313,7 @@ class GlpRuntime {
   /// wait, and fires at once where its time has come.
   void setClock(int t) {
     _clockAhead = t - DateTime.now().millisecondsSinceEpoch;
+    if (_armedWaits.isEmpty) return;
     for (final rec in _goals.goals) {
       final wait = rec.wait;
       final timer = wait?.timer;
@@ -636,18 +638,18 @@ class GlpRuntime {
     required int kappa,
     required Set<HeapCell> readerVarIds,
   }) {
-    suspendGoal(_goal(goalId), kappa, readerVarIds);
+    suspendGoal(_goal(goalId), kappa, CellSet()..addAll(readerVarIds));
   }
 
   /// Suspend the goal [goal], to go on at [kappa], on [readerVarIds]: one
   /// record, with a node for each reader, on the list of the writer of its
   /// variable (IGLP app:in-heap, Suspension).
-  void suspendGoal(
-      GoalRecord goal, int kappa, Iterable<HeapCell> readerVarIds) {
+  void suspendGoal(GoalRecord goal, int kappa, CellSet readerVarIds) {
     goal.pc = kappa;
     final record = SuspensionRecord.of(goal, ++_goalSeq);
     SuspensionListNode? last;
-    for (final reader in readerVarIds) {
+    for (var i = 0; i < readerVarIds.length; i++) {
+      final reader = readerVarIds.cellAt(i);
       final node = SuspensionListNode(record, reader);
       heap.suspendNode(node, ++_goalSeq);
       if (last == null) {
@@ -945,9 +947,10 @@ class GlpRuntime {
     // node with its record and no reader; here each node gets its reader and
     // its record the goal's.
     final nodes = <(GoalId, HeapCell), SuspensionListNode>{};
+    final sinceOf = <HeapCell, int>{};
     for (var i = r.uint(); i > 0; i--) {
       final reader = r.cell();
-      final since = ++_goalSeq;
+      final since = sinceOf[reader] = ++_goalSeq;
       final ids = {for (var j = r.uint(); j > 0; j--) r.goalRef().id};
       for (var n = heap.suspensionsOf(reader);
           n != null && ids.isNotEmpty;
@@ -974,7 +977,7 @@ class GlpRuntime {
       SuspensionListNode? last;
       for (final reader in on) {
         final node = nodes[(ref.id, reader)] ??
-            SuspensionListNode(record, reader, ++_goalSeq);
+            SuspensionListNode(record, reader, sinceOf[reader] ?? ++_goalSeq);
         if (last == null) {
           record.readers = node;
         } else {

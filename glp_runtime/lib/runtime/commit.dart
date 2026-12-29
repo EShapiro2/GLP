@@ -1,7 +1,7 @@
+import 'cells.dart';
 import 'machine_state.dart';
 import 'heap_fcp.dart';
 import 'terms.dart';
-import 'writer_bindings.dart';
 
 class CommitOps {
   /// Apply tentative writer substitution σ̂w given as a map: [applyBindings] of
@@ -22,7 +22,7 @@ class CommitOps {
         }
       }
     }
-    final bindings = WriterBindings();
+    final bindings = CellTable();
     sigmaHat.forEach((cell, value) => bindings[cell] = value);
     return applyBindings(heap, bindings);
   }
@@ -34,7 +34,7 @@ class CommitOps {
   /// - VarRef has only addr field
   /// - Use heap.isWriter/isReader to check cell type
   /// - Suspensions are on writer cells
-  static List<GoalRef> applyBindings(HeapFCP heap, WriterBindings sigmaHat) {
+  static List<GoalRef> applyBindings(HeapFCP heap, CellTable sigmaHat) {
     // Most commits wake no goal, and make no list.
     var activations = const <GoalRef>[];
 

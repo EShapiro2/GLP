@@ -138,7 +138,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
   /// one of them had met an unbound reader first (GLP 2026-10-01 23:58 UTC
   /// item 4).
   int _applyNextClauseByte(RunnerContext cx, int opStart) {
-    if (cx.U.touched) cx.U.addAll(cx.Si);
+    if (cx.U.touched) cx.U.addCells(cx.Si);
     cx.clearClause();
     return nextClauseByte(opStart);
   }
