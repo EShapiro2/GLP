@@ -7,11 +7,14 @@ cvgi.py --term prints, its first line.  The program finds the voters of each imp
 cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
 
 The parts of the check, each by the paper:
-  - conditions (Definition "Requires, Forbids, Plain"): what an implication requires, forbids, adds and removes at each of
-    its agents, the undertakings by R2 to R4 of the Calculus with them;
+  - cases (the Calculus, "Acts"): an implication has a case for each choice of sets of its variables over agents that may
+    be one agent, with one variable in place of each set.  The voters of an act are the variables of N that are voters,
+    and a set with a voter votes;
+  - conditions (Definition "Requires, Forbids, Plain"): what a case requires, forbids, adds and removes at each of its
+    agents, the undertakings by R2 to R4 of the Calculus with them, and the predicates that it derives from;
   - direct and rests (Definition "Rests On", and "The check on the implications"): two atoms unify with one agent for the
-    two, no variable over agents gets a value that is no agent, and two of one implication get two values, since an act
-    is proper.  The chains have one step, and an atom with the anonymous variable is given no instance.  Chains of three
+    two, no variable over agents gets a value that is no agent, and two of one case get two values.
+    An atom of a counted predicate rests on none.  A removal with the anonymous variable removes each instance.  The chains have one step, and an atom with the anonymous variable is given no instance.  Chains of three
     steps, with an instance taken from the act that adds the first atom, find no more recipients in the 100 digital
     contracts;
   - passes (Definition "Check of the Voters");
@@ -66,7 +69,7 @@ def vs(t):
 
 
 class Imp:
-    """An implication: for each agent x of ags, the atoms (P, Ts) that it adds, removes, requires and forbids at x."""
+    """A case of an implication: for each agent x of ags, the atoms (P, Ts) that it adds, removes, requires and forbids at x."""
 
 
 def opened(ts, c):
@@ -81,31 +84,120 @@ def opened(ts, c):
     return out
 
 
-def conditions(d, contract, supers, texts, kinds, derived):
-    _, N, H, B, Q, Av = d
+def lit_at(l):
+    return (l[0], l[1][1], 'undertook' if l[1][2] == 'undertake' else l[1][2], l[1][3])
+
+
+def agents_of(H, B, Q):
+    """The agents of H <- B guarded by Q, and those that it creates."""
+    ags = list(dict.fromkeys([l[1] for l in H + B] + Q))
+    inbody = {x for s, x, p, ts in B for x in vs(ts) | {x}}
+    return ags, [x for x in ags if Q and x not in Q and x not in inbody]
+
+
+def well_formed(H, B, Q, names, dec):
+    """The conditions of the Calculus that an implication may lose where one variable is in place of several."""
+    ags, created = agents_of(H, B, Q)
+    prim = lambda p: dec.kinds.get(p, 'primitive') == 'primitive'
+    if not H or not set(Q) <= set(ags) or any(p in dec.refl and ts == [('var', x)] for s, x, p, ts in H):                       # W1
+        return False
+    for n, (s, x, p, ts) in enumerate(H):                                                                                        # W3
+        for s1, x1, p1, us in H[:n]:
+            if (x, p) == (x1, p1) and (p in dec.func and s == s1 == 'pos' or p in dec.count and s == s1 and common(ts[:-1], us[:-1])):
+                return False
+    if any(p == 'undertook' and s == 'pos' and x in Q for s, x, p, ts in H):                                                     # C4
+        return False
+    if not Q:                                                                                                                    # W5
+        if set(ags) != {l[1] for l in H}:
+            return False
+        if not any(s == 'pos' and any((s1, x1, p1) == ('neg', x, p) and prim(p) and instance(ts, us) for s1, x1, p1, us in B)
+                   or s == 'neg' and ('pos', x, p, ts) in B and not any((s1, x1, p1) == ('pos', x, p) and common(ts, us) for s1, x1, p1, us in H)
+                   for s, x, p, ts in H):
+            return False
+    every = set().union(*(vs(ts) | {x} for s, x, p, ts in H + B)) | set(Q)
+
+    def given(x):                                                                                                                # W7
+        out = {x}.union(*(vs(ts) for s, y, p, ts in B if s == 'pos' and y == x and prim(p)))
+        if x in Q:
+            pers = {y for y in Q if ('pos', y, 'person', []) in B}
+            intro = {z for y in pers for z in pers - {y} for w, v in ((y, z), (z, y)) if any(s == 'pos' and a == w and ('var', v) in ts for s, a, p, ts in H)}
+            out |= {y for s, a, p, ts in H for y in vs(ts) | {a} if y not in names or y in created or y in intro}
+        while True:
+            more = set()
+            for s, y, p, ts in B:
+                if s == 'pos' and y == x and dec.kinds.get(p) == 'computable' and p in dec.fun and vs(ts[:-1]) <= out and not vs(ts[-1:]) & names:
+                    more |= vs(ts[-1:]) - out
+            if not more:
+                return out
+            out |= more
+    return any(every <= given(x) for x in (Q or ags))
+
+
+def common(ts, us):
+    """The terms have a common instance, the variables of the two apart."""
+    c = [0]
+    return unify(opened(ts, c), rename(opened(us, c), new), {}, set(), set()) is not None
+
+
+def instance(ts, us):
+    """The terms ts are the terms us with a term in place of each anonymous variable."""
+    if isinstance(ts, list):
+        return len(ts) == len(us) and all(map(instance, ts, us))
+    return us == 'any' or ts == us or ts[0] == us[0] == 'fn' and ts[1] == us[1] and instance(ts[2], us[2])
+
+
+def cases(d, dec):
+    """The cases (H, B, Q, names, one) of an implication: one is the map of each variable to the one in its place."""
+    _, N, H, B, Q, Av, One = d
+    H, B = [lit_at(l) for l in H], [lit_at(l) for l in B]
+    ags, created = agents_of(H, B, Q)
+    names = list(dict.fromkeys(ags + sorted({x for s, y, p, ts in H + B for x in vs(ts)} & set(Av))))
+    pairs = {frozenset(p[1:]) for p in One}
+    out = [[]]
+    for x in names:
+        out = [bs[:n] + [bs[n] + [x]] + bs[n + 1:] for bs in out for n in range(len(bs)) if all(frozenset((x, y)) in pairs for y in bs[n])] + [bs + [[x]] for bs in out]
+    for bs in sorted(out, key=len, reverse=True):
+        one = {y: b[0] for b in bs for y in b}
+        f = lambda x: one.get(x, x)
+        put = lambda ls: unique([(s, f(x), p, rename(ts, f)) for s, x, p, ts in ls])
+        h, b = [l for l in put(H) if l[0] == 'neg' or not (l[2] in dec.refl and l[3] == [('var', l[1])])], put(B)
+        q, av = list(dict.fromkeys(map(f, Q))), {f(x) for x in names}
+        if len(bs) == len(names) or well_formed(h, b, q, av, dec) and set(agents_of(h, b, q)[1]) == set(map(f, created)):
+            yield h, b, q, av, one
+
+
+def unique(ls):
+    return [l for n, l in enumerate(ls) if l not in ls[:n]]
+
+
+def conditions(d, contract, supers, texts, dec):
+    out = []
+    for H, B, Q, av, one in cases(d, dec):
+        out += conditions_of(d[1], H, B, Q, av, one, contract, supers, texts, dec)
+    return out
+
+
+def conditions_of(N, H, B, Q, av, one, contract, supers, texts, dec):
     out, c = [], [0]
-    name = lambda a: ('at', a[1], 'undertook' if a[2] == 'undertake' else a[2], a[3])
-    H, B = [(l[0], name(l[1])) for l in H], [(l[0], name(l[1])) for l in B]
-    H = [(s, ('at', a[1], a[2], opened(a[3], c))) for s, a in H]        # an implication with the anonymous variable in its head is not mapped
-    ags = list(dict.fromkeys([a[1] for s, a in H + B] + Q))
-    inbody = {x for s, a in B for x in vs(a[-1]) | {a[1]}}
-    created = [x for x in ags if Q and x not in Q and x not in inbody]
+    kinds, derived = dec.kinds, dec.derived
+    ags, created = agents_of(H, B, Q)
     for z in created:
         for t in [contract] + supers[contract]:
-            if ('pos', ('at', z, 'undertook', [('con', t)])) not in H:
-                H.append(('pos', ('at', z, 'undertook', [('con', t)])))
-    free = [a[3][0][1] for s, a in H if s == 'pos' and a[2] == 'undertook' and a[3][0][0] == 'var']
+            if ('pos', z, 'undertook', [('con', t)]) not in H:
+                H.append(('pos', z, 'undertook', [('con', t)]))
+    free = [ts[0][1] for s, x, p, ts in H if s == 'pos' and p == 'undertook' and ts[0][0] == 'var']
     for t in (texts if free else [None]):
         i = Imp()
         th = {v: ('con', t) for v in free}
         val = lambda ts: subst(ts, th)
-        i.N, i.ags, i.Q, i.created, i.av = N, ags, Q, created, set(Av) | set(ags)
-        i.H = [(s, a[1], a[2], val(a[3])) for s, a in H]
+        i.N, i.ags, i.Q, i.created, i.av = N, ags, Q, created, av
+        i.of = {x: {y for y in one if one[y] == x} for x in ags}        # the variables of N in whose place x is
+        i.H = [(s, x, p, val(marked(ts))) for s, x, p, ts in H]        # of the volition: no term is an anonymous variable
         i.adds, i.rems, i.req, i.forb, i.und, i.plain, i.der = {}, {}, {}, {}, {}, {}, {}
         for x in ags:
             i.adds[x] = [(p, ts) for s, y, p, ts in i.H if y == x and s == 'pos']
-            i.rems[x] = [(p, ts) for s, y, p, ts in i.H if y == x and s == 'neg']
-            at = [(s, a[2], val(a[3])) for s, a in B if a[1] == x]
+            i.rems[x] = [(p, val(opened(ts, c))) for s, y, p, ts in H if y == x and s == 'neg']
+            at = [(s, p, val(ts)) for s, y, p, ts in B if y == x]
             prim = [l for l in at if kinds.get(l[1], 'primitive') == 'primitive']
             req, forb = [(p, ts) for s, p, ts in prim if s == 'pos'], [(p, ts) for s, p, ts in prim if s == 'neg']
             i.und[x] = und = [ts[0][1] for p, ts in i.adds[x] if p == 'undertook']
@@ -122,6 +214,24 @@ def conditions(d, contract, supers, texts, kinds, derived):
             i.plain[x] = all(l in prim for l in at) and x not in created and not und
         out.append(i)
     return out
+
+
+def marked(t):
+    """The term with a constant in place of each anonymous variable."""
+    return list(map(marked, t)) if isinstance(t, list) else ('con', '_') if t == 'any' else (t[0], t[1], marked(t[2])) if t[0] == 'fn' else t
+
+
+def removes(ts, us, th):
+    """By th the removal of the atom ts of the other implication removes each instance of us: an opened variable, as _1,
+    is any term."""
+    if isinstance(ts, list):
+        return len(ts) == len(us) and all(removes(t, u, th) for t, u in zip(ts, us))
+    if ts[0] == 'var' and ts[1].startswith('_'):
+        return True
+    u = walk(us, th)
+    if ts[0] == 'fn':
+        return u[0] == 'fn' and u[1] == ts[1] and removes(ts[2], u[2], th)
+    return walk(rename(ts, new), th) == u
 
 
 def walk(t, th):
@@ -187,15 +297,21 @@ class Check:
     def __init__(self, term, why):
         _, decls, contracts = parse(term)
         self.why = why
-        self.kinds, self.refl, self.func, derived = {}, set(), set(), {}
+        self.kinds, self.refl, self.func, self.fun, self.count, self.derived, given = {}, set(), set(), set(), set(), {}, {}
         for d in decls:
             self.kinds[d[1]] = d[0]
             if d[0] == 'derived':
-                derived[d[1]] = [l[1][2] for l in d[5] if l[0] in ('pos', 'neg')]
-            else:
-                (self.refl.add(d[1]) if 'reflexive' in d[2] else None, self.func.add(d[1]) if d[0] == 'primitive' and 'functional' in d[2] else None)
+                given[d[1]] = [l[1][2] for l in d[5]]
+                continue
+            for mod, s in (('reflexive', self.refl), ('counted', self.count), ('functional', self.func if d[0] == 'primitive' else self.fun)):
+                if mod in d[2]:
+                    s.add(d[1])
+            if d[0] == 'computable':
+                self.derived[d[1]] = {'undertook' if p == 'undertake' else p for p in d[4]}
+        for p, ps in given.items():
+            self.derived[p] = {q for x in ps for q in self.derived.get(x, {x})}
         supers = {c[1]: c[2] for c in contracts}
-        self.imps = [i for c in contracts for d in c[3] for i in conditions(d, c[1], supers, [k[1] for k in contracts], self.kinds, derived)]
+        self.imps = [i for c in contracts for d in c[3] for i in conditions(d, c[1], supers, [k[1] for k in contracts], self)]
         self.voters = {}
 
     def open(self, i, x, a):
@@ -205,7 +321,7 @@ class Check:
 
     def direct(self, i, x, v, y, u):
         """The atom v at x rests directly on u at y, each with no anonymous variable, for each act of i."""
-        if not self.open(i, x, v):
+        if not self.open(i, x, v) or {u[0], v[0]} & self.count:
             return False
         for d in self.imps:
             for z in d.ags:
@@ -215,7 +331,7 @@ class Check:
                         return False
                 for w in d.rems[z]:
                     th = meet(y, u, z, w, i, d)
-                    if th is not None and (not self.has(d, d.rems, th, x, v) or self.adds_again(i, x, v, d, th)):
+                    if th is not None and (not self.gone(d, th, x, v) or self.adds_again(i, x, v, d, th)):
                         return False
         return True
 
@@ -229,6 +345,15 @@ class Check:
         goal = (walk(('var', y), th), u[0], subst(u[1], th))
         return any((walk(('var', new(z)), th), p, subst(rename(ts, new), th)) == goal for z in d.ags for p, ts in atoms[z])
 
+    def gone(self, d, th, x, v):
+        """By th the implication d removes each instance of v at x."""
+        at = walk(('var', x), th)
+        return any(p == v[0] and walk(('var', new(z)), th) == at and removes(ts, v[1], th) for z in d.ags for p, ts in d.rems[z])
+
+    def votes(self, i, x):
+        """The agent x of i is a voter: one of the variables in whose place it is votes."""
+        return bool(i.of[x] & self.voters[i.N])
+
     def rests(self, i, x, v, y, us):
         """v at x rests directly on one of the atoms us at y."""
         return not has_any(v[1]) and any(not has_any(u[1]) and self.direct(i, x, v, y, u) for u in us)
@@ -236,7 +361,7 @@ class Check:
     def fails(self, i, x):
         """The condition of Definition "Check of the Voters" that is not proved at the agent x of i, or None; and the
         implications that add a delivery by which it fails at a voter."""
-        V = self.voters[i.N]
+        V = [m for m in i.ags if self.votes(i, m)]
         if x in V:
             for d, z, w in self.deliveries:
                 for a in i.adds[x] + i.rems[x]:
@@ -251,10 +376,10 @@ class Check:
         if not i.plain[x] or not all(self.open(i, x, u) for u in i.forb[x]):
             return 'not plain', i
         for u in i.req[x]:
-            if not any(self.rests(i, m, v, x, [u]) for m in i.ags if m in V for v in i.req[m]):
+            if not any(self.rests(i, m, v, x, [u]) for m in V for v in i.req[m]):
                 return 'requires %s' % (u,), i
         for u in i.forb[x]:
-            if not any(self.rests(i, x, u, m, i.forb[m]) for m in i.ags if m in V):
+            if not any(self.rests(i, x, u, m, i.forb[m]) for m in V):
                 return 'forbids %s' % (u,), i
         return None
 
@@ -265,8 +390,8 @@ class Check:
             grew = False
             for i, d, th in self.pairs:
                 for x in i.ags:
-                    if x not in self.voters[i.N] and any(walk(('var', new(y)), th) == walk(('var', x), th) for y in self.voters[d.N]):
-                        self.voters[i.N].add(x)
+                    if not i.of[x] <= self.voters[i.N] and any(self.votes(d, y) and walk(('var', new(y)), th) == walk(('var', x), th) for y in d.ags):
+                        self.voters[i.N] |= i.of[x]
                         grew = True
 
     def one_volition(self, i, d):
@@ -291,12 +416,12 @@ class Check:
 
     def find(self):
         for i in self.imps:
-            must = set(i.ags) if not i.Q or i.created else set(i.Q) | {x for x in i.ags if i.rems[x] or any(p in self.func for p, ts in i.adds[x])}
-            self.voters.setdefault(i.N, set()).update(must)
+            must = i.ags if not i.Q or i.created else [x for x in i.ags if x in i.Q or i.rems[x] or any(p in self.func | self.count for p, ts in i.adds[x])]
+            self.voters.setdefault(i.N, set()).update(y for x in must for y in i.of[x])
         self.pairs = [(i, d, th) for i in self.imps for d in self.imps for th in self.one_volition(i, d)]
         self.share()
         while True:
-            self.deliveries = [(d, z, w) for d in self.imps for z in d.ags if z not in self.voters[d.N] for w in d.adds[z]]
+            self.deliveries = [(d, z, w) for d in self.imps for z in d.ags if not self.votes(d, z) for w in d.adds[z]]
             more = {}
             for i in self.imps:
                 for x in i.ags:
@@ -307,11 +432,11 @@ class Check:
                 break
             for i in self.imps:
                 if i.N in more:
-                    self.voters[i.N] |= set(i.ags)
+                    self.voters[i.N] |= {y for x in i.ags for y in i.of[x]}
                     if self.why:
                         print(more[i.N], file=sys.stderr)
             self.share()
-        return [(N, x) for N, x in dict.fromkeys((i.N, x) for i in self.imps for x in i.ags) if x not in self.voters[N]]
+        return [(N, x) for N, x in dict.fromkeys((i.N, y) for i in self.imps for x in i.ags for y in sorted(i.of[x])) if x not in self.voters[N]]
 
 
 def main():
