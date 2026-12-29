@@ -7,7 +7,7 @@
 // boot goal.
 //
 // This is per-goal program selection — the same seam the engine's own initial
-// goal uses (rt.setGoalProgram + the Scheduler's rt.runners fallback) — NOT the
+// goal uses (its record's program key + the Scheduler's rt.runners fallback) — NOT the
 // retired cross-module dispatch routing: `run` starts a new
 // goal tree on a module; it routes no cross-unit call.
 //
@@ -19,7 +19,6 @@ import '../runtime/runtime.dart';
 import '../runtime/body_kernels.dart'
     show BodyKernelResult, bindResult, bytesToHex, kernelAbort;
 import '../runtime/terms.dart';
-import '../runtime/machine_state.dart' show GoalRef;
 import '../wire/artefact.dart' show Artefact;
 import '../bytecode/runner.dart' show CallEnv;
 import '../analysis/type_checker/type_identity.dart'
@@ -215,11 +214,9 @@ BodyKernelResult _activate(
     slots[i] = VarRef(reader);
   }
 
-  final newGoalId = rt.nextGoalId++;
-  rt.setGoalEnv(newGoalId, CallEnv(args: slots));
-  rt.setGoalProgram(newGoalId, key);
-  rt.setGoalModule(newGoalId, module);
-  rt.gq.enqueue(GoalRef(newGoalId, entry));
+  rt.gq.enqueue(rt.addGoal(CallEnv(args: slots), entry)
+    ..program = key
+    ..module = module);
   return BodyKernelResult.success;
 }
 

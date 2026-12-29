@@ -39,7 +39,6 @@ import 'package:glp_runtime/bytecode/opcodes.dart'
 import 'package:glp_runtime/engine_v2/code_image.dart';
 import 'package:glp_runtime/engine_v2/step_outcome.dart';
 import 'package:glp_runtime/runtime/terms.dart';
-import 'package:glp_runtime/runtime/machine_state.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
 import 'package:glp_runtime/runtime/scheduler.dart' show formatGoalText;
 import 'package:glp_runtime/wire/artefact.dart';
@@ -705,7 +704,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
         }
         // Expose the calling goal to the kernel (self_module and friends): the
         // (rt, args) signature carries no goal handle.
-        cx.rt.currentGoalId = cx.goalId;
+        cx.rt.setCurrentGoal(cx.goal);
         final result = kernel(cx.rt, args);
         if (result == BodyKernelResult.abort) {
           print('ERROR: Body kernel ${symbol.name}/$arity aborted');
@@ -744,8 +743,6 @@ class ByteRunner with OpExecutors implements GoalRunner {
 
     // Compiled callee — enqueue a new goal at its entry byte offset.
     final newEnv = CallEnv.ofList(cx.argSlots.toList());
-    final newGoalId = cx.rt.nextGoalId++;
-    final newGoalRef = GoalRef(newGoalId, symbol.codeOffset);
 
     // Format the spawned goal for the reduction trace, where the run keeps one.
     if (cx.tracing) {
@@ -757,13 +754,13 @@ class ByteRunner with OpExecutors implements GoalRunner {
     // where it has one, so the scheduler routes the child to the same runner;
     // and the parent's module value, since a spawned goal runs its parent's
     // module (its PC indexes into that module's code).
-    final parent = cx.rt.goalRecordOf(cx.goalId);
-    final child = cx.rt.addGoal(newGoalId, newEnv);
-    final parentProgram = parent?.program;
-    if (parentProgram != null) child.setProgram(parentProgram);
-    child.setModule(parent?.module);
+    final parent = cx.goal;
+    final child = cx.rt.addGoal(newEnv, symbol.codeOffset);
+    final parentProgram = parent.program;
+    if (parentProgram != null) child.program = parentProgram;
+    child.module = parent.module;
 
-    cx.rt.gq.enqueue(newGoalRef);
+    cx.rt.gq.enqueue(child);
 
     cx.argSlots.clear();
     return null;
@@ -834,8 +831,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
 
     // Tail-recursion fairness (ISA §9.2): spend the tail budget; on exhaustion,
     // re-enqueue at the entry byte offset and yield.
-    if (cx.rt.tailReduce(cx.goalId)) {
-      cx.rt.gq.enqueue(GoalRef(cx.goalId, entryByte));
+    if (cx.rt.tailReduceGoal(cx.goal)) {
+      cx.rt.gq.enqueue(cx.goal..pc = entryByte);
       return (RunResult.yielded, null);
     }
 

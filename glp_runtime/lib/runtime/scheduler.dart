@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'goal_record.dart';
 import 'runtime.dart';
 import 'package:glp_runtime/bytecode/runner.dart';
 import 'terms.dart';
@@ -61,7 +62,7 @@ class Scheduler {
 
   RunnerContext _takeContext() => _contexts.isNotEmpty
       ? _contexts.removeLast()
-      : RunnerContext(rt: rt, goalId: 0, kappa: 0);
+      : RunnerContext(rt: rt, goal: GoalRecord(0), kappa: 0);
 
   void _returnContext(RunnerContext cx) => _contexts.add(cx);
 
@@ -253,6 +254,11 @@ class Scheduler {
     return formatGoalText(procName, env.arg, _formatTerm);
   }
 
+  /// The name of the procedure whose entry is [pc] in [runner]'s code, for the
+  /// trace and for a goal's text.
+  static String _procName(GoalRunner? runner, int pc) =>
+      runner?.procNameForPc(pc) ?? '?';
+
   /// [text] with the `/arity` suffix dropped from each procedure name,
   /// standard GLP syntax for the trace and the suspended list.
   static String _stripArity(String text) =>
@@ -271,8 +277,16 @@ class Scheduler {
   /// is the result's [DrainResult.goalsRun]; [goalIds], when given, has the
   /// id of each appended as it is taken.
   DrainResult drainWithStatus({int maxCycles = 1000, bool debug = false, bool debugOutput = false, List<int>? goalIds}) {
-    // Track suspended goals by ID, each with the means to its text.
-    final suspendedGoals = <int, String Function()>{};
+    // The goals this drain leaves suspended carry its number, each with its
+    // place in the order of their suspensions (GoalRecord.suspendedInDrain);
+    // here is how many they are.
+    final drain = rt.beginDrain();
+    var suspendedHere = 0;
+    var suspensions = 0;
+    // The runner of the last goal's program: nearly every goal's program is
+    // the one before it's, and a drain adds a runner under a new key alone.
+    Object? lastProgram;
+    GoalRunner? lastRunner;
     var cycles = 0;
     var reductions = 0;
     // F at entry: a goal that failed in an earlier drain has already been
@@ -309,23 +323,26 @@ class Scheduler {
       final act = rt.gq.dequeue();
       if (act == null) break;
       goalIds?.add(act.id);
-      final record = rt.goalRecordOf(act.id);
-      final env = record?.env;
-      final program = record?.program;
-      var runner = runners[program];
-      // Fall back to rt.runners (runtime-registered runners, if any)
-      runner ??= rt.runners[program];
-      if (runner == null) {
-        throw StateError('No runner found for program $program for goal ${act.id}');
+      final goal = rt.goalOf(act);
+      final env = goal.env;
+      final program = goal.program;
+      var runner = lastRunner;
+      if (runner == null || !identical(program, lastProgram)) {
+        // Fall back to rt.runners (runtime-registered runners, if any)
+        runner = runners[program] ?? rt.runners[program];
+        if (runner == null) {
+          throw StateError('No runner found for program $program for goal ${goal.id}');
+        }
+        lastProgram = program;
+        lastRunner = runner;
       }
-      // Find procedure name from PC for trace
-      final procName = runner.procNameForPc(act.pc) ?? '?';
+      final pc = goal.pc;
       // The goal's text is made only where it is read: the trace, when the
       // drain is traced; F, when the goal fails; and the suspended list, when
       // a caller reads it.  Until 2026-10-02 every goal was formatted before
       // its reduction, traced or not, so a reduction cost time in the size of
       // its goal's terms (d43543ee, 2025-11-09).
-      final goalStr = debug ? _formatGoal(procName, env) : null;
+      final goalStr = debug ? _formatGoal(_procName(runner, pc), env) : null;
 
       // Create context, with the reduction callback for the trace when the
       // drain is traced.  Whether the goal reduced is the context's [reduced],
@@ -335,11 +352,11 @@ class Scheduler {
       // that reduced read as failed when the callback was not set).
       final cx = _takeContext();
       cx.reset(
-        goalId: act.id,
-        kappa: act.pc,
+        goal: goal,
+        kappa: pc,
         env: env,
         goalHead: goalStr,
-        goalProcName: procName,
+        goalProcName: debug ? _procName(runner, pc) : null,
         debugOutput: debugOutput,
         termFormatter: _termFormatter,
         onReduction: onReduction,
@@ -351,15 +368,20 @@ class Scheduler {
       final hadReduction = cx.reduced;
       reductions += cx.reductions;
       _returnContext(cx);
-      if (hadReduction) suspendedGoals.remove(act.id);
+      if (hadReduction && goal.suspendedInDrain == drain) {
+        goal.suspendedInDrain = 0;
+        suspendedHere--;
+      }
 
       // Track suspended goals (always, not just in debug mode)
       if (result == RunResult.suspended) {
-        // Track this suspended goal: its text is the traced one, or is made
-        // when the suspended list is read.
-        suspendedGoals[act.id] = goalStr != null
-            ? () => goalStr
-            : () => _formatGoal(procName, env);
+        // A goal suspended before in this drain, and not reduced since, keeps
+        // its place.
+        if (goal.suspendedInDrain != drain) {
+          goal.suspendedInDrain = drain;
+          goal.suspendedSince = ++suspensions;
+          suspendedHere++;
+        }
         // Show suspension if debug and no reduction
         if (debug && !hadReduction) {
           _trace('${_stripArity(goalStr!)} → suspended');
@@ -379,14 +401,14 @@ class Scheduler {
           // keeps reducing; F alone decides the run's status, below.  A goal
           // that failed made no binding, so its text now is its text before
           // the run.
-          rt.failedGoals.add(goalStr ?? _formatGoal(procName, env));
-          suspendedGoals.remove(act.id);
-        } else {
-          // Goal terminated successfully (with reduction) - remove from suspended list
-          suspendedGoals.remove(act.id);
+          rt.failedGoals.add(goalStr ?? _formatGoal(_procName(runner, pc), env));
+          if (goal.suspendedInDrain == drain) {
+            goal.suspendedInDrain = 0;
+            suspendedHere--;
+          }
         }
         // Either way the goal has ended and its state goes with it.
-        rt.goalEnded(act.id);
+        rt.goalEnded(goal);
       }
       cycles++;
     }
@@ -415,14 +437,32 @@ class Scheduler {
       status = ExecutionStatus.capped;
     } else if (hasFailed) {
       status = ExecutionStatus.failed;
-    } else if (suspendedGoals.isNotEmpty) {
+    } else if (suspendedHere > 0) {
       status = ExecutionStatus.suspended;
     } else {
       status = ExecutionStatus.succeeded;
     }
 
-    List<String> suspendedList() =>
-        suspendedGoals.values.map((g) => _stripArity(g())).toList();
+    // The text of the goals left suspended, in the order they suspended: the
+    // goals found now, each written when the list is read.  A capped drain,
+    // which drains again as a rule, finds them too when its list is read.
+    List<(String, CallEnv?)> left() {
+      if (suspendedHere == 0) return const [];
+      final goals = [
+        for (final g in rt.heldGoals)
+          if (g.suspendedInDrain == drain) g
+      ]..sort((a, b) => a.suspendedSince.compareTo(b.suspendedSince));
+      return [
+        for (final g in goals)
+          (_procName(runners[g.program] ?? rt.runners[g.program], g.pc), g.env)
+      ];
+    }
+
+    final found = status == ExecutionStatus.capped ? null : left();
+    List<String> suspendedList() => [
+          for (final (name, env) in found ?? left())
+            _stripArity(_formatGoal(name, env))
+        ];
 
     // Collect blocking readers from runtime's suspended set
     // rt.suspended maps reader addr -> Set<GoalRef> of goals blocked on that reader

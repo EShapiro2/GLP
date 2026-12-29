@@ -607,8 +607,9 @@ class HeapFCP {
   static void _walkAndActivate(SuspensionListNode? list, List<GoalRef> activations) {
     var current = list;
     while (current != null) {
-      if (current.armed) {
-        activations.add(GoalRef(current.goalId!, current.resumePC));
+      final goal = current.record.goal;
+      if (goal != null) {
+        activations.add(goal);
         current.record.disarm();
       }
       current = current.next;

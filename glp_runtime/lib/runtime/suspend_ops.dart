@@ -21,8 +21,12 @@ class SuspendOps {
     required Set<HeapCell> readerVarIds,
   }) {
     // Create ONE shared suspension record
-    final sharedRecord = SuspensionRecord(goalId, kappa);
+    suspend(heap, SuspensionRecord(goalId, kappa), readerVarIds);
+  }
 
+  /// Add [sharedRecord], a goal's suspension, to each of [readerVarIds].
+  static void suspend(HeapFCP heap, SuspensionRecord sharedRecord,
+      Iterable<HeapCell> readerVarIds) {
     // Add suspension to each variable
     for (final addr in readerVarIds) {
       _suspendOnVariable(heap, addr, sharedRecord);

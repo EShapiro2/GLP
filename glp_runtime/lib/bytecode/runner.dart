@@ -1,5 +1,6 @@
 import 'dart:collection' show Queue, SetBase;
 
+import 'package:glp_runtime/runtime/goal_record.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
@@ -297,7 +298,8 @@ void _skipSubterm(RunnerContext cx) {
 
 class RunnerContext {
   final GlpRuntime rt;
-  int goalId;
+  GoalRecord goal;
+  int get goalId => goal.id;
   int kappa;  // Mutable - updated by Requeue for tail calls
   CallEnv env;
   final WriterBindings sigmaHat = WriterBindings(); // σ̂w: tentative writer bindings
@@ -448,7 +450,7 @@ class RunnerContext {
 
   RunnerContext({
     required this.rt,
-    required this.goalId,
+    required this.goal,
     required this.kappa,
     CallEnv? env,
     this.goalHead,
@@ -458,12 +460,12 @@ class RunnerContext {
     this.termFormatter,
   }) : env = env ?? CallEnv();
 
-  /// Make this context the one for a run of goal [goalId]: every field set as
+  /// Make this context the one for a run of [goal]: every field set as
   /// the constructor sets it, the containers emptied.  One context serves a
   /// scheduler's runs in turn, as the FCP machine's worker state serves every
   /// process ([Scheduler]); until 2026-11-02 each run made its own.
   void reset({
-    required int goalId,
+    required GoalRecord goal,
     required int kappa,
     CallEnv? env,
     String? goalHead,
@@ -472,7 +474,7 @@ class RunnerContext {
     bool debugOutput = false,
     String Function(Term, {bool markReaders})? termFormatter,
   }) {
-    this.goalId = goalId;
+    this.goal = goal;
     this.kappa = kappa;
     this.env = env ?? CallEnv();
     this.goalHead = goalHead;
@@ -1407,12 +1409,12 @@ int _compareCharacterCodes(String a, String b) {
 /// keeps suspending on its reader until the timer has fired.
 GuardResult _waitOnTimer(RunnerContext cx, int deadline) {
   // Check if this goal already has a pending wait
-  final existingReader = cx.rt.getWaitReader(cx.goalId);
+  final existingReader = cx.goal.wait?.reader;
   if (existingReader != null) {
     // Goal resumed after suspension - check if timer fired
     if (cx.rt.heap.isFullyBound(existingReader)) {
       // Timer fired, reader is bound - clear state and succeed
-      cx.rt.clearWaitState(cx.goalId);
+      cx.goal.wait = null;
       return GuardResult.success;
     } else {
       // Timer hasn't fired yet - keep suspending on same reader
@@ -1425,7 +1427,7 @@ GuardResult _waitOnTimer(RunnerContext cx, int deadline) {
   final (writerAddr, readerAddr) = cx.rt.heap.allocateVariable();
 
   // Store wait state for this goal
-  cx.rt.setWaitReader(cx.goalId, readerAddr);
+  final wait = cx.rt.beginWait(cx.goal, readerAddr);
 
   // Arm the timer that binds the writer when it fires, and count it pending
   // until its firing is applied ([GlpRuntime.armWait], where the firing's
@@ -1433,7 +1435,7 @@ GuardResult _waitOnTimer(RunnerContext cx, int deadline) {
   // GlpRuntime.armWait now holds, which a restart shares to re-arm a
   // restored wait ([GlpRuntime.rearmRestoredWaits]; GLP Task 5a,
   // requirement 5).
-  cx.rt.armWait(cx.goalId, deadline, writerAddr, readerAddr);
+  cx.rt.armWait(cx.goal, wait, deadline, writerAddr);
 
   // Suspend on the timer's reader, which the runtime binds: it is no
   // reader of the guard's argument ([_guardUndecided] decides those).
@@ -2729,7 +2731,7 @@ mixin OpExecutors {
   /// suspension side effect itself (loop-agnostic: uses cx.goalId/kappa/U).
   StepOutcome execNoMoreClauses(RunnerContext cx) {
     if (cx.U.isNotEmpty) {
-      cx.rt.suspendGoalFCP(goalId: cx.goalId, kappa: cx.kappa, readerVarIds: cx.U);
+      cx.rt.suspendGoal(cx.goal, cx.kappa, cx.U);
       cx.U.clear();
       cx.inBody = false;
       return StepOutcome.suspended;
@@ -2845,7 +2847,7 @@ mixin OpExecutors {
     // The clause commits: a wait the goal began under a guard of another
     // clause is over ([Runtime.releaseWait]).  A wait under this clause's own
     // guard was cleared when the guard succeeded.
-    cx.rt.releaseWait(cx.goalId);
+    cx.rt.releaseWait(cx.goal);
 
     // Convert tentative structures to real Terms before committing, in place,
     // and enforce WxW: writer→writer bindings are prohibited.

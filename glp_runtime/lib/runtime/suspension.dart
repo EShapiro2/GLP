@@ -3,21 +3,32 @@
 /// Activated once, then disarmed to prevent double-activation
 library;
 
+import 'machine_state.dart';
+
 /// Shared suspension state (one per suspended goal)
 /// Multiple SuspensionListNodes can point to the same record
 class SuspensionRecord {
-  int? goalId;        // Process ID - nullable for disarming
+  /// The goal suspended, null once this record is disarmed.  In a run it is
+  /// the goal's own record (goal_record.dart), which a binding puts back in
+  /// the queue as it is.
+  GoalRef? goal;
   final int resumePC; // Where to resume (kappa - procedure entry point)
 
-  SuspensionRecord(this.goalId, this.resumePC);
+  SuspensionRecord(int? goalId, this.resumePC)
+      : goal = goalId == null ? null : GoalRef(goalId, resumePC);
+
+  /// The record of a suspension of [goal], which goes on at its [GoalRef.pc].
+  SuspensionRecord.of(GoalRef this.goal) : resumePC = goal.pc;
+
+  int? get goalId => goal?.id;
 
   /// Disarm this record (prevent future activation)
   void disarm() {
-    goalId = null;
+    goal = null;
   }
 
   /// Check if this record is armed (can activate)
-  bool get armed => goalId != null;
+  bool get armed => goal != null;
 
   @override
   String toString() => 'SuspensionRecord(goal=$goalId, pc=$resumePC, armed=$armed)';

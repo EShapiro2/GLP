@@ -21,7 +21,6 @@ import 'package:glp_runtime/engine_v2/code_image.dart' show CodeImage;
 import 'package:glp_runtime/engine_v2/interp.dart';
 import 'package:glp_runtime/engine_v2/module_kernels.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
-import 'package:glp_runtime/runtime/machine_state.dart';
 import 'package:glp_runtime/runtime/scheduler.dart';
 import 'package:glp_runtime/runtime/external_io.dart' show InputInjector;
 import 'package:glp_runtime/runtime/terms.dart' as rt;
@@ -1109,15 +1108,14 @@ class GlpEngine {
       }
 
       // Each goal's id is the runtime's next, as every goal's is.
-      final goalId = _runtime.nextGoalId++;
-      _runtime.setGoalEnv(goalId, CallEnv(args: argSlots));
-      _runtime.setGoalProgram(goalId, 'main');
+      final goal = _runtime.addGoal(CallEnv(args: argSlots), entries[g]);
+      goal.program = 'main';
       // The goal carries its module value — the loaded app's artefact (h(M) +
       // code) — read back by `self_module`.
       if (_appModule != null) {
-        _runtime.setGoalModule(goalId, _appModule);
+        goal.module = _appModule;
       }
-      _runtime.gq.enqueue(GoalRef(goalId, entries[g]));
+      _runtime.gq.enqueue(goal);
     }
     scheduler.setQueryVarNames(queryVarWriters);
 
