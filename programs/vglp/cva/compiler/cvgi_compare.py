@@ -94,7 +94,7 @@ def python(path):
 
 
 def glp(path):
-    ds, ms, imps, twice, ended = {}, {}, collections.Counter(), 0, False
+    ds, ms, imps, twice, ended, left = {}, {}, collections.Counter(), 0, False, set()
     for line in open(path, encoding='utf-8'):
         line = re.sub(r'^(GLP> )+', '', line.rstrip('\n'))
         if line.startswith('→'):
@@ -108,11 +108,13 @@ def glp(path):
             imps[key(a[0], head, body, a[4])] += 1
         elif f == 'mapped':
             ms[a[0]] = tuple(a[1:])
+        elif f == 'not_mapped':
+            left.add(a[0])
         elif f == 'decl':
             kind, b = a[0]
             ds[b[0]] = ('derived', [], b[1], ['%s(%s)' % (b[0], ','.join([b[2]] + b[3]))] + sorted(literal(l) for l in b[4])) if kind == 'derived' else (kind, sorted(b[1]), b[2], None)
     assert ended, '%s: the goal did not succeed' % path
-    return ds, ms, imps, twice
+    return ds, {n: m for n, m in ms.items() if n not in left}, imps, twice
 
 
 def main():

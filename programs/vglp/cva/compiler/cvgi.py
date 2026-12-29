@@ -223,7 +223,28 @@ class Mapping:
                     k['tvars'] = d['tvars']
                     k['T'] = 't(%s)' % ','.join(k['fixed'].get(x, x) for x in d['tvars'])
             self.cases += cases
+            d['cases'] = cases
+        wrong = [k for k in self.cases if k['recs'] and not k['skip'] and self.must_vote(k)]
+        for k in wrong:
+            self.unmapped.append((k, 'not mapped: a recipient that Definition Voters, Recipient has as a voter'))
+            k['skip'] = True
+        for d in self.acts:
+            d['skip'] = all(k['skip'] for k in d['cases'])
         self.out = []
+
+    def must_vote(self, d):
+        """Definition "Voters, Recipient": an act with no guard, or that creates an agent, has no recipient.  A recipient
+        is no guard, has at it no negative literal and no atom of a functional predicate of the head, and votes on no act
+        with the volition of its act."""
+        if not d['Q'] or d['created']:
+            return True
+        for x in d['recs']:
+            if x in d['Q'] or any(l[0] or l[1] in d['func'] for l in d['H'] if l[2][0] == x):
+                return True
+            for e in self.cases:
+                if not e['skip'] and any(th[y] == own.get(x, x) for own, th in self.same_volition(d, e) for y in e['voters']):
+                    return True
+        return False
 
     # ---- what the mapping reads of an implication
 
@@ -480,6 +501,7 @@ class Mapping:
             self.unmapped.append((d, 'no guard, and no initiator whose conditions name each other agent (W7 of the Calculus)'))
             return
         will = lambda x: L(False, 'willing', x, i)
+        cases = lambda x: (('willing', [will(x)], [(True, 'willing', (x, i))]), ('not willing', [(True, 'willing', (x, i))], []))   # also with no guard: an act with a guard may have the volition
         declined = lambda x: L(True, 'declined', x, i, '_', '_', '_', '_')
         creator = ([y for y in Q if y in d['inits']] or [None])[0] if d['created'] else None
         # Willing and Withdraw
@@ -557,7 +579,7 @@ class Mapping:
             # Decide
             open_ = [L(False, 'rec', p, att), L(False, 'busy', p, r), prop('An')]
             shut = [L(True, 'rec', p, att), L(True, 'busy', p, r)]
-            for wn, wb, wh in ((('willing', [will(p)], [(True, 'willing', (p, i))]),) if Q else (('with no guard', [], []),)):   # a proposer that is a guard commits only if it is willing
+            for wn, wb, wh in (cases(p)[:1] if Q else cases(p)):   # a proposer that is a guard commits only if it is willing
                 e('Decide', '%s, the commit, %s' % (by, wn),
                   self.Hx(d, p) + [L(False, 'log', p, com)] + wh + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + [L(True, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + [L(False, 'send', p, com, x) for x in d['ags'] if x != p],
                   open_ + wb + [L(False, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + self.w23(d, p, p))
@@ -581,15 +603,13 @@ class Mapping:
                 had = [L(False, 'rec', x, att), L(False, 'rec', x, yes), L(False, 'busy', x, r)]
                 gone = [L(True, 'rec', x, att), L(True, 'rec', x, yes), L(True, 'busy', x, r)]
                 for un, ub, uh in (('', [self.compl(wd)], []), (', which it wounded', [wd], [self.compl(wd)])):
-                    for wn, wb, wh in ((('willing', [will(x)], [(True, 'willing', (x, i))]), ('not willing', [(True, 'willing', (x, i))], [])) if Q else (('with no guard', [], []),)):
+                    for wn, wb, wh in cases(x):
                         e('Close', '%s, the commit, of %s, %s%s' % (by, x, wn, un), self.Hx(d, x) + [L(False, 'log', x, com)] + wh + gone + [L(True, 'rec', x, com)] + uh,
                           [L(False, 'rec', x, com)] + had + wb + self.w23(d, x, p) + ub)
                     e('Close', '%s, the abort, of %s, which voted yes%s' % (by, x, un), gone + [L(True, 'rec', x, 'abort(%s)' % r)] + uh, [L(False, 'rec', x, 'abort(%s)' % r)] + had + ub)
                 e('Close', '%s, the abort, of %s, which did not vote' % (by, x), [L(True, 'rec', x, att), L(True, 'rec', x, 'abort(%s)' % r)], [L(False, 'rec', x, 'abort(%s)' % r), L(False, 'rec', x, att), L(True, 'busy', x, r)])
             for x in d['recs']:
-                adds = [l for l in self.Hx(d, x) if not l[0]]
-                if len(adds) != len(self.Hx(d, x)):
-                    self.unmapped.append((d, 'the recipient %s: the act removes an atom at it (Definition "Deliveries", item 1)' % x))
+                adds = self.Hx(d, x)
                 for k in range(len(adds) + 1):
                     for has in itertools.combinations(adds, k):
                         new = [l for l in adds if l not in has]
