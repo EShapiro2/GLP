@@ -49,7 +49,7 @@ SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvo
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Financial Organisation', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
@@ -461,6 +461,18 @@ RULES = [
     ('Mutual Credit', 'logic-pragmas.txt', 'Pay: Denominated Currencies:4, only if every member is then in the red by at most 1000 coins.', 'Pay accepted coins: Denominated Currencies:4 Pay accepted coins, only if every member is then in the red by at most 1000 coins. Pay own accepted coins: Denominated Currencies:4 Pay own accepted coins, only if every member is then in the red by at most 1000 coins. Pay accepted coins to the issuer: Denominated Currencies:4 Pay accepted coins to the issuer, only if every member is then in the red by at most 1000 coins.'),
     # The Calculus, Definition Full text, item 1: the vocabulary says the lift, so the line `Kind of note' goes (Calculus T32, 2026-12-29)
     ('Denominated Coins', 'logic-pragmas.txt', '\nKind of note: note, Dollar-denominated y-notes of type t for y-notes of type t.', ''),
+    # Financial Organisation writes each act taken for an organisation (GO T20, 2026-12-29 17:53 UTC, items 8 and 9); Udi has not approved it
+    ('Bank', 'contract.txt', 'Bank inherits from Organisation and Denominated Currencies', 'Bank inherits from Financial Organisation'),
+    ('Bank', 'logic-pragmas.txt', 'Bank unites Organisation and Denominated Currencies, and extends the union', 'Bank inherits from Financial Organisation'),
+    ('Corporation', 'contract.txt', 'Corporation inherits from Organisation and Denominated Currencies', 'Corporation inherits from Financial Organisation'),
+    ('Corporation', 'logic-pragmas.txt', 'Corporation unites Organisation and Denominated Currencies, and extends the union', 'Corporation inherits from Financial Organisation'),
+    ('Cooperative', 'contract.txt', 'Cooperative inherits from Constitution and Denominated Currencies', 'Cooperative inherits from Constitution and Financial Organisation'),
+    ('Cooperative', 'logic-pragmas.txt', 'Cooperative unites Constitution and Denominated Currencies', 'Cooperative unites Constitution and Financial Organisation'),
+    ('Shares', 'contract.txt', 'Shares inherits from Organisation and Notes.', 'Shares inherits from Financial Organisation.'),
+    ('Shares', 'logic-pragmas.txt', 'Shares unites Organisation and Notes, and extends the union.', 'Shares inherits from Financial Organisation.'),
+    ('Shares', 'logic-pragmas.txt', 'x holds a share of z = note(x,z,share,*1); x holds n shares of z = note(x,z,share,*n); x holds exactly n shares of z = note(x,z,share,#n); z holds n shares of w in escrow from x for y on k = escrow_note(z,w,share,x,y,k,*n).', 'x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n); z holds n f-denominated shares of w in escrow from x for y on k = escrow_note(z,w,share,f,x,y,k,*n).'),
+    ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds exactly Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds exactly Held Dollar-denominated shares of Orga'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
