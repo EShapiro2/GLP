@@ -1,23 +1,23 @@
 Digital Programs
 Digital Programs is a subcontract of Digital Signing.
 A *program* is an item: compiled code, signed by its compiler, that gives the grassroots contract it is compiled from, its clauses and its speech-act schemas; its *developer* is its author. Alice *trusts* Carol *as a developer* when she has declared it and has not withdrawn the declaration.
-Alice, Bob, Carol and Erin are persons, Carol and Erin possibly Alice, Bob or one person, Prog a program.
+Alice, Bob, Carol and Erin are persons, Carol and Erin possibly Alice, Bob or one person, Frank and Grace parties, Prog a program, Seals and Chain signatures; in clause 3 Carol is possibly Grace.
 1. ◆ Publish: Carol may publish Prog by signing it. Carol attests that its schemas say what its clauses say, that it is the result of compiling the schemas, and that it is expected to behave correctly according to the contract.
 2. ■ Developer Trust. Trust: Alice may declare trust in Carol as a developer, provided Alice knows Carol. Untrust: Alice may withdraw her declaration of trust in Carol as a developer.
-3. ■ Offer: Carol may offer Prog of Erin to Alice, provided Carol holds Prog of Erin and Carol and Alice are friends. Carol offers it by forwarding it to Alice. Carry: Alice passes Erin's signature of Prog of Carol to Bob, provided Alice has passed Prog of Carol to Bob and Alice holds Prog of Carol signed by Erin.
+3. ■ Offer: Carol may offer Prog of Erin to Alice, provided Carol holds Prog of Erin and Carol and Alice are friends. Carol offers it by forwarding it to Alice. Carry own: Frank passes Prog of Frank to Grace with the signatures Chain, provided Frank is forwarding Prog of Frank to Grace, Grace is receiving Prog of Frank from Frank and Frank signs Prog first with Chain. Carry: Frank passes Prog of Carol to Grace with the signatures Chain, provided Frank is forwarding Prog of Carol to Grace, Grace is receiving Prog of Carol from Frank, Frank holds Prog of Carol with the signatures Seals and Frank signs Prog after Seals with Chain.
 4. ■ Install own: Alice may install her own Prog, provided Alice holds Prog of Alice and Alice is not leaving Prog of Alice. Install: Alice may install Prog of Carol, provided Alice holds Prog of Carol, Alice trusts Carol as a developer and Alice is not leaving Prog of Carol.
 5. ■ Invite: Alice may invite Bob to join in Prog of Carol, with the consent of Bob, provided Alice and Bob are friends, Alice has Prog of Carol installed, Bob trusts Carol as a developer and Bob is not leaving Prog of Carol. Bob then has the program installed, with Alice's signature added, and each is a participant of the program with the other.
 6. ■ Leave: Alice may leave Prog of Carol. Leave participant: Alice ends the participation with Bob in Prog of Carol, provided Alice is leaving Prog of Carol. Left: Alice completes the leaving of Prog of Carol, provided Alice is leaving Prog of Carol and Alice is not a participant of Prog of Carol with any.
 Logic pragmas.
-Vocabulary: x holds p of y = program(x,p,y); x holds p of y signed by z = signed_program(x,p,y,z); x has passed p of z to y = passed_program(x,p,z,y); x has passed z's signature of p of w to y = passed_signature_of_program(x,p,w,z,y); x trusts y as a developer = trusts_developer(x,y); x has p of y installed = installed(x,p,y); x is a participant of p of z with y = participant(x,p,z,y); x is leaving p of z = leaving(x,p,z).
-After x publishes p by signing it, which requires that x does not hold p of x: x holds p of x and x holds p of x signed by x.
+Vocabulary: x holds p of y = program(x,p,y); x holds p of y with the signatures s = signed_program(x,p,y,s); x is forwarding p of z to y = forwarding_program(x,p,z,y); y is receiving p of z from x = receiving_program(y,p,z,x); x trusts y as a developer = trusts_developer(x,y); x has p of y installed = installed(x,p,y); x is a participant of p of z with y = participant(x,p,z,y); x is leaving p of z = leaving(x,p,z).
+After x publishes p by signing it, which requires that x does not hold p of x: x holds p of x.
 After x declares trust in y as a developer, which requires that x does not trust y as a developer: x trusts y as a developer.
 After x withdraws x's declaration of trust in y as a developer, which requires that x trusts y as a developer: no longer x trusts y as a developer.
-After x offers p of z to y: y holds p of z, y holds p of z signed by x and x has passed p of z to y.
-After x passes z's signature of p of w to y, which requires that x has not passed z's signature of p of w to y: x has passed z's signature of p of w to y and y holds p of w signed by z.
+After x offers p of z to y: x is forwarding p of z to y and y is receiving p of z from x.
+After x passes p of z to y with the signatures s: no longer x is forwarding p of z to y, no longer y is receiving p of z from x, y holds p of z and y holds p of z with the signatures s.
 After x installs x's own p, which requires that x does not have p of x installed: x has p of x installed.
 After x installs p of z, which requires that x does not have p of z installed: x has p of z installed.
-After x invites y to join in p of z: y holds p of z, y holds p of z signed by x, x has passed p of z to y, y has p of z installed, x is a participant of p of z with y and y is a participant of p of z with x.
+After x invites y to join in p of z: x is forwarding p of z to y, y is receiving p of z from x, y has p of z installed, x is a participant of p of z with y and y is a participant of p of z with x.
 After x leaves p of z, which requires that x has p of z installed: no longer x has p of z installed and x is leaving p of z.
 After x ends the participation with y in p of z: no longer x is a participant of p of z with y and no longer y is a participant of p of z with x.
 After x completes the leaving of p of z: no longer x is leaving p of z.
