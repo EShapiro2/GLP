@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--show] --- runs of the printed contract, against the contracts.
 
-The paper: EShapiro2/IVMAT, Sections 2 and 3.  FILE is a contract that cvgi.py printed.  The program takes random runs
+The paper: EShapiro2/IVMAT at ec15001, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
 of it by the rules Will, Unwill and Act of the Calculus (Definition "Operational semantics": proper ground instances,
-R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 3 and tests:
+R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 4 and tests:
 
   - Proposition "Safety": each change of the value of sigma is a transition of the contracts that were mapped, by Will,
     by Unwill, or by Act of an act that is ready and willed for each of its guards, with the label of Definition
@@ -60,6 +60,11 @@ SCENARIOS = {
         ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('meet', ('bob', 'alice')),
         ('clear', ('alice', 'bob')), ('clear', ('bob', 'alice'))]),
 }
+
+
+def amended(head):
+    """The literals of a ground head in the order in which an act takes them: it removes, and then it adds."""
+    return sorted(head, key=lambda l: not l[0])
 
 
 # ---- ground terms: ('c', text) and ('f', name, (terms)); a set has its members in order
@@ -267,8 +272,6 @@ class World:
         head = []
         for l in imp['head']:
             a, args = env[l[3][0][1]][1], tuple(ground(t, env) for t in l[3][1:])
-            if self.has(a, l[2], args) != l[1]:
-                return None                              # R1: the literal does not change the configuration
             head.append((l[1], a, l[2], args))
         for x in imp['agents']:
             a = env[x][1]
@@ -325,7 +328,7 @@ class World:
                     yield head, agents, v, e
 
     def take(self, head, vol, guarded):
-        for neg, a, pred, args in head:
+        for neg, a, pred, args in amended(head):
             s = self.c[a].setdefault(pred, set())
             (s.discard if neg else s.add)(args)
         self.W = {(p, j) for (p, j) in self.W if j != vol}
@@ -362,7 +365,7 @@ class Sigma:
             for m in due[x]:
                 head, parts, vol, env, s = self.act(m[2][1][1], m[2][2])
                 duevol[x].add(vol)
-                for neg, a, pred, args in head:
+                for neg, a, pred, args in amended(head):
                     if a == x:
                         (c[x].discard if neg else c[x].add)((pred, args))
         W = set()
@@ -400,9 +403,6 @@ class Sigma:
             for l in s['body']:
                 if not any(True for _ in w.holds(l, env)):
                     return 'R1: %s does not hold' % show(l)
-            for neg, a, pred, args in head:
-                if ((pred, args) in c[a]) != neg:
-                    return 'R1: a literal of the head does not change the configuration'
             T = ('c', con.contract_of[name])
             for x in s['agents']:
                 a = env[x][1]
@@ -443,7 +443,7 @@ class Sigma:
                 if (e[g][1], vol) not in W0:
                     return 'the act of %s is not willed for %s' % (name, e[g][1])
             c2 = {x: set(c0[x]) for x in c0}
-            for neg, a, pred, args in head:
+            for neg, a, pred, args in amended(head):
                 (c2[a].discard if neg else c2[a].add)((pred, args))
             if {x: frozenset(c2[x]) for x in c2} != c1:
                 return 'the act of %s does not produce the configuration' % name

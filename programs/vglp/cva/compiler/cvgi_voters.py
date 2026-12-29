@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""cvgi_voters.py TERM [--why] [--atoms] --- the check of the voters, the test of voters(SET) of cvgi.glp.
+"""cvgi_voters.py TERM [--why] --- the check of the voters, the test of voters(SET) of cvgi.glp.
 
-The paper: EShapiro2/IVMAT at 8a826aa, Section 5 (sections/check.tex).  TERM is a file with the set of contracts that
+The paper: EShapiro2/IVMAT at 3fec158, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
 cvgi.py --term prints, its first line.  The program finds the voters of each implication of the set by the four steps of
 "Finding the voters", with the check on the implications, and prints the recipients as the list of recipient(N, X) that
-cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.  With
---atoms an atom may rest on another also where its predicate is reflexive, if it is no atom of the agent at which it is.
+cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
 
 The parts of the check, each by the paper:
   - conditions (Definition "Requires, Forbids, Plain"): what an implication requires, forbids, adds and removes at each of
@@ -118,7 +117,7 @@ def conditions(d, contract, supers, texts, kinds, derived):
                 req += [('undertook', [('con', s)]) for t2 in und for s in supers.get(t2, []) if s not in und]
                 if und and x not in Q:
                     forb.append(('person', []))
-            i.req[x], i.forb[x] = req, forb + [a for a in i.adds[x] if a not in forb]
+            i.req[x], i.forb[x] = req, forb
             i.der[x] = {q for s, p, ts in at for q in derived.get(p, ())}
             i.plain[x] = all(l in prim for l in at) and x not in created and not und
         out.append(i)
@@ -185,9 +184,9 @@ def meet(x, s, y, t, i, d):
 
 
 class Check:
-    def __init__(self, term, why, atoms):
+    def __init__(self, term, why):
         _, decls, contracts = parse(term)
-        self.why, self.atoms = why, atoms
+        self.why = why
         self.kinds, self.refl, self.func, derived = {}, set(), set(), {}
         for d in decls:
             self.kinds[d[1]] = d[0]
@@ -199,13 +198,14 @@ class Check:
         self.imps = [i for c in contracts for d in c[3] for i in conditions(d, c[1], supers, [k[1] for k in contracts], self.kinds, derived)]
         self.voters = {}
 
-    def open(self, x, a):
-        """The atom a at x is of a predicate that is neither person nor reflexive; with self.atoms, it is no atom of x."""
-        return a[0] != 'person' and (a[0] not in self.refl or self.atoms and a[1] != [('var', x)])
+    def open(self, i, x, a):
+        """The atom a at x is not person, and no atom of x is an instance of it: its predicate is not reflexive, or its
+        argument is another agent of an act of i."""
+        return a[0] != 'person' and (a[0] not in self.refl or a[1][0][0] == 'var' and a[1][0][1] in i.av - {x})
 
     def direct(self, i, x, v, y, u):
         """The atom v at x rests directly on u at y, each with no anonymous variable, for each act of i."""
-        if not self.open(x, v):
+        if not self.open(i, x, v):
             return False
         for d in self.imps:
             for z in d.ags:
@@ -215,9 +215,14 @@ class Check:
                         return False
                 for w in d.rems[z]:
                     th = meet(y, u, z, w, i, d)
-                    if th is not None and not self.has(d, d.rems, th, x, v):
+                    if th is not None and (not self.has(d, d.rems, th, x, v) or self.adds_again(i, x, v, d, th)):
                         return False
         return True
+
+    def adds_again(self, i, x, v, d, th):
+        """The implication d has a head atom, at the agent that by th is x, that unifies with v."""
+        at = walk(('var', x), th)
+        return any(walk(('var', new(z)), th) == at and meet(x, v, z, w, i, d) is not None for z in d.ags for w in d.adds[z])
 
     def has(self, d, atoms, th, y, u):
         """By th the implication d has u at y among its atoms."""
@@ -225,7 +230,7 @@ class Check:
         return any((walk(('var', new(z)), th), p, subst(rename(ts, new), th)) == goal for z in d.ags for p, ts in atoms[z])
 
     def rests(self, i, x, v, y, us):
-        """v at x, of a predicate that is neither person nor reflexive, rests directly on one of the atoms us at y."""
+        """v at x rests directly on one of the atoms us at y."""
         return not has_any(v[1]) and any(not has_any(u[1]) and self.direct(i, x, v, y, u) for u in us)
 
     def fails(self, i, x):
@@ -243,7 +248,7 @@ class Check:
                 if w[0] in i.der[x]:
                     return 'derives from a delivery', d
             return None
-        if not i.plain[x] or not all(self.open(x, u) for u in i.forb[x]):
+        if not i.plain[x] or not all(self.open(i, x, u) for u in i.forb[x]):
             return 'not plain', i
         for u in i.req[x]:
             if not any(self.rests(i, m, v, x, [u]) for m in i.ags if m in V for v in i.req[m]):
@@ -311,7 +316,7 @@ class Check:
 
 def main():
     a = sys.argv[1:]
-    c = Check(open(a[0], encoding='utf-8').readline(), '--why' in a, '--atoms' in a)
+    c = Check(open(a[0], encoding='utf-8').readline(), '--why' in a)
     print('[%s]' % ','.join("recipient('%s','%s')" % r for r in c.find()))
 
 

@@ -1,6 +1,6 @@
-%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT e9dcccd, Section 2, "The mapping", Figure 1 and the paragraphs after it).
+%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT ec15001, Section 3, "The mapping", Figure 1 and the paragraphs after it).
 %%
-%% voters(Set) prints the recipients that the check of Section 5 finds, and cvgi(Set) the contract with them.
+%% voters(Set) prints the recipients that the check of Section 6 finds, and cvgi(Set) the contract with them.
 %% cvgi(Set, Recipients) prints the contract, one term a line: the declarations, a term mapped for each implication of the set, and the implications.  mapping(Set, Recipients, Out) gives them as a list.  A set and the contract printed have implications in one form, that of Definition "Syntax" of the Calculus: x:s is at(x, P, Ts), P the predicate and Ts the arguments of s, and a computable atom that names no agent is calc(P, Ts).  cvgi.py --term prints the set of a contract with its supercontracts.
 
 %% --- The form of contracts and implications ---------------------------------
@@ -215,7 +215,7 @@ ls_prim([pos(at(X, P, Ts))|Ls], Ds, Ms?) :- ground(Ds?) |
 ls_prim([_|Ls], Ds, Ms?) :- otherwise | ls_prim(Ls?, Ds?, Ms).
 
 %% --- The implication as the mapping reads it --------------------------------
-%% undertook(T) for undertake(T), and a predicate of a contract with a name of the protocol gets another name (Section 2, "The mapping", the four kinds of predicates).
+%% undertook(T) for undertake(T), and a predicate of a contract with a name of the protocol gets another name (Section 3, "The mapping", the four kinds of predicates).
 procedure own_name(Constant?, Constant).
 own_name(undertake, undertook).
 own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, log, older, waiting, pending], A), own_name1(A?, P?, P1).
@@ -379,7 +379,7 @@ procedure u_vars(XLits?, XNames?, XNames).
 u_vars([], Vs, Vs?).
 u_vars([pos(at(_, undertook, [var(X)]))|Ls], Vs, Ws?) :- n_add(X?, Vs?, V1), u_vars(Ls?, V1?, Ws).
 u_vars([_|Ls], Vs, Ws?) :- otherwise | u_vars(Ls?, Vs?, Ws).
-%% An implication whose head has such a variable is mapped once for each contract as its value (Section 2, "Notation").
+%% An implication whose head has such a variable is mapped once for each contract as its value (Section 3, "Notation").
 procedure cases(XNames?, XNames?, Constant?, Constant?, XLits?, XLits?, XNames?, XNames?, XNames?, XNames?, XNames?, XTerm?, XNames?, XNames?, XActs?, XActs).
 cases([], _, N, G, H, B, Q, Ag, Cr, Av, Vs, T, In, Rs, As, [A?|As?]) :- act_4(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, In?, Rs?, A).
 cases([_|_], [], _, _, _, _, _, _, _, _, _, _, _, _, As, As?).
@@ -621,7 +621,7 @@ same_add1(yes, _, Ss, Ss?).
 same_add1(no, S, Ss, [S?|Ss?]).
 
 %% --- Notation of Figure 1 ---------------------------------------------------
-%% B_x, the conditions on X, where P proposes: the literals of the body at X, those of no agent at P, ~s for each atom s that the act adds at X, and the literals of person and undertook by which R2, R3 and R4 of the Calculus hold.
+%% B_x, the conditions on X, where P proposes: the literals of the body at X, those of no agent at P, and the literals of person and undertook by which R2, R3 and R4 of the Calculus hold.
 procedure conditions(Constant?, Constant?, Constant?, XLits?, XLits?, XNames?, XNames?, XSups?, XLits).
 conditions(X, P, G, H, B, Q, Cr, Us, C?) :- ground(B?) |
     ls_at(B?, X?, B1), ls_calc(B?, B2), n_same(X?, P?, A), l_when(A?, B2?, B3), ls_at(H?, X?, H1), ls_added(H1?, H2),
@@ -630,8 +630,8 @@ procedure n_same(Constant?, Constant?, XB).
 n_same(X, Y, yes) :- X? =?= Y? | true.
 n_same(_, _, no) :- otherwise | true.
 procedure cond_1(Constant?, Constant?, XLits?, XB?, XB?, XSups?, XLits?, XLits?, XLits).
-cond_1(X, G, H, Ac, Aq, Us, B1, B2, C?) :- ground(H?) |
-    ls_compl(H?, N), undertakes(H?, Ks), cond_2(Ac?, X?, G?, Aq?, Ks?, Us?, U), l_cat([B1?, B2?, N?, U?], C1), l_set(C1?, C).
+cond_1(X, G, H, Ac, Aq, Us, B1, B2, C?) :-
+    undertakes(H?, Ks), cond_2(Ac?, X?, G?, Aq?, Ks?, Us?, U), l_cat([B1?, B2?, U?], C1), l_set(C1?, C).
 procedure undertakes(XLits?, XNames).
 undertakes([], []).
 undertakes([pos(at(_, undertook, [con(K)]))|Ls], [K?|Ks?]) :- undertakes(Ls?, Ks).
@@ -917,17 +917,13 @@ closes_2(X, Hx, Wx, I, N, Com, Ab, Had, Wb, Wh, O0, [imp('Close', N?, H2?, [pos(
     ls_compl(Had?, G1), l_twice(G1?, G2, G3), l_cat([Hx?, [pos(at(X?, log, [Com?])), neg(at(X?, rec, [Com?]))], G2?, Wh?], H1), l_cat([[pos(at(X?, rec, [Com?]))], Had?, Wx?, Wb?], B1),
     will_cases(X?, I?, Cs), commits(Cs?, 'Close', N?, H1?, B1?, O0?, Os),
     l_cat([G3?, [neg(at(X?, rec, [Ab?]))], Wh?], H2), l_app(Had?, Wb?, B2).
-%% Close of a recipient, one implication for each set of the atoms of H_x that its local state has.
+%% Close of a recipient.
 procedure recipients(XNames?, XCx?, XLits?, XOuts?, XOuts).
 recipients([], _, _, Os, Os?).
 recipients([X|Xs], C, H, O0, Os?) :- ground(C?), ground(H?) | ls_at(H?, X?, H1), recipient_1(H1?, X?, C?, O1?, Os), recipients(Xs?, C?, H?, O0?, O1).
 procedure recipient_1(XLits?, Constant?, XCx?, XOuts?, XOuts).
-recipient_1(H, X, cx(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Com, _, _, _, _), O0, Os?) :- ground(Com?) |
-    recipient_2(H?, N?, [pos(at(X?, log, [Com?])), neg(at(X?, rec, [Com?]))], [pos(at(X?, rec, [Com?]))], O0?, Os).
-procedure recipient_2(XLits?, Constant?, XLits?, XLits?, XOuts?, XOuts).
-recipient_2([], N, H, B, Os, [imp('Close', N?, H?, B?, [])|Os?]).
-recipient_2([L|Ls], N, H, B, O0, Os?) :- ground(L?), ground(Ls?), ground(H?), ground(B?) |
-    l_compl(L?, M), recipient_2(Ls?, N?, [L?|H?], [M?|B?], O1?, Os), recipient_2(Ls?, N?, H?, [L?|B?], O0?, O1).
+recipient_1(H, X, cx(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Com, _, _, _, _), Os, [imp('Close', N?, H1?, [pos(at(X?, rec, [Com?]))], [])|Os?]) :- ground(X?), ground(Com?) |
+    l_app(H?, [pos(at(X?, log, [Com?])), neg(at(X?, rec, [Com?]))], H1).
 
 procedure drop(XCx?, XOuts?, XOuts).
 drop(cx(N, T, I, P, Q, _, _, _, Bp, _, _, Wl, _, R1, _, _, _, Pn, _, _, _), O0, Os?) :- ground(R1?), ground(Pn?) |
@@ -964,11 +960,11 @@ generic([
     imp('Meet', vgtpc, [pos(at('Alice', met, [var('Bob')]))], [pos(at('Alice', person, [])), pos(at('Bob', person, []))], ['Alice', 'Bob']),
     imp('Communicate', vgtpc, [neg(at('Alice', send, [var('Mu'), var('Bob')])), pos(at('Bob', rec, [var('Mu')]))], [pos(at('Alice', send, [var('Mu'), var('Bob')]))], []),
     imp('Wound', vgtpc, [pos(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', send, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')]), var('Pq')]))],
-        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(calc(older, [var('Ro'), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
+        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(calc(older, [var('Ro'), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
     imp('Wound', vgtpc, [pos(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', send, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')]), var('Pq')]))],
-        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), pos(at('Alice', prop, [var('Kn'), any, any, any])), pos(calc(older, [fn(r, [var('Alice'), var('Kn'), con(1)]), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
+        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', prop, [var('Kn'), any, any, any])), pos(calc(older, [fn(r, [var('Alice'), var('Kn'), con(1)]), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
     imp('Wound', vgtpc, [pos(at('Alice', rec, [fn(wound, [fn(r, [var('Alice'), var('Kq'), var('Aq')]), var('Alice')])]))],
-        [pos(at('Alice', busy, [fn(r, [var('Alice'), var('Kq'), var('Aq')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(calc(older, [var('Ro'), fn(r, [var('Alice'), var('Kq'), var('Aq')])]))], []),
+        [pos(at('Alice', busy, [fn(r, [var('Alice'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Alice'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(calc(older, [var('Ro'), fn(r, [var('Alice'), var('Kq'), var('Aq')])]))], []),
     imp('Close', vgtpc, [neg(at('Alice', voted, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(abort, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])]))],
         [pos(at('Alice', rec, [fn(abort, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])])), pos(at('Alice', voted, [fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], [])
     |Os?]) :-
@@ -1084,7 +1080,7 @@ decl_outs1([D|Ds], O0, [decl(D?)|Os?]) :- decl_outs1(Ds?, O0?, Os).
 exported procedure cvgi(XSet?, XRecs?).
 cvgi(S, Rc) :- mapping(S?, Rc?, Os), send_to_user(Os?).
 
-%% --- The check of the voters (IVMAT 8a826aa, Section 5) ----------------------
+%% --- The check of the voters (IVMAT 3fec158, Section 6) ----------------------
 %% found(Set, Recipients) finds the voters of each implication by the four steps of "Finding the voters", with the check on the implications, and gives the other agents as its recipients.  The check here has chains of one step, and an atom with the anonymous variable is given no instance.  cvgi_voters.py is its test.
 %% chk(N, Ag, Av, Adds, Rems, Req, Forb, Plain, Must, Ders): what the implication N adds, removes, requires and forbids, each an atom as a positive literal at its agent; the agents at which it is plain; those that Definition "Voters, Recipient" has as voters by N; and the predicates that it derives from, each at its agent.  Av has its agents too.
 XDer   ::= from(Constant, Constant).
@@ -1145,9 +1141,9 @@ chks([A|As], Us, Ds, [C?|Cs?]) :- ground(Us?), ground(Ds?) | chk_of(A?, Us?, Ds?
 procedure chk_of(XAct?, XSups?, XDecls?, XChk).
 chk_of(act(N, G, H, B, Q, Ag, Cr, Av, _, _, _, _, _, _, _, _), Us, Ds, chk(N?, Ag?, Aw?, Ad?, Rm?, Rq?, Fb?, Pl?, Mu?, De?)) :-
     ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Ds?) |
-    n_union(Ag?, Av?, Aw), ls_added(H?, Ad), ls_removed(H?, Rm),
+    n_union(Ag?, Av?, Aw0), n_twice(Aw0?, Aw, Aw1), ls_added(H?, Ad), ls_removed(H?, Rm),
     all_conditions(Ag?, G?, H?, B?, Q?, Cr?, Us?, C), l_twice(C?, C1, C2), ls_prim(C1?, Ds?, Rq), ls_compl(C2?, C3), ls_prim(C3?, Ds?, F1), l_twice(F1?, Fb, F2),
-    not_plain(B?, H?, F2?, Ds?, X1), n_union(Cr?, X1?, X2), n_minus(Ag?, X2?, Pl),
+    not_plain(B?, H?, F2?, Aw1?, Ds?, X1), n_union(Cr?, X1?, X2), n_minus(Ag?, X2?, Pl),
     must_first(Q?, Cr?, Ag?, H?, Ds?, Mu), derives(B?, Ds?, De).
 procedure ls_removed(XLits?, XLits).
 ls_removed([], []).
@@ -1158,9 +1154,9 @@ procedure all_conditions(XNames?, Constant?, XLits?, XLits?, XNames?, XNames?, X
 all_conditions([], _, _, _, _, _, _, []).
 all_conditions([X|Xs], G, H, B, Q, Cr, Us, C?) :- ground(G?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Us?) |
     conditions(X?, '', G?, H?, B?, Q?, Cr?, Us?, C1), all_conditions(Xs?, G?, H?, B?, Q?, Cr?, Us?, C2), l_app(C1?, C2?, C).
-%% The agents with a literal of a computable or of a derived predicate, or that undertake a contract, or at which an atom of person or of a reflexive predicate is forbidden.
-procedure not_plain(XLits?, XLits?, XLits?, XDecls?, XNames).
-not_plain(B, H, F, Ds, Xs?) :- ground(Ds?) | not_prim(B?, Ds?, [], X1), undertakers(H?, X1?, X2), not_simple(F?, Ds?, X2?, Xs).
+%% The agents with a literal of a computable or of a derived predicate, or that undertake a contract, or at which person is forbidden, or an atom with an atom of the agent as an instance.
+procedure not_plain(XLits?, XLits?, XLits?, XNames?, XDecls?, XNames).
+not_plain(B, H, F, Av, Ds, Xs?) :- ground(Ds?) | not_prim(B?, Ds?, [], X1), undertakers(H?, X1?, X2), not_simple(F?, Av?, Ds?, X2?, Xs).
 procedure not_prim(XLits?, XDecls?, XNames?, XNames).
 not_prim([], _, Xs, Xs?).
 not_prim([pos(at(X, P, _))|Ls], Ds, Xs, Ys?) :- ground(Ds?) | kind_of(P?, Ds?, K), is_prim(K?, A), n_when(A?, X?, Xs?, X1), not_prim(Ls?, Ds?, X1?, Ys).
@@ -1174,14 +1170,18 @@ procedure undertakers(XLits?, XNames?, XNames).
 undertakers([], Xs, Xs?).
 undertakers([pos(at(X, undertook, _))|Ls], Xs, Ys?) :- n_add(X?, Xs?, X1), undertakers(Ls?, X1?, Ys).
 undertakers([_|Ls], Xs, Ys?) :- otherwise | undertakers(Ls?, Xs?, Ys).
-procedure not_simple(XLits?, XDecls?, XNames?, XNames).
-not_simple([], _, Xs, Xs?).
-not_simple([pos(at(X, P, _))|Ls], Ds, Xs, Ys?) :- ground(Ds?) | simple(P?, Ds?, A), n_when(A?, X?, Xs?, X1), not_simple(Ls?, Ds?, X1?, Ys).
-not_simple([_|Ls], Ds, Xs, Ys?) :- otherwise | not_simple(Ls?, Ds?, Xs?, Ys).
-%% The predicate is neither person nor reflexive.
-procedure simple(Constant?, XDecls?, XB).
-simple(person, _, no).
-simple(P, Ds, R?) :- otherwise | reflexive_of(P?, Ds?, A), b_not(A?, R).
+procedure not_simple(XLits?, XNames?, XDecls?, XNames?, XNames).
+not_simple([], _, _, Xs, Xs?).
+not_simple([pos(at(X, P, Ts))|Ls], Av, Ds, Xs, Ys?) :- ground(X?), ground(Av?), ground(Ds?) | simple(X?, P?, Ts?, Av?, Ds?, A), n_when(A?, X?, Xs?, X1), not_simple(Ls?, Av?, Ds?, X1?, Ys).
+not_simple([_|Ls], Av, Ds, Xs, Ys?) :- otherwise | not_simple(Ls?, Av?, Ds?, Xs?, Ys).
+%% The atom P(Ts) at X is not person, and no atom of X is an instance of it: P is not reflexive, or its argument is another agent of the act, as in "Alice knows Bob" at Alice.
+procedure simple(Constant?, Constant?, XTerms?, XNames?, XDecls?, XB).
+simple(_, person, _, _, _, no).
+simple(X, P, Ts, Av, Ds, R?) :- otherwise | reflexive_of(P?, Ds?, A), b_not(A?, A1), another(Ts?, X?, Av?, A2), b_or(A1?, A2?, R).
+procedure another(XTerms?, Constant?, XNames?, XB).
+another([var(Y)], X, _, no) :- X? =?= Y? | true.
+another([var(Y)], _, Av, R?) :- otherwise | n_in(Y?, Av?, R).
+another(_, _, _, no) :- otherwise | true.
 procedure reflexive_of(Constant?, XDecls?, XB).
 reflexive_of(_, [], no).
 reflexive_of(P, [primitive(P1, Ms, _)|_], R?) :- P? =?= P1? | n_in(reflexive, Ms?, R).
@@ -1238,7 +1238,7 @@ procedure has_atom1(XB?, XLits?, XLit?, XTh?, XB).
 has_atom1(yes, _, _, _, yes).
 has_atom1(no, Es, U, Th, R?) :- has_atom(Es?, U?, Th?, R).
 
-%% Definition "Rests On", one step: each second implication that adds V requires or adds U, and each that removes U removes V.  A are the variables over agents of the implication at hand.
+%% Definition "Rests On", one step: each second implication that adds V requires or adds U, and each that removes U removes V and does not add it there.  A are the variables over agents of the implication at hand.
 procedure rests(XLit?, XLit?, XNames?, XChks?, XB).
 rests(V, U, A, Es, R?) :- ground(V?), ground(U?) | l_open(V?, B1), l_open(U?, B2), b_or(B1?, B2?, B), rests0(B?, V?, U?, A?, Es?, R).
 procedure rests0(XB?, XLit?, XLit?, XNames?, XChks?, XB).
@@ -1247,10 +1247,32 @@ rests0(no, V, U, A, Es, R?) :- rests_all(Es?, V?, U?, A?, R).
 procedure rests_all(XChks?, XLit?, XLit?, XNames?, XB).
 rests_all([], _, _, _, yes).
 rests_all([chk(_, _, Av, Ad, Rm, Rq, _, _, _, _)|Es], V, U, A, R?) :- ground(V?), ground(U?), ground(A?), ground(Av?), ground(Ad?), ground(Rm?) |
-    l_app(Rq?, Ad?, Hv), each_has(Ad?, V?, Hv?, U?, A?, Av?, B1), rests_rems(B1?, Rm?, U?, V?, A?, Av?, B2), rests_on(B2?, Es?, V?, U?, A?, R).
-procedure rests_rems(XB?, XLits?, XLit?, XLit?, XNames?, XNames?, XB).
-rests_rems(no, _, _, _, _, _, no).
-rests_rems(yes, Rm, U, V, A, Av, R?) :- ground(Rm?) | each_has(Rm?, U?, Rm?, V?, A?, Av?, R).
+    l_app(Rq?, Ad?, Hv), each_has(Ad?, V?, Hv?, U?, A?, Av?, B1), rests_rems(B1?, Rm?, Ad?, U?, V?, A?, Av?, B2), rests_on(B2?, Es?, V?, U?, A?, R).
+procedure rests_rems(XB?, XLits?, XLits?, XLit?, XLit?, XNames?, XNames?, XB).
+rests_rems(no, _, _, _, _, _, _, no).
+rests_rems(yes, Rm, Ad, U, V, A, Av, R?) :- ground(Rm?) | rems_all(Rm?, Rm?, Ad?, U?, V?, A?, Av?, R).
+%% Where an atom of the first list is U, the second list has V, and the implication, which adds Ad, does not add V there.
+procedure rems_all(XLits?, XLits?, XLits?, XLit?, XLit?, XNames?, XNames?, XB).
+rems_all([], _, _, _, _, _, _, yes).
+rems_all([E|Es], Rm, Ad, U, V, A, Av, R?) :- ground(Rm?), ground(Ad?), ground(U?), ground(V?), ground(A?), ground(Av?) |
+    meets(E?, U?, A?, Av?, F), rems_one(F?, Rm?, Ad?, V?, A?, Av?, B), rems_next(B?, Es?, Rm?, Ad?, U?, V?, A?, Av?, R).
+procedure rems_one(XFit?, XLits?, XLits?, XLit?, XNames?, XNames?, XB).
+rems_one(none, _, _, _, _, _, yes).
+rems_one(some(Th), Rm, Ad, V, A, Av, B?) :- ground(Th?), ground(V?) |
+    has_atom(Rm?, V?, Th?, B1), adds_again(Ad?, V?, Th?, A?, Av?, B2), b_not(B2?, B3), b_and(B1?, B3?, B).
+procedure rems_next(XB?, XLits?, XLits?, XLits?, XLit?, XLit?, XNames?, XNames?, XB).
+rems_next(no, _, _, _, _, _, _, _, no).
+rems_next(yes, Es, Rm, Ad, U, V, A, Av, R?) :- rems_all(Es?, Rm?, Ad?, U?, V?, A?, Av?, R).
+%% One of the atoms Ad of the second implication, at the agent that by the bindings is the agent of V, unifies with V.
+procedure adds_again(XLits?, XLit?, XTh?, XNames?, XNames?, XB).
+adds_again([], _, _, _, _, no).
+adds_again([pos(at(X, P, Ts))|Es], pos(at(Y, P1, Us)), Th, A, Av, R?) :- ground(X?), ground(P?), ground(Ts?), ground(Y?), ground(P1?), ground(Us?), ground(Th?), ground(A?), ground(Av?) |
+    s_terms([new(X?)], Th?, T1), s_terms([var(Y?)], Th?, U1), ts_same(T1?, U1?, B1), meets(pos(at(X?, P?, Ts?)), pos(at(Y?, P1?, Us?)), A?, Av?, F), is_fit(F?, B2), b_and(B1?, B2?, B),
+    adds_again(Es?, pos(at(Y?, P1?, Us?)), Th?, A?, Av?, R1), b_or(B?, R1?, R).
+adds_again([_|Es], V, Th, A, Av, R?) :- otherwise | adds_again(Es?, V?, Th?, A?, Av?, R).
+procedure is_fit(XFit?, XB).
+is_fit(none, no).
+is_fit(some(_), yes).
 procedure rests_on(XB?, XChks?, XLit?, XLit?, XNames?, XB).
 rests_on(no, _, _, _, _, no).
 rests_on(yes, Es, V, U, A, R?) :- rests_all(Es?, V?, U?, A?, R).
@@ -1307,15 +1329,15 @@ from_it([_|De], D, V, R?) :- otherwise | from_it(De?, D?, V?, R).
 %% The implication passes at each of the recipients: it is plain there, and each atom that it requires or forbids there is found.
 procedure at_recipients(XNames?, XNames?, XNames?, XLits?, XLits?, XNames?, XChks?, XDecls?, XB).
 at_recipients([], _, _, _, _, _, _, _, yes).
-at_recipients([X|Xs], Pl, V, Rq, Fb, Av, Es, Ds, R?) :- ground(V?), ground(Rq?), ground(Fb?), ground(Ds?) |
+at_recipients([X|Xs], Pl, V, Rq, Fb, Av, Es, Ds, R?) :- ground(V?), ground(Rq?), ground(Fb?), ground(Av?), ground(Ds?) |
     n_within([X?|Xs?], Pl?, A), n_twice(V?, V1, V2), l_twice(Rq?, R1, R2), l_twice(Fb?, F1, F2),
-    ls_of(R1?, V1?, yes, Rv0), ls_simple(Rv0?, Ds?, Rv), ls_of(R2?, V2?, no, Rr), ls_of(F1?, V?, yes, Fv), ls_of(F2?, V?, no, Fr),
+    ls_of(R1?, V1?, yes, Rv0), ls_simple(Rv0?, Av?, Ds?, Rv), ls_of(R2?, V2?, no, Rr), ls_of(F1?, V?, yes, Fv), ls_of(F2?, V?, no, Fr),
     passes(A?, Rr?, Rv?, Fr?, Fv?, Av?, Es?, R).
 %% The atoms that may rest on another.
-procedure ls_simple(XLits?, XDecls?, XLits).
-ls_simple([], _, []).
-ls_simple([pos(at(X, P, Ts))|Ls], Ds, Ms?) :- ground(Ds?), ground(P?) | simple(P?, Ds?, A), ls_simple(Ls?, Ds?, M1), ls_of1(A?, yes, pos(at(X?, P?, Ts?)), M1?, Ms).
-ls_simple([_|Ls], Ds, Ms?) :- otherwise | ls_simple(Ls?, Ds?, Ms).
+procedure ls_simple(XLits?, XNames?, XDecls?, XLits).
+ls_simple([], _, _, []).
+ls_simple([pos(at(X, P, Ts))|Ls], Av, Ds, Ms?) :- ground(Av?), ground(Ds?), ground(X?), ground(P?), ground(Ts?) | simple(X?, P?, Ts?, Av?, Ds?, A), ls_simple(Ls?, Av?, Ds?, M1), ls_of1(A?, yes, pos(at(X?, P?, Ts?)), M1?, Ms).
+ls_simple([_|Ls], Av, Ds, Ms?) :- otherwise | ls_simple(Ls?, Av?, Ds?, Ms).
 procedure passes(XB?, XLits?, XLits?, XLits?, XLits?, XNames?, XChks?, XB).
 passes(no, _, _, _, _, _, _, no).
 passes(yes, Rr, Rv, Fr, Fv, Av, Es, R?) :- ground(Av?), ground(Es?) | each_required(Rr?, Rv?, Av?, Es?, A), passes1(A?, Fr?, Fv?, Av?, Es?, R).

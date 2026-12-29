@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """cvgi_check.py FILE --- is each implication that cvgi.py printed a communicating volition-guarded implication?
 
-The paper: EShapiro2/IVMAT, Section 2, Definition "Communicating Volition-Guarded Implications": a well-formed
+The paper: EShapiro2/IVMAT at ec15001, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
 implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Syntax" of the
-Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 47a772b, sections/01b-contract-object.tex), W1 to W9, with W7 as
-item 1 of docs/marked-changes-99-2026-12-28.md there has it, which Udi approved and that section is yet to have.
+Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 48c7f75, sections/01b-contract-object.tex), W1 to W9, with W7 as
+item 1 of docs/marked-changes-99-2026-12-28.md there has it.
 
 The program reads FILE as cvgi.py prints it, and tests of each implication: that each of its predicates is declared,
-with its number of arguments; that the anonymous variable is in the body only; W1 to W5 and W7 to W9; C1 and C4; and
+with its number of arguments; that the anonymous variable is in the body only; W1 to W9; C1 and C4; and
 that the implication is local, a communication or a meeting.  It tests also the clause of each derived predicate.  
 
 W6 is tested of each implication with a guard that was mapped, by its lines 'Source N' and 'Types N'.  The variables of
@@ -200,6 +200,39 @@ class Types:
 
 # ---- the conditions
 
+def one_term(ts, us, instance):
+    """With instance, the terms ts are the terms us with a term for each anonymous variable of us, for each value of the
+    variables of the implication.  Without it, ts and us have a common instance, the variables of the two taken apart."""
+    th, fresh = {}, [0]
+
+    def name(t, side):
+        if t == ('_',):
+            fresh[0] += 1
+            return ('v', ('_', fresh[0]))
+        return ('v', (side, t[1])) if t[0] == 'v' else ('f', t[1], tuple(name(a, side) for a in t[2])) if t[0] == 'f' else t
+
+    def walk(t):
+        while t[0] == 'v' and t[1] in th:
+            t = th[t[1]]
+        return t
+
+    def go(a, b):
+        a, b = walk(a), walk(b)
+        if a == b:
+            return True
+        if b[0] == 'v' and (not instance or b[1][0] == '_'):
+            th[b[1]] = a
+            return True
+        if a[0] == 'v' and not instance:
+            th[a[1]] = b
+            return True
+        return a[0] == b[0] == 'f' and a[1] == b[1] and len(a[2]) == len(b[2]) and all(map(go, a[2], b[2]))
+    if instance and (not ts or ts[0] != us[0]):
+        return False
+    side = ('t', 't') if instance else ('t', 'u')              # a variable of the body is the variable of the head of its name
+    return len(ts) == len(us) and all(go(name(t, side[0]), name(u, side[1])) for t, u in zip(ts, us))
+
+
 def check(decl, acts, imp, types):
     faults = []
     f = lambda s: faults.append(s)
@@ -263,6 +296,10 @@ def check(decl, acts, imp, types):
     if not Q:
         for x in sorted(agents - {l[3][0][1] for l in H}):
             f('W5: no guard, and %s has no literal in the head' % x)
+        adds = [l for l in H if not l[1]]
+        if not any(b[1] and b[2] == l[2] and prim(b) and one_term(l[3], b[3], True) for l in adds for b in B) and not any(
+                l[1] and ('l', False, l[2], l[3]) in B and not any(a[2] == l[2] and a[3][0] == l[3][0] and one_term(l[3][1:], a[3][1:], False) for a in adds) for l in H):
+            f('W5: no guard, and the act may change no local state')
     # W7
     universal = set(variables(H)) | inbody | set(Q)
     over, intro = types.agents(imp), imp['rule'] == 'Meet'          # Meet is the one introductory implication of the printed contract

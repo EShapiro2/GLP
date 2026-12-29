@@ -7563,10 +7563,10 @@ echo ""
 
 # =============================================================================
 # Section VG, continued: the mapping from volition-guarded implications to
-# communicating ones (IVMAT, Section 2), and the check of the voters (Section
-# 5), cvgi.glp, held to what its test in
+# communicating ones (IVMAT, Section 3), and the check of the voters (Section
+# 6), cvgi.glp, held to what its test in
 # Python printed (programs/tests/vglp/cvgi/README.md), with the check of each
-# implication and random runs by the propositions of IVMAT, Section 3.
+# implication and random runs by the propositions of IVMAT, Section 4.
 # =============================================================================
 echo "=== Section VG: The mapping to communicating implications ==="
 echo ""
@@ -7581,15 +7581,17 @@ for cvgi_n in friendship no_guard recipient; do
     check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
 done
 check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
-for cvgi_n in friendship payment overdue; do
+for cvgi_n in friendship payment overdue renewed; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
     cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
     check "CVGI $cvgi_n: the check of the voters in GLP finds the recipients that its test in Python finds" "^<$cvgi_py>$" "<$cvgi_glp>"
     check "CVGI $cvgi_n: the check of the voters succeeds" "succeeds" "$(cat "$cvgi_tmp/$cvgi_n.voters")"
 done
+check "CVGI friendship: the person introduced is a recipient of an introduction" "recipient(digital_acquaintance_2, Carol)" "$(cat "$cvgi_tmp/friendship.voters")"
 check "CVGI payment: the payee is a recipient of the payment" "recipient(payment_2, Bob)" "$(cat "$cvgi_tmp/payment.voters")"
 check_not "CVGI overdue: the payee votes on the payment, which a mark of his forbids" "recipient(payment_2" "$(cat "$cvgi_tmp/overdue.voters")"
+check_not "CVGI renewed: the payee votes on the payment, since a renewal adds the payer's atom again" "recipient(payment_2" "$(cat "$cvgi_tmp/renewed.voters")"
 rm -rf "$cvgi_tmp"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"

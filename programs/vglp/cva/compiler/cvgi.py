@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at e9dcccd, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at ec15001, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -39,8 +39,8 @@ An implication whose head has an undertaking of a contract given by a variable i
 set as the value of that variable ("Notation", item 2).
 
 The voters of an implication are its agents, unless --recipient names an agent of an act as a recipient of it; the check
-of Section 5 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
-the mapping does not reach, and those with a guard and no first proposer (Section 3, "The first proposer"), each with
+of Section 6 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
+the mapping does not reach, and those with a guard and no first proposer (Section 4, "The first proposer"), each with
 its guards that are initiators, by W7 of the Calculus (item 1 of docs/marked-changes-99-2026-12-28.md of its repo).
 
 With --term it prints, in place of the contract, the set of contracts that it maps, as the term set(DECLARATIONS,
@@ -310,11 +310,10 @@ class Mapping:
         return [self.own(l) for l in d['H'] if l[2][0] == x]
 
     def Bx(self, d, x, p):
-        """B_x: the literals of B at x, ~s for each atom s of H_x, and the literals of person and of undertook by which
-        R2, R3 and R4 of the Calculus hold of x."""
+        """B_x: the literals of B at x, and the literals of person and of undertook by which R2, R3 and R4 of the Calculus
+        hold of x."""
         c = d['contract']
         out = [self.own(l) for l in d['B'] if self.at(d, l, x, p)]
-        out += [(True, l[1], l[2]) for l in self.Hx(d, x) if not l[0]]
         und = [l[2][1] for l in d['H'] if l[1] == 'undertake' and not l[0] and l[2][0] == x]
         if x in d['created']:
             out += [L(True, 'person', x), L(True, 'undertook', x, '_')]                # R3
@@ -362,7 +361,7 @@ class Mapping:
         return {y for l in self.Bx(d, x, p) if not l[0] and self.prim(d, l) for y in vars_of(l[2][1:], d['consts'])}
 
     def first_proposers(self, d):
-        """Section 3, "The first proposer"."""
+        """Section 4, "The first proposer"."""
         out = []
         person = {x for x in d['ags'] if L(False, 'person', x) in d['B']}
         creators = [y for y in d['Q'] if y in d['inits']][:1] if d['created'] else None
@@ -471,9 +470,10 @@ class Mapping:
         for own, r in ((False, rb), (True, rx)):
             head = [L(False, 'rec', 'Alice', 'wound(%s,Alice)' % r)] + ([] if own else [L(False, 'send', 'Alice', 'wound(%s,Alice)' % r, 'Pq')])
             who = 'an attempt by the agent, with no message' if own else 'an attempt by another agent'
-            e('Wound', who + ', and an older attempt in the record', head, [L(False, 'busy', 'Alice', r), L(False, 'rec', 'Alice', 'att(Ro,_,_)'), L(False, 'older', 'Ro', r)])
+            unhurt = L(True, 'rec', 'Alice', 'wound(%s,Alice)' % r)
+            e('Wound', who + ', and an older attempt in the record', head, [L(False, 'busy', 'Alice', r), unhurt, L(False, 'rec', 'Alice', 'att(Ro,_,_)'), L(False, 'older', 'Ro', r)])
             if not own:              # a proposal of an agent is never older than an attempt by that agent that it agreed to
-                e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'r(Alice,Kn,1)', r)])
+                e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), unhurt, L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'r(Alice,Kn,1)', r)])
         e('Close', 'the abort, of an attempt that the agent voted no or unwilling on', [L(True, 'voted', 'Alice', rb), L(True, 'rec', 'Alice', 'abort(%s)' % rb)],
           [L(False, 'rec', 'Alice', 'abort(%s)' % rb), L(False, 'voted', 'Alice', rb)])
         for m, what in (('yes(%s,Na,Ta,Bob)', 'a vote yes'), ('no(%s,Na,Ta,Bob)', 'a vote no'), ('unwilling(%s,Bob)', 'a vote unwilling'), ('wound(%s,Bob)', 'a wound'), ('wound(%s,Alice)', 'a wound of the agent')):
@@ -610,12 +610,7 @@ class Mapping:
                     e('Close', '%s, the abort, of %s, which voted yes%s' % (by, x, un), gone + [L(True, 'rec', x, 'abort(%s)' % r)] + uh, [L(False, 'rec', x, 'abort(%s)' % r)] + had + ub)
                 e('Close', '%s, the abort, of %s, which did not vote' % (by, x), [L(True, 'rec', x, att), L(True, 'rec', x, 'abort(%s)' % r)], [L(False, 'rec', x, 'abort(%s)' % r), L(False, 'rec', x, att), L(True, 'busy', x, r)])
             for x in d['recs']:
-                adds = self.Hx(d, x)
-                for k in range(len(adds) + 1):
-                    for has in itertools.combinations(adds, k):
-                        new = [l for l in adds if l not in has]
-                        e('Close', '%s, the commit, of the recipient %s%s' % (by, x, ', which has ' + ', '.join(show(l) for l in has) if has else ''),
-                          new + [L(False, 'log', x, com), L(True, 'rec', x, com)], [L(False, 'rec', x, com)] + list(has) + [self.compl(l) for l in new])
+                e('Close', '%s, the commit, of the recipient %s' % (by, x), self.Hx(d, x) + [L(False, 'log', x, com), L(True, 'rec', x, com)], [L(False, 'rec', x, com)])
             # Drop
             if Q:
                 e('Drop', '%s, not willing' % by, [(True, 'prop', (p, 'Kn', 'An', N, T))], [prop('An'), (True, 'willing', (p, i)), self.free(p)])
