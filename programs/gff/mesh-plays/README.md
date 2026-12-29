@@ -32,11 +32,11 @@ The other plays the same way: `play_leave(A, B, C, D)`, `play_triangle(A, B, C, 
 
 ## The plays
 
-Dave is the author in each.
+Dave is the author in each.  A person follows his feed only once they know him (Mesh Following:1, since 2026-12-28).  So each person who knows dave already introduces him, before they follow, to those who do not (Knowledge:3): alice does so in `play_unlink`, `play_triangle`, `play_withdraw`, `play_friend_leaves` and `play_held_no_friends`, bob in `play_comes_back` and `play_held_oneway`, and in `play_leave` alice introduces dave to bob, and bob to carol.  In `play_oneway` both befriend dave.
 
 **`play_unlink(A, B, D)`**, Unlink, and the author's friend who keeps her last link.  Alice meets and befriends dave, so she has a dave-pointer to him, and meets bob.  Bob follows dave's feed through alice (Mesh Following:1); he asks her and she grants it (Mesh Links:1, 2).  Alice follows through bob and asks him; bob, linked to her alone, declines and owes her an introduction (Mesh Settling:2).  Alice unfollows (Mesh Links:6): her pointer to dave and her link to bob are two dave-pointers, so neither Unlink nor Leave applies, and she keeps the link.  Bob unfollows with one dave-pointer, and Unlink ends the link (Mesh Leaving:2).
 
-**`play_leave(A, B, C, D)`**, Leave where the leaver's partners are not linked.  Alice, dave's friend, does not follow.  Bob follows through alice and is granted; carol, who knows only bob, follows through him and is granted; bob asks carol, who declines.  Bob unfollows: Leave ends his two links and links alice and carol (Mesh Leaving:1).  Carol asks alice: Decline as a friend of the author.  Dave posts an item: it reaches alice from him and carol from alice, and not bob.
+**`play_leave(A, B, C, D)`**, Leave where the leaver's partners are not linked.  Alice, dave's friend, does not follow.  Bob follows through alice and is granted; carol, who knows bob and, by his introduction, dave, follows through him and is granted; bob asks carol, who declines.  Bob unfollows: Leave ends his two links and links alice and carol (Mesh Leaving:1).  Carol asks alice: Decline as a friend of the author.  Dave posts an item: it reaches alice from him and carol from alice, and not bob.
 
 **`play_triangle(A, B, C, D)`**, Leave where the leaver's partners are linked already.  Alice, bob and carol each know the other two; alice does not follow.  Bob and carol follow and the three come to be linked to each other.  Once every request has ended, bob unfollows: Leave ends his two links and forms none, and alice and carol stay linked.  Dave's item reaches alice and carol, not bob.
 
@@ -44,9 +44,9 @@ Dave is the author in each.
 
 **`play_oneway(A, B, D)`**, Ask to someone who knows the asker only one way (Mesh Links:1).  Alice and bob befriend dave; dave introduces bob to alice, so alice knows bob and bob does not know her.  Alice follows through bob; her Ask, which needs that they know each other, is taken only once they do, and bob grants it.  The screens show only the Ask taken, not a refused one.
 
-**`play_friend_leaves(A, B, C, D)`**, a friend of the author leaving with two Dave-links (Mesh Leaving:1).  Alice befriends dave and knows bob and carol, who know only her.  Bob and carol follow through alice, ask her and are granted.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows and keeps both links, being a friend of the author with no Dave-link to a third person, and dave's item reaches bob and carol from her.
+**`play_friend_leaves(A, B, C, D)`**, a friend of the author leaving with two Dave-links (Mesh Leaving:1).  Alice befriends dave and knows bob and carol, who know her and, by her introduction, dave.  Bob and carol follow through alice, ask her and are granted.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows and keeps both links, being a friend of the author with no Dave-link to a third person, and dave's item reaches bob and carol from her.
 
-**`play_comes_back(A, B, D)`**, a follower who leaves and comes back (Mesh Links:6).  Bob befriends dave and does not follow; alice, who knows only bob, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob.
+**`play_comes_back(A, B, D)`**, a follower who leaves and comes back (Mesh Links:6).  Bob befriends dave and does not follow; alice, who knows bob and, by his introduction, dave, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob.
 
 **`play_held_no_friends(A, B, C, D)`**, a request that was held for good before the revision of 2026-12-27 (GFF's review of 2026-12-21).  `play_withdraw` without f1 to f5: bob, not following, adds dave-pointers to alice and carol, and alice follows through him and asks him.  Bob drops both pointers (Mesh Links:7) and grants her request, and dave's item reaches him.  If bob drops them before alice follows, her Follow is refused and the play stops there.
 
@@ -57,6 +57,8 @@ In these two plays the holder is not full, so neither is the first known gap of 
 A follower who has left keeps the introductions she owes: bob's final state in `play_unlink` still holds `owes(alice, dave)` after he has left, and no clause ends an `owes` atom but the pass that gives the introduction.  Unfollow ends her `asked_link` atoms (Mesh Links:6), so none is left in the final states of those who have left.
 
 ## Runs
+
+Later on 2026-12-28, on the platform of the contracts with GFF T11's corrections (Follow only of an author one knows, Mesh Following:1; the record of Drop at the person dropped, Mesh Links:7; a record at the person kept, Mesh Leaving:1), and with the introductions above, the eight plays ended in the state described above, and `play_withdraw` stopped at alice's Follow.
 
 On 2026-12-28, on the platform of the contracts with GFF's two corrections (Withdraw at 5 Dave-pointers, Mesh Settling:1; a friend of the author takes Leave only while she keeps a Dave-link to a third person, Mesh Leaving:1), the same eight plays ended in the state described above, and `play_withdraw` stopped at alice's Follow.  No play has a friend of the author with three Dave-links, so none shows her Leave or its record.
 
