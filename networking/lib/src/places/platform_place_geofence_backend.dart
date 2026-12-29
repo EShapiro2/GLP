@@ -38,11 +38,11 @@ const EventChannel placeGeofenceObservabilityChannel =
 /// [PlaceGeofenceBackend] over the platform's location service — region
 /// monitoring on iOS, `GeofencingClient` on Android.
 ///
-/// Both platforms are driven under foreground location authorization only.
-/// That is a standing decision of this project, not a platform limit, and it
-/// is what the observability stream is for: reporting stops when the
-/// application leaves the foreground or authorization is withdrawn, and
-/// resumes when it returns. Between the two no crossing is seen and none is
+/// Both report crossings in the background too where the person allows
+/// location at all times (Dan, 2026-12-24), for which each asks once a place
+/// is declared.  The observability stream is for the rest:
+/// reporting stops when the application leaves the foreground without that
+/// permission or authorization is withdrawn, and resumes when it returns. Between the two no crossing is seen and none is
 /// delivered late, which the registry above enforces.
 class PlatformPlaceGeofenceBackend implements PlaceGeofenceBackend {
   PlatformPlaceGeofenceBackend({

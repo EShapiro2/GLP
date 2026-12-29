@@ -191,7 +191,7 @@ def compose(pct, rev, gr, iface):
     return '\n'.join(out) + '\n'
 
 
-def calculus_text(name):
+def calculus_text(name, stop=True):
     """The Calculus's contract.txt and logic-pragmas.txt of NAME: from rev/ and gr/ beside the tools, on the branch
     code; from calculus/NAME/ or calculus/contracts/NAME/ in the checkout of GLP; or else from calculus/NAME/ of GLP's branch Calculus, by git."""
     for c, g in ((os.path.join(ROOT, 'rev', NM.file_of(name) + '.txt'), os.path.join(ROOT, 'gr', NM.file_of(name) + '.txt')),
@@ -202,10 +202,14 @@ def calculus_text(name):
         if os.path.exists(c) and os.path.exists(g):
             return read(c), read(g)
     ref = calc_ref()
+    if not stop and not ref:
+        return None
     for d in ((NM.file_of(name), GLP_NAME(name)) if ref else ()):
         c, g = git('show', '%s:calculus/%s/contract.txt' % (ref, d)), git('show', '%s:calculus/%s/logic-pragmas.txt' % (ref, d))
         if c.returncode == 0 and g.returncode == 0:
             return c.stdout.decode('utf-8'), g.stdout.decode('utf-8')
+    if not stop:
+        return None
     if ref:
         die('no text of %s: not adopted in %s, and not in calculus/%s/ of the checkout or of %s' % (name, GLP, name, ref))
     die('no text of %s: not adopted in %s, and no calculus/%s/ in the checkout; fetch the branch Calculus: git -C %s fetch origin Calculus' % (name, GLP, name, GLP))
@@ -328,11 +332,44 @@ def written_from(name, ps, sphere=False):
 
 def compiled(name):
     """{file: text} of what NAME compiles to, from a temporary rev/ and gr/ of NAME and the contracts it is written from."""
+    return compile_tree(name, texts_for(name)), paths()[name].strip()
+
+
+def texts_for(name):
+    """{NAME: (rev, gr)} of NAME and the contracts it is written from, by the paths."""
     ps = paths()
     if name not in ps:
         die('%s is not in %s: not adopted in %s%s' % (name, PATHS if os.path.exists(PATHS) else 'the contracts found', GLP,
             '' if calc_ref() else '; its text is on the branch Calculus, not in this clone: git -C %s fetch origin Calculus, then adopt.py --paths' % GLP))
-    return compile_tree(name, written_from(name, ps, over_sphere(name, ps[name]))), ps[name].strip()
+    return written_from(name, ps, over_sphere(name, ps[name]))
+
+
+def fill_tree(tmp, texts):
+    """TEXTS, {contract: (rev, gr)}, and the Calculus's compilers in the directory TMP."""
+    for d in ('rev', 'gr', 'tools'):
+        os.makedirs(os.path.join(tmp, d))
+    for n, (rev, gr) in texts.items():
+        for d, t in (('rev', rev), ('gr', gr)):
+            with open(os.path.join(tmp, d, NM.file_of(n) + '.txt'), 'w', encoding='utf-8', newline='') as f:
+                f.write(t)
+    for t in ('gcsas.py', 'toglp.py', 'expand.py', 'revtex.py', 'names.py', 'nameslines.py', 'emph.py', 'syntax.py'):
+        shutil.copy(os.path.join(TOOLS, t), os.path.join(tmp, 'tools', t))
+    shutil.copy(os.path.join(TOOLS, '..', 'NAMES.txt'), os.path.join(tmp, 'NAMES.txt'))      # the names (tools/names.py)
+
+
+def syntax_goal(name, texts):
+    """'C, [C1, ..., Cn]' on one line: the term of NAME, compiled from TEXTS, and those of its supercontracts, what
+    syntax/3 and compile_contract/4 of programs/gsc read (toglp.py --syntax-goal; Code T50, 2026-12-29 15:20 UTC)."""
+    tmp = tempfile.mkdtemp(prefix='adopt-')
+    try:
+        fill_tree(tmp, texts)
+        for step in (('tools/gcsas.py', name), ('tools/toglp.py', '--syntax-goal', name)):
+            r = subprocess.run([sys.executable] + list(step), cwd=tmp, capture_output=True, text=True)
+            if r.returncode != 0:
+                die('%s: %s failed, exit %d: %s' % (name, os.path.basename(step[0]), r.returncode, (r.stdout + r.stderr).replace(tmp, '.').strip()[-400:]))
+        return r.stdout.strip()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def compile_tree(name, texts):
@@ -340,15 +377,7 @@ def compile_tree(name, texts):
     {contract: (rev, gr)}, NAME and the contracts it is written from."""
     tmp = tempfile.mkdtemp(prefix='adopt-')
     try:
-        for d in ('rev', 'gr', 'tools'):
-            os.makedirs(os.path.join(tmp, d))
-        for n, (rev, gr) in texts.items():
-            for d, t in (('rev', rev), ('gr', gr)):
-                with open(os.path.join(tmp, d, NM.file_of(n) + '.txt'), 'w', encoding='utf-8', newline='') as f:
-                    f.write(t)
-        for t in ('gcsas.py', 'toglp.py', 'expand.py', 'revtex.py', 'names.py', 'nameslines.py', 'emph.py'):
-            shutil.copy(os.path.join(TOOLS, t), os.path.join(tmp, 'tools', t))
-        shutil.copy(os.path.join(TOOLS, '..', 'NAMES.txt'), os.path.join(tmp, 'NAMES.txt'))      # the names (tools/names.py)
+        fill_tree(tmp, texts)
         run = lambda *a: subprocess.run([sys.executable] + list(a), cwd=tmp, capture_output=True, text=True)
         out = {}
         for step in (('tools/gcsas.py', name), ('tools/expand.py', '--out', os.path.join(tmp, 'expanded.tex')), ('tools/toglp.py', name)):
@@ -494,6 +523,8 @@ def main():
         die('no clone of GLP: set GLP_DIR')
     if a[:1] == ['--write'] and len(a) == 3:
         write_adopted(a[1], a[2])
+    elif a[:1] == ['--syntax-goal'] and len(a) == 2:
+        print(syntax_goal(a[1], texts_for(a[1])))
     elif a == ['--paths']:
         write_paths()
     elif a == ['--split-check']:
@@ -517,7 +548,11 @@ def main():
             if not f.endswith('.txt'):
                 continue
             k += 1
-            rev, gr = calculus_text(n)
+            t = calculus_text(n, stop=False)
+            if t is None:
+                bad.append('%s: no text of the Calculus' % path.strip())
+                continue
+            rev, gr = t
             _, arev, agr, _ = split(read(f))
             d = [(w, first(x, y)) for w, x, y in (('contract', arev, rev), ('Logic pragmas', agr, gr)) if x != y]
             if d:
@@ -537,7 +572,7 @@ def main():
             with open(p, 'w', encoding='utf-8', newline='') as f:
                 f.write(t)
     else:
-        die('usage: adopt.py --write NAME DIR | --paths | NAME [--out DIR] | --check NAME [--out DIR] | --split-check | --adopted-check')
+        die('usage: adopt.py --write NAME DIR | --paths | NAME [--out DIR] | --check NAME [--out DIR] | --syntax-goal NAME | --split-check | --adopted-check')
 
 
 if __name__ == '__main__':

@@ -2349,6 +2349,51 @@ def derive_party(w, n, lex, entries, text=False):
             entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
 
 
+DECIDE = re.compile(r"(?:Digital )?Organisation:2$")      # GO:2, the acts by which an organisation decides: Propose, Vote and Act
+
+
+def decide_conds(w, n):
+    """{'Propose' | 'Vote' | 'Act': [literal]}: the conditions that n, and each contract n is written from, puts on GO's
+    Propose, Vote and Act, 'Propose: Organisation:2 Propose, only if Orga does not have Bob recorded as insolvent'."""
+    memo = w.__dict__.setdefault("_decide", {})
+    if n not in memo:
+        memo[n] = {}
+        _, _, parents, _, own = read_sas(w, n)
+        for p in parents:
+            for k, ls in decide_conds(w, p).items():
+                memo[n].setdefault(k, []).extend(l for l in ls if l not in memo[n].get(k, []))
+        for e in own:
+            if e["kind"] == "cite" and DECIDE.match(e["target"]) and e["tname"] in ("Propose", "Vote", "Act"):
+                memo[n].setdefault(e["tname"], []).extend(l for l in e["body"] if l not in memo[n].get(e["tname"], []))
+    return memo[n]
+
+
+def decide_party(w, n, lex, entries, text=False):
+    """The proposal, the vote and the act of an organisation for an act on its votes, 'Vote of Orga for Swap', are a
+    Propose, a Vote and an Act of GO:2.  So each has the conditions that a contract puts on these three, with the one who
+    proposes, votes or acts in the place of GO's person: 'An insolvent treasurer may not decide for Orga' (Backed
+    Community Bank:6; GO T20, 2026-12-29 15:17 UTC)."""
+    cs = decide_conds(w, n)
+    if not cs:
+        return
+    ib, _ = inv_basic(lex)
+    for i, e in enumerate(entries):
+        if e["kind"] != "act":
+            continue
+        m = re.match(r"(Proposal|Vote) of (%s) for " % NAME, e["name"]) if e.get("voteact") else None
+        who = e["persons"] if text else e["guards"]
+        for k, org, x in [({"Proposal": "Propose", "Vote": "Vote"}[m.group(1)], m.group(2), who[0])] if m else [("Act", o, t) for o, t in (e.get("taken") or {}).items()]:
+            for l in cs.get(k, []):
+                mp = {"Orga": org, "Alice" if k == "Act" else "Bob": x}      # the names of GO:2
+                if any(re.fullmatch(NAME, a) and a not in mp for a in l[2]):
+                    raise Err("%s: the condition %s on %s of Organisation:2 names another than the organisation and the one who decides" % (n, lit_s(l), k))
+                c = (l[0], l[1], tuple(mp.get(a, a) for a in l[2]))
+                f = "conds" if text else "body"
+                c = (c[0], phrase_of((False,) + c[1:], ib)) if text else c
+                if c not in entries[i][f]:
+                    entries[i] = dict(entries[i], **{f: entries[i][f] + [c]})
+
+
 def binds_sas(w, n, memo={}):
     """The atoms that n and the contracts it is written from put for atoms, read from the first lines of sas/."""
     if n not in memo:
@@ -2613,6 +2658,7 @@ def expand_schemas(w, n):
                 entries.append(e)
     entries = refine_entries(w, n, kind_forms(w, n, entries))
     derive_party(w, n, lex, entries)
+    decide_party(w, n, lex, entries)
     unclash(entries)
     for e in entries:       # no head adds and deletes one atom (Udi, 2026-11-24 11:01 UTC; design decision 57)
         if e["kind"] == "act":
@@ -3597,6 +3643,7 @@ def expand_text(w, n, own):
                 entries.append(e)
     entries = refine_entries(w, n, kind_forms(w, n, entries, True), True)
     derive_party(w, n, lex, entries, True)
+    decide_party(w, n, lex, entries, True)
     unclash(entries)
     if REMOVE:          # the acts expand_schemas removes, removed from the text too, so that the two commute
         expand_schemas(w, n)
