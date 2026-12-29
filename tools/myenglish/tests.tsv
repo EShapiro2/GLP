@@ -142,3 +142,11 @@ wrong	An agent that a condition of the act names, and that is not a participant 
 wrong	So the guard takes each such agent from a fact of its own, and never from a computable atom.	claudese.md, 43: Udi, 2026-12-28 18:11 to 18:15 UTC, to Distributed #16; reported by Distributed #16, mail of 2026-12-28 18:16 UTC; a negative tail
 right	Each agent that the conditions of an act name is a participant of the act, or is named by a condition on the guard.	claudese.md, 43: Udi, 2026-12-28 18:11 to 18:15 UTC, to Distributed #16; reported by Distributed #16, mail of 2026-12-28 18:16 UTC; "finally!"
 right:udi	Each agent that the conditions of an act name is a participant of the act, or is named by a condition on the guard.	claudese.md, 43: Udi, 2026-12-28 18:11 to 18:15 UTC, to Distributed #16; reported by Distributed #16, mail of 2026-12-28 18:16 UTC; "finally!", under --udi
+wrong	Each act then has one implication and one volition.	claudese.md, 44: Udi, 2026-12-29 13:45 and 13:46 UTC, to Maths #50; reported by Maths #50, mails of 2026-12-29 13:46 and 13:47 UTC
+wrong:udi	Each act then has one implication and one volition.	claudese.md, 44: Udi, 2026-12-29 13:45 and 13:46 UTC, to Maths #50; reported by Maths #50, mails of 2026-12-29 13:46 and 13:47 UTC
+wrong	One implication has one head, and so one volition.	claudese.md, 44: Udi, 2026-12-29 13:45 and 13:46 UTC, to Maths #50; reported by Maths #50, mails of 2026-12-29 13:46 and 13:47 UTC; its like
+right	Each act then has one implication.	claudese.md, 44: Udi, 2026-12-29 13:45 and 13:46 UTC, to Maths #50; reported by Maths #50, mails of 2026-12-29 13:46 and 13:47 UTC
+right:clause	Alice, Bob and Carol are persons, Bob and Carol possibly one person.	GFF T11, 2026-12-29 14:16 UTC, item 6: programs/gff/Feeds.txt
+right:clause	1. ■ Shorten: Alice replaces a Dave-pointer to Bob by a Dave-pointer to Carol, provided Alice and Carol know each other and Bob has a Dave-pointer to Carol.	GFF T11, 2026-12-29 14:16 UTC, item 6: programs/gff/Short-Feeds.txt
+right:udi	2. ■ Propagate: Alice may declare distrust of Carol, provided Alice does not know Carol, Alice and Bob are friends and Bob has declared distrust of Carol.	GGGA T6, 2026-12-29 14:11 UTC, item 4: programs/ggga/Distrust.txt
+wrong	Bonds replaces Coins.	style guide, 36
