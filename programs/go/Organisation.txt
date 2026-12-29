@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 3, Grassroots Organisations and cites a clause as Organisation:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Guardians.
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Organisation at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Organisation at GLP spheres 6b53441ae.
 % Schemas: Organisation.glp beside this file.
 Organisation
 Organisation inherits from Guardians (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).

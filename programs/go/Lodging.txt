@@ -3,7 +3,7 @@
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Community Network, Overlay, Recommendations and Place (GRH, Grassroots Ride-Hailing, in preparation).
 % Changed 2026-11-20 by GO #11: Cur-coins for Orga-coins (Udi, 2026-11-20).
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Lodging at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Lodging at GLP spheres 6b53441ae.
 % Schemas: Lodging.glp beside this file.
 Lodging
 Lodging inherits from Community Network, Overlay, Recommendations and Place (GRH, Grassroots Ride-Hailing, in preparation).

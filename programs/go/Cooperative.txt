@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7, Grassroots Cooperatives and cites a clause as Cooperative:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Constitution and Financial Organisation.
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Cooperative at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Cooperative at GLP spheres 6b53441ae.
 % Schemas: Cooperative.glp beside this file.
 Cooperative
 Cooperative inherits from Constitution and Financial Organisation (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).

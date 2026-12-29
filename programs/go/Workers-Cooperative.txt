@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7.1 and cites a clause as Workers' Cooperative:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Cooperative.
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Workers-Cooperative at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Workers-Cooperative at GLP spheres 6b53441ae.
 % Schemas: Workers-Cooperative.glp beside this file.
 Workers' Cooperative
 Workers' Cooperative inherits from Cooperative.
