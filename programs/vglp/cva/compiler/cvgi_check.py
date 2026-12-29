@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_check.py FILE --- is each implication that cvgi.py printed a communicating volition-guarded implication?
 
-The paper: EShapiro2/IVMAT at 26e37e0, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
+The paper: EShapiro2/IVMAT at af9ae38, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
 implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Syntax" of the
 Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 48c7f75, sections/01b-contract-object.tex), W1 to W9, with W7 as
 item 1 of docs/marked-changes-99-2026-12-28.md there has it.
