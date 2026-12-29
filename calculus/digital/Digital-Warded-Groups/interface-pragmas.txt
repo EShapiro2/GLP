@@ -9,6 +9,7 @@ A ward's group: Wendy [Ward create] <name>
   Alice [Guardian close] <group>
 A ward's memberships: Bob [Ward join]
   Alice: Bob asks that your ward Wendy join the group.
+  Alice [Guardian join]
   Wendy [Wards join] <guardian>
   Will: Wendy asks you to join the group.
   Alice: Wendy asks that Will join the group.

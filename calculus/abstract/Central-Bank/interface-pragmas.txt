@@ -17,8 +17,8 @@ Leave, Expel: Bob [Leave] <governor>
   DeciderB: Bob consents to end his participation and his office in Orga.
   Codecider: Bob consents to end his participation and his office in Orga.
   CodeciderB: Bob consents to end his participation and his office in Orga.
-Set policy rate: Alice [Set policy rate] <term> <rate> <votes>
+Set policy rate: Alice [Set policy rate] <term> <rate>
   Carol [Vote on policy rate] <term> <rate>
-Lend: Alice [Lend] <denomination> <amount> <term> <votes>
+Lend: Alice [Lend] <denomination> <amount> <term>
   Bob: Alice asks to swap your bonds for coins of Orga at the policy rate.
   Carol [Vote to lend] <amount> <term>
