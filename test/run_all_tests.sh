@@ -24,7 +24,7 @@
 #   APPS - The apps of the contracts (programs/apps), mini-apps compiled down the cascade: GKK's, GSG's, GSN's, GSNP's, GAI's, GC's and GB's
 #   TY - The tight typing discipline: no untyped procedure and no open type off test/OPEN_TYPES
 #   NET - networking's own tests (GNA): flutter test in networking/ and networking/glue, dart test in networking/core, flutter test in servers/directory
-#   DL - the debugging log service of the phones (servers/debuglog): dart test there
+#   DL - two servers, the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service): dart test in each
 #   OR - Udi's rules kept (tools/myenglish/rules_guard.py) and check.py --test
 #
 # Every section runs unless GLP_SECTIONS names a subset ("Section selection"
@@ -12282,23 +12282,23 @@ fi  # Section NET
 
 if _section DL; then
 # =============================================================================
-# Section DL: the debugging log service of the phones (servers/debuglog)
+# Section DL: the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service)
 # =============================================================================
 #
 # GLP/phones/docs/debugging.md, "The log service": `dart test` in
-# servers/debuglog, as Section NET runs networking/core: under the watchdog,
-# the raw output and json report in the run's directory (dl.txt and dl.json),
-# each failing test a FAIL line "servers/debuglog/test/<file>: <test name>",
+# servers/debuglog, and in servers/gpw/name_service (GW T7, 2026-12-29 14:26 UTC), as Section NET runs networking/core: under the watchdog,
+# the raw output and json report in the run's directory (dl-<server>.txt and .json),
+# each failing test a FAIL line "<server>/test/<file>: <test name>",
 # a missing dart or a run that exits non-zero naming no failing test a hard
 # failure.  No known-red list: a red test fails it.
-echo "=== Section DL: the debugging log service (servers/debuglog) ==="
+echo "=== Section DL: the debugging log service and the name service ==="
 echo ""
 DL_RAW_DIR="$SUITE_RUN_DIR"
 mkdir -p "$DL_RAW_DIR" 2>/dev/null || true
-DL_REL="servers/debuglog"
-DL_RAW="$DL_RAW_DIR/dl.txt"
-DL_JSON="$DL_RAW_DIR/dl.json"
-echo "  (raw output and json report in $DL_RAW_DIR: dl.txt and dl.json)"
+for DL_REL in servers/debuglog servers/gpw/name_service; do
+DL_RAW="$DL_RAW_DIR/dl-$(basename "$DL_REL").txt"
+DL_JSON="$DL_RAW_DIR/dl-$(basename "$DL_REL").json"
+echo "  $DL_REL (raw output and json report: $DL_RAW and .json)"
 DL_PASSED=0
 DL_FAILED=0
 if ! command -v dart >/dev/null 2>&1; then
@@ -12340,8 +12340,9 @@ fi
 PASS=$((PASS + DL_PASSED))
 FAIL=$((FAIL + DL_FAILED))
 if [ $DL_FAILED -eq 0 ]; then
-    echo "  PASS: All $DL_PASSED debugging log service tests passed"
+    echo "  PASS: all $DL_PASSED tests of $DL_REL passed"
 fi
+done
 
 echo ""
 
