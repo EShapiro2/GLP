@@ -10,8 +10,8 @@ Children:0 - | Operated: z is a child.
 Children:1 ◆ Enter: Guardians:1 <-.
 Children:1 ◆ | Alice is a legal parent of the minor who operates Wendy.
 Children:2 ■ | A child's acquaintances and friends.
-Children:2 ■ Child acquaint: Guardians:3 Ward acquaint <- knows(Alice,Bob), guardian(Alice,Wendy) guarded by Alice, Wendy.
-Children:2 ■ Children acquaint: Guardians:4 Wards acquaint <- knows(Alice,Will), knows(Bob,Wendy), knows(Alice,Bob), knows(Bob,Alice), guardian(Alice,Wendy), guardian(Bob,Will) guarded by Alice, Bob, Wendy, Will.
+Children:2 ■ Child acquaint: Guardians:3 Ward acquaint <- knows(Alice,Bob), guardian(Alice,Wendy), ~retired(Wendy) guarded by Alice, Wendy.
+Children:2 ■ Children acquaint: Guardians:4 Wards acquaint <- knows(Alice,Will), knows(Bob,Wendy), knows(Alice,Bob), knows(Bob,Alice), guardian(Alice,Wendy), guardian(Bob,Will), ~retired(Wendy), ~retired(Will) guarded by Alice, Bob, Wendy, Will.
 Children:2 ■ Child befriend: Guardians:3 Ward befriend <- guarded by Wendy.
 Children:2 ■ Children befriend: Guardians:4 Wards befriend <- guarded by Wendy, Will.
 Children:2 ■ Children of one guardian befriend: Guardians:4 Wards of one guardian befriend <- guarded by Wendy, Will.
@@ -23,7 +23,7 @@ Children:3 ■ Child create: Warded Groups:2 Ward create <- has_guardian(Wendy,A
 Children:3 ■ Child join: Warded Groups:3 Ward join <- guarded by Wendy.
 Children:3 ■ Guardian join: Warded Groups:3 Guardian join <- guarded by Wendy.
 Children:3 ■ Join: Groups:3 Join <- person(Alice).
-Children:3 ■ Child add: Warded Groups:3 Ward add, Will in place of Bob <- child(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
+Children:3 ■ Child add: Warded Groups:3 Ward add, Will in place of Bob <- child(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
 Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
 Children:3 ■ Introduce leader: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), member(Wendy,Grupo,Dave), ~made_known(Wendy,Dave,Alice).
 Children:4 ○ Of age: Warded Groups:3 Retire <-.
