@@ -1,0 +1,29 @@
+% Place --- the contract, the one copy, its owner's (organisation/claude.md, "Sessions").
+% Owner: GSA (Udi, 2026-12-29 22:32 UTC, "yes", to the question whether GSA owns Time and Place, reported by Maths #53).
+% Paper: Grassroots Contracts Calculus, whose record has its text, docs/time-and-place-2026-12-29.md; no paper prints its box yet.
+% Extends: it is a subcontract of Time, GSA's (programs/social/time).
+% Defines: place, in the box after the first line.  Party is defined with Identity, and time with Time.
+% Last changed: 2026-12-29, GSA T15: first written here, the text of the spheres, GLP branch spheres at 5d31920cf, as Udi approved it, 2026-12-29 20:19 UTC (Calculus record item 349); its Implementation pragmas are those of Digital Place there.
+% Schemas: Place.glp beside this file, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+Place
+Place is a subcontract of Time.
+A *place* is where a party is.
+Alice is a party.
+1. ■ Where a party is: Alice may move to another place, and the time is recorded. She is at one place at a time.
+2. ○ A true place. Alice will be recorded only at the place where she is.
+Logic pragmas
+Place is a subcontract of Time.
+A *place* is where a party is.
+Alice is a party, Here and There places, Now a time.
+1. ■ Where a party is. Appear: Alice may appear at the place There at Now, provided Alice has the current time Now. Go: Alice may go from the place Here to the place There at Now, provided Alice has the current time Now.
+Logic pragmas.
+Vocabulary: x is at the place p since t = is_at(x,p,t).
+After x appears at the place p at t, which requires that x is not at the place any since any: x is at the place p since t.
+After x goes from the place p to the place q at t, which requires that x is at the place p since any: no longer x is at the place any since any and x is at the place q since t.
+Interface pragmas
+Look: 📍, network
+Implementation pragmas
+Kept by the phone: x is at the place p since t.
+Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.
+Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.
+Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.

@@ -1,0 +1,14 @@
+%% Time.glp --- printed by adopt.py from Time.txt: the contract's full schemas, the Calculus's term.glp.txt,
+%% complete in itself.  Not to be edited: edit Time.txt and run adopt.py Time.
+% contract_named(time, C): the contract, Time.
+procedure contract_named(Constant?, SDeclared).
+contract_named(time, environment([first_minute, next_minute], [sas(first_time, ['Alice'], ['Now'], [atom(time, ['Alice', const('Now')])], [atom(identity, ['Alice']), atom(first_minute, ['Alice', const('Now')]), not(atom(time, ['Alice', '_']))], true, []),
+ sas(next_time, ['Alice'], ['Next', 'Now'], [not(atom(time, ['Alice', '_'])), atom(time, ['Alice', const('Next')])], [atom(identity, ['Alice']), atom(next_minute, ['Alice', const('Now'), const('Next')]), atom(time, ['Alice', const('Now')]), not(atom(time, ['Alice', const('Next')]))], true, [])])).
+
+% origins_named(time, Os): the schemas of the term, each with the
+% contract its act has its origin in, and then each contract that cites the act.
+Contracts ::= [] ; [Constant | Contracts].
+Origin ::= origin(Constant, Contracts).
+Origins ::= [] ; [Origin | Origins].
+procedure origins_named(Constant?, Origins).
+origins_named(time, [origin(first_time, ['Time']), origin(next_time, ['Time'])]).
