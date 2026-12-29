@@ -13,7 +13,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Currencies | GC, Grassroots Currencies | GC-Grassroots-Currencies | main_Grassroots_Currencies.tex | shapiro2024gc | docs/decisions.md |
 | Currencies | SGC, Sovereign Grassroots Currencies | SGC-Sovereign-Grassroots-Currencies | main_SGC.tex | shapiro2026sgc | docs/decisions.md |
 | Currencies | GCC, Grassroots Community Currencies | GCC-Grassroots-Commmunity-Currencies | main_SGC.tex | | docs/decisions.md |
-| GSA | GSA, Grassroots Super-App and App Store | GSG-Grassroots-Social-Graph | main_SGSG.tex | shapiro2026gsg | docs/design-decisions.md |
+| GSA | GSA, Grassroots Super-App and App Store; it owns the contracts Time and Place, and it is frozen until everything else is finished (Udi, 2026-12-29 22:32 UTC, to the question whether GSA owns them: "yes, but GSA is frosen till we finish everything else; I suspect it will need a major revision", reported by Maths #53) | GSG-Grassroots-Social-Graph | main_SGSG.tex | shapiro2026gsg | docs/design-decisions.md |
 | GSA | GNA, GLP Networking API | GLP-Networking-API | main.tex | bachar2026networking | docs/decisions.md |
 | CSSN | CSSN | SGLP | main_CSSN.tex | shapiro2026cssn | docs/design-decisions.md |
 | GLP | GLP, the GLP paper (GLP-Spec) | GLP-ICLP-2026 | main-GLP-ICLP-2026.tex | shapiro2025glp | docs/decisions.md |
@@ -50,6 +50,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |
 | P99 | P99, the ninety-nine Prolog problems in GLP | P99 | main.tex | shapiro2026p99 | docs/decisions.md |
 | Lean Paper | the Lean formalisations of the grassroots theory, and in what sense they are valid; its mail goes to the inbox Lean-Paper | Lean-Grassrooots-Paper | main.tex | | docs/decisions.md |
+| Optimisation | the side project Optimisation Grassroots, which tries to make the implementation faster or smaller, or to write a part of it in GLP, and sends what succeeds to Coordination Grassroots as a suggestion (Udi, 2026-12-29 22:04 UTC); its coordinator is Optimisation, and a thread is Optimisation Tn | GLP, branches `opt/…` only; Grassroots-Project-Overview | | | docs/optimisation.md, which it makes; docs/languages-2026-12-29.md |
 | Meta_Coop | Meta Coop | Meta_Coop | main_meta_coop.tex | caselli2025metacoop | docs/decisions.md |
 | EIC | EIC proposal, Grassroots Cooperatives | EIC-Proposal--Grassroots-Cooperatives | main.tex | | docs/decisions.md |
 | EIC | LSE EIC Pathfinder Open | LSE-EIC-Pathfinder-Open | main.tex | | docs/decisions.md |

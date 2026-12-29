@@ -1,7 +1,7 @@
 Tennis Courts
 Interface pragmas.
 Look: 🎾, sharing
-Book: Alice [Book] <court> <slot>
+Book: Alice [Book] <slot> <court>
   Carol: Alice asks you to partner her booking.
 Cancel: Alice [Cancel]
 Withdraw as partner: Carol [Withdraw as partner]
