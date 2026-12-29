@@ -82,14 +82,23 @@ def main():
         c, o, e = run(sys.executable, BUILD, t, "Clash", os.path.join(t, "Clash.json"), t)
         check("two different acts of one name are refused", c != 0 and "each have an act named join" in e, e or o)
 
-        def uic(home, game):
-            p = os.path.join(t, "Play.ui")
-            open(p, "w").write(UI % (home, game))
-            return run("node", UIC, sim, p)
+        def uic(home, game, style="", meet="TYPED", sim=sim):
+            p, q = os.path.join(t, "Play.ui"), os.path.join(t, "Play.style")
+            open(p, "w").write((UI % (home, game)).replace("Bob TYPED", "Bob " + meet))
+            open(q, "w").write(style)
+            return run("node", UIC, sim, p, "--style", q)
         c, o, e = uic("QUESTIONS", "QUESTIONS")
-        check("a complete UI structure is printed", c == 0 and json.loads(o)["complete"], e)
+        check("a complete UI structure is printed, with no warning", c == 0 and json.loads(o)["complete"] and not e, e)
         c, o, e = uic("SHOW Alice: person", "QUESTIONS")
         check("a start screen with no QUESTIONS is refused", c != 0 and "the start screen has no QUESTIONS" in e, e or "printed")
+        j, sim2 = json.load(open(sim)), os.path.join(t, "Rested.json")
+        next(s for s in j["schemas"] if s["name"] == "move")["pre"].append({"p": "rested", "args": ["Alice"], "neg": False})
+        next(s for s in j["schemas"] if s["name"] == "meet")["pre"].append({"p": "knows", "args": ["Alice", "Bob"], "neg": False})
+        json.dump(j, open(sim2, "w"))
+        c, o, e = uic("QUESTIONS", "QUESTIONS", "STYLE Home:\nMove IS IMPORTANT.\n", sim=sim2)
+        check("an important act that needs a fact no act adds is warned of", c == 0 and "warning: the UI style, line 2: Move needs rested, which no act adds" in e, e)
+        c, o, e = uic("QUESTIONS", "QUESTIONS", meet="FROM knows", sim=sim2)
+        check("an act about a person that no screen about a person offers is warned of", c == 0 and "warning: the UI structure, line 7: Meet on Home picks Bob" in e, e)
     return 1 if failed else 0
 
 

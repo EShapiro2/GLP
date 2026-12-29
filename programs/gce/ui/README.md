@@ -73,6 +73,8 @@ shown).
 - `mechanical.js OUT.json`: a UI structure any contract has, complete and visible.
 - `uic.js CONTRACT.json NAME.ui cascade/NAME/platform.vglp [--style NAME.style]`: the compiler; it refuses a
   UI structure with errors or not complete, and a UI style that loses an option.  `platform.js` reads the platform's requests.
+  It prints on stderr what the checkers warn of: an IMPORTANT act that needs a fact no act adds, and an act about a
+  person that no screen about a person offers.  `reprint.sh` shows these lines.
 - `mkapp.py . NAME dir`: an app directory for a contract's cascade platform, for the walk below.
 
 The app draws a description in place of its tabs where it is given one

@@ -38,6 +38,7 @@ for n in App Friendship Groups Chess; do
             --style "$UI/$n.style" > "$TMP/out/$n.ui.json" 2>>"$TMP/out/$n.err" ); then
     echo "$n not printed: $(head -c 300 "$TMP/out/$n.err")"; rc=1; continue
   fi
+  sed -n "s/^warning: /$n, warning: /p" "$TMP/out/$n.err"
   if [ $CHECK -eq 1 ]; then
     if cmp -s "$TMP/out/$n.ui.json" "$UI/$n.ui.json"; then echo "$n same"; else echo "$n differs"; rc=1; fi
   else

@@ -12,7 +12,9 @@
  */
 const fs = require('fs'), G = require('./ui.js');
 
-function compile(sim, text, platformText, lookText) {
+/* tell: what is given each warning of the two checkers, which are of the UI structure and the UI style and not of the
+ * printed description */
+function compile(sim, text, platformText, lookText, tell = () => {}) {
   const plat = platformText ? require('./platform.js').read(platformText) : null;
   const warnings = [];
   const spec = {acts: G.acts(sim), vocab: sim.vocab, env: sim.env, personal: G.personal(sim)};
@@ -21,6 +23,8 @@ function compile(sim, text, platformText, lookText) {
   if (!R.complete) throw new Error('not complete: ' + (R.inbox ? [] : ['the start screen has no QUESTIONS']).concat(Object.values(R.acts).filter(a => !a.covered).map(a => a.button)).join(', '));
   const LK = G.readLook(lookText || ''), LR = G.checkLook(spec, P.ui, LK, require('./pictures.js'));
   if (!LR.ok) throw new Error('the look: ' + LR.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
+  for (const w of R.placement) tell('the UI structure, line ' + w.line + ': ' + w.msg);
+  for (const w of LR.warnings) tell('the UI style, line ' + w.line + ': ' + w.msg);
   let AT = null;
   /* a button's look: the style's sentences on it, then those kept to the screen it is on ("Join ON Group") */
   const lookOf = n => { const r = Object.assign({}, LK.of[n] || {}, (AT && LK.of[n + ' ON ' + AT]) || {}); if (!Object.keys(r).length) return null; return Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'line' && !k.endsWith('Line'))); };
@@ -103,5 +107,5 @@ function compile(sim, text, platformText, lookText) {
 module.exports = compile;
 if (require.main === module) {
   const args = process.argv.slice(2), li = args.indexOf('--style'), look = li >= 0 ? fs.readFileSync(args.splice(li, 2)[1], 'utf8') : null;
-  process.stdout.write(JSON.stringify(compile(JSON.parse(fs.readFileSync(args[0])), fs.readFileSync(args[1], 'utf8'), args[2] ? fs.readFileSync(args[2], 'utf8') : null, look), null, 1) + '\n');
+  process.stdout.write(JSON.stringify(compile(JSON.parse(fs.readFileSync(args[0])), fs.readFileSync(args[1], 'utf8'), args[2] ? fs.readFileSync(args[2], 'utf8') : null, look, w => process.stderr.write('warning: ' + w + '\n')), null, 1) + '\n');
 }
