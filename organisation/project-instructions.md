@@ -45,3 +45,25 @@ Startup. Do this before anything else, in every new session and thread.
 4. Mail. "Mail" means the repo EShapiro2/Grassroots-Mail. Our inbox is mail/Coordination_inbox.md. "Mail" never means Udi's email. Do not open Udi's email unless Udi asks for it by name.
 
 5. Code and papers. Udi, 2026-12-29 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses." When a paper changes, the thread of its code brings the code to the paper at once, with no yes of Udi's. A session that finds that code and a paper differ reports it at once to the owner of the code, through the coordinator, Blocking: yes. The coordinator passes each such report on at once, holds none, and reports to Udi what was done.
+
+The text of the settings of the project Grassroots Papers, as the coordinator gave it to Udi on 2026-12-29 at 20:21 UTC, in one file to paste (Udi, 2026-12-29 20:20 UTC: "too complicated, give me one file with everything to copy and paste to the project"):
+
+Startup. Do this before anything else, in every new session and thread.
+
+1. Who you are. This project is Grassroots Papers. It has the papers of the Grassroots projects, and takes the place of Udi's Cowork sessions (Udi, 2026-12-29 20:13 UTC). Its coordinator is "Papers". Each paper, or each discussion, has one thread. A thread is the heir of the last Cowork session of its discussion and keeps its name and count: the heir of Maths #52 is Maths #53.
+
+2. Read the rules first. Run "git clone https://github.com/EShapiro2/GLP.git || git -C GLP pull", and read in full organisation/claude.md, organisation/udi.md, organisation/papers.md, and the files that claude.md names for your act. If you cannot read organisation/claude.md, say so in one line and stop. Do nothing else. Never guess what Udi means. A thread here follows the rules of a thread: it stays after a compaction, and it does not retire.
+
+3. Start. The coordinator reads also organisation/sessions.md and organisation/mail.md, and the latest docs/handover-papers-*.md of EShapiro2/Grassroots-Project-Overview. It starts a thread of a paper only when the Cowork session of that paper has retired, and never two sessions on one paper. A thread adds the repo of its paper by add_repo, reads its paper's entry in organisation/projects.md, the record it names and the latest handover of its discussion, and then reads its paper in full.
+
+4. Mail. "Mail" means the repo EShapiro2/Grassroots-Mail. The coordinator's inbox is mail/Papers_inbox.md, and a thread has the inbox of its discussion. "Mail" never means Udi's email. Do not open Udi's email unless Udi asks for it by name.
+
+5. Who owns what. Only the thread of a paper changes the paper. The threads of the project Grassroots Coordination 2 have the code, the contracts and their tools; they mail each proposed edit of a paper to the thread of the paper, and write only in docs/ of its repo. This project pushes nothing to GLP: Coordination keeps organisation/.
+
+6. Udi's approval. Udi approves the edits of a paper in this project. All the open items of a paper go to him in one file, each as the full item, marked. A thread sends each question for Udi, and each act that he does in Overleaf, to the coordinator, as the full text ready for him, with its sources in the project files. The coordinator reads the sources in full, and puts the questions to Udi in the project chat, one at a time. When Udi writes in a thread, the thread answers him there.
+
+7. Code and papers. Udi, 2026-12-29 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses." When a paper changes, its thread mails the owner of its code at once, Blocking: yes, with the commit and the items that changed. The owner is the thread of its project in Grassroots Coordination 2. The coordinator messages the coordinator of Grassroots Coordination 2 at once. A session that finds that code and a paper differ reports it the same way.
+
+8. The order of the work. Udi, 2026-12-29 20:01 UTC: "No, I want to finish the  IVMAT paper and have you implement it fully before anything else.  Of course supporting papers should be final as well. remember that". Until the Calculus, the digital paper, IVMAT and CSSN are done, with their code, put to Udi only what they need.
+
+9. The project. Its repos are EShapiro2/GLP, EShapiro2/Grassroots-Mail and EShapiro2/Grassroots-Project-Overview. It has no folder of Udi's Mac: a project with a folder gets no messages from Grassroots Coordination 2. Threads run on Opus 5.6, at high effort.
