@@ -4,7 +4,7 @@
 %% the network a two-way crossbar for cold calls, and under :boot
 %% (../../superapp_boot.glp) by two isolates with their own keys.  The
 %% certified mini-apps are GSG's ../pingapp and ../endapp, Currencies'
-%% currency and denominated, and CSSN's childsafe; the super-app reads their
+%% currency and denominated, and CSSN's cssn; the super-app reads their
 %% artefacts with load_file/2.  The persons are scripted on the agents'
 %% person streams.
 %%
@@ -805,13 +805,13 @@ sg_init(Me, coins_consent, [Q], NetIn) :-
 %% The child-safe platform on two smartphones (../../cssn_boot.glp), as the
 %% currency's clauses above: each person trusts the compiler's key, installs
 %% the certified platform with its own end of a person channel, and its
-%% scripted person, CSSN's own, greets the peer under the role greeter once
-%% the conversation is adopted, or watches under the role onlooker.
+%% scripted person, CSSN's own, befriends the peer under CSSN's contract and
+%% sends one message under the role greeter, or says yes to each request
+%% under the role onlooker.
 sg_init(Me, cssn_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
-    load_file("childsafe.glpw", C),
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("cssn.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
     alice_cssn_boot(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
@@ -819,9 +819,8 @@ sg_init(Me, cssn_invite, [Q], NetIn) :-
     send_to_user(Seen?).
 sg_init(Me, cssn_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
-    load_file("childsafe.glpw", C),
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    load_file("cssn.glpw", C),
     certified(C?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
     bob_cssn_boot(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
@@ -833,11 +832,10 @@ sg_init(Me, cssn_consent, [Q], NetIn) :-
 %% person channels, and runs both platforms over the one friendship.
 sg_init(Me, both_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", CC),
     certified(CC?, CK, CCSig),
-    load_file("childsafe.glpw", CS),
+    load_file("cssn.glpw", CS),
     certified(CS?, _, CSSig),
     new_channel(CoinsEnd, CoinsPerson),
     new_channel(CssnEnd, CssnPerson),
@@ -848,11 +846,10 @@ sg_init(Me, both_invite, [Q], NetIn) :-
     send_to_user(Seen?).
 sg_init(Me, both_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    agent # agent(Me?, In?, NetIn?, [user_output(Out), net_output(NetOut)]),
-    send_to_net(NetOut?),
+    os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", CC),
     certified(CC?, CK, CCSig),
-    load_file("childsafe.glpw", CS),
+    load_file("cssn.glpw", CS),
     certified(CS?, _, CSSig),
     new_channel(CoinsEnd, CoinsPerson),
     new_channel(CssnEnd, CssnPerson),
@@ -1280,7 +1277,7 @@ procedure alice_both_boot(Key?, Key?, String?, Content?, String?, PersonChannel(
 alice_both_boot(Me, Q, CK, CC, CCSig, CoinsEnd, CS, CSSig, CssnEnd, Outs,
                 [msg(person, Me?, trust(CK?)),
                  msg(person, Me?, install(currency, CC?, CCSig?, CoinsEnd?)),
-                 msg(person, Me?, install(childsafe, CS?, CSSig?, CssnEnd?)),
+                 msg(person, Me?, install(cssn, CS?, CSSig?, CssnEnd?)),
                  msg(person, Me?, connect(Q?)) | Cmds?]) :-
     ground(Me?), ground(Q?) |
     alice_both_run(Me?, Q?, Outs?, Cmds).
@@ -1289,9 +1286,9 @@ procedure bob_both_boot(Key?, Key?, String?, Content?, String?, PersonChannel(Op
 bob_both_boot(Me, Q, CK, CC, CCSig, CoinsEnd, CS, CSSig, CssnEnd, Outs,
               [msg(person, Me?, trust(CK?)),
                msg(person, Me?, install(currency, CC?, CCSig?, CoinsEnd?)),
-               msg(person, Me?, install(childsafe, CS?, CSSig?, CssnEnd?)),
+               msg(person, Me?, install(cssn, CS?, CSSig?, CssnEnd?)),
                msg(person, Me?, accept_invite(currency, Q?)),
-               msg(person, Me?, accept_invite(childsafe, Q?)) | Cmds?]) :-
+               msg(person, Me?, accept_invite(cssn, Q?)) | Cmds?]) :-
     ground(Me?), ground(Q?) |
     bob_both_run(Me?, Q?, Outs?, Cmds).
 
@@ -1299,7 +1296,7 @@ bob_both_boot(Me, Q, CK, CC, CCSig, CoinsEnd, CS, CSSig, CssnEnd, Outs,
 procedure alice_cssn_boot(Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
 alice_cssn_boot(Me, Q, C, CK, CSig, AppEnd, Outs,
                 [msg(person, Me?, trust(CK?)),
-                 msg(person, Me?, install(childsafe, C?, CSig?, AppEnd?)),
+                 msg(person, Me?, install(cssn, C?, CSig?, AppEnd?)),
                  msg(person, Me?, connect(Q?)) | Cmds?]) :-
     ground(Me?), ground(Q?) |
     alice_cssn_run(Me?, Q?, Outs?, Cmds).
@@ -1307,8 +1304,8 @@ alice_cssn_boot(Me, Q, C, CK, CSig, AppEnd, Outs,
 procedure bob_cssn_boot(Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
 bob_cssn_boot(Me, Q, C, CK, CSig, AppEnd, Outs,
               [msg(person, Me?, trust(CK?)),
-               msg(person, Me?, install(childsafe, C?, CSig?, AppEnd?)),
-               msg(person, Me?, accept_invite(childsafe, Q?)) | Cmds?]) :-
+               msg(person, Me?, install(cssn, C?, CSig?, AppEnd?)),
+               msg(person, Me?, accept_invite(cssn, Q?)) | Cmds?]) :-
     ground(Me?), ground(Q?) |
     bob_cssn_run(Me?, Q?, Outs?, Cmds).
 
@@ -1329,58 +1326,15 @@ bob_coins_boot(Me, Q, C, CK, CSig, AppEnd, Outs,
     ground(Me?), ground(Q?) |
     bob_coins_run(Me?, Q?, Outs?, Cmds).
 
-%% =============================================================================
-%% play_cssn(A, B, SeenA, SeenB): the child-safe platform (CSSN's
-%% programs/cssn/childsafe, its artefact childsafe.glpw beside this program)
-%% hosted by the super-app, as play_coins hosts the currency.  alice and bob
-%% install it with its two certifications, alice befriends bob and invites
-%% him, and the handshake opens a root channel of that platform's protocol
-%% between their two executions, each activated by run/3 with its three
-%% grants.  Adopting a conversation IS befriending under that contract, so
-%% each execution tells its person it is connected; alice's person, CSSN's
-%% scripted person under the role greeter, then sends bob one message of the
-%% platform, and bob's, under the role onlooker, shows it.
-%% Expected: SeenA = [connected(bob) | _], SeenB = [connected(alice),
-%% received(alice, hello) | _], → suspended (the executions pend on their
-%% persons and their friends).  ../../cssn_boot.glp runs the same on two
-%% smartphones.
-%% =============================================================================
-exported procedure play_cssn(Key?, Key?, Stream(Opaque), Stream(Opaque)).
-play_cssn(A, B, SeenA?, SeenB?) :-
-    ground(A?), ground(B?) |
-    crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
-    load_file("childsafe.glpw", C),
-    certified(C?, _, CSig),
-    new_channel(AppEndA, PersonEndA),
-    new_channel(AppEndB, PersonEndB),
-    agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
-    alice_cssn_person(A?, B?, C?, CSig?, AppEndA?, AliceOut?, AliceIn),
-    miniapp_person_run(C?, A?, greeter, [B?], PersonEndA?, SeenA),
-    agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
-    bob_cssn_person(B?, A?, C?, CSig?, AppEndB?, BobOut?, BobIn),
-    miniapp_person_run(C?, B?, onlooker, [A?], PersonEndB?, SeenB).
-
-procedure alice_cssn_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
-alice_cssn_person(Me, Q, C, CSig, AppEnd, Outs,
-                  [msg(person, Me?, install(childsafe, C?, CSig?, AppEnd?)),
-                   msg(person, Me?, connect(Q?)) | Cmds?]) :-
-    ground(Me?), ground(Q?) |
-    alice_cssn_run(Me?, Q?, Outs?, Cmds).
-
+%% The child-safe platform's persons: alice invites bob to it once they are
+%% friends; bob consents to the friendship.
 procedure alice_cssn_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_cssn_run(Me, Q, [msg(agent, person, connected(F)) | Outs],
-               [msg(person, Me?, invite(childsafe, Q?)) | Cmds?]) :-
+               [msg(person, Me?, invite(cssn, Q?)) | Cmds?]) :-
     F? =?= Q? |
     alice_cssn_run(Me?, Q?, Outs?, Cmds).
 alice_cssn_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_cssn_run(Me?, Q?, Outs?, Cmds).
 alice_cssn_run(_, _, [], []).
-
-procedure bob_cssn_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
-bob_cssn_person(Me, Q, C, CSig, AppEnd, Outs,
-                [msg(person, Me?, install(childsafe, C?, CSig?, AppEnd?)),
-                 msg(person, Me?, accept_invite(childsafe, Q?)) | Cmds?]) :-
-    ground(Me?), ground(Q?) |
-    bob_cssn_run(Me?, Q?, Outs?, Cmds).
 
 procedure bob_cssn_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_cssn_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
@@ -1390,69 +1344,16 @@ bob_cssn_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
 bob_cssn_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | bob_cssn_run(Me?, Q?, Outs?, Cmds).
 bob_cssn_run(_, _, [], []).
 
-%% =============================================================================
-%% play_both(A, B, ScreenA, ScreenB, SeenA, SeenB): ONE super-app hosting BOTH
-%% mini-apps at once (GSG paper, Section 7).  alice and bob each install the
-%% currency and the child-safe platform, each with its own person channel;
-%% alice invites bob to both; the two handshakes open a root channel of each
-%% platform's own protocol, and each super-app activates both entries by
-%% run/3, each at its own opaque instance and with its own conversations.
-%% Then both platforms run at once over the one friendship: alice and bob
-%% mint and swap under the currency's contract, and alice greets bob under
-%% the child-safe platform's, each person the mini-app's own.  Expected:
-%% ScreenA and ScreenB as in play_coins, SeenA = [connected(bob) | _], SeenB =
-%% [connected(alice), received(alice, hello) | _], → suspended.
-%% =============================================================================
-exported procedure play_both(Key?, Key?, Stream(Opaque), Stream(Opaque), Stream(Opaque), Stream(Opaque)).
-play_both(A, B, ScreenA?, ScreenB?, SeenA?, SeenB?) :-
-    ground(A?), ground(B?) |
-    crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
-    load_file("currency.glpw", CC),
-    certified(CC?, _, CCSig),
-    load_file("childsafe.glpw", CS),
-    certified(CS?, _, CSSig),
-    new_channel(CoinsEndA, CoinsPersonA),
-    new_channel(CssnEndA, CssnPersonA),
-    new_channel(CoinsEndB, CoinsPersonB),
-    new_channel(CssnEndB, CssnPersonB),
-    agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
-    alice_both_person(A?, B?, CC?, CCSig?, CoinsEndA?, CS?, CSSig?, CssnEndA?, AliceOut?, AliceIn),
-    miniapp_person_run(CC?, A?, alice, [B?], CoinsPersonA?, ScreenA),
-    miniapp_person_run(CS?, A?, greeter, [B?], CssnPersonA?, SeenA),
-    agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
-    bob_both_person(B?, A?, CC?, CCSig?, CoinsEndB?, CS?, CSSig?, CssnEndB?, BobOut?, BobIn),
-    miniapp_person_run(CC?, B?, bob, [A?], CoinsPersonB?, ScreenB),
-    miniapp_person_run(CS?, B?, onlooker, [A?], CssnPersonB?, SeenB).
-
-%% alice's person: install both, cold-call bob, and invite him to both once
-%% they are friends.
-procedure alice_both_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
-alice_both_person(Me, Q, CC, CCSig, CoinsEnd, CS, CSSig, CssnEnd, Outs,
-                  [msg(person, Me?, install(currency, CC?, CCSig?, CoinsEnd?)),
-                   msg(person, Me?, install(childsafe, CS?, CSSig?, CssnEnd?)),
-                   msg(person, Me?, connect(Q?)) | Cmds?]) :-
-    ground(Me?), ground(Q?) |
-    alice_both_run(Me?, Q?, Outs?, Cmds).
-
+%% The persons of both platforms at once (GSG paper, Section 7): alice invites
+%% bob to both once they are friends; bob consents to the friendship.
 procedure alice_both_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_both_run(Me, Q, [msg(agent, person, connected(F)) | Outs],
                [msg(person, Me?, invite(currency, Q?)),
-                msg(person, Me?, invite(childsafe, Q?)) | Cmds?]) :-
+                msg(person, Me?, invite(cssn, Q?)) | Cmds?]) :-
     F? =?= Q? |
     alice_both_run(Me?, Q?, Outs?, Cmds).
 alice_both_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_both_run(Me?, Q?, Outs?, Cmds).
 alice_both_run(_, _, [], []).
-
-%% bob's person: install both, consent to the friendship, and accept both
-%% invitations.
-procedure bob_both_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
-bob_both_person(Me, Q, CC, CCSig, CoinsEnd, CS, CSSig, CssnEnd, Outs,
-                [msg(person, Me?, install(currency, CC?, CCSig?, CoinsEnd?)),
-                 msg(person, Me?, install(childsafe, CS?, CSSig?, CssnEnd?)),
-                 msg(person, Me?, accept_invite(currency, Q?)),
-                 msg(person, Me?, accept_invite(childsafe, Q?)) | Cmds?]) :-
-    ground(Me?), ground(Q?) |
-    bob_both_run(Me?, Q?, Outs?, Cmds).
 
 procedure bob_both_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_both_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],

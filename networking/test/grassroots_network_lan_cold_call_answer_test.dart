@@ -199,4 +199,38 @@ void main() {
     await bobMeets.future;
     await aliceMeets.future;
   });
+
+  /// GNA §2.6: "there the peers exchange ANNOUNCE first ... and run Noise
+  /// XX", and "a live session ends when a new handshake with the peer
+  /// completes".  Until 2026-12-29 the side that stayed did not answer, its
+  /// session standing, until two silent intervals ended it (GLP issue 121).
+  test('a stranger whose LAN transport restarted is answered at once by the '
+      'one who still holds their session, and the new session replaces it',
+      timeout: Timeout.none, () async {
+    final aliceId = await identityFromSeed(0x85);
+    final bobId = await identityFromSeed(0x86);
+    final (alice, aliceAddress) = await startNode(aliceId);
+    final (before, _) = await startNode(bobId);
+    await alice.lan!.setTrustLevel(ColdCallTrustLevel.open);
+    await before.lan!.setTrustLevel(ColdCallTrustLevel.open);
+    Future<void> reached(GrassrootsNetwork node, GrassrootsIdentity peer) =>
+        stateWhere(node.store,
+            (_) => node.peerUnderlays(peer.publicKey).contains(Underlay.lan));
+
+    before.debugResolveLanInstance(aliceToken, aliceAddress);
+    await reached(before, aliceId);
+    await reached(alice, bobId);
+    final session = alice.debugSessionHash(Underlay.lan, bobId.publicKey);
+
+    // Bob is back at another port, and Alice was told nothing.
+    await before.dispose();
+    expect(alice.isPeerReachable(bobId.publicKey), isTrue);
+    final (after, _) = await startNode(bobId);
+    await after.lan!.setTrustLevel(ColdCallTrustLevel.open);
+    after.debugResolveLanInstance(aliceToken, aliceAddress);
+    await reached(after, aliceId);
+    await reached(alice, bobId);
+    expect(alice.debugSessionHash(Underlay.lan, bobId.publicKey),
+        allOf(isNot(session), after.debugSessionHash(Underlay.lan, aliceId.publicKey)));
+  });
 }

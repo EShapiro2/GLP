@@ -3719,6 +3719,18 @@ class GrassrootsNetwork {
         store.dispatch(PeerBleAuthenticatedAction(pubkey));
         break;
     }
+    // The session ends the first contact on its connection: a clear ANNOUNCE
+    // on it from now on is a new first contact, of a peer that restarted at
+    // the same address, and is answered.
+    final connection = switch (transport) {
+      PeerTransport.bleDirect => _bleService?.getPeerIdForPubkey(pubkey),
+      PeerTransport.lan ||
+      PeerTransport.wan =>
+        UdpTransportService.pathId(transport, _pubkeyToHex(pubkey)),
+    };
+    if (connection != null) {
+      _clearAnnouncedOn.remove(_clearAnnounceKey(transport, connection));
+    }
     // "Once the session is established, ANNOUNCE is sent inside it" (GNA
     // §2.5).
     unawaited(_announceInSession(transport, pubkey));
@@ -4688,8 +4700,12 @@ class GrassrootsNetwork {
               _connectedBleDeviceIdForPeer(announcedPeer),
             PeerTransport.lan || PeerTransport.wan => udpPeerId,
           };
-          if (connection != null &&
-              !_noiseSessions.hasSession(transport, data.publicKey)) {
+          // It is answered while a session stands, too: a peer that restarted
+          // has none, and starts the XX handshake once it has our ANNOUNCE.
+          // That handshake waits beside the session here and ends it by
+          // completing (§2.6: "A live session ends when a new handshake with
+          // the peer completes").
+          if (connection != null) {
             unawaited(
                 _sendClearAnnounce(transport, connection, reply: true));
           }
