@@ -39,6 +39,7 @@ import 'glp_sources.dart';
 import 'invitation_link.dart';
 import 'manifests/superapp_ui.dart';
 import 'phone_network.dart';
+import 'save_on_back.dart';
 import 'saved_identity.dart';
 import 'scripted_person.dart';
 import 'superapp_apps.dart';
@@ -291,7 +292,9 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
     // The person sees what the program draws (GSA paper, Appendix "The
     // Operating System", "The person"); the app shows its own line only
     // while the agent is not running, or where the layer or the agent fails.
-    return Scaffold(
+    return SaveOnBack(
+      save: host?.save,
+      child: Scaffold(
       body: SafeArea(
         child: host == null
             ? Center(
@@ -327,6 +330,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
                   ),
                 ],
               ),
+      ),
       ),
     );
   }

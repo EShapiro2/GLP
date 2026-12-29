@@ -35,6 +35,8 @@ Before you write to Udi, or a text for him, read `udi.md`.  A Cowork session and
 - **NEVER WRITE DENSE TEXT**: "I cannot read dense text."  One fact a line.
 - **THE ASK COMES LAST, ALONE, AND MARKED.**  `Q: <one recommendation>`, or a plain question if you do not know what is needed, or `Request: <an act only Udi can do>`.
 - Udi approves or rejects; he does not rule.  Ask "Q: Do you approve?".
+- "NEVER ask me to make a decision; ALWAYS think hard and propose a solution for my approval."  (Udi, 2026-12-17 18:27 UTC, to Maths #32.)
+- "for each issue you say what your propose and ask for approval, you NEVER present bare issues"  (Udi, 2026-12-26 14:34 UTC, to Distributed #7.)
 - **"A QUESTION IS NOT AN INSTRUCTION, A QUESTION IS THE START OF DISCUSSION, AND WORK STARTS ONLY WITH EXPLICIT AGREEMENT THAT THE DISCUSSION IS OVER."**
 - **NEVER start working while discussing with Udi, unless YOU ARE SURE that the discussion is over.**
 - **UDI APPROVES ONLY MARKED TEXT**, and **EVERY PROPOSED REVISION IS SHOWN TO UDI AS THE FULL ITEM, MARKED** (`papers.md`).
@@ -54,6 +56,7 @@ Before you write to Udi, or a text for him, read `udi.md`.  A Cowork session and
 - **ALWAYS DO THE RIGHT THING.  ALWAYS.  NO EXCEPTION.**  "since when deadlines dictate what we do.  WE ALWAYS DO THE RIGHT THING".
 - **A DEADLINE NEVER DECIDES WHAT IS DONE, OR WHEN.**  The right thing is done at once, in every paper and file it reaches, whatever is due.  If this puts a deadline at risk, that is reported to Udi, and the right thing is done all the same.
 - **A FLAW OR AN INEXPLICABLE LIMITATION IN GLP OR ANY PART OF OUR SYSTEM IS A BLOCKER.**  "Do not bypass it.  Report and help resolve it."  No workaround, no rewriting your own program around the fault, no "for now", no warning in place of an error, no test marked expected-red.
+- **YOUR TASK IS TO MAKE SURE THAT THE CODE IS ALWAYS ALIGNED WITH THE PAPERS, NO NEED TO PROMPT YOU, TO TELL YOU, NO EXCUSES.**  (Udi, 2026-12-29 14:03 UTC.)  When a paper changes, the thread of its code brings the code to the paper at once, with no yes of Udi's.  A session that finds that code and a paper differ reports it at once to the owner of the code, through the coordinator, `Blocking: yes`.  The coordinator passes each such report on at once, holds none, and reports to Udi what was done.
 - Report a blocker at once to its owner, through the coordinator, `Blocking: yes`, with the smallest failing case and the paper's words.  Propose the fix from the owning paper, and go on with what does not rest on it.
 - **A PROJECT'S THREAD DECIDES ITS PROJECT'S CONTENT; UDI APPROVES ITS PROPOSALS, AND RULES ON NOTHING ELSE THERE.**  A project's content is its paper, its contracts and its code.  All scientific content is in papers, and only in papers.  A thread sends its proposed edit of a paper to the Cowork session responsible for that paper, and Udi approves the edit there.
 - For new work, state the plan and wait for Udi's yes; do only what was agreed.  Within an approved task, run to completion; never offer to do less.

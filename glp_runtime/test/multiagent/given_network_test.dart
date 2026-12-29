@@ -134,6 +134,35 @@ List<String> shown(_Lines out) =>
 
 typedef _KeyPair = ({PubKey pub, Uint8List priv});
 
+/// A program that calls the layer on its person's word, and then tells the
+/// person and an agent.
+const String _failer = r'''
+FaLayer ::= peer ; retire ; address ; trust ; place ; observed ; punch.
+FaIn ::= do(FaLayer, Key).
+FaOut ::= done(FaLayer).
+FaMsg ::= hello.
+
+exported procedure agent(Channel(Stream(FaIn), Stream(FaOut))?, Channel(Stream(NetMsg(FaMsg)), Stream(NetMsg(FaMsg)))?).
+agent(ch(In, []), ch(_, [])) :- acts(In?).
+
+procedure acts(Stream(FaIn)?).
+acts([do(L, K) | In]) :- ground(L?), ground(K?) |
+    call(L?, K?),
+    send_to_user([done(L?)]),
+    send_to_net([msg(K?, hello)]),
+    acts(In?).
+acts([]).
+
+procedure call(FaLayer?, Key?).
+call(peer, K) :- declare(peer(K?)).
+call(retire, K) :- retire(peer(K?)).
+call(address, K) :- declare(address(K?, '1.2.3.4:5')).
+call(trust, _) :- declare(trust(lan, open)).
+call(place, _) :- declare(place(home, 100, _)), remove(place(home)).
+call(observed, K) :- peer_address(K?, _).
+call(punch, _) :- punch_udp('1.2.3.4:5').
+''';
+
 // =============================================================================
 // AgentRuntime's network: a wire between keys, in one isolate
 // =============================================================================
@@ -285,6 +314,34 @@ class _RecordingNetwork extends _WireNetwork {
   }
 }
 
+/// A [_WireNetwork] whose other functions fail with an error that is no
+/// [UnsupportedError], as a layer built with no geofencing binding does (GLP
+/// issue 220).
+class _FailingNetwork extends _WireNetwork {
+  _FailingNetwork(super.keyPair, super.wire);
+
+  static Never _fail() => throw StateError('the layer has no binding');
+
+  @override
+  void putKnownPeer(PubKey pk) => _fail();
+  @override
+  void removeKnownPeer(PubKey pk) => _fail();
+  @override
+  void putPeerAddress(PubKey pk, String address) => _fail();
+  @override
+  void setTrustLevel(ProximityUnderlay underlay, TrustLevel level) => _fail();
+  @override
+  Future<PlaceCentre?> declarePlace(
+          String place, PlaceCentre? centre, double radiusMetres) =>
+      _fail();
+  @override
+  Future<void> removePlace(String place) => _fail();
+  @override
+  String? observedPeerAddress(PubKey pk) => _fail();
+  @override
+  void punchUdp(String address) => _fail();
+}
+
 /// An agent's transcript, AgentRuntime.onOutput's lines, or the messageIds a
 /// layer is told are acknowledged, which a test waits on one by one: on the
 /// event, a line's arrival, and on no clock.  Until
@@ -335,6 +392,7 @@ void main() {
   late String watcher;
   late String declarer;
   late String reacher;
+  late String failer;
   final declaredPeer = generateKeyPair().pub;
   final declaredServer = generateKeyPair().pub;
 
@@ -351,6 +409,8 @@ void main() {
     File(placer).writeAsStringSync(_placer);
     watcher = '${dir.path}/watcher.glp';
     File(watcher).writeAsStringSync(_watcher);
+    failer = '${dir.path}/failer.glp';
+    File(failer).writeAsStringSync(_failer);
     reacher = '${dir.path}/reacher.glp';
     File(reacher).writeAsStringSync(_reacher);
     declarer = '${dir.path}/declarer.glp';
@@ -362,6 +422,47 @@ void main() {
   tearDownAll(() => dir.deleteSync(recursive: true));
 
   group('AgentRuntime over a given network', () {
+    // Body kernels "either succeed or abort" (the GLP paper, appendix-guards,
+    // "Body kernel predicates"), and on each event the agent "reduces until
+    // quiescent ... and then performs its Sends" (IGLP, Implementation Notes,
+    // "Persistence").  Until 2026-12-29 an error of the layer ended the cycle
+    // at the kernel, and what the act had begun waited for the next event.
+    for (final act in [
+      'peer',
+      'retire',
+      'address',
+      'trust',
+      'place',
+      'observed',
+      'punch'
+    ]) {
+      test('an error of the layer aborts its kernel, and the act\'s cycle goes '
+          'on to its end: $act', () async {
+        final wire = _Wire();
+        final kp = generateKeyPair();
+        final other = generateKeyPair().pub;
+        final agent = AgentRuntime(
+          agentId: 'a',
+          program: failer,
+          rootSelfGlpPath: root,
+          network: _FailingNetwork(kp, wire),
+        );
+        addTearDown(agent.dispose);
+        final out = <String>[];
+        final log = <String>[];
+        agent.onOutput = out.add;
+        agent.onLog = (_, m) => log.add(m);
+        await agent.initialize();
+        await agent.injectUserInput(
+            StructTerm('do', [ConstTerm(act), ConstTerm(other.hex)]));
+        expect(out.where((l) => l.startsWith('< ')), ['< done($act)'],
+            reason: 'in the cycle of the act, no other event following it');
+        expect(wire.carried, ['${kp.pub.hex} > ${other.hex}'],
+            reason: 'the cycle makes its Sends');
+        expect(log.where((m) => m.startsWith('RUN ERROR')), isEmpty);
+      });
+    }
+
     test('a cold call and an assignment cross between two agents, each named '
         'by its key', () async {
       final wire = _Wire();
