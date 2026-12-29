@@ -1,5 +1,6 @@
 Provenance Groups
 Interface pragmas.
+Look: 🔏, social
 Agent message: Alice [Message]
   Bob [Post]
   Alice [Post own]
