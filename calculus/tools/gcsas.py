@@ -4037,6 +4037,9 @@ def best_phrase(e, lex, acts, gts, prefer=None, given=None):
             for full in subject_bindings(sv, b, gts):
                 if given and t == prefer:
                     full = dict(given, **full)
+                if t in lex.req and any(v not in full for v in tvars(t)):      # a place that only the conditions of the phrase name, as t of 'no longer x has the current time any'
+                    found = match_some(pattern(lex.req[t], lex), conditions(e), full)
+                    full = found[0][0] if found else full
                 if any(v not in full for v in tvars(t)) or (gts and not rest):
                     continue
                 conds = conditions(e)

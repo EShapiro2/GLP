@@ -13,7 +13,8 @@ origin, the label before its name.  The checks, by the names of the paper:
                    persistent predicate ('Persistent: ...' of the Logic pragmas)
     W2 Deletion    the body has x:s for each literal ~x:s of the head
     W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
-                   the head, and ~x:phi(t..., _) in the body if the implication does not create x
+                   the head, and ~x:phi(t..., _) in the body or the head if the implication does not create x; and no two
+                   head atoms, or negations of two, of a counted phi at one agent that may be of one count
     W4 Computable  no computable atom has an anonymous variable, and a derived atom, 'x points beyond y if x points to z
                    and x is further from z than from y' of the Logic pragmas, has one only in a place that a primitive
                    atom of its clause has (the Calculus at 75ecfe1; Udi, 2026-12-28 20:28 UTC)
@@ -110,6 +111,7 @@ def check(n, w):
     vs = lambda l: VS(l) - consts
     star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
     for e in acts:
+        e['counts'] = [l for l in e['head'] if l[2] and l[2][-1][:1] == '*']     # the head literals of a counted predicate, its number last
         e['head'], e['body'] = star(e['head']), star(e['body'])
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
@@ -119,6 +121,7 @@ def check(n, w):
     for e in acts:
         lab = '%s %s' % (e['label'], e['name'])
         H, B = e['head'], e['body']
+        counts = e['counts']
         Q = []
         for g in e['guards']:
             m = re.match(r'^\w+\((\w+)[,)]', g)          # a role in place of a guard, 'deciders(Wendy)' or 'deciders(Wendy,-Bob)', guards for the agent it names
@@ -151,8 +154,12 @@ def check(n, w):
                 key = l[2][:-1]
                 if any(m is not l and not m[0] and m[1] == l[1] and m[2][0] == l[2][0] for m in H):
                     faults.append('%s: W3, two head atoms of %s at %s' % (lab, l[1], l[2][0]))
-                if l[2][0] not in created and not any(b[0] and b[1] == l[1] and b[2][:-1] == key and b[2][-1] in WILDS for b in B):
-                    faults.append('%s: W3, the body does not require that no %s(%s, _) holds' % (lab, l[1], ','.join(key)))
+                if l[2][0] not in created and not any(b[0] and b[1] == l[1] and b[2][:-1] == key and b[2][-1] in WILDS for b in B + H):
+                    faults.append('%s: W3, neither the body nor the head has that no %s(%s, _) holds' % (lab, l[1], ','.join(key)))
+        for i, l in enumerate(counts):
+            for m in counts[:i]:
+                if l[:2] == m[:2] and l[2][0] == m[2][0] and match(l[2][1:-1], m[2][1:-1], lambda x: is_var(x) and x not in consts, True):
+                    faults.append('%s: W3, two %s of %s at %s that may be of one count: %s and %s' % (lab, 'negated atoms' if l[0] else 'head atoms', l[1], l[2][0], ','.join(m[2][1:]), ','.join(l[2][1:])))
         # W4 (the Calculus at 23b9990)
         for l in H + B:
             if l[1] in comp and any(a in WILDS for a in l[2]):
