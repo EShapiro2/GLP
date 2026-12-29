@@ -1021,7 +1021,10 @@ IMP_RULES = {
                    (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
                     "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
-    'Digital Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
+    # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
+    'Digital Encounters': [("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
+                           ("Found by the phone: x is nearby y.", None),
+                           (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
 }
 
 
@@ -1055,6 +1058,8 @@ def implementations(digital):
                     ls.append(new)
             elif old not in ls:
                 raise SystemExit("spheres.py: the Implementation rule of %s does not apply: %r" % (n, old[:60]))
+            elif new is None:
+                ls.remove(old)
             else:
                 ls[ls.index(old)] = new
         digital[n][IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'
