@@ -2842,6 +2842,13 @@ k_shows "CSSN village act 4: ... carol approving" C "gave(child_acquaint(carol, 
 k_shows "CSSN village act 4: ... then that they befriend" A "did(propose(child_befriend(carol, frank, alice)))"
 k_holds "CSSN village act 4: frank and dave are friends" F "friend(dave)"
 k_holds "CSSN village act 4: ... and frank and carol" F "friend(carol)"
+# Introduce friend (Children:2) and Introduce leader (Children:3), which no agent guards: grace, a further guardian of dave, comes to know frank and carol by dave alone.
+k_shows "CSSN village: dave introduces his friend frank to his guardian grace (Children:2)" D "made_known(frank, grace)"
+k_holds "CSSN village: ... and grace knows frank" G "knows(frank)"
+k_shows "CSSN village: dave introduces carol, his friend and the leader of his group, to grace (Children:2 and 3)" D "made_known(carol, grace)"
+k_holds "CSSN village: ... and grace knows carol, whose friendship with dave she ends in act 7" G "knows(carol)"
+k_never "CSSN village: ... and dave is not asked" D "gave(introduce_"
+k_never "CSSN village: ... nor grace" G "gave(introduce_"
 # Act 5, a child leader's group (GSN:2 to GSN:5, GnW:2, CSSN:6).
 k_shows "CSSN village act 5: carol creates kids_chat" C "member($K_K, carol)"
 k_shows "CSSN village act 5: carol invites dave, alice, bob and dave approving" B "gave(children_join(dave, carol, alice, bob, $K_K), yes)"
