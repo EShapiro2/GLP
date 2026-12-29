@@ -49,8 +49,8 @@ Digital Organisation:1 ■ Found by an organisation: bylaws(Orga,Bylaws), ward(O
 Digital Organisation:2 ■ | Acts of the organisation.
 Digital Organisation:2 ■ Propose: proposed(Orga,Motion) <- officer(Bob,Orga), proposer(Bob,Orga), ~proposed(Orga,Motion) guarded by Bob.
 Digital Organisation:2 ■ Vote: vote(Orga,Bob,Motion) <- participant(Bob,Orga), voter(Bob,Orga,Motion), organisation(Orga), proposed(Orga,Motion), ~vote(Orga,Bob,Motion) guarded by Bob.
-Digital Organisation:2 ■ Act: taken(Orga,Motion), did(Orga,Motion,Deed) <- officer(Alice,Orga), proposed(Orga,Motion), taker(Orga,Alice,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed), ~taken(Orga,Motion) guarded by Alice.
-Digital Organisation:2 ■ Organ act: taken(Orga,Motion), did(Orga,Motion,Deed) <- knows(Bob,Orga), ward(Will), guardian(Bob,Will), has_guardian(Will,Bob), guardian(Will,Orga), has_guardian(Orga,Will), proposed(Orga,Motion), taker(Orga,Will,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed), ~taken(Orga,Motion) guarded by Bob.
+Digital Organisation:2 ■ Act: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), did(Orga,Motion,Deed) <- officer(Alice,Orga), proposed(Orga,Motion), taker(Orga,Alice,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed) guarded by Alice.
+Digital Organisation:2 ■ Organ act: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), did(Orga,Motion,Deed) <- knows(Bob,Orga), ward(Will), guardian(Bob,Will), has_guardian(Will,Bob), guardian(Will,Orga), has_guardian(Orga,Will), proposed(Orga,Motion), taker(Orga,Will,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed) guarded by Bob.
 Digital Organisation:3 ■ | Participation.
 Digital Organisation:3 ■ Join: participant(Bob,Orga), has_participant(Orga,Bob) <- knows(Bob,Alice), knows(Bob,Orga), officer(Alice,Orga), admitter(Orga,Alice,Bob), ~participant(Bob,Orga) guarded by Bob, Alice.
 Digital Organisation:3 ■ Leave: ~participant(Bob,Orga), ~has_participant(Orga,Bob) <- ~officer(Bob,Orga), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Bob.
@@ -67,7 +67,7 @@ Digital Organisation:4 ■ End officer: ~guardian(Bob,Orga), ~has_guardian(Orga,
 Digital Organisation:4 ■ Officer unfriend: ~friend(Bob,Orga), ~friend(Orga,Bob), ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- friend(Bob,Orga), friend(Orga,Bob), guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob) guarded by Bob.
 Digital Organisation:4 ■ Retire: retired(Orga), ~has_guardian(Orga,Alice), ~guardian(Alice,Orga) <- guardian(Alice,Orga), has_guardian(Orga,Alice), organisation(Orga), ~retired(Orga) guarded by Alice.
 Digital Organisation:4 ■ Retired officer: ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- retired(Orga), officer(Bob,Orga), has_officer(Orga,Bob).
-Digital Organisation:5 ■ Amend: ~bylaws(Orga,_), bylaws(Orga,Bylaws), taken(Orga,Motion) <- officer(Alice,Orga), amender(Orga,Alice,Motion), proposed(Orga,Motion), to_have_bylaws(Orga,Motion,Bylaws), ~taken(Orga,Motion) guarded by Alice.
+Digital Organisation:5 ■ Amend: ~bylaws(Orga,_), bylaws(Orga,Bylaws), ~proposed(Orga,Motion), ~vote(Orga,_,Motion) <- officer(Alice,Orga), amender(Orga,Alice,Motion), proposed(Orga,Motion), to_have_bylaws(Orga,Motion,Bylaws) guarded by Alice.
 Digital Organisation:6 ○ | Accountability.
 Digital Organisation:6 ○ | Orga will be accountable at law for its undertakings where it is a juridical person, and every person who decided an act of Orga, as an officer or in an organ, will be accountable for it with Orga.
 Digital Place:0 - | A *place* is where a party is.
