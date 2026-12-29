@@ -149,6 +149,14 @@
   [
    "  Carol [Vote to lend] <counterparty> <amount> <term>",
    "  Carol [Vote to lend] <amount> <term>"
+  ],
+  [
+   "Set policy rate: Alice [Set policy rate] <term> <rate> <votes>",
+   "Set policy rate: Alice [Set policy rate] <term> <rate>"
+  ],
+  [
+   "Lend: Alice [Lend] <denomination> <amount> <term> <votes>",
+   "Lend: Alice [Lend] <denomination> <amount> <term>"
   ]
  ],
  "Commercial Bank": [
@@ -175,6 +183,14 @@
   [
    "  Erin [Vote on lending limit] <loan officer> <limit>",
    "  Erin [Vote on lending limit] <limit>"
+  ],
+  [
+   "  Alice [Loan by the directors] <denomination> <amount> <maturity> <total> <votes>",
+   "  Alice [Loan by the directors] <denomination> <amount> <maturity> <total>"
+  ],
+  [
+   "Set lending limit: Alice [Set lending limit] <limit> <votes>",
+   "Set lending limit: Alice [Set lending limit] <limit>"
   ]
  ],
  "Community Network": [
@@ -683,6 +699,10 @@
   [
    "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
    "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ],
+  [
+   "Dividend: Alice [Set dividend] <dividend> <votes>",
+   "Dividend: Alice [Set dividend] <dividend>"
   ]
  ],
  "Shares": [
@@ -759,6 +779,38 @@
   [
    "Sell: Carol [Sell] <issuer> <denomination> <good>",
    "Sell: Carol [Sell] <denomination> <good>"
+  ],
+  [
+   "Fee: Bob [Join] <organisation> <officer> <votes>",
+   "Fee: Bob [Join] <organisation> <officer>"
+  ]
+ ],
+ "Constitution": [
+  [
+   "Join: Bob [Join] <votes>",
+   "Join: Bob [Join]"
+  ],
+  [
+   "Leave, Expel: Decider [Expel] <votes>",
+   "Leave, Expel: Decider [Expel]"
+  ],
+  [
+   "  Decider [Officer expel] <votes>",
+   "  Decider [Officer expel]"
+  ],
+  [
+   "Amend: Alice [Amend] <votes>",
+   "Amend: Alice [Amend]"
+  ]
+ ],
+ "Workers' Cooperative": [
+  [
+   "Pay for work: Alice [Pay for work] <denomination> <amount> <votes>",
+   "Pay for work: Alice [Pay for work] <denomination> <amount>"
+  ],
+  [
+   "Distribute: Alice [Distribute] <denomination> <votes>",
+   "Distribute: Alice [Distribute] <denomination>"
   ]
  ]
 }

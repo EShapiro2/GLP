@@ -407,6 +407,8 @@ RULES = [
     ("Workers' Cooperative", 'logic-pragmas.txt', 'Sum, Votes and Double numbers.', 'Sum a number.'),
     ("Workers' Cooperative", 'logic-pragmas.txt', "\nVocabulary: z holds v's vote to pay y n w-coins", "\nVocabulary: more than half of the members of z voted to pay y n w-coins = majority_pay(z,y,w,n); more than half of the members of z voted to distribute a w-coin to y = majority_distribute(z,y,w); z holds v's vote to pay y n w-coins"),
     ("Workers' Cooperative", 'logic-pragmas.txt', '\nEnvironment: z has distributed no more coins to y than to any other member.', '\nEnvironment: more than half of the members of z voted to pay y n w-coins; more than half of the members of z voted to distribute a w-coin to y; z has distributed no more coins to y than to any other member.'),
+    # GO T20, 2026-12-29: no contract fills the two parameters of Community Network, whose heirs add the states by their acts; the line goes with Section 6.3 of the Calculus (docs/fixes-18-2026-12-28.md of its repo, item 16)
+    ('Community Network', 'logic-pragmas.txt', '\nParameters: x has n and m f-denominated c-coins locked in z on k as the customer of y; y has n and m f-denominated c-coins locked in z on k as the provider of x.', ''),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
