@@ -10,12 +10,13 @@ A *chartered organisation* is an organisation whose bylaws are its *charter*: it
 Alice is a person, Orga an organisation.
 1. ■ Amend: Organisation:5 Amend, only if Orga holds at least as many votes on the amendment as it has officers.
 Logic pragmas
-Charter restricts Organisation.
+Charter inherits from Organisation.
 A *chartered organisation* is an organisation whose bylaws are its *charter*: its acts are decided as the bylaws say, but the charter is amended only when as many have voted on the amendment as the organisation has officers.
-Alice is a person, Orga an organisation, Motion an act of Orga.
-1. ■ Amend: Organisation:5 Amend, only if at least as many persons voted on Motion in Orga as Orga has officers.
+Alice is a person, Orga an organisation, Motion a motion.
+1. ■ Amend: Organisation:5 Amend, only if Orga sees that at least as many persons voted on Motion as Orga has officers.
 Logic pragmas.
-Vocabulary: at least as many persons voted on m in z as z has officers = all_voted(z,m).
-Computable: at least as many persons voted on m in z as z has officers.
+Vocabulary: z sees that at least as many persons voted on m as z has officers = all_voted(z,m).
+Computable: z sees that at least as many persons voted on m as z has officers.
 Interface pragmas
-Amend: Alice [Amend]
+Look: 📜, governance
+Amend: Alice [Amend] <motion>
