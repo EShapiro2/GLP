@@ -8,7 +8,7 @@ Cooperative DAO
 Cooperative DAO inherits from Cooperative.
 A *DAO* is a cooperative whose bylaws name one more role, *steward*, held at first by its first officer.
 Logic pragmas
-Cooperative DAO extends Cooperative.
+Cooperative DAO inherits from Cooperative.
 A *DAO* is a cooperative whose bylaws name one more role, *steward*, held at first by its first officer.
 Orga is a DAO.
 Interface pragmas
