@@ -1,7 +1,7 @@
 Digital Signing
 Digital Signing is a subcontract of Digital Friendship.
 The *author* of an item is its first signer.
-Alice and Bob are persons, Dave and Erin parties, Item an item, Seals and Chain signatures.
+Alice and Bob are persons, Dave and Erin parties, Item an item, Seals and Chain lists of signatures.
 1. ■ Sign: Alice may create Item by signing it.
 2. ■ Forward: Alice may forward Item to Bob, adding her signature to the signatures Item carries, provided Alice holds the item Item and Alice and Bob are friends. Carry own: Dave passes Item to Erin with the signatures Chain, provided Dave is forwarding Item to Erin, Erin is receiving Item from Dave, Dave is the author of Item and Dave signs Item first with Chain. Carry: Dave passes Item to Erin with the signatures Chain, provided Dave is forwarding Item to Erin, Erin is receiving Item from Dave, not Dave is the author of Item, Dave holds the item Item with the signatures Seals and Dave signs Item after Seals with Chain.
 Logic pragmas.
