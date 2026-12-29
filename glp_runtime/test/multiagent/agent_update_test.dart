@@ -263,7 +263,10 @@ void main() {
 
     // The state the refused restart saved is the second version's: the next
     // start under the third version refuses it again, and one under the
-    // second version restores it as it was saved.
+    // second version restores it as it was saved.  Each application exits
+    // gracefully, saving, before the next start: a start after one that did
+    // not save follows a crash, and restores nothing (IGLP eb40e65,
+    // Implementation Notes, "Persistence", Restart).
     final (a4, out4) = await launch(_v3, store);
     expect(a4.updateRefusal, isNotNull);
     expect(out4, ['< drawn(again)']);

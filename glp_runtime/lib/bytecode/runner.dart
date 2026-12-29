@@ -1,4 +1,3 @@
-import 'dart:async' show Timer;
 import 'dart:collection' show Queue, SetBase;
 
 import 'package:glp_runtime/runtime/runtime.dart';

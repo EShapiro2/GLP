@@ -42,8 +42,8 @@ class OutboundMessage {
   final MessageType type;
 
   /// Serialized payload (opaque bytes), the message in its canonical encoding,
-  /// its sender's incarnation after its kind byte ([withSenderIncarnation]).
-  List<int> payload;
+  /// its sender's incarnation after its kind byte.
+  final List<int> payload;
 
   /// The link this message belongs to, by its global name, where it belongs
   /// to one: a value, a request or an acknowledgement on a link, and so a

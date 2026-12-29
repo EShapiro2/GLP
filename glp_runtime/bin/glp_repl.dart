@@ -34,7 +34,7 @@ void main() async {
   print('Working directory: ${Directory.current.path}');
   print('');
   print('Input: filename.glp to load, or goal to execute');
-  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :timers, :boot, :deliveries, :reductions');
+  print('Commands: :quit, :help, :trace, :debug, :limit, :mad, :app, :timers, :boot, :wan, :unwan, :exit, :crash, :restart, :deliveries, :reductions');
   print('');
 
   // Resolve programs/self.glp relative to this script's location.
@@ -80,13 +80,30 @@ void main() async {
   // :timers names one, and a :boot then waits for no timer.
   Duration? bootTimers;
 
+  // The running boot: "Under :boot the agents run until the next :boot or
+  // :quit, and the REPL does each of these meanwhile, the agents quiescent
+  // before its prompt returns" (IGLP, Implementation Notes, "Simulation
+  // realisation", working copy 73c9e12 of the revision Udi approved on
+  // 2026-12-04 06:46 UTC).  Null where no boot runs.  Until 2026-12-05 a
+  // :boot shut its agents down once they settled.
+  IsolateManager? runningBoot;
+
+  // End the running boot, where one runs: its isolates killed.
+  Future<void> endBoot() async {
+    final manager = runningBoot;
+    runningBoot = null;
+    if (manager != null) await manager.shutdown();
+  }
+
   while (true) {
     stdout.write('GLP> ');
     final input = stdin.readLineSync();
 
     if (input == null) {
       // End of input: leave the process, not just the loop — after a :boot the
-      // VM would otherwise wait on whatever the harness left behind.
+      // VM would otherwise wait on whatever the harness left behind.  The
+      // running boot ends with the process.
+      await endBoot();
       exit(0);
     }
 
@@ -101,6 +118,8 @@ void main() async {
 
     // Handle commands
     if (trimmed == ':quit' || trimmed == ':q') {
+      // ":quit" ends the running boot (IGLP, "Simulation realisation").
+      await endBoot();
       print('Goodbye!');
       exit(0);
     }
@@ -188,12 +207,17 @@ void main() async {
       // program in every isolate with the boot source on top. Each line an
       // agent sends to its person is printed as `[agent] term`. Returns when
       // every agent has drained what it was handed and the traffic has settled.
+      // The agents then run until the next :boot or :quit, which ends them
+      // ([runningBoot]); a boot that fails ends at once.
       final parts = trimmed.split(RegExp(r'\s+'));
       if (parts.length < 2 || parts.length > 3) {
         print('Usage: :boot <file>_boot.glp [<program directory>]');
         continue;
       }
       final bootPath = parts[1];
+      // "Under :boot the agents run until the next :boot": the next ends the
+      // running one before it starts.
+      await endBoot();
       try {
         final bootFile = File(bootPath);
         if (!bootFile.existsSync()) {
@@ -211,10 +235,10 @@ void main() async {
           config.programDir = dir;
         }
         final manager = IsolateManager();
+        runningBoot = manager;
         await manager.boot(config, application: bootApplication);
         manager.start();
         await manager.settle(timers: bootTimers);
-        await manager.shutdown();
         final agents = config.directives.map((d) => d.agentId).join(', ');
         print('✓ Boot settled: ${config.directives.length} agents ($agents)');
         if (showDeliveries) {
@@ -225,6 +249,92 @@ void main() async {
         }
       } catch (e) {
         print('Boot failed: $e');
+        await endBoot();
+      }
+      continue;
+    }
+
+    if (trimmed.startsWith(':wan ') || trimmed == ':wan' ||
+        trimmed.startsWith(':unwan ') || trimmed == ':unwan') {
+      // :wan P Q and :unwan P Q --- "add and remove the pair of P and Q" of
+      // the router's WAN relation, on the running boot, "the agents quiescent
+      // before its prompt returns" (IGLP, Implementation Notes, "Simulation
+      // realisation", working copy 73c9e12 of the revision Udi approved on
+      // 2026-12-04 06:46 UTC).  P and Q name agents of the boot, each by its
+      // readable name or its key.
+      final parts = trimmed.split(RegExp(r'\s+'));
+      final add = parts[0] == ':wan';
+      if (parts.length != 3) {
+        print('Usage: ${parts[0]} <agent> <agent>');
+        continue;
+      }
+      final manager = runningBoot;
+      if (manager == null) {
+        print('No boot is running: ${parts[0]} acts on the agents of a :boot');
+        continue;
+      }
+      final p = manager.agentNamed(parts[1]);
+      final q = manager.agentNamed(parts[2]);
+      if (p == null || q == null) {
+        print('No agent ${p == null ? parts[1] : parts[2]} in the running boot');
+        continue;
+      }
+      if (p == q) {
+        print('A WAN pair is of two agents, not $p and $q');
+        continue;
+      }
+      try {
+        if (add) {
+          manager.addWan(p, q);
+        } else {
+          manager.removeWan(p, q);
+        }
+        await manager.settle();
+        print('✓ WAN pair $p, $q ${add ? 'added' : 'removed'}; settled');
+      } catch (e) {
+        print('${parts[0]} failed: $e');
+      }
+      continue;
+    }
+
+    if (RegExp(r'^:(exit|crash|restart)(\s|$)').hasMatch(trimmed)) {
+      // :exit P, :crash P and :restart P --- "end the agent P by a graceful
+      // exit, end it by a crash, and restart it", on the running boot, the
+      // agents quiescent before the prompt returns (IGLP eb40e65,
+      // Implementation Notes, "Simulation realisation").  P names an agent of
+      // the boot by its readable name or its key.
+      final parts = trimmed.split(RegExp(r'\s+'));
+      if (parts.length != 2) {
+        print('Usage: ${parts[0]} <agent>');
+        continue;
+      }
+      final manager = runningBoot;
+      if (manager == null) {
+        print('No boot is running: ${parts[0]} acts on the agents of a :boot');
+        continue;
+      }
+      final p = manager.agentNamed(parts[1]);
+      if (p == null) {
+        print('No agent ${parts[1]} in the running boot');
+        continue;
+      }
+      try {
+        switch (parts[0]) {
+          case ':exit':
+            await manager.exit(p);
+          case ':crash':
+            await manager.crash(p);
+          default:
+            await manager.restart(p);
+        }
+        await manager.settle();
+        print(switch (parts[0]) {
+          ':exit' => '✓ $p exited gracefully, its state saved; settled',
+          ':crash' => '✓ $p crashed; settled',
+          _ => '✓ $p restarted; settled',
+        });
+      } catch (e) {
+        print('${parts[0]} failed: $e');
       }
       continue;
     }
@@ -536,6 +646,11 @@ void _printHelp() {
   print('  :emit <dir>            Write the compiled GLP beside each .vglp');
   print('  :mad <agent>           Enter madGLP mode as <agent> (seam predicates run)');
   print('  :boot <f>_boot.glp     Run a multi-agent boot program (one isolate per agent)');
+  print('  :wan <p> <q>           Add the pair of agents p and q of the running boot to the WAN relation');
+  print('  :unwan <p> <q>         Remove the pair of agents p and q of the running boot from the WAN relation');
+  print('  :exit <p>              End agent p of the running boot by a graceful exit, its state saved');
+  print('  :crash <p>             End agent p of the running boot by a crash');
+  print('  :restart <p>           Restart agent p of the running boot from its store');
   print('  :app <d> <n> <v>       Name the app a :boot reports every peer attested with (:app none: unattested)');
   print('  :timers <ms>           Make a :boot settle once the timers due within <ms> of its settle call have fired (:timers none: none)');
   print('  :deliveries            Toggle printing, after a boot, the messages delivered between each pair of agents');

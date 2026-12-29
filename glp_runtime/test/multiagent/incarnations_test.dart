@@ -11,15 +11,18 @@
 /// it; traffic for an end the receiver lost is answered gone(G), which
 /// retires the sender's end.
 ///
-/// The running mark (Persistence, When): set at every start and every
-/// resumption, cleared by the save; a start that finds it set is a restart
-/// after a crash, which discards the saved state, writes the next incarnation
-/// to the store at once and starts the agent afresh (IGLP 3923073); a start
-/// that finds it clear keeps the incarnation and the links.
+/// The running mark (IGLP eb40e65, Persistence, When and Restart): set at
+/// every start and every resumption, cleared by the save; a start that finds
+/// it set follows a crash, which erases the local state: the runtime discards
+/// the saved state, increments the incarnation and writes it to the store at
+/// once, and starts the agent afresh under the key pair the store keeps; a
+/// start that finds a saved state and the mark clear follows a graceful exit,
+/// and keeps the incarnation and the links.
 ///
-/// The host's calls are [AgentRuntime.save] at the platform's announcement
-/// of termination and [AgentRuntime.resume] at the resumption; a termination
-/// with no save is a crash.  Two agents, `a` and `b`: `a` cold-calls `b`
+/// The host's calls are [AgentRuntime.save] at a graceful exit, on a phone
+/// when the application goes to the background, and [AgentRuntime.resume]
+/// at the resumption; an end of the application with no save since is a
+/// crash.  Two agents, `a` and `b`: `a` cold-calls `b`
 /// with a reader, and sends `b` a ping when its person says so.
 @Timeout.none
 library;
@@ -155,6 +158,8 @@ void main() {
     final b = host('b', playB, MemoryAgentStateStore(), generateKeyPair());
     await a1.initialize();
     expect(a1.ctx!.incarnation, 1, reason: 'the first start opens incarnation 1');
+    expect(a1.restartedAfterCrash, isFalse);
+    expect(storeA.incarnation, 1);
     expect(await storeA.loadRunning(), isTrue,
         reason: 'the mark is set at the start');
     await b.initialize();
@@ -174,6 +179,7 @@ void main() {
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isTrue);
+    expect(a2.firstStart, isTrue, reason: 'the agent starts afresh');
     expect(a2.ctx!.incarnation, 2);
     expect(a2.firstStart, isTrue, reason: 'the agent starts afresh');
     expect(await storeA.load(), isNull, reason: 'the state is discarded');
@@ -252,6 +258,57 @@ void main() {
     expect(a3.firstStart, isTrue);
   });
 
+  test('a restart after a crash is under the key pair the store keeps, its '
+      'incarnation kept in the file beside the state; a crash before any save '
+      'opens incarnation 2', () async {
+    final path = '${dir.path}/crash_key/a.state';
+    AgentRuntime launch() {
+      final agent = AgentRuntime(
+          agentId: 'a',
+          program: playA,
+          rootSelfGlpPath: root,
+          stateStore: FileAgentStateStore(path));
+      agent.onOutput = out.putIfAbsent('a', () => []).add;
+      agent.onSendMadMessage = (to, payload) async => queue.add((
+            from: 'a',
+            to: to,
+            payload: Uint8List.fromList(payload),
+            id: 'm${nextId++}',
+          ));
+      return agent;
+    }
+
+    final a1 = launch();
+    await a1.initialize();
+    final key = a1.publicKey!;
+    expect(File('$path.incarnation').readAsStringSync(), '1');
+    a1.dispose(); // never saved: a crash
+
+    final a2 = launch();
+    await a2.initialize();
+    expect(a2.restartedAfterCrash, isTrue);
+    expect(a2.ctx!.incarnation, 2);
+    expect(File('$path.incarnation').readAsStringSync(), '2');
+    expect(a2.publicKey, key, reason: 'under the key pair the store keeps');
+    expect(File(path).existsSync(), isFalse, reason: 'nothing is saved');
+
+    // Saved, it exits gracefully: the next start keeps incarnation 2.
+    expect(await a2.save(), isTrue);
+    a2.dispose();
+    final a3 = launch();
+    await a3.initialize();
+    expect(a3.restartedAfterCrash, isFalse);
+    expect(a3.firstStart, isFalse);
+    expect(a3.ctx!.incarnation, 2);
+    expect(a3.publicKey, key);
+    a3.dispose(); // after the start, no save: a crash
+    final a4 = launch();
+    await a4.initialize();
+    expect(a4.ctx!.incarnation, 3);
+    expect(File('$path.incarnation').readAsStringSync(), '3');
+    expect(a4.publicKey, key);
+  });
+
   test('a start that finds the running mark clear keeps the incarnation and the '
       'links, as a graceful restart does', () async {
     final storeA = MemoryAgentStateStore();
@@ -267,7 +324,9 @@ void main() {
     final a2 = host('a', playA, storeA, kpA);
     await a2.initialize();
     expect(a2.restartedAfterCrash, isFalse);
+    expect(a2.firstStart, isFalse, reason: 'it resumes from the saved state');
     expect(a2.ctx!.incarnation, 1);
+    expect(storeA.incarnation, 1);
     expect(a2.ctx!.globalSendRegistry.pendingCount, 1,
         reason: 'the link end stands');
     await a2.injectUserInput(ConstTerm('go'));

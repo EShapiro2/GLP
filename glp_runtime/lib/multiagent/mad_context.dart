@@ -56,12 +56,25 @@ class MadContext {
   /// Unique identifier for this agent (e.g., "alice", "bob")
   final String agentId;
 
-  /// The incarnation e_p of this agent (IGLP db0a117, Definition "Incarnation": "an
+  /// The incarnation e_p of this agent (IGLP eb40e65, Definition "Incarnation": "an
   /// integer e_p >= 1 of its local state, 1 at the first start of p"); a
-  /// restart after a crash opens the next ([openIncarnation]).  Every global
+  /// restart after a crash opens the next ([startInIncarnation]).  Every global
   /// name the agent allocates carries it, and every message it sends.
   int get incarnation => _incarnation;
   int _incarnation = 1;
+
+  /// Start the agent afresh in incarnation [incarnation], before its boot
+  /// allocates a name: the restart after a crash, whose local state "is its
+  /// initial local state, with e_p one above the incarnation p crashed in"
+  /// (IGLP eb40e65, Definition "Restart after a Crash"), the runtime having
+  /// read the incarnation from its store and written the next one there
+  /// (Implementation Notes, "Persistence", Restart).
+  void startInIncarnation(int incarnation) {
+    if (incarnation < 1) {
+      throw ArgumentError.value(incarnation, 'incarnation', 'is below 1');
+    }
+    _incarnation = incarnation;
+  }
 
   /// The known incarnations E_p: "a partial function from agents to incarnations"
   /// (Definition "madGLP Local State"), the incarnation each message from an agent
@@ -83,7 +96,7 @@ class MadContext {
   bool hasRetiredAgent(String agent) => _retiredAgents.contains(agent);
 
   /// The link ends this agent retired, by the name of each (Definition
-  /// "Retire"): on learning a peer's new incarnation,
+  /// "Retire"): on learning a peer's new incarnation, on retiring an agent,
   /// and on a gone.  Traffic for one is answered gone(G), "it reaches an end
   /// the agent lost" (IGLP db0a117, "Requests and Acknowledgements"), where
   /// traffic for a name the agent never held an end of, or holds one of
@@ -1225,8 +1238,12 @@ class MadContext {
   // when it is made.  What the layer reports is the layer's and is reported
   // again after a restart, so the record is not part of the agent's saved
   // state; the declaration and its stream are ([GlpRuntime.reachableStreams]).
-  // In the simulation the router reports the PAN throughout, so the stream
-  // carries nothing (IGLP 0c77e47, "Simulation realisation").
+  // In the simulation the router reports a connection over the WAN at each
+  // addition of a pair to its WAN relation and a disconnection at each
+  // removal, so the stream is given connected(K) for each WAN peer at the
+  // declaration and at each addition, and lost(K) at each removal (IGLP,
+  // "Simulation realisation", Udi, 2026-12-04 06:46 UTC); until 2026-12-05
+  // the router reported the PAN throughout and the stream carried nothing.
 
   /// The agents with which the layer has a session over the WAN, as
   /// reported and not since ended, by key hex, in order of report.
@@ -1843,9 +1860,8 @@ class MadContext {
   }
 
   // =========================================================================
-  // Incarnations: learning a peer's, retiring link ends, the restart after a crash
-  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State", "Retire" and
-  // "Restart after a Crash")
+  // Incarnations: learning a peer's, retiring link ends
+  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State" and "Retire")
   // =========================================================================
 
   /// A message from [agent] carrying the incarnation [incarnation] is applied: E_p(agent)
@@ -2034,15 +2050,6 @@ class MadContext {
       payload: PayloadCodec.createGonePayload(name, senderIncarnation: _incarnation),
     ));
     return true;
-  }
-
-  /// Open [incarnation], at a restart after a crash, before the agent's boot
-  /// (IGLP 3923073, Definition "Restart after a Crash": the local state at
-  /// the restart "is its initial local state, with e_p one above the
-  /// incarnation p crashed in").
-  void openIncarnation(int incarnation) {
-    _incarnation = incarnation;
-    _trace('[MAD $agentId] restart after a crash: incarnation $_incarnation');
   }
 
   /// Handle req(_r(p, i)) — we are the anchor p (madGLP Receive, Request
