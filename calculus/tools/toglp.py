@@ -38,11 +38,14 @@ def ident(s):
     return re.sub(r' +', '_', s.lower().strip().replace("'", ''))   # no apostrophe in a name: Redeem member's coin
 
 
-def schemas(n):
+def schemas(n, agents=False):
     """The entries of the contract's expanded schemas (sasx/), but for the acts no binding enables (unenabled): an act
     whose requirements no binding can meet is no act of the contract, and every tool that reads the contract's acts
-    through this leaves it out alike (the term, cascade.py's Interface pragmas, ifadopt.py, possibly.py, supplied.py)."""
+    through this leaves it out alike (the term, cascade.py's Interface pragmas, ifadopt.py, possibly.py, supplied.py).
+    A fact of numbers has no agent and its value first, as the term has it; with agents, it is as the contract has it."""
     es = [gcsas.read_schema_line(l) for l in gcsas.get('sasx', n) if gcsas.ENTRY.match(l)]
+    if not agents:
+        es = [dict(e, **{k: [gcsas.bare_number(l) for l in e[k]] for k in ('head', 'body') if e.get(k)}) for e in es]
     out = unenabled(n, [e for e in es if e['kind'] == 'act'])
     return [e for e in es if not (e['kind'] == 'act' and (e['label'], e['name']) in out)]
 
@@ -75,7 +78,7 @@ def values_of(n, refl=None, env=None, par=None):
     if refl is not None:
         refl.update(lex.refl_preds())
     if env is not None:
-        env.update(lex.env_preds())
+        env.update(lex.env_preds() - gcsas.NUMBER_PREDS - {'author'})
     if par is not None:
         par.update(lex.env_preds('par'))
     ONE.clear()

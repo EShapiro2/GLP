@@ -99,7 +99,7 @@ def check(n, w):
     der = lex.der_clauses()
     func, pers = pragma_preds(w, n, 'Functional'), pragma_preds(w, n, 'Persistent')
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
-    acts = [e for e in toglp.schemas(n) if e['kind'] == 'act']
+    acts = [e for e in toglp.schemas(n, agents=True) if e['kind'] == 'act']
     # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
     # the currency Dollar, as toglp.py writes the term (val(C))
     values, _, kinds = toglp.values_of(n, set(), set(), set())
@@ -114,7 +114,7 @@ def check(n, w):
         e['head'], e['body'] = star(e['head']), star(e['body'])
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
-    agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and l[1] not in comp and is_var(l[2][0])} | {x for x in ag if is_var(x)}
+    agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
     faults = clause_faults(der, comp)
     intro = []
     for e in acts:
@@ -125,13 +125,13 @@ def check(n, w):
             m = re.match(r'^\w+\((\w+)[,)]', g)          # a role in place of a guard, 'deciders(Wendy)' or 'deciders(Wendy,-Bob)', guards for the agent it names
             Q.append(m.group(1) if m else g)
         prim = lambda l: l[1] not in comp and l[1] not in der
-        agents = {l[2][0] for l in H + B if l[2] and is_var(l[2][0]) and (prim(l) or l[1] not in NUM and l[2][0] in agentnames)} | set(Q)     # x of each literal x:s, s primitive or computable (Definition Syntax); a computable atom whose first argument is no agent, as one of numbers or of a deal, is of the initiator (given_by)
+        agents = {l[2][0] for l in H + B if l[2] and is_var(l[2][0]) and (prim(l) or gcsas.number_of_agent(l) or l[1] not in NUM and l[2][0] in agentnames)} | set(Q)     # x of each literal x:s, s primitive or computable (Definition Syntax); a computable atom whose first argument is no agent, as one of numbers or of a deal, is of the initiator (given_by)
         created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
         allvars = {x for l in H + B for x in vs(l)} | set(Q)
         fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
         fnc = FUNCTIONAL | lex.env_preds('fn') | fcomp
-        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
+        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp or gcsas.number_of_agent(l) else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
         # W1
         for l in H:
             if l[1] in comp:
@@ -164,7 +164,7 @@ def check(n, w):
                     if a in WILDS and x not in cp:
                         faults.append('%s: W4, %s(%s) has an anonymous variable for %s, which is in no primitive atom of its clause' % (lab, l[1], ','.join(l[2]), x))
         # Q: each guard is an agent of the implication (Definition Syntax: 'its guards are the set Q of agents of C')
-        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or l[1] in fcomp or l[1] in der) and is_var(l[2][0])}
+        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or gcsas.number_of_agent(l) or l[1] in fcomp or l[1] in der) and is_var(l[2][0])}
         for g in Q:
             if g not in subj:
                 faults.append('%s: Q, the guard %s is the agent of no literal' % (lab, g))

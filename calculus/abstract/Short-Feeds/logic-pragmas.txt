@@ -1,5 +1,5 @@
 Short Feeds
-Short Feeds extends Feeds.
+Short Feeds inherits from Feeds.
 Alice, Bob, Carol and Dave are persons, Carol and Dave possibly one person.
 1. ■ Shorten: Alice replaces a Dave-pointer to Bob by a Dave-pointer to Carol, provided Alice and Carol know each other and Bob has a Dave-pointer to Carol.
 Logic pragmas.

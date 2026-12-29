@@ -1452,8 +1452,8 @@ BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
   final String? address;
   try {
     address = seam.network.observedPeerAddress(pk);
-  } on UnsupportedError catch (e) {
-    return kernelAbort('[ABORT] \'_peer_address\'/2: ${e.message}');
+  } catch (e) {
+    return _layerAbort('\'_peer_address\'/2', e);
   }
   return bindResult(
       rt,
@@ -1567,8 +1567,8 @@ BodyKernelResult punchUdpKernel(GlpRuntime rt, List<Object?> args) {
 
   try {
     seam.network.punchUdp(address);
-  } on UnsupportedError catch (e) {
-    return kernelAbort('[ABORT] \'_punch_udp\'/1: ${e.message}');
+  } catch (e) {
+    return _layerAbort('\'_punch_udp\'/1', e);
   }
   return BodyKernelResult.success;
 }
@@ -1677,15 +1677,19 @@ BodyKernelResult _peerCall(GlpRuntime rt, String who, String what, Object? arg,
   return _layerCall(who, what, () => call(seam.network, pk));
 }
 
-/// Run the layer function [call], an [UnsupportedError] from it an abort of [who] and [what].
+/// Run the layer function [call], an error from it an abort of [who] and [what] ([_layerAbort]).
 BodyKernelResult _layerCall(String who, String what, void Function() call) {
   try {
     call();
-  } on UnsupportedError catch (e) {
-    return kernelAbort('[ABORT] $who: $what: ${e.message}');
+  } catch (e) {
+    return _layerAbort('$who: $what', e);
   }
   return BodyKernelResult.success;
 }
+
+/// The abort of the kernel [who] where the layer function it called threw [e], whatever [e] is: body kernels "either succeed or abort" (the GLP paper, appendix-guards, "Body kernel predicates"), so no error of the layer leaves the kernel.  An [UnsupportedError] is a function that the realization does not have.  Until 2026-12-29 it alone was caught, and any other error ended the agent's cycle with goals still in the queue and its Sends not made, until the next event (GLP issue 220).
+BodyKernelResult _layerAbort(String who, Object e) => kernelAbort(
+    '[ABORT] $who: ${e is UnsupportedError ? e.message : 'the layer failed: $e'}');
 
 /// `declare(peer(P))`: give the layer the public key P of a peer the program knows, `putKnownPeer(pk)` (GLP-Spec appendix-guards, "Networking seam": "peer(P) gives the networking layer the public key P of a peer the program knows").  The known-peer set is what Closed trust recognises (GNA, "Known Peers"); in the simulation the router answers a first contact from a declared peer under closed ("Simulation realisation").
 BodyKernelResult _declarePeer(GlpRuntime rt, List<Term> a) {

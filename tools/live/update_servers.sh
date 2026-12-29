@@ -60,6 +60,11 @@ export PATH=/opt/flutter/bin:$PATH
 say() { printf '\n== %s\n' "$*"; }
 say "now: clone $(git -C /srv/glp log -1 --format='%h %cd' --date=format:'%Y-%m-%d %H:%M')"
 systemctl is-active rendezvous directory || true
+# The name service of GPW, of which no session knows whether it runs since the move of 2026-11-08 (GW T7, 2026-12-29), and
+# the machine's IPv6 addresses, which GLP issue 227 needs.  Read only.
+echo "gpw-name-service: $(systemctl is-active gpw-name-service || true)"
+if [ -d /var/lib/gpw ]; then ls -1 /var/lib/gpw | sed 's|^|  /var/lib/gpw/|'; else echo "  /var/lib/gpw: none"; fi
+echo "global IPv6: $(ip -6 -o addr show scope global 2>/dev/null | awk '{print $4}' | tr '\n' ' ')"
 for q in rv-queue.json gds-queue.json; do
   f=/var/lib/glp/$q
   if [ -f "$f" ]; then echo "$q: $(wc -c < "$f") bytes"; else echo "$q: none"; fi

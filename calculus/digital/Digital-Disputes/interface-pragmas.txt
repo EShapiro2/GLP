@@ -1,4 +1,5 @@
 Digital Disputes
 Interface pragmas.
+Look: ⚖️, governance
 Raise: Alice [Raise] <issue>
 Decide: Carol [Decide] <ruling>

@@ -1,5 +1,6 @@
 Acquaintance
 Interface pragmas.
+Look: 👋, social
 Contacts: those Alice knows.
 Acquaint: Alice [Establish]
   Alice [Acquaint] <person>

@@ -1,6 +1,6 @@
 Digital Promoted Gossip
 Interface pragmas.
 Look: 📢, money
-Post: Alice [Post] <post>
+Post: Alice [Post] <post> <budget>
 Tell: Alice [Tell]
 Keep: Alice [Keep]
