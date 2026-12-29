@@ -13,14 +13,14 @@ import UIKit
 /// and `entered`/`exited`, and nothing else; the centre reaches the runtime
 /// and no program.
 ///
-/// Authorization is When In Use, by a standing decision of this project: the
-/// layer asks for no background location. Region monitoring proper
-/// (`startMonitoring(for:)`) is documented to need Always authorization, so
-/// under When In Use it cannot be relied on to deliver anything. The regions
-/// are still registered with it — where a user has granted Always for another
-/// reason the system path works, and it costs nothing where they have not —
-/// and the crossings the layer can guarantee come from foreground location
-/// updates evaluated against the same regions.
+/// Crossings are reported in the background too, for which iOS needs the
+/// authorization Always (Dan, 2026-12-24). The layer asks for When In Use at
+/// the first declaration and for Always once a place stands; iOS shows the
+/// second question once. Under Always the system's region monitoring
+/// (`startMonitoring(for:)`) reports the crossings, and wakes a suspended
+/// application for them; it needs the precise location too. Without it
+/// crossings are reported only while the application is active, from location
+/// updates evaluated against the same regions, and the layer above is told so.
 ///
 /// Both paths feed one inside/outside state per region, so a crossing is
 /// emitted once, on a change, whichever path saw it first. That state is also
@@ -46,12 +46,25 @@ class PlaceGeofencePlugin: NSObject {
   /// the first fix seeds it.
   private var isInside: [String: Bool] = [:]
 
+  /// When each region's inside/outside state was last set or forgotten. A fix
+  /// from before then says nothing newer: the first one Core Location delivers
+  /// is often a kept one, and would undo a crossing the system reported.
+  private var stateSetAt: [String: Date] = [:]
+
+  /// The regions the system failed to monitor, which only the location updates
+  /// of an active application watch.
+  private var unmonitored: Set<String> = []
+
+  /// What the layer above was last told.
+  private var wasObservable = false
+
   private var crossingSink: FlutterEventSink?
   private var observabilitySink: FlutterEventSink?
 
-  /// Whether the application currently holds the foreground. Crossings are
-  /// observable only while it does, which is what the layer above is told.
-  private var isActive = true
+  /// Whether the application currently holds the foreground. Without the
+  /// authorization Always, crossings are observable only while it does. The
+  /// system may start the application in the background, for a crossing.
+  private var isActive = UIApplication.shared.applicationState != .background
 
   /// Registrations waiting on a location fix or on the authorization prompt;
   /// `centre` is the one the runtime gave, nil for the device's location.
@@ -109,6 +122,7 @@ class PlaceGeofencePlugin: NSObject {
     for region in locationManager.monitoredRegions {
       locationManager.stopMonitoring(for: region)
     }
+    wasObservable = isObservable
 
     let center = NotificationCenter.default
     center.addObserver(
@@ -251,15 +265,35 @@ class PlaceGeofencePlugin: NSObject {
 
     regions[registrationId] = region
     // Being already inside at registration is not a crossing.
-    isInside[registrationId] = inside
+    setState(registrationId, inside: inside)
 
-    if CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) {
-      locationManager.startMonitoring(for: region)
-    }
-    if !regions.isEmpty {
-      locationManager.startUpdatingLocation()
-    }
+    monitor(region)
+    locationManager.startUpdatingLocation()
     result(["latitude": centre.latitude, "longitude": centre.longitude])
+    askForAlways()
+  }
+
+  private func monitor(_ region: CLCircularRegion) {
+    if CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) {
+      unmonitored.remove(region.identifier)
+      locationManager.startMonitoring(for: region)
+    } else {
+      unmonitored.insert(region.identifier)
+    }
+  }
+
+  /// Ask for the authorization Always, once a place stands and the application
+  /// can show the question. iOS shows it once and ignores the request after.
+  private func askForAlways() {
+    guard isActive, !regions.isEmpty,
+      authorizationStatus == .authorizedWhenInUse
+    else { return }
+    locationManager.requestAlwaysAuthorization()
+  }
+
+  private func setState(_ registrationId: String, inside: Bool?) {
+    isInside[registrationId] = inside
+    stateSetAt[registrationId] = Date()
   }
 
   private func unregister(_ registrationId: String) {
@@ -267,10 +301,13 @@ class PlaceGeofencePlugin: NSObject {
       return
     }
     isInside.removeValue(forKey: registrationId)
+    stateSetAt.removeValue(forKey: registrationId)
+    unmonitored.remove(registrationId)
     locationManager.stopMonitoring(for: region)
     if regions.isEmpty {
       locationManager.stopUpdatingLocation()
     }
+    if isObservable != wasObservable { emitObservability() }
   }
 
   /// Release every registration. Platforms bound how many regions an
@@ -286,6 +323,8 @@ class PlaceGeofencePlugin: NSObject {
     }
     regions.removeAll()
     isInside.removeAll()
+    stateSetAt.removeAll()
+    unmonitored.removeAll()
     for entry in pending { entry.result(nil) }
     pending.removeAll()
     locationManager.stopUpdatingLocation()
@@ -293,26 +332,57 @@ class PlaceGeofencePlugin: NSObject {
 
   // MARK: - Observability
 
-  /// Whether the platform is reporting crossings at all: it needs both the
-  /// authorization and the foreground, since the layer asks for no background
-  /// location.
+  /// Whether the platform is reporting crossings at all: while the application
+  /// is active under either authorization, and in the background where the
+  /// system monitors every standing region.
   private var isObservable: Bool {
     switch authorizationStatus {
-    case .authorizedWhenInUse, .authorizedAlways: return isActive
+    case .authorizedAlways: return isActive || monitorsInBackground
+    case .authorizedWhenInUse: return isActive
     default: return false
     }
   }
 
+  /// The system monitors regions under Always with the precise location; with
+  /// the approximate one it monitors none.
+  private var monitorsInBackground: Bool {
+    guard authorizationStatus == .authorizedAlways, unmonitored.isEmpty else {
+      return false
+    }
+    if #available(iOS 14.0, *) {
+      return locationManager.accuracyAuthorization == .fullAccuracy
+    }
+    return true
+  }
+
   private func emitObservability() {
-    observabilitySink?(isObservable)
+    let observable = isObservable
+    if wasObservable && !observable {
+      // A crossing from here until the return is lost (spec §Geofencing), so
+      // the first fix after it seeds the state instead of reporting one.
+      for registrationId in regions.keys {
+        setState(registrationId, inside: nil)
+      }
+    } else if !wasObservable && observable {
+      for registrationId in regions.keys {
+        stateSetAt[registrationId] = Date()
+      }
+    }
+    wasObservable = observable
+    observabilitySink?(observable)
   }
 
   @objc private func applicationDidBecomeActive() {
     isActive = true
+    emitObservability()
     if !regions.isEmpty {
+      // Started afresh, the updates begin with a new fix; left running, they
+      // bring none to a device that does not move, and its state stays
+      // unknown until after its next crossing.
+      locationManager.stopUpdatingLocation()
       locationManager.startUpdatingLocation()
     }
-    emitObservability()
+    askForAlways()
   }
 
   @objc private func applicationWillResignActive() {
@@ -330,11 +400,11 @@ class PlaceGeofencePlugin: NSObject {
     guard regions[registrationId] != nil else { return }
     guard isObservable else { return }
     if isInside[registrationId] == nil && seeding {
-      isInside[registrationId] = inside
+      setState(registrationId, inside: inside)
       return
     }
     guard isInside[registrationId] != inside else { return }
-    isInside[registrationId] = inside
+    setState(registrationId, inside: inside)
     crossingSink?([
       "registrationId": registrationId,
       "crossing": inside ? "entered" : "exited",
@@ -359,6 +429,10 @@ extension PlaceGeofencePlugin: CLLocationManagerDelegate {
   }
 
   private func authorizationChanged() {
+    if authorizationStatus == .authorizedAlways {
+      // What the system refused to monitor before, it monitors now.
+      for region in regions.values { monitor(region) }
+    }
     emitObservability()
 
     switch authorizationStatus {
@@ -395,10 +469,12 @@ extension PlaceGeofencePlugin: CLLocationManagerDelegate {
       }
     }
 
-    // The crossings the layer can guarantee under When In Use: the same
-    // geometry the system would apply, applied here while the application has
-    // the foreground.
+    // The crossings of an active application: the same geometry the system
+    // would apply, applied here to a fix newer than the state it changes.
     for (registrationId, region) in regions {
+      if let setAt = stateSetAt[registrationId], fix.timestamp < setAt {
+        continue
+      }
       report(
         registrationId: registrationId,
         inside: region.contains(fix.coordinate), seeding: true)
@@ -442,9 +518,14 @@ extension PlaceGeofencePlugin: CLLocationManagerDelegate {
     withError error: Error
   ) {
     // Expected under When In Use: system region monitoring wants Always. The
-    // declaration stands — the foreground path watches the same region.
+    // declaration stands, watched while the application is active.
     NSLog("[place] System region monitoring unavailable for %@: %@",
           region?.identifier ?? "<none>", error.localizedDescription)
+    guard let registrationId = region?.identifier,
+      regions[registrationId] != nil
+    else { return }
+    unmonitored.insert(registrationId)
+    if isObservable != wasObservable { emitObservability() }
   }
 }
 

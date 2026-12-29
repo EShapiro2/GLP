@@ -136,12 +136,18 @@ List<KnownPeerAddressUpdatedAction> computeKnownPeerAddressMirrorActions({
 /// ([PeerState.lastSeenOn]): "A peer silent for two consecutive intervals is
 /// stale on that underlay, independently per underlay" (spec §ANNOUNCE and
 /// Liveness, Heartbeat). Traffic on the peer's other sessions does not count.
+///
+/// Opening a path is not traffic from the peer: a path ages from the later
+/// of the peer's last traffic on [underlay] and the time it opened,
+/// [pathOpenedAt] by the peer's key, so a path that has carried nothing
+/// since it opened goes stale once [staleThreshold] has passed since then.
 @visibleForTesting
 Set<String> computeStaleIpPeerPubkeys({
   required Iterable<PeerState> peers,
   required Underlay underlay,
   required Set<String> connectedPubkeys,
   required Duration staleThreshold,
+  Map<String, DateTime> pathOpenedAt = const {},
   DateTime? now,
 }) {
   assert(underlay != Underlay.pan, 'an IP session is on the LAN or the WAN');
@@ -150,7 +156,11 @@ Set<String> computeStaleIpPeerPubkeys({
 
   for (final peer in peers) {
     if (!connectedPubkeys.contains(peer.pubkeyHex)) continue;
-    final lastSeen = peer.lastSeenOn(underlay);
+    final seen = peer.lastSeenOn(underlay);
+    final opened = pathOpenedAt[peer.pubkeyHex];
+    final lastSeen = seen == null
+        ? opened
+        : (opened != null && opened.isAfter(seen) ? opened : seen);
     if (lastSeen == null) continue;
 
     if (evaluationTime.difference(lastSeen) > staleThreshold) {
@@ -559,11 +569,16 @@ class GrassrootsNetwork {
   }) {
     final key = _handshakePairKey(transport, pubkey);
     _handshakeRetransmits.remove(key)?.cancel();
+    // The message these transmissions repeat: a later handshake, one beside
+    // the session this one made among them ([_sendLanHandshakeBesideSession]),
+    // has its own, and goes where it is sent.
+    final message = _noiseSessions.handshakeRetransmitPayload(transport, pubkey);
     var attempt = 0;
     void tick() {
       _handshakeRetransmits.remove(key);
       final payload =
           _noiseSessions.handshakeRetransmitPayload(transport, pubkey);
+      if (!identical(payload, message)) return;
       // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
       // and 4.8 s, up to five attempts": the first send and four resends.
       if (payload == null || attempt >= 4) return;
@@ -653,6 +668,12 @@ class GrassrootsNetwork {
   /// under the test runner, so a start is what a test can see of it.
   @visibleForTesting
   int debugLanDiscoveryStarts = 0;
+
+  /// How many times a restart of the UDP transport was asked for, by a change
+  /// of connection type or of local network, for a test: the ask is made in
+  /// the same turn as the change, so a test can see that none was made.
+  @visibleForTesting
+  int debugUdpRestartsScheduled = 0;
 
   /// Our public address (ip:port), as a rendezvous server observed it.
   ///
@@ -1761,21 +1782,19 @@ class GrassrootsNetwork {
           return false;
         }
 
-        final rendezvousAddress = _parseSupportedUdpAddress(
-          rendezvous.address,
-          context: 'rendezvous',
-        );
-        if (rendezvousAddress == null) {
-          return false;
-        }
-
-        if (!_canDialUdpAddress(rendezvousAddress)) {
+        // Of the server's addresses, those of a family the agent has an
+        // address of: the others are passed over with no dial.
+        final dialable = [
+          for (final address in rendezvous.addresses)
+            if (_canDialUdpAddress(parseAddressString(address)!)) address,
+        ];
+        if (dialable.isEmpty) {
           _logRendezvousSuppression(
             configKey,
-            'no-route:${rendezvousAddress.ip.type.name}',
+            'no-route',
             '[rendezvous] Skipping $reason for '
                 '${rendezvous.pubkeyHex.substring(0, 8)}... — no usable '
-                '${rendezvousAddress.ip.type == InternetAddressType.IPv6 ? "IPv6" : "IPv4"} route',
+                'route to ${rendezvous.address}',
           );
           return false;
         }
@@ -1785,9 +1804,12 @@ class GrassrootsNetwork {
         // A session stands: its heartbeat is ANNOUNCE inside it (GNA §2.5).
         // The server's session is the one its address falls under
         // (decision 8).
-        final standing = _ipSessionFor(rendezvousAddress.ip);
-        if (standing != null &&
-            _noiseSessions.hasSession(standing, rendezvous.publicKey)) {
+        for (final address in dialable) {
+          final standing = _ipSessionFor(parseAddressString(address)!.ip);
+          if (standing == null ||
+              !_noiseSessions.hasSession(standing, rendezvous.publicKey)) {
+            continue;
+          }
           await _announceInSession(standing, rendezvous.publicKey);
           _resetRendezvousLogSuppression(configKey);
           debugPrint(
@@ -1799,36 +1821,47 @@ class GrassrootsNetwork {
 
         // Otherwise the path, then Noise IK with the key GLP declared the
         // server by (GNA §2.6: "for a rendezvous server, whose key GLP
-        // declared").
-        if (!_isDeclared(rendezvous)) return false;
-        final session = await _ensureUdpConnection(
-          rendezvous.pubkeyHex,
-          rendezvous.address,
-        );
-        final success = session != null &&
-            await _ensureNoiseSession(
-              transport: session,
-              recipientPubkey: rendezvous.publicKey,
-              peerId:
-                  UdpTransportService.pathId(session, rendezvous.pubkeyHex),
-            );
-        if (success && !_isDeclared(rendezvous)) {
-          // Removed, or its address replaced, while the dial ran.
-          if (_rendezvousServerFor(rendezvous.pubkeyHex) == null) {
-            _endUdpSession(rendezvous.publicKey,
-                'it was removed while the layer dialed it');
-          }
-          return false;
-        }
-        if (success) {
-          _resetRendezvousLogSuppression(configKey);
-          debugPrint(
-            '[rendezvous] Session established '
-            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
+        // declared"), at each of its addresses in the order declared until
+        // one answers.  The path to one that did not is dropped as the next
+        // is associated ([_ensureUdpConnection]).
+        for (final address in dialable) {
+          if (!_isDeclared(rendezvous)) return false;
+          final session = await _ensureUdpConnection(
+            rendezvous.pubkeyHex,
+            address,
+            onlyThere: true,
           );
-          return true;
+          final success = session != null &&
+              await _ensureNoiseSession(
+                transport: session,
+                recipientPubkey: rendezvous.publicKey,
+                peerId:
+                    UdpTransportService.pathId(session, rendezvous.pubkeyHex),
+              );
+          if (success && !_isDeclared(rendezvous)) {
+            // Removed, or its address replaced, while the dial ran.
+            if (_rendezvousServerFor(rendezvous.pubkeyHex) == null) {
+              _endUdpSession(rendezvous.publicKey,
+                  'it was removed while the layer dialed it');
+            }
+            return false;
+          }
+          if (success) {
+            _resetRendezvousLogSuppression(configKey);
+            debugPrint(
+              '[rendezvous] Session established at $address '
+              '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason)',
+            );
+            return true;
+          }
+          debugPrint(
+            '[rendezvous] Failed to connect at $address '
+            '(${rendezvous.pubkeyHex.substring(0, 8)}..., $reason): '
+            '${_describeRendezvousFailure(_udpService?.lastConnectFailureKind)}',
+          );
         }
 
+        // No address answered; the next tick dials them again.
         final failureKind = _udpService!.lastConnectFailureKind;
         debugPrint(
           '[rendezvous] Failed to connect '
@@ -1854,6 +1887,24 @@ class GrassrootsNetwork {
   /// both are [LocalNetwork.none].
   bool _localNetworkRead = false;
 
+  /// Completed once the first read of the attached local network has landed
+  /// in the store.
+  final Completer<void> _localNetworkReadEvent = Completer<void>();
+
+  /// The last fingerprint read that was not null: the local network the agent
+  /// was last attached to, which a read from none (null to a fingerprint) is
+  /// compared with ([_refreshLocalNetwork]).
+  String? _lastAttachedNetworkId;
+
+  /// Completes once the first read of the attached local network has landed
+  /// in the store, whatever it read, for a test: the event a test waits on
+  /// before it injects prefixes the read would otherwise overwrite, or before
+  /// it asserts on what was read.  A fingerprint is no such event: it is
+  /// null on a host with only loopback and link-local addresses (Dan,
+  /// 2026-12-20).
+  @visibleForTesting
+  Future<void> get debugLocalNetworkRead => _localNetworkReadEvent.future;
+
   /// Read the attached local network and, if it differs from the held one,
   /// record it and tell the runtime.
   ///
@@ -1872,24 +1923,50 @@ class GrassrootsNetwork {
   /// new one (GNA ip.tex, "Address-change recovery"), and the LAN presence
   /// and browsing are for the network the agent is on (GNA proximity.tex).
   /// The first network read, and a loss of every network, which the
-  /// connection type reports, restart nothing here.
+  /// connection type reports, restart nothing here.  A read from none (null
+  /// to a fingerprint) restarts when the network is another than the one the
+  /// agent was last attached to, the last fingerprint read that was not null:
+  /// a move from one network to another whose reads passed through none, the
+  /// connection type the same throughout (Wi-Fi A, a read while only the
+  /// link-local address is up, Wi-Fi B), is a move like any other.  A return
+  /// to the network it left restarts nothing here: the connection type
+  /// reports it, from `none` to its type, and restarts on it, once (review of
+  /// 9c9d40488, M2).
+  ///
+  /// A change of the prefixes alone, the fingerprint the same (a link-local
+  /// address that comes or goes, which the fingerprint leaves out), is
+  /// recorded, the prefixes deciding LAN contact, and is no change of local
+  /// network: the runtime is told nothing, the spec's callback being "when
+  /// the fingerprint changes", and nothing restarts (Dan, 2026-12-20).  Until
+  /// 2026-12-20 every change of the prefixes changed the fingerprint, and
+  /// both were told and restarted on any change.
   Future<void> _refreshLocalNetwork() async {
     final network = await _readLocalNetwork();
     _localNetworkRead = true;
     final previous = store.state.localNetwork.network;
-    if (network == previous) return;
+    if (network == previous) {
+      if (!_localNetworkReadEvent.isCompleted) _localNetworkReadEvent.complete();
+      return;
+    }
 
     store.dispatch(LocalNetworkChangedAction(network));
+    if (!_localNetworkReadEvent.isCompleted) _localNetworkReadEvent.complete();
     debugPrint(
       '[local-network] ${previous.networkId} -> ${network.networkId} '
       '(prefixes: ${network.prefixes.join(', ')})',
     );
+    if (network.networkId == previous.networkId) return;
     wan?.onNetworkChanged?.call(previous.networkId, network.networkId);
 
-    if (previous.networkId != null &&
-        network.networkId != null &&
-        _runsIp &&
-        _started) {
+    final lastAttached = _lastAttachedNetworkId;
+    if (network.networkId != null) _lastAttachedNetworkId = network.networkId;
+    // A move: from one network to another, or from none to another than the
+    // last one attached.  Until the review's M2 (2026-12-20), only the first:
+    // `previous.networkId != null && network.networkId != null`.
+    final moved = network.networkId != null &&
+        (previous.networkId != null ||
+            (lastAttached != null && lastAttached != network.networkId));
+    if (moved && _runsIp && _started) {
       debugPrint(
         'Local network changed: ${previous.networkId} -> '
         '${network.networkId} — restarting UDP transport',
@@ -1910,6 +1987,7 @@ class GrassrootsNetwork {
   /// Queue a restart of the UDP transport behind any transport update in
   /// flight, unless one is queued and has not begun.
   void _scheduleUdpRestart() {
+    debugUdpRestartsScheduled++;
     if (_udpRestartQueued) return;
     _udpRestartQueued = true;
     final previous = _transportUpdateLock ?? Future.value();
@@ -2155,6 +2233,7 @@ class GrassrootsNetwork {
 
   Future<void> _stopLanDiscovery() async {
     _lanResolvedInstances.clear();
+    _lanUnanswered.clear();
     final lan = _lanDiscovery;
     _lanDiscovery = null;
     if (lan == null) return;
@@ -2165,7 +2244,13 @@ class GrassrootsNetwork {
     }
   }
 
-  /// LAN instances resolved this session, token → (address, seen-at).
+  /// LAN instances resolved this session, address → (token, seen-at): one
+  /// entry per address an instance resolved to, so a peer found at several
+  /// addresses at once — its instances of the ports it has left still
+  /// advertised beside the one it holds — keeps each of them, and a dial is
+  /// sent to all ([_lanAddressesOf]), until an address has gone unanswered
+  /// [lanUnansweredRoundsToDrop] handshakes in a row that the peer answered
+  /// elsewhere ([_closeLanRound]).
   /// A token outlives its resolution by at most one adjacent slot, so
   /// entries older than two slots are pruned. Kept so a key supplied
   /// *after* its instance resolved (GLP calling [putKnownPeer] while mDNS
@@ -2174,19 +2259,311 @@ class GrassrootsNetwork {
   /// under Closed trust is contacted once GLP sets the LAN level Open
   /// ([_setTrustLevel]; spec §Cold-Call Trust Levels: "under Open the agent
   /// contacts or answers unmatched presences on that underlay").
-  final Map<String, ({String address, DateTime at})> _lanResolvedInstances =
+  final Map<String, ({String token, DateTime at})> _lanResolvedInstances =
       {};
 
   /// A browsed LAN instance resolved (spec §Proximity: recognition before
   /// contact). Cache it for late-arriving keys, then try contact.
   void _onLanInstanceResolved(String token, String address) {
-    final cutoff = DateTime.now()
-        .subtract(GrassrootsIdentity.bleSlotDuration * 2);
-    _lanResolvedInstances
-      ..removeWhere((_, entry) => entry.at.isBefore(cutoff))
-      ..[token] = (address: address, at: DateTime.now());
+    _pruneLanCache();
+    _lanResolvedInstances[address] = (token: token, at: DateTime.now());
     _tryLanContact(token, address);
   }
+
+  /// Drop the cached instances older than two slots, and the unanswered
+  /// count of each address no instance left in the cache resolved to, so
+  /// that [_lanUnanswered] holds no address the cache does not (re-review
+  /// N3).
+  void _pruneLanCache() {
+    final cutoff =
+        DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
+    _lanResolvedInstances.removeWhere((_, entry) => entry.at.isBefore(cutoff));
+    if (_lanUnanswered.isEmpty) return;
+    final cached = {
+      for (final address in _lanResolvedInstances.keys)
+        parseAddressString(address)?.toAddressString() ?? address,
+    };
+    _lanUnanswered.removeWhere((address, _) => !cached.contains(address));
+  }
+
+  /// Every distinct address, within the cache window, that an instance of
+  /// the known peer [pubkeyHex] resolved to and that is LAN contact.  An
+  /// instance names no port as left: a peer whose UDP transport was rebound
+  /// can be found at the port it holds and at ports it has left at once, in
+  /// any order, so a LAN dial of the peer sends its handshake to each of them
+  /// ([_sendNoiseHandshakePacket]), and the reply from the one it holds
+  /// completes it.
+  List<AddressInfo> _lanAddressesOf(String pubkeyHex) {
+    final cutoff =
+        DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
+    final key = _hexToBytes(pubkeyHex);
+    final addresses = <String, AddressInfo>{};
+    for (final entry in _lanResolvedInstances.entries) {
+      if (entry.value.at.isBefore(cutoff)) continue;
+      if (matchLanToken(entry.value.token, [key]) == null) continue;
+      final parsed = parseAddressString(entry.key);
+      if (parsed == null) continue;
+      if (_ipSessionFor(parsed.ip) != PeerTransport.lan) {
+        continue;
+      }
+      addresses.putIfAbsent(parsed.toAddressString(), () => parsed);
+    }
+    return addresses.values.toList();
+  }
+
+  /// How many handshakes in a row may reach a cached LAN address of a peer
+  /// and draw no answer from it, while the peer answers at another address,
+  /// before the address is dropped (Dan, 2026-12-20: "delete addresses that
+  /// do not work anymore, perhaps after a number of times"; a handshake the
+  /// peer answers nowhere counts nothing, re-review N1).  One unanswered
+  /// handshake can be a datagram lost; three in a row, each of four
+  /// transmissions over 5 s, is a port the peer has left.  The count only
+  /// drops an address; it delays no dial.
+  static const int lanUnansweredRoundsToDrop = 3;
+
+  /// Per cached LAN address, how many handshakes in a row reached it and
+  /// drew no answer from it.  Any datagram from the address clears it
+  /// ([_lanAddressAnswered]).
+  final Map<String, int> _lanUnanswered = {};
+
+  /// Per peer, the IK handshake this side initiated on the LAN and has not
+  /// closed: the addresses its transmissions reached and those that answered
+  /// while it ran.
+  final Map<String, _LanRound> _lanRounds = {};
+
+  /// Called with an address whose unanswered count, or the open handshake
+  /// that reached it, a datagram from it has cleared.
+  @visibleForTesting
+  void Function(String address)? debugOnLanAddressAnswered;
+
+  /// Called with the peer's key, in hex, when a LAN handshake round toward
+  /// it closes, its counts made.
+  @visibleForTesting
+  void Function(String pubkeyHex)? debugOnLanRoundClosed;
+
+  /// The addresses the open LAN handshake round toward [pubkey] has reached,
+  /// or null when none is open.
+  @visibleForTesting
+  Set<String>? debugLanRoundReached(Uint8List pubkey) =>
+      _lanRounds[_pubkeyToHex(pubkey)]?.reached.toSet();
+
+  /// A LAN IK handshake toward [pubkeyHex] is initiated: a round of its own,
+  /// whose transmissions [_sendLanHandshakeToEveryAddress] records.
+  _LanRound _openLanRound(String pubkeyHex) {
+    final round = _LanRound();
+    _lanRounds[pubkeyHex] = round;
+    return round;
+  }
+
+  /// A datagram came from [address]: it has answered, so its count of
+  /// unanswered handshakes is cleared, and the handshake in flight that
+  /// reached it does not count it; a session made at it is such an answer.
+  void _lanAddressAnswered(String address) {
+    if (_lanUnanswered.isEmpty && _lanRounds.isEmpty) return;
+    var cleared = _lanUnanswered.remove(address) != null;
+    for (final round in _lanRounds.values) {
+      if (round.reached.contains(address) && round.answered.add(address)) {
+        cleared = true;
+      }
+    }
+    if (cleared) debugOnLanAddressAnswered?.call(address);
+  }
+
+  /// The LAN handshake [round] toward [pubkeyHex] has ended, with a session
+  /// or without one.  Where the peer answered in it, a session made
+  /// ([sessionMade]) or a datagram from an address it reached, each address
+  /// it reached that drew no answer counts one more unanswered handshake: the
+  /// peer is elsewhere.  A round the peer answered nowhere counts nothing.
+  /// An address at
+  /// [lanUnansweredRoundsToDrop] leaves the peer's cache, and with it the
+  /// handshake's fan-out ([_lanAddressesOf]) and the heartbeat's redial, and
+  /// what of the peer's stands at it is closed.  An address never reached,
+  /// or one that has answered since, is kept whatever its age, and the
+  /// address a LAN session with the peer stands at is never dropped.
+  void _closeLanRound(String pubkeyHex, _LanRound round,
+      {required bool sessionMade}) {
+    if (!identical(_lanRounds[pubkeyHex], round)) return;
+    _lanRounds.remove(pubkeyHex);
+    _countLanRound(pubkeyHex, round, sessionMade: sessionMade);
+    // Answered nowhere, the peer may be at a port this side was not told of.
+    if (!sessionMade && round.answered.isEmpty) _lanDiscovery?.lookAgain();
+    debugOnLanRoundClosed?.call(pubkeyHex);
+  }
+
+  void _countLanRound(String pubkeyHex, _LanRound round,
+      {required bool sessionMade}) {
+    // A round in which the peer answered nowhere says nothing of which of
+    // its addresses still work: the peer may not know this side yet, or be
+    // asleep at the port it holds.  It changes no count (re-review N1).
+    if (!sessionMade && round.answered.isEmpty) return;
+    final udp = _udpService;
+    final key = _hexToBytes(pubkeyHex);
+    final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
+    final standing = udp?.getRemoteAddress(pathId);
+    final sessionAt =
+        standing != null && _noiseSessions.hasSession(PeerTransport.lan, key)
+            ? AddressInfo(standing.ip, standing.port).toAddressString()
+            : null;
+    final dropped = <String>[];
+    for (final address in round.reached.difference(round.answered)) {
+      if (address == sessionAt) continue;
+      final count = (_lanUnanswered[address] ?? 0) + 1;
+      if (count < lanUnansweredRoundsToDrop) {
+        _lanUnanswered[address] = count;
+        continue;
+      }
+      _lanUnanswered.remove(address);
+      _lanResolvedInstances.removeWhere((cached, entry) =>
+          (parseAddressString(cached)?.toAddressString() ?? cached) ==
+              address &&
+          matchLanToken(entry.token, [key]) != null);
+      dropped.add(address);
+      udp?.closeLeftAddress(address, pathId);
+    }
+    if (dropped.isEmpty) return;
+    debugPrint('[lan] ${pubkeyHex.substring(0, 8)} did not answer at '
+        '${dropped.join(', ')} $lanUnansweredRoundsToDrop handshakes in a '
+        'row; dropped');
+  }
+
+  /// A known peer's instance resolved at [address] while the peer's LAN path
+  /// stands at another address and the two hold no LAN session: the
+  /// handshake goes there at once, the IK first message in flight where one
+  /// is, a new handshake where none is, so the dead path does not hold it
+  /// up until the liveness sweep takes it (device run 13, concern 4: Bob's
+  /// new port waited 12 s behind a path to the port he had left).  The path
+  /// is not moved.  By the deterministic initiator only, as every LAN dial.
+  /// Where the two hold a LAN session, the handshake runs beside it
+  /// ([_sendLanHandshakeBesideSession]).
+  void _sendLanHandshakeAtOnce(String pubkeyHex, AddressInfo address) {
+    final udp = _udpService;
+    if (udp == null) return;
+    final key = _hexToBytes(pubkeyHex);
+    final pathId = UdpTransportService.pathId(PeerTransport.lan, pubkeyHex);
+    final standing = udp.getRemoteAddress(pathId);
+    if (standing == null) return;
+    final target = address.toAddressString();
+    final standingAt =
+        AddressInfo(standing.ip, standing.port).toAddressString();
+    if (standingAt == target) return;
+    final peerShort = pubkeyHex.substring(0, 8);
+    if (_noiseSessions.hasSession(PeerTransport.lan, key)) {
+      debugPrint('[lan] $peerShort resolved at $target while its session '
+          'stands at $standingAt; handshake there beside it');
+      unawaited(_sendLanHandshakeBesideSession(pubkeyHex, key, address));
+      return;
+    }
+    if (_noiseSessions.initiatesIk(PeerTransport.lan, key)) {
+      final payload =
+          _noiseSessions.handshakeRetransmitPayload(PeerTransport.lan, key);
+      if (payload == null) return;
+      debugPrint('[lan] $peerShort resolved at $target while its handshake '
+          'is in flight at $standingAt; sent there at once');
+      _lanRounds[pubkeyHex]?.reached.add(target);
+      unawaited(udp.sendToAddress(
+          address,
+          GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
+              .serialize()));
+      return;
+    }
+    debugPrint('[lan] $peerShort resolved at $target while its path stands '
+        'at $standingAt with no session; handshake at once');
+    unawaited(_ensureNoiseSession(
+      transport: PeerTransport.lan,
+      recipientPubkey: key,
+      peerId: pathId,
+    ));
+  }
+
+  /// The addresses the LAN handshake in flight beside a peer's standing
+  /// session goes to, by the peer's key in hex, and the timer of its next
+  /// transmission.
+  final Map<String, ({Map<String, AddressInfo> at, Timer timer})>
+      _lanBesideSession = {};
+
+  /// A known peer resolved at [address] while its LAN session stands at
+  /// another: it may have moved there, its session dead with no word of it
+  /// (Phones, 2026-12-24, p2-lan-loss step 3: 40 s lost until the liveness
+  /// sweep), or the address may be a port it has left, still advertised.  A
+  /// new IK handshake goes to [address] alone, "beside" the session, which
+  /// carries the pair until the peer answers and is then replaced (GNA,
+  /// Implementation Notes); unanswered in a dial's 5 s, it is given up and
+  /// the session stays.  Transmitted as a dial's is (GNA, "The handshake").
+  Future<void> _sendLanHandshakeBesideSession(
+      String pubkeyHex, Uint8List key, AddressInfo address) async {
+    void send(AddressInfo to, Uint8List payload) {
+      _lanRounds[pubkeyHex]?.reached.add(to.toAddressString());
+      unawaited(_udpService?.sendToAddress(
+          to,
+          GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload)
+              .serialize()));
+    }
+
+    final running = _lanBesideSession[pubkeyHex];
+    if (running != null) {
+      final payload =
+          _noiseSessions.handshakeRetransmitPayload(PeerTransport.lan, key);
+      if (payload == null) return;
+      running.at[address.toAddressString()] = address;
+      send(address, payload);
+      return;
+    }
+
+    final payload = await _serializedHandshake(
+        _handshakeChainOf(PeerTransport.lan), () async {
+      if (!_noiseSessions.hasSession(PeerTransport.lan, key)) return null;
+      return _noiseSessions.startHandshake(
+        PeerTransport.lan,
+        key,
+        pattern: NoisePattern.ik,
+        peerId: UdpTransportService.pathId(PeerTransport.lan, pubkeyHex),
+        besideSession: true,
+      );
+    });
+    // The session went meanwhile, and the heartbeat redials; or another
+    // address, resolved in the same moment, started the handshake.
+    if (payload == null) {
+      if (_lanBesideSession.containsKey(pubkeyHex)) {
+        await _sendLanHandshakeBesideSession(pubkeyHex, key, address);
+      }
+      return;
+    }
+    final round = _openLanRound(pubkeyHex);
+    final at = {address.toAddressString(): address};
+    // 0.8, 2.0 and 4.4 s after the first, and the end at 5 s.
+    const waits = [800, 1200, 2400, 600];
+    void wait(int i) {
+      final timer = Timer(Duration(milliseconds: waits[i]), () {
+        _lanBesideSession.remove(pubkeyHex);
+        if (!identical(
+            _noiseSessions.handshakeRetransmitPayload(PeerTransport.lan, key),
+            payload)) {
+          return; // Answered, or gone with its session.
+        }
+        if (i == waits.length - 1) {
+          _noiseSessions.abandonHandshakeBesideSession(PeerTransport.lan, key);
+          _closeLanRound(pubkeyHex, round, sessionMade: false);
+          return;
+        }
+        for (final to in at.values) {
+          send(to, payload);
+        }
+        wait(i + 1);
+      });
+      _lanBesideSession[pubkeyHex] = (at: at, timer: timer);
+    }
+
+    wait(0);
+    send(address, payload);
+  }
+
+  /// The handshake hash of the session with [pubkey] on [underlay], which
+  /// tells one session from another, or null where there is none.
+  @visibleForTesting
+  Uint8List? debugSessionHash(Underlay underlay, Uint8List pubkey) =>
+      _noiseSessions.handshakeHashFor(
+          PeerTransport.values.singleWhere((t) => t.underlay == underlay),
+          pubkey);
 
   /// Replay cached LAN instances against the (grown) known set. Called by
   /// [putKnownPeer] and [WanApi.putPeerAddress]; already-connected peers short out
@@ -2194,7 +2571,7 @@ class GrassrootsNetwork {
   void _rematchLanInstances() {
     if (_lanResolvedInstances.isEmpty) return;
     for (final entry in _lanResolvedInstances.entries.toList()) {
-      _tryLanContact(entry.key, entry.value.address);
+      _tryLanContact(entry.value.token, entry.key);
     }
   }
 
@@ -2230,12 +2607,19 @@ class GrassrootsNetwork {
     final canonical = parsed.toAddressString();
     debugPrint('[lan] recognized known peer $peerShort at $canonical');
     // A path of the session this address falls under already stands; a
-    // session on the other IP underlay does not stand in for it.
+    // session on the other IP underlay does not stand in for it.  The path
+    // is not moved to this address, its handshake in flight or not; with no
+    // LAN session, the handshake goes to this address at once
+    // ([_sendLanHandshakeAtOnce]), and every later transmission too
+    // ([_lanAddressesOf]).
     final session = _ipSessionFor(parsed.ip);
+    final myHex = _pubkeyToHex(_identity.publicKey);
     if (session != null && (_udpService?.hasPath(session, pubkeyHex) ?? false)) {
+      if (session == PeerTransport.lan && myHex.compareTo(pubkeyHex) < 0) {
+        _sendLanHandshakeAtOnce(pubkeyHex, parsed);
+      }
       return;
     }
-    final myHex = _pubkeyToHex(_identity.publicKey);
     if (myHex.compareTo(pubkeyHex) < 0) {
       unawaited(_dialLanMatch(pubkeyHex, parsed));
     } else {
@@ -2266,6 +2650,18 @@ class GrassrootsNetwork {
     }
     final pathId = UdpTransportService.pathId(session, pubkeyHex);
     if (_udpConnectInFlight.containsKey(pathId)) return;
+    // A standing path is not moved: its handshake may be in flight.
+    if (_udpService?.hasPath(session, pubkeyHex) ?? false) return;
+    final others = [
+      for (final address in _lanAddressesOf(pubkeyHex))
+        if (address.toAddressString() != parsed.toAddressString())
+          address.toAddressString(),
+    ];
+    debugPrint(
+      '[lan] dialing ${pubkeyHex.substring(0, 8)} at '
+      '${parsed.toAddressString()}'
+      '${others.isEmpty ? '' : '; its handshake also to ${others.join(', ')}'}',
+    );
     final connectFuture = udp.connectToPeer(pubkeyHex, parsed.ip, parsed.port);
     _udpConnectInFlight[pathId] = connectFuture;
     String? opened;
@@ -2408,9 +2804,7 @@ class GrassrootsNetwork {
     // rotation, up to a slot later.
     if (underlay == ProximityUnderlay.lan &&
         level == ColdCallTrustLevel.open) {
-      final cutoff =
-          DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
-      _lanResolvedInstances.removeWhere((_, entry) => entry.at.isBefore(cutoff));
+      _pruneLanCache();
       _rematchLanInstances();
     }
   }
@@ -2958,9 +3352,37 @@ class GrassrootsNetwork {
   void debugResolveLanInstance(String token, String address) =>
       _onLanInstanceResolved(token, address);
 
-  /// Run one heartbeat known-peer sweep and complete when its LAN redials have.
+  /// The addresses a LAN dial of [pubkey] sends its handshake to: every
+  /// cached address its instances resolved to ([_lanAddressesOf]).
+  @visibleForTesting
+  List<String> debugLanAddressesOf(Uint8List pubkey) => [
+        for (final address in _lanAddressesOf(_pubkeyToHex(pubkey)))
+          address.toAddressString(),
+      ];
+
+  /// Run one heartbeat known-peer sweep and complete when its dials have.
   @visibleForTesting
   Future<void> debugSweepKnownPeers() => _sweepKnownPeers();
+
+  /// Completes once LAN discovery runs with browsing off, for a test.
+  @visibleForTesting
+  Future<void> debugLanBrowsingOff() =>
+      _lanDiscovery?.debugBrowsingOff() ?? Future.value();
+
+  /// Run one heartbeat liveness sweep: tear down silent links and forget
+  /// unprotected silent peers, silent past [staleThreshold] where one is
+  /// given, else past two announce intervals.  The IP and BLE links are
+  /// judged as at [now] where one is given, so that no clock decides a test.
+  @visibleForTesting
+  void debugRemoveStalePeers({Duration? staleThreshold, DateTime? now}) =>
+      _removeStalePeers(staleThreshold: staleThreshold, now: now);
+
+  /// When [pubkey]'s UDP path of the IP [underlay] was set, or null when
+  /// none stands.
+  @visibleForTesting
+  DateTime? debugIpPathOpenedAt(Underlay underlay, Uint8List pubkey) =>
+      _udpService?.pathOpenedAt(
+          UdpTransportService.pathId(underlay.session, _pubkeyToHex(pubkey)));
 
   /// Whether the message lane of [pubkey]'s session on the IP [underlay]
   /// still holds a message: one neither acknowledged nor failed.
@@ -3147,6 +3569,15 @@ class GrassrootsNetwork {
             connected: true,
           ),
         );
+        // The LAN handshake this side had in flight ends with the session,
+        // its path already keyed to the address that answered.
+        if (transport == PeerTransport.lan) {
+          final pubkeyHex = _pubkeyToHex(pubkey);
+          final round = _lanRounds[pubkeyHex];
+          if (round != null) {
+            _closeLanRound(pubkeyHex, round, sessionMade: true);
+          }
+        }
         break;
       case PeerTransport.bleDirect:
         store.dispatch(PeerBleAuthenticatedAction(pubkey));
@@ -3496,6 +3927,10 @@ class GrassrootsNetwork {
       }
     }
 
+    // A LAN IK handshake this call initiates is a round of its own, whose
+    // unanswered addresses are counted when it ends ([_closeLanRound]).
+    _LanRound? round;
+    final roundOf = _pubkeyToHex(recipientPubkey);
     // Initiation is serialized with inbound handshake processing on the
     // medium; the wait happens outside the chain.
     final sent = await _serializedHandshake(_handshakeChainOf(transport),
@@ -3508,6 +3943,9 @@ class GrassrootsNetwork {
         besideSession: besideSession,
       );
       if (payload == null) return true;
+      if (transport == PeerTransport.lan && pattern == NoisePattern.ik) {
+        round = _openLanRound(roundOf);
+      }
       final sent = await _sendNoiseHandshakePacket(
         transport: transport,
         recipientPubkey: recipientPubkey,
@@ -3521,9 +3959,16 @@ class GrassrootsNetwork {
       _scheduleHandshakeRetransmit(transport, recipientPubkey, peerId: peerId);
       return true;
     });
-    if (!sent) return false;
-
-    return _noiseSessions.waitForSession(transport, recipientPubkey);
+    final made =
+        sent && await _noiseSessions.waitForSession(transport, recipientPubkey);
+    // A round that made its session was closed as the session was made,
+    // once its path was keyed to the address that answered
+    // ([_onNoiseSessionEstablished]).
+    final opened = round;
+    if (opened != null && !made) {
+      _closeLanRound(roundOf, opened, sessionMade: false);
+    }
+    return made;
   }
 
   Future<bool> _sendNoiseHandshakePacket({
@@ -3546,11 +3991,44 @@ class GrassrootsNetwork {
       return service.sendToPeer(id, bytes);
     }
 
-    final id = peerId ??
+    final pathId = peerId ??
         UdpTransportService.pathId(transport, _pubkeyToHex(recipientPubkey));
     final service = _udpService;
     if (service == null) return false;
-    return service.sendToPeer(id, bytes);
+    final sent = service.sendToPeer(pathId, bytes);
+    _sendLanHandshakeToEveryAddress(transport, recipientPubkey, pathId, bytes);
+    return sent;
+  }
+
+  /// A LAN dial's IK first message, each time it is sent, goes to every
+  /// address the peer's DNS-SD instances resolved to ([_lanAddressesOf]),
+  /// beside the one the peer's path stands at, with no path of its own: the
+  /// peer answers from the port it holds, and its reply completes the
+  /// handshake and keys the path to that port.  The path itself is not moved
+  /// while the handshake is in flight.
+  void _sendLanHandshakeToEveryAddress(
+    PeerTransport transport,
+    Uint8List recipientPubkey,
+    String pathId,
+    Uint8List bytes,
+  ) {
+    if (transport != PeerTransport.lan) return;
+    final udp = _udpService;
+    if (udp == null) return;
+    if (!_noiseSessions.initiatesIk(transport, recipientPubkey)) return;
+    final pubkeyHex = _pubkeyToHex(recipientPubkey);
+    if (pathId != UdpTransportService.pathId(transport, pubkeyHex)) return;
+    final standing = udp.getRemoteAddress(pathId);
+    final standingAddress = standing == null
+        ? null
+        : AddressInfo(standing.ip, standing.port).toAddressString();
+    final round = _lanRounds[pubkeyHex];
+    if (standingAddress != null) round?.reached.add(standingAddress);
+    for (final address in _lanAddressesOf(pubkeyHex)) {
+      if (address.toAddressString() == standingAddress) continue;
+      round?.reached.add(address.toAddressString());
+      unawaited(udp.sendToAddress(address, bytes));
+    }
   }
 
   Future<Uint8List?> _packetBytesForTransport({
@@ -3657,27 +4135,28 @@ class GrassrootsNetwork {
   /// Open a path to [pubkeyHex] at the best remote candidate of its recorded
   /// address and [udpAddress], and answer the IP session it belongs to — the
   /// one its address falls under (decision 8) — or null when none opened.  A
-  /// path of that session already standing is kept, and a path of the other
-  /// IP session neither satisfies nor blocks this one.
+  /// UDP path of that session already standing is kept only where its remote
+  /// address is the one selected; standing at another, it is dropped and the
+  /// path associated at the one selected, so a new recorded address replaces
+  /// a dead path.  A WebRTC path of that session is kept, and a path of the
+  /// other IP session neither satisfies nor blocks this one.  With
+  /// [onlyThere] the path is opened at [udpAddress] and at no other: a
+  /// rendezvous server's addresses are tried one by one, and the recorded one
+  /// may be the one that has just failed.
   Future<PeerTransport?> _ensureUdpConnection(
     String pubkeyHex,
-    String udpAddress,
-  ) async {
+    String udpAddress, {
+    bool onlyThere = false,
+  }) async {
     final udp = _udpService;
     if (udp == null) return null;
     final peerShort = pubkeyHex.substring(0, 8);
     final peer = store.state.peers.getPeerByPubkeyHex(pubkeyHex);
 
     final remoteCandidates = _udpCandidatesForPeer(
-      peer,
+      onlyThere ? null : peer,
       fallbackAddress: udpAddress,
     );
-    // A path of the session a candidate falls under already stands.
-    for (final candidate in remoteCandidates) {
-      final parsed = parseAddressString(candidate);
-      final session = parsed == null ? null : _ipSessionFor(parsed.ip);
-      if (session != null && udp.hasPath(session, pubkeyHex)) return session;
-    }
     // First dials can race the interface read: with no local candidates no
     // compatible pair exists and the dial fails spuriously — this is how a
     // rendezvous probe issued right after initialize()
@@ -3710,14 +4189,26 @@ class GrassrootsNetwork {
       );
       return null;
     }
-    if (udp.hasPath(session, pubkeyHex)) return session;
+    final pathId = UdpTransportService.pathId(session, pubkeyHex);
+    final standing = udp.getRemoteAddress(pathId);
+    if (standing != null) {
+      final standingAddress =
+          AddressInfo(standing.ip, standing.port).toAddressString();
+      if (standingAddress == selectedAddress) return session;
+      // The path stands at an address that is no longer the one selected:
+      // a new recorded address replaces it, its session going with it.
+      debugPrint(
+        '[udp-send] Path to $peerShort stands at $standingAddress, not at '
+        '$selectedAddress; re-associating',
+      );
+      await udp.disconnectFromPeer(pathId);
+    }
 
     // Datagrams need no stream (spec §IP Connection): associating the path
     // has no simultaneous-open hazard, so both sides may do it freely; the
     // deterministic-initiator rule applies to session initiation, where the
     // glare rule enforces it.
 
-    final pathId = UdpTransportService.pathId(session, pubkeyHex);
     final inFlight = _udpConnectInFlight[pathId];
     if (inFlight != null) {
       debugPrint('[udp-send] Reusing in-flight path setup to $peerShort...');
@@ -4195,7 +4686,11 @@ class GrassrootsNetwork {
           _noiseSessions.hasSession(PeerTransport.bleDirect, carrier)) {
         return;
       }
-      unawaited(_bleService?.disconnectDevice(bleDeviceId));
+      unawaited(_bleService?.dropRefusedLink(
+        bleDeviceId,
+        from: senderPubkey,
+        inSession: _inPanSession,
+      ));
     };
 
     // BLE-level disconnect cleans up the per-transport Noise session.
@@ -4232,6 +4727,10 @@ class GrassrootsNetwork {
     // and its ANNOUNCE is answered.
     _udpService!.onPathClosed =
         (addressKey) => _clearAnnouncedOn.remove('udp:$addressKey');
+
+    // A datagram from a cached LAN address is its answer: its count of
+    // unanswered handshakes is cleared ([_closeLanRound]).
+    _udpService!.onDatagramFrom = _lanAddressAnswered;
 
     // Forward UDP data to the MessageRouter, preserving each connection's
     // arrival order through async processing (spec §Session Establishment).
@@ -4303,8 +4802,10 @@ class GrassrootsNetwork {
       final pubkeyHex = identified.pubkeyHex;
       if (event.connected) {
         debugPrint('UDP peer connected: ${event.peerId}');
-        store.dispatch(
-            PeerIpSeenAction(_hexToBytes(pubkeyHex), session.underlay));
+        // Opening a path is not traffic from the peer: no datagram of its
+        // may have come (an outbound association sends nothing).  The path
+        // ages from its opening, which the carrier records when it sets the
+        // path, until one does ([computeStaleIpPeerPubkeys]).
         {
           // Incoming: a peer reached us at our public address without us
           // first opening a NAT mapping for them. Record that our current
@@ -4448,6 +4949,10 @@ class GrassrootsNetwork {
       deadline.timer.cancel();
     }
     _attestationDeadlines.clear();
+    for (final beside in _lanBesideSession.values) {
+      beside.timer.cancel();
+    }
+    _lanBesideSession.clear();
     for (final timer in _handshakeRetransmits.values) {
       timer.cancel();
     }
@@ -4477,13 +4982,19 @@ class GrassrootsNetwork {
   /// (GNA §4.2, Address-change recovery: "The heartbeat sweep therefore
   /// re-initiates connections to the known peers and the declared rendezvous
   /// servers"; §2.5, Heartbeat): one attempt per server per tick, an attempt
-  /// in flight not repeated ([_syncDeclaredRendezvous]).
+  /// in flight not repeated ([_syncDeclaredRendezvous]).  A server is down
+  /// while no session with it stands, a path or none: a dial the server did
+  /// not answer leaves its path standing, and that path carries no session
+  /// (device run of 2026-12-27: a Pixel back on Wi-Fi after two minutes
+  /// never dialed the server again).
   void _holdRendezvousSessions() {
     final udp = _udpService;
     if (udp == null || !_udpAvailable) return;
     final down = [
       for (final server in _rendezvousServers.values)
-        if (!ipSessions.any((s) => udp.hasPath(s, server.pubkeyHex))) server,
+        if (!ipSessions
+            .any((s) => _noiseSessions.hasSession(s, server.publicKey)))
+          server,
     ];
     if (down.isEmpty) return;
     unawaited(_syncDeclaredRendezvous(configs: down, reason: 'heartbeat'));
@@ -4507,9 +5018,11 @@ class GrassrootsNetwork {
   ///
   /// A peer known only from its LAN instance has no recorded address, so the
   /// dial book does not reach it; [_redialLanMatches] redials it from the
-  /// instance cache instead. Completes when those LAN dials have.
-  Future<void> _sweepKnownPeers() {
-    if (_udpService == null || !_udpAvailable) return Future.value();
+  /// instance cache instead. Completes when its dials, by recorded address
+  /// and by LAN instance, have; the heartbeat does not wait for it.
+  Future<void> _sweepKnownPeers() async {
+    if (_udpService == null || !_udpAvailable) return;
+    final dials = <Future<void>>[];
     for (final entry in store.state.knownPeers.dialBook.entries) {
       final peer = _peersState.getPeerByPubkeyHex(entry.key);
       final address = peer?.udpAddress ?? entry.value;
@@ -4521,16 +5034,30 @@ class GrassrootsNetwork {
       if (peer != null && peer.reachableUnderlays.contains(session.underlay)) {
         continue;
       }
-      unawaited(_connectToPeerViaUdp(entry.key, address));
+      dials.add(_connectToPeerViaUdp(entry.key, address));
     }
-    return _redialLanMatches();
+    dials.add(_redialLanMatches());
+    // LAN browsing the platform failed to start, or to start again, is
+    // started again on the tick, as a failed dial is; and an advertisement
+    // the platform ended is made again.
+    final lan = _lanDiscovery;
+    if (lan != null) {
+      dials
+        ..add(lan.ensureBrowsing())
+        ..add(lan.ensureAdvertising());
+    }
+    await Future.wait(dials);
   }
 
   /// Redial each known peer with no LAN session whose LAN instance resolved
   /// within the cache window (two slots), by the deterministic initiator only,
   /// as [_tryLanContact] does on resolution — whatever its other sessions: a
-  /// live WAN session does not stand in for the LAN one. Unmatched instances
-  /// are not dialed here: that would cold-call them on every tick.
+  /// live WAN session does not stand in for the LAN one. One dial per peer,
+  /// its path at the address resolved last and its handshake sent to every
+  /// address the peer's instances resolved to ([_lanAddressesOf]), so a
+  /// port the peer has left, resolved after the one it holds, does not keep
+  /// it unreached. Unmatched instances are not dialed here: that would
+  /// cold-call them on every tick.
   Future<void> _redialLanMatches() async {
     final udp = _udpService;
     if (udp == null) return;
@@ -4538,13 +5065,21 @@ class GrassrootsNetwork {
         DateTime.now().subtract(GrassrootsIdentity.bleSlotDuration * 2);
     final known = store.state.knownPeers.known.keys.map(_hexToBytes).toList();
     final myHex = _pubkeyToHex(_identity.publicKey);
-    final dials = <Future<void>>[];
+    // Each matched peer's address resolved last.
+    final latest = <String, ({String address, DateTime at})>{};
     for (final entry in _lanResolvedInstances.entries) {
       if (entry.value.at.isBefore(cutoff)) continue;
-      final matched = matchLanToken(entry.key, known);
+      final matched = matchLanToken(entry.value.token, known);
       if (matched == null) continue;
       final pubkeyHex = _pubkeyToHex(matched);
-      final parsed = parseAddressString(entry.value.address);
+      final previous = latest[pubkeyHex];
+      if (previous == null || !entry.value.at.isBefore(previous.at)) {
+        latest[pubkeyHex] = (address: entry.key, at: entry.value.at);
+      }
+    }
+    final dials = <Future<void>>[];
+    for (final MapEntry(key: pubkeyHex, value: entry) in latest.entries) {
+      final parsed = parseAddressString(entry.address);
       if (parsed == null) continue;
       final session = _ipSessionFor(parsed.ip);
       if (session == null) continue;
@@ -4559,6 +5094,10 @@ class GrassrootsNetwork {
     await Future.wait(dials);
   }
 
+  /// Whether this side holds a PAN session with [pubkey].
+  bool _inPanSession(Uint8List pubkey) =>
+      _noiseSessions.hasSession(PeerTransport.bleDirect, pubkey);
+
   /// Start the periodic ANNOUNCE timer
   void _startAnnounceTimer() {
     _announceTimer?.cancel();
@@ -4567,6 +5106,8 @@ class GrassrootsNetwork {
       _broadcastAnnounceViaUdp();
       _holdRendezvousSessions();
       unawaited(_sweepKnownPeers());
+      _bleService?.endUnansweredLegs(config.announceInterval,
+          inSession: _inPanSession);
       _removeStalePeers();
       _drainQueuedMessagesForLivePeers();
       unawaited(_refreshLocalNetwork());
@@ -4983,8 +5524,8 @@ class GrassrootsNetwork {
   /// and Liveness: "stale on that underlay, independently per underlay").
   /// [PeerState.lastSeen], the latest of all, only decides when an
   /// unprotected peer's entry is forgotten.
-  void _removeStalePeers() {
-    final staleThreshold = config.announceInterval * 2; // Give 2x grace period
+  void _removeStalePeers({Duration? staleThreshold, DateTime? now}) {
+    staleThreshold ??= config.announceInterval * 2; // Give 2x grace period
 
     // Tear down quiet UDP sessions that have missed 2 announce cycles, each
     // IP session by its own clock.
@@ -4998,7 +5539,15 @@ class GrassrootsNetwork {
             for (final peer in _peersState.peersList)
               if (udp.hasPath(session, peer.pubkeyHex)) peer.pubkeyHex,
           },
+          pathOpenedAt: {
+            for (final peer in _peersState.peersList)
+              if (_udpService?.pathOpenedAt(
+                      UdpTransportService.pathId(session, peer.pubkeyHex))
+                  case final opened?)
+                peer.pubkeyHex: opened,
+          },
           staleThreshold: staleThreshold,
+          now: now,
         );
         for (final pubkeyHex in stale) {
           final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);
@@ -5030,6 +5579,7 @@ class GrassrootsNetwork {
     final staleBlePeers = computeStaleBlePeerPubkeys(
       peers: _peersState.peersList,
       staleThreshold: staleThreshold,
+      now: now,
     );
     for (final pubkeyHex in staleBlePeers) {
       final peer = _peersState.getPeerByPubkeyHex(pubkeyHex);
@@ -5052,7 +5602,12 @@ class GrassrootsNetwork {
 
     // Dispatch action to remove stale peers via Redux
     store.dispatch(StaleDiscoveredBlePeersRemovedAction(staleThreshold));
-    store.dispatch(StalePeersRemovedAction(staleThreshold));
+    // Known peers are kept, so that their clocks and recorded addresses
+    // survive a silence on every underlay and reconnection stays possible.
+    store.dispatch(StalePeersRemovedAction(
+      staleThreshold,
+      protectedPubkeyHexes: store.state.knownPeers.knownPubkeyHexes,
+    ));
   }
 
   /// Tear down a silent UDP session of the IP [session]: the liveness
@@ -5286,4 +5841,11 @@ void processProximityLoss({
       onLost?.call(pk, underlay);
     }
   }
+}
+
+/// A LAN IK handshake this side initiated: the addresses its transmissions
+/// reached, and those of them that answered while it ran.
+class _LanRound {
+  final Set<String> reached = {};
+  final Set<String> answered = {};
 }

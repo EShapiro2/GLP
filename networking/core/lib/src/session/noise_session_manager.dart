@@ -170,6 +170,16 @@ class NoiseSessionManager {
         null;
   }
 
+  /// Whether an IK handshake this side initiated toward [remotePubkey] is in
+  /// flight on [transport]: its first message sent, its reply not yet read.
+  bool initiatesIk(PeerTransport transport, Uint8List remotePubkey) {
+    final handshake =
+        _entries[_SessionKey(transport, _hex(remotePubkey))]?.handshake;
+    return handshake != null &&
+        handshake.role == NoiseHandshakeRole.initiator &&
+        handshake.pattern == NoisePattern.ik;
+  }
+
   /// The peers with an established session on [transport].
   Iterable<Uint8List> sessionPeers(PeerTransport transport) => [
         for (final entry in _entries.entries)
@@ -494,6 +504,18 @@ class NoiseSessionManager {
       }
     }
     throw StateError('No Noise session for $transport/$peerId');
+  }
+
+  /// Give up this side's handshake with [remotePubkey] in flight beside a
+  /// standing session ([startHandshake]'s besideSession), which stays.  Does
+  /// nothing where no session stands: a handshake alone ends by
+  /// [waitForSession].
+  void abandonHandshakeBesideSession(
+      PeerTransport transport, Uint8List remotePubkey) {
+    final entry = _entries[_SessionKey(transport, _hex(remotePubkey))];
+    if (entry == null || entry.session == null) return;
+    if (entry.handshake?.role != NoiseHandshakeRole.initiator) return;
+    entry.handshake = null;
   }
 
   void reset(PeerTransport transport, Uint8List remotePubkey) {
