@@ -1364,7 +1364,8 @@ HeapCell? _variableAt(RunnerContext cx, HeapCell addr) {
 /// them.
 ///
 /// What was searched is noted, so as not to be searched again, from the
-/// [_unnoted]th term on: a goal's arguments are few, and seldom share a term.
+/// [_unnoted]th term on: most searches end before it, and the terms of a goal
+/// seldom share one.
 CellSet _readersOfGoal(RunnerContext cx, CellSet variables) {
   final heap = cx.rt.heap;
   final found = cx.goalVariables..clear();
@@ -1372,7 +1373,7 @@ CellSet _readersOfGoal(RunnerContext cx, CellSet variables) {
   if (wanted == 0) return found;
   // The structures to search, in the order they were met.
   List<StructTerm>? pending;
-  CellTable? seen;
+  Set<Object>? seen;
   var searched = 0;
 
   final env = cx.env;
@@ -1393,14 +1394,11 @@ CellSet _readersOfGoal(RunnerContext cx, CellSet variables) {
     } else {
       return found;
     }
-    if (++searched == _unnoted) seen = CellTable();
+    if (++searched == _unnoted) seen = Set.identity();
     Object? value = t;
     if (t is VarRef) {
       final addr = t.addr;
-      if (seen != null) {
-        if (seen.containsKey(addr)) continue;
-        seen[addr] = true;
-      }
+      if (seen != null && !seen.add(addr)) continue;
       final end = heap.derefAddr(addr);
       if (end is VarRef) {
         if (!identical(end.addr, addr) &&
@@ -1419,16 +1417,13 @@ CellSet _readersOfGoal(RunnerContext cx, CellSet variables) {
     // searched the whole of its arguments at each try, and the checker of
     // speech-act schemas ran past an hour on a contract of 550 schemas.
     if (value is StructTerm && !value.groundMark) {
-      if (seen != null) {
-        if (seen.containsKey(value)) continue;
-        seen[value] = true;
-      }
+      if (seen != null && !seen.add(value)) continue;
       (pending ??= <StructTerm>[]).add(value);
     }
   }
 }
 
-const int _unnoted = 32;
+const int _unnoted = 256;
 
 /// The guards [_evaluateGuard] evaluates, by name and arity: the guard
 /// predicates of the catalogue (GLP-Spec appendix-guards.tex) the runtime
