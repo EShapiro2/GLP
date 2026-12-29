@@ -38,14 +38,15 @@ before the mapping.
 An implication whose head has an undertaking of a contract given by a variable is mapped once for each contract of the
 set as the value of that variable ("Notation", item 2).
 
-The voters of an implication are its agents, unless --recipient names an agent of an act as a recipient of it; the check
-of Section 6 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
+The voters of an implication are its agents, unless --recipient names an agent of an act as a recipient of it, as
+'introduce:Carol' by the name of the act or 'digital_acquaintance_2:Carol' by that of the implication.  The check of
+Section 6 of the paper is in cvgi.glp, and its test in cvgi_voters.py.  With --report it prints, in place of the contract, the implications that
 the mapping does not reach, and those with a guard and no first proposer (Section 4, "The first proposer"), each with
-its guards that are initiators, by W7 of the Calculus (item 1 of docs/marked-changes-99-2026-12-28.md of its repo).
+its guards that are initiators, by W7 of the Calculus.
 
 With --term it prints, in place of the contract, the set of contracts that it maps, as the term set(DECLARATIONS,
 CONTRACTS) that cvgi.glp reads, on one line, and on a second line the recipients, as a list of recipient(N, X).  An
-implication that counts atoms has no such term, and is left out, with a line on standard error.
+implication with a literal written >=N, of a tree before file 107 of the Calculus, is left out, with a line on standard error.
 """
 import itertools, os, re, sys
 

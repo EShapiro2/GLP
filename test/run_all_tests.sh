@@ -7573,7 +7573,7 @@ echo ""
 
 CVGI="$GLP_DIR/programs/tests/vglp/cvgi"
 cvgi_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cvgi.XXXXXX")
-for cvgi_n in friendship no_guard recipient; do
+for cvgi_n in friendship no_guard recipient coins; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
     cvgi_same=$(python3 "$CVA/compiler/cvgi_compare.py" "$CVGI/$cvgi_n.cvgi" "$cvgi_tmp/$cvgi_n.out" 2>&1 | tail -3)
     check "CVGI $cvgi_n: cvgi.glp prints what cvgi.py printed" "; 0 differences; 0 literals printed twice" "$cvgi_same"
@@ -7581,7 +7581,7 @@ for cvgi_n in friendship no_guard recipient; do
     check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
 done
 check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
-for cvgi_n in friendship payment overdue renewed; do
+for cvgi_n in friendship payment overdue renewed computed counted; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
     cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
@@ -7592,11 +7592,15 @@ check "CVGI friendship: the person introduced is a recipient of an introduction"
 check "CVGI payment: the payee is a recipient of the payment" "recipient(payment_2, Bob)" "$(cat "$cvgi_tmp/payment.voters")"
 check_not "CVGI overdue: the payee votes on the payment, which a mark of his forbids" "recipient(payment_2" "$(cat "$cvgi_tmp/overdue.voters")"
 check_not "CVGI renewed: the payee votes on the payment, since a renewal adds the payer's atom again" "recipient(payment_2" "$(cat "$cvgi_tmp/renewed.voters")"
+check_not "CVGI computed: the payee votes on the payment, since a phrase of his act is computed from his credits" "recipient(payment_2" "$(cat "$cvgi_tmp/computed.voters")"
+check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
 rm -rf "$cvgi_tmp"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard --runs 10 --seed 1 2>&1 | tail -3)
 check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
+check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
 echo ""
 
 fi  # Section VG

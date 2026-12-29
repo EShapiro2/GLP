@@ -14,7 +14,7 @@ Declaration: primitive predicate voted(Attempt).
 Declaration: primitive predicate heard(Attempt,Name,Tuple).
 Declaration: primitive predicate refused(Name,Tuple,Attempt,Agent).
 Declaration: primitive predicate declined(Volition,Name,Tuple,Attempt,Agent).
-Declaration: computable predicate further(Any,Any).
+Declaration: computable predicate further(Any,Any) given knows, points, settled.
 Declaration: primitive predicate knows(Agent).
 Declaration: primitive predicate note(Any).
 Declaration: primitive predicate points(Any).
