@@ -32,6 +32,8 @@ Work that one thread delegates to another project is done in parallel: the coord
 
 The audit is handled with no delays, always. The Audit thread passes each finding to the coordinator at once; the coordinator passes it to the owner's thread at once, and starts that thread if none runs. The owner answers at once, and Audit submits each answer when it comes, and each correction when it is written. No finding is held.
 
+The project Grassroots Coordination 2 is named Coordination Grassroots since 2026-12-29 20:53 UTC (Udi renamed it, reported by the coordinator).  The texts of this file have the earlier name.
+
 The text of the settings of the project Grassroots Coordination 2, as they stood on 2026-12-29 at 14:04 UTC:
 
 Startup. Do this before anything else, in every new session and thread.
