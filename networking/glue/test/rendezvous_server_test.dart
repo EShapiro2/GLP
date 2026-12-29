@@ -379,7 +379,7 @@ friend_version(2).
 
   /// The server, a process of its own, started and listening, its state kept
   /// in a file of its own across a restart; the process and what it says.
-  Future<_Run> startServer(_Server srv) async {
+  Future<_Run> startServer(_Server srv, {String? program}) async {
     final (:rvKey, :rvPort, :identityPath, :rvFill) = srv;
     final server = await Process.start(serverExecutable, [
       '--identity',
@@ -393,7 +393,7 @@ friend_version(2).
       '--state-file',
       '${dir.path}/rv-$rvFill-state',
       '--program',
-      rvAgentPath,
+      program ?? rvAgentPath,
       '--root-self',
       rootSelfGlpPath,
     ]);
@@ -419,7 +419,12 @@ friend_version(2).
         .split(' ');
     expect(ready, ['READY', '$rvPort', rvKey.hex],
         reason: 'the server listens on its port, named by its key');
-    final run = (process: server, lines: serverLines, more: serverLine.stream);
+    final run = (
+      process: server,
+      lines: serverLines,
+      more: serverLine.stream,
+      errors: serverErr,
+    );
     launched[rvFill] = (srv: srv, run: run);
     return run;
   }
@@ -949,6 +954,36 @@ friend_version(2).
         reason: _value(toA.args[1]));
   }, timeout: Timeout.none);
 
+  // IGLP, Definition "Restart": where the new version of the program does not
+  // take the saved state, the agent restarts under the version it terminated
+  // under.  The server says so, since its agent then lacks what the new
+  // program has.
+  test(
+      'a server restarted with a program that its saved state does not take '
+      'says that the program is refused', () async {
+    if (sodiumUnavailable != null) {
+      markTestSkipped(sodiumUnavailable!);
+      return;
+    }
+    final srv = await serverIdentity(0x76);
+    final run = await startServer(srv);
+    expect(run.errors.toString(), isNot(contains('refused')));
+    run.process.kill(ProcessSignal.sigterm);
+    await run.process.exitCode;
+
+    // A later version, whose pending list has one kind of entry more.
+    final agent = File(rvAgentPath).readAsStringSync();
+    const entry = 'PendingEntry ::= ';
+    expect(entry.allMatches(agent), hasLength(1));
+    final later = File('${dir.path}/later_rv_agent.glp')
+      ..writeAsStringSync(
+          agent.replaceFirst(entry, '${entry}noted(Key) ; '));
+    final again = await startServer(srv, program: later.path);
+    while (!again.errors.toString().contains('the new program is refused')) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   // GDS:2 and GDS:4 on the app's side over the WAN (GNA Section 7, "The
   // messages"): a scripted directory, a madGLP agent over a headless layer
   // marked to answer any key at an address of its own, as a rendezvous
@@ -1058,7 +1093,12 @@ friend_version(2).
 
 /// The server's port, its key, its identity file and the fill of its seed.
 /// A run of the server: its process, what it has said and what it says next.
-typedef _Run = ({Process process, List<String> lines, Stream<String> more});
+typedef _Run = ({
+  Process process,
+  List<String> lines,
+  Stream<String> more,
+  StringBuffer errors,
+});
 
 typedef _Server = ({
   glp.PubKey rvKey,

@@ -162,6 +162,11 @@ Future<void> main(List<String> argv) async {
   // The agent is bound to its layer before the layer starts, so that no
   // message the layer delivers finds no agent.
   await agent.initialize();
+  final refusal = agent.updateRefusal;
+  if (refusal != null) {
+    stderr.writeln('the new program is refused, and the agent runs the program '
+        'it was saved under: $refusal');
+  }
   // The agent is started from agent(ch(_?,_),ch(_?,_)), every agent's initial
   // goal (IGLP, Implementation Notes, "Boot": "a deployed agent is spawned by
   // its application with the same initial goal"), which initialize() posts;
