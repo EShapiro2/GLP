@@ -5,7 +5,9 @@ Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, B
 Invite by link: an invitation link expires an hour after it is made.
 Invite by link: the link is given as a web address, https://peoplesweb.org/i#<link>, which opens the Grassroots App where it is installed.
 Invite by link: Alice's app puts the link on the phone's clipboard, for her to paste into any channel she has.
-Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.
+Invite by link: Alice's app makes the link with its serial and its expiry, and signs it.
 Invite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.
 Use link: Dave holds Link expired if his current time is after the expiry that Link names.
-Reach: Alice's app makes each request with a new serial, as it makes a link.
+Given by the app: Link of Sign link, by new_link.
+Given by the app: Perm of Permit, by new_permission.
+Given by the app: Req of Reach, a new serial.
