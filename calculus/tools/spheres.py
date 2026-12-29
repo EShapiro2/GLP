@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import names as NM
 import agentfirst
 import onesum
+import anyeffect
 
 REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'origin/main'
 SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
@@ -841,7 +842,7 @@ def plan():
     for sph in (abstract, digital):      # each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29)
         for n, t in agentfirst.sphere({n: fs['logic-pragmas.txt'] for n, fs in sph.items() if fs.get('logic-pragmas.txt')},
                                       {n: parents(fs['contract.txt'] or '') for n, fs in sph.items()}).items():
-            sph[n]['logic-pragmas.txt'] = onesum.text(t)      # one effect for the coins of one agent (file 106 of Maths #51)
+            sph[n]['logic-pragmas.txt'] = anyeffect.text(onesum.text(t))      # one effect for the coins of one agent (file 106 of Maths #51)
     return abstract, digital, how
 
 

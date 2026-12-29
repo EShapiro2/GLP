@@ -482,16 +482,6 @@ def unwild(s, word="_"):
     return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", word, s)
 
 
-def none_text(s):
-    """A state of no one: its first unnamed place is 'no one', the others 'anyone'."""
-    k = [0]
-
-    def f(m):
-        k[0] += 1
-        return "no one" if k[0] == 1 else "anyone"
-    return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", f, s)
-
-
 def nouns_out(s):
     """'any role' for 'the role any', and 'no role' for 'the role no one'."""
     return re.sub(r"\bthe (%s) (no one|anyone|any)\b" % "|".join(sorted(NOUNS)), lambda m: ("no " if m.group(2) == "no one" else "any ") + m.group(1), s) if NOUNS else s
@@ -892,7 +882,7 @@ def extras(new):
 
 def say(neg, phrase, effect):
     if re.search(r"(?<![A-Za-z_])_(?![A-Za-z_])", phrase):
-        return unwild(phrase, "no one") if neg and effect else ("not " if neg else "") + unwild(phrase, "any")
+        phrase = unwild(phrase, "any")      # 'any' in a condition and in an effect that ends (file 106 of Maths #51, change 1)
     return (("no longer " if effect else "not ") if neg else "") + phrase
 
 
@@ -3975,15 +3965,14 @@ def fold_states(lits, lex, actor=None):
 
 
 def effects_text(lits, lex):
-    """Effects, as basic states: a state, 'no longer' a state, or a state of no one."""
+    """Effects, as basic states: a state, or 'no longer' a state, in which a place may have 'any'."""
     ib, _ = inv_basic(lex)
     out = []
     for l in lits:
         t, b = tb_of(l, ib)
-        if WILD in l[2]:
-            out.append(nouns_out(none_text(fill(t, b)) if l[0] else unwild(fill(t, b), "any")))
-        else:
-            out.append(("no longer " if l[0] else "") + fill(t, b))
+        b = {k: "any" if v == WILD else v for k, v in b.items()}
+        s = fill(t, b)
+        out.append(("no longer " if l[0] else "") + (nouns_out(s) if WILD in l[2] else s))
     return join(out)
 
 
