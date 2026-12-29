@@ -315,8 +315,9 @@ def parts(t):
 
 
 def match(ts, us, isvar, both):
-    """The terms ts are an instance of the terms us, with a value for each variable of us and for each anonymous one; or,
-    with both, ts and us have a common instance, the variables of the two taken apart."""
+    """The terms ts are the terms us with a term in place of each anonymous variable, a named variable being itself (IVMAT
+    T3, 2026-12-29 14:47 UTC: x:p(A) <- not x:p(C) may change no state); or, with both, ts and us have a common instance,
+    the variables of the two taken apart."""
     env, fresh = {}, [0]
 
     def name(t, side):
@@ -332,7 +333,7 @@ def match(ts, us, isvar, both):
 
     def go(a, sa, b, sb):
         va = (isvar(a) or a in WILDS) and (both or sa == 'u')
-        vb = isvar(b) or b in WILDS
+        vb = both and isvar(b) or b in WILDS
         x, y = name(a, sa) if va else None, name(b, sb) if vb else None
         x, y = walk(x) if x else ('t', a, sa), walk(y) if y else ('t', b, sb)
         if x == y:
@@ -454,6 +455,7 @@ def selftest():
         ('added, was absent', [P('X', 'A')], [no('X', 'A')], True),
         ('added, none was held', [P('X', 'A')], [no('X', '_')], True),
         ('added, may hold', [P('X', 'A')], [F('q', 'X', 'A')], False),
+        ('added, another variable', [P('X', 'A')], [no('X', 'C')], False),
         ('another was absent', [P('X', 'A')], [no('X', 'b')], False),
         ('absent at another', [P('X', 'A')], [no('Y', 'A')], False),
         ('absent, of the same two', [P('X', 'A', 'B')], [no('X', 'A', 'A')], False),

@@ -709,7 +709,10 @@ def with_identity(acts):
     as Enter did on main.  A contract with an act that gives person has both already."""
     if any(l[1] == 'person' and not l[0] for e in acts for l in e['head']) or not any(l[1] == 'person' for e in acts for l in e['body']):
         return acts
-    out = [gcsas.read_schema_line(ESTABLISH)]
+    est = gcsas.read_schema_line(ESTABLISH)
+    if any(re.match(r'establish(_|$)', ident(e['name'])) for e in acts):       # as Establish of Organisation:4: its button [Establish] would cover this act too (GM T4, 2026-12-29 14:28 UTC)
+        est['name'] = 'Be a person'
+    out = [est]
     hold = agents_of(acts)
     for e in acts:
         guards = {re.sub(r'^\w+\((\w+).*', r'\1', g) for g in e['guards']}
