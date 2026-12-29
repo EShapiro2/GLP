@@ -14,7 +14,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a36
 
 ## State, checked 2026-12-29
 
-- The texts are those of `calculus/abstract` at spheres c2400604e, but for clause 3 of Consensus DAO, which the Calculus is to take.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
+- The texts are those of `calculus/abstract` at spheres 5d31920cf, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
 - `algorithms.glp` has the algorithms of Charter, Foundation, Partnership, DAO and Consensus DAO, in typed GLP, and `algorithms.test.txt` their 17 goals, all right.  Chess has its own.  Motion phrases (to_admit, to_annul) need none.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
