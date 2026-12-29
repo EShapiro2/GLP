@@ -17,7 +17,7 @@ Lit    ::= has(Constant, Pats) ; lacks(Constant, Pats)
          ; person ; notperson ; apart(Pat, Pat).
 Lits   ::= [] ; [Lit | Lits].
 %% A change of the head of an act at an agent.
-Chg    ::= del(Constant, Pats) ; take(Constant, Pats, Pat) ; add(Constant, Values) ; put(Constant, Values, Integer).
+Chg    ::= del(Constant, Pats) ; take(Constant, Pats, Pat) ; add(Constant, Values) ; put(Constant, Values, Value).
 Chgs   ::= [] ; [Chg | Chgs].
 
 %% The guards of an act, its voters and its recipients.
@@ -247,9 +247,10 @@ change([], St, St?).
 change([C|Cs], St, Su?) :- change_1(C?, St?, S1), change(Cs?, S1?, Su).
 procedure change_1(Chg?, Store?, Store).
 change_1(add(P, Vs), St, Su?) :- with_rel(P?, St?, Rs, Rs1?, Su), with(Vs?, Rs?, Rs1).
-change_1(put(P, Vs, N), St, Su?) :- with_rel(P?, St?, Rs, Rs1?, Su), put_rows(Rs?, Vs?, N?, Rs1).
+change_1(put(P, Vs, N), St, Su?) :- integer(N?) | with_rel(P?, St?, Rs, Rs1?, Su), put_rows(Rs?, Vs?, N?, Rs1).
 change_1(del(P, Ps), St, Su?) :- with_rel(P?, St?, Rs, Rs1?, Su), del_rows(Rs?, Ps?, Rs1).
 change_1(take(P, Ps, N), St, Su?) :- with_rel(P?, St?, Rs, Rs1?, Su), take_rows(Rs?, Ps?, N?, Rs1).
+change_1(_, St, St?) :- otherwise | true.
 %% The rows of a predicate, and the store with other rows in their place.
 procedure with_rel(Constant?, Store?, Rows, Rows?, Store).
 with_rel(P, [], [], Rs, [rel(P?, Rs?)]).

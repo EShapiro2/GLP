@@ -15,28 +15,8 @@ procedure says(Integer?, YesNo).
 says(1, no).
 says(_, yes) :- otherwise | true.
 
-%% The person makes N requests, each now or once nothing is left to do, and is then done.
-procedure person(Integer?, Integer?, Requests?, Inputs, Done).
-person(0, _, _, [], done).
-person(N, Sd, Rs, [person(R?)|In?], D?) :- N? > 0, ground(Rs?) |
-    N1 := N? - 1, count_of(Rs?, 0, L), random(Sd?, L?, J, S1), nth_of(J?, Rs?, R), random(S1?, 3, W, S2), later(W?, N1?, S2?, Rs?, In, D).
-%% The person begins with the given requests, each once nothing is left to do.
-procedure begins(Requests?, Integer?, Integer?, Requests?, Inputs, Done).
-begins([], N, Sd, Rs, In?, D?) :- person(N?, Sd?, Rs?, In, D).
-begins([R|Qs], N, Sd, Rs, [person(R?)|In?], D?) :- when_idle | begins(Qs?, N?, Sd?, Rs?, In, D).
-procedure later(Integer?, Integer?, Integer?, Requests?, Inputs, Done).
-later(1, N, Sd, Rs, In?, D?) :- person(N?, Sd?, Rs?, In, D).
-later(W, N, Sd, Rs, In?, D?) :- W? > 1, when_idle | person(N?, Sd?, Rs?, In, D).
 procedure all_done(Done?, Done?, Done).
 all_done(done, done, done).
-procedure count_of(Requests?, Integer?, Integer).
-count_of([], N, N?).
-count_of([_|Rs], N, M?) :- integer(N?) | N1 := N? + 1, count_of(Rs?, N1?, M).
-procedure nth_of(Integer?, Requests?, Request).
-nth_of(_, [], undertake).
-nth_of(J, [R|_], R?) :- J? =< 1 | true.
-nth_of(J, [_|Rs], R?) :- J? > 1 | J1 := J? - 1, nth_of(J1?, Rs?, R).
-
 %% The network: each message of an agent goes to the agent that it names, with the name of its sender.
 Port   ::= port(Agent, Nets?).
 Ports  ::= [] ; [Port | Ports].
