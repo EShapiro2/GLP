@@ -29,7 +29,8 @@ import 'package:glp_runtime/wire/codec.dart'
         wireMsgKindValue,
         wireMsgKindRequest,
         wireMsgKindAcknowledgement,
-        wireMsgKindGone;
+        wireMsgKindGone,
+        messageOfFormat4;
 import 'package:glp_runtime/wire/artefact.dart' show ModuleRefusal;
 import 'package:glp_runtime/wire/payload_codec.dart'
     show GlobalNameRefusal, PayloadCodec;
@@ -451,7 +452,8 @@ class MadContext {
     // Queue the assignment message, in this agent's incarnation
     final payload = PayloadCodec.createGlobalSendPayload(
         result.globalName, globalizedValue,
-        senderIncarnation: _incarnation);
+        senderIncarnation: _incarnation,
+        receiverIncarnation: result.otherIncarnation ?? 0);
 
     mp.add(OutboundMessage(
       destination: result.destination,
@@ -474,7 +476,8 @@ class MadContext {
       mp.add(OutboundMessage(
         destination: requester,
         type: MessageType.assignment,
-        payload: payload,
+        payload: PayloadCodec.withReceiverIncarnation(
+            payload, result.requesterIncarnations[requester]),
         link: result.globalName,
       ));
       _trace('[MAD $agentId] value ${result.globalName} sent to requester '
@@ -603,7 +606,9 @@ class MadContext {
       mp.add(OutboundMessage(
         destination: gn.agent,
         type: MessageType.request,
-        payload: PayloadCodec.createRequestPayload(gn, senderIncarnation: _incarnation),
+        payload: PayloadCodec.createRequestPayload(gn,
+            senderIncarnation: _incarnation,
+            receiverIncarnation: gn.incarnation),
         link: gn,
         held: true,
       ));
@@ -662,7 +667,8 @@ class MadContext {
           senderIncarnation: senderIncarnation);
     } else {
       // Case _r(p, i) := T - we localized this, search for entry
-      _handleReaderAssignment(globalName, value, fromAgent);
+      _handleReaderAssignment(globalName, value, fromAgent,
+          senderIncarnation: senderIncarnation);
     }
   }
 
@@ -1545,17 +1551,16 @@ class MadContext {
   /// ([_lostEnd]); otherwise a miss is a repeat, the value applied before,
   /// and is dropped (IGLP db0a117, "Requests and Acknowledgements").
   void _handleWriterAssignment(GlobalName globalName, Term value, String fromAgent,
-      {bool authorised = false, int? senderIncarnation}) {
-    if (globalName.incarnation < _incarnation) {
-      _trace('[MAD $agentId] _handleWriterAssignment: $globalName names '
-          'incarnation ${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
-          'dropped');
+      {bool authorised = false, int senderIncarnation = 1}) {
+    if (globalName.agent == agentId &&
+        globalName.incarnation < _incarnation &&
+        _lostEnd(globalName, fromAgent, senderIncarnation)) {
       return;
     }
     final entry = wp.lookupByIndex(globalName.index);
 
     if (entry == null) {
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       // Stale drop (spec §app:requests-acks): a value matching no entry is
       // dropped. A writer-name value always finds its fixed anchor entry, so
       // a miss is provably stale — names are never reused.
@@ -1563,7 +1568,7 @@ class MadContext {
           ' — stale, dropped');
       return;
     }
-    if (senderIncarnation != null) entry.holderIncarnation ??= senderIncarnation;
+    if (!authorised) entry.holderIncarnation ??= senderIncarnation;
 
     // An assignment for a link already held is dropped, not held or reported
     // again: "A request from a requester already recorded for the link, and
@@ -1609,7 +1614,9 @@ class MadContext {
   /// Now p's gs fires and sends _r(p, i) := T to us. Search by (p, i).
   /// Per IGLP, madGLP Receive Transaction, Reader case: "Agent q searches for
   /// entry (X_q, p, i)."
-  void _handleReaderAssignment(GlobalName globalName, Term value, String fromAgent) {
+  void _handleReaderAssignment(
+      GlobalName globalName, Term value, String fromAgent,
+      {int senderIncarnation = 1}) {
     final entry = wp.findByRemote(globalName);
     if (entry == null) {
       // After forwarding, no-entry means stale (spec §app:requests-acks): the
@@ -1628,7 +1635,7 @@ class MadContext {
         return;
       }
       // An end this agent lost: answered gone (IGLP db0a117).
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       // Issue 7 / IGLP app:in-networking, Early messages: the assignment arrived before its
       // LocalizeEntry exists (possible under any non-FIFO transport). Hold it,
       // keyed by its name; localize() delivers it when it creates the
@@ -1662,7 +1669,9 @@ class MadContext {
     mp.add(OutboundMessage(
       destination: fromAgent,
       type: MessageType.acknowledgement,
-      payload: PayloadCodec.createAckPayload(globalName, senderIncarnation: _incarnation),
+      payload: PayloadCodec.createAckPayload(globalName,
+          senderIncarnation: _incarnation,
+          receiverIncarnation: globalName.incarnation),
       link: globalName,
     ));
     _trace('[MAD $agentId] _handleReaderAssignment: queued ack($globalName) '
@@ -1810,8 +1819,13 @@ class MadContext {
     }
     switch (payload[0]) {
       case wireMsgKindValue:
-        final ({GlobalName name, Term value, int? serial, int senderIncarnation})
-            received;
+        final ({
+          GlobalName name,
+          Term value,
+          int? serial,
+          int senderIncarnation,
+          int receiverIncarnation
+        }) received;
         try {
           received = PayloadCodec.deserializeValuePayload(payload);
         } on ModuleRefusal catch (refusal) {
@@ -1825,6 +1839,10 @@ class MadContext {
         }
         if (dropsMessage(fromAgent, received.senderIncarnation)) return;
         learnIncarnation(fromAgent, received.senderIncarnation);
+        if (_addressedBefore(received.name, received.receiverIncarnation,
+            fromAgent, received.senderIncarnation)) {
+          return;
+        }
         handleMadAssignment(
             globalName: received.name,
             value: received.value,
@@ -1832,7 +1850,12 @@ class MadContext {
             serial: received.serial,
             senderIncarnation: received.senderIncarnation);
       case wireMsgKindRequest || wireMsgKindAcknowledgement || wireMsgKindGone:
-        final ({int kind, GlobalName name, int senderIncarnation}) link;
+        final ({
+          int kind,
+          GlobalName name,
+          int senderIncarnation,
+          int receiverIncarnation
+        }) link;
         try {
           link = PayloadCodec.decodeLinkPayload(payload);
         } on GlobalNameRefusal catch (refusal) {
@@ -1842,6 +1865,11 @@ class MadContext {
         }
         if (dropsMessage(fromAgent, link.senderIncarnation)) return;
         learnIncarnation(fromAgent, link.senderIncarnation);
+        if (link.kind != wireMsgKindGone &&
+            _addressedBefore(link.name, link.receiverIncarnation, fromAgent,
+                link.senderIncarnation)) {
+          return;
+        }
         switch (link.kind) {
           case wireMsgKindRequest:
             handleRequest(link.name, fromAgent, senderIncarnation: link.senderIncarnation);
@@ -1974,6 +2002,8 @@ class MadContext {
   /// the link in M_q.  Nothing else changes at q").
   void handleGone(GlobalName name, String fromAgent) {
     _trace('[MAD $agentId] gone($name) from $fromAgent');
+    // A cold call's name is of no link: it has no end to retire.
+    if (name.isSerializer) return;
     retireEnd(name);
   }
 
@@ -2040,15 +2070,43 @@ class MadContext {
   /// the agent answers gone([name]) to the sender, "which retires its own
   /// end of the link" (IGLP db0a117, "Requests and Acknowledgements"), and
   /// true is returned; false where the agent never had the end, or has it.
-  bool _lostEnd(GlobalName name, String fromAgent) {
-    if (!_retiredEnds.contains(name)) return false;
+  bool _lostEnd(GlobalName name, String fromAgent, int incarnation) {
+    if (!_retiredEnds.contains(name) &&
+        !(name.agent == agentId && name.incarnation < _incarnation)) {
+      return false;
+    }
+    _answerGone(name, fromAgent, incarnation);
+    return true;
+  }
+
+  /// Answer gone([name]) to [toAgent], addressed to [incarnation], the one its
+  /// message carried.
+  void _answerGone(GlobalName name, String fromAgent, int incarnation) {
     _trace('[MAD $agentId] traffic for the lost end $name from $fromAgent: '
         'answered gone');
     mp.add(OutboundMessage(
       destination: fromAgent,
       type: MessageType.gone,
-      payload: PayloadCodec.createGonePayload(name, senderIncarnation: _incarnation),
+      payload: PayloadCodec.createGonePayload(name,
+          senderIncarnation: _incarnation, receiverIncarnation: incarnation),
     ));
+  }
+
+  /// Whether a value, a request or an acknowledgement from [fromAgent] for the
+  /// link [name], carrying the incarnation [incarnation] of its sender, is
+  /// addressed to an incarnation of this agent before its current one,
+  /// [addressed], 0 where it is addressed to none; it is then answered gone:
+  /// "Agent q applies no value, request or acknowledgement addressed to an
+  /// earlier incarnation of q: it adds (gone(G), p) to M'_q for the name G of
+  /// the message, and nothing else changes at q" (IGLP 0e14c4a, Definition
+  /// "madGLP Send Transaction").  By it the agent recognises a value for an end
+  /// it lost in a crash (Implementation Notes, "Early messages").
+  bool _addressedBefore(
+      GlobalName name, int addressed, String fromAgent, int incarnation) {
+    if (addressed == 0 || addressed >= _incarnation) return false;
+    _trace('[MAD $agentId] $name is addressed to incarnation $addressed, '
+        'before this agent\'s $_incarnation');
+    _answerGone(name, fromAgent, incarnation);
     return true;
   }
 
@@ -2062,10 +2120,9 @@ class MadContext {
     _trace('[MAD $agentId] handleRequest: req($globalName) from $fromAgent '
         'in incarnation $senderIncarnation');
     final key = globalName;
-    if (globalName.agent == agentId && globalName.incarnation < _incarnation) {
-      _trace('[MAD $agentId] handleRequest: $globalName names incarnation '
-          '${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
-          'dropped');
+    if (globalName.agent == agentId &&
+        globalName.incarnation < _incarnation &&
+        _lostEnd(globalName, fromAgent, senderIncarnation)) {
       return;
     }
 
@@ -2085,7 +2142,7 @@ class MadContext {
     // troubling the program: "A request for a closed link is dropped."  One
     // for an end this agent lost is answered gone.
     if (!_readerLinkIsLive(globalName)) {
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       _trace('[MAD $agentId] handleRequest: $globalName matches nothing — '
           'stale request dropped');
       return;
@@ -2181,15 +2238,14 @@ class MadContext {
   /// link is dropped.
   void handleAck(GlobalName globalName, String fromAgent,
       {int senderIncarnation = 1}) {
-    if (globalName.agent == agentId && globalName.incarnation < _incarnation) {
-      _trace('[MAD $agentId] handleAck: $globalName names incarnation '
-          '${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
-          'dropped');
+    if (globalName.agent == agentId &&
+        globalName.incarnation < _incarnation &&
+        _lostEnd(globalName, fromAgent, senderIncarnation)) {
       return;
     }
     final removed = _pendingReaderValues.remove(globalName);
     if (removed == null) {
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       _trace('[MAD $agentId] handleAck: ack($globalName) matches no pending '
           'value — stale, dropped');
       return;
@@ -2235,7 +2291,8 @@ class MadContext {
     mp.add(OutboundMessage(
       destination: holder,
       type: MessageType.assignment,
-      payload: pending.payload,
+      payload:
+          PayloadCodec.withReceiverIncarnation(pending.payload, incarnation),
       link: key,
     ));
   }
@@ -2494,7 +2551,9 @@ class MadContext {
     _pendingReaderValues.clear();
     for (var i = r.uint(); i > 0; i--) {
       final name = GlobalName.restore(r);
-      final payload = r.bytes();
+      // A state before version 11 holds messages of code-format version 4.
+      final saved = r.bytes();
+      final payload = r.version < 11 ? messageOfFormat4(saved) : saved;
       final destination = r.str();
       final holderIncarnation = r.boolean() ? r.uint() : null;
       final nested = [for (var j = r.uint(); j > 0; j--) GlobalName.restore(r)];
@@ -2603,6 +2662,16 @@ class MadContext {
     _extractTermVars(term, vars);
     _trace('[MAD $agentId] send: found ${vars.length} variables in term');
 
+    // The incarnation of the receiver the message is addressed to: "a cold
+    // call from p to q is addressed to E_p(q)", and a value on a link to the
+    // one the link's end records, the name's for an imported writer (IGLP
+    // 0e14c4a, after Definition "madGLP Local State").
+    final int? addressedTo = gnIndex == 0
+        ? _knownIncarnations[destAgent]
+        : isWriter
+            ? gnIncarnation
+            : null;
+
     // Globalize the term for the destination agent
     // This creates entries for writers and spawns global_send goals for readers
     final globalizeResult = globalize(
@@ -2612,6 +2681,7 @@ class MadContext {
       remoteAgent: destAgent,
       table: wp,
       records: up,
+      remoteIncarnation: addressedTo,
     );
 
     // Register the spawned global_send goals for readers
@@ -2651,12 +2721,15 @@ class MadContext {
       _trace('[MAD $agentId] send: serializer case, wrapping in list cell, '
           'serial $serial of incarnation $_incarnation');
       payload = PayloadCodec.createSerializerPayload(globalName, globalizedTerm,
-          serial: serial, senderIncarnation: _incarnation);
+          serial: serial,
+          senderIncarnation: _incarnation,
+          receiverIncarnation: addressedTo ?? 0);
     } else {
       // Normal case: send directly
       _trace('[MAD $agentId] send: normal case, sending directly');
       payload = PayloadCodec.createGlobalSendPayload(globalName, globalizedTerm,
-          senderIncarnation: _incarnation);
+          senderIncarnation: _incarnation,
+          receiverIncarnation: addressedTo ?? 0);
     }
 
     // Queue the message for delivery

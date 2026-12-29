@@ -10,6 +10,7 @@ library;
 import 'dart:collection';
 
 import 'package:glp_runtime/runtime/saved_state.dart';
+import 'package:glp_runtime/wire/codec.dart' show messageOfFormat4;
 
 import 'mad_helpers.dart' show GlobalName;
 
@@ -234,7 +235,9 @@ class MessageQueue {
       final destination = r.str();
       for (var j = r.uint(); j > 0; j--) {
         final type = MessageType.values[r.u8()];
-        final payload = r.bytes();
+        // A state before version 11 holds messages of code-format version 4.
+        final saved = r.bytes();
+        final payload = r.version < 11 ? messageOfFormat4(saved) : saved;
         final link = r.boolean() ? GlobalName.restore(r) : null;
         add(OutboundMessage(
           destination: destination,
