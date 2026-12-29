@@ -25,7 +25,8 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
     literal of the head is not(s);
   - waiting(r',r) and pending(k,r), the two derived predicates by which r is first at x ("Notation", item 8), each declared
     with its clause; a derived predicate of a contract is declared with its clause too ("The mapping", after the four kinds);
-  - older(r,r'), a computable atom: r is older than r' (the same Definition), and sum(n,m,k), n is m plus k.
+  - older(x,r,r') and next(x,k,k'), two computable atoms of the agent x of the implication: r is older than r' (the same Definition),
+    and k' is k + 1; next is functional.
 
 Before the implications it prints the declarations of the printed contract, and for each implication that it maps a line
 with its name N, its tuple t, in which ':Agent' marks a variable over agents, its voters and its recipients.  The value
@@ -50,7 +51,7 @@ implication that counts atoms has no such term, and is left out, with a line on 
 import itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
-         'older', 'waiting', 'pending')                                                        # the predicates of the protocol
+         'older', 'next', 'waiting', 'pending')                                                        # the predicates of the protocol
 VARS = ('Kn', 'Kp', 'An', 'Ap', 'Rq', 'Ro', 'Pq', 'Kq', 'Aq', 'Mu', 'Na', 'Ta')     # the variables of the protocol
 TP = 'vgtpc'                                                                        # the canonical text of the printed contract, as a constant
 
@@ -471,9 +472,9 @@ class Mapping:
             head = [L(False, 'rec', 'Alice', 'wound(%s,Alice)' % r)] + ([] if own else [L(False, 'send', 'Alice', 'wound(%s,Alice)' % r, 'Pq')])
             who = 'an attempt by the agent, with no message' if own else 'an attempt by another agent'
             unhurt = L(True, 'rec', 'Alice', 'wound(%s,Alice)' % r)
-            e('Wound', who + ', and an older attempt in the record', head, [L(False, 'busy', 'Alice', r), unhurt, L(False, 'rec', 'Alice', 'att(Ro,_,_)'), L(False, 'older', 'Ro', r)])
+            e('Wound', who + ', and an older attempt in the record', head, [L(False, 'busy', 'Alice', r), unhurt, L(False, 'rec', 'Alice', 'att(Ro,_,_)'), L(False, 'older', 'Alice', 'Ro', r)])
             if not own:              # a proposal of an agent is never older than an attempt by that agent that it agreed to
-                e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), unhurt, L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'r(Alice,Kn,1)', r)])
+                e('Wound', who + ', and an older proposal of the agent', head, [L(False, 'busy', 'Alice', r), unhurt, L(False, 'prop', 'Alice', 'Kn', '_', '_', '_'), L(False, 'older', 'Alice', 'r(Alice,Kn,1)', r)])
         e('Close', 'the abort, of an attempt that the agent voted no or unwilling on', [L(True, 'voted', 'Alice', rb), L(True, 'rec', 'Alice', 'abort(%s)' % rb)],
           [L(False, 'rec', 'Alice', 'abort(%s)' % rb), L(False, 'voted', 'Alice', rb)])
         for m, what in (('yes(%s,Na,Ta,Bob)', 'a vote yes'), ('no(%s,Na,Ta,Bob)', 'a vote no'), ('unwilling(%s,Bob)', 'a vote unwilling'), ('wound(%s,Bob)', 'a wound'), ('wound(%s,Alice)', 'a wound of the agent')):
@@ -551,7 +552,7 @@ class Mapping:
                     common += [l for l in Bp if not l[0] and set(vars_of(l[2], d['consts'])) & need]
                 else:
                     common.append(L(False, 'heard', p, '_', N, T))
-            counts = [('with a number', [L(False, 'prop', p, 'Kp', '0', N, T), L(False, 'count', p, 'Kp'), L(True, 'count', p, 'Kn')], [L(False, 'count', p, 'Kn'), L(False, 'sum', 'Kp', 'Kn', '1')]),
+            counts = [('with a number', [L(False, 'prop', p, 'Kp', '0', N, T), L(False, 'count', p, 'Kp'), L(True, 'count', p, 'Kn')], [L(False, 'count', p, 'Kn'), L(False, 'next', p, 'Kn', 'Kp')]),
                       ('with no number', [L(False, 'prop', p, '1', '0', N, T), L(False, 'count', p, '1')], [L(True, 'count', p, '_')])]
             wills = [('', [], {})] if not Q else [('willing', [will(p)], {})]
             for o, own, th in same:
@@ -564,7 +565,7 @@ class Mapping:
                     e('Propose', ', '.join(x for x in (by, cn, wn) if x), at(ch), at(cb) + wb + at(common))
             # Attempt
             e('Attempt', by, [L(False, 'rec', p, atta), L(False, 'busy', p, ra), prop('Ap'), (True, 'prop', (p, 'Kn', 'An', N, T))] + [L(False, 'send', p, atta, x) for x in others],
-              [prop('An')] + wl(p) + Bp + [self.free(p)] + self.first(p, ra) + [L(False, 'sum', 'Ap', 'An', '1')])
+              [prop('An')] + wl(p) + Bp + [self.free(p)] + self.first(p, ra) + [L(False, 'next', p, 'An', 'Ap')])
             # Vote
             for x in others:
                 Bx = self.Bx(d, x, p)
@@ -616,7 +617,7 @@ class Mapping:
                 e('Drop', '%s, not willing' % by, [(True, 'prop', (p, 'Kn', 'An', N, T))], [prop('An'), (True, 'willing', (p, i)), self.free(p)])
             for l in Bp:
                 e('Drop', '%s, for %s' % (by, show(l)), [L(False, 'refused', p, N, T, ra, p), (True, 'prop', (p, 'Kn', 'An', N, T))],
-                  [prop('An')] + wl(p) + [self.compl(l), self.free(p)] + self.first(p, ra) + [L(False, 'sum', 'Ap', 'An', '1')])
+                  [prop('An')] + wl(p) + [self.compl(l), self.free(p)] + self.first(p, ra) + [L(False, 'next', p, 'An', 'Ap')])
             # Retract
             for x in others:
                 no = 'no(%s,%s,%s,%s)' % (r, N, T, x)
@@ -738,7 +739,7 @@ class Mapping:
         out += ['Declaration: primitive predicate %s.' % x.replace('persistent ', '') if not x.startswith('persistent') else
                 'Declaration: persistent primitive predicate %s.' % x.replace('persistent ', '') for x in self.PROTOCOL]
         preds, derived, dplaces = self.declared()
-        for name in sorted(set(preds) - {'sum'}):
+        for name in sorted(preds):
             (kind, fun, refl, pers, agentless, first), places = preds[name]
             out.append('Declaration: %s%s predicate %s(%s)%s%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on), kind,
                                                                  name, ','.join('Agent' if a else 'Any' for a in places), ', with no agent' if agentless else '',
@@ -746,10 +747,10 @@ class Mapping:
         for name in sorted(derived):
             h, b = derived[name]
             out.append('Declaration: derived predicate %s(%s) with %s <- %s.' % (name, ','.join('Agent' if a else 'Any' for a in dplaces.get(name, [False] * (len(h[2]) - 1))), show(h), ', '.join(show(self.own(l)) for l in b)))
-        out.append('Declaration: computable predicate older(Attempt,Attempt), with no agent.')
-        out.append('Declaration: derived predicate waiting(Attempt,Attempt) with waiting(Alice,Rq,Ro) <- rec(Alice,att(Rq,_,_)), older(Rq,Ro).')
-        out.append('Declaration: derived predicate pending(Number,Attempt) with pending(Alice,Kq,Ro) <- prop(Alice,Kq,_,_,_), older(r(Alice,Kq,1),Ro).')
-        out.append('Declaration: functional computable predicate sum(Number,Number,Number), with no agent, its value first.')
+        out.append('Declaration: computable predicate older(Attempt,Attempt).')
+        out.append('Declaration: derived predicate waiting(Attempt,Attempt) with waiting(Alice,Rq,Ro) <- rec(Alice,att(Rq,_,_)), older(Alice,Rq,Ro).')
+        out.append('Declaration: derived predicate pending(Number,Attempt) with pending(Alice,Kq,Ro) <- prop(Alice,Kq,_,_,_), older(Alice,r(Alice,Kq,1),Ro).')
+        out.append('Declaration: functional computable predicate next(Number,Number).')
         for c in self.contracts:
             out.append('Source contract %s: %s; supercontracts %s.' % (self.text[c], c, ', '.join(self.text[x] for x in self.supers[c]) or 'none'))
         for d in self.acts:

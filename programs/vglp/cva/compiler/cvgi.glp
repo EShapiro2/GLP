@@ -218,7 +218,7 @@ ls_prim([_|Ls], Ds, Ms?) :- otherwise | ls_prim(Ls?, Ds?, Ms).
 %% undertook(T) for undertake(T), and a predicate of a contract with a name of the protocol gets another name (Section 3, "The mapping", the four kinds of predicates).
 procedure own_name(Constant?, Constant).
 own_name(undertake, undertook).
-own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, older, waiting, pending], A), own_name1(A?, P?, P1).
+own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, older, next, waiting, pending], A), own_name1(A?, P?, P1).
 procedure own_name1(XB?, Constant?, Constant).
 own_name1(no, P, P?).
 own_name1(yes, P, P1?) :- string(P?) | string_concat(['of_contracts_', P?], P1).
@@ -811,7 +811,7 @@ procedure proposes(XWays?, Constant?, Constant?, XTerm?, XLits?, XOuts?, XOuts).
 proposes([], _, _, _, _, Os, Os?).
 proposes([way(W, Th)|Ws], N, P, T, C, O0,
     [imp('Propose', N?, [pos(at(P?, prop, [var('Kp'), con(0), con(N?), T1?])), pos(at(P?, count, [var('Kp')])), neg(at(P?, count, [var('Kn')]))],
-         [pos(at(P?, count, [var('Kn')])), pos(calc(sum, [var('Kp'), var('Kn'), con(1)]))|B1?], []),
+         [pos(at(P?, count, [var('Kn')])), pos(at(P?, next, [var('Kn'), var('Kp')]))|B1?], []),
      imp('Propose', N?, [pos(at(P?, prop, [con(1), con(0), con(N?), T2?])), pos(at(P?, count, [con(1)]))], [neg(at(P?, count, [any]))|B2?], [])|Os?]) :-
     ground(T?), ground(C?) | with(Th?, T?, C?, T3, C1), t_twice(T3?, T1, T2), l_app(W?, C1?, B), l_twice(B?, B1, B2), proposes(Ws?, N?, P?, T?, C?, O0?, Os).
 procedure with(XTh?, XTerm?, XLits?, XTerm, XLits).
@@ -822,7 +822,7 @@ t_twice(X, X?, X?) :- ground(X?) | true.
 
 procedure attempt(XCx?, XOuts?, XOuts).
 attempt(cx(N, _, _, P, _, Ys, _, _, Bp, _, _, Wl, _, R1, _, A1, _, Pn, Pp, _, _), Os,
-    [imp('Attempt', N?, [pos(at(P?, rec, [A1?])), pos(at(P?, busy, [R1?])), pos(Pp?), neg(Pn?)|S?], [pos(Pn?), pos(calc(sum, [var('Ap'), var('An'), con(1)]))|B?], [])|Os?]) :-
+    [imp('Attempt', N?, [pos(at(P?, rec, [A1?])), pos(at(P?, busy, [R1?])), pos(Pp?), neg(Pn?)|S?], [pos(Pn?), pos(at(P?, next, [var('An'), var('Ap')]))|B?], [])|Os?]) :-
     ground(R1?), ground(A1?), ground(Pn?) | send_all(Ys?, P?, A1?, S), free_first(P?, R1?, F), l_cat([Wl?, Bp?, F?], B).
 
 procedure votes(XCx?, XOuts?, XOuts).
@@ -928,7 +928,7 @@ recipient_1(H, X, cx(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Com, _, _, 
 procedure drop(XCx?, XOuts?, XOuts).
 drop(cx(N, T, I, P, Q, _, _, _, Bp, _, _, Wl, _, R1, _, _, _, Pn, _, _, _), O0, Os?) :- ground(R1?), ground(Pn?) |
     drop_unwilling(Q?, N?, P?, I?, Pn?, O1?, Os), free_first(P?, R1?, F), l_app(Wl?, F?, B),
-    drops(Bp?, N?, [pos(at(P?, refused, [con(N?), T?, R1?, var(P?)])), neg(Pn?)], [pos(Pn?), pos(calc(sum, [var('Ap'), var('An'), con(1)]))|B?], O0?, O1).
+    drops(Bp?, N?, [pos(at(P?, refused, [con(N?), T?, R1?, var(P?)])), neg(Pn?)], [pos(Pn?), pos(at(P?, next, [var('An'), var('Ap')]))|B?], O0?, O1).
 procedure drop_unwilling(XNames?, Constant?, Constant?, XTerm?, XAtom?, XOuts?, XOuts).
 drop_unwilling([], _, _, _, _, Os, Os?).
 drop_unwilling([_|_], N, P, I, Pn, Os, [imp('Drop', N?, [neg(Pn?)], [pos(Pn?), neg(at(P?, willing, [I?])), neg(at(P?, busy, [any]))], [])|Os?]) :- ground(Pn?) | true.
@@ -960,11 +960,11 @@ generic([
     imp('Meet', vgtpc, [pos(at('Alice', met, [var('Bob')]))], [pos(at('Alice', person, [])), pos(at('Bob', person, []))], ['Alice', 'Bob']),
     imp('Communicate', vgtpc, [neg(at('Alice', send, [var('Mu'), var('Bob')])), pos(at('Bob', rec, [var('Mu')]))], [pos(at('Alice', send, [var('Mu'), var('Bob')]))], []),
     imp('Wound', vgtpc, [pos(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', send, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')]), var('Pq')]))],
-        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(calc(older, [var('Ro'), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
+        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(at('Alice', older, [var('Ro'), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
     imp('Wound', vgtpc, [pos(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', send, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')]), var('Pq')]))],
-        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', prop, [var('Kn'), any, any, any])), pos(calc(older, [fn(r, [var('Alice'), var('Kn'), con(1)]), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
+        [pos(at('Alice', busy, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Pq'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', prop, [var('Kn'), any, any, any])), pos(at('Alice', older, [fn(r, [var('Alice'), var('Kn'), con(1)]), fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], []),
     imp('Wound', vgtpc, [pos(at('Alice', rec, [fn(wound, [fn(r, [var('Alice'), var('Kq'), var('Aq')]), var('Alice')])]))],
-        [pos(at('Alice', busy, [fn(r, [var('Alice'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Alice'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(calc(older, [var('Ro'), fn(r, [var('Alice'), var('Kq'), var('Aq')])]))], []),
+        [pos(at('Alice', busy, [fn(r, [var('Alice'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(wound, [fn(r, [var('Alice'), var('Kq'), var('Aq')]), var('Alice')])])), pos(at('Alice', rec, [fn(att, [var('Ro'), any, any])])), pos(at('Alice', older, [var('Ro'), fn(r, [var('Alice'), var('Kq'), var('Aq')])]))], []),
     imp('Close', vgtpc, [neg(at('Alice', voted, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])), neg(at('Alice', rec, [fn(abort, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])]))],
         [pos(at('Alice', rec, [fn(abort, [fn(r, [var('Pq'), var('Kq'), var('Aq')])])])), pos(at('Alice', voted, [fn(r, [var('Pq'), var('Kq'), var('Aq')])]))], [])
     |Os?]) :-
@@ -979,13 +979,12 @@ procedure declarations(XDecls).
 declarations([primitive(person, [], []), primitive(undertook, [persistent], ['Contract']), primitive(willing, [], ['Volition']), primitive(met, [], ['Agent']), primitive(started, [], ['Agent']), primitive(maker, [], ['Agent']),
     primitive(count, [], ['Number']), primitive(prop, [], ['Number', 'Number', 'Name', 'Tuple']), primitive(rec, [], ['Message']), primitive(send, [], ['Message', 'Agent']), primitive(busy, [], ['Attempt']),
     primitive(voted, [], ['Attempt']), primitive(heard, [], ['Attempt', 'Name', 'Tuple']), primitive(refused, [], ['Name', 'Tuple', 'Attempt', 'Agent']), primitive(declined, [], ['Volition', 'Name', 'Tuple', 'Attempt', 'Agent']),
-    computable(older, [no_agent], ['Attempt', 'Attempt']), computable(sum, [functional, no_agent, value_first], ['Number', 'Number', 'Number']),
-    derived(waiting, ['Attempt', 'Attempt'], 'Alice', ['Rq', 'Ro'], [pos(at('Alice', rec, [fn(att, [var('Rq'), any, any])])), pos(calc(older, [var('Rq'), var('Ro')]))]),
-    derived(pending, ['Number', 'Attempt'], 'Alice', ['Kq', 'Ro'], [pos(at('Alice', prop, [var('Kq'), any, any, any])), pos(calc(older, [fn(r, [var('Alice'), var('Kq'), con(1)]), var('Ro')]))])]).
+    computable(older, [], ['Attempt', 'Attempt']), computable(next, [functional], ['Number', 'Number']),
+    derived(waiting, ['Attempt', 'Attempt'], 'Alice', ['Rq', 'Ro'], [pos(at('Alice', rec, [fn(att, [var('Rq'), any, any])])), pos(at('Alice', older, [var('Rq'), var('Ro')]))]),
+    derived(pending, ['Number', 'Attempt'], 'Alice', ['Kq', 'Ro'], [pos(at('Alice', prop, [var('Kq'), any, any, any])), pos(at('Alice', older, [fn(r, [var('Alice'), var('Kq'), con(1)]), var('Ro')]))])]).
 %% The declarations of the contracts but for that of the sums of numbers, which the protocol has too.
 procedure decl_outs(XDecls?, XOuts?, XOuts).
 decl_outs([], Os, Os?).
-decl_outs([computable(sum, _, _)|Ds], O0, Os?) :- decl_outs(Ds?, O0?, Os).
 decl_outs([D|Ds], O0, [decl(D?)|Os?]) :- otherwise | decl_outs(Ds?, O0?, Os).
 procedure o_app(XOuts?, XOuts?, XOuts).
 o_app([], Os, Os?).

@@ -241,7 +241,13 @@ class World:
             return
         if not self.con.prim(l):
             if pred == 'older':
-                if (key(ground(ts[0], env)) < key(ground(ts[1], env))) != neg:
+                if (key(ground(ts[1], env)) < key(ground(ts[2], env))) != neg:
+                    yield env
+            elif pred == 'next':
+                n = str(number(ground(ts[1], env)) + 1)
+                if ts[2][0] == 'v' and ts[2][1] not in env and not neg:
+                    yield dict(env, **{ts[2][1]: ('c', n)})
+                elif (ground(ts[2], env) == ('c', n)) != neg:
                     yield env
             elif pred == 'sum':
                 n = number(ground(ts[1], env)) + number(ground(ts[2], env))
