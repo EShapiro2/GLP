@@ -52,7 +52,8 @@ SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvo
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
 #      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
@@ -482,8 +483,6 @@ RULES = [
     ('Chat', 'contract.txt', 'Chat inherits from Groups.', 'Chat inherits from Groups and Time.'),
     ('Chess', 'contract.txt', 'Chess is a subcontract of Friendship.', 'Chess is a subcontract of Friendship and Time.'),
     ('Library', 'contract.txt', 'Library is a subcontract of Acquaintance.', 'Library is a subcontract of Acquaintance and Time.'),
-    ('Stays', 'contract.txt', 'Stays is a subcontract of Coins.', 'Stays is a subcontract of Coins and Time.'),
-    ('Warnings', 'contract.txt', 'Warnings inherits from Organisation.', 'Warnings inherits from Organisation and Time.'),
     # Financial Organisation writes each act taken for an organisation (GO T20, 2026-12-29 17:53 UTC, items 8 and 9; Udi, 2026-12-29 20:19 UTC)
     ('Bank', 'contract.txt', 'Bank inherits from Organisation and Denominated Currencies', 'Bank inherits from Financial Organisation'),
     ('Bank', 'logic-pragmas.txt', 'Bank unites Organisation and Denominated Currencies, and extends the union', 'Bank inherits from Financial Organisation'),

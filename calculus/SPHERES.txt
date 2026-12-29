@@ -73,13 +73,13 @@ Shares | abstract | main
 Short Feeds | abstract | main
 Signing | abstract | main, where it is Forwarding
 Single-Person Company | abstract | main
-Stays | abstract | main
+Stays | abstract | held
 Time | abstract | held
 Trading Company | abstract | main
 Ward | abstract | held
 Warded Groups | abstract | main
 Warded Signing | abstract | held
-Warnings | abstract | main
+Warnings | abstract | held
 Websites | abstract | main
 Workers' Cooperative | abstract | main
 AI Agents | digital | main
