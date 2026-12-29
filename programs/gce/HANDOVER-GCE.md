@@ -16,17 +16,17 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a36
 
 - The texts are those of `calculus/abstract` at spheres 5d31920cf, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
-- `algorithms/` has a module for each of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess, in the form of `programs/vglp/cva/compiler/README.md` of IVMAT-cvgi-107, with 62 goals, all right by its `test.sh`.  IVMAT T3 takes them into `programs/vglp/cva/algorithms`, and then this directory goes.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
+- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107 since 49a7dc962.  `algorithms/` here has what IVMAT T3 is to take after GO's shared.patch and organisation.glp: foundation, with keeps_purpose, and dao, shorter.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
 
 ## Next step
 
 1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. keeps_purpose of Foundation: GO T20 is to say how the bylaws are read.  Its algorithm: the purpose of the new bylaws is that of the bylaws held.
+2. When GO's organisation.glp is there, run `test.sh foundation dao` with it: I tested with a stand-in, 8 of 8 and 4 of 4 goals.
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
-5. Motions that end: GO T20 was asked whether a motion taken ends with its votes, so that Bob may join a second time.  Foundation:1 and Partnership:1 follow its answer.
+5. A motion ends when it is taken: GO's motions-end.patch changes the Logic pragmas of Organisation, Foundation, Partnership and Warnings.  When spheres has it, bring the three texts to it, print, commit.
 
 ## Open
 

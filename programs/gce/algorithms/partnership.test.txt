@@ -1,2 +1,0 @@
-all_partners(m, o, [rel(vote,[[a,m],[b,m]]), rel(has_officer,[[a],[b]])], R4). %% yes
-all_partners(m, o, [rel(vote,[[a,m],[b,n]]), rel(has_officer,[[a],[b]])], R1). %% no
