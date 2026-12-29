@@ -7561,6 +7561,31 @@ rm -f "$CVA_NAMES"
 unset CONTRACT_NAMES
 echo ""
 
+# =============================================================================
+# Section VG, continued: the mapping from volition-guarded implications to
+# communicating ones (IVMAT, Section 2), cvgi.glp, held to what its test in
+# Python printed (programs/tests/vglp/cvgi/README.md), with the check of each
+# implication and random runs by the propositions of IVMAT, Section 3.
+# =============================================================================
+echo "=== Section VG: The mapping to communicating implications ==="
+echo ""
+
+CVGI="$GLP_DIR/programs/tests/vglp/cvgi"
+cvgi_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cvgi.XXXXXX")
+for cvgi_n in friendship no_guard recipient; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
+    cvgi_same=$(python3 "$CVA/compiler/cvgi_compare.py" "$CVGI/$cvgi_n.cvgi" "$cvgi_tmp/$cvgi_n.out" 2>&1 | tail -3)
+    check "CVGI $cvgi_n: cvgi.glp prints what cvgi.py printed" "; 0 differences; 0 literals printed twice" "$cvgi_same"
+    cvgi_ok=$(python3 "$CVA/compiler/cvgi_check.py" "$CVGI/$cvgi_n.cvgi" 2>&1 | tail -3)
+    check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
+done
+check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
+rm -rf "$cvgi_tmp"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
+check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard --runs 10 --seed 1 2>&1 | tail -3)
+check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
+echo ""
 
 fi  # Section VG
 

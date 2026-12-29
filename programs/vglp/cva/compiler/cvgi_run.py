@@ -55,6 +55,10 @@ SCENARIOS = {
         ('undertake_digital_identity', ('alice',)), ('undertake_digital_ward', ('alice',)), ('create', ('wendy', 'alice')),
         ('undertake', ('wendy', 'alice', 'digital_acquaintance')), ('undertake', ('wendy', 'alice', 'digital_friendship')),
         ('undertake', ('wendy', 'alice', 'digital_ward'))]),
+    # the test contract no_guard: End, an act with no guard, has the volition of Clear, which Alice guards
+    'no_guard': dict(persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
+        ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('meet', ('bob', 'alice')),
+        ('clear', ('alice', 'bob')), ('clear', ('bob', 'alice'))]),
 }
 
 
