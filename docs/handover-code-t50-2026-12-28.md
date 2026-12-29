@@ -1,4 +1,4 @@
-# Code T50's handover, 2026-12-29 17:36 UTC
+# Code T50's handover, 2026-12-29 17:41 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
@@ -26,6 +26,7 @@ Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres 
 - GCE `claude/project-thread-1gjma6` 8882e2789; GUI `claude/project-thread-m9hj8o` 1973d307b, the four cards.
 - GW `claude/gw-t7-w7-conditions` 9d7d679fe; print Websites and Public Websites.
 - GM `claude/project-thread-qlnybi` f1b9e9b69; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GRH, branch `GRH`, 4b5ad1420, four contracts.
 - GGGA `claude/ggga-t6-distrust` 97ae6d2fd; print; the rule of Distrust in `IFP_RULES` goes.
 - `IVMAT-buttons` cb61159c4, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`.
 
