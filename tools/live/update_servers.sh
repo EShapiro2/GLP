@@ -30,7 +30,12 @@
 #      agent refuses such a program and restarts under the program it ran
 #      before (IGLP, Termination and Restart; tested by Code T50, 2026-12-29,
 #      on GSA T15's d55ce0112).  The registrations are lost with the state; the
-#      keys, the directory's state and the listings stay.
+#      keys, the directory's state and the listings stay.  From the deployment
+#      of the reconnection by permissions (GSA T15, 2026-12-29) on, the state
+#      has the permissions that people withdrew, and --new-state would admit
+#      them again: a later program takes the saved state, or the withdrawn
+#      permissions are carried over (GSA T15, Code_inbox.md, 2026-12-29 13:02
+#      UTC, item 9).
 #   5. installs the rendezvous unit from the clone (it carries --state-file) and
 #      the directory's, builds the directory's executable into /srv/directory;
 #   6. starts the two units and shows their state and last log lines.
