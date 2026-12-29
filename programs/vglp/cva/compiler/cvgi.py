@@ -30,7 +30,8 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
 Before the implications it prints the declarations of the printed contract, and for each implication that it maps a line
 with its name N, its tuple t, in which ':Agent' marks a variable over agents, its voters and its recipients.  The value
 of a functional computable predicate is its last argument, or its first where the declaration has 'its value first',
-as the Calculus's tools write sum(n,m,k).  A line 'Source contract' has the canonical text of a contract, as a
+as the Calculus's tools write sum(n,m,k).  A line 'Types N' has the type of each variable of N that is not over agents: the
+noun that the contract declares it by.  A line 'Source contract' has the canonical text of a contract, as a
 constant, and those of its supercontracts; a line 'Source N' has the implication N of that contract in the set, as it is
 before the mapping.
 
@@ -763,6 +764,9 @@ class Mapping:
                 out.append('Implication %s: %s %s of %s; t(%s); voters %s; recipients %s.' % (
                     d['N'], d['label'], d['name'], d['contract'], ','.join(x + (':Agent' if x in d['agentnames'] else '') for x in d['tvars']),
                     ', '.join(d['voters']), ', '.join(d['recs']) or 'none'))
+                typed = [x for x in d['tvars'] if x not in d['agentnames'] and d['kinds'].get(x)]
+                if typed:
+                    out.append('Types %s: %s.' % (d['N'], '; '.join('%s, %s' % (x, ' or '.join(sorted(d['kinds'][x]))) for x in typed)))
         return out
 
     def run(self):

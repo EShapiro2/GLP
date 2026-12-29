@@ -8,8 +8,14 @@ item 1 of docs/marked-changes-99-2026-12-28.md there has it, which Udi approved 
 
 The program reads FILE as cvgi.py prints it, and tests of each implication: that each of its predicates is declared,
 with its number of arguments; that the anonymous variable is in the body only; W1 to W5 and W7 to W9; C1 and C4; and
-that the implication is local, a communication or a meeting.  It tests also the clause of each derived predicate.  W6 is of the types of the variables, which FILE does not have: it holds of a printed
-implication with a guard if it holds of the implication that was mapped.  The program prints each fault, and the counts.
+that the implication is local, a communication or a meeting.  It tests also the clause of each derived predicate.  
+
+W6 is tested of each implication with a guard that was mapped, by its lines 'Source N' and 'Types N'.  The variables of
+the head of a printed implication with a guard are those of that head, and variables over agents, so W6 holds of it too.
+The type of a variable is the noun that the contract declares it by, as 'maturity date'.  No contract defines a type by
+its terms, so the program cannot test that a type has no recursion.  A type with the name of an agent in it, as 'act of
+Orga', has a parameter, and so is no answer type: the program counts these apart, and prints them, and they are no fault
+in its count (sent to the Calculus, 2026-12-29).  The program prints each fault, and the counts.
 
 It also has the reader of FILE, which cvgi_run.py takes from here.
 """
@@ -68,7 +74,16 @@ def read(path):
     decl, acts, imps = {}, {}, []
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         line = line.rstrip('\n')
-        if not line or line.startswith('Contract ') or line.startswith('Source '):
+        if not line or line.startswith('Contract '):
+            continue
+        if line.startswith('Source '):
+            if ' <- ' in line and not line.startswith('Source contract '):
+                name, rest = line[len('Source '):-1].split(': ', 1)
+                acts[name] = dict(source=[literal(x) for x in split(rest.split('; ', 1)[1].split(' <- ', 1)[0])], guarded=' guarded by ' in rest, types={})
+            continue
+        if line.startswith('Types '):
+            name, rest = line[len('Types '):-1].split(': ', 1)
+            acts[name]['types'] = dict(x.split(', ', 1) for x in rest.split('; '))
             continue
         if line.startswith('Declaration: derived '):
             m = re.fullmatch(r"Declaration: derived predicate (\w+)\((.*?)\) with (.*?) <- (.*)\.", line)
@@ -84,7 +99,7 @@ def read(path):
             m = re.fullmatch(r"Implication (\w+): (.*); t\((.*?)\); voters (.*?); recipients (.*?)\.", line)
             assert m, 'line %d: %s' % (n, line)
             tv = [x.split(':') for x in m.group(3).split(',')]
-            acts[m.group(1)] = dict(name=m.group(2), tvars=[x[0] for x in tv], agent=[len(x) > 1 for x in tv],
+            acts[m.group(1)].update(name=m.group(2), tvars=[x[0] for x in tv], agent=[len(x) > 1 for x in tv],
                                     voters=m.group(4).split(', '), recs=[] if m.group(5) == 'none' else m.group(5).split(', '))
             continue
         assert line.endswith('.'), 'line %d: %s' % (n, line)
@@ -351,6 +366,22 @@ def clause(decl, name):
     return faults
 
 
+def answer_types(acts):
+    """W6: the implications with a guard with a head variable, over no agent, that has no type; and those that have one of
+    a type with a parameter, with the types."""
+    untyped, param = [], []
+    for name, a in acts.items():
+        if not a['guarded']:
+            continue
+        over = {x for x, ag in zip(a['tvars'], a['agent']) if ag}
+        vs = [v for v in dict.fromkeys(variables(a['source'])) if v not in over]
+        untyped += ['%s: W6: %s has no type' % (name, v) for v in vs if v not in a['types']]
+        ps = ['%s, %s' % (v, a['types'][v]) for v in vs if re.search(r'[A-Z][a-z]', a['types'].get(v, ''))]
+        if ps:
+            param.append('%s: W6 is open: %s' % (name, '; '.join(ps)))
+    return untyped, param
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -368,8 +399,12 @@ def main():
         bad += bool(faults)
         for x in faults:
             print('line %d, %s: %s' % (imp['line'], imp['name'], x))
-    print('%d implications: %d local, %d communication, %d meeting; %d with a fault; W6 not tested, of %d with a guard' % (
-        len(imps), kinds.get('local', 0), kinds.get('communication', 0), kinds.get('meeting', 0), bad, guarded))
+    untyped, param = answer_types(acts)
+    for x in untyped + param:
+        print(x)
+    bad += len(untyped)
+    print('%d implications: %d local, %d communication, %d meeting, %d with a guard; %d mapped, W6 open for %d; %d with a fault' % (
+        len(imps), kinds.get('local', 0), kinds.get('communication', 0), kinds.get('meeting', 0), guarded, len(acts), len(param), bad))
     sys.exit(1 if bad else 0)
 
 
