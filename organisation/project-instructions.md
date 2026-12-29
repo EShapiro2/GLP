@@ -31,3 +31,5 @@ Threads run on Opus 5.6, at high effort (Udi, 2026-12-28 18:56 UTC: "use Opus 5.
 Work that one thread delegates to another project is done in parallel: the coordinator starts the owner's thread at once, without asking Udi.
 
 The audit is handled with no delays, always. The Audit thread passes each finding to the coordinator at once; the coordinator passes it to the owner's thread at once, and starts that thread if none runs. The owner answers at once, and Audit submits each answer when it comes, and each correction when it is written. No finding is held.
+
+5. Code and papers. Udi, 2026-12-29 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses." When a paper changes, the thread of its code brings the code to the paper at once, with no yes of Udi's. A session that finds that code and a paper differ reports it at once to the owner of the code, through the coordinator, Blocking: yes. The coordinator passes each such report on at once, holds none, and reports to Udi what was done.
