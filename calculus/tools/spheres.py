@@ -422,6 +422,13 @@ RULES = [
     ('Commercial Bank', 'logic-pragmas.txt', 'Dollar a fiat currency, Day a maturity date, Sum, Total', 'Dollar a fiat currency, Day a maturity date, Motion a motion, Sum, Total'),
     ('Commercial Bank', 'logic-pragmas.txt', '\nRoles: the directors of z = directors(z), listed by z has y in the role Director and y holds the role Director in z; those who decide the loan for z = loan_deciders(z).', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', '\nRoles: the directors of z = directors(z); the first officer of z = first_officers(z), listed by z has y as its first officer.', ''),
+    # the issuer of a coin takes no part in its payment: whoever holds a Dollar-denominated Carol-coin has it from an act by which Carol issued coins of the denomination (IVMAT T3, 2026-12-29 19:46 UTC; GO T20)
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'Total is Held times Div, Carol has issued coins of the denomination Dollar and Bob accepts', 'Total is Held times Div and Bob accepts'),
+    ('Commercial Bank', 'logic-pragmas.txt', 'provided Bob is a customer of Orga and Dave has issued coins of the denomination Dollar.', 'provided Bob is a customer of Orga.'),
+    # who gets a coin knows its issuer, as in Notes:2 and Notes:3 (GO T20, 2026-12-29)
+    ('Commercial Bank', 'logic-pragmas.txt', 'z holds n w-coins, no longer z holds n z-coins and y holds n z-coins.', 'z holds n w-coins, no longer z holds n z-coins, y holds n z-coins and z knows w.'),
+    ('Trading Company', 'logic-pragmas.txt', 'no longer z holds n w-coins, y holds n w-coins and z has paid n coins for v.', 'no longer z holds n w-coins, y holds n w-coins, y knows w and z has paid n coins for v.'),
+    ('Trading Company', 'logic-pragmas.txt', 'z holds n w-coins, no longer z holds the good v and z has sold v to y.', 'z holds n w-coins, z knows w, no longer z holds the good v and z has sold v to y.'),
     # the treasurers record by a motion that each of them voted for (GO T20, 2026-12-29 17:53 UTC, item 12)
     # GO T20, 2026-12-29: the stake and the fee are set by a motion, in place of "those who decide for Orga", which no guard is (Calculus T32, 16:48 UTC)
     ('Community Network', 'logic-pragmas.txt', 'Set stake: Those who decide for Orga may set the stake of Orga at S, provided Orga is an organisation.', 'Set stake: Alice may set the stake of Orga by Motion, provided Orga is an organisation, Alice is entitled to take Motion for Orga, the votes decide Motion according to the bylaws of Orga, Orga does not have Motion taken and Orga is to set the stake at S by Motion.'),
@@ -868,7 +875,7 @@ SHORT = 'first-line'     # the contract.txt of Digital X as the sphere writes it
 IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
     # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
-    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act> <amount>', '  Alice [Record payment] <act> <amount>', 'Insolvency: Alice [Insolvency] <act>'],     # each by a motion, 2026-12-29 (GO T20)
+    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act> <amount>', '  Alice [Record payment] <act> <amount>', 'Insolvency: Alice [Insolvency] <act>'],     # each by a motion, 2026-12-29 (GO T20, IVMAT T3)
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Separating Distrust': ['Look: \U0001f6ab, social'],     # GGGA T6, 2026-12-29 18:43 UTC: GLP branch claude/ggga-t6-distrust at 02aea3da4
     # GSA T15, 2026-12-29, from IVMAT T3's mail of 18:39 UTC: a field is for a variable that the person's facts do not give, a question is put to a guard, and a line begins with the title of its clause (vGLP, Section 5.4, "The contract's words")
@@ -894,6 +901,7 @@ LOOK = {'Identity': '\U0001faaa, identity', 'Acquaintance': '\U0001f44b, social'
 IFP_NONE = {'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    'Agora': [('Withdraw: Carol [Withdraw]', 'Withdraw: Carol [Withdraw] [Withdraw wanted]'), ('  Alice [Withdraw own]', '  Alice [Withdraw own] [Withdraw own wanted]')],     # Currencies T29, 2026-12-29 20:07 UTC
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
     'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
                       ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
