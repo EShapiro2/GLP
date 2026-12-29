@@ -234,9 +234,9 @@ play_leave(A?, B?, C?, D?) :- plays # play_leave(A, B, C, D).
 imported procedure plays#play_triangle(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_triangle(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
 play_triangle(A?, B?, C?, D?) :- plays # play_triangle(A, B, C, D).
-imported procedure plays#play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
-exported procedure play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
-play_withdraw(A?, B?, C?, D?, F1?, F2?, F3?, F4?, F5?) :- plays # play_withdraw(A, B, C, D, F1, F2, F3, F4, F5).
+imported procedure plays#play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+exported procedure play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+play_withdraw(A?, B?, D?, F1?, F2?, F3?, F4?, F5?) :- plays # play_withdraw(A, B, D, F1, F2, F3, F4, F5).
 imported procedure plays#play_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
 exported procedure play_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
 play_oneway(A?, B?, D?) :- plays # play_oneway(A, B, D).
