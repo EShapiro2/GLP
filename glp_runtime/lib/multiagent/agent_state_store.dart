@@ -64,6 +64,20 @@ abstract class AgentStateStore {
   /// state saved before it stands.
   Future<void> save(Uint8List state);
 
+  /// Discard the state saved, as the runtime does at a restart after a crash
+  /// (IGLP 3923073, Persistence, Restart: "The runtime then discards the
+  /// saved state").  Completes once the store holds none.
+  Future<void> discard();
+
+  /// The incarnation the agent is in, as last saved, or null where none was.
+  /// The store keeps it across a crash (IGLP 3923073, Persistence: "A crash
+  /// erases it, and the agent keeps its key pair and its incarnation").
+  Future<int?> loadIncarnation();
+
+  /// Save the agent's [incarnation].  Completes once it is kept; completes
+  /// with an error where it is not.
+  Future<void> saveIncarnation(int incarnation);
+
   /// The agent's key pair, or null where none was saved: before its first
   /// start.
   Future<AgentKeyPair?> loadKeyPair();
@@ -83,11 +97,9 @@ abstract class AgentStateStore {
 
   /// Whether the running mark is set: "At every start and at every
   /// resumption the runtime sets a mark, running, in the store, and the save
-  /// clears it" (IGLP db0a117, Implementation Notes, "Persistence", When).
-  /// Set at a start, the application crashed since it last ran: it neither
-  /// saved at a suspension nor terminated from one ("Restart": "If the
-  /// running mark is set at a start, the application crashed").  False where
-  /// the store is new.
+  /// clears it" (IGLP 3923073, Implementation Notes, "Persistence", When).
+  /// "A start that finds the mark set follows a crash" (Restart).  False
+  /// where the store is new.
   Future<bool> loadRunning();
 
   /// Set the running mark, or clear it.  Completes once the mark is kept;
@@ -108,6 +120,31 @@ class FileAgentStateStore implements AgentStateStore {
   File get _keyFile => File('$path.key');
 
   File get _programFile => File('$path.program');
+
+  /// The incarnation: the file `<path>.incarnation`, a decimal number.
+  File get _incarnationFile => File('$path.incarnation');
+
+  @override
+  Future<void> discard() async {
+    final f = File(path);
+    if (await f.exists()) await f.delete();
+  }
+
+  @override
+  Future<int?> loadIncarnation() async {
+    final f = _incarnationFile;
+    if (!await f.exists()) return null;
+    return int.parse(await f.readAsString());
+  }
+
+  @override
+  Future<void> saveIncarnation(int incarnation) async {
+    final f = _incarnationFile;
+    await f.parent.create(recursive: true);
+    final next = File('${f.path}.next');
+    await next.writeAsString('$incarnation', flush: true);
+    await next.rename(f.path);
+  }
 
   /// The running mark: the file `<path>.running`, which exists while the
   /// mark is set.
@@ -200,6 +237,19 @@ class MemoryAgentStateStore implements AgentStateStore {
 
   /// The number of programs saved.
   int programSaves = 0;
+
+  /// The incarnation kept ([loadIncarnation]).
+  int? _incarnation;
+
+  @override
+  Future<void> discard() async => _state = null;
+
+  @override
+  Future<int?> loadIncarnation() async => _incarnation;
+
+  @override
+  Future<void> saveIncarnation(int incarnation) async =>
+      _incarnation = incarnation;
 
   /// The running mark ([loadRunning]).
   bool running = false;

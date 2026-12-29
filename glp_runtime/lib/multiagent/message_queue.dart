@@ -8,10 +8,8 @@
 library;
 
 import 'dart:collection';
-import 'dart:typed_data';
 
 import 'package:glp_runtime/runtime/saved_state.dart';
-import 'package:glp_runtime/wire/codec.dart' show messageWithSenderIncarnation;
 
 import 'mad_helpers.dart' show GlobalName;
 
@@ -70,15 +68,6 @@ class OutboundMessage {
     this.link,
     this.held = false,
   });
-
-  /// Rewrite the sender's incarnation this message carries to [incarnation]: a message
-  /// queued before a restart after a crash is sent in the incarnation the restart
-  /// opened, "the incarnation its sender is in when it sends it" (IGLP db0a117).
-  void withSenderIncarnation(int incarnation) {
-    payload = messageWithSenderIncarnation(
-        payload is Uint8List ? payload as Uint8List : Uint8List.fromList(payload),
-        incarnation);
-  }
 
   @override
   String toString() {
@@ -161,14 +150,6 @@ class MessageQueue {
       if (remove(m)) n++;
     }
     return n;
-  }
-
-  /// Rewrite the sender's incarnation of every message to [incarnation]
-  /// ([OutboundMessage.withSenderIncarnation]).
-  void withSenderIncarnation(int incarnation) {
-    for (final m in all) {
-      m.withSenderIncarnation(incarnation);
-    }
   }
 
   /// Remove [message] from M_p wherever it sits. Used when a link is refused.
