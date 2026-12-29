@@ -169,7 +169,7 @@ twice(R) :- take(R?), take(R?).
 '''), isEmpty);
     });
 
-    test('the same clause at `_?` is refused: the licence is the type', () {
+    test('the same clause at `Term?` is refused: the licence is the type', () {
       expect(refusal('''
 procedure take(Term?).
 take(_).
@@ -178,20 +178,24 @@ twice(R) :- take(R?), take(R?).
 '''), contains('Reader variable "R?" occurs 2 times'));
     });
 
-    test('is_mutual_ref narrows `_?` to MutualRef?, and the type licenses it',
+    test('is_mutual_ref narrows a union to MutualRef?, and the type licenses it',
         () {
       // A guard atom that tests a head occurrence narrows it to the meet, and
       // the occurrence has that type in the body (TGLP typed-glp.tex, "Type
-      // checking of guards"); the meet of `_?` and `MutualRef?` is `MutualRef?`.
+      // checking of guards"); the meet of `RefOrInteger?` and `MutualRef?` is
+      // `MutualRef?`.  Until 2026-12-29 the type here was `_?`, which a program
+      // no longer writes (TGLP typed-glp.tex, "Type Declarations").
       // This is the shape of p99/self.glp's mm_start/2 and mm_subs/4.  The
       // source names no kernel and declares no -mode(system): a source with
       // no file behind it may not (GLP's round six, item 4), and it did until
       // 2026-10-04 for nothing it called.
       expect(refusal('''
-procedure take(Term?).
+RefOrInteger ::= MutualRef ; Integer.
+procedure take(MutualRef?).
 take(_).
-procedure twice(Term?).
+procedure twice(RefOrInteger?).
 twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
+twice(N) :- integer(N?) | true.
 '''), isEmpty);
     });
 
@@ -207,8 +211,10 @@ twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
       // ground/1.  From 2026-10-02 (b4cd4191, 905a9ed8, on GLP-Spec bbff21d,
       // undone by 831f315) it was refused under both.
       expect(refusal('''
-procedure sink_w(Term).
-sink_w(X?) :- X = done.
+procedure sink_w(MutualRef).
+sink_w(X?) :- allocate_mutual_reference(X, S), drain(S?).
+procedure drain(Stream(Integer)?).
+drain(_).
 procedure two(MutualRef?).
 two(R) :- is_mutual_ref(R?) | sink_w(R).
 '''), contains(

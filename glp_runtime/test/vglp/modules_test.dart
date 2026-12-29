@@ -233,7 +233,7 @@ go_b(Xs?) :- pick_b(Xs).
         'naming it', () {
       write('self.glp', 'exported procedure ping(Constant).\nping(a).\n');
       write('self.vglp', a);
-      write('m.glp', 'procedure bad(Term).\nbad(D?) :- pick_a([], D).\n');
+      write('m.glp', 'procedure bad(Stream(Ask(Question))).\nbad(D?) :- pick_a([], D).\n');
       expect(
           () => typeCheckProgram(
               discoverProgram(fixture.path, rootSelfGlpPath: _root),

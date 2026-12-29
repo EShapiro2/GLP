@@ -19,12 +19,11 @@
 %% UI ACTOR DISPATCH
 %% =============================================================================
 
-Person ::= alice ; bob ; charlie.
-
-exported procedure ui_actor(Person?, Channel(Stream(UserNotify), Stream(UserCmd))?).
+exported procedure ui_actor(Constant?, Channel(Stream(UserNotify), Stream(UserCmd))?).
 ui_actor(alice, Ch) :- alice_ui_actor(Ch?).
 ui_actor(bob, Ch) :- bob_ui_actor(Ch?).
 ui_actor(charlie, Ch) :- charlie_ui_actor(Ch?).
+ui_actor(_, ch(_, [])) :- otherwise | true.
 
 %% =============================================================================
 %% ALICE

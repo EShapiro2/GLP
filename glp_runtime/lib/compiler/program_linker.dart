@@ -2154,7 +2154,11 @@ void checkModulesIndependently(List<DiscoveredModule> modules,
     try {
       result = checkModule(
         mod.ast,
-        unit: mod.isRoot ? CheckedUnit.root : CheckedUnit.module,
+        // The root self.glp has the empty path, also where the program lies in
+        // the root's own directory and the walk collected it ([isRoot] false).
+        unit: mod.isRoot || mod.moduleName.isEmpty
+            ? CheckedUnit.root
+            : CheckedUnit.module,
         transformedProcedures: transformed.procedures,
         ancestorScope: mod.ancestorScope,
         rejectUninstantiatedInspecting: false,

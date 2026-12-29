@@ -88,6 +88,32 @@ void main() {
     });
   });
 
+  group('a program in files', () {
+    test("a file in the root's own directory loads beside the root self.glp",
+        () {
+      final f = File('../programs/wildcard_fixture_$pid.glp')
+        ..writeAsStringSync('exported procedure p(Integer?).\np(_).\n');
+      addTearDown(f.deleteSync);
+      expect(GlpEngine(rootSelfGlpPath: _root).loadFile(f.absolute.path), isTrue);
+    });
+
+    test('a module of a program directory is refused, named with its file', () {
+      final d = Directory('../programs/tests/wildcard_fixture_$pid')
+        ..createSync();
+      addTearDown(() => d.deleteSync(recursive: true));
+      File('${d.path}/self.glp').writeAsStringSync(
+          'imported procedure m#q(Integer?).\n'
+          'exported procedure p(Integer?).\np(X) :- m # q(X?).\n');
+      File('${d.path}/m.glp').writeAsStringSync(
+          'exported procedure q(Integer?).\nq(X) :- r(X?).\n'
+          'procedure r(_?).\nr(_).\n');
+      expect(
+          () => GlpEngine(rootSelfGlpPath: _root).loadProgram(d.absolute.path),
+          throwsA(predicate((e) =>
+              '$e'.contains('m.glp:3: Wildcard in the declaration of r/1'))));
+    });
+  });
+
   // `f(Integer?)` was below `_`, so the term f(Z) went to q/1, and q's clause
   // gave Z, an Integer, the value foo.
   group('the program that broke soundness', () {
