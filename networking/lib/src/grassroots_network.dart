@@ -5970,7 +5970,10 @@ bool observedOn(PeerState peer, ProximityUnderlay underlay) =>
     switch (underlay) {
       ProximityUnderlay.pan =>
         peer.reachableUnderlays.contains(Underlay.pan) || peer.hasBleConnection,
-      ProximityUnderlay.lan => peer.reachableUnderlays.contains(Underlay.lan),
+      // A session holds the peer from its handshake on, before the attestation
+      // makes the peer reachable: a new session that replaces a standing one
+      // leaves the peer discovered (GLP issue 209).
+      ProximityUnderlay.lan => peer.isAuthenticatedOn(Underlay.lan),
     };
 
 /// Fire `onPeerLost(pk)` on each proximity underlay for every agent reported
