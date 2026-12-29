@@ -119,33 +119,30 @@ Future<void> main(List<String> argv) async {
       'the server observes alice at $pubA and bob at $pubB '
       '(GNA Section 6, "Address observation")');
 
-  // Each signs the pair; the signatures change hands, as on befriending.
-  await a.act('attest', [_c(b.key.hex)]);
-  await b.act('attest', [_c(a.key.hex)]);
-  final sigA = (await a.first((t) => _is(t, 'attestation'), wait))?.args[1];
-  final sigB = (await b.first((t) => _is(t, 'attestation'), wait))?.args[1];
-  if (sigA == null || sigB == null) {
-    result('1.1-attest', 'FAIL', 'the agents did not sign their pair');
+  // Each signs a permission for the other at the server (Rendezvous:4,
+  // Permit), and the permissions change hands, as on befriending.
+  await a.act('permit', [_c(b.key.hex), _c(rvHex), _c(rvAddr), _i(1)]);
+  await b.act('permit', [_c(a.key.hex), _c(rvHex), _c(rvAddr), _i(1)]);
+  final permA = (await a.first((t) => _is(t, 'permission'), wait))?.args[1];
+  final permB = (await b.first((t) => _is(t, 'permission'), wait))?.args[1];
+  if (permA == null || permB == null) {
+    result('1.1-permit', 'FAIL', 'the agents did not sign their permissions');
     await _down([a, b]);
     exit(1);
   }
 
-  // 1.1  Reconnection (Rendezvous:4) at the protocol level: each friend
-  // presents the other's signature over the pair, present/4; the server holds
-  // the first until the other's arrives, verifies each, relays each the key
-  // and the address of the other, each declares it and punches.  What triggers the request, the layer's
-  // reachable stream (connected(K), lost(K)), is not yet in the seam.
+  // 1.1  Reconnection (Rendezvous:4, Reach) at the protocol level: alice
+  // presents bob's permission, reach/3; the server verifies it, answers her
+  // with bob's key and address, and tells bob hers over his session; each
+  // declares the other's address and punches.  When an agent sends the
+  // request is the operating system's, core/reconnect.glp, and not tested
+  // here.
   var tag = 0;
-  final tRec = ++tag, tAv = ++tag;
-  await a.act('present', [_i(tRec), _c(rvHex), _c(b.key.hex), sigB]);
-  await b.act('present', [_i(tAv), _c(rvHex), _c(a.key.hex), sigA]);
+  final tRec = ++tag;
+  await a.act('reach', [_i(tRec), _c(rvHex), permB]);
   final rA = await a.reply(tRec, wait);
-  final rB = await b.reply(tAv, wait);
+  final rB = await b.told(wait);
   _judgePunch('1.1-reconnect', 'reconnection', rA, rB, a, b, pubA, pubB);
-  result('1.1-trigger', 'PENDING',
-      'reconnection on a lost path waits on the seam stream reachable(Events), '
-      'connected(K) and lost(K) over the WAN (GNA 2ce8e10, asked of GLP, '
-      'Blocking: yes); tested here as the request and the relay alone');
   if (rA != null && rB != null && _is(rA, 'punch') && _is(rB, 'punch')) {
     final direct = await _until(
         () => a.layer.isPeerReachable(b.key.bytes) &&
@@ -161,13 +158,27 @@ Future<void> main(List<String> argv) async {
                 'given, so this is no finding about the server');
   }
 
-  // 1.2  A request carrying the requester's own signature is refused.
+  // 1.2  A request carrying the requester's own permission is refused.
   final tBad = ++tag;
-  await b.act('present', [_i(tBad), _c(rvHex), _c(a.key.hex), sigB]);
+  await b.act('reach', [_i(tBad), _c(rvHex), permB]);
   final rBad = await b.reply(tBad, wait);
-  result('1.2-reconnect-own-signature',
+  result('1.2-reconnect-own-permission',
       rBad != null && _is(rBad, 'rejected') ? 'PASS' : 'FAIL',
-      'a reconnection carrying the requester\'s own signature: ${_show(rBad)}');
+      'a reconnection carrying the requester\'s own permission: ${_show(rBad)}');
+
+  // 1.2  A permission withdrawn (Rendezvous:4, Withdraw) is refused.
+  final tWd = ++tag, tAfter = ++tag;
+  await b.act('withdraw', [_i(tWd), _c(rvHex), permB]);
+  final rWd = await b.reply(tWd, wait);
+  await a.act('reach', [_i(tAfter), _c(rvHex), permB]);
+  final rAfter = await a.reply(tAfter, wait);
+  result('1.2-reconnect-withdrawn',
+      rWd != null && _is(rWd, 'withdrawn') &&
+              rAfter != null && _is(rAfter, 'rejected')
+          ? 'PASS'
+          : 'FAIL',
+      'bob withdraws his permission: ${_show(rWd)}; alice then presents it: '
+      '${_show(rAfter)}');
 
   if (!(args['registration'] as bool)) {
     for (final id in [
@@ -390,6 +401,13 @@ class _Agent {
       }
     }
     return null;
+  }
+
+  /// The server's punch(Key, Address) over this agent's session, which the
+  /// agent reports as told(Key, Address).
+  Future<rt.Term?> told(Duration d) async {
+    final t = await first((t) => _is(t, 'told'), d);
+    return t == null ? null : rt.StructTerm('punch', t.args);
   }
 
   Future<rt.Term?> reply(int tag, Duration d) async =>

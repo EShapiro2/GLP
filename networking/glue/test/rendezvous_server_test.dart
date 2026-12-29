@@ -20,30 +20,30 @@ import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 ///
 /// Two friends, each a madGLP agent over its own headless layer in this
 /// process, each declaring the server to its layer (GNA Section 4.2,
-/// "Rendezvous servers"), hold each other's signature over the pair `attest(PkA, PkB)`
-/// (GNA Section 6, "Reconnection").  Each presents to the server the other's
-/// signature, one request, present, the same from either friend
-/// (Rendezvous:4, Present); the agent holds the first until the other's
-/// arrives, verifies each
-/// signature as the other party's by `signature/2`, reads each one's address
-/// from the layer by `peer_address/2`, and relays to each the address it
-/// observes for the other, whereupon each declares it (`declare(address(P, A))`)
-/// and punches toward it (`punch_udp/1`).  A request whose signature is the
-/// requester's own is refused.  The server is told nothing at boot and
-/// admits by key, reading no source identity (GSA, "Distribution and
-/// Activation", "Reconnection": "The rendezvous agent checks keys, so an
-/// update of the Grassroots App leaves the signatures friends hold good"):
-/// two friends whose signatures were made under two different programs, as
-/// under two versions of the Grassroots App, are matched all the same (the
+/// "Rendezvous servers"), hold each a permission of the other's, a term the
+/// other signed that names the two, the server by its key and address, and a
+/// serial (Rendezvous:4, Permit; GNA Section 6, "Reconnection").  One
+/// presents to the server the other's permission in a request it signs,
+/// reach; the agent verifies the two signatures by `signature/2`, reads each
+/// one's address from the layer by `peer_address/2`, and gives each the key
+/// and the address of the other, the requester by its reply and the other
+/// over its session, whereupon each declares it (`declare(address(P, A))`)
+/// and punches toward it (`punch_udp/1`).  A request that carries the
+/// requester's own permission is refused, and so is one whose permission the
+/// other withdrew.  The server is told nothing at boot and admits by key,
+/// reading no source identity (GNA Section 6, "Versions": an update of the
+/// application "leaves the permissions people hold good"): two friends whose
+/// permissions were made under two different programs, as under two versions
+/// of the Grassroots App, are given each other's address all the same (the
 /// third test).  And, item 3 of GNA's task of 2026-10-09,
 /// the same after one friend changes address, the two reconnecting (the
 /// second test, whose comment says what the loopback can and cannot show).
 ///
 /// The friends' program is the smallest stand-in for the social graph's part
-/// (GSG's): it mints the friendship signature on request and sends the
-/// request, and the test hands each signature to the other friend and says
-/// when to send, where the social graph exchanges the signatures on
-/// befriending and sends on an address change or a lost path.
+/// (GSG's): it signs a permission on request and sends the request, and the
+/// test hands each permission to the other friend and says when to send,
+/// where the social graph exchanges the permissions on befriending and sends
+/// on an address change or a lost path.
 ///
 /// The executable is built with `dart build cli`: `dart compile exe` refuses
 /// the glue package, whose Flutter dependencies carry a build hook
@@ -75,12 +75,14 @@ void main() {
   // program lies at or below the root"), as the adapter's own test writes its
   // play.
   //
-  //   attest(F)               sign the pair of this agent's key and F, the
-  //                           smaller first, and report attestation(F, Sig,
-  //                           Graph), Graph the program identity signature/2
-  //                           reports for it
-  //   present(Rv, F, Sig)     present to the server Rv Sig, F's signature
-  //                           over the pair, naming F (Rendezvous:4)
+  //   permit(F, Rv, RvAddr, Serial)
+  //                           sign permission(Me, F, Rv, RvAddr, Serial) and
+  //                           report permission(F, Perm, Graph), Graph the
+  //                           program identity signature/2 reports for it
+  //   reach(Rv, F, Perm)      sign reach(Me, Perm), Perm F's permission, and
+  //                           send it to the server Rv (Rendezvous:4)
+  //   withdraw(Rv, F, Perm)   sign withdraw(Me, Perm), Perm this agent's
+  //                           permission for F, and send it to Rv
   //   invite(Rv, RvAddr, Serial, Expiry)
   //                           sign invitation(Me, Rv, RvAddr, Serial, Expiry),
   //                           register it with Rv and report link(L)
@@ -94,31 +96,64 @@ void main() {
   // Addr, punch and report inviter_punched(K, Addr); rejected, report
   // redeem_rejected.
   //
-  // On the server's reply: punch(K, Addr), K being F, the friend named,
-  // declare Addr as F's address, punch toward it and report punched(F, Addr)
-  // (GNA Section 6: "relays to each the key and the address of the other");
-  // punch naming another key, report other(F, K); rejected, report
-  // rejected(F).
+  //   older(Rv, F, Perm)      send Rv present(Me, F, Perm, Reply), a request
+  //                           the server's agent does not have, as an older
+  //                           version of the app sends
+  //   unfinished(Rv)          send Rv a reach whose signed term is given only
+  //                           after its reply, so that it never comes
+  //
+  // On the server's reply to a reach: punch(K, Addr), K being F, the friend
+  // named, declare Addr as F's address, punch toward it and report
+  // punched(F, Addr) (GNA Section 6: "relays to each the key and the address
+  // of the other"); punch naming another key, report other(F, K); rejected,
+  // report rejected(F).  On its reply to a withdrawal: report withdrawn(F),
+  // or withdrawal_rejected(F).  On the server's punch(K, Addr) over this
+  // agent's session, a cold call: the same as on a reply that names K.
   const friendProgram = r'''
-FriendAct ::= attest(Key)
-            ; present(Key, Key, SignedTerm)
+FriendAct ::= permit(Key, Key, String, Integer)
+            ; reach(Key, Key, SignedTerm)
+            ; withdraw(Key, Key, SignedTerm)
+            ; older(Key, Key, SignedTerm)
+            ; unfinished(Key)
             ; invite(Key, String, Integer, Integer)
             ; register_again(Key, SignedTerm)
             ; redeem_link(Key, SignedTerm).
 FriendActs ::= [] ; [FriendAct | FriendActs].
 SignalReply ::= punch(Key, String) ; rejected.
+WithdrawReply ::= withdrawn ; rejected.
+RvNotice ::= punch(Key, String).
 
-exported procedure agent(Channel(FriendActs, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
-agent(ch(In, []), ch(_, [])) :- self_key(Me), acts(Me?, In?).
+exported procedure agent(Channel(FriendActs, Stream(Constant))?, Channel(Stream(NetMsg(RvNotice)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(NetIn, [])) :- self_key(Me), acts(Me?, In?), notices(NetIn?).
+
+procedure notices(Stream(NetMsg(RvNotice))?).
+notices([msg(_, punch(K, Addr)) | Ms]) :- ground(K?) |
+    on_reply(K?, punch(K?, Addr?)),
+    notices(Ms?).
+notices([]).
 
 procedure acts(Key?, FriendActs?).
-acts(Me, [attest(F) | In]) :- ground(Me?) |
-    self_key(K),
-    attest_pair(K?, F?),
+acts(Me, [permit(F, Rv, RvAddr, Serial) | In]) :- ground(Me?), ground(F?) |
+    sign(permission(Me?, F?, Rv?, RvAddr?, Serial?), Me?, Perm),
+    report(F?, Perm?),
     acts(Me?, In?).
-acts(Me, [present(Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
-    send_to_net([msg(Rv?, present(Me?, F?, Sig?, Reply))]),
+acts(Me, [reach(Rv, F, Perm) | In]) :- ground(Me?) |
+    sign(reach(Me?, Perm?), Me?, S),
+    send_to_net([msg(Rv?, reach(Me?, S?, Reply))]),
     on_reply(F?, Reply?),
+    acts(Me?, In?).
+acts(Me, [withdraw(Rv, F, Perm) | In]) :- ground(Me?) |
+    sign(withdraw(Me?, Perm?), Me?, S),
+    send_to_net([msg(Rv?, withdraw(Me?, S?, Reply))]),
+    on_withdrawn(F?, Reply?),
+    acts(Me?, In?).
+acts(Me, [older(Rv, F, Perm) | In]) :- ground(Me?) |
+    send_to_net([msg(Rv?, present(Me?, F?, Perm?, Reply))]),
+    on_reply(Me?, Reply?),
+    acts(Me?, In?).
+acts(Me, [unfinished(Rv) | In]) :- ground(Me?) |
+    send_to_net([msg(Rv?, reach(Me?, S?, Reply))]),
+    after(Reply?, S),
     acts(Me?, In?).
 acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In]) :- ground(Me?) |
     sign(invitation(Me?, Rv?, RvAddr?, Serial?, Expiry?), Me?, L),
@@ -156,13 +191,13 @@ on_redeemed(punch(K, Addr)) :- ground(K?), ground(Addr?) |
     send_to_user([inviter_punched(K?, Addr?)]).
 on_redeemed(rejected) :- send_to_user([redeem_rejected]).
 
-procedure attest_pair(Key?, Key?).
-attest_pair(K, F) :- ground(K?), ground(F?), K? @< F? |
-    sign(attest(K?, F?), K?, Sig),
-    report(F?, Sig?).
-attest_pair(K, F) :- ground(K?), ground(F?), F? @< K? |
-    sign(attest(F?, K?), K?, Sig),
-    report(F?, Sig?).
+procedure on_withdrawn(Key?, WithdrawReply?).
+on_withdrawn(F, withdrawn) :- send_to_user([withdrawn(F?)]).
+on_withdrawn(F, rejected) :- send_to_user([withdrawal_rejected(F?)]).
+
+procedure after(SignalReply?, SignedTerm).
+after(punch(_, _), 'none').
+after(rejected, 'none').
 
 procedure report(Key?, SignedTerm?).
 report(F, Sig) :- ground(Sig?) |
@@ -171,7 +206,7 @@ report(F, Sig) :- ground(Sig?) |
 
 procedure report_graph(Key?, SignedTerm?, Signature?).
 report_graph(F, Sig, signed(_, Graph, _)) :-
-    send_to_user([attestation(F?, Sig?, Graph?)]).
+    send_to_user([permission(F?, Sig?, Graph?)]).
 report_graph(F, _, unsigned) :- send_to_user([unsigned(F?)]).
 
 procedure on_reply(Key?, SignalReply?).
@@ -344,7 +379,7 @@ friend_version(2).
 
   /// The server, a process of its own, started and listening, its state kept
   /// in a file of its own across a restart; the process and what it says.
-  Future<_Run> startServer(_Server srv) async {
+  Future<_Run> startServer(_Server srv, {String? program}) async {
     final (:rvKey, :rvPort, :identityPath, :rvFill) = srv;
     final server = await Process.start(serverExecutable, [
       '--identity',
@@ -358,7 +393,7 @@ friend_version(2).
       '--state-file',
       '${dir.path}/rv-$rvFill-state',
       '--program',
-      rvAgentPath,
+      program ?? rvAgentPath,
       '--root-self',
       rootSelfGlpPath,
     ]);
@@ -384,7 +419,12 @@ friend_version(2).
         .split(' ');
     expect(ready, ['READY', '$rvPort', rvKey.hex],
         reason: 'the server listens on its port, named by its key');
-    final run = (process: server, lines: serverLines, more: serverLine.stream);
+    final run = (
+      process: server,
+      lines: serverLines,
+      more: serverLine.stream,
+      errors: serverErr,
+    );
     launched[rvFill] = (srv: srv, run: run);
     return run;
   }
@@ -425,8 +465,9 @@ friend_version(2).
   }
 
   /// The server, a process of its own, and two friends, each a madGLP agent
-  /// over its own headless layer, which is declared the server, holding each
-  /// other's signature over their pair; each friend's layer started.  B runs
+  /// over its own headless layer, which is declared the server, each with the
+  /// other's permission; each friend's layer started, and each in session with
+  /// the server.  B runs
   /// [bProgram], by default the friends' program, A's.
   Future<_World> standUp(int rvFill, int aFill, int bFill,
       {String? bProgram}) async {
@@ -462,13 +503,17 @@ friend_version(2).
     final a = await friend(aFill, 'a', friendPath);
     final b = await friend(bFill, 'b', bProgram ?? friendPath);
 
-    // Each signs the pair and the signatures change hands, as on befriending.
-    await a.agent.injectUserInput(_struct('attest', [_const(b.key.hex)]));
-    await b.agent.injectUserInput(_struct('attest', [_const(a.key.hex)]));
-    final fromA = await a.saidOne('attestation');
-    final fromB = await b.saidOne('attestation');
-    final sigA = fromA.args[1];
-    final sigB = fromB.args[1];
+    // Each signs a permission for the other at the server, and the permissions
+    // change hands, as on befriending.
+    final rvAddr = '127.0.0.1:$rvPort';
+    await a.agent.injectUserInput(_struct('permit',
+        [_const(b.key.hex), _const(rvKey.hex), _const(rvAddr), rt.ConstTerm(1)]));
+    await b.agent.injectUserInput(_struct('permit',
+        [_const(a.key.hex), _const(rvKey.hex), _const(rvAddr), rt.ConstTerm(1)]));
+    final fromA = await a.saidOne('permission');
+    final fromB = await b.saidOne('permission');
+    final permA = fromA.args[1];
+    final permB = fromB.args[1];
     final graphA = _value(fromA.args[2]);
     final graphB = _value(fromB.args[2]);
     if (bProgram == null) {
@@ -484,32 +529,33 @@ friend_version(2).
     // The friends' layers start, and each holds a session with the server.
     expect(await a.layer.start(), isTrue);
     expect(await b.layer.start(), isTrue);
+    await _untilReachable(a.layer, rvKey);
+    await _untilReachable(b.layer, rvKey);
     return (
       rvKey: rvKey,
       a: a,
       b: b,
-      sigA: sigA,
-      sigB: sigB,
+      permA: permA,
+      permB: permB,
       serverLines: serverLines,
     );
   }
 
   test(
-      'two friends, each over its own headless layer, are matched by the GLP '
-      'rendezvous agent on the server and told the address it observes for '
-      'the other; a request carrying its own signature is refused', () async {
+      'a friend presents the permission of the other to the GLP rendezvous '
+      'agent on the server, and each is told the address it observes for the '
+      'other; a request with the requester\'s own permission is refused, and '
+      'one with a permission withdrawn', () async {
     if (sodiumUnavailable != null) {
       markTestSkipped(sodiumUnavailable!);
       return;
     }
-    final (:rvKey, :a, :b, :sigA, :sigB, :serverLines) =
+    final (:rvKey, :a, :b, :permA, :permB, :serverLines) =
         await standUp(0x7e, 0x3a, 0x4b);
 
-    // A presents B's signature; B presents A's.
+    // A presents B's permission; B presents nothing.
     await a.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(b.key.hex), sigB]));
-    await b.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigA]));
+        _struct('reach', [_const(rvKey.hex), _const(b.key.hex), permB]));
 
     // Each is told the address the server observes for the other: the port
     // the other's layer is bound to, on the loopback.
@@ -527,12 +573,27 @@ friend_version(2).
     expect(a.layer.store.state.knownPeers.known[b.key.hex], toB);
     expect(b.layer.store.state.knownPeers.known[a.key.hex], toA);
 
-    // A request carrying the requester's own signature, not the other
-    // party's, is refused: the server verifies the signer by signature/2.
+    // A request that carries the requester's own permission, not the other
+    // party's, is refused: the server reads the signer by signature/2.
     await b.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigB]));
+        _struct('reach', [_const(rvKey.hex), _const(a.key.hex), permB]));
     final rejected = await b.saidOne('rejected');
     expect(_value(rejected.args[0]), a.key.hex);
+
+    // B withdraws its permission with the server, which then refuses A's
+    // request; A's permission stands, and B reaches A by it.
+    await b.agent.injectUserInput(
+        _struct('withdraw', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    expect(_value((await b.saidOne('withdrawn')).args[0]), a.key.hex);
+    await a.agent.injectUserInput(
+        _struct('reach', [_const(rvKey.hex), _const(b.key.hex), permB]));
+    expect(_value((await a.saidOne('rejected')).args[0]), b.key.hex);
+    a.said.clear();
+    b.said.clear();
+    await b.agent.injectUserInput(
+        _struct('reach', [_const(rvKey.hex), _const(a.key.hex), permA]));
+    expect(_value((await b.saidOne('punched')).args[1]), toA);
+    expect(_value((await a.saidOne('punched')).args[1]), toB);
 
     // Each friend's session with the server is reported by the server.
     expect(serverLines, contains('CONNECTED ${a.key.hex}'));
@@ -541,13 +602,13 @@ friend_version(2).
 
   // GNA's task of 2026-10-09, item 3: two headless agents behind distinct
   // addresses, one changing address, reconnect through the GLP rendezvous
-  // agent, the friends' signed attest(PkA, PkB) verified and both punched.
+  // agent, by the friend's permission, and both punch.
   //
   // On the loopback the two addresses are two ports of 127.0.0.1, and the
   // change is simulated by stopping the mover's layer and starting it again
   // on a new port, as headless_liveness_test.dart does.  What the loopback
-  // shows: after the move, the rendezvous agent matches the pair, verifies
-  // both signatures, observes the mover at its new address and relays it to
+  // shows: after the move, the rendezvous agent verifies the mover's request
+  // and the friend's permission in it, observes the mover at its new address and relays it to
   // the friend, the friend declares it and punches toward it, and the two
   // are reachable again with the friend observing the mover there.  What it
   // cannot show: that the rendezvous path is necessary.  There is no NAT on
@@ -557,13 +618,13 @@ friend_version(2).
   // lets two agents both behind NAT do so, and no test here stands a NAT up.
   test(
       'an agent changes address and it and its friend reconnect through the '
-      'GLP rendezvous agent, each signature verified and both punched',
+      'GLP rendezvous agent, by the friend\'s permission',
       () async {
     if (sodiumUnavailable != null) {
       markTestSkipped(sodiumUnavailable!);
       return;
     }
-    final (:rvKey, :a, :b, :sigA, :sigB, :serverLines) =
+    final (:rvKey, :a, :b, :permA, :permB, :serverLines) =
         await standUp(0x7d, 0x3c, 0x4d);
 
     // The friends know each other at their addresses, as the social graph
@@ -581,14 +642,12 @@ friend_version(2).
     final newPort = a.layer.boundPort!;
     expect(newPort, isNot(oldPort));
 
-    // A presents B's signature to the server; B, which A's move cost its
-    // path, presents A's.
+    // A, whose address changed, presents B's permission to the server.
+    await _untilReachable(a.layer, rvKey);
     await a.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(b.key.hex), sigB]));
-    await b.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigA]));
+        _struct('reach', [_const(rvKey.hex), _const(b.key.hex), permB]));
 
-    // Both admitted, so both signatures verified; each told the address the
+    // Admitted, so both signatures verified; each told the address the
     // server observes for the other: B's unchanged, and A's new.
     final punchedA = await a.saidOne('punched');
     final punchedB = await b.saidOne('punched');
@@ -612,27 +671,31 @@ friend_version(2).
     expect(serverLines, contains('CONNECTED ${a.key.hex}'));
   }, timeout: Timeout.none);
 
-  // GSA, "Distribution and Activation", "Reconnection": the rendezvous agent
-  // checks that each request is signed by the key it names and that the two
-  // signatures are the two friends' over their pair, and checks keys and no
-  // program identity.  B runs a later version of the friends' program, so
-  // the two signatures were made under two programs; both requests are
-  // admitted, and each friend is told the address of the other.
+  // GNA Section 6, "Versions": the rendezvous agent checks that a request is
+  // signed by the key it names, and the permission it carries by the person
+  // it names, and reads no program identity.  B runs a later version of the
+  // friends' program, so the two permissions were made under two programs;
+  // each friend's request is admitted, and each is told the address of the
+  // other.
   test(
-      'two friends whose signatures over their pair were made under two '
-      'different programs, as under two versions of the Grassroots App, are '
-      'matched by their keys', () async {
+      'two friends whose permissions were made under two different programs, '
+      'as under two versions of the Grassroots App, are each given the '
+      'other\'s address, by their keys', () async {
     if (sodiumUnavailable != null) {
       markTestSkipped(sodiumUnavailable!);
       return;
     }
-    final (:rvKey, :a, :b, :sigA, :sigB, serverLines: _) =
+    final (:rvKey, :a, :b, :permA, :permB, serverLines: _) =
         await standUp(0x7c, 0x3e, 0x4f, bProgram: laterFriendPath);
 
     await a.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(b.key.hex), sigB]));
+        _struct('reach', [_const(rvKey.hex), _const(b.key.hex), permB]));
+    await a.saidOne('punched');
+    await b.saidOne('punched');
+    a.said.clear();
+    b.said.clear();
     await b.agent.injectUserInput(
-        _struct('present', [_const(rvKey.hex), _const(a.key.hex), sigA]));
+        _struct('reach', [_const(rvKey.hex), _const(a.key.hex), permA]));
 
     final punchedA = await a.saidOne('punched');
     final punchedB = await b.saidOne('punched');
@@ -647,6 +710,38 @@ friend_version(2).
     expect(b.said.whereType<rt.StructTerm>().map((t) => t.functor),
         isNot(contains('rejected')));
   }, timeout: Timeout.none);
+
+  // Any agent may send the server a cold call (GNA Section 6; rv_agent.glp,
+  // whole_request/2), so a request that is none of the server's, and one that
+  // is never whole, hold up nobody: after both, the server serves A's reach
+  // and B's withdrawal.
+  test(
+      'after a request that the rendezvous agent does not have, and one whose '
+      'signed term never comes, the server serves the requests of others',
+      () async {
+    if (sodiumUnavailable != null) {
+      markTestSkipped(sodiumUnavailable!);
+      return;
+    }
+    final (:rvKey, :a, :b, permA: _, :permB, serverLines: _) =
+        await standUp(0x77, 0x33, 0x44);
+
+    await b.agent.injectUserInput(
+        _struct('older', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    await b.agent.injectUserInput(_struct('unfinished', [_const(rvKey.hex)]));
+    // B's own permission, refused: the server has B's two requests before it.
+    await b.agent.injectUserInput(
+        _struct('reach', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    await b.saidOne('rejected');
+
+    await a.agent.injectUserInput(
+        _struct('reach', [_const(rvKey.hex), _const(b.key.hex), permB]));
+    expect(_value((await a.saidOne('punched')).args[0]), b.key.hex);
+    expect(_value((await b.saidOne('punched')).args[0]), a.key.hex);
+    await b.agent.injectUserInput(
+        _struct('withdraw', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    expect(_value((await b.saidOne('withdrawn')).args[0]), a.key.hex);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   // GRV:2 and GRV:3 over the WAN on today's core (GNA Section 6, "Invitation
   // links"; GSA paper, Section 4.2, "Legacy online connections", and Appendix
@@ -826,7 +921,7 @@ friend_version(2).
       markTestSkipped(sodiumUnavailable!);
       return;
     }
-    final (:rvKey, :a, :b, sigA: _, sigB: _, serverLines: _) =
+    final (:rvKey, :a, :b, permA: _, permB: _, serverLines: _) =
         await standUp(0x79, 0x35, 0x46);
     final (:srv, :run) = launched[0x79]!;
     final rvAddress = '127.0.0.1:${srv.rvPort}';
@@ -858,6 +953,36 @@ friend_version(2).
     expect(_loopback(_value(toA.args[1]), b.layer.boundPort!), isTrue,
         reason: _value(toA.args[1]));
   }, timeout: Timeout.none);
+
+  // IGLP, Definition "Restart": where the new version of the program does not
+  // take the saved state, the agent restarts under the version it terminated
+  // under.  The server says so, since its agent then lacks what the new
+  // program has.
+  test(
+      'a server restarted with a program that its saved state does not take '
+      'says that the program is refused', () async {
+    if (sodiumUnavailable != null) {
+      markTestSkipped(sodiumUnavailable!);
+      return;
+    }
+    final srv = await serverIdentity(0x76);
+    final run = await startServer(srv);
+    expect(run.errors.toString(), isNot(contains('refused')));
+    run.process.kill(ProcessSignal.sigterm);
+    await run.process.exitCode;
+
+    // A later version, whose pending list has one kind of entry more.
+    final agent = File(rvAgentPath).readAsStringSync();
+    const entry = 'PendingEntry ::= ';
+    expect(entry.allMatches(agent), hasLength(1));
+    final later = File('${dir.path}/later_rv_agent.glp')
+      ..writeAsStringSync(
+          agent.replaceFirst(entry, '${entry}noted(Key) ; '));
+    final again = await startServer(srv, program: later.path);
+    while (!again.errors.toString().contains('the new program is refused')) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   // GDS:2 and GDS:4 on the app's side over the WAN (GNA Section 7, "The
   // messages"): a scripted directory, a madGLP agent over a headless layer
@@ -968,7 +1093,12 @@ friend_version(2).
 
 /// The server's port, its key, its identity file and the fill of its seed.
 /// A run of the server: its process, what it has said and what it says next.
-typedef _Run = ({Process process, List<String> lines, Stream<String> more});
+typedef _Run = ({
+  Process process,
+  List<String> lines,
+  Stream<String> more,
+  StringBuffer errors,
+});
 
 typedef _Server = ({
   glp.PubKey rvKey,
@@ -992,6 +1122,20 @@ class _DrainedQueueStore extends MemoryOutboundQueueStore {
     if (entries.isNotEmpty) _held = true;
     if (entries.isEmpty && _held && !_drained.isCompleted) _drained.complete();
   }
+}
+
+/// Completes once [layer] holds [peer] reachable, likewise.
+Future<void> _untilReachable(
+    HeadlessGrassrootsNetwork layer, glp.PubKey peer) async {
+  if (layer.isPeerReachable(peer.bytes)) return;
+  final done = Completer<void>();
+  final connected = layer.onPeerConnected;
+  layer.onPeerConnected = (pk, underlay, application) {
+    connected?.call(pk, underlay, application);
+    if (!done.isCompleted && layer.isPeerReachable(peer.bytes)) done.complete();
+  };
+  await done.future;
+  layer.onPeerConnected = connected;
 }
 
 /// Completes once [a] and [b] each hold the other reachable: checked now and
@@ -1037,8 +1181,8 @@ typedef _World = ({
   glp.PubKey rvKey,
   _Friend a,
   _Friend b,
-  rt.Term sigA,
-  rt.Term sigB,
+  rt.Term permA,
+  rt.Term permB,
   List<String> serverLines,
 });
 
