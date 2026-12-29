@@ -2984,7 +2984,7 @@ check "syntax: a derived atom is no primitive atom (W7, W9)" "U3 = not_grassroot
 check "syntax: the conditions of a clause" "U4 = not_grassroots([clause_repeated(beyond, 'X'), clause_agent(beyond, atom(further, ['Y', 'X', '_'])), clause_wildcard(beyond, atom(further, ['Y', 'X', '_'])), clause_unbound(beyond, 'Y')])" "$out"
 check "syntax: the anonymous variable for one in a primitive atom of the clause (W4)" "U5 = syntactically_grassroots" "$out"
 
-# W3 of a counted predicate, and W5 with an anonymous variable in the head, at 7055551
+# W3 of a counted predicate, and W5 with an anonymous variable in the head, at 29b5f61
 SYN="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol'])"
 SYZ="and(eq(size(s), num(n)), eq(size(t), num(m)))"
 SYN1="sas(two_effects, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', 'Carol', const(k), set(s)]), atom(coin, ['Bob', 'Carol', const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
