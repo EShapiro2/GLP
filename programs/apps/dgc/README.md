@@ -22,6 +22,7 @@ Each note has a denomination, a constant such as `usd`.  `note(p, t, f, i)` is t
 | `person.glp` | `miniapp_person/5`: the scripted person, by role, `alice` or `bob` |
 | `plays.glp` | `play_denominated/2`: the mini-app with no super-app, the persons setting the clock |
 | `self.glp` | the platform's types written again, and the exports |
+| `../dgc_boot.glp` | the super-app hosting the app on two smartphones, the persons of `play_denominated`, under `:boot`; the phone is `programs/social/graph/core/dgc_phone.glp` |
 
 ## Running it
 
@@ -39,4 +40,4 @@ printf '../programs/apps/dgc\n:limit 60000000\nplay_denominated(A, B).\n:quit\n'
 4. Bob accepts one more Alice-coin in payment, and pays alice her coin `a1`.
 5. Alice pays `a1` to bob.  He is not asked, and his acceptance is used up.
 
-The run then suspends.  Section APPS of `test/run_all_tests.sh` holds these steps.
+The run then suspends.  Section APPS of `test/run_all_tests.sh` holds these steps, and holds that each person's screen on two smartphones is the same.

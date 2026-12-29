@@ -1,0 +1,23 @@
+%% dgc_boot.glp --- the app of Denominated Currencies on two smartphones (GSG paper, Sections 2 and 6, "The Grassroots Super-App" and "Mini-Apps on the Prototype"), as gb_boot.glp runs the app of Bonds on three: under the boot harness, one isolate per person, each with its own key pair, running the social graph of programs/social/graph/core as its super-app and hosting the mini-app programs/apps/dgc.  The program is graph/core, named as :boot's second argument, and this file is loaded on top of it, with the boot clause and the persons; the smartphone, dgc_phone/4, is graph/core's (core/dgc_phone.glp), started by core's agent/2 on the person's first act (IGLP 30c04c5, Implementation Notes, "Boot"):
+%%   :artefact programs/apps/dgc programs/social/graph/core
+%%   :boot programs/apps/dgc_boot.glp programs/social/graph/core
+%%
+%% The persons are those of play_denominated (programs/apps/dgc/plays.glp), alice and bob, who know each other.  Each trusts the compiler's key, reads the certified artefact dgc.glpw from graph/core with load_file/2, and installs it with one end of a person channel.  alice connects to bob, who consents in the super-app's social graph across the isolates, and once connected invites him to the mini-app, which he has consented to in advance; the handshake opens a root channel between the two executions, the conversation of the play.  Over it the mini-app runs its contract as play_denominated runs it, to the end, each person setting their phone's clock to day 1.  The other end of each person channel is the mini-app's own scripted person (programs/apps/dgc/person.glp), activated from the module value under its role; its screen goes to the person, one line each, and so does what the super-app told the person of the connection, sg(connected(Q)).
+%%
+%% The boot settles, as gb_boot.glp's does.
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    say(alice, alice, [bob], ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    say(bob, bob, [alice], ch(_?, _))@bob.
+
+%% Every agent's initial goal is agent(ch(_?,_),ch(_?,_)), the person channel first and the network channel second (GLP-Spec maglp.tex, Definition "Multiagent GLP"), which the program, graph/core, answers: a boot defines no agent/2, and the person goal's first act names the entry the program starts (IGLP 30c04c5, Implementation Notes, "Boot").  The person scripted at each agent, say/4, run on its person channel in the person's place, tells the agent the entry, dgc_phone/4 (graph/core/dgc_phone.glp), with the person's part in the script, their own key and the keys of the peers they know, its ground arguments, the readable names being the atoms that stand for the keys in a simulation ("An agent learns the keys of its peers from its person"; Remark "Agent Names"), and reads nothing.
+Role   ::= alice ; bob.
+SayAct ::= dgc_phone(Role, Key, List(Key)).
+SayIn  ::= [SayAct | SayEnd].
+SayEnd ::= [].
+
+exported procedure say(Role?, Key?, List(Key)?, Channel(Stream(Constant), SayIn)?).
+say(R, Me, Ps, ch(_, [dgc_phone(R?, Me?, Ps?)])).
