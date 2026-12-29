@@ -1179,7 +1179,7 @@ class World:
         (Childhood #2, 2026-12-26 23:03 UTC: Free join, where a child leads the group)."""
         # a contract that writes the acts taken for an organisation, in a clause "Acts of the organisation", has no act
         # derived for a ward, and so each contract that inherits from it (fixes, 11 and 12; Calculus T32, 2026-12-29)
-        self.written[n] = any(self.written.get(p) for p in parents) or n != "Organisation" and any(x.startswith(WRITTEN) for _, _, x in self.contract(n).clauses)
+        self.written[n] = any(self.written.get(p) for p in parents) or n not in ("Organisation", "Digital Organisation") and any(x.startswith(WRITTEN) for _, _, x in self.contract(n).clauses)
         if self.written[n] or not any(r[0] == WARD_ROLE for r in lex.roles):
             return []
         entries = []
@@ -2383,7 +2383,7 @@ def derive_party(w, n, lex, entries, text=False):
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
             if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
-                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] or number_of_agent(l) else l for l in o["body"]]
+                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] in ("today", "date") and l[2] or number_of_agent(l) else l for l in o["body"]]
             if gen:
                 o["body"], o["head"] = o["body"] + gen[0], o["head"] + gen[1]
         o.update(name=sp["name"], oname=sp["name"], names={}, party=sp["pid"], sfx=sp["sfx"])
@@ -2552,7 +2552,7 @@ def refl_phrase(lex):
 
 
 WRITTEN = "Acts of the organisation."
-NOTES = ("Notes",)      # the contracts whose acts, with those of each contract that inherits from one, have derived acts, taken for an organisation or a ward
+NOTES = ("Notes", "Digital Notes")      # the contracts whose acts, with those of each contract that inherits from one, have derived acts, taken for an organisation or a ward
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 
