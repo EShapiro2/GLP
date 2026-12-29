@@ -23,6 +23,7 @@ A session reads this file before it writes or changes code, or says what a langu
 
 ## Programs
 
+- **ALL CODE IS WRITTEN IN GLP**: "I want all code to be written in GLP unless there is a reason not to, in which case explain it to me for my approval"  (Udi, 2026-12-29 21:45 UTC).  A session that needs another language sends its reason to the coordinator, for Udi, before it writes the code.  No old code is rewritten before his word on it (the coordinator, 2026-12-29 21:45 UTC).  Which code is not in GLP, and why, is in `docs/languages-2026-12-29.md` of Grassroots-Project-Overview.
 - A program that does not typecheck does not run.
 - **NO NEW GLP CODE IS WRITTEN UNTYPED, OR WITH OPEN TYPES**, by hand or by a tool (`GLP/docs/typed-glp-manual.md` §18).
 - A run of the cascade is recorded whole in `cascade/NAME/`; a simulation in `simulation/NAME/<date>/`.
