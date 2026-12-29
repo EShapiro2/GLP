@@ -6,7 +6,7 @@ Create: Alice [Create] <name>
 Found: Alice [Found] <organisation> <role>
   Alice [Found by an organisation] <organisation> <founder> <officer> <role>
   Carol: Alice asks for the consent of your organisation Gov to found the organisation Orga.
-Acts of the organisation: Bob [Propose] <act> [Vote]
+Acts of the organisation: Bob [Propose] <act> [Vote] <act>
   Alice [Act] <act>
   Bob [Organ act] <act>
 Participation: Bob [Join]

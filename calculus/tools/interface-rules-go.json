@@ -13,6 +13,10 @@
   [
    "  Bob [Provider raise] <arbiter>",
    "  Bob [Provider raise]"
+  ],
+  [
+   "Book: Alice [Book]",
+   "Book: Alice [Book] <listing>"
   ]
  ],
  "Workers' Cooperative": [
@@ -23,6 +27,12 @@
   [
    "Distribute: Alice [Distribute] <denomination> <votes>",
    "Distribute: Alice [Distribute] <denomination>"
+  ]
+ ],
+ "Community Market": [
+  [
+   "Order: Alice [Order]",
+   "Order: Alice [Order] <listing>"
   ]
  ]
 }
