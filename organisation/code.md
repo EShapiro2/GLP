@@ -19,6 +19,7 @@ A session reads this file before it writes or changes code, or says what a langu
 - What is written in a language is owned by the paper of the platform it specifies, in one copy.
 - A test belongs to what it exercises, not to the language it is written in.
 - Only its owner's thread and Code edit a paper's code; another thread sends Code the change it needs.
+- The project Optimisation Grassroots tries changes only on branches `opt/…` of GLP.  It sends each try that succeeds to Coordination Grassroots as a suggestion, and the working code stays on main until the suggestion is taken (Udi, 2026-12-29 22:04 UTC: "have a separate project, similar to Lean in that it is a side project, that tries to optimise the implementation and then passes suggestion to you when it succeeds").
 - sGLP is a separate language, compiled to GLP, and "should not impose any burden on GLP".
 
 ## Programs

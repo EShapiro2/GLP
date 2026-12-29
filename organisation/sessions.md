@@ -44,6 +44,6 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 - They name the project's role, the session it is the heir of, its inbox and the files to read first.
 - They have Udi's rule: "If you cannot read `Grassroots/claude.md`, say so and stop.  Do nothing else."
 - The repos are those of the project's entry in `projects.md`.
-- The folder is Grassroots on Udi's Mac, and Udi approves it for the project.  Papers Grassroots has no folder.
+- The folder is Grassroots on Udi's Mac, and Udi approves it for the project.  Papers Grassroots has no folder.  Optimisation Grassroots has none (Udi, 2026-12-29 22:04 UTC).
 - A coordinator that retires writes the startup instructions of its heir in its handover.
 - The instructions of a co-work project are in `cowork-instructions.md`.
