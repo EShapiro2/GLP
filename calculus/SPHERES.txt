@@ -5,7 +5,7 @@ Acquaintance | abstract | held
 Ads | abstract | main
 Agora | abstract | main
 Appointments | abstract | main
-Auction | abstract | main
+Auction | abstract | held
 Backchannel Feeds | abstract | main
 Backed Community Bank | abstract | held
 Bank | abstract | main
@@ -50,7 +50,7 @@ Library | abstract | main
 Liquid Cooperative | abstract | held
 Liquid DAO | abstract | main
 Local Overlay | abstract | main
-Lodging | abstract | main
+Lodging | abstract | held
 Matching | abstract | main
 Meeting Rooms | abstract | main
 Mutual Credit | abstract | held
@@ -59,12 +59,13 @@ Notes | abstract | main
 Organisation | abstract | held
 Overlay | abstract | main
 Partnership | abstract | main
+Place | abstract | held
 Programs | abstract | main
 Promoted Gossip | abstract | main
 Recommendations | abstract | main
 Relay | abstract | main
 Resilient Feeds | abstract | main
-Rides | abstract | main
+Rides | abstract | held
 Second-Score Auction | abstract | main
 Separating Distrust | abstract | main
 Shareholding Corporation | abstract | main
@@ -73,6 +74,7 @@ Short Feeds | abstract | main
 Signing | abstract | main, where it is Forwarding
 Single-Person Company | abstract | main
 Stays | abstract | main
+Time | abstract | held
 Trading Company | abstract | main
 Ward | abstract | held
 Warded Groups | abstract | main
@@ -145,6 +147,7 @@ Digital Notes | digital | digital of Notes
 Digital Organisation | digital | digital of Organisation
 Digital Overlay | digital | digital of Overlay
 Digital Partnership | digital | digital of Partnership
+Digital Place | digital | digital of Place
 Digital Programs | digital | digital of Programs
 Digital Promoted Gossip | digital | digital of Promoted Gossip
 Digital Recommendations | digital | digital of Recommendations
@@ -159,6 +162,7 @@ Digital Short Feeds | digital | digital of Short Feeds
 Digital Signing | digital | digital of Signing
 Digital Single-Person Company | digital | digital of Single-Person Company
 Digital Stays | digital | digital of Stays
+Digital Time | digital | digital of Time
 Digital Trading Company | digital | digital of Trading Company
 Digital Ward | digital | digital of Ward
 Digital Warded Groups | digital | digital of Warded Groups

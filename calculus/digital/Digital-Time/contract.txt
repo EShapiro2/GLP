@@ -1,0 +1,2 @@
+Digital Time
+Digital Time inherits Time, and is a subcontract of Digital Identity.
