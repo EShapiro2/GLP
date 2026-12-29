@@ -1,0 +1,218 @@
+
+%% ============================================================================
+%% A test: persons who answer at random, by a seed, and a network of the agents.
+%% ============================================================================
+Requests ::= [] ; [Request | Requests].
+%% The persons of the test write their requests on the input themselves, so a request question gets no answer.
+procedure request(Agent?, Inputs).
+request(_, []).
+%% An approval by a draw from the number of the attempt: a person says yes four times of five, and yes to each hello.
+procedure approve(Agent?, About?, Inputs).
+approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
+approve(_, attempt(e(P, K, A), G), [approval(attempt(e(P?, K?, A?), G?), B?)]) :- integer(K?), integer(A?), ground(P?), ground(G?) |
+    D := (K? * 7) + (A? * 3) + 11, random(D?, 5, V, _), says(V?, B).
+procedure says(Integer?, YesNo).
+says(1, no).
+says(_, yes) :- otherwise | true.
+
+%% The person makes N requests, each now or once nothing is left to do, and is then done.
+procedure person(Integer?, Integer?, Requests?, Inputs, Done).
+person(0, _, _, [], done).
+person(N, Sd, Rs, [person(R?)|In?], D?) :- N? > 0, ground(Rs?) |
+    N1 := N? - 1, count_of(Rs?, 0, L), random(Sd?, L?, J, S1), nth_of(J?, Rs?, R), random(S1?, 3, W, S2), later(W?, N1?, S2?, Rs?, In, D).
+%% The person begins with the given requests, each once nothing is left to do.
+procedure begins(Requests?, Integer?, Integer?, Requests?, Inputs, Done).
+begins([], N, Sd, Rs, In?, D?) :- person(N?, Sd?, Rs?, In, D).
+begins([R|Qs], N, Sd, Rs, [person(R?)|In?], D?) :- when_idle | begins(Qs?, N?, Sd?, Rs?, In, D).
+procedure later(Integer?, Integer?, Integer?, Requests?, Inputs, Done).
+later(1, N, Sd, Rs, In?, D?) :- person(N?, Sd?, Rs?, In, D).
+later(W, N, Sd, Rs, In?, D?) :- W? > 1, when_idle | person(N?, Sd?, Rs?, In, D).
+procedure all_done(Done?, Done?, Done).
+all_done(done, done, done).
+procedure count_of(Requests?, Integer?, Integer).
+count_of([], N, N?).
+count_of([_|Rs], N, M?) :- integer(N?) | N1 := N? + 1, count_of(Rs?, N1?, M).
+procedure nth_of(Integer?, Requests?, Request).
+nth_of(_, [], undertake).
+nth_of(J, [R|_], R?) :- J? =< 1 | true.
+nth_of(J, [_|Rs], R?) :- J? > 1 | J1 := J? - 1, nth_of(J1?, Rs?, R).
+
+%% The network: each message of an agent goes to the agent that it names, with the name of its sender.
+Port   ::= port(Agent, Nets?).
+Ports  ::= [] ; [Port | Ports].
+Sent   ::= from(Agent, Net).
+Sents  ::= [] ; [Sent | Sents].
+procedure tagged(Nets?, Agent?, Sents).
+tagged([], _, []).
+tagged([M|Ms], P, [from(P?, M?)|Ss?]) :- ground(P?) | tagged(Ms?, P?, Ss).
+procedure switch(Sents?, Ports?).
+switch([], Ps) :- close_all(Ps?).
+switch([from(P, msg(Q, W))|Ss], Ps) :- deliver(Ps?, P?, Q?, W?, Ps1), switch(Ss?, Ps1?).
+procedure close_all(Ports?).
+close_all([]).
+close_all([port(_, [])|Ps]) :- close_all(Ps?).
+procedure deliver(Ports?, Agent?, Agent?, Wire?, Ports).
+deliver([], _, _, _, []).
+deliver([port(X, [msg(P?, W?)|O?])|Ps], P, Q, W, [port(X?, O)|Ps?]) :- X? =?= Q? | true.
+deliver([port(X, O?)|Ps], P, Q, W, [port(X?, O)|Qs?]) :- otherwise | deliver(Ps?, P?, Q?, W?, Qs).
+
+%% An agent of the test: its person's requests are merged into its input.
+procedure agent_of(Agent?, Kind?, Integer?, Inputs?, Nets?, Nets, Shows).
+agent_of(Me, Kd, Sd, Ps, NetIn, Out?, Sh?) :- ground(Me?) |
+    from_net(NetIn?, Ns), merge(Ps?, Ns?, In1), merge(Own?, In1?, In),
+    step(In?, Out, Own, Sh, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], []), sched(0, [], 0, no, Sd?))).
+
+%% ============================================================================
+%% The test of a run: do its commits, in an order that the messages allow, make a run of the contracts?
+%% ============================================================================
+%% An agent of the contracts: its local state, the volitions that it wills, and the attempts that it voted yes on; and what it showed that is not checked yet.
+Ab     ::= ab(Agent, Kind, Store, Vols, Atts, Shows).
+Abs    ::= [] ; [Ab | Abs].
+%% The agents, the attempts that were committed, the number of the acts, and the faults.
+Fault  ::= not_true(Agent, Act) ; not_willed(Agent, Act) ; not_live(Act) ; not_checked(Agent, Show).
+Faults ::= [] ; [Fault | Faults].
+Check  ::= ck(Abs, Atts, Integer, Faults).
+Done   ::= done.
+
+%% check(Shows, Done, Check, End): each show goes to its agent; at the end, when the persons are done and nothing is left to do, the acts that may be taken are faults.
+procedure check(Shows?, Done?, Check?, Check).
+check([], _, C, C1?) :- at_end(C?, C1).
+check([X|Sh], D, C, C1?) :- shown(X?, C?, C2), drain(C2?, C3), check(Sh?, D?, C3?, C1).
+check(_, done, C, C1?) :- when_idle | at_end(C?, C1).
+
+procedure shown(Show?, Check?, Check).
+shown(X, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs?)) :- ground(X?) | shower(X?, P), queued(As?, P?, X?, As1).
+procedure shower(Show?, Agent).
+shower(read(P, _), P?).
+shower(took(P, _), P?).
+shower(wills(P, _), P?).
+shower(unwills(P, _), P?).
+procedure queued(Abs?, Agent?, Show?, Abs).
+queued([], _, _, []).
+queued([ab(Q, K, St, Ws, Vs, Xs)|As], P, X, [ab(Q?, K?, St?, Ws?, Vs?, Ys?)|As?]) :- P? =?= Q? | at_last(Xs?, X?, Ys).
+queued([A|As], P, X, [A?|Bs?]) :- otherwise | queued(As?, P?, X?, Bs).
+procedure at_last(Shows?, Show?, Shows).
+at_last([], X, [X?]).
+at_last([Y|Ys], X, [Y?|Zs?]) :- at_last(Ys?, X?, Zs).
+
+%% The shows that may be replayed, until there is none.
+Next   ::= nothing ; next(Agent, Show).
+procedure drain(Check?, Check).
+drain(C, C1?) :- ground(C?) | next_show(C?, X), drained(X?, C?, C1).
+procedure drained(Next?, Check?, Check).
+drained(nothing, C, C?).
+drained(next(P, X), C, C1?) :- replay(P?, X?, C?, C2), drain(C2?, C1).
+procedure next_show(Check?, Next).
+next_show(ck(As, Es, _, _), X?) :- ground(As?) | next_1(As?, As?, Es?, X).
+procedure next_1(Abs?, Abs?, Atts?, Next).
+next_1([], _, _, nothing).
+next_1([ab(_, _, _, _, _, [])|As], Bs, Es, X?) :- next_1(As?, Bs?, Es?, X).
+next_1([ab(P, _, _, _, _, [Y|_])|As], Bs, Es, X?) :- ground(P?), ground(Y?), ground(Bs?), ground(Es?) | enabled(Y?, P?, Bs?, Es?, B), next_2(B?, P?, Y?, As?, Bs?, Es?, X).
+procedure next_2(YesNo?, Agent?, Show?, Abs?, Abs?, Atts?, Next).
+next_2(yes, P, Y, _, _, _, next(P?, Y?)).
+next_2(no, _, _, As, Bs, Es, X?) :- next_1(As?, Bs?, Es?, X).
+%% A commit is after each vote yes on its attempt, and a transaction is taken after its commit.
+procedure enabled(Show?, Agent?, Abs?, Atts?, YesNo).
+enabled(took(_, commits(E, G)), P, As, _, B?) :- voters_but(G?, P?, Ys), all_voted(Ys?, E?, As?, B).
+enabled(took(_, closes(E, _)), _, _, Es, B?) :- in(E?, Es?, B).
+enabled(_, _, _, _, yes) :- otherwise | true.
+procedure all_voted(Agents?, Att?, Abs?, YesNo).
+all_voted([], _, _, yes).
+all_voted([Y|Ys], E, As, B?) :- ground(E?), ground(As?) | voted(As?, Y?, E?, A), all_voted(Ys?, E?, As?, C), both(A?, C?, B).
+procedure voted(Abs?, Agent?, Att?, YesNo).
+voted([], _, _, no).
+voted([ab(Q, _, _, _, Vs, _)|_], Y, E, B?) :- Y? =?= Q? | in(E?, Vs?, B).
+voted([_|As], Y, E, B?) :- otherwise | voted(As?, Y?, E?, B).
+
+procedure replay(Agent?, Show?, Check?, Check).
+replay(P, X, ck(As, Es, N, Fs), C?) :- ground(P?) | popped(As?, P?, As1), replay_1(X?, P?, ck(As1?, Es?, N?, Fs?), C).
+procedure popped(Abs?, Agent?, Abs).
+popped([], _, []).
+popped([ab(Q, K, St, Ws, Vs, [_|Xs])|As], P, [ab(Q?, K?, St?, Ws?, Vs?, Xs?)|As?]) :- P? =?= Q? | true.
+popped([A|As], P, [A?|Bs?]) :- otherwise | popped(As?, P?, Bs).
+procedure replay_1(Show?, Agent?, Check?, Check).
+replay_1(wills(_, I), P, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs?)) :- willed(As?, P?, I?, As1).
+replay_1(unwills(_, I), P, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs?)) :- unwilled(As?, P?, I?, As1).
+replay_1(took(_, votes_yes(E, G)), P, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs1?)) :- ground(As?), ground(P?), ground(G?) |
+    abs_wills(P?, G?, As?, B), fault_if(B?, not_willed(P?, G?), Fs?, Fs1), add_vote(As?, P?, E?, As1).
+replay_1(took(_, commits(E, G)), P, ck(As, Es, N, Fs), ck(As1?, [E?|Es?], N1?, Fs2?)) :- ground(As?), ground(P?), ground(G?), ground(E?), integer(N?) |
+    N1 := N? + 1, sides_of(G?, S), parties(S?, Gs, Ps, Qs), all_willed(Gs?, P?, E?, G?, As?, Fs?, Fs1), all_true(Ps?, G?, As?, Fs1?, Fs2), all_change(Qs?, G?, As?, As1).
+replay_1(took(_, closes(_, G)), P, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs?)) :- vol_of(G?, I), unwilled(As?, P?, I?, As1).
+replay_1(_, _, C, C?) :- otherwise | true.
+procedure parties(Sides?, Agents, Agents, Agents).
+parties(sides(Q, V, R), Q?, Ps?, Ps1?) :- joined(V?, R?, Xs), agents_twice(Xs?, Ps, Ps1).
+procedure agents_twice(Agents?, Agents, Agents).
+agents_twice(X, X?, X?) :- ground(X?) | true.
+procedure fault_if(YesNo?, Fault?, Faults?, Faults).
+fault_if(yes, _, Fs, Fs?).
+fault_if(no, F, Fs, [F?|Fs?]).
+procedure willed(Abs?, Agent?, Vol?, Abs).
+willed([], _, _, []).
+willed([ab(Q, K, St, Ws, Vs, Xs)|As], P, I, [ab(Q?, K?, St?, Ws1?, Vs?, Xs?)|As?]) :- P? =?= Q? | with(I?, Ws?, Ws1).
+willed([A|As], P, I, [A?|Bs?]) :- otherwise | willed(As?, P?, I?, Bs).
+procedure unwilled(Abs?, Agent?, Vol?, Abs).
+unwilled([], _, _, []).
+unwilled([ab(Q, K, St, Ws, Vs, Xs)|As], P, I, [ab(Q?, K?, St?, Ws1?, Vs?, Xs?)|As?]) :- P? =?= Q? | without(I?, Ws?, Ws1).
+unwilled([A|As], P, I, [A?|Bs?]) :- otherwise | unwilled(As?, P?, I?, Bs).
+procedure add_vote(Abs?, Agent?, Att?, Abs).
+add_vote([], _, _, []).
+add_vote([ab(Q, K, St, Ws, Vs, Xs)|As], P, E, [ab(Q?, K?, St?, Ws?, [E?|Vs?], Xs?)|As?]) :- P? =?= Q? | true.
+add_vote([A|As], P, E, [A?|Bs?]) :- otherwise | add_vote(As?, P?, E?, Bs).
+%% Whether the agent wills the volition of the act, or does not guard the act.
+procedure abs_wills(Agent?, Act?, Abs?, YesNo).
+abs_wills(_, _, [], no).
+abs_wills(P, G, [ab(Q, _, _, Ws, _, _)|_], B?) :- P? =?= Q? | willing_for(Q?, G?, Ws?, B).
+abs_wills(P, G, [_|As], B?) :- otherwise | abs_wills(P?, G?, As?, B).
+%% Each guard wills the volition of the act, or voted yes on the attempt.
+procedure all_willed(Agents?, Agent?, Att?, Act?, Abs?, Faults?, Faults).
+all_willed([], _, _, _, _, Fs, Fs?).
+all_willed([X|Xs], P, E, G, As, F0, Fs?) :- ground(X?), ground(P?), ground(E?), ground(G?), ground(As?) |
+    abs_wills(X?, G?, As?, A), voted(As?, X?, E?, B), either(A?, B?, C), fault_if(C?, not_willed(X?, G?), F0?, F1), all_willed(Xs?, P?, E?, G?, As?, F1?, Fs).
+procedure either(YesNo?, YesNo?, YesNo).
+either(yes, _, yes).
+either(no, B, B?).
+%% The conditions of the act hold at each agent of it.
+procedure all_true(Agents?, Act?, Abs?, Faults?, Faults).
+all_true([], _, _, Fs, Fs?).
+all_true([X|Xs], G, As, F0, Fs?) :- ground(X?), ground(G?), ground(As?) | abs_true(X?, G?, As?, A), fault_if(A?, not_true(X?, G?), F0?, F1), all_true(Xs?, G?, As?, F1?, Fs).
+procedure abs_true(Agent?, Act?, Abs?, YesNo).
+abs_true(_, _, [], no).
+abs_true(P, G, [ab(Q, K, St, _, _, _)|_], B?) :- P? =?= Q?, ground(Q?) | conds(G?, Q?, Ls), solve(Ls?, Q?, K?, St?, [[]], Es), some_env(Es?, B).
+abs_true(P, G, [_|As], B?) :- otherwise | abs_true(P?, G?, As?, B).
+procedure all_change(Agents?, Act?, Abs?, Abs).
+all_change([], _, As, As?).
+all_change([X|Xs], G, As, Bs?) :- ground(G?) | abs_change(As?, X?, G?, A1), all_change(Xs?, G?, A1?, Bs).
+procedure abs_change(Abs?, Agent?, Act?, Abs).
+abs_change([], _, _, []).
+abs_change([ab(Q, K, St, Ws, Vs, Xs)|As], P, G, [ab(Q?, K?, St1?, Ws1?, Vs?, Xs?)|As?]) :- P? =?= Q?, ground(Q?), ground(G?) | changes(G?, Q?, Hs), change(Hs?, St?, St1), unwill(G?, Ws?, Ws1).
+abs_change([A|As], P, G, [A?|Bs?]) :- otherwise | abs_change(As?, P?, G?, Bs).
+
+%% At the end each show is replayed, and no act of a volition that its guards will may be taken.
+procedure at_end(Check?, Check).
+at_end(ck(As, Es, N, Fs), ck(As?, Es?, N?, Fs2?)) :- ground(As?) | left(As?, Fs?, F1), live_each(As?, As?, F1?, Fs2).
+procedure left(Abs?, Faults?, Faults).
+left([], Fs, Fs?).
+left([ab(_, _, _, _, _, [])|As], Fs, Gs?) :- left(As?, Fs?, Gs).
+left([ab(P, _, _, _, _, [X|_])|As], Fs, Gs?) :- left(As?, [not_checked(P?, X?)|Fs?], Gs).
+procedure live_each(Abs?, Abs?, Faults?, Faults).
+live_each([], _, Fs, Fs?).
+live_each([ab(P, _, _, Ws, _, _)|Bs], As, F0, Fs?) :- ground(P?), ground(As?) | live_vols(Ws?, As?, F0?, F1), frees(P?, Cs), live_cands(Cs?, As?, F1?, F2), live_each(Bs?, As?, F2?, Fs).
+procedure live_vols(Vols?, Abs?, Faults?, Faults).
+live_vols([], _, Fs, Fs?).
+live_vols([I|Is], As, F0, Fs?) :- ground(As?) | cands_of(I?, Cs), live_cands(Cs?, As?, F0?, F1), live_vols(Is?, As?, F1?, Fs).
+procedure live_cands(Cands?, Abs?, Faults?, Faults).
+live_cands([], _, Fs, Fs?).
+live_cands([cand(P, S, Ls)|Cs], As, F0, Fs?) :- ground(As?) | abs_acts(As?, P?, S?, Ls?, Gs), live_acts(Gs?, As?, F0?, F1), live_cands(Cs?, As?, F1?, Fs).
+procedure abs_acts(Abs?, Agent?, Shape?, Lits?, Acts).
+abs_acts([], _, _, _, []).
+abs_acts([ab(Q, K, St, _, _, _)|_], P, S, Ls, Gs?) :- P? =?= Q? | solve(Ls?, Q?, K?, St?, [[]], Es), shaped(Es?, S?, [], Gs).
+abs_acts([_|As], P, S, Ls, Gs?) :- otherwise | abs_acts(As?, P?, S?, Ls?, Gs).
+procedure live_acts(Acts?, Abs?, Faults?, Faults).
+live_acts([], _, Fs, Fs?).
+live_acts([G|Gs], As, F0, Fs?) :- ground(G?), ground(As?) | sides_of(G?, S), parties(S?, Qs, Ps, _), all_will(Qs?, G?, As?, A), all_hold(Ps?, G?, As?, B), both(A?, B?, C), opposite(C?, D), fault_if(D?, not_live(G?), F0?, F1), live_acts(Gs?, As?, F1?, Fs).
+procedure all_will(Agents?, Act?, Abs?, YesNo).
+all_will([], _, _, yes).
+all_will([X|Xs], G, As, B?) :- ground(G?), ground(As?) | abs_wills(X?, G?, As?, A), all_will(Xs?, G?, As?, C), both(A?, C?, B).
+procedure all_hold(Agents?, Act?, Abs?, YesNo).
+all_hold([], _, _, yes).
+all_hold([X|Xs], G, As, B?) :- ground(G?), ground(As?) | abs_true(X?, G?, As?, A), all_hold(Xs?, G?, As?, C), both(A?, C?, B).

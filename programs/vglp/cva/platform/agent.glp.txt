@@ -47,8 +47,8 @@ Request ::= undertake ; meet(Agent) ; request(Vol) ; cancel(Vol).
 About   ::= attempt(Att, Act) ; greeting(Agent).
 Input   ::= person(Request) ; approval(About, YesNo) ; net(Net) ; own.
 Inputs  ::= [] ; [Input | Inputs].
-%% What the agent goal shows: each input that it read, and each own act that it took.
-Show    ::= read(Agent, Input) ; took(Agent, Deed).
+%% What the agent goal shows: each input that it read, each volition that its person comes to be willing or no more willing by it, and each own act that it took.
+Show    ::= read(Agent, Input) ; took(Agent, Deed) ; wills(Agent, Vol) ; unwills(Agent, Vol).
 Shows   ::= [] ; [Show | Shows].
 
 %% --- The agent state --------------------------------------------------------
@@ -593,9 +593,10 @@ do(withdrawal(E, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, _, V, H, 
 do(wounded(E, G, X), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, _, V, H, R, D), A, C),
    st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, Pr?, Rc2?, free, V?, H?, R?, D?), A?, C?), O?, O1) :- ground(E?), ground(G?), ground(Me?) |
     without(att(E?, G?), Rc?, Rc1), without(wound(E?, X?), Rc1?, Rc2), voters_but(G?, Me?, Ys), to_all(Ys?, abort(E?), O, O1?).
-do(closes(E, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C),
-   st(who(Me?, Kd?, U?), St1?, pr(Ws1?, M?, S?, K?, N?, Pr?, Rc2?, By1?, V?, H?, R?, D?), A?, C?), O?, O) :- ground(E?), ground(G?), ground(Me?) |
-    changes(G?, Me?, Hs), change(Hs?, St?, St1), votes_on(G?, Me?, B), closed_will(B?, G?, Ws?, Ws1), of_attempt(Rc?, E?, Rc1), without(wound(E?, Me?), Rc1?, Rc2), released(By?, E?, By1).
+do(closes(E, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), asks(Sn, Rv, As, No), C),
+   st(who(Me?, Kd?, U?), St1?, pr(Ws1?, M?, S?, K?, N?, Pr?, Rc2?, By1?, V?, H?, R?, D?), asks(Sn?, Rv?, As1?, No1?), C?), O?, O) :- ground(E?), ground(G?), ground(Me?) |
+    changes(G?, Me?, Hs), change(Hs?, St?, St1), votes_on(G?, Me?, B), closed_will(B?, G?, Ws?, Ws1), of_attempt(Rc?, E?, Rc1), without(wound(E?, Me?), Rc1?, Rc2),
+    without(E?, As?, As1), without(E?, No?, No1), released(By?, E?, By1).
 do(closes_abort(E, _), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), asks(Sn, Rv, As, No), C),
    st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, Pr?, Rc2?, By1?, V?, H?, R?, D?), asks(Sn?, Rv?, As1?, No1?), C?), O?, O) :- ground(E?), ground(Me?) |
     of_attempt(Rc?, E?, Rc1), without(wound(E?, Me?), Rc1?, Rc2), without(E?, As?, As1), without(E?, No?, No1), released(By?, E?, By1).
@@ -841,11 +842,24 @@ ask_next(_, _, In, In?) :- otherwise | true.
 %% agent(In, Out, Own, Show, S): the input stream, the network output, the writer of the own inputs, what it shows, and the agent state.
 procedure agent(Inputs?, Nets, Inputs, Shows, State?).
 agent([], [], [], [], _).
-agent([I|In], Out?, Own?, [read(Me?, I?)|Sh?], S) :- ground(I?) |
-    at_reading(I?, S?, Me0, S1), twice(Me0?, Me, Me1), read(I?, S1?, S2, Out, Out1?), copy(S2?, S3, S4), greetings(I?, S3?, Qs), twice(Me1?, Me2, Me3),
-    ask_next(I?, Me2?, In?, In1), ask(Qs?, Me3?, In1?, In2), step(In2?, Out1, Own, Sh, S4?).
-procedure twice(Agent?, Agent, Agent).
-twice(X, X?, X?) :- ground(X?) | true.
+agent([I|In], Out?, Own?, [read(Me?, I?)|Sh?], S) :- ground(I?), ground(S?) |
+    at_reading(I?, S?, Me, S1), read(I?, S1?, S2, Out, Out1?), asks_after(I?, S?, S2?, In?, In1, Sh, Sh1?, S3), step(In1?, Out1, Own, Sh1, S3?).
+%% After an input: the volitions that it changed are shown, and the questions that it brings are asked.
+procedure asks_after(Input?, State?, State?, Inputs?, Inputs, Shows, Shows?, State).
+asks_after(I, S0, S, In, In2?, Sh?, Sh1, S?) :- ground(I?), ground(S?) |
+    greetings(I?, S?, Qs), me_of(S?, Me, _), new_wills(S0?, S?, Sh, Sh1?), ask_next(I?, Me?, In?, In1), ask(Qs?, Me?, In1?, In2).
+procedure new_wills(State?, State?, Shows, Shows?).
+new_wills(st(_, _, pr(Ws, _, _, _, _, _, _, _, _, _, _, _), _, _), st(who(Me, _, _), _, pr(Vs, _, _, _, _, _, _, _, _, _, _, _), _, _), Sh?, Sh1) :- ground(Ws?), ground(Vs?), ground(Me?) |
+    more_wills(Vs?, Ws?, Me?, Sh, Sh2?), less_wills(Ws?, Vs?, Me?, Sh2, Sh1?).
+procedure more_wills(Vols?, Vols?, Agent?, Shows, Shows?).
+more_wills([], _, _, Sh?, Sh).
+more_wills([I|Is], Ws, Me, Sh?, Sh1) :- ground(I?), ground(Ws?), ground(Me?) | in(I?, Ws?, B), will_show(B?, wills(Me?, I?), Sh, Sh2?), more_wills(Is?, Ws?, Me?, Sh2, Sh1?).
+procedure less_wills(Vols?, Vols?, Agent?, Shows, Shows?).
+less_wills([], _, _, Sh?, Sh).
+less_wills([I|Is], Ws, Me, Sh?, Sh1) :- ground(I?), ground(Ws?), ground(Me?) | in(I?, Ws?, B), will_show(B?, unwills(Me?, I?), Sh, Sh2?), less_wills(Is?, Ws?, Me?, Sh2, Sh1?).
+procedure will_show(YesNo?, Show?, Shows, Shows?).
+will_show(yes, _, Sh?, Sh).
+will_show(no, X, [X?|Sh?], Sh).
 %% The agent, and the state with the count at the reading; an own input that is read is unread no more.
 procedure at_reading(Input?, State?, Agent, State).
 at_reading(own, st(who(Me, Kd, U), St, P, A, sched(N, Ws, _, _, Sd)), Me?, st(who(Me?, Kd?, U?), St?, P?, A?, sched(N?, Ws?, N?, no, Sd?))) :- ground(Me?), integer(N?) | true.
