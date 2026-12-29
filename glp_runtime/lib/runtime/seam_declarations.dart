@@ -43,6 +43,9 @@ class SeamDeclarations {
   void peer(String key) =>
       _put('peer:$key', StandingDeclaration(SeamDeclarationKind.peer, [key]));
 
+  /// Whether the peer of hex [key] is declared and not since retired.
+  bool hasPeer(String key) => _standing.containsKey('peer:$key');
+
   /// `retire(peer(P))`: the peer of hex [key] and any address recorded for it.
   void removePeer(String key) {
     _standing.remove('peer:$key');

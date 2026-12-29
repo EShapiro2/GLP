@@ -13,13 +13,17 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/app_cards.dart';
 import 'package:glp_multiagent/superapp_apps.dart';
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
 import 'package:glp_multiagent/manifests/superapp_ui.dart';
 import 'package:glp_multiagent/superapp_host.dart';
 import 'package:glp_multiagent/ui_runtime/bridge.dart';
+import 'package:glp_multiagent/ui_runtime/construct_family.dart' show constructKey;
+import 'package:glp_multiagent/ui_runtime/described.dart' show DescribedScreen, describedKey;
 import 'package:glp_multiagent/ui_runtime/runtime.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
+import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
 import 'package:glp_runtime/wire/artefact.dart' show Artefact;
@@ -228,8 +232,8 @@ void main() {
     expect('${out.stdout}${out.stderr}', contains('gsg.glpw'));
   });
 
-  Future<_Phone> phone(String name) async {
-    final kp = generateKeyPair();
+  Future<_Phone> phone(String name, {AirKeyPair? of, AgentStateStore? store}) async {
+    final kp = of ?? generateKeyPair();
     final net = AirNetwork(kp, air);
     final host = SuperAppHost(
       agentId: name,
@@ -238,6 +242,7 @@ void main() {
       network: net,
       manifest: superappManifest,
       installedApp: air.application,
+      stateStore: store,
     );
     final p = _Phone(name, host, net);
     host.onAppsChange = p._changed;
@@ -254,9 +259,13 @@ void main() {
   });
 
   late _Phone alice, bob;
+  final dir = Directory('$programs/tests').createTempSync('glp_apps_');
+  tearDownAll(() => dir.deleteSync(recursive: true));
+  final aliceKey = generateKeyPair();
+  final aliceState = FileAgentStateStore('${dir.path}/alice.state');
 
   test('two phones meet and befriend in Nearby', () async {
-    alice = await phone('alice');
+    alice = await phone('alice', of: aliceKey, store: aliceState);
     bob = await phone('bob');
     alice.request(const GAtom('open_place'));
     bob.request(const GAtom('open_place'));
@@ -361,4 +370,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);
   });
+
+  testWidgets('each phone draws Friendship by its card, programs/gce/ui/Friendship.ui.json (GUI\'s paper, '
+      '"Implementation", "The app"): Alice taps Befriend on Bob\'s screen, Bob is asked on his and says yes, '
+      'and they are friends', (tester) async {
+    final cards = AppCards.readSync('$programs/self.glp', onFault: (e, _) => fail('$e'));
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    Future<void> open(_Phone p) async {
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: SuperAppScreens(key: ValueKey(p.name), host: p.host, home: const Text('home'), appScreen: cards.screen))));
+      await tester.tap(find.byKey(const ValueKey('superapp:tab:friendship')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DescribedScreen), findsOneWidget);
+    }
+    Future<void> tap(Finder f) async {
+      expect(f, findsOneWidget);
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      // Outside the test's zone: the agent takes the act there, and goes on when the test has ended.
+      await tester.runAsync(() => tester.tap(f));
+      await tester.pumpAndSettle();
+    }
+    bool friend(_Phone p, String k) {
+      final v = p.host.apps['friendship']!.bridge.construct(0)!.view;
+      final view = (v as GList).items.lastWhere((x) => x is GStruct && x.functor == 'view') as GStruct;
+      return (view.args[1] as GList).items.any((a) =>
+          a is GStruct && a.functor == 'friend' && a.args.any((x) => x is GAtom && x.name == k));
+    }
+    Future<void> until(_Phone p, bool Function() test) async {
+      await tester.runAsync(() => p.until(test));
+      await tester.pumpAndSettle();
+    }
+    OpenConstruct? asked() => bob.host.apps['friendship']!.bridge.constructs
+        .where((c) => c.id != 0 && _questionIn(c.view) != null && !formatTerm(c.widget).contains('social_menu'))
+        .firstOrNull;
+
+    await open(alice);
+    expect(find.byKey(describedKey('mycode')), findsOneWidget, reason: 'her code, for another phone to scan');
+    // Back on the start screen leads home.
+    await tap(find.byKey(describedKey('exit')));
+    expect(find.text('home'), findsOneWidget);
+    await open(alice);
+    expect(friend(alice, bob.key), isFalse);
+    // Bob among her contacts, by his key, and his screen.
+    final his = formatTerm(GAtom(bob.key));
+    await tap(find.byKey(describedKey('row:$his')));
+    await tap(find.byKey(describedKey('act:befriend:$his')));
+    await until(bob, () => asked() != null);
+    await open(bob);
+    await tap(find.descendant(
+        of: find.byKey(constructKey(asked()!.id)),
+        matching: find.byWidgetPredicate((w) => w is ElevatedButton && w.child is Text && (w.child! as Text).data == 'yes')));
+    await until(bob, () => friend(bob, alice.key));
+    await until(alice, () => friend(alice, bob.key));
+    expect(alice.errors, isEmpty);
+    expect(bob.errors, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  // A friend channel is of the agent's state, which the termination of the app keeps (IGLP,
+  // Implementation Notes, "Persistence"): what is written on it after a restart reaches the friend
+  // (GLP issue 206).
+  test('after Alice\'s app is terminated and started again, she invites Bob, her friend from before, '
+      'to a mini-app she installs then, and his home asks him', () async {
+    expect(await alice.host.save(), isTrue);
+    alice.host.dispose();
+    alice.net.leave();
+    phones.remove(alice);
+    alice = await phone('alice', of: aliceKey, store: aliceState);
+    expect(alice.host.agent.firstStart, isFalse);
+    expect(alice.host.apps.keys, contains('friendship'));
+    for (final p in [alice, bob]) {
+      p.request(const GStruct('install', [GAtom('second'), GString('gsg.glpw')]));
+    }
+    await alice.until(() => alice.invitationCard(bob.key, 'second') != null);
+    // The invitation has the mini-app's source identity, and Bob reads his own name for that source (agent.glp,
+    // app_of_source/4): both names here are of one source, so his install comes before the invitation.
+    await bob.until(() => bob.invitationCard(alice.key, 'second') != null);
+    alice.pickInvite(bob.key, 'second');
+    await bob.until(() => bob.inviteCard() != null);
+    expect(formatTerm(bob.inviteCard()!.view), allOf(contains('second'), contains(alice.key)));
+    bob.acceptInvite();
+    await alice.until(() => alice.host.apps['second']?.bridge.construct(0) != null);
+    await bob.until(() => bob.host.apps['second']?.bridge.construct(0) != null);
+    expect(alice.errors, isEmpty);
+    expect(bob.errors, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

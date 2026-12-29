@@ -1,5 +1,5 @@
 Encounters
 Interface pragmas.
 Look: 📶, network
-Nearby: those nearby.
+Encountered: those encountered.
 Open place: Alice [Open place] [Close place]

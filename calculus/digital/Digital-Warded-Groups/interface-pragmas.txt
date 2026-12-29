@@ -10,10 +10,10 @@ A ward's group: Wendy [Ward create] <name>
 A ward's memberships: Bob [Ward join]
   Alice: Bob asks that your ward Wendy join the group.
   Alice [Guardian join]
-  Wendy [Wards join] <guardian>
-  Will: Wendy asks you to join the group.
-  Alice: Wendy asks that Will join the group.
-  Bob: Wendy asks that your ward Will join the group.
+  Alice [Wards join] <group>
+  Wendy: Alice asks that Will join your group.
+  Will: Alice asks you to join Wendy's group.
+  Bob: Alice asks that your ward Will join Wendy's group.
   Wendy [Wards of one guardian join]
   Will: Wendy asks you to join the group.
   Alice: Wendy asks that Will join the group.

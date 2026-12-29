@@ -1170,6 +1170,27 @@ check_ndecl(NC, Rf, Ev, Pm, V?) :- ground(NC?), ground(Rf?), ground(Ev?), ground
     check_decl(C?, NC?, Rf?, Ev?, Pm?, MHN?, V).
 
 % The faults of the form of a contract, for syntax.glp: those check_decl gives, but unsupplied.
+% The head is not empty (the Calculus, Definition Syntax): a literal with an
+% anonymous variable is one of the head, so a schema that only clears is formed.
+procedure head_empty(Contract?, Faults).
+head_empty([], []).
+head_empty([S|Ss], R?) :- ground(S?), ground(Ss?) |
+    sch_roles(S?, Rs),
+    heads_atoms(Rs?, A),
+    atoms_nonempty(A?, B),
+    sch_name(S?, Nm),
+    schema_change_fault(B?, Nm?, F1),
+    head_empty(Ss?, F2),
+    faults_app(F1?, F2?, R).
+
+procedure heads_atoms(RoleSpecs?, Atoms).
+heads_atoms([], []).
+heads_atoms([RS|Rs], R?) :- ground(RS?) |
+    rs_add(RS?, P), rs_marked_del(RS?, M),
+    heads_atoms(Rs?, T),
+    atoms_app(M?, T?, T1),
+    atoms_app(P?, T1?, R).
+
 exported procedure form_faults(NDeclared?, Faults).
 form_faults(D, M?) :- ground(D?) |
     ndecl_schemas(D?, NC),
@@ -1188,7 +1209,7 @@ form_faults1(NC, Rf, M?) :- ground(NC?), ground(Rf?) |
 
 procedure form_faults2(Contract?, Preds?, Faults?, Faults).
 form_faults2(C, Rf, MHN, M?) :- ground(C?), ground(Rf?), ground(MHN?) |
-    form_schemas(C?, M0),
+    head_empty(C?, M0),
     refl_schemas(C?, Rf?, M1),
     sgn_schemas(C?, M2),
     nt_schemas(C?, MT),

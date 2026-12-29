@@ -1,8 +1,8 @@
 Digital Place
 Digital Place is a subcontract of Digital Time.
-A *place* is where a person is.
-Alice is a person, Here and There places, Now a time.
-1. ■ Where a person is. Appear: Alice may appear at the place There at Now, provided Alice is a person and Alice has the current time Now. Go: Alice may go from the place Here to the place There at Now, provided Alice is a person and Alice has the current time Now.
+A *place* is where a party is.
+Alice is a party, Here and There places, Now a time.
+1. ■ Where a party is. Appear: Alice may appear at the place There at Now, provided Alice has the current time Now. Go: Alice may go from the place Here to the place There at Now, provided Alice has the current time Now.
 Logic pragmas.
 Vocabulary: x is at the place p since t = at(x,p,t).
 After x appears at the place p at t, which requires that x is not at the place any since any: x is at the place p since t.

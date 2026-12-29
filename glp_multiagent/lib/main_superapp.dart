@@ -29,6 +29,7 @@
 /// script, and it takes no such act.
 library;
 
+import 'app_cards.dart';
 import 'app_identity.dart' show installedApp;
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
@@ -120,6 +121,10 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
   /// The look of the Grassroots App's contract, once read; null until then.
   ContractLook? _look;
 
+  /// The cards the mini-apps' screens are drawn by (app_cards.dart), once
+  /// read; null until then.
+  AppCards? _cards;
+
   /// The app's own line, reported in a debuggable build.
   void _setStatus(String status) {
     _status = status;
@@ -178,11 +183,14 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       // The look the person's screen is drawn in, its contract's
       // ([superappContract]); a fault in reading it leaves the screen in the
       // plain theme and is reported, and the agent starts all the same.
+      Looks? looks;
       try {
-        _look = (await Looks.read(glp.rootSelfGlp)).of(superappContract);
+        looks = await Looks.read(glp.rootSelfGlp);
+        _look = looks.of(superappContract);
       } catch (e, stack) {
         _caught(e, stack);
       }
+      _cards = AppCards.readSync(glp.rootSelfGlp, looks: looks, onFault: _caught);
       final reporter = debugLogOn ? _reporter : null;
       final net = await PhoneNetwork.open(
           persona: _persona,
@@ -246,8 +254,11 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
             : 'Ready, with neither Bluetooth nor the local network');
       });
       // The agent's state is saved when the app goes to the background, and
-      // at no other time (IGLP d70ec2e, Implementation Notes, "Persistence";
-      // [SuperAppHost.save]); a crash loses what the agent did since.
+      // at no other time: a phone ends an application in the background with
+      // no notice, so the save there makes the end a graceful exit (IGLP
+      // eb40e65, Implementation Notes, "Persistence", When; [SuperAppHost.save]).
+      // A crash erases the local state: the agent restarts afresh, under the
+      // same key pair, in the next incarnation (Persistence, Restart).
       _background = AppLifecycleListener(onStateChange: (state) {
         if (state == AppLifecycleState.paused) {
           host.save().catchError((Object e, StackTrace stack) {
@@ -317,6 +328,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
                       // (superapp_apps.dart).
                       child: SuperAppScreens(
                         host: host,
+                        appScreen: _cards?.screen,
                         home: _look == null
                             ? AgentSurface(agentId: _persona, runtime: host.ui)
                             : Theme(
