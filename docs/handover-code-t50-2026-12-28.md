@@ -1,4 +1,4 @@
-# Code T50's handover, 2026-12-29 17:18 UTC
+# Code T50's handover, 2026-12-29 17:45 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
@@ -19,15 +19,16 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 ## Held
 
-Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres`, at its head, go then:
+Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres`, at its head, go then these branches, each at its head:
 
 - `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the first line and the other changes of the Logic pragmas from `spheres` (Calculus T32, 17:10 UTC).
 - GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m` 942db9cfd; then print Foundation, Nonprofit and Partnership.
-- GCE `claude/project-thread-1gjma6` 36e6ebbdd; GUI `claude/project-thread-m9hj8o` 1973d307b, the four cards.
-- GW `claude/gw-t7-w7-conditions` 422e3b819; print Websites and Public Websites.
-- GM `claude/project-thread-qlnybi` f1b9e9b69; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GCE `claude/project-thread-1gjma6` f0d1ce0cc; GUI `claude/project-thread-m9hj8o` 1973d307b, the four cards.
+- GW `claude/gw-t7-w7-conditions` 291580bb2; print Websites and Public Websites.
+- GM `claude/project-thread-qlnybi` 5b9c30e24, its `Matching.txt` on the conflict; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GRH, branch `GRH`, 4b5ad1420, four contracts.
 - GGGA `claude/ggga-t6-distrust` 97ae6d2fd; print; the rule of Distrust in `IFP_RULES` goes.
-- `IVMAT-buttons` 9d68a650c, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`.
+- `IVMAT-buttons` cb61159c4, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`.
 
 Print no platform of a contract that counts votes, and none of a subcontract, until the new compiler takes them; `main` keeps the apps that it has.
 
