@@ -36,4 +36,4 @@ Mirroring: Alice [Adopt] <addr>
   Alice [Push] [Abandon]
   Mira [Drop]
 Implementation pragmas
-Mirroring: an environment predicate, public_pages(Alice, Pages): Pages is the list of the public pages of Alice's website, each with its path, the homepage with the empty path, which Alice's app keeps current.
+Mirroring: an environment predicate, public_pages(Alice, Pages): Pages is one text, the public pages of Alice's website, each with its path, the homepage with the empty path, which Alice's app keeps current.
