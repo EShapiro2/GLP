@@ -374,11 +374,14 @@ RULES = [
     ('Warnings', 'contract.txt', 'of an incident, provided Alice is an officer of Orga and Orga', 'of an incident, provided Alice knows Bob, Alice is an officer of Orga and Orga'),
     ('Labelled Overlay', 'contract.txt', 'Alice, who has no Dave-pointer to her friend Bob,', 'Alice, who knows Dave and has no Dave-pointer to her friend Bob,'),
     ('Labelled Overlay', 'contract.txt', 'Alice, who knows Carol and either has', 'Alice, who knows Carol and Dave and either has'),
-    # The same, item 13: the names of the arbiters go to each participant (GO T20, arbiter-record.patch of GO-Grassroots-Organisations)
-    ('Community Network', 'contract.txt', '2. ■ Arbitration. Raise: ', '2. ■ Arbitration. The names of the arbiters go to each participant. Raise: '),
-    ('Community Network', 'logic-pragmas.txt', '2. ■ Arbitration. Raise: Alice', '2. ■ Arbitration. Send arbiter: The arbiter Carol of Orga goes to Bob, provided Carol is an arbiter of Orga and Orga has Bob as a participant. Raise: Alice'),
-    ('Community Network', 'logic-pragmas.txt', 'Vocabulary: z has the stake', 'Vocabulary: x has w as an arbiter of z = arbiter_of(x,w,z); z has sent its arbiter w to y = arbiter_sent(z,w,y); w serves y as an arbiter of z = serves(w,y,z); z has the stake'),
-    ('Community Network', 'logic-pragmas.txt', "\nAfter x raises to w x's dispute", "\nAfter the arbiter w of z goes to y, which requires that z has not sent its arbiter w to y: y has w as an arbiter of z, w serves y as an arbiter of z and z has sent its arbiter w to y.\nAfter x raises to w x's dispute"),
+    ('Community Network', 'contract.txt', '2. ■ Arbitration. Raise:',      # Udi, 2026-12-29 12:14 UTC, Calculus record item 343, item 13 of file 102
+     '2. ■ Arbitration. The names of the arbiters go to each participant. Raise:'),
+    ('Community Network', 'logic-pragmas.txt', '2. ■ Arbitration. Raise:',      # a participant holds who the arbiters are, as they hold the stake (GO T20, 2026-12-28)
+     '2. ■ Arbitration. Send arbiter: The arbiter Carol of Orga goes to Bob, provided Carol is an arbiter of Orga and Orga has Bob as a participant. Raise:'),
+    ('Community Network', 'logic-pragmas.txt', 'z has c as its community = community(z,c); x has n',
+     'z has c as its community = community(z,c); x has w as an arbiter of z = arbiter_of(x,w,z); z has sent its arbiter w to y = arbiter_sent(z,w,y); w serves y as an arbiter of z = serves(w,y,z); x has n'),
+    ('Community Network', 'logic-pragmas.txt', "has sent its current stake to y.\nAfter x raises to w x's dispute",
+     "has sent its current stake to y.\nAfter the arbiter w of z goes to y, which requires z has not sent its arbiter w to y: y has w as an arbiter of z, w serves y as an arbiter of z and z has sent its arbiter w to y.\nAfter x raises to w x's dispute"),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
