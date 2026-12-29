@@ -1,15 +1,15 @@
 % Gossip: the contract, the one copy, its owner's.
 % Owner: GM (Udi, 2026-11-19, approving the text, reported by the coordinator; Udi, 2026-11-20, "yes" to writing it, in the thread Grassroots Matching).
 % Paper: GM, Anonymous Grassroots Matching, in preparation (EShapiro2/GM-Grassroots-Matching), which prints it in its box.
-% Last changed: 2026-12-29, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the Logic pragmas have the rest of the budget with no name of its own, as on GLP branch spheres at 8c39dbf40; before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's, written by adopt.py on 2026-11-21; no Interface pragmas yet.
+% Last changed: 2026-12-29, GM T4: the first line is as Udi approved it, 2026-12-20 17:40 UTC (Calculus record item 296, docs/marked-changes-77-2026-12-20.md, item 5); before, the same day, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the Logic pragmas have the rest of the budget with no name of its own, as on GLP branch spheres at 8c39dbf40; before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's, written by adopt.py on 2026-11-21; no Interface pragmas yet.
 Gossip
-Gossip inherits from Friendship.
+Gossip is a subcontract of Friendship.
 *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
 Alice and Bob are persons.
 1. ■ Post: Alice may make a post.
 2. ■ Tell: Alice who holds a post, the budget of which covers the cost, may forward it to her friend Bob with a part of the rest of the budget, both according to the gossip protocol.
 Logic pragmas
-Gossip inherits from Friendship.
+Gossip is a subcontract of Friendship.
 *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
 Alice and Bob are persons, Post a post, Budget and Part numbers.
 1. ■ Post: Alice may make Post with the budget Budget, provided Alice sees that Budget is a budget of a new post.
