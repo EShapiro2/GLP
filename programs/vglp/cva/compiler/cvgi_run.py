@@ -59,7 +59,51 @@ SCENARIOS = {
     'no_guard': dict(persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
         ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('meet', ('bob', 'alice')),
         ('clear', ('alice', 'bob')), ('clear', ('bob', 'alice'))]),
+    # the test contract coins: a counted predicate, a removal with the anonymous variable, an issuer who may be the payer
+    # or the payee, a phrase computed from the coins that an agent holds, and Give, an act with no guard
+    'coins': dict(persons=['alice', 'bob', 'carol'], others=[], meets=[('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol')], acts=[
+        ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('undertake_p', ('carol',)),
+        ('meet', ('alice', 'bob')), ('meet', ('bob', 'carol')), ('meet', ('alice', 'carol')),
+        ('issue', ('alice', '3')), ('issue', ('bob', '2')),
+        ('pay', ('alice', 'bob', 'alice', '2')), ('pay', ('bob', 'carol', 'alice', '1')), ('pay', ('bob', 'alice', 'alice', '1')), ('pay', ('bob', 'carol', 'bob', '2')),
+        ('discard', ('bob', 'alice')), ('discard', ('carol', 'alice')), ('ask', ('bob', 'alice')), ('ask', ('alice', 'bob'))]),
 }
+
+# the algorithms of the computable phrases of the test contracts, on the local state c of the agent a
+ALGORITHMS = {'rich': lambda c, a: sum(number(g[-1]) for g in c.get('coin', ())) >= 4}
+
+ANY = ('c', "'_'")          # the constant that is in place of an anonymous variable in the head of an act
+
+
+def image(t, env):
+    """The ground term of t, with the constant ANY in place of each anonymous variable."""
+    return ANY if t[0] == '_' else ('f', t[1], tuple(image(a, env) for a in t[2])) if t[0] == 'f' and t[1] != 'set' else ground(t, env)
+
+
+def covers(t, g):
+    """The ground term g is t with a term in place of each ANY."""
+    return t in (ANY, g) or t[0] == g[0] == 'f' and t[1] == g[1] and len(t[2]) == len(g[2]) and all(map(covers, t[2], g[2]))
+
+
+def alter(s, neg, args, counted):
+    """The set s of the arguments of the atoms of a predicate, after a literal of a head: the Calculus, "Configurations"."""
+    if neg:
+        gone = {g for g in s if all(map(covers, args[:-1] if counted else args, g))}
+        if counted and args[-1] != ANY:
+            for g in list(gone):
+                m = number(g[-1]) - number(args[-1])
+                assert m >= 0, 'a removal of more than there is'
+                s.discard(g)
+                if m:
+                    s.add(g[:-1] + (('c', str(m)),))
+        else:
+            s -= gone
+    elif counted:
+        old = [g for g in s if g[:-1] == args[:-1]]
+        s -= set(old)
+        s.add(args[:-1] + (('c', str(number(args[-1]) + sum(number(g[-1]) for g in old))),))
+    else:
+        s.add(args)
 
 
 def amended(head):
@@ -198,6 +242,9 @@ class Contract:
     def prim(self, l):
         return l[2] == 'undertake' or self.decl[l[2]]['kind'] == 'primitive'
 
+    def counted(self, pred):
+        return pred in self.decl and 'counted' in self.decl[pred]['mods']
+
     def reflexive(self, pred):
         return pred in self.decl and 'reflexive' in self.decl[pred]['mods']
 
@@ -220,6 +267,16 @@ class World:
 
     def empty(self, a):
         return not any(self.c[a].values())
+
+    def true(self, a, pred, ts, env):
+        """The extensions of env by which the primitive atom of pred with the terms ts is true at a."""
+        for g in self.model(a, pred):
+            if self.con.counted(pred) and ts[-1] != ('_',):
+                n = close(ts[-1], env)
+                for m in [n] if n and number(n) <= number(g[-1]) else [] if n else [('c', str(k + 1)) for k in range(number(g[-1]))]:
+                    yield from matches(ts, tuple(g[:-1]) + (m,), env)
+            else:
+                yield from matches(ts, g, env)
 
     def has(self, a, pred, args):
         return args in self.c[a].get(pred, ())
@@ -246,16 +303,19 @@ class World:
                     yield dict(env, **{ts[2][1]: ('c', n)})
                 elif (ground(ts[2], env) == ('c', n)) != neg:
                     yield env
+            elif pred in ALGORITHMS:
+                a = env[ts[0][1]][1]
+                if ALGORITHMS[pred](self.c[a], a, *(ground(t, env) for t in ts[1:])) != neg:
+                    yield env
             else:
                 raise NotImplementedError('the computable predicate ' + pred)
             return
         a = env[ts[0][1]][1]
         found = False
-        for g in self.model(a, pred):
-            for e in matches(ts[1:], g, env):
-                found = True
-                if not neg:
-                    yield e
+        for e in self.true(a, pred, ts[1:], env):
+            found = True
+            if not neg:
+                yield e
         if neg and not found:
             yield env
 
@@ -266,7 +326,7 @@ class World:
             return None                                  # not proper
         head = []
         for l in imp['head']:
-            a, args = env[l[3][0][1]][1], tuple(ground(t, env) for t in l[3][1:])
+            a, args = env[l[3][0][1]][1], tuple(image(t, env) for t in l[3][1:])
             head.append((l[1], a, l[2], args))
         for x in imp['agents']:
             a = env[x][1]
@@ -283,7 +343,7 @@ class World:
             return False
         for k, l in imp['needs']:
             if k not in seen:
-                seen[k] = any(True for a in self.P for g in self.model(a, l[2]) for _ in matches(l[3], (('c', a),) + tuple(g), {}))
+                seen[k] = any(True for a in self.P for e in matches(l[3][:1], (('c', a),), {}) for _ in self.true(a, l[2], l[3][1:], e))
             if not seen[k]:
                 return False
         return True
@@ -324,8 +384,7 @@ class World:
 
     def take(self, head, vol, guarded):
         for neg, a, pred, args in amended(head):
-            s = self.c[a].setdefault(pred, set())
-            (s.discard if neg else s.add)(args)
+            alter(self.c[a].setdefault(pred, set()), neg, args, self.con.counted(pred))
         self.W = {(p, j) for (p, j) in self.W if j != vol}
 
 
@@ -345,13 +404,14 @@ class Sigma:
         """The ground head of the act of the implication name with the tuple t, its participants and its volition."""
         s = self.con.source[name]
         env = dict(zip(self.con.acts[name]['tvars'], t[2]))
-        head = frozenset((l[1], env[l[3][0][1]][1], l[2], tuple(ground(a, env) for a in l[3][1:])) for l in s['head'])
+        head = frozenset((l[1], env[l[3][0][1]][1], l[2], tuple(image(a, env) for a in l[3][1:])) for l in s['head'])
+        head = frozenset(l for l in head if l[0] or not (self.con.reflexive(l[2]) and l[3] == (('c', l[1]),)))        # the head of an act
         parts = frozenset(env[x][1] for x in s['agents'])
         return head, parts, (parts, head), env, s
 
     def value(self):
         w = self.w
-        c = {x: {(pred if pred != 'undertook' else 'undertake', args) for pred, s in w.c[x].items() if pred in self.preds or pred == 'undertook' for args in s} for x in w.P}
+        c = {x: {pred if pred != 'undertook' else 'undertake': set(s) for pred, s in w.c[x].items() if pred in self.preds or pred == 'undertook'} for x in w.P}
         due = {x: [] for x in w.P}
         for x in w.P:
             for (m,) in w.c[x].get('rec', ()):
@@ -367,7 +427,7 @@ class Sigma:
                 duevol[x].add(vol)
                 for neg, a, pred, args in amended(head):
                     if a == x:
-                        (c[x].discard if neg else c[x].add)((pred, args))
+                        alter(c[x].setdefault(pred, set()), neg, args, self.con.counted(pred))
         W = set()
         for x in w.P:
             vols = set()
@@ -385,15 +445,20 @@ class Sigma:
                         if x in [env[g][1] for g in s['guards']]:
                             vols.add(vol)
             W |= {(x, v) for v in vols if v not in duevol[x]}
-        return {x: frozenset(c[x]) for x in w.P}, frozenset(W)
+        return {x: frozenset((pred, args) for pred, s in c[x].items() for args in s) for x in w.P}, frozenset(W)
 
     def ready(self, c, name, t):
         """Is the act of name with t ready in the configuration c of the contracts?  A reason if it is not."""
         w, con = self.w, self.con
         head, parts, vol, env, s = self.act(name, t)
-        vals = [env[x] for x, ag in zip(con.acts[name]['tvars'], con.acts[name]['agent']) if ag]
-        if len(set(vals)) != len(vals):
-            return 'not proper'
+        # an act by the Calculus: two variables with one agent are possibly one, and the implication with one variable in
+        # their place is well-formed and creates the agents that the implication creates
+        over = [x for x, ag in zip(con.acts[name]['tvars'], con.acts[name]['agent']) if ag]
+        for x, y in itertools.combinations(over, 2):
+            if env[x] == env[y] and (frozenset((x, y)) not in con.acts[name].get('one', ()) or x in s['created'] or y in s['created']):
+                return 'not proper: %s and %s' % (x, y)
+        if any(neg and con.reflexive(pred) and args == (('c', a),) for neg, a, pred, args in head):
+            return 'not proper: a removal of an atom of a reflexive predicate'
         old = w.c
         w.c = {x: {} for x in w.P}
         for x in w.P:
@@ -442,10 +507,13 @@ class Sigma:
             for g in s['guards']:
                 if (e[g][1], vol) not in W0:
                     return 'the act of %s is not willed for %s' % (name, e[g][1])
-            c2 = {x: set(c0[x]) for x in c0}
+            c2 = {x: {} for x in c0}
+            for x in c0:
+                for pred, args in c0[x]:
+                    c2[x].setdefault(pred, set()).add(args)
             for neg, a, pred, args in amended(head):
-                (c2[a].discard if neg else c2[a].add)((pred, args))
-            if {x: frozenset(c2[x]) for x in c2} != c1:
+                alter(c2[a].setdefault(pred, set()), neg, args, self.con.counted(pred))
+            if {x: frozenset((pred, args) for pred, s2 in c2[x].items() for args in s2) for x in c2} != c1:
                 return 'the act of %s does not produce the configuration' % name
             if frozenset((p, j) for (p, j) in W0 if j != vol) != W1:
                 return 'the act of %s: the wills are not those of W with no pair of its volition' % name
@@ -474,9 +542,10 @@ def candidates(con, world, sc):
             for name, t in sc['acts']:
                 s = con.source[name]
                 env = {x: ('c', a) for x, a in zip(con.acts[name]['tvars'], t)}
-                parts = ('f', 'set', tuple(sorted(env[x] for x in s['agents'])))
-                lits = ('f', 'set', tuple(sorted(
-                    (lambda g: ('f', 'not', (g,)) if l[1] else g)(('f', l[2] if l[2] != 'undertake' else 'undertook', tuple(ground(a, env) for a in l[3]))) for l in s['head'])))
+                parts = ('f', 'set', tuple(sorted({env[x] for x in s['agents']})))
+                atoms = {(l[1], ('f', l[2] if l[2] != 'undertake' else 'undertook', tuple(image(a, env) for a in l[3]))) for l in s['head']
+                         if l[1] or not (con.reflexive(l[2]) and len(l[3]) == 2 and env[l[3][0][1]] == image(l[3][1], env))}
+                lits = ('f', 'set', tuple(sorted(('f', 'not', (g,)) if neg else g for neg, g in atoms)))
                 i = ('f', 'vol', (parts, lits))
                 for y in s['guards']:
                     for e in matches(lit[3], (env[y], i), {}):
@@ -485,7 +554,7 @@ def candidates(con, world, sc):
                             e2 = dict(e)
                             e2.update({x: ('c', a) for x, a in zip(others, vals)})
                             try:
-                                head = frozenset((l[1], e2[l[3][0][1]][1], l[2], tuple(ground(a, e2) for a in l[3][1:])) for l in imp['head'])
+                                head = frozenset((l[1], e2[l[3][0][1]][1], l[2], tuple(image(a, e2) for a in l[3][1:])) for l in imp['head'])
                             except KeyError:
                                 continue
                             out.append((env[y][1], (frozenset(e2[x][1] for x in imp['agents']), head), imp['rule']))

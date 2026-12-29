@@ -735,7 +735,11 @@ class Mapping:
                 for s in [c] + self.supers[c]:
                     lex = self.w.lexicon(s)
                     out |= {q for t, q, a in lex.basic + lex.roles} - lex.env_preds() - lex.env_preds('fn') - set(lex.der_clauses())
-        return sorted(out - {'person'})
+        return sorted(out - {'person', 'undertake'} - self.syntax['NUM'])
+
+    def pairs(self, d):
+        """The pairs of variables over agents of the implication that are possibly one."""
+        return sorted({tuple(sorted(x)) for x in d['one'] if set(x) <= set(d['tvars']) & d['agentnames']})
 
     def term(self):
         """The set of the contracts and the recipients, as terms of GLP."""
@@ -802,8 +806,7 @@ class Mapping:
                     print('%s %s: left out: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus' % (d['label'], d['name']), file=sys.stderr)
                     continue
                 ls = [lits(x, d['consts']) for x in (H, B)]
-                one = sorted({tuple(sorted(x)) for x in d['one'] if set(x) <= set(d['tvars']) & d['agentnames']})
-                imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in one)))
+                imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in self.pairs(d))))
             contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
         recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
         return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)]
@@ -836,6 +839,9 @@ class Mapping:
                 out.append('Implication %s: %s %s of %s; t(%s); voters %s; recipients %s.' % (
                     d['N'], d['label'], d['name'], d['contract'], ','.join(x + (':Agent' if x in d['agentnames'] else '') for x in d['tvars']),
                     ', '.join(d['voters']), ', '.join(d['recs']) or 'none'))
+                one = self.pairs(d)
+                if one:
+                    out.append('Possibly one %s: %s.' % (d['N'], ', '.join('='.join(p) for p in one)))
                 typed = [x for x in d['tvars'] if x not in d['agentnames'] and d['kinds'].get(x)]
                 if typed:
                     out.append('Types %s: %s.' % (d['N'], '; '.join('%s, %s' % (x, ' or '.join(sorted(d['kinds'][x]))) for x in typed)))

@@ -85,6 +85,10 @@ def read(path):
             name, rest = line[len('Types '):-1].split(': ', 1)
             acts[name]['types'] = dict(x.split(', ', 1) for x in rest.split('; '))
             continue
+        if line.startswith('Possibly one '):
+            name, rest = line[len('Possibly one '):-1].split(': ', 1)
+            acts[name]['one'] = {frozenset(x.split('=')) for x in rest.split(', ')}
+            continue
         if line.startswith('Declaration: derived '):
             m = re.fullmatch(r"Declaration: derived predicate (\w+)\((.*?)\) with (.*?) <- (.*)\.", line)
             assert m, 'line %d: %s' % (n, line)
