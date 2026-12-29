@@ -8,4 +8,4 @@ Alice and Carol are persons, Orga a community.
 4. ○ Fiat redemption. Community Bank:2, from the account while it holds Dollars, and from a treasurer if it holds none.
 5. ◆ Insolvency: The other treasurers may jointly record Carol, a treasurer, as insolvent if she fails to redeem a Carol-coin Orga holds.
 6. ■ Decisions: An insolvent treasurer may not decide for Orga.
-7. ■ Issue: Denominated Coins:1 and Denominated Currencies:1, and then Alice has the coins and bonds that she issued recorded.
+7. ■ Issue: Denominated Coins:1 and Denominated Currencies:1, on record.
