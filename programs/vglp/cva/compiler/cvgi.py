@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at af9ae38, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 5e5bfbe, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -354,7 +354,7 @@ class Mapping:
         d['headagents'] = [x for x in vars_of([a for l in H for a in l[2][1:]], consts) if x in d['agentnames'] and x not in d['agents']]
         d['i'] = 'vol(set(%s),set(%s))' % (','.join(sorted(ags)), ','.join(sorted(atom(self.own(l)) for l in H)))
         d['ivars'] = set(vars_of(d['i'], consts))
-        rec = self.recipients.get(const(d['name']), set()) | self.recipients.get(const('%s %s' % (d['label'], d['name'])), set())
+        rec = self.recipients.get(d['N'], set()) | self.recipients.get(const(d['name']), set()) | self.recipients.get(const('%s %s' % (d['label'], d['name'])), set())
         d['voters'] = [x for x in ags if x not in rec]
         d['recs'] = [x for x in ags if x in rec]
         for x in rec - set(ags) if not d['fixed'] else ():
@@ -820,7 +820,7 @@ class Mapping:
         preds, derived, dplaces = self.declared()
         for name in sorted(preds):
             (kind, fun, refl, pers, count), places = preds[name]
-            dep = self.depends(name) if kind == 'computable' else []
+            dep = ['of_contracts_' + x if x in PREDS else x for x in self.depends(re.sub('^of_contracts_', '', name))] if kind == 'computable' else []
             out.append('Declaration: %s%s predicate %s(%s)%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers), ('counted', count)) if on), kind,
                                                                    name, ','.join('Agent' if a else 'Any' for a in places), ' given ' + ', '.join(dep) if dep else ''))
         for name in sorted(derived):

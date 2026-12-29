@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_voters.py TERM [--why] --- the check of the voters, the test of voters(SET) of cvgi.glp.
 
-The paper: EShapiro2/IVMAT at af9ae38, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
+The paper: EShapiro2/IVMAT at 5e5bfbe, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
 cvgi.py --term prints, its first line.  The program finds the voters of each implication of the set by the four steps of
 "Finding the voters", with the check on the implications, and prints the recipients as the list of recipient(N, X) that
 cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
@@ -171,13 +171,13 @@ def unique(ls):
 
 
 def conditions(d, contract, supers, texts, dec):
-    out = []
+    out, whole = [], agents_of(*([lit_at(l) for l in ls] for ls in d[2:4]), d[4])[0]
     for H, B, Q, av, one in cases(d, dec):
-        out += conditions_of(d[1], H, B, Q, av, one, contract, supers, texts, dec)
+        out += conditions_of(d[1], H, B, Q, av, one, whole, contract, supers, texts, dec)
     return out
 
 
-def conditions_of(N, H, B, Q, av, one, contract, supers, texts, dec):
+def conditions_of(N, H, B, Q, av, one, whole, contract, supers, texts, dec):
     out, c = [], [0]
     kinds, derived = dec.kinds, dec.derived
     ags, created = agents_of(H, B, Q)
@@ -191,7 +191,7 @@ def conditions_of(N, H, B, Q, av, one, contract, supers, texts, dec):
         th = {v: ('con', t) for v in free}
         val = lambda ts: subst(ts, th)
         i.N, i.ags, i.Q, i.created, i.av = N, ags, Q, created, av
-        i.of = {x: {y for y in one if one[y] == x} for x in ags}        # the variables of N in whose place x is
+        i.of = {x: {y for y in whole if one[y] == x} for x in ags}        # the agents of N in whose place x is
         i.H = [(s, x, p, val(marked(ts))) for s, x, p, ts in H]        # of the volition: no term is an anonymous variable
         i.adds, i.rems, i.req, i.forb, i.und, i.plain, i.der = {}, {}, {}, {}, {}, {}, {}
         for x in ags:
@@ -267,6 +267,8 @@ def unify(a, b, th, ag, eg):
     a, b = walk(a, th), walk(b, th)
     if a == b:
         return th
+    if ('con', '_') in (a, b):                       # no term is an anonymous variable
+        return None
     if a[0] == b[0] == 'var':
         rank = lambda t: (t[1] in ag or t[1] in eg, not t[1].endswith('~'))        # the lower rank is bound
         if a[1] in ag and b[1] in ag or a[1] in eg and b[1] in eg:
