@@ -7,7 +7,7 @@ Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 48c7f75, sections/01b-c
 item 1 of docs/marked-changes-99-2026-12-28.md there has it.
 
 The program reads FILE as cvgi.py prints it, and tests of each implication: that each of its predicates is declared,
-with its number of arguments; that the anonymous variable is in the body only; W1 to W9; C1 and C4; and
+with its number of arguments; that the anonymous variable is in the body and in negated atoms of the head only; W1 to W9; C1 and C4; and
 that the implication is local, a communication or a meeting.  It tests also the clause of each derived predicate.  
 
 W6 is tested of each implication with a guard that was mapped, by its lines 'Source N' and 'Types N'.  The variables of
@@ -91,9 +91,9 @@ def read(path):
             decl[m.group(1)] = dict(kind='derived', mods=set(), types=m.group(2).split(','), head=literal(m.group(3)), body=[literal(x) for x in split(m.group(4))])
             continue
         if line.startswith('Declaration: '):
-            m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)\.", line)
+            m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)(?: given (.*))?\.", line)
             assert m, 'line %d: %s' % (n, line)
-            decl[m.group(3)] = dict(kind=m.group(2), mods=set(m.group(1).split()), types=[x for x in m.group(4).split(',') if x])
+            decl[m.group(3)] = dict(kind=m.group(2), mods=set(m.group(1).split()), types=[x for x in m.group(4).split(',') if x], given=m.group(5).split(', ') if m.group(5) else [])
             continue
         if line.startswith('Implication '):
             m = re.fullmatch(r"Implication (\w+): (.*); t\((.*?)\); voters (.*?); recipients (.*?)\.", line)
@@ -260,8 +260,8 @@ def check(decl, acts, imp, types):
         f('a guard is no agent of the implication')
     inbody = set(variables(B))
     created = {x for x in agents if Q and x not in Q and x not in inbody}
-    if wild(H):
-        f('the head has the anonymous variable')
+    if any(wild(l) for l in H if not l[1]):
+        f('an atom of the head has the anonymous variable')
     # W1
     for l in H:
         if not prim(l):
@@ -272,15 +272,19 @@ def check(decl, acts, imp, types):
             f('W1: the head removes %s, which is persistent' % show(l))
     # W2
     for l in H:
-        if l[1] and ('l', False, l[2], l[3]) not in B:
+        if l[1] and not wild(l) and ('l', False, l[2], l[3]) not in B:
             f('W2: the head removes %s, which the body does not require' % show(l))
     # W3
     for l in H:
         if not l[1] and 'functional' in mods(l) and prim(l):
             if any(m is not l and not m[1] and m[2] == l[2] and m[3][0] == l[3][0] for m in H):
                 f('W3: two head atoms of %s at %s' % (l[2], show(l[3][0])))
-            if l[3][0][1] not in created and not any(b[1] and b[2] == l[2] and b[3][:-1] == l[3][:-1] and b[3][-1] == ('_',) for b in B):
-                f('W3: the body does not require that no %s holds' % show(('l', False, l[2], l[3][:-1] + [('_',)])))
+            if l[3][0][1] not in created and not any(b[1] and b[2] == l[2] and b[3][:-1] == l[3][:-1] and b[3][-1] == ('_',) for b in B + H):
+                f('W3: neither the body nor the head has that no %s holds' % show(('l', False, l[2], l[3][:-1] + [('_',)])))
+    for n, l in enumerate(H):
+        for m in H[:n]:
+            if 'counted' in mods(l) and l[1:3] == m[1:3] and l[3][0] == m[3][0] and one_term(l[3][1:-1], m[3][1:-1], False):
+                f('W3: two literals of %s at %s that may be of one count' % (l[2], show(l[3][0])))
     # W4
     for l in every:
         if l[2] in decl and decl[l[2]]['kind'] == 'computable' and wild(l):

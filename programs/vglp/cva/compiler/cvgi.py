@@ -97,10 +97,10 @@ def load(tree):
                 sys.exit('cvgi.py: %s %s: the atom %s is of no agent (the Calculus, Definition "Syntax")' % (L['e']['label'], L['e']['name'], show(l)))
         return dict(contract=L['n'], label=L['e']['label'], name=L['e']['name'], H=list(L['H']), B=list(L['B']), Q=list(Q),
                     roles=[g for g in L['e']['guards'] if '(' in g], agents=set(agents), created=set(L['created']),
-                    comp=set(L['comp']), func=set(L['func']) - set(L['comp']), pers=set(L['pers']), fnc=set(L['fnc']), refl=set(L['refl']), der=clauses(L['der']),
+                    comp=set(L['comp']), func=set(L['func']) - set(L['comp']), count=space['pragma_preds'](L['w'], L['n'], 'Counted'), pers=set(L['pers']), fnc=set(L['fnc']), refl=set(L['refl']), der=clauses(L['der']),
                     consts=set(L['consts']), kinds=dict(L['kinds']), agentnames=set(L['agentnames']) | set(L['ag']), own=set(L['own']),
                     inits=[x for x in (Q or sorted(agents)) if set(L['allvars']) - {x} <= given(L, x)],
-                    fixed={})
+                    fixed={}, one=[tuple(x.split('=')) for x in L['e'].get('same', [])])
 
     space = {'__name__': 'syntax_copy', '__file__': os.path.abspath('tools/syntax.py'), 'DATA': data, 'record': record}
     sys.path.insert(0, 'tools')
@@ -108,6 +108,7 @@ def load(tree):
     return space, data
 
 
+ANON = re.compile(r"(?<![A-Za-z0-9_'])_(?![A-Za-z0-9_'])")
 VAR = re.compile(r"(?<![A-Za-z0-9_'])[A-Z][A-Za-z]*(?![A-Za-z0-9_(])")
 
 
@@ -122,7 +123,7 @@ def vars_of(s, consts=()):
 
 
 def subst(s, th):
-    return VAR.sub(lambda m: th.get(m.group(0), m.group(0)), s)
+    return VAR.sub(lambda m: th.get(m.group(0), m.group(0)), s) if th else s
 
 
 def L(neg, pred, *args):
@@ -134,8 +135,8 @@ def show(l):
 
 
 def atom(l):
-    """The literal as a term of a volition."""
-    s = '%s(%s)' % (l[1], ','.join(l[2]))
+    """The literal as a term of a volition: the constant '_' is in place of each anonymous variable."""
+    s = '%s(%s)' % (l[1], ','.join(ANON.sub("'_'", a) for a in l[2]))
     return 'not(%s)' % s if l[0] else s
 
 
@@ -187,7 +188,7 @@ def const(s):
 class Mapping:
     def __init__(self, space, data, names, recipients=()):
         self.syntax = space
-        w = space['gcsas'].World(space['NM'].names_in('gr'))
+        w = self.w = space['gcsas'].World(space['NM'].names_in('gr'))
         names = [space['NM'].name_of(n) for n in names]
         self.contracts = names + sorted({s for n in names for s in space['supercontracts'](w, n)} - set(names))
         self.supers = {c: sorted(space['supercontracts'](w, c)) for c in self.contracts}
@@ -205,7 +206,7 @@ class Mapping:
             B = [L(False, 'person', 'Alice')] + [L(False, 'undertake', 'Alice', self.text[s]) for s in self.supers[c]]
             self.acts.append(dict(contract=c, label=c, name='Undertake ' + c, N='%s_0' % self.text[c], H=H, B=B, Q=['Alice'], roles=[],
                                   agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fnc=set(), refl=set(), der={}, consts=set(),
-                                  kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, fixed={}))
+                                  kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, count=set(), one=[], fixed={}))
         for d in self.acts:
             d['source'] = (d['H'], d['B'])
         self.recipients = {}
@@ -213,19 +214,26 @@ class Mapping:
             a, x = r.rsplit(':', 1)
             self.recipients.setdefault(const(a), set()).add(x)
         self.unmapped = []
-        # an implication whose head has an undertaking of a contract given by a variable has a case for each contract of
-        # the set as the value of the variable; each other implication is its own one case
+        # an implication has a case for each choice of sets of its variables over agents that may be one agent, and, if its
+        # head has an undertaking of a contract given by a variable, for each contract of the set as the value of the variable
         self.cases = []
         for d in self.acts:
-            var = {l[2][1] for l in d['H'] if l[1] == 'undertake' and not l[0] and l[2][1] not in self.text.values()}
-            cases = [dict(d, H=[(l[0], l[1], tuple(subst(a, th) for a in l[2])) for l in d['H']], B=[(l[0], l[1], tuple(subst(a, th) for a in l[2])) for l in d['B']], fixed=th)
-                     for c in self.contracts for th in [{x: self.text[c] for x in var}]] if var else [d]
             self.prepare(d)
-            for k in cases:
-                if k is not d:
+            var = {l[2][1] for l in d['H'] if l[1] == 'undertake' and not l[0] and l[2][1] not in self.text.values()}
+            cases = []
+            for one in self.choices(d):
+                m = self.merged(d, one) if one else d
+                for th in [{x: self.text[c] for x in var} for c in self.contracts] if m and var else [{}] if m else []:
+                    if not one and not th:
+                        cases.append(d)
+                        continue
+                    k = dict(m, H=self.put(m['source'][0], th), B=self.put(m['source'][1], th), fixed=dict(one, **th))
                     self.prepare(k)
+                    k['recs'] = [x for x in k['ags'] if {x} | {y for y in one if one[y] == x} <= set(d['recs']) | (set(d['tvars']) - set(d['ags']))]
+                    k['voters'] = [x for x in k['ags'] if x not in k['recs']]
                     k['tvars'] = d['tvars']
                     k['T'] = 't(%s)' % ','.join(k['fixed'].get(x, x) for x in d['tvars'])
+                    cases.append(k)
             self.cases += cases
             d['cases'] = cases
         wrong = [k for k in self.cases if k['recs'] and not k['skip'] and self.must_vote(k)]
@@ -236,14 +244,79 @@ class Mapping:
             d['skip'] = all(k['skip'] for k in d['cases'])
         self.out = []
 
+    def put(self, ls, th):
+        return [(l[0], l[1], tuple(subst(a, th) for a in l[2])) for l in ls]
+
+    def choices(self, d):
+        """The choices of sets of variables over agents of the implication that may be one agent (the Calculus, Definition
+        "Contracts", C3, and "Acts": each two variables with one value are possibly one), the choice of no set first.  A
+        choice is the map of each variable of a set but the first, in the order of the tuple, to the first."""
+        names = [x for x in d['tvars'] if x in d['agentnames']]
+        pairs = {frozenset(p) for p in d['one']}
+        out = [[]]
+        for x in names:
+            out = [bs[:n] + [bs[n] + [x]] + bs[n + 1:] for bs in out for n in range(len(bs)) if all(frozenset((x, y)) in pairs for y in bs[n])] + [bs + [[x]] for bs in out]
+        maps = [{y: b[0] for b in bs for y in b[1:]} for bs in out]
+        return sorted(maps, key=len)
+
+    def merged(self, d, one):
+        """The implication with one variable in place of each set, and with no head atom x:phi(x) of a reflexive predicate,
+        or None if no act is an instance of it: it is not well-formed, or does not create the agents that the implication
+        creates (the Calculus, "Acts")."""
+        H, B = (list(dict.fromkeys(self.put(ls, one))) for ls in d['source'])
+        own = lambda l: l[1] in d['refl'] and len(l[2]) == 2 and l[2][0] == l[2][1]
+        H = [l for l in H if l[0] or not own(l)]
+        Q = list(dict.fromkeys(one.get(x, x) for x in d['Q']))
+        agents = {l[2][0] for l in H + B}
+        inbody = {x for l in B for x in vars_of(l[2], d['consts'])}
+        created = {x for x in agents if Q and x not in Q and x not in inbody}
+        names = {one.get(x, x) for x in d['agentnames']}
+        func, count, isvar = d['func'], d['count'], lambda x: bool(VAR.fullmatch(x)) and x not in d['consts']
+        if not H or any(own(l) for l in H) or not set(Q) <= agents or created != {one.get(x, x) for x in d['created']}:         # W1
+            return None
+        for n, l in enumerate(H):                                                                                               # W3
+            for m in H[:n]:
+                if l[1] == m[1] and l[2][0] == m[2][0]:
+                    if l[1] in func and not l[0] and not m[0]:
+                        return None
+                    if l[1] in count and l[0] == m[0] and self.syntax['match'](l[2][1:-1], m[2][1:-1], isvar, True):
+                        return None
+        if any(l[1] == 'undertake' and l[2][0] in Q for l in H):                                                                # C4
+            return None
+        prim = lambda l: self.prim(d, l)
+        if not Q and (agents != {l[2][0] for l in H} or not self.syntax['changes'](H, B, prim, isvar)):    # W5
+            return None
+        inits = [x for x in (Q or sorted(agents)) if (set(vars_of([a for l in H + B for a in l[2]], d['consts'])) | set(Q)) - {x} <= self.given(d, H, B, Q, created, names | agents, x)]
+        if not inits:                                                                                                           # W7
+            return None
+        return dict(d, H=H, B=B, Q=Q, source=(H, B), agents=agents, created=created, agentnames=names, inits=inits)
+
+    def given(self, d, H, B, Q, created, names, x):
+        """The variables given by x, by W7 of the Calculus, in the implication H <- B guarded by Q."""
+        vs = lambda l: set(vars_of(l[2], d['consts']))
+        out = {x} | {y for l in B if not l[0] and self.prim(d, l) and l[2][0] == x for y in vs(l)}
+        if x in Q:
+            intro = self.syntax['introduced'](Q, H, B)
+            out |= {y for l in H for y in vs(l) if y not in names or y in created or y in intro}
+        grew = True
+        while grew:
+            grew = False
+            for l in B:
+                if l[1] in d['fnc'] and not l[0] and l[2][0] == x:
+                    new = vs((0, 0, l[2][-1:]))
+                    if vs((0, 0, l[2][:-1])) <= out and not new <= out and not new & names:
+                        out |= new
+                        grew = True
+        return out
+
     def must_vote(self, d):
         """Definition "Voters, Recipient": an act with no guard, or that creates an agent, has no recipient.  A recipient
-        is no guard, has at it no negative literal and no atom of a functional predicate of the head, and votes on no act
+        is no guard, has at it no negative literal and no atom of a functional or counted predicate of the head, and votes on no act
         with the volition of its act."""
         if not d['Q'] or d['created']:
             return True
         for x in d['recs']:
-            if x in d['Q'] or any(l[0] or l[1] in d['func'] for l in d['H'] if l[2][0] == x):
+            if x in d['Q'] or any(l[0] or l[1] in d['func'] | d['count'] for l in d['H'] if l[2][0] == x):
                 return True
             for e in self.cases:
                 if not e['skip'] and any(th[y] == own.get(x, x) for own, th in self.same_volition(d, e) for y in e['voters']):
@@ -263,7 +336,7 @@ class Mapping:
         # a predicate of a contract with the name of a predicate of the protocol is printed with 'of_contracts_' before it
         apart = lambda ls: [(l[0], 'of_contracts_' + l[1] if l[1] in PREDS else l[1], l[2]) for l in ls]
         d['H'], d['B'] = apart(d['H']), apart(d['B'])
-        for k in ('comp', 'func', 'pers', 'fnc', 'refl'):
+        for k in ('comp', 'func', 'count', 'pers', 'fnc', 'refl'):
             d[k] = d[k] | {'of_contracts_' + x for x in d[k] if x in PREDS}
         d['der'] = {h[0][1]: (h[0], apart(b)) for h, b in ((apart([h]), b) for h, b in d['der'].values())}
         # the head of the implication of G in the set: an agent that it creates undertakes G and its supercontracts
@@ -284,14 +357,11 @@ class Mapping:
         rec = self.recipients.get(const(d['name']), set()) | self.recipients.get(const('%s %s' % (d['label'], d['name'])), set())
         d['voters'] = [x for x in ags if x not in rec]
         d['recs'] = [x for x in ags if x in rec]
-        for x in rec - set(ags):
+        for x in rec - set(ags) if not d['fixed'] else ():
             self.unmapped.append((d, '--recipient names %s, which is no agent of the act' % x))
         d['skip'] = False
         if d['roles']:
             self.unmapped.append((d, 'a role in place of a guard, %s: read as the guard that it names' % ', '.join(d['roles'])))
-        if any(a == '_' for l in H for a in l[2]):
-            self.unmapped.append((d, 'not mapped: the head has the anonymous variable, which Definition "Syntax" of the Calculus has in the body only'))
-            d['skip'] = True
         if any(re.match(r'[<>]', a) for l in H + d['B'] for a in l[2]):
             self.unmapped.append((d, 'not mapped: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus'))
             d['skip'] = True
@@ -339,7 +409,7 @@ class Mapping:
         out = []
         for l in self.Hx(d, x):
             if l[0]:
-                out.append((False, l[1], l[2]))
+                out += [(False, l[1], l[2])] if not any(ANON.search(a) for a in l[2]) else []
             elif l[1] in d['func'] and x not in d['created']:
                 out += [b for b in self.Bx(d, x) if b[0] and b[1] == l[1] and b[2][:-1] == l[2][:-1]]
         return out
@@ -400,6 +470,8 @@ class Mapping:
             if a == b:
                 return th
             va, vb = isvar(a), isvar(b)
+            if '_' in (a, b):                                          # no term is an anonymous variable
+                return None
             if va and vb:
                 # a variable of e goes to one of d, and one that is not over agents to one that is
                 if (b in new.values()) > (a in new.values()) or (b in new.values()) == (a in new.values()) and a in dag | eag and b not in dag | eag:
@@ -553,7 +625,7 @@ class Mapping:
             wills = [('', [], {})] if not Q else [('willing', [will(p)], {})]
             for o, own, th in same:
                 if p in [th.get(g, g) for g in o['Q']]:
-                    To = 't(%s)' % ','.join(o['fixed'].get(x) or th.get(x, x) for x in o['tvars'])
+                    To = 't(%s)' % ','.join(th.get(o['fixed'].get(x, x), o['fixed'].get(x, x)) for x in o['tvars'])
                     wills.append(('agreed to an attempt of %s' % o['name'], [L(False, 'busy', p, 'Rq'), L(False, 'rec', p, 'att(Rq,%s,%s)' % (o['N'], To))], own))
             for cn, ch, cb in counts:
                 for wn, wb, own in wills:
@@ -643,7 +715,7 @@ class Mapping:
                 if l[1] in ('person', 'undertook') or l[1] in d['der']:
                     continue
                 args = l[2][1:]
-                kind = ('computable' if l[1] in d['comp'] else 'primitive', l[1] in d['fnc'] if l[1] in d['comp'] else l[1] in d['func'], l[1] in d['refl'], l[1] in d['pers'])
+                kind = ('computable' if l[1] in d['comp'] else 'primitive', l[1] in d['fnc'] if l[1] in d['comp'] else l[1] in d['func'], l[1] in d['refl'], l[1] in d['pers'], l[1] in d['count'])
                 e = preds.setdefault(l[1], [kind, [False] * len(args)])
                 if e[0] != kind or len(e[1]) != len(args):
                     self.unmapped.append((d, 'the predicate %s has two declarations among the contracts' % l[1]))
@@ -651,6 +723,19 @@ class Mapping:
                 for j, a in enumerate(args):
                     e[1][j] = e[1][j] or a in d['agentnames']
         return preds, derived, dplaces
+
+    def depends(self, p):
+        """The predicates on which the computable predicate p of a contract may depend.  A phrase of numbers depends on none.
+        Each other depends, by the Calculus, only on the predicates of the contract that declares it, its supercontracts' among
+        them; the types of its algorithm, once it is written, give fewer."""
+        out = set()
+        for c in self.contracts if p not in self.syntax['NUM'] else ():
+            own = self.w.contract(c).own
+            if p in own.env_preds() | own.env_preds('fn'):
+                for s in [c] + self.supers[c]:
+                    lex = self.w.lexicon(s)
+                    out |= {q for t, q, a in lex.basic + lex.roles} - lex.env_preds() - lex.env_preds('fn') - set(lex.der_clauses())
+        return sorted(out - {'person'})
 
     def term(self):
         """The set of the contracts and the recipients, as terms of GLP."""
@@ -700,9 +785,9 @@ class Mapping:
         types = lambda places: '[%s]' % ','.join(q('Agent' if x else 'Any') for x in places)
         decls = []
         for p in sorted(preds):
-            (kind, fun, refl, pers), places = preds[p]
-            mods = [w for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on]
-            decls.append('%s(%s,[%s],%s)' % (kind, q(name(p)), ','.join(mods), types(places)))
+            (kind, fun, refl, pers, count), places = preds[p]
+            mods = [w for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers), ('counted', count)) if on]
+            decls.append('%s(%s,[%s],%s%s)' % (kind, q(name(p)), ','.join(mods), types(places), ',' + qs(self.depends(name(p))) if kind == 'computable' else ''))
         for p in sorted(derived):
             h, b = derived[p]
             decls.append('derived(%s,%s,%s,%s,%s)' % (q(name(p)), types(dplaces.get(p, [False] * (len(h[2]) - 1))), q(h[2][0]), qs(h[2][1:]), lits(b, ())))
@@ -717,7 +802,8 @@ class Mapping:
                     print('%s %s: left out: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus' % (d['label'], d['name']), file=sys.stderr)
                     continue
                 ls = [lits(x, d['consts']) for x in (H, B)]
-                imps.append('vgi(%s,%s,%s,%s,%s)' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames']))))
+                one = sorted({tuple(sorted(x)) for x in d['one'] if set(x) <= set(d['tvars']) & d['agentnames']})
+                imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in one)))
             contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
         recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
         return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)]
@@ -730,9 +816,10 @@ class Mapping:
                 'Declaration: persistent primitive predicate %s.' % x.replace('persistent ', '') for x in self.PROTOCOL]
         preds, derived, dplaces = self.declared()
         for name in sorted(preds):
-            (kind, fun, refl, pers), places = preds[name]
-            out.append('Declaration: %s%s predicate %s(%s).' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on), kind,
-                                                                 name, ','.join('Agent' if a else 'Any' for a in places)))
+            (kind, fun, refl, pers, count), places = preds[name]
+            dep = self.depends(name) if kind == 'computable' else []
+            out.append('Declaration: %s%s predicate %s(%s)%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers), ('counted', count)) if on), kind,
+                                                                   name, ','.join('Agent' if a else 'Any' for a in places), ' given ' + ', '.join(dep) if dep else ''))
         for name in sorted(derived):
             h, b = derived[name]
             out.append('Declaration: derived predicate %s(%s) with %s <- %s.' % (name, ','.join('Agent' if a else 'Any' for a in dplaces.get(name, [False] * (len(h[2]) - 1))), show(h), ', '.join(show(self.own(l)) for l in b)))

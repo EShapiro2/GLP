@@ -87,7 +87,7 @@ def python(path):
     decl, acts, imps = cvgi_check.read(path)
     ds = {}
     for p, d in decl.items():
-        ds[p] = (d['kind'], sorted(d['mods']), d['types'], [pliteral(d['head'])] + sorted(pliteral(l) for l in d['body']) if d['kind'] == 'derived' else None)
+        ds[p] = (d['kind'], sorted(d['mods']), d['types'], [pliteral(d['head'])] + sorted(pliteral(l) for l in d['body']) if d['kind'] == 'derived' else sorted(d.get('given', [])))
     ms = {n: (a['tvars'], [x for x, y in zip(a['tvars'], a['agent']) if y], a['voters'], a['recs']) for n, a in acts.items()}
     return ds, ms, collections.Counter(key(i['rule'], [pliteral(l) for l in i['head']], [pliteral(l) for l in i['body']], i['guards']) for i in imps), 0
 
@@ -111,7 +111,7 @@ def glp(path):
             left.add(a[0])
         elif f == 'decl':
             kind, b = a[0]
-            ds[b[0]] = ('derived', [], b[1], ['%s(%s)' % (b[0], ','.join([b[2]] + b[3]))] + sorted(literal(l) for l in b[4])) if kind == 'derived' else (kind, sorted(b[1]), b[2], None)
+            ds[b[0]] = ('derived', [], b[1], ['%s(%s)' % (b[0], ','.join([b[2]] + b[3]))] + sorted(literal(l) for l in b[4])) if kind == 'derived' else (kind, sorted(b[1]), b[2], sorted(b[3]) if kind == 'computable' else [])
     assert ended, '%s: the goal did not succeed' % path
     return ds, {n: m for n, m in ms.items() if n not in left}, imps, twice
 
