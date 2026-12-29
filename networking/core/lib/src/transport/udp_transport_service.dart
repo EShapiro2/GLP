@@ -138,6 +138,11 @@ class UdpTransportService extends TransportService {
   /// so that what the layer keeps per connection goes with the connection.
   void Function(String addressKey)? onPathClosed;
 
+  /// Called with the address of every datagram that arrives carrying a
+  /// frame, before it is routed: the address answered, whatever the
+  /// datagram's fate.
+  void Function(String addressKey)? onDatagramFrom;
+
   void _pathClosed(String addressKey) {
     if (_addressToPeerId.containsKey(addressKey)) return;
     onPathClosed?.call(addressKey);
@@ -243,13 +248,20 @@ class UdpTransportService extends TransportService {
       final family = entry.key;
       if (_socketSubs.containsKey(family)) continue;
       final socket = entry.value;
-      _socketSubs[family] = socket.listen((event) {
-        if (event != RawSocketEvent.read) return;
-        Datagram? datagram;
-        while ((datagram = socket.receive()) != null) {
-          _handleDatagram(datagram!);
-        }
-      });
+      _socketSubs[family] = socket.listen(
+        (event) {
+          if (event != RawSocketEvent.read) return;
+          Datagram? datagram;
+          while ((datagram = socket.receive()) != null) {
+            _handleDatagram(datagram!);
+          }
+        },
+        // dart:io reports a send the OS refused on the socket's stream, not
+        // from send(), and then closes the socket; unhandled, the error would
+        // end the process.  What cannot be answered is not sent
+        // ([_handleDatagram] drops source port 0).
+        onError: (Object e) => debugPrint('UDP socket error: $e'),
+      );
     }
     _tempPathSweepTimer ??= Timer.periodic(
       const Duration(seconds: 30),
@@ -510,6 +522,22 @@ class UdpTransportService extends TransportService {
     debugPrint('Disconnected from peer $peerId');
   }
 
+  /// Close what the peer of the path [pathId] has at [addressKey], an
+  /// address it has left: the path itself where it stands there, and else
+  /// the reverse entry it left there when [mapIncomingConnectionToPubkey]
+  /// keyed it to the address its peer answered from.  What another peer, or
+  /// a contact not yet identified, has at the address is left.  Both maps are
+  /// changed before this returns.
+  void closeLeftAddress(String addressKey, String pathId) {
+    if (_peerPaths[pathId]?.addressKey == addressKey) {
+      unawaited(disconnectFromPeer(pathId));
+      return;
+    }
+    if (_addressToPeerId[addressKey] != pathId) return;
+    _addressToPeerId.remove(addressKey);
+    _pathClosed(addressKey);
+  }
+
   void _setPath(String peerId, _UdpPath path) {
     final previous = _peerPaths[peerId];
     if (previous != null) {
@@ -561,6 +589,10 @@ class UdpTransportService extends TransportService {
   /// either name — rather than dialing a second time.
   String? peerIdForAddress(String addressKey) => _addressToPeerId[addressKey];
 
+  /// When the path [peerId] was set, or null when no such path stands: the
+  /// age of a path that has carried no traffic from its peer.
+  DateTime? pathOpenedAt(String peerId) => _peerPaths[peerId]?.openedAt;
+
   /// The address a peer's datagrams come from / go to.
   ({InternetAddress ip, int port})? getRemoteAddress(String peerId) {
     final path = _peerPaths[peerId];
@@ -599,7 +631,36 @@ class UdpTransportService extends TransportService {
     }
   }
 
+  /// Send one framed packet as one datagram to [address], over no path: the
+  /// IK first message of a LAN dial, sent to each address the peer's DNS-SD
+  /// instances resolved to beside the one its path stands at.  A reply from
+  /// any of them opens an inbound path, which the completed handshake keys to
+  /// the peer ([mapIncomingConnectionToPubkey]).
+  Future<bool> sendToAddress(AddressInfo address, Uint8List data) async {
+    if (data.length > maxDatagramBytes) return false;
+    final socket = _rawSockets[address.ip.type];
+    if (socket == null) return false;
+    try {
+      return socket.send(data, address.ip, address.port) >
+          0;
+    } catch (e) {
+      debugPrint('Failed to send to ${address.toAddressString()}: $e');
+      return false;
+    }
+  }
+
+  /// Handle [datagram] as if the socket had received it, for tests: a
+  /// datagram from source port 0 cannot be sent from a test without a raw
+  /// socket.
+  @visibleForTesting
+  void debugReceiveDatagram(Datagram datagram) => _handleDatagram(datagram);
+
   void _handleDatagram(Datagram datagram) {
+    // Source port 0 means no reply is expected (RFC 768), and none can be
+    // sent: the OS refuses a send to port 0, and dart:io closes a socket on
+    // any error it reports.  Answered, one such datagram would close the
+    // socket.
+    if (datagram.port == 0) return;
     final data = datagram.data;
     // Punch packets open NAT mappings; nothing to route.
     if (PunchPacket.isPunch(data)) return;
@@ -607,7 +668,19 @@ class UdpTransportService extends TransportService {
 
     final address = AddressInfo(datagram.address, datagram.port);
     final addressKey = address.toAddressString();
+    onDatagramFrom?.call(addressKey);
     var peerId = _addressToPeerId[addressKey];
+    if (peerId != null && !_peerPaths.containsKey(peerId)) {
+      // An entry that outlived its path: a peer keyed here and then at
+      // another address keeps this entry while its path stands, so that a
+      // reply from here still reaches it ([mapIncomingConnectionToPubkey]),
+      // and once the path goes the entry names no one.  What comes from the
+      // address is then unsolicited, as from an address never seen; dropped,
+      // a new peer's handshake from a port the router gave out again went
+      // unanswered (device run of 2026-12-27).
+      _addressToPeerId.remove(addressKey);
+      peerId = null;
+    }
     if (peerId == null) {
       // Unsolicited inbound. Contact bootstraps with ANNOUNCE or a Noise
       // handshake (spec §Session Establishment); only those earn a temp
@@ -682,6 +755,10 @@ class UdpTransportService extends TransportService {
 class _UdpPath {
   final AddressInfo address;
   final PeerTransport session;
+
+  /// When the path was set: associated outbound, or opened by an inbound
+  /// datagram.  Re-keying an inbound path to its peer's key keeps it.
+  final DateTime openedAt = DateTime.now();
 
   _UdpPath(this.address, this.session);
 

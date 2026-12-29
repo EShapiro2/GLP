@@ -94,6 +94,42 @@ void main() {
       expect(twice.networkId, once.networkId);
     });
 
+    // Dan, 2026-12-20 ("say wifi off if it is"; device run 10, p2-lan-loss
+    // steps 2 and 3): an agent whose interfaces hold only loopback and
+    // link-local addresses is attached to no local network, so its
+    // fingerprint is null (GNA ip.tex, Local Network Identity: null "when it
+    // is attached to none or no constituent is readable"); the prefixes stay,
+    // so a link-local or loopback peer is still LAN contact.
+    test('loopback and link-local prefixes alone yield no fingerprint, and '
+        'stay local prefixes', () {
+      final network = localNetworkFromPrefixes([
+        prefixOf('127.0.0.1'),
+        prefixOf('::1'),
+        prefixOf('169.254.12.34'),
+        prefixOf('fe80::1c2:3ff:fe44:5566'),
+      ]);
+      expect(network.networkId, isNull);
+      expect(network.prefixes, hasLength(4));
+      expect(network.containsAddress(InternetAddress('127.0.0.1')), isTrue);
+      expect(network.containsAddress(InternetAddress('::1')), isTrue);
+      expect(network.containsAddress(InternetAddress('169.254.12.99')), isTrue);
+      expect(network.containsAddress(InternetAddress('fe80::99')), isTrue);
+    });
+
+    test('loopback and link-local prefixes do not enter the fingerprint', () {
+      final wifi = localNetworkFromPrefixes([prefixOf('192.168.1.5')]);
+      final wifiAndMore = localNetworkFromPrefixes([
+        prefixOf('192.168.1.5'),
+        prefixOf('127.0.0.1'),
+        prefixOf('::1'),
+        prefixOf('169.254.12.34'),
+        prefixOf('fe80::1c2:3ff:fe44:5566'),
+      ]);
+      expect(wifiAndMore.networkId, isNotNull);
+      expect(wifiAndMore.networkId, wifi.networkId);
+      expect(wifiAndMore.prefixes, hasLength(5));
+    });
+
     test('containsAddress ranges over every prefix', () {
       final network = localNetworkFromPrefixes(
           [prefixOf('192.168.1.5'), prefixOf('10.0.0.5')]);
@@ -107,7 +143,13 @@ void main() {
     test('reads the machine\'s interfaces without throwing', () async {
       final network = await readLocalNetwork();
       // Every machine has a loopback interface, and loopback is a local
-      // prefix, so the read yields a fingerprint and at least one prefix.
+      // prefix, so the read yields at least one prefix.  The fingerprint is
+      // of the prefixes other than loopback and link-local (Dan,
+      // 2026-12-20), so it is not null on a machine attached to a local
+      // network, as the machines this suite runs on are.  Until 2026-12-20
+      // this comment read: "Every machine has a loopback interface, and
+      // loopback is a local prefix, so the read yields a fingerprint and at
+      // least one prefix."
       expect(network.prefixes, isNotEmpty);
       expect(network.networkId, isNotNull);
       expect(network.networkId, hasLength(32));

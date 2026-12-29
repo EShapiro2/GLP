@@ -570,12 +570,17 @@ class HeadlessGrassrootsNetwork {
 
   /// Read the attached local network and, if it differs from the held one,
   /// record it and tell the runtime (spec §Local Network Identity). At
-  /// [start] and on the heartbeat tick.
+  /// [start] and on the heartbeat tick.  A change of the prefixes alone, the
+  /// fingerprint the same, is recorded and not told, the callback being
+  /// "when the fingerprint changes" (Dan, 2026-12-20: loopback and link-local
+  /// prefixes are left out of the fingerprint; the Flutter profile's
+  /// `_refreshLocalNetwork`).
   Future<void> _refreshLocalNetwork() async {
     final network = await readLocalNetwork();
     final previous = store.state.localNetwork.network;
     if (network == previous) return;
     store.dispatch(LocalNetworkChangedAction(network));
+    if (network.networkId == previous.networkId) return;
     wan.onNetworkChanged?.call(previous.networkId, network.networkId);
   }
 
@@ -832,12 +837,7 @@ class HeadlessGrassrootsNetwork {
       if (_connecting.containsKey(hex)) continue;
       _connecting[hex] = () async {
         try {
-          if (!udp.hasPath(PeerTransport.wan, hex) &&
-              !await _dial(server.publicKey, server.address)) {
-            debugPrint('[headless][rendezvous] could not dial $server');
-            return;
-          }
-          await _ensureUdpSession(server.publicKey);
+          await _connectRendezvousServer(server);
           if (!_rendezvousServers.containsKey(hex)) {
             _endSession(server.publicKey);
           }
@@ -845,6 +845,29 @@ class HeadlessGrassrootsNetwork {
           _connecting.remove(hex);
         }
       }();
+    }
+  }
+
+  /// Bring the session with [server] up at the first of its addresses that
+  /// answers, tried in the order declared: a path to the address, then the
+  /// handshake on it.  A path on which no handshake completes is dropped, so
+  /// that the next address, or the next heartbeat, starts from none.  A path
+  /// already standing is tried first.
+  Future<void> _connectRendezvousServer(RendezvousServer server) async {
+    final hex = server.pubkeyHex;
+    for (final address in server.addresses) {
+      // Stopped, or the server removed or declared at other addresses, while
+      // the address before was tried.
+      if (_udpService == null || _rendezvousServers[hex] != server) return;
+      if (!(_udpService?.hasPath(PeerTransport.wan, hex) ?? false) &&
+          !await _dial(server.publicKey, address)) {
+        debugPrint('[headless][rendezvous] could not dial $server at $address');
+        continue;
+      }
+      if (await _ensureUdpSession(server.publicKey)) return;
+      debugPrint('[headless][rendezvous] no session with $server at $address');
+      if (_noiseSessions.hasSession(PeerTransport.wan, server.publicKey)) return;
+      await _udpService?.disconnectFromPeer(_pathOfHex(hex));
     }
   }
 
