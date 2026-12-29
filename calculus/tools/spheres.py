@@ -771,6 +771,13 @@ def plan():
         for p in parents(digital[n]['contract.txt'] or ''):
             if p not in digital:
                 raise SystemExit("spheres.py: %s of the digital sphere inherits from %s, which is not of it" % (n, p))
+    for sph in (abstract, digital):      # a type has no parameter (Definition Syntax, W6, "answer type"): 'an act', 'a condition' (IVMAT T3, 2026-12-29 14:47 UTC, item 3)
+        for fs in sph.values():
+            t = fs.get('logic-pragmas.txt')
+            if t:
+                fs['logic-pragmas.txt'] = '\n'.join(re.sub(r'\ban act of [A-Z]\w*', 'an act', re.sub(r'\ba condition (?:[A-Z]\w*, )*[A-Z]\w* and [A-Z]\w* agree\b', 'a condition', l))
+                                                    if i < 5 and re.match(r'[A-Z]\w*(?:,| and | is | are )', l) and not re.match(r'An? ', l) else l
+                                                    for i, l in enumerate(t.split('\n')))
     return abstract, digital, how
 
 
