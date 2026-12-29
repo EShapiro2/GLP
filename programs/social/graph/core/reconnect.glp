@@ -1,61 +1,137 @@
-%% reconnect.glp --- the operating system's reconnection of a friend channel through a rendezvous server (GSA paper, Section 4.2, "Reconnection"; Appendix "The Operating System", "What the operating system calls": "The reconnection of a friend channel through a rendezvous agent, and the invitation link, are the operating system's ... over the seam predicates"), beside the invitation links (links.glp).
+%% reconnect.glp --- the operating system's permissions, and its reconnection of a friend channel through a rendezvous server (GSA paper 977f9eb, Section 4.2, "Reconnection"; Appendix "The Operating System", "What the operating system calls": "The reconnection of a friend channel through a rendezvous agent, and the invitation link, are the operating system's ... over the seam predicates"), beside the invitation links (links.glp).
 %%
-%% The specification.  GSA, Section 4.2: "When two agents become friends, each signs with sign/3 the pair attest(PkA, PkB), PkA the lexicographically smaller key, and gives the signature to the other.  When an agent's address changes, its social graph distributes the new address to its friends; for a friend it cannot reach it presents the friend's signature to a rendezvous agent, the friend does likewise, the rendezvous agent checks that each request is signed by the key it names and that the two signatures are the two friends' over their pair, and relays to each the address of the other; each punches, and the friend channel resumes on the path, with no volition elicited."  The contract is Rendezvous:4 (programs/examples/rendezvous/Rendezvous.txt): "Present: Alice and Bob, who are friends, may each present to Dave the other's signature over their friendship.  Match: Dave then gives each the address of the other"; its implementation pragma: "a person given an address punches towards it by punch_udp/1, and the smaller key initiates".  The server's side is rv_agent.glp's present/4.  GNA Section 6, "Reconnection": "An agent learns that a friend is out of reach from its layer, which reports each peer connected and lost over the WAN on a stream the agent declares ...; each declares the peer's address to its layer and calls punch_udp/1 towards it, and the deterministic initiator connects."
+%% The specification.  GSA, Section 4.2: "When two agents become friends, each signs with sign/3 a permission, a term naming itself, the other and its rendezvous server, and gives it to the other (Rendezvous:4; GNA, in preparation).  The permission is its person's consent to be reached by the other, and holds until its person withdraws it.  ... for a friend it cannot reach it presents the friend's permission to the rendezvous agent the permission names.  The rendezvous agent checks that the friend signed it, that it names the presenter, and that the friend has not withdrawn it, and gives each the address of the other; each punches, and the friend channel resumes on the path, with no volition elicited ...  On Friendship:2 each withdraws the permission it gave."  The contract is Rendezvous:4 as Udi approved it, 2026-12-05 21:00 UTC: "Permit: Bob may give Alice, who knows him, a permission of his that names her and Dave.  Reach: Alice may present the permission to Dave; Dave then gives Alice Bob's address and Bob Alice's.  Withdraw: Bob may withdraw the permission with Dave"; its Logic pragmas (GLP 382927ac7, calculus/contracts/Rendezvous): "x holds n of y that names d = permission(x,y,n,d)".  GNA, Section 6, "Reconnection", as Udi approved it, 2026-12-29 11:50 UTC (GNA 4e87280): "A permission of Bob's, which he gives Alice by Rendezvous:4, is the term permission(B, A, Rv, RvAddr, Serial), Bob's key, Alice's key, a rendezvous server's key and address, and a serial Bob keeps, a whole number used once, signed by Bob with sign/3.  ...  Bob gives Alice a permission for each rendezvous server he uses, and keeps a session with each.  ... an agent sends each rendezvous agent that a permission of Bob's it holds names, when the agent's address changes while Bob is out of reach and when it loses the path to Bob, over the session it can always open, a reconnection request reach(A, Signed, Reply), Signed the term reach(A, Permission) signed with its own key.  ... [it] relays to each the key and the address of the other, by punch(Key, Address) over its session, Bob's agent taking it only for a person to whom it gave a permission at that server; each declares the peer's address to its layer and calls punch_udp/1 towards it, and the deterministic initiator connects.  Bob withdraws the permission by withdraw(B, Signed, Reply), Signed the term withdraw(B, Permission) signed with his key ...  A permission that Bob gives again has a new serial."
 %%
-%% This program is of the earlier clause 4 of Rendezvous, Present and Match, and of the paper's earlier sentences, quoted above.  The paper and the contract have permissions since 2026-12-05 (GSA, Section 4.2, "Reconnection": "for a friend it cannot reach it presents the friend's permission to the rendezvous agent the permission names"; Rendezvous:4, Permit, Reach and Withdraw); the program by permissions is on the branch code/gsa-channels.  When the agent presents is the same in both: when its address changes, for each friend it cannot reach (audit issue 341).
-%%
-%% The process.  reconnect/5 keeps each friend's signature as it is given, sig(F, Sig), and reads the layer's reaches, the root's Reach, from declare(reachable(Events)) (Appendix, "Nearby": "reachable(Events), the peers connected and lost over the WAN"), keeping the peers the layer has connected.  On lost(K), K a friend whose signature it holds, it presents that signature to the first rendezvous server the person's first act names (Appendix, "Boot"), present(Me, K, Sig, Reply), as a cold call to the server's key; the friend's operating system does likewise with Me's.  On address(A), the person's new public address as the channels pass it (channels.glp), the first after a start among them, it presents likewise the signature of each friend that the layer has not connected: such a friend does not get the new address over the friend channel (Section 4.2: "When an agent's address changes, its social graph distributes the new address to its friends; for a friend it cannot reach it presents").  On the server's answer punch(K, AddrK) it declares K's address to the layer, declare(address(K, AddrK)), and punches towards it, punch_udp(AddrK), and the layer's deterministic initiator connects; the friend channel, which outlives the path beneath it (Section 4.2: "a message to a friend with no path waits until there is one"), resumes on the path.  No volition is elicited and the person is told nothing.  A lost peer that is no friend, a loss or a new address with no rendezvous server named, and the server's rejected, do nothing; on connected(K) the peer is kept as connected, until lost(K).
+%% The process.  reconnect/4 keeps the peers that the layer has connected, by connected(K) and lost(K) of declare(reachable(Events)) (Appendix, "Nearby"), and the facts of Rendezvous:4's predicate permission(x, y, n, d), "x holds n of y that names d", that its person is party to: each permission the person gave, permission(Q, Me, P, Rv), as the channels give it at Friendship:1 (channels.glp), and each a friend gave the person, permission(Me, F, P, Rv), the channels giving it as the friend sent it, perm(F, P), and kept where signature/2 reports it signed by F, the term permission(F, Me, Rv, RvAddr, Serial).  A fact for the same two persons and server replaces the one held.  On unfriended(Q), Friendship:2, it drops every fact of Q's and the person's, and withdraws each permission the person gave Q with the server it names, withdraw(Me, Signed, Reply), Signed the term withdraw(Me, P) signed by the person's key.  On lost(K), for each permission of K's held it declares the server the permission names to the layer, declare(rendezvous(Rv, RvAddr)), and sends it reach(Me, Signed, Reply), Signed the term reach(Me, P) signed by the person's key.  On address(A), the person's new public address as the channels pass it (channels.glp), the first after a start among them, it does the same for each permission held of a person whom the layer has not connected: such a person does not get the new address over the friend channel (audit issue 341).  On the server's answer punch(K, AddrK) it declares K's address to the layer, declare(address(K, AddrK)), and punches towards it, punch_udp(AddrK).  The server's punch(K, A) over the person's session with it reaches the reconnection as punch(Rv, K, A) (channels.glp): where the person gave K a permission at Rv, it declares K's address and punches likewise.  No volition is elicited and the person is told nothing.  A permission given that does not take apart so, a lost peer of whom none is held, the server's rejected, and a punch from a server at which the person gave the key none, do nothing.
 
-%% reconnect(Me, Servers, Sigs, Events, Net): the person of key Me, with the rendezvous servers Servers the first act named, the friends' signatures held, Sigs; each friend's signature as it is given, the person's new addresses and the layer's reaches, Events; the cold calls to the server, Net.  No peer is connected at the start.
-exported procedure reconnect(Key?, List(RvServer)?, List(FriendSig)?, Stream(RcEvent)?, NetOutStream).
-reconnect(Me, Ss, Fs, Es, Net?) :-
-    reconnecting(Me?, Ss?, Fs?, [], Es?, Net).
+%% reconnect(Me, Facts, Events, Net): the person of key Me, the permission facts held, Facts; each permission given and received, each friendship ended, the rendezvous servers' punches and the layer's reaches, Events; the cold calls to the servers, Net.
+exported procedure reconnect(Key?, List(PermFact)?, Stream(RcEvent)?, NetOutStream).
+reconnect(Me, Ps, Es, Net?) :-
+    reconnecting(Me?, [], Ps?, Es?, Net).
 
-%% reconnecting(Me, Servers, Sigs, Connected, Events, Net): reconnect/5 with the peers the layer has connected, Connected.
-procedure reconnecting(Key?, List(RvServer)?, List(FriendSig)?, List(Key)?, Stream(RcEvent)?, NetOutStream).
+%% reconnecting(Me, Connected, Facts, Events, Net): reconnect/4 with the peers the layer has connected, Connected; none at the start.
+procedure reconnecting(Key?, List(Key)?, List(PermFact)?, Stream(RcEvent)?, NetOutStream).
 
-%% A friend's signature given: held, in place of any held for that friend.
-reconnecting(Me, Ss, Fs, Cs, [sig(F, S) | Es], Net?) :-
-    ground(F?), ground(S?), ground(Fs?) |
-    drop_sig(F?, Fs?, Fs1),
-    reconnecting(Me?, Ss?, [sig(F?, S?) | Fs1?], Cs?, Es?, Net).
+%% A friend's permission received: held where it is the friend's, naming the person.
+reconnecting(Me, Cs, Ps, [perm(K, P) | Es], Net?) :-
+    ground(Me?), ground(K?), ground(P?), ground(Ps?) |
+    signature(P?, S),
+    held(S?, P?, Me?, K?, Ps?, Ps1),
+    reconnecting(Me?, Cs?, Ps1?, Es?, Net).
 
-%% The layer lost K: K no longer connected, and the signature held for K presented to the first server.
-reconnecting(Me, Ss, Fs, Cs, [lost(K) | Es], Net?) :-
-    ground(Me?), ground(Ss?), ground(Fs?), ground(K?) |
+%% A permission the person gave Q at Rv: held, in place of any given Q at Rv.
+reconnecting(Me, Cs, Ps, [permission(Q, B, P, Rv) | Es], Net?) :-
+    ground(Me?), B? =?= Me?, ground(Q?), ground(P?), ground(Rv?), ground(Ps?) |
+    drop_fact(Q?, Me?, Rv?, Ps?, Ps1),
+    reconnecting(Me?, Cs?, [permission(Q?, Me?, P?, Rv?) | Ps1?], Es?, Net).
+
+%% Friendship:2 with Q: Q's permissions dropped, and the person's for Q withdrawn with the servers they name.
+reconnecting(Me, Cs, Ps, [unfriended(Q) | Es], Net?) :-
+    ground(Me?), ground(Q?), ground(Ps?) |
+    unfriend_facts(Me?, Q?, Ps?, Ps1, Net, Net1?),
+    reconnecting(Me?, Cs?, Ps1?, Es?, Net1).
+
+%% The layer lost K: K no longer connected, and each permission of K's held presented to the server it names.
+reconnecting(Me, Cs, Ps, [lost(K) | Es], Net?) :-
+    ground(Me?), ground(Ps?), ground(K?) |
     drop_key(K?, Cs?, Cs1),
-    find_sig(K?, Fs?, L),
-    lost_step(L?, Me?, K?, Ss?, Net, Net1?),
-    reconnecting(Me?, Ss?, Fs?, Cs1?, Es?, Net1).
+    reach_all(Me?, K?, Ps?, Net, Net1?),
+    reconnecting(Me?, Cs1?, Ps?, Es?, Net1).
+
+%% The person's address changed: each permission held of a person the layer has not connected presented to the server it names.
+reconnecting(Me, Cs, Ps, [address(_) | Es], Net?) :-
+    ground(Me?), ground(Cs?), ground(Ps?) |
+    reach_unreached(Me?, Cs?, Ps?, Net, Net1?),
+    reconnecting(Me?, Cs?, Ps?, Es?, Net1).
+
+%% The server Rv gives the person K's address over its session: taken where the person gave K a permission at Rv.
+reconnecting(Me, Cs, Ps, [punch(Rv, K, A) | Es], Net?) :-
+    ground(Me?), ground(Ps?), ground(K?), ground(Rv?) |
+    gave_at(K?, Me?, Rv?, Ps?, D),
+    punched(D?, K?, A?),
+    reconnecting(Me?, Cs?, Ps?, Es?, Net).
 
 %% The layer connected K: kept as connected.
-reconnecting(Me, Ss, Fs, Cs, [connected(K) | Es], Net?) :-
+reconnecting(Me, Cs, Ps, [connected(K) | Es], Net?) :-
     ground(K?) |
     drop_key(K?, Cs?, Cs1),
-    reconnecting(Me?, Ss?, Fs?, [K? | Cs1?], Es?, Net).
+    reconnecting(Me?, [K? | Cs1?], Ps?, Es?, Net).
 
-%% The person's address changed: the signature of each friend that the layer has not connected presented to the first server (Section 4.2: "for a friend it cannot reach it presents").
-reconnecting(Me, Ss, Fs, Cs, [address(_) | Es], Net?) :-
-    ground(Me?), ground(Ss?), ground(Fs?), ground(Cs?) |
-    present_unreached(Fs?, Cs?, Me?, Ss?, Net, Net1?),
-    reconnecting(Me?, Ss?, Fs?, Cs?, Es?, Net1).
+reconnecting(_, _, _, [], []).
 
-reconnecting(_, _, _, _, [], []).
+%% held(S, P, Me, K, Ps, Ps1): K's permission P, which signature/2 reports as S.  Signed by K, naming K, the person and a server Rv at RvAddr, with a serial: held, permission(Me, K, P, Rv), in place of any of K's at Rv.  Anything else: not held.
+procedure held(Signature?, SignedTerm?, Key?, Key?, List(PermFact)?, List(PermFact)).
+held(signed(S, _, permission(B, A, Rv, RvAddr, Ser)), P, Me, K, Ps, [permission(Me?, K?, P?, Rv?) | Ps1?]) :-
+    S? =?= K?, B? =?= K?, A? =?= Me?, string(Rv?), string(RvAddr?), integer(Ser?), ground(Me?), ground(K?), ground(P?) |
+    drop_fact(Me?, K?, Rv?, Ps?, Ps1).
+held(_, _, _, _, Ps, Ps?) :- otherwise | true.
 
-%% present_unreached(Sigs, Connected, Me, Servers, Net, Net0): for each friend whose signature is held and whom the layer has not connected, Present, as on a loss; on Net and then Net0.
-procedure present_unreached(List(FriendSig)?, List(Key)?, Key?, List(RvServer)?, NetOutStream, NetOutStream?).
-present_unreached([sig(F, S) | Fs], Cs, Me, Ss, Net?, Net0) :-
-    ground(F?), ground(S?), ground(Cs?), ground(Me?), ground(Ss?) |
-    connected_key(F?, Cs?, D),
-    unreached_step(D?, Me?, F?, S?, Ss?, Net, Net1?),
-    present_unreached(Fs?, Cs?, Me?, Ss?, Net1, Net0?).
-present_unreached([], _, _, _, Net0?, Net0).
+%% drop_fact(X, Y, D, Ps, Ps1): Ps without the fact permission(X, Y, _, D).
+procedure drop_fact(Key?, Key?, Key?, List(PermFact)?, List(PermFact)).
+drop_fact(X, Y, D, [permission(X1, Y1, _, D1) | Ps], Ps1?) :-
+    X? =?= X1?, Y? =?= Y1?, D? =?= D1? |
+    drop_fact(X?, Y?, D?, Ps?, Ps1).
+drop_fact(X, Y, D, [F | Ps], [F? | Ps1?]) :- otherwise | drop_fact(X?, Y?, D?, Ps?, Ps1).
+drop_fact(_, _, _, [], []).
 
-%% unreached_step(D, Me, F, Sig, Servers, Net, Net0): the friend F, connected or not, D.  Not connected: Sig presented, as on a loss.  Connected: nothing.
-procedure unreached_step(Decision?, Key?, Key?, SignedTerm?, List(RvServer)?, NetOutStream, NetOutStream?).
-unreached_step(no, Me, F, S, Ss, Net?, Net0) :-
-    lost_step(found(S?), Me?, F?, Ss?, Net, Net0?).
-unreached_step(yes, _, _, _, _, Net0?, Net0).
+%% unfriend_facts(Me, Q, Ps, Ps1, Net, Net0): Q's permissions to the person dropped; each the person gave Q dropped and withdrawn with the server it names, on Net and then Net0.
+procedure unfriend_facts(Key?, Key?, List(PermFact)?, List(PermFact), NetOutStream, NetOutStream?).
+unfriend_facts(Me, Q, [permission(X, Y, _, _) | Ps], Ps1?, Net?, Net0) :-
+    X? =?= Me?, Y? =?= Q? |
+    unfriend_facts(Me?, Q?, Ps?, Ps1, Net, Net0?).
+unfriend_facts(Me, Q, [permission(X, Y, P, D) | Ps], Ps1?, [msg(D?, withdraw(Me?, W?, Reply)) | Net1?], Net0) :-
+    X? =?= Q?, Y? =?= Me?, ground(Me?), ground(Q?), ground(P?), ground(D?) |
+    signed_withdrawal(Me?, P?, W),
+    withdrew(Reply?),
+    unfriend_facts(Me?, Q?, Ps?, Ps1, Net1, Net0?).
+unfriend_facts(Me, Q, [F | Ps], [F? | Ps1?], Net?, Net0) :-
+    otherwise |
+    unfriend_facts(Me?, Q?, Ps?, Ps1, Net, Net0?).
+unfriend_facts(_, _, [], [], Net0?, Net0).
+
+%% signed_withdrawal(Me, P, W): the term withdraw(Me, P) signed under the person's key.
+procedure signed_withdrawal(Key?, SignedTerm?, SignedTerm).
+signed_withdrawal(Me, P, W?) :-
+    ground(Me?), ground(P?) |
+    self_key(SK),
+    sign(withdraw(Me?, P?), SK?, W).
+
+%% withdrew(Reply): the server's answer to a withdrawal, withdrawn or rejected, taken.
+procedure withdrew(WithdrawReply?).
+withdrew(withdrawn).
+withdrew(rejected).
+
+%% reach_all(Me, K, Ps, Net, Net0): each permission of K's held, permission(Me, K, P, Rv), taken apart with signature/2, and reach_step/6 dispatches on what it reports; on Net and then Net0.
+procedure reach_all(Key?, Key?, List(PermFact)?, NetOutStream, NetOutStream?).
+reach_all(Me, K, [permission(X, Y, P, _) | Ps], Net?, Net0) :-
+    X? =?= Me?, Y? =?= K?, ground(Me?), ground(K?), ground(P?) |
+    signature(P?, S),
+    reach_step(S?, P?, Me?, K?, Net, Net1?),
+    reach_all(Me?, K?, Ps?, Net1, Net0?).
+reach_all(Me, K, [_ | Ps], Net?, Net0) :-
+    otherwise |
+    reach_all(Me?, K?, Ps?, Net, Net0?).
+reach_all(_, _, [], Net0?, Net0).
+
+%% reach_unreached(Me, Cs, Ps, Net, Net0): each permission held of a person K, permission(Me, K, P, Rv), K not among the connected Cs, presented as on a loss; on Net and then Net0.
+procedure reach_unreached(Key?, List(Key)?, List(PermFact)?, NetOutStream, NetOutStream?).
+reach_unreached(Me, Cs, [permission(X, K, P, _) | Ps], Net?, Net0) :-
+    X? =?= Me?, ground(Me?), ground(Cs?), ground(K?), ground(P?) |
+    connected_key(K?, Cs?, D),
+    unreached_step(D?, P?, Me?, K?, Net, Net1?),
+    reach_unreached(Me?, Cs?, Ps?, Net1, Net0?).
+reach_unreached(Me, Cs, [_ | Ps], Net?, Net0) :-
+    otherwise |
+    reach_unreached(Me?, Cs?, Ps?, Net, Net0?).
+reach_unreached(_, _, [], Net0?, Net0).
+
+%% unreached_step(D, P, Me, K, Net, Net0): K connected or not, D.  Not connected: K's permission P presented, as on a loss.  Connected: nothing.
+procedure unreached_step(Decision?, SignedTerm?, Key?, Key?, NetOutStream, NetOutStream?).
+unreached_step(no, P, Me, K, Net?, Net0) :-
+    ground(P?) |
+    signature(P?, S),
+    reach_step(S?, P?, Me?, K?, Net, Net0?).
+unreached_step(yes, _, _, _, Net0?, Net0).
 
 %% connected_key(K, Connected, D): whether the layer has K connected.
 procedure connected_key(Key?, List(Key)?, Decision).
@@ -69,31 +145,41 @@ drop_key(K, [C | Cs], Cs1?) :- K? =?= C? | drop_key(K?, Cs?, Cs1).
 drop_key(K, [C | Cs], [C? | Cs1?]) :- otherwise | drop_key(K?, Cs?, Cs1).
 drop_key(_, [], []).
 
-%% find_sig(K, Sigs, L): the signature held for K, found(Sig), or none.
-procedure find_sig(Key?, List(FriendSig)?, SigLookup).
-find_sig(K, [sig(F, S) | _], found(S?)) :- K? =?= F? | true.
-find_sig(K, [_ | Fs], L?) :- otherwise | find_sig(K?, Fs?, L).
-find_sig(_, [], none).
+%% reach_step(S, P, Me, K, Net, Net0): the permission P, which signature/2 reports as S.  Signed by K, naming K, the person Me and a server Rv at RvAddr: the server declared to the layer, and Reach, reach(Me, Signed, Reply), Signed the term reach(Me, P) signed by the person's key, on Net and then Net0, its answer awaited.  Anything else: nothing.
+procedure reach_step(Signature?, SignedTerm?, Key?, Key?, NetOutStream, NetOutStream?).
+reach_step(signed(S, _, permission(B, A, Rv, RvAddr, _)), P, Me, K, [msg(Rv?, reach(Me?, W?, Reply)) | Net0?], Net0) :-
+    S? =?= K?, B? =?= K?, A? =?= Me?, string(Rv?), string(RvAddr?), ground(K?), ground(Me?) |
+    declare(rendezvous(Rv?, RvAddr?)),
+    signed_reach(Me?, P?, W),
+    reached_reply(K?, Reply?).
+reach_step(_, _, _, _, Net0?, Net0) :- otherwise | true.
 
-%% drop_sig(F, Sigs, Sigs1): Sigs without the signature held for F.
-procedure drop_sig(Key?, List(FriendSig)?, List(FriendSig)).
-drop_sig(F, [sig(G, _) | Fs], Fs1?) :- F? =?= G? | drop_sig(F?, Fs?, Fs1).
-drop_sig(F, [X | Fs], [X? | Fs1?]) :- otherwise | drop_sig(F?, Fs?, Fs1).
-drop_sig(_, [], []).
+%% signed_reach(Me, P, W): the term reach(Me, P) signed under the person's key.
+procedure signed_reach(Key?, SignedTerm?, SignedTerm).
+signed_reach(Me, P, W?) :-
+    ground(Me?), ground(P?) |
+    self_key(SK),
+    sign(reach(Me?, P?), SK?, W).
 
-%% lost_step(L, Me, K, Servers, Net, Net0): K lost.  A signature held for K and a server named: Present, Rendezvous:4, on Net and then Net0, its answer awaited; no signature held, K being no friend, or no server named: nothing.
-procedure lost_step(SigLookup?, Key?, Key?, List(RvServer)?, NetOutStream, NetOutStream?).
-lost_step(found(S), Me, K, [rendezvous(Rv, _) | _], [msg(Rv?, present(Me?, K?, S?, Reply)) | Net0?], Net0) :-
-    ground(K?) |
-    presented(K?, Reply?).
-lost_step(found(_), _, _, [], Net0?, Net0).
-lost_step(none, _, _, _, Net0?, Net0).
-
-%% presented(K, Reply): the server's answer.  K's key and address: the address declared to the layer and punched towards.  rejected, or another key: nothing.
-procedure presented(Key?, RvReply?).
-presented(K, punch(K2, A)) :-
+%% reached_reply(K, Reply): the server's answer.  K's key and address: the address declared to the layer and punched towards.  rejected, or another key: nothing.
+procedure reached_reply(Key?, RvReply?).
+reached_reply(K, punch(K2, A)) :-
     ground(K?), K? =?= K2?, ground(A?) |
     declare(address(K?, A?)),
     punch_udp(A?).
-presented(_, rejected).
-presented(_, punch(_, _)) :- otherwise | true.
+reached_reply(_, rejected).
+reached_reply(_, punch(_, _)) :- otherwise | true.
+
+%% gave_at(K, Me, Rv, Ps, D): whether the person gave K a permission at Rv, permission(K, Me, _, Rv) held.
+procedure gave_at(Key?, Key?, Key?, List(PermFact)?, Decision).
+gave_at(K, Me, Rv, [permission(X, Y, _, D) | _], yes) :- X? =?= K?, Y? =?= Me?, D? =?= Rv? | true.
+gave_at(K, Me, Rv, [_ | Ps], D?) :- otherwise | gave_at(K?, Me?, Rv?, Ps?, D).
+gave_at(_, _, _, [], no).
+
+%% punched(D, K, A): the server's punch(K, A) over the person's session.  A permission given K at that server: the address declared to the layer and punched towards.  None: nothing.
+procedure punched(Decision?, Key?, String?).
+punched(yes, K, A) :-
+    ground(K?), ground(A?) |
+    declare(address(K?, A?)),
+    punch_udp(A?).
+punched(no, _, _).

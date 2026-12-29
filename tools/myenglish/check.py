@@ -1086,7 +1086,9 @@ def check(text, mode, fails, checks):
 
 def run_tests():
     """tests.tsv: lines "wrong<TAB>text<TAB>source" must fail and "right<TAB>text<TAB>source" must pass,
-    under --paper.  Each text Udi calls Claudese is entered here as wrong, with its right text."""
+    under --paper.  Each text Udi calls Claudese is entered here as wrong, with its right text.
+    A right text whose commit is in no clone of this machine, nor found on GitHub, is not tested: a collaborator has no clone of a
+    private repo (Yuval, pull request 269, 2026-12-28)."""
     fails, checks = read_claudese(CLAUDESE)
     fails += read_insistence(GUIDE)
     fails += read_register(REGISTER)
@@ -1094,6 +1096,7 @@ def run_tests():
     wrongs = read_guide(GUIDE)
     load_rights(wrongs)
     bad = n = 0
+    cs = clones()
     for l in open(TESTS, encoding='utf-8').read().split('\n'):
         if not l.strip() or l.startswith('#'):
             continue
@@ -1109,6 +1112,10 @@ def run_tests():
         # never by its own entry alone, or the test tests nothing (Code #43, 2026-11-27).
         others = [e for e in wrongs if norm(e['Wrong']) != norm(text)]
         of = list(of) + close_matches(revised_text(text), others if want == 'wrong' else wrongs)
+        if want == 'right' and of and tmode in ('udi', 'mail') and not all(
+                any(git_has(d, m.group(0)) for d in cs) for m in COMMIT.finditer(text)):
+            print('not tested here, its commit is in no clone and is not found on GitHub: %s' % text)
+            continue
         n += 1
         if (want == 'wrong') != bool(of):
             bad += 1

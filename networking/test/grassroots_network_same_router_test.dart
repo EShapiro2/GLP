@@ -1,0 +1,389 @@
+import 'dart:async';
+import 'dart:io' show InternetAddress, InternetAddressType, RawDatagramSocket;
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:redux/redux.dart';
+import 'package:sodium_libs/sodium_libs_sumo.dart';
+
+import 'package:grassroots_networking/src/grassroots_network.dart';
+import 'package:grassroots_networking_core/src/headless/headless_grassroots_network.dart';
+import 'package:grassroots_networking_core/src/models/identity.dart';
+import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/protocol/outbound_queue_store.dart';
+import 'package:grassroots_networking_core/src/store/store.dart';
+import 'package:grassroots_networking_core/src/transport/address_utils.dart';
+import 'package:grassroots_networking_core/src/transport/local_network.dart';
+
+import 'helpers/event_waits.dart';
+import 'helpers/sodium_test_bootstrap.dart';
+
+/// Host candidates on both loopback families; [read] completes once the
+/// layer holds them (see [LoopbackHostReader]).
+class _DualLoopbackHostReader {
+  final Completer<void> _read = Completer<void>();
+
+  Future<List<InternetAddress>> call() async {
+    Timer.run(() {
+      if (!_read.isCompleted) _read.complete();
+    });
+    return [InternetAddress.loopbackIPv4, InternetAddress.loopbackIPv6];
+  }
+
+  Future<void> get read => _read.future;
+}
+
+/// The dials of a known peer over the WAN (device run 8 of
+/// 2026-12-19: Bob dialled Alice's public address over the WAN every
+/// heartbeat for the whole run, both phones behind one router that delivered
+/// none of it).
+///
+/// Each node's local prefixes hold 127.0.0.1 and not ::1, so IPv4 loopback is
+/// LAN contact and IPv6 loopback WAN contact (decision 8), as in the
+/// underlay-sessions test.  A rendezvous server on IPv6 loopback reflects the
+/// dialer's public address as `[::1]:port`, so a peer recorded at `[::1]` is
+/// behind the dialer's own public IP: behind the same router.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late SodiumSumo sodium;
+  setUpAll(() async {
+    sodium = await initTestSodium();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+      (call) async => ['wifi'],
+    );
+    messenger.setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(onListen: (arguments, events) {}),
+    );
+  });
+
+  String hex(Uint8List key) =>
+      key.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+
+  Future<GrassrootsIdentity> identityFromSeed(int fill) async =>
+      GrassrootsIdentity.create(
+        keyPair: await Ed25519()
+            .newKeyPairFromSeed(Uint8List.fromList(List.filled(32, fill))),
+      );
+
+  final ipv4LoopbackIsLocal =
+      localNetworkFromPrefixes([localPrefixOf(InternetAddress('127.0.0.1'))]);
+
+  final hostReaders = Expando<_DualLoopbackHostReader>();
+
+  /// A node, initialized and not started: no heartbeat ticks, the test
+  /// drives the sweeps itself.
+  Future<GrassrootsNetwork> startNode(
+    GrassrootsIdentity id, {
+    Set<Underlay> underlays = const {Underlay.lan, Underlay.wan},
+    Duration announceInterval = const Duration(minutes: 30),
+    Store<AppState>? store,
+  }) async {
+    final nodeStore =
+        store ?? Store<AppState>(appReducer, initialState: const AppState());
+    final hosts = _DualLoopbackHostReader();
+    final network = GrassrootsNetwork(
+      identity: id,
+      underlays: underlays,
+      store: nodeStore,
+      sodium: sodium,
+      localHostAddressReader: hosts.call,
+      localNetworkReader: () async => ipv4LoopbackIsLocal,
+      config: GrassrootsNetworkConfig(announceInterval: announceInterval),
+    );
+    hostReaders[network] = hosts;
+    addTearDown(network.dispose);
+    expect(await network.initialize(), isTrue);
+    // The local network is injected, not read from the machine: a host with
+    // only loopback and link-local addresses has no fingerprint (Dan,
+    // 2026-12-20), and a wait on one would never end there.  Until
+    // 2026-12-20 the machine's own read was waited on by its fingerprint.
+    // Wait for the construction-time read of the local network, which would
+    // otherwise overwrite the injection (see the LAN trust test).
+    await network.debugLocalNetworkRead;
+    nodeStore.dispatch(LocalNetworkChangedAction(ipv4LoopbackIsLocal));
+    return network;
+  }
+
+  /// Where [network] listens on [family], or null when it binds no socket of
+  /// that family.
+  Future<String?> listening(
+      GrassrootsNetwork network, InternetAddressType family) async {
+    await hostReaders[network]!.read;
+    for (final candidate in network.debugLocalCandidates()) {
+      if (parseAddressString(candidate)?.ip.type ==
+          family) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  /// A rendezvous server on IPv6 loopback, declared to [node]; completes once
+  /// it has reflected [node]'s public address, which is then `[::1]:port`.
+  Future<void> reflectPublicAddressOverIpv6(GrassrootsNetwork node) async {
+    final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv6, 0);
+    final port = probe.port;
+    probe.close();
+    final serverAddress = '[::1]:$port';
+    final server = HeadlessGrassrootsNetwork(
+      outboundQueueStore: MemoryOutboundQueueStore(),
+      identity: await identityFromSeed(0x5e),
+      serverAddress:
+          ServerAddress(listenPort: port, publicAddress: serverAddress),
+      rendezvousServer: true,
+      sodium: sodium,
+    );
+    addTearDown(server.dispose);
+    expect(await server.start(), isTrue);
+    final reflected = Completer<String>();
+    node.wan!.onConnectivityStatusChanged = (oldAddress, newAddress) {
+      if (newAddress != null &&
+          parseAddressString(newAddress)?.ip.address == '::1' &&
+          !reflected.isCompleted) {
+        reflected.complete(newAddress);
+      }
+    };
+    node.wan!.putRendezvousServer(server.getIdentity(), serverAddress);
+    final address = await reflected.future;
+    expect(node.wan!.getPublicAddress(), address);
+  }
+
+  /// The dialer, the deterministic initiator (the smaller key), and the
+  /// callee, each known to the other; the callee recorded at its IPv6 (WAN)
+  /// address and its LAN instance resolved at its IPv4 one.
+  Future<
+      ({
+        GrassrootsNetwork dialer,
+        GrassrootsIdentity dialerId,
+        GrassrootsNetwork callee,
+        GrassrootsIdentity calleeId,
+        String calleeLan,
+        String calleeWan,
+      })?> pair(int seedA, int seedB) async {
+    final ids = [await identityFromSeed(seedA), await identityFromSeed(seedB)]
+      ..sort((x, y) => hex(x.publicKey).compareTo(hex(y.publicKey)));
+    final dialerId = ids.first;
+    final calleeId = ids.last;
+    final dialer = await startNode(dialerId);
+    final callee = await startNode(calleeId);
+    final calleeLan = await listening(callee, InternetAddressType.IPv4);
+    final calleeWan = await listening(callee, InternetAddressType.IPv6);
+    if (calleeLan == null || calleeWan == null) {
+      markTestSkipped('needs UDP sockets on both IPv4 and IPv6 loopback');
+      return null;
+    }
+    // The WAN answers only known keys (GNA §2.7).
+    callee.putKnownPeer(dialerId.publicKey);
+    dialer.wan!.putPeerAddress(calleeId.publicKey, calleeWan);
+    return (
+      dialer: dialer,
+      dialerId: dialerId,
+      callee: callee,
+      calleeId: calleeId,
+      calleeLan: calleeLan,
+      calleeWan: calleeWan,
+    );
+  }
+
+  test(
+      'where the layer runs the LAN, a known peer recorded at the agent\'s own '
+      'public IP, as the rendezvous server reflected it, is dialled over the '
+      'WAN by the heartbeat sweep, though a LAN session with it stands',
+      () async {
+    final linked = await pair(0xd1, 0xd2);
+    if (linked == null) return;
+    final dialer = linked.dialer;
+    final calleePk = linked.calleeId.publicKey;
+    final calleeHex = hex(calleePk);
+
+    await reflectPublicAddressOverIpv6(dialer);
+
+    // The LAN: the callee's instance resolves at its IPv4 address.
+    dialer.debugResolveLanInstance(linked.calleeId.lanToken, linked.calleeLan);
+    await stateWhere(dialer.store,
+        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.lan));
+
+    await dialer.debugSweepKnownPeers();
+    await stateWhere(dialer.store,
+        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeWan), 'wan/$calleeHex');
+    expect(dialer.debugUdpPeerIdForAddress(linked.calleeLan), 'lan/$calleeHex');
+  }, timeout: Timeout.none);
+
+  test(
+      'opening a path is not traffic from the peer: a WAN path dialled to a '
+      'silent address leaves the peer\'s WAN clock unset, and the liveness '
+      'sweep tears the path down, aged from when it opened (device run 8)',
+      () async {
+    final dialerId = await identityFromSeed(0xd5);
+    final silentId = await identityFromSeed(0xd6);
+    final dialer = await startNode(dialerId);
+    if (await listening(dialer, InternetAddressType.IPv6) == null) {
+      markTestSkipped('needs a UDP socket on IPv6 loopback');
+      return;
+    }
+    // A socket that never answers: the address is not delivered to.
+    final silent = await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(silent.close);
+    final silentAddress = '[::1]:${silent.port}';
+    final silentPk = silentId.publicKey;
+    dialer.putKnownPeer(silentPk);
+    dialer.wan!.putPeerAddress(silentPk, silentAddress);
+
+    // The dial associates a path and fails when its handshake wait ends.
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
+        reason: 'the failed dial leaves its path standing');
+    final peer = dialer.store.state.peers.getPeerByPubkey(silentPk);
+    expect(peer, isNotNull);
+    expect(peer!.lastWanSeen, isNull,
+        reason: 'no datagram came from the peer: associating a path is not '
+            'traffic seen');
+
+    // The path carried no traffic since it opened: it ages from its opening.
+    // The liveness sweep is judged as at a time the test names, relative to
+    // that opening, so no clock decides it: at the threshold the path is not
+    // yet stale; past it, the sweep tears it down, the path gone when the
+    // sweep returns.
+    final opened = dialer.debugIpPathOpenedAt(Underlay.wan, silentPk);
+    expect(opened, isNotNull);
+    const threshold = Duration(seconds: 20);
+    dialer.debugRemoveStalePeers(
+        staleThreshold: threshold, now: opened!.add(threshold));
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
+        reason: 'silent for no more than the threshold since it opened');
+    dialer.debugRemoveStalePeers(
+        staleThreshold: threshold,
+        now: opened.add(threshold + const Duration(milliseconds: 1)));
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), isNull,
+        reason: 'silent past the threshold since it opened');
+  }, timeout: Timeout.none);
+
+  test(
+      'a path the heartbeat\'s dial has just associated ages from its '
+      'opening, though the peer\'s last WAN traffic is old: the liveness '
+      'sweep of the same tick does not tear it down', () async {
+    final silentId = await identityFromSeed(0xdc);
+    final silentPk = silentId.publicKey;
+    final longAgo = DateTime.now().subtract(const Duration(hours: 1));
+    final store = Store<AppState>(appReducer,
+        initialState: AppState(
+          peers: PeersState(peers: {
+            hex(silentPk): PeerState(
+                publicKey: silentPk, lastSeen: longAgo, lastWanSeen: longAgo),
+          }),
+        ));
+    final dialer = await startNode(await identityFromSeed(0xdd), store: store);
+    if (await listening(dialer, InternetAddressType.IPv6) == null) {
+      markTestSkipped('needs a UDP socket on IPv6 loopback');
+      return;
+    }
+    final silent = await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(silent.close);
+    final silentAddress = '[::1]:${silent.port}';
+    dialer.putKnownPeer(silentPk);
+    dialer.wan!.putPeerAddress(silentPk, silentAddress);
+    expect(store.state.peers.getPeerByPubkey(silentPk)?.lastWanSeen, longAgo);
+
+    // The heartbeat tick: the sweep's dial associates the path before its
+    // first wait, and the liveness sweep follows in the same turn.
+    // The liveness sweep is judged as at the path's opening, so no clock
+    // decides it: by the peer's WAN clock the path is an hour silent, by its
+    // opening not at all.
+    final sweep = dialer.debugSweepKnownPeers();
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}');
+    final opened = dialer.debugIpPathOpenedAt(Underlay.wan, silentPk);
+    expect(opened, isNotNull);
+    expect(opened!.difference(longAgo), greaterThan(const Duration(seconds: 20)));
+    dialer.debugRemoveStalePeers(
+        staleThreshold: const Duration(seconds: 20), now: opened);
+    expect(dialer.debugUdpPeerIdForAddress(silentAddress), 'wan/${hex(silentPk)}',
+        reason: 'the path opened just now: it is not stale by the peer\'s '
+            'old WAN clock');
+    await sweep;
+  }, timeout: Timeout.none);
+
+  test(
+      'a known peer silent on every underlay keeps its peer state through the '
+      'liveness sweep, which forgets only a stranger (device run 8: the known '
+      'set passed as protected, as the reducer says)', () async {
+    final knownId = await identityFromSeed(0xd7);
+    final strangerId = await identityFromSeed(0xd8);
+    final longAgo = DateTime.now().subtract(const Duration(hours: 1));
+    final store = Store<AppState>(appReducer,
+        initialState: AppState(
+          peers: PeersState(peers: {
+            hex(knownId.publicKey):
+                PeerState(publicKey: knownId.publicKey, lastSeen: longAgo),
+            hex(strangerId.publicKey):
+                PeerState(publicKey: strangerId.publicKey, lastSeen: longAgo),
+          }),
+        ));
+    final node = await startNode(await identityFromSeed(0xd9), store: store);
+    node.putKnownPeer(knownId.publicKey);
+    expect(store.state.peers.getPeerByPubkey(knownId.publicKey)?.lastSeen,
+        longAgo);
+    expect(store.state.peers.getPeerByPubkey(strangerId.publicKey), isNotNull);
+
+    node.debugRemoveStalePeers(staleThreshold: const Duration(seconds: 20));
+
+    expect(store.state.peers.getPeerByPubkey(strangerId.publicKey), isNull,
+        reason: 'a stranger silent past the threshold is forgotten');
+    expect(store.state.peers.getPeerByPubkey(knownId.publicKey), isNotNull,
+        reason: 'a known peer is kept, so that its clocks and its recorded '
+            'address survive a silence on every underlay');
+  }, timeout: Timeout.none);
+
+  test(
+      'a dial reuses a standing path only at the address it selects: a path '
+      'left at a dead address is re-associated at the peer\'s new recorded '
+      'address, and the session opens there (device run 8)', () async {
+    final ids = [await identityFromSeed(0xda), await identityFromSeed(0xdb)]
+      ..sort((x, y) => hex(x.publicKey).compareTo(hex(y.publicKey)));
+    final dialerId = ids.first;
+    final calleeId = ids.last;
+    final dialer = await startNode(dialerId);
+    final callee = await startNode(calleeId);
+    final calleeWan = await listening(callee, InternetAddressType.IPv6);
+    if (calleeWan == null ||
+        await listening(dialer, InternetAddressType.IPv6) == null) {
+      markTestSkipped('needs UDP sockets on IPv6 loopback');
+      return;
+    }
+    callee.putKnownPeer(dialerId.publicKey);
+    final calleePk = calleeId.publicKey;
+    final calleeHex = hex(calleePk);
+
+    // The recorded address goes dead: nothing answers at it.
+    final dead = await RawDatagramSocket.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(dead.close);
+    final deadAddress = '[::1]:${dead.port}';
+    dialer.putKnownPeer(calleePk);
+    dialer.wan!.putPeerAddress(calleePk, deadAddress);
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(deadAddress), 'wan/$calleeHex');
+    expect(dialer.peerUnderlays(calleePk), isEmpty);
+
+    // The peer's new address is recorded; the next dial selects it, and the
+    // path standing at the dead address is not reused.
+    dialer.wan!.putPeerAddress(calleePk, calleeWan);
+    await dialer.reconnectKnownPeers(reason: 'test');
+    expect(dialer.debugUdpPeerIdForAddress(calleeWan), 'wan/$calleeHex',
+        reason: 'the path is re-associated at the address selected');
+    expect(dialer.debugUdpPeerIdForAddress(deadAddress), isNull);
+    await stateWhere(dialer.store,
+        (_) => dialer.peerUnderlays(calleePk).contains(Underlay.wan));
+    expect(dialer.peerUnderlays(calleePk), [Underlay.wan]);
+  }, timeout: Timeout.none);
+}
