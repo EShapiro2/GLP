@@ -1,0 +1,11 @@
+%% The algorithms of the computable phrases of Websites, whose owner is GW (IVMAT, Appendix B, "Computable phrases").  The first is of kind 1, and the second of kind 2, since its text has the agent.
+
+%% "x reads p as the empty path": p is the text with no character.
+exported procedure empty_path(Value?, YesNo).
+empty_path(P, yes) :- P? =?= "" | true.
+empty_path(_, no) :- otherwise | true.
+
+%% "x has as a first homepage t": Open of Websites has "a public page that says "Alice's homepage"".  The agent is in the text by its key, and the app shows an agent by its name (vGLP T42, 2026-12-29).
+exported procedure first_homepage(Agent?, Store?, Bound).
+first_homepage(X, _, bound(T?)) :- string(X?) | string_concat([X?, "'s homepage"], T).
+first_homepage(_, _, unbound) :- otherwise | true.

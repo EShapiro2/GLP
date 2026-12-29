@@ -1,0 +1,5 @@
+public_pages("Alice", [], P1). %% unbound
+public_pages("Alice", [rel(website, [[]]), rel(homepage, [["Hello"]])], P2). %% bound('[at(\'\', \'Hello\')]')
+public_pages("Alice", [rel(homepage, [["Hello"]]), rel(page, [["Two", "b", public], ["Secret", "a", private], ["One", "a1", public]])], P3). %% bound('[at(\'\', \'Hello\'), at(a1, \'One\'), at(b, \'Two\')]')
+public_pages("Alice", [rel(page, [["One", "a1", public], ["Two", "b", public]]), rel(homepage, [["Hello"]])], P4). %% bound('[at(\'\', \'Hello\'), at(a1, \'One\'), at(b, \'Two\')]')
+public_pages("Alice", [rel(page, [["It's \"so\"", "it's", public]]), rel(homepage, [["Hello"]])], P5). %% bound('[at(\'\', \'Hello\'), at(\'it\\\'s\', \'It\\\'s "so"\')]')
