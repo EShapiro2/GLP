@@ -1,7 +1,7 @@
 Warnings
 Warnings inherits from Organisation.
 A *warning* is a record in an organisation, made by one of its officers, that a participant broke its bylaws or an undertaking; it names the incident and the date it is given. An officer holds at most one warning to a participant at a time, and the participant may answer it once; a warning withdrawn or annulled may be given again of the same incident only if it was not answered. A warning stays when the officer who gave it leaves office, until it is withdrawn or annulled. A warning counts toward expelling the participant only from seven days after it is given, so that he has the time to answer it.
-Alice, Bob and Carol are persons, Orga an organisation, Motion an act, Case an incident, Text an answer, Day and Today dates.
+Alice, Bob and Carol are persons, Orga an organisation, Motion a motion, Case an incident, Text an answer, Day and Today dates.
 1. ■ Warn: Alice may warn Bob in Orga of Case on Day, provided Alice is an officer of Orga, Alice knows Bob, Orga has Bob as a participant and Alice sees that the current date is Day.
 2. ■ Answer: Bob may answer Alice's warning in Orga of Case with Text, provided Bob is a person and Bob has Alice's warning in Orga of Case.
 3. ■ Withdrawal. Withdraw: Alice may withdraw her warning to Bob in Orga of Case on Day, provided Alice is a person, Alice knows Bob and Alice knows Orga. Annul: Carol may annul for Orga by Motion Alice's warning to Bob of Case on Day.
