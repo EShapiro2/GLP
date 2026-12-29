@@ -18,6 +18,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at f0d
 - `cascade.sh` exits 0 on twelve; on Funded DAO only with the new Coins of the merge.  Foundation, Nonprofit and Partnership wait for GO's branch 272596de7 and Currencies' 942db9cfd.  Stays waits for the compiler, step 1.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
 - Warnings.txt rests on the Organisation of the spheres, so Warnings.glp and its buttons of Expel wait for GO's Organisation.
+- Nonprofit:1 is to cite GO's written acts of Pay (Financial Organisation).
 
 ## Next step
 
