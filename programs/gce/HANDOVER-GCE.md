@@ -14,7 +14,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a9c
 
 ## State, checked 2026-12-29
 
-- All sixteen pass gcsas.py and syntax.py in both spheres.  Charter's count is a computable phrase since 9f1b88aa5, and the compiler does not compute it yet (IVMAT's item 27).  It rests on change 4 of file 105 of the Calculus, which waits for Udi.
+- All sixteen pass gcsas.py and syntax.py in both spheres.  Charter's count is a computable phrase since 9f1b88aa5, and the compiler does not compute it yet (IVMAT's item 27).  It rests on item 22 of file 107 of the Calculus, which waits for Udi.
 - `cascade.sh` exits 0 on twelve; on Funded DAO only with the new Coins of the merge.  Foundation, Nonprofit and Partnership wait for GO's branch 272596de7 and Currencies' 942db9cfd.  Stays waits for the compiler, step 1.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
 - Nine NAME.glp are printed over the abstract sphere, by adopt.py with the line "% Sphere: abstract.".
@@ -25,7 +25,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a9c
 1. When Udi has released the compiler of contracts and it reads the line, add "Bob consented at [Book]" to Stays, under the button Cancel (vGLP T42, GCE_inbox.md, 2026-12-29 16:18 UTC).
 2. When spheres has GO's and Currencies' branches, print Foundation, Nonprofit and Partnership again (`calculus/tools/adopt.py`), and run `cascade.sh` on the three.
 3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays) is printed at the merge until the compiler takes the supercontracts too, as Establish of Acquaintance (Calculus T32, 2026-12-29 16:10 UTC).
-4. When Udi approves change 4 of file 105 of the Calculus, write the algorithm of Charter's phrase, all_voted(z,m), and of Foundation's and Partnership's, all_trustees(z,m) and all_partners(z,m), as typed GLP procedures beside each contract.  The argument is a list of a type with the atoms that it reads and no other, `Counted ::= vote(...) ; has_officer(...)` (Calculus T32 and IVMAT T3, GCE_inbox.md, 2026-12-29 15:31 and 15:34 UTC).  Charter 9f1b88aa5 is on spheres at 2012a3220; if Udi says no, the Calculus takes it back.
+4. When Udi approves item 22 of file 107 of the Calculus, write the algorithm of Charter's phrase, all_voted(z,m), and of Foundation's and Partnership's, all_trustees(z,m) and all_partners(z,m), as typed GLP procedures beside each contract.  The argument is a list of a type with the atoms that it reads and no other, `Counted ::= vote(...) ; has_officer(...)` (Calculus T32 and IVMAT T3, GCE_inbox.md, 2026-12-29 15:31 and 15:34 UTC).  If Udi says no, the Calculus takes it back.
 
 ## Open
 
