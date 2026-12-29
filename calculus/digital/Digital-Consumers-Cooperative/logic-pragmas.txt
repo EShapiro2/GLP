@@ -8,6 +8,6 @@ Logic pragmas.
 Vocabulary: z has the fee of y = paid_fee(z,y); z has the fee at the number n = fee(z,n); z is to set the fee at n by m = to_set_fee(z,m,n).
 Computable: z is to set the fee at n by m.
 Functional: z is to set the fee at n by m.
-the earlier fee of z has ended: z has the fee at no number.
+the earlier fee of z has ended: no longer z has the fee at any number.
 After x sets the fee of z by m: z has m taken, the earlier fee of z has ended and z has the fee at the number Fee.
 After y pays z the fee in n w-coins, which requires that z does not have the fee of y: no longer y holds n w-coins, z holds n w-coins and z has the fee of y.
