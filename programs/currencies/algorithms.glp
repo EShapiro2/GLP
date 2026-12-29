@@ -16,17 +16,20 @@ rows(_, [], []).
 rows(P, [rel(Q, Rs)|_], Rs?) :- P? =?= Q? | true.
 rows(P, [_|St], Rs?) :- otherwise | rows(P?, St?, Rs).
 
-%% The fraction f of Backed Community Bank, as two numbers P and Q, f = P/Q.  Each community has its own, so the developer gives it; 1/2 is for the tests.
+%% The fraction f of Backed Community Bank, as two numbers P and Q, f = P/Q.  It is a parameter of the contract, and the developer writes its value here; 1/2 is for the tests.
 procedure fraction(Integer, Integer).
 fraction(1, 2).
 
 %% === Bonds ==================================================================
-%% x sees that e has come: the date of its current time is e or later.  A time is a number of minutes, and a date the number of its day, 1440 minutes each.
+%% x sees that e has come: the date of its current time is e or later.  A time is a number of minutes.
 procedure has_come(Value?, Agent?, Store?, YesNo).
 has_come(E, _, St, B?) :- rows(time, St?, Rs), time_reached(Rs?, E?, B).
 procedure time_reached(Rows?, Value?, YesNo).
-time_reached([[T]|_], E, B?) :- integer(T?) | D := T? // 1440, date_reached(D?, E?, B).
+time_reached([[T]|_], E, B?) :- integer(T?) | date_of(T?, D), date_reached(D?, E?, B).
 time_reached(_, _, no) :- otherwise | true.
+%% The date of a time: the number of its day, 1440 minutes each.  Digital Time, which GSA owns, needs it for today, and both are to call one procedure.
+procedure date_of(Integer?, Integer).
+date_of(T, D?) :- integer(T?) | D := T? // 1440.
 procedure date_reached(Integer?, Value?, YesNo).
 date_reached(D, E, yes) :- integer(E?), E? =< D? | true.
 date_reached(_, _, no) :- otherwise | true.
