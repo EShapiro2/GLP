@@ -259,7 +259,7 @@ RULES = [
     # a motion has a type of its own: Allow of Guardians:2 is of an act (vGLP T42, 2026-12-29 18:41 UTC)
     ('Charter', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     ('Foundation', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
-    ('Foundation', 'contract.txt', 'Motion an act of Orga', 'Motion a motion of Orga'),
+    ('Foundation', 'contract.txt', 'Motion an act of Orga', 'Motion a motion'),
     ('Partnership', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     ('Warnings', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     # Central Bank:2, file 82 item 14 (Udi 2026-12-21 14:05 UTC): the policy rate goes to each governor; GO T18's Logic pragmas, GLP afe1ea397, docs/spheres-review-2026-12-21/GO/Central-Bank-logic-pragmas.txt
@@ -834,7 +834,7 @@ def plan():
         for fs in sph.values():
             t = fs.get('logic-pragmas.txt')
             if t:
-                fs['logic-pragmas.txt'] = '\n'.join(re.sub(r'\ban act of [A-Z]\w*', 'an act', re.sub(r'\ba condition (?:[A-Z]\w*, )*[A-Z]\w* and [A-Z]\w* agree\b', 'a condition', l))
+                fs['logic-pragmas.txt'] = '\n'.join(re.sub(r'\b(an act|a motion) of [A-Z]\w*', r'\1', re.sub(r'\ba condition (?:[A-Z]\w*, )*[A-Z]\w* and [A-Z]\w* agree\b', 'a condition', l))
                                                     if i < 5 and re.match(r'[A-Z]\w*(?:,| and | is | are )', l) and not re.match(r'An? ', l) else l
                                                     for i, l in enumerate(t.split('\n')))
     # The first line of a contract says `inherits from' or `is a subcontract of', in its Logic pragmas too (the Calculus, Section 2.2; Calculus T32, 2026-12-29)
