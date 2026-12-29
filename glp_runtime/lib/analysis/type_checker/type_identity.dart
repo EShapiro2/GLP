@@ -56,6 +56,7 @@
 
 library;
 
+import 'dart:convert' show utf8;
 import 'dart:typed_data';
 
 import 'mode.dart';
@@ -66,7 +67,7 @@ import 'type_environment_builder.dart';
 import '../../compiler/ast.dart' as ast;
 import '../../compiler/lexer.dart';
 import '../../compiler/parser.dart';
-import '../../wire/flattening.dart' show hashOfPrint;
+import '../../wire/flattening.dart' show hashOfBytes, hashOfPrint;
 
 /// Version tag of the canonical print, its first line.  A change to the
 /// construction changes this tag, so an identity computed by one version is
@@ -614,6 +615,214 @@ Uint8List typeIdentity(ProcDecl decl, TypeEnvironment env) =>
 /// The type identity of [decl] as lowercase hex — the form the tables carry.
 String typeIdentityHex(ProcDecl decl, TypeEnvironment env) =>
     hex(typeIdentity(decl, env));
+
+// =============================================================================
+// Steps 1 to 4 for every declaration of a scope at once
+// =============================================================================
+
+/// The type identities of the declarations of one scope, computed over one
+/// automaton: the union of the declarations' automata, whose states are the
+/// scope's types.
+///
+/// Each identity equals [typeIdentityHex]'s, which builds the declaration's
+/// automaton apart from the others.  The states reachable from a state are
+/// closed under transitions, so two of them are equivalent in the union exactly
+/// when they are equivalent in the declaration's own automaton, and the
+/// quotient of the one is the quotient of the other.  The canonical print
+/// numbers the states in the order of its own walk, so it depends on no
+/// numbering of the union's.
+///
+/// Used in order: [expand] on each declaration, [minimise], then [identityHex]
+/// on what [expand] returned.
+class _ScopeAutomaton {
+  final _Expansion _expansion;
+
+  /// The states of the union, numbered in the order they are added: those of
+  /// the declarations [expand] returned on.
+  final _index = <_State, int>{};
+  final _states = <_State>[];
+
+  /// The block of each state, and the lines each block prints.
+  late final Int32List _block;
+  late final List<_BlockPrint> _blocks;
+
+  /// The number a walk gives each block, valid where [_walkOf] is that walk.
+  late final Int32List _number;
+  late final Int32List _walkOf;
+  int _walk = 0;
+
+  /// The identity of each canonical print already hashed, by the start state's
+  /// transitions as labels and blocks, which determine the print.
+  final _byStart = <String, String>{};
+
+  _ScopeAutomaton(Map<String, TypeDef> types) : _expansion = _Expansion(types);
+
+  /// Step 1: the transitions of [decl]'s own state, with every state reachable
+  /// from it added to the union.  Throws what [_Expansion.expand] throws, and
+  /// then adds none.
+  Map<String, _State> expand(ProcDecl decl) {
+    final start = _expansion._procTransitions(decl);
+    final work = [...start.values];
+    final added = <_State>{};
+    while (work.isNotEmpty) {
+      final s = work.removeLast();
+      if (_index.containsKey(s) || !added.add(s)) continue;
+      work.addAll(_expansion.of(s).values);
+    }
+    for (final s in added) {
+      _index[s] = _states.length;
+      _states.add(s);
+    }
+    return start;
+  }
+
+  /// Step 2: Moore partition refinement of the union.  A state starts in the
+  /// class of its kind and its transition labels, which every partition stable
+  /// under the transitions separates; a round splits each block by the blocks
+  /// its states' transitions lead to.
+  void minimise() {
+    final n = _states.length;
+    final labels = List<List<String>>.filled(n, const []);
+    final targets = List<Int32List>.filled(n, Int32List(0));
+    final block = Int32List(n);
+    final classes = <String, int>{};
+    for (var s = 0; s < n; s++) {
+      final out = _expansion.of(_states[s]);
+      final sorted = labels[s] = out.keys.toList()..sort();
+      targets[s] = Int32List.fromList([for (final l in sorted) _index[out[l]!]!]);
+      final cls = '${_kindSuffix(_states[s])}\n${sorted.join('\n')}';
+      block[s] = classes.putIfAbsent(cls, () => classes.length);
+    }
+
+    // The members of each block; only a block of two or more can split.
+    final members = List.generate(classes.length, (_) => <int>[]);
+    for (var s = 0; s < n; s++) {
+      members[block[s]].add(s);
+    }
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (var b = 0, blocks = members.length; b < blocks; b++) {
+        if (members[b].length < 2) continue;
+        final parts = <String, List<int>>{};
+        for (final s in members[b]) {
+          (parts[_blocksKey(targets[s], block)] ??= []).add(s);
+        }
+        if (parts.length == 1) continue;
+        changed = true;
+        final split = parts.values.iterator..moveNext();
+        members[b] = split.current;
+        while (split.moveNext()) {
+          for (final s in split.current) {
+            block[s] = members.length;
+          }
+          members.add(split.current);
+        }
+      }
+    }
+
+    _block = block;
+    _blocks = [
+      for (final m in members)
+        _BlockPrint(_kindSuffix(_states[m.first]), labels[m.first],
+            Int32List.fromList([for (final t in targets[m.first]) block[t]])),
+    ];
+    _number = Int32List(members.length);
+    _walkOf = Int32List(members.length);
+  }
+
+  /// The blocks of [targets] as a string, one character pair a block.
+  static String _blocksKey(Int32List targets, Int32List block) {
+    final units = Uint16List(2 * targets.length);
+    for (var i = 0; i < targets.length; i++) {
+      final b = block[targets[i]];
+      units[2 * i] = b & 0xFFFF;
+      units[2 * i + 1] = b >> 16;
+    }
+    return String.fromCharCodes(units);
+  }
+
+  /// Steps 3 and 4: the hash of the canonical print from the state whose
+  /// transitions are [start], as [_canonicalPrint] writes it.
+  String identityHex(Map<String, _State> start) {
+    final labels = start.keys.toList()..sort();
+    final targets = Int32List.fromList(
+        [for (final l in labels) _block[_index[start[l]!]!]]);
+    final key = '${labels.join()}${targets.join(',')}';
+    return _byStart[key] ??= hex(hashOfBytes(_print(labels, targets)));
+  }
+
+  Uint8List _print(List<String> labels, Int32List targets) {
+    _walk++;
+    final out = _Bytes()..text('$typeAutomatonPrintVersion\n');
+    final order = <_BlockPrint>[_BlockPrint('', labels, targets)];
+    for (var i = 0; i < order.length; i++) {
+      final b = order[i];
+      out
+        ..byte(0x73) // s
+        ..decimal(i)
+        ..bytes(b.head);
+      for (var t = 0; t < b.targets.length; t++) {
+        final target = b.targets[t];
+        if (_walkOf[target] != _walk) {
+          _walkOf[target] = _walk;
+          _number[target] = order.length;
+          order.add(_blocks[target]);
+        }
+        out
+          ..bytes(b.lines[t])
+          ..decimal(_number[target])
+          ..byte(0x0A);
+      }
+    }
+    return out.taken();
+  }
+}
+
+/// What the canonical print writes for a block, the numbers of states aside.
+class _BlockPrint {
+  /// The rest of the state's line after its number.
+  final Uint8List head;
+
+  /// The line of each transition up to its target's number, in label order,
+  /// and the block each leads to.
+  final List<Uint8List> lines;
+  final Int32List targets;
+
+  _BlockPrint(String kindSuffix, List<String> labels, this.targets)
+      : head = utf8.encode('$kindSuffix\n'),
+        lines = [for (final l in labels) utf8.encode('  $l -> s')];
+}
+
+/// A growing buffer of bytes.
+class _Bytes {
+  var _buffer = Uint8List(4096);
+  var _length = 0;
+
+  void _room(int more) {
+    if (_length + more <= _buffer.length) return;
+    _buffer = Uint8List(2 * (_length + more))..setRange(0, _length, _buffer);
+  }
+
+  void byte(int b) {
+    _room(1);
+    _buffer[_length++] = b;
+  }
+
+  void bytes(Uint8List b) {
+    _room(b.length);
+    _buffer.setRange(_length, _length += b.length, b);
+  }
+
+  void text(String s) => bytes(utf8.encode(s));
+
+  void decimal(int n) {
+    if (n >= 10) decimal(n ~/ 10);
+    byte(0x30 + n % 10);
+  }
+
+  Uint8List taken() => Uint8List.sublistView(_buffer, 0, _length);
+}
 
 // =============================================================================
 // The type identity of a type, and of an opaque instance
@@ -1393,6 +1602,8 @@ TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
   final parametric = <String>{};
   final unresolved = <String>{};
 
+  final scope = _ScopeAutomaton(env.types);
+  final resolved = <(ProcDecl, Map<String, _State>)>[];
   for (final decl in decls ?? env.procedures.values) {
     if (decl.imported) continue;
     final key = decl.key;
@@ -1400,15 +1611,17 @@ TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
       parametric.add(key);
       continue;
     }
-    final String identity;
     try {
-      identity = typeIdentityHex(decl, env);
+      resolved.add((decl, scope.expand(decl)));
     } on UnknownTypeError {
       unresolved.add(key);
-      continue;
     }
-    declared[key] = identity;
-    if (decl.exported) exported[key] = identity;
+  }
+  scope.minimise();
+  for (final (decl, start) in resolved) {
+    final identity = scope.identityHex(start);
+    declared[decl.key] = identity;
+    if (decl.exported) exported[decl.key] = identity;
   }
 
   return TypeIdentityTables(

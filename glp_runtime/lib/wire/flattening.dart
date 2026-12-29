@@ -80,8 +80,11 @@ String canonicalPrint({
 }
 
 /// SHA-256 of the canonical print bytes — the source identity h(M).
-Uint8List hashOfPrint(String canonical) =>
-    Uint8List.fromList(crypto.sha256.convert(utf8.encode(canonical)).bytes);
+Uint8List hashOfPrint(String canonical) => hashOfBytes(utf8.encode(canonical));
+
+/// SHA-256 of [bytes], a canonical print already in UTF-8.
+Uint8List hashOfBytes(List<int> bytes) =>
+    Uint8List.fromList(crypto.sha256.convert(bytes).bytes);
 
 /// Flatten a project on disk: discover, type-check, link, prune (DCE), print
 /// canonically, and hash. Returns the canonical print and h(M).

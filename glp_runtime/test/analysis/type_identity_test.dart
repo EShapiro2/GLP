@@ -13,6 +13,12 @@ library;
 import 'dart:io';
 import 'package:test/test.dart';
 import 'package:glp_runtime/analysis/type_checker/type_identity.dart';
+import 'package:glp_runtime/analysis/type_checker/program_dfa.dart'
+    show UnknownTypeError;
+import 'package:glp_runtime/analysis/type_checker/param_expansion.dart'
+    show expandParameterizedTypes;
+import 'package:glp_runtime/analysis/type_checker/type_environment_builder.dart'
+    show buildTypeEnvironment;
 import 'package:glp_runtime/analysis/type_checker/type_ast.dart'
     show TypeEnvironment, TypeRef;
 import 'package:glp_runtime/analysis/type_checker/type_checker.dart'
@@ -613,5 +619,118 @@ keep(_).
       expect(() => opaqueInstanceIdentityHex(d, ['a' * 64], env),
           throwsA(isA<OpaqueAlternativeError>()));
     });
+  });
+
+  group('the tables, built over one automaton for the scope', () {
+    // buildTypeIdentityTables minimises the union of the declarations'
+    // automata once; typeIdentityHex builds each declaration's apart.
+    int compare(TypeEnvironment env, String where) {
+      final TypeIdentityTables tables;
+      try {
+        tables = buildTypeIdentityTables(env);
+      } on StateError catch (e) {
+        // A declaration read outside its program's scope has no table, and the
+        // error is the first such declaration's apart.
+        for (final d in env.procedures.values) {
+          if (d.imported ||
+              d.isParameterized ||
+              env.paramProcDecls.containsKey(d.key)) {
+            continue;
+          }
+          try {
+            typeIdentityHex(d, env);
+          } on UnknownTypeError {
+            continue;
+          } on StateError catch (apart) {
+            expect(e.message, apart.message, reason: where);
+            return 0;
+          }
+        }
+        fail('$where: only the tables fail: $e');
+      }
+      var n = 0;
+      for (final d in env.procedures.values) {
+        if (d.imported || tables.parametric.contains(d.key)) continue;
+        String? apart;
+        try {
+          apart = typeIdentityHex(d, env);
+        } on UnknownTypeError {
+          apart = null;
+        }
+        expect(tables.declared[d.key], apart, reason: '${d.key} of $where');
+        expect(tables.unresolved.contains(d.key), apart == null,
+            reason: '${d.key} of $where');
+        expect(tables.exported[d.key], d.exported ? apart : null,
+            reason: '${d.key} of $where');
+        n++;
+      }
+      return n;
+    }
+
+    // The scope typeIdentityTablesForModule tables.
+    TypeEnvironment envOf(String source) {
+      final base = _scope ?? TypeEnvironment.empty();
+      return buildTypeEnvironment(
+          expandParameterizedTypes(
+              Parser(Lexer(source).tokenize()).parseModule(),
+              knownTypeNames: base.types.keys.toSet(),
+              externalTemplates: base.typeTemplates),
+          ancestorScope: base);
+    }
+
+    test('equal types, duals, eleven arguments, an unknown type', () {
+      final env = envOf(r"""
+Even ::= [] ; [Integer | Odd].
+Odd ::= [] ; [Integer | Even].
+Ints ::= [] ; [Integer | Ints].
+Deep ::= a(Deep1) ; b.
+Deep1 ::= a(Deep2) ; b.
+Deep2 ::= a(Deep2) ; c.
+Reply ::= ask(Integer, Reply?) ; 'it''s "x"\\y' ; 0 ; '0' ; Even.
+exported procedure even(Even?, Odd).
+even(_, []).
+procedure ints(Ints?, Ints).
+ints(_, []).
+procedure deep(Deep?, Deep1?, Deep2).
+deep(_, _, c).
+exported procedure reply(Reply?, Integer).
+reply(_, 0).
+procedure many(Even?, Odd?, Ints?, Deep?, Deep1?, Deep2?, Reply?, _?, String?, Term?, _).
+many(_, _, _, _, _, _, _, _, _, _, 0).
+""");
+      expect(compare(env, 'the source'), greaterThanOrEqualTo(5));
+      final tables = buildTypeIdentityTables(env);
+      expect(tables.declared['even/2'], tables.declared['ints/2']);
+
+      // The definition of Deep2 removed: what reaches it is unresolved, and
+      // the rest as before.
+      final less = TypeEnvironment(
+          {...env.types}..remove('Deep2'), env.procedures,
+          paramProcDecls: env.paramProcDecls,
+          typeTemplates: env.typeTemplates);
+      compare(less, 'the source less Deep2');
+      final t = buildTypeIdentityTables(less);
+      expect(t.unresolved, containsAll(['deep/3', 'many/11']));
+      expect(t.declared['reply/2'], tables.declared['reply/2']);
+    });
+
+    test('every module of programs/ whose scope can be built', () {
+      if (!hasRootScope) return;
+      var modules = 0, identities = 0;
+      for (final f in Directory('../programs').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.glp')) continue;
+        final TypeEnvironment env;
+        try {
+          env = envOf(f.readAsStringSync());
+        } catch (_) {
+          continue; // a file that is no module, or a test of a refusal
+        }
+        final n = compare(env, f.path);
+        if (n > 0) modules++;
+        identities += n;
+      }
+      printOnFailure('$modules modules, $identities identities');
+      expect(modules, greaterThan(500));
+    }, timeout: const Timeout(Duration(minutes: 5)));
   });
 }
