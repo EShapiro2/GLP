@@ -2,7 +2,7 @@
 % The Calculus's Definition "Syntax" on the term of a contract.
 %
 % The specification is the Calculus, "Grassroots Contracts Calculus",
-% EShapiro2/GCC-Grassroots-Contracts-Calculus at 4ffe763,
+% EShapiro2/GCC-Grassroots-Contracts-Calculus at 7055551,
 % sections/01b-contract-object.tex, Definition Syntax; check.glp decides the
 % older definition, of the GSC paper, def:syntactically-grassroots.
 %
@@ -24,7 +24,8 @@
 %   W5  with no guard, each agent has a literal in the head, changes_nothing;
 %       and the head adds an atom that the body has not, or deletes one that the
 %       body has, the same with its anonymous variables, and that it does not
-%       add, no_change
+%       add, no_change; an atom of a reflexive or a counted predicate that it
+%       deletes counts only with no anonymous variable
 %   W7  an agent, a guard if there is one, is given each other variable:
 %       no_initiator(Schema, Misses), Misses the variables that each guard, or
 %       each agent where there is no guard, is not given
@@ -806,19 +807,23 @@ candidates([Q|Qs], _, [Q?|Qs?], yes).
 % or is obtained from it by a term for each anonymous variable.  Or an atom that
 % the head deletes at x and the body has at x, and no atom that the head adds at x
 % has a common instance with it.  An atom deleted with no anonymous variable is in
-% the body by W2; one with an anonymous variable is where the body has it so.
-procedure some_change(RoleSpecs?, Ans).
-some_change([], no).
-some_change([RS|Rs], R?) :- ground(RS?) |
+% the body by W2; one with an anonymous variable is where the body has it so.  An
+% atom of a reflexive predicate holds with no change of a state, and one of a
+% counted predicate may be of no note, so an atom of either that the head deletes
+% with an anonymous variable is no such atom: Sp are these predicates.
+procedure some_change(RoleSpecs?, Preds?, Ans).
+some_change([], _, no).
+some_change([RS|Rs], Sp, R?) :- ground(RS?), ground(Sp?) |
     rs_add(RS?, P),
     rs_del(RS?, M),
     rs_clear(RS?, C),
     rs_keep(RS?, K),
-    atoms_in(C?, K?, C1),
+    atoms_not_of(C?, Sp?, C0),
+    atoms_in(C0?, K?, C1),
     atoms_app(M?, C1?, M1),
     rs_forb(RS?, N),
     some_change1(P?, M1?, N?, A),
-    some_change(Rs?, B),
+    some_change(Rs?, Sp?, B),
     or_yes(A?, B?, R).
 
 procedure some_change1(Atoms?, Atoms?, Atoms?, Ans).
@@ -826,6 +831,14 @@ some_change1(P, M, N, R?) :- ground(P?) |
     some_new(P?, N?, A),
     some_gone(M?, P?, B),
     or_yes(A?, B?, R).
+
+% The atoms of a list that are of none of the predicates.
+procedure atoms_not_of(Atoms?, Preds?, Atoms).
+atoms_not_of([], _, []).
+atoms_not_of([atom(P, As)|Xs], Sp, R?) :- ground(P?), ground(Sp?) |
+    pred_member(P?, Sp?, M),
+    atoms_not_of(Xs?, Sp?, R1),
+    atom_if(M?, no, atom(P?, As?), R1?, R).
 
 % The atoms of the first list that are in the second.
 procedure atoms_in(Atoms?, Atoms?, Atoms).
@@ -968,9 +981,9 @@ is_value(num(X), yes) :- number(X?) | true.
 is_value(real(X), yes) :- number(X?) | true.
 is_value(_, no) :- otherwise | true.
 
-procedure change_faults(Ans?, Constant?, RoleSpecs?, Faults).
-change_faults(yes, _, _, []).
-change_faults(no, Nm, Rs, R?) :- some_change(Rs?, A), change_faults1(A?, Nm?, R).
+procedure change_faults(Ans?, Constant?, RoleSpecs?, Preds?, Faults).
+change_faults(yes, _, _, _, []).
+change_faults(no, Nm, Rs, Sp, R?) :- some_change(Rs?, Sp?, A), change_faults1(A?, Nm?, R).
 
 procedure change_faults1(Ans?, Constant?, Faults).
 change_faults1(yes, _, []).
@@ -985,6 +998,37 @@ procedure set_vars(Args?, Args).
 set_vars([], []).
 set_vars([set(X)|As], [num(X?)|R?]) :- set_vars(As?, R).
 set_vars([_|As], R?) :- otherwise | set_vars(As?, R).
+
+% The counted predicates of a contract: those of the atoms of its schemas whose
+% last argument is a set of notes.
+procedure counted_preds(NContract?, Contract?, Preds).
+counted_preds([NS|NSs], [S|Ss], R?) :-
+    nsch_vars(NS?, Vs),
+    set_vars(Vs?, Xs),
+    sch_roles(S?, Rs),
+    roles_counted(Rs?, Xs?, P1),
+    counted_preds(NSs?, Ss?, P2),
+    preds_app(P1?, P2?, R).
+counted_preds([], [], []).
+
+procedure roles_counted(RoleSpecs?, Args?, Preds).
+roles_counted([], _, []).
+roles_counted([RS|Rs], Xs, R?) :- ground(RS?), ground(Xs?) |
+    rs_add(RS?, P),
+    rs_marked_del(RS?, M),
+    rs_keep(RS?, K),
+    rs_forb(RS?, N),
+    atoms_app(P?, M?, A1),
+    atoms_app(K?, N?, A2),
+    atoms_app(A1?, A2?, A),
+    counted_kinds(A?, Xs?, Ks),
+    atoms_preds(Ks?, P1),
+    roles_counted(Rs?, Xs?, P2),
+    preds_app(P1?, P2?, R).
+
+procedure atoms_preds(Atoms?, Preds).
+atoms_preds([], []).
+atoms_preds([atom(P, _)|As], [P?|R?]) :- atoms_preds(As?, R).
 
 procedure counted_faults(RoleSpecs?, Integer?, Constant?, Args?, Faults).
 counted_faults([], _, _, _, []).
@@ -1028,7 +1072,7 @@ twice([A|_], Ks, R?) :- some_common(Ks?, A?, R).
 
 % --- W1 and W4, the computable atoms --------------------------------------------------
 % The head has no computable atom, and no computable atom has an anonymous
-% variable.  C4, that no head has person, is decided on the contract: toglp.py
+% variable.  C4, that no head has a literal of person, is decided on the contract: toglp.py
 % writes in the term of a contract an act that establishes a person.
 procedure atom_faults(RoleSpecs?, Integer?, Constant?, Preds?, DClauses?, Faults).
 atom_faults([], _, _, _, _, []).
@@ -1131,14 +1175,15 @@ formed(NS, S, Ev, R?) :- ground(NS?), ground(S?), ground(Ev?) |
     counted_faults(Rs1?, 1, Nm1?, Ss?, F2),
     faults_app(F2?, F1?, R).
 
-% de(Ev, Fn, Der): the predicates that are not primitive, computable and
-% derived, the functional ones, and the clauses of the derived ones.
-% cx(S, De, Es, Cs): the schema, de(Ev, Fn, Der), and the gives and the counts
+% de(Ev, Fn, Der, Sp): the predicates that are not primitive, computable and
+% derived, the functional ones, the clauses of the derived ones, and the
+% reflexive and the counted ones.
+% cx(S, De, Es, Cs): the schema, de(Ev, Fn, Der, Sp), and the gives and the counts
 % of the constraint of the schema.
-Decls ::= de(Preds, Preds, DClauses).
+Decls ::= de(Preds, Preds, DClauses, Preds).
 Ctx ::= cx(Schema, Decls, Gives, Counts).
 procedure context(Constraint?, Schema?, Decls?, Ctx).
-context(Cn, S, de(Ev, Fn, Der), cx(S?, de(Ev?, Fn?, Der?), Es?, Cs?)) :- ground(Cn?), ground(Ev?) |
+context(Cn, S, de(Ev, Fn, Der, Sp), cx(S?, de(Ev?, Fn?, Der?, Sp?), Es?, Cs?)) :- ground(Cn?), ground(Ev?) |
     cons_gives(Cn?, [], Es),
     cons_counts(Cn?, Ev?, [], Cs).
 
@@ -1165,10 +1210,10 @@ formed2(Nm, Rs, Pv, Dv, Js, Gs, Ms, Vs2, Cx, R?) :- ground(Js?), ground(Ms?) |
     formed3(Q?, Nm?, Rs?, Pv?, Dv?, Js?, Is?, Vs?, Cx?, R).
 
 procedure formed3(Ans?, Constant?, RoleSpecs?, Args?, Args?, Ints?, Ints?, Args?, Ctx?, Faults).
-formed3(Q, Nm, Rs, Pv, Dv, Js, Is, Vs, cx(S, de(Ev, Fn, Der), Es, Cs), R?) :-
+formed3(Q, Nm, Rs, Pv, Dv, Js, Is, Vs, cx(S, de(Ev, Fn, Der, Sp), Es, Cs), R?) :-
     ground(Q?), ground(Nm?), ground(S?), ground(Rs?), ground(Pv?), ground(Ev?), ground(Cs?) |
     atom_faults(Rs?, 1, Nm?, Ev?, Der?, F1),
-    change_faults(Q?, Nm?, Rs?, F2),
+    change_faults(Q?, Nm?, Rs?, Sp?, F2),
     args_app(Pv?, Dv?, Hv),
     initiators(Is?, ii(S?, Ev?, Fn?, Q?, Hv?, Vs?, Es?, Cs?), Ms),
     initiator_faults(Nm?, Ms?, F3),
@@ -1299,10 +1344,13 @@ syntax0([], D, Ds, Ev, Fn, Der, Dn, V?) :- ground(Dn?), ground(Der?), ground(D?)
     syntax1(NC?, I?, Rf?, Np?, Fn?, Der?, Dn?, V).
 
 procedure syntax1(NContract?, Ans?, Preds?, Preds?, Preds?, DClauses?, Preds?, Verdict).
-syntax1(NC, I, Rf, Np, Fn, Der, Dn, V?) :- ground(NC?), ground(Np?), ground(Der?) |
+syntax1(NC, I, Rf, Np, Fn, Der, Dn, V?) :- ground(NC?), ground(Np?), ground(Der?), ground(Rf?) |
     plain_contract(NC?, C),
+    plain_contract(NC?, C1),
+    counted_preds(NC?, C1?, Cp),
+    preds_app(Cp?, Rf?, Sp),
     clause_faults(Der?, Dn?, Np?, F0),
-    syntax2(NC?, C?, F0?, I?, Rf?, de(Np?, [today|Fn?], Der?), Np?, V).
+    syntax2(NC?, C?, F0?, I?, Rf?, de(Np?, [today|Fn?], Der?, Sp?), Np?, V).
 
 % Np the predicates that are not primitive.
 procedure syntax2(NContract?, Contract?, Faults?, Ans?, Preds?, Decls?, Preds?, Verdict).
