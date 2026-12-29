@@ -343,6 +343,8 @@ def operations_line(name, line):
         return line
     p = os.path.join(GR or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gr'), NM.file_of(name) + '.txt')
     lines = [l.rstrip('\n') for l in open(p, encoding='utf-8')] if os.path.exists(p) else []
+    if len(lines) > 1 and lines[1].startswith('%s inherits from ' % name):      # the first line of the Logic pragmas, as the contract's (the Calculus, Section 2.2): the operations are in the clauses, and a renaming in its line 'Renaming of'
+        return lines[1].replace(' inherits from ', ' unites ', 1)
     if len(lines) < 2 or not re.match(r'^%s %s\b' % (re.escape(name), VERB), lines[1]) or ' inherits from ' in lines[1]:
         raise ValueError('inherits from, and gr/ has no first line of operations')
     return lines[1]

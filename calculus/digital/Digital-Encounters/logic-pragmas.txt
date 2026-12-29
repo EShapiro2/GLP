@@ -1,5 +1,5 @@
 Digital Encounters
-Digital Encounters extends Digital Acquaintance.
+Digital Encounters inherits from Digital Acquaintance.
 A person is *nearby* Alice when the two are in one place; a *place* is where Alice is.
 A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.
 Alice and Bob are persons.

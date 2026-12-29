@@ -18,7 +18,7 @@ BY_DIR = {
     'GCC': {'title': 'Grassroots Community Currencies', 'authors': 'Ehud Shapiro', 'pdf': 'GCC'},
     'GAI': {'title': 'Corralling AI Risks with Grassroots Contracts', 'authors': 'Ehud Shapiro',
             'pdf': 'GAI', 'state': 'uploaded to arXiv, number pending'},
-    'CSSN': {'title': 'Child-Safe Social Networking: From Social Contract to App', 'authors': 'Ehud Shapiro', 'pdf': 'CSSN'},
+    'CSSN': {'title': 'Child-Safe Social Networking: From Grassroots Contract to App', 'authors': 'Ehud Shapiro', 'pdf': 'CSSN'},
     'SRC': {'title': 'Trust, Distrust and Committed Dynamics for Sybil-Resilient Communities in Social Graphs',
             'authors': '', 'pdf': 'SRC'},
     'GRH': {'title': 'Grassroots Ride-Hailing', 'authors': '', 'pdf': 'GRH'},
@@ -254,7 +254,7 @@ FOUNDATIONAL = [
     # "Anonymous Author(s)" in GPW's, none in Secure-GLP's) gives no authors.
     {'key': 'GBM', 'title': 'Grassroots Business Models', 'authors': 'Ehud Shapiro', 'state': 'in preparation'},
     {'key': 'CFRI', 'title': 'Composing Fault-Resilient Implementations', 'authors': 'Anonymous', 'state': 'in preparation'},
-    {'key': 'IVMAT', 'title': 'Implementing Grassroots Contracts with Volitional Two-Phase Commit', 'authors': '', 'state': 'in preparation'},
+    {'key': 'IVMAT', 'title': 'Implementing Grassroots Contracts with Volition-Guarded Two-Phase Commit', 'authors': '', 'state': 'in preparation'},
     {'key': 'GFWC', 'title': 'Grassroots Federation Without Consensus', 'authors': '', 'state': 'in preparation'},
     {'key': 'CDWC', 'title': 'Constitutional Democracy Without Consensus', 'authors': '', 'state': 'in preparation'},
     {'key': 'GW', 'title': 'The Grassroots Web: A Personal Website on Your Smartphone', 'authors': 'Anonymous', 'state': 'in preparation'},

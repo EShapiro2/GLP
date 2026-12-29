@@ -1,5 +1,5 @@
 Digital Short Feeds
-Digital Short Feeds extends Digital Feeds.
+Digital Short Feeds inherits from Digital Feeds.
 Alice, Bob, Carol and Dave are persons, Carol and Dave possibly one person.
 1. ■ Shorten: Alice replaces a Dave-pointer to Bob by a Dave-pointer to Carol, provided Alice and Carol know each other and Bob has a Dave-pointer to Carol.
 Logic pragmas.

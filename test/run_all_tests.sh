@@ -12377,6 +12377,10 @@ or_guard=$(cd "$GLP_DIR" && python3 -I tools/myenglish/rules_guard.py 2>&1; echo
 check "OR: no commit removes or rewords a line of Udi's rules without his approval" "^exit 0$" "$or_guard"
 or_test=$(cd "$GLP_DIR" && python3 -I tools/myenglish/check.py --test 2>&1; echo "exit $?")
 check "OR: check.py --test, every wrong text fails and every right text passes" "^exit 0$" "$or_test"
+# GFF T11, 2026-12-29 14:16 UTC, item 5: the text of each contract passes check.py --clause, but for those of
+# tools/myenglish/contracts-known.tsv, a list that may only get shorter.
+or_contracts=$(cd "$GLP_DIR" && python3 -I tools/myenglish/contracts_check.py 2>&1; echo "exit $?")
+check "OR: no contract has more failures of the text check than contracts-known.tsv gives it" "^exit 0$" "$or_contracts"
 echo ""
 fi  # Section OR
 

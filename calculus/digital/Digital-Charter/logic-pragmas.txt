@@ -1,8 +1,8 @@
 Digital Charter
-Digital Charter restricts Digital Organisation.
+Digital Charter inherits from Digital Organisation.
 A *chartered organisation* is an organisation whose bylaws are its *charter*: its acts are decided as the bylaws say, but the charter is amended only when as many have voted on the amendment as the organisation has officers.
 Alice is a person, Orga an organisation, Motion an act.
-1. ■ Amend: Digital Organisation:5 Amend, only if at least as many persons voted on Motion in Orga as Orga has officers.
+1. ■ Amend: Digital Organisation:5 Amend, only if Orga sees that at least as many persons voted on Motion as Orga has officers.
 Logic pragmas.
-Vocabulary: at least as many persons voted on m in z as z has officers = all_voted(z,m).
-Computable: at least as many persons voted on m in z as z has officers.
+Vocabulary: z sees that at least as many persons voted on m as z has officers = all_voted(z,m).
+Computable: z sees that at least as many persons voted on m as z has officers.

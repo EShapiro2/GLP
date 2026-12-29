@@ -12,17 +12,12 @@ void main() {
         rootSelfGlpPath: File('../programs/self.glp').absolute.path);
     final out = <String>[];
     engine.runtime.outputCallback = out.add;
-    engine.loadSource(File(path).readAsStringSync(), filename: path);
+    expect(engine.loadSource(File(path).readAsStringSync(), filename: path),
+        isTrue);
 
-    final r = await engine.runGoal('go');
-    // ignore: avoid_print
-    print('STATUS: ${r.status}  OUT: $out');
+    await engine.runGoal('go');
 
-    final gotNet = out.any((l) => l.contains('got_net(hello)'));
-    expect(gotNet, isTrue,
+    expect(out, contains(contains('got_intro(charlie, bob, alice)')),
         reason: 'committable NetIn clause should fire despite unbound UserIn');
-  }, skip: 'Retired 2026-06-22: rotted Issue-15 isolation scaffolding — '
-      'clause_select_probe.glp type-errors (and the goal-check now rejects it). '
-      'Issue 15 was resolved as a typing/legacy-fixture artifact and its probe '
-      '(probe15) eliminated. See known-issues Issue 15.');
+  });
 }

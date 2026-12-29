@@ -95,6 +95,11 @@ VOTES = r", on the votes of %s(?: and of %s)* for it" % (NAME, NAME)
 # CONDITIONS." adds the act N, the act A of C:n without the consents of P and the conditions named, with those after
 # "if"; the act A stays.  At least one "without"; each part optional, in that order.
 RELAX = r"(%s)(?: ([A-Z][A-Za-z' -]*?))?((?:, without the consent of .*?)?)((?:, without (?!the consent of ).*?)?)((?:, if .*?)?)\.$" % REF   # an act or a citation decided by the votes of organisations, GO's
+def bare(t):
+    """A phrase without 'x sees that', which a phrase has whose first place was not its agent (agentfirst.py)."""
+    return re.sub(r"^[a-z] sees that ", "", t)
+
+
 GO_VOTES = {"vote": "z holds x's vote on m", "voter": "x is entitled to vote on m in z", "decided": "the votes decide m according to the bylaws of z"}   # GO's states of a motion m
 VOTER = "Voter"   # the name of the one who votes, in the vote act generated
 GO_ALT = {"x is entitled to vote on m in z": "the bylaws of z entitle x to vote on m", "x is entitled to take m for z": "the bylaws of z entitle x to take m"}   # GO's state of a voter, where GO defines the entitlement by its bylaws and the voter's participation (Calculus #11, 2026-11-24)
@@ -536,6 +541,23 @@ def parse_list(text, tpls, what="states"):
 NUMBER_PREDS = {'le', 'ge', 'gt', 'lt', 'sum', 'product', 'difference'}     # the states of numbers, ARITH's
 
 
+def number_of_agent(l):
+    """A literal of numbers that has its agent first, gt(Alice,Today,Due) and sum(Alice,Sum,Total,Pot), as a contract
+    declares it (agentfirst.py), and not gt(Today,Due), ARITH's."""
+    return l[1] in NUMBER_PREDS and len(l[2]) == (4 if l[1] in ('sum', 'product', 'difference') else 3)
+
+
+def bare_number(l):
+    """The literal of numbers of an agent as ARITH has it, with no agent and the value first."""
+    if not number_of_agent(l):
+        return l
+    a = tuple(l[2][1:])
+    return (l[0], l[1], (a[-1],) + a[:-1] if len(a) == 3 else a) + tuple(l[3:])
+
+
+CLOCK = r"^(%s)(?= sees that (?:the current date is |\S+ is (?:more|less) than |\S+ is at (?:most|least) |\S+ (?:plus|times) \S+ is ))"      # a date or a fact of numbers, as a sentence
+
+
 def unfold(text, lex, neg=False, actor=None):
     """A list of states, or of effects, as basic states: [(neg, template, binding, pred, args)].
     A state whose holder the sentence does not name is held by actor, the first of those who act."""
@@ -636,7 +658,7 @@ def read_gr(name, d="gr"):
             c.clauses.append((int(m.group(1)), m.group(2), params_in(m.group(3), c.params)))
         elif l == PRAGMAS:
             continue
-        elif i == 0 and re.match(re.escape(name) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", l):
+        elif i == 0 and re.match(re.escape(name) + r" (inherits from|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", l):
             c.first = l
         elif KINDR.match(l):
             m = KINDR.match(l)
@@ -962,6 +984,7 @@ class World:
     def __init__(self, names):
         self.known = set(names)
         self.c, self.lex, self.flat, self.sas, self.sasx = {}, {}, {}, {}, {}
+        self.written = {}  # n -> n or a contract it inherits from writes the acts taken for an organisation (party_specs)
         self.party = {}    # n -> the ward's forms n derives of the acts of parties it has (party_specs)
 
     def contract(self, n):
@@ -1146,7 +1169,10 @@ class World:
         else by those who decide for R (GnW).  An act that names a ward as such, not as a party, has no such form.
         An operated agent acts by its own will, so the form by those who decide for R is only of an R that is not one
         (Childhood #2, 2026-12-26 23:03 UTC: Free join, where a child leads the group)."""
-        if not any(r[0] == WARD_ROLE for r in lex.roles):
+        # a contract that writes the acts taken for an organisation, in a clause "Acts of the organisation", has no act
+        # derived for a ward, and so each contract that inherits from it (fixes, 11 and 12; Calculus T32, 2026-12-29)
+        self.written[n] = any(self.written.get(p) for p in parents) or n != "Organisation" and any(x.startswith(WRITTEN) for _, _, x in self.contract(n).clauses)
+        if self.written[n] or not any(r[0] == WARD_ROLE for r in lex.roles):
             return []
         entries = []
         for p in parents:
@@ -1154,7 +1180,7 @@ class World:
             entries += instantiate_schemas(expand_schemas(self, p), words)
         entries = kind_forms(self, n, entries, lex=lex)          # the forms of the kinds n adds, which no contract it is written from has
         done = {e["party"] for e in entries if e.get("party")}
-        go = any(e[0] in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic)
+        go = any(bare(e[0]) in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic)
         role = [r for r in lex.roles if r[0] == WARD_ROLE][0]
         out, seen = [], set()
         for e in entries:
@@ -1215,13 +1241,13 @@ def vote_family(lex, name, t, zp, org):
     P = rename(t, ren)
     places = [ren[v] for v in tv if v != zp]
     st, fid = {}, ident(name + " " + org)
-    for k, T in list(GO_VOTES.items()) + ([("taker", GO_TAKE)] if any(e[0] in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic) else []) + \
-            ([("proposed", GO_PROPOSED)] if any(e[0] == GO_PROPOSED for e in lex.basic) and any(e[0] == GO_ALT[GO_VOTES["voter"]] for e in lex.basic) else []):
-        go = [e for e in lex.basic if e[0] in (T, GO_ALT.get(T))]
+    for k, T in list(GO_VOTES.items()) + ([("taker", GO_TAKE)] if any(bare(e[0]) in (GO_TAKE, GO_ALT[GO_TAKE]) for e in lex.basic) else []) + \
+            ([("proposed", GO_PROPOSED)] if any(e[0] == GO_PROPOSED for e in lex.basic) and any(bare(e[0]) == GO_ALT[GO_VOTES["voter"]] for e in lex.basic) else []):
+        go = [e for e in lex.basic if bare(e[0]) in (T, GO_ALT.get(T))]
         if not go:
             raise Err("on the votes of: no state '%s' of GO, unbound, in this contract" % T)
         _, gp, ga = go[0]
-        st[k] = dict(go=gp, goargs=ga, go_t=T, bylaws=go[0][0] == GO_ALT.get(T), pred=gp + "_" + fid, tpl=" ".join("whether " + P if tok == "m" else tok for tok in toks(T)),
+        st[k] = dict(go=gp, goargs=ga, go_t=T, bylaws=bare(go[0][0]) == GO_ALT.get(T), pred=gp + "_" + fid, tpl=" ".join("whether " + P if tok == "m" else tok for tok in toks(T)),
                      args=tuple(a2 for a in ga for a2 in (places if a == "m" else [a])))
     return dict(name=name, vname="Vote of %s for %s" % (org, name), pname="Proposal of %s for %s" % (org, name), id=fid, org=org, t=t, zp=zp, ren=ren, P=P, places=places, st=st)
 
@@ -1379,6 +1405,12 @@ def read_act(body, lex):
             mm = re.fullmatch(tpl_rx(t), phrase)
             if mm:
                 return [], t, mm.groupdict(), r, consent, conds, must
+    if m and re.search(r"^no longer | (?:%s)" % NAME, phrase):      # a list of effects in place of an act phrase (the Calculus, Definition Acts and citations of a contract, item 1)
+        try:
+            unfold(phrase, lex, actor=persons[0][1])
+            return persons, "", {}, phrase, consent, conds, must
+        except Err:
+            pass
     raise Err("no definition of the act phrase: " + phrase)
 
 
@@ -1984,7 +2016,7 @@ def map_guard(g, mp):
 def read_sas(w, n):
     """sas/n: title, first line with its substitutions as predicates, entries."""
     lines = get("sas", n)
-    first = lines[1] if len(lines) > 1 and re.match(re.escape(n) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", lines[1]) else None
+    first = lines[1] if len(lines) > 1 and re.match(re.escape(n) + r" (inherits from|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", lines[1]) else None
     c = Contract()
     c.name, c.first = n, first
     c.ren = {m.group(1): m.group(2) for m in (REN.match(l) for l in lines) if m}
@@ -2329,6 +2361,7 @@ def derive_party(w, n, lex, entries, text=False):
             o["taken"] = dict(sp["ttext"])
             o["persons"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["persons"]))
             if sp["takers"]:     # the date at the officer, as in the schema below
+                o["conds"] = [(c[0], re.sub(CLOCK % NAME, lambda m: sp["ttext"].get(m.group(1), m.group(1)), c[1])) if isinstance(c[1], str) else c for c in o["conds"]]
                 o["conds"] = [(c[0], re.sub(r"^(the current date is \S+,? for )(%s)$" % NAME, lambda m: m.group(1) + sp["ttext"].get(m.group(2), m.group(2)), c[1])) if isinstance(c[1], str) else c for c in o["conds"]]
             if gen:
                 o["conds"], o["effects"] = o["conds"] + gen[0], o["effects"] + gen[1]
@@ -2338,7 +2371,7 @@ def derive_party(w, n, lex, entries, text=False):
             o["taken"] = dict(sp["taken"])
             o["guards"] = list(dict.fromkeys(o["taken"].get(g, g) for g in o["guards"]))
             if sp["takers"]:     # an act derived for an officer has the date at the officer (Maths #37, 2026-12-19 15:19 UTC; W7 of the Calculus)
-                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] else l for l in o["body"]]
+                o["body"] = [(l[0], l[1], (sp["takers"].get(l[2][0], l[2][0]),) + tuple(l[2][1:])) if l[1] == "today" and l[2] or number_of_agent(l) else l for l in o["body"]]
             if gen:
                 o["body"], o["head"] = o["body"] + gen[0], o["head"] + gen[1]
         o.update(name=sp["name"], oname=sp["name"], names={}, party=sp["pid"], sfx=sp["sfx"])
@@ -2506,6 +2539,7 @@ def refl_phrase(lex):
     return test
 
 
+WRITTEN = "Acts of the organisation."
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 
@@ -2693,6 +2727,28 @@ def kinds_of(w, n):
     return memo[n]
 
 
+def lift_names(w, n, c, parents):
+    """The lift that the vocabulary of n says (the Calculus, Definition Full text, item 1): n has, for a phrase of a contract
+    it inherits from, the phrase with one more place, 'x holds n f-denominated y-notes of type t' = note(x,y,t,f,*n) for 'x holds n
+    y-notes of type t' = note(x,y,t,*n).  [(the predicate, the name in the new place)], the name being the first of the names
+    line of a type that no name of those contracts has.  A phrase that one of them has with the place already is no lift of n."""
+    old = [b for p in parents for b in w.lexicon(p).basic]
+    words = []
+    for t2, p2, a2 in c.own.basic:
+        for t, p, a in old:
+            if p != p2 or len(a2) != len(a) + 1 or p2.startswith("escrow_") or p2 in words or any(p2 in refines_of(w, q) for q in parents):
+                continue
+            if any(same_phrase(t, re.sub(r"\b%s-[a-z]+ " % f, "", t2)) is not None for f in tvars(t2)):
+                words.append(p2)
+    if not words:
+        return []
+    types = {k for p in parents for ks in kinds_from(w, p).values() for k in ks}
+    new = [x for x, ks in kinds_line(c).items() if not ks & types]
+    if not new:
+        raise Err("%s has a phrase of a contract it inherits from with one more place, and its names line no name for the place" % n)
+    return [(x, new[0]) for x in words]
+
+
 def refines_of(w, n):
     """The kinds of note n's chain gives one more place, their denomination (Udi's and Calculus #8's, 2026-11-17: the
     coin carries its denomination as it carries its issuer's key): {word: the name of the denomination}."""
@@ -2704,7 +2760,7 @@ def refines_of(w, n):
         for p in parents:
             for k, v in refines_of(w, p).items():
                 out.setdefault(k, v)
-        for word, name in getattr(c, "refines", []):
+        for word, name in getattr(c, "refines", []) or lift_names(w, n, c, parents):
             ks = kinds_line(c)
             if next((x for x in ks if ks[x] == ks.get(name)), None) != name:      # Definition Full text, item 1: the first name of the names line of the type of the new place, new to the act (Calculus 1e119ff)
                 raise Err("%s: %s, in the new place of the kind %s, is not the first name of its type in the names line" % (n, name, word))
@@ -3431,7 +3487,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
         """The atoms of the contract's state that is GO's state T up to the names of its places, x at GO's x and org at z."""
         out = []
         for t, q, args in lex.basic:
-            mp = same_phrase(t, T)
+            mp = same_phrase(bare(t), T)
             if mp is not None:
                 inv = {v: k2 for k2, v in mp.items()}
                 out.append((False, q, tuple(x if inv.get(a) == "x" else org for a in args)))
@@ -3998,6 +4054,17 @@ def taken_text(taken):
     return ", taken " + " and ".join("for %s by %s" % kv for kv in taken.items()) if taken else ""
 
 
+def effects_sentence(e, lex, ir):
+    """The sentence of an act schema with the list of its effects in place of an act phrase (the Calculus, Definition
+    Acts and citations of a contract, item 1)."""
+    gts = [guard_text(g, ir) for g in e["guards"]]
+    if not gts:
+        raise Err("%s %s: no act phrase has these effects" % (e["label"], e["name"]))
+    body = [b for b in e["body"] if not (b[0] is False and (True,) + tuple(b[1:]) in [tuple(h) for h in e["head"]])]
+    conds = fold_states(body, lex, gts[0])
+    return "%s: %s may %s%s%s." % (e["name"], join(gts), "jointly " if len(gts) > 1 else "", effects_text(e["head"], lex), ", provided " + conds if conds else "")
+
+
 def act_sentence(e, lex, acts, ir, prefer=None):
     """The sentence of an act schema: the act phrase whose effects are its head, its conditions folded.  An act a
     citation takes for a party is written with its own persons, 'taken for' the party 'by' the one who takes it."""
@@ -4150,7 +4217,7 @@ def expanded(w, n):
             if alt and alt != txt and alt.split(", provided")[0] in own_text(w, e) and txt.split(", provided")[0] not in own_text(w, e):
                 txt = alt      # the act phrase its own clause writes, of two with its effects (Directory:3 Lookup by address)
         if txt is None:
-            raise Err("%s %s: no act phrase has these effects" % (e["label"], e["name"]))
+            txt = effects_sentence(e, lex, ir)
         if clauses and clauses[-1][0] == e["label"].split("+")[0] and e["kind"] == "kept":
             clauses[-1][3].append(txt)
         elif clauses and clauses[-1][1] == e["label"] and clauses[-1][2] == e["mark"]:
@@ -4226,7 +4293,7 @@ def decompile(w, n):
             s += "."
         else:
             s = act_sentence(e, lex, acts, ir)
-            if s is None:
+            if s is None or ", and then " in s:      # an act that is no citation has no "and then"
                 raise Err("%s %s: no act phrase has these effects" % (e["label"], e["name"]))
             if e.get("votes"):
                 s = s[:-1] + ", on the votes of %s for it." % votes_text(e["votes"])
@@ -4399,7 +4466,7 @@ def main():
                 res.append("recover same")
             else:
                 w2 = World(allnames)
-                w2.c, w2.lex, w2.party = dict(w.c), dict(w.lex), dict(w.party)
+                w2.c, w2.lex, w2.party, w2.written = dict(w.c), dict(w.lex), dict(w.party), dict(w.written)
                 w2.sasx = {k: v for k, v in w.sasx.items() if k != n}
                 put("back-tmp", n, back)
                 c2 = read_gr(n, "back-tmp")

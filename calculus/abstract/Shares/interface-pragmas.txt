@@ -1,66 +1,66 @@
 Shares
 Interface pragmas.
 Look: 📈, money
-Issue: AliceOfficer [Issue for Alice]
+Issue: AliceOfficer [Issue for Alice] <type>
   Proposer [Proposal of Alice for Issue] <amount> <type>
   Voter [Vote of Alice for Issue]
 Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>
   Bob: Alice asks to swap shares with you.
-  AliceOfficer [Swap for Alice]
+  AliceOfficer [Swap for Alice] <type given> <type wanted>
   Bob: AliceOfficer asks to swap shares of the organisation Alice with you.
   Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Alice for Swap]
-  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>
+  Alice [Swap for Bob] <officer of the other party> <type wanted>
   BobOfficer: Alice asks to swap shares with your organisation Bob.
   Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Bob for Swap]
-  AliceOfficer [Swap for Alice and Bob]
+  AliceOfficer [Swap for Alice and Bob] <type given> <amount given> <type wanted> <amount wanted>
   BobOfficer: AliceOfficer asks to swap shares of the organisation Alice with your organisation Bob.
 Pay: Alice [Pay] <amount>
   Bob: Alice asks to pay shares to you.
-  AliceOfficer [Pay for Alice]
+  AliceOfficer [Pay for Alice] <type>
   Bob: AliceOfficer asks to pay shares of the organisation Alice to you.
   Proposer [Proposal of Alice for Pay] <amount> <type>
   Voter [Vote of Alice for Pay]
-  Alice [Pay for Bob] <officer of the other party> <amount>
+  Alice [Pay for Bob] <officer of the other party>
   BobOfficer: Alice asks to pay shares to your organisation Bob.
   Proposer [Proposal of Bob for Pay] <amount> <type>
   Voter [Vote of Bob for Pay]
-  AliceOfficer [Pay for Alice and Bob]
+  AliceOfficer [Pay for Alice and Bob] <type> <amount>
   BobOfficer: AliceOfficer asks to pay shares of the organisation Alice to your organisation Bob.
 Escrow: Alice [Deposit] <amount> <condition>
   Carol: Alice asks to deposit shares with you.
-  AliceOfficer [Deposit for Alice]
+  AliceOfficer [Deposit for Alice] <type> <condition>
   Carol: AliceOfficer asks to deposit shares of the organisation Alice with you.
   Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>
   Voter [Vote of Alice for Deposit]
-  Alice [Deposit for Carol] <officer of the other party> <amount> <condition>
+  Alice [Deposit for Carol] <officer of the other party> <condition>
   CarolOfficer: Alice asks to deposit shares with your organisation Carol.
   Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>
   Voter [Vote of Carol for Deposit]
-  AliceOfficer [Deposit for Alice and Carol]
+  AliceOfficer [Deposit for Alice and Carol] <type> <amount> <condition>
   CarolOfficer: AliceOfficer asks to deposit shares of the organisation Alice with your organisation Carol.
   Carol [Release] <amount>
   Bob: Carol asks to release shares to you.
-  CarolOfficer [Release for Carol]
+  CarolOfficer [Release for Carol] <type>
   Bob: CarolOfficer asks to release shares held by the organisation Carol to you.
   Proposer [Proposal of Carol for Release] <amount> <type> <condition>
   Voter [Vote of Carol for Release]
-  Carol [Release for Bob] <officer of the other party> <amount>
+  Carol [Release for Bob] <officer of the other party>
   BobOfficer: Carol asks to release shares to your organisation Bob.
   Proposer [Proposal of Bob for Release] <amount> <type> <condition>
   Voter [Vote of Bob for Release]
-  CarolOfficer [Release for Carol and Bob]
+  CarolOfficer [Release for Carol and Bob] <type> <condition> <amount>
   BobOfficer: CarolOfficer asks to release shares held by the organisation Carol to your organisation Bob.
   Carol [Return] <amount>
   Alice: Carol asks to return shares to you.
-  CarolOfficer [Return for Carol]
+  CarolOfficer [Return for Carol] <type>
   Alice: CarolOfficer asks to return shares held by the organisation Carol to you.
   Proposer [Proposal of Carol for Return] <amount> <type> <condition>
   Voter [Vote of Carol for Return]
-  Carol [Return for Alice] <officer of the other party> <amount>
+  Carol [Return for Alice] <officer of the other party>
   AliceOfficer: Carol asks to return shares to your organisation Alice.
   Proposer [Proposal of Alice for Return] <amount> <type> <condition>
   Voter [Vote of Alice for Return]
-  CarolOfficer [Return for Carol and Alice]
+  CarolOfficer [Return for Carol and Alice] <type> <condition> <amount>
   AliceOfficer: CarolOfficer asks to return shares held by the organisation Carol to your organisation Alice.

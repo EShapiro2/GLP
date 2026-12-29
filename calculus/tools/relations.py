@@ -75,7 +75,7 @@ import names as NM      # the names of the contracts and their files (tools/name
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERBS = ('extends', 'restricts', 'strengthens', 'instantiates', 'composes', 'relaxes', 'weakens', 'augments', 'renames', 'lifts', 'unites')
+VERBS = ('inherits from', 'extends', 'restricts', 'strengthens', 'instantiates', 'composes', 'relaxes', 'weakens', 'augments', 'renames', 'lifts', 'unites')
 DERIVED = re.compile(r'^(?:.+ for .+|Vote of .+)$')
 
 
@@ -712,9 +712,10 @@ def verdicts(n):
     def fail(rel, msg):
         fails.setdefault(rel, []).append(msg)
 
-    rel_ext = 'extends' in stated
-    rel_res = 'restricts' in stated
-    rel_str = 'strengthens' in stated
+    inh = 'inherits from' in stated       # the Calculus, Section 3.2: each act of a contract it inherits from is in NAME as it is, augmented or lifted, and NAME may add acts
+    rel_ext = inh or 'extends' in stated
+    rel_res = inh or 'restricts' in stated
+    rel_str = inh or 'strengthens' in stated
     rel_rlx = 'relaxes' in stated
     # The acts of NAME a relaxation added: of a base act's first label, matched to no base act, and the base act relaxed
     # (relaxed_of).  On a line that says "relaxes" they hold, and a base act they make redundant may be gone (removed,
