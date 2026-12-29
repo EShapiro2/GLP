@@ -1199,9 +1199,9 @@ class World:
             rs = [g for g in e["guards"] if "(" not in g and "party" in kinds.get(g, ())]
             if not rs:
                 continue
-            # an organisation takes by its officers the acts of notes, which Financial Organisation is to write; another act
-            # for an organisation is written in the contract that has it, as Accept of Lodging (Calculus T32, 2026-12-29)
-            if go and not any(self.is_of(origin, b) for b in NOTES):
+            # an officer takes for an organisation the acts of notes, which Financial Organisation is to write; another act
+            # taken for an organisation or for a ward is written in the contract that has it (Calculus T32, 2026-12-29)
+            if not any(self.is_of(origin, b) for b in NOTES):
                 continue
             agents = {x for x, ks in kinds.items() if ks & {"person", "party", "organisation", "ward"}}
             kn = [p for t, p, a in lex.basic if t == KNOWS]
@@ -2548,7 +2548,7 @@ def refl_phrase(lex):
 
 
 WRITTEN = "Acts of the organisation."
-NOTES = ("Notes",)      # the contracts whose acts, with those of each contract that inherits from one, an officer takes for an organisation by a derived act
+NOTES = ("Notes",)      # the contracts whose acts, with those of each contract that inherits from one, have derived acts, taken for an organisation or a ward
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 
