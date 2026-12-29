@@ -69,6 +69,12 @@ class BleTransportService extends TransportService {
   /// without a real delay.
   final Duration firstMoverFallback;
 
+  /// How long a dial that has not connected holds back a dial to another
+  /// address the same peer advertises at (GNA, Implementation Notes,
+  /// "Dual-role BLE"): the address dialed may be one the peer has left, where
+  /// nothing answers until the plugin's timeout.
+  final Duration pendingDialPatience;
+
   /// Restart the continuous scan when no advertisement has reached us for
   /// this long while we are in a scanning role. The transport's discovery
   /// relies on a single long-running, OS-unfiltered scan (prefix matching is
@@ -80,6 +86,12 @@ class BleTransportService extends TransportService {
   /// dead scanner, not an empty room — and if the room IS empty, a restart
   /// is harmless. Injectable for tests.
   final Duration scanSilenceRestart;
+
+  /// How long each of the two scans of an Apple device under Open trust runs
+  /// before the other ([_scanServiceUuids]). Well below the two heartbeat
+  /// intervals after which a discovered peer that is not seen is dropped, so
+  /// one that only one of the scans sees stays between its turns.
+  final Duration scanTurn;
 
   /// The unified BLE plugin facade
   final ble.GrassrootsBluetooth _ble;
@@ -102,6 +114,17 @@ class BleTransportService extends TransportService {
 
   /// True while [_refreshScan] is restarting the scan (single-flight guard).
   bool _scanRefreshInFlight = false;
+
+  /// The two scans of an Apple device under Open trust take turns, each of
+  /// [scanTurn]: by the prefix, which finds strangers, and by the exact UUIDs
+  /// of the known peers, which finds one whose iOS app is in the background.
+  /// One scan cannot do both. See [_scanServiceUuids].
+  Timer? _scanTurnTimer;
+  bool _exactScanTurn = false;
+
+  /// Tells of the app going to the background and back, where iOS changes
+  /// which scan finds anyone ([_scanServiceUuids]).
+  AppLifecycleListener? _lifecycleListener;
 
   /// Latest known plugin state per pathId (synchronous mirror of `paths()`).
   /// This is a strict cache of plugin facts, not consumer state.
@@ -191,7 +214,9 @@ class BleTransportService extends TransportService {
     required this.identity,
     required this.store,
     this.firstMoverFallback = const Duration(seconds: 5),
+    this.pendingDialPatience = const Duration(seconds: 5),
     this.scanSilenceRestart = const Duration(seconds: 30),
+    this.scanTurn = const Duration(seconds: 5),
     ble.GrassrootsBluetooth? grassrootsBluetooth,
   }) : _ble = grassrootsBluetooth ?? ble.GrassrootsBluetooth();
 
@@ -316,6 +341,7 @@ class BleTransportService extends TransportService {
         anyStarted = true;
         _lastAdvertisementAt = DateTime.now();
         _armScanWatchdog();
+        _armScanTurns();
       } catch (e) {
         debugPrint('Failed to start scanning: $e');
       }
@@ -328,6 +354,25 @@ class BleTransportService extends TransportService {
     } finally {
       _starting = false;
     }
+  }
+
+  /// Have the two scans of [_scanServiceUuids] take turns, on an Apple device.
+  /// Another device never sees an iOS app in the background, so it needs none.
+  void _armScanTurns() {
+    if (!_isApple) return;
+    _scanTurnTimer?.cancel();
+    _scanTurnTimer =
+        Timer.periodic(scanTurn, (_) => unawaited(nextScanTurn()));
+    _lifecycleListener ??= AppLifecycleListener(
+        onStateChange: (_) => unawaited(_refreshScan()));
+  }
+
+  /// End the turn of the scan that runs. The scan restarts only if the filter
+  /// differs, so under Closed trust, or with no known peer, nothing changes.
+  @visibleForTesting
+  Future<void> nextScanTurn() {
+    _exactScanTurn = !_exactScanTurn;
+    return _refreshScan();
   }
 
   void _armScanWatchdog() {
@@ -395,10 +440,23 @@ class BleTransportService extends TransportService {
   /// these are the recognition UUIDs (previous, current and next slot) of every
   /// known peer, so the OS reports only those beacons and strangers are not
   /// surfaced; a known peer's beacon is then found even while its app is in
-  /// the background. Under Open trust, or with no known peers, the list is empty
-  /// and the scan is prefix-only.
+  /// the background. With no known peers the list is empty and the scan is
+  /// prefix-only.
+  ///
+  /// Under Open trust the scan is prefix-only, and an Apple device gives every
+  /// second turn ([_armScanTurns]) to the known peers' UUIDs: iOS shows the
+  /// beacon of an app in the background only to an Apple device that scans for
+  /// that exact UUID (GNA §3.3, Advertising and Recognition). An iOS app that
+  /// is itself in the background always scans for those UUIDs, since iOS then
+  /// reports nothing to a scan that names no service.
   List<String> _scanServiceUuids() {
-    if (store.state.settings.isOpenOn(ProximityUnderlay.pan)) return const [];
+    if (store.state.settings.isOpenOn(ProximityUnderlay.pan)) {
+      final exact = _isApple &&
+          (_exactScanTurn ||
+              (defaultTargetPlatform == TargetPlatform.iOS &&
+                  !_isAppInForeground));
+      if (!exact) return const [];
+    }
     final uuids = <String>{};
     for (final pubkeyHex in store.state.knownPeers.knownPubkeyHexes) {
       final pubkey = _hexToPubkeyBytes(pubkeyHex);
@@ -469,6 +527,11 @@ class BleTransportService extends TransportService {
     _scanWatchdog = null;
     _slotRotationTimer?.cancel();
     _slotRotationTimer = null;
+    _scanTurnTimer?.cancel();
+    _scanTurnTimer = null;
+    _exactScanTurn = false;
+    _lifecycleListener?.dispose();
+    _lifecycleListener = null;
     _advertisedSlot = null;
     _appliedScanUuids = null;
     try {
@@ -971,11 +1034,15 @@ class BleTransportService extends TransportService {
     // Recording a rotated MAC as a new DiscoveredPeerState (and dialing it)
     // would create a duplicate central path racing the existing one — that's
     // exactly the failure mode behind the GATT-status-133 storm we see when
-    // iOS rotates rapidly.
+    // iOS rotates rapidly. A dial that has not connected within
+    // [pendingDialPatience] is to an address the peer may have left, and holds
+    // back no other.
     final activeOnOtherMac = uuidAliases
         .expand(_peersState.getDiscoveredBlePeersByServiceUuid)
         .where((p) => p.transportId != pathId)
-        .any((p) => p.isConnected || p.isConnecting);
+        .any((p) =>
+            p.isConnected ||
+            (p.isConnecting && !_dialOverdue(p.transportId)));
     if (activeOnOtherMac) {
       return;
     }
@@ -1066,6 +1133,39 @@ class BleTransportService extends TransportService {
     final known = _knownPeerPubkeyForDerivedServiceUuid(serviceUuid);
     debugPrint('[stage 1] Advertisement seen: GATT link $pathId, '
         '${known == null ? 'unrecognized presence' : 'recognized presence ${_pubkeyHexOf(known).substring(0, 8)}'}');
+  }
+
+  /// When each dial that has no link yet was started, by GATT link.
+  final Map<String, DateTime> _dialsPendingSince = {};
+
+  /// Whether the dial on [pathId] has had no link for [pendingDialPatience]. A
+  /// dial whose link is up, though not yet ready, is never overdue.
+  bool _dialOverdue(String pathId) {
+    final since = _dialsPendingSince[pathId];
+    return since != null &&
+        DateTime.now().difference(since) >= pendingDialPatience;
+  }
+
+  /// Whether a central path other than [path] is ready to the same peer. Two
+  /// dials to one peer may both connect, when the first was overdue and the
+  /// second went to another of its addresses: the first to connect is kept.
+  bool _duplicatesReadyCentralPath(ble.BlePath path) {
+    final beacon = _peersState.getDiscoveredBlePeer(path.pathId)?.serviceUuid;
+    if (beacon == null) return false;
+    final attached = _liveCentralPathIdForServiceUuid(beacon);
+    if (attached != null && attached != path.pathId) return true;
+    final pubkey = _pubkeyForAdvertisedUuid(beacon);
+    final aliases = pubkey != null
+        ? _candidateUuidsForPubkey(pubkey)
+        : {beacon.toLowerCase()};
+    return _paths.values.any((p) =>
+        p.pathId != path.pathId &&
+        p.role == ble.BleRole.central &&
+        p.state == ble.BlePathState.ready &&
+        aliases.contains(_peersState
+            .getDiscoveredBlePeer(p.pathId)
+            ?.serviceUuid
+            ?.toLowerCase()));
   }
 
   /// True when we already hold a live central (outbound) BLE path to the peer
@@ -1432,6 +1532,7 @@ class BleTransportService extends TransportService {
     // rotated MACs.)
     final alreadyDialing = _paths.values.any((p) {
       if (p.role != ble.BleRole.central) return false;
+      if (_dialOverdue(p.pathId)) return false;
       if (p.state != ble.BlePathState.connecting &&
           p.state != ble.BlePathState.connected &&
           p.state != ble.BlePathState.subscribed &&
@@ -1450,11 +1551,13 @@ class BleTransportService extends TransportService {
     // current-window slot UUIDs and isn't itself in a connecting/connected
     // state. If none exist yet we bail — the next advertisement that lands
     // for this peer will re-trigger us (`_onAdvertisement` calls back here).
+    // The address seen last is the one the peer advertises at now.
     final candidate = candidateUuids
         .expand(_peersState.getDiscoveredBlePeersByServiceUuid)
-        .firstWhere(
-          (dp) => !dp.isConnected && !dp.isConnecting,
-          orElse: () => _noCandidate,
+        .where((dp) => !dp.isConnected && !dp.isConnecting)
+        .fold(
+          _noCandidate,
+          (best, dp) => dp.lastSeen.isAfter(best.lastSeen) ? dp : best,
         );
     if (identical(candidate, _noCandidate)) {
       // Loud on purpose: a peripheral-attached peer with no discovered
@@ -1488,6 +1591,12 @@ class BleTransportService extends TransportService {
   void _onPathChanged(ble.BlePath path) {
     final previous = _paths[path.pathId];
     _paths[path.pathId] = path;
+    if (path.role == ble.BleRole.central &&
+        path.state == ble.BlePathState.connecting) {
+      _dialsPendingSince.putIfAbsent(path.pathId, DateTime.now);
+    } else {
+      _dialsPendingSince.remove(path.pathId);
+    }
 
     final role =
         path.role == ble.BleRole.central ? BleRole.central : BleRole.peripheral;
@@ -1507,6 +1616,16 @@ class BleTransportService extends TransportService {
         // Not yet sendable — wait for `ready`.
         break;
       case ble.BlePathState.ready:
+        if (previous?.state != ble.BlePathState.ready &&
+            path.role == ble.BleRole.central &&
+            _duplicatesReadyCentralPath(path)) {
+          debugPrint('[ble] ending ${path.pathId}: the peer is connected at '
+              'another of its addresses');
+          _paths.remove(path.pathId);
+          store.dispatch(BleDeviceConnectionFailedAction(path.pathId));
+          unawaited(disconnectDevice(path.pathId));
+          break;
+        }
         if (previous?.state != ble.BlePathState.ready) {
           store.dispatch(BleDeviceConnectedAction(path.pathId));
           if (path.role == ble.BleRole.central) {

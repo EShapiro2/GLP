@@ -23,10 +23,11 @@
 %% once written whole, "once every reader in the output it holds is
 %% assigned" (ibid.; vGLP, Definition "Reduce and Communicate in vmaGLP"), so
 %% a position the program writes outside the person's answers is drawn as it
-%% is written, S, and none is drawn pending; Pending(S) ::= S ; pending(Path)
-%% types the positions the program writes inside the person's answers, which
-%% the compilation does not build (glp_runtime/lib/vglp/constructs.dart,
-%% _checkPersonWritable), so it is not defined here.
+%% is written, S, and none is drawn pending.  A position the program writes
+%% inside the person's answers is drawn pending(P) until it is written whole:
+%% its view type, S ; pending(Path), the compilation prints for each type S
+%% (glp_runtime/lib/vglp/constructs.dart, _pendingView), so it is not defined
+%% here.
 Questioned(S) ::= S ; input(Path).
 
 %% cons_views(Es?, Ts?, Views): the views of a list cell from the views of

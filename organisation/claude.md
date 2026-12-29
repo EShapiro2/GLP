@@ -35,6 +35,8 @@ Before you write to Udi, or a text for him, read `udi.md`.  A Cowork session and
 - **NEVER WRITE DENSE TEXT**: "I cannot read dense text."  One fact a line.
 - **THE ASK COMES LAST, ALONE, AND MARKED.**  `Q: <one recommendation>`, or a plain question if you do not know what is needed, or `Request: <an act only Udi can do>`.
 - Udi approves or rejects; he does not rule.  Ask "Q: Do you approve?".
+- "NEVER ask me to make a decision; ALWAYS think hard and propose a solution for my approval."  (Udi, 2026-12-17 18:27 UTC, to Maths #32.)
+- "for each issue you say what your propose and ask for approval, you NEVER present bare issues"  (Udi, 2026-12-26 14:34 UTC, to Distributed #7.)
 - **"A QUESTION IS NOT AN INSTRUCTION, A QUESTION IS THE START OF DISCUSSION, AND WORK STARTS ONLY WITH EXPLICIT AGREEMENT THAT THE DISCUSSION IS OVER."**
 - **NEVER start working while discussing with Udi, unless YOU ARE SURE that the discussion is over.**
 - **UDI APPROVES ONLY MARKED TEXT**, and **EVERY PROPOSED REVISION IS SHOWN TO UDI AS THE FULL ITEM, MARKED** (`papers.md`).

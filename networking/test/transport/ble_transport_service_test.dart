@@ -1005,6 +1005,112 @@ void main() {
     });
   });
 
+  group('BleTransportService — a dial to an address the peer has left', () {
+    const serviceUuid = '84c40316-0871-e5ad-8888-000000000000';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late Store<AppState> store;
+
+    Future<void> start({required Duration pendingDialPatience}) async {
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeLowIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+        firstMoverFallback: Duration.zero,
+        pendingDialPatience: pendingDialPatience,
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      store.dispatch(SetColdCallTrustLevelAction(
+          ProximityUnderlay.pan, ColdCallTrustLevel.open));
+    }
+
+    Future<void> sight(String remoteId) async {
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: remoteId,
+        serviceUuids: [serviceUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    Future<void> path(String remoteId, BlePathState state) async {
+      callbacks.pushPath(BlePath(
+        pathId: 'central:$remoteId',
+        role: BleRole.central,
+        state: state,
+        rssi: -55,
+        mtu: 515,
+        canSend: state == BlePathState.ready,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('an overdue dial does not hold back a dial to the live address',
+        () async {
+      await start(pendingDialPatience: Duration.zero);
+      await sight('LEFT');
+      await sight('LEFT');
+      expect(hostApi.calls, contains('connect:LEFT'));
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, contains('connect:LIVE'));
+    });
+
+    test('a dial within the patience holds back the other', () async {
+      await start(pendingDialPatience: const Duration(hours: 1));
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, isNot(contains('connect:LIVE')));
+    });
+
+    test('a dial whose link is up holds back the other, though not yet ready',
+        () async {
+      await start(pendingDialPatience: Duration.zero);
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await path('LEFT', BlePathState.connected);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, isNot(contains('connect:LIVE')));
+    });
+
+    test('where both connect, the first stands and the second is ended, '
+        'unreported', () async {
+      await start(pendingDialPatience: Duration.zero);
+      final events = <(String, bool)>[];
+      final sub = transport.connectionStream
+          .listen((e) => events.add((e.peerId, e.connected)));
+      addTearDown(sub.cancel);
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      await path('LIVE', BlePathState.connecting);
+      await path('LIVE', BlePathState.ready);
+      await path('LEFT', BlePathState.ready);
+      expect(hostApi.calls, contains('disconnect:central:LEFT'));
+      expect(hostApi.calls, isNot(contains('disconnect:central:LIVE')));
+      await path('LEFT', BlePathState.disconnected);
+      expect(events,
+          [('central:LIVE', true)]);
+      expect(transport.isDeviceConnected('central:LIVE'), isTrue);
+      expect(transport.isDeviceConnected('central:LEFT'), isFalse);
+    });
+  });
+
   // The iOS plugin reports a ready path as canSend=false while a notification
   // or write waits in its queue. It accepts and queues further ones meanwhile.
   group('BleTransportService — a ready path with a waiting send', () {
@@ -2496,6 +2602,95 @@ void main() {
           reason: 'The filter the pending restart applies already matches the '
               'store, so the burst of changes must not restart the scan '
               'again (Android stops scans after repeated starts).');
+    });
+
+    group('under open trust, the known peers and the strangers take turns', () {
+      late GrassrootsIdentity friend;
+
+      Future<void> startOpen(
+          TargetPlatform platform, AppLifecycleState appState) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final binding = TestWidgetsFlutterBinding.instance;
+        binding.handleAppLifecycleStateChanged(appState);
+        addTearDown(binding.resetInternalState);
+        store.dispatch(SetColdCallTrustLevelAction(
+            ProximityUnderlay.pan, ColdCallTrustLevel.open));
+        friend = await _makeHighIdentity();
+        await transport.start();
+        hostApi.scanRequests.clear();
+      }
+
+      Matcher exactly(GrassrootsIdentity peer) => unorderedEquals(
+          GrassrootsIdentity.candidateServiceUuids(peer.publicKey));
+
+      test('an Apple device scans by the prefix, then for the known peers',
+          () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        await pumpEventQueue();
+        expect(hostApi.scanRequests, isEmpty,
+            reason: 'The turn is the prefix scan\'s, whoever is known.');
+
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests.single.serviceUuids, exactly(friend),
+            reason: 'iOS shows a backgrounded app\'s beacon only to a scan '
+                'for that exact UUID.');
+
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, hasLength(2));
+        expect(hostApi.scanRequests.last.serviceUuids, isEmpty,
+            reason: 'Strangers are found by the prefix alone.');
+      });
+
+      test('with no known peer the scan is never restarted', () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        await transport.nextScanTurn();
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, isEmpty);
+      });
+
+      test('an iOS app in the background scans for the known peers only',
+          () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        final binding = TestWidgetsFlutterBinding.instance;
+        // The states an app goes through on its way to the background.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+        await pumpEventQueue();
+        expect(hostApi.scanRequests.single.serviceUuids, exactly(friend),
+            reason: 'iOS reports nothing to a background scan that names no '
+                'service.');
+
+        await transport.nextScanTurn();
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, hasLength(1));
+
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+        await pumpEventQueue();
+        expect(hostApi.scanRequests.last.serviceUuids, isEmpty);
+      });
+
+      test('an Android device scans by the prefix alone', () async {
+        await startOpen(TargetPlatform.android, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        await transport.nextScanTurn();
+        await pumpEventQueue();
+        expect(hostApi.scanRequests, isEmpty,
+            reason: 'No scan of Android sees an iOS app in the background.');
+      });
     });
   });
 }
