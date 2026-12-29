@@ -9,7 +9,7 @@ Mesh Settling
 Mesh Settling inherits from Mesh Links.
 Alice, Bob, Carol and Dave are persons.
 1. ■ Withdraw: Alice, who has a request out that Bob holds and Dave-pointers to 5 persons or more, takes it back.
-2. ■ Decline: Bob, who holds Alice's request as she made it and has a Dave-link to her, gives it back if he has a Dave-pointer to no one else, or, being a friend of Dave's, to no one else but Dave; he then owes her an introduction, and once he has a Dave-link to Carol, who has no Dave-pointer to her, and Alice follows Dave's feed, has Dave-pointers to fewer than 5 persons and no request out, he passes Carol a request of hers, and Alice and Carol come to know each other.
+2. ■ Decline: Bob, who holds Alice's request as she made it and has a Dave-link to her, gives it back if he has a Dave-pointer to no one else. If he is a friend of Dave's, he gives it back if he has a Dave-pointer to no one else but Dave. He then owes her an introduction. Once he has a Dave-link to Carol, who has no Dave-pointer to Alice, he passes Carol a request of Alice's, and Alice and Carol come to know each other. For this, Alice follows Dave's feed, has Dave-pointers to fewer than 5 persons and has no request out.
 Logic pragmas
 Mesh Settling extends Mesh Links.
 Alice, Bob, Carol and Dave are persons.

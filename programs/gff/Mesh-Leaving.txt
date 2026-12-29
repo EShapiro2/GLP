@@ -8,7 +8,7 @@
 Mesh Leaving
 Mesh Leaving inherits from Mesh Links.
 Alice, Bob, Carol, Dave and Erin are persons.
-1. ■ Leave: Alice, who has left Dave's feed, does not follow it and has Dave-links to Bob and to Carol, ends both, and Bob and Carol, if there is no Dave-pointer between them, come to know each other and form a Dave-link; if they have one already, she ends both and they form none. A friend of Dave's does so only while she has a Dave-link to a third person, Erin. She keeps it, and it is recorded that she left Bob and Carol and kept Erin.
+1. ■ Leave: Alice, who has left Dave's feed, does not follow it and has Dave-links to Bob and to Carol, ends both. If there is no Dave-pointer between Bob and Carol, they come to know each other and form a Dave-link; if they have one already, they form none. A friend of Dave's who leaves so has a Dave-link to a third person, Erin, and keeps it, and it is recorded that she left Bob and Carol and kept Erin.
 2. ■ Unlink: Alice, who has left Dave's feed, does not follow it and has a Dave-pointer to one person only, Bob, ends her Dave-link to him.
 Logic pragmas
 Mesh Leaving extends Mesh Links.

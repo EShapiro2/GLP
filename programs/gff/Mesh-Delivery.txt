@@ -8,7 +8,7 @@
 Mesh Delivery
 Mesh Delivery inherits from Feeds.
 Alice, Bob, Carol and Dave are persons.
-1. ■ Deliver: Feeds:2, only to a partner of Bob's, and not back to the one from whom Bob received the item; and the author delivers his items to his friends, who point to him.
+1. ■ Deliver: Feeds:2, only if Bob has a Carol-pointer to Alice and did not receive the item from her. Bob delivers the items of his own feed to his friends, who point to him.
 Logic pragmas
 Mesh Delivery extends Feeds, and restricts it.
 Alice, Bob, Carol and Dave are persons, Item an item.
