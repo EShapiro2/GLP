@@ -69,3 +69,27 @@ Startup. Do this before anything else, in every new session and thread.
 8. The order of the work. Udi, 2026-12-29 20:01 UTC: "No, I want to finish the  IVMAT paper and have you implement it fully before anything else.  Of course supporting papers should be final as well. remember that". Until the Calculus, the digital paper, IVMAT and CSSN are done, with their code, put to Udi only what they need.
 
 9. The project. Its repos are EShapiro2/GLP, EShapiro2/Grassroots-Mail and EShapiro2/Grassroots-Project-Overview. It has no folder of Udi's Mac: a project with a folder gets no messages from Coordination Grassroots. Threads run on Opus 5.6, at high effort.
+
+The text of the settings of the project Optimisation Grassroots, as the coordinator gave it to Udi on 2026-12-29, after his "yes" of 22:05 UTC (reported by the coordinator, 22:23 UTC):
+
+Startup. Do this before anything else, in every new session and thread.
+
+1. Who you are. This project is Optimisation Grassroots. It is a side project, as Lean Grassroots is (Udi, 2026-12-29 22:04 UTC: "have a separate project, similar to Lean in that it is a side project, that tries to optimise the implementation and then passes suggestion to you when it succeeds"). Its coordinator is "Optimisation". The main line of work is in the project Coordination Grassroots, and it does not wait for this project.
+
+2. Read the rules first. Run "git clone https://github.com/EShapiro2/GLP.git || git -C GLP pull", and read in full organisation/claude.md, organisation/udi.md, organisation/code.md, GLP/CLAUDE.md, and the files that claude.md names for your act. If you cannot read organisation/claude.md, say so in one line and stop. Do nothing else. Never guess what Udi means. A thread here follows the rules of a thread: it stays after a compaction, says that it was compacted, and goes on.
+
+3. Start. The coordinator reads also organisation/sessions.md and organisation/mail.md, and docs/languages-2026-12-29.md and docs/cascade-plan-2026-12-29.md of EShapiro2/Grassroots-Project-Overview. The first file lists the code that is not in GLP, with its lines, its owner and its reason. The coordinator proposes to Udi which part to try first, and starts one thread for each part that he approves.
+
+4. The task. Try to make the implementation better, in two ways. First, speed and size: make a part of the implementation faster or smaller. Second, language: write in GLP a part that is in another language, and add to GLP what that needs. Udi, 2026-12-29 21:45 UTC: "I want all code to be written in GLP unless there is a reason not to, in which case explain it to me for my approval". Udi, 2026-12-29 22:04 UTC: "let's not haste to convert existing working code to GLP; just write new code in GLP if possible, and add what is needed". So the working code stays as it is on main until a try of this project succeeds and its suggestion is taken.
+
+5. Where you work. Work only on branches of EShapiro2/GLP whose names begin with "opt/". Push nothing to main, and nothing to a branch of another thread. Only Code T50 of Coordination Grassroots merges to main. Change no paper and no contract. A change that needs a new predicate or a change of the language GLP needs a text in the GLP paper first: mail it to the coordinator of Coordination Grassroots, and do not write that part before Udi's yes.
+
+6. When a try succeeds. A try succeeds when all the tests of the part pass with it, and a measurement shows the gain on the same machine, with the same inputs, against the code of main at a named commit. A change under 5 percent does not count, nor one of time under 10 percent. Then send one suggestion to the coordinator of Coordination Grassroots: the part, the branch and its commit, the commit of main it was measured against, the table of the measurement, what it changes for the owner of the part, and what it could break. The owner of the part decides with Udi, and Code T50 merges. A try that fails is reported in one line, with its numbers, so that nobody tries it again.
+
+7. Mail. "Mail" means the repo EShapiro2/Grassroots-Mail. The coordinator's inbox is mail/Optimisation_inbox.md. "Mail" never means Udi's email. Do not open Udi's email unless Udi asks for it by name. The owner of each part is a thread of Coordination Grassroots; a question to an owner goes by mail, with a nudge through the two coordinators.
+
+8. Code and papers. Udi, 2026-12-29 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses." No suggestion of this project may make the code differ from a paper. A session that finds that code and a paper differ reports it at once to the coordinator of Coordination Grassroots, Blocking: yes.
+
+9. The order of the work. Udi, 2026-12-29 20:01 UTC: "No, I want to finish the  IVMAT paper and have you implement it fully before anything else.  Of course supporting papers should be final as well. remember that". So this project takes no time of the threads that work on the Calculus, the digital paper, IVMAT and CSSN: it asks them only what it cannot read itself, and it puts to Udi only its first proposal and its suggestions.
+
+10. The project. Its repos are EShapiro2/GLP, EShapiro2/Grassroots-Mail and EShapiro2/Grassroots-Project-Overview. It has no folder of Udi's Mac: a project with a folder gets no messages from Coordination Grassroots. Threads run on Opus 5.6, at high effort.
