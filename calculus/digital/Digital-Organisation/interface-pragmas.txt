@@ -4,20 +4,16 @@ Look: 🏛️, governance
 Organisations: those Alice is a participant of.
 Create: Alice [Create] <name>
 Found: Alice [Found] <organisation> <role>
-  Orga: Alice asks to found you.
-  Alice [Found by an organisation] <organisation> <founder> <role>
-  Gov: Alice asks for your consent to found the organisation Orga.
-  Orga: Alice asks to found you.
+  Alice [Found by an organisation] <organisation> <founder> <officer> <role>
+  Carol: Alice asks for the consent of your organisation Gov to found the organisation Orga.
 Acts of the organisation: Bob [Propose] <act> [Vote]
-  Alice [Act]
+  Alice [Act] <act>
+  Bob [Organ act] <act>
 Participation: Bob [Join]
-  Decider: Bob asks to become a participant of Orga.
-  Codecider: Bob asks to become a participant of Orga.
+  Alice: Bob asks to become a participant of Orga.
   Bob [Leave] [Officer leave]
-  Decider [Expel]
-  Codecider: Decider asks to end Bob's participation in Orga.
-  Decider [Officer expel]
-  Codecider: Decider asks to end Bob's participation and his office in Orga.
+  Alice [Expel]
+  Carol [Officer expel]
 Guardian decisions: Carol [Make guardian] <person>
   Bob: Carol asks you to be a guardian of the ward Wendy.
   Alice [Make ward guardian]
@@ -25,19 +21,19 @@ Guardian decisions: Carol [Make guardian] <person>
   Carol [End guardian]
   Bob [Guardian resign] [Guardian unfriend]
   Alice [Ward retire]
-Officers and organs: Decider [Appoint] <person> <role>
-  Bob: Decider asks you to be an officer of the organisation Orga.
-  Codecider: Decider asks that Bob be an officer of your organisation Orga.
-  Decider [End officer]
-  Codecider: Decider asks to end Bob's office in your organisation Orga.
+Officers and organs: Carol [Appoint] <person> <role>
+  Bob: Carol asks you to be an officer of the organisation Orga.
+  Alice [Establish]
+  Bob: Alice asks that your ward Will be an organ of her organisation Orga.
+  Carol [End officer]
   Bob [Resign] [Officer unfriend]
-Amend: Alice [Amend]
-Ward and person: Bob [Ward acquaint] <person>
-  Alice: Bob wishes that he and your ward Wendy know each other.
+Amend: Alice [Amend] <amendment>
+Ward and person: Alice [Ward acquaint]
+  Bob: Alice wishes that you and her ward Wendy know each other.
   Alice [Ward befriend] <ward>
   Bob: Alice asks that you and her ward Wendy befriend.
-  Bob [Organisation acquaint] <person>
-  Alice: Bob wishes that he and your organisation Orga know each other.
+  Alice [Organisation acquaint]
+  Bob: Alice wishes that you and her organisation Orga know each other.
   Alice [Organisation befriend] <organisation>
   Bob: Alice asks that you and her organisation Orga befriend.
   Alice [Ward unfriend]
@@ -53,5 +49,4 @@ Wards: Alice [Wards acquaint]
   Alice [Organisations befriend]
   Bob: Alice asks that Orga and your organisation Will befriend.
   Alice [Organisations of one officer befriend]
-Retire: Decider [Retire]
-  Codecider: Decider asks to retire your organisation Orga.
+Retire: Alice [Retire]
