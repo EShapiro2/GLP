@@ -557,12 +557,13 @@ class Mapping:
             # Decide
             open_ = [L(False, 'rec', p, att), L(False, 'busy', p, r), prop('An')]
             shut = [L(True, 'rec', p, att), L(True, 'busy', p, r)]
-            states = (('willing', [will(p)], [(True, 'willing', (p, i))]), ('not willing', [(True, 'willing', (p, i))], [])) if Q else (('with no guard', [], []),)
-            for wn, wb, wh in states:
+            for wn, wb, wh in ((('willing', [will(p)], [(True, 'willing', (p, i))]),) if Q else (('with no guard', [], []),)):   # a proposer that is a guard commits only if it is willing
                 e('Decide', '%s, the commit, %s' % (by, wn),
                   self.Hx(d, p) + [L(False, 'log', p, com)] + wh + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + [L(True, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + [L(False, 'send', p, com, x) for x in d['ags'] if x != p],
                   open_ + wb + [L(False, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + self.w23(d, p, p))
             aborts = [L(False, 'send', p, 'abort(%s)' % r, y) for y in others]
+            if Q:
+                e('Decide', '%s, the abort for a withdrawal' % by, shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + aborts, open_ + [(True, 'willing', (p, i))])
             for x in others:
                 no = 'no(%s,%s,%s,%s)' % (r, N, T, x)
                 e('Decide', '%s, the abort for a vote no of %s' % (by, x), [L(False, 'refused', p, N, T, r, x), L(True, 'rec', p, no)] + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + aborts, open_ + [L(False, 'rec', p, no)])

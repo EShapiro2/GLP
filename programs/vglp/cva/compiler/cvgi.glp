@@ -846,22 +846,31 @@ votes_unwilling(yes, X, N, T, I, P, R, A, Os,
     [imp('Vote', N?, [pos(at(X?, voted, [R?])), pos(at(X?, heard, [R?, con(N?), T?])), neg(at(X?, rec, [A?])), pos(at(X?, send, [fn(unwilling, [R?, var(X?)]), var(P?)]))],
          [pos(at(X?, rec, [A?])), neg(at(X?, willing, [I?])), neg(at(X?, busy, [any]))], [])|Os?]) :- ground(R?), ground(A?) | true.
 
-%% In Decide and in Close an implication has a case for an agent that is willing and one for an agent that is not, where the act has a guard.
+%% In Close an implication has a case for an agent that is willing and one for an agent that is not, where the act has a guard.
 XCase  ::= case(XLits, XLits).
 XCases ::= [] ; [XCase | XCases].
 procedure will_cases(XNames?, Constant?, XTerm?, XCases).
 will_cases([], _, _, [case([], [])]).
 will_cases([_|_], X, I, [case([pos(at(X?, willing, [I?]))], [neg(at(X?, willing, [I?]))]), case([neg(at(X?, willing, [I?]))], [])]) :- ground(I?) | true.
 
+%% The proposer of an act with a guard is a guard of it: it commits only if it is willing, and aborts if it withdrew.
+procedure proposer_case(XNames?, Constant?, XTerm?, XCases).
+proposer_case([], _, _, [case([], [])]).
+proposer_case([_|_], P, I, [case([pos(at(P?, willing, [I?]))], [neg(at(P?, willing, [I?]))])]) :- ground(P?), ground(I?) | true.
+procedure withdrawn(XNames?, Constant?, Constant?, XTerm?, XLits?, XLits?, XOuts?, XOuts).
+withdrawn([], _, _, _, _, _, Os, Os?).
+withdrawn([_|_], N, P, I, Op, H, Os, [imp('Decide', N?, H?, [neg(at(P?, willing, [I?]))|Op?], [])|Os?]).
+
 procedure decide(XCx?, XOuts?, XOuts).
-decide(cx(N, T, I, P, Q, Ys, V, Ot, _, Hp, Wp, _, R, _, _, _, Com, Pn, _, Op, Sh), O0, Os?) :- ground(T?), ground(R?), ground(Ys?), ground(Com?), ground(Op?), ground(Sh?), ground(Pn?), ground(I?) |
-    will_cases(Q?, P?, I?, Cs), yes_all(Ys?, P?, R?, N?, T?, Y1), l_twice(Y1?, Y2, Y3), ls_compl(Y2?, Yn), send_names(Ot?, P?, Com?, Sc),
+decide(cx(N, T, I, P, Q, Ys, V, Ot, _, Hp, Wp, _, R, _, _, _, Com, Pn, _, Op, Sh), O0, Os?) :- ground(T?), ground(R?), ground(Ys?), ground(Com?), ground(Op?), ground(Sh?), ground(Pn?), ground(I?), ground(Q?) |
+    proposer_case(Q?, P?, I?, Cs), yes_all(Ys?, P?, R?, N?, T?, Y1), l_twice(Y1?, Y2, Y3), ls_compl(Y2?, Yn), send_names(Ot?, P?, Com?, Sc),
     l_cat([Hp?, [pos(at(P?, log, [Com?]))], Sh?, [neg(Pn?)], Yn?, Sc?], H), l_cat([Op?, Y3?, Wp?], B),
     commits(Cs?, 'Decide', N?, H?, B?, O1?, Os),
-    send_all(Ys?, P?, fn(abort, [R?]), Sa), abort_heads(Sa?, Sh?, Pn?, H1, H2),
-    refusals(Ys?, N?, T?, I?, P?, R?, Op?, H1?, O2?, O1),
+    send_all(Ys?, P?, fn(abort, [R?]), Sa), abort_heads(Sa?, Sh?, Pn?, H1, H2), l_twice(H1?, H3, H4),
+    withdrawn(Q?, N?, P?, I?, Op?, H3?, O3?, O1),
+    refusals(Ys?, N?, T?, I?, P?, R?, Op?, H4?, O2?, O3),
     wounds(V?, Ys?, N?, T?, P?, R?, Op?, H2?, O0?, O2).
-%% What an abort removes and sends: with the proposal, for a refusal, and without it, for a wound.
+%% What an abort removes and sends: with the proposal, for a refusal and for a withdrawal, and without it, for a wound.
 procedure abort_heads(XLits?, XLits?, XAtom?, XLits, XLits).
 abort_heads(Sa, Sh, Pn, [neg(Pn?)|H1?], H2?) :- l_app(Sh?, Sa?, H), l_twice(H?, H1, H2).
 procedure commits(XCases?, Constant?, Constant?, XLits?, XLits?, XOuts?, XOuts).
