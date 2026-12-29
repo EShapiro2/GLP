@@ -1,18 +1,21 @@
 %% carpool.glp --- the algorithm of the test of Carpool, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
 %% "A post is a *commute*, stating a route, its times, and whether its maker drives, rides or either. Two commutes match when their routes and times agree and one maker drives and the other rides."
-imported procedure posts#same(Values?, Values?, YesNo).
+%% A commute has the parts route, times and role, which is drives, rides or either.
+imported procedure posts#pair(Value?, Constant?, Value?, Constant?, YesNo).
+imported procedure posts#agree(Constant?, Value?, Value?, YesNo).
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
+imported procedure atoms#part(Constant?, Value?, Bound).
 
 exported procedure match(Value?, Value?, YesNo).
-%% A commute states the route, then drives, rides or either, and then the times.
-match(post(_, _, commute, [R, D|A], _), post(_, _, commute, [Q, E|B], _), M?) :- R? =?= Q? | posts # same(A?, B?, X), one_drives(D?, E?, Y), posts # both(X?, Y?, M).
-match(_, _, no) :- otherwise | true.
-procedure one_drives(Value?, Value?, YesNo).
-one_drives(drives, rides, yes).
-one_drives(rides, drives, yes).
-one_drives(either, drives, yes).
-one_drives(either, rides, yes).
-one_drives(drives, either, yes).
-one_drives(rides, either, yes).
-one_drives(either, either, yes).
+match(P, Q, B?) :- ground(P?), ground(Q?) | posts # pair(P?, commute, Q?, commute, X), posts # agree(route, P?, Q?, Y), posts # agree(times, P?, Q?, Z), shared(P?, Q?, S), posts # both(X?, Y?, A), posts # both(Z?, S?, C), posts # both(A?, C?, B).
+procedure shared(Value?, Value?, YesNo).
+shared(P, Q, B?) :- atoms # part(role, P?, X), atoms # part(role, Q?, Y), one_drives(X?, Y?, B).
+procedure one_drives(Bound?, Bound?, YesNo).
+one_drives(bound(drives), bound(rides), yes).
+one_drives(bound(rides), bound(drives), yes).
+one_drives(bound(either), bound(drives), yes).
+one_drives(bound(either), bound(rides), yes).
+one_drives(bound(drives), bound(either), yes).
+one_drives(bound(rides), bound(either), yes).
+one_drives(bound(either), bound(either), yes).
 one_drives(_, _, no) :- otherwise | true.

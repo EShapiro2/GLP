@@ -1,5 +1,5 @@
-match(post(k1, d1, service, [plumbing, painting], []), post(k2, d2, need, [], [painting]), A1). %% yes
-match(post(k2, d2, need, [], [painting]), post(k1, d1, service, [plumbing, painting], []), A2). %% yes
-match(post(k1, d1, service, [plumbing, painting], []), post(k2, d2, need, [], [teaching]), A3). %% no
-match(post(k1, d1, service, [plumbing, painting], []), post(k1, d1, service, [plumbing, painting], []), A4). %% no
-match(post(k2, d2, need, [], [painting]), post(k2, d2, need, [], [teaching]), A5). %% no
+match(parts([part(key, "a"), part(server, d1), part(kind, service), part(states, parts([part(word, plumbing), part(word, painting)]))]), parts([part(key, "b"), part(server, d2), part(kind, need), part(seeks, parts([part(word, painting)]))]), A1). %% yes
+match(parts([part(key, "b"), part(server, d2), part(kind, need), part(seeks, parts([part(word, painting)]))]), parts([part(key, "a"), part(server, d1), part(kind, service), part(states, parts([part(word, plumbing), part(word, painting)]))]), A2). %% yes
+match(parts([part(key, "a"), part(server, d1), part(kind, service), part(states, parts([part(word, plumbing), part(word, painting)]))]), parts([part(key, "b"), part(server, d2), part(kind, need), part(seeks, parts([part(word, teaching)]))]), A3). %% no
+match(parts([part(key, "a"), part(server, d1), part(kind, service), part(states, parts([part(word, plumbing), part(word, painting)]))]), parts([part(key, "a"), part(server, d1), part(kind, service), part(states, parts([part(word, plumbing), part(word, painting)]))]), A4). %% no
+match(parts([part(key, "b"), part(server, d2), part(kind, need), part(seeks, parts([part(word, painting)]))]), parts([part(key, "b"), part(server, d2), part(kind, need), part(seeks, parts([part(word, teaching)]))]), A5). %% no

@@ -1,6 +1,7 @@
-post_key(post(k1, d1, profile, [], []), A1). %% bound(k1)
-post_key(k1, A2). %% unbound
-pair_server(post("a", d1, profile, [], []), post("b", d2, profile, [], []), A3). %% bound(d2)
-pair_server(post("b", d2, profile, [], []), post("a", d1, profile, [], []), A4). %% bound(d2)
-pair_server(post("a", d1, profile, [], []), post("a", d2, profile, [], []), A5). %% unbound
-pair_server(post("b", d2, profile, [], []), post("c", d3, profile, [], []), A6). %% bound(d3)
+post_key(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), A1). %% bound(a)
+post_key(p, A2). %% unbound
+pair_server(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man), part(word, tall)])), part(seeks, parts([part(word, baker), part(word, woman)]))]), A3). %% bound(d2)
+pair_server(parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man), part(word, tall)])), part(seeks, parts([part(word, baker), part(word, woman)]))]), parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), A4). %% bound(d2)
+pair_server(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), A5). %% unbound
+pair_server(parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man), part(word, tall)])), part(seeks, parts([part(word, baker), part(word, woman)]))]), parts([part(key, "c"), part(server, d3), part(kind, profile)]), A6). %% bound(d3)
+pair_server(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), p, A7). %% unbound

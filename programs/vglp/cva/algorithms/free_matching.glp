@@ -1,4 +1,4 @@
-%% free_matching.glp --- the algorithms of the computable phrases of Gossip in Free Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% free_matching.glp --- the algorithms of the computable phrases of Gossip in Free Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md.
 %% "The budget of a post is an integer, the cost of a forward is one, and the gossip protocol is forwarding to any friend with the budget less one."
 exported procedure new_budget(Value?, YesNo).
 new_budget(N, yes) :- integer(N?), N? >= 0 | true.

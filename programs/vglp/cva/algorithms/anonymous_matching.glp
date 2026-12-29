@@ -1,15 +1,20 @@
 %% anonymous_matching.glp --- the algorithms of the computable phrases of Anonymous Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+imported procedure atoms#part(Constant?, Value?, Bound).
 
 %% "Each post carries the public key of a meeting key of its maker, and names a rendezvous server."
 exported procedure post_key(Value?, Bound).
-post_key(post(K, _, _, _, _), bound(K?)).
-post_key(_, unbound) :- otherwise | true.
+post_key(P, K?) :- atoms # part(key, P?, K).
 
 %% "at the rendezvous server named by the post whose public key has the smaller hash."
 exported procedure pair_server(Value?, Value?, Bound).
-pair_server(post(K, D, _, _, _), post(L, E, _, _, _), B?) :- string(K?), string(L?) | hash(K?, H), hash(L?, I), smaller(H?, I?, D?, E?, B).
-pair_server(_, _, unbound) :- otherwise | true.
+pair_server(P, Q, D?) :- ground(P?), ground(Q?) | post_key(P?, K), post_key(Q?, L), first_post(K?, L?, P?, Q?, R), server_of(R?, D).
+procedure server_of(Bound?, Bound).
+server_of(bound(P), D?) :- atoms # part(server, P?, D).
+server_of(unbound, unbound).
+procedure first_post(Bound?, Bound?, Value?, Value?, Bound).
+first_post(bound(K), bound(L), P, Q, R?) :- string(K?), string(L?) | hash(K?, H), hash(L?, I), smaller(H?, I?, P?, Q?, R).
+first_post(_, _, _, _, unbound) :- otherwise | true.
 procedure smaller(Hash?, Hash?, Value?, Value?, Bound).
-smaller(H, I, D, _, bound(D?)) :- H? @< I? | true.
-smaller(H, I, _, E, bound(E?)) :- I? @< H? | true.
+smaller(H, I, P, _, bound(P?)) :- H? @< I? | true.
+smaller(H, I, _, Q, bound(Q?)) :- I? @< H? | true.
 smaller(_, _, _, _, unbound) :- otherwise | true.
