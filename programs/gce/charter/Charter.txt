@@ -19,4 +19,4 @@ Vocabulary: z sees that at least as many persons voted on m as z has officers = 
 Computable: z sees that at least as many persons voted on m as z has officers.
 Interface pragmas
 Look: 📜, governance
-Amend: Alice [Amend]
+Amend: Alice [Amend] <motion>

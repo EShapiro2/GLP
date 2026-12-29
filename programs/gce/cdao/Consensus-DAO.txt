@@ -24,7 +24,7 @@ After x makes d decide by consensus, which requires that x does not hold d as de
 After x makes d decide by a majority, which requires that x holds d as deciding by consensus: no longer x holds d as deciding by consensus.
 Computable: x sees that p asks x's d to decide by consensus; x sees that p asks x's d to decide by a majority.
 Interface pragmas
-Look: 🤝, governance
+Look: 🙌, governance
 Rule: whether Alice holds a DAO as deciding by consensus.
 Majority: Alice [Pass] <votes> [Reject] <votes>
 Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]
