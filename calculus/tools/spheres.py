@@ -852,7 +852,7 @@ SHORT = 'first-line'     # the contract.txt of Digital X as the sphere writes it
 IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
     # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
-    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act>'],     # Record by a motion, 2026-12-29
+    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act> <amount>', '  Alice [Record payment] <act>', 'Insolvency: Alice [Insolvency] <act>'],     # each by a motion, 2026-12-29 (GO T20)
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Present: Alice [Present]'],
     # GAI T18, 18:55 UTC (/mnt/project-files/spheres/review-2026-12-19/GAI/confirm-4cc849173/): Create in place of Enter, no line for acts by judgement

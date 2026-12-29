@@ -1,4 +1,6 @@
 Digital Backed Community Bank
 Interface pragmas.
 Look: 🪙, money
-Record: Alice [Record] <act>
+Record: Alice [Record] <act> <amount>
+  Alice [Record payment] <act>
+Insolvency: Alice [Insolvency] <act>
