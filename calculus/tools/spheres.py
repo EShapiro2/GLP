@@ -868,7 +868,7 @@ SHORT = 'first-line'     # the contract.txt of Digital X as the sphere writes it
 IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
     # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
-    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act> <amount>', '  Alice [Record payment] <act>', 'Insolvency: Alice [Insolvency] <act>'],     # each by a motion, 2026-12-29 (GO T20)
+    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act> <amount>', '  Alice [Record payment] <act> <amount>', 'Insolvency: Alice [Insolvency] <act>'],     # each by a motion, 2026-12-29 (GO T20)
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Separating Distrust': ['Look: \U0001f6ab, social'],     # GGGA T6, 2026-12-29 18:43 UTC: GLP branch claude/ggga-t6-distrust at 02aea3da4
     # GSA T15, 2026-12-29, from IVMAT T3's mail of 18:39 UTC: a field is for a variable that the person's facts do not give, a question is put to a guard, and a line begins with the title of its clause (vGLP, Section 5.4, "The contract's words")
