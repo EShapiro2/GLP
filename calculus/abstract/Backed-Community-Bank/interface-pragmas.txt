@@ -1,6 +1,6 @@
 Backed Community Bank
 Interface pragmas.
 Look: 🪙, money
-Record: Alice [Record] <act> <amount>
-  Alice [Record payment] <act> <amount>
-Insolvency: Alice [Insolvency] <act>
+Record: Alice [Record] <act>
+  Alice [Record payment] <act>
+Insolvency: Alice [Insolvency]

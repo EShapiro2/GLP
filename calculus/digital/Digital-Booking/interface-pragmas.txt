@@ -1,5 +1,5 @@
 Digital Booking
 Interface pragmas.
 Look: 📅, sharing
-Book: Alice [Book] <resource> <slot>
+Book: Alice [Book] <slot> <resource>
   Alice [Cancel]
