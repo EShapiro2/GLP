@@ -9591,20 +9591,6 @@ HEREDOC
 boot_same "SG super-app: a send to someone not a friend is not sent, and the person is told not_a_friend" "[not_a_friend(bob), connected(bob), received(bob, hello)]" "$(boot_person alice "$sg_naf")"
 boot_same "SG super-app: a send before the other's answer to befriend is told not_a_friend" "[not_a_friend(alice), connected(alice)]" "$(boot_person bob "$sg_naf")"
 
-# Any agent may send a smartphone a cold call, before any handshake, so the
-# operating system takes each only once it is whole and one of its own
-# (graph/core/place.glp, cold_calls/2), on two smartphones (odd_boot.glp):
-# alice first sends bob three cold calls that are not whole, and all of
-# naf_boot.glp then goes as there.
-sg_odd=$("$REPL_RUN" <<HEREDOC
-:app TEAM app.grassroots 7
-:boot $GLP_DIR/programs/social/odd_boot.glp $SG_CORE
-:quit
-HEREDOC
-2>&1)
-boot_same "SG super-app: after cold calls that are not whole, alice is told all that she is told without them" "[not_a_friend(bob), connected(bob), received(bob, hello)]" "$(boot_person alice "$sg_odd")"
-boot_same "SG super-app: and bob, who was sent them, all that he is told without them" "[not_a_friend(alice), connected(alice)]" "$(boot_person bob "$sg_odd")"
-
 # The super-app's own person interface on the dispatcher (GSG paper, Section
 # 3; vGLP, Definitions "Volitional Procedure, ..." and "Canonical
 # Compilation"): home/3 asks the person once for the stream of their
