@@ -12,7 +12,7 @@ Alice is a person.
 2. ■ Consensus. Pass by consensus, Reject by consensus: While the DAO decides by consensus, the steward may pass a proposal only if every member at that time has voted for it, and may reject it once any member has voted against it.
 3. ■ Amending. Decide by consensus, Decide by a majority: The steward may change the DAO's decision rule from a majority to consensus, or back, once a proposal asking for that change has passed.
 Logic pragmas
-Consensus DAO restricts DAO and extends it.
+Consensus DAO inherits from DAO.
 A DAO's *decision rule* is a majority or *consensus*; it is a majority until a passed proposal asks for consensus, and then consensus until a passed proposal asks for a majority again.
 Alice is a person, Delos a DAO and Prop a proposal, Votes a number.
 1. ■ Majority. Pass: DAO:5 Pass, only if Alice does not hold Delos as deciding by consensus. Reject: DAO:5 Reject, only if Alice does not hold Delos as deciding by consensus.
@@ -24,7 +24,7 @@ After x makes d decide by consensus, which requires x does not hold d as decidin
 After x makes d decide by a majority, which requires x holds d as deciding by consensus: no longer x holds d as deciding by consensus.
 Environment: p asks x's d to decide by consensus; p asks x's d to decide by a majority.
 Interface pragmas
-Look: 🙌, governance
+Look: 🤝, governance
 Rule: whether Alice holds a DAO as deciding by consensus.
 Majority: Alice [Pass] <votes> [Reject] <votes>
 Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]

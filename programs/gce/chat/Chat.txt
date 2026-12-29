@@ -9,7 +9,7 @@ Chat inherits from Groups.
 Alice and Bob are persons and Today a date.
 1. ■ Message: Groups:1, only if the current date is Today, and then Alice has sent the message to Bob on Today and Bob has received it from Alice on Today.
 Logic pragmas
-Chat strengthens Groups, and restricts it.
+Chat inherits from Groups.
 Alice and Bob are persons, Text a message and Today a date.
 1. ■ Message: Groups:1, only if the current date is Today, and then Alice has sent Text to Bob on Today and Bob has received Text from Alice on Today.
 Logic pragmas.
