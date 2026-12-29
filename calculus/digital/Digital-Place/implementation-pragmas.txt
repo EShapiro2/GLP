@@ -1,0 +1,5 @@
+Digital Place
+Implementation pragmas.
+Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.
+Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.
+Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.
