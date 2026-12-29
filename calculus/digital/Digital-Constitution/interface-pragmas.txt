@@ -1,16 +1,8 @@
 Digital Constitution
 Interface pragmas.
 Look: 🗳️, governance
-Join: Bob [Join]
+Join: Bob [Join] <act>
   Alice: Bob asks to become a member of Orga.
-  Proposer [Proposal of Orga for Join]
-  Carol [Vote of Orga for Join]
-Leave, Expel: Alice [Expel]
-  Proposer [Proposal of Orga for Expel]
-  Carol [Vote of Orga for Expel]
-  Carol [Officer expel]
-  Proposer [Proposal of Orga for Officer expel]
-  Dave [Vote of Orga for Officer expel]
+Leave, Expel: Alice [Expel] <act>
+  Carol [Officer expel] <act>
 Amend: Alice [Amend] <act>
-  Proposer [Proposal of Orga for Amend] <amendment>
-  Carol [Vote of Orga for Amend]
