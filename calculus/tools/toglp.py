@@ -5,6 +5,7 @@ and the checker's verdict on them.
     python3 tools/toglp.py [NAME ...]          writes glp/NAME.glp.txt, the term, for the contracts named or all
     python3 tools/toglp.py --check [NAME ...]  also runs check(Term, V) of GLP's programs/gsc and writes glp/VERDICTS.txt
     python3 tools/toglp.py --syntax [NAME ...] runs syntax(Term, Supercontracts, V) in its place, the Calculus's Definition Syntax
+    python3 tools/toglp.py --syntax-goal NAME  prints 'C, [C1, ..., Cn]' on one line, what syntax/3 reads: the term of NAME and those of its supercontracts
 
 Reads sasx/NAME.txt, written by tools/gcsas.py.  The term is sas(Name, Names, Vars, Head, Body, Constraint, Guards)
 of GLP's programs/gsc/README.md, "Writing a contract".  --check needs the Dart SDK on the PATH and a clone of GLP
@@ -721,7 +722,8 @@ def with_identity(acts):
     return out
 
 
-def contract_term(n):
+def contract_term(n, syn=False):
+    """The term of n, its schemas and its roles; syn, as syntax/3 reads it, with functional and derived (programs/gsc/README.md)."""
     acts = with_identity([e for e in schemas(n) if e['kind'] == 'act'])
     known = set(NM.names_in(os.path.join(ROOT, 'gr')))
     prefs = {}
@@ -811,13 +813,16 @@ def contract_term(n):
             ORIGINS[n].append((re.match(r"\w+\(('[^']*'|\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
-    # A derived predicate (the Calculus, Definition Syntax) has no form in the term, whose language is GSC's.
-    der = {p for p in w.lexicon(n).der_clauses() if any(l[1] == p for e in acts for l in e['head'] + e['body'])}
-    if der:
+    # A derived predicate (the Calculus, Definition Syntax) has a form in the term for syntax/3 only: derived([clause(P,
+    # [X1, ..., Xk], Atoms), ...], C); the term for check/2, whose language is GSC's, has none.
+    lits = [l for e in acts for l in e['head'] + e['body']]
+    der = {p: c for p, c in w.lexicon(n).der_clauses().items() if any(l[1] == p for l in lits)}
+    if der and not syn:
         raise gcsas.Err('%s: the term has no form for the derived predicate %s' % (n, ', '.join(sorted(der))))
+    lits += [l for _, ls in der.values() for l in ls]
     # The environment predicates: today, and those the Logic pragmas declare, 'Environment: x is nearby y.' (GSC's
     # appendix "Values in Speech-Act Schemas"; vGLP compiler README, 6 and 10), where an act of the contract has them.
-    env = [p for p in ENV + sorted(envd - set(ENV)) if any(l[1] == p for e in acts for l in e['head'] + e['body'])]
+    env = [p for p in ENV + sorted(envd - set(ENV)) if any(l[1] == p for l in lits)]
     if env:
         body = 'environment([%s], %s)' % (', '.join(env), body)
     # The parameters the Logic pragmas declare, 'Parameters: ...', that an act of the contract requires and none adds:
@@ -827,6 +832,14 @@ def contract_term(n):
     par = sorted(p for p in pard if p not in added and any(l[1] == p for e in acts for l in e['body']))
     if par:
         body = 'parametric([%s], %s)' % (', '.join(par), body)
+    if syn:
+        import syntax
+        args = lambda xs: '[%s]' % ', '.join("'%s'" % (x if x in syntax.WILDS else x[:1].upper() + x[1:]) for x in xs)
+        if der:
+            body = 'derived([%s], %s)' % (', '.join('clause(%s, %s, [%s])' % (p, args(xs), ', '.join('atom(%s, %s)' % (l[1], args(l[2])) for l in ls)) for p, (xs, ls) in sorted(der.items())), body)
+        fun = [p for p in env if p == 'today' or p in syntax.pragma_preds(w, n, 'Functional')]      # the functional computable predicates, the value last
+        if fun:
+            body = 'functional([%s], %s)' % (', '.join(fun), body)
     ORDERS[n] = orders
     return body, len(acts), roles
 
@@ -854,10 +867,17 @@ def check(t, glp, supers=None):
     return m.group(1).strip() if m else 'NO ANSWER: ' + (r.stdout + r.stderr).strip().replace('\n', ' ')[-300:]
 
 
+def syntax_goal(n):
+    """'C, [C1, ..., Cn]' on one line, what syntax/3 and compile_contract/4 of programs/gsc read: the term of n and those
+    of its supercontracts (Code T50, 2026-12-29 15:20 UTC); None where n has no term."""
+    t, _, roles = contract_term(n, True)
+    return None if roles else ('%s, [%s]' % (t, ', '.join(supers_of(n)))).replace('\n', '')
+
+
 def supers_of(n):
     """The terms of the supercontracts of n (syntax.py)."""
     import gcsas, syntax
-    return [contract_term(s)[0] for s in sorted(syntax.supercontracts(gcsas.World(NM.names_in('gr')), n))]
+    return [contract_term(s, True)[0] for s in sorted(syntax.supercontracts(gcsas.World(NM.names_in('gr')), n))]
 
 
 ORIGINS = {}     # {contract: [(the name of a schema of its term, its act's name, the contracts of its act: that of its origin, then each that cites it)]}, filled by contract_term
@@ -877,10 +897,17 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('-')]
     allnames = NM.names_in(os.path.join(ROOT, 'sasx'))
     glp = os.environ.get('GLP_DIR') or next((d for d in (os.path.join(os.path.dirname(ROOT), 'GLP'), '/home/user/GLP') if os.path.isdir(d)), None)
+    if '--syntax-goal' in sys.argv:
+        for n in [NM.name_of(a) for a in args]:
+            g = syntax_goal(n)
+            if g is None:
+                sys.exit('%s: not translated: a schema ends a state for everyone with no list of them' % n)
+            print(g)
+        return 0
     os.makedirs(os.path.join(ROOT, 'glp'), exist_ok=True)
     lines, bad = [], 0
     for n in [NM.name_of(a) for a in args] or allnames:
-        t, acts, roles = contract_term(n)
+        t, acts, roles = contract_term(n, '--syntax' in sys.argv)
         for (lb, a), why in sorted(unenabled(n, []).items()):      # filled by schemas(n), which contract_term read
             print('%-10s left out of the term: %s (%s), %s' % (NM.file_of(n), a, lb, why), flush=True)
         p = os.path.join(ROOT, 'glp', NM.file_of(n) + '.glp.txt')
