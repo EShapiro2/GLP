@@ -1,0 +1,650 @@
+diff --git a/programs/gff/Mesh-Feeds.glp b/programs/gff/Mesh-Feeds.glp
+index a23e5173a..83aee23e0 100644
+--- a/programs/gff/Mesh-Feeds.glp
++++ b/programs/gff/Mesh-Feeds.glp
+@@ -17,7 +17,7 @@ contract_named(mesh_feeds, reflexive([knows], [sas(establish, ['Alice'], [], [at
+  sas(labeled_unpoint_self, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, ['Alice']),
+  sas(post, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item', 'Alice'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item', 'Alice']))], true, ['Alice']),
+  sas(deliver, ['Bob', 'Alice', one('Carol', 'Bob')], ['Item', 'Carol'], [atom(item, ['Alice', 'Item', 'Carol']), atom(item_from, ['Alice', 'Item', 'Carol', 'Bob']), atom(delivered, ['Bob', 'Item', 'Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Alice', 'Bob', 'Carol']), atom(knows, ['Bob', 'Alice']), atom(item, ['Bob', 'Item', 'Carol']), not(atom(item, ['Alice', 'Item', 'Carol'])), not(atom(delivered, ['Bob', 'Item', 'Carol', 'Alice'])), atom(pointer, ['Bob', 'Alice', 'Carol']), not(atom(item_from, ['Bob', 'Item', 'Carol', 'Alice']))], true, []),
+- sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
++ sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
+  sas(unfollow, ['Alice', 'Dave'], ['Dave'], [not(atom(follows, ['Alice', 'Dave'])), atom(left, ['Alice', 'Dave']), not(atom(asked_link, ['Alice', '_', 'Dave']))], [atom(identity, ['Alice']), atom(follows, ['Alice', 'Dave'])], true, ['Alice']),
+  sas(ask, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(asked_link, ['Alice', 'Bob', 'Dave']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(follows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(asked_link, ['Alice', 'Bob', 'Dave'])), not(atom(asking, ['Alice', '_', 'Dave']))], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(grant, ['Bob', 'Alice', 'Dave'], ['Dave', 'Hop'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')]), atom(asking, ['Alice', 'Bob', 'Dave'])], and(lt(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), lt(cardinality(['X2'], atom(pointer, ['Alice', 'X2', 'Dave']), true), num(6))), []),
+@@ -26,7 +26,7 @@ contract_named(mesh_feeds, reflexive([knows], [sas(establish, ['Alice'], [], [at
+  sas(pass_when_full, ['Bob', 'Alice', 'Carol', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(asking, ['Alice', 'Carol', 'Dave']), atom(link_request, ['Carol', 'Alice', 'Dave', num(1)]), atom(knows, ['Alice', 'Carol']), atom(knows, ['Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), not(atom(link_request, ['Carol', 'Alice', 'Dave', num(1)])), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+  sas(return, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(return_when_full, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+- sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
++ sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Bob', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(drop_the_author, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, []),
+  sas(withdraw, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(asking, ['Alice', 'Bob', 'Dave'])), not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])], ge(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(withdraw_when_passed, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(asking, ['Alice', 'Bob', 'Dave'])), not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])], ge(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+@@ -34,8 +34,8 @@ contract_named(mesh_feeds, reflexive([knows], [sas(establish, ['Alice'], [], [at
+  sas(decline_as_a_friend_of_the_author, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(owes, ['Bob', 'Alice', 'Dave'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(friend, ['Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]), atom(asking, ['Alice', 'Bob', 'Dave'])], lt(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(3)), []),
+  sas(pass_later, ['Bob', 'Alice', 'Carol', 'Dave'], ['Dave'], [not(atom(owes, ['Bob', 'Alice', 'Dave'])), atom(asking, ['Alice', 'Carol', 'Dave']), atom(link_request, ['Carol', 'Alice', 'Dave', num(1)]), atom(knows, ['Alice', 'Carol']), atom(knows, ['Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(follows, ['Alice', 'Dave']), not(atom(link_request, ['Carol', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', '_', 'Dave'])), atom(owes, ['Bob', 'Alice', 'Dave'])], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(leave, ['Alice', 'Bob', 'Carol', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(knows, ['Bob', 'Carol']), atom(knows, ['Carol', 'Bob']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), not(atom(friend, ['Alice', 'Dave'])), not(atom(pointer, ['Bob', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Bob', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+- sas(leave_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(knows, ['Bob', 'Carol']), atom(knows, ['Carol', 'Bob']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(linked_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), not(atom(pointer, ['Bob', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Bob', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
++ sas(leave_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(knows, ['Bob', 'Carol']), atom(knows, ['Carol', 'Bob']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(linked_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave']), atom(kept, ['Erin', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), not(atom(pointer, ['Bob', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Bob', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+  sas(leave_linked_partners, ['Alice', 'Bob', 'Carol', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave']))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+- sas(leave_linked_partners_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(parted_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
++ sas(leave_linked_partners_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(parted_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave']), atom(kept, ['Erin', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+  sas(unlink, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave']))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave'])], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(2)), []),
+  sas(deliver_from_the_author, ['Bob', 'Alice'], ['Item'], [atom(item, ['Alice', 'Item', 'Bob']), atom(item_from, ['Alice', 'Item', 'Bob', 'Bob']), atom(delivered, ['Bob', 'Item', 'Bob', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Alice', 'Bob', 'Bob']), atom(friend, ['Bob', 'Alice']), atom(item, ['Bob', 'Item', 'Bob']), not(atom(item, ['Alice', 'Item', 'Bob'])), not(atom(delivered, ['Bob', 'Item', 'Bob', 'Alice']))], true, [])])).
+diff --git a/programs/gff/Mesh-Feeds.txt b/programs/gff/Mesh-Feeds.txt
+index 1fd8cc6f6..0fe0196e4 100644
+--- a/programs/gff/Mesh-Feeds.txt
++++ b/programs/gff/Mesh-Feeds.txt
+@@ -2,7 +2,7 @@
+ % Owner: none yet; proposed for GFF.
+ % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+ % Unites: Mesh Settling, Mesh Leaving and Mesh Delivery (beside this file), and through them Mesh Links, Mesh Following and Feeds, GFF's (Feeds.txt beside this file), and through Feeds Labelled Overlay, Overlay, Friendship and Knowledge.  A person wills only whether she follows a feed (Mesh Following:1, 2); the Dave-links that carry it are made and repaired by acts no person wills, those that make them each taken by one who holds a request: a follower with room asks one person she knows, who knows her, at a time, once each (Mesh Links:1), and whoever holds her request links with her if he has room (Mesh Links:2), splices her into one of his links if he is full (3), or else passes the request to one of his partners, introducing them (4), who serves it the same way or gives it back (5); one who holds it as she made it, linked to her and to no one else he could pass it to, gives it back too and owes her the introduction, which he gives her by passing a new request of hers to a partner once he has one (Mesh Settling:2); and she takes back a request she no longer needs, having reached 6 Dave-pointers while it waited (Mesh Settling:1).  Passed for being full, or later, a request goes only to a partner with no Dave-pointer to her (Mesh Links:4, Mesh Settling:2).  One who stops following forgets whom she has asked, so that she may ask them again if she follows again (Mesh Links:6).  A Dave-pointer with none back, added by will or left when the other removed theirs, is dropped (Mesh Links:7), so that but for a friend's pointer to the author every Dave-pointer comes to be half of a Dave-link.  A follower who has left ends her Dave-links two at a time, linking the two partners unless they are linked already, and the last alone (Mesh Leaving:1, 2); a friend of the author does so only while she has 3 or more, so that she keeps one or two, her friend pointer to him being one of her Dave-pointers: she has his items from him anyway (Labelled Overlay:4), and her links are what tie the mesh to him when none of his friends follows.  So the followers of a feed keep a mesh of at most 6 links each, entered through someone they know and filled by splicing and by walks of two hops, which make it close to a random regular graph, and no act no one wills is proposed to one who cannot take it but in a race, or where its proposer cannot see the other's part (Ask, Withdraw, Pass when full and Pass later, Leave, Drop), and then it is held back after one refusal until it can be taken.  Mesh Following restricts Labelled Overlay:1 and Feeds:3: a follower adds no pointer by will; and Mesh Delivery restricts Feeds:2: an item is delivered only to a partner, never back to the one it came from, the author delivering his own to his friends by an act of its own.  How Deliver is carried out, the item to the links of the first-arrival tree and only its id to the others (Plumtree, Leitao, Pereira and Rodrigues, SRDS 2007), is no clause's.  Labelled Overlay:3 (Labeled unpoint) is unchanged, a dropped link being refilled by Mesh Links; Labelled Overlay:4 is unchanged, so every friend of the author points to the author, whose load is not capped.  The 6 and the 5 stand for a bound k and k - 1: a bound named in the clauses, as Resilient Feeds' d, is read as a number the act itself takes, which no one sets.
+-% Last changed: 2026-12-28: Withdraw at 5 Dave-pointers or more in Mesh Settling, and in Mesh Leaving a friend of the author takes Leave only while she keeps a Dave-link to a third person, the two corrections of GFF's check of the revision of GLP pull request 269 (2026-12-27); before that, 2026-12-27: the revision of Mesh Links, Mesh Settling and Mesh Leaving, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: Mesh Feeds is the union of its five parts, Mesh Following, Mesh Links, Mesh Settling, Mesh Leaving and Mesh Delivery (beside this file), so that each can be changed and checked on its own, in place of the one file it was from 2026-12-07; its schemas are that file's but for three changes made in the parts the same day: Ask only of one who knows the asker (Mesh Links:1), a friend of the author who has left keeping one or two Dave-links (Mesh Leaving:1) and Unfollow forgetting whom she has asked (Mesh Links:6) (Yuval Lande).
++% Last changed: 2026-12-28: Follow only of an author Alice knows (Mesh Following:1), by W7 of the Calculus, and a record at the person dropped (Mesh Links:7) and at the person kept (Mesh Leaving:1), by W5 (GFF T11); before that, 2026-12-28: Withdraw at 5 Dave-pointers or more in Mesh Settling, and in Mesh Leaving a friend of the author takes Leave only while she keeps a Dave-link to a third person, the two corrections of GFF's check of the revision of GLP pull request 269 (2026-12-27); before that, 2026-12-27: the revision of Mesh Links, Mesh Settling and Mesh Leaving, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: Mesh Feeds is the union of its five parts, Mesh Following, Mesh Links, Mesh Settling, Mesh Leaving and Mesh Delivery (beside this file), so that each can be changed and checked on its own, in place of the one file it was from 2026-12-07; its schemas are that file's but for three changes made in the parts the same day: Ask only of one who knows the asker (Mesh Links:1), a friend of the author who has left keeping one or two Dave-links (Mesh Leaving:1) and Unfollow forgetting whom she has asked (Mesh Links:6) (Yuval Lande).
+ % Names: its two-word name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+ % Schemas: Mesh-Feeds.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+ Mesh Feeds
+diff --git a/programs/gff/Mesh-Following.glp b/programs/gff/Mesh-Following.glp
+index 13206a054..38fbaa0ea 100644
+--- a/programs/gff/Mesh-Following.glp
++++ b/programs/gff/Mesh-Following.glp
+@@ -17,5 +17,5 @@ contract_named(mesh_following, reflexive([knows], [sas(establish, ['Alice'], [],
+  sas(labeled_unpoint_self, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, ['Alice']),
+  sas(post, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item', 'Alice'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item', 'Alice']))], true, ['Alice']),
+  sas(deliver, ['Bob', 'Alice', one('Carol', 'Bob')], ['Item', 'Carol'], [atom(item, ['Alice', 'Item', 'Carol']), atom(item_from, ['Alice', 'Item', 'Carol', 'Bob']), atom(delivered, ['Bob', 'Item', 'Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Alice', 'Bob', 'Carol']), atom(knows, ['Bob', 'Alice']), atom(item, ['Bob', 'Item', 'Carol']), not(atom(item, ['Alice', 'Item', 'Carol'])), not(atom(delivered, ['Bob', 'Item', 'Carol', 'Alice']))], true, []),
+- sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
++ sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
+  sas(unfollow, ['Alice', 'Dave'], ['Dave'], [not(atom(follows, ['Alice', 'Dave'])), atom(left, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(follows, ['Alice', 'Dave'])], true, ['Alice'])])).
+diff --git a/programs/gff/Mesh-Following.txt b/programs/gff/Mesh-Following.txt
+index 6a44eff42..14da78704 100644
+--- a/programs/gff/Mesh-Following.txt
++++ b/programs/gff/Mesh-Following.txt
+@@ -2,20 +2,20 @@
+ % Owner: none yet; proposed for GFF.
+ % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+ % Extends and restricts: Feeds, GFF's (Feeds.txt beside this file).
+-% Last changed: 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
++% Last changed: 2026-12-28: Follow only of an author Alice knows, by W7 of the Calculus (its record, item 331), so that its button has no field for the feed, which the condition binds (GFF T11); before that, 2026-12-09: split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+ % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+ % Schemas: Mesh-Following.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+ Mesh Following
+ Mesh Following inherits from Feeds.
+ Alice, Bob, Carol and Dave are persons.
+-1. ■ Follow: Alice may follow Dave's feed, which she learned of from Bob, whom she knows and who has a Dave-pointer.
++1. ■ Follow: Alice, who knows Dave, may follow his feed, which she learned of from Bob, whom she knows and who has a Dave-pointer.
+ 2. ■ Unfollow: Alice may stop following Dave's feed; that she has left it is recorded.
+ 3. ■ Labeled point friend: Labelled Overlay:1, only if Alice does not follow Dave's feed.
+ 4. ■ Labeled point transitive: Feeds:3, only if Alice does not follow Dave's feed.
+ Logic pragmas
+ Mesh Following extends Feeds, and restricts it.
+ Alice, Bob, Carol and Dave are persons.
+-1. ■ Follow: Alice may follow Dave's feed, provided Alice knows Bob and Bob has a Dave-pointer to someone.
++1. ■ Follow: Alice may follow Dave's feed, provided Alice knows Dave, Alice knows Bob and Bob has a Dave-pointer to someone.
+ 2. ■ Unfollow: Alice may stop following Dave's feed.
+ 3. ■ Labeled point friend: Labelled Overlay:1, only if Alice does not follow Dave's feed.
+ 4. ■ Labeled point transitive: Feeds:3, only if Alice does not follow Dave's feed.
+@@ -24,5 +24,5 @@ Vocabulary: x follows z's feed = follows(x,z); x has left z's feed = left(x,z).
+ After x follows z's feed, which requires x does not follow z's feed: x follows z's feed.
+ After x stops following z's feed: no longer x follows z's feed and x has left z's feed.
+ Interface pragmas
+-Follow: Alice [Follow] <feed>
++Follow: Alice [Follow]
+ Unfollow: Alice [Unfollow]
+diff --git a/programs/gff/Mesh-Leaving.glp b/programs/gff/Mesh-Leaving.glp
+index a38533a45..d0a4778a7 100644
+--- a/programs/gff/Mesh-Leaving.glp
++++ b/programs/gff/Mesh-Leaving.glp
+@@ -17,7 +17,7 @@ contract_named(mesh_leaving, reflexive([knows], [sas(establish, ['Alice'], [], [
+  sas(labeled_unpoint_self, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, ['Alice']),
+  sas(post, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item', 'Alice'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item', 'Alice']))], true, ['Alice']),
+  sas(deliver, ['Bob', 'Alice', one('Carol', 'Bob')], ['Item', 'Carol'], [atom(item, ['Alice', 'Item', 'Carol']), atom(item_from, ['Alice', 'Item', 'Carol', 'Bob']), atom(delivered, ['Bob', 'Item', 'Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Alice', 'Bob', 'Carol']), atom(knows, ['Bob', 'Alice']), atom(item, ['Bob', 'Item', 'Carol']), not(atom(item, ['Alice', 'Item', 'Carol'])), not(atom(delivered, ['Bob', 'Item', 'Carol', 'Alice']))], true, []),
+- sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
++ sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
+  sas(unfollow, ['Alice', 'Dave'], ['Dave'], [not(atom(follows, ['Alice', 'Dave'])), atom(left, ['Alice', 'Dave']), not(atom(asked_link, ['Alice', '_', 'Dave']))], [atom(identity, ['Alice']), atom(follows, ['Alice', 'Dave'])], true, ['Alice']),
+  sas(ask, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(asked_link, ['Alice', 'Bob', 'Dave']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(follows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(asked_link, ['Alice', 'Bob', 'Dave'])), not(atom(asking, ['Alice', '_', 'Dave']))], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(grant, ['Bob', 'Alice', 'Dave'], ['Dave', 'Hop'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')]), atom(asking, ['Alice', 'Bob', 'Dave'])], and(lt(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), lt(cardinality(['X2'], atom(pointer, ['Alice', 'X2', 'Dave']), true), num(6))), []),
+@@ -26,10 +26,10 @@ contract_named(mesh_leaving, reflexive([knows], [sas(establish, ['Alice'], [], [
+  sas(pass_when_full, ['Bob', 'Alice', 'Carol', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(asking, ['Alice', 'Carol', 'Dave']), atom(link_request, ['Carol', 'Alice', 'Dave', num(1)]), atom(knows, ['Alice', 'Carol']), atom(knows, ['Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), not(atom(link_request, ['Carol', 'Alice', 'Dave', num(1)])), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+  sas(return, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(return_when_full, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+- sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
++ sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Bob', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(drop_the_author, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, []),
+  sas(leave, ['Alice', 'Bob', 'Carol', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(knows, ['Bob', 'Carol']), atom(knows, ['Carol', 'Bob']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), not(atom(friend, ['Alice', 'Dave'])), not(atom(pointer, ['Bob', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Bob', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+- sas(leave_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(knows, ['Bob', 'Carol']), atom(knows, ['Carol', 'Bob']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(linked_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), not(atom(pointer, ['Bob', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Bob', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
++ sas(leave_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(knows, ['Bob', 'Carol']), atom(knows, ['Carol', 'Bob']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(linked_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave']), atom(kept, ['Erin', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), not(atom(pointer, ['Bob', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Bob', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+  sas(leave_linked_partners, ['Alice', 'Bob', 'Carol', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave']))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+- sas(leave_linked_partners_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(parted_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
++ sas(leave_linked_partners_as_a_friend_of_the_author, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Carol', 'Dave'])), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), atom(parted_kept, ['Alice', 'Bob', 'Carol', 'Erin', 'Dave']), atom(kept, ['Erin', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(identity, ['Erin']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(friend, ['Alice', 'Dave']), atom(pointer, ['Alice', 'Erin', 'Dave']), atom(pointer, ['Erin', 'Alice', 'Dave']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Alice', 'Dave'])], true, []),
+  sas(unlink, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), not(atom(pointer, ['Bob', 'Alice', 'Dave']))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(left, ['Alice', 'Dave']), not(atom(follows, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(pointer, ['Bob', 'Alice', 'Dave'])], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(2)), [])])).
+diff --git a/programs/gff/Mesh-Leaving.txt b/programs/gff/Mesh-Leaving.txt
+index 3d4839085..72290aa06 100644
+--- a/programs/gff/Mesh-Leaving.txt
++++ b/programs/gff/Mesh-Leaving.txt
+@@ -2,7 +2,7 @@
+ % Owner: none yet; proposed for GFF.
+ % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+ % Extends: Mesh Links (Mesh-Links.txt beside this file).
+-% Last changed: 2026-12-28: a friend of the author takes Leave only while she has a Dave-link to a third person, Erin, whom she keeps, and an atom records whom she left and whom she kept, where before she counted Dave-pointers to 4 persons or more and could be left with none once Drop took those with none back, the first correction of GFF's check of the revision of GLP pull request 269 (2026-12-27); before that, 2026-12-27: Leave says what it needs between Bob and Carol, and counts the Dave-pointers of a friend of the author, as its schema does, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: a friend of the author who has left pairs off her Dave-links only while she has 3 or more, so that she keeps one or two, where before she kept her last only when she had an odd number, after the act-level model showed such friends leaving with none; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
++% Last changed: 2026-12-28: a friend of the author who leaves records at Erin too that she kept her, so that each person of the act has a literal in its head, by W5 of the Calculus, the clause unchanged (GFF T11); before that, 2026-12-28: a friend of the author takes Leave only while she has a Dave-link to a third person, Erin, whom she keeps, and an atom records whom she left and whom she kept, where before she counted Dave-pointers to 4 persons or more and could be left with none once Drop took those with none back, the first correction of GFF's check of the revision of GLP pull request 269 (2026-12-27); before that, 2026-12-27: Leave says what it needs between Bob and Carol, and counts the Dave-pointers of a friend of the author, as its schema does, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: a friend of the author who has left pairs off her Dave-links only while she has 3 or more, so that she keeps one or two, where before she kept her last only when she had an odd number, after the act-level model showed such friends leaving with none; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+ % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+ % Schemas: Mesh-Leaving.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+ Mesh Leaving
+@@ -16,10 +16,10 @@ Alice, Bob, Carol, Dave and Erin are persons.
+ 1. ■ Leave: Alice leaves Bob and Carol linked in Dave's feed, provided Alice has left Dave's feed, Alice does not follow Dave's feed and Alice does not count Dave as a friend. Leave as a friend of the author: Alice leaves Bob and Carol linked and keeps Erin in Dave's feed, provided Alice has left Dave's feed, Alice does not follow Dave's feed, Alice counts Dave as a friend, Alice has a Dave-pointer to Erin and Erin has a Dave-pointer to Alice. Leave linked partners: Alice parts from Bob and Carol in Dave's feed, provided Alice has left Dave's feed, Alice does not follow Dave's feed, Alice does not count Dave as a friend, Bob has a Dave-pointer to Carol and Carol has a Dave-pointer to Bob. Leave linked partners as a friend of the author: Alice parts from Bob and Carol and keeps Erin in Dave's feed, provided Alice has left Dave's feed, Alice does not follow Dave's feed, Alice counts Dave as a friend, Alice has a Dave-pointer to Erin, Erin has a Dave-pointer to Alice, Bob has a Dave-pointer to Carol and Carol has a Dave-pointer to Bob.
+ 2. ■ Unlink: Alice and Bob break a Dave-link, provided Alice has left Dave's feed, Alice does not follow Dave's feed and Alice has a Dave-pointer to fewer than 2 persons.
+ Logic pragmas.
+-Vocabulary: x has linked y and z and kept v in w's feed = linked_kept(x,y,z,v,w); x has parted from y and z and kept v in w's feed = parted_kept(x,y,z,v,w).
++Vocabulary: v has been kept by x in w's feed = kept(v,x,w); x has linked y and z and kept v in w's feed = linked_kept(x,y,z,v,w); x has parted from y and z and kept v in w's feed = parted_kept(x,y,z,v,w).
+ After x leaves y and z linked in w's feed, which requires y does not have a w-pointer to z and z does not have a w-pointer to y: no longer x has a w-pointer to y, no longer y has a w-pointer to x, no longer x has a w-pointer to z, no longer z has a w-pointer to x, y and z know each other, y has a w-pointer to z and z has a w-pointer to y.
+-After x leaves y and z linked and keeps v in w's feed, which requires y does not have a w-pointer to z and z does not have a w-pointer to y: no longer x has a w-pointer to y, no longer y has a w-pointer to x, no longer x has a w-pointer to z, no longer z has a w-pointer to x, y and z know each other, y has a w-pointer to z, z has a w-pointer to y and x has linked y and z and kept v in w's feed.
++After x leaves y and z linked and keeps v in w's feed, which requires y does not have a w-pointer to z and z does not have a w-pointer to y: no longer x has a w-pointer to y, no longer y has a w-pointer to x, no longer x has a w-pointer to z, no longer z has a w-pointer to x, y and z know each other, y has a w-pointer to z, z has a w-pointer to y, x has linked y and z and kept v in w's feed and v has been kept by x in w's feed.
+ After x parts from y and z in w's feed: no longer x has a w-pointer to y, no longer y has a w-pointer to x, no longer x has a w-pointer to z and no longer z has a w-pointer to x.
+-After x parts from y and z and keeps v in w's feed: no longer x has a w-pointer to y, no longer y has a w-pointer to x, no longer x has a w-pointer to z, no longer z has a w-pointer to x and x has parted from y and z and kept v in w's feed.
++After x parts from y and z and keeps v in w's feed: no longer x has a w-pointer to y, no longer y has a w-pointer to x, no longer x has a w-pointer to z, no longer z has a w-pointer to x, x has parted from y and z and kept v in w's feed and v has been kept by x in w's feed.
+ After x and y break a w-link: no longer x has a w-pointer to y and no longer y has a w-pointer to x.
+ Interface pragmas
+diff --git a/programs/gff/Mesh-Links.glp b/programs/gff/Mesh-Links.glp
+index b60ab26b3..5941dfdf1 100644
+--- a/programs/gff/Mesh-Links.glp
++++ b/programs/gff/Mesh-Links.glp
+@@ -17,7 +17,7 @@ contract_named(mesh_links, reflexive([knows], [sas(establish, ['Alice'], [], [at
+  sas(labeled_unpoint_self, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, ['Alice']),
+  sas(post, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item', 'Alice'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item', 'Alice']))], true, ['Alice']),
+  sas(deliver, ['Bob', 'Alice', one('Carol', 'Bob')], ['Item', 'Carol'], [atom(item, ['Alice', 'Item', 'Carol']), atom(item_from, ['Alice', 'Item', 'Carol', 'Bob']), atom(delivered, ['Bob', 'Item', 'Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Alice', 'Bob', 'Carol']), atom(knows, ['Bob', 'Alice']), atom(item, ['Bob', 'Item', 'Carol']), not(atom(item, ['Alice', 'Item', 'Carol'])), not(atom(delivered, ['Bob', 'Item', 'Carol', 'Alice']))], true, []),
+- sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
++ sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
+  sas(unfollow, ['Alice', 'Dave'], ['Dave'], [not(atom(follows, ['Alice', 'Dave'])), atom(left, ['Alice', 'Dave']), not(atom(asked_link, ['Alice', '_', 'Dave']))], [atom(identity, ['Alice']), atom(follows, ['Alice', 'Dave'])], true, ['Alice']),
+  sas(ask, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(asked_link, ['Alice', 'Bob', 'Dave']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(follows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(asked_link, ['Alice', 'Bob', 'Dave'])), not(atom(asking, ['Alice', '_', 'Dave']))], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(grant, ['Bob', 'Alice', 'Dave'], ['Dave', 'Hop'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')]), atom(asking, ['Alice', 'Bob', 'Dave'])], and(lt(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), lt(cardinality(['X2'], atom(pointer, ['Alice', 'X2', 'Dave']), true), num(6))), []),
+@@ -26,5 +26,5 @@ contract_named(mesh_links, reflexive([knows], [sas(establish, ['Alice'], [], [at
+  sas(pass_when_full, ['Bob', 'Alice', 'Carol', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(asking, ['Alice', 'Carol', 'Dave']), atom(link_request, ['Carol', 'Alice', 'Dave', num(1)]), atom(knows, ['Alice', 'Carol']), atom(knows, ['Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), not(atom(link_request, ['Carol', 'Alice', 'Dave', num(1)])), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+  sas(return, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(return_when_full, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+- sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
++ sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Bob', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(drop_the_author, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, [])])).
+diff --git a/programs/gff/Mesh-Links.txt b/programs/gff/Mesh-Links.txt
+index 935f46da1..6b51136fc 100644
+--- a/programs/gff/Mesh-Links.txt
++++ b/programs/gff/Mesh-Links.txt
+@@ -3,7 +3,7 @@
+ % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
+ % Extends and augments: Mesh Following (Mesh-Following.txt beside this file): its Unfollow also forgets whom she has asked.
+ % Defines: Dave-link.
+-% Last changed: 2026-12-27: Drop, by which a Dave-pointer with none back is removed, and Grant, Splice, Pass and Return say and test the Dave-pointers of both persons, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: Unfollow forgets whom she has asked for a Dave-link, after the act-level model showed followers who came back left with no one to ask, some with no link at all; before that, Ask only where Alice and Bob know each other, as Grant and Splice need, after a review found that a request to one who did not know her was held for good; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
++% Last changed: 2026-12-28: the record of Drop is at Bob, whom Alice dropped, so that each person of the act has a literal in its head, by W5 of the Calculus, the clause unchanged (GFF T11); before that, 2026-12-27: Drop, by which a Dave-pointer with none back is removed, and Grant, Splice, Pass and Return say and test the Dave-pointers of both persons, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: Unfollow forgets whom she has asked for a Dave-link, after the act-level model showed followers who came back left with no one to ask, some with no link at all; before that, Ask only where Alice and Bob know each other, as Grant and Splice need, after a review found that a request to one who did not know her was held for good; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+ % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
+ % Schemas: Mesh-Links.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
+ Mesh Links
+@@ -29,12 +29,12 @@ Alice, Bob, Carol and Dave are persons, Hop a number.
+ 6. ■ Unfollow: Mesh Following:2, and then Alice has asked no one for a Dave-link.
+ 7. ■ Drop: Alice drops Bob in Dave's feed, provided Bob does not have a Dave-pointer to Alice. Drop the author: Alice drops Dave as the author, provided Alice does not count Dave as a friend.
+ Logic pragmas.
+-Vocabulary: x has asked y for a w-link = asked_link(x,y,w); x has a request out to y in w's feed = asking(x,y,w); x holds a request from y for a w-link at the number n = link_request(x,y,w,n); x has dropped y in w's feed = dropped(x,y,w).
++Vocabulary: x has asked y for a w-link = asked_link(x,y,w); x has a request out to y in w's feed = asking(x,y,w); x holds a request from y for a w-link at the number n = link_request(x,y,w,n); y has been dropped by x in w's feed = dropped(y,x,w).
+ After x asks y for a w-link, which requires x has not asked y for a w-link and x has a request out to no one in w's feed: x has asked y for a w-link, x has a request out to y in w's feed and y holds a request from x for a w-link at the number 0.
+ After x grants y a w-link at the number n, which requires x does not have a w-pointer to y and y does not have a w-pointer to x: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, x has a w-pointer to y and y has a w-pointer to x.
+ After x splices y into a w-link to z at the number n, which requires x does not have a w-pointer to y, z does not have a w-pointer to y, y does not have a w-pointer to x and y does not have a w-pointer to z: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, no longer x has a w-pointer to z, no longer z has a w-pointer to x, x has a w-pointer to y, z has a w-pointer to y, y has a w-pointer to x, y has a w-pointer to z and y and z know each other.
+ After x passes y on to z in w's feed, which requires z does not hold a request from y for a w-link at the number 1: no longer x holds a request from y for a w-link at the number 0, no longer y has a request out to x in w's feed, y has a request out to z in w's feed, z holds a request from y for a w-link at the number 1 and y and z know each other.
+ After x returns a request from y for a w-link: no longer x holds a request from y for a w-link at the number 1 and no longer y has a request out to x in w's feed.
+-After x drops y in w's feed: no longer x has a w-pointer to y and x has dropped y in w's feed.
++After x drops y in w's feed: no longer x has a w-pointer to y and y has been dropped by x in w's feed.
+ After x drops w as the author: no longer x has a w-pointer to w.
+ Interface pragmas
+diff --git a/programs/gff/Mesh-Settling.glp b/programs/gff/Mesh-Settling.glp
+index 25bea52a4..e508a7833 100644
+--- a/programs/gff/Mesh-Settling.glp
++++ b/programs/gff/Mesh-Settling.glp
+@@ -17,7 +17,7 @@ contract_named(mesh_settling, reflexive([knows], [sas(establish, ['Alice'], [],
+  sas(labeled_unpoint_self, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, ['Alice']),
+  sas(post, ['Alice'], ['Item'], [atom(item, ['Alice', 'Item', 'Alice'])], [atom(identity, ['Alice']), not(atom(item, ['Alice', 'Item', 'Alice']))], true, ['Alice']),
+  sas(deliver, ['Bob', 'Alice', one('Carol', 'Bob')], ['Item', 'Carol'], [atom(item, ['Alice', 'Item', 'Carol']), atom(item_from, ['Alice', 'Item', 'Carol', 'Bob']), atom(delivered, ['Bob', 'Item', 'Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Alice', 'Bob', 'Carol']), atom(knows, ['Bob', 'Alice']), atom(item, ['Bob', 'Item', 'Carol']), not(atom(item, ['Alice', 'Item', 'Carol'])), not(atom(delivered, ['Bob', 'Item', 'Carol', 'Alice']))], true, []),
+- sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
++ sas(follow, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(follows, ['Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(follows, ['Alice', 'Dave']))], true, ['Alice']),
+  sas(unfollow, ['Alice', 'Dave'], ['Dave'], [not(atom(follows, ['Alice', 'Dave'])), atom(left, ['Alice', 'Dave']), not(atom(asked_link, ['Alice', '_', 'Dave']))], [atom(identity, ['Alice']), atom(follows, ['Alice', 'Dave'])], true, ['Alice']),
+  sas(ask, ['Alice', 'Bob', 'Dave'], ['Dave'], [atom(asked_link, ['Alice', 'Bob', 'Dave']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(follows, ['Alice', 'Dave']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(pointer, ['Bob', '_', 'Dave']), not(atom(asked_link, ['Alice', 'Bob', 'Dave'])), not(atom(asking, ['Alice', '_', 'Dave']))], lt(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(grant, ['Bob', 'Alice', 'Dave'], ['Dave', 'Hop'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num('Hop')]), atom(asking, ['Alice', 'Bob', 'Dave'])], and(lt(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), lt(cardinality(['X2'], atom(pointer, ['Alice', 'X2', 'Dave']), true), num(6))), []),
+@@ -26,7 +26,7 @@ contract_named(mesh_settling, reflexive([knows], [sas(establish, ['Alice'], [],
+  sas(pass_when_full, ['Bob', 'Alice', 'Carol', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])), not(atom(asking, ['Alice', 'Bob', 'Dave'])), atom(asking, ['Alice', 'Carol', 'Dave']), atom(link_request, ['Carol', 'Alice', 'Dave', num(1)]), atom(knows, ['Alice', 'Carol']), atom(knows, ['Carol', 'Alice'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(pointer, ['Bob', 'Carol', 'Dave']), atom(pointer, ['Carol', 'Bob', 'Dave']), not(atom(pointer, ['Carol', 'Alice', 'Dave'])), not(atom(link_request, ['Carol', 'Alice', 'Dave', num(1)])), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+  sas(return, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(pointer, ['Bob', 'Alice', 'Dave']), atom(pointer, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(return_when_full, ['Bob', 'Alice', 'Dave'], ['Dave'], [not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])), not(atom(asking, ['Alice', 'Bob', 'Dave']))], [atom(identity, ['Bob']), atom(identity, ['Alice']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]), atom(asking, ['Alice', 'Bob', 'Dave'])], ge(cardinality(['X1'], atom(pointer, ['Bob', 'X1', 'Dave']), true), num(6)), []),
+- sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Alice', 'Bob', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
++ sas(drop, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Bob', 'Dave'])), atom(dropped, ['Bob', 'Alice', 'Dave'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), not(atom(pointer, ['Bob', 'Alice', 'Dave'])), atom(pointer, ['Alice', 'Bob', 'Dave'])], true, []),
+  sas(drop_the_author, ['Alice', 'Dave'], ['Dave'], [not(atom(pointer, ['Alice', 'Dave', 'Dave']))], [atom(identity, ['Alice']), not(atom(friend, ['Alice', 'Dave'])), atom(pointer, ['Alice', 'Dave', 'Dave'])], true, []),
+  sas(withdraw, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(asking, ['Alice', 'Bob', 'Dave'])), not(atom(link_request, ['Bob', 'Alice', 'Dave', num(0)]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(0)])], ge(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+  sas(withdraw_when_passed, ['Alice', 'Bob', 'Dave'], ['Dave'], [not(atom(asking, ['Alice', 'Bob', 'Dave'])), not(atom(link_request, ['Bob', 'Alice', 'Dave', num(1)]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(asking, ['Alice', 'Bob', 'Dave']), atom(link_request, ['Bob', 'Alice', 'Dave', num(1)])], ge(cardinality(['X1'], atom(pointer, ['Alice', 'X1', 'Dave']), true), num(5)), []),
+diff --git a/programs/gff/mesh-plays/README.md b/programs/gff/mesh-plays/README.md
+index 5915e3140..be8433c54 100644
+--- a/programs/gff/mesh-plays/README.md
++++ b/programs/gff/mesh-plays/README.md
+@@ -32,11 +32,11 @@ The other plays the same way: `play_leave(A, B, C, D)`, `play_triangle(A, B, C,
+ 
+ ## The plays
+ 
+-Dave is the author in each.
++Dave is the author in each.  A person follows his feed only once they know him (Mesh Following:1, since 2026-12-28).  So each person who knows dave already introduces him, before they follow, to those who do not (Knowledge:3): alice does so in `play_unlink`, `play_triangle`, `play_withdraw`, `play_friend_leaves` and `play_held_no_friends`, bob in `play_comes_back` and `play_held_oneway`, and in `play_leave` alice introduces dave to bob, and bob to carol.  In `play_oneway` both befriend dave.
+ 
+ **`play_unlink(A, B, D)`**, Unlink, and the author's friend who keeps her last link.  Alice meets and befriends dave, so she has a dave-pointer to him, and meets bob.  Bob follows dave's feed through alice (Mesh Following:1); he asks her and she grants it (Mesh Links:1, 2).  Alice follows through bob and asks him; bob, linked to her alone, declines and owes her an introduction (Mesh Settling:2).  Alice unfollows (Mesh Links:6): her pointer to dave and her link to bob are two dave-pointers, so neither Unlink nor Leave applies, and she keeps the link.  Bob unfollows with one dave-pointer, and Unlink ends the link (Mesh Leaving:2).
+ 
+-**`play_leave(A, B, C, D)`**, Leave where the leaver's partners are not linked.  Alice, dave's friend, does not follow.  Bob follows through alice and is granted; carol, who knows only bob, follows through him and is granted; bob asks carol, who declines.  Bob unfollows: Leave ends his two links and links alice and carol (Mesh Leaving:1).  Carol asks alice: Decline as a friend of the author.  Dave posts an item: it reaches alice from him and carol from alice, and not bob.
++**`play_leave(A, B, C, D)`**, Leave where the leaver's partners are not linked.  Alice, dave's friend, does not follow.  Bob follows through alice and is granted; carol, who knows bob and, by his introduction, dave, follows through him and is granted; bob asks carol, who declines.  Bob unfollows: Leave ends his two links and links alice and carol (Mesh Leaving:1).  Carol asks alice: Decline as a friend of the author.  Dave posts an item: it reaches alice from him and carol from alice, and not bob.
+ 
+ **`play_triangle(A, B, C, D)`**, Leave where the leaver's partners are linked already.  Alice, bob and carol each know the other two; alice does not follow.  Bob and carol follow and the three come to be linked to each other.  Once every request has ended, bob unfollows: Leave ends his two links and forms none, and alice and carol stay linked.  Dave's item reaches alice and carol, not bob.
+ 
+@@ -44,9 +44,9 @@ Dave is the author in each.
+ 
+ **`play_oneway(A, B, D)`**, Ask to someone who knows the asker only one way (Mesh Links:1).  Alice and bob befriend dave; dave introduces bob to alice, so alice knows bob and bob does not know her.  Alice follows through bob; her Ask, which needs that they know each other, is taken only once they do, and bob grants it.  The screens show only the Ask taken, not a refused one.
+ 
+-**`play_friend_leaves(A, B, C, D)`**, a friend of the author leaving with two Dave-links (Mesh Leaving:1).  Alice befriends dave and knows bob and carol, who know only her.  Bob and carol follow through alice, ask her and are granted.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows and keeps both links, being a friend of the author with no Dave-link to a third person, and dave's item reaches bob and carol from her.
++**`play_friend_leaves(A, B, C, D)`**, a friend of the author leaving with two Dave-links (Mesh Leaving:1).  Alice befriends dave and knows bob and carol, who know her and, by her introduction, dave.  Bob and carol follow through alice, ask her and are granted.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows and keeps both links, being a friend of the author with no Dave-link to a third person, and dave's item reaches bob and carol from her.
+ 
+-**`play_comes_back(A, B, D)`**, a follower who leaves and comes back (Mesh Links:6).  Bob befriends dave and does not follow; alice, who knows only bob, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob.
++**`play_comes_back(A, B, D)`**, a follower who leaves and comes back (Mesh Links:6).  Bob befriends dave and does not follow; alice, who knows bob and, by his introduction, dave, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob.
+ 
+ **`play_held_no_friends(A, B, C, D)`**, a request that was held for good before the revision of 2026-12-27 (GFF's review of 2026-12-21).  `play_withdraw` without f1 to f5: bob, not following, adds dave-pointers to alice and carol, and alice follows through him and asks him.  Bob drops both pointers (Mesh Links:7) and grants her request, and dave's item reaches him.  If bob drops them before alice follows, her Follow is refused and the play stops there.
+ 
+@@ -58,6 +58,8 @@ A follower who has left keeps the introductions she owes: bob's final state in `
+ 
+ ## Runs
+ 
++Later on 2026-12-28, on the platform of the contracts with GFF T11's corrections (Follow only of an author one knows, Mesh Following:1; the record of Drop at the person dropped, Mesh Links:7; a record at the person kept, Mesh Leaving:1), and with the introductions above, the eight plays ended in the state described above, and `play_withdraw` stopped at alice's Follow.
++
+ On 2026-12-28, on the platform of the contracts with GFF's two corrections (Withdraw at 5 Dave-pointers, Mesh Settling:1; a friend of the author takes Leave only while she keeps a Dave-link to a third person, Mesh Leaving:1), the same eight plays ended in the state described above, and `play_withdraw` stopped at alice's Follow.  No play has a friend of the author with three Dave-links, so none shows her Leave or its record.
+ 
+ On 2026-12-27, on the platform of the revised contracts, eight plays ended in the state described above, and `play_withdraw` stopped at alice's Follow.  On 2026-12-21, on the platform before the revision, all nine ended as described then.
+diff --git a/programs/gff/mesh-plays/plays.glp b/programs/gff/mesh-plays/plays.glp
+index 0298fc8a9..0bd8a205f 100644
+--- a/programs/gff/mesh-plays/plays.glp
++++ b/programs/gff/mesh-plays/plays.glp
+@@ -6,7 +6,7 @@ imported procedure person#cued_person(Key?, Constant?, List(Key)?, Steps?, Chann
+ Want  ::= holds(Atom) ; lacks(Atom) ; all(Wants).
+ Wants ::= [] ; [Want | Wants].
+ 
+-%% play_unlink(A, B, D): Unlink, and the author's friend who keeps her last link.  Dave is the author; alice meets him and befriends him, so she has a dave-pointer to him (Labelled Overlay:4), and meets bob.  Bob follows dave's feed through alice (Mesh Following:1), and the platform has him ask her and her grant it (Mesh Links:1, 2).  Once bob is linked to alice, alice follows through bob; she asks bob, who is linked to her alone and declines, owing her an introduction (Mesh Settling:2, Decline).  Once he owes it, alice unfollows (Mesh Links:6): her pointer to dave and her link to bob are two dave-pointers, so Unlink does not apply, and she has no two Dave-links, so Leave does not: she keeps her link to bob.  Once her state shows she has left, bob unfollows with one dave-pointer, to alice, and the platform ends their link (Mesh Leaving:2, Unlink).
++%% play_unlink(A, B, D): Unlink, and the author's friend who keeps her last link.  Dave is the author; alice meets him and befriends him, so she has a dave-pointer to him (Labelled Overlay:4), and meets bob.  Bob follows dave's feed through alice (Mesh Following:1), and the platform has him ask her and her grant it (Mesh Links:1, 2).  Once bob is linked to alice, alice follows through bob; she asks bob, who is linked to her alone and declines, owing her an introduction (Mesh Settling:2, Decline).  Once he owes it, alice unfollows (Mesh Links:6): her pointer to dave and her link to bob are two dave-pointers, so Unlink does not apply, and she has no two Dave-links, so Leave does not: she keeps her link to bob.  Once her state shows she has left, bob unfollows with one dave-pointer, to alice, and the platform ends their link (Mesh Leaving:2, Unlink). Bob follows only once he knows dave (Mesh Following:1): alice introduces dave to him.
+ %% A person logs the views it is drawn only while it has steps to take: one whose script has reached a tail the play has not given yet takes no draw until it is given (person.glp).  So each atom a watcher waits for on a person's screen is one that person's own script waits for too, and a person's script ends in [] once nothing more is watched on it.
+ exported procedure play_unlink(Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_unlink(A?, B?, D?) :-
+@@ -17,18 +17,20 @@ play_unlink(A?, B?, D?) :-
+         [own([A1], propose(establish(A1?))), wait(holds(identity)),
+          own([A2], propose(acquaint(A2?, dave))), wait(holds(knows(dave))),
+          own([A3], propose(befriend(A3?, dave))), wait(holds(friend(dave))),
+-         own([A4], propose(acquaint(A4?, bob))), wait(holds(knows(bob))) | TA?], ch(WA?, GA), SA0),
++         own([A4], propose(acquaint(A4?, bob))), wait(holds(knows(bob))),
++         own([A7], propose(introduce(bob, A7?, dave))) | TA?], ch(WA?, GA), SA0),
+     run(miniapp(bob, ch(GB?, WB), ch([conversation(alice, ch(AB?, BA)), conversation(dave, ch(DB?, BD))], _)), T?, M?),
+     person # cued_person(bob, bob, [alice, dave],
+         [own([B1], propose(establish(B1?))), wait(holds(identity)),
+-         approval(acquaint(alice, bob), yes) | TB?], ch(WB?, GB), SB0),
++         approval(acquaint(alice, bob), yes),
++         approval(introduce(bob, alice, dave), yes) | TB?], ch(WB?, GB), SB0),
+     run(miniapp(dave, ch(GD?, WD), ch([conversation(alice, ch(AD?, DA)), conversation(bob, ch(BD?, DB))], _)), T?, M?),
+     person # cued_person(dave, dave, [alice, bob],
+         [own([D1], propose(establish(D1?))), wait(holds(identity)),
+          approval(acquaint(alice, dave), yes),
+          approval(befriend(alice, dave), yes)], ch(WD?, GD), D),
+     watch(SA0?, SA1, [holds(knows(bob))],
+-          [wait(holds(knows(alice))), own([B2], propose(follow(B2?, alice, dave))), wait(holds(follows(dave))),
++          [wait(holds(knows(alice))), wait(holds(knows(dave))), own([B2], propose(follow(B2?, alice, dave))), wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave))), wait(holds(owes(alice, dave))) | TB2?], TB),
+     watch(SB0?, SB1, [holds(pointer(alice, dave))],
+           [own([A5], propose(follow(A5?, bob, dave))), wait(holds(follows(dave))) | TA2?], TA),
+@@ -37,7 +39,7 @@ play_unlink(A?, B?, D?) :-
+     watch(SA1?, A, [holds(left(dave))],
+           [own([B3], propose(unfollow(B3?, dave))), wait(holds(left(dave))), wait(lacks(pointer(alice, dave)))], TB2).
+ 
+-%% play_leave(Alice, Bob, Carol, Dave): Leave where the leaver's partners are not linked.  Dave is the author; alice, his friend, has a dave-pointer to him and does not follow.  Bob follows through alice, asks her and is granted; carol, who knows bob only, follows through him, asks him and is granted; bob asks carol, who is linked to him alone and declines, owing him an introduction.  Bob then unfollows: Leave ends his two links and links alice and carol, who come to know each other.  Carol asks alice, who is linked to her and points otherwise only to dave: Decline as a friend of the author.  Dave posts an item: it reaches alice from him and carol from alice, and not bob.
++%% play_leave(Alice, Bob, Carol, Dave): Leave where the leaver's partners are not linked.  Dave is the author; alice, his friend, has a dave-pointer to him and does not follow.  Bob follows through alice, asks her and is granted; carol, who knows bob and dave, follows through him, asks him and is granted; bob asks carol, who is linked to him alone and declines, owing him an introduction.  Bob then unfollows: Leave ends his two links and links alice and carol, who come to know each other.  Carol asks alice, who is linked to her and points otherwise only to dave: Decline as a friend of the author.  Dave posts an item: it reaches alice from him and carol from alice, and not bob. Bob and carol follow only once they know dave (Mesh Following:1): alice introduces dave to bob, and bob to carol.
+ exported procedure play_leave(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_leave(Alice?, Bob?, Carol?, Dave?) :-
+     self_module(M),
+@@ -52,6 +54,7 @@ play_leave(Alice?, Bob?, Carol?, Dave?) :-
+          wait(holds(friend(dave))),
+          own([H4], propose(acquaint(H4?, bob))),
+          wait(holds(knows(bob))),
++         own([H14], propose(introduce(bob, H14?, dave))),
+          wait(holds(pointer(bob, dave))),
+          wait(holds(pointer(carol, dave))),
+          wait(holds(owes(carol, dave))),
+@@ -61,13 +64,17 @@ play_leave(Alice?, Bob?, Carol?, Dave?) :-
+         [own([H5], propose(establish(H5?))),
+          wait(holds(identity)),
+          approval(acquaint(alice, bob), yes),
++         approval(introduce(bob, alice, dave), yes),
+          own([H6], propose(acquaint(H6?, carol))),
+-         wait(holds(knows(carol))) | TB?], ch(WBob?, GBob), SBob0),
++         wait(holds(knows(carol))),
++         wait(holds(knows(dave))),
++         own([H15], propose(introduce(carol, H15?, dave))) | TB?], ch(WBob?, GBob), SBob0),
+     run(miniapp(carol, ch(GCarol?, WCarol), ch([conversation(alice, ch(MAliceCarol?, MCarolAlice)), conversation(bob, ch(MBobCarol?, MCarolBob)), conversation(dave, ch(MDaveCarol?, MCarolDave))], _)), T?, M?),
+     person # cued_person(carol, carol, [alice, bob, dave],
+         [own([H7], propose(establish(H7?))),
+          wait(holds(identity)),
+-         approval(acquaint(bob, carol), yes) | TC?], ch(WCarol?, GCarol), SCarol0),
++         approval(acquaint(bob, carol), yes),
++         approval(introduce(carol, bob, dave), yes) | TC?], ch(WCarol?, GCarol), SCarol0),
+     run(miniapp(dave, ch(GDave?, WDave), ch([conversation(alice, ch(MAliceDave?, MDaveAlice)), conversation(bob, ch(MBobDave?, MDaveBob)), conversation(carol, ch(MCarolDave?, MDaveCarol))], _)), T?, M?),
+     person # cued_person(dave, dave, [alice, bob, carol],
+         [own([H8], propose(establish(H8?))),
+@@ -83,7 +90,8 @@ play_leave(Alice?, Bob?, Carol?, Dave?) :-
+           [own([H12, H13], propose(post(H12?, speech(utterance('Item'), H13?)))),
+            wait(holds(item(speech(utterance('Item'), dave), dave)))], TD),
+     watch(SBob0?, Bob, [holds(pointer(alice, dave))],
+-          [own([H10], propose(follow(H10?, bob, dave))),
++          [wait(holds(knows(dave))),
++           own([H10], propose(follow(H10?, bob, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(bob, dave))),
+            wait(holds(owes(bob, dave))),
+@@ -95,7 +103,7 @@ play_leave(Alice?, Bob?, Carol?, Dave?) :-
+            wait(lacks(pointer(alice, dave))),
+            wait(lacks(pointer(carol, dave)))], TB2).
+ 
+-%% play_triangle(Alice, Bob, Carol, Dave): Leave linked partners.  Dave is the author; alice, his friend, has a dave-pointer to him and does not follow; alice, bob and carol each know the other two.  Bob follows through alice, asks her and is granted; carol follows through alice and asks alice and bob in turn, and bob asks carol: the three come to be linked to each other, each request ending.  Once every request has ended, bob unfollows: his partners are linked, so Leave linked partners ends his two links and leaves theirs.  Dave posts an item: it reaches alice and carol, and not bob.
++%% play_triangle(Alice, Bob, Carol, Dave): Leave linked partners.  Dave is the author; alice, his friend, has a dave-pointer to him and does not follow; alice, bob and carol each know the other two.  Bob follows through alice, asks her and is granted; carol follows through alice and asks alice and bob in turn, and bob asks carol: the three come to be linked to each other, each request ending.  Once every request has ended, bob unfollows: his partners are linked, so Leave linked partners ends his two links and leaves theirs.  Dave posts an item: it reaches alice and carol, and not bob. Bob and carol follow only once they know dave (Mesh Following:1): alice introduces dave to them.
+ exported procedure play_triangle(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_triangle(Alice?, Bob?, Carol?, Dave?) :-
+     self_module(M),
+@@ -112,6 +120,8 @@ play_triangle(Alice?, Bob?, Carol?, Dave?) :-
+          wait(holds(knows(bob))),
+          own([H5], propose(acquaint(H5?, carol))),
+          wait(holds(knows(carol))),
++         own([H15], propose(introduce(bob, H15?, dave))),
++         own([H16], propose(introduce(carol, H16?, dave))),
+          wait(holds(pointer(bob, dave))),
+          wait(holds(pointer(carol, dave))),
+          wait(holds(item(speech(utterance('Item'), dave), dave)))], ch(WAlice?, GAlice), SAlice0),
+@@ -120,6 +130,7 @@ play_triangle(Alice?, Bob?, Carol?, Dave?) :-
+         [own([H6], propose(establish(H6?))),
+          wait(holds(identity)),
+          approval(acquaint(alice, bob), yes),
++         approval(introduce(bob, alice, dave), yes),
+          own([H7], propose(acquaint(H7?, carol))),
+          wait(holds(knows(carol))) | TB?], ch(WBob?, GBob), SBob0),
+     run(miniapp(carol, ch(GCarol?, WCarol), ch([conversation(alice, ch(MAliceCarol?, MCarolAlice)), conversation(bob, ch(MBobCarol?, MCarolBob)), conversation(dave, ch(MDaveCarol?, MCarolDave))], _)), T?, M?),
+@@ -127,7 +138,8 @@ play_triangle(Alice?, Bob?, Carol?, Dave?) :-
+         [own([H8], propose(establish(H8?))),
+          wait(holds(identity)),
+          approval(acquaint(alice, carol), yes),
+-         approval(acquaint(bob, carol), yes) | TC?], ch(WCarol?, GCarol), SCarol0),
++         approval(acquaint(bob, carol), yes),
++         approval(introduce(carol, alice, dave), yes) | TC?], ch(WCarol?, GCarol), SCarol0),
+     run(miniapp(dave, ch(GDave?, WDave), ch([conversation(alice, ch(MAliceDave?, MDaveAlice)), conversation(bob, ch(MBobDave?, MDaveBob)), conversation(carol, ch(MCarolDave?, MDaveCarol))], _)), T?, M?),
+     person # cued_person(dave, dave, [alice, bob, carol],
+         [own([H9], propose(establish(H9?))),
+@@ -136,11 +148,13 @@ play_triangle(Alice?, Bob?, Carol?, Dave?) :-
+          approval(befriend(alice, dave), yes) | TD?], ch(WDave?, GDave), Dave),
+     watch(SAlice0?, Alice, [holds(knows(carol))],
+           [wait(holds(knows(alice))),
++           wait(holds(knows(dave))),
+            own([H10], propose(follow(H10?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave))) | TB2?], TB),
+     watch(SBob0?, SBob1, [holds(pointer(alice, dave))],
+-          [own([H11], propose(follow(H11?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H11], propose(follow(H11?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(asked_link(alice, dave))),
+            wait(holds(asked_link(bob, dave))),
+@@ -163,7 +177,7 @@ play_triangle(Alice?, Bob?, Carol?, Dave?) :-
+            wait(lacks(pointer(alice, dave))),
+            wait(lacks(pointer(carol, dave)))], TB2).
+ 
+-%% play_withdraw(Alice, Bob, Carol, Dave, F1, F2, F3, F4, F5): Withdraw (Mesh Settling:1).  Dave is the author; alice and carol befriend him, so each has a dave-pointer to him.  Bob befriends alice and carol and, not following, adds a dave-pointer to each (Labelled Overlay:1, which Mesh Following:3 leaves to one who does not follow), so he has dave-pointers to two persons, alice and carol, and neither has one to him.  Alice meets f1 to f5, both ways.  Alice follows through bob and asks him, the only one she knows with a dave-pointer (Mesh Links:1); bob holds her request and can take no act on it: he cannot grant it or splice her, having a dave-pointer to her (Mesh Links:2, 3); he cannot pass it, having no Dave-link to her and fewer than 6 dave-pointers (Mesh Links:4); and he cannot decline it, having dave-pointers to two persons and being no friend of dave's (Mesh Settling:2).  Once alice's request is out, f1 to f5 follow through her, each asks her, the only one they know with a dave-pointer, and she grants all five (Mesh Links:2), reaching 6 dave-pointers.  Then Withdraw: alice takes her request back, and bob holds it no longer.
++%% play_withdraw(Alice, Bob, Carol, Dave, F1, F2, F3, F4, F5): Withdraw (Mesh Settling:1).  Dave is the author; alice and carol befriend him, so each has a dave-pointer to him.  Bob befriends alice and carol and, not following, adds a dave-pointer to each (Labelled Overlay:1, which Mesh Following:3 leaves to one who does not follow), so he has dave-pointers to two persons, alice and carol, and neither has one to him.  Alice meets f1 to f5, both ways.  Alice follows through bob and asks him, the only one she knows with a dave-pointer (Mesh Links:1); bob holds her request and can take no act on it: he cannot grant it or splice her, having a dave-pointer to her (Mesh Links:2, 3); he cannot pass it, having no Dave-link to her and fewer than 6 dave-pointers (Mesh Links:4); and he cannot decline it, having dave-pointers to two persons and being no friend of dave's (Mesh Settling:2).  Once alice's request is out, f1 to f5 follow through her, each asks her, the only one they know with a dave-pointer, and she grants all five (Mesh Links:2), reaching 6 dave-pointers.  Then Withdraw: alice takes her request back, and bob holds it no longer. Alice introduces dave to bob and to f1 to f5, who know him before they follow (Mesh Following:1).
+ exported procedure play_withdraw(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_withdraw(Alice?, Bob?, Carol?, Dave?, F1?, F2?, F3?, F4?, F5?) :-
+     self_module(M),
+@@ -180,16 +194,22 @@ play_withdraw(Alice?, Bob?, Carol?, Dave?, F1?, F2?, F3?, F4?, F5?) :-
+          wait(holds(knows(bob))),
+          own([H5], propose(befriend(H5?, bob))),
+          wait(holds(friend(bob))),
++         own([H31], propose(introduce(bob, H31?, dave))),
+          own([H6], propose(acquaint(H6?, f1))),
+          wait(holds(knows(f1))),
++         own([H32], propose(introduce(f1, H32?, dave))),
+          own([H7], propose(acquaint(H7?, f2))),
+          wait(holds(knows(f2))),
++         own([H33], propose(introduce(f2, H33?, dave))),
+          own([H8], propose(acquaint(H8?, f3))),
+          wait(holds(knows(f3))),
++         own([H34], propose(introduce(f3, H34?, dave))),
+          own([H9], propose(acquaint(H9?, f4))),
+          wait(holds(knows(f4))),
++         own([H35], propose(introduce(f4, H35?, dave))),
+          own([H10], propose(acquaint(H10?, f5))),
+-         wait(holds(knows(f5))) | TAlice?], ch(WAlice?, GAlice), SAlice0),
++         wait(holds(knows(f5))),
++         own([H36], propose(introduce(f5, H36?, dave))) | TAlice?], ch(WAlice?, GAlice), SAlice0),
+     run(miniapp(bob, ch(GBob?, WBob), ch([conversation(alice, ch(MAliceBob?, MBobAlice)), conversation(carol, ch(MCarolBob?, MBobCarol))], _)), T?, M?),
+     person # cued_person(bob, bob, [alice, carol, dave, f1, f2, f3, f4, f5],
+         [own([H11], propose(establish(H11?))),
+@@ -197,6 +217,8 @@ play_withdraw(Alice?, Bob?, Carol?, Dave?, F1?, F2?, F3?, F4?, F5?) :-
+          approval(acquaint(alice, bob), yes),
+          approval(befriend(alice, bob), yes),
+          wait(holds(friend(alice))),
++         approval(introduce(bob, alice, dave), yes),
++         wait(holds(knows(dave))),
+          own([H12], propose(labeled_point_friend(H12?, alice, dave))),
+          wait(holds(pointer(alice, dave))),
+          own([H28], propose(acquaint(H28?, carol))),
+@@ -229,27 +251,32 @@ play_withdraw(Alice?, Bob?, Carol?, Dave?, F1?, F2?, F3?, F4?, F5?) :-
+     person # cued_person(f1, f1, [alice, bob, carol, dave, f2, f3, f4, f5],
+         [own([H15], propose(establish(H15?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, f1), yes) | TF1?], ch(WF1?, GF1), F1),
++         approval(acquaint(alice, f1), yes),
++         approval(introduce(f1, alice, dave), yes) | TF1?], ch(WF1?, GF1), F1),
+     run(miniapp(f2, ch(GF2?, WF2), ch([conversation(alice, ch(MAliceF2?, MF2Alice))], _)), T?, M?),
+     person # cued_person(f2, f2, [alice, bob, carol, dave, f1, f3, f4, f5],
+         [own([H16], propose(establish(H16?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, f2), yes) | TF2?], ch(WF2?, GF2), F2),
++         approval(acquaint(alice, f2), yes),
++         approval(introduce(f2, alice, dave), yes) | TF2?], ch(WF2?, GF2), F2),
+     run(miniapp(f3, ch(GF3?, WF3), ch([conversation(alice, ch(MAliceF3?, MF3Alice))], _)), T?, M?),
+     person # cued_person(f3, f3, [alice, bob, carol, dave, f1, f2, f4, f5],
+         [own([H17], propose(establish(H17?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, f3), yes) | TF3?], ch(WF3?, GF3), F3),
++         approval(acquaint(alice, f3), yes),
++         approval(introduce(f3, alice, dave), yes) | TF3?], ch(WF3?, GF3), F3),
+     run(miniapp(f4, ch(GF4?, WF4), ch([conversation(alice, ch(MAliceF4?, MF4Alice))], _)), T?, M?),
+     person # cued_person(f4, f4, [alice, bob, carol, dave, f1, f2, f3, f5],
+         [own([H18], propose(establish(H18?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, f4), yes) | TF4?], ch(WF4?, GF4), F4),
++         approval(acquaint(alice, f4), yes),
++         approval(introduce(f4, alice, dave), yes) | TF4?], ch(WF4?, GF4), F4),
+     run(miniapp(f5, ch(GF5?, WF5), ch([conversation(alice, ch(MAliceF5?, MF5Alice))], _)), T?, M?),
+     person # cued_person(f5, f5, [alice, bob, carol, dave, f1, f2, f3, f4],
+         [own([H19], propose(establish(H19?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, f5), yes) | TF5?], ch(WF5?, GF5), F5),
++         approval(acquaint(alice, f5), yes),
++         approval(introduce(f5, alice, dave), yes) | TF5?], ch(WF5?, GF5), F5),
+     watch(SBob0?, Bob, [holds(pointer(carol, dave))],
+           [own([H14], propose(follow(H14?, bob, dave))),
+            wait(holds(follows(dave))),
+@@ -261,23 +288,28 @@ play_withdraw(Alice?, Bob?, Carol?, Dave?, F1?, F2?, F3?, F4?, F5?) :-
+            wait(holds(pointer(f5, dave))),
+            wait(lacks(asking(bob, dave)))], TAlice),
+     watch(SAlice0?, SAlice1, [holds(asking(bob, dave))],
+-          [own([H20], propose(follow(H20?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H20], propose(follow(H20?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave)))], TF1),
+     watch(SAlice1?, SAlice2, [holds(asking(bob, dave))],
+-          [own([H21], propose(follow(H21?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H21], propose(follow(H21?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave)))], TF2),
+     watch(SAlice2?, SAlice3, [holds(asking(bob, dave))],
+-          [own([H22], propose(follow(H22?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H22], propose(follow(H22?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave)))], TF3),
+     watch(SAlice3?, SAlice4, [holds(asking(bob, dave))],
+-          [own([H23], propose(follow(H23?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H23], propose(follow(H23?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave)))], TF4),
+     watch(SAlice4?, Alice, [holds(asking(bob, dave))],
+-          [own([H24], propose(follow(H24?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H24], propose(follow(H24?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave)))], TF5).
+ 
+@@ -364,7 +396,7 @@ play_oneway(Alice?, Bob?, Dave?) :-
+            wait(holds(pointer(alice, dave)))], TB).
+ 
+ 
+-%% play_friend_leaves(Alice, Bob, Carol, Dave): a friend of the author leaving with two Dave-links.  Dave is the author; alice befriends him, so she has a dave-pointer to him, and knows bob and carol, who know only her.  Bob follows through alice, asks her and is granted; then carol does the same.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows: with Mesh Leaving's change of 9.12.2026 a friend of the author pairs off her links only while she has 3 or more, so she keeps both, and dave's item reaches bob and carol from her; before it, Leave ended both and linked bob and carol, and no one passed them the item.
++%% play_friend_leaves(Alice, Bob, Carol, Dave): a friend of the author leaving with two Dave-links.  Dave is the author; alice befriends him, so she has a dave-pointer to him, and knows bob and carol, who know her and dave.  Bob follows through alice, asks her and is granted; then carol does the same.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows: with Mesh Leaving's change of 9.12.2026 a friend of the author pairs off her links only while she has 3 or more, so she keeps both, and dave's item reaches bob and carol from her; before it, Leave ended both and linked bob and carol, and no one passed them the item. Alice introduces dave to bob and to carol, who know him before they follow (Mesh Following:1).
+ exported procedure play_friend_leaves(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_friend_leaves(Alice?, Bob?, Carol?, Dave?) :-
+     self_module(M),
+@@ -381,6 +413,8 @@ play_friend_leaves(Alice?, Bob?, Carol?, Dave?) :-
+          wait(holds(knows(bob))),
+          own([H5], propose(acquaint(H5?, carol))),
+          wait(holds(knows(carol))),
++         own([H15], propose(introduce(bob, H15?, dave))),
++         own([H16], propose(introduce(carol, H16?, dave))),
+          wait(holds(pointer(bob, dave))),
+          wait(holds(pointer(carol, dave))),
+          own([H6], propose(follow(H6?, bob, dave))),
+@@ -396,12 +430,14 @@ play_friend_leaves(Alice?, Bob?, Carol?, Dave?) :-
+     person # cued_person(bob, bob, [alice, carol, dave],
+         [own([H8], propose(establish(H8?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, bob), yes) | TB?], ch(WBob?, GBob), SBob0),
++         approval(acquaint(alice, bob), yes),
++         approval(introduce(bob, alice, dave), yes) | TB?], ch(WBob?, GBob), SBob0),
+     run(miniapp(carol, ch(GCarol?, WCarol), ch([conversation(alice, ch(MAliceCarol?, MCarolAlice)), conversation(bob, ch(MBobCarol?, MCarolBob)), conversation(dave, ch(MDaveCarol?, MCarolDave))], _)), T?, M?),
+     person # cued_person(carol, carol, [alice, bob, dave],
+         [own([H9], propose(establish(H9?))),
+          wait(holds(identity)),
+-         approval(acquaint(alice, carol), yes) | TC?], ch(WCarol?, GCarol), Carol),
++         approval(acquaint(alice, carol), yes),
++         approval(introduce(carol, alice, dave), yes) | TC?], ch(WCarol?, GCarol), Carol),
+     run(miniapp(dave, ch(GDave?, WDave), ch([conversation(alice, ch(MAliceDave?, MDaveAlice)), conversation(bob, ch(MBobDave?, MDaveBob)), conversation(carol, ch(MCarolDave?, MDaveCarol))], _)), T?, M?),
+     person # cued_person(dave, dave, [alice, bob, carol],
+         [own([H10], propose(establish(H10?))),
+@@ -409,7 +445,8 @@ play_friend_leaves(Alice?, Bob?, Carol?, Dave?) :-
+          approval(acquaint(alice, dave), yes),
+          approval(befriend(alice, dave), yes) | TD?], ch(WDave?, GDave), Dave),
+     watch(SAlice0?, SAlice1, [holds(knows(carol))],
+-          [own([H11], propose(follow(H11?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H11], propose(follow(H11?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave))),
+            wait(holds(owes(alice, dave))),
+@@ -418,14 +455,15 @@ play_friend_leaves(Alice?, Bob?, Carol?, Dave?) :-
+           [own([H13, H14], propose(post(H13?, speech(utterance('Item'), H14?)))),
+            wait(holds(item(speech(utterance('Item'), dave), dave)))], TD),
+     watch(SBob0?, Bob, [holds(pointer(alice, dave))],
+-          [own([H12], propose(follow(H12?, alice, dave))),
++          [wait(holds(knows(dave))),
++           own([H12], propose(follow(H12?, alice, dave))),
+            wait(holds(follows(dave))),
+            wait(holds(pointer(alice, dave))),
+            wait(holds(owes(alice, dave))),
+            wait(holds(item(speech(utterance('Item'), dave), dave)))], TC).
+ 
+ 
+-%% play_comes_back(Alice, Bob, Dave): a follower who leaves and comes back.  Dave is the author; bob befriends him, so he has a dave-pointer to him, and does not follow.  Alice, who knows only bob, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: with Mesh Links' change of 9.12.2026 her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob; before it, she could not ask bob again and had no link.
++%% play_comes_back(Alice, Bob, Dave): a follower who leaves and comes back.  Dave is the author; bob befriends him, so he has a dave-pointer to him, and does not follow.  Alice, who knows bob and dave, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: with Mesh Links' change of 9.12.2026 her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob; before it, she could not ask bob again and had no link. Bob introduces dave to alice, who knows him before she follows (Mesh Following:1).
+ exported procedure play_comes_back(Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_comes_back(Alice?, Bob?, Dave?) :-
+     self_module(M),
+@@ -436,6 +474,8 @@ play_comes_back(Alice?, Bob?, Dave?) :-
+          wait(holds(identity)),
+          own([H2], propose(acquaint(H2?, bob))),
+          wait(holds(knows(bob))),
++         approval(introduce(alice, bob, dave), yes),
++         wait(holds(knows(dave))),
+          own([H3], propose(follow(H3?, bob, dave))),
+          wait(holds(follows(dave))),
+          wait(holds(pointer(bob, dave))),
+@@ -455,6 +495,8 @@ play_comes_back(Alice?, Bob?, Dave?) :-
+          own([H8], propose(befriend(H8?, dave))),
+          wait(holds(friend(dave))),
+          approval(acquaint(alice, bob), yes),
++         wait(holds(knows(alice))),
++         own([H12], propose(introduce(alice, H12?, dave))),
+          wait(holds(item(speech(utterance('Item'), dave), dave)))], ch(WBob?, GBob), Bob),
+     run(miniapp(dave, ch(GDave?, WDave), ch([conversation(alice, ch(MAliceDave?, MDaveAlice)), conversation(bob, ch(MBobDave?, MDaveBob))], _)), T?, M?),
+     person # cued_person(dave, dave, [alice, bob],
+@@ -467,7 +509,7 @@ play_comes_back(Alice?, Bob?, Dave?) :-
+            wait(holds(item(speech(utterance('Item'), dave), dave)))], TD).
+ 
+ 
+-%% play_held_no_friends(Alice, Bob, Carol, Dave): play_withdraw without f1 to f5, a scratch play of a helper of the GFF thread (2026-12-21), to see whether a request can be held for good.  Dave is the author; alice and carol befriend him.  Bob befriends alice and carol and, not following, adds a dave-pointer to each (Labelled Overlay:1).  Alice follows through bob and asks him.  Once bob holds her request, dave posts an item.
++%% play_held_no_friends(Alice, Bob, Carol, Dave): play_withdraw without f1 to f5, a scratch play of a helper of the GFF thread (2026-12-21), to see whether a request can be held for good.  Dave is the author; alice and carol befriend him.  Bob befriends alice and carol and, not following, adds a dave-pointer to each (Labelled Overlay:1).  Alice follows through bob and asks him.  Once bob holds her request, dave posts an item. Alice introduces dave to bob, who knows him before he adds a dave-pointer.
+ exported procedure play_held_no_friends(Stream(Seen), Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_held_no_friends(Alice?, Bob?, Carol?, Dave?) :-
+     self_module(M),
+@@ -483,7 +525,8 @@ play_held_no_friends(Alice?, Bob?, Carol?, Dave?) :-
+          own([H4], propose(acquaint(H4?, bob))),
+          wait(holds(knows(bob))),
+          own([H5], propose(befriend(H5?, bob))),
+-         wait(holds(friend(bob))) | TAlice?], ch(WAlice?, GAlice), Alice),
++         wait(holds(friend(bob))),
++         own([H31], propose(introduce(bob, H31?, dave))) | TAlice?], ch(WAlice?, GAlice), Alice),
+     run(miniapp(bob, ch(GBob?, WBob), ch([conversation(alice, ch(MAliceBob?, MBobAlice)), conversation(carol, ch(MCarolBob?, MBobCarol))], _)), T?, M?),
+     person # cued_person(bob, bob, [alice, carol, dave],
+         [own([H11], propose(establish(H11?))),
+@@ -491,6 +534,8 @@ play_held_no_friends(Alice?, Bob?, Carol?, Dave?) :-
+          approval(acquaint(alice, bob), yes),
+          approval(befriend(alice, bob), yes),
+          wait(holds(friend(alice))),
++         approval(introduce(bob, alice, dave), yes),
++         wait(holds(knows(dave))),
+          own([H12], propose(labeled_point_friend(H12?, alice, dave))),
+          wait(holds(pointer(alice, dave))),
+          own([H28], propose(acquaint(H28?, carol))),
+@@ -529,7 +574,7 @@ play_held_no_friends(Alice?, Bob?, Carol?, Dave?) :-
+           [own([H15, H16], propose(post(H15?, speech(utterance('Item'), H16?)))),
+            wait(holds(item(speech(utterance('Item'), dave), dave)))], TDave).
+ 
+-%% play_held_oneway(Alice, Bob, Dave): a scratch play of a helper of the GFF thread (2026-12-21), to see whether a request can be held for good.  Dave is the author; bob befriends him, so bob has a dave-pointer to him.  Alice befriends bob and, not following, adds a dave-pointer to him (Labelled Overlay:1, Labeled point friend).  Then alice follows through bob, and the platform has her ask him.  Once bob holds her request, dave posts an item.
++%% play_held_oneway(Alice, Bob, Dave): a scratch play of a helper of the GFF thread (2026-12-21), to see whether a request can be held for good.  Dave is the author; bob befriends him, so bob has a dave-pointer to him.  Alice befriends bob and, not following, adds a dave-pointer to him (Labelled Overlay:1, Labeled point friend).  Then alice follows through bob, and the platform has her ask him.  Once bob holds her request, dave posts an item. Bob introduces dave to alice, who knows him before she follows (Mesh Following:1).
+ exported procedure play_held_oneway(Stream(Seen), Stream(Seen), Stream(Seen)).
+ play_held_oneway(Alice?, Bob?, Dave?) :-
+     self_module(M),
+@@ -541,7 +586,8 @@ play_held_oneway(Alice?, Bob?, Dave?) :-
+          own([H2], propose(acquaint(H2?, bob))),
+          wait(holds(knows(bob))),
+          own([H3], propose(befriend(H3?, bob))),
+-         wait(holds(friend(bob))) | TAlice?], ch(WAlice?, GAlice), Alice),
++         wait(holds(friend(bob))),
++         approval(introduce(alice, bob, dave), yes) | TAlice?], ch(WAlice?, GAlice), Alice),
+     run(miniapp(bob, ch(GBob?, WBob), ch([conversation(alice, ch(MAliceBob?, MBobAlice)), conversation(dave, ch(MDaveBob?, MBobDave))], _)), T?, M?),
+     person # cued_person(bob, bob, [alice, dave],
+         [own([H4], propose(establish(H4?))),
+@@ -553,6 +599,7 @@ play_held_oneway(Alice?, Bob?, Dave?) :-
+          approval(acquaint(alice, bob), yes),
+          approval(befriend(alice, bob), yes),
+          wait(holds(friend(alice))),
++         own([H12], propose(introduce(alice, H12?, dave))),
+          wait(holds(link_request(alice, dave, 0))),
+          wait(lacks(link_request(alice, dave, 0)))], ch(WBob?, GBob), SBob0),
+     run(miniapp(dave, ch(GDave?, WDave), ch([conversation(alice, ch(MAliceDave?, MDaveAlice)), conversation(bob, ch(MBobDave?, MDaveBob))], _)), T?, M?),
+@@ -562,7 +609,8 @@ play_held_oneway(Alice?, Bob?, Dave?) :-
+          approval(acquaint(bob, dave), yes),
+          approval(befriend(bob, dave), yes) | TDave?], ch(WDave?, GDave), Dave),
+     watch(SBob0?, SBob1, [all([holds(friend(alice)), holds(pointer(dave, dave))])],
+-          [own([H8], propose(labeled_point_friend(H8?, bob, dave))),
++          [wait(holds(knows(dave))),
++           own([H8], propose(labeled_point_friend(H8?, bob, dave))),
+            wait(holds(pointer(bob, dave))),
+            own([H9], propose(follow(H9?, bob, dave))),
+            wait(holds(follows(dave))),
