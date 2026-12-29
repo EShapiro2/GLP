@@ -1,8 +1,8 @@
 Shares
-Shares inherits from Organisation and Notes.
+Shares inherits from Financial Organisation.
 A *share* of Orga is an Orga-note that gives its holder a vote in Orga and a part of its dividends.
 Alice is a party, Orga an organisation.
 Logic pragmas.
-Vocabulary: x holds n shares of z = note(x,z,share,n); z holds n shares of w in escrow from x for y on k = escrow_note(z,w,share,x,y,k,n).
-x holds a share of z: x holds 1 shares of z.
-Counted: x holds n shares of z; z holds n shares of w in escrow from x for y on k.
+Vocabulary: x holds n f-denominated shares of z = note(x,z,share,f,n); z holds n f-denominated shares of w in escrow from x for y on k = escrow_note(z,w,share,f,x,y,k,n).
+x holds an f-denominated share of z: x holds 1 f-denominated shares of z.
+Counted: x holds n f-denominated shares of z; z holds n f-denominated shares of w in escrow from x for y on k.

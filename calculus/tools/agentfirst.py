@@ -248,7 +248,22 @@ def agent_first(name, text, texts, parents, have):
                 out += ["%s: %s." % (word, "; ".join(ns)), ""]
             else:
                 out[k] = out[k][:-1] + "; " + "; ".join(ns) + "."
+    if any(DATE + " = " in texts.get(p, "") for p in lineage(name, parents)):      # Time declares it (Udi, 2026-12-29 20:19 UTC)
+        out = [l for l in (undeclared(l, DATE) for l in out) if l is not None]
     return "\n".join(out)
+
+
+DATE = "x sees that the current date is e"
+
+
+def undeclared(l, phrase):
+    """The line l without the declaration of phrase; None, l declares nothing more."""
+    m = re.match(r"(Vocabulary|Computable|Functional): (.*)\.$", l)
+    if not m:
+        return l
+    its = m.group(2).split("; ")
+    keep = [t for t in its if t != phrase and not t.startswith(phrase + " = ")]
+    return l if keep == its else "%s: %s." % (m.group(1), "; ".join(keep)) if keep else None
 
 
 def lineage(n, parents):

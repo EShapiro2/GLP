@@ -1,2 +1,2 @@
 Digital Chat
-Digital Chat inherits Chat, and inherits from Digital Groups.
+Digital Chat inherits Chat, and inherits from Digital Groups and Digital Time.

@@ -11,7 +11,6 @@ Alice, Bob and Carol are persons, Wendy and Will wards, Dave a party, Act an act
 Logic pragmas.
 Vocabulary: y is the creator of x = creator(y,x); z is allowed the act m = allowed(z,m); z judges to end the friendship with y = judges_end(z,y).
 Computable: z judges to end the friendship with y.
-Roles: those who decide for z = deciders(z), listed by z has y as a guardian and y is a guardian of z; any guardian of z = any_guardian(z), any one listed by z has y as a guardian and y is a guardian of z.
 After g makes y a guardian of z, which requires that y is not a guardian of z and z does not have y as a guardian: y is a guardian of z and z has y as a guardian.
 After x and y acquaint z with w: z knows w and w knows z.
 After x and y befriend z with w: z and w are friends.

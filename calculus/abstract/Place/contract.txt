@@ -1,0 +1,6 @@
+Place
+Place is a subcontract of Time.
+A *place* is where a person is.
+Alice is a person.
+1. ■ Where a person is: Alice may move to another place, and the time is recorded. She is at one place at a time.
+2. ○ A true place. Alice will be recorded only at the place where she is.

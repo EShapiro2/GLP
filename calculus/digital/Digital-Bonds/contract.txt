@@ -1,2 +1,2 @@
 Digital Bonds
-Digital Bonds inherits Bonds, and inherits from Digital Coins.
+Digital Bonds inherits Bonds, and inherits from Digital Coins and Digital Time.
