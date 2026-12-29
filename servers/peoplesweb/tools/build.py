@@ -28,7 +28,7 @@ BUILD_DIR where the site is written, and SITE_TEST=1 says that the build
 writes no world, the test pages using the live server's worlds, and that the
 pages are served one level below the site's root, where the API is.
 """
-import ast, json, os, re, shutil, subprocess, sys
+import ast, hashlib, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # servers/peoplesweb
 GLP = os.environ.get('GLP_ROOT') or os.path.dirname(os.path.dirname(HERE))   # the repository
@@ -829,6 +829,9 @@ if served:
     os.makedirs(os.path.join(WWW, 'papers'), exist_ok=True)
     for f, path in pdfs.items():
         shutil.copy(path, os.path.join(WWW, 'papers', f))
+    # Which papers failed to build, so that a check from outside the server sees a PDF older than its source; the error itself, lines of a private source, stays on the server.
+    with open(os.path.join(WWW, 'papers', 'state.json'), 'w', encoding='utf-8') as f:
+        json.dump({k: {'changed': s.get('changed', '')[:10], **({'failing': s.get('failing', 'yes')} if s.get('error') else {})} for k, s in sorted(paper_state.items())}, f, indent=1)
 # The projects (tools/directories.py): each with its papers, each paper with
 # its citation, its contracts and its directories, and under Code the
 # directories with no paper, a tree in which each is once (Udi, 2026-11-12, to
@@ -881,4 +884,16 @@ with open(os.path.join(WWW, 'data.js'), 'w', encoding='utf-8') as f:
         data['south'], data['site'] = SOUTH, SUBSITES[SUB]['path']
         data['villagersCommit'] = subprocess.run(['git', '-C', os.path.dirname(VILLAGERS.rstrip('/')), 'log', '-1', '--format=%H %cs'], capture_output=True, text=True).stdout.split()
     f.write('window.DATA = ' + json.dumps(data, ensure_ascii=False) + ';\n')
+# Each page names data.js and nav.js by their content, data.js?v=<hash>, so that a page never runs with a copy of an earlier build that the browser kept.
+_v = {}
+for f in ('data.js', 'nav.js'):
+    with open(os.path.join(WWW, f), 'rb') as g:
+        _v[f] = hashlib.sha256(g.read()).hexdigest()[:12]
+for f in os.listdir(WWW):
+    if f.endswith('.html'):
+        t = read(os.path.join(WWW, f))
+        for s, h in _v.items():
+            t = t.replace(f'<script src="{s}">', f'<script src="{s}?v={h}">')
+        with open(os.path.join(WWW, f), 'w', encoding='utf-8') as g:
+            g.write(t)
 print(len(contracts), 'contracts:', ' '.join(c['id'] for c in contracts))
