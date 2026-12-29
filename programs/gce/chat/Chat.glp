@@ -17,3 +17,11 @@ contract_named(chat, environment([today], reflexive([knows], [sas(establish, ['A
  sas(post_own, ['Alice'], ['Text', 'Grupo'], [atom(posted, ['Alice', 'Text', 'Alice', const('Grupo')])], [atom(identity, ['Alice']), atom(member, ['Alice', const('Grupo'), 'Alice']), not(atom(posted, ['Alice', 'Text', 'Alice', const('Grupo')]))], true, ['Alice']),
  sas(deliver, ['Alice', 'Carol', one('Bob', ['Alice', 'Carol'])], ['Bob', 'Text', 'Grupo'], [atom(group_delivered, ['Alice', 'Bob', 'Text', const('Grupo'), 'Carol']), atom(group_message, ['Carol', 'Bob', 'Text', const('Grupo'), 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Carol']), atom(leader, ['Alice', const('Grupo')]), atom(posted, ['Alice', 'Text', 'Bob', const('Grupo')]), atom(listed, ['Alice', 'Carol', const('Grupo')]), not(atom(group_delivered, ['Alice', 'Bob', 'Text', const('Grupo'), 'Carol'])), not(atom(group_message, ['Carol', 'Bob', 'Text', const('Grupo'), 'Alice']))], true, []),
  sas(deliver_leader, ['Alice', one('Bob', 'Alice')], ['Bob', 'Text', 'Grupo'], [atom(group_delivered, ['Alice', 'Bob', 'Text', const('Grupo'), 'Alice']), atom(group_message, ['Alice', 'Bob', 'Text', const('Grupo'), 'Alice'])], [atom(identity, ['Alice']), atom(leader, ['Alice', const('Grupo')]), atom(posted, ['Alice', 'Text', 'Bob', const('Grupo')]), not(atom(group_delivered, ['Alice', 'Bob', 'Text', const('Grupo'), 'Alice']))], true, [])]))).
+
+% origins_named(chat, Os): the schemas of the term, each with the
+% contract its act has its origin in, and then each contract that cites the act.
+Contracts ::= [] ; [Constant | Contracts].
+Origin ::= origin(Constant, Contracts).
+Origins ::= [] ; [Origin | Origins].
+procedure origins_named(Constant?, Origins).
+origins_named(chat, [origin(establish, ['Knowledge']), origin(acquaint, ['Knowledge']), origin(introduce, ['Knowledge']), origin(befriend, ['Friendship']), origin(unfriend, ['Friendship', 'Groups']), origin(message, ['Groups', 'Chat']), origin(create, ['Groups']), origin(close, ['Groups']), origin(join, ['Groups']), origin(remove, ['Groups']), origin(leave, ['Groups']), origin(post, ['Groups']), origin(post_own, ['Groups']), origin(deliver, ['Groups']), origin(deliver_leader, ['Groups'])]).

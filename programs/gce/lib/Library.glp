@@ -8,3 +8,11 @@ contract_named(library, environment([today], reflexive([knows], [sas(establish, 
  sas(shelve, ['Alice'], ['Tome'], [atom(shelved, ['Alice', const('Tome')]), atom(shelf, ['Alice', const('Tome')])], [atom(identity, ['Alice']), not(atom(shelved, ['Alice', const('Tome')]))], true, ['Alice']),
  sas(lend, ['Alice', 'Bob'], ['Tome', 'Day', 'Today', 'TodayTwo'], [not(atom(shelf, ['Alice', const('Tome')])), atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(today, ['Alice', num('Today')]), atom(today, ['Bob', num('TodayTwo')]), atom(shelf, ['Alice', const('Tome')])], and(eq(num('Today'), num('TodayTwo')), gt(num('Day'), num('Today'))), ['Alice', 'Bob']),
  sas(return, ['Bob', 'Alice'], ['Tome', 'Day'], [not(atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])), atom(shelf, ['Alice', const('Tome')])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])], true, ['Bob'])]))).
+
+% origins_named(library, Os): the schemas of the term, each with the
+% contract its act has its origin in, and then each contract that cites the act.
+Contracts ::= [] ; [Constant | Contracts].
+Origin ::= origin(Constant, Contracts).
+Origins ::= [] ; [Origin | Origins].
+procedure origins_named(Constant?, Origins).
+origins_named(library, [origin(establish, ['Knowledge']), origin(acquaint, ['Knowledge']), origin(introduce, ['Knowledge']), origin(shelve, ['Library']), origin(lend, ['Library']), origin(return, ['Library'])]).

@@ -8,3 +8,11 @@ contract_named(recommendations, reflexive([knows], [sas(establish, ['Alice'], []
  sas(recommend, ['Alice', 'Bob'], ['Skill'], [atom(recommended, ['Alice', 'Bob', const('Skill')]), atom(recommendation, ['Bob', 'Alice', const('Skill')])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), not(atom(recommended, ['Alice', 'Bob', const('Skill')]))], true, ['Alice']),
  sas(show, ['Bob', 'Carol', 'Alice'], ['Alice', 'Skill'], [atom(shown, ['Bob', 'Carol', 'Alice', const('Skill')]), atom(sees, ['Carol', 'Alice', 'Bob', const('Skill')])], [atom(identity, ['Bob']), atom(identity, ['Carol']), atom(recommendation, ['Bob', 'Alice', const('Skill')]), atom(knows, ['Bob', 'Carol']), not(atom(shown, ['Bob', 'Carol', 'Alice', const('Skill')]))], true, ['Bob']),
  sas(withdraw, ['Bob', 'Alice'], ['Skill'], [not(atom(recommendation, ['Bob', 'Alice', const('Skill')])), not(atom(shown, ['Bob', '_', 'Alice', const('Skill')])), forall(['E1'], atom(shown, ['Bob', 'E1', 'Alice', const('Skill')]), true, [not(atom(sees, ['E1', 'Alice', 'Bob', const('Skill')]))])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(recommended, ['Alice', 'Bob', const('Skill')]), atom(recommendation, ['Bob', 'Alice', const('Skill')]), forall(['E1'], atom(shown, ['Bob', 'E1', 'Alice', const('Skill')]), true, [atom(identity, ['E1']), atom(sees, ['E1', 'Alice', 'Bob', const('Skill')])])], true, ['Alice'])])).
+
+% origins_named(recommendations, Os): the schemas of the term, each with the
+% contract its act has its origin in, and then each contract that cites the act.
+Contracts ::= [] ; [Constant | Contracts].
+Origin ::= origin(Constant, Contracts).
+Origins ::= [] ; [Origin | Origins].
+procedure origins_named(Constant?, Origins).
+origins_named(recommendations, [origin(establish, ['Knowledge']), origin(acquaint, ['Knowledge']), origin(introduce, ['Knowledge']), origin(recommend, ['Recommendations']), origin(show, ['Recommendations']), origin(withdraw, ['Recommendations'])]).
