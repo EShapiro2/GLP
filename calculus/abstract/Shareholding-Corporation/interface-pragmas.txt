@@ -2,7 +2,7 @@ Shareholding Corporation
 Interface pragmas.
 Look: 📈, money
 Shareholdings: the notes Alice holds.
-Officers and organs: Carol [Appoint] <person> <role> <act>
+Officers and organs: Carol [Appoint] <role> <act>
   Bob: Carol asks you to be an officer of the organisation Orga.
   Alice [Establish] <act>
   Bob: Alice asks that your ward Will be an organ of her organisation Orga.
