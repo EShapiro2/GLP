@@ -217,22 +217,12 @@ RULES = [
     ('Bonds', 'logic-pragmas.txt', 'the current date is e, for x = today(x,e);', 'the current date is e, for x = today(x,e); e has come, for x = has_come(x,e);'),
     ('Bonds', 'logic-pragmas.txt', 'After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bond due e, y holds a y-bond due e, no longer y holds a z-bond due f, x holds a z-bond due f and x knows z.', 'After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bond due e, y holds a y-bond due e, no longer y holds a z-bond due f, x holds a z-bond due f and x knows z.\nEnvironment: e has come, for x.'),
     # File 77 of the Calculus (docs/marked-changes-77-2026-12-20.md, record item 296), approved by Udi 2026-12-20 17:40 UTC; his word for GLP 17:58 UTC (record item 298)
-    ('Library', 'contract.txt', 'Library inherits from Identity.', 'Library is a subcontract of Identity.'),
-    ('Library', 'logic-pragmas.txt', 'Library extends Identity.', 'Library is a subcontract of Identity.'),
-    ('Recommendations', 'contract.txt', 'Recommendations inherits from Identity.', 'Recommendations is a subcontract of Identity.'),
-    ('Recommendations', 'logic-pragmas.txt', 'Recommendations extends Identity.', 'Recommendations is a subcontract of Identity.'),
-    ('DAO', 'contract.txt', 'DAO inherits from Identity.', 'DAO is a subcontract of Identity.'),
-    ('DAO', 'logic-pragmas.txt', 'DAO extends Identity.', 'DAO is a subcontract of Identity.'),
-    ('Chess', 'contract.txt', 'Chess inherits from Friendship.', 'Chess is a subcontract of Friendship.'),
-    ('Chess', 'logic-pragmas.txt', 'Chess extends Friendship.', 'Chess is a subcontract of Friendship.'),
     ('Gossip', 'contract.txt', 'Gossip inherits from Friendship.', 'Gossip is a subcontract of Friendship.'),
     ('Gossip', 'logic-pragmas.txt', 'Gossip extends Friendship.', 'Gossip is a subcontract of Friendship.'),
     ('Websites', 'contract.txt', 'Websites inherits from Friendship.', 'Websites is a subcontract of Friendship.'),
     ('Websites', 'logic-pragmas.txt', 'Websites extends Friendship.', 'Websites is a subcontract of Friendship.'),
     ('Distrust', 'contract.txt', 'Distrust inherits from Friendship.', 'Distrust is a subcontract of Friendship.'),
     ('Distrust', 'logic-pragmas.txt', 'Distrust extends Friendship.', 'Distrust is a subcontract of Friendship.'),
-    ('Stays', 'contract.txt', 'Stays inherits from Coins.', 'Stays is a subcontract of Coins.'),
-    ('Stays', 'logic-pragmas.txt', 'Stays extends Coins.', 'Stays is a subcontract of Coins.'),
     ('Forwarding', 'contract.txt', 'Signing inherits from Friendship.', 'Signing is a subcontract of Friendship.'),
     ('Forwarding', 'logic-pragmas.txt', 'Signing extends Friendship.', 'Signing is a subcontract of Friendship.'),
     ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
@@ -242,8 +232,8 @@ RULES = [
     ('Separating Distrust', 'contract.txt', 'Separating Distrust inherits from Distrust.', 'Separating Distrust inherits from Distrust and Friendship.'),
     ('Separating Distrust', 'logic-pragmas.txt', 'Separating Distrust weakens Distrust.', 'Separating Distrust unites Distrust and Friendship, and weakens the union.'),
     # Stays:3 (file 77, item 14; Udi 2026-12-19 21:55 UTC): Cancel is Pay of Notes:3 in Coins, Bob a guard whom the interface does not ask (Maths #39, 22:23 UTC)
-    ('Stays', 'contract.txt', 'paying Bob back its price in Alice-coins.', 'paying Bob back its price in Alice-coins, with the consent that Bob gave at Book.'),
-    ('Stays', 'logic-pragmas.txt', '3. ■ Cancel: Alice may cancel Bob\'s stay at Place on Night for Sum Alice-coins, provided the current date', '3. ■ Cancel: Alice may cancel Bob\'s stay at Place on Night for Sum Alice-coins, with the consent of Bob, provided Alice knows Bob, the current date'),
+    # an agent who consents guards the act (the Calculus, Section 2.2, 'with the consent of'); Bob gave this consent at Book
+    ('Stays', 'logic-pragmas.txt', ', and Bob must consent, provided', ', with the consent of Bob, provided'),
     # Close ends the membership of the leader, and each other membership ends by an act with no guard of the leader and the member (fixes, 14b; Calculus T32, 2026-12-29)
     ('Groups', 'logic-pragmas.txt', 'Close: Alice may close Grupo by leaving it.', "Close: Alice may close Grupo by leaving it. Close member: Alice ends Bob's membership in the closed Grupo, provided Alice is not the leader of Grupo."),
     ('Groups', 'logic-pragmas.txt', 'no longer x is the leader of g, x has no one as a member of the group g and no one is a member of the group g of x.', "no longer x is the leader of g, no longer x is a member of the group g of x and no longer x has x as a member of the group g.\nAfter x ends y's membership in the closed g: no longer y is a member of the group g of x and no longer x has y as a member of the group g."),
