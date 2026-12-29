@@ -34,4 +34,5 @@ List place: Alice [List place] <place>
 Book: Bob [Book] <place> <night> <sum>
   Alice: Bob asks to stay at your place.
 Cancel: Alice [Cancel]
+  Bob consented at [Book]
 Review: Bob [Review]

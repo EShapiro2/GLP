@@ -19,9 +19,9 @@ Bob is a person, Orga a foundation, Motion a motion.
 2. ■ Amend: Organisation:5 Amend, only if Orga sees that Motion keeps the purpose of Orga.
 3. ○ Purpose. The trustees will use the coins of Orga only for its purpose.
 Logic pragmas.
-Vocabulary: z sees that m keeps the purpose of z = keeps_purpose(z,m); z sees that every trustee of z voted for m = all_trustees(z,m); z is to admit y by m = to_admit(z,m,y).
+Vocabulary: z sees that m keeps the purpose of z = keeps_purpose(z,m); z sees that every trustee of z voted for m = all_trustees(z,m).
 Computable: z sees that m keeps the purpose of z; z sees that every trustee of z voted for m; z is to admit y by m.
 Interface pragmas
 Look: 🎗️, care
-Join: Bob [Join] <act>
+Join: Bob [Join]
   Alice: Bob asks to become a participant of Orga.
