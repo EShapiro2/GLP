@@ -141,12 +141,19 @@ void main() {
     for (final f in Directory('$programs/gce/ui/pictures').listSync().whereType<File>()) {
       if (f.path.endsWith('.glp')) expected.add(rel(f.path));
     }
+    // The cards the mini-apps' screens are drawn by (lib/app_cards.dart).
+    for (final f in Directory('$programs/gce/ui').listSync().whereType<File>()) {
+      if (f.path.endsWith('.json')) expected.add(rel(f.path));
+    }
     // The look of each app, which the asset sync stages where the site's
     // build reads it (lib/ui_runtime/look.dart): the families' colours,
     // every contract's NAME.txt, a .txt with a "% Owner:" line, and the
     // site's about.json beside programs/.
     expected.add('programs/apps/look.json');
     for (final f in Directory(programs).listSync(recursive: true).whereType<File>()) {
+      // A tree that another test makes under programs/tests while it runs, as superapp_update_test does, is no
+      // tree of the app's.
+      if (rel(f.path).startsWith(RegExp(r'programs/tests/glp_\w+_\w{6}/'))) continue;
       if (f.path.endsWith('.txt') &&
           f.readAsLinesSync().any((l) => l.startsWith('% Owner:'))) {
         expected.add(rel(f.path));

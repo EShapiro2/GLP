@@ -2145,7 +2145,7 @@ class _DescribedScreenState extends State<DescribedScreen> {
                 style: (sheet ? theme.textTheme.titleMedium : theme.textTheme.titleLarge)?.copyWith(fontWeight: FontWeight.w700)),
             if (subtitle != null) Text(subtitle, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
           ])),
-          if (isStart && exit == null && ui.scanned)
+          if (isStart && ui.scanned)
             IconButton(key: describedKey('mycode'), tooltip: 'My code', icon: const Icon(Icons.qr_code), onPressed: _myCode),
           if (isStart && exit != null && host?.share != null)
             IconButton(key: describedKey('share'), tooltip: 'Share this app', icon: const Icon(Icons.ios_share), onPressed: host!.share),
