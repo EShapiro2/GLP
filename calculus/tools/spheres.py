@@ -671,6 +671,7 @@ RULES_DIG = [
     ('Public Websites', 'logic-pragmas.txt', 'x has not adopted d: x has adopted d under no one.', 'x has not adopted d: x has not adopted d under any.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Carol has fewer outstanding bookings in Club than the bound', 'Club sees that Carol has fewer outstanding bookings than the bound'),     # as Booking (GO T20, 2026-12-29 21:24 UTC)
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
