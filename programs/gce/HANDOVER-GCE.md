@@ -4,7 +4,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this fil
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a3695c20a, its algorithms at 8b327a3c0.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a3695c20a.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -16,13 +16,13 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a36
 
 - The texts are those of `calculus/abstract` at spheres 5d31920cf, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
-- `algorithms.glp` has the algorithms of Charter, Foundation, Partnership, DAO and Consensus DAO, in typed GLP, and `algorithms.test.txt` their 17 goals, all right.  Chess has its own.  Motion phrases (to_admit, to_annul) need none.
+- `algorithms/` has a module for each of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess, in the form of `programs/vglp/cva/compiler/README.md` of IVMAT-cvgi-107, with 62 goals, all right by its `test.sh`.  IVMAT T3 takes them into `programs/vglp/cva/algorithms`, and then this directory goes.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
 
 ## Next step
 
-1. IVMAT T3 settles the file and the form of the algorithms.  Bring algorithms.glp to it.
+1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
 2. keeps_purpose of Foundation: GO T20 is to say how the bylaws are read.  Its algorithm: the purpose of the new bylaws is that of the bylaws held.
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
