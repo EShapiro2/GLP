@@ -368,6 +368,11 @@ RULES = [
     ('DAO', 'logic-pragmas.txt', "Alice holds Prop of Alice's Delos, and Alice sees", "Alice holds Prop of Alice's Delos and Alice sees"),
     ('DAO', 'logic-pragmas.txt', '= delivered_decision(x,p,d,y).', '= delivered_decision(x,p,d,y); x sees that more than half of the members of the DAO d voted for p = dao_majority_for(x,p,d); x sees that more than half of the members of the DAO d voted against p = dao_majority_against(x,p,d).'),
     ('DAO', 'logic-pragmas.txt', " decision on p of d to y and y holds p of x's d as rejected.", " decision on p of d to y and y holds p of x's d as rejected.\nComputable: x sees that more than half of the members of the DAO d voted for p; x sees that more than half of the members of the DAO d voted against p."),
+    # Consensus DAO has no number of votes either (GCE T7, 2026-12-29 22:48 UTC, GLP 777de8b2a)
+    ('Consensus DAO', 'logic-pragmas.txt', 'Prop a proposal, Votes a number.', 'Prop a proposal.'),
+    ('Consensus DAO', 'logic-pragmas.txt', "Alice holds Delos as deciding by consensus, Alice holds the votes of at least Votes persons for Prop of Alice's Delos and Alice has at most Votes persons as a member of Delos.", 'Alice holds Delos as deciding by consensus and Alice sees that every member of the DAO Delos voted for Prop.'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'x holds d as deciding by consensus = consensus(x,d);', 'x holds d as deciding by consensus = consensus(x,d); x sees that every member of the DAO d voted for p = dao_all_for(x,p,d);'),
+    ('Consensus DAO', 'logic-pragmas.txt', "p asks x's d to decide by consensus; p asks x's d to decide by a majority.", "x sees that every member of the DAO d voted for p; p asks x's d to decide by consensus; p asks x's d to decide by a majority."),
     # The same, GO T20: the act that takes a decision of Orga by the count of votes; W7 fails it for Double and Votes too (record item 314)
     ('Central Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a governor of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a governor of Orga,'),
