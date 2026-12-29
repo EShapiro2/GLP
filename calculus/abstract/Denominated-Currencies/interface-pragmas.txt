@@ -1,7 +1,7 @@
 Denominated Currencies
 Interface pragmas.
-Issue denominated bond: Alice [Issue denominated bond] <maturity> <denomination> <amount>
-Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>
+Issue denominated bond: Alice [Issue denominated bond] <amount> <denomination> <maturity>
+Swap, Redeem, Escrow: Alice [Swap] <amount given> <amount wanted> <type wanted>
   Bob: Alice asks to swap coins or bonds with you.
   Alice [Redeem]
   Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>

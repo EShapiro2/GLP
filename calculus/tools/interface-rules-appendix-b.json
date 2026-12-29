@@ -39,6 +39,10 @@
   [
    "  Carol [Officer expel] <act>",
    "  Carol [Officer expel]"
+  ],
+  [
+   "Lend: Alice [Lend] <denomination> <amount>",
+   "Lend: Alice [Lend] <amount> <denomination>"
   ]
  ],
  "Commercial Bank": [
@@ -61,6 +65,14 @@
   [
    "Bank deposit: Bob [Bank deposit] <amount>",
    "Bank deposit: Bob [Bank deposit] <amount> [Bank deposit own coins] <amount>"
+  ],
+  [
+   "Loan: Alice [Loan] <denomination> <amount> <maturity> <total>",
+   "Loan: Alice [Loan] <amount> <denomination> <total> <maturity>"
+  ],
+  [
+   "  Alice [Loan by the directors] <denomination> <amount> <maturity> <total>",
+   "  Alice [Loan by the directors] <amount> <denomination> <total> <maturity>"
   ]
  ],
  "Consensus DAO": [
@@ -353,6 +365,100 @@
   [
    "  Carol: Alice asks to deposit coins with you.",
    "  Carol: Alice asks to deposit coins or bonds with you."
+  ],
+  [
+   "Issue denominated bond: Alice [Issue denominated bond] <maturity> <denomination> <amount>",
+   "Issue denominated bond: Alice [Issue denominated bond] <amount> <denomination> <maturity>"
+  ],
+  [
+   "Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>",
+   "Swap, Redeem, Escrow: Alice [Swap] <amount given> <amount wanted> <type wanted>"
+  ]
+ ],
+ "Agora": [
+  [
+   "Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>",
+   "Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <amount wanted> <maturity wanted> [Swap items] <item wanted>"
+  ]
+ ],
+ "Bonds": [
+  [
+   "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
+   "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
+  ]
+ ],
+ "Booking": [
+  [
+   "Book: Alice [Book] <resource> <slot>",
+   "Book: Alice [Book] <slot> <resource>"
+  ]
+ ],
+ "Coins": [
+  [
+   "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
+   "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
+  ]
+ ],
+ "Community Bank": [
+  [
+   "Issue denominated bond: Alice [Issue denominated bond] <maturity> <denomination> <amount>",
+   "Issue denominated bond: Alice [Issue denominated bond] <amount> <denomination> <maturity>"
+  ]
+ ],
+ "Denominated Coins": [
+  [
+   "Issue: Alice [First issue] <denomination> <amount> [Issue] <type> <amount>",
+   "Issue: Alice [First issue] <amount> <denomination> [Issue] <amount> <type>"
+  ]
+ ],
+ "Notes": [
+  [
+   "Issue: Alice [Issue] <type> <amount>",
+   "Issue: Alice [Issue] <amount> <type>"
+  ],
+  [
+   "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
+   "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
+  ]
+ ],
+ "Shares": [
+  [
+   "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
+   "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
+  ]
+ ],
+ "Trading Company": [
+  [
+   "Buy: Alice [Buy] <denomination> <amount> <good>",
+   "Buy: Alice [Buy] <amount> <denomination> <good>"
+  ],
+  [
+   "Sell: Carol [Sell] <denomination> <amount> <good>",
+   "Sell: Carol [Sell] <amount> <denomination> <good>"
+  ]
+ ],
+ "Websites": [
+  [
+   "Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]",
+   "Pages: Alice [Publish] <page> <path> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]"
+  ]
+ ],
+ "Workers' Cooperative": [
+  [
+   "Pay for work: Alice [Pay for work] <denomination> <amount>",
+   "Pay for work: Alice [Pay for work] <amount> <denomination>"
+  ]
+ ],
+ "Tennis Courts": [
+  [
+   "Book: Alice [Book] <court> <slot>",
+   "Book: Alice [Book] <slot> <court>"
+  ]
+ ],
+ "Community Network": [
+  [
+   "  Carol [Arbitrate] <denomination> <to customer> [Arbitrate for the customer] <denomination> [Arbitrate for the provider] <denomination> [Arbitrate without fee] <denomination> <to customer> [Arbitrate for the customer without fee] <denomination> [Arbitrate for the provider without fee] <denomination> [Arbitrate for the fee] <denomination>",
+   "  Carol [Arbitrate] <to customer> <denomination> <to provider> [Arbitrate for the customer] <to customer> <denomination> [Arbitrate for the provider] <to provider> <denomination> [Arbitrate without fee] <to customer> <denomination> <to provider> [Arbitrate for the customer without fee] <denomination> [Arbitrate for the provider without fee] <denomination> [Arbitrate for the fee] <denomination>"
   ]
  ]
 }

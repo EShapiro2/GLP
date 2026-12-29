@@ -9,6 +9,6 @@ Leave, Expel: Bob [Leave]
   Bob: Carol asks to end your participation and your office in Orga.
 Set policy rate: Alice [Set policy rate] <term> <rate>
   Carol [Vote on policy rate] <term> <rate>
-Lend: Alice [Lend] <denomination> <amount>
+Lend: Alice [Lend] <amount> <denomination>
   Bob: Alice asks to swap your bonds for coins of Orga at the policy rate.
   Carol [Vote to lend] <amount> <term>
