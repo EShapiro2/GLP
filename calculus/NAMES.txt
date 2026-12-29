@@ -68,6 +68,7 @@ LDAO | Liquid DAO | Liquid-DAO | liquid_dao | ldao
 GO | Organisation | Organisation | organisation | go
 CDC | Constitution | Constitution | constitution | cdc
 GNO | Community Network | Community-Network | community_network | gno
+FO | Financial Organisation | Financial-Organisation | financial_organisation | fo
 GBank | Bank | Bank | bank | gbank
 CMB | Commercial Bank | Commercial-Bank | commercial_bank | cmb
 SCB | Central Bank | Central-Bank | central_bank | scb
