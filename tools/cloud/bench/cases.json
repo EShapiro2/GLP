@@ -13,7 +13,12 @@
   {"name": "check", "group": "real", "load": ["gsc"], "goal_file": "check_children.goal", "limit": 1000000000, "what": "the checker of speech-act schemas on the contract Children (cascade.sh, its step verdict)"},
   {"name": "compile", "group": "real", "load": ["vglp/cva/compiler"], "goal_file": "compile_coins.goal", "limit": 1000000000, "what": "the vGLP compiler on the contract Coins (cascade.sh, its step platform)"},
   {"name": "compile_big", "group": "real", "load": ["vglp/cva/compiler"], "goal_file": "compile_children.goal", "limit": 1000000000, "what": "the vGLP compiler on the contract Children"},
+  {"name": "transform", "group": "real", "load": ["sglp/transform"], "goal_file": "transform_friendship.goal", "limit": 1000000000000, "what": "sGLP's transformation of the persons of Friendship (transform.sh)"},
   {"name": "play", "group": "real", "load": ["cssn"], "goal": "play_figure(V1, V2, V3, V4).", "limit": 100000000, "what": "a play of the CSSN platform with scripted persons"},
-  {"name": "simulate", "group": "real", "load": ["sglp/examples"], "goal": "social_graph(100, 90, days, 20260927).", "limit": 1000000000000000, "what": "sGLP's social graph, 100 agents for 90 days"}
+  {"name": "simulate", "group": "real", "load": ["sglp/examples"], "goal": "social_graph(100, 90, days, 20260927).", "limit": 1000000000000000, "what": "sGLP's social graph, 100 agents for 90 days"},
+  {"name": "friendship", "group": "platform", "platform": true, "load": ["sglp/runs/bench_friendship"], "goal": "run([], 1000, years, 4).", "limit": 1000000000000000, "what": "the platform of the contract with recorded persons, the first 40 minutes of Friendship (platforms.py; sGLP T18's measurement of 2026-12-29 on a shorter run)"},
+  {"name": "coins", "group": "platform", "platform": true, "load": ["sglp/runs/bench_coins"], "goal": "run([], 1000, years, 4).", "limit": 1000000000000000, "what": "the platform of the contract with recorded persons, the first half a minute of Coins (platforms.py; sGLP T18's measurement of 2026-12-29 on a shorter run)"},
+  {"name": "dcoins", "group": "platform", "platform": true, "load": ["sglp/runs/bench_dcoins"], "goal": "run([], 1000, years, 4).", "limit": 1000000000000000, "what": "the platform of the contract with recorded persons, the first 150 seconds of Denominated Coins (platforms.py; sGLP T18's measurement of 2026-12-29 on a shorter run)"},
+  {"name": "bonds", "group": "platform", "platform": true, "load": ["sglp/runs/bench_bonds"], "goal": "run([], 1000, years, 4).", "limit": 1000000000000000, "what": "the platform of the contract with recorded persons, the first 4 hours of Bonds (platforms.py; sGLP T18's measurement of 2026-12-29 on a shorter run)"}
  ]
 }

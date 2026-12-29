@@ -10,6 +10,8 @@ case must be the same in every run of a tree, or the script says so and exits 1.
 import json, os, statistics as st, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import platforms
 REPO = os.path.abspath(f"{HERE}/../../..")
 
 def build(tree):
@@ -48,6 +50,9 @@ def main():
     trees = trees or [REPO]
     cases = select(names)
     exes = [build(t) for t in trees]
+    for c in cases:
+        for t in trees:
+            if c.get("platform") and not os.path.isdir(f"{t}/programs/{c['load'][0]}"): platforms.write(t, c["name"])
     runs = {(c["name"], t): [] for c in cases for t in trees}
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(reps):

@@ -1,0 +1,485 @@
+diff --git a/glp_runtime/lib/bytecode/runner.dart b/glp_runtime/lib/bytecode/runner.dart
+index 4b3981d..b9c34c6 100644
+--- a/glp_runtime/lib/bytecode/runner.dart
++++ b/glp_runtime/lib/bytecode/runner.dart
+@@ -5,6 +5,7 @@ import 'package:glp_runtime/runtime/terms.dart';
+ import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
+ import 'package:glp_runtime/runtime/commit.dart';
+ import 'package:glp_runtime/runtime/body_kernels.dart';
++import 'package:glp_runtime/runtime/probe.dart' as probe;
+ import 'opcodes.dart';
+ import 'package:glp_runtime/engine_v2/step_outcome.dart';
+ 
+@@ -2406,6 +2407,16 @@ HeapCell? _structureTargetWriter(RunnerContext cx) {
+ /// then the parent's, or reset.
+ void _completeBodyStructure(RunnerContext cx, StructTerm struct,
+     HeapCell? targetWriterAddr, {required bool storeWhenNoParent}) {
++  _bodyStructureDone(cx, struct, targetWriterAddr, storeWhenNoParent: storeWhenNoParent);
++  if (probe.count && cx.currentStructure == null && probe.groundSoFar) {
++    probe.tick('structure arguments built that are ground');
++    probe.tick('cells of ground structure arguments', cx.rt.heap.HP - probe.cellsBefore);
++    probe.groundSoFar = false;
++  }
++}
++
++void _bodyStructureDone(RunnerContext cx, StructTerm struct,
++    HeapCell? targetWriterAddr, {required bool storeWhenNoParent}) {
+   if (targetWriterAddr != null) {
+     final acts = cx.rt.heap.bindVariableStruct(targetWriterAddr, struct.functor, struct.args);
+     for (final a in acts) {
+@@ -2688,6 +2699,11 @@ mixin OpExecutors {
+   /// suspension side effect itself (loop-agnostic: uses cx.goalId/kappa/U).
+   StepOutcome execNoMoreClauses(RunnerContext cx) {
+     if (cx.U.isNotEmpty) {
++      if (probe.count) {
++        probe.tick('suspensions');
++        probe.tick('readers suspended on', cx.U.length);
++        if (cx.reductions > 0) probe.tick('suspensions after a reduction in the same run');
++      }
+       cx.rt.suspendGoalFCP(goalId: cx.goalId, kappa: cx.kappa, readerVarIds: cx.U);
+       cx.U.clear();
+       cx.inBody = false;
+@@ -2702,6 +2718,12 @@ mixin OpExecutors {
+     final (writerAddr, readerAddr) = cx.rt.heap.allocateVariable();
+     cx.rt.heap.bindVariableConst(writerAddr, value);
+     cx.argSlots[argSlot] = VarRef(readerAddr);
++    probe.tick('constant arguments built');
++    if (probe.twiceConstants) {
++      final (w, r) = cx.rt.heap.allocateVariable();
++      cx.rt.heap.bindVariableConst(w, value);
++      probe.sink = VarRef(r);
++    }
+     return StepOutcome.advance;
+   }
+ 
+@@ -2725,6 +2747,11 @@ mixin OpExecutors {
+   StepOutcome execPutStructure(
+       RunnerContext cx, String functor, int arity, int argSlot) {
+     if (cx.inBody) {
++      if (probe.count && cx.currentStructure == null) {
++        probe.tick('structure arguments built');
++        probe.groundSoFar = true;
++        probe.cellsBefore = cx.rt.heap.HP;
++      }
+       final (writerAddr, _) = cx.rt.heap.allocateVariable();
+       if (argSlot == -1 || cx.currentStructure != null) {
+         cx.parentStack.add(_ParentContext(
+@@ -2806,6 +2833,15 @@ mixin OpExecutors {
+     // guard was cleared when the guard succeeded.
+     cx.rt.releaseWait(cx.goalId);
+ 
++    if (probe.count) {
++      probe.tick('commits');
++      final n = cx.sigmaHat.length;
++      probe.tick('commits with ${n < 4 ? n : '4 or more'} bindings');
++      probe.tick('bindings', n);
++      for (final v in cx.sigmaHat.values) {
++        if (v is _TentativeStruct) probe.tick('bindings to a tentative structure');
++      }
++    }
+     // Convert tentative structures to real Terms before committing.
+     final convertedSigmaHat = <HeapCell, Object?>{};
+     for (final entry in cx.sigmaHat.entries) {
+@@ -3048,6 +3084,10 @@ mixin OpExecutors {
+     // decision meets it ([_undecidedMember]), and fails where no term makes
+     // the guard succeed.  Until 2026-10-02 such a guard was passed by,
+     // undecided, whatever else stood in its arguments.
++    if (probe.count) {
++      probe.tick('guards');
++      probe.tick('guard $predicateName');
++    }
+     final args = <Object?>[];
+     final unboundReaders = <HeapCell>{};
+     for (var i = 0; i < arity; i++) {
+@@ -3696,6 +3736,7 @@ mixin OpExecutors {
+   void _unifyVariableWriteBody(
+       RunnerContext cx, int varIndex, bool isReaderMode) {
+     // BODY phase structure building
++    if (probe.count) probe.groundSoFar = false;
+     final struct = cx.currentStructure as StructTerm;
+     final clauseVarValue = cx.clauseVars[varIndex];
+ 
+@@ -4346,6 +4387,7 @@ mixin OpExecutors {
+   /// `unify_variable` fills the argument's own positions there
+   /// ([OpExecutors.execPutStructure]); until 2026-10-02 it did nothing there.
+   StepOutcome execSetVariable(RunnerContext cx, int varIndex, bool isReaderMode) {
++    if (probe.count) probe.groundSoFar = false;
+     if (!cx.inBody &&
+         cx.guardArgSlot != null &&
+         cx.mode == UnifyMode.write &&
+diff --git a/glp_runtime/lib/engine_v2/interp.dart b/glp_runtime/lib/engine_v2/interp.dart
+index e1defeb..46e8ba3 100644
+--- a/glp_runtime/lib/engine_v2/interp.dart
++++ b/glp_runtime/lib/engine_v2/interp.dart
+@@ -42,6 +42,8 @@ import 'package:glp_runtime/runtime/terms.dart';
+ import 'package:glp_runtime/runtime/machine_state.dart';
+ import 'package:glp_runtime/runtime/body_kernels.dart';
+ import 'package:glp_runtime/runtime/scheduler.dart' show formatGoalText;
++import 'package:glp_runtime/runtime/probe.dart' as probe;
++import 'package:glp_runtime/runtime/runtime.dart' show GoalRecord;
+ import 'package:glp_runtime/wire/artefact.dart';
+ import 'package:glp_runtime/wire/codec.dart';
+ import 'package:glp_runtime/wire/instruction_codec.dart';
+@@ -139,6 +141,14 @@ class ByteRunner with OpExecutors implements GoalRunner {
+   /// one of them had met an unbound reader first (GLP 2026-10-01 23:58 UTC
+   /// item 4).
+   int _applyNextClauseByte(RunnerContext cx, int opStart) {
++    if (probe.count) {
++      final op = image.code[opStart];
++      probe.tick(cx.U.touched
++          ? 'clause suspended'
++          : (op >= Opcode.headConstant && op <= Opcode.pop)
++              ? 'clause failed in head'
++              : 'clause failed in guard');
++    }
+     if (cx.U.touched) cx.U.addAll(cx.Si);
+     cx.clearClause();
+     return nextClauseByte(opStart);
+@@ -244,6 +254,90 @@ class ByteRunner with OpExecutors implements GoalRunner {
+     return keys;
+   }
+ 
++  /// Every first-level key of each clause, by argument, and the argument of its procedure with the most keys.
++  late final List<(int, List<(int, Object?, int)>)?> _allKeys = _buildAllKeys();
++
++  List<(int, List<(int, Object?, int)>)?> _buildAllKeys() {
++    final code = image.code;
++    final out = List<(int, List<(int, Object?, int)>)?>.filled(code.length, null);
++    for (final sym in image.symbols) {
++      if (!sym.compiled || sym.arity == 0) continue;
++      final end = sym.codeOffset + sym.codeLength;
++      final clauses = <(int, List<(int, Object?, int)>)>[];
++      final first = <int>{};
++      var inHead = false;
++      var off = sym.codeOffset;
++      while (off < end) {
++        final opcode = code[off];
++        final rr = WireReader(Uint8List.sublistView(code, off));
++        final op = decodeInstruction(rr,
++            procNameOf: (i) => image.symbolAt(i).signature,
++            ctargetLabelOf: (i) => '#$i');
++        if (opcode == Opcode.clauseTry) {
++          clauses.add((off, []));
++          first.clear();
++          inHead = true;
++        } else if (inHead) {
++          if (opcode < Opcode.headConstant || opcode > Opcode.pop) {
++            inHead = false;
++          } else {
++            final keys = clauses.last.$2;
++            void key(int slot, Object? k, int arity) {
++              if (slot < sym.arity && first.add(slot)) keys.add((slot, k, arity));
++            }
++
++            if (op is HeadStructure) key(op.argSlot, op.functor, op.arity);
++            if (op is HeadList) key(op.argSlot, '.', 2);
++            if (op is HeadNil) key(op.argSlot, nil, -1);
++            if (op is HeadConstant) key(op.argSlot, op.value, -1);
++            if (op is GetVariable) first.add(op.argSlot);
++            if (op is GetValue) first.add(op.argSlot);
++          }
++        }
++        off += rr.offset;
++      }
++      if (clauses.length < 2) continue;
++      final n = List<int>.filled(sym.arity, 0);
++      for (final (_, ks) in clauses) {
++        for (final k in ks) {
++          n[k.$1]++;
++        }
++      }
++      var best = 0;
++      for (var i = 1; i < n.length; i++) {
++        if (n[i] > n[best]) best = i;
++      }
++      for (final (at, ks) in clauses) {
++        out[at] = (best, ks);
++      }
++    }
++    return out;
++  }
++
++  /// Whether the clause at [at] fails by a first-level key: 0 no, 1 by some argument, 2 by the best one.
++  int _failsByKey(RunnerContext cx, int at) {
++    final e = _allKeys[at];
++    if (e == null) return 0;
++    var f = 0;
++    for (final (slot, k, arity) in e.$2) {
++      final v = _indexedArg(cx, slot);
++      if (v == null) continue;
++      final bool ok;
++      if (v is StructTerm) {
++        ok = arity >= 0 && v.functor == k && v.args.length == arity;
++      } else if (v is ConstTerm) {
++        ok = arity < 0 && v.value == k;
++      } else {
++        ok = true;
++      }
++      if (!ok) {
++        if (slot == e.$1) return 2;
++        f = 1;
++      }
++    }
++    return f;
++  }
++
+   /// For each clause whose head repeats a writer, by the byte offset of its
+   /// `clause_try`: the clause variables whose writer occurs more than once
+   /// among the head's instructions (`get_variable`, `get_value`,
+@@ -461,9 +555,22 @@ class ByteRunner with OpExecutors implements GoalRunner {
+     // Where the loop goes on after an executor's outcome: the next clause
+     // where it soft-failed this one ([_applyNextClauseByte]), the next
+     // instruction otherwise.
+-    int route(StepOutcome o) => o.kind == StepKind.nextClause
+-        ? _applyNextClauseByte(cx, opStart)
+-        : after;
++    var clauseStart = -1;
++    var again = false;
++    int route(StepOutcome o) {
++      if (o.kind != StepKind.nextClause) return after;
++      if (probe.twiceClauses && !again && !cx.U.touched && clauseStart >= 0) {
++        again = true;
++        cx.clearClause();
++        return clauseStart;
++      }
++      if (again && (probe.twiceIndex || probe.twiceIndex1)) {
++        again = false;
++        cx.clearClause();
++        return clauseStart;
++      }
++      return _applyNextClauseByte(cx, opStart);
++    }
+ 
+     while (pc < code.length) {
+       opStart = pc;
+@@ -481,10 +588,32 @@ class ByteRunner with OpExecutors implements GoalRunner {
+               indexedValue = _indexedArg(cx, key.slot);
+             }
+             if (_clauseFails(key, indexedValue)) {
++              probe.tick('clauses passed over by the index');
+               pc = nextClauseByte(opStart);
+               continue;
+             }
+           }
++          if (probe.count) probe.tick('clause tries');
++          if (probe.twiceClauses) {
++            if (clauseStart != opStart) again = false;
++            clauseStart = opStart;
++          }
++          if (probe.keyed) {
++            final seen = clauseStart == opStart;
++            clauseStart = opStart;
++            if (!seen) {
++              again = false;
++              final f = _failsByKey(cx, opStart);
++              if (f > 0) {
++                probe.tick('tries an index would save');
++                if (probe.twiceIndex) again = true;
++              }
++              if (f > 1) {
++                probe.tick('tries an index on one argument would save');
++                if (probe.twiceIndex1) again = true;
++              }
++            }
++          }
+           execClauseTry(cx); // advance
+           final repeated = repeatedHeadWriters[opStart];
+           if (repeated != null) cx.repeatedHeadWriters = repeated;
+@@ -670,6 +799,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
+             if (result != null) return result;
+             if (nextPc != null) {
+               indexedSlot = -1;
++              clauseStart = -1;
+               pc = nextPc;
+               continue;
+             }
+@@ -706,6 +836,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
+         // Expose the calling goal to the kernel (self_module and friends): the
+         // (rt, args) signature carries no goal handle.
+         cx.rt.currentGoalId = cx.goalId;
++        if (probe.count) probe.tick('kernel ${symbol.name}');
+         final result = kernel(cx.rt, args);
+         if (result == BodyKernelResult.abort) {
+           print('ERROR: Body kernel ${symbol.name}/$arity aborted');
+@@ -764,6 +895,17 @@ class ByteRunner with OpExecutors implements GoalRunner {
+     child.setModule(parent?.module);
+ 
+     cx.rt.gq.enqueue(newGoalRef);
++    if (probe.count) {
++      probe.tick('spawns');
++      probe.tick('arguments of spawned goals', arity);
++    }
++    if (probe.twiceGoals) {
++      probe.sink = (GoalRecord(newGoalId)
++            ..env = CallEnv.ofList(cx.argSlots.toList())
++            ..setProgram(parentProgram)
++            ..setModule(parent?.module),
++          GoalRef(newGoalId, symbol.codeOffset));
++    }
+ 
+     cx.argSlots.clear();
+     return null;
+@@ -816,6 +958,10 @@ class ByteRunner with OpExecutors implements GoalRunner {
+     }
+     cx.reductions++;
+ 
++    if (probe.count) {
++      probe.tick('tail calls');
++      probe.tick('arguments of tail calls', arity);
++    }
+     cx.env.update(cx.argSlots.toList());
+     cx.argSlots.clear();
+     cx.spawnedGoals.clear();
+@@ -835,6 +981,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
+     // Tail-recursion fairness (ISA §9.2): spend the tail budget; on exhaustion,
+     // re-enqueue at the entry byte offset and yield.
+     if (cx.rt.tailReduce(cx.goalId)) {
++      probe.tick('yields');
+       cx.rt.gq.enqueue(GoalRef(cx.goalId, entryByte));
+       return (RunResult.yielded, null);
+     }
+diff --git a/glp_runtime/lib/runtime/heap_fcp.dart b/glp_runtime/lib/runtime/heap_fcp.dart
+index 3a0cde8..953e4dd 100644
+--- a/glp_runtime/lib/runtime/heap_fcp.dart
++++ b/glp_runtime/lib/runtime/heap_fcp.dart
+@@ -17,6 +17,7 @@
+ /// hash, and indexes nothing.
+ library;
+ 
++import 'package:glp_runtime/runtime/probe.dart' as probe;
+ import 'package:glp_runtime/runtime/terms.dart';
+ import 'package:glp_runtime/runtime/suspension.dart';
+ import 'package:glp_runtime/runtime/machine_state.dart';
+@@ -126,6 +127,7 @@ class HeapFCP {
+   /// - Reader cell: Pointer to writer
+   /// Both cells point to each other enabling navigation without arithmetic.
+   (HeapCell, HeapCell) allocateVariable() {
++    probe.tick('variables made');
+     final writer = HeapCell(null, CellTag.WrtTag, HP);
+     final reader = HeapCell(Pointer(writer), CellTag.RoTag, HP + 1);
+     HP += 2;
+@@ -264,6 +266,7 @@ class HeapFCP {
+   /// irmaGLP heap, which no code made (GLP #3 Cowork, 2026-10-04 09:06 UTC,
+   /// "00:04. Task: `VariableEntry` removed").
+   Object derefAddr(HeapCell startAddr) {
++    probe.tick('dereferences');
+     var current = startAddr;
+     // The cells passed, for the cycle check: kept from the [_derefShortChain]th
+     // hop on, a chain that long being the rare one.  Until 2026-10-02 every
+diff --git a/glp_runtime/lib/runtime/machine_state.dart b/glp_runtime/lib/runtime/machine_state.dart
+index 0228ed4..ea5dd34 100644
+--- a/glp_runtime/lib/runtime/machine_state.dart
++++ b/glp_runtime/lib/runtime/machine_state.dart
+@@ -1,4 +1,5 @@
+ import 'package:collection/collection.dart';
++import 'package:glp_runtime/runtime/probe.dart' as probe;
+ 
+ /// Identifier types (opaque ints for now).
+ typedef GoalId = int;
+@@ -19,7 +20,7 @@ class GoalRef {
+ }
+ 
+ /// Each goal maintains its own tail-recursion budget (initially 26).
+-const int tailRecursionBudgetInit = 26;
++const int tailRecursionBudgetInit = probe.budget;
+ 
+ /// Process/Goal queue: FIFO of scheduled (goalId, pc).
+ class GoalQueue {
+diff --git a/glp_runtime/lib/runtime/probe.dart b/glp_runtime/lib/runtime/probe.dart
+new file mode 100644
+index 0000000..bdb2c0f
+--- /dev/null
++++ b/glp_runtime/lib/runtime/probe.dart
+@@ -0,0 +1,40 @@
++/// The probe of the engine's benchmarks (tools/cloud/bench/README.md): counters, and work done twice.
++/// Applied to a copy of the tree as tools/cloud/bench/probe.patch; it is no part of the engine.
++///
++/// -DCOUNT=true counts.  -DTWICE=<what> does one kind of work twice, or yields more often, so that the time it
++/// adds is what that work costs; with neither the compiled engine is the unchanged one.
++library;
++
++const bool count = bool.fromEnvironment('COUNT');
++const String twice = String.fromEnvironment('TWICE');
++
++/// Failed clause tries, tried again: those that a test of one goal argument against the clause's first-level
++/// pattern would have passed over ('index'), those that such a test on the procedure's best argument would
++/// ('index1'), and all of them ('clauses').
++const bool twiceIndex = twice == 'index';
++const bool twiceIndex1 = twice == 'index1';
++const bool twiceClauses = twice == 'clauses';
++const bool keyed = count || twiceIndex || twiceIndex1;
++
++/// The constant arguments of body goals, made again ('constants').
++const bool twiceConstants = twice == 'constants';
++
++/// The records of a spawned goal ('goals') and of a suspension ('suspensions'), made again and dropped.
++const bool twiceGoals = twice == 'goals';
++const bool twiceSuspensions = twice == 'suspensions';
++
++/// The tail budget, where a run asks for another than the engine's.
++const int budget = int.fromEnvironment('BUDGET', defaultValue: 26);
++
++/// Where what is made twice is put, so that it is made.
++Object? sink;
++
++final Map<String, int> counts = <String, int>{};
++@pragma('vm:prefer-inline')
++void tick(String name, [int n = 1]) {
++  if (count) counts[name] = (counts[name] ?? 0) + n;
++}
++
++/// A top-level structure being built for a body goal: whether it is ground so far, and the cells before it.
++bool groundSoFar = false;
++int cellsBefore = 0;
+diff --git a/glp_runtime/lib/runtime/runtime.dart b/glp_runtime/lib/runtime/runtime.dart
+index 1f64cf1..b82f61b 100644
+--- a/glp_runtime/lib/runtime/runtime.dart
++++ b/glp_runtime/lib/runtime/runtime.dart
+@@ -1,3 +1,5 @@
++import 'package:glp_runtime/runtime/probe.dart' as probe;
++import 'package:glp_runtime/runtime/suspension.dart';
+ import 'dart:async' show Timer;
+ 
+ import 'machine_state.dart';
+@@ -638,6 +640,13 @@ class GlpRuntime {
+       _suspendedOn.putIfAbsent(goalRef, () => <HeapCell>{}).addAll(readerVarIds);
+     }
+ 
++    if (probe.twiceSuspensions) {
++      final record = SuspensionRecord(goalId, kappa);
++      final nodes = <SuspensionListNode>[
++        for (final _ in readerVarIds) SuspensionListNode(record)
++      ];
++      probe.sink = (GoalRef(goalId, kappa), nodes);
++    }
+     SuspendOps.suspendGoalFCP(
+       heap: heap,
+       goalId: goalId,
+@@ -726,6 +735,7 @@ class GlpRuntime {
+   /// cycles (IGLP, "Persistence"), so the moment within a cycle at which the
+   /// goal leaves [suspended] is not observed.
+   void enqueueReactivatedGoal(GoalRef goal) {
++    probe.tick('wake-ups');
+     gq.enqueue(goal);
+     _removeFromSuspended(goal);
+   }
+diff --git a/glp_runtime/lib/runtime/scheduler.dart b/glp_runtime/lib/runtime/scheduler.dart
+index 1ed27fb..a4bd40b 100644
+--- a/glp_runtime/lib/runtime/scheduler.dart
++++ b/glp_runtime/lib/runtime/scheduler.dart
+@@ -1,5 +1,7 @@
+ import 'dart:async';
++import 'dart:convert' show jsonEncode;
+ import 'runtime.dart';
++import 'package:glp_runtime/runtime/probe.dart' as probe;
+ import 'package:glp_runtime/bytecode/runner.dart';
+ import 'terms.dart';
+ import 'heap_fcp.dart' show HeapCell;
+@@ -592,6 +594,7 @@ class Scheduler {
+     final status = rt.failedGoals.length > failedAtEntry
+         ? ExecutionStatus.failed
+         : lastStatus;
++    if (probe.count) print('counts ${jsonEncode(probe.counts)}');
+     return DrainResult.deferred(totalCycles, status, lastSuspended, lastBlockingReaders, reductions);
+   }
+ }

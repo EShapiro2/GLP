@@ -17,6 +17,9 @@ int cpuMs() {
 double threadMs() =>
     int.parse(File('/proc/thread-self/schedstat').readAsStringSync().split(' ')[0]) / 1e6;
 
+/// The seconds since the machine started, by which profile_cases.py finds the run's samples.
+double upS() => double.parse(File('/proc/uptime').readAsStringSync().split(' ')[0]);
+
 Future<void> main(List<String> args) async {
   final engine = GlpEngine(rootSelfGlpPath: File(args[0]).absolute.path);
   engine.maxCycles = int.parse(args[1]);
@@ -34,9 +37,12 @@ Future<void> main(List<String> args) async {
   final postUs = sw.elapsedMicroseconds - loadUs;
   final rssBefore = ProcessInfo.currentRss;
   final cells = engine.runtime.heap.HP;
+  print('run begins');
+  final t0 = upS();
   final cpu = cpuMs(), own = threadMs(), t = sw.elapsedMicroseconds;
   final r = await posted.scheduler.drainAsyncWithStatus(maxCycles: engine.maxCycles);
   final runUs = sw.elapsedMicroseconds - t;
+  final t1 = upS();
   print(jsonEncode({
     'load_ms': loadUs / 1000,
     'post_ms': postUs / 1000,
@@ -48,6 +54,8 @@ Future<void> main(List<String> args) async {
     'status': r.status.name,
     'cells': engine.runtime.heap.HP - cells,
     'goals_left': engine.runtime.goalsHeld,
+    't0': t0,
+    't1': t1,
     'rss_before_mb': rssBefore / 1048576,
     'max_rss_mb': ProcessInfo.maxRss / 1048576,
   }));
