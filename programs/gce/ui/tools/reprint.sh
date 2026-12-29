@@ -31,8 +31,8 @@ done
 rc=0
 for n in App Friendship Groups Chess; do
   # the schemas of the contract and of each of its supercontracts, whose acts the app has too
-  ( cd "$TMP/calc" && for c in $(python3 "$UI/tools/build.py" --supercontracts "$TMP/calc" "$n") "$n"; do
-      python3 tools/gcsas.py "$c" && python3 tools/toglp.py "$c"; done ) >/dev/null 2>&1
+  ( cd "$TMP/calc" && { python3 "$UI/tools/build.py" --supercontracts "$TMP/calc" "$n"; echo "$n"; } | while read -r c; do
+      [ -n "$c" ] && python3 tools/gcsas.py "$c" && python3 tools/toglp.py "$c"; done ) >/dev/null 2>&1
   if ! python3 "$UI/tools/build.py" "$TMP/calc" "$n" "$TMP/out/$n.json" "$GLP" >/dev/null 2>"$TMP/out/$n.err" \
      || ! ( cd "$GLP" && node "$UI/tools/uic.js" "$TMP/out/$n.json" "$UI/$n.ui" "cascade/$n/platform.vglp" \
             --style "$UI/$n.style" > "$TMP/out/$n.ui.json" 2>>"$TMP/out/$n.err" ); then

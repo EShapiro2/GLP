@@ -207,7 +207,8 @@ def schemas(text, functional=()):
 def parents(calc, name, names):
     l = open(os.path.join(calc, 'gr', name + '.txt')).read().split('\n')[1]
     l = re.sub(r'\(.*?\)', '', l)
-    rest = l.split(' ', 1)[1] if ' ' in l else ''
+    title = next((d for d, n in names.items() if n == name and l.startswith(d + ' ')), l.split(' ')[0])     # a name may have two words
+    rest = l[len(title):]
     out = []
     for d, n in sorted(names.items(), key=lambda x: -len(x[0])):
         if n != name and re.search(r'\b' + re.escape(d) + r'\b', rest):
@@ -216,20 +217,23 @@ def parents(calc, name, names):
     return out
 
 
-def supercontracts(calc, name, names, seen=None):
+def supercontracts(calc, name, names):
     """The supercontracts of a contract, each after its own: those its first line names, 'N is a subcontract of A and B.',
-    theirs, and those of each contract it inherits from (the Calculus, Definition "Syntax", Contracts)."""
-    seen = set() if seen is None else seen
-    if name in seen:
-        return []
-    seen.add(name)
-    first = open(os.path.join(calc, 'gr', name + '.txt')).read().split('\n')[1]
+    theirs, and those of each contract it inherits from (the Calculus, Definition "Syntax", Contracts), less each
+    contract it inherits from, which it includes (Definition "Operations of a contract", item 4)."""
+    def sub(n):
+        return ' is a subcontract of ' in open(os.path.join(calc, 'gr', n + '.txt')).read().split('\n')[1]
+
+    def inherited(n):
+        ps = [] if sub(n) else parents(calc, n, names)
+        return set(ps).union(*(inherited(p) for p in ps))
     out = []
     for p in parents(calc, name, names):
-        out += [q for q in supercontracts(calc, p, names, seen) if q not in out]
-        if ' is a subcontract of ' in first and p not in out:
+        out += [q for q in supercontracts(calc, p, names) if q not in out]
+        if sub(name) and p not in out:
             out.append(p)
-    return out
+    held = inherited(name)
+    return [q for q in out if q not in held]
 
 
 def chain(calc, name, names):
@@ -333,7 +337,9 @@ def names_of(calc):
 def main():
     if sys.argv[1] == '--supercontracts':
         calc, name = sys.argv[2:4]
-        print('\n'.join(supercontracts(calc, name, names_of(calc))))
+        names = names_of(calc)
+        title = {n: d for d, n in names.items()}
+        print('\n'.join(title[n] for n in supercontracts(calc, names.get(name, name), names)))
         return
     calc, name, out = sys.argv[1:4]
     glp = sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith('--') else '/home/claude/GLP'

@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD, UIC = os.path.join(HERE, "build.py"), os.path.join(HERE, "uic.js")
 
 # Base has two acts.  Play is a subcontract of Base.  Heir inherits from Play.  Last is a subcontract of Heir.
+# Union inherits from Play and from Base, so it has the acts of Base as its own.
 MEET = "sas(meet, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob'])"
 JOIN = "sas(join, ['Alice'], [], [atom(person, ['Alice'])], [], true, ['Alice'])"
 MOVE = ("sas(move, ['Alice', 'Bob'], ['Board', 'Next', 'Side', 'SideTwo'], [not(atom(at, ['Alice', 'Bob', const('Board')])), atom(at, ['Alice', 'Bob', const('Next')])], "
@@ -25,6 +26,8 @@ CONTRACTS = {
              "Computable: x sees that the side to move of b is s; x sees that c is legal after b."], TERM % (", side, follows", MOVE)),
     "Heir": ("Heir inherits from Play.", ["Logic pragmas."], TERM % (", side, follows", MOVE)),
     "Last": ("Last is a subcontract of Heir.", ["Logic pragmas."], TERM % ("", "")),
+    "Two Base": ("Two Base is a subcontract of Base.", ["Logic pragmas."], TERM % ("", "")),
+    "Union": ("Union inherits from Play and Base.", ["Logic pragmas."], TERM % ("", "")),
     "Clash": ("Clash is a subcontract of Base.", ["Logic pragmas."], TERM % ("", JOIN.replace("sas(join, ['Alice'], [], [atom(person, ['Alice'])]", "sas(join, ['Alice'], [], [atom(member, ['Alice'])]"))),
 }
 UI = """SCREEN Home ABOUT Alice:
@@ -59,14 +62,14 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         for d in ("gr", "rev", "glp"):
             os.mkdir(os.path.join(t, d))
-        open(os.path.join(t, "NAMES.txt"), "w").write("".join("%s | %s | %s | %s | %s\n" % (n, n, n, n.lower(), n.lower()) for n in CONTRACTS))
+        open(os.path.join(t, "NAMES.txt"), "w").write("".join("%s | %s | %s | %s | %s\n" % (n, n, n.replace(" ", "-"), n.lower(), n.lower()) for n in CONTRACTS))
         for n, (first, rest, term) in CONTRACTS.items():
             text = "\n".join([n, first] + rest) + "\n"
             for d, s in (("gr", text), ("rev", text)):
-                open(os.path.join(t, d, n + ".txt"), "w").write(s)
-            open(os.path.join(t, "glp", n + ".glp.txt"), "w").write(term)
+                open(os.path.join(t, d, n.replace(" ", "-") + ".txt"), "w").write(s)
+            open(os.path.join(t, "glp", n.replace(" ", "-") + ".glp.txt"), "w").write(term)
 
-        for n, want in (("Base", []), ("Play", ["Base"]), ("Heir", ["Base"]), ("Last", ["Base", "Heir"])):
+        for n, want in (("Base", []), ("Play", ["Base"]), ("Heir", ["Base"]), ("Last", ["Base", "Heir"]), ("Two Base", ["Base"]), ("Union", [])):
             c, o, e = run(sys.executable, BUILD, "--supercontracts", t, n)
             check("the supercontracts of %s" % n, c == 0 and o.split() == want, o + e)
 
